@@ -130,10 +130,13 @@ class DataspaceProvisioningStatusServiceTest {
         var ownSecurityServerResolver = new OwnSecurityServerResolver(
                 new ServerConfRepositoryIdentitySource(serverConfRepository), globalConfProvider);
         var didAuthority = new DataspaceDidAuthority(ownSecurityServerResolver, adminServiceProperties);
+        var identityHubHostResolver = new IdentityHubHostResolver(adminServiceProperties, ownSecurityServerResolver);
         provisioningService = new DataspaceProvisioningService(adminServiceProperties, identityHubClient, controlPlaneClient,
-                clientRepository, ownSecurityServerResolver, dsParticipantRepository, globalConfProvider, didAuthority);
+                clientRepository, ownSecurityServerResolver, dsParticipantRepository, globalConfProvider, didAuthority,
+                identityHubHostResolver);
         statusService = new DataspaceProvisioningStatusService(provisioningService, readinessPredicates,
-                didAuthority, dsParticipantRepository, ownSecurityServerResolver, globalConfProvider);
+                didAuthority, dsParticipantRepository, ownSecurityServerResolver, globalConfProvider,
+                identityHubHostResolver);
     }
 
     @Test
@@ -149,6 +152,35 @@ class DataspaceProvisioningStatusServiceTest {
         assertThat(server.dspBaseUrl()).contains("ss.example.test").contains("7181");
         assertThat(server.publicationState()).isEqualTo(PublicationState.REJECTED);
         assertThat(server.publicationReason()).isEqualTo("conflict-reason");
+    }
+
+    @Test
+    void readStatusReportsNoIdentityHubHostReasonWhileTheHostIsKnown() {
+        assertThat(statusService.readStatus().server().identityHubHostReason()).isNull();
+    }
+
+    @Test
+    void readStatusReportsNoIdentityHubHostReasonWhenTheUrlIsUnsetAndTheAddressIsRegistered() {
+        lenient().when(dataspace.getIdentityHubUrl()).thenReturn("");
+
+        assertThat(statusService.readStatus().server().identityHubHostReason()).isNull();
+    }
+
+    @Test
+    void readStatusReportsTheReasonWhenNeitherTheUrlNorARegisteredAddressGivesAnIdentityHubHost() {
+        lenient().when(dataspace.getIdentityHubUrl()).thenReturn("");
+        when(globalConfProvider.getSecurityServerAddress(any())).thenReturn(null);
+
+        assertThat(statusService.readStatus().server().identityHubHostReason())
+                .isEqualTo(IdentityHubHostResolver.UNRESOLVED_REASON);
+    }
+
+    @Test
+    void readStatusReportsTheReasonWhenTheConfiguredUrlHasNoHost() {
+        lenient().when(dataspace.getIdentityHubUrl()).thenReturn("identity-hub-placeholder");
+
+        assertThat(statusService.readStatus().server().identityHubHostReason())
+                .contains("identity-hub-placeholder");
     }
 
     @Test
