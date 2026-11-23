@@ -276,7 +276,8 @@ log "Starting X-Road Security Server version $INSTALLED_VERSION"
 mkdir -p -m 1750 /var/tmp/xroad
 chown xroad:xroad /etc/xroad /var/lib/xroad /var/tmp/xroad
 
-require_cluster_mode_hosts "$(resolve_node_type)"
+NODE_TYPE=$(resolve_node_type)
+require_cluster_mode_hosts "$NODE_TYPE"
 write_node_ini
 
 if [[ -n "$XROAD_ADMIN_USER" ]] && ! getent passwd "$XROAD_ADMIN_USER" &>/dev/null; then
@@ -363,6 +364,13 @@ if [ ! -f ${DB_PROPERTIES} ]; then
   fi
 fi
 
+if [[ "$NODE_TYPE" == "secondary" ]]; then
+  # Only the primary creates and migrates the shared database and seeds its
+  # configuration; a secondary joins a cluster whose primary has already done
+  # this. serverconf's own setup script skips through node.ini already.
+  export XROAD_IGNORE_DATABASE_SETUP=1
+fi
+
 if [[ "$RECONFIG_REQUIRED" == "true" ]]; then
   # reconfigure packages (also runs database migrations)
 
@@ -412,8 +420,10 @@ if [[ "$RECONFIG_REQUIRED" == "true" ]]; then
   log "Reconfiguring packages"
   if dpkg-reconfigure -fnoninteractive "${RECONFIG[@]}" 2>&1 | sed 's/^/    /'; then
     RECONFIGURED=true
-    seed_dsp_config
-    seed_signer_autologin_enabled
+    if [[ "$NODE_TYPE" != "secondary" ]]; then
+      seed_dsp_config
+      seed_signer_autologin_enabled
+    fi
   fi
   # The local database, if any, is left running until the provisioning steps
   # below (and the first-boot hooks that follow them) are done with it.
