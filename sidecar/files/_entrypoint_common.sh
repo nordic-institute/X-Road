@@ -188,6 +188,57 @@ run_migration_phase() {
   "/usr/share/xroad/scripts/sidecar/migration/migration_$1.sh" || exit $?
 }
 
+NODE_INI=/etc/xroad/conf.d/node.ini
+
+# Normalizes XROAD_NODE_TYPE into standalone, primary or secondary, matching
+# the case-insensitive matching and the master/slave legacy aliases of
+# org.niis.xroad.common.properties.NodeProperties$NodeType. Unset or any
+# other value resolves to standalone.
+resolve_node_type() {
+  local raw="${XROAD_NODE_TYPE:-}"
+  case "${raw,,}" in
+    primary|master) echo primary ;;
+    secondary|slave) echo secondary ;;
+    *) echo standalone ;;
+  esac
+}
+
+# Cluster mode (primary or secondary) requires a shared database and a shared
+# secret store: the embedded PostgreSQL and the embedded OpenBao cannot be
+# shared between the nodes of a cluster.
+require_cluster_mode_hosts() {
+  local node_type="$1"
+  [[ "$node_type" == "standalone" ]] && return 0
+  if [ -z "${XROAD_DB_HOST:-}" ]; then
+    warn "XROAD_NODE_TYPE=$node_type requires XROAD_DB_HOST to be set"
+    exit 1
+  fi
+  if [ -z "${XROAD_SECRET_STORE_HOST:-}" ]; then
+    warn "XROAD_NODE_TYPE=$node_type requires XROAD_SECRET_STORE_HOST to be set"
+    exit 1
+  fi
+}
+
+# Keeps $NODE_INI in agreement with the resolved node type on every start: the
+# serverconf database setup reads only this file, and a readable node.ini
+# overrides XROAD_NODE_TYPE for every service at launch (global.conf's
+# set_server_node_type), so a stale file would outlive the variable that is
+# supposed to control it. Standalone removes the file rather than writing it,
+# so a cluster node demoted back to standalone is not held cluster-mode by a
+# leftover file.
+write_node_ini() {
+  local node_type
+  node_type=$(resolve_node_type)
+  if [[ "$node_type" == "standalone" ]]; then
+    rm -f "$NODE_INI"
+    return 0
+  fi
+  log "Setting node type \"$node_type\" in \"$NODE_INI\""
+  mkdir -p "$(dirname "$NODE_INI")"
+  crudini --set "$NODE_INI" node type "$node_type"
+  chown xroad:xroad "$NODE_INI"
+}
+
 XROAD_SCRIPT_LOCATION=/usr/share/xroad/scripts
 DB_PROPERTIES=/etc/xroad/db.properties
 
@@ -224,6 +275,9 @@ log "Starting X-Road Security Server version $INSTALLED_VERSION"
 
 mkdir -p -m 1750 /var/tmp/xroad
 chown xroad:xroad /etc/xroad /var/lib/xroad /var/tmp/xroad
+
+require_cluster_mode_hosts "$(resolve_node_type)"
+write_node_ini
 
 if [[ -n "$XROAD_ADMIN_USER" ]] && ! getent passwd "$XROAD_ADMIN_USER" &>/dev/null; then
   # Configure admin user with user-supplied username and password
