@@ -118,6 +118,19 @@ get_db_prop() {
   fi
 }
 
+# Reads a serverconf property of db.properties in the X-Road 8 format (xroad.db. prefix) or, when the file
+# has not been migrated yet, in the X-Road 7 format. Prints an empty string when neither key is set.
+get_serverconf_prop() {
+  local suffix="$1"
+  local value
+
+  value=$(get_db_prop "$DB_PROPS" "xroad.db.serverconf.$suffix")
+  if [[ -z "$value" ]]; then
+    value=$(get_db_prop "$DB_PROPS" "serverconf.$suffix")
+  fi
+  printf '%s\n' "$value"
+}
+
 read_serverconf_pg_connection() {
   local jdbc_url hostport db_path
 
@@ -125,7 +138,7 @@ read_serverconf_pg_connection() {
     log_die "$DB_PROPS not found."
   fi
 
-  jdbc_url=$(get_db_prop "$DB_PROPS" 'xroad.db.serverconf.hibernate.connection.url' | tr -d ' ')
+  jdbc_url=$(get_serverconf_prop 'hibernate.connection.url' | tr -d ' ')
 
   if [[ -z "$jdbc_url" ]]; then
     log_die "serverconf JDBC URL not found in $DB_PROPS."
@@ -140,42 +153,51 @@ read_serverconf_pg_connection() {
     db_port="5432"
   fi
 
-  db_user=$(get_db_prop "$DB_PROPS" 'xroad.db.serverconf.hibernate.connection.username')
-  db_password=$(get_db_prop "$DB_PROPS" 'xroad.db.serverconf.hibernate.connection.password')
+  db_user=$(get_serverconf_prop 'hibernate.connection.username')
+  db_password=$(get_serverconf_prop 'hibernate.connection.password')
   db_user="${db_user%%@*}"
 
   db_path=$(echo "$jdbc_url" | sed 's|jdbc:postgresql://[^/]*/\([^?]*\).*|\1|')
   db_database="${db_path:-serverconf}"
 }
 
-# Check PostgreSQL server version. Exits with error if major version < 15.
-check_pg_version() {
+# Checks that PostgreSQL is reachable and at major version 15 or newer.
+# Prints the major version and returns 0, or prints the problem and returns 1.
+pg_check_version() {
   local host="$1"
   local port="$2"
   local user="$3"
   local pass="$4"
 
   if ! command -v psql >/dev/null 2>&1; then
-    log_warn "psql client not found, skipping PostgreSQL version check"
-    return 0
+    echo "The psql client is not installed, so PostgreSQL at $host:$port cannot be reached"
+    return 1
   fi
 
   local pg_version_num
   pg_version_num=$(PGPASSWORD="$pass" psql -w -h "$host" -p "$port" -U "$user" \
     -d postgres -tAc "SHOW server_version_num" 2>/dev/null | tr -d '[:space:]') || {
-    log_warn "Could not connect to PostgreSQL at $host:$port to verify version"
-    return 0
+    echo "Could not connect to PostgreSQL at $host:$port"
+    return 1
   }
 
-  if [[ -z "$pg_version_num" ]]; then
-    log_warn "Could not determine PostgreSQL version at $host:$port"
-    return 0
+  if ! [[ "$pg_version_num" =~ ^[0-9]+$ ]]; then
+    echo "Could not determine the PostgreSQL version at $host:$port"
+    return 1
   fi
 
   local pg_major=$(( pg_version_num / 10000 ))
   if [[ "$pg_major" -lt 15 ]]; then
-    log_die "PostgreSQL version $pg_major is not supported. Minimum required version is 15."
+    echo "PostgreSQL version $pg_major is not supported. Minimum required version is 15."
+    return 1
   fi
+  echo "$pg_major"
+}
+
+# Check PostgreSQL server version. Exits with error if PostgreSQL cannot be reached or its major version < 15.
+check_pg_version() {
+  local pg_major
+  pg_major=$(pg_check_version "$@") || log_die "$pg_major"
   log_info "PostgreSQL version $pg_major verified (minimum: 15)"
 }
 
@@ -213,6 +235,25 @@ detect_os() {
   else
     log_die "Cannot detect OS type"
   fi
+}
+
+# Fills the X-Road 8 repository variables that are not set, with the defaults of the detected OS family.
+# Requires detect_os to have run.
+set_v8_repo_defaults() {
+  XROAD_REPO_BASE_URL="${XROAD_REPO_BASE_URL:-https://artifactory.niis.org}"
+  XROAD_REPO_GPG_KEY_URL="${XROAD_REPO_GPG_KEY_URL:-https://artifactory.niis.org/api/gpg/key/public}"
+
+  case "$OS_FAMILY" in
+    debian)
+      XROAD_REPO_MAIN="${XROAD_REPO_MAIN:-xroad8-snapshot-deb}"
+      ;;
+    rhel)
+      XROAD_REPO_MAIN="${XROAD_REPO_MAIN:-xroad8-snapshot-rpm}"
+      ;;
+    *)
+      handle_os_not_supported "$OS_NAME" "$OS_VERSION_ID"
+      ;;
+  esac
 }
 
 require_root() {

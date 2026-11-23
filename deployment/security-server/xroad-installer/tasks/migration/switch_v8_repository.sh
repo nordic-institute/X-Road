@@ -8,21 +8,7 @@ source "$SCRIPT_DIR/../../lib/common.sh"
 
 detect_os
 
-XROAD_REPO_BASE_URL="${XROAD_REPO_BASE_URL:-https://artifactory.niis.org}"
-
-case "$OS_FAMILY" in
-  debian)
-    XROAD_REPO_GPG_KEY_URL="${XROAD_REPO_GPG_KEY_URL:-https://artifactory.niis.org/api/gpg/key/public}"
-    XROAD_REPO_MAIN="${XROAD_REPO_MAIN:-xroad8-snapshot-deb}"
-    ;;
-  rhel)
-    XROAD_REPO_GPG_KEY_URL="${XROAD_REPO_GPG_KEY_URL:-https://artifactory.niis.org/api/gpg/key/public}"
-    XROAD_REPO_MAIN="${XROAD_REPO_MAIN:-xroad8-snapshot-rpm}"
-    ;;
-  *)
-    handle_os_not_supported "$OS_NAME" "$OS_VERSION_ID"
-    ;;
-esac
+set_v8_repo_defaults
 
 switch_v8_repository_ubuntu() {
   local sources_file="/etc/apt/sources.list.d/xroad.list"

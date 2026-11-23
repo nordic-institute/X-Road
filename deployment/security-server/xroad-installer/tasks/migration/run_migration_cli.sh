@@ -5,6 +5,7 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 source "$SCRIPT_DIR/../../lib/common.sh"
+source "$SCRIPT_DIR/../../lib/acme_keystore.sh"
 
 # Source secret-store-local.conf to export XROAD_SECRET_STORE_{HOST,PORT,SCHEME,TOKEN}.
 # Guarded with [ -f ... ] so the wrapper continues on hosts without xroad-secret-store-local.
@@ -277,7 +278,7 @@ main() {
   # with account-keystore-password stripped — X-Road 8 never reads that
   # field back out, so keeping it would just persist a dead secret. Distinct
   # sentinel id so it doesn't collide with the mail file-to-db sentinel below.
-  local acme_yml="/etc/xroad/conf.d/acme.yml"
+  local acme_yml="$ACME_CONFIG_FILE"
   if [[ -f "$acme_yml" ]]; then
     local acme_yml_for_db="$acme_yml"
     local acme_yml_scrubbed=""
@@ -298,32 +299,29 @@ main() {
 
   # acme-account-keys: migrates every alias in the X-Road 7 ACME account
   # keystore (X-Road 7 default path) into OpenBao, carrying each alias's
-  # certificate expiry forward as its rotation-due timestamp. Password comes
-  # from acme.yml, falling back to ACCOUNT_KEYSTORE_PASSWORD — same order
-  # X-Road 7 used. PKCS12 lowercases aliases at write time, so the CLI
-  # recovers the original case by matching client identifiers configured in
-  # the serverconf database — hence the trailing db.properties argument.
-  local acme_p12="/etc/xroad/ssl/acme.p12"
+  # certificate expiry forward as its rotation-due timestamp. The password
+  # comes from XROAD_MIGRATION_ACME_KEYSTORE_PASSWORD, then acme.yml, then
+  # ACCOUNT_KEYSTORE_PASSWORD (see lib/acme_keystore.sh). With no password
+  # the step is skipped and X-Road 8 registers new ACME accounts with the EAB
+  # credentials from xroad.acme. PKCS12 lowercases aliases at write time, so
+  # the CLI recovers the original case by matching client identifiers
+  # configured in the serverconf database — hence the trailing db.properties
+  # argument.
+  local acme_p12="$ACME_KEYSTORE_FILE"
   if [[ -f "$acme_p12" ]]; then
-    local acme_keystore_password=""
-    if [[ -f "$acme_yml" ]]; then
-      acme_keystore_password=$(grep -E '^account-keystore-password:' "$acme_yml" 2>/dev/null \
-        | sed -E 's/^account-keystore-password:[[:space:]]*//' \
-        | sed -E "s/^[\"']//; s/[\"']\$//") || acme_keystore_password=""
+    local acme_password
+    acme_password=$(acme_keystore_password)
+    if [[ -z "$acme_password" ]]; then
+      log_warn "No ACME account keystore password known — skipping acme-account-keys migration. X-Road 8 will register new ACME accounts with the EAB credentials from xroad.acme."
+    else
+      # Pass the password via env var, not a CLI argument, so it doesn't land
+      # in the log line or `ps` output. Unset immediately after the step.
+      export XROAD_MIGRATION_ACME_KEYSTORE_PASSWORD="$acme_password"
+      run_migration_step "acme-account-keys" \
+        --description "Migrate ACME account key pairs (all aliases)\n  from: $acme_p12\n  into: OpenBao secret store" \
+        "$acme_p12" "/etc/xroad/db.properties"
+      unset XROAD_MIGRATION_ACME_KEYSTORE_PASSWORD
     fi
-    if [[ -z "$acme_keystore_password" && -n "${ACCOUNT_KEYSTORE_PASSWORD:-}" ]]; then
-      acme_keystore_password="$ACCOUNT_KEYSTORE_PASSWORD"
-    fi
-    if [[ -z "$acme_keystore_password" ]]; then
-      log_die "No ACME account keystore password found in acme.yml's account-keystore-password field or in ACCOUNT_KEYSTORE_PASSWORD — export ACCOUNT_KEYSTORE_PASSWORD or restore the field in acme.yml, then re-run."
-    fi
-    # Pass the password via env var, not a CLI argument, so it doesn't land
-    # in the log line or `ps` output. Unset immediately after the step.
-    export XROAD_MIGRATION_ACME_KEYSTORE_PASSWORD="$acme_keystore_password"
-    run_migration_step "acme-account-keys" \
-      --description "Migrate ACME account key pairs (all aliases)\n  from: $acme_p12\n  into: OpenBao secret store" \
-      "$acme_p12" "/etc/xroad/db.properties"
-    unset XROAD_MIGRATION_ACME_KEYSTORE_PASSWORD
   else
     log_info "ACME account keystore not found at $acme_p12 — skipping acme-account-keys migration"
   fi

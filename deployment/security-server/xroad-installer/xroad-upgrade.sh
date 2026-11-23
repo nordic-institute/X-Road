@@ -10,7 +10,7 @@ XROAD_INSTALLER_LOG_FILE="xroad-upgrade-${TIMESTAMP}.log"
 export XROAD_INSTALLER_LOG_FILE
 
 source "$SCRIPT_DIR/lib/common.sh"
-source "$SCRIPT_DIR/lib/dsp_port_prompt.sh"
+source "$SCRIPT_DIR/lib/acme_keystore.sh"
 
 XROAD_UPGRADE_CONFIG_FILE="${XROAD_UPGRADE_CONFIG_FILE:-}"
 XROAD_UPGRADE_UNATTENDED="${XROAD_UPGRADE_UNATTENDED:-}"
@@ -56,6 +56,10 @@ parse_args() {
 }
 
 show_help() {
+    # shellcheck source=/dev/null
+    [[ -f "$SCRIPT_DIR/lib/dsp_ports.sh" ]] && source "$SCRIPT_DIR/lib/dsp_ports.sh"
+    local did_default="${DSP_DEFAULT_DID_PORT:-built in}"
+    local dsp_default="${DSP_DEFAULT_DSP_PORT:-built in}"
     cat << EOF
 Usage: $(basename "$0") [OPTIONS]
 
@@ -67,8 +71,8 @@ OPTIONS:
     -h, --help                  Show this help message
 
 CONFIG FILE VARIABLES (set with --config-file):
-    XROAD_DID_PORT              Port for the dataspace identity (DID) documents, 1024-65535 (default: $DSP_DEFAULT_DID_PORT)
-    XROAD_DSP_PORT              Port for the Dataspace Protocol (DSP), 1024-65535 (default: $DSP_DEFAULT_DSP_PORT)
+    XROAD_DID_PORT              Port for the dataspace identity (DID) documents, 1024-65535 (default: $did_default)
+    XROAD_DSP_PORT              Port for the Dataspace Protocol (DSP), 1024-65535 (default: $dsp_default)
                                 Asked interactively when not set; with XROAD_UPGRADE_UNATTENDED=true the defaults are used.
                                 Stored before the services start; a port that is already stored is kept.
 
@@ -134,6 +138,12 @@ start_failure_hint() {
   printf 'Do not re-run the wizard: it accepts only 7.8 installations.'
 }
 
+# Loads the DID and DSP port questions. They need lib/dsp_ports.sh, which the preflight has checked.
+load_dsp_port_prompt() {
+  # shellcheck source=lib/dsp_port_prompt.sh
+  source "$SCRIPT_DIR/lib/dsp_port_prompt.sh"
+}
+
 # Chooses the DID and DSP ports. Unattended runs use the defaults for a missing port, interactive runs ask.
 # A secondary node asks for and stores no ports.
 select_upgrade_dsp_ports() {
@@ -195,10 +205,7 @@ main() {
   export XROAD_DID_PORT
   export XROAD_DSP_PORT
 
-  # An invalid port stops the wizard before any change is made.
-  validate_dsp_port_config
-
- # Validate the source version before installing interactive prerequisites.
+  # Validate the source version before installing interactive prerequisites.
   bash "$SCRIPT_DIR/tasks/migration/check_version_gate.sh" --no-confirm
   log_message ""
 
@@ -216,60 +223,66 @@ main() {
   # Step 1: Version gate — fail fast if not 7.8.x.
   run_step "check_version_gate.sh" \
     "Version gate passed" \
-    "Pre-flight check failed. No changes made. Fix the issue and re-run the wizard."
+    "Version check failed. No changes were made to the X-Road installation. Fix the issue and re-run the wizard."
 
-  # Step 1a: Choose the DID and DSP ports — asked before any change, stored in Step 12b before the services start.
+  # Step 1a: Preflight — checks every prerequisite of the later steps and writes nothing. Lists all problems at once.
+  run_step "preflight_checks.sh" \
+    "Preflight checks passed" \
+    "Preflight failed. No changes were made to the X-Road installation. Fix every problem listed above and re-run the wizard."
+
+  # The ACME keystore password question runs in this process, so the answer reaches the later steps.
+  prompt_acme_keystore_password
+
+  # Step 1b: Choose the DID and DSP ports — asked before any change, stored in Step 12b before the services start.
+  # An invalid port stops the wizard before any change is made.
+  load_dsp_port_prompt
+  validate_dsp_port_config
   select_upgrade_dsp_ports
 
   # Step 2: Download migration-CLI JAR — must exist before stopping services.
   run_step "download_migration_cli.sh" \
     "Migration-CLI downloaded" \
-    "Migration CLI download failed. No services stopped yet. Check XROAD_MIGRATION_CLI_URL and network connectivity."
+    "Migration CLI download failed. No changes were made to the X-Road installation. Check XROAD_MIGRATION_CLI_URL and network connectivity."
 
-  # Step 3: Snapshot /etc/xroad to a timestamped tar.gz in /var/lib/xroad — must run before the first on-disk mutation (Step 4).
+  # Step 3: Snapshot /etc/xroad to a timestamped tar.gz in /var/lib/xroad — must run before the first change to the system.
   run_step "backup_etc_xroad.sh" \
     "/etc/xroad backup created" \
-    "Backup of /etc/xroad failed. No further changes have been made. Free up disk space or fix permissions on /etc/xroad and /var/lib/xroad and re-run the wizard."
+    "Backup of /etc/xroad failed. No changes were made to the X-Road installation. Free up disk space or fix permissions on /etc/xroad and /var/lib/xroad and re-run the wizard."
 
-  # Step 4: Migrate db.properties to V8 format — add xroad.db.* prefix, backup original.
-  run_step "migrate_db_properties.sh" \
-    "db.properties migrated to V8 format" \
-    "db.properties migration failed. Original file is preserved at /etc/xroad/db.properties.bak (if a backup was written). Restore it and re-run the wizard."
-
-  # Step 5: PostgreSQL pre-flight — parse db.properties and verify PG >= 15.
-  run_step "check_pg_preflight.sh" \
-    "PostgreSQL pre-flight passed" \
-    "Pre-flight check failed. No changes made. Fix the issue and re-run the wizard."
-
-  # Step 6: OpenBao repository setup — required before stopping services.
+  # Step 6: OpenBao repository setup — the first change to the system; required before stopping services.
   run_step "setup_openbao_repo.sh" \
     "OpenBao repository configured" \
-    "OpenBao repository setup failed. No destructive steps executed. Check network and OPENBAO_MIRROR settings."
+    "OpenBao repository setup failed. The OpenBao repository configuration may be partly changed (see this step's log messages). X-Road 7.8 is still installed and its services were not stopped. Check network and OPENBAO_MIRROR settings, then re-run the wizard."
 
   # Step 6a: Record the 7.8 operational monitoring state — must run before the services stop and before the package step removes the add-on files.
   run_step "capture_op_monitor_state.sh" \
     "Operational monitoring state recorded" \
-    "Recording the operational monitoring state failed. No services stopped yet. Fix the issue and re-run the wizard."
+    "Recording the operational monitoring state failed. The OpenBao repository is configured; no services stopped yet. Fix the issue and re-run the wizard."
 
   # Step 6b: Record the installed country package — must run before the package step so it is upgraded with the base package.
   run_step "capture_country_package.sh" \
     "Country package recorded" \
-    "Recording the country package failed. No services stopped yet. Fix the issue and re-run the wizard."
+    "Recording the country package failed. The OpenBao repository is configured; no services stopped yet. Fix the issue and re-run the wizard."
 
   # Step 7: Stop X-Road services — dynamic discovery, polling wait.
   run_step "stop_xroad_services.sh" \
     "X-Road services stopped" \
-    "Service stop failed. Some services may still be running. Check: systemctl status xroad-proxy xroad-signer"
+    "Service stop failed. The OpenBao repository is configured and some services may still be running. Check: systemctl status xroad-proxy xroad-signer"
 
   # Step 8: Switch to V8 repository — backup V7 repo file, write V8 repo.
   run_step "switch_v8_repository.sh" \
     "V8 repository activated" \
-    "Repository switch failed. Services are stopped. Restore V7 repo from: /etc/apt/sources.list.d/xroad.list.v7.bak.* (DEB) or /etc/yum.repos.d/ (RPM)"
+    "Repository switch failed. The OpenBao repository is configured and the services are stopped. Restore V7 repo from: /etc/apt/sources.list.d/xroad.list.v7.bak.* (DEB) or /etc/yum.repos.d/ (RPM)"
+
+  # Step 8a: Migrate db.properties to V8 format — add xroad.db.* prefix, backup original. Runs once the 7.8 services are stopped, before the first step that reads the new keys.
+  run_step "migrate_db_properties.sh" \
+    "db.properties migrated to V8 format" \
+    "db.properties migration failed. X-Road services are stopped and the V8 repository is active. The original file is preserved at /etc/xroad/db.properties.bak (if a backup was written). Restore it and re-run the wizard."
 
   # Step 9: Fix duplicate serverconf.identifier rows before Liquibase migration. If the fix fails, correct the data manually and re-run the upgrade wizard.
   run_step "fix_serverconf_identifier_duplicates.sh" \
     "serverconf.identifier deduplication finished" \
-    "serverconf.identifier deduplication failed. Fix the problematic rows manually and re-run the upgrade wizard."
+    "serverconf.identifier deduplication failed. X-Road services are stopped, the V8 repository is active and db.properties is in the V8 format. Fix the problematic rows manually and re-run the upgrade wizard."
 
   # Step 10: Upgrade packages — apt-get install / yum update -y for xroad-securityserver, plus xroad-opmonitor and the country package when they were installed in 7.8.
   run_step "upgrade_packages.sh" \
