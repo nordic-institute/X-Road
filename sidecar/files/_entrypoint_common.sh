@@ -242,6 +242,8 @@ write_node_ini() {
 XROAD_SCRIPT_LOCATION=/usr/share/xroad/scripts
 DB_PROPERTIES=/etc/xroad/db.properties
 
+DB_PROPERTIES_RSYNC_CMD="rsync -q -e 'ssh -i /etc/.ssh/id_rsa -o BatchMode=yes -o StrictHostKeyChecking=no -o ConnectTimeout=5' -az --timeout=10 xroad-sync@${XROAD_PRIMARY_DNS:-}:$DB_PROPERTIES $DB_PROPERTIES"
+
 if [ -f /etc/xroad.properties ]; then
   # makes it possible to "mount" a file to /etc/xroad.properties
   ROOT_PROPERTIES=/etc/xroad.properties
@@ -279,6 +281,20 @@ chown xroad:xroad /etc/xroad /var/lib/xroad /var/tmp/xroad
 NODE_TYPE=$(resolve_node_type)
 require_cluster_mode_hosts "$NODE_TYPE"
 write_node_ini
+
+# Fails before package reconfiguration, so a secondary started before its
+# primary keeps its one-time reconfigure; the restart policy retries.
+if [[ "$NODE_TYPE" == "secondary" ]]; then
+  if [ -z "${XROAD_PRIMARY_DNS:-}" ]; then
+    warn "XROAD_NODE_TYPE=secondary requires XROAD_PRIMARY_DNS to be set"
+    exit 1
+  fi
+  log "Copying db.properties from $XROAD_PRIMARY_DNS"
+  if ! su -c "$DB_PROPERTIES_RSYNC_CMD" xroad |& sed 's/^/    /'; then
+    warn "Copying db.properties from $XROAD_PRIMARY_DNS failed"
+    exit 1
+  fi
+fi
 
 if [[ -n "$XROAD_ADMIN_USER" ]] && ! getent passwd "$XROAD_ADMIN_USER" &>/dev/null; then
   # Configure admin user with user-supplied username and password
@@ -443,6 +459,24 @@ configure_opmonitor_metaspace
 configure_secret_store
 configure_secret_store_trust_env
 create_backup_dir_if_not_exists
+
+case "$NODE_TYPE" in
+primary)
+  mkdir -p /run/sshd && chmod 0755 /run/sshd
+  ssh-keygen -A >/dev/null
+  if [ -f "$DB_PROPERTIES" ]; then
+    chown xroad:xroad "$DB_PROPERTIES" && chmod 640 "$DB_PROPERTIES"
+  fi
+  if [ -f /etc/.ssh/id_rsa.pub ]; then
+    ln -f -s /etc/.ssh/id_rsa.pub /home/xroad-sync/.ssh/authorized_keys
+  fi
+  /usr/sbin/sshd
+  ;;
+secondary)
+  echo "* * * * * xroad $DB_PROPERTIES_RSYNC_CMD 2>&1" >/etc/cron.d/xroad-db-properties-sync
+  chmod 644 /etc/cron.d/xroad-db-properties-sync
+  ;;
+esac
 
 if [[ "${XROAD_MIGRATION_MODE:-}" == "true" && "$RECONFIG_REQUIRED" == "true" && "$RECONFIGURED" != "true" ]]; then
   warn "Package reconfiguration failed, migration not finished"
