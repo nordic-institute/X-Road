@@ -7,19 +7,18 @@ Usage: docker-build.sh [--target=main] [--no-cache] [--no-mirror]
                         [--packages-path=DIR] [version] [tag] [repo] [dist] [repo_key]
 
   --target=main        Build only the main image. With no --target, all
-                       images (main, country variants, kubernetesBalancer)
-                       are built. "--target=full" is accepted as an alias
-                       for "main".
+                       images (main, country variants) are built.
+                       "--target=full" is accepted as an alias for "main".
   --no-cache           Pass --no-cache to every docker build.
   --no-mirror          Skip the package-mirror build args even if the
                        XROAD_MIRROR_* environment variables are set.
   --packages-path=DIR  Build the main image from a local directory of
                        tree-built Ubuntu DEBs instead of an X-Road apt
                        repository (PACKAGE_SOURCE=internal, DIR bind-mounted
-                       as the "packages" build context). Country variants and
-                       kubernetesBalancer images, which do not install X-Road
-                       packages of their own, are unaffected. DIR must exist
-                       and contain at least one file.
+                       as the "packages" build context). Country variants,
+                       which do not install X-Road packages of their own,
+                       are unaffected. DIR must exist and contain at least
+                       one file.
   -h, --help           Show this help.
 
 XROAD_MIGRATION_CLI_URL overrides the URL the main image downloads migration
@@ -130,23 +129,32 @@ if [[ "$no_mirror" != "true" ]] && [[ -n "${XROAD_MIRROR_UBUNTU_URL-}" ]] && [[ 
 fi
 
 build() {
-  echo "BUILDING $tag:$version$2 using ${1#$dir/}"
+  echo "BUILDING $tag:$version using Dockerfile"
   local build_args=($no_cache --build-arg "VERSION=$version" --build-arg "TAG=$tag")
   [[ -n $repo ]] && build_args+=(--build-arg "REPO=$repo")
   [[ -n $repo_key ]] && build_args+=(--build-arg "REPO_KEY=$repo_key")
   [[ -n $dist ]] && build_args+=(--build-arg "DIST=$dist")
   [[ -n ${LABEL-} ]] && build_args+=(--label "$LABEL")
-  local package_args=()
-  [[ "${3:-}" == "true" ]] && package_args=("${PACKAGE_BUILD_ARGS[@]+"${PACKAGE_BUILD_ARGS[@]}"}")
-  docker build --progress=plain -f "$1" "${build_args[@]}" "${package_args[@]+"${package_args[@]}"}" "${MIRROR_BUILD_ARGS[@]}" "${SHARED_SCRIPT_BUILD_ARGS[@]}" -t "$tag:$version$2" "$dir"
+  docker build --progress=plain -f "$dir/Dockerfile" "${build_args[@]}" "${PACKAGE_BUILD_ARGS[@]+"${PACKAGE_BUILD_ARGS[@]}"}" "${MIRROR_BUILD_ARGS[@]}" "${SHARED_SCRIPT_BUILD_ARGS[@]}" -t "$tag:$version" "$dir"
 }
 
+copy_variant_conf() {
+  local variant=$1
+  local build_conf_dir="$dir/build/etc/xroad/conf.d"
+  rm -rf build
+  mkdir -p "$build_conf_dir"
+  cp "$dir/../deployment/native-packages/src/xroad/default-configuration/override-securityserver-$variant.ini" "$build_conf_dir"
+}
+
+
 build_variant() {
-  echo "BUILDING variant $tag:$version$1-$2"
+  echo "BUILDING variant $tag:$version-$1"
+  copy_variant_conf "$1"
   docker build --progress=plain -f "$dir/Dockerfile-variant" \
-    --build-arg "FROM=$tag:$version$1" \
-    --build-arg "VARIANT=$2" \
-    -t "$tag:$version$1-$2" "$dir"
+    --build-arg "VERSION=$version" \
+    --build-arg "FROM=$tag:$version" \
+    --build-arg "VARIANT=$1" \
+    -t "$tag:$version-$1" "$dir"
 }
 
 # Ensure the base image is warmed
@@ -157,22 +165,12 @@ else
 fi
 
 if $build_all || [[ "$target" == "main" ]]; then
-  build "$dir/Dockerfile" "" true
+  build
 fi
 
 if $build_all; then
-  build_variant "" "fi"
-  build_variant "" "ee"
-  build_variant "" "fo"
-  build_variant "" "is"
-
-  build "$dir/kubernetesBalancer/primary/Dockerfile" "-primary"
-  build "$dir/kubernetesBalancer/secondary/Dockerfile" "-secondary"
-
-  build_variant "-primary" "fi"
-  build_variant "-secondary" "fi"
-  build_variant "-primary" "is"
-  build_variant "-secondary" "is"
-  build_variant "-primary" "ee"
-  build_variant "-secondary" "ee"
+  build_variant "fi"
+  build_variant "ee"
+  build_variant "fo"
+  build_variant "is"
 fi
