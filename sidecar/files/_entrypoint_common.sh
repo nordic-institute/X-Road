@@ -285,6 +285,10 @@ write_node_ini
 # Fails before package reconfiguration, so a secondary started before its
 # primary keeps its one-time reconfigure; the restart policy retries.
 if [[ "$NODE_TYPE" == "secondary" ]]; then
+  if [ "${XROAD_MIGRATION_MODE:-}" = "true" ]; then
+    warn "A secondary is not migrated: start it on an empty /etc/xroad volume after the primary is migrated"
+    exit 1
+  fi
   if [ -z "${XROAD_PRIMARY_DNS:-}" ]; then
     warn "XROAD_NODE_TYPE=secondary requires XROAD_PRIMARY_DNS to be set"
     exit 1
@@ -483,6 +487,11 @@ if [[ "${XROAD_MIGRATION_MODE:-}" == "true" && "$RECONFIG_REQUIRED" == "true" &&
   exit 1
 fi
 run_migration_phase finish
+
+# The 7.8.3 cleanup above deletes conf.d/*.ini, including the node.ini written
+# earlier, so it is written again here. A no-op outside migration mode.
+write_node_ini
+
 unset XROAD_MIGRATION_SOFTTOKEN_PIN
 
 # The configuration is only recorded as provisioned once the operator's hooks
