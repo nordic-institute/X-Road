@@ -20,7 +20,7 @@ dependencies {
   intTestImplementation(project(":service:op-monitor:op-monitor-core")) {
     exclude(group = "org.jboss.slf4j", module = "slf4j-jboss-logmanager")
   }
-  // Brings the issuer provisioning gRPC stub, and grpc-nettyShaded (TlsChannelCredentials support) transitively
+  // Brings the issuer provisioning gRPC stub, and grpc-nettyShaded (the Netty gRPC transport) transitively
   // through its own api(project(":lib:rpc-core")).
   intTestImplementation(project(":service:ds-issuer-service:ds-issuer-service-provisioning-protocol"))
 }
