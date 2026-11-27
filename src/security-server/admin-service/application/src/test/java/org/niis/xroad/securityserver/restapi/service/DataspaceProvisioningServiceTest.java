@@ -711,6 +711,29 @@ class DataspaceProvisioningServiceTest {
     }
 
     @Test
+    void ensureControlPlaneContextUsesTheRegisteredAddressHostForTheStsUrlWhenTheIdentityHubUrlIsUnset() {
+        when(dataspace.getIdentityHubUrl()).thenReturn("");
+        var hubDid = ParticipantIdentifierScheme.memberDid(MEMBER, SS_HOST);
+
+        service.ensureControlPlaneContext(MEMBER_CONTEXT, hubDid);
+
+        verify(controlPlaneClient).putParticipantContextConfig(eq(MEMBER_CONTEXT.participantId()), eq(hubDid),
+                eq("https://" + SS_ADDRESS + ":7184/api/sts/token"));
+    }
+
+    @Test
+    void ensureControlPlaneContextBracketsAnIpv6RegisteredAddressInTheStsUrl() {
+        when(dataspace.getIdentityHubUrl()).thenReturn("");
+        when(globalConfProvider.getSecurityServerAddress(SERVER_ID)).thenReturn("2001:db8::1");
+        var hubDid = ParticipantIdentifierScheme.memberDid(MEMBER, SS_HOST);
+
+        service.ensureControlPlaneContext(MEMBER_CONTEXT, hubDid);
+
+        verify(controlPlaneClient).putParticipantContextConfig(eq(MEMBER_CONTEXT.participantId()), eq(hubDid),
+                eq("https://[2001:db8::1]:7184/api/sts/token"));
+    }
+
+    @Test
     void ensureParticipantContextReencodesPercentEscapedCtxIdInCredentialServiceUrl() {
         var memberWithPlus = ClientId.Conf.create("TEST", "ORG", "222+A");
         when(dsParticipantRepository.findByMemberIdentifier(memberWithPlus))

@@ -29,11 +29,13 @@ package org.niis.xroad.securityserver.restapi.service;
 import lombok.RequiredArgsConstructor;
 import org.niis.xroad.common.core.exception.XrdRuntimeException;
 import org.niis.xroad.securityserver.restapi.config.AdminServiceProperties;
+import org.niis.xroad.serverconf.impl.ownserver.OwnAddress;
 import org.niis.xroad.serverconf.impl.ownserver.OwnSecurityServerResolver;
 import org.springframework.stereotype.Component;
 
 import java.net.URI;
 import java.util.Optional;
+import java.util.function.Supplier;
 
 import static org.apache.commons.lang3.StringUtils.isBlank;
 import static org.niis.xroad.common.core.exception.ErrorCode.VALIDATION_ERROR;
@@ -52,8 +54,9 @@ public class IdentityHubHostResolver {
      * The reason reported while neither the URL setting nor a registered address gives a host.
      */
     public static final String UNRESOLVED_REASON = "The identity hub host is unknown: "
-            + "xroad.proxy-ui-api.dataspace.identity-hub-url is not set and this Security Server has no registered "
-            + "address in global configuration";
+            + "xroad.proxy-ui-api.dataspace.identity-hub-url is not set and no registered address is available "
+            + "(this Security Server is not registered yet, its owner is not initialised, or global configuration "
+            + "is unavailable)";
 
     private final AdminServiceProperties adminServiceProperties;
     private final OwnSecurityServerResolver ownSecurityServerResolver;
@@ -63,9 +66,24 @@ public class IdentityHubHostResolver {
      * @throws XrdRuntimeException with {@code VALIDATION_ERROR} if the configured URL has no resolvable host
      */
     public Optional<String> resolve() {
+        return resolve(ownSecurityServerResolver::address);
+    }
+
+    /**
+     * Like {@link #resolve()}, for a caller that has already resolved the own address.
+     *
+     * @param ownAddress the own address as {@link OwnSecurityServerResolver#address()} returned it
+     * @return the host of the configured identity-hub URL, else the registered address, else empty
+     * @throws XrdRuntimeException with {@code VALIDATION_ERROR} if the configured URL has no resolvable host
+     */
+    public Optional<String> resolve(OwnAddress ownAddress) {
+        return resolve(() -> ownAddress);
+    }
+
+    private Optional<String> resolve(Supplier<OwnAddress> ownAddress) {
         var url = adminServiceProperties.getDataspace().getIdentityHubUrl();
         if (isBlank(url)) {
-            return ownSecurityServerResolver.address().registeredAddress();
+            return ownAddress.get().registeredAddress();
         }
         return Optional.of(hostOf(url));
     }

@@ -93,7 +93,7 @@ public class DataspaceProvisioningStatusService {
                 .forEach(context -> memberPublications.put(context.participantId(),
                         readMemberPublication(context, memberRows, differences)));
 
-        return new DataspaceStatus(true, authCertRegistered, readServerStatus(system, dspBaseUrl, differences),
+        return new DataspaceStatus(true, authCertRegistered, readServerStatus(system, dspBaseUrl, differences, address),
                 contextStatuses, memberPublications);
     }
 
@@ -115,18 +115,18 @@ public class DataspaceProvisioningStatusService {
     }
 
     private ServerStatus readServerStatus(Optional<DsParticipantEntity> system, @Nullable String dspBaseUrl,
-            Differences differences) {
+            Differences differences, OwnAddress address) {
         var state = system.map(DsParticipantEntity::getPublicationState).orElse(PublicationState.NOT_SENT);
         var mismatch = differences.systemMismatch();
         return new ServerStatus(readinessPredicates.isDataspaceReady(), dspBaseUrl,
                 state, system.map(DsParticipantEntity::getPublicationReason).orElse(null),
-                mismatch.systemDid(), mismatch.dspBaseUrl(), differences.hostStatus(), identityHubHostReason());
+                mismatch.systemDid(), mismatch.dspBaseUrl(), differences.hostStatus(), identityHubHostReason(address));
     }
 
     @Nullable
-    private String identityHubHostReason() {
+    private String identityHubHostReason(OwnAddress address) {
         try {
-            return identityHubHostResolver.resolve().isEmpty() ? IdentityHubHostResolver.UNRESOLVED_REASON : null;
+            return identityHubHostResolver.resolve(address).isEmpty() ? IdentityHubHostResolver.UNRESOLVED_REASON : null;
         } catch (XrdRuntimeException e) {
             return e.getDetails();
         }

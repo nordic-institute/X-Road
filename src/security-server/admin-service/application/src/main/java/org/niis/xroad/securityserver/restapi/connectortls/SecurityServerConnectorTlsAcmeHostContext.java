@@ -74,7 +74,7 @@ class SecurityServerConnectorTlsAcmeHostContext implements ConnectorTlsAcmeHostC
         try {
             var host = identityHubHostResolver.resolve();
             if (host.isEmpty()) {
-                log.info("DS TLS ACME unavailable: {}", IdentityHubHostResolver.UNRESOLVED_REASON);
+                log.debug("DS TLS ACME unavailable: {}", IdentityHubHostResolver.UNRESOLVED_REASON);
             }
             return host.orElse(null);
         } catch (XrdRuntimeException e) {

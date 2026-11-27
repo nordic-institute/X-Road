@@ -35,10 +35,12 @@ import org.niis.xroad.securityserver.restapi.config.AdminServiceProperties;
 import org.niis.xroad.securityserver.restapi.config.AdminServiceProperties.Dataspace;
 import org.niis.xroad.serverconf.impl.ownserver.OwnAddress;
 import org.niis.xroad.serverconf.impl.ownserver.OwnSecurityServerResolver;
+import org.niis.xroad.serverconf.impl.ownserver.OwnerNotInitialised;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.niis.xroad.common.core.exception.ErrorCode.VALIDATION_ERROR;
 
@@ -72,7 +74,9 @@ class IdentityHubHostResolverTest {
 
     @Test
     void refusesAConfiguredUrlWithoutAHostInsteadOfFallingBack() {
-        assertThatThrownBy(() -> resolver("identity-hub-placeholder", REGISTERED).resolve())
+        var resolver = resolver("identity-hub-placeholder", REGISTERED);
+
+        assertThatThrownBy(resolver::resolve)
                 .isInstanceOfSatisfying(XrdRuntimeException.class, e -> {
                     assertThat(e.getErrorCode()).isEqualTo(VALIDATION_ERROR.code());
                     assertThat(e.getDetails()).contains("identity-hub-placeholder");
@@ -81,17 +85,42 @@ class IdentityHubHostResolverTest {
 
     @Test
     void refusesAMalformedConfiguredUrl() {
-        assertThatThrownBy(() -> resolver("https://ih example.org", REGISTERED).resolve())
-                .isInstanceOf(XrdRuntimeException.class);
+        var resolver = resolver("https://ih example.org", REGISTERED);
+
+        assertThatThrownBy(resolver::resolve).isInstanceOf(XrdRuntimeException.class);
+    }
+
+    @Test
+    void resolvesTheGivenOwnAddressWithoutReadingItAgain() {
+        var ownResolver = mock(OwnSecurityServerResolver.class);
+        var resolver = resolver(null, ownResolver);
+
+        assertThat(resolver.resolve(REGISTERED)).contains("ss1.example.org");
+        assertThat(resolver.resolve(new OwnerNotInitialised())).isEmpty();
+        assertThat(resolver.resolve(new OwnAddress.GlobalConfUnavailable(new IllegalStateException()))).isEmpty();
+        verifyNoInteractions(ownResolver);
+    }
+
+    @Test
+    void theUnresolvedReasonNamesEveryStateThatGivesNoRegisteredAddress() {
+        assertThat(IdentityHubHostResolver.UNRESOLVED_REASON)
+                .contains("identity-hub-url is not set")
+                .contains("not registered yet")
+                .contains("owner is not initialised")
+                .contains("global configuration is unavailable");
     }
 
     private static IdentityHubHostResolver resolver(String identityHubUrl, OwnAddress address) {
+        var ownResolver = mock(OwnSecurityServerResolver.class);
+        when(ownResolver.address()).thenReturn(address);
+        return resolver(identityHubUrl, ownResolver);
+    }
+
+    private static IdentityHubHostResolver resolver(String identityHubUrl, OwnSecurityServerResolver ownResolver) {
         var dataspace = mock(Dataspace.class);
         when(dataspace.getIdentityHubUrl()).thenReturn(identityHubUrl);
         var properties = mock(AdminServiceProperties.class);
         when(properties.getDataspace()).thenReturn(dataspace);
-        var ownResolver = mock(OwnSecurityServerResolver.class);
-        when(ownResolver.address()).thenReturn(address);
         return new IdentityHubHostResolver(properties, ownResolver);
     }
 }
