@@ -453,6 +453,14 @@ detect_xroad_version_rhel() {
   rpm -q --queryformat '%{VERSION}' xroad-proxy 2>/dev/null
 }
 
+# Prints the steps that recover a package step which stopped with X-Road 8 half installed.
+package_step_recovery_steps() {
+  printf '%s\n' \
+    "1. Finish the package installation. Ubuntu: run 'dpkg --configure -a', then 'apt-get -f install'. RHEL: run 'dnf upgrade -y \"xroad-*\"'." \
+    "2. Check that every X-Road package is fully installed at 8.x: on Ubuntu each line of 'dpkg -l \"xroad-*\"' for an installed package starts with 'ii'; on RHEL 'rpm -qa \"xroad-*\"' lists only 8.x versions. If not, do not go on: fix the package error first." \
+    "3. Run 'touch $UPGRADE_STATE_DIR/phase-packages.done', then re-run the wizard: it resumes after the package step."
+}
+
 # Decides what the wizard does from the installed xroad-proxy version and the state markers.
 # Sets XROAD_VERSION and XROAD_UPGRADE_MODE: "fresh" (7.8.x), "resume" (8.x, package step finished, upgrade
 # not finished) or "done" (8.x, upgrade.done present). Stops the script for any other installation.
@@ -473,7 +481,8 @@ classify_upgrade_state() {
     elif is_phase_done packages; then
       XROAD_UPGRADE_MODE=resume
     else
-      log_die "X-Road $XROAD_VERSION is installed, but this wizard did not install it: $UPGRADE_STATE_DIR has no record of its package step. The server was upgraded by other means, so the wizard cannot continue the upgrade."
+      log_die "X-Road $XROAD_VERSION is installed, but $UPGRADE_STATE_DIR has no record that this wizard finished its package step. Either the server was upgraded by other means, which the wizard cannot continue, or the package step stopped half-way. To recover from a package step that stopped half-way:
+$(package_step_recovery_steps)"
     fi
   else
     log_die "This upgrade wizard requires X-Road 7.8.x. Detected version: $XROAD_VERSION"

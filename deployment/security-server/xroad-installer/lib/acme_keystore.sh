@@ -5,12 +5,13 @@
 #
 # Usage (when sourced):
 #   acme_keystore_password           # Prints the password, or nothing when none is known
-#   acme_keystore_password_missing   # Returns 0 when acme.p12 exists and no password is known
-#   prompt_acme_keystore_password    # Interactive: asks for the password or a skip, exports the password
+#   acme_keystore_password_missing   # Returns 0 when acme.p12 exists, no password is known and the keys are not migrated yet
+#   prompt_acme_keystore_password    # Interactive: asks for the password or a skip, keeps the password in ACME_KEYSTORE_PROMPTED_PASSWORD
 #
 
 ACME_KEYSTORE_FILE="/etc/xroad/ssl/acme.p12"
 ACME_CONFIG_FILE="/etc/xroad/conf.d/acme.yml"
+ACME_KEYSTORE_PROMPTED_PASSWORD=""
 
 # Prints the password in the account-keystore-password field of acme.yml, without quotes.
 acme_yml_keystore_password() {
@@ -35,11 +36,13 @@ acme_keystore_password() {
 
 acme_keystore_password_missing() {
   [[ -f "$ACME_KEYSTORE_FILE" ]] || return 1
+  is_step_done acme-account-keys && return 1
   [[ -z "$(acme_keystore_password)" ]]
 }
 
 # Asks for the keystore password when acme.p12 exists and no password is known, or lets the operator skip.
-# The password stays in the environment of this run. Runs in the wizard process, so later steps see it.
+# The password is kept in the shell variable ACME_KEYSTORE_PROMPTED_PASSWORD, which is not exported: the caller
+# passes it to the migration step as XROAD_MIGRATION_ACME_KEYSTORE_PASSWORD for that call only.
 # Does nothing in unattended mode: the preflight has warned already.
 prompt_acme_keystore_password() {
   acme_keystore_password_missing || return 0
@@ -56,8 +59,9 @@ prompt_acme_keystore_password() {
     password=$(whiptail --title "ACME account keystore" --passwordbox \
       "Enter the password of $ACME_KEYSTORE_FILE." 10 60 3>&1 1>&2 2>&3) || password=""
     if [[ -n "$password" ]]; then
-      export XROAD_MIGRATION_ACME_KEYSTORE_PASSWORD="$password"
-      log_info "ACME account keystore password set for this run"
+      # shellcheck disable=SC2034 # read by xroad-upgrade.sh
+      ACME_KEYSTORE_PROMPTED_PASSWORD="$password"
+      log_info "ACME account keystore password set for the migration step"
       return 0
     fi
   fi

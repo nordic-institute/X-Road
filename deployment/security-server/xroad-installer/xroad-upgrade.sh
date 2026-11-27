@@ -125,7 +125,7 @@ run_step() {
       log_die "$failure_hint"
     else
       log_error "$failure_hint"
-      whiptail --msgbox "$failure_hint" 16 78 --title "Upgrade Failed"
+      whiptail --scrolltext --msgbox "$failure_hint" 22 78 --title "Upgrade Failed"
       exit $EXIT_ERROR
     fi
   fi
@@ -164,6 +164,12 @@ warn_pre_upgrade_backup_kept() {
     [[ -n "$backup" ]] || continue
     log_warn "The pre-upgrade backup of /etc/xroad was kept: $backup. It holds the token PIN and the private keys. Move it off this host or delete it."
   done < <(find_pre_upgrade_backups)
+}
+
+# Prints the recovery hint for a failed package step.
+package_failure_hint() {
+  printf '%s\n' "Package upgrade failed. V8 repo is active. Check this step's log messages for the package that failed. If xroad-securityserver is still at 7.8, fix the cause and re-run the wizard. If it is already at 8.x, the wizard has no record of the package step and will refuse to continue until you recover it:"
+  package_step_recovery_steps
 }
 
 # Prints the recovery hint for a failed version check. A resumed upgrade has changed the installation already.
@@ -309,7 +315,7 @@ main() {
     "Preflight checks passed" \
     preflight_failure_hint
 
-  # The ACME keystore password question runs in this process, so the answer reaches the migration step.
+  # The ACME keystore password question runs in this process; the answer reaches only the migration step.
   if upgrade_phase_pending migration; then
     prompt_acme_keystore_password
   fi
@@ -377,7 +383,7 @@ main() {
   # Step 10: Upgrade packages — apt-get install / yum update -y for xroad-securityserver, plus xroad-opmonitor and the country package when they were installed in 7.8.
   run_phase packages "upgrade_packages.sh" \
     "Security Server packages upgraded to 8.0" \
-    "Package upgrade failed. V8 repo is active. Check this step's log messages for the package that failed. If xroad-securityserver is still at 7.8, fix the cause and re-run the wizard. If it is already at 8.x, the wizard has no record of the package step and will not continue: finish the upgrade by hand."
+    package_failure_hint
 
   # Step 11: Migrate V7 on-disk TLS certificates/keys to the local secret store (KV xrd-secret/tls/*).
   run_phase tls "migrate_tls_to_secret_store.sh" \
@@ -385,7 +391,8 @@ main() {
     "TLS-to-secret-store migration failed. X-Road services are still stopped. Verify xroad-secret-store-local is installed and OpenBao is reachable, then re-run the wizard: it resumes at this step."
 
   # Step 12: Run migration-CLI subcommands — per-step confirmation + sentinel resumability.
-  run_phase migration "run_migration_cli.sh" \
+  XROAD_MIGRATION_ACME_KEYSTORE_PASSWORD="${ACME_KEYSTORE_PROMPTED_PASSWORD:-${XROAD_MIGRATION_ACME_KEYSTORE_PASSWORD:-}}" \
+    run_phase migration "run_migration_cli.sh" \
     "Migration-CLI steps completed" \
     "Migration failed. X-Road services are stopped. Fix the issue and re-run the wizard: it resumes at this step and skips the migration-CLI steps that finished."
 

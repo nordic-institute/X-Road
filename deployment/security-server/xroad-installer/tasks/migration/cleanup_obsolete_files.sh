@@ -17,7 +17,6 @@ OBSOLETE_PATHS=(
   "/etc/xroad/conf.d/*.ini"
   "/etc/xroad/devices.ini"
   "/etc/xroad/configuration-anchor.xml"
-  "/etc/xroad/signer"
   "/etc/xroad/conf.d/confclient-logback.xml"
   "/etc/xroad/conf.d/confclient-logback-service.xml"
   "/etc/xroad/conf.d/confproxy-logback.xml"
@@ -50,6 +49,7 @@ ADMIN_TLS_KEY_FILE="/etc/xroad/ssl/proxy-ui-api.key"
 ADMIN_TLS_KEYSTORE_FILE="/etc/xroad/ssl/proxy-ui-api.p12"
 ADMIN_TLS_CERT_FILE="/etc/xroad/ssl/proxy-ui-api.crt"
 LOCAL_INI="/etc/xroad/conf.d/local.ini"
+SIGNER_KEYCONF_DIR="/etc/xroad/signer"
 
 # Upgrade state of the wizard, removed last and the phase markers at the very end. upgrade.done is not listed: it keeps the version gate reporting a finished upgrade.
 STATE_PATHS=(
@@ -75,7 +75,8 @@ messagelog_keystore_path() {
   crudini --get "$LOCAL_INI" message-log messagelog-keystore 2>/dev/null || true
 }
 
-# Prints one line per key file whose content moved to OpenBao: "<path><TAB><step><TAB><yes|no>".
+# Prints one line per key file or directory whose content moved to OpenBao or the configuration database:
+# "<path><TAB><step><TAB><yes|no>".
 # The last field says whether the step that moves the key has finished.
 key_file_entries() {
   local migrated keystore
@@ -83,6 +84,10 @@ key_file_entries() {
   admin_tls_key_migrated && migrated=yes
   printf '%s\t%s\t%s\n' "$ADMIN_TLS_KEY_FILE" "tls" "$migrated"
   printf '%s\t%s\t%s\n' "$ADMIN_TLS_KEYSTORE_FILE" "tls" "$migrated"
+
+  migrated=no
+  is_step_done keyconf && migrated=yes
+  printf '%s\t%s\t%s\n' "$SIGNER_KEYCONF_DIR" "keyconf" "$migrated"
 
   migrated=no
   is_step_done acme-account-keys && migrated=yes
@@ -139,7 +144,7 @@ warn_if_key_files_kept() {
   local path step migrated
   while IFS=$'\t' read -r path step migrated; do
     if [[ "$migrated" == "no" && -e "$path" ]]; then
-      log_warn "Keeping $path: step $step has not completed, so its content may not be in OpenBao."
+      log_warn "Keeping $path: step $step has not completed, so its content may not be migrated."
     fi
   done < <(key_file_entries)
   return 0
@@ -232,8 +237,8 @@ delete_obsolete() {
     fi
   done
 
-  purge_removed_packages
   delete_paths "${resolved[@]}"
+  purge_removed_packages
   delete_paths "${state_files[@]}"
   ensure_upgrade_done_marker
   delete_paths "${phase_markers[@]}"
@@ -265,10 +270,25 @@ format_paths_for_prompt() {
       printf '%s\n' "${PIN_PATHS[@]}"
     fi
   } | format_group_for_prompt "V7 configuration files:"
-  migrated_key_paths | format_group_for_prompt "Key files, now stored in OpenBao:"
+  migrated_key_paths | format_group_for_prompt "Key files, now stored in OpenBao or the configuration database:"
   printf '%s\n' "${STATE_PATHS[@]}" | format_group_for_prompt "Upgrade wizard state (the record that the upgrade finished stays):"
   list_removed_packages | format_group_for_prompt "Removed packages, purged with their configuration files:"
   printf '%s\n' "Kept, because V8 reads it: ${KEPT_PATHS[*]}"
+  return 0
+}
+
+# Warns that the PIN files and key files still on the host hold secrets, after the operator chose to keep them.
+warn_secret_files_kept() {
+  local kept=() p step migrated
+  for p in "${PIN_PATHS[@]}"; do
+    [[ -e "$p" ]] && kept+=("$p")
+  done
+  while IFS=$'\t' read -r p step migrated; do
+    [[ -e "$p" ]] && kept+=("$p")
+  done < <(key_file_entries)
+  if [[ ${#kept[@]} -gt 0 ]]; then
+    log_warn "Obsolete V7 files were kept. These hold the token PIN or private keys: ${kept[*]}. Move them off this host or delete them once you have verified the upgrade."
+  fi
   return 0
 }
 
@@ -285,12 +305,14 @@ cleanup_obsolete() {
       ;;
     no|false|0|n)
       log_info "Keeping obsolete V7 files (XROAD_DELETE_OBSOLETE_FILES=$XROAD_DELETE_OBSOLETE_FILES)"
+      warn_secret_files_kept
       return 0
       ;;
     "")
       ;;
     *)
       log_warn "Unrecognised XROAD_DELETE_OBSOLETE_FILES=$XROAD_DELETE_OBSOLETE_FILES (use yes or no); keeping obsolete V7 files"
+      warn_secret_files_kept
       return 0
       ;;
   esac
@@ -320,6 +342,7 @@ EOF
     delete_obsolete
   else
     log_info "Keeping obsolete V7 files — remove them manually once you have verified the upgrade"
+    warn_secret_files_kept
   fi
 }
 

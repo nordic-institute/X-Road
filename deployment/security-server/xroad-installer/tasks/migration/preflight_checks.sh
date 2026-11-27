@@ -33,7 +33,7 @@ PREFLIGHT_CHECKS=(
   "check_helper_scripts:"
   "check_disk_space:packages"
   "check_v8_repository:packages"
-  "check_memory:packages"
+  "check_memory:services-start"
   "check_postgresql:services-start"
   "check_acme_keystore:migration"
 )
@@ -110,14 +110,18 @@ check_memory() {
 }
 
 # Asks the operator whether to continue on a server with too little memory. A decline stops the wizard with
-# EXIT_CANCELLED before any change.
+# EXIT_CANCELLED; a fresh run has changed nothing yet.
 confirm_low_memory() {
   [[ -n "$PREFLIGHT_MEMORY_WARNING" ]] || return 0
   if whiptail --title "Low memory" --yesno \
     "$PREFLIGHT_MEMORY_WARNING\n\nContinue the upgrade anyway?" 12 70; then
     log_info "Operator continues the upgrade despite the memory warning"
   else
-    log_warn "Upgrade cancelled by operator. No changes were made."
+    if [[ "${XROAD_UPGRADE_MODE:-fresh}" == "resume" ]]; then
+      log_warn "Upgrade cancelled by operator. Re-run the wizard to resume."
+    else
+      log_warn "Upgrade cancelled by operator. No changes were made."
+    fi
     exit "$EXIT_CANCELLED"
   fi
 }
@@ -219,7 +223,7 @@ check_postgresql() {
 
   local -a fields
   mapfile -t fields <<<"$connection"
-  result=$(pg_check_version "${fields[0]}" "${fields[1]}" "${fields[2]}" "${fields[3]}") \
+  result=$(pg_check_version "${fields[0]:-}" "${fields[1]:-}" "${fields[2]:-}" "${fields[3]:-}") \
     || preflight_fail "$result"
 }
 
