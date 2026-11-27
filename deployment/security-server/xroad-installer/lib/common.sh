@@ -327,6 +327,12 @@ UPGRADE_STATE_DIR="/var/lib/xroad-upgrade"
 COUNTRY_PACKAGE_STATE_FILE="$UPGRADE_STATE_DIR/country-package.state"
 OP_MONITOR_STATE_FILE="$UPGRADE_STATE_DIR/op-monitor.state"
 
+# Token PIN sources of X-Road 7 and the sentinel written once the PIN is in OpenBao.
+AUTOLOGIN_CUSTOM_SCRIPT="/usr/share/xroad/autologin/custom-fetch-pin.sh"
+AUTOLOGIN_DEFAULT_SCRIPT="/usr/share/xroad/autologin/default-fetch-pin.sh"
+AUTOLOGIN_PIN_FILE="/etc/xroad/autologin"
+TOKEN_PINS_SENTINEL="$UPGRADE_STATE_DIR/step-signer-token-pins.done"
+
 package_installed_ubuntu() {
   dpkg-query -W -f='${Status}' "$1" 2>/dev/null | grep -q '^install ok installed$'
 }

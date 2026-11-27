@@ -21,16 +21,46 @@ OBSOLETE_PATHS=(
   "/etc/xroad/db.properties.bak"
 )
 
-# Resolve OBSOLETE_PATHS into concrete existing paths (no-match returns empty).
-resolve_obsolete_paths() {
-  local results=()
-  local pattern match
-  for pattern in "${OBSOLETE_PATHS[@]}"; do
-    while IFS= read -r match; do
-      [[ -n "$match" ]] && results+=("$match")
-    done < <(compgen -G "$pattern" || true)
+# Files that hold the token PIN in plaintext. They are obsolete only once the
+# signer-token-pins migration has stored the PIN in OpenBao.
+PIN_PATHS=(
+  "$AUTOLOGIN_PIN_FILE"
+  "$AUTOLOGIN_CUSTOM_SCRIPT"
+)
+
+token_pins_migrated() {
+  [[ -f "$TOKEN_PINS_SENTINEL" ]]
+}
+
+# Print the paths to clean up: OBSOLETE_PATHS plus PIN_PATHS when the PIN is migrated.
+obsolete_patterns() {
+  printf '%s\n' "${OBSOLETE_PATHS[@]}"
+  if token_pins_migrated; then
+    printf '%s\n' "${PIN_PATHS[@]}"
+  fi
+}
+
+warn_if_pin_files_kept() {
+  token_pins_migrated && return 0
+  local kept=() p
+  for p in "${PIN_PATHS[@]}"; do
+    [[ -e "$p" ]] && kept+=("$p")
   done
-  printf '%s\n' "${results[@]}"
+  if [[ ${#kept[@]} -gt 0 ]]; then
+    log_warn "The token PIN was not migrated to OpenBao (step signer-token-pins has not completed). Keeping the files that hold it: ${kept[*]}"
+  fi
+  return 0
+}
+
+# Resolve the cleanup paths into concrete existing paths (no-match returns empty).
+resolve_obsolete_paths() {
+  local pattern match
+  while IFS= read -r pattern; do
+    while IFS= read -r match; do
+      [[ -n "$match" ]] && printf '%s\n' "$match"
+    done < <(compgen -G "$pattern" || true)
+  done < <(obsolete_patterns)
+  return 0
 }
 
 delete_obsolete() {
@@ -56,16 +86,18 @@ delete_obsolete() {
 
 format_paths_for_prompt() {
   local p
-  for p in "${OBSOLETE_PATHS[@]}"; do
+  while IFS= read -r p; do
     if [[ -d "$p" ]]; then
       printf '  %s  (directory)\n' "$p"
     else
       printf '  %s\n' "$p"
     fi
-  done
+  done < <(obsolete_patterns)
 }
 
 cleanup_obsolete() {
+  warn_if_pin_files_kept
+
   # Explicit env-var override (works in interactive and unattended).
   if [[ "$XROAD_DELETE_OBSOLETE_FILES" == "yes" || "$XROAD_DELETE_OBSOLETE_FILES" == "true" ]]; then
     delete_obsolete
@@ -98,7 +130,7 @@ Delete these obsolete files now?
 EOF
 )"
 
-  if whiptail --title "Delete obsolete V7 config files?" --yesno "$prompt" 18 78; then
+  if whiptail --title "Delete obsolete V7 config files?" --scrolltext --yesno "$prompt" 18 78; then
     delete_obsolete
   else
     log_info "Keeping obsolete V7 config files — remove them manually once you have verified the upgrade"

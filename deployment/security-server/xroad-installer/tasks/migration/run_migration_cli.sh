@@ -262,16 +262,15 @@ main() {
     fi
   fi
 
-  # signer-token-pins migrates token PINs from xroad-autologin scripts to OpenBao.
-  # Only meaningful when xroad-autologin is installed — detect by script presence
-  # at the paths the migration-cli probes (works on both Ubuntu and RHEL).
-  local autologin_custom="/usr/share/xroad/autologin/custom-fetch-pin.sh"
-  local autologin_default="/usr/share/xroad/autologin/default-fetch-pin.sh"
-  if [[ -f "$autologin_custom" || -f "$autologin_default" ]]; then
+  # signer-token-pins migrates token PINs to OpenBao. The package upgrade
+  # removes the packaged default fetch-pin script before this runs, so the PIN
+  # file counts as a source too. The migration-cli probes the same three paths
+  # and sets xroad.signer.autologin.enabled itself.
+  if [[ -f "$AUTOLOGIN_CUSTOM_SCRIPT" || -f "$AUTOLOGIN_DEFAULT_SCRIPT" || -f "$AUTOLOGIN_PIN_FILE" ]]; then
     run_migration_step "signer-token-pins" \
-      --description "Migrate signer token PINs\n  from: xroad-autologin fetch-pin scripts\n  into: OpenBao secret store"
+      --description "Migrate signer token PINs\n  from: fetch-pin scripts or the PIN file $AUTOLOGIN_PIN_FILE\n  into: OpenBao secret store"
   else
-    log_info "xroad-autologin not installed — skipping signer-token-pins migration"
+    log_info "No token PIN source found (checked $AUTOLOGIN_CUSTOM_SCRIPT, $AUTOLOGIN_DEFAULT_SCRIPT and $AUTOLOGIN_PIN_FILE) — skipping signer-token-pins migration"
   fi
 
   # file-to-db (acme): copies acme.yml into the database under xroad.acme,
