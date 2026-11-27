@@ -16,3 +16,7 @@ XROAD_DELETE_OBSOLETE_FILES=
 # A port that is not set uses the default (7183 and 8183); a port that is already stored is kept.
 #XROAD_DID_PORT=7183
 #XROAD_DSP_PORT=8183
+
+# A server with less than 5 GiB of RAM fails the preflight when unattended, and asks when interactive.
+# yes: warn and continue.
+#XROAD_SKIP_RAM_CHECK=yes

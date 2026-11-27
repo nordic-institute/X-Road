@@ -10,12 +10,20 @@ source "$SCRIPT_DIR/../../lib/acme_keystore.sh"
 XROAD_SS_PACKAGE="${XROAD_SS_PACKAGE:-xroad-securityserver}"
 XROAD_REPO_URL_OVERRIDE="${XROAD_REPO_URL_OVERRIDE:-}"
 XROAD_MIGRATION_UNATTENDED="${XROAD_MIGRATION_UNATTENDED:-}"
+XROAD_SKIP_RAM_CHECK="${XROAD_SKIP_RAM_CHECK:-}"
+XROAD_MEMINFO_PATH="${XROAD_MEMINFO_PATH:-/proc/meminfo}"
 
 DB_PROPS="/etc/xroad/db.properties"
 
 # Free space needed on / and /var: the package step (about 0.9 GiB download, 1.0 GiB installed), the two
 # data space services and OpenBao (about 0.6 GiB), the /etc/xroad backup (about 0.1 GiB), plus 20% headroom.
 PREFLIGHT_MIN_FREE_MIB=3072
+
+# Memory an X-Road 8 Security Server needs. Measured: the nine Java services, OpenBao and PostgreSQL use
+# 4056 MiB at most; the figure adds 25% headroom and rounds up to the next 512 MiB.
+PREFLIGHT_MIN_MEMORY_MIB=5120
+# The kernel reserves part of the RAM, so MemTotal of a host sold with the minimum size is below it.
+PREFLIGHT_MEMORY_TOLERANCE_PERCENT=95
 
 # Each check is a function that reports problems with preflight_fail and never exits. Append new checks here.
 # An entry is "check:phase". A check with a phase runs when that wizard step still has to run, so a resumed
@@ -25,11 +33,13 @@ PREFLIGHT_CHECKS=(
   "check_helper_scripts:"
   "check_disk_space:packages"
   "check_v8_repository:packages"
+  "check_memory:packages"
   "check_postgresql:services-start"
   "check_acme_keystore:migration"
 )
 
 PREFLIGHT_FAILURES=()
+PREFLIGHT_MEMORY_WARNING=""
 
 preflight_fail() {
   PREFLIGHT_FAILURES+=("$1")
@@ -70,6 +80,46 @@ check_disk_space() {
       preflight_fail "Free disk space on $mount is $free_mib MiB; the upgrade needs at least $PREFLIGHT_MIN_FREE_MIB MiB."
     fi
   done
+}
+
+# Below the minimum: an unattended run fails unless XROAD_SKIP_RAM_CHECK=yes, which warns and continues. An
+# interactive run warns here and asks once the other checks have passed (confirm_low_memory).
+report_low_memory() {
+  local problem="$1"
+  if [[ "$XROAD_SKIP_RAM_CHECK" == "yes" ]]; then
+    log_warn "$problem XROAD_SKIP_RAM_CHECK=yes: continuing."
+  elif [[ "$XROAD_MIGRATION_UNATTENDED" == "true" ]]; then
+    preflight_fail "$problem Add memory, or set XROAD_SKIP_RAM_CHECK=yes to continue anyway."
+  else
+    log_warn "$problem"
+    PREFLIGHT_MEMORY_WARNING="$problem"
+  fi
+}
+
+check_memory() {
+  local total_kib min_kib required_gib
+  required_gib=$(awk -v mib="$PREFLIGHT_MIN_MEMORY_MIB" 'BEGIN { printf "%g", mib / 1024 }')
+  min_kib=$((PREFLIGHT_MIN_MEMORY_MIB * 1024 * PREFLIGHT_MEMORY_TOLERANCE_PERCENT / 100))
+
+  total_kib=$(awk '/^MemTotal:/ { print $2 }' "$XROAD_MEMINFO_PATH" 2>/dev/null) || total_kib=""
+  if ! [[ "$total_kib" =~ ^[0-9]+$ ]]; then
+    report_low_memory "Cannot read the total memory from $XROAD_MEMINFO_PATH; X-Road 8 needs at least $required_gib GiB of RAM."
+  elif [[ "$total_kib" -lt "$min_kib" ]]; then
+    report_low_memory "This server has $((total_kib / 1024)) MiB of RAM; X-Road 8 needs at least $required_gib GiB of RAM."
+  fi
+}
+
+# Asks the operator whether to continue on a server with too little memory. A decline stops the wizard with
+# EXIT_CANCELLED before any change.
+confirm_low_memory() {
+  [[ -n "$PREFLIGHT_MEMORY_WARNING" ]] || return 0
+  if whiptail --title "Low memory" --yesno \
+    "$PREFLIGHT_MEMORY_WARNING\n\nContinue the upgrade anyway?" 12 70; then
+    log_info "Operator continues the upgrade despite the memory warning"
+  else
+    log_warn "Upgrade cancelled by operator. No changes were made."
+    exit "$EXIT_CANCELLED"
+  fi
 }
 
 check_repository_key() {
@@ -212,6 +262,8 @@ main() {
     done
     exit "$EXIT_ERROR"
   fi
+
+  confirm_low_memory
 
   log_message ""
   log_info "Preflight checks passed."

@@ -34,6 +34,8 @@ XROAD_DELETE_OBSOLETE_FILES="${XROAD_DELETE_OBSOLETE_FILES:-}"
 XROAD_DID_PORT="${XROAD_DID_PORT:-}"
 XROAD_DSP_PORT="${XROAD_DSP_PORT:-}"
 
+XROAD_SKIP_RAM_CHECK="${XROAD_SKIP_RAM_CHECK:-}"
+
 parse_args() {
   while [[ $# -gt 0 ]]; do
     case $1 in
@@ -78,6 +80,8 @@ CONFIG FILE VARIABLES (set with --config-file):
     XROAD_DSP_PORT              Port for the Dataspace Protocol (DSP), 1024-65535 (default: $dsp_default)
                                 Asked interactively when not set; with XROAD_UPGRADE_UNATTENDED=true the defaults are used.
                                 Stored before the services start; a port that is already stored is kept.
+    XROAD_SKIP_RAM_CHECK        Set to yes to continue on a server with less than 5 GiB of RAM (default: ask when
+                                interactive, fail when XROAD_UPGRADE_UNATTENDED=true)
 
 EXAMPLES:
     sudo ./xroad-upgrade.sh
@@ -258,6 +262,7 @@ main() {
   export XROAD_DELETE_OBSOLETE_FILES
   export XROAD_DID_PORT
   export XROAD_DSP_PORT
+  export XROAD_SKIP_RAM_CHECK
 
   # Decide fresh run, resume or nothing to do before installing interactive prerequisites.
   classify_upgrade_state
