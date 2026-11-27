@@ -8,43 +8,23 @@ source "$SCRIPT_DIR/../../lib/common.sh"
 
 XROAD_UPGRADE_CONFIRMED="${XROAD_UPGRADE_CONFIRMED:-}"
 
-version=""
-
 # Skip interactive confirmation when validating before whiptail setup.
 NO_CONFIRM=false
 
-detect_xroad_version_ubuntu() {
-  dpkg-query -W -f='${Version}' xroad-proxy 2>/dev/null
-}
-
-detect_xroad_version_rhel() {
-  rpm -q --queryformat '%{VERSION}' xroad-proxy 2>/dev/null
-}
-
-# Detect the installed xroad-proxy version and require 7.8.x.
-detect_and_validate_version() {
-  version=$(execute_by_os detect_xroad_version_ubuntu detect_xroad_version_rhel) || true
-
-  if [[ -z "$version" ]]; then
-    log_die "xroad-proxy package not found. Cannot determine X-Road version."
-  fi
-
-  log_message "Detected X-Road version: $version"
-
-  if ! [[ "$version" =~ ^7\.8\. ]]; then
-    log_die "This upgrade wizard requires X-Road 7.8.x. Detected version: $version"
-  fi
-}
-
 # Confirm the upgrade interactively.
 confirm_upgrade() {
+  local confirm_question="Proceed with upgrade to 8.0?"
+  if [[ "$XROAD_UPGRADE_MODE" == "resume" ]]; then
+    confirm_question="Resume the interrupted upgrade to 8.0?"
+  fi
+
   if [[ "${XROAD_UPGRADE_CONFIRMED:-}" == "yes" ]]; then
     log_info "Upgrade confirmed via XROAD_UPGRADE_CONFIRMED env var"
     return 0
   fi
 
   if whiptail --title "X-Road Upgrade Confirmation" --yesno \
-    "Detected X-Road version: $version\n\nProceed with upgrade to 8.0?" 10 60; then
+    "Detected X-Road version: $XROAD_VERSION\n\n$confirm_question" 10 60; then
     log_info "Operator confirmed upgrade"
   else
     log_warn_exit "Upgrade cancelled by operator"
@@ -79,10 +59,15 @@ main() {
 
   require_root
 
-  detect_and_validate_version
+  classify_upgrade_state
+
+  if [[ "$XROAD_UPGRADE_MODE" == "done" ]]; then
+    log_info "X-Road $XROAD_VERSION is already upgraded; nothing to do."
+    return 0
+  fi
 
   if [[ "$NO_CONFIRM" == "true" ]]; then
-    log_info "X-Road $version is supported for upgrade"
+    log_info "X-Road $XROAD_VERSION is supported for upgrade"
   else
     confirm_upgrade
     log_message ""

@@ -372,6 +372,88 @@ read_state_value() {
   sed -n "s/^${key}=//p" "$state_file"
 }
 
+# Creates the upgrade state directory when it is missing.
+ensure_sentinel_dir() {
+  if [[ ! -d "$UPGRADE_STATE_DIR" ]]; then
+    mkdir -p "$UPGRADE_STATE_DIR"
+    chmod 750 "$UPGRADE_STATE_DIR"
+    log_info "Created sentinel directory: $UPGRADE_STATE_DIR"
+  fi
+}
+
+# Sub-step sentinels of the migration CLI step.
+is_step_done() {
+  [[ -f "$UPGRADE_STATE_DIR/step-${1}.done" ]]
+}
+
+mark_step_done() {
+  touch "$UPGRADE_STATE_DIR/step-${1}.done"
+  log_info "Sentinel written: $UPGRADE_STATE_DIR/step-${1}.done"
+}
+
+# Each wizard step from the package step on leaves a marker when it finishes; upgrade.done follows the last one.
+# The phase names, in run order: packages, tls, migration, op-monitor-flag, dsp-ports, services-start, cleanup.
+# The markers are empty files: their presence is the state.
+UPGRADE_DONE_MARKER="$UPGRADE_STATE_DIR/upgrade.done"
+
+# The migration CLI JAR path; download_migration_cli.sh and run_migration_cli.sh use the same one.
+MIGRATION_CLI_JAR="/var/tmp/migration-cli.jar"
+
+is_phase_done() {
+  [[ -f "$UPGRADE_STATE_DIR/phase-${1}.done" ]]
+}
+
+mark_phase_done() {
+  ensure_sentinel_dir
+  touch "$UPGRADE_STATE_DIR/phase-${1}.done"
+  log_info "Step '$1' finished"
+}
+
+mark_upgrade_done() {
+  ensure_sentinel_dir
+  touch "$UPGRADE_DONE_MARKER"
+}
+
+# Returns 0 when the phase still has to run: always on a fresh run, and on a resume until its marker exists.
+upgrade_phase_pending() {
+  [[ "${XROAD_UPGRADE_MODE:-fresh}" != "resume" ]] || ! is_phase_done "$1"
+}
+
+detect_xroad_version_ubuntu() {
+  dpkg-query -W -f='${Version}' xroad-proxy 2>/dev/null
+}
+
+detect_xroad_version_rhel() {
+  rpm -q --queryformat '%{VERSION}' xroad-proxy 2>/dev/null
+}
+
+# Decides what the wizard does from the installed xroad-proxy version and the state markers.
+# Sets XROAD_VERSION and XROAD_UPGRADE_MODE: "fresh" (7.8.x), "resume" (8.x, package step finished, upgrade
+# not finished) or "done" (8.x, upgrade.done present). Stops the script for any other installation.
+classify_upgrade_state() {
+  XROAD_VERSION=$(execute_by_os detect_xroad_version_ubuntu detect_xroad_version_rhel) || true
+
+  if [[ -z "$XROAD_VERSION" ]]; then
+    log_die "xroad-proxy package not found. Cannot determine X-Road version."
+  fi
+
+  log_message "Detected X-Road version: $XROAD_VERSION"
+
+  if [[ "$XROAD_VERSION" =~ ^7\.8\. ]]; then
+    XROAD_UPGRADE_MODE=fresh
+  elif [[ "$XROAD_VERSION" =~ ^8\. ]]; then
+    if [[ -f "$UPGRADE_DONE_MARKER" ]]; then
+      XROAD_UPGRADE_MODE="done"
+    elif is_phase_done packages; then
+      XROAD_UPGRADE_MODE=resume
+    else
+      log_die "X-Road $XROAD_VERSION is installed, but this wizard did not install it: $UPGRADE_STATE_DIR has no record of its package step. The server was upgraded by other means, so the wizard cannot continue the upgrade."
+    fi
+  else
+    log_die "This upgrade wizard requires X-Road 7.8.x. Detected version: $XROAD_VERSION"
+  fi
+}
+
 # Prints the country package recorded before the upgrade, or "none".
 captured_country_package() {
   local country_pkg

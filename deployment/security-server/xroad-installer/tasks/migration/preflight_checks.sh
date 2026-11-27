@@ -18,12 +18,15 @@ DB_PROPS="/etc/xroad/db.properties"
 PREFLIGHT_MIN_FREE_MIB=3072
 
 # Each check is a function that reports problems with preflight_fail and never exits. Append new checks here.
+# An entry is "check:phase". A check with a phase runs when that wizard step still has to run, so a resumed
+# upgrade skips the checks of steps it has finished. A check without a phase runs every time and decides
+# for itself. The phase names are listed in lib/common.sh.
 PREFLIGHT_CHECKS=(
-  check_helper_scripts
-  check_disk_space
-  check_v8_repository
-  check_postgresql
-  check_acme_keystore
+  "check_helper_scripts:"
+  "check_disk_space:packages"
+  "check_v8_repository:packages"
+  "check_postgresql:services-start"
+  "check_acme_keystore:migration"
 )
 
 PREFLIGHT_FAILURES=()
@@ -34,14 +37,19 @@ preflight_fail() {
 
 check_helper_scripts() {
   local lib_dir="$SCRIPT_DIR/../../lib"
-  local -a required=(dsp_ports.sh)
+  local -a required=()
   local -a missing=()
   local file
 
-  case "$OS_FAMILY" in
-    debian) required+=(configure-mirror-openbao-deb.sh) ;;
-    rhel) required+=(configure-mirror-openbao-rpm.sh) ;;
-  esac
+  if upgrade_phase_pending dsp-ports; then
+    required+=(dsp_ports.sh)
+  fi
+  if upgrade_phase_pending packages; then
+    case "$OS_FAMILY" in
+      debian) required+=(configure-mirror-openbao-deb.sh) ;;
+      rhel) required+=(configure-mirror-openbao-rpm.sh) ;;
+    esac
+  fi
 
   for file in "${required[@]}"; do
     [[ -f "$lib_dir/$file" ]] || missing+=("$file")
@@ -187,9 +195,13 @@ main() {
     *) preflight_fail "Unsupported OS: $OS_NAME $OS_VERSION_ID. Supported: Ubuntu 24.04/26.04, RHEL 9/10." ;;
   esac
 
-  local check
-  for check in "${PREFLIGHT_CHECKS[@]}"; do
-    "$check"
+  local entry check phase
+  for entry in "${PREFLIGHT_CHECKS[@]}"; do
+    check="${entry%%:*}"
+    phase="${entry#*:}"
+    if [[ -z "$phase" ]] || upgrade_phase_pending "$phase"; then
+      "$check"
+    fi
   done
 
   if [[ ${#PREFLIGHT_FAILURES[@]} -gt 0 ]]; then

@@ -17,23 +17,6 @@ XROAD_MIGRATION_UNATTENDED="${XROAD_MIGRATION_UNATTENDED:-}"
 # This constant must match the destination set in download_migration_cli.sh.
 MIGRATION_CLI_JAR="/var/tmp/migration-cli.jar"
 
-ensure_sentinel_dir() {
-  if [[ ! -d "$UPGRADE_STATE_DIR" ]]; then
-    mkdir -p "$UPGRADE_STATE_DIR"
-    chmod 750 "$UPGRADE_STATE_DIR"
-    log_info "Created sentinel directory: $UPGRADE_STATE_DIR"
-  fi
-}
-
-is_step_done() {
-  [[ -f "$UPGRADE_STATE_DIR/step-${1}.done" ]]
-}
-
-mark_step_done() {
-  touch "$UPGRADE_STATE_DIR/step-${1}.done"
-  log_info "Sentinel written: $UPGRADE_STATE_DIR/step-${1}.done"
-}
-
 # Prompt the operator for the soft token PIN before the keyconf migration step.
 # The migration-CLI keyconf step reads the PIN from XROAD_MIGRATION_SOFTTOKEN_PIN
 prompt_for_softtoken_pin() {
