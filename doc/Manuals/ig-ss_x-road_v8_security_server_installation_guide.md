@@ -2,7 +2,7 @@
 
 **X-ROAD 8**
 
-Version: 1.6
+Version: 1.7
 Doc. ID: IG-SS-8
 
 ---
@@ -18,6 +18,7 @@ Doc. ID: IG-SS-8
 | 18.11.2026 | 1.4     | Added the DID and DSP port choice at installation                                  | Justas Samuolis   |
 | 18.11.2026 | 1.5     | Name the OpenBao configuration files in Annex C                                    | Ričardas Bučiūnas |
 | 26.11.2026 | 1.6     | Update network diagram and port listings, add the table of network interface ports | Petteri Kivimäki  |
+| 27.11.2026 | 1.7     | One memory figure (5 GB), data space units in the post-installation check          | Andres Rosenthal  |
 
 ## License
 
@@ -96,7 +97,7 @@ The software can be installed both on physical and virtualized hardware.
 
 | **Ref** |                                                                                                                      | **Explanation**                                                                                                                                                                                                                                                                            |
 |---------|----------------------------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| 1.0     | Ubuntu 24.04 or 26.04 (x86-64)<br>3 GB RAM, 3 GB free disk space                                                     | Minimum requirements without the `monitoring` and `op-monitoring` add-ons. With the add-ons minimum of 4 GB of RAM is required.                                                                                                                                                            |
+| 1.0     | Ubuntu 24.04 or 26.04 (x86-64)<br>5 GB RAM, 3 GB free disk space                                                     | Minimum requirements, including the data space services and the `monitoring` and `op-monitoring` add-ons.                                                                                                                                                                                  |
 | 1.1     | https://artifactory.niis.org/xroad8-snapshot-deb                                                                     | X-Road package repository                                                                                                                                                                                                                                                                  |
 | 1.2     | https://artifactory.niis.org/api/gpg/key/public                                                                      | The repository key.<br /><br />Hash: `935CC5E7FA5397B171749F80D6E3973B`<br  />Fingerprint: `A01B FE41 B9D8 EAF4 872F  A3F1 FB0D 532C 10F6 EC5B`<br  />3rd party key server: [Ubuntu key server](https://keyserver.ubuntu.com/pks/lookup?search=0xfb0d532c10f6ec5b&fingerprint=on&op=index) |
 | 1.3   | https://pkgs.openbao.org/deb                                                                                         | OpenBao package repository                                                                                                                                                                                                                                                                 |
@@ -210,7 +211,7 @@ Minimum recommended hardware parameters:
 
 * the server’s hardware (motherboard, CPU, network interface cards, storage system) must be supported by Ubuntu in general;
 * a 64-bit dual-core Intel, AMD or compatible CPU; AES instruction set support is highly recommended;
-* 4 GB RAM;
+* 5 GB RAM;
 * a 100 Mbps network interface card;
 * if necessary, interfaces for the use of hardware tokens.
 
@@ -419,6 +420,8 @@ The installation is successful if system services are started and the user inter
   xroad-auxiliary-service.service   loaded active running X-Road auxiliary service
   xroad-base.service               loaded active exited  X-Road initialization
   xroad-confclient.service         loaded active running X-Road confclient
+  xroad-ds-control-plane.service   loaded active running X-Road DS Control Plane
+  xroad-ds-identity-hub.service    loaded active running X-Road DS Identity Hub
   xroad-monitor.service            loaded active running X-Road Monitor
   xroad-proxy-ui-api.service       loaded active running X-Road Proxy UI REST API
   xroad-proxy.service              loaded active running X-Road Proxy
