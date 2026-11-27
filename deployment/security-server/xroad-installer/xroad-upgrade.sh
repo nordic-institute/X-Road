@@ -92,7 +92,10 @@ EOF
 # Args:
 #   $1 — task script name under tasks/migration/ (e.g. "check_version_gate.sh")
 #   $2 — success log message (printed via log_info after successful completion)
-#   $3 — failure recovery hint (shown in whiptail msgbox or passed to log_die)
+#   $3 — failure recovery hint (shown in whiptail msgbox or passed to log_die), or the name of a function that
+#        prints it; the function runs only when the step fails
+# A task that exits with EXIT_CANCELLED was declined by the operator and has logged it: the wizard stops with
+# the same status and no failure message.
 run_step() {
   local task="$1"
   local success_msg="$2"
@@ -103,9 +106,17 @@ run_step() {
     log_die "Upgrade task not found: $task_path"
   fi
 
-  if bash "$task_path"; then
+  local rc=0
+  bash "$task_path" || rc=$?
+
+  if [[ $rc -eq 0 ]]; then
     log_info "$success_msg"
+  elif [[ $rc -eq $EXIT_CANCELLED ]]; then
+    exit "$EXIT_CANCELLED"
   else
+    if declare -F -- "$failure_hint" >/dev/null 2>&1; then
+      failure_hint=$("$failure_hint")
+    fi
     if [[ "${XROAD_UPGRADE_UNATTENDED:-}" == "true" ]]; then
       log_die "$failure_hint"
     else
@@ -137,6 +148,24 @@ run_phase() {
   fi
   run_step "$@"
   mark_phase_done "$phase"
+}
+
+# Prints the recovery hint for a failed version check. A resumed upgrade has changed the installation already.
+version_check_failure_hint() {
+  if [[ "$XROAD_UPGRADE_MODE" == "resume" ]]; then
+    printf '%s' "Version check failed. The upgrade can be resumed: fix the issue and re-run the wizard."
+  else
+    printf '%s' "Version check failed. No changes were made to the X-Road installation. Fix the issue and re-run the wizard."
+  fi
+}
+
+# Prints the recovery hint for failed preflight checks. A resumed upgrade has changed the installation already.
+preflight_failure_hint() {
+  if [[ "$XROAD_UPGRADE_MODE" == "resume" ]]; then
+    printf '%s' "Preflight failed. Fix every problem listed above and re-run the wizard: it resumes at the first unfinished step."
+  else
+    printf '%s' "Preflight failed. No changes were made to the X-Road installation. Fix every problem listed above and re-run the wizard."
+  fi
 }
 
 # Prints the recovery hint for a failed port write: the commands run from the wizard directory, in a
@@ -256,12 +285,12 @@ main() {
   # Step 1: Version gate — fail fast unless 7.8.x, or 8.x with an unfinished upgrade started by this wizard.
   run_step "check_version_gate.sh" \
     "Version gate passed" \
-    "Version check failed. No changes were made to the X-Road installation. Fix the issue and re-run the wizard."
+    version_check_failure_hint
 
   # Step 1a: Preflight — checks every prerequisite of the steps still to run and writes nothing. Lists all problems at once.
   run_step "preflight_checks.sh" \
     "Preflight checks passed" \
-    "Preflight failed. No changes were made to the X-Road installation. Fix every problem listed above and re-run the wizard."
+    preflight_failure_hint
 
   # The ACME keystore password question runs in this process, so the answer reaches the migration step.
   if upgrade_phase_pending migration; then
@@ -351,12 +380,12 @@ main() {
   # Step 12b: Store the DID and DSP ports before the admin service starts and binds the DIDs; an existing row is kept.
   run_phase dsp-ports "write_dsp_ports.sh" \
     "DID and DSP ports stored" \
-    "$(dsp_ports_failure_hint)"
+    dsp_ports_failure_hint
 
   # Step 13: Start X-Road services, is-active polling.
   run_phase services-start "start_xroad_services.sh" \
     "X-Road services started" \
-    "$(start_failure_hint)"
+    start_failure_hint
 
   # Step 14: Remove obsolete V7 config files (operator-confirmed; unattended deletes by default — set XROAD_DELETE_OBSOLETE_FILES=no to keep).
   run_phase cleanup "cleanup_obsolete_files.sh" \

@@ -13,6 +13,8 @@ XROAD_INSTALLER_LOG_FILE="${XROAD_INSTALLER_LOG_FILE:-xroad-installer-${TIMESTAM
 # Exit codes
 EXIT_SUCCESS=0
 EXIT_ERROR=1
+# shellcheck disable=SC2034
+EXIT_CANCELLED=130
 
 # Return current timestamp in standard format
 timestamp() {
@@ -396,7 +398,7 @@ mark_step_done() {
 # The markers are empty files: their presence is the state.
 UPGRADE_DONE_MARKER="$UPGRADE_STATE_DIR/upgrade.done"
 
-# The migration CLI JAR path; download_migration_cli.sh and run_migration_cli.sh use the same one.
+# The migration CLI JAR path, shared by the wizard and the migration tasks.
 MIGRATION_CLI_JAR="/var/tmp/migration-cli.jar"
 
 is_phase_done() {
@@ -412,6 +414,22 @@ mark_phase_done() {
 mark_upgrade_done() {
   ensure_sentinel_dir
   touch "$UPGRADE_DONE_MARKER"
+}
+
+# Removes the phase markers, upgrade.done and the migration CLI sub-step sentinels. A fresh run starts
+# from 7.8, so any marker found is left over from an earlier upgrade and must not steer a later resume.
+clear_stale_upgrade_markers() {
+  local marker
+  local -a stale=()
+  shopt -s nullglob
+  stale=("$UPGRADE_STATE_DIR"/phase-*.done "$UPGRADE_STATE_DIR"/step-*.done)
+  shopt -u nullglob
+  [[ -f "$UPGRADE_DONE_MARKER" ]] && stale+=("$UPGRADE_DONE_MARKER")
+
+  for marker in "${stale[@]}"; do
+    rm -f "$marker"
+    log_warn "Removed a leftover marker of an earlier upgrade: $marker"
+  done
 }
 
 # Returns 0 when the phase still has to run: always on a fresh run, and on a resume until its marker exists.

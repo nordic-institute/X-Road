@@ -14,9 +14,6 @@ source "$SCRIPT_DIR/../../lib/acme_keystore.sh"
 
 XROAD_MIGRATION_UNATTENDED="${XROAD_MIGRATION_UNATTENDED:-}"
 
-# This constant must match the destination set in download_migration_cli.sh.
-MIGRATION_CLI_JAR="/var/tmp/migration-cli.jar"
-
 # Prompt the operator for the soft token PIN before the keyconf migration step.
 # The migration-CLI keyconf step reads the PIN from XROAD_MIGRATION_SOFTTOKEN_PIN
 prompt_for_softtoken_pin() {
@@ -40,7 +37,10 @@ prompt_for_softtoken_pin() {
   local pin
   pin=$(whiptail --title "Migration Step: keyconf" --passwordbox \
     "Enter the soft token PIN.\n\nThe PIN is needed once to hash and store the existing soft token credential during the keyconf migration." \
-    12 60 3>&1 1>&2 2>&3) || log_warn_exit "Soft token PIN entry cancelled by operator"
+    12 60 3>&1 1>&2 2>&3) || {
+    log_warn "Soft token PIN entry cancelled by operator. Re-run the wizard to resume the upgrade."
+    exit "$EXIT_CANCELLED"
+  }
 
   if [[ -z "$pin" ]]; then
     log_die "Empty soft token PIN provided. Aborting keyconf migration."

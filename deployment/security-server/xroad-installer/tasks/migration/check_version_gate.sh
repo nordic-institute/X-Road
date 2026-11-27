@@ -8,10 +8,7 @@ source "$SCRIPT_DIR/../../lib/common.sh"
 
 XROAD_UPGRADE_CONFIRMED="${XROAD_UPGRADE_CONFIRMED:-}"
 
-# Skip interactive confirmation when validating before whiptail setup.
-NO_CONFIRM=false
-
-# Confirm the upgrade interactively.
+# Confirm the upgrade interactively. A decline stops the wizard with EXIT_CANCELLED before any change.
 confirm_upgrade() {
   local confirm_question="Proceed with upgrade to 8.0?"
   if [[ "$XROAD_UPGRADE_MODE" == "resume" ]]; then
@@ -27,35 +24,20 @@ confirm_upgrade() {
     "Detected X-Road version: $XROAD_VERSION\n\n$confirm_question" 10 60; then
     log_info "Operator confirmed upgrade"
   else
-    log_warn_exit "Upgrade cancelled by operator"
+    if [[ "$XROAD_UPGRADE_MODE" == "resume" ]]; then
+      log_warn "Upgrade cancelled by operator. The upgrade is still unfinished; re-run the wizard to resume it."
+    else
+      log_warn "Upgrade cancelled by operator. No changes were made."
+    fi
+    exit "$EXIT_CANCELLED"
   fi
-}
-
-parse_args() {
-  while [[ $# -gt 0 ]]; do
-    case $1 in
-      --no-confirm)
-          NO_CONFIRM=true
-          shift
-          ;;
-      *)
-          log_die "Unknown option: $1"
-          ;;
-    esac
-  done
 }
 
 main() {
-  parse_args "$@"
-
-  if [[ "$NO_CONFIRM" == "true" ]]; then
-    log_message "Checking source X-Road version..."
-  else
-    log_message "==============================="
-    log_message "Step: Version Gate Check"
-    log_message "==============================="
-    log_message ""
-  fi
+  log_message "==============================="
+  log_message "Step: Version Gate Check"
+  log_message "==============================="
+  log_message ""
 
   require_root
 
@@ -66,13 +48,14 @@ main() {
     return 0
   fi
 
-  if [[ "$NO_CONFIRM" == "true" ]]; then
-    log_info "X-Road $XROAD_VERSION is supported for upgrade"
-  else
-    confirm_upgrade
-    log_message ""
-    log_info "Version gate passed."
+  confirm_upgrade
+
+  if [[ "$XROAD_UPGRADE_MODE" == "fresh" ]]; then
+    clear_stale_upgrade_markers
   fi
+
+  log_message ""
+  log_info "Version gate passed."
 }
 
 if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then main "$@"; fi
