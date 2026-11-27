@@ -401,6 +401,14 @@ UPGRADE_DONE_MARKER="$UPGRADE_STATE_DIR/upgrade.done"
 # The migration CLI JAR path, shared by the wizard and the migration tasks.
 MIGRATION_CLI_JAR="/var/tmp/migration-cli.jar"
 
+# The pre-upgrade snapshot of /etc/xroad is /var/lib/xroad/<prefix>-<timestamp>.tar.gz; an earlier installer left it in /etc/xroad.
+PRE_UPGRADE_BACKUP_PREFIX="xroad-pre-v8-backup"
+
+# Prints the path of each pre-upgrade snapshot found, one per line.
+find_pre_upgrade_backups() {
+  find /var/lib/xroad /etc/xroad -maxdepth 1 -type f -name "${PRE_UPGRADE_BACKUP_PREFIX}-*.tar.gz" 2>/dev/null | sort || true
+}
+
 is_phase_done() {
   [[ -f "$UPGRADE_STATE_DIR/phase-${1}.done" ]]
 }

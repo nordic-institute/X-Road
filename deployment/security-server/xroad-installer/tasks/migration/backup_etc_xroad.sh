@@ -6,7 +6,7 @@ source "$SCRIPT_DIR/../../lib/common.sh"
 
 XROAD_CONF_DIR="/etc/xroad"
 SNAPSHOT_DIR="/var/lib/xroad"
-BACKUP_PREFIX="xroad-pre-v8-backup"
+BACKUP_PREFIX="$PRE_UPGRADE_BACKUP_PREFIX"
 
 backup_etc_xroad() {
   if [[ ! -d "$XROAD_CONF_DIR" ]]; then

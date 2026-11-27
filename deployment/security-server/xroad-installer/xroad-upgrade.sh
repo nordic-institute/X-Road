@@ -151,7 +151,19 @@ run_phase() {
     return 0
   fi
   run_step "$@"
-  mark_phase_done "$phase"
+  # The cleanup step writes upgrade.done and removes the markers: leave them removed.
+  if [[ ! -f "$UPGRADE_DONE_MARKER" ]]; then
+    mark_phase_done "$phase"
+  fi
+}
+
+# Warns that each pre-upgrade snapshot of /etc/xroad is still on the host. It holds the token PIN and the private keys.
+warn_pre_upgrade_backup_kept() {
+  local backup
+  while IFS= read -r backup; do
+    [[ -n "$backup" ]] || continue
+    log_warn "The pre-upgrade backup of /etc/xroad was kept: $backup. It holds the token PIN and the private keys. Move it off this host or delete it."
+  done < <(find_pre_upgrade_backups)
 }
 
 # Prints the recovery hint for a failed version check. A resumed upgrade has changed the installation already.
@@ -407,6 +419,7 @@ main() {
   log_message "  - Review the log file: $XROAD_INSTALLER_LOG_FILE"
   log_message "  - Verify services: systemctl list-units 'xroad-*'"
   log_message ""
+  warn_pre_upgrade_backup_kept
 }
 
 if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
