@@ -28,6 +28,8 @@
 # Database readers: patroni_members HOST..., psql_on HOST SQL [DATABASE], and
 # psql_through HOST ADDRESS PORT PASSWORD SQL, which runs psql on HOST as postgres against ADDRESS:PORT with the
 # password on the standard input.
+# Admin API readers: load_admin_password, admin_api_status NODE [PATH], software_token_login_state NODE and
+# software_token_logged_in NODE.
 # ensure_lima prepares the lima VM on macOS; it needs log_info and log_error of lib/base-script.sh.
 
 BACKEND="${FAULT_STEP_BACKEND:-lxd}"
@@ -115,6 +117,42 @@ psql_through() {
   printf '%s\n' "$4" | host_exec_env "$1" PGCONNECT_TIMEOUT=5 -- bash -c \
     'IFS= read -r PGPASSWORD; export PGPASSWORD; exec psql -h "$1" -p "$2" -U postgres -d postgres -v ON_ERROR_STOP=1 -tAXc "$3" </dev/null' \
     bash "$2" "$3" "$5"
+}
+
+DEFAULT_ADMIN_PASSWORD="secret123!"
+ADMIN_USER="${XROAD_ADMIN_USER:-xrd}"
+ADMIN_PASSWORD=""
+
+# The remote script reads the admin password from the first line of its standard input, so it appears in no
+# process argument list.
+IFS= read -r -d '' ADMIN_API_STATUS_SCRIPT <<'EOF' || true
+IFS= read -r password
+jar=$(mktemp)
+trap 'rm -f "$jar"' EXIT
+printf '%s' "$password" | curl -sk -m 20 -c "$jar" -o /dev/null --data-urlencode "username=$XROAD_ADMIN_USER" --data-urlencode "password@-" https://localhost:4000/login
+token=$(awk '$6 == "XSRF-TOKEN" {print $7}' "$jar")
+curl -sk -m 20 -b "$jar" -H "X-XSRF-TOKEN: $token" "https://localhost:4000/api/v1/${1:-system/status}"
+EOF
+
+# Sets ADMIN_PASSWORD: XROAD_ADMIN_PASSWORD, else xroad_cs_admin_password of the first cs_nodes host, else the
+# development default. Needs load_inventory.
+load_admin_password() {
+  ADMIN_PASSWORD="${XROAD_ADMIN_PASSWORD:-$(inventory_value "$(group_hosts cs_nodes | head -n 1)" "xroad_cs_admin_password | default('')")}"
+  ADMIN_PASSWORD="${ADMIN_PASSWORD:-$DEFAULT_ADMIN_PASSWORD}"
+}
+
+# Prints the response of GET /api/v1/<path> of the node's admin API; the path ($2) defaults to system/status.
+admin_api_status() {
+  printf '%s\n' "$ADMIN_PASSWORD" | host_exec_env "$1" "XROAD_ADMIN_USER=$ADMIN_USER" -- bash -c "$ADMIN_API_STATUS_SCRIPT" bash ${2:+"$2"}
+}
+
+# Prints the logged_in value (true, false or empty) of software token 0 of NODE ($1).
+software_token_login_state() {
+  jq -r '[.[]? | select(.id == "0") | .logged_in] | first | tostring' <<<"$(admin_api_status "$1" tokens)" 2>/dev/null
+}
+
+software_token_logged_in() {
+  [[ "$(software_token_login_state "$1")" == true ]]
 }
 
 ensure_lima() {

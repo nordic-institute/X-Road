@@ -67,7 +67,7 @@ Common URLs after a successful start:
 
 The profile needs an LXD host with at least 20 GiB memory. On macOS the LXD host is the lima VM. `start-env.sh` stops when the VM has less memory. Create it with `./scripts/setup-mac.sh --memory=20`.
 
-The profile starts the dev env as usual, without `xrd-cs`: test CA, Security Servers, Information System host `xrd-is`, hurl host and the package repository `xrd-repo`. It then runs `cluster/start-cluster.sh` for the cluster, and `setup.hurl` initialises the Central Server through node 1.
+The profile starts the dev env as usual, without `xrd-cs`: test CA, Security Servers, Information System host `xrd-is`, hurl host and the package repository `xrd-repo`. It then runs `cluster/start-cluster.sh` for the cluster, and `setup.hurl` initialises the Central Server through node 1. The profile passes `xroad_cs_initialize=false`, so the cluster playbook leaves initialisation to `setup.hurl`; node 2 stays uninitialised, and `cluster/check-cluster.sh` needs `CHECK_CS_INITIALIZED=false` there.
 
 Containers:
 

@@ -21,6 +21,10 @@
 #    signer/token-pins/<node>/ (file contents are never printed: only hashes and HTTP status codes);
 #  - on every node whose signer and admin service run and whose software token is initialised, the admin API
 #    reports the software token logged in;
+#  - when initialisation is expected (xroad_cs_initialize of the inventory, or CHECK_CS_INITIALIZED=true|false), a node
+#    whose software token is not initialised, whose signer or admin API does not answer, or that holds no
+#    signer/token-pins/<node>/ fails these checks instead of skipping them, and all nodes report one non-empty
+#    instance identifier;
 #  - on every node whose admin service runs, OpenBao (read with the services' client token) holds
 #    tls/admin-service/<node> and tls/management-service/<node> and no shared tls/admin-service or
 #    tls/management-service secret;
@@ -49,8 +53,6 @@ if ! declare -F "${BACKEND}_host_command" >/dev/null; then
   exit 2
 fi
 
-DEFAULT_ADMIN_PASSWORD="secret123!"
-ADMIN_USER="${XROAD_ADMIN_USER:-xrd}"
 CENTRAL_SERVER_DATABASES=(centerui_production openbao)
 ETCD_CLIENT_PORT=2379
 PATRONI_WAIT="${CHECK_PATRONI_WAIT:-$DEFAULT_CHECK_WAIT}"
@@ -62,17 +64,8 @@ fail() { echo "FAIL: $*" >&2; FAILURES=$((FAILURES + 1)); }
 
 PROBE_MEMBER_CLASS=CLUSTERPROBE
 
-# The remote scripts read the admin password from the first line of their standard input, so it appears in no
+# The remote script reads the admin password from the first line of its standard input, so it appears in no
 # process argument list.
-IFS= read -r -d '' ADMIN_API_STATUS_SCRIPT <<'EOF' || true
-IFS= read -r password
-jar=$(mktemp)
-trap 'rm -f "$jar"' EXIT
-printf '%s' "$password" | curl -sk -m 20 -c "$jar" -o /dev/null --data-urlencode "username=$XROAD_ADMIN_USER" --data-urlencode "password@-" https://localhost:4000/login
-token=$(awk '$6 == "XSRF-TOKEN" {print $7}' "$jar")
-curl -sk -m 20 -b "$jar" -H "X-XSRF-TOKEN: $token" "https://localhost:4000/api/v1/${1:-system/status}"
-EOF
-
 IFS= read -r -d '' ADMIN_API_CHANGE_SCRIPT <<'EOF' || true
 IFS= read -r password
 jar=$(mktemp)
@@ -150,11 +143,6 @@ else
   echo "xroad-center inactive"
 fi
 EOF
-
-# Prints the response of GET /api/v1/<path> of the node's admin API; the path ($2) defaults to system/status.
-admin_api_status() {
-  printf '%s\n' "$ADMIN_PASSWORD" | host_exec_env "$1" "XROAD_ADMIN_USER=$ADMIN_USER" -- bash -c "$ADMIN_API_STATUS_SCRIPT" bash ${2:+"$2"}
-}
 
 admin_api_change_member_class() {
   printf '%s\n' "$ADMIN_PASSWORD" | host_exec_env "$1" "XROAD_ADMIN_USER=$ADMIN_USER" -- bash -c "$ADMIN_API_CHANGE_SCRIPT" bash "$PROBE_MEMBER_CLASS" "$2"
@@ -361,7 +349,9 @@ check_openbao_node() {
     200) pass "$node holds PINs under signer/token-pins/$node_name/" ;;
     404)
       reason=$(software_token_skip_reason "$node")
-      if [[ -n "$reason" ]]; then
+      if [[ -n "$reason" ]] && initialization_expected; then
+        fail "$node holds no PINs under signer/token-pins/$node_name/: $reason"
+      elif [[ -n "$reason" ]]; then
         echo "INFO: no PINs under signer/token-pins/$node_name/ expected on $node: $reason"
       else
         fail "$node signer runs but holds no PINs under signer/token-pins/$node_name/"
@@ -414,13 +404,24 @@ software_token_skip_reason() {
   [[ "$state" == "INITIALIZED" ]] || echo "its software token is not initialised"
 }
 
+# True when the cluster is expected to be initialised: CHECK_CS_INITIALIZED (true or false), else xroad_cs_initialize
+# of the inventory. The dev env profile leaves node 2 uninitialised and runs the checks with CHECK_CS_INITIALIZED=false.
+initialization_expected() {
+  [[ "$INIT_EXPECTED" == true ]]
+}
+
+# Prints the instance identifier NODE ($1) reports through the admin API; nothing when it reports none.
+instance_identifier_of() {
+  jq -r '.instance_identifier // empty' <<<"$(admin_api_status "$1" initialization/status)" 2>/dev/null
+}
+
 # Checks that the software token of NODE ($1) is logged in, read through the admin API of the node (retried until a
 # deadline, because autologin runs a few seconds after the signer starts).
 check_token_login() {
   local node=$1 deadline logged_in
   deadline=$((SECONDS + CS_WRITE_WAIT))
   while :; do
-    logged_in=$(jq -r '[.[]? | select(.id == "0") | .logged_in] | first | tostring' <<<"$(admin_api_status "$node" tokens)" 2>/dev/null)
+    logged_in=$(software_token_login_state "$node")
     [[ "$logged_in" == "true" ]] && break
     ((SECONDS >= deadline)) && break
     sleep 5
@@ -444,14 +445,14 @@ db_host=$(inventory_value lb database_host)
 write_port=$(inventory_value lb db_write_port)
 read_port=$(inventory_value lb db_read_port)
 admin_database_password=$(inventory_value lb database_admin_password)
-ADMIN_PASSWORD="${XROAD_ADMIN_PASSWORD:-$(inventory_value "$(group_hosts cs_nodes | head -n 1)" "xroad_cs_admin_password | default('')")}"
-ADMIN_PASSWORD="${ADMIN_PASSWORD:-$DEFAULT_ADMIN_PASSWORD}"
+load_admin_password
 db_nodes=$(group_hosts db_nodes)
 etcd_nodes=$(group_hosts etcd_nodes)
 lb_node=$(group_hosts lb | head -n 1)
 cluster_name=$(inventory_value "$lb_node" cluster_name)
 nodes=$(group_hosts cs_nodes)
 first_node=$(head -n 1 <<<"$nodes")
+INIT_EXPECTED="${CHECK_CS_INITIALIZED:-$(inventory_value "$first_node" "xroad_cs_initialize | default(false) | bool | lower")}"
 if [[ -z "$db_host" || -z "$db_nodes" || -z "$etcd_nodes" || -z "$write_port" || -z "$read_port" || -z "$lb_node" || -z "$cluster_name" || -z "$first_node" ]]; then
   echo "FAIL: cannot read the database, etcd, load balancer, cluster name and nodes from $INVENTORY" >&2
   exit 1
@@ -610,6 +611,7 @@ else
 fi
 
 node_names=()
+instance_identifiers=()
 first_name=$(inventory_value "$first_node" xroad_cs_ha_node_name)
 openbao_nodes=0
 for node in $nodes; do
@@ -688,10 +690,15 @@ for node in $nodes; do
     check_tls_name_rows "$node" "$expected_name"
     check_tls_certificate_names "$node"
     reason=$(software_token_skip_reason "$node")
-    if [[ -n "$reason" ]]; then
+    if [[ -n "$reason" ]] && initialization_expected; then
+      fail "$node software token is not usable: $reason"
+    elif [[ -n "$reason" ]]; then
       echo "INFO: skipping the software token check on $node: $reason"
     else
       check_token_login "$node"
+    fi
+    if initialization_expected; then
+      instance_identifiers+=("$(instance_identifier_of "$node")")
     fi
   else
     echo "INFO: skipping the OpenBao and TLS name checks on $node: its admin service is not running"
@@ -711,6 +718,15 @@ if [[ $openbao_nodes -gt 0 ]]; then
   check_hashes "$ROOT_TOKEN_HASHES" "root token" "$openbao_nodes" equal
   check_hashes "$UNSEAL_KEYS_HASHES" "unseal keys" "$openbao_nodes" equal
   check_hashes "$CLIENT_TOKEN_HASHES" "client token" "$openbao_nodes" different
+fi
+
+if initialization_expected; then
+  unique_identifiers=$(printf '%s\n' ${instance_identifiers[@]+"${instance_identifiers[@]}"} | sort -u | grep -c .)
+  if [[ ${#instance_identifiers[@]} -eq $node_count && $unique_identifiers -eq 1 && -n "${instance_identifiers[0]}" ]]; then
+    pass "all $node_count nodes report the instance identifier ${instance_identifiers[0]}"
+  else
+    fail "the $node_count nodes do not all report one non-empty instance identifier: '${instance_identifiers[*]+"${instance_identifiers[*]}"}'"
+  fi
 fi
 
 proof_description=""

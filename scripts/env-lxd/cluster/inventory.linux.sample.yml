@@ -40,6 +40,11 @@ all:
     cs_ds_tls_throwaway: true
     xroad_cs_ds_tls_san: "{{ cluster_name if cs_ds_tls_throwaway | bool else '' }}"
 
+    # Each Central Server node is initialised through its admin API: instance identifier, software token PIN,
+    # token login and signer autologin (roles/xroad-cs/defaults/main.yml). The dev env profile sets it false
+    # (-e xroad_cs_initialize=false), because setup.hurl initialises the Central Server there.
+    xroad_cs_initialize: true
+
     # Apply the dev env configuration (Mailpit, JVM debug flags) to the Central Server nodes.
     xroad_cs_dev_configuration: false
 

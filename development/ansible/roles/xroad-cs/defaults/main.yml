@@ -39,6 +39,17 @@ xroad_cs_openbao_bundle_archive: /run/xroad-openbao-join.tar
 # Empty leaves the Issuer Service TLS enrolment to the operator.
 xroad_cs_ds_tls_san: ""
 
+# Initializes the node through the admin API after the install, logs its software token in and
+# enables signer autologin (tasks/initialize.yml). Off by default.
+xroad_cs_initialize: false
+xroad_cs_instance_identifier: DEV
+# Development default; an inventory that turns initialization on for a shared environment sets its own.
+xroad_cs_token_pin: Secret1234
+# Address stored as the Central Server address: the cluster DNS name, else the node's host name.
+xroad_cs_central_server_address: "{{ xroad_cs_cluster_name if xroad_cs_cluster_name | length > 0 else xroad_host_fqdn }}"
+# Seconds the initialization request may run; it generates keys.
+xroad_cs_initialize_timeout: 600
+
 # Hides the admin API tasks that carry the admin password, session cookie or XSRF token from
 # the Ansible output. Set to false to see retry diagnostics of the login.
 xroad_cs_admin_api_no_log: true

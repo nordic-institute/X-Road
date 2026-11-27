@@ -75,6 +75,9 @@
   delay: 5
   no_log: "{{ xroad_cs_admin_api_no_log }}"
 
+- include_tasks: initialize.yml
+  when: xroad_cs_initialize | bool
+
 - name: read the Issuer Service host through the admin API
   uri:
     url: "https://localhost:4000/api/v1/issuer-service"
