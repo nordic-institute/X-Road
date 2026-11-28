@@ -67,8 +67,9 @@ class RestartTargetTest {
 
         names.add("xroad-signer");
 
-        assertThat(target.services()).containsExactly("xroad-proxy");
-        assertThatThrownBy(() -> target.services().add("xroad-signer"))
+        var services = target.services();
+        assertThat(services).containsExactly("xroad-proxy");
+        assertThatThrownBy(() -> services.add("xroad-signer"))
                 .isInstanceOf(UnsupportedOperationException.class);
     }
 
