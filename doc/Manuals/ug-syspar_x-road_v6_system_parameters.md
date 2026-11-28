@@ -1,6 +1,6 @@
 # X-Road: System Parameters User Guide
 
-Version: 2.115
+Version: 2.114
 Doc. ID: UG-SYSPAR
 
 
@@ -125,7 +125,6 @@ Doc. ID: UG-SYSPAR
 | 16.11.2026 | 2.112   | Added the configurable secret store token renewal interval *xroad.common.vault-token-renewal.interval*                                                                                                                                                                                                                                                                                                         | Ričardas Bučiūnas          |
 | 20.11.2026 | 2.113   | Added the *management-requests.address-change-expiry* parameter                                                                                                                                                                                                                                                                                                                                                | Justas Samuolis            |
 | 25.11.2026 | 2.114   | Added the Security Server issuer data parameters `xroad.dsp.issuer-data.*`, documented where to set the stock EDC settings for issuer data, the effect of setting *issuerDataFreshnessSeconds* to 0 and the limits `xroad.dsp.issuer-data.cache.statuslist-download.size` and `xroad.dsp.issuer-data.cache.did-download.size`                                                                                  | Stefan Cvetkovski          |
-| 28.11.2026 | 2.115   | Moved the `xroad.dsp.issuer-data.*` parameters from the Common panel to the Dataspace panel of the System Parameters view                                                                                                                                                                                                                                                                                      | Eneli Reimets              |
 
 ## Table of Contents
 
