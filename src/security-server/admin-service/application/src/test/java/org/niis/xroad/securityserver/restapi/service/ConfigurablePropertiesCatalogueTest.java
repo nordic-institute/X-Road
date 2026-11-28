@@ -121,21 +121,32 @@ class ConfigurablePropertiesCatalogueTest {
             xroad.message-log-encryption.archive.grouping-strategy||NONE
             xroad.message-log-encryption.db.encryption-enabled||false
             xroad.message-log-encryption.db.key-id||default
-            xroad.dsp.issuer-data.download-wait||PT2S
-            xroad.dsp.issuer-data.download-retry-seconds||5,10,15,20,30,60
-            xroad.dsp.issuer-data.download-expire-after||PT10M
-            xroad.dsp.issuer-data.download-timeout||PT30S
-            xroad.dsp.issuer-data.cache.statuslist.size||1000
-            xroad.dsp.issuer-data.cache.statuslist-download.size||10000
-            xroad.dsp.issuer-data.cache.did-download.size||10000
-            xroad.dsp.issuer-data.cleanup.interval||PT10M
-            xroad.dsp.issuer-data.cleanup.enabled||true
+            xroad.dsp.issuer-data.download-wait|dataspace|PT2S
+            xroad.dsp.issuer-data.download-retry-seconds|dataspace|5,10,15,20,30,60
+            xroad.dsp.issuer-data.download-expire-after|dataspace|PT10M
+            xroad.dsp.issuer-data.download-timeout|dataspace|PT30S
+            xroad.dsp.issuer-data.cache.statuslist.size|dataspace|1000
+            xroad.dsp.issuer-data.cache.statuslist-download.size|dataspace|10000
+            xroad.dsp.issuer-data.cache.did-download.size|dataspace|10000
+            xroad.dsp.issuer-data.cleanup.interval|dataspace|PT10M
+            xroad.dsp.issuer-data.cleanup.enabled|dataspace|true
             """;
 
     /** {@code application.name} of every Security Server process whose keys the UI edits. */
     private static final Set<String> TARGET_SCOPES = Set.of(
             "proxy", "proxy-ui-api", "signer", "monitor", "op-monitor-daemon",
-            "configuration-client", "auxiliary-service", "message-log-archiver");
+            "configuration-client", "auxiliary-service", "message-log-archiver", "dataspace");
+
+    private static final List<String> ISSUER_DATA_KEYS = List.of(
+            "xroad.dsp.issuer-data.download-wait",
+            "xroad.dsp.issuer-data.download-retry-seconds",
+            "xroad.dsp.issuer-data.download-expire-after",
+            "xroad.dsp.issuer-data.download-timeout",
+            "xroad.dsp.issuer-data.cache.statuslist.size",
+            "xroad.dsp.issuer-data.cache.statuslist-download.size",
+            "xroad.dsp.issuer-data.cache.did-download.size",
+            "xroad.dsp.issuer-data.cleanup.interval",
+            "xroad.dsp.issuer-data.cleanup.enabled");
 
     private static final String COMMON_SCOPE = "common";
 
@@ -191,7 +202,8 @@ class ConfigurablePropertiesCatalogueTest {
                 "monitor", services("xroad-monitor"),
                 "configuration-client", services("xroad-confclient"),
                 "auxiliary-service", services("xroad-auxiliary-service"),
-                "message-log-archiver", new Restart(ConfigurablePropertyRestartPolicy.NEXT_RUN, List.of()),
+                "message-log-archiver", new Restart(ConfigurablePropertyRestartPolicy.NONE, List.of()),
+                "dataspace", services("xroad-ds-control-plane", "xroad-ds-identity-hub"),
                 COMMON_SCOPE, new Restart(ConfigurablePropertyRestartPolicy.ALL_SERVICES, List.of())),
                 services("xroad-proxy", "xroad-proxy-ui-api"));
     }
@@ -209,23 +221,31 @@ class ConfigurablePropertiesCatalogueTest {
                 "monitor", services("monitor"),
                 "configuration-client", services("configuration-client"),
                 "auxiliary-service", services("auxiliary-service"),
-                "message-log-archiver", new Restart(ConfigurablePropertyRestartPolicy.NEXT_RUN, List.of()),
+                "message-log-archiver", new Restart(ConfigurablePropertyRestartPolicy.NONE, List.of()),
+                "dataspace", services("ds-control-plane", "ds-identity-hub"),
                 COMMON_SCOPE, new Restart(ConfigurablePropertyRestartPolicy.ALL_SERVICES, List.of())),
                 services("proxy", "proxy-ui-api"));
     }
 
     @Test
-    void everyExposedPropertyHasRestartPolicyConsistentWithItsServiceNames() {
-        var properties = service.getConfigurationProperties();
+    void dataspaceScopeHoldsExactlyTheIssuerDataKeysAndRestartsTheTwoDataspaceServices() {
+        var natives = service.getConfigurationProperties().stream()
+                .filter(dto -> "dataspace".equals(dto.getScope())).toList();
+        var containerized = new ConfigurablePropertiesService(auditDataHelper, repository,
+                new SsConfigurablePropertySource(DeploymentMode.CONTAINERIZED, ActiveCountryProfile.NONE))
+                .getConfigurationProperties().stream()
+                .filter(dto -> "dataspace".equals(dto.getScope())).toList();
 
-        assertThat(properties).isNotEmpty().allSatisfy(dto -> {
-            assertThat(dto.getRestartPolicy()).as("policy of %s", dto.getPropertyName()).isNotNull();
-            if (dto.getRestartPolicy() == ConfigurablePropertyRestartPolicy.SERVICES) {
-                assertThat(dto.getRestartServices()).as("services of %s", dto.getPropertyName()).isNotEmpty();
-            } else {
-                assertThat(dto.getRestartServices()).as("services of %s", dto.getPropertyName()).isEmpty();
-            }
-        });
+        assertThat(natives).extracting(ConfigurablePropertyDto::getPropertyName)
+                .containsExactlyInAnyOrderElementsOf(ISSUER_DATA_KEYS);
+        assertThat(natives).extracting(ConfigurablePropertyDto::getRestartServices)
+                .allSatisfy(names -> assertThat(names)
+                        .containsExactlyInAnyOrder("xroad-ds-control-plane", "xroad-ds-identity-hub"));
+        assertThat(containerized).extracting(ConfigurablePropertyDto::getPropertyName)
+                .containsExactlyInAnyOrderElementsOf(ISSUER_DATA_KEYS);
+        assertThat(containerized).extracting(ConfigurablePropertyDto::getRestartServices)
+                .allSatisfy(names -> assertThat(names)
+                        .containsExactlyInAnyOrder("ds-control-plane", "ds-identity-hub"));
     }
 
     @Test
@@ -374,7 +394,9 @@ class ConfigurablePropertiesCatalogueTest {
 
     private static void assertRestartTargets(ConfigurablePropertiesService propertiesService,
                                              Map<String, Restart> restartByScope, Restart clientHttpsPortRestart) {
-        assertThat(propertiesService.getConfigurationProperties()).isNotEmpty().allSatisfy(dto -> {
+        var properties = propertiesService.getConfigurationProperties();
+        assertThat(properties).extracting(ConfigurablePropertyDto::getPropertyName).contains(CLIENT_HTTPS_PORT);
+        assertThat(properties).allSatisfy(dto -> {
             var expected = CLIENT_HTTPS_PORT.equals(dto.getPropertyName())
                     ? clientHttpsPortRestart
                     : restartByScope.get(dto.getScope() == null ? COMMON_SCOPE : dto.getScope());

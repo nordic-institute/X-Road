@@ -79,6 +79,8 @@ class ConfigurablePropertiesServiceTest {
             .withValidator(Validator.nonEmpty()).exposedInUi().build();
     private static final ConfigKey<String> CONTAINER_KEY = SCOPED.string("mode-aware")
             .withDefaultValue("native-value").withContainerDefaultValue("container-value").exposedInUi().build();
+    private static final ConfigKey<String> RESTART_OVERRIDE_KEY = SCOPED.string("restart-override")
+            .withDefaultValue("value").exposedInUi().build();
     private static final ConfigKey<String> HIDDEN_KEY = SCOPED.string("hidden")
             .withDefaultValue("secret").build();
 
@@ -124,7 +126,7 @@ class ConfigurablePropertiesServiceTest {
 
             @Override
             public RestartTarget restartTarget(ConfigKey<?> key) {
-                return key == CONTAINER_KEY
+                return key == RESTART_OVERRIDE_KEY
                         ? RestartTarget.allServices()
                         : ConfigurablePropertySource.super.restartTarget(key);
             }
@@ -197,7 +199,7 @@ class ConfigurablePropertiesServiceTest {
     void getConfigurationPropertiesReportsTheRestartTargetOfTheKeyWhenTheSourceOverridesIt() {
         when(repository.findAll()).thenReturn(List.of());
 
-        ConfigurablePropertyDto parameter = findProperty(service.getConfigurationProperties(), CONTAINER_KEY.key());
+        ConfigurablePropertyDto parameter = findProperty(service.getConfigurationProperties(), RESTART_OVERRIDE_KEY.key());
 
         assertEquals(ConfigurablePropertyRestartPolicy.ALL_SERVICES, parameter.getRestartPolicy());
         assertEquals(List.of(), List.copyOf(parameter.getRestartServices()));

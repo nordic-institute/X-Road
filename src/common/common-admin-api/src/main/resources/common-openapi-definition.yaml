@@ -809,12 +809,12 @@ components:
             - xroad-proxy-ui-api
     ConfigurablePropertyRestartPolicy:
       type: string
-      description: what an administrator restarts for a change of a configurable property to take effect; SERVICES the services named in restart_services, ALL_SERVICES every X-Road service, NEXT_RUN nothing because the message log archiver reads the value on its next run
+      description: what an administrator restarts for a change of a configurable property to take effect; SERVICES the services named in restart_services, ALL_SERVICES every X-Road service, NONE no restart is needed and the UI shows no restart instruction
       example: SERVICES
       enum:
         - SERVICES
         - ALL_SERVICES
-        - NEXT_RUN
+        - NONE
     ConfigurablePropertyValueSource:
       type: string
       description: layer that supplies the effective value of a configurable property

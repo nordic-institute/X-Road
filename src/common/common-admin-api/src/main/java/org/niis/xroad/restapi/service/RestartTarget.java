@@ -38,10 +38,13 @@ import java.util.List;
 public record RestartTarget(ConfigurablePropertyRestartPolicy policy, List<String> services) {
 
     public RestartTarget {
-        var named = policy == ConfigurablePropertyRestartPolicy.SERVICES;
-        if (named == services.isEmpty()) {
-            throw new IllegalArgumentException(
-                    "Restart policy %s requires %s service names".formatted(policy, named ? "non-empty" : "no"));
+        services = List.copyOf(services);
+        var requiresNames = policy == ConfigurablePropertyRestartPolicy.SERVICES;
+        if (requiresNames && services.isEmpty()) {
+            throw new IllegalArgumentException("Restart policy %s requires non-empty service names".formatted(policy));
+        }
+        if (!requiresNames && !services.isEmpty()) {
+            throw new IllegalArgumentException("Restart policy %s requires no service names".formatted(policy));
         }
     }
 
@@ -53,7 +56,7 @@ public record RestartTarget(ConfigurablePropertyRestartPolicy policy, List<Strin
         return new RestartTarget(ConfigurablePropertyRestartPolicy.ALL_SERVICES, List.of());
     }
 
-    public static RestartTarget nextRun() {
-        return new RestartTarget(ConfigurablePropertyRestartPolicy.NEXT_RUN, List.of());
+    public static RestartTarget none() {
+        return new RestartTarget(ConfigurablePropertyRestartPolicy.NONE, List.of());
     }
 }

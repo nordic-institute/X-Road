@@ -114,6 +114,7 @@ public class SsConfigurablePropertySource implements ConfigurablePropertySource 
             case CONFIGURATION_CLIENT -> "configuration-client";
             case AUXILIARY_SERVICE -> "auxiliary-service";
             case MESSAGE_LOG_ARCHIVER -> "message-log-archiver";
+            case DATASPACE -> "dataspace";
             case COMMON -> null;
             default -> throw XrdRuntimeException.systemInternalError(
                     "Unmapped category for configurable properties catalogue: " + category);
@@ -130,7 +131,9 @@ public class SsConfigurablePropertySource implements ConfigurablePropertySource 
             case MONITOR -> RestartTarget.of(serviceName("xroad-monitor", "monitor"));
             case CONFIGURATION_CLIENT -> RestartTarget.of(serviceName("xroad-confclient", "configuration-client"));
             case AUXILIARY_SERVICE -> RestartTarget.of(serviceName("xroad-auxiliary-service", "auxiliary-service"));
-            case MESSAGE_LOG_ARCHIVER -> RestartTarget.nextRun();
+            case MESSAGE_LOG_ARCHIVER -> RestartTarget.none();
+            case DATASPACE -> RestartTarget.of(serviceName("xroad-ds-control-plane", "ds-control-plane"),
+                    serviceName("xroad-ds-identity-hub", "ds-identity-hub"));
             case COMMON -> RestartTarget.allServices();
             default -> throw XrdRuntimeException.systemInternalError(
                     "Unmapped category for configurable properties catalogue: " + category);

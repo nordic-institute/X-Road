@@ -28,6 +28,8 @@ package org.niis.xroad.restapi.service;
 import org.junit.jupiter.api.Test;
 import org.niis.xroad.restapi.openapi.model.ConfigurablePropertyRestartPolicy;
 
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -52,16 +54,36 @@ class RestartTargetTest {
     void policyOtherThanServicesWithNamesIsRejected() {
         var names = List.of("xroad-proxy");
 
-        assertThatThrownBy(() -> new RestartTarget(ConfigurablePropertyRestartPolicy.NEXT_RUN, names))
+        assertThatThrownBy(() -> new RestartTarget(ConfigurablePropertyRestartPolicy.NONE, names))
                 .isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> new RestartTarget(ConfigurablePropertyRestartPolicy.ALL_SERVICES, names))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
+    void servicesAreCopiedFromTheCallersList() {
+        var names = new ArrayList<>(List.of("xroad-proxy"));
+        var target = new RestartTarget(ConfigurablePropertyRestartPolicy.SERVICES, names);
+
+        names.add("xroad-signer");
+
+        assertThat(target.services()).containsExactly("xroad-proxy");
+        assertThatThrownBy(() -> target.services().add("xroad-signer"))
+                .isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    void nullServiceNameIsRejected() {
+        var names = Arrays.asList("xroad-proxy", null);
+
+        assertThatThrownBy(() -> new RestartTarget(ConfigurablePropertyRestartPolicy.SERVICES, names))
+                .isInstanceOf(NullPointerException.class);
+    }
+
+    @Test
     void policiesWithoutNamesHaveNoServices() {
         assertThat(RestartTarget.allServices().services()).isEmpty();
-        assertThat(RestartTarget.nextRun().policy()).isEqualTo(ConfigurablePropertyRestartPolicy.NEXT_RUN);
-        assertThat(RestartTarget.nextRun().services()).isEmpty();
+        assertThat(RestartTarget.none().policy()).isEqualTo(ConfigurablePropertyRestartPolicy.NONE);
+        assertThat(RestartTarget.none().services()).isEmpty();
     }
 }

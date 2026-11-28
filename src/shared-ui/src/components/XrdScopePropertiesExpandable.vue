@@ -100,7 +100,7 @@ function sourceLabel(prop: ConfigurablePropertyDto): string {
 }
 
 function restartTooltipKey(prop: ConfigurablePropertyDto): string {
-  return prop.restart_policy === 'NEXT_RUN' ? 'configurableProperties.archiverNextRun' : 'configurableProperties.propertyRestartWarning';
+  return prop.restart_policy === 'NONE' ? 'configurableProperties.archiverNextRun' : 'configurableProperties.propertyRestartWarning';
 }
 
 defineProps<{

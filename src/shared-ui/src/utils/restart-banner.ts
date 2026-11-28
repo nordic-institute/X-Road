@@ -42,7 +42,7 @@ export function buildRestartBanner(savedProperties: ConfigurablePropertyDto[]): 
       case 'ALL_SERVICES':
         restartAll = true;
         break;
-      case 'NEXT_RUN':
+      case 'NONE':
         archiverNextRun = true;
         break;
       case 'SERVICES':

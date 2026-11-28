@@ -151,20 +151,6 @@ class CsConfigurablePropertiesCatalogueTest {
     }
 
     @Test
-    void everyExposedPropertyHasRestartPolicyConsistentWithItsServiceNames() {
-        var properties = service.getConfigurationProperties();
-
-        assertThat(properties).isNotEmpty().allSatisfy(dto -> {
-            assertThat(dto.getRestartPolicy()).as("policy of %s", dto.getPropertyName()).isNotNull();
-            if (dto.getRestartPolicy() == ConfigurablePropertyRestartPolicy.SERVICES) {
-                assertThat(dto.getRestartServices()).as("services of %s", dto.getPropertyName()).isNotEmpty();
-            } else {
-                assertThat(dto.getRestartServices()).as("services of %s", dto.getPropertyName()).isEmpty();
-            }
-        });
-    }
-
-    @Test
     void catalogueOmitsDataspaceKeysNotYetExposedInUi() {
         var keys = service.getConfigurationProperties().stream()
                 .map(ConfigurablePropertyDto::getPropertyName)
