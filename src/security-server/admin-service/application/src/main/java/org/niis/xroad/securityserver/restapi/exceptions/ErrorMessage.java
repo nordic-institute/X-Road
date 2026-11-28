@@ -27,7 +27,6 @@ package org.niis.xroad.securityserver.restapi.exceptions;
 import lombok.RequiredArgsConstructor;
 import org.niis.xroad.common.core.exception.DeviationBuilder;
 
-import static org.niis.xroad.restapi.exceptions.DeviationCodes.ERROR_INIT_UNREGISTERED_OWNER;
 import static org.niis.xroad.restapi.exceptions.DeviationCodes.ERROR_ACCESSRIGHT_NOT_FOUND;
 import static org.niis.xroad.restapi.exceptions.DeviationCodes.ERROR_ADDITIONAL_MEMBER_ALREADY_EXISTS;
 import static org.niis.xroad.restapi.exceptions.DeviationCodes.ERROR_ANCHOR_EXISTS;
@@ -57,6 +56,7 @@ import static org.niis.xroad.restapi.exceptions.DeviationCodes.ERROR_EXISTING_UR
 import static org.niis.xroad.restapi.exceptions.DeviationCodes.ERROR_GPG_KEY_GENERATION_INTERRUPTED;
 import static org.niis.xroad.restapi.exceptions.DeviationCodes.ERROR_ILLEGAL_GENERATED_ENDPOINT_REMOVE;
 import static org.niis.xroad.restapi.exceptions.DeviationCodes.ERROR_ILLEGAL_GENERATED_ENDPOINT_UPDATE;
+import static org.niis.xroad.restapi.exceptions.DeviationCodes.ERROR_INIT_UNREGISTERED_OWNER;
 import static org.niis.xroad.restapi.exceptions.DeviationCodes.ERROR_INSTANTIATION_FAILED;
 import static org.niis.xroad.restapi.exceptions.DeviationCodes.ERROR_INTERNAL_ANCHOR_UPLOAD_INVALID_INSTANCE_ID;
 import static org.niis.xroad.restapi.exceptions.DeviationCodes.ERROR_INVALID_CHARACTERS_PIN;
