@@ -28,12 +28,12 @@ package org.niis.xroad.opmonitor.core.config;
 
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
+import org.snakeyaml.engine.v2.exceptions.MarkedYamlEngineException;
 import tools.jackson.core.JacksonException;
 import tools.jackson.core.StreamReadFeature;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.DeserializationFeature;
 import tools.jackson.databind.exc.MismatchedInputException;
-import tools.jackson.dataformat.yaml.JacksonYAMLParseException;
 import tools.jackson.dataformat.yaml.YAMLAnchorReplayingFactory;
 import tools.jackson.dataformat.yaml.YAMLMapper;
 import tools.jackson.dataformat.yaml.YAMLReadFeature;
@@ -60,8 +60,6 @@ final class SettingsFileReader {
             .enable(YAMLReadFeature.EMPTY_DOCUMENT_AS_EMPTY_OBJECT)
             .build();
     private static final TypeReference<Map<String, String>> RAW_MAP = new TypeReference<>() { };
-    private static final Pattern PARSER_MARK =
-            Pattern.compile("^ in reader, line (\\d+), column \\d+:$", Pattern.MULTILINE | Pattern.UNIX_LINES);
     private static final Pattern INI_LINE =
             Pattern.compile("^\\s*(\\[[^\\]\\r\\n]+]|[A-Za-z0-9._-]+\\s*=.*)$", Pattern.MULTILINE);
     private static final String INI_HINT = "X-Road 7 ini file? The settings file is YAML with flat "
@@ -96,13 +94,8 @@ final class SettingsFileReader {
     }
 
     private static int lineOf(JacksonException e) {
-        if (e instanceof JacksonYAMLParseException) {
-            var line = 0;
-            var marks = PARSER_MARK.matcher(e.getOriginalMessage());
-            while (marks.find()) {
-                line = Integer.parseInt(marks.group(1));
-            }
-            return line;
+        if (e.getCause() instanceof MarkedYamlEngineException marked) {
+            return marked.getProblemMark().or(marked::getContextMark).map(mark -> mark.getLine() + 1).orElse(0);
         }
         return e.getLocation() == null ? 0 : e.getLocation().getLineNr();
     }

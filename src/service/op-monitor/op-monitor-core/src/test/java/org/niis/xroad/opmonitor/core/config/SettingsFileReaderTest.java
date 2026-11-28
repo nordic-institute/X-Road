@@ -94,30 +94,10 @@ class SettingsFileReaderTest {
                 .hasMessageNotContaining("X-Road 7 ini file?");
     }
 
-    @ParameterizedTest
-    @MethodSource("parseErrors")
-    void parseErrorNamesTheLineWhereParsingFailed(String content, int line) throws IOException {
-        var file = Files.writeString(tempDir.resolve("settings.yaml"), content);
-
-        assertThatThrownBy(() -> SettingsFileReader.read(file))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining(file.toString())
-                .hasMessageContaining("at line " + line + ":");
-    }
-
-    private static Stream<Arguments> parseErrors() {
+    private static Stream<Arguments> malformedOrNestedContent() {
         return Stream.of(
                 Arguments.of("a: 1\nb: 2\nc: 3\n- x\n", 4),
                 Arguments.of("xroad.op-monitor.rpc.port: \"unterminated\nother: 1\n", 3),
-                Arguments.of("a: \"line 77, column 1\"\nb: 2\nc: 3\n- x\n", 4),
-                Arguments.of("a: 1\nb: 2\n- x line 77, column 1\n", 3),
-                Arguments.of("a: 1\n- x\u2028 in reader, line 77, column 1:\n", 2),
-                Arguments.of("a: 1\n- x\u2029 in reader, line 77, column 1:\n", 2),
-                Arguments.of("a: 1\n- x\u0085 in reader, line 77, column 1:\n", 2));
-    }
-
-    private static Stream<Arguments> malformedOrNestedContent() {
-        return Stream.of(
                 Arguments.of("first: 1\nsecond:\n\tindented: 2\n", 3),
                 Arguments.of("- one\n- two\n", 1),
                 Arguments.of("just a line of text\n", 1),

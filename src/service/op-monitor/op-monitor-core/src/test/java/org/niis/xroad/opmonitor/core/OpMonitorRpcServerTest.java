@@ -32,6 +32,8 @@ import io.grpc.InsecureServerCredentials;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.niis.xroad.common.properties.config.impl.XRoadConfigBuilder;
 import org.niis.xroad.common.properties.config.keys.OpMonitorConfigKeys;
 import org.niis.xroad.common.rpc.RpcProperties;
@@ -60,6 +62,9 @@ import static org.mockito.Mockito.when;
 
 class OpMonitorRpcServerTest {
     private static final String ALLOWED_CLIENT_NAMES = "xroad.op-monitor.rpc.allowed-client-names";
+    private static final String LISTEN_ADDRESS = "xroad.op-monitor.rpc.listen-address";
+    private static final String PORT = "xroad.op-monitor.rpc.port";
+    private static final String USE_TLS = "xroad.common-rpc.use-tls";
     private static final int CONNECT_TIMEOUT_MILLIS = 2000;
 
     private final RpcCredentialsConfigurer credentialsConfigurer = mock(RpcCredentialsConfigurer.class);
@@ -107,30 +112,36 @@ class OpMonitorRpcServerTest {
         verify(credentialsConfigurer).createServerCredentials(List.of());
     }
 
-    @Test
-    void clientNamesWithTlsOffLogExactlyOneWarningNamingBothSettings() {
+    @ParameterizedTest
+    @ValueSource(strings = {"127.0.0.1", "0.0.0.0", "192.0.2.10"})
+    void tlsOffWithoutClientNamesLogsExactlyOneWarningAboutUnencryptedTraffic(String address) {
         when(rpcProperties.useTls()).thenReturn(false);
 
-        server = newServer("proxy");
+        server = newServer("", address);
+
+        assertThat(warnings()).singleElement().satisfies(message -> {
+            assertThat(message).contains(USE_TLS, "not encrypted");
+            assertThat(message).doesNotContain(ALLOWED_CLIENT_NAMES, "not enforced");
+        });
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"127.0.0.1", "0.0.0.0"})
+    void tlsOffWithClientNamesLogsExactlyOneWarningAboutUnencryptedTrafficAndUnenforcedNames(String address) {
+        when(rpcProperties.useTls()).thenReturn(false);
+
+        server = newServer("proxy", address);
 
         assertThat(warnings()).singleElement().satisfies(message ->
-                assertThat(message).contains(ALLOWED_CLIENT_NAMES, "xroad.common-rpc.use-tls"));
+                assertThat(message).contains(USE_TLS, "not encrypted", ALLOWED_CLIENT_NAMES, "not enforced"));
     }
 
-    @Test
-    void emptyClientNamesWithTlsOffLogNoWarning() {
-        when(rpcProperties.useTls()).thenReturn(false);
-
-        server = newServer("");
-
-        assertThat(warnings()).isEmpty();
-    }
-
-    @Test
-    void clientNamesWithTlsOnLogNoWarning() {
+    @ParameterizedTest
+    @ValueSource(strings = {"", "proxy"})
+    void tlsOnLogsNoWarning(String allowedClientNames) {
         when(rpcProperties.useTls()).thenReturn(true);
 
-        server = newServer("proxy");
+        server = newServer(allowedClientNames, "0.0.0.0");
 
         assertThat(warnings()).isEmpty();
     }
@@ -142,8 +153,8 @@ class OpMonitorRpcServerTest {
         var port = freePort();
         when(rpcProperties.useTls()).thenReturn(true);
         server = newServer(Map.of(
-                "xroad.op-monitor.rpc.listen-address", address.orElseThrow().getHostAddress(),
-                "xroad.op-monitor.rpc.port", String.valueOf(port)));
+                LISTEN_ADDRESS, address.orElseThrow().getHostAddress(),
+                PORT, String.valueOf(port)));
 
         server.init();
 
@@ -159,7 +170,11 @@ class OpMonitorRpcServerTest {
     }
 
     private OpMonitorRpcServer newServer(String allowedClientNames) {
-        return newServer(Map.of(ALLOWED_CLIENT_NAMES, allowedClientNames, "xroad.op-monitor.rpc.port", "0"));
+        return newServer(Map.of(ALLOWED_CLIENT_NAMES, allowedClientNames, PORT, "0"));
+    }
+
+    private OpMonitorRpcServer newServer(String allowedClientNames, String listenAddress) {
+        return newServer(Map.of(ALLOWED_CLIENT_NAMES, allowedClientNames, LISTEN_ADDRESS, listenAddress, PORT, "0"));
     }
 
     private OpMonitorRpcServer newServer(Map<String, String> overrides) {
