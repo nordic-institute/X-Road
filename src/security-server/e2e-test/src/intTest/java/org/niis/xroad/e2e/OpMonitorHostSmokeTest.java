@@ -26,36 +26,31 @@
 
 package org.niis.xroad.e2e;
 
-import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.niis.xroad.e2e.OpMonitorHostOps.OPMON;
+import static org.niis.xroad.e2e.OpMonitorHostOps.assumeOpMonitorHost;
 import static org.niis.xroad.test.apitest.core.junit.Step.then;
 import static org.niis.xroad.test.apitest.core.junit.Step.when;
 
 /**
- * The bare op-monitor host is up: its op-monitor service is active. Only LXD provisions the bare host and
- * implements {@link OpMonHostOps}, so this scenario self-skips on every other environment via
- * {@link Assumptions}.
+ * The bare op-monitor host is up: its op-monitor service is active. Only LXD provisions the bare host, and only
+ * when its inventory lists {@code xrd-opmon}, so this scenario self-skips everywhere else.
  */
 @DisplayName("Bare op-monitor host - service state")
 @Order(66)
-class OpMonHostSmokeTest extends E2eTest {
-
-    private static final String ENV_NAME = "opmon";
+class OpMonitorHostSmokeTest extends E2eTest {
 
     @Test
     @DisplayName("xroad-opmonitor is active on the bare op-monitor host")
     void opMonitorServiceIsActive(E2eEnvironment env) {
-        Assumptions.assumeTrue(env instanceof OpMonHostOps,
-                () -> "%s has no bare op-monitor host; it is provisioned only in LXD"
-                        .formatted(env.getClass().getSimpleName()));
-        var host = (OpMonHostOps) env;
+        var host = assumeOpMonitorHost(env);
 
         var state = when("the service state is asked on the bare op-monitor host", () ->
-                host.exec(ENV_NAME, "systemctl", "is-active", "xroad-opmonitor"));
+                host.exec(OPMON, "systemctl", "is-active", "xroad-opmonitor"));
 
         then("the service is active", () -> assertThat(state.stdout()).isEqualTo("active"));
     }

@@ -99,3 +99,33 @@
       - opmon_forbidden_packages.stdout_lines | select('match', '^ii ') | list | length == 0
     fail_msg: "Installed: {{ opmon_forbidden_packages.stdout_lines | select('match', '^ii ') | join(', ') }}."
     quiet: true
+
+- name: List OpenBao apt sources and keyrings
+  ansible.builtin.shell: |
+    set -o pipefail
+    grep -rIli openbao /etc/apt/sources.list /etc/apt/sources.list.d 2>/dev/null || true
+    find /etc/apt/sources.list.d /usr/share/keyrings -iname '*openbao*' 2>/dev/null || true
+  args:
+    executable: /bin/bash
+  register: opmon_openbao_apt_files
+  changed_when: false
+
+- name: Require no OpenBao apt source
+  ansible.builtin.assert:
+    that:
+      - opmon_openbao_apt_files.stdout_lines | length == 0
+    fail_msg: "OpenBao apt files exist: {{ opmon_openbao_apt_files.stdout_lines | join(', ') }}."
+    quiet: true
+
+- name: Look up the X-Road admin user
+  ansible.builtin.command: getent passwd {{ xroad_ui_user }}
+  register: opmon_admin_user
+  changed_when: false
+  failed_when: false
+
+- name: Require no X-Road admin user
+  ansible.builtin.assert:
+    that:
+      - opmon_admin_user.rc == 2
+    fail_msg: "The admin user {{ xroad_ui_user }} exists on the op-monitor host."
+    quiet: true

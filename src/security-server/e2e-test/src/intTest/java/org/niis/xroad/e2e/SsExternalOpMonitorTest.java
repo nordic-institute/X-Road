@@ -28,13 +28,12 @@ package org.niis.xroad.e2e;
 import io.restassured.response.Response;
 import lombok.SneakyThrows;
 import org.awaitility.Awaitility;
-import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.niis.xroad.e2e.AdminApi.AdminSession;
-import org.niis.xroad.e2e.OpMonHostOps.HostCommandResult;
+import org.niis.xroad.e2e.OpMonitorHostOps.HostCommandResult;
 import org.niis.xroad.e2e.container.SsStackSetup;
 import org.niis.xroad.test.apitest.core.restassured.RestAssuredFactory;
 
@@ -59,6 +58,8 @@ import static org.niis.xroad.e2e.AdminApi.opMonitorCaHash;
 import static org.niis.xroad.e2e.AdminApi.operationalMonitoringTrafficTotal;
 import static org.niis.xroad.e2e.AdminApi.patchConfigurableProperty;
 import static org.niis.xroad.e2e.AdminApi.uploadOpMonitorCa;
+import static org.niis.xroad.e2e.OpMonitorHostOps.OPMON;
+import static org.niis.xroad.e2e.OpMonitorHostOps.assumeOpMonitorHost;
 import static org.niis.xroad.e2e.SsOpMonitorCaTest.parseCertificate;
 import static org.niis.xroad.e2e.SsOpMonitorCaTest.pem;
 import static org.niis.xroad.e2e.SsOpMonitorCaTest.selfSignedCa;
@@ -73,7 +74,7 @@ import static org.niis.xroad.test.apitest.core.junit.Step.when;
  * CA and a channel host absent from the server certificate's SAN list are rejected, and with the right CA
  * and host the records reach the external database and the Diagnostics Traffic view. All three tests use
  * the same short deadline, so the trusted flow shows that the deadline alone does not cause a rejection.
- * Runs only where a bare op-monitor host exists (LXD).
+ * Runs only where a bare op-monitor host exists (LXD with {@code xrd-opmon} in the inventory).
  *
  * <p>Runs after every other op-monitor class: it restarts the proxy and changes the channel rows and the
  * stored op-monitor CA.
@@ -90,7 +91,6 @@ import static org.niis.xroad.test.apitest.core.junit.Step.when;
 class SsExternalOpMonitorTest extends E2eTest {
 
     private static final String SS = "ss1";
-    private static final String OPMON = "opmon";
     private static final String HOST_ROW = "xroad.common-rpc.channel.op-monitor.host";
     private static final String PORT_ROW = "xroad.common-rpc.channel.op-monitor.port";
     private static final String DEADLINE_ROW = "xroad.common-rpc.channel.op-monitor.deadline-after";
@@ -178,10 +178,7 @@ class SsExternalOpMonitorTest extends E2eTest {
     }
 
     private Fixture prepare(E2eEnvironment env) {
-        Assumptions.assumeTrue(env instanceof OpMonHostOps,
-                () -> "%s has no bare op-monitor host; it is provisioned only in LXD"
-                        .formatted(env.getClass().getSimpleName()));
-        var host = (OpMonHostOps) env;
+        var host = assumeOpMonitorHost(env);
         var baseUrl = adminBaseUrl(env, SS);
         var opmonHost = env.securityServerAddress(OPMON);
 
@@ -326,7 +323,7 @@ class SsExternalOpMonitorTest extends E2eTest {
     }
 
     @SneakyThrows
-    private static byte[] pullBytes(OpMonHostOps host, String remotePath) {
+    private static byte[] pullBytes(OpMonitorHostOps host, String remotePath) {
         var local = Files.createTempFile("opmon-ca-", ".crt");
         try {
             host.pullFile(OPMON, remotePath, local);
@@ -336,7 +333,7 @@ class SsExternalOpMonitorTest extends E2eTest {
         }
     }
 
-    private record Fixture(OpMonHostOps host, String baseUrl, String opmonHost, String opmonAddress, String sanList,
+    private record Fixture(OpMonitorHostOps host, String baseUrl, String opmonHost, String opmonAddress, String sanList,
                            byte[] opmonCaPem, String opmonCaHash, Optional<String> savedCaHash,
                            Map<String, String> savedRows) {
     }

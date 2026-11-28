@@ -53,7 +53,7 @@ import java.util.concurrent.CompletableFuture;
 @Slf4j
 public class LxdEnvSetup extends BaseComposeSetup
         implements E2eEnvironment, MessagelogDbOps, MessagelogArchiveOps, DsControlPlaneDbOps, CsIssuerDbOps, DidResolutionOps,
-        OpMonHostOps {
+        OpMonitorHostOps {
 
     private static final int PROBE_TIMEOUT_MS = 5000;
     private static final String MESSAGELOG_SEARCH_PATH = "--search_path=messagelog,public";
@@ -115,6 +115,16 @@ public class LxdEnvSetup extends BaseComposeSetup
     public DidDocumentResponse resolveDidDocument(String env, String url) {
         var result = lxcExecChecked("xrd-" + env, "curl", "-sS", "-k", "-o", "-", "-w", "\n%{http_code}", url);
         return DidDocumentResponse.fromCurlOutput(result.stdout());
+    }
+
+    @Override
+    @SneakyThrows
+    public boolean hasHost(String env) {
+        var process = new ProcessBuilder(lxdProperties.lxcCommand(), "info", resolveContainer(env))
+                .redirectOutput(ProcessBuilder.Redirect.DISCARD)
+                .redirectError(ProcessBuilder.Redirect.DISCARD)
+                .start();
+        return process.waitFor() == 0;
     }
 
     @Override

@@ -174,3 +174,19 @@ provision the container, and `otel.conf` sets `OTEL_SDK_DISABLED=true` so
 services do not export traces.
 
 Jaeger UI: <http://xrd-jaeger.lxd/>
+
+### External op-monitor host
+
+The external op-monitor e2e tests (`SsExternalOpMonitorTest`, `OpMonitorHostSmokeTest`) need a bare op-monitor
+host, the `xrd-opmon` LXD container. The host has the `xroad-opmonitor` package only, with no OpenBao and no
+configuration client. Its Security Server is `xrd-ss1`.
+
+**Disabled by default.** To enable, uncomment the host in your inventory (`config/ansible_hosts.txt` or your
+custom inventory):
+
+```ini
+[opmon_servers]
+xrd-opmon ansible_connection=lxd
+```
+
+Without the host, those tests are skipped. The CI inventory (`config/ci-localhost.txt`) keeps the host enabled.

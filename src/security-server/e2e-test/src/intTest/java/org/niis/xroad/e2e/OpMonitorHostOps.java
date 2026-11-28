@@ -25,6 +25,8 @@
  */
 package org.niis.xroad.e2e;
 
+import org.junit.jupiter.api.Assumptions;
+
 import java.nio.file.Path;
 
 /**
@@ -33,9 +35,31 @@ import java.nio.file.Path;
  * through, and the Security Server hosts that a scenario probes from the inside.
  *
  * <p>Implemented only by the LXD adapter: the Compose stack runs op-monitor as a container of its own and
- * the k8s topology has no bare op-monitor host, so a scenario needing this must self-skip there.
+ * the k8s topology has no bare op-monitor host, so a scenario needing this must self-skip there. The LXD
+ * environment has the bare host only when its inventory lists {@code xrd-opmon}, so a scenario needing it
+ * also self-skips when {@link #hasHost} is false.
  */
-public interface OpMonHostOps {
+public interface OpMonitorHostOps {
+
+    String OPMON = "opmon";
+
+    /**
+     * Skips the calling test unless the environment implements this interface and has the bare op-monitor host.
+     */
+    static OpMonitorHostOps assumeOpMonitorHost(E2eEnvironment env) {
+        Assumptions.assumeTrue(env instanceof OpMonitorHostOps,
+                () -> "%s has no bare op-monitor host; it is provisioned only in LXD"
+                        .formatted(env.getClass().getSimpleName()));
+        var host = (OpMonitorHostOps) env;
+        Assumptions.assumeTrue(host.hasHost(OPMON),
+                () -> "the environment has no bare op-monitor host; enable xrd-opmon in the LXD inventory");
+        return host;
+    }
+
+    /**
+     * Returns true when the environment provisions the host.
+     */
+    boolean hasHost(String env);
 
     /**
      * Runs a command on the host.
