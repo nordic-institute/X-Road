@@ -48,8 +48,7 @@ import java.util.List;
 
 /**
  * Central Server's {@link ConfigurablePropertySource}: the providers whose exposed keys make up the
- * Central Server's system-parameters catalogue, their category-to-scope mapping and the restart target of a
- * category.
+ * Central Server's system-parameters catalogue, their category-to-scope mapping and the restart target of a category.
  */
 @Component
 @RequiredArgsConstructor
