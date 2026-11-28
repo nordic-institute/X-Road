@@ -26,6 +26,7 @@
  */
 import { describe, it, expect } from 'vitest';
 import { page } from 'vitest/browser';
+import { HttpResponse } from 'msw';
 import { renderRoute } from '../setup/render-route';
 import { specHttp } from '../setup/spec-http';
 import { submitDialogForm } from '../setup/dialog-helpers';
@@ -133,20 +134,24 @@ describe('CS System Parameters — restart warning lists service names (Browser 
     renderRoute('/settings/system-parameters', {
       permissions: [Permissions.CHANGE_CONFIGURATION_PROPERTY],
       msw: [
-        specHttp.get('/system/property', ({ response }) =>
-          response(200).json(configurablePropertiesFixture),
-        ),
-        specHttp.patch('/system/property', ({ response }) => response(204).empty()),
+        specHttp.untyped.get('/api/v1/system/property', () => HttpResponse.json(configurablePropertiesFixture)),
+        specHttp.untyped.patch('/api/v1/system/property', () => new HttpResponse(null, { status: 204 })),
       ],
     });
 
   it('shows xroad-center after an admin-service property is edited', async () => {
     await renderPage();
     await page.getByTestId('configurable-properties-panel-title-admin-service').click();
+    await page.getByTestId('configurable-properties-panel-title-signer').click();
 
     expect(page.getByTestId('configurable-properties-restart-warning').query()).toBeNull();
 
     await editProperty('admin-service', 'xroad.admin-service.some-param', '20');
+
+    await expect
+      .element(rowOf('admin-service', 'xroad.admin-service.some-param').getByTestId('configurable-properties-restart-icon'))
+      .toBeVisible();
+    expect(rowOf('signer', 'xroad.signer.some-param').getByTestId('configurable-properties-restart-icon').query()).toBeNull();
 
     await expect
       .element(page.getByTestId('configurable-properties-restart-services'))

@@ -417,7 +417,8 @@ describe('System Parameters — restart warning lists service names (Browser Mod
   const warning = () => page.getByTestId('configurable-properties-restart-warning');
   const restartAll = () => page.getByTestId('configurable-properties-restart-all');
   const restartServices = () => page.getByTestId('configurable-properties-restart-services');
-  const archiverNote = () => page.getByTestId('configurable-properties-archiver-note');
+  const restartIcon = (scope: string, propertyName: string) =>
+    rowOf(scope, propertyName).getByTestId('configurable-properties-restart-icon');
 
   const openPanels = async (...scopes: string[]) => {
     for (const scope of scopes) {
@@ -439,12 +440,11 @@ describe('System Parameters — restart warning lists service names (Browser Mod
 
     for (const edit of edits) await edit();
 
-    await expect.element(warning()).toMatchTextContent(/^(warning)?All X-Road services need to be restarted for the changes to take effect\.$/);
+    await expect.element(restartAll()).toMatchTextContent(/^All X-Road services need to be restarted for the changes to take effect\.$/);
     expect(restartServices().query()).toBeNull();
-    expect(archiverNote().query()).toBeNull();
   });
 
-  it('a shared setting and an archiver setting show the restart-all line and the next-run note without a service list', async () => {
+  it('a shared setting and an archiver setting show only the restart-all line', async () => {
     await renderPage();
     await openPanels('common', 'message-log-archiver');
 
@@ -452,32 +452,40 @@ describe('System Parameters — restart warning lists service names (Browser Mod
     await editArchiver();
 
     await expect.element(restartAll()).toMatchTextContent(/^All X-Road services need to be restarted for the changes to take effect\.$/);
-    await expect.element(archiverNote()).toMatchTextContent(/next run of the message log archiver\.$/);
     expect(restartServices().query()).toBeNull();
   });
 
-  it('an archiver-only edit shows the next-run note and no restart sentence', async () => {
+  it('an archiver-only edit shows no banner', async () => {
     await renderPage();
     await openPanels('message-log-archiver');
 
     await editArchiver();
 
-    await expect.element(warning()).toMatchTextContent(/^(warning)?The change applies on the next run of the message log archiver\.$/);
-    expect(restartAll().query()).toBeNull();
-    expect(restartServices().query()).toBeNull();
+    expect(warning().query()).toBeNull();
   });
 
   it.each([
     ['archiver then service', [editArchiver, editService]],
     ['service then archiver', [editService, editArchiver]],
-  ])('an archiver edit and a service edit show both sentences: %s', async (_name, edits) => {
+  ])('an archiver edit adds nothing to a service edit: %s', async (_name, edits) => {
     await renderPage();
     await openPanels('message-log-archiver', 'proxy');
 
     for (const edit of edits) await edit();
 
     await expect.element(restartServices()).toMatchTextContent(/: xroad-proxy\.$/);
-    await expect.element(archiverNote()).toMatchTextContent(/next run of the message log archiver\.$/);
     expect(restartAll().query()).toBeNull();
+  });
+
+  it('shows the restart icon on an edited row only, and never on an archiver row', async () => {
+    await renderPage();
+    await openPanels('proxy-ui-api', 'message-log-archiver');
+
+    await editProperty('proxy-ui-api', 'xroad.proxy-ui-api.rate-limit-requests-per-second', '25');
+    await editArchiver();
+
+    await expect.element(restartIcon('proxy-ui-api', 'xroad.proxy-ui-api.rate-limit-requests-per-second')).toBeVisible();
+    expect(restartIcon('proxy-ui-api', 'xroad.proxy-ui-api.rate-limit-delay-after-requests').query()).toBeNull();
+    expect(restartIcon('message-log-archiver', 'xroad.message-log-archiver.max-filesize').query()).toBeNull();
   });
 });

@@ -26,7 +26,7 @@
  -->
 <template>
   <v-alert
-    v-if="banner.restartAll || banner.services.length > 0 || banner.archiverNextRun"
+    v-if="banner.restartAll || banner.services.length > 0"
     type="warning"
     variant="outlined"
     border="start"
@@ -38,9 +38,6 @@
     </div>
     <div v-else-if="banner.services.length > 0" data-test="configurable-properties-restart-services">
       {{ $t('configurableProperties.restartWarning', { services: banner.services.join(', ') }) }}
-    </div>
-    <div v-if="banner.archiverNextRun" data-test="configurable-properties-archiver-note">
-      {{ $t('configurableProperties.archiverNextRun') }}
     </div>
   </v-alert>
 </template>

@@ -30,20 +30,17 @@ import type { ConfigurablePropertyDto } from '../openapi-types';
 export interface RestartBanner {
   restartAll: boolean;
   services: string[];
-  archiverNextRun: boolean;
 }
 
 export function buildRestartBanner(savedProperties: ConfigurablePropertyDto[]): RestartBanner {
   const services = new Set<string>();
   let restartAll = false;
-  let archiverNextRun = false;
   for (const property of savedProperties) {
     switch (property.restart_policy) {
       case 'ALL_SERVICES':
         restartAll = true;
         break;
       case 'NONE':
-        archiverNextRun = true;
         break;
       case 'SERVICES':
         property.restart_services.forEach((name) => services.add(name));
@@ -52,5 +49,5 @@ export function buildRestartBanner(savedProperties: ConfigurablePropertyDto[]): 
         property.restart_policy satisfies never;
     }
   }
-  return { restartAll, services: restartAll ? [] : [...services], archiverNextRun };
+  return { restartAll, services: [...services] };
 }
