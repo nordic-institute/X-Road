@@ -2836,7 +2836,7 @@ paths:
         </ul>
         </p>
         <p>
-        This endpoint can return a warnings response which can be ignored by setting <code>InitialServerConf.ignore_warnings</code> = true.
+        The warnings listed below can be bypassed by setting <code>InitialServerConf.ignore_warnings</code> = true. This setting does not bypass initialization errors.
         If <code>InitialServerConf.ignore_warnings</code> = false, a warnings response will be returned if any one of the following conditions is true
         <ul>
         <li>server code has already been set for this Security Server (warning code <code>init_servercode_exists</code>)</li>
