@@ -35,6 +35,7 @@ import org.junit.jupiter.api.parallel.ResourceLock;
 import org.niis.xroad.e2e.AdminApi.AdminSession;
 import org.niis.xroad.e2e.OpMonitorHostOps.HostCommandResult;
 import org.niis.xroad.e2e.container.SsStackSetup;
+import org.niis.xroad.opmonitor.core.OperationalDataRecord;
 import org.niis.xroad.test.apitest.core.restassured.RestAssuredFactory;
 
 import java.nio.file.Files;
@@ -52,14 +53,22 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.parallel.ResourceAccessMode.READ_WRITE;
 import static org.niis.xroad.e2e.AdminApi.adminBaseUrl;
 import static org.niis.xroad.e2e.AdminApi.deleteOpMonitorCa;
+import static org.niis.xroad.e2e.AdminApi.getConnectionType;
 import static org.niis.xroad.e2e.AdminApi.listConfigurableProperties;
 import static org.niis.xroad.e2e.AdminApi.login;
 import static org.niis.xroad.e2e.AdminApi.opMonitorCaHash;
 import static org.niis.xroad.e2e.AdminApi.operationalMonitoringTrafficTotal;
 import static org.niis.xroad.e2e.AdminApi.patchConfigurableProperty;
+import static org.niis.xroad.e2e.AdminApi.setConnectionType;
 import static org.niis.xroad.e2e.AdminApi.uploadOpMonitorCa;
+import static org.niis.xroad.e2e.Mock1Fixture.callServiceWithQueryId;
 import static org.niis.xroad.e2e.OpMonitorHostOps.OPMON;
 import static org.niis.xroad.e2e.OpMonitorHostOps.assumeOpMonitorHost;
+import static org.niis.xroad.e2e.OpMonitoringQueries.assertHealthDataResponse;
+import static org.niis.xroad.e2e.OpMonitoringQueries.buildHealthDataRequestBody;
+import static org.niis.xroad.e2e.OpMonitoringQueries.buildOperationalDataRequestBody;
+import static org.niis.xroad.e2e.OpMonitoringQueries.decodeOperationalDataRecords;
+import static org.niis.xroad.e2e.OpMonitoringQueries.sendQuery;
 import static org.niis.xroad.e2e.SsOpMonitorCaTest.parseCertificate;
 import static org.niis.xroad.e2e.SsOpMonitorCaTest.pem;
 import static org.niis.xroad.e2e.SsOpMonitorCaTest.selfSignedCa;
@@ -101,6 +110,15 @@ class SsExternalOpMonitorTest extends E2eTest {
     private static final String OPMON_CERT_PATH = "/etc/xroad-opmonitor/ssl/server.crt";
     private static final String PROXY_LOG = "/var/log/xroad/proxy.log";
     private static final String SEND_FAILED = "Sending operational monitoring data failed";
+    private static final String CONFCLIENT_UNIT = "xroad-confclient.service";
+    private static final String OWNER_CLIENT_ID = "DEV:COM:4321";
+    private static final String OWNER_MEMBER_CODE = "4321";
+    private static final String SERVER_CODE = "SS1";
+    private static final String PROVIDER_SUBSYSTEM = "TestClient";
+    private static final String CONSUMER_X_ROAD_CLIENT = "DEV/COM/1234/TestSaved";
+    private static final String PROVIDER_SERVICE_PATH = "/r1/DEV/COM/4321/TestClient/mock1";
+    private static final String HTTP = "HTTP";
+    private static final int HEALTH_PERIOD_SECONDS = 600;
     private static final String COUNT_SQL = "SELECT count(*) FROM opmonitor.operational_data";
     private static final Duration SETTLE_TIMEOUT = Duration.ofSeconds(90);
     private static final Duration POLL_INTERVAL = Duration.ofSeconds(2);
@@ -123,19 +141,20 @@ class SsExternalOpMonitorTest extends E2eTest {
             var count = rowCount(fx);
             var logLines = logLineCount(fx);
             when("a request is sent through the ss1 proxy", () -> sendRequestUntilAnswered(env));
-            then("ss1 logs a failed send and the external row count does not increase", () -> {
-                awaitLogLine(fx, logLines, line -> line.contains(SEND_FAILED));
-                assertThat(rowCount(fx)).isEqualTo(count);
-            });
+            then("ss1 logs a failed send and the external row count does not increase",
+                    () -> {
+                        awaitLogLine(fx, logLines, line -> line.contains(SEND_FAILED));
+                        assertThat(rowCount(fx)).isEqualTo(count);
+                    });
         });
     }
 
     @Test
-    @DisplayName("with the xrd-opmon CA trusted the records reach the external database and the Traffic view")
+    @DisplayName("with the xrd-opmon CA trusted the records reach the external database, the Traffic view and the monitoring queries")
     void trustedStoreQueryAndTraffic(E2eEnvironment env) {
         var fx = prepare(env);
 
-        runWithRestore(fx, () -> {
+        runWithRestore(fx, () -> runWithOwnerConnectionType(fx, HTTP, () -> {
             given("ss1 points at xrd-opmon with a short deadline and trusts its CA", () ->
                     configure(fx, fx.opmonHost(), SHORT_DEADLINE, fx.opmonCaPem()));
 
@@ -152,7 +171,16 @@ class SsExternalOpMonitorTest extends E2eTest {
                     .untilAsserted(() -> assertThat(
                             operationalMonitoringTrafficTotal(fx.baseUrl(), session(fx), from, Instant.now()))
                             .isGreaterThan(traffic)));
-        });
+
+            var queryId = "E2E-OPMON-" + UUID.randomUUID();
+            when("ss0 calls the ss1 service with query id " + queryId, () ->
+                    callServiceWithQueryId(env, "ss0", CONSUMER_X_ROAD_CLIENT, PROVIDER_SERVICE_PATH, queryId)
+                            .statusCode(200));
+            then("the ss1 owner reads an operational data record of that call from the external op-monitor", () ->
+                    awaitOperationalDataRecord(env, queryId));
+            and("the ss1 owner reads health data with the 600 s period and a successful request", () ->
+                    awaitHealthData(env));
+        }));
     }
 
     @Test
@@ -170,10 +198,11 @@ class SsExternalOpMonitorTest extends E2eTest {
             var count = rowCount(fx);
             var logLines = logLineCount(fx);
             when("a request is sent through the ss1 proxy", () -> sendRequestUntilAnswered(env));
-            then("ss1 logs a failed send and the external row count does not increase", () -> {
-                awaitLogLine(fx, logLines, line -> line.contains(SEND_FAILED));
-                assertThat(rowCount(fx)).isEqualTo(count);
-            });
+            then("ss1 logs a failed send and the external row count does not increase",
+                    () -> {
+                        awaitLogLine(fx, logLines, line -> line.contains(SEND_FAILED));
+                        assertThat(rowCount(fx)).isEqualTo(count);
+                    });
         });
     }
 
@@ -182,8 +211,8 @@ class SsExternalOpMonitorTest extends E2eTest {
         var baseUrl = adminBaseUrl(env, SS);
         var opmonHost = env.securityServerAddress(OPMON);
 
-        assertThat(host.exec(OPMON, "systemctl", "list-unit-files", "xroad-confclient.service").stdout())
-                .as("xroad-confclient unit on xrd-opmon").doesNotContain("xroad-confclient.service");
+        var unitFiles = commandOutput(host.exec(OPMON, "systemctl", "list-unit-files", "--no-pager"));
+        assertThat(unitFiles).as("systemd unit files on xrd-opmon").doesNotContain(CONFCLIENT_UNIT);
 
         var rows = listConfigurableProperties(baseUrl, login(baseUrl));
         CHANNEL_ROWS.forEach(row -> assertThat(rows.get(row)).as("configuration property row %s", row).isNotNull());
@@ -204,6 +233,37 @@ class SsExternalOpMonitorTest extends E2eTest {
                 Map.of(HOST_ROW, rows.get(HOST_ROW), PORT_ROW, rows.get(PORT_ROW), DEADLINE_ROW, rows.get(DEADLINE_ROW)));
         assertThat(tcpReachable(fixture, opmonHost)).as("TCP from ss1 to %s:%s", opmonHost, rows.get(PORT_ROW)).isTrue();
         return fixture;
+    }
+
+    private static void runWithOwnerConnectionType(Fixture fx, String connectionType, Runnable body) {
+        var original = getConnectionType(fx.baseUrl(), session(fx), OWNER_CLIENT_ID);
+        if (connectionType.equals(original)) {
+            body.run();
+            return;
+        }
+        setConnectionType(fx.baseUrl(), session(fx), OWNER_CLIENT_ID, connectionType);
+        try {
+            body.run();
+        } finally {
+            setConnectionType(fx.baseUrl(), session(fx), OWNER_CLIENT_ID, original);
+        }
+    }
+
+    private static void awaitOperationalDataRecord(E2eEnvironment env, String queryId) {
+        Awaitility.await().atMost(SETTLE_TIMEOUT).pollInterval(POLL_INTERVAL).ignoreExceptions().untilAsserted(() -> {
+            var response = sendQuery(env, SS, buildOperationalDataRequestBody(OWNER_MEMBER_CODE, null, OWNER_MEMBER_CODE, SERVER_CODE));
+            assertThat(response.getStatusCode()).isEqualTo(200);
+            var records = decodeOperationalDataRecords(response);
+            assertThat(records).as("operational data records").isNotNull();
+            assertThat(records.getRecords()).extracting(OperationalDataRecord::getMessageId).contains(queryId);
+        });
+    }
+
+    private static void awaitHealthData(E2eEnvironment env) {
+        Awaitility.await().atMost(SETTLE_TIMEOUT).pollInterval(POLL_INTERVAL).ignoreExceptions().untilAsserted(() ->
+                assertHealthDataResponse(sendQuery(env, SS,
+                        buildHealthDataRequestBody(OWNER_MEMBER_CODE, SERVER_CODE, OWNER_MEMBER_CODE, PROVIDER_SUBSYSTEM)),
+                        HEALTH_PERIOD_SECONDS, 1));
     }
 
     private static boolean tcpReachable(Fixture fx, String target) {
