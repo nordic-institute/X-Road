@@ -464,7 +464,6 @@ describe('0900 — CS Management Requests — detail page renders client registr
 describe('0900 — CS Management Requests — detail page renders the registered SYSTEM values (Browser Mode)', () => {
   const SYSTEM_DID = 'did:web:ss1.example.org%3A7183:v1:system';
   const DSP_BASE_URL = 'https://ss1.example.org:8183/api/dsp';
-  const detailsPermissions = [...basePermissions, Permissions.VIEW_SECURITY_SERVER_DETAILS];
 
   const systemDidRequest: ManagementRequestDetailedView = {
     id: 203,
@@ -482,7 +481,7 @@ describe('0900 — CS Management Requests — detail page renders the registered
 
   it('shows the SYSTEM DID and the DSP base URL in the card', async () => {
     await renderRoute('/management-requests/203/details', {
-      permissions: detailsPermissions,
+      permissions: basePermissions,
       msw: [requestHandler(systemDidRequest)],
     });
 
@@ -493,46 +492,13 @@ describe('0900 — CS Management Requests — detail page renders the registered
 
   it('shows no card when the request has no SYSTEM values', async () => {
     await renderRoute('/management-requests/203/details', {
-      permissions: detailsPermissions,
+      permissions: basePermissions,
       msw: [requestHandler({ ...systemDidRequest, system_did_registration: undefined })],
     });
 
     await expect.element(page.getByText('E2E TC1 Member')).toBeVisible();
     await expect.element(page.getByText('SYSTEM Values Submitted for Registration')).not.toBeInTheDocument();
     await expect.element(page.getByTestId('system-did-row')).not.toBeInTheDocument();
-  });
-
-  it('opens the Security Server details page from the card button', async () => {
-    await renderRoute('/management-requests/203/details', {
-      permissions: detailsPermissions,
-      msw: [
-        requestHandler(systemDidRequest),
-        specHttp.get('/security-servers/{server_id}', ({ response }) =>
-          response(200).json({
-            server_id: serverId,
-            owner_name: 'E2E TC1 Member',
-            server_address: 'ss1.example.org',
-            created_at: '2024-01-15T10:00:00Z',
-            in_maintenance_mode: false,
-          } as never),
-        ),
-      ],
-    });
-
-    await page.getByTestId('system-did-security-server-button').click();
-
-    await expect.element(page.getByTestId('security-server-details-view')).toBeVisible();
-    await expect.element(page.getByTestId('security-server-server-code')).toMatchTextContent(serverId.server_code);
-  });
-
-  it('hides the button without the permission to view Security Server details', async () => {
-    await renderRoute('/management-requests/203/details', {
-      permissions: basePermissions,
-      msw: [requestHandler(systemDidRequest)],
-    });
-
-    await expect.element(page.getByTestId('system-did-row')).toMatchTextContent(SYSTEM_DID);
-    await expect.element(page.getByTestId('system-did-security-server-button')).not.toBeInTheDocument();
   });
 });
 

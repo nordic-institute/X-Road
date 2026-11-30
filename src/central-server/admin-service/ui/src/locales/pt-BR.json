@@ -377,8 +377,7 @@
     "subject": "Titular",
     "subsystemCode": "Código do subsistema",
     "subsystemName": "Nome do subsistema",
-    "systemValuesInformation": "Valores SYSTEM enviados para registro",
-    "viewSecurityServer": "Ver servidor seguro"
+    "systemValuesInformation": "Valores SYSTEM enviados para registro"
   },
   "managementRequests": {
     "addCertificate": "Adicionar certificado",

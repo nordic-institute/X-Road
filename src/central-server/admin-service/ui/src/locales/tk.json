@@ -372,8 +372,7 @@
     "status": "Status",
     "subject": "Subject",
     "subsystemCode": "Kiçi ulgamyň kody",
-    "systemValuesInformation": "Hasaba alynmaga iberilen SYSTEM bahalary",
-    "viewSecurityServer": "Howpsuzlyk serwerini görmek"
+    "systemValuesInformation": "Hasaba alynmaga iberilen SYSTEM bahalary"
   },
   "managementRequests": {
     "addCertificate": "Şahadatnamany goş",

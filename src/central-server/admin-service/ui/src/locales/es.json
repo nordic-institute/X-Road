@@ -373,8 +373,7 @@
     "status": "Estado",
     "subject": "Sujeto",
     "subsystemCode": "Código de subsistema",
-    "systemValuesInformation": "Valores SYSTEM enviados para Registración",
-    "viewSecurityServer": "Ver servidor de seguridad"
+    "systemValuesInformation": "Valores SYSTEM enviados para Registración"
   },
   "managementRequests": {
     "addCertificate": "Agregar certificado",

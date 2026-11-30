@@ -372,8 +372,7 @@
     "status": "Статус",
     "subject": "Тема",
     "subsystemCode": "Код подсистемы",
-    "systemValuesInformation": "Значения SYSTEM, отправленные на регистрацию",
-    "viewSecurityServer": "Просмотреть сервер безопасности"
+    "systemValuesInformation": "Значения SYSTEM, отправленные на регистрацию"
   },
   "managementRequests": {
     "addCertificate": "Добавить сертификат",

@@ -26,16 +26,6 @@
  -->
 <template>
   <XrdCard title="managementRequestDetails.systemValuesInformation" :loading>
-    <template v-if="canViewSecurityServer" #title-actions>
-      <XrdBtn
-        data-test="system-did-security-server-button"
-        class="mr-4"
-        variant="text"
-        color="tertiary"
-        text="managementRequestDetails.viewSecurityServer"
-        @click="toSecurityServer"
-      />
-    </template>
     <XrdCardTable>
       <XrdCardTableRow data-test="system-did-row" label="securityServers.systemDid">
         <template #value>
@@ -52,14 +42,11 @@
 </template>
 
 <script lang="ts" setup>
-import { computed, PropType } from 'vue';
-import { useRouter } from 'vue-router';
+import { PropType } from 'vue';
 import { ManagementRequestDetailedView } from '@/openapi-types';
-import { Permissions, RouteName } from '@/global';
-import { useUser } from '@/store/modules/user';
-import { XrdBtn, XrdCard, XrdCardTable, XrdCardTableRow } from '@niis/shared-ui';
+import { XrdCard, XrdCardTable, XrdCardTableRow } from '@niis/shared-ui';
 
-const props = defineProps({
+defineProps({
   managementRequest: {
     type: Object as PropType<ManagementRequestDetailedView>,
     default: undefined,
@@ -69,17 +56,4 @@ const props = defineProps({
     default: false,
   },
 });
-
-const router = useRouter();
-const user = useUser();
-
-const encodedServerId = computed(() => props.managementRequest?.security_server_id?.encoded_id);
-const canViewSecurityServer = computed(() => !!encodedServerId.value && user.hasPermission(Permissions.VIEW_SECURITY_SERVER_DETAILS));
-
-function toSecurityServer() {
-  router.push({
-    name: RouteName.SecurityServerDetails,
-    params: { serverId: encodedServerId.value as string },
-  });
-}
 </script>
