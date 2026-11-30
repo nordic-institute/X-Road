@@ -8,11 +8,12 @@ A two-node Central Server cluster on LXD, built from the packages of this checko
 | `xrd-db1`, `xrd-db2` | PostgreSQL with Patroni, and etcd |
 | `xrd-cs-lb` | haproxy and the third etcd member |
 | `xrd-repo` | package repository, shared with the dev env |
+| `xrd-hurl` | runs hurl for the initialisation of the nodes; the dev env's own `xrd-hurl` when the cluster runs in the dev env |
 
 Limits:
 
-- `start-cluster.sh` initialises both nodes (`xroad_cs_initialize: true`): instance identifier `DEV`, the development token PIN, token login through the admin API and signer autologin. The cluster has no signing keys, CA, timestamping service or members; only `setup.hurl` creates them in the dev env profile.
-- In the dev env profile the hurl setup initialises node 1 and node 2 stays uninitialised, so run `check-cluster.sh` there with `CHECK_CS_INITIALIZED=false`.
+- `start-cluster.sh` initialises both nodes through hurl (see [Initialisation](#initialisation)): instance identifier `DEV`, the development token PIN, token login through the admin API and signer autologin. The cluster has no signing keys, CA, timestamping service or members; only `setup.hurl` creates them in the dev env profile.
+- In the dev env profile, `start-env.sh` runs `start-cluster.sh --skip-init-nodes`, then `setup.hurl` (full setup through node 1), then `init-nodes.sh` for all nodes. Both nodes end initialised.
 - The Linux variant has not been run on a Linux host.
 
 ## Start, re-run, tear down
@@ -39,7 +40,7 @@ Tear down:
 scripts/env-lxd/cluster/delete-cluster.sh
 ```
 
-This removes the cluster hosts and keeps `xrd-repo`. `scripts/env-lxd/scripts/delete-env.sh` removes every `xrd-*` container.
+This removes the cluster hosts and keeps `xrd-repo`. It removes `xrd-hurl` only when `start-cluster.sh` created it for the cluster (LXD config `user.xroad-cluster-hurl` is `true`); the dev env's `xrd-hurl` stays. `scripts/env-lxd/scripts/delete-env.sh` removes every `xrd-*` container.
 
 ### Linux
 
@@ -73,19 +74,33 @@ A node serves the Issuer Service ports only with an Issuer Service TLS certifica
 
 ## Initialisation
 
-With `xroad_cs_initialize` true, the `xroad-cs` role initialises each node through its admin API after the install: it sends the initialisation request only when the status is `NOT_INITIALIZED`, logs in software token `0` when it is logged out, sets the shared `xroad.signer.autologin.enabled` row to `true` when it differs, restarts the signer only when one of these changed something, and waits until the token is logged in. The token login stores the PIN under `signer/token-pins/<node>/` in OpenBao, which the autologin of a restarted signer reads. No PIN is written to a configuration file, and the tasks that carry the PIN hide their output. The flag is `false` by default in the role; the inventories here set it `true` and the dev env profile passes `false`.
+Ansible only installs the Central Server. `init-nodes.sh` initialises the nodes afterwards, one node at a time in inventory order, with the hurl scenario [`development/hurl/scenarios/cs-node-init.hurl`](../../../development/hurl/scenarios/cs-node-init.hurl). `start-cluster.sh` runs it after the playbook. The script runs hurl inside the `hurl_servers` host of the inventory (`xrd-hurl`), which the playbook creates when it is absent and installs hurl on. It sends the scenario and the two secrets on the standard input, so no secret is on a command line, and hurl redacts them in its output. The scenario is not in the hurl host's scenario directory, so `run-hurl.sh` never adds it to `setup.hurl`.
 
-| Variable | Default | Meaning |
+The scenario logs in to the admin API, waits until the initialisation status is known, sends the initialisation request without retries, and accepts the answers 200 (initialised now) and 409 (already initialised, or a failed token initialisation). It then asserts that the status is `INITIALIZED`, that the instance identifier is the expected one and that the Central Server address is not empty, so a 409 after a failed token initialisation fails the run. It then logs in software token `0` (any answer is accepted: an active token refuses the login), sets the shared `xroad.signer.autologin.enabled` row to `true` through `PATCH /api/v1/system/property`, and waits until token `0` is logged in. The token login stores the PIN under `signer/token-pins/<node>/` in OpenBao, which the autologin of a restarted signer reads. The signer is not restarted; `check-signer-restart.sh` proves the autologin.
+
+The scenario is the contract between the environments that run it. Run it with `hurl --test --insecure --connect-timeout 15` on the scenario file, once per node:
+
+| Name | Kind | Meaning |
 |---|---|---|
-| `xroad_cs_initialize` | `false` (`true` in the inventories here) | initialise the node |
-| `xroad_cs_instance_identifier` | `DEV` | instance identifier of the Central Server |
-| `xroad_cs_token_pin` | development default | software token PIN; set your own with `-e` or in the inventory for a shared environment |
-| `xroad_cs_central_server_address` | the node's own host name | Central Server address stored at initialisation; each node stores its own, never the cluster name |
-| `xroad_cs_initialize_timeout` | 600 | seconds the initialisation request may run |
+| `cs_node_host` | variable (`--variable`) | admin API host of the node; also stored as its Central Server address, so it is the node's own host name, never the cluster name |
+| `cs_admin_user` | variable | admin user name |
+| `cs_instance_identifier` | variable | instance identifier of the Central Server |
+| `cs_admin_password` | secret (`HURL_SECRET_cs_admin_password`) | admin password |
+| `cs_token_pin` | secret (`HURL_SECRET_cs_token_pin`) | software token PIN; it must not contain `"` or `\`, because the scenario writes it into a JSON string |
 
-`-e xroad_cs_initialize=false` skips the initialisation. `check-cluster.sh` then needs `CHECK_CS_INITIALIZED=false`, or it fails the nodes that are not initialised. In a dev env profile cluster, a manual rerun of `start-cluster.sh` must pass the same `-e xroad_cs_initialize=false`: the inventory sets it `true`, and without the override the run would initialise the nodes that `setup.hurl` is to initialise.
+`init-nodes.sh` takes these values as follows:
 
-`check-signer-restart.sh` needs a cluster that the role initialised with signer autologin on (the inventory default). It waits for all software tokens to be logged in before the first restart and fails with a message about this precondition when they are not.
+| Name | Source |
+|---|---|
+| `cs_node_host` | the node's address (`<node>.lxd`) |
+| `cs_admin_user` | `XROAD_ADMIN_USER`, default `xrd` |
+| `cs_instance_identifier` | `xroad_cs_instance_identifier` of the inventory, default `DEV` |
+| `cs_admin_password` | `XROAD_ADMIN_PASSWORD`, else `xroad_cs_admin_password` of the inventory, else the development default |
+| `cs_token_pin` | `cs_cluster_token_pin` of the inventory (a throwaway development value); the script stops when it is empty or has a `"` or `\` |
+
+`start-cluster.sh --skip-init-nodes` leaves the nodes uninitialised; run `init-nodes.sh` later. A run of `start-cluster.sh` or `init-nodes.sh` on an initialised cluster changes nothing: the scenario answers 409 and its status assertions hold.
+
+`check-signer-restart.sh` needs an initialised cluster. It waits for all software tokens to be logged in before the first restart and fails with a message about this precondition when they are not.
 
 ## Check and fault steps
 
@@ -95,7 +110,7 @@ scripts/env-lxd/cluster/check-signer-restart.sh [--dry-run]
 scripts/env-lxd/cluster/fault-step.sh [--dry-run] [--start-again] <action> <host> [<service>]
 ```
 
-`check-cluster.sh` verifies the running cluster against the inventory and exits non-zero on any failure. It checks the Patroni, etcd and database state, the Central Server nodes and the shared OpenBao cluster: every node runs OpenBao, HA is on, exactly one node is active and the others are standby, and the tokens, certificates and secrets of each node are as expected. When the inventory sets `xroad_cs_initialize` (or `CHECK_CS_INITIALIZED=true`), a node whose software token is not initialised, that holds no `signer/token-pins/<node>/`, or whose token is not logged in fails the check, and every node must report the instance identifier of the inventory (`xroad_cs_instance_identifier`, default `DEV`); an empty or different value fails. The effective initialisation flag must be exactly `true` or `false`: any other value, or a failed inventory read, exits 2. Each run leaves a row in the table `cluster_probe` of the `postgres` database and the member class `CLUSTERPROBE` in the Central Server.
+`check-cluster.sh` verifies the running cluster against the inventory and exits non-zero on any failure. It checks the Patroni, etcd and database state, the Central Server nodes and the shared OpenBao cluster: every node runs OpenBao, HA is on, exactly one node is active and the others are standby, and the tokens, certificates and secrets of each node are as expected. A node whose software token is not initialised, that holds no `signer/token-pins/<node>/`, or whose token is not logged in fails the check, and every node must report the instance identifier of the inventory (`xroad_cs_instance_identifier`, default `DEV`); an empty or different value fails. A failed read of the identifier exits 2. Each run leaves a row in the table `cluster_probe` of the `postgres` database and the member class `CLUSTERPROBE` in the Central Server.
 
 `check-signer-restart.sh` first waits until the software tokens of all nodes are logged in; it fails when they are not (see [Initialisation](#initialisation)). It then restarts `xroad-signer` on each Central Server node in turn, through `fault-step.sh service-stop` and `service-start`, and after each restart waits until the software tokens of all nodes are logged in. When a stop or a start fails, it restarts no further node and exits 1. It proves the node-scoped PIN path and the signer autologin. It runs on the lxd backend and with `CLUSTER_BACKEND_FILE`. `--dry-run` changes nothing and reads no token. It prints the planned wait, then for each node the stop step as a command and a start step that reports the unit as already active (the unit still runs), followed by the planned wait. It still needs the hosts running.
 
@@ -127,12 +142,12 @@ The first Central Server admin API change after a failover may need a retry. `ch
 | `--custom-inventory` | none | `start-env.sh` option: dev env host inventory for the profile |
 | `package_source` | `local` | `-e package_source=remote -e xroad_package_repo="deb ..."` takes packages from a remote repository, skips the local package check and does not create the package repository container |
 | `cs_ds_tls_throwaway` | `true` | `-e cs_ds_tls_throwaway=false` leaves the Issuer Service TLS certificate to the caller |
-| `xroad_cs_initialize` | `true` | `-e xroad_cs_initialize=false` skips the initialisation of the nodes (the dev env profile does); `check-cluster.sh` then needs `CHECK_CS_INITIALIZED=false` |
-| `CHECK_CS_INITIALIZED` | `xroad_cs_initialize` of the inventory | exactly `true` or `false` (other values exit 2): whether `check-cluster.sh` expects initialised nodes |
+| `--skip-init-nodes` | off | `start-cluster.sh` option: do not run `init-nodes.sh` after the playbook (`start-env.sh --profile=cluster` passes it and runs `init-nodes.sh` itself after `setup.hurl`) |
+| `xroad_cs_instance_identifier`, `cs_cluster_token_pin` | `DEV`, a development PIN | inventory values that `init-nodes.sh` reads; `check-cluster.sh` reads the identifier |
 | `RESTART_PROOF_WAIT` | 120 | seconds `check-signer-restart.sh` waits for the tokens before the first restart and after each restart |
 | `FAULT_STEP_TIMEOUT` | 180 | seconds each fault step waits |
 | `CHECK_PATRONI_WAIT`, `CHECK_CS_WRITE_WAIT` | 120 | seconds `check-cluster.sh` waits for Patroni to converge, and for the admin API (HA node name, then the change) |
-| `XROAD_ADMIN_USER`, `XROAD_ADMIN_PASSWORD` | `xrd`, `xroad_cs_admin_password` of the inventory, else the development default | admin login of `check-cluster.sh` and `check-signer-restart.sh` |
+| `XROAD_ADMIN_USER`, `XROAD_ADMIN_PASSWORD` | `xrd`, `xroad_cs_admin_password` of the inventory, else the development default | admin login of `init-nodes.sh`, `check-cluster.sh` and `check-signer-restart.sh` |
 | `FAULT_STEP_BACKEND`, `CLUSTER_BACKEND_FILE` | `lxd`, none | another backend: a shell file that defines `<name>_*` functions; run with `FAULT_STEP_BACKEND=<name> CLUSTER_BACKEND_FILE=<path>`; the functions are listed in the headers of `cluster-transport.sh` and `fault-step.sh` |
 
 Extra arguments of `start-cluster.sh` go to `ansible-playbook`; the other variables of the inventory (`inventory.yml`) can be set the same way with `-e`.

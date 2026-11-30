@@ -1,5 +1,5 @@
 # shellcheck shell=bash disable=SC2034
-# Shared helpers of the cluster scripts (start-cluster.sh, delete-cluster.sh, list-cluster-containers.sh,
+# Shared helpers of the cluster scripts (start-cluster.sh, init-nodes.sh, delete-cluster.sh, list-cluster-containers.sh,
 # check-cluster.sh, check-signer-restart.sh, fault-step.sh) and the backend seam of the last three. Every host
 # command, state query and address lookup of check-cluster.sh, check-signer-restart.sh and fault-step.sh goes through
 # the primitives below, so the checks and the fault flows exist once and run on every backend.

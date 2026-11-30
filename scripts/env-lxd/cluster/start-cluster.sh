@@ -3,7 +3,8 @@
 # inventory.yml). Safe to re-run: a run on an unchanged cluster changes nothing. It refuses to run while a
 # database or etcd host exists and is not running.
 #
-# Extra arguments go to ansible-playbook. The local package check is skipped when the package source is
+# After the playbook, init-nodes.sh initialises the Central Server nodes through hurl; --skip-init-nodes skips that.
+# Every other argument goes to ansible-playbook. The local package check is skipped when the package source is
 # remote: -e package_source=remote, or package_source: remote in the inventory. Only the plain
 # -e package_source=... form is read; JSON and @file extra variables are not detected.
 #
@@ -20,10 +21,12 @@ PLAYBOOK="../../../development/ansible/xroad_cs_cluster.yml"
 BUILD_DIR="../../../deployment/native-packages/build"
 ANSIBLE_CFG="$(realpath ../config/ansible.cfg)"
 EXTRA_ARGS=()
+SKIP_INIT_NODES=false
 
 usage() {
-  echo "Usage: $0 [ansible-playbook options]"
+  echo "Usage: $0 [--skip-init-nodes] [ansible-playbook options]"
   echo "Options after the script name go to ansible-playbook, e.g. -e xroad_package_repo=\"deb ...\""
+  echo "--skip-init-nodes leaves the Central Server nodes uninitialised; init-nodes.sh initialises them later."
   echo "CLUSTER_INVENTORY selects the inventory (default inventory.yml; on a Linux LXD host inventory.linux.sample.yml)."
   echo "On Linux the LXD host tasks run without sudo, so the user must be in the lxd group;"
   echo "otherwise add: -e onMacOs=yes --ask-become-pass"
@@ -69,7 +72,14 @@ main() {
       exit 0
       ;;
   esac
-  EXTRA_ARGS=("$@")
+  local argument
+  for argument in "$@"; do
+    if [[ "$argument" == --skip-init-nodes ]]; then
+      SKIP_INIT_NODES=true
+    else
+      EXTRA_ARGS+=("$argument")
+    fi
+  done
   require_tools
   command -v ansible-playbook >/dev/null || die "ansible-playbook not found"
   ensure_lima
@@ -80,6 +90,11 @@ main() {
     --forks 5 \
     -e "onMacOs=$onMacOs" \
     ${EXTRA_ARGS[@]+"${EXTRA_ARGS[@]}"}
+  if [[ "$SKIP_INIT_NODES" == true ]]; then
+    log_info "Skipping the initialisation of the Central Server nodes (--skip-init-nodes)"
+  else
+    ./init-nodes.sh
+  fi
   print_addresses
 }
 

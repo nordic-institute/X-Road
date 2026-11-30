@@ -4,7 +4,7 @@
 # each restart, waits until the admin API of every node reports its software token 0 logged in. The signer logs
 # in again by itself from the PIN that signer/token-pins/<node>/ holds in OpenBao.
 #
-# Precondition: a cluster that the xroad-cs role initialised with signer autologin on. Before the first restart
+# Precondition: a cluster that init-nodes.sh initialised, which turns signer autologin on. Before the first restart
 # the proof waits until every software token is logged in and fails when it is not.
 # A failed stop or start of a signer ends the proof; the nodes after it are not restarted.
 #
@@ -80,7 +80,7 @@ main() {
   elif pending=$(wait_for_tokens "$nodes"); then
     pass "the software tokens of $(tr '\n' ' ' <<<"$nodes")are logged in before the first restart"
   else
-    fail "the software token is not logged in on: $pending; the proof needs a Central Server cluster initialised by the xroad-cs role (xroad_cs_initialize true) with signer autologin on"
+    fail "the software token is not logged in on: $pending; the proof needs a Central Server cluster initialised by init-nodes.sh, which turns signer autologin on"
     echo "$FAILURES check(s) failed" >&2
     exit 1
   fi
