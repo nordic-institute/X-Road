@@ -62,6 +62,8 @@ import java.util.concurrent.ExecutionException;
 
 import static ee.ria.xroad.common.crypto.Digests.calculateDigest;
 import static ee.ria.xroad.common.crypto.Digests.createDigestCalculator;
+import static ee.ria.xroad.common.crypto.Digests.hexDigest;
+import static ee.ria.xroad.common.util.CryptoUtils.calculateCertHexHash;
 import static ee.ria.xroad.common.util.CryptoUtils.createCertId;
 import static ee.ria.xroad.common.util.CryptoUtils.createDefaultContentVerifier;
 import static ee.ria.xroad.common.util.TimeUtils.toOffsetDateTime;
@@ -125,8 +127,8 @@ public final class OcspVerifier {
     public void verifyValidityAndStatus(OCSPResp response,
                                         X509Certificate subject, X509Certificate issuer, Date atDate)
             throws OCSPException {
-        verifyValidity(response, subject, issuer, atDate);
-        verifyStatus(response);
+        SingleResp checkedSingleResp = checkValidity(response, subject, issuer, atDate);
+        verifyStatus(checkedSingleResp);
     }
 
     /**
@@ -157,6 +159,11 @@ public final class OcspVerifier {
      */
     public void verifyValidity(OCSPResp response, X509Certificate subject,
                                X509Certificate issuer, Date atDate) {
+        checkValidity(response, subject, issuer, atDate);
+    }
+
+    private SingleResp checkValidity(OCSPResp response, X509Certificate subject,
+                                     X509Certificate issuer, Date atDate) {
         if (log.isDebugEnabled()) {
             log.debug("verifyValidity(subject: {}, issuer: {}, atDate: {})",
                     subject.getSubjectX500Principal().getName(),
@@ -164,6 +171,7 @@ public final class OcspVerifier {
         }
         SingleResp singleResp = verifyResponseValidityCached(response, subject, issuer);
         verifyValidityAt(atDate, singleResp);
+        return singleResp;
     }
 
     private void verifyValidityAt(Date atDate, SingleResp singleResp) {
@@ -198,11 +206,20 @@ public final class OcspVerifier {
     private SingleResp verifyResponseValidityCached(final OCSPResp response, final X509Certificate subject,
                                                     final X509Certificate issuer) {
         try {
-            final String key = response.hashCode() + ":" + subject.hashCode() + ":" + issuer.hashCode();
+            final String key = cacheKey(response, subject, issuer);
             return responseValidityCache.get(key, () -> verifyResponseValidity(response, subject, issuer));
         } catch (ExecutionException | UncheckedExecutionException e) {
             throw XrdRuntimeException.systemException(e.getCause());
+        } catch (IOException | CertificateEncodingException e) {
+            throw XrdRuntimeException.systemException(e);
         }
+    }
+
+    private static String cacheKey(OCSPResp response, X509Certificate subject, X509Certificate issuer)
+            throws IOException, CertificateEncodingException {
+        return hexDigest(DigestAlgorithm.SHA256, response.getEncoded())
+                + ":" + calculateCertHexHash(subject)
+                + ":" + calculateCertHexHash(issuer);
     }
 
     private SingleResp verifyResponseValidity(OCSPResp response, X509Certificate subject, X509Certificate issuer)
@@ -255,17 +272,7 @@ public final class OcspVerifier {
         return basicResp.isSignatureValid(verifier);
     }
 
-    /**
-     * Verifies the status of the OCSP response.
-     *
-     * @param response the OCSP response
-     * @throws OCSPException       if ocsp response is not available
-     * @throws XrdRuntimeException with error code X_CERT_VALIDATION if status is not good.
-     */
-    public static void verifyStatus(OCSPResp response) throws OCSPException {
-        BasicOCSPResp basicResp = (BasicOCSPResp) response.getResponseObject();
-        SingleResp singleResp = basicResp.getResponses()[0];
-
+    private void verifyStatus(SingleResp singleResp) {
         CertificateStatus status = singleResp.getCertStatus();
         if (status != null) { // null indicates GOOD.
             throw XrdRuntimeException.systemException(CERT_VALIDATION,
