@@ -40,8 +40,9 @@ import java.util.List;
 import static com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL;
 
 /**
- * The JSON text of the DID batch of a member DID registration request and of its per-entry results, as stored in
- * the {@code request_data} and {@code response_data} columns of the request row.
+ * The JSON text of the DID batch of a member DID registration request and of its per-entry results, and of the
+ * SYSTEM values of a SYSTEM DID registration request, as stored in the {@code request_data} and
+ * {@code response_data} columns of the request row.
  */
 public final class DidBatchJson {
 
@@ -66,6 +67,26 @@ public final class DidBatchJson {
      * @param reason the cause within the status, absent when the entry is stored
      */
     public record Result(String did, Status status, String reason) {
+    }
+
+    /**
+     * @param systemDid  the SYSTEM DID as received
+     * @param dspBaseUrl the DSP base URL as received
+     */
+    public record SystemPair(String systemDid, String dspBaseUrl) {
+    }
+
+    @Converter
+    public static class SystemPairConverter implements AttributeConverter<SystemPair, String> {
+        @Override
+        public String convertToDatabaseColumn(SystemPair attribute) {
+            return attribute == null ? null : MAPPER.writeValueAsString(attribute);
+        }
+
+        @Override
+        public SystemPair convertToEntityAttribute(String dbData) {
+            return dbData == null ? null : MAPPER.readValue(dbData, SystemPair.class);
+        }
     }
 
     @Converter

@@ -78,6 +78,7 @@ class ManagementRequestsApiTest extends CsApiTest {
     private static final String SSMR37_ADDRESS = "security-server-address-ssmr37";
     private static final String SSMR38_ADDRESS = "security-server-address-ssmr38";
     private static final String SSMR38_NEW_ADDRESS = "security-server-address-ssmr38-new";
+    private static final String SSMR39_ADDRESS = "security-server-address-ssmr39";
     private static final String OWNERS_GROUP = "security-server-owners";
 
     @Test
@@ -1616,6 +1617,41 @@ class ManagementRequestsApiTest extends CsApiTest {
                                 ManagementRequestOriginDto.SECURITY_SERVER, SSMR37_ADDRESS))
                         .statusCode(202)
                         .body("id", notNullValue()));
+    }
+
+    @Test
+    void viewSystemDidRegistrationRequestDetails(CsBaselineSeeder seeder) throws Exception {
+        var session = Step.given("admin session opened", seeder::newSession);
+        var msSession = Step.given("management service session opened", seeder::newManagementServiceOnlySession);
+        var memberId = Step.given("member seeded", () -> seeder.seedMember(session, "mr39", MEMBER_CLASS));
+        var serverId = memberId + ":ssmr39";
+        var cert = seeder.generateCertForServer(serverId);
+        var mgmtClient = new ManagementRequestsAdminClient(session);
+        var regId = Step.given("auth cert registration posted", () ->
+                postAuthCertReg(mgmtClient, cert, serverId, SSMR39_ADDRESS, ManagementRequestOriginDto.SECURITY_SERVER));
+        Step.given("auth cert registration approved", () -> mgmtClient.approveRequest(regId).statusCode(200));
+        var systemDid = "did:web:" + SSMR39_ADDRESS + "%3A7183:v1:system";
+        var dspBaseUrl = "https://" + SSMR39_ADDRESS + ":8183/api/dsp";
+        Step.and("the same pair is stored", () -> seeder.seedSystemPair(serverId, systemDid, dspBaseUrl));
+
+        var requestId = Step.when("the Security Server sends the equal pair", () ->
+                new ManagementRequestsAdminClient(msSession)
+                        .addManagementRequest(systemDidRegistration(serverId, cert,
+                                ManagementRequestOriginDto.SECURITY_SERVER, SSMR39_ADDRESS))
+                        .statusCode(202)
+                        .extract().jsonPath().getInt("id"));
+
+        Step.then("the administrator sees the registered SYSTEM values", () ->
+                mgmtClient.getRequest(requestId)
+                        .statusCode(200)
+                        .body("type", equalTo("SYSTEM_DID_REGISTRATION_REQUEST"))
+                        .body("system_did_registration.system_did", equalTo(systemDid))
+                        .body("system_did_registration.dsp_base_url", equalTo(dspBaseUrl)));
+
+        Step.and("the security officer is refused", () ->
+                new ManagementRequestsAdminClient(seeder.newSecurityOfficerSession())
+                        .getRequest(requestId)
+                        .statusCode(403));
     }
 
     @Test

@@ -68,7 +68,8 @@ public class SystemDidRegistrationRequestHandler implements RequestHandler<Syste
         }
 
         final SecurityServerIdEntity serverId = serverIds.findOne(SecurityServerIdEntity.create(request.getSecurityServerId()));
-        var saved = systemDidRegistrationRequests.save(new SystemDidRegistrationRequestEntity(request.getOrigin(), serverId));
+        var saved = systemDidRegistrationRequests.save(new SystemDidRegistrationRequestEntity(
+                request.getOrigin(), serverId, request.getSystemDid(), request.getDspBaseUrl()));
         return requestMapper.toDto(saved);
     }
 

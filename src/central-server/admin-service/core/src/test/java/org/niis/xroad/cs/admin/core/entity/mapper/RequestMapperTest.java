@@ -167,7 +167,9 @@ class RequestMapperTest {
 
     @Test
     void shouldMapSystemDidRegistrationRequestEntityWithServerTypeAndOriginOnly() {
-        var source = new SystemDidRegistrationRequestEntity(Origin.SECURITY_SERVER, SECURITY_SERVER_ID_ENTITY);
+        var source = new SystemDidRegistrationRequestEntity(
+                Origin.SECURITY_SERVER, SECURITY_SERVER_ID_ENTITY, "did:web:ss1.example.org%3A7183:v1:system",
+                "https://ss1.example.org:8183/api/dsp");
 
         var result = mapper.toTarget(source);
 

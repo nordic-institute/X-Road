@@ -29,11 +29,16 @@ package org.niis.xroad.cs.admin.core.entity;
 
 import ee.ria.xroad.common.identifier.SecurityServerId;
 
+import jakarta.persistence.Column;
+import jakarta.persistence.Convert;
 import jakarta.persistence.DiscriminatorValue;
 import jakarta.persistence.Entity;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import org.hibernate.annotations.Immutable;
 import org.niis.xroad.common.managementrequest.model.ManagementRequestType;
 import org.niis.xroad.cs.admin.api.domain.Origin;
+import org.niis.xroad.cs.admin.core.entity.converter.DidBatchJson;
 
 import static org.niis.xroad.cs.admin.core.entity.SystemDidRegistrationRequestEntity.DISCRIMINATOR_VALUE;
 
@@ -44,8 +49,15 @@ public class SystemDidRegistrationRequestEntity extends RequestEntity {
 
     public static final String DISCRIMINATOR_VALUE = "SystemDidRegistrationRequest";
 
-    public SystemDidRegistrationRequestEntity(Origin origin, SecurityServerId identifier) {
+    @Column(name = "request_data", columnDefinition = "TEXT")
+    @Convert(converter = DidBatchJson.SystemPairConverter.class)
+    @Immutable
+    @Getter
+    private DidBatchJson.SystemPair requestData;
+
+    public SystemDidRegistrationRequestEntity(Origin origin, SecurityServerId identifier, String systemDid, String dspBaseUrl) {
         super(origin, identifier, null);
+        this.requestData = new DidBatchJson.SystemPair(systemDid, dspBaseUrl);
     }
 
     @Override

@@ -367,6 +367,7 @@
     "ownerCode": "Código do proprietário",
     "ownerName": "Nome do proprietário",
     "received": "Recebido",
+    "registeredSystemValues": "Valores SYSTEM registrados",
     "requestId": "ID da solicitação",
     "requestInformation": "Informações da solicitação",
     "securityServerInformation": "Informações do servidor seguro afetado",
@@ -376,7 +377,8 @@
     "status": "Status",
     "subject": "Titular",
     "subsystemCode": "Código do subsistema",
-    "subsystemName": "Nome do subsistema"
+    "subsystemName": "Nome do subsistema",
+    "viewSecurityServer": "Ver servidor de segurança"
   },
   "managementRequests": {
     "addCertificate": "Adicionar certificado",

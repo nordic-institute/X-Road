@@ -444,6 +444,7 @@
     "ownerCode": "Owner Code",
     "ownerName": "Owner Name",
     "received": "Received",
+    "registeredSystemValues": "Registered SYSTEM Values",
     "requestId": "Request ID",
     "requestInformation": "Request Information",
     "securityServerInformation": "Affected Security Server Information",
@@ -453,7 +454,8 @@
     "status": "Status",
     "subject": "Subject",
     "subsystemCode": "Subsystem Code",
-    "subsystemName": "Subsystem Name"
+    "subsystemName": "Subsystem Name",
+    "viewSecurityServer": "View Security Server"
   },
   "managementRequests": {
     "addCertificate": "Add Certificate",
