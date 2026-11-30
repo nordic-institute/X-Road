@@ -69,6 +69,18 @@ public class XRoadWebDidResolver implements DidResolver {
     @Override
     @NotNull
     public Result<DidDocument> resolve(String didKey) {
+        return fetch(didKey).compose(document -> didKey.equals(document.getId())
+                ? Result.success(document)
+                : Result.failure("DID document id '%s' differs from the requested DID %s"
+                        .formatted(document.getId(), didKey)));
+    }
+
+    /**
+     * Fetches and parses the DID document without comparing its {@code id} to the requested DID, for a caller that
+     * reports an id mismatch apart from other failures.
+     */
+    @NotNull
+    public Result<DidDocument> fetch(String didKey) {
         Request request;
         try {
             request = new Request.Builder().url(DidWebMapping.documentUrl(didKey, useHttps)).get().build();
@@ -88,12 +100,7 @@ public class XRoadWebDidResolver implements DidResolver {
             if (body == null) {
                 return Result.failure("DID response contained an empty body: " + didKey);
             }
-            var document = mapper.readValue(body.string(), DidDocument.class);
-            if (!didKey.equals(document.getId())) {
-                return Result.failure("DID document id '%s' differs from the requested DID %s"
-                        .formatted(document.getId(), didKey));
-            }
-            return Result.success(document);
+            return Result.success(mapper.readValue(body.string(), DidDocument.class));
         } catch (IOException | JacksonException e) {
             monitor.warning("Error resolving DID: " + didKey, e);
             return Result.failure("Error resolving DID: " + e.getMessage());

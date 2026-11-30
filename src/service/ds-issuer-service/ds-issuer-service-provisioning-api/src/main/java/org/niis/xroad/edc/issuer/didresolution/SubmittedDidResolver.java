@@ -34,9 +34,9 @@ import okhttp3.HttpUrl;
 import okhttp3.OkHttpClient;
 import okhttp3.Response;
 import org.eclipse.edc.http.client.EdcHttpClientImpl;
-import org.eclipse.edc.iam.did.web.resolution.WebDidResolver;
 import org.eclipse.edc.spi.monitor.Monitor;
 import org.niis.xroad.ds.identity.ParticipantIdentifierScheme;
+import org.niis.xroad.edc.didweb.XRoadWebDidResolver;
 import tools.jackson.databind.ObjectMapper;
 
 import java.net.HttpURLConnection;
@@ -53,7 +53,7 @@ import java.util.concurrent.TimeUnit;
 @RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 public class SubmittedDidResolver {
 
-    private final WebDidResolver webDidResolver;
+    private final XRoadWebDidResolver webDidResolver;
     private final RecordingEdcHttpClient httpClient;
     private final Monitor monitor;
 
@@ -75,7 +75,7 @@ public class SubmittedDidResolver {
                 .build();
         var recordingClient = new RecordingEdcHttpClient(new EdcHttpClientImpl(
                 fetchClient, RetryPolicy.<Response>builder().withMaxRetries(0).build(), edcMonitor));
-        return new SubmittedDidResolver(new WebDidResolver(recordingClient, true, mapper, edcMonitor),
+        return new SubmittedDidResolver(new XRoadWebDidResolver(recordingClient, true, mapper, edcMonitor),
                 recordingClient, monitor);
     }
 
@@ -84,7 +84,7 @@ public class SubmittedDidResolver {
             return Resolution.notResolved(did, Reason.MALFORMED_DID);
         }
         try {
-            var result = webDidResolver.resolve(did);
+            var result = webDidResolver.fetch(did);
             if (result.succeeded()) {
                 return did.equals(result.getContent().getId())
                         ? Resolution.resolved(did)

@@ -59,8 +59,8 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * An HTTPS server on the loopback address that serves one DID document, whose behaviour tests replace per path,
- * and that counts the requests it receives per path. Requests are handled concurrently.
+ * An HTTPS server on the loopback address that serves one DID document, whose behaviour tests replace per raw request
+ * path, and that counts the requests it receives per raw request path. Requests are handled concurrently.
  */
 final class DidStubServer implements AutoCloseable {
 
@@ -79,7 +79,7 @@ final class DidStubServer implements AutoCloseable {
         this.did = didOfPort(server.getAddress().getPort());
         route(DID_PATH, respond(200, minimalDocument(did)));
         server.createContext("/", exchange -> {
-            var path = exchange.getRequestURI().getPath();
+            var path = exchange.getRequestURI().getRawPath();
             requestCounts.computeIfAbsent(path, key -> new AtomicInteger()).incrementAndGet();
             var handler = routes.get(path);
             if (handler == null) {

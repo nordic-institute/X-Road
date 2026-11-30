@@ -8,10 +8,10 @@ dependencies {
   implementation(project(":lib:edc-rpc"))
   implementation(project(":lib:properties-core"))
   implementation(project(":lib:ds-identity-core"))
+  implementation(project(":lib:edc-did-web"))
 
   implementation(libs.edc.spi.core)
   implementation(libs.edc.lib.core)
-  implementation(libs.edc.ih.identity.did.web)
   implementation(libs.edc.spi.identityhub.participantcontext)
   implementation(libs.edc.spi.identityhub.did)
   implementation(libs.edc.spi.keypair)
