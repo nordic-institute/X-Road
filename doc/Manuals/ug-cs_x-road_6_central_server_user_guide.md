@@ -429,7 +429,7 @@ To configure management services in the management services’ Security Server, 
 5. Activate the management service’s WSDL by selecting the row of the WSDL and clicking Enable.
 6. Navigate to the Service Clients tab.
 7. Click Add subject and search for the global group security-server-owners. Select the group and click Next.
-8. In the window that opens, check management services checkboxes (authCertDeletion, clientDeletion, clientReg, memberDidReg, ownerChange) and click Add Selected to add the security-server-owners group’s access rights list. The service memberDidReg registers the Decentralised Identifiers (DIDs) of the members of a Security Server in the Central Server, so that other servers can call the members over the Dataspace Protocol (DSP).
+8. In the window that opens, check management services checkboxes (addressChange, authCertDeletion, clientDeletion, clientDisable, clientEnable, clientReg, clientRename, maintenanceModeDisable, maintenanceModeEnable, memberDidReg, ownerChange) and click Add Selected to add the security-server-owners group’s access rights list. The service memberDidReg registers the Decentralised Identifiers (DIDs) of the members of a Security Server in the Central Server, so that other servers can call the members over the Dataspace Protocol (DSP).
 
 ### 4.3 Configuring the Central Server Address
 

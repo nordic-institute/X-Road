@@ -31,17 +31,19 @@ import org.awaitility.Awaitility;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.parallel.Isolated;
 import org.niis.xroad.e2e.AdminApi.AdminSession;
 
 import java.time.Duration;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.niis.xroad.e2e.AdminApi.PUBLISHED_STATE;
 import static org.niis.xroad.e2e.AdminApi.addLocalClient;
 import static org.niis.xroad.e2e.AdminApi.adminBaseUrl;
 import static org.niis.xroad.e2e.AdminApi.awaitClientRegistered;
-import static org.niis.xroad.e2e.AdminApi.awaitMemberContext;
 import static org.niis.xroad.e2e.AdminApi.awaitMemberContextAbsent;
+import static org.niis.xroad.e2e.AdminApi.awaitMemberPublication;
 import static org.niis.xroad.e2e.AdminApi.awaitSystemValuesPublished;
 import static org.niis.xroad.e2e.AdminApi.deleteClient;
 import static org.niis.xroad.e2e.AdminApi.grantConsumerAccessRights;
@@ -50,6 +52,8 @@ import static org.niis.xroad.e2e.AdminApi.registerClient;
 import static org.niis.xroad.e2e.AdminApi.revokeConsumerAccessRights;
 import static org.niis.xroad.e2e.AdminApi.unregisterClient;
 import static org.niis.xroad.e2e.SignCertificateOps.provisionSignCertificate;
+import static org.niis.xroad.e2e.parity.acl.AclParticipants.MANAGEMENT;
+import static org.niis.xroad.e2e.parity.acl.AclParticipants.OWNERS_GROUP;
 import static org.niis.xroad.test.apitest.core.junit.Step.and;
 import static org.niis.xroad.test.apitest.core.junit.Step.given;
 import static org.niis.xroad.test.apitest.core.junit.Step.then;
@@ -80,23 +84,20 @@ import static org.niis.xroad.test.apitest.core.junit.Step.when;
 @Slf4j
 @DisplayName("SS dataspace - member DIDs published after the memberDidReg grant")
 @Order(410)
+@Isolated
 class SsMemberDidRegGrantTest extends E2eTest {
 
     private static final String SS0_ENV = "ss0";
     private static final String SS1_ENV = "ss1";
 
-    private static final String MANAGEMENT_CLIENT_ID = "DEV:COM:1234:MANAGEMENT";
-    private static final String SECURITY_SERVER_OWNERS_GROUP = "DEV:security-server-owners";
     private static final String MEMBER_DID_REG_SERVICE = "memberDidReg";
 
-    private static final String NEW_MEMBER_ID = "DEV:COM:2222";
+    private static final String NEW_MEMBER_ID = "DEV:COM:222";
     private static final String NEW_CLIENT_ID = NEW_MEMBER_ID + ":UpgradedService";
 
     private static final String ACCESS_DENIED_REASON = "SEND_FAILURE: server.serverproxy.access_denied";
     private static final String NOT_SENT_STATE = "NOT_SENT";
-    private static final String PUBLISHED_STATE = "PUBLISHED";
 
-    private static final Duration PUBLICATION_POLL_TIMEOUT = Duration.ofMinutes(8);
     private static final Duration ACCESS_CACHE_MARGIN = Duration.ofSeconds(15);
     private static final Duration MEMBER_REMOVAL_POLL_TIMEOUT = Duration.ofMinutes(3);
 
@@ -115,14 +116,14 @@ class SsMemberDidRegGrantTest extends E2eTest {
 
         given("ss1's SYSTEM values are PUBLISHED", () -> awaitSystemValuesPublished(ss1BaseUrl, ss1Session, SS1_ENV));
 
-        given("the security server owners group holds memberDidReg on ss0's management subsystem", () ->
-                grantConsumerAccessRights(ss0BaseUrl, ss0Session, MANAGEMENT_CLIENT_ID, SECURITY_SERVER_OWNERS_GROUP,
-                        MEMBER_DID_REG_SERVICE));
+        var grantCreatedBySetup = given("the security server owners group holds memberDidReg on ss0's management "
+                + "subsystem", () -> grantConsumerAccessRights(ss0BaseUrl, ss0Session, MANAGEMENT, OWNERS_GROUP,
+                MEMBER_DID_REG_SERVICE));
 
         try {
             when("the memberDidReg access right of the security server owners group is revoked", () ->
-                    revokeConsumerAccessRights(ss0BaseUrl, ss0Session, MANAGEMENT_CLIENT_ID,
-                            SECURITY_SERVER_OWNERS_GROUP, MEMBER_DID_REG_SERVICE));
+                    revokeConsumerAccessRights(ss0BaseUrl, ss0Session, MANAGEMENT,
+                            OWNERS_GROUP, MEMBER_DID_REG_SERVICE));
 
             and("the revocation has passed ss0's access right cache", () -> awaitCachePeriod(env));
 
@@ -137,21 +138,20 @@ class SsMemberDidRegGrantTest extends E2eTest {
             });
 
             then("ss1 reports the new member's DID as NOT_SENT with the access_denied send failure", () ->
-                    awaitMemberContext(ss1BaseUrl, ss1Session, NEW_MEMBER_ID,
+                    awaitMemberPublication(ss1BaseUrl, ss1Session, NEW_MEMBER_ID,
                             "member %s is NOT_SENT with %s".formatted(NEW_MEMBER_ID, ACCESS_DENIED_REASON),
-                            PUBLICATION_POLL_TIMEOUT, SsMemberDidRegGrantTest::isNotSentWithAccessDenied));
+                            SsMemberDidRegGrantTest::isNotSentWithAccessDenied));
 
             when("the memberDidReg access right is granted to the security server owners group again", () ->
-                    grantConsumerAccessRights(ss0BaseUrl, ss0Session, MANAGEMENT_CLIENT_ID,
-                            SECURITY_SERVER_OWNERS_GROUP, MEMBER_DID_REG_SERVICE));
+                    grantConsumerAccessRights(ss0BaseUrl, ss0Session, MANAGEMENT,
+                            OWNERS_GROUP, MEMBER_DID_REG_SERVICE));
 
             then("ss1 retries on its own and reports the new member's DID as PUBLISHED", () ->
-                    awaitMemberContext(ss1BaseUrl, ss1Session, NEW_MEMBER_ID,
-                            "member %s is PUBLISHED".formatted(NEW_MEMBER_ID), PUBLICATION_POLL_TIMEOUT,
+                    awaitMemberPublication(ss1BaseUrl, ss1Session, NEW_MEMBER_ID,
+                            "member %s is PUBLISHED".formatted(NEW_MEMBER_ID),
                             context -> PUBLISHED_STATE.equals(context.get("publication_state"))));
         } finally {
-            grantConsumerAccessRights(ss0BaseUrl, ss0Session, MANAGEMENT_CLIENT_ID, SECURITY_SERVER_OWNERS_GROUP,
-                    MEMBER_DID_REG_SERVICE);
+            restoreMemberDidRegRight(ss0BaseUrl, ss0Session, grantCreatedBySetup);
             removeNewMember(ss1BaseUrl, ss1Session);
         }
     }
@@ -166,12 +166,29 @@ class SsMemberDidRegGrantTest extends E2eTest {
         Awaitility.await().pollDelay(wait).atMost(wait.plus(ACCESS_CACHE_MARGIN)).until(() -> true);
     }
 
+    private static void restoreMemberDidRegRight(String baseUrl, AdminSession session, boolean grantCreatedBySetup) {
+        try {
+            if (grantCreatedBySetup) {
+                revokeConsumerAccessRights(baseUrl, session, MANAGEMENT, OWNERS_GROUP, MEMBER_DID_REG_SERVICE);
+            } else {
+                grantConsumerAccessRights(baseUrl, session, MANAGEMENT, OWNERS_GROUP, MEMBER_DID_REG_SERVICE);
+            }
+        } catch (RuntimeException | AssertionError e) {
+            log.warn("Could not restore the {} access right of {} on ss0 after the scenario", MEMBER_DID_REG_SERVICE,
+                    OWNERS_GROUP, e);
+        }
+    }
+
     private static void removeNewMember(String baseUrl, AdminSession session) {
         try {
             unregisterClient(baseUrl, session, NEW_CLIENT_ID);
+        } catch (RuntimeException | AssertionError e) {
+            log.warn("Could not unregister the client {} on ss1 after the scenario", NEW_CLIENT_ID, e);
+        }
+        try {
             deleteClient(baseUrl, session, NEW_CLIENT_ID);
         } catch (RuntimeException | AssertionError e) {
-            log.warn("Could not remove the client {} from ss1 after the scenario", NEW_CLIENT_ID, e);
+            log.warn("Could not delete the client {} from ss1 after the scenario", NEW_CLIENT_ID, e);
             return;
         }
         awaitMemberContextAbsent(baseUrl, session, NEW_MEMBER_ID, MEMBER_REMOVAL_POLL_TIMEOUT);
