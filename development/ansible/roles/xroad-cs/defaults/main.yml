@@ -45,8 +45,9 @@ xroad_cs_initialize: false
 xroad_cs_instance_identifier: DEV
 # Development default; an inventory that turns initialization on for a shared environment sets its own.
 xroad_cs_token_pin: Secret1234
-# Address stored as the Central Server address: the cluster DNS name, else the node's host name.
-xroad_cs_central_server_address: "{{ xroad_cs_cluster_name if xroad_cs_cluster_name | length > 0 else xroad_host_fqdn }}"
+# Address stored as the Central Server address. It is a per-node value that Security Servers
+# register through, so it is the node's own host name, never a name shared by the cluster.
+xroad_cs_central_server_address: "{{ xroad_host_fqdn }}"
 # Seconds the initialization request may run; it generates keys.
 xroad_cs_initialize_timeout: 600
 

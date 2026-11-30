@@ -1,11 +1,8 @@
 ---
 # Initializes this Central Server node through the admin API (uses the login of post-cs-install.yml)
-# and keeps its software token logged in across signer restarts. Every step acts only when the state
-# differs: the init request is sent only when the status is NOT_INITIALIZED (never on UNKNOWN), the
-# token login only when token 0 is logged out, and the shared autologin row is written only when it
-# is not true. The signer is restarted only when one of these steps changed something. A token login
-# through the admin API stores the PIN under signer/token-pins/<node>/ in OpenBao, which is what the
-# autologin of the restarted signer reads. The tasks that carry the PIN always hide their output.
+# and keeps its software token logged in across signer restarts. A token login through the admin API
+# stores the PIN under signer/token-pins/<node>/ in OpenBao, which is what the autologin of the
+# restarted signer reads. The tasks that carry the PIN always hide their output.
 - name: read the initialization status through the admin API
   uri:
     url: "https://localhost:4000/api/v1/initialization/status"
@@ -50,7 +47,10 @@
   assert:
     that: cs_initialize.status | default(-1) in [-1, 200]
     quiet: true
-    fail_msg: "The Central Server answered the initialization request with HTTP {{ cs_initialize.status | default('none') }}."
+    fail_msg: >-
+      The Central Server answered the initialization request with HTTP
+      {{ cs_initialize.status | default('none') }}, error code
+      '{{ cs_initialize.json.error.code | default('') if cs_initialize.json is defined else '' }}'.
   when: cs_initialize is not skipped
 
 - name: wait until the software token is initialized
@@ -81,7 +81,7 @@
     validate_certs: false
     return_content: true
   register: cs_tokens
-  until: cs_tokens.json is defined
+  until: cs_tokens.status | default(0) == 200
   retries: 12
   delay: 5
   no_log: "{{ xroad_cs_admin_api_no_log }}"
@@ -114,8 +114,34 @@
   when: not (cs_software_token.logged_in | default(false) | bool)
   no_log: true
 
+- name: read the initialization status after the initialization
+  uri:
+    url: "https://localhost:4000/api/v1/initialization/status"
+    method: GET
+    headers:
+      X-XSRF-TOKEN: "{{ cs_admin_login.cookies['XSRF-TOKEN'] }}"
+      Cookie: "{{ cs_admin_login.cookies_string }}"
+    validate_certs: false
+    return_content: true
+  register: cs_init_status_final
+  until: cs_init_status_final.status | default(0) == 200
+  retries: 12
+  delay: 5
+  no_log: "{{ xroad_cs_admin_api_no_log }}"
+
+- name: fail when the node is not fully initialized
+  assert:
+    that:
+      - cs_init_status_final.json.instance_identifier | default('') == xroad_cs_instance_identifier
+      - cs_init_status_final.json.central_server_address | default('') | length > 0
+    quiet: true
+    fail_msg: >-
+      Central Server node {{ inventory_hostname }} is not fully initialized: it stores instance
+      identifier '{{ cs_init_status_final.json.instance_identifier | default('') }}' (expected
+      '{{ xroad_cs_instance_identifier }}') and Central Server address
+      '{{ cs_init_status_final.json.central_server_address | default('') }}' (must not be empty).
+
 - name: read the signer autologin row
-  become: true
   command:
     argv:
       - /usr/share/xroad/scripts/db_property.sh
@@ -126,7 +152,6 @@
   failed_when: cs_autologin_current.rc not in [0, 1]
 
 - name: enable signer autologin for all nodes
-  become: true
   command:
     argv:
       - /usr/share/xroad/scripts/db_property.sh
@@ -135,10 +160,9 @@
       - "true"
       - --yes
   register: cs_autologin_set
-  when: cs_autologin_current.rc == 1 or (cs_autologin_current.stdout | trim | lower) != 'true'
+  when: (cs_autologin_current.stdout | trim | lower) != 'true'
 
 - name: restart xroad-signer to apply the token login and the autologin row
-  become: true
   systemd:
     name: xroad-signer
     state: restarted
