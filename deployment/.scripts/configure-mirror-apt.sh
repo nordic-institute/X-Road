@@ -2,8 +2,10 @@
 
 # Mirror APT Configuration (Container Side)
 #
-# Configures APT to use a package mirror as a HIGH-PRIORITY OVERLAY.
-# Original sources are preserved - mirror is added with priority pinning.
+# Configures APT to use a package mirror as the only Ubuntu package source.
+# The image's own Ubuntu sources are moved to /etc/apt/mirror-sources-original, where
+# cleanup-mirror-apt.sh restores them. An unreachable mirror then leaves apt with no Ubuntu index
+# instead of a silent fall back to the public archive. Other repositories (PostgreSQL, OpenBao, X-Road) stay untouched.
 # Handles authentication and dynamic OS detection. TLS verification is disabled
 # (GPG signature verification still protects package integrity).
 #
@@ -21,9 +23,20 @@
 #   Ansible: the XROAD_MIRROR_TOKEN env var; the auth file is written and kept.
 
 NETRC_SECRET=/run/secrets/mirror_netrc
+SET_ASIDE_DIR=/etc/apt/mirror-sources-original
 
 mirror_apt_host() {
     printf '%s\n' "$1" | sed -e 's|^[^/]*//||' -e 's|/.*$||'
+}
+
+set_aside_ubuntu_sources() {
+    local source
+    for source in /etc/apt/sources.list.d/ubuntu.sources /etc/apt/sources.list; do
+        if [ -s "$source" ] && [ ! -e "$SET_ASIDE_DIR/${source##*/}" ]; then
+            mkdir -p "$SET_ASIDE_DIR"
+            mv "$source" "$SET_ASIDE_DIR/"
+        fi
+    done
 }
 
 setup_mirror() {
@@ -66,7 +79,7 @@ setup_mirror() {
     echo 'Acquire::https::Verify-Peer "false";' > /etc/apt/apt.conf.d/99mirror-no-verify
     echo 'Acquire::https::Verify-Host "false";' >> /etc/apt/apt.conf.d/99mirror-no-verify
 
-    # 4. Configure APT Sources as OVERLAY (Keep original sources)
+    # 4. Configure APT Sources (the mirror replaces the Ubuntu sources)
     # -------------------------------------------------------------------------
     CODENAME="resolute" # Default
     if [ -f /etc/os-release ]; then
@@ -98,9 +111,10 @@ setup_mirror() {
     fi
     echo "Adjusted Mirror URL: $MIRROR_URL"
 
-    # Create mirror source file as OVERLAY (original sources remain intact)
-    # Use "00-" prefix so it sorts first alphabetically
-    echo "Adding mirror overlay source: /etc/apt/sources.list.d/00-mirror.sources"
+    echo "Setting aside the Ubuntu sources in $SET_ASIDE_DIR"
+    set_aside_ubuntu_sources
+
+    echo "Adding mirror source: /etc/apt/sources.list.d/00-mirror.sources"
     cat <<EOF > /etc/apt/sources.list.d/00-mirror.sources
 Types: deb
 URIs: $MIRROR_URL
@@ -108,7 +122,7 @@ Suites: $CODENAME $CODENAME-updates $CODENAME-backports $CODENAME-security
 Components: main restricted universe multiverse
 EOF
 
-    # Set highest priority for mirror (Pin-Priority > 1000 forces installation)
+    # Pin-Priority > 1000 makes the mirror win over any other source that offers the same package
     mkdir -p /etc/apt/preferences.d
     cat <<EOF > /etc/apt/preferences.d/00-mirror
 Package: *
@@ -116,7 +130,7 @@ Pin: origin ${MIRROR_HOST}
 Pin-Priority: 1001
 EOF
 
-    echo "Mirror APT configuration complete (overlay mode - original sources preserved)."
+    echo "Mirror APT configuration complete (the mirror is the only Ubuntu source)."
 }
 
 # EXECUTION GUARD
