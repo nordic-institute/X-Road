@@ -35,6 +35,8 @@ import org.junit.jupiter.api.parallel.Isolated;
 import org.niis.xroad.e2e.AdminApi.AdminSession;
 
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -50,6 +52,7 @@ import static org.niis.xroad.e2e.AdminApi.grantConsumerAccessRights;
 import static org.niis.xroad.e2e.AdminApi.login;
 import static org.niis.xroad.e2e.AdminApi.registerClient;
 import static org.niis.xroad.e2e.AdminApi.revokeConsumerAccessRights;
+import static org.niis.xroad.e2e.AdminApi.revokeConsumerAccessRightsIfPresent;
 import static org.niis.xroad.e2e.AdminApi.unregisterClient;
 import static org.niis.xroad.e2e.SignCertificateOps.provisionSignCertificate;
 import static org.niis.xroad.e2e.parity.acl.AclParticipants.MANAGEMENT;
@@ -69,7 +72,8 @@ import static org.niis.xroad.test.apitest.core.junit.Step.when;
  * <p>A member that was just registered has no publication state when it is bound, the same as a member of an
  * upgraded server, so the scenario needs no database write to simulate the upgrade. It revokes the right on ss0,
  * registers a new member on ss1, waits for the failure, grants the right again and waits for PUBLISHED. The right and
- * the member are restored in a {@code finally} block.
+ * the member are restored afterwards. Both restore steps always run; a failed restore step fails the test, and when
+ * the scenario itself failed, that failure stays the reported one and the restore failures are attached to it.
  *
  * <p>A failed member send pauses all member sends of the server for the backoff period, and the revoked right also
  * stops the member sends of ss0 itself. The scenario therefore ends only after the member is PUBLISHED, which
@@ -150,10 +154,12 @@ class SsMemberDidRegGrantTest extends E2eTest {
                     awaitMemberPublication(ss1BaseUrl, ss1Session, NEW_MEMBER_ID,
                             "member %s is PUBLISHED".formatted(NEW_MEMBER_ID),
                             context -> PUBLISHED_STATE.equals(context.get("publication_state"))));
-        } finally {
-            restoreMemberDidRegRight(ss0BaseUrl, ss0Session, grantCreatedBySetup);
-            removeNewMember(ss1BaseUrl, ss1Session);
+        } catch (Exception | AssertionError scenarioFailure) {
+            cleanUp(ss0BaseUrl, ss0Session, ss1BaseUrl, ss1Session, grantCreatedBySetup)
+                    .attachTo(scenarioFailure);
+            throw scenarioFailure;
         }
+        cleanUp(ss0BaseUrl, ss0Session, ss1BaseUrl, ss1Session, grantCreatedBySetup).failIfAny();
     }
 
     private static boolean isNotSentWithAccessDenied(Map<String, Object> context) {
@@ -166,31 +172,68 @@ class SsMemberDidRegGrantTest extends E2eTest {
         Awaitility.await().pollDelay(wait).atMost(wait.plus(ACCESS_CACHE_MARGIN)).until(() -> true);
     }
 
+    private static Cleanup cleanUp(String ss0BaseUrl, AdminSession ss0Session, String ss1BaseUrl,
+                                   AdminSession ss1Session, boolean grantCreatedBySetup) {
+        var cleanup = new Cleanup();
+        cleanup.run("restore the memberDidReg access right on ss0", () ->
+                restoreMemberDidRegRight(ss0BaseUrl, ss0Session, grantCreatedBySetup));
+        removeNewMember(ss1BaseUrl, ss1Session, cleanup);
+        return cleanup;
+    }
+
     private static void restoreMemberDidRegRight(String baseUrl, AdminSession session, boolean grantCreatedBySetup) {
-        try {
-            if (grantCreatedBySetup) {
-                revokeConsumerAccessRights(baseUrl, session, MANAGEMENT, OWNERS_GROUP, MEMBER_DID_REG_SERVICE);
-            } else {
-                grantConsumerAccessRights(baseUrl, session, MANAGEMENT, OWNERS_GROUP, MEMBER_DID_REG_SERVICE);
-            }
-        } catch (RuntimeException | AssertionError e) {
-            log.warn("Could not restore the {} access right of {} on ss0 after the scenario", MEMBER_DID_REG_SERVICE,
-                    OWNERS_GROUP, e);
+        if (grantCreatedBySetup) {
+            revokeConsumerAccessRightsIfPresent(baseUrl, session, MANAGEMENT, OWNERS_GROUP, MEMBER_DID_REG_SERVICE);
+        } else {
+            grantConsumerAccessRights(baseUrl, session, MANAGEMENT, OWNERS_GROUP, MEMBER_DID_REG_SERVICE);
         }
     }
 
-    private static void removeNewMember(String baseUrl, AdminSession session) {
-        try {
-            unregisterClient(baseUrl, session, NEW_CLIENT_ID);
-        } catch (RuntimeException | AssertionError e) {
-            log.warn("Could not unregister the client {} on ss1 after the scenario", NEW_CLIENT_ID, e);
+    private static void removeNewMember(String baseUrl, AdminSession session, Cleanup cleanup) {
+        cleanup.run("unregister the new client on ss1", () -> unregisterClient(baseUrl, session, NEW_CLIENT_ID));
+        var deleted = cleanup.run("delete the new client from ss1", () ->
+                deleteClient(baseUrl, session, NEW_CLIENT_ID));
+        if (deleted) {
+            cleanup.run("wait until the new member is gone from ss1's provisioning status", () ->
+                    awaitMemberContextAbsent(baseUrl, session, NEW_MEMBER_ID, MEMBER_REMOVAL_POLL_TIMEOUT));
         }
-        try {
-            deleteClient(baseUrl, session, NEW_CLIENT_ID);
-        } catch (RuntimeException | AssertionError e) {
-            log.warn("Could not delete the client {} from ss1 after the scenario", NEW_CLIENT_ID, e);
-            return;
+    }
+
+    /** Runs the cleanup steps one by one and keeps the failure of each step instead of stopping at the first. */
+    private static final class Cleanup {
+        private final List<StepFailure> failures = new ArrayList<>();
+
+        boolean run(String step, Runnable action) {
+            try {
+                action.run();
+                return true;
+            } catch (Exception | AssertionError e) {
+                log.warn("Cleanup step failed: {}", step, e);
+                failures.add(new StepFailure(step, e));
+                return false;
+            }
         }
-        awaitMemberContextAbsent(baseUrl, session, NEW_MEMBER_ID, MEMBER_REMOVAL_POLL_TIMEOUT);
+
+        void attachTo(Throwable scenarioFailure) {
+            failures.forEach(failure -> scenarioFailure.addSuppressed(failure.toException()));
+        }
+
+        void failIfAny() {
+            if (failures.isEmpty()) {
+                return;
+            }
+            var steps = failures.stream().map(StepFailure::step).toList();
+            var error = new IllegalStateException(
+                    "The scenario passed, but its cleanup failed: " + String.join("; ", steps),
+                    failures.getFirst().cause());
+            failures.stream().skip(1).forEach(failure -> error.addSuppressed(failure.toException()));
+            throw error;
+        }
+    }
+
+    private record StepFailure(String step, Throwable cause) {
+        IllegalStateException toException() {
+            return new IllegalStateException("Cleanup step failed: " + step, cause);
+        }
     }
 }

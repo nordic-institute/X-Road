@@ -259,10 +259,30 @@ class AdminApi {
     /** Removes the subject's access right to one service of a provider client; the subject may be a global group. */
     static void revokeConsumerAccessRights(String baseUrl, AdminSession session, String providerClientId,
                                            String subjectId, String serviceCode) {
-        var body = accessRightsBody(serviceCode);
-        sendJson(session, Method.POST, baseUrl + "/api/v1/clients/" + providerClientId + "/service-clients/"
-                + subjectId + "/access-rights/delete", body, HTTP_NO_CONTENT,
-                "revoke %s access to %s's %s service".formatted(subjectId, providerClientId, serviceCode));
+        var response = requestConsumerAccessRevoke(baseUrl, session, providerClientId, subjectId, serviceCode);
+        assertThat(response.getStatusCode())
+                .as("revoke %s access to %s's %s service: %s", subjectId, providerClientId, serviceCode,
+                        response.getBody().asString())
+                .isEqualTo(HTTP_NO_CONTENT);
+    }
+
+    /**
+     * Removes the access right like {@link #revokeConsumerAccessRights}, but also accepts 409, the reply of the
+     * Security Server for a right that is already absent.
+     */
+    static void revokeConsumerAccessRightsIfPresent(String baseUrl, AdminSession session, String providerClientId,
+                                                    String subjectId, String serviceCode) {
+        var response = requestConsumerAccessRevoke(baseUrl, session, providerClientId, subjectId, serviceCode);
+        assertThat(response.getStatusCode())
+                .as("revoke %s access to %s's %s service (204, or 409 when absent): %s", subjectId, providerClientId,
+                        serviceCode, response.getBody().asString())
+                .isIn(HTTP_NO_CONTENT, HTTP_CONFLICT);
+    }
+
+    private static Response requestConsumerAccessRevoke(String baseUrl, AdminSession session, String providerClientId,
+                                                        String subjectId, String serviceCode) {
+        return sendJson(session, Method.POST, baseUrl + "/api/v1/clients/" + providerClientId + "/service-clients/"
+                + subjectId + "/access-rights/delete", accessRightsBody(serviceCode));
     }
 
     /** Lists the ids of the service clients that hold an access right to the provider client's service, sorted. */
