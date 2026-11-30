@@ -25,7 +25,7 @@
    THE SOFTWARE.
  -->
 <template>
-  <XrdCard title="managementRequestDetails.registeredSystemValues" :loading>
+  <XrdCard title="managementRequestDetails.systemValuesInformation" :loading>
     <template v-if="canViewSecurityServer" #title-actions>
       <XrdBtn
         data-test="system-did-security-server-button"

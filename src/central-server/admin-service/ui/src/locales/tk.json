@@ -363,7 +363,6 @@
     "ownerCode": "Eýesiniň kody",
     "ownerName": "Eýesiniň ady",
     "received": "Kabul edildi",
-    "registeredSystemValues": "Hasaba alnan SYSTEM bahalary",
     "requestId": "Talabyň ID-si",
     "requestInformation": "Maglumaty talap et",
     "securityServerInformation": "Täsiri ýeten howpsuzlyk serweri barada maglumat",
@@ -373,6 +372,7 @@
     "status": "Status",
     "subject": "Subject",
     "subsystemCode": "Kiçi ulgamyň kody",
+    "systemValuesInformation": "Hasaba alynmaga iberilen SYSTEM bahalary",
     "viewSecurityServer": "Howpsuzlyk serwerini görmek"
   },
   "managementRequests": {

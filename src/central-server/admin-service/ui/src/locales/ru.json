@@ -363,7 +363,6 @@
     "ownerCode": "Код владельца",
     "ownerName": "Имя владельца",
     "received": "Получено",
-    "registeredSystemValues": "Зарегистрированные значения SYSTEM",
     "requestId": "ID запроса",
     "requestInformation": "Запрос информации",
     "securityServerInformation": "Информация о затронутом сервере безопасности",
@@ -373,6 +372,7 @@
     "status": "Статус",
     "subject": "Тема",
     "subsystemCode": "Код подсистемы",
+    "systemValuesInformation": "Значения SYSTEM, отправленные на регистрацию",
     "viewSecurityServer": "Просмотреть сервер безопасности"
   },
   "managementRequests": {

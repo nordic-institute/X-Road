@@ -155,7 +155,11 @@ const hasClientInfo = computed(() => {
   return WITH_CLIENT_INFO.includes(managementRequest.value.type);
 });
 
-const hasSystemDidInfo = computed(() => !!managementRequest.value?.system_did_registration);
+const hasSystemDidInfo = computed(
+  () =>
+    managementRequest.value?.type === ManagementRequestType.SYSTEM_DID_REGISTRATION_REQUEST &&
+    !!managementRequest.value.system_did_registration,
+);
 
 const newClientOwner = computed(() => {
   const req = managementRequest.value;

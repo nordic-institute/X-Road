@@ -444,7 +444,6 @@
     "ownerCode": "Owner Code",
     "ownerName": "Owner Name",
     "received": "Received",
-    "registeredSystemValues": "Registered SYSTEM Values",
     "requestId": "Request ID",
     "requestInformation": "Request Information",
     "securityServerInformation": "Affected Security Server Information",
@@ -455,6 +454,7 @@
     "subject": "Subject",
     "subsystemCode": "Subsystem Code",
     "subsystemName": "Subsystem Name",
+    "systemValuesInformation": "SYSTEM Values Submitted for Registration",
     "viewSecurityServer": "View Security Server"
   },
   "managementRequests": {

@@ -486,7 +486,7 @@ describe('0900 — CS Management Requests — detail page renders the registered
       msw: [requestHandler(systemDidRequest)],
     });
 
-    await expect.element(page.getByText('Registered SYSTEM Values')).toBeVisible();
+    await expect.element(page.getByText('SYSTEM Values Submitted for Registration')).toBeVisible();
     await expect.element(page.getByTestId('system-did-row')).toMatchTextContent(SYSTEM_DID);
     await expect.element(page.getByTestId('system-did-dsp-base-url-row')).toMatchTextContent(DSP_BASE_URL);
   });
@@ -497,8 +497,8 @@ describe('0900 — CS Management Requests — detail page renders the registered
       msw: [requestHandler({ ...systemDidRequest, system_did_registration: undefined })],
     });
 
-    await expect.element(page.getByText('Affected Security Server Information')).toBeVisible();
-    await expect.element(page.getByText('Registered SYSTEM Values')).not.toBeInTheDocument();
+    await expect.element(page.getByText('E2E TC1 Member')).toBeVisible();
+    await expect.element(page.getByText('SYSTEM Values Submitted for Registration')).not.toBeInTheDocument();
     await expect.element(page.getByTestId('system-did-row')).not.toBeInTheDocument();
   });
 
