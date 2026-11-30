@@ -36,7 +36,6 @@ import org.niis.xroad.common.agreementtoken.key.VaultAgreementTokenKeyProvider;
 import org.niis.xroad.common.core.exception.ErrorCode;
 import org.niis.xroad.common.core.exception.XrdRuntimeException;
 import org.niis.xroad.common.vault.VaultClient;
-import org.niis.xroad.globalconf.DataspaceReadiness;
 import org.niis.xroad.globalconf.GlobalConfProvider;
 
 import java.time.Clock;
@@ -144,7 +143,7 @@ public class AgreementTokenKeyMaterial {
             log.warn("Failed to refresh agreement-token signing key material; keeping the last known good snapshot", e);
             return;
         }
-        var dataspaceReady = DataspaceReadiness.isReady(globalConfProvider);
+        var dataspaceReady = globalConfProvider.isDataspaceReady();
         logReadinessChange(dataspaceReady);
         rotateIfDue(current, dataspaceReady);
         pruneIfDue(current, dataspaceReady);

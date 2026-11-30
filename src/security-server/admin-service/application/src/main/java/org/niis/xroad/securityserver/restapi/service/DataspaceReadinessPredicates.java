@@ -34,7 +34,6 @@ import lombok.RequiredArgsConstructor;
 import lombok.Setter;
 import lombok.extern.slf4j.Slf4j;
 import org.niis.xroad.common.core.exception.XrdRuntimeException;
-import org.niis.xroad.globalconf.DataspaceReadiness;
 import org.niis.xroad.globalconf.GlobalConfProvider;
 import org.niis.xroad.securityserver.restapi.repository.ServerConfRepository;
 import org.niis.xroad.serverconf.impl.entity.ServerConfEntity;
@@ -140,10 +139,10 @@ public class DataspaceReadinessPredicates {
 
     /**
      * Returns {@code true} if the instance is dataspace-ready, see
-     * {@link DataspaceReadiness#isReady(GlobalConfProvider)}.
+     * {@link GlobalConfProvider#isDataspaceReady()}.
      */
     public boolean isDataspaceReady() {
-        return DataspaceReadiness.isReady(globalConfProvider);
+        return globalConfProvider.isDataspaceReady();
     }
 
     /**

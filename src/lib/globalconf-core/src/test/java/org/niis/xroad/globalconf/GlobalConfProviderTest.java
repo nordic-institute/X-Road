@@ -29,6 +29,7 @@ package org.niis.xroad.globalconf;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Answers;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.niis.xroad.common.core.exception.ErrorCode;
@@ -43,11 +44,11 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
-class DataspaceReadinessTest {
+class GlobalConfProviderTest {
 
     private static final String INSTANCE = "DEV";
 
-    @Mock
+    @Mock(answer = Answers.CALLS_REAL_METHODS)
     private GlobalConfProvider globalConfProvider;
 
     @BeforeEach
@@ -60,7 +61,7 @@ class DataspaceReadinessTest {
         when(globalConfProvider.getInstanceIdentifier()).thenReturn(INSTANCE);
         when(globalConfProvider.getCredentialIssuerDids(INSTANCE)).thenReturn(List.of("did:web:issuer.example"));
 
-        assertThat(DataspaceReadiness.isReady(globalConfProvider)).isTrue();
+        assertThat(globalConfProvider.isDataspaceReady()).isTrue();
     }
 
     @Test
@@ -68,7 +69,7 @@ class DataspaceReadinessTest {
         when(globalConfProvider.getInstanceIdentifier()).thenReturn(INSTANCE);
         when(globalConfProvider.getCredentialIssuerDids(INSTANCE)).thenReturn(List.of());
 
-        assertThat(DataspaceReadiness.isReady(globalConfProvider)).isFalse();
+        assertThat(globalConfProvider.isDataspaceReady()).isFalse();
         verify(globalConfProvider, never()).isValid();
     }
 
@@ -76,7 +77,7 @@ class DataspaceReadinessTest {
     void isNotReadyWhenInstanceIdentifierIsUnavailable() {
         when(globalConfProvider.getInstanceIdentifier()).thenThrow(new IllegalStateException("no anchor"));
 
-        assertThat(DataspaceReadiness.isReady(globalConfProvider)).isFalse();
+        assertThat(globalConfProvider.isDataspaceReady()).isFalse();
     }
 
     @Test
@@ -85,7 +86,7 @@ class DataspaceReadinessTest {
         when(globalConfProvider.getCredentialIssuerDids(INSTANCE))
                 .thenThrow(XrdRuntimeException.systemException(ErrorCode.INTERNAL_ERROR).build());
 
-        assertThat(DataspaceReadiness.isReady(globalConfProvider)).isFalse();
+        assertThat(globalConfProvider.isDataspaceReady()).isFalse();
     }
 
     @Test
@@ -96,9 +97,9 @@ class DataspaceReadinessTest {
                 .thenReturn(List.of())
                 .thenReturn(List.of("did:web:issuer.example"));
 
-        assertThat(DataspaceReadiness.isReady(globalConfProvider)).isTrue();
-        assertThat(DataspaceReadiness.isReady(globalConfProvider)).isFalse();
-        assertThat(DataspaceReadiness.isReady(globalConfProvider)).isTrue();
+        assertThat(globalConfProvider.isDataspaceReady()).isTrue();
+        assertThat(globalConfProvider.isDataspaceReady()).isFalse();
+        assertThat(globalConfProvider.isDataspaceReady()).isTrue();
     }
 
     @Test
@@ -107,6 +108,15 @@ class DataspaceReadinessTest {
         when(globalConfProvider.getCredentialIssuerDids(INSTANCE)).thenReturn(List.of("did:web:issuer.example"));
         when(globalConfProvider.isValid()).thenReturn(false);
 
-        assertThat(DataspaceReadiness.isReady(globalConfProvider)).isFalse();
+        assertThat(globalConfProvider.isDataspaceReady()).isFalse();
+    }
+
+    @Test
+    void isNotReadyWhenGlobalConfValidityCannotBeRead() {
+        when(globalConfProvider.getInstanceIdentifier()).thenReturn(INSTANCE);
+        when(globalConfProvider.getCredentialIssuerDids(INSTANCE)).thenReturn(List.of("did:web:issuer.example"));
+        when(globalConfProvider.isValid()).thenThrow(new IllegalStateException("no valid global configuration"));
+
+        assertThat(globalConfProvider.isDataspaceReady()).isFalse();
     }
 }

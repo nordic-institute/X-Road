@@ -35,6 +35,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Answers;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.niis.xroad.common.agreementtoken.AgreementTokenGrant;
@@ -77,6 +78,7 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -85,7 +87,6 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class AgreementTokenKeyMaterialTest {
 
-    private static final String INSTANCE = "DEV";
     private static final Duration RETENTION = Duration.ofHours(1);
     private static final Duration STALE_LIMIT = RETENTION.minusSeconds(30 + 60 + 5);
 
@@ -139,9 +140,7 @@ class AgreementTokenKeyMaterialTest {
         lenient().when(properties.tokenTtl()).thenReturn(Duration.ofSeconds(60));
         lenient().when(properties.expiryLeeway()).thenReturn(Duration.ofSeconds(5));
         lenient().when(properties.staleSigningKeyLimit()).thenCallRealMethod();
-        lenient().when(globalConfProvider.getInstanceIdentifier()).thenReturn(INSTANCE);
-        lenient().when(globalConfProvider.getCredentialIssuerDids(INSTANCE)).thenReturn(List.of("did:web:issuer.example"));
-        lenient().when(globalConfProvider.isValid()).thenReturn(true);
+        lenient().when(globalConfProvider.isDataspaceReady()).thenReturn(true);
         originalLogLevel = materialLogger.getLevel();
         materialLogger.addHandler(logHandler);
         materialLogger.setLevel(Level.ALL);
@@ -353,31 +352,7 @@ class AgreementTokenKeyMaterialTest {
     @Test
     void noAutomaticRotationWhileTheInstanceIsNotDataspaceReady() {
         var keyMaterial = newKeyMaterial();
-        when(globalConfProvider.getCredentialIssuerDids(INSTANCE)).thenReturn(List.of());
-        clock.advance(Duration.ofDays(365));
-
-        keyMaterial.retryOrRefresh();
-        keyMaterial.retryOrRefresh();
-
-        assertThat(keyPairsByKeyId).containsOnlyKeys("1");
-    }
-
-    @Test
-    void noAutomaticRotationWhileTheInstanceIdentifierIsUnavailable() {
-        var keyMaterial = newKeyMaterial();
-        when(globalConfProvider.getInstanceIdentifier()).thenThrow(new IllegalStateException("no anchor"));
-        clock.advance(Duration.ofDays(365));
-
-        keyMaterial.retryOrRefresh();
-        keyMaterial.retryOrRefresh();
-
-        assertThat(keyPairsByKeyId).containsOnlyKeys("1");
-    }
-
-    @Test
-    void noAutomaticRotationWhileGlobalConfIsNotValid() {
-        var keyMaterial = newKeyMaterial();
-        when(globalConfProvider.isValid()).thenReturn(false);
+        when(globalConfProvider.isDataspaceReady()).thenReturn(false);
         clock.advance(Duration.ofDays(365));
 
         keyMaterial.retryOrRefresh();
@@ -389,12 +364,12 @@ class AgreementTokenKeyMaterialTest {
     @Test
     void rotationRunsOnceTheInstanceBecomesDataspaceReadyAgain() {
         var keyMaterial = newKeyMaterial();
-        when(globalConfProvider.getCredentialIssuerDids(INSTANCE)).thenReturn(List.of());
+        when(globalConfProvider.isDataspaceReady()).thenReturn(false);
         clock.advance(Duration.ofDays(365));
         keyMaterial.retryOrRefresh();
         assertThat(keyPairsByKeyId).containsOnlyKeys("1");
 
-        when(globalConfProvider.getCredentialIssuerDids(INSTANCE)).thenReturn(List.of("did:web:issuer.example"));
+        when(globalConfProvider.isDataspaceReady()).thenReturn(true);
         keyMaterial.retryOrRefresh();
 
         assertThat(keyPairsByKeyId).containsOnlyKeys("1", "2");
@@ -409,17 +384,35 @@ class AgreementTokenKeyMaterialTest {
         keyMaterial.retryOrRefresh();
         assertThat(delayDraws).hasValue(1);
 
-        when(globalConfProvider.getCredentialIssuerDids(INSTANCE)).thenReturn(List.of());
+        when(globalConfProvider.isDataspaceReady()).thenReturn(false);
         clock.advance(Duration.ofSeconds(30));
         keyMaterial.retryOrRefresh();
         assertThat(keyPairsByKeyId).containsOnlyKeys("1");
 
-        when(globalConfProvider.getCredentialIssuerDids(INSTANCE)).thenReturn(List.of("did:web:issuer.example"));
+        when(globalConfProvider.isDataspaceReady()).thenReturn(true);
         clock.advance(Duration.ofSeconds(15));
         keyMaterial.retryOrRefresh();
 
         assertThat(keyPairsByKeyId).containsOnlyKeys("1", "2");
         assertThat(delayDraws).hasValue(1);
+    }
+
+    @Test
+    void noAutomaticRotationWhileTheGlobalConfIsExpiredEvenWhenItListsACredentialIssuer() {
+        var realRuleProvider = mock(GlobalConfProvider.class, Answers.CALLS_REAL_METHODS);
+        when(realRuleProvider.getInstanceIdentifier()).thenReturn("DEV");
+        when(realRuleProvider.getCredentialIssuerDids("DEV")).thenReturn(List.of("did:web:issuer.example"));
+        when(realRuleProvider.isValid()).thenReturn(false);
+        var keyMaterial = new AgreementTokenKeyMaterial(vaultClient, properties, realRuleProvider, clock,
+                fixedDelay(Duration.ZERO));
+        clock.advance(Duration.ofDays(365));
+
+        keyMaterial.retryOrRefresh();
+        assertThat(keyPairsByKeyId).containsOnlyKeys("1");
+
+        when(realRuleProvider.isValid()).thenReturn(true);
+        keyMaterial.retryOrRefresh();
+        assertThat(keyPairsByKeyId).containsOnlyKeys("1", "2");
     }
 
     @Test
@@ -430,7 +423,7 @@ class AgreementTokenKeyMaterialTest {
 
         keyMaterial.retryOrRefresh();
 
-        verify(globalConfProvider, times(1)).getInstanceIdentifier();
+        verify(globalConfProvider, times(1)).isDataspaceReady();
     }
 
     @Test
@@ -600,13 +593,13 @@ class AgreementTokenKeyMaterialTest {
         keyMaterial.retryOrRefresh();
         assertThat(readinessLogLines()).isEmpty();
 
-        when(globalConfProvider.getCredentialIssuerDids(INSTANCE)).thenReturn(List.of());
+        when(globalConfProvider.isDataspaceReady()).thenReturn(false);
         keyMaterial.retryOrRefresh();
         keyMaterial.retryOrRefresh();
         assertThat(readinessLogLines()).hasSize(1);
         assertThat(readinessLogLines().getLast()).contains("paused");
 
-        when(globalConfProvider.getCredentialIssuerDids(INSTANCE)).thenReturn(List.of("did:web:issuer.example"));
+        when(globalConfProvider.isDataspaceReady()).thenReturn(true);
         keyMaterial.retryOrRefresh();
         keyMaterial.retryOrRefresh();
         assertThat(readinessLogLines()).hasSize(2);
@@ -617,7 +610,7 @@ class AgreementTokenKeyMaterialTest {
     @Test
     void startingNotDataspaceReadyLogsThePauseOnce() {
         var keyMaterial = newKeyMaterial();
-        when(globalConfProvider.getCredentialIssuerDids(INSTANCE)).thenReturn(List.of());
+        when(globalConfProvider.isDataspaceReady()).thenReturn(false);
         logHandler.records.clear();
 
         keyMaterial.retryOrRefresh();
@@ -633,35 +626,7 @@ class AgreementTokenKeyMaterialTest {
         var keyMaterial = newKeyMaterial();
         storeThreeKeysTheFirstTenDaysOld(keyMaterial);
         advanceUntilOnlyTheFirstKeyIsDue();
-        when(globalConfProvider.getCredentialIssuerDids(INSTANCE)).thenReturn(List.of());
-
-        keyMaterial.retryOrRefresh();
-
-        verify(vaultClient, never()).deleteAgreementTokenSigningKey(anyString());
-        assertThat(keyPairsByKeyId).containsOnlyKeys("1", "2", "3");
-    }
-
-    @Test
-    void nothingIsDeletedWhileGlobalConfIsNotValid() {
-        when(properties.keyRetention()).thenReturn(RETENTION);
-        var keyMaterial = newKeyMaterial();
-        storeThreeKeysTheFirstTenDaysOld(keyMaterial);
-        advanceUntilOnlyTheFirstKeyIsDue();
-        when(globalConfProvider.isValid()).thenReturn(false);
-
-        keyMaterial.retryOrRefresh();
-
-        verify(vaultClient, never()).deleteAgreementTokenSigningKey(anyString());
-        assertThat(keyPairsByKeyId).containsOnlyKeys("1", "2", "3");
-    }
-
-    @Test
-    void nothingIsDeletedWhileTheInstanceIdentifierIsUnavailable() {
-        when(properties.keyRetention()).thenReturn(RETENTION);
-        var keyMaterial = newKeyMaterial();
-        storeThreeKeysTheFirstTenDaysOld(keyMaterial);
-        advanceUntilOnlyTheFirstKeyIsDue();
-        when(globalConfProvider.getInstanceIdentifier()).thenThrow(new IllegalStateException("no anchor"));
+        when(globalConfProvider.isDataspaceReady()).thenReturn(false);
 
         keyMaterial.retryOrRefresh();
 
