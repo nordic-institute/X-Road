@@ -291,7 +291,7 @@ public class E2eEnvSetup extends BaseComposeSetup
 
     /**
      * The aux stack's admin UI is the compose service {@code cs}; the other environments' is {@code ui}.
-     * The test CA env resolves to the aux stack's {@code testca}, exposed only in ACL parity mode.
+     * The test CA env resolves to the aux stack's {@code testca}.
      */
     private static String composeServiceName(String envName, String service) {
         if (CA_ENV.equals(envName) && SsStackSetup.CA.equals(service)) {

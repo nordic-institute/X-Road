@@ -26,21 +26,15 @@
  */
 package org.niis.xroad.e2e;
 
-import org.awaitility.Awaitility;
-import org.awaitility.core.ConditionTimeoutException;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
 
-import java.time.Duration;
 import java.util.List;
-import java.util.Map;
-import java.util.concurrent.atomic.AtomicReference;
 
-import static java.net.HttpURLConnection.HTTP_OK;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.niis.xroad.e2e.AdminApi.adminBaseUrl;
-import static org.niis.xroad.e2e.AdminApi.authed;
+import static org.niis.xroad.e2e.AdminApi.awaitSystemValuesPublished;
 import static org.niis.xroad.e2e.AdminApi.login;
 import static org.niis.xroad.test.apitest.core.junit.Step.given;
 import static org.niis.xroad.test.apitest.core.junit.Step.then;
@@ -58,13 +52,7 @@ import static org.niis.xroad.test.apitest.core.junit.Step.then;
  */
 @DisplayName("SS dataspace - SYSTEM values published")
 @Order(61)
-@SuppressWarnings("checkstyle:magicnumber")
 class SsSystemValuesPublishedTest extends E2eTest {
-
-    private static final String PUBLISHED_STATE = "PUBLISHED";
-
-    private static final Duration PUBLICATION_POLL_TIMEOUT = Duration.ofMinutes(8);
-    private static final Duration PUBLICATION_POLL_INTERVAL = Duration.ofSeconds(5);
 
     @Test
     @DisplayName("ss1 and ss0 each report their SYSTEM values as PUBLISHED")
@@ -72,34 +60,9 @@ class SsSystemValuesPublishedTest extends E2eTest {
         given("the environment is initialized", () -> assertThat(env.isInitialized()).isTrue());
 
         for (var envName : List.of("ss1", "ss0")) {
+            var baseUrl = adminBaseUrl(env, envName);
             then("%s reports its SYSTEM values as PUBLISHED".formatted(envName), () ->
-                    awaitSystemValuesPublished(env, envName));
-        }
-    }
-
-    private void awaitSystemValuesPublished(E2eEnvironment env, String envName) {
-        var baseUrl = adminBaseUrl(env, envName);
-        var session = login(baseUrl);
-        var lastSeen = new AtomicReference<Map<String, ?>>(null);
-
-        try {
-            Awaitility.await()
-                    .pollInterval(PUBLICATION_POLL_INTERVAL)
-                    .timeout(PUBLICATION_POLL_TIMEOUT)
-                    .ignoreExceptions()
-                    .until(() -> {
-                        var response = authed(session).get(baseUrl + "/api/v1/dataspace/provisioning-status");
-                        if (response.getStatusCode() != HTTP_OK) {
-                            return false;
-                        }
-                        Map<String, ?> server = response.jsonPath().getMap("server");
-                        lastSeen.set(server);
-                        return server != null && PUBLISHED_STATE.equals(server.get("publication_state"));
-                    });
-        } catch (ConditionTimeoutException e) {
-            throw new ConditionTimeoutException(
-                    ("Timed out waiting for %s's SYSTEM values to reach publication_state=%s; last observed "
-                            + "provisioning status server entry: %s").formatted(envName, PUBLISHED_STATE, lastSeen.get()), e);
+                    awaitSystemValuesPublished(baseUrl, login(baseUrl), envName));
         }
     }
 }

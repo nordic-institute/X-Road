@@ -1,0 +1,179 @@
+/*
+ * The MIT License
+ *
+ * Copyright (c) 2019- Nordic Institute for Interoperability Solutions (NIIS)
+ * Copyright (c) 2018 Estonian Information System Authority (RIA),
+ * Nordic Institute for Interoperability Solutions (NIIS), Population Register Centre (VRK)
+ * Copyright (c) 2015-2017 Estonian Information System Authority (RIA), Population Register Centre (VRK)
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in
+ * all copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+ * THE SOFTWARE.
+ */
+package org.niis.xroad.e2e;
+
+import lombok.extern.slf4j.Slf4j;
+import org.awaitility.Awaitility;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Order;
+import org.junit.jupiter.api.Test;
+import org.niis.xroad.e2e.AdminApi.AdminSession;
+
+import java.time.Duration;
+import java.util.Map;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.niis.xroad.e2e.AdminApi.addLocalClient;
+import static org.niis.xroad.e2e.AdminApi.adminBaseUrl;
+import static org.niis.xroad.e2e.AdminApi.awaitClientRegistered;
+import static org.niis.xroad.e2e.AdminApi.awaitMemberContext;
+import static org.niis.xroad.e2e.AdminApi.awaitMemberContextAbsent;
+import static org.niis.xroad.e2e.AdminApi.awaitSystemValuesPublished;
+import static org.niis.xroad.e2e.AdminApi.deleteClient;
+import static org.niis.xroad.e2e.AdminApi.grantConsumerAccessRights;
+import static org.niis.xroad.e2e.AdminApi.login;
+import static org.niis.xroad.e2e.AdminApi.registerClient;
+import static org.niis.xroad.e2e.AdminApi.revokeConsumerAccessRights;
+import static org.niis.xroad.e2e.AdminApi.unregisterClient;
+import static org.niis.xroad.e2e.SignCertificateOps.provisionSignCertificate;
+import static org.niis.xroad.test.apitest.core.junit.Step.and;
+import static org.niis.xroad.test.apitest.core.junit.Step.given;
+import static org.niis.xroad.test.apitest.core.junit.Step.then;
+import static org.niis.xroad.test.apitest.core.junit.Step.when;
+
+/**
+ * Member DIDs travel to the Central Server through the management Security Server, which offers the
+ * {@code memberDidReg} service only when its security server owners group holds the access right. A server upgraded
+ * from X-Road 7 sits in that state until an operator adds the right. The scenario shows what happens around that
+ * step: with the right missing, a member's DID stays not sent with a send failure, and once the right is granted the
+ * Security Server publishes the DID on its own retry.
+ *
+ * <p>A member that was just registered has no publication state when it is bound, the same as a member of an
+ * upgraded server, so the scenario needs no database write to simulate the upgrade. It revokes the right on ss0,
+ * registers a new member on ss1, waits for the failure, grants the right again and waits for PUBLISHED. The right and
+ * the member are restored in a {@code finally} block.
+ *
+ * <p>A failed member send pauses all member sends of the server for the backoff period, and the revoked right also
+ * stops the member sends of ss0 itself. The scenario therefore ends only after the member is PUBLISHED, which
+ * clears the pause.
+ *
+ * <p><b>Ordering.</b> The member sends and their retries add message log records on both servers, so the scenario
+ * runs after {@link SsMessagelogArchiveTest} and {@link SsMonitoringTest}, whose assertions depend on the traffic
+ * of the whole run, and after the scenarios that add members and wait for their publication. It runs before
+ * {@link SsIssuerOutageTest}, which stops the Issuer Service and restarts the control plane of ss0, so the
+ * publication path is undisturbed.
+ */
+@Slf4j
+@DisplayName("SS dataspace - member DIDs published after the memberDidReg grant")
+@Order(410)
+class SsMemberDidRegGrantTest extends E2eTest {
+
+    private static final String SS0_ENV = "ss0";
+    private static final String SS1_ENV = "ss1";
+
+    private static final String MANAGEMENT_CLIENT_ID = "DEV:COM:1234:MANAGEMENT";
+    private static final String SECURITY_SERVER_OWNERS_GROUP = "DEV:security-server-owners";
+    private static final String MEMBER_DID_REG_SERVICE = "memberDidReg";
+
+    private static final String NEW_MEMBER_ID = "DEV:COM:2222";
+    private static final String NEW_CLIENT_ID = NEW_MEMBER_ID + ":UpgradedService";
+
+    private static final String ACCESS_DENIED_REASON = "SEND_FAILURE: server.serverproxy.access_denied";
+    private static final String NOT_SENT_STATE = "NOT_SENT";
+    private static final String PUBLISHED_STATE = "PUBLISHED";
+
+    private static final Duration PUBLICATION_POLL_TIMEOUT = Duration.ofMinutes(8);
+    private static final Duration ACCESS_CACHE_MARGIN = Duration.ofSeconds(15);
+    private static final Duration MEMBER_REMOVAL_POLL_TIMEOUT = Duration.ofMinutes(3);
+
+    @Test
+    @DisplayName("A member DID stays not sent while memberDidReg is not granted, then is published once it is")
+    void memberDidIsPublishedAfterTheMemberDidRegGrant(E2eEnvironment env) {
+        given("the environment is initialized", () -> assertThat(env.isInitialized()).isTrue());
+
+        var ss0BaseUrl = adminBaseUrl(env, SS0_ENV);
+        var ss1BaseUrl = adminBaseUrl(env, SS1_ENV);
+        var csBaseUrl = CentralServerApi.baseUrl(env);
+
+        var ss0Session = given("an admin session is established on ss0", () -> login(ss0BaseUrl));
+        var ss1Session = given("an admin session is established on ss1", () -> login(ss1BaseUrl));
+        var csSession = given("an admin session is established on the Central Server", () -> login(csBaseUrl));
+
+        given("ss1's SYSTEM values are PUBLISHED", () -> awaitSystemValuesPublished(ss1BaseUrl, ss1Session, SS1_ENV));
+
+        given("the security server owners group holds memberDidReg on ss0's management subsystem", () ->
+                grantConsumerAccessRights(ss0BaseUrl, ss0Session, MANAGEMENT_CLIENT_ID, SECURITY_SERVER_OWNERS_GROUP,
+                        MEMBER_DID_REG_SERVICE));
+
+        try {
+            when("the memberDidReg access right of the security server owners group is revoked", () ->
+                    revokeConsumerAccessRights(ss0BaseUrl, ss0Session, MANAGEMENT_CLIENT_ID,
+                            SECURITY_SERVER_OWNERS_GROUP, MEMBER_DID_REG_SERVICE));
+
+            and("the revocation has passed ss0's access right cache", () -> awaitCachePeriod(env));
+
+            and("a new member is added to ss1 as a local client with a CA-signed sign certificate", () -> {
+                addLocalClient(ss1BaseUrl, ss1Session, NEW_CLIENT_ID);
+                provisionSignCertificate(env, SS1_ENV, ss1Session, NEW_MEMBER_ID);
+            });
+
+            and("its registration is submitted, approved and reported REGISTERED by ss1", () -> {
+                registerClient(ss1BaseUrl, ss1Session, NEW_CLIENT_ID);
+                awaitClientRegistered(ss1BaseUrl, ss1Session, csBaseUrl, csSession, NEW_CLIENT_ID);
+            });
+
+            then("ss1 reports the new member's DID as NOT_SENT with the access_denied send failure", () ->
+                    awaitMemberContext(ss1BaseUrl, ss1Session, NEW_MEMBER_ID,
+                            "member %s is NOT_SENT with %s".formatted(NEW_MEMBER_ID, ACCESS_DENIED_REASON),
+                            PUBLICATION_POLL_TIMEOUT, SsMemberDidRegGrantTest::isNotSentWithAccessDenied));
+
+            when("the memberDidReg access right is granted to the security server owners group again", () ->
+                    grantConsumerAccessRights(ss0BaseUrl, ss0Session, MANAGEMENT_CLIENT_ID,
+                            SECURITY_SERVER_OWNERS_GROUP, MEMBER_DID_REG_SERVICE));
+
+            then("ss1 retries on its own and reports the new member's DID as PUBLISHED", () ->
+                    awaitMemberContext(ss1BaseUrl, ss1Session, NEW_MEMBER_ID,
+                            "member %s is PUBLISHED".formatted(NEW_MEMBER_ID), PUBLICATION_POLL_TIMEOUT,
+                            context -> PUBLISHED_STATE.equals(context.get("publication_state"))));
+        } finally {
+            grantConsumerAccessRights(ss0BaseUrl, ss0Session, MANAGEMENT_CLIENT_ID, SECURITY_SERVER_OWNERS_GROUP,
+                    MEMBER_DID_REG_SERVICE);
+            removeNewMember(ss1BaseUrl, ss1Session);
+        }
+    }
+
+    private static boolean isNotSentWithAccessDenied(Map<String, Object> context) {
+        return NOT_SENT_STATE.equals(context.get("publication_state"))
+                && ACCESS_DENIED_REASON.equals(context.get("publication_reason"));
+    }
+
+    private static void awaitCachePeriod(E2eEnvironment env) {
+        var wait = env.serverConfCachePeriod().plus(ACCESS_CACHE_MARGIN);
+        Awaitility.await().pollDelay(wait).atMost(wait.plus(ACCESS_CACHE_MARGIN)).until(() -> true);
+    }
+
+    private static void removeNewMember(String baseUrl, AdminSession session) {
+        try {
+            unregisterClient(baseUrl, session, NEW_CLIENT_ID);
+            deleteClient(baseUrl, session, NEW_CLIENT_ID);
+        } catch (RuntimeException | AssertionError e) {
+            log.warn("Could not remove the client {} from ss1 after the scenario", NEW_CLIENT_ID, e);
+            return;
+        }
+        awaitMemberContextAbsent(baseUrl, session, NEW_MEMBER_ID, MEMBER_REMOVAL_POLL_TIMEOUT);
+    }
+}

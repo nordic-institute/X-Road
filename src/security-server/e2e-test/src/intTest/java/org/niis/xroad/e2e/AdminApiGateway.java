@@ -144,16 +144,7 @@ final class AdminApiGateway implements AdminGateway {
 
     @Override
     public void revokeAccess(String providerClientId, String consumerClientId, String serviceCode) {
-        var body = """
-                {
-                  "items": [
-                    { "service_code": "%s" }
-                  ]
-                }
-                """.formatted(serviceCode);
-        sendJson(session, Method.POST, baseUrl + "/api/v1/clients/" + providerClientId + "/service-clients/"
-                + consumerClientId + "/access-rights/delete", body, HTTP_NO_CONTENT,
-                "revoke %s access to %s's %s service".formatted(consumerClientId, providerClientId, serviceCode));
+        AdminApi.revokeConsumerAccessRights(baseUrl, session, providerClientId, consumerClientId, serviceCode);
     }
 
     @Override

@@ -32,6 +32,7 @@ import io.restassured.specification.RequestSpecification;
 import lombok.experimental.UtilityClass;
 import lombok.extern.slf4j.Slf4j;
 import org.awaitility.Awaitility;
+import org.awaitility.core.ConditionTimeoutException;
 import org.niis.xroad.e2e.container.SsStackSetup;
 import org.niis.xroad.test.apitest.core.restassured.RestAssuredFactory;
 
@@ -70,6 +71,9 @@ class AdminApi {
     private static final String ISSUED_CREDENTIAL_STATUS = "ISSUED";
     private static final Duration CREDENTIAL_ISSUED_POLL_TIMEOUT = Duration.ofMinutes(5);
     private static final Duration CREDENTIAL_ISSUED_POLL_INTERVAL = Duration.ofSeconds(5);
+    private static final String PUBLISHED_STATE = "PUBLISHED";
+    private static final Duration SYSTEM_VALUES_POLL_TIMEOUT = Duration.ofMinutes(8);
+    private static final Duration SYSTEM_VALUES_POLL_INTERVAL = Duration.ofSeconds(5);
 
     /** The mapped {@code https://host:port} of one environment's admin UI container. */
     static String adminBaseUrl(E2eEnvironment env, String envName) {
@@ -233,15 +237,28 @@ class AdminApi {
     /** Asks for the subject to be granted access to a provider client's service and returns the answer. */
     static Response requestConsumerAccessGrant(String ss0BaseUrl, AdminSession ss0, String providerClientId,
                                           String subjectId, String serviceCode) {
-        var body = """
+        var body = accessRightsBody(serviceCode);
+        return sendJson(ss0, Method.POST, ss0BaseUrl + "/api/v1/clients/" + providerClientId + "/service-clients/"
+                + subjectId + "/access-rights", body);
+    }
+
+    private static String accessRightsBody(String serviceCode) {
+        return """
                 {
                   "items": [
                     { "service_code": "%s" }
                   ]
                 }
                 """.formatted(serviceCode);
-        return sendJson(ss0, Method.POST, ss0BaseUrl + "/api/v1/clients/" + providerClientId + "/service-clients/"
-                + subjectId + "/access-rights", body);
+    }
+
+    /** Removes the subject's access right to one service of a provider client; the subject may be a global group. */
+    static void revokeConsumerAccessRights(String baseUrl, AdminSession session, String providerClientId,
+                                           String subjectId, String serviceCode) {
+        var body = accessRightsBody(serviceCode);
+        sendJson(session, Method.POST, baseUrl + "/api/v1/clients/" + providerClientId + "/service-clients/"
+                + subjectId + "/access-rights/delete", body, HTTP_NO_CONTENT,
+                "revoke %s access to %s's %s service".formatted(subjectId, providerClientId, serviceCode));
     }
 
     /** Lists the ids of the service clients that hold an access right to the provider client's service, sorted. */
@@ -435,11 +452,18 @@ class AdminApi {
      */
     static Map<String, Object> awaitMemberContext(String baseUrl, AdminSession session, String memberCtxId,
                                                   String alias, Predicate<Map<String, Object>> done) {
+        return awaitMemberContext(baseUrl, session, memberCtxId, alias, CREDENTIAL_ISSUED_POLL_TIMEOUT, done);
+    }
+
+    /** As {@link #awaitMemberContext(String, AdminSession, String, String, Predicate)}, with the poll bound given. */
+    static Map<String, Object> awaitMemberContext(String baseUrl, AdminSession session, String memberCtxId,
+                                                  String alias, Duration timeout,
+                                                  Predicate<Map<String, Object>> done) {
         var observed = new AtomicReference<Map<String, Object>>();
         Awaitility.await()
                 .alias(alias)
                 .pollInterval(CREDENTIAL_ISSUED_POLL_INTERVAL)
-                .timeout(CREDENTIAL_ISSUED_POLL_TIMEOUT)
+                .timeout(timeout)
                 .ignoreExceptions()
                 .until(() -> {
                     var response = authed(session).get(baseUrl + "/api/v1/dataspace/provisioning-status");
@@ -453,6 +477,56 @@ class AdminApi {
                     return context != null && done.test(context);
                 });
         return observed.get();
+    }
+
+    /**
+     * Waits until the Security Server's provisioning status no longer lists the MEMBER participant context
+     * {@code memberCtxId} ({@code INSTANCE:CLASS:CODE}).
+     */
+    static void awaitMemberContextAbsent(String baseUrl, AdminSession session, String memberCtxId, Duration timeout) {
+        Awaitility.await()
+                .alias("member %s is gone from the provisioning status".formatted(memberCtxId))
+                .pollInterval(CREDENTIAL_ISSUED_POLL_INTERVAL)
+                .timeout(timeout)
+                .ignoreExceptions()
+                .until(() -> {
+                    var response = authed(session).get(baseUrl + "/api/v1/dataspace/provisioning-status");
+                    if (response.getStatusCode() != HTTP_OK) {
+                        return false;
+                    }
+                    Map<String, Object> context = response.jsonPath().getMap(
+                            "participant_contexts.find { it.kind == 'MEMBER' && it.participant_id == '"
+                                    + memberCtxId + "' }");
+                    return context == null;
+                });
+    }
+
+    /**
+     * Waits until the Security Server's provisioning status reports the server-level SYSTEM values (SYSTEM DID and
+     * DSP base URL) as PUBLISHED. {@code serverName} only labels the timeout message, which carries the last
+     * server entry observed.
+     */
+    static void awaitSystemValuesPublished(String baseUrl, AdminSession session, String serverName) {
+        var lastSeen = new AtomicReference<Map<String, ?>>(null);
+        try {
+            Awaitility.await()
+                    .pollInterval(SYSTEM_VALUES_POLL_INTERVAL)
+                    .timeout(SYSTEM_VALUES_POLL_TIMEOUT)
+                    .ignoreExceptions()
+                    .until(() -> {
+                        var response = authed(session).get(baseUrl + "/api/v1/dataspace/provisioning-status");
+                        if (response.getStatusCode() != HTTP_OK) {
+                            return false;
+                        }
+                        Map<String, ?> server = response.jsonPath().getMap("server");
+                        lastSeen.set(server);
+                        return server != null && PUBLISHED_STATE.equals(server.get("publication_state"));
+                    });
+        } catch (ConditionTimeoutException e) {
+            throw new ConditionTimeoutException(
+                    ("Timed out waiting for %s's SYSTEM values to reach publication_state=%s; last observed "
+                            + "provisioning status server entry: %s").formatted(serverName, PUBLISHED_STATE, lastSeen.get()), e);
+        }
     }
 
     /** The DSP base URL the Security Server's provisioning status reports for the server itself. */

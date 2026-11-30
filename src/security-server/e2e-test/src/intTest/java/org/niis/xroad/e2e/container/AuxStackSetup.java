@@ -65,6 +65,7 @@ public class AuxStackSetup extends BaseComposeSetup {
     protected ComposeContainer initEnv() {
         var compose = new ComposeContainer(composeProjectName(), new File(coreProperties.resourceDir() + COMPOSE_AUX_FILE))
                 .withExposedService(CS, Port.UI, forListeningPort())
+                .withExposedService(TESTCA, Port.TESTCA, forListeningPort())
                 .withEnv("PROXY_UI_0", "ss0-ui")
                 .withEnv("PROXY_0", "xrd-ss0")
                 .withEnv("PROXY_UI_1", "ss1-ui")
@@ -74,8 +75,7 @@ public class AuxStackSetup extends BaseComposeSetup {
                 .withLogConsumer(CS, createLogConsumer(CS))
                 .waitingFor(CS, Wait.forLogMessage("^.*xroad-center entered RUNNING state.*$", 1));
         if (AclParityProperties.configuredMode().isPresent()) {
-            compose.withExposedService(ISREST, Port.ISREST, forListeningPort())
-                    .withExposedService(TESTCA, Port.TESTCA, forListeningPort());
+            compose.withExposedService(ISREST, Port.ISREST, forListeningPort());
         }
         return compose;
     }
