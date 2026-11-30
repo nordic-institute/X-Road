@@ -105,11 +105,11 @@ public final class OcspVerifier {
      * @param response the OCSP response
      * @param subject  the certificate to verify
      * @param issuer   the issuer of the subject certificate
-     * @throws Exception XrdRuntimeException with appropriate error code
-     *                   if verification fails or the status of OCSP is not good.
+     * @throws XrdRuntimeException with an error code if verification fails
+     *                             or the status of OCSP is not good
      */
     public void verifyValidityAndStatus(OCSPResp response,
-                                        X509Certificate subject, X509Certificate issuer) throws OCSPException {
+                                        X509Certificate subject, X509Certificate issuer) {
         verifyValidityAndStatus(response, subject, issuer, Date.from(TimeUtils.now()));
     }
 
@@ -121,12 +121,11 @@ public final class OcspVerifier {
      * @param subject  the certificate to verify
      * @param issuer   the issuer of the subject certificate
      * @param atDate   the date
-     * @throws Exception XrdRuntimeException with appropriate error code
-     *                   if verification fails or the status of OCSP is not good.
+     * @throws XrdRuntimeException with an error code if verification fails
+     *                             or the status of OCSP is not good
      */
     public void verifyValidityAndStatus(OCSPResp response,
-                                        X509Certificate subject, X509Certificate issuer, Date atDate)
-            throws OCSPException {
+                                        X509Certificate subject, X509Certificate issuer, Date atDate) {
         SingleResp checkedSingleResp = checkValidity(response, subject, issuer, atDate);
         verifyStatus(checkedSingleResp);
     }

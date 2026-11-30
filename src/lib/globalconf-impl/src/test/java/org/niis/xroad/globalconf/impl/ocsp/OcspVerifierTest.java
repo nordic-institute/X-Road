@@ -375,7 +375,7 @@ public class OcspVerifierTest {
                 OcspTestUtils.createOCSPResponse(subject, issuer, unauthorizedSigner, unauthorizedSignerKey,
                         CertificateStatus.GOOD, thisUpdate, null),
                 genuineResponse.hashCode());
-        assertThat(lookAlike.hashCode()).isEqualTo(genuineResponse.hashCode());
+        assertThat(lookAlike).hasSameHashCodeAs(genuineResponse);
         return lookAlike;
     }
 
