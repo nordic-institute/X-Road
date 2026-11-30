@@ -4,6 +4,7 @@ plugins {
 
 dependencies {
   implementation(platform(libs.jackson.bom))
+  implementation(project(":lib:ds-identity-core"))
   implementation(project(":lib:globalconf-core"))
   implementation(project(":lib:properties-core"))
 
@@ -11,11 +12,12 @@ dependencies {
   implementation(libs.edc.spi.core)
   implementation(libs.edc.lib.core)
   implementation(libs.edc.ih.identity.did.core)
-  implementation(libs.edc.ih.identity.did.web)
   implementation(libs.okhttp)
   implementation("tools.jackson.core:jackson-databind")
 
   testImplementation(project(":common:common-test"))
+  testImplementation(project(":lib:edc-did-web"))
+  testImplementation(libs.edc.ih.identity.did.web)
   testImplementation(project(":tool:liquibase-executor"))
   testImplementation(libs.liquibase.core)
   testImplementation(libs.postgresql)

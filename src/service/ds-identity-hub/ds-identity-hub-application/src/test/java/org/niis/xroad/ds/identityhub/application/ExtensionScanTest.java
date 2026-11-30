@@ -45,6 +45,7 @@ class ExtensionScanTest {
             "org.niis.xroad.edc.extension.vault.XRoadEdcVaultExtension";
     private static final String STOCK_HASHICORP_VAULT_PACKAGE = "org.eclipse.edc.vault.hashicorp";
     private static final String STOCK_WEB_DID_EXTENSION = "org.eclipse.edc.iam.did.web.WebDidExtension";
+    private static final String XROAD_WEB_DID_EXTENSION = "org.niis.xroad.edc.didweb.XRoadWebDidExtension";
     private static final String STOCK_IDENTITY_DID_CORE_EXTENSION = "org.eclipse.edc.iam.did.IdentityDidCoreExtension";
     private static final String ISSUER_DATA_IDENTITY_DID_CORE_EXTENSION =
             "org.niis.xroad.edc.issuerdata.IssuerDataIdentityDidCoreExtension";
@@ -77,10 +78,10 @@ class ExtensionScanTest {
     }
 
     @Test
-    void webDidResolverIsRegisteredByTheIssuerDataExtensionOnlyAndNoAvailabilityRuleIsRegistered() {
+    void webDidResolverIsRegisteredByTheXRoadWebDidExtensionOnlyAndNoAvailabilityRuleIsRegistered() {
         var scanned = scan().stream().map(extension -> extension.getClass().getName()).toList();
         assertThat(scanned)
-                .contains(ISSUER_DATA_IDENTITY_DID_CORE_EXTENSION, ISSUER_DATA_EXTENSION)
+                .contains(ISSUER_DATA_IDENTITY_DID_CORE_EXTENSION, ISSUER_DATA_EXTENSION, XROAD_WEB_DID_EXTENSION)
                 .doesNotContain(STOCK_IDENTITY_DID_CORE_EXTENSION, STOCK_WEB_DID_EXTENSION, ISSUER_STATUS_LIST_RULE_EXTENSION);
     }
 

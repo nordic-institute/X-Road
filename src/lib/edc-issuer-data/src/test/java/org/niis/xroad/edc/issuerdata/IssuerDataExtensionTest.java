@@ -47,6 +47,7 @@ import org.junit.jupiter.api.Test;
 import org.niis.xroad.common.properties.config.XRoadConfig;
 import org.niis.xroad.common.properties.config.impl.XRoadConfigBuilder;
 import org.niis.xroad.common.properties.config.keys.DspConfigKeys;
+import org.niis.xroad.edc.didweb.XRoadWebDidExtension;
 import org.niis.xroad.globalconf.GlobalConfProvider;
 import org.niis.xroad.test.MutableClock;
 
@@ -166,10 +167,12 @@ class IssuerDataExtensionTest {
     }
 
     @Test
-    void shouldResolveParticipantDidSlowerThanDownloadTimeoutThroughTheStockResolver() {
+    void shouldResolveParticipantDidSlowerThanDownloadTimeoutThroughTheXRoadResolver() {
         issuer.answerAfter(Duration.ofSeconds(2));
         var realDidResolvers = new IssuerDataDidResolverRegistry(50, 0, Clock.systemUTC());
+        var stack = EdcTestStack.create();
         initializeWithDownloadTimeout(Duration.ofSeconds(1), realDidResolvers);
+        initializeDidWebExtension(realDidResolvers, stack);
         var result = realDidResolvers.resolve(issuer.did());
         assertThat(result.succeeded()).isTrue();
     }
@@ -335,6 +338,15 @@ class IssuerDataExtensionTest {
         return extension;
     }
 
+    private static void initializeDidWebExtension(DidResolverRegistry targetDidResolvers, EdcTestStack stack) {
+        var typeManager = mock(TypeManager.class);
+        when(typeManager.getMapper()).thenReturn(stack.mapper());
+        var monitor = mock(Monitor.class);
+        var context = mock(ServiceExtensionContext.class);
+        when(context.getMonitor()).thenReturn(monitor);
+        new XRoadWebDidExtension(targetDidResolvers, stack.httpClient(), typeManager).initialize(context);
+    }
+
     private ClaimToken statusListToken() {
         return ClaimToken.Builder.newInstance()
                 .headers(Map.of("kid", issuer.did() + "#key-1"))
@@ -414,7 +426,7 @@ class IssuerDataExtensionTest {
                                              XRoadConfig xRoadConfig) {
         var typeManager = mock(TypeManager.class);
         when(typeManager.getMapper()).thenReturn(stack.mapper());
-        var extension = new IssuerDataExtension(revocationServiceRegistry, typeManager, stack.httpClient(),
+        var extension = new IssuerDataExtension(revocationServiceRegistry, typeManager,
                 stack.okHttpClient(), stack.tokenValidationService(), stack.didPublicKeyResolver(),
                 didResolverRegistry, globalConfProvider, ExecutorInstrumentation.noop(), xRoadConfig, store,
                 extensionClock);
