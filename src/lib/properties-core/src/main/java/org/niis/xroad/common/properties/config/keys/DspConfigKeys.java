@@ -62,7 +62,7 @@ import static org.niis.xroad.common.properties.config.Validator.range;
 @SuppressWarnings("checkstyle:MagicNumber") // a keys registry: default literals are the point
 public final class DspConfigKeys implements ConfigKeyProvider {
 
-    private static final Prefix DSP = Prefix.of(Category.COMMON, "xroad.dsp");
+    private static final Prefix DSP = Prefix.of(Category.DATASPACE, "xroad.dsp");
     private static final Prefix CATALOG_CACHE = DSP.subPrefix("catalog").subPrefix("cache");
     private static final Prefix BUILTIN_SERVICES = DSP.subPrefix("builtin-services");
     private static final Prefix ISSUER_TRUST = DSP.subPrefix("issuer-trust");
