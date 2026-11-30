@@ -176,7 +176,7 @@ The software can be installed both on physical and virtualized hardware (of the 
 |        | TCP 8080 (or TCP 80), 8443 (or TCP 443)                                         | Information system access points (in the local network). **Must not be accessible from the external network without strong authentication. If open to the external network, IP filtering is strongly recommended.**                                                                        |
 | 1.7    | **Outbound ports to internal network**                                          | Ports for inbound connections from the internal network to the Security Server                                                                                                                                                                                                             |
 |        | TCP 80, 443, *other*                                                            | Producer information system endpoints                                                                                                                                                                                                                                                      |
-|        | TCP 2080                                                                        | Message exchange between Security Server and operational data monitoring daemon (by default on localhost)                                                                                                                                                                                  |
+|        | TCP 2081                                                                        | gRPC connection between Security Server and operational data monitoring daemon, only when the daemon runs on another host. By default it runs on the Security Server and uses the loopback interface                                                                                       |
 | 1.8    |                                                                                 | Security Server internal IP address(es) and hostname(s)                                                                                                                                                                                                                                    |
 | 1.9    |                                                                                 | Security Server public IP address, NAT address                                                                                                                                                                                                                                             |
 
@@ -213,7 +213,7 @@ The table below lists the open ports for Security Server components utilizing th
 | **Component**            | **Ports** | **Protocol** | **Note**                        |
 |--------------------------|-----------|--------------|---------------------------------|
 | PostgreSQL database      | 5432      | tcp          | Default PostgreSQL port         | 
-| OP Monitoring daemon     | 2080      | tcp          |                                 | 
+| OP Monitoring daemon     | 2081      | tcp          | OP monitoring gRPC server port  |
 | Environmental monitoring | 2552      | tcp          |                                 | 
 | Signer                   | 5559      | tcp          | Signer admin port               | 
 | Signer                   | 5560      | tcp          | Signer gRPC port                | 

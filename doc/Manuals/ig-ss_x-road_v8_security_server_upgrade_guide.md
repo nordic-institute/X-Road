@@ -100,6 +100,8 @@ rpm -q --queryformat '%{VERSION}\n' xroad-proxy
 
 The output must begin with `7.8.`.
 
+If this Security Server uses an external operational monitoring daemon host, first do step 1 of [Upgrading from X-Road 7](#upgrading-from-x-road-7), then start the wizard.
+
 ## Before you start
 
 1. **Take a full backup.** The upgrade migrates configuration and signer state in place. A pre-upgrade backup is your safety net. Use the standard Security Server backup tooling (see the [Security Server User Guide](#references)) and copy the archive off the host. The wizard additionally writes a timestamped `xroad-pre-v8-backup-*.tar.gz` to `/var/lib/xroad/` before mutating any files, but that snapshot only covers `/etc/xroad` — your full backup also covers the databases and message log.
@@ -288,7 +290,7 @@ The `ini-to-db` sub-step migrates the X-Road 7.8 `[op-monitor]`, `[op-monitor-se
 | `[op-monitor-buffer]` `size`, `max-records-in-message`, `sending-interval-seconds`                                                                                   | Mapped to `xroad.proxy.addon.op-monitor.buffer.size`, `.max-records-in-message` and `.sending-interval-seconds`. |
 | `[op-monitor]` `keep-records-for-days`, `clean-interval`, `max-records-in-payload`, `records-available-timestamp-offset-seconds`, `health-statistics-period-seconds` | Kept under the same names with the prefix `xroad.op-monitor.`.                                                   |
 | `[op-monitor]` `host`                                                                                                                                                | Mapped by its value, see below.                                                                                  |
-| `[op-monitor]` `port`, `scheme`, `tls-certificate`, `client-tls-certificate`                                                                                         | Dropped. X-Road 8 has no REST connection.                                                                        |
+| `[op-monitor]` `port`, `scheme`, `tls-certificate`, `client-tls-certificate`, `xroad-tls-ciphers`                                                                    | Dropped. X-Road 8 has no REST connection.                                                                        |
 | `[op-monitor-service]` and `[op-monitor-buffer]` `socket-timeout-seconds`, `connection-timeout-seconds`                                                              | Dropped. The channel deadline `deadline-after` replaces the HTTP timeouts.                                       |
 
 `max-records-in-payload` keeps its X-Road 7.8 value. X-Road 8 also limits the size of a query response with `xroad.common-rpc.channel.op-monitor.max-inbound-message-size` (16 MiB by default); a larger response fails. The response size depends on the number and the size of the records, and a full response also includes all records of its last timestamp second, so neither the default nor a migrated value of `max-records-in-payload` guarantees that every response fits. A monitoring client that repeats a failed query from the same position does not progress until the response fits. The available settings and their limits are described in the [operational monitoring system parameters](../OperationalMonitoring/Manuals/ug-opmonsyspar_x-road_operational_monitoring_system_parameters_Y-1099-1.md).
@@ -748,7 +750,9 @@ The monitoring gap starts in step 1 and ends in step 4. Without a running daemon
 
       The upgraded daemon stays disabled and stopped. The transaction keeps `/etc/xroad/db.properties` and the database.
 
-   4. Do steps 2 to 5 of section [15.3.1](ug-ss_x-road_6_security_server_user_guide.md#1531-installing-and-configuring-an-external-operational-monitoring-daemon) of the Security Server User Guide. The certificate must carry the address that the Security Server uses to connect to this host: the channel host from step 2 if it is an address of this host, otherwise the address that step 4 sets. In the firewall rule, port 2081 replaces the X-Road 7 port 2080. Write the settings file from the saved X-Road 7 values, as shown in **Settings carry-over** below. The upload of the daemon CA to the Security Server, which is part of step 3 there, is step 4 here.
+   4. Do steps 2 to 5 of section [15.3.1](ug-ss_x-road_6_security_server_user_guide.md#1531-installing-and-configuring-an-external-operational-monitoring-daemon) of the Security Server User Guide. The certificate must carry the address that the Security Server uses to connect to this host: the channel host from step 2 if it is an address of this host, otherwise the address that step 4 sets. Write the settings file from the saved X-Road 7 values, as shown in **Settings carry-over** below. The upload of the daemon CA to the Security Server, which is part of step 3 there, is step 4 here.
+
+      **Firewall:** open the listening port of the daemon (2081 by default). Do not use the X-Road 7 port 2080: the daemon does not listen on it.
 
    5. Enable the daemon so that it starts after a reboot:
 

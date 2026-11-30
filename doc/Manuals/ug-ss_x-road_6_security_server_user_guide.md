@@ -2835,7 +2835,7 @@ systemctl disable --now xroad-opmonitor
 
 #### 15.1.2 Enabling Operational Monitoring on a Security Server
 
-The Security Server sends operational data to the operational monitoring daemon only when the parameter `xroad.proxy.addon.op-monitor.enabled` is *true*. The default value is *false*.
+The Security Server sends operational data to the operational monitoring daemon only when the parameter `xroad.proxy.addon.op-monitor.enabled` is *true*. The default value is *false*. The country profiles EE, FI, IS and FO set it to *true*.
 
 1. Install the package `xroad-opmonitor`. On Ubuntu:
 
@@ -2933,13 +2933,15 @@ Install the package `xroad-opmonitor` on the external host. On Ubuntu, follow se
 
 The external host and the Security Server must run the same X-Road version. The external host needs no configuration client and no configuration anchor.
 
-To make a Security Server use an external operational monitoring daemon, follow these steps. Steps 2 to 5 are on the external host, steps 6 to 8 on the Security Server host.
+The daemon uses the clock of its own host for the time windows of the queries. Before you start, synchronise the clocks of the external host and the Security Server host, for example with NTP.
+
+To make a Security Server use an external operational monitoring daemon, follow these steps. Steps 2, 4 and 5 are on the external host, steps 6 to 8 on the Security Server host. Step 3 has parts on both hosts.
 
 1. Install the package `xroad-opmonitor` as described above.
 
 2. Generate the TLS identity of the daemon as described in section [15.3.2](#1532-generating-the-tls-identity-of-an-external-operational-monitoring-daemon). Give the host that the Security Server connects to as the DNS name or IP address, so that the certificate carries it as a subject alternative name.
 
-3. Exchange the CA certificates as described in section [15.3.3](#1533-exchanging-ca-certificates-with-an-external-operational-monitoring-daemon): install the Security Server RPC CA on the external host and upload the CA of the daemon to the Security Server. The restart of the Security Server services is in step 7.
+3. Exchange the CA certificates as described in section [15.3.3](#1533-exchanging-ca-certificates-with-an-external-operational-monitoring-daemon): install the Security Server RPC CA on the external host and upload the CA of the daemon to the Security Server. Restart the daemon and the Security Server services only as step 5 and step 7 say.
 
 4. Write the settings file of the daemon, as described in **The settings file** below.
 
@@ -3004,10 +3006,6 @@ With `xroad.op-monitor.rpc.identity-source` set to *file*, the daemon does not s
 **Backup**
 
 A standalone external host has no X-Road backup tool. Include in its backup process the settings file `/etc/xroad/conf.d/op-monitor-settings.yaml`, `/etc/xroad/db.properties`, the file with the database administrator credentials `/etc/xroad.properties` (or `/etc/xroad/xroad.properties` if that file exists), the directory `/etc/xroad-opmonitor/ssl`, the Security Server RPC CA file and the operational monitoring database. The backup holds private keys: protect it as carefully as the keys themselves.
-
-**Clock**
-
-The daemon uses the clock of its own host for the time windows of the queries. Keep the clocks of the external host and the Security Server host synchronised, for example with NTP.
 
 #### 15.3.2 Generating the TLS Identity of an External Operational Monitoring Daemon
 
@@ -3184,7 +3182,7 @@ _To install the Security Server RPC CA on the operational monitoring daemon host
 
 3. Store the file in a directory of your choice. The system user `xroad` must have permission to read it.
 
-4. Configure the operational monitoring daemon to trust this file, as described in section [15.3.1](#1531-installing-and-configuring-an-external-operational-monitoring-daemon), and restart the operational monitoring daemon:
+4. Set the path of this file as `xroad.op-monitor.rpc.file-identity.trusted-ca-path` in the settings file (see **The settings file** in section [15.3.1](#1531-installing-and-configuring-an-external-operational-monitoring-daemon)). The daemon reads the file at startup. When the daemon is already running, restart it. During the setup in section 15.3.1, step 5 does this restart:
 
    ```bash
    service xroad-opmonitor restart
@@ -3192,7 +3190,7 @@ _To install the Security Server RPC CA on the operational monitoring daemon host
 
 **Applying the changes**
 
-The Security Server uses the Operational Monitoring CA when it creates its connections to the operational monitoring daemon. After the Operational Monitoring CA is uploaded, replaced or deleted, restart the proxy and admin-service on the Security Server:
+The Security Server uses the Operational Monitoring CA when it creates its connections to the operational monitoring daemon. After the Operational Monitoring CA is uploaded, replaced or deleted, restart the proxy and admin-service on the Security Server. During the setup in section 15.3.1, step 7 does this restart:
 
 ```bash
 service xroad-proxy restart
@@ -3247,7 +3245,7 @@ To make the Security Server use the operational monitoring daemon on its own hos
    service xroad-proxy-ui-api restart
    ```
 
-4. Enable and start the local service:
+4. Make sure that the package `xroad-opmonitor` is installed (see section [15.1.2](#1512-enabling-operational-monitoring-on-a-security-server), step 1). Then enable and start the local service:
 
    ```bash
    systemctl enable --now xroad-opmonitor
