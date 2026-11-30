@@ -660,7 +660,7 @@ Every X-Road package should be on `8.x`.
 
 **5. Inspect the upgrade log** for any warnings. The log file is written to the working directory from which the wizard was invoked, named `xroad-upgrade-<timestamp>.log` (the bootstrap one-liner places it next to where you ran the `curl ... | sudo bash` command).
 
-**6. Check the data space publication.** The SYSTEM DID and the DSP base URL of the Security Server publish on their own. The member DIDs publish only after the management Security Server offers the management service `memberDidReg`. Until then, the member DIDs show as not sent, with the reason `SEND_FAILURE: server.clientproxy.access_denied` or `SEND_FAILURE: server.serverproxy.access_denied`, and the Security Server tries again on its own. No action on this Security Server is needed. The operator of the Central Server does the step once for the instance. See [Enable memberDidReg on the management Security Server](ig-cs_x-road_v8_central_server_upgrade_guide.md#enable-memberdidreg-on-the-management-security-server) in the Central Server Upgrade Guide.
+**6. Check the dataspace publication.** The SYSTEM DID and the Dataspace Protocol (DSP) base URL of the Security Server are published on their own. The member DIDs wait until the management Security Server offers the management service `memberDidReg`. The operator of the management Security Server does that step once for the instance, with the Service Administrator role; the other Security Servers need no action. See [Enable memberDidReg on the management Security Server](ig-cs_x-road_v8_central_server_upgrade_guide.md#enable-memberdidreg-on-the-management-security-server) in the Central Server Upgrade Guide for the step and the symptoms.
 
 ## Rollback
 

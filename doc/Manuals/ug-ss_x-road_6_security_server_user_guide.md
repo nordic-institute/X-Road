@@ -2,7 +2,7 @@
 
 **X-ROAD 7**
 
-Version: 2.118
+Version: 2.119
 Doc. ID: UG-SS
 
 ---
@@ -147,6 +147,7 @@ Doc. ID: UG-SS
 | 05.11.2026 | 2.116   | Added section [7.4](#74-access-rights-over-the-dataspace-protocol) on when local group membership changes take effect over the dataspace protocol                                                                                                                                                                                                                                                          | Andres Rosenthal     |
 | 06.11.2026 | 2.117   | Added section [15.2.7](#1527-trust-settings-of-the-operational-monitoring-connection) on the trust settings of the operational monitoring connection                                                                                                                                                                                                                                                       | Eneli Reimets        |
 | 11.11.2026 | 2.118   | Added section [15.2.8](#1528-file-based-tls-identity-of-an-external-operational-monitoring-daemon) on the file-based TLS identity of an external operational monitoring daemon.                                                                                                                                                                                                                            | Eneli Reimets        |
+| 30.11.2026 | 2.119   | Corrected the file name of the management UI and REST API log in [17 Logs and System Services](#17-logs-and-system-services)                                                                                                                                                                                                                                                                               | Justas Samuolis      |
 ## Table of Contents <!-- omit in toc -->
 
 <!-- toc -->
@@ -3271,7 +3272,7 @@ The most important system services of a Security Server are as follows.
 | `xroad-confclient`       | Client process for the global configuration distributor | `/var/log/xroad/configuration_client.log`                                           |
 | `xroad-proxy`            | Message exchanger                                       | `/var/log/xroad/proxy.log`                                                          |
 | `xroad-signer`           | Manager process for key settings                        | `/var/log/xroad/signer.log`                                                         |
-| `xroad-proxy-ui-api`     | Management UI and REST API                              | `/var/log/xroad/proxy_ui_api.log` and <br/>`/var/log/xroad/proxy_ui_api_access.log` |
+| `xroad-proxy-ui-api`     | Management UI and REST API                              | `/var/log/xroad/proxy-ui-api.log` and <br/>`/var/log/xroad/proxy_ui_api_access.log` |
 | `xroad-monitor`          | Environmental monitoring                                | `/var/log/xroad/monitor.log`                                                        |
 | `xroad-opmonitor`        | Operational monitoring                                  | `/var/log/xroad/op-monitor.log`                                                     |
 
@@ -3523,7 +3524,7 @@ be changed using System Parameters \[[UG-SYSPAR](#Ref_UG-SYSPAR)\].
 
 ### 19.3 Correlation ID HTTP header
 
-The REST API endpoints return an **x-road-ui-correlation-id** HTTP header. This header is also logged in `proxy_ui_api.log`, so it
+The REST API endpoints return an **x-road-ui-correlation-id** HTTP header. This header is also logged in `proxy-ui-api.log`, so it
 can be used to find the log messages related to a specific API call.
 
 The correlation ID header is returned for all requests, both successful and failed ones.
