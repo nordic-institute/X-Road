@@ -34,6 +34,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.niis.xroad.common.properties.config.DeploymentMode;
 import org.niis.xroad.restapi.config.audit.AuditDataHelper;
 import org.niis.xroad.restapi.openapi.model.ConfigurablePropertyDto;
+import org.niis.xroad.restapi.openapi.model.ConfigurablePropertyRestartPolicy;
 import org.niis.xroad.restapi.openapi.model.ConfigurablePropertyValueSource;
 import org.niis.xroad.restapi.repository.ConfigurationPropertyRepository;
 import org.niis.xroad.restapi.service.ConfigurablePropertiesService;
@@ -76,6 +77,8 @@ class CsConfigurablePropertiesCatalogueTest {
     /** Scope names the {@code configuration_properties} table and the UI restart-warning expect. */
     private static final Set<String> TARGET_SCOPES = Set.of(
             "admin-service", "management-service", "registration-service", "signer");
+
+    private static final String COMMON_SCOPE = "common";
 
     @Mock
     private ConfigurationPropertyRepository repository;
@@ -133,12 +136,31 @@ class CsConfigurablePropertiesCatalogueTest {
     }
 
     @Test
+    void everyExposedPropertyResolvesToItsRestartTarget() {
+        var restartByScope = Map.of(
+                "admin-service", services("xroad-center"),
+                "management-service", services("xroad-center-management-service"),
+                "registration-service", services("xroad-center-registration-service"),
+                "signer", services("xroad-signer"),
+                COMMON_SCOPE, new Restart(ConfigurablePropertyRestartPolicy.ALL_SERVICES, List.of()));
+
+        assertThat(service.getConfigurationProperties()).isNotEmpty().allSatisfy(dto ->
+                assertThat(new Restart(dto.getRestartPolicy(), List.copyOf(dto.getRestartServices())))
+                        .as("restart target of %s", dto.getPropertyName())
+                        .isEqualTo(restartByScope.get(dto.getScope() == null ? COMMON_SCOPE : dto.getScope())));
+    }
+
+    @Test
     void catalogueOmitsDataspaceKeysNotYetExposedInUi() {
         var keys = service.getConfigurationProperties().stream()
                 .map(ConfigurablePropertyDto::getPropertyName)
                 .collect(Collectors.toSet());
 
         assertThat(keys).noneMatch(key -> key.startsWith("xroad.dataspace."));
+    }
+
+    private static Restart services(String... names) {
+        return new Restart(ConfigurablePropertyRestartPolicy.SERVICES, List.of(names));
     }
 
     private static Map<String, ExpectedProperty> expectedCrossModuleProperties() {
@@ -153,5 +175,8 @@ class CsConfigurablePropertiesCatalogueTest {
     }
 
     private record ExpectedProperty(String scope, String defaultValue) {
+    }
+
+    private record Restart(ConfigurablePropertyRestartPolicy policy, List<String> services) {
     }
 }
