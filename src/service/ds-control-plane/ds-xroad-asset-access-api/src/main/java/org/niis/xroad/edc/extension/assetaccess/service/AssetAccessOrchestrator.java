@@ -355,8 +355,9 @@ public class AssetAccessOrchestrator {
         monitor.info("%s reusing agreement: agreementId=%s matchedByClientId=%s"
                 .formatted(key, agreement.getId(), request.clientId() != null));
         var classification = new AtomicReference<ProviderFailureClassifier.Classification>();
-        return startTransfer(key, participantContext, agreement, XRoadTransferType.PULL.wireValue(),
-                candidate.counterPartyAddress(), request.protocolOrDefault(), call, classification::set)
+        var transferRequest = buildTransferRequest(agreement, XRoadTransferType.PULL.wireValue(),
+                candidate.counterPartyAddress(), request.protocolOrDefault());
+        return startTransfer(key, participantContext, transferRequest, call, classification::set)
                 .thenCompose(outcome -> switch (outcome) {
                     case StageOutcome.Succeeded<DataAddress> _ -> CompletableFuture.completedFuture(
                             rememberOnSuccess(noteKey(participantContext, request, candidate), agreement, outcome));
@@ -415,9 +416,21 @@ public class AssetAccessOrchestrator {
             AssetAccessRequest.Candidate candidate, Catalog catalog, CallContext call) {
         var offer = findOffer(key, catalog, request.assetId(), request.clientId());
         return andThen(negotiateContract(key, participantContext, request, candidate, offer, call),
-                agreement -> startTransfer(key, participantContext, agreement, offer.transferType(),
-                        candidate.counterPartyAddress(), request.protocolOrDefault(), call)
+                agreement -> startTransfer(key, participantContext,
+                        buildTransferRequest(agreement, offer.transferType(), candidate.counterPartyAddress(),
+                                request.protocolOrDefault()),
+                        call, classification -> { })
                         .thenApply(outcome -> rememberOnSuccess(noteKey(participantContext, request, candidate), agreement, outcome)));
+    }
+
+    private static TransferRequest buildTransferRequest(ContractAgreement agreement, String transferType,
+                                                        String counterPartyAddress, String protocol) {
+        return TransferRequest.Builder.newInstance()
+                .contractId(agreement.getId())
+                .counterPartyAddress(counterPartyAddress)
+                .protocol(protocol)
+                .transferType(transferType)
+                .build();
     }
 
     private static <T, R> CompletableFuture<StageOutcome<R>> andThen(
@@ -678,15 +691,7 @@ public class AssetAccessOrchestrator {
     }
 
     private CompletableFuture<StageOutcome<DataAddress>> startTransfer(
-            String key, ParticipantContext participantContext, ContractAgreement agreement,
-            String transferType, String counterPartyAddress, String protocol, CallContext call) {
-        return startTransfer(key, participantContext, agreement, transferType, counterPartyAddress, protocol, call,
-                classification -> { });
-    }
-
-    private CompletableFuture<StageOutcome<DataAddress>> startTransfer(
-            String key, ParticipantContext participantContext, ContractAgreement agreement,
-            String transferType, String counterPartyAddress, String protocol, CallContext call,
+            String key, ParticipantContext participantContext, TransferRequest transferRequest, CallContext call,
             Consumer<ProviderFailureClassifier.Classification> classificationObserver) {
         Duration timeout;
         try {
@@ -694,12 +699,6 @@ public class AssetAccessOrchestrator {
         } catch (XrdRuntimeException e) {
             return CompletableFuture.completedFuture(new StageOutcome.Failed<>(FailureKind.OTHER, e));
         }
-        var transferRequest = TransferRequest.Builder.newInstance()
-                .contractId(agreement.getId())
-                .counterPartyAddress(counterPartyAddress)
-                .protocol(protocol)
-                .transferType(transferType)
-                .build();
 
         ServiceResult<TransferProcess> result;
         try {

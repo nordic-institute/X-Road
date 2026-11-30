@@ -320,7 +320,7 @@ class AssetAccessOrchestratorTest extends AssetAccessOrchestratorTestSupport {
     }
 
     @Test
-    void renegotiationCatalogFetch401FailsTheAcquisitionWithDspIdentityRejectedAndDoesNotLoop() throws Exception {
+    void renegotiationCatalogFetch401FailsTheAcquisitionWithDspIdentityRejectedAndDoesNotLoop() {
         var request = requestFor(null);
         stubReusableAgreement("agreement-1");
         when(transferProcessService.initiateTransfer(any(), any()))
@@ -786,7 +786,7 @@ class AssetAccessOrchestratorTest extends AssetAccessOrchestratorTestSupport {
     }
 
     @Test
-    void transferInitiationFailureWithABareNotFoundThrowsDspIdentityRejected() throws Exception {
+    void transferInitiationFailureWithABareNotFoundThrowsDspIdentityRejected() {
         var participantContext = buildParticipantContext();
         var assetAccessRequest = requestFor(null);
 
