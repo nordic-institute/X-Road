@@ -60,8 +60,7 @@ xroad:
         org.eclipse.edc.web.jetty.JettyExtension,
         org.eclipse.edc.iam.decentralizedclaims.sts.StsClientTokenGeneratorExtension,
         org.eclipse.edc.sql.bootstrapper.SqlSchemaBootstrapperExtension,
-        org.eclipse.edc.issuerservice.publisher.LocalStatusListCredentialPublisherExtension,
-        org.eclipse.edc.iam.did.web.WebDidExtension
+        org.eclipse.edc.issuerservice.publisher.LocalStatusListCredentialPublisherExtension
 
 web:
   http:

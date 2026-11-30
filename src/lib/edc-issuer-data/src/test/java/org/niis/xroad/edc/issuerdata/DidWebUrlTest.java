@@ -26,12 +26,28 @@
  */
 package org.niis.xroad.edc.issuerdata;
 
+import okhttp3.Request;
+import org.eclipse.edc.http.spi.EdcHttpClient;
+import org.eclipse.edc.iam.did.spi.document.DidDocument;
+import org.eclipse.edc.iam.did.web.resolution.WebDidResolver;
+import org.eclipse.edc.spi.monitor.Monitor;
+import org.eclipse.edc.spi.result.Result;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import tools.jackson.databind.json.JsonMapper;
+
+import java.util.ArrayList;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 class DidWebUrlTest {
 
@@ -65,5 +81,48 @@ class DidWebUrlTest {
             "did:web:ss0.example.org:", "did:web:ss0 example.org"})
     void shouldRejectIdentifierThatIsNotValidDidWeb(String did) {
         assertThatThrownBy(() -> https.apply(did)).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void shouldMapEveryDidToTheUrlTheStockWebDidResolverRequests(boolean useHttps) {
+        var dids = List.of(
+                "did:web:ss0.example.org",
+                "did:web:ss0.example.org%3A7183",
+                "did:web:ss0.example.org:v1:DEV:COM:222",
+                "did:web:ss0.example.org%3A7183:v1:DEV:COM:222",
+                "did:web:ss0.example.org%3A7183:v1:DEV:COM:222:TESTSERVICE");
+        var ours = new DidWebUrl(useHttps);
+        for (var did : dids) {
+            assertThat(ours.apply(did)).as(did).isEqualTo(urlRequestedByStockResolver(did, useHttps));
+        }
+    }
+
+    @Test
+    void shouldRejectEveryDidTheStockWebDidResolverDoesNotRequest() {
+        var dids = List.of(
+                "did:key:z6MkhaXgBZDvotDkL5257faiztiGiC2QtKLGpbnnEGta2doK",
+                "urn:web:ss0.example.org",
+                "did:web:ss0.example.org:",
+                "did:web:ss0 example.org");
+        var httpClient = mock(EdcHttpClient.class);
+        var resolver = new WebDidResolver(httpClient, true, JsonMapper.builder().build(), mock(Monitor.class));
+        for (var did : dids) {
+            assertThat(resolver.resolve(did).failed()).as(did).isTrue();
+            assertThatThrownBy(() -> https.apply(did)).as(did).isInstanceOf(IllegalArgumentException.class);
+        }
+        verify(httpClient, never()).execute(any(Request.class), anyList(), any());
+    }
+
+    private static String urlRequestedByStockResolver(String did, boolean useHttps) {
+        var httpClient = mock(EdcHttpClient.class);
+        var requests = new ArrayList<Request>();
+        when(httpClient.<DidDocument>execute(any(Request.class), anyList(), any())).thenAnswer(invocation -> {
+            requests.add(invocation.getArgument(0));
+            return Result.failure("recorded");
+        });
+        new WebDidResolver(httpClient, useHttps, JsonMapper.builder().build(), mock(Monitor.class)).resolve(did);
+        assertThat(requests).as(did).hasSize(1);
+        return requests.getFirst().url().toString();
     }
 }

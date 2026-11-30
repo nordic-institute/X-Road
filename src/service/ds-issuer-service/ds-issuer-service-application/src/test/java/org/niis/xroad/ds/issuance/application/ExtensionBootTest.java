@@ -36,7 +36,6 @@ import org.niis.xroad.common.properties.config.XRoadConfig;
 import org.niis.xroad.common.properties.config.impl.XRoadConfigBuilder;
 import org.niis.xroad.common.rpc.credentials.RpcCredentialsConfigurer;
 import org.niis.xroad.common.vault.VaultClient;
-import org.niis.xroad.edc.didweb.XRoadWebDidExtension;
 import org.niis.xroad.edc.extension.bridge.ExtensionScanGuard;
 import org.niis.xroad.globalconf.GlobalConfProvider;
 
@@ -65,8 +64,6 @@ import static org.mockito.Mockito.mock;
  * is enough to exercise the "identity database settings present" scenarios.
  */
 class ExtensionBootTest {
-
-    private static final String STOCK_WEB_DID_EXTENSION = "org.eclipse.edc.iam.did.web.WebDidExtension";
 
     private static final String CALLBACK_SETTING = "edc.statuslist.callback.address";
     private static final String CALLBACK_ADDRESS = "https://callback.example:6187/statuslist";
@@ -97,15 +94,6 @@ class ExtensionBootTest {
     @Test
     void bootsWithIdentityDbSettingsAndCallbackUnset() {
         assertLocalPublisherExtensionNotLoaded(boot(withIdentityDbSettings(Map.of())));
-    }
-
-    @Test
-    void bootsWithTheXRoadWebDidExtensionAndWithoutTheStockOne() {
-        var extensions = boot(Map.of());
-
-        assertThat(extensions).anyMatch(extension -> extension.getClass() == XRoadWebDidExtension.class);
-        assertThat(extensions).extracting(extension -> extension.getClass().getName())
-                .doesNotContain(STOCK_WEB_DID_EXTENSION);
     }
 
     @Test

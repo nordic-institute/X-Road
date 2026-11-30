@@ -36,6 +36,7 @@ import org.eclipse.edc.http.client.EdcHttpClientImpl;
 import org.eclipse.edc.http.spi.EdcHttpClient;
 import org.eclipse.edc.iam.did.spi.resolution.DidPublicKeyResolver;
 import org.eclipse.edc.iam.did.spi.resolution.DidResolverRegistry;
+import org.eclipse.edc.iam.did.web.resolution.WebDidResolver;
 import org.eclipse.edc.iam.verifiablecredentials.spi.model.RevocationServiceRegistry;
 import org.eclipse.edc.iam.verifiablecredentials.spi.model.revocation.bitstringstatuslist.BitstringStatusListStatus;
 import org.eclipse.edc.runtime.metamodel.annotation.Extension;
@@ -74,10 +75,10 @@ import static org.niis.xroad.edc.issuerdata.IssuerDataExtension.NAME;
  * Replaces the stock bitstring statuslist revocation service with one that serves the last good statuslist
  * while the issuer does not answer, also after a restart. It serves the DID documents of the credential issuers of the
  * own instance the same way, through an {@link IssuerDidResolver} that the {@link IssuerDataDidResolverRegistry}
- * calls without caching. Another extension registers the {@code web} DID resolver for every other {@code did:web}
- * DID. The last good copies are kept in the default data source.
+ * calls without caching, and registers the stock {@code web} DID resolver for every other {@code did:web} DID. The last
+ * good copies are kept in the default data source.
  * The stock cache time, accepted content type, DID over HTTPS and DNS over HTTPS settings keep their meaning.
- * The downloads of both kinds end within the download timeout and are not retried by the HTTP client; the {@code web}
+ * The downloads of both kinds end within the download timeout and are not retried by the HTTP client; the stock
  * resolver keeps the shared HTTP client.
  */
 @Extension(NAME)
@@ -103,6 +104,9 @@ public class IssuerDataExtension implements ServiceExtension {
 
     @Inject
     private TypeManager typeManager;
+
+    @Inject
+    private EdcHttpClient httpClient;
 
     @Inject
     private OkHttpClient okHttpClient;
@@ -144,12 +148,13 @@ public class IssuerDataExtension implements ServiceExtension {
     private IssuerStatusListAvailabilityRule availabilityRule;
 
     IssuerDataExtension(RevocationServiceRegistry revocationServiceRegistry, TypeManager typeManager,
-                        OkHttpClient okHttpClient, TokenValidationService tokenValidationService,
+                        EdcHttpClient httpClient, OkHttpClient okHttpClient, TokenValidationService tokenValidationService,
                         DidPublicKeyResolver didPublicKeyResolver, DidResolverRegistry didResolverRegistry,
                         GlobalConfProvider globalConfProvider, ExecutorInstrumentation executorInstrumentation,
                         XRoadConfig xRoadConfig, IssuerDataStore issuerDataStore, Clock clock) {
         this.revocationServiceRegistry = revocationServiceRegistry;
         this.typeManager = typeManager;
+        this.httpClient = httpClient;
         this.okHttpClient = okHttpClient;
         this.tokenValidationService = tokenValidationService;
         this.didPublicKeyResolver = didPublicKeyResolver;
@@ -200,6 +205,7 @@ public class IssuerDataExtension implements ServiceExtension {
                 settings(didCacheSize, xRoadConfig.value(ISSUER_DATA_CACHE_DID_DOWNLOAD_SIZE), downloadRetry),
                 maximumAge(globalConfProvider), store, monitor);
         didResolverRegistry.register(new IssuerWebDidResolver(didSource, globalConfProvider, monitor));
+        didResolverRegistry.register(new WebDidResolver(withDohResolver(httpClient, context), useHttps, mapper, monitor));
     }
 
     @Provider
@@ -228,8 +234,9 @@ public class IssuerDataExtension implements ServiceExtension {
      * attempt, so EDC retries would multiply the download timeout. The per-key backoff in {@link LastGoodSource} is
      * the only retry layer.
      * <p>
-     * The {@code web} DID resolver keeps the shared client with the EDC retry settings. It resolves participant
-     * DIDs, so the issuer data download timeout must not limit it.
+     * The stock {@link WebDidResolver} keeps the shared client with the EDC retry settings. It resolves participant
+     * DIDs, so the issuer data download timeout must not limit it, and participant DID resolution stays as in stock
+     * EDC.
      */
     private EdcHttpClient fetchClient(Monitor monitor) {
         var limited = okHttpClient.newBuilder()

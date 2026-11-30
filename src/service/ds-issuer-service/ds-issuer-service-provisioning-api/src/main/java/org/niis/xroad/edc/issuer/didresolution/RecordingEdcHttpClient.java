@@ -43,7 +43,7 @@ import java.util.function.Function;
 /**
  * Delegates {@link #execute(Request)} to the wrapped client and remembers, per calling thread, the status code or
  * the exception of the last request, so that a caller that only receives failure text can tell a non-200 answer
- * from a failed fetch. It supports only the calls that {@code XRoadWebDidResolver} makes; every other call throws
+ * from a failed fetch. It supports only the calls that {@code WebDidResolver} makes; every other call throws
  * {@link UnsupportedOperationException}. The fallbacks passed to the calls are ignored, so a failing endpoint
  * is requested once.
  */

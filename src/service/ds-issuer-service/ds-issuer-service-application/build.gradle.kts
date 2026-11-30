@@ -76,7 +76,6 @@ dependencies {
 
   runtimeOnly(project(":lib:edc-vault-quarkus"))
   runtimeOnly(project(":lib:edc-jetty-tls"))
-  runtimeOnly(project(":lib:edc-did-web"))
 
   runtimeOnly(project(":lib:rpc-quarkus"))
   implementation(project(":lib:globalconf-core"))
@@ -89,7 +88,6 @@ dependencies {
   testImplementation(testFixtures(project(":service:ds-issuer-service:ds-issuer-service-customization")))
   testImplementation(project(":service:ds-issuer-service:ds-issuer-service-customization"))
   testImplementation(project(":common:common-test"))
-  testImplementation(project(":lib:edc-did-web"))
   testImplementation(libs.smallrye.config.yaml)
   testImplementation(libs.assertj.core)
   testImplementation(libs.systemStubs)
@@ -101,7 +99,6 @@ dependencies {
   testImplementation(libs.edc.issuerservice.issuance.spi)
   testImplementation(libs.edc.issuerservice.holder.spi)
   testImplementation(libs.edc.issuer.issuance)
-  testImplementation(libs.edc.spi.identityhub.did)
   testImplementation(libs.edc.spi.identityhub.participantcontext)
   testImplementation(libs.edc.issuer.local.statuslist.publisher)
 }

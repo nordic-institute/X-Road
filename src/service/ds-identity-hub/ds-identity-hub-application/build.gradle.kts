@@ -62,7 +62,6 @@ dependencies {
   runtimeOnly(project(":lib:edc-vault-quarkus"))
   runtimeOnly(project(":lib:edc-jetty-tls"))
   runtimeOnly(project(":lib:edc-issuer-data"))
-  runtimeOnly(project(":lib:edc-did-web"))
 
   runtimeOnly(project(":lib:rpc-quarkus"))
   implementation(project(":service:signer:signer-client"))
@@ -72,8 +71,5 @@ dependencies {
   runtimeOnly(project(":service:ds-identity-hub:ds-identity-hub-provisioning-api"))
 
   testImplementation(testFixtures(project(":lib:bootstrap-edc-quarkus")))
-  testImplementation(project(":lib:edc-did-web"))
-  testImplementation(libs.edc.boot)
-  testImplementation(libs.edc.spi.identityhub.did)
   testImplementation(libs.assertj.core)
 }

@@ -35,6 +35,7 @@ import okhttp3.Response;
 import okhttp3.ResponseBody;
 import org.eclipse.edc.http.spi.EdcHttpClient;
 import org.eclipse.edc.iam.did.spi.document.DidDocument;
+import org.eclipse.edc.iam.did.web.resolution.WebDidResolver;
 import org.eclipse.edc.json.JacksonTypeManager;
 import org.eclipse.edc.spi.monitor.Monitor;
 import org.eclipse.edc.spi.system.ServiceExtensionContext;
@@ -49,7 +50,6 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentMatchers;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.niis.xroad.edc.didweb.XRoadWebDidResolver;
 import org.niis.xroad.edc.extension.bridge.XRoadTlsOkHttpClientExtension;
 import org.niis.xroad.edc.issuer.didresolution.SubmittedDidResolver.Reason;
 import org.niis.xroad.globalconf.GlobalConfProvider;
@@ -220,22 +220,6 @@ class SubmittedDidResolverTest {
 
         assertThat(resolution.reason()).isEqualTo(Reason.MALFORMED_DID);
         verifyNoInteractions(delegate);
-    }
-
-    @ParameterizedTest
-    @ValueSource(strings = {"%27", "%28", "%29", "%2B", "%2C", "%3D", "%3F"})
-    void aMemberCodeWithAnEscapedCharacterIsFetchedFromAPathThatKeepsTheEscape(String escape) throws Exception {
-        var stub = start(sharedCa);
-        var segment = "222" + escape + "B";
-        var did = "did:web:127.0.0.1%3A" + stub.port() + ":v1:DEV:COM:" + segment;
-        var rawPath = "/v1/DEV/COM/" + segment + "/did.json";
-        stub.route(rawPath, DidStubServer.respond(200, DidStubServer.minimalDocument(did)));
-        trust(sharedCa);
-
-        var resolution = resolver().resolve(did);
-
-        assertThat(resolution.isResolved()).isTrue();
-        assertThat(stub.requests(rawPath)).isEqualTo(1);
     }
 
     @ParameterizedTest
@@ -508,7 +492,7 @@ class SubmittedDidResolverTest {
     private SubmittedDidResolver resolverOver(EdcHttpClient delegate) {
         var recordingClient = new RecordingEdcHttpClient(delegate);
         var mapper = new JacksonTypeManager().getMapper();
-        return new SubmittedDidResolver(new XRoadWebDidResolver(recordingClient, true, mapper, resolverMonitor),
+        return new SubmittedDidResolver(new WebDidResolver(recordingClient, true, mapper, resolverMonitor),
                 recordingClient, resolverMonitor);
     }
 

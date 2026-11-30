@@ -425,7 +425,7 @@ public class ParticipantIdentifierScheme {
         return encoded.toString();
     }
 
-    static String decodeSegment(String value) {
+    private static String decodeSegment(String value) {
         var decoded = new ByteArrayOutputStream(value.length());
         int i = 0;
         while (i < value.length()) {

@@ -33,13 +33,13 @@ import org.eclipse.edc.http.client.EdcHttpClientImpl;
 import org.eclipse.edc.http.spi.EdcHttpClient;
 import org.eclipse.edc.iam.did.resolution.DidPublicKeyResolverImpl;
 import org.eclipse.edc.iam.did.spi.resolution.DidPublicKeyResolver;
+import org.eclipse.edc.iam.did.web.resolution.WebDidResolver;
 import org.eclipse.edc.json.JacksonTypeManager;
 import org.eclipse.edc.keys.KeyParserRegistryImpl;
 import org.eclipse.edc.keys.keyparsers.JwkParser;
 import org.eclipse.edc.spi.monitor.Monitor;
 import org.eclipse.edc.token.TokenValidationServiceImpl;
 import org.eclipse.edc.token.spi.TokenValidationService;
-import org.niis.xroad.edc.didweb.XRoadWebDidResolver;
 import tools.jackson.databind.ObjectMapper;
 
 import java.time.Clock;
@@ -70,7 +70,8 @@ record EdcTestStack(ObjectMapper mapper, OkHttpClient okHttpClient, EdcHttpClien
         var okHttpClient = new OkHttpClient();
         var httpClient = new EdcHttpClientImpl(okHttpClient, RetryPolicy.ofDefaults(), monitor);
         var didResolvers = new IssuerDataDidResolverRegistry(50, 0, Clock.systemUTC());
-        didResolvers.register(new XRoadWebDidResolver(httpClient, false, mapper, monitor));
+        var stockResolver = new WebDidResolver(httpClient, false, mapper, monitor);
+        didResolvers.register(stockResolver);
         if (issuerDidResolverFactory != null) {
             didResolvers.register(issuerDidResolverFactory.create(plainHttpFetcher(httpClient, mapper)));
         }
