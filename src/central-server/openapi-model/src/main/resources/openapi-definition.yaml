@@ -5649,16 +5649,19 @@ components:
           $ref: '#/components/schemas/SystemDidRegistrationDetails'
     SystemDidRegistrationDetails:
       type: object
-      description: SYSTEM values registered by a SYSTEM DID registration request
+      description: >-
+        The SYSTEM DID and DSP base URL that a SYSTEM DID registration request submitted. Present in the
+        detailed view only for SYSTEM_DID_REGISTRATION_REQUEST requests that have stored values, absent for
+        every other request.
       properties:
         system_did:
           type: string
           readOnly: true
-          description: SYSTEM DID of the security server
+          description: SYSTEM DID submitted by the request
         dsp_base_url:
           type: string
           readOnly: true
-          description: DSP base URL of the security server
+          description: DSP base URL submitted by the request
       required:
         - system_did
         - dsp_base_url

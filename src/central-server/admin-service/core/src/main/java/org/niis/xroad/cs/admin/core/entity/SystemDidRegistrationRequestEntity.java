@@ -50,14 +50,14 @@ public class SystemDidRegistrationRequestEntity extends RequestEntity {
     public static final String DISCRIMINATOR_VALUE = "SystemDidRegistrationRequest";
 
     @Column(name = "request_data", columnDefinition = "TEXT")
-    @Convert(converter = DidBatchJson.SystemPairConverter.class)
+    @Convert(converter = DidBatchJson.SystemValuesConverter.class)
     @Immutable
     @Getter
-    private DidBatchJson.SystemPair requestData;
+    private DidBatchJson.SystemValues requestData;
 
     public SystemDidRegistrationRequestEntity(Origin origin, SecurityServerId identifier, String systemDid, String dspBaseUrl) {
         super(origin, identifier, null);
-        this.requestData = new DidBatchJson.SystemPair(systemDid, dspBaseUrl);
+        this.requestData = new DidBatchJson.SystemValues(systemDid, dspBaseUrl);
     }
 
     @Override

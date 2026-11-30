@@ -73,19 +73,19 @@ public final class DidBatchJson {
      * @param systemDid  the SYSTEM DID as received
      * @param dspBaseUrl the DSP base URL as received
      */
-    public record SystemPair(String systemDid, String dspBaseUrl) {
+    public record SystemValues(String systemDid, String dspBaseUrl) {
     }
 
     @Converter
-    public static class SystemPairConverter implements AttributeConverter<SystemPair, String> {
+    public static class SystemValuesConverter implements AttributeConverter<SystemValues, String> {
         @Override
-        public String convertToDatabaseColumn(SystemPair attribute) {
+        public String convertToDatabaseColumn(SystemValues attribute) {
             return attribute == null ? null : MAPPER.writeValueAsString(attribute);
         }
 
         @Override
-        public SystemPair convertToEntityAttribute(String dbData) {
-            return dbData == null ? null : MAPPER.readValue(dbData, SystemPair.class);
+        public SystemValues convertToEntityAttribute(String dbData) {
+            return dbData == null ? null : MAPPER.readValue(dbData, SystemValues.class);
         }
     }
 

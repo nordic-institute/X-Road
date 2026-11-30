@@ -166,7 +166,7 @@ class RequestMapperTest {
     }
 
     @Test
-    void shouldMapSystemDidRegistrationRequestEntityWithServerTypeAndOriginOnly() {
+    void shouldNotEchoSubmittedSystemValuesInSystemDidRegistrationRequest() {
         var source = new SystemDidRegistrationRequestEntity(
                 Origin.SECURITY_SERVER, SECURITY_SERVER_ID_ENTITY, "did:web:ss1.example.org%3A7183:v1:system",
                 "https://ss1.example.org:8183/api/dsp");
