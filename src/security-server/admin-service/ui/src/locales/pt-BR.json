@@ -1099,6 +1099,8 @@
           "proxy": {
             "admin-port": "Porta na qual o proxy expõe sua interface de administração.",
             "ssl-enabled": "Se verdadeiro, TLS é utilizado nas conexões entre os servidores de segurança do cliente e do provedor de serviço.",
+            "legacy-protocol-disabled": "Se true, este servidor de segurança recusa chamadas legadas do X-Road 7: como provedor de serviços, recusa requisições com controle de acesso que não tenham um token de acordo válido. Como consumidor de serviços, as chamadas de saída deste servidor de segurança que não foram negociadas também falham. O valor da instância publicado na configuração global também pode ativar a recusa; esta configuração nunca a desativa.",
+            "health-check-enabled": "Se o serviço de verificação de integridade é iniciado. O padrão é true nas implantações em contêineres do servidor de segurança (Docker, Kubernetes) e false em instalações nativas. O Sidecar mantém o padrão nativo e ativa o serviço na inicialização.",
             "health-check-port": "A porta TCP onde o serviço de verificação de integridade escuta as requisições. Definir a porta como 0 desativa completamente o serviço de verificação de integridade.",
             "health-check-interface": "A interface de rede onde o serviço de verificação de integridade escuta as requisições. O padrão são todas as interfaces disponíveis.",
             "hsm-health-check-enabled": "Quando habilitado, o endpoint de verificação de integridade também verifica a disponibilidade do HSM.",
@@ -1116,6 +1118,7 @@
               "client-https-port": "Porta TCP na qual o servidor de segurança do cliente de serviço escuta requisições HTTPS de aplicações clientes.",
               "jetty-configuration-file": "Nome de arquivo absoluto do arquivo de configuração Jetty para o servidor de segurança do cliente de serviço. Para mais informações sobre como configurar o servidor Jetty, consulte https://www.eclipse.org/jetty/documentation/jetty-9/index.html.",
               "client-connector-initial-idle-time": "O tempo inicial de inatividade (em milissegundos) que as conexões do cliente podem ficar ociosas antes de o servidor de segurança começar a fechá-las. O valor 0 significa que um tempo de inatividade infinito é permitido.",
+              "client-connector-max-idle-time": "Tempo máximo (em milissegundos) que uma requisição em processamento pode ficar ociosa antes de o servidor de segurança encerrá-la com falha. O valor 0 significa que não há limite.",
               "client-timeout": "Timeout de assinatura em milissegundos.",
               "client-httpclient-so-linger": "O tempo SO_LINGER (em segundos) no servidor de segurança que consome serviço para conexões entre servidores de segurança. Um valor maior que 0 significa que, ao fechar uma conexão, o sistema permitirá SO_LINGER segundos para transmissão e confirmação de todos os dados escritos ao par, após os quais o socket é fechado normalmente. Ao atingir o timeout de linger, o socket é fechado forçosamente com um RST TCP. Habilitar a opção com timeout zero realiza um fechamento forçoso imediato. O valor -1 desativa o fechamento forçoso.",
               "client-httpclient-timeout": "O tempo máximo (SO_TIMEOUT, em milissegundos) que as conexões de um servidor de segurança consumidor de serviço a um servidor de segurança provedor de serviço podem aguardar uma resposta antes de o httpclient do consumidor desistir. O valor 0 significa que um tempo de espera infinito é permitido. Não afeta conexões ociosas.",
@@ -1126,10 +1129,12 @@
               "client-idle-connection-monitor-timeout": "O tempo mínimo (em milissegundos) que uma conexão do pool deve estar sem uso (ociosa) antes de poder ser removida do pool. Observe que a remoção do pool também depende da frequência com que o monitor de conexão é executado. Esta opção requer que o monitor de conexão esteja habilitado para ter efeito.",
               "client-use-idle-connection-monitor": "Se o monitor de conexão ociosa deve ser utilizado para limpar conexões ociosas e expiradas do pool de conexões.",
               "fastest-connecting-ssl-uri-cache-period": "Quando o servidor de segurança de um consumidor de serviço encontra o servidor de segurança provedor de serviço que responde mais rapidamente, por quanto tempo o resultado deve ser mantido no cache de sessão TLS? 0 para desabilitar.",
+              "fastest-connecting-ssl-uri-unusable-period": "Por quanto tempo um endereço do proxy do servidor cujo handshake TLS falhou fica fora da seleção de endereços. Duração, por exemplo 180s; um número sem unidade é interpretado como segundos. Um valor de 0 ou inferior desativa a exclusão.",
               "use-fastest-connecting-ssl-socket-autoclose": "Nas conexões TLS entre servidores de segurança, o socket de conexão TCP subjacente deve ser fechado no lado do consumidor de serviço quando a conexão TLS for encerrada.",
               "client-tls-protocols": "Protocolos TLS (lista separada por vírgulas) habilitados nas interfaces do lado do cliente (tanto para requisições de entrada quanto de saída). Para compatibilidade retroativa, o TLSv1.1 ainda é suportado nas interfaces do lado do cliente para requisições de saída. (desde a versão 6.7)",
               "client-tls-ciphers": "Cifras TLS (lista separada por vírgulas) habilitadas nas interfaces do lado do cliente (tanto para requisições de entrada quanto de saída). (desde a versão 6.7)",
-              "pool-enable-connection-reuse": "Permitir que conexões do pool entre servidores de segurança sejam utilizadas mais de uma vez no lado do cliente. O lado provedor das conexões deve ter a configuração server-support-clients-pooled-connections=true para que o pooling funcione entre servidores de segurança provedor e consumidor."
+              "pool-enable-connection-reuse": "Permitir que conexões do pool entre servidores de segurança sejam utilizadas mais de uma vez no lado do cliente. O lado provedor das conexões deve ter a configuração server-support-clients-pooled-connections=true para que o pooling funcione entre servidores de segurança provedor e consumidor.",
+              "enable-request-retry": "Se true, o proxy do cliente tenta novamente uma requisição com falha: após uma falha de handshake TLS, tenta outro endereço do proxy do servidor e, nas requisições do espaço de dados, outro servidor de segurança se nada tiver sido enviado ainda. Se false, a requisição falha já no primeiro erro."
             },
             "server": {
               "listen-address": "Endereço IP no qual o servidor de segurança do provedor de serviço escuta conexões dos servidores de segurança do cliente de serviço. O valor 0.0.0.0 permite escutar em todas as interfaces IPv4.",
@@ -1158,6 +1163,7 @@
                 "buffer": {
                   "size": "Número máximo de registros armazenados em buffer antes do envio ao monitor operacional.",
                   "max-records-in-message": "Número máximo de registros de dados operacionais em uma mensagem enviada pelo buffer de monitoramento operacional ao daemon de monitoramento operacional.",
+                  "max-message-size": "Tamanho máximo em bytes de uma requisição de armazenamento enviada pelo buffer de monitoramento operacional ao daemon de monitoramento operacional. Lotes maiores são divididos em várias requisições. O mínimo é 65536. Mantenha-o abaixo do valor de xroad.op-monitor.rpc.max-inbound-message-size do daemon (padrão do gRPC: 4 MiB).",
                   "sending-interval-seconds": "O intervalo em segundos no qual o buffer de monitoramento operacional tenta (re)enviar registros ao daemon de monitoramento operacional. Normalmente, o buffer aciona o mecanismo de envio imediatamente ao receber um novo registro. Em caso de alta carga ou falhas de envio, os registros se acumulam no buffer e precisam de atenção periódica."
                 }
               }
@@ -1196,6 +1202,21 @@
               "enabled": "Habilitar o servidor gRPC do proxy.",
               "listen-address": "Endereço IP no qual o servidor gRPC do proxy escuta.",
               "port": "A porta (localhost) onde o servidor gRPC do proxy está vinculado. Utilizada para comunicação com xroad-signer e xroad-monitor."
+            },
+            "dsp": {
+              "cache": {
+                "margin": "Com quanta antecedência em relação à expiração uma entrada do cache passa a ser tratada como expirada, para que um token seja recarregado antes de expirar durante uma requisição. Duração, por exemplo 5s. O valor não deve ser negativo."
+              }
+            },
+            "agreement-token": {
+              "issuer": "Valor da declaração iss que o servidor de segurança coloca nos tokens de acordo que emite. O proxy do servidor que verifica o token exige o mesmo valor.",
+              "audience": "Valor da declaração aud que o servidor de segurança coloca nos tokens de acordo que emite. O proxy do servidor que verifica o token exige o mesmo valor.",
+              "token-ttl": "Por quanto tempo um token de acordo é válido depois de emitido. Duração, por exemplo 60s. O valor deve ser maior que 0.",
+              "key-refresh-interval": "Com que frequência o proxy recarrega as chaves de assinatura dos tokens de acordo do armazenamento de segredos. Uma nova chave de assinatura começa a assinar em até dois intervalos de atualização. Duração, por exemplo 30s. O valor deve ser maior que 0.",
+              "max-key-age": "Quão antiga a chave de assinatura mais recente dos tokens de acordo pode ficar antes de o proxy rotacioná-la automaticamente. Duração, por exemplo P30D. O valor 0 desativa a rotação automática. Um valor diferente de zero deve ser maior que key-refresh-interval.",
+              "key-retention": "Por quanto tempo o proxy mantém uma chave de assinatura de tokens de acordo depois que ela deixa de assinar, antes de excluí-la. Duração, por exemplo P1D. O valor 0 mantém todas as chaves. Um valor diferente de zero deve ser pelo menos 10 vezes token-ttl e pelo menos 3 × key-refresh-interval + token-ttl + expiry-leeway. Caso contrário, o proxy não inicia.",
+              "expiry-leeway": "Tolerância para diferença entre relógios: por quanto tempo, após a expiração, o verificador ainda aceita um token de acordo. Duração, por exemplo 5s. O valor não deve ser negativo.",
+              "grant-lookup-deadline": "Prazo limite da consulta da autorização ao plano de controle quando um fluxo de dados começa. Duração, por exemplo 5s. O valor deve ser maior que 0."
             }
           },
           "signer": {
@@ -1240,7 +1261,8 @@
               "iterations": "Contagem de iterações Argon2 utilizada ao fazer hash dos PINs do token.",
               "memory-kb": "Custo de memória Argon2 em kilobytes utilizado ao fazer hash dos PINs do token.",
               "parallelism": "Grau de paralelismo Argon2 utilizado ao fazer hash dos PINs do token.",
-              "hash-length": "Comprimento do hash de saída em bytes utilizado ao fazer hash dos PINs do token."
+              "hash-length": "Comprimento do hash de saída em bytes utilizado ao fazer hash dos PINs do token.",
+              "salt-length": "Comprimento em bytes do sal aleatório utilizado ao fazer hash dos PINs do token. Valores permitidos: de 8 a 64."
             }
           },
           "configuration-client": {
@@ -1310,7 +1332,8 @@
               "op-monitor": {
                 "host": "Hostname utilizado para conectar ao servidor gRPC do daemon de monitoramento operacional.",
                 "port": "Porta utilizada para conectar ao servidor gRPC do daemon de monitoramento operacional.",
-                "deadline-after": "Milissegundos antes de uma chamada gRPC ao daemon de monitoramento operacional expirar."
+                "deadline-after": "Milissegundos antes de uma chamada gRPC ao daemon de monitoramento operacional expirar.",
+                "max-inbound-message-size": "Tamanho máximo em bytes de uma resposta que o canal do daemon de monitoramento operacional aceita, por exemplo a resposta de uma consulta de monitoramento. O mínimo é 4194304 (4 MiB). Uma resposta de consulta acima do limite falha com um erro; reduza xroad.op-monitor.max-records-in-payload ou aumente este limite."
               }
             }
           },
@@ -1376,6 +1399,7 @@
             "rpc": {
               "listen-address": "Endereço IP no qual o servidor gRPC do daemon de monitoramento operacional escuta.",
               "port": "Porta na qual o servidor gRPC do daemon de monitoramento operacional escuta.",
+              "max-inbound-message-size": "Tamanho máximo em bytes de uma requisição que o servidor gRPC do daemon de monitoramento operacional aceita, por exemplo um lote de registros de dados operacionais armazenados. O mínimo é 65536. Se não for definido, aplica-se o padrão do gRPC de 4 MiB. Mantenha-o acima de xroad.proxy.addon.op-monitor.buffer.max-message-size.",
               "allowed-client-names": "Nomes de cliente separados por vírgula que o servidor gRPC do daemon de monitoramento operacional aceita quando o RPC TLS está ativado. Um cliente é aceito quando o CN ou um SAN DNS do seu certificado é igual a uma entrada (sem distinção de maiúsculas, sem SAN IP, sem curingas). Vazio (padrão) aceita qualquer cliente com certificado da CA do servidor de segurança. Um curinga ou uma entrada vazia impede a inicialização do daemon. Reinicie o daemon após uma alteração."
             }
           },

@@ -1020,6 +1020,8 @@
           "proxy": {
             "admin-port": "Proksiniň admin interfeýsini hödürleýän porty.",
             "ssl-enabled": "Eger dogry bolsa, hyzmat müşderisiniň we hyzmat üpjünçisiniň howpsuzlyk serwerleri arasynda TLS birikmeleri üçin ulanylýar.",
+            "legacy-protocol-disabled": "Eger dogry bolsa, bu howpsuzlyk serweri X-Road 7 köne çagyryşlaryny ret edýär: hyzmat üpjünçisi hökmünde, ýaramly ylalaşyk tokeni bolmadyk we giriş gözegçiligi barlanýan soraglary ret edýär. Hyzmat müşderisi hökmünde bolsa, bu howpsuzlyk serweriniň özüniň ylalaşylmadyk çykyş çagyryşlary hem şowsuz bolýar. Global konfigurasiýada çap edilen nusga sazlamasy hem ret etmegi işe girizip biler; bu sazlama ony hiç wagt öçürmeýär.",
+            "health-check-enabled": "Saglyk barlag gullugynyň başladylýandygy. Howpsuzlyk serweriniň konteýner ýaýbaňlandyrmalarynda (Docker, Kubernetes) deslapky baha true, natiw gurnamalarda bolsa false. Sidecar natiw gurnamalaryň deslapky bahasyny saklaýar we gullugy başlanda işe girizýär.",
             "health-check-port": "Saglyk barlag gullugynyň soraglary diňleýän TCP porty. Porty 0 etmek saglyk barlag gullugy doly öçürýär.",
             "health-check-interface": "Saglyk barlag gullugynyň soraglary diňleýän tor araýüzi. Deslapky ähli elýeterli araýüzlerdir.",
             "hsm-health-check-enabled": "Işe girizilende, saglyk barlag nokatynda HSM elýeterliligini hem barlaýar.",
@@ -1037,6 +1039,7 @@
               "client-https-port": "Hyzmat müşderisiniň howpsuzlyk serweriniň müşderi programmalardan HTTPS soraglary diňleýän TCP porty.",
               "jetty-configuration-file": "Hyzmat müşderisiniň howpsuzlyk serweri üçin Jetty konfigurasiýa faýlynyň doly faýl ady. Jetty serweri sazlamak barada has köp maglumat almak üçin https://www.eclipse.org/jetty/documentation/jetty-9/index.html seredip biliň.",
               "client-connector-initial-idle-time": "Howpsuzlyk serweri olary ýapmaga başlamazdan öň müşderi birikmeleriň boş bolmagyna rugsat berilýän başlangyç boş wagt (millisekuntlarda). 0 bahasy çäksiz boş wagt rugsadyny aňladýar.",
+              "client-connector-max-idle-time": "Işlenýän soragyň boş galyp biljek iň uly wagty (millisekuntlarda); şondan soň howpsuzlyk serweri ony şowsuz edýär. 0 bahasy çäkiň ýokdugyny aňladýar.",
               "client-timeout": "Millisekuntlardaky gol çekme möhleti.",
               "client-httpclient-so-linger": "Howpsuzlyk serwerleri arasynda birikmelerde hyzmat müşderisiniň howpsuzlyk serweri tarapyndan SO_LINGER wagty (sekuntlarda). 0-dan uly baha birikme ýapylanda ulgamyň deňe iberilen ähli maglumatlaryň geçirilmegi we tassyklanmagy üçin SO_LINGER sekunt rugsat berýändigini aňladýar, soňra soket asylly ýapylýar. Asylma möhletine ýetilenende soket, TCP RST bilen güýçli ýapylýar. Nol möhleti bilen opsiýany işe girizmek derrew güýçli ýapmany amala aşyrýar. -1 bahasy güýçli ýapmany öçürýär.",
               "client-httpclient-timeout": "Hyzmat müşderisiniň howpsuzlyk serwerinden hyzmat üpjünçisiniň howpsuzlyk serwerine birikmeleriň sarp ediji tarapyndan httpclient vazgeçmezden öň jogap üçin garaşmaga rugsat berilen iň uly wagt (SO_TIMEOUT, millisekuntlarda). 0 bahasy çäksiz garaşma rugsadyny aňladýar. Bu boş birikmelere täsir etmeýär.",
@@ -1047,10 +1050,12 @@
               "client-idle-connection-monitor-timeout": "Howuzlanan birikme howuzdan aýrylmazdan öň ulanylmadan (boş) geçirmeli iň az wagt (millisekuntlarda). Howuzdan aýyrma birikme monitory nähili ýygyda işleýändigine hem bagly. Bu opsiýa täsirli bolmagy üçin birikme monitory işe girizilmeli.",
               "client-use-idle-connection-monitor": "Birikme howuzundan boş we möhleti geçen birikmeleri arassa etmek üçin boş birikme monitorynyň ulanyljakdygy.",
               "fastest-connecting-ssl-uri-cache-period": "Hyzmat müşderisiniň howpsuzlyk serweri iň çalt jogap berýän hyzmat üpjünçisiniň howpsuzlyk serwerini tapanda, netijiň TLS seans keşinde näçe wagt saklanylmalydygy. Öçürmek üçin 0.",
+              "fastest-connecting-ssl-uri-unusable-period": "TLS birikmesi şowsuz bolan serwer proksisiniň salgysynyň salgy saýlawyndan näçe wagtlap daşda galýandygy. Dowamlylyk, mysal üçin 180s; birliksiz san sekuntdyr. 0 ýa-da ondan az baha salgyny saýlawdan aýyrmagy öçürýär.",
               "use-fastest-connecting-ssl-socket-autoclose": "Howpsuzlyk serwerleri arasynda TLS birikmelerde, TLS gatlagy birikme tamamlananda hyzmat müşderisi tarapynda esasy TCP gatlagy birikme (soket) ýapylmalydygy.",
               "client-tls-protocols": "Müşderi tarapyndaky araýüzlerde (gelen we çykýan soraglar üçin hem) işe girizilen TLS protokollary (ütirli bölünen sanaw). Yza gabat gelme üçin TLSv1.1 entek çykýan soraglar üçin müşderi tarapyndaky araýüzlerde goldanylýar (6.7 wersiýasyndan bäri).",
               "client-tls-ciphers": "Müşderi tarapyndaky araýüzlerde (gelen we çykýan soraglar üçin hem) işe girizilen TLS şifrlemesi (ütirli bölünen sanaw). (6.7 wersiýasyndan bäri)",
-              "pool-enable-connection-reuse": "Howpsuzlyk serwerleri arasynda howuzlanan birikmeleriň müşderi tarapynda birnäçe gezek ulanylmagyna rugsat beriň. Üpjünçi tarapynda server-support-clients-pooled-connections=true sazlamasy üpjünçi we müşderi howpsuzlyk serwerleri arasynda howuzlama işlemegi üçin bolmaly."
+              "pool-enable-connection-reuse": "Howpsuzlyk serwerleri arasynda howuzlanan birikmeleriň müşderi tarapynda birnäçe gezek ulanylmagyna rugsat beriň. Üpjünçi tarapynda server-support-clients-pooled-connections=true sazlamasy üpjünçi we müşderi howpsuzlyk serwerleri arasynda howuzlama işlemegi üçin bolmaly.",
+              "enable-request-retry": "Eger dogry bolsa, müşderi proksisi şowsuz soragy gaýtalaýar: TLS birikmesi şowsuz bolanda serwer proksisiniň başga salgysyny, maglumat giňişligi soraglarynda bolsa entek hiç zat iberilmedik bolsa başga howpsuzlyk serwerini synanyşýar. Ýalan bolsa, ilkinji şowsuzlykda sorag şowsuz bolýar."
             },
             "server": {
               "listen-address": "Hyzmat üpjünçisiniň howpsuzlyk serweriniň hyzmat müşderisiniň howpsuzlyk serwerlerinden birikmeleri diňleýän IP salgysy. 0.0.0.0 bahasy ähli IPv4 araýüzlerde diňlemäge rugsat berýär.",
@@ -1079,6 +1084,7 @@
                 "buffer": {
                   "size": "Operasion monitora iberilmezden öň saklanylýan iň köp ýazgy sany.",
                   "max-records-in-message": "Operasion gözegçilik buferi tarapyndan operasion gözegçilik demonyna iberilen habardaky iň köp operasion maglumat ýazgysy sany.",
+                  "max-message-size": "Operasion gözegçilik buferiniň operasion gözegçilik demonyna iberýän bir saklama soragynyň iň uly ölçegi (baýtlarda). Has uly toplumlar birnäçe soraga bölünýär. Iň az baha 65536. Ony demonyň xroad.op-monitor.rpc.max-inbound-message-size bahasyndan aşak saklaň (gRPC-iň deslapky bahasy 4 MiB).",
                   "sending-interval-seconds": "Operasion gözegçilik buferiniň operasion gözegçilik demonyna ýazgylary ibermeye (gaýtadan) synanyşýan wagtyndaky sekuntlardaky aralyk. Adatça, buffer täze ýazgy alanynda iberme mehanizmini dessine işledýär. Agyr ýük ýa-da iberme şowsuzlyklary ýagdaýynda ýazgylar buferde birikýär we döwürleýin ünsü talap edýär."
                 }
               }
@@ -1117,6 +1123,21 @@
               "enabled": "Proksi gRPC serweri işe giriziň.",
               "listen-address": "Proksi gRPC serweri diňleýän IP salgysy.",
               "port": "Proksi gRPC serweri baglanan (lokal hosta) porty. xroad-signer we xroad-monitor bilen aragatnaşyk üçin ulanylýar."
+            },
+            "dsp": {
+              "cache": {
+                "margin": "Keş ýazgysynyň möhleti gutarmazyndan näçe wagt öň ol möhleti gutaran hasaplanýar, şeýlelikde token sorag wagtynda gutarmanka täzeden ýüklenýär. Dowamlylyk, mysal üçin 5s. Baha 0-dan kiçi bolmaly däl."
+              }
+            },
+            "agreement-token": {
+              "issuer": "Howpsuzlyk serweriniň berýän ylalaşyk tokenlerindäki iss meýdanynyň bahasy. Tokeni barlaýan serwer proksisi şol bir bahany talap edýär.",
+              "audience": "Howpsuzlyk serweriniň berýän ylalaşyk tokenlerindäki aud meýdanynyň bahasy. Tokeni barlaýan serwer proksisi şol bir bahany talap edýär.",
+              "token-ttl": "Ylalaşyk tokeni çykarylandan soň näçe wagtlap güýçde bolýar. Dowamlylyk, mysal üçin 60s. Baha 0-dan uly bolmaly.",
+              "key-refresh-interval": "Proksiniň ylalaşyk tokenleriniň gol çekiş açarlaryny gizlin maglumatlar ammaryndan näçe ýygylykda täzeden ýükleýändigi. Täze gol çekiş açary iki täzeleme aralygynyň dowamynda gol çekip başlaýar. Dowamlylyk, mysal üçin 30s. Baha 0-dan uly bolmaly.",
+              "max-key-age": "Proksiniň ylalaşyk tokenleriniň iň täze gol çekiş açaryny awtomatiki çalyşmazdan öň ol açar näçe könelip biler. Dowamlylyk, mysal üçin P30D. 0 bahasy awtomatiki çalyşmagy öçürýär. Noldan tapawutly baha key-refresh-interval bahasyndan uly bolmaly.",
+              "key-retention": "Proksiniň ylalaşyk tokenleriniň gol çekiş açaryny gol çekmegi bes edeninden soň, ony pozmazdan öň näçe wagtlap saklaýandygy. Dowamlylyk, mysal üçin P1D. 0 bahasy ähli açarlary saklaýar. Noldan tapawutly baha iň azyndan token-ttl bahasynyň 10 essesi, hem-de iň azyndan 3 × key-refresh-interval + token-ttl + expiry-leeway bolmaly. Aksi halda proksi başlamaýar.",
+              "expiry-leeway": "Sagat tapawudy üçin rugsat berilýän aralyk: ylalaşyk tokeniniň möhleti gutarandan soň barlaýjynyň ony ýene näçe wagtlap kabul edýändigi. Dowamlylyk, mysal üçin 5s. Baha 0-dan kiçi bolmaly däl.",
+              "grant-lookup-deadline": "Maglumat akymy başlanda dolandyryş tekizliginde rugsat gözlegi üçin möhlet. Dowamlylyk, mysal üçin 5s. Baha 0-dan uly bolmaly."
             }
           },
           "signer": {
@@ -1161,7 +1182,8 @@
               "iterations": "Token PINlerini şifrläp işlenende ulanylýan Argon2 gaýtalama sany.",
               "memory-kb": "Token PINlerini şifrläp işlenende ulanylýan Argon2 kilobaýtlardaky hakyda çykdajysy.",
               "parallelism": "Token PINlerini şifrläp işlenende ulanylýan Argon2 parallellik derejesi.",
-              "hash-length": "Token PINlerini şifrläp işlenende ulanylýan baýtlardaky çykyş şifrlemesi uzynlygy."
+              "hash-length": "Token PINlerini şifrläp işlenende ulanylýan baýtlardaky çykyş şifrlemesi uzynlygy.",
+              "salt-length": "Token PINlerini şifrläp işlenende ulanylýan tötänleýin duzuň baýtlardaky uzynlygy. Rugsat berilýän bahalar: 8-den 64-e çenli."
             }
           },
           "configuration-client": {
@@ -1231,7 +1253,8 @@
               "op-monitor": {
                 "host": "Operasion gözegçilik demony gRPC serwere birikme üçin ulanylýan hosta ady.",
                 "port": "Operasion gözegçilik demony gRPC serwere birikme üçin ulanylýan port.",
-                "deadline-after": "Operasion gözegçilik demonyna gRPC çagyryşynyň möhleti dolmazdan öňki millisekuntlar."
+                "deadline-after": "Operasion gözegçilik demonyna gRPC çagyryşynyň möhleti dolmazdan öňki millisekuntlar.",
+                "max-inbound-message-size": "Operasion gözegçilik demonynyň kanalynyň kabul edýän jogabynyň iň uly ölçegi (baýtlarda), mysal üçin gözegçilik soragynyň jogaby. Iň az baha 4194304 (4 MiB). Çäkden uly sorag jogaby ýalňyşlyk bilen şowsuz bolýar; xroad.op-monitor.max-records-in-payload bahasyny kiçeldiň ýa-da bu çäki ulaldyň."
               }
             }
           },
@@ -1297,6 +1320,7 @@
             "rpc": {
               "listen-address": "Operasion gözegçilik demony gRPC serweri diňleýän IP salgysy.",
               "port": "Operasion gözegçilik demony gRPC serweri diňleýän porty.",
+              "max-inbound-message-size": "Operasion gözegçilik demonynyň gRPC serweriniň kabul edýän soragynyň iň uly ölçegi (baýtlarda), mysal üçin saklanýan operasion maglumat ýazgylarynyň toplumy. Iň az baha 65536. Eger bellenmese, gRPC-iň deslapky 4 MiB bahasy ulanylýar. Ony xroad.proxy.addon.op-monitor.buffer.max-message-size bahasyndan ýokary saklaň.",
               "allowed-client-names": "RPC TLS açyk bolanda operasion gözegçilik demony gRPC serweriniň kabul edýän müşderi atlary, otur bilen aýrylan. Müşderiniň sertifikatynyň CN ýa-da DNS SAN-y ýazgy bilen deň bolsa, müşderi kabul edilýär (baş-kiçi harp tapawutlandyrylmaýar, IP SAN ýok, wildcard ýok). Boş (default) howpsuzlyk serweriniň CA sertifikaty bolan islendik müşderini kabul edýär. Wildcard ýa-da boş ýazgy demony başlanda duruzýar. Üýtgetmeden soň demony täzeden başladyň."
             }
           },

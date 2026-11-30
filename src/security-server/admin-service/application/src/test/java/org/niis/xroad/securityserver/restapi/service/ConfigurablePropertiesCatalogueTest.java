@@ -41,13 +41,18 @@ import org.niis.xroad.restapi.openapi.model.ConfigurablePropertyRestartPolicy;
 import org.niis.xroad.restapi.openapi.model.ConfigurablePropertyValueSource;
 import org.niis.xroad.restapi.repository.ConfigurationPropertyRepository;
 import org.niis.xroad.restapi.service.ConfigurablePropertiesService;
+import org.niis.xroad.restapi.test.LocaleDescriptions;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.when;
@@ -57,7 +62,7 @@ import static org.mockito.Mockito.when;
  * monitoring, message log archiver, message log encryption and dataspace issuer data keys reach the
  * Security Server catalogue from their own modules, with the scope names the {@code configuration_properties}
  * table and the UI expect. Also covers the effective value and source reported for the active country
- * profile and the deployment mode.
+ * profile and the deployment mode, and that every exposed key has a description in every admin UI locale.
  */
 @ExtendWith(MockitoExtension.class)
 class ConfigurablePropertiesCatalogueTest {
@@ -148,6 +153,26 @@ class ConfigurablePropertiesCatalogueTest {
             "xroad.dsp.issuer-data.cleanup.interval",
             "xroad.dsp.issuer-data.cleanup.enabled");
 
+    private static final List<String> COMMON_RPC_CHANNEL_KEYS = List.of(
+            "xroad.common-rpc.channel.proxy.host",
+            "xroad.common-rpc.channel.proxy.port",
+            "xroad.common-rpc.channel.proxy.deadline-after",
+            "xroad.common-rpc.channel.configuration-client.host",
+            "xroad.common-rpc.channel.configuration-client.port",
+            "xroad.common-rpc.channel.configuration-client.deadline-after",
+            "xroad.common-rpc.channel.env-monitor.host",
+            "xroad.common-rpc.channel.env-monitor.port",
+            "xroad.common-rpc.channel.env-monitor.deadline-after",
+            "xroad.common-rpc.channel.auxiliary-service.host",
+            "xroad.common-rpc.channel.auxiliary-service.port",
+            "xroad.common-rpc.channel.auxiliary-service.deadline-after",
+            "xroad.common-rpc.channel.op-monitor.host",
+            "xroad.common-rpc.channel.op-monitor.port",
+            "xroad.common-rpc.channel.op-monitor.deadline-after",
+            "xroad.common-rpc.channel.op-monitor.max-inbound-message-size");
+
+    private static final Path LOCALES_DIR = Path.of("../ui/src/locales");
+
     private static final String COMMON_SCOPE = "common";
 
     private static final String CLIENT_HTTPS_PORT = "xroad.proxy.client-proxy.client-https-port";
@@ -180,6 +205,41 @@ class ConfigurablePropertiesCatalogueTest {
                     assertThat(dto.getScope()).as("scope of %s", key).isEqualTo(expected.scope());
                     assertThat(dto.getDefaultValue()).as("default of %s", key).isEqualTo(expected.defaultValue());
                 });
+    }
+
+    @Test
+    void everyExposedPropertyHasADescriptionInEveryLocale() throws IOException {
+        var catalogueKeys = catalogueKeys();
+        var locales = localeDescriptions();
+
+        var undescribed = locales.entrySet().stream()
+                .flatMap(locale -> catalogueKeys.stream()
+                        .filter(key -> locale.getValue().getOrDefault(key, "").isBlank())
+                        .map(key -> locale.getKey() + ": " + key))
+                .toList();
+
+        assertThat(catalogueKeys).isNotEmpty();
+        assertThat(undescribed).as("catalogue keys without a description").isEmpty();
+    }
+
+    @Test
+    void everyLocaleDescriptionBelongsToAnExposedProperty() throws IOException {
+        var catalogueKeys = catalogueKeys();
+        var locales = localeDescriptions();
+
+        var leftovers = locales.entrySet().stream()
+                .flatMap(locale -> locale.getValue().keySet().stream()
+                        .filter(key -> !catalogueKeys.contains(key))
+                        .map(key -> locale.getKey() + ": " + key))
+                .toList();
+
+        assertThat(catalogueKeys).isNotEmpty();
+        assertThat(leftovers).as("locale descriptions of keys not in the catalogue").isEmpty();
+    }
+
+    @Test
+    void catalogueContainsAllCommonRpcChannelKeys() {
+        assertThat(catalogueKeys()).containsAll(COMMON_RPC_CHANNEL_KEYS);
     }
 
     @Test
@@ -390,6 +450,22 @@ class ConfigurablePropertiesCatalogueTest {
 
         assertThat(dto.getEffectiveValue()).isEqualTo("PAM");
         assertThat(dto.getValueSource()).isEqualTo(ConfigurablePropertyValueSource.DEFAULT);
+    }
+
+    private Set<String> catalogueKeys() {
+        return service.getConfigurationProperties().stream()
+                .map(ConfigurablePropertyDto::getPropertyName)
+                .collect(Collectors.toSet());
+    }
+
+    private static Map<String, Map<String, String>> localeDescriptions() throws IOException {
+        try (Stream<Path> files = Files.list(LOCALES_DIR)) {
+            var locales = files
+                    .filter(file -> file.getFileName().toString().endsWith(".json"))
+                    .collect(Collectors.toMap(file -> file.getFileName().toString(), LocaleDescriptions::descriptions));
+            assertThat(locales).as("locale files in %s", LOCALES_DIR.toAbsolutePath()).isNotEmpty();
+            return locales;
+        }
     }
 
     private static void assertRestartTargets(ConfigurablePropertiesService propertiesService,

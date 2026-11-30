@@ -1157,6 +1157,8 @@
           "proxy": {
             "admin-port": "Port, millel puhverserver paljastab oma administreerimisliidese.",
             "ssl-enabled": "Kui tõene, kasutatakse TLS-i teenuse kliendi ja teenusepakkuja turvaserverite vaheliste ühenduste jaoks.",
+            "legacy-protocol-disabled": "Kui true, keeldub see turvaserver vanadest X-Road 7 päringutest: teenusepakkujana keeldub ta juurdepääsukontrolliga päringutest, millel pole kehtivat kokkuleppe tõendit. Teenusetarbijana ebaõnnestuvad ka selle turvaserveri enda väljaminevad päringud, mille puhul läbirääkimist ei toimunud. Globaalses konfiguratsioonis avaldatud instantsi seadistus võib keeldumise samuti sisse lülitada; see seadistus ei tühista seda kunagi.",
+            "health-check-enabled": "Kas tervisekontrolli teenus käivitatakse. Vaikeväärtus on true turvaserveri konteinerpõhistes paigaldustes (Docker, Kubernetes) ja false natiivsetes paigaldustes. Sidecar jätab natiivse vaikeväärtuse kehtima, kuid lülitab teenuse käivitumisel sisse.",
             "health-check-port": "TCP port, kus tervisekontrolli teenus kuulab päringuid. Pordi seadistamine väärtusele 0 keelab tervisekontrolli teenuse täielikult.",
             "health-check-interface": "Võrguliides, kus tervisekontrolli teenus kuulab päringuid. Vaikimisi kõik saadaolevad liidesed.",
             "hsm-health-check-enabled": "Kui lubatud, kontrollib tervisekontrolli lõpp-punkt ka HSM kättesaadavust.",
@@ -1174,6 +1176,7 @@
               "client-https-port": "TCP port, millel teenuse kliendi turvaserver kuulab klientrakenduste HTTPS päringuid.",
               "jetty-configuration-file": "Jetty konfiguratsioonifaili absoluutne failinimi teenuse kliendi turvaserveri jaoks. Lisateavet Jetty serveri konfigureerimise kohta vaadake aadressilt https://www.eclipse.org/jetty/documentation/jetty-9/index.html.",
               "client-connector-initial-idle-time": "Esialgne jõudeaeg (millisekundites), mille jooksul klientühendused võivad olla jõude, enne kui turvaserver hakkab neid sulgema. Väärtus 0 tähendab, et lõputu jõudeaeg on lubatud.",
+              "client-connector-max-idle-time": "Maksimaalne jõudeaeg (millisekundites), mille jooksul turvaserveri töödeldav päring võib olla jõude, enne kui turvaserver selle ebaõnnestunuks tunnistab. Väärtus 0 tähendab, et piirangut pole.",
               "client-timeout": "Allkirjastamise aegumine millisekundites.",
               "client-httpclient-so-linger": "SO_LINGER aeg (sekundites) teenust tarbiva turvaserveri poolel turvaserverite vahelistele ühendustele. Väärtus, mis on suurem kui 0, tähendab, et ühenduse sulgemisel lubab süsteem SO_LINGER sekundit kõigi vastaspoolele kirjutatud andmete edastamiseks ja kinnitamiseks, misjärel suletakse sokett graatsiliselt. Kui lingeruse aegumine saabub, suletakse sokett sunniviisiliselt TCP RST-iga. Valiku lubamine aegumisväärtusega null teostab kohe sunniviisilise sulgemise. Väärtus -1 keelab sunniviisilise sulgemise.",
               "client-httpclient-timeout": "Maksimaalne aeg (SO_TIMEOUT, millisekundites), mille jooksul teenust tarbiva turvaserveri ühendused teenust pakkuva turvaserveriga võivad oodata vastust, enne kui tarbijapoolne HTTP klient loobub. Väärtus 0 tähendab, et lõputu ooteaeg on lubatud. See ei mõjuta jõudeolekus ühendusi.",
@@ -1184,10 +1187,12 @@
               "client-idle-connection-monitor-timeout": "Minimaalne aeg (millisekundites), mille jooksul basseinitud ühendus peab olema kasutamata (jõude), enne kui see saab basseinst eemaldada. Pange tähele, et basseinst eemaldamine sõltub ka sellest, kui tihti ühendusmonitor töötab. See valik nõuab ühendusmonitori lubamist, et sellel oleks mõju.",
               "client-use-idle-connection-monitor": "Kas kasutada jõudeühenduste monitori jõude- ja aegunud ühenduste puhastamiseks ühenduste basseinst.",
               "fastest-connecting-ssl-uri-cache-period": "Kui teenuse tarbija turvaserver leiab kõige kiiremini vastava teenusepakkuja turvaserveri, kui kaua peaks tulemust TLS-seansi vahemälus hoidma? 0 keelab.",
+              "fastest-connecting-ssl-uri-unusable-period": "Kui kaua jäetakse aadressivalikust välja serveri puhverserveri aadress, mille TLS-i kätlus ebaõnnestus. Kestus, näiteks 180s; ilma ühikuta arv tähendab sekundeid. Väärtus 0 või väiksem lülitab väljajätmise välja.",
               "use-fastest-connecting-ssl-socket-autoclose": "TLS-ühendustel turvaserverite vahel, kas peaks aluseks olev TCP-kihiline ühendus (sokett) sulgema teenuse tarbijapoolel, kui TLS-kihiline ühendus lõpetatakse.",
               "client-tls-protocols": "TLS protokollid (komaga eraldatud loend), mis on lubatud kliendipoolsetel liidestel (nii sissetulevate kui ka väljaminevate päringute jaoks). Tagasiühilduvuse jaoks toetatakse TLSv1.1 kliendipoolsetel liidestel väljuvatele päringutele endiselt (alates versioonist 6.7).",
               "client-tls-ciphers": "TLS šifrid (komaga eraldatud loend), mis on lubatud kliendipoolsetel liidestel (nii sissetulevate kui ka väljaminevate päringute jaoks). (alates versioonist 6.7)",
-              "pool-enable-connection-reuse": "Luba basseinitud ühenduste korduvkasutamist turvaserverite vahel kliendipoolel rohkem kui üks kord. Teenusepakkuja ühenduse pool peab omama seadistust server-support-clients-pooled-connections=true, et basseinid töötaks pakkuja ja tarbija turvaserverite vahel."
+              "pool-enable-connection-reuse": "Luba basseinitud ühenduste korduvkasutamist turvaserverite vahel kliendipoolel rohkem kui üks kord. Teenusepakkuja ühenduse pool peab omama seadistust server-support-clients-pooled-connections=true, et basseinid töötaks pakkuja ja tarbija turvaserverite vahel.",
+              "enable-request-retry": "Kui true, proovib kliendi puhverserver ebaõnnestunud päringut uuesti: pärast TLS-i kätluse viga proovib ta serveri puhverserveri teist aadressi ning andmeruumi päringute korral teist turvaserverit, kui midagi pole veel saadetud. Kui false, ebaõnnestub päring esimese vea korral."
             },
             "server": {
               "listen-address": "IP-aadress, millel teenusepakkuja turvaserver kuulab teenuse kliendi turvaserverite ühendusi. Väärtus 0.0.0.0 lubab kuulata kõigil IPv4 liidestel.",
@@ -1216,6 +1221,7 @@
                 "buffer": {
                   "size": "Maksimaalne kirjete arv puhvris enne operatsioonide monitorile saatmist.",
                   "max-records-in-message": "Maksimaalne operatsiooniandmete kirjete arv sõnumis, mille operatsioonide monitooringu puhver saadab operatsioonide monitooringu deemonile.",
+                  "max-message-size": "Ühe salvestuspäringu maksimaalne suurus baitides, mille operatsioonide monitooringu puhver saadab operatsioonide monitooringu deemonile. Suuremad pakid jagatakse mitmeks päringuks. Miinimum on 65536. Hoidke väärtus väiksem kui deemoni seadistus xroad.op-monitor.rpc.max-inbound-message-size (gRPC vaikeväärtus on 4 MiB).",
                   "sending-interval-seconds": "Intervall sekundites, millega operatsioonide monitooringu puhver (taas)proovib kirjeid operatsioonide monitooringu deemonile saata. Tavaliselt käivitab puhver saatmismehhanismi kohe, kui saab uue kirje. Suure koormuse või saatmise ebaõnnestumise korral kogunevad kirjed puhvrisse ja vajavad perioodilist tähelepanu."
                 }
               }
@@ -1254,6 +1260,21 @@
               "enabled": "Luba puhverserveri gRPC server.",
               "listen-address": "IP-aadress, millel puhverserveri gRPC server kuulab.",
               "port": "Port (localhost), millele puhverserveri gRPC server seotakse. Kasutatakse xroad-signer ja xroad-monitor'iga suhtlemiseks."
+            },
+            "dsp": {
+              "cache": {
+                "margin": "Kui palju aega enne aegumist loetakse vahemälukirje juba aegunuks, et tõend laaditaks uuesti, enne kui see päringu ajal aegub. Kestus, näiteks 5s. Väärtus ei tohi olla negatiivne."
+              }
+            },
+            "agreement-token": {
+              "issuer": "Välja iss väärtus kokkuleppe tõendites, mille turvaserver väljastab. Kontrolliv serveri puhverserver nõuab sama väärtust.",
+              "audience": "Välja aud väärtus kokkuleppe tõendites, mille turvaserver väljastab. Kontrolliv serveri puhverserver nõuab sama väärtust.",
+              "token-ttl": "Kui kaua kokkuleppe tõend on pärast väljastamist kehtiv. Kestus, näiteks 60s. Väärtus peab olema suurem kui 0.",
+              "key-refresh-interval": "Kui sageli puhverserver laadib kokkuleppe tõendite allkirjastamisvõtmed saladuste hoidlast uuesti. Uus allkirjastamisvõti hakkab allkirjastama kahe värskendusintervalli jooksul. Kestus, näiteks 30s. Väärtus peab olema suurem kui 0.",
+              "max-key-age": "Kui vanaks võib kokkuleppe tõendite uusim allkirjastamisvõti saada, enne kui puhverserver selle automaatselt vahetab. Kestus, näiteks P30D. Väärtus 0 lülitab automaatse vahetamise välja. Nullist erinev väärtus peab olema suurem kui key-refresh-interval.",
+              "key-retention": "Kui kaua puhverserver säilitab kokkuleppe tõendite allkirjastamisvõtit pärast allkirjastamise lõppu, enne kui ta selle kustutab. Kestus, näiteks P1D. Väärtus 0 säilitab kõik võtmed. Nullist erinev väärtus peab olema vähemalt 10 korda token-ttl ning vähemalt 3 korda key-refresh-interval pluss token-ttl pluss expiry-leeway. Vastasel juhul puhverserver ei käivitu.",
+              "expiry-leeway": "Kellanihke varu: kui kaua pärast aegumist kontrolliv pool kokkuleppe tõendi veel vastu võtab. Kestus, näiteks 5s. Väärtus ei tohi olla negatiivne.",
+              "grant-lookup-deadline": "Juhtimistasandilt loa päringu tähtaeg andmevoo alustamisel. Kestus, näiteks 5s. Väärtus peab olema suurem kui 0."
             }
           },
           "signer": {
@@ -1298,7 +1319,8 @@
               "iterations": "Argon2 iteratsioonide arv, mida kasutatakse tokeni PIN-koodide räsimisel.",
               "memory-kb": "Argon2 mälukulu kilobaitides, mida kasutatakse tokeni PIN-koodide räsimisel.",
               "parallelism": "Argon2 paralleelsusaste, mida kasutatakse tokeni PIN-koodide räsimisel.",
-              "hash-length": "Väljund-räsi pikkus baitides, mida kasutatakse tokeni PIN-koodide räsimisel."
+              "hash-length": "Väljund-räsi pikkus baitides, mida kasutatakse tokeni PIN-koodide räsimisel.",
+              "salt-length": "Tokeni PIN-koodide räsimisel kasutatava juhusliku soola pikkus baitides. Lubatud väärtused: 8 kuni 64."
             }
           },
           "configuration-client": {
@@ -1368,7 +1390,8 @@
               "op-monitor": {
                 "host": "Hostinimi operatsioonide monitooringu deemoni gRPC serveriga ühendumiseks.",
                 "port": "Port operatsioonide monitooringu deemoni gRPC serveriga ühendumiseks.",
-                "deadline-after": "Millisekundid enne operatsioonide monitooringu deemonile tehtava gRPC kõne aegumist."
+                "deadline-after": "Millisekundid enne operatsioonide monitooringu deemonile tehtava gRPC kõne aegumist.",
+                "max-inbound-message-size": "Operatsioonide monitooringu deemoni kanali kaudu vastuvõetava vastuse maksimaalne suurus baitides, näiteks monitooringupäringu vastuse korral. Miinimum on 4194304 (4 MiB). Piirist suurem päringuvastus ebaõnnestub veaga; vähendage seadistust xroad.op-monitor.max-records-in-payload või suurendage seda piirangut."
               }
             }
           },
@@ -1434,6 +1457,7 @@
             "rpc": {
               "listen-address": "IP-aadress, millel operatsioonide monitooringu deemoni gRPC server kuulab.",
               "port": "Port, millel operatsioonide monitooringu deemoni gRPC server kuulab.",
+              "max-inbound-message-size": "Operatsioonide monitooringu deemoni gRPC serveri vastuvõetava päringu maksimaalne suurus baitides, näiteks salvestatavate operatsiooniandmete kirjete pakk. Miinimum on 65536. Kui väärtust pole määratud, kehtib gRPC vaikeväärtus 4 MiB. Hoidke see suurem kui xroad.proxy.addon.op-monitor.buffer.max-message-size.",
               "allowed-client-names": "Komadega eraldatud kliendinimed, mida operatsioonide monitooringu deemoni gRPC server aktsepteerib, kui RPC TLS on sees. Klient aktsepteeritakse, kui tema sertifikaadi CN või DNS SAN võrdub kirjega (tõstutundetu, ilma IP SAN-ita, ilma metamärkideta). Tühi (vaikimisi) aktsepteerib iga klienti, kellel on turvaserveri CA sertifikaat. Metamärk või tühi kirje peatab deemoni käivitumisel. Muudatuse järel taaskäivitage deemon."
             }
           },

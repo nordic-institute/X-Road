@@ -1,5 +1,6 @@
 plugins {
     id("xroad.java-conventions")
+    id("xroad.test-fixtures-conventions")
     alias(libs.plugins.springBoot)
     alias(libs.plugins.openapi.generator)
     id("org.niis.xroad.oasvalidatorplugin")
@@ -45,6 +46,8 @@ dependencies {
     testImplementation(libs.springBoot.starterWebmvcTest)
     testImplementation(libs.hsqldb)
 
+    testFixturesImplementation(platform(libs.jackson.bom))
+    testFixturesImplementation("tools.jackson.core:jackson-databind")
 }
 
 tasks.bootJar {
