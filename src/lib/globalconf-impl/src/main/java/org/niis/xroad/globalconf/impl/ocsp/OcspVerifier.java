@@ -63,7 +63,7 @@ import java.util.concurrent.ExecutionException;
 import static ee.ria.xroad.common.crypto.Digests.calculateDigest;
 import static ee.ria.xroad.common.crypto.Digests.createDigestCalculator;
 import static ee.ria.xroad.common.crypto.Digests.hexDigest;
-import static ee.ria.xroad.common.util.CryptoUtils.calculateCertHexHash;
+import static ee.ria.xroad.common.util.CryptoUtils.calculateCertHexHashOrThrow;
 import static ee.ria.xroad.common.util.CryptoUtils.createCertId;
 import static ee.ria.xroad.common.util.CryptoUtils.createDefaultContentVerifier;
 import static ee.ria.xroad.common.util.TimeUtils.toOffsetDateTime;
@@ -210,16 +210,16 @@ public final class OcspVerifier {
             return responseValidityCache.get(key, () -> verifyResponseValidity(response, subject, issuer));
         } catch (ExecutionException | UncheckedExecutionException e) {
             throw XrdRuntimeException.systemException(e.getCause());
-        } catch (IOException | CertificateEncodingException e) {
+        } catch (IOException e) {
             throw XrdRuntimeException.systemException(e);
         }
     }
 
     private static String cacheKey(OCSPResp response, X509Certificate subject, X509Certificate issuer)
-            throws IOException, CertificateEncodingException {
+            throws IOException {
         return hexDigest(DigestAlgorithm.SHA256, response.getEncoded())
-                + ":" + calculateCertHexHash(subject)
-                + ":" + calculateCertHexHash(issuer);
+                + ":" + calculateCertHexHashOrThrow(subject)
+                + ":" + calculateCertHexHashOrThrow(issuer);
     }
 
     private SingleResp verifyResponseValidity(OCSPResp response, X509Certificate subject, X509Certificate issuer)

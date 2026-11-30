@@ -72,6 +72,7 @@ public class OcspVerifierTest {
 
     GlobalConfProvider globalConfProvider;
     X509Certificate subject;
+    X509Certificate anotherSubject;
     X509Certificate issuer;
     X509Certificate signer;
     PrivateKey signerKey;
@@ -271,6 +272,42 @@ public class OcspVerifierTest {
     }
 
     /**
+     * A response cached for one subject certificate is rejected when the same response is then checked
+     * for a different subject certificate under the same issuer, on the same verifier.
+     */
+    @Test
+    void cachedResponseRejectedForDifferentSubject() throws Exception {
+        Date thisUpdate = Date.from(TimeUtils.now().plus(1, ChronoUnit.DAYS));
+        OCSPResp ocsp = OcspTestUtils.createOCSPResponse(subject, issuer,
+                signer, signerKey, CertificateStatus.GOOD, thisUpdate, null);
+
+        var verifier = ocspVerifierFactory.create(globalConfProvider, new OcspVerifierOptions(true));
+        verifier.verifyValidityAndStatus(ocsp, subject, issuer);
+
+        assertThatThrownBy(() -> verifier.verifyValidityAndStatus(ocsp, anotherSubject, issuer))
+                .isInstanceOfSatisfying(XrdRuntimeException.class,
+                        ce -> assertThat(ce.getErrorCode()).isEqualTo(INCORRECT_VALIDATION_INFO.code()));
+    }
+
+    /**
+     * {@code verifyValidity} accepts a fresh REVOKED response, because it does not check the status.
+     * {@code verifyValidityAndStatus} on the same verifier then rejects the same response on its status.
+     */
+    @Test
+    void verifyValidityAcceptsRevokedResponseThatVerifyValidityAndStatusRejects() throws Exception {
+        Date thisUpdate = Date.from(TimeUtils.now().plus(1, ChronoUnit.DAYS));
+        OCSPResp ocsp = OcspTestUtils.createOCSPResponse(subject, issuer, signer, signerKey,
+                new RevokedStatus(new Date(), CRLReason.unspecified), thisUpdate, null);
+
+        var verifier = ocspVerifierFactory.create(globalConfProvider, new OcspVerifierOptions(true));
+        verifier.verifyValidity(ocsp, subject, issuer);
+
+        assertThatThrownBy(() -> verifier.verifyValidityAndStatus(ocsp, subject, issuer))
+                .isInstanceOfSatisfying(XrdRuntimeException.class,
+                        ce -> assertThat(ce.getErrorCode()).isEqualTo(CERT_VALIDATION.code()));
+    }
+
+    /**
      * A response with the same {@code hashCode()} as a genuine REVOKED response that already filled the
      * cache must still be rejected, because its own signer is not authorized.
      */
@@ -279,11 +316,7 @@ public class OcspVerifierTest {
         Date thisUpdate = Date.from(TimeUtils.now().plus(1, ChronoUnit.DAYS));
         OCSPResp genuineRevoked = OcspTestUtils.createOCSPResponse(subject, issuer, signer, signerKey,
                 new RevokedStatus(new Date(), CRLReason.unspecified), thisUpdate, null);
-        OCSPResp lookAlike = withSameHashCode(
-                OcspTestUtils.createOCSPResponse(subject, issuer, unauthorizedSigner, unauthorizedSignerKey,
-                        CertificateStatus.GOOD, thisUpdate, null),
-                genuineRevoked.hashCode());
-        assertThat(lookAlike.hashCode()).isEqualTo(genuineRevoked.hashCode());
+        OCSPResp lookAlike = lookAlikeOf(genuineRevoked, thisUpdate);
 
         var verifier = ocspVerifierFactory.create(globalConfProvider, new OcspVerifierOptions(true));
         assertThatThrownBy(() -> verifier.verifyValidityAndStatus(genuineRevoked, subject, issuer))
@@ -304,11 +337,7 @@ public class OcspVerifierTest {
         Date thisUpdate = Date.from(TimeUtils.now().plus(1, ChronoUnit.DAYS));
         OCSPResp genuineGood = OcspTestUtils.createOCSPResponse(subject, issuer, signer, signerKey,
                 CertificateStatus.GOOD, thisUpdate, null);
-        OCSPResp lookAlike = withSameHashCode(
-                OcspTestUtils.createOCSPResponse(subject, issuer, unauthorizedSigner, unauthorizedSignerKey,
-                        CertificateStatus.GOOD, thisUpdate, null),
-                genuineGood.hashCode());
-        assertThat(lookAlike.hashCode()).isEqualTo(genuineGood.hashCode());
+        OCSPResp lookAlike = lookAlikeOf(genuineGood, thisUpdate);
 
         var verifier = ocspVerifierFactory.create(globalConfProvider, new OcspVerifierOptions(true));
         verifier.verifyValidityAndStatus(genuineGood, subject, issuer);
@@ -320,8 +349,7 @@ public class OcspVerifierTest {
 
     /**
      * A response with the same encoded bytes as a genuine REVOKED response that already filled the cache,
-     * but whose parsed object reports GOOD, is rejected on the cached REVOKED status: the status check
-     * must read the checked object the cache stored, not the object passed to the call.
+     * but whose parsed object reports GOOD, is rejected on the cached REVOKED status.
      */
     @Test
     void cachedStatusNotOverriddenByLaterResponseObject() throws Exception {
@@ -340,6 +368,15 @@ public class OcspVerifierTest {
         assertThatThrownBy(() -> verifier.verifyValidityAndStatus(sameBytesDifferentParse, subject, issuer))
                 .isInstanceOfSatisfying(XrdRuntimeException.class,
                         ce -> assertThat(ce.getErrorCode()).isEqualTo(CERT_VALIDATION.code()));
+    }
+
+    private OCSPResp lookAlikeOf(OCSPResp genuineResponse, Date thisUpdate) throws Exception {
+        OCSPResp lookAlike = withSameHashCode(
+                OcspTestUtils.createOCSPResponse(subject, issuer, unauthorizedSigner, unauthorizedSignerKey,
+                        CertificateStatus.GOOD, thisUpdate, null),
+                genuineResponse.hashCode());
+        assertThat(lookAlike.hashCode()).isEqualTo(genuineResponse.hashCode());
+        return lookAlike;
     }
 
     private static OCSPResp withSameHashCode(OCSPResp response, int sameHashCode) throws IOException {
@@ -406,6 +443,11 @@ public class OcspVerifierTest {
         if (subject == null) {
             subject = TestCertUtil.getCertChainCert("user_0.p12");
             assertNotNull(subject);
+        }
+
+        if (anotherSubject == null) {
+            anotherSubject = TestCertUtil.getCertChainCert("user_4.p12");
+            assertNotNull(anotherSubject);
         }
 
         if (unauthorizedSigner == null) {
