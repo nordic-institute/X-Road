@@ -21,6 +21,8 @@
     argv:
       - /usr/share/xroad/scripts/generate_opmonitor_rpc_identity.sh
       - "{{ xroad_opmon_channel_host }}"
+  environment:
+    XROAD_OPMONITOR_IDENTITY_DIR: "{{ xroad_opmon_identity_dir }}"
   when: opmon_identity_files.results | selectattr('stat.exists') | list | length == 0
   register: opmon_identity_generated
 

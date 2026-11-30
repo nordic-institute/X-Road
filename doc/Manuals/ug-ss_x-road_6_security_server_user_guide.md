@@ -2855,13 +2855,20 @@ The Security Server sends operational data to the operational monitoring daemon 
    /usr/share/xroad/scripts/db_property.sh set --yes -- xroad.proxy.addon.op-monitor.enabled true
    ```
 
-3. Restart the xroad-proxy service. The proxy reads the parameter only at startup. The restart also starts the xroad-opmonitor service:
+3. If the collecting of operational data was stopped as described in section [15.1.1](#1511-stopping-the-collecting-of-operational-data), undo it. Remove the buffer size row, so that the default value applies, and enable the daemon again:
+
+   ```bash
+   /usr/share/xroad/scripts/db_property.sh remove --yes -- xroad.proxy.addon.op-monitor.buffer.size
+   systemctl enable xroad-opmonitor
+   ```
+
+4. Restart the xroad-proxy service. The proxy reads the parameters only at startup. The restart also starts the xroad-opmonitor service:
 
    ```bash
    service xroad-proxy restart
    ```
 
-4. Check that the daemon is active. The command must print `active`:
+5. Check that the daemon is active. The command must print `active`:
 
    ```bash
    systemctl is-active xroad-opmonitor
