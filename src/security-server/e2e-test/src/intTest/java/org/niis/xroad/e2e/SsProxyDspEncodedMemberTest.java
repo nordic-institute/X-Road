@@ -62,8 +62,7 @@ import static org.niis.xroad.test.apitest.core.junit.Step.when;
  *
  * <p>Parentheses are used because they are DN-safe in the sign certificate CSR, unlike {@code +}.
  *
- * <p>Once enabled, it self-skips outside k8s and LXD, which are the only environments supporting runtime
- * member registration.
+ * <p>Once enabled, it self-skips on an environment without {@link DsControlPlaneDbOps}.
  */
 @DisplayName("SS proxy - disabled until did:web resolves encoded DIDs: consumer member with a percent-encoded "
         + "context id negotiates with ss1")
@@ -103,7 +102,7 @@ class SsProxyDspEncodedMemberTest extends E2eTest {
             + "percent-encoded context id completes a negotiation with ss1")
     void encodedConsumerMemberCompletesNegotiation(E2eEnvironment env) {
         Assumptions.assumeTrue(env instanceof DsControlPlaneDbOps,
-                () -> "%s does not run the dataspace protocol stack; runtime member provisioning is only wired for k8s and LXD"
+                () -> "%s has no ds-control-plane database access; runtime member provisioning needs it"
                         .formatted(env.getClass().getSimpleName()));
         var ss1Assertions = new DspNegotiationDbAssertions((DsControlPlaneDbOps) env,
                 SS1_ENV, PROVIDER_ASSET_ID, MEMBER_CTX_ID, PROVIDER_CTX_ID);

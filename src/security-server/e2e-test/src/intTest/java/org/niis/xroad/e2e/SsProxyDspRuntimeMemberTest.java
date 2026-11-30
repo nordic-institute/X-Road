@@ -114,9 +114,9 @@ import static org.niis.xroad.test.apitest.core.junit.Step.when;
  * <p>The new member's sign certificate comes from {@link SignCertificateOps}, which needs the test CA
  * reachable from the test JVM (see {@link E2eEnvironment}'s {@code "ca"} environment).
  *
- * <p>Only k8s and LXD run the dataspace protocol stack; the Compose facade implements neither
- * {@link DsControlPlaneDbOps} nor {@link DidResolutionOps}, so this scenario self-skips there via
- * {@link Assumptions}, exactly like {@link SsProxyDspSelfCallTest}.
+ * <p>It needs {@link DsControlPlaneDbOps} and {@link DidResolutionOps}, which every adapter that runs the
+ * dataspace protocol stack implements; it self-skips via {@link Assumptions} on any that does not, exactly
+ * like {@link SsProxyDspSelfCallTest}.
  *
  * <p>Runs after {@link SsMessagelogArchiveTest} (its own traffic must not be counted by that class's
  * exact pre-archive messagelog assertions) and after {@link SsProxyDspSelfCallTest}, before
@@ -188,7 +188,7 @@ class SsProxyDspRuntimeMemberTest extends E2eTest {
     @DisplayName("A member onboarded to ss0 at runtime serves an established member-context consumer, no restart")
     void memberOnboardedAtRuntimeServesAMemberContextConsumer(E2eEnvironment env) {
         Assumptions.assumeTrue(env instanceof DsControlPlaneDbOps && env instanceof DidResolutionOps,
-                () -> "%s does not run the dataspace protocol stack; runtime member provisioning is only wired for k8s and LXD"
+                () -> "%s has no ds-control-plane database access or DID resolution; runtime member provisioning needs both"
                         .formatted(env.getClass().getSimpleName()));
         var didResolution = (DidResolutionOps) env;
         var dspAssertions = new DspNegotiationDbAssertions((DsControlPlaneDbOps) env,

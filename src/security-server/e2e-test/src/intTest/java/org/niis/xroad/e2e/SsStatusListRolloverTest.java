@@ -129,7 +129,7 @@ class SsStatusListRolloverTest extends E2eTest {
     @DisplayName("Two credentials issued after the active status list is marked full verify through ss0's proxy")
     void credentialsIssuedAfterTheFirstListIsFullStillVerify(E2eEnvironment env) {
         Assumptions.assumeTrue(env instanceof CsIssuerDbOps && env instanceof DsControlPlaneDbOps,
-                () -> "%s does not expose the Central Server's issuer database and the dataspace protocol stack"
+                () -> "%s does not expose both the Central Server's issuer database and the ds-control-plane database"
                         .formatted(env.getClass().getSimpleName()));
         var issuerDb = (CsIssuerDbOps) env;
         given("the environment is initialized", () -> assertThat(env.isInitialized()).isTrue());

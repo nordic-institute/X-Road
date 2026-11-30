@@ -81,10 +81,9 @@ import static org.niis.xroad.test.apitest.core.junit.Step.then;
  * in this suite, so a self-call would not demonstrate a consumer new to this asset the way a distinct
  * member does. Confirmed to ride the dataspace protocol connector like every other REST/SOAP exchange in
  * this suite, on all four CI variants, per XRDADR-40 Option A (the data plane is the permanent baseline,
- * not a per-environment opt-in) and {@link DsControlPlaneDbOps}'s own class doc ("the Compose facade runs
- * the full dataspace protocol stack too, but does not wire up this database-ops glue") — the DB-assertion
- * gate other DSP scenarios apply is about database introspection capability, not about which environments
- * route traffic through the connector, so this scenario runs unconditionally rather than self-skipping.
+ * not a per-environment opt-in) — the DB-assertion gate other DSP scenarios apply is about database
+ * introspection capability, not about which environments route traffic through the connector, so this
+ * scenario runs unconditionally rather than self-skipping.
  *
  * <p><b>Ordering.</b> Runs after {@link SsProxyServiceDisableRoundTripTest} (@Order 375), before
  * {@link SsMonitoringTest} (@Order 400), whose {@code mock1} and {@code restapi} calls need those service

@@ -164,9 +164,8 @@ class SsMonitoringTest extends E2eTest {
     @DisplayName("Proxymonitor responds with correct response from management Security Server")
     void proxymonitorRespondsWithCorrectResponseFromManagementSecurityServer(E2eEnvironment env) {
         Assumptions.assumeTrue(env instanceof DsControlPlaneDbOps,
-                () -> "%s does not run the dataspace protocol stack; case-5 self-targeted built-ins on the "
-                        + "management Security Server are only wired for k8s and LXD"
-                        .formatted(env.getClass().getSimpleName()));
+                () -> ("%s has no ds-control-plane database access; case-5 self-targeted built-ins on the "
+                        + "management Security Server need it").formatted(env.getClass().getSimpleName()));
 
         given("ss0 owner client internal connection type is set to HTTP", () ->
                 setOwnerClientConnectionType(env, "ss0", "HTTP"));

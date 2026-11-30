@@ -85,8 +85,10 @@ instead. Messagelog DB and archive operations exec into the single container (ps
 embedded PostgreSQL, the archiver CLI as the `xroad` user) in place of the multi-container stack's
 dedicated `db-messagelog`/`message-log-cli` containers. The full suite — bootstrap, registration,
 message exchange in both directions, monitoring, batch signing, op-monitor, and the ss0 archive
-scenario — passes against the variant with the same self-skips as the default compose run (the three
-scenarios gated on `DsControlPlaneDbOps`, which only `K8sEnvSetup` and `LxdEnvSetup` implement).
+scenario — passes against the variant with the same self-skips as the default compose run (the scenarios
+gated on `CsIssuerDbOps`, which only `LxdEnvSetup` implements). The dataspace scenarios gated on
+`DsControlPlaneDbOps` and `DidResolutionOps` run on both compose shapes; the sidecar variant runs `psql` and
+`curl` inside its one container for them.
 
 Softtoken-signer coverage is dropped from this variant: the sidecar image has no split-signer
 process, so a stack running it can never carry the softtoken-signer feature overlay. The k8s e2e mode

@@ -69,9 +69,9 @@ import static org.niis.xroad.test.apitest.core.junit.Step.then;
  * has actually provisioned the SYSTEM identity those stores publish under, on every server, not only the
  * one hosting the management provider.
  *
- * <p>Only k8s and LXD run the dataspace protocol stack the provisioning worker depends on; the Compose
- * facade does not, so this scenario self-skips there via {@link Assumptions}, exactly like
- * {@link SsClientRegistrationTest}.
+ * <p>It needs {@link DsControlPlaneDbOps}, which every adapter that runs the dataspace protocol stack the
+ * provisioning worker depends on implements; it self-skips via {@link Assumptions} on any that does not,
+ * exactly like {@link SsClientRegistrationTest}.
  */
 @DisplayName("SS dataspace - SYSTEM participant context provisioning")
 @Order(60)
@@ -88,7 +88,7 @@ class SsSystemParticipantContextTest extends E2eTest {
     @DisplayName("ss0 and ss1 each provision their own SYSTEM context with an issued membership credential")
     void systemContextIsProvisionedOnEveryServer(E2eEnvironment env) {
         Assumptions.assumeTrue(env instanceof DsControlPlaneDbOps,
-                () -> "%s does not run the dataspace protocol stack; SYSTEM context provisioning is only wired for k8s and LXD"
+                () -> "%s has no ds-control-plane database access; SYSTEM context provisioning needs it"
                         .formatted(env.getClass().getSimpleName()));
 
         given("the environment is initialized", () -> assertThat(env.isInitialized()).isTrue());

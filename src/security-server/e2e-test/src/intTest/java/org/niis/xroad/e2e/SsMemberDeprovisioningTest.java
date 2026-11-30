@@ -82,8 +82,8 @@ import static org.niis.xroad.test.apitest.core.junit.Step.when;
  * {@link CsIssuerDbOps}, which today only the LXD adapter implements, and self-skips on any other
  * environment via {@link Assumptions}.
  *
- * <p>Only k8s and LXD run the dataspace protocol stack; the Compose facade does not implement
- * {@link DsControlPlaneDbOps}, so this scenario self-skips there via {@link Assumptions}, exactly like
+ * <p>It needs {@link DsControlPlaneDbOps}, which every adapter that runs the dataspace protocol stack
+ * implements; it self-skips via {@link Assumptions} on any that does not, exactly like
  * {@link SsProxyDspRuntimeMemberTest}.
  *
  * <p>Runs after {@link SsProxyDspRuntimeMemberTest}, before {@link SsMonitoringTest} (whose
@@ -158,7 +158,7 @@ class SsMemberDeprovisioningTest extends E2eTest {
     @DisplayName("Deleting a member's last client removes its DID document and control-plane context")
     void deletingLastClientTearsDownTheMembersDataspacePresence(E2eEnvironment env) {
         Assumptions.assumeTrue(env instanceof DsControlPlaneDbOps,
-                () -> "%s does not run the dataspace protocol stack; deprovisioning convergence is only wired for k8s and LXD"
+                () -> "%s has no ds-control-plane database access; deprovisioning convergence needs it"
                         .formatted(env.getClass().getSimpleName()));
         var dbOps = (DsControlPlaneDbOps) env;
 

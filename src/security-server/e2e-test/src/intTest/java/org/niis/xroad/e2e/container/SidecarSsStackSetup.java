@@ -27,6 +27,7 @@ package org.niis.xroad.e2e.container;
 
 import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
+import org.niis.xroad.e2e.DidResolutionOps;
 import org.niis.xroad.test.apitest.core.config.ApiTestCoreProperties;
 import org.testcontainers.containers.ComposeContainer;
 import org.testcontainers.containers.Container;
@@ -65,6 +66,9 @@ public class SidecarSsStackSetup extends AbstractSsStack {
     private static final String XROAD_USER = "xroad";
     private static final String MESSAGELOG_DB = "messagelog";
     private static final String MESSAGELOG_SEARCH_PATH = "messagelog,public";
+    private static final String DS_CONTROL_PLANE_DB = "ds-control-plane";
+    // The schema is named like the database; its dash makes it a quoted identifier in the search_path value.
+    private static final String DS_CONTROL_PLANE_SEARCH_PATH = "\"ds-control-plane\",public";
     private static final String ARCHIVE_DIR = "/var/lib/xroad";
     private static final String ARCHIVER_LOG = "/var/log/xroad/message-log-archiver.log";
     private static final String ARCHIVER_CLI = "/usr/share/xroad/bin/xroad-message-log-archiver";
@@ -105,6 +109,7 @@ public class SidecarSsStackSetup extends AbstractSsStack {
                         forListeningPort().withStartupTimeout(PORT_WAIT_TIMEOUT))
                 .withExposedService(SIDECAR, SsStackSetup.Port.UI,
                         forListeningPort().withStartupTimeout(PORT_WAIT_TIMEOUT))
+                .withExposedService(SIDECAR, SsStackSetup.Port.IDENTITY_HUB_DID, NO_WAIT)
                 .withLogConsumer(SIDECAR, createLogConsumer(name, SIDECAR));
     }
 
@@ -165,6 +170,24 @@ public class SidecarSsStackSetup extends AbstractSsStack {
         return result.getStdout().trim();
     }
 
+    /**
+     * Runs a query against the embedded PostgreSQL's {@code ds-control-plane} database as the {@code postgres}
+     * user, mirroring {@link org.niis.xroad.e2e.LxdEnvSetup}'s single-host {@code psql} pattern.
+     */
+    public String execDsControlPlaneSql(String sql) {
+        var result = execAsUserChecked(POSTGRES_USER,
+                Map.of("PGOPTIONS", "--search_path=" + DS_CONTROL_PLANE_SEARCH_PATH),
+                "psql", "-d", DS_CONTROL_PLANE_DB, "-tAX", "-c", sql);
+        return result.getStdout().trim();
+    }
+    /**
+     * Fetches {@code url} from inside the sidecar container, which answers to its own registered address
+     * {@code xrd-<name>} and serves the DID port there.
+     */
+    public DidResolutionOps.DidDocumentResponse resolveDidDocument(String url) {
+        var result = execChecked("curl", "-sS", "-k", "-o", "-", "-w", "\n%{http_code}", url);
+        return DidResolutionOps.DidDocumentResponse.fromCurlOutput(result.getStdout());
+    }
     /**
      * Runs the message log archiver CLI as the {@code xroad} user, blocking until it completes. The CLI
      * always exits 0 regardless of outcome, so success is verified from its log file, exactly as

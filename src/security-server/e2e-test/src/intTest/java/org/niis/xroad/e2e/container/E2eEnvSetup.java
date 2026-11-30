@@ -30,6 +30,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.awaitility.core.ConditionTimeoutException;
 import org.niis.xroad.common.properties.config.keys.ProxyConfigKeys;
 import org.niis.xroad.e2e.AclParityProperties;
+import org.niis.xroad.e2e.DidResolutionOps;
+import org.niis.xroad.e2e.DsControlPlaneDbOps;
 import org.niis.xroad.e2e.E2eEnvironment;
 import org.niis.xroad.e2e.IssuerOutageOps;
 import org.niis.xroad.e2e.MessagelogArchiveOps;
@@ -60,7 +62,8 @@ import static org.awaitility.Awaitility.await;
  */
 @Slf4j
 public class E2eEnvSetup extends BaseComposeSetup
-        implements E2eEnvironment, MessagelogDbOps, MessagelogArchiveOps, IssuerOutageOps {
+        implements E2eEnvironment, MessagelogDbOps, MessagelogArchiveOps, DsControlPlaneDbOps, DidResolutionOps,
+        IssuerOutageOps {
 
     private static final Pattern PROCESSED_FILES_PATTERN = Pattern.compile("Processed (\\d+) files\\.");
     private static final String MESSAGELOG_ARCHIVES_FILE = "messagelog-archives.tar.gz";
@@ -75,6 +78,8 @@ public class E2eEnvSetup extends BaseComposeSetup
     private static final Duration SERVICE_RESTART_TIMEOUT = Duration.ofMinutes(5);
     private static final Duration SERVICE_RESTART_POLL_INTERVAL = Duration.ofSeconds(5);
     private static final String ISSUER_SERVICE_PROGRAM = "xroad-ds-issuer-service";
+    private static final String DS_CONTROL_PLANE_DB = "ds-control-plane";
+    private static final String DS_CONTROL_PLANE_SCHEMA = "ds_control_plane";
     private static final String CENTRAL_SERVER_DATABASE = "centerui_production";
     private static final String ISSUER_DATA_FRESHNESS_KEY = "issuerDataFreshnessSeconds";
     private static final String GLOBALCONF_DIRECTORY = "/etc/xroad/globalconf";
@@ -291,7 +296,7 @@ public class E2eEnvSetup extends BaseComposeSetup
 
     /**
      * The aux stack's admin UI is the compose service {@code cs}; the other environments' is {@code ui}.
-     * The test CA env resolves to the aux stack's {@code testca}, exposed only in ACL parity mode.
+     * The test CA env resolves to the aux stack's {@code testca}.
      */
     private static String composeServiceName(String envName, String service) {
         if (CA_ENV.equals(envName) && SsStackSetup.CA.equals(service)) {
@@ -328,6 +333,39 @@ public class E2eEnvSetup extends BaseComposeSetup
         return result.getStdout().trim();
     }
 
+    @Override
+    public String execDsControlPlaneSql(String envName, String sql) {
+        var sidecar = sidecarSs0(envName);
+        if (sidecar != null) {
+            return sidecar.execDsControlPlaneSql(sql);
+        }
+        var result = execInEnvContainer(envName, SsStackSetup.DB_DS_CONTROL_PLANE,
+                "env", "PGOPTIONS=-c search_path=" + DS_CONTROL_PLANE_SCHEMA + ",public",
+                "psql", "-U", "postgres", "-d", DS_CONTROL_PLANE_DB, "-tAX", "-c", sql);
+        if (result.getExitCode() != 0) {
+            throw new IllegalStateException("psql query on the ds-control-plane database of %s failed: %s"
+                    .formatted(envName, result.getStderr()));
+        }
+        return result.getStdout().trim();
+    }
+    /**
+     * Fetched from the Security Server's own container on the shared network, where the registered address
+     * {@code xrd-<env>} resolves to the {@code ds-gateway} that fans the DID port out to the identity hub.
+     */
+    @Override
+    public DidDocumentResponse resolveDidDocument(String envName, String url) {
+        var sidecar = sidecarSs0(envName);
+        if (sidecar != null) {
+            return sidecar.resolveDidDocument(url);
+        }
+        var result = execInEnvContainer(envName, SsStackSetup.PROXY,
+                "curl", "-sS", "-k", "-o", "-", "-w", "\n%{http_code}", url);
+        if (result.getExitCode() != 0) {
+            throw new IllegalStateException("fetching %s from %s failed (exit %d): %s"
+                    .formatted(url, envName, result.getExitCode(), result.getStderr()));
+        }
+        return DidDocumentResponse.fromCurlOutput(result.getStdout());
+    }
     @Override
     @SneakyThrows
     public void triggerMessageLogCommand(String envName, String command) {

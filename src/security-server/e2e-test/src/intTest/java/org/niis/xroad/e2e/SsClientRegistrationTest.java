@@ -53,8 +53,8 @@ import static org.niis.xroad.test.apitest.core.junit.Step.then;
  * participant context carried the registration request, so it holds unchanged across the later
  * {@code -mgmt}-to-SYSTEM cutover.
  *
- * <p>Only k8s and LXD run the dataspace protocol stack that case-5 self-calls travel through; the
- * Compose facade does not, so this scenario self-skips there via {@link Assumptions}.
+ * <p>It needs {@link DsControlPlaneDbOps}, which every adapter that runs the dataspace protocol stack the
+ * case-5 self-calls travel through implements; it self-skips via {@link Assumptions} on any that does not.
  */
 @DisplayName("SS clients - management Security Server self-registration")
 @Order(50)
@@ -69,7 +69,7 @@ class SsClientRegistrationTest extends E2eTest {
     @DisplayName("ss0's own TestService and TestSaved clients reach REGISTERED state through ss0 itself")
     void managementSecurityServerSelfRegistersItsOwnClients(E2eEnvironment env) {
         Assumptions.assumeTrue(env instanceof DsControlPlaneDbOps,
-                () -> "%s does not run the dataspace protocol stack; case-5 self-registration is only wired for k8s and LXD"
+                () -> "%s has no ds-control-plane database access; case-5 self-registration needs it"
                         .formatted(env.getClass().getSimpleName()));
 
         given("the environment is initialized", () -> assertThat(env.isInitialized()).isTrue());

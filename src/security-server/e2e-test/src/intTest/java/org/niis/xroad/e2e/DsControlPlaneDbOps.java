@@ -27,9 +27,7 @@ package org.niis.xroad.e2e;
 
 /**
  * Access to the ds-control-plane database, available wherever the environment runs the dataspace
- * protocol stack. Unlike {@link MessagelogDbOps}, this is implemented only by the k8s and LXD
- * adapters: the Compose facade runs the full dataspace protocol stack too, but does not wire up
- * this database-ops glue, so it has no way to reach the ds-control-plane database.
+ * protocol stack: the Compose, k8s and LXD adapters all implement it.
  */
 public interface DsControlPlaneDbOps {
 
