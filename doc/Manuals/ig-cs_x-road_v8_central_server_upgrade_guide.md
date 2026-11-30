@@ -337,10 +337,11 @@ The filter hides only the lines with the status `rc` (removed, configuration fil
 **5. Verify that the signer token is logged in without a manual login.** Do not log in to the token by hand before this check. Skip it only on a server that had no PIN source in step 11.
 
 ```bash
-journalctl -u xroad-signer -b | grep -F 'Autologin successful for token'
+journalctl -u xroad-signer _SYSTEMD_INVOCATION_ID="$(systemctl show -p InvocationID --value xroad-signer)" \
+  | grep -F 'Autologin successful for token'
 ```
 
-The output must have at least one line for each token that has a PIN. Every signer start adds one line per token, so when you repeat this check after the restart in step 14, each token appears twice. If a token has no line, keep the PIN files and investigate the signer log.
+The command shows only the messages of the latest signer start. The output must have one line for each token that has a PIN. If a token has no line, keep the PIN files and investigate the signer log.
 
 **6. Verify that the Central Server services own ports 4001 and 4002.**
 
@@ -413,7 +414,7 @@ The `sleep 30` gives a service that crashes soon after its start time to reach `
 
 The command `systemctl list-units --state=failed` must print nothing: no X-Road unit has failed. Every unit in the `NRestarts` list must show `NRestarts=0`. If a unit failed or restarted, read its log with `journalctl -u <unit> -b`. If the log has a logback `FileNotFoundException`, see [Troubleshooting](#troubleshooting).
 
-Then repeat checks 1, 5 and 7 of the [Post-upgrade verification](#post-upgrade-verification). Check 5 prints a second set of lines now, because the signer started again.
+Then repeat checks 1, 5 and 7 of the [Post-upgrade verification](#post-upgrade-verification). Check 5 then shows the autologin of the restarted signer, which reads the PIN from the secret store only.
 
 ## Rollback
 
