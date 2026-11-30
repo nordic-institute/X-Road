@@ -72,5 +72,8 @@ dependencies {
   runtimeOnly(project(":service:ds-identity-hub:ds-identity-hub-provisioning-api"))
 
   testImplementation(testFixtures(project(":lib:bootstrap-edc-quarkus")))
+  testImplementation(project(":lib:edc-did-web"))
+  testImplementation(libs.edc.boot)
+  testImplementation(libs.edc.spi.identityhub.did)
   testImplementation(libs.assertj.core)
 }

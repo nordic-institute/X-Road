@@ -30,8 +30,10 @@ import lombok.AllArgsConstructor;
 import lombok.NoArgsConstructor;
 import org.eclipse.edc.http.spi.EdcHttpClient;
 import org.eclipse.edc.iam.did.spi.resolution.DidResolverRegistry;
+import org.eclipse.edc.identityhub.spi.did.DidWebParser;
 import org.eclipse.edc.runtime.metamodel.annotation.Extension;
 import org.eclipse.edc.runtime.metamodel.annotation.Inject;
+import org.eclipse.edc.runtime.metamodel.annotation.Provider;
 import org.eclipse.edc.spi.system.ServiceExtension;
 import org.eclipse.edc.spi.system.ServiceExtensionContext;
 import org.eclipse.edc.spi.types.TypeManager;
@@ -41,7 +43,8 @@ import static org.niis.xroad.edc.didweb.XRoadWebDidExtension.NAME;
 /**
  * Registers the {@link XRoadWebDidResolver} for the {@code web} DID method, in place of the stock Web DID extension.
  * The stock {@code edc.iam.did.web.use.https} and {@code edc.webdid.doh.url} settings keep their meaning, and the
- * resolver uses the shared EDC HTTP client.
+ * resolver uses the shared EDC HTTP client. It also provides the {@link XRoadDidWebParser} that the identity hub's
+ * DID publisher uses to serve DID documents.
  */
 @Extension(NAME)
 @NoArgsConstructor
@@ -71,6 +74,11 @@ public class XRoadWebDidExtension implements ServiceExtension {
         var useHttps = context.getSetting(USE_HTTPS_SETTING, true);
         resolverRegistry.register(new XRoadWebDidResolver(withDohResolver(context), useHttps, typeManager.getMapper(),
                 context.getMonitor()));
+    }
+
+    @Provider
+    public DidWebParser didWebParser() {
+        return new XRoadDidWebParser();
     }
 
     private EdcHttpClient withDohResolver(ServiceExtensionContext context) {

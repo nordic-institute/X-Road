@@ -26,8 +26,11 @@
  */
 package org.niis.xroad.ds.identityhub.application;
 
+import org.eclipse.edc.boot.system.injection.ProviderMethodScanner;
+import org.eclipse.edc.identityhub.spi.did.DidWebParser;
 import org.eclipse.edc.spi.system.ServiceExtension;
 import org.junit.jupiter.api.Test;
+import org.niis.xroad.edc.didweb.XRoadDidWebParser;
 import org.niis.xroad.edc.extension.bridge.ExtensionScanGuard;
 
 import java.util.List;
@@ -46,6 +49,8 @@ class ExtensionScanTest {
     private static final String STOCK_HASHICORP_VAULT_PACKAGE = "org.eclipse.edc.vault.hashicorp";
     private static final String STOCK_WEB_DID_EXTENSION = "org.eclipse.edc.iam.did.web.WebDidExtension";
     private static final String XROAD_WEB_DID_EXTENSION = "org.niis.xroad.edc.didweb.XRoadWebDidExtension";
+    private static final String LOCAL_DID_PUBLISHER_EXTENSION =
+            "org.eclipse.edc.identityhub.publisher.did.local.LocalDidPublisherExtension";
     private static final String STOCK_IDENTITY_DID_CORE_EXTENSION = "org.eclipse.edc.iam.did.IdentityDidCoreExtension";
     private static final String ISSUER_DATA_IDENTITY_DID_CORE_EXTENSION =
             "org.niis.xroad.edc.issuerdata.IssuerDataIdentityDidCoreExtension";
@@ -83,6 +88,19 @@ class ExtensionScanTest {
         assertThat(scanned)
                 .contains(ISSUER_DATA_IDENTITY_DID_CORE_EXTENSION, ISSUER_DATA_EXTENSION, XROAD_WEB_DID_EXTENSION)
                 .doesNotContain(STOCK_IDENTITY_DID_CORE_EXTENSION, STOCK_WEB_DID_EXTENSION, ISSUER_STATUS_LIST_RULE_EXTENSION);
+    }
+
+    @Test
+    void theDidPublisherServesDocumentsWithTheXRoadDidWebParser() {
+        var scanned = scan();
+        var providers = scanned.stream()
+                .flatMap(extension -> new ProviderMethodScanner(extension).allProviders()
+                        .filter(method -> method.getMethod().getReturnType() == DidWebParser.class)
+                        .map(method -> method.invoke(extension)))
+                .toList();
+
+        assertThat(scanned).extracting(extension -> extension.getClass().getName()).contains(LOCAL_DID_PUBLISHER_EXTENSION);
+        assertThat(providers).singleElement().isInstanceOf(XRoadDidWebParser.class);
     }
 
     @Test

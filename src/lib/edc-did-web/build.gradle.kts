@@ -7,6 +7,7 @@ dependencies {
   implementation(project(":lib:ds-identity-core"))
 
   implementation(libs.edc.spi.core)
+  implementation(libs.edc.spi.identityhub.did)
   implementation(libs.okhttp)
   implementation("tools.jackson.core:jackson-databind")
 
