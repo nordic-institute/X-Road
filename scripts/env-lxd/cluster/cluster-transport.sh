@@ -1,8 +1,8 @@
 # shellcheck shell=bash disable=SC2034
 # Shared helpers of the cluster scripts (start-cluster.sh, delete-cluster.sh, list-cluster-containers.sh,
-# check-cluster.sh, fault-step.sh) and the backend seam of the last two. Every host command, state query and
-# address lookup of check-cluster.sh and fault-step.sh goes through the primitives below, so the checks and the
-# fault flows exist once and run on every backend.
+# check-cluster.sh, check-signer-restart.sh, fault-step.sh) and the backend seam of the last three. Every host
+# command, state query and address lookup of check-cluster.sh, check-signer-restart.sh and fault-step.sh goes through
+# the primitives below, so the checks and the fault flows exist once and run on every backend.
 #
 # Backend: FAULT_STEP_BACKEND, lxd (default). Another backend is loaded from the file CLUSTER_BACKEND_FILE
 # (a relative path is taken from the directory the script was started in; a missing file exits 2), which is
@@ -28,8 +28,8 @@
 # Database readers: patroni_members HOST..., psql_on HOST SQL [DATABASE], and
 # psql_through HOST ADDRESS PORT PASSWORD SQL, which runs psql on HOST as postgres against ADDRESS:PORT with the
 # password on the standard input.
-# Admin API readers: load_admin_password, admin_api_status NODE [PATH], software_token_login_state NODE and
-# software_token_logged_in NODE.
+# Admin API readers, used by check-cluster.sh and check-signer-restart.sh: load_admin_password,
+# admin_api_status NODE [PATH], software_token_login_state NODE and software_token_logged_in NODE.
 # ensure_lima prepares the lima VM on macOS; it needs log_info and log_error of lib/base-script.sh.
 
 BACKEND="${FAULT_STEP_BACKEND:-lxd}"

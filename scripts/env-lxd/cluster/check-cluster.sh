@@ -23,8 +23,8 @@
 #    reports the software token logged in;
 #  - when initialisation is expected (xroad_cs_initialize of the inventory, or CHECK_CS_INITIALIZED=true|false), a node
 #    whose software token is not initialised, whose signer or admin API does not answer, or that holds no
-#    signer/token-pins/<node>/ fails these checks instead of skipping them, and all nodes report one non-empty
-#    instance identifier;
+#    signer/token-pins/<node>/ fails these checks instead of skipping them, and every node reports the instance
+#    identifier of the inventory (xroad_cs_instance_identifier, default DEV);
 #  - on every node whose admin service runs, OpenBao (read with the services' client token) holds
 #    tls/admin-service/<node> and tls/management-service/<node> and no shared tls/admin-service or
 #    tls/management-service secret;
@@ -35,7 +35,8 @@
 #  - the cluster name resolves to the load balancer and, through it, the Issuer Service ports serve the
 #    first node's certificate carrying the cluster name, and port 80 answers HTTP.
 # CHECK_PATRONI_WAIT and CHECK_CS_WRITE_WAIT (seconds) bound the Patroni wait and the admin API retries.
-# Exits non-zero when any check fails, 2 when the backend is unknown.
+# Exits non-zero when any check fails, 2 when the backend is unknown or the effective initialisation flag is not
+# exactly true or false.
 # Each run leaves a row in the cluster_probe table of the postgres database and sets the description of the
 # member class CLUSTERPROBE of the Central Server; neither is removed.
 #
@@ -410,9 +411,30 @@ initialization_expected() {
   [[ "$INIT_EXPECTED" == true ]]
 }
 
+# Stops with exit code 2 unless the initialisation flag value ($1) is exactly true or false.
+require_boolean_init_flag() {
+  case "$1" in
+    true | false) ;;
+    *)
+      echo "ERROR: CHECK_CS_INITIALIZED, or xroad_cs_initialize of $INVENTORY, must be exactly true or false; got '$1'" >&2
+      exit 2
+      ;;
+  esac
+}
+
 # Prints the instance identifier NODE ($1) reports through the admin API; nothing when it reports none.
 instance_identifier_of() {
   jq -r '.instance_identifier // empty' <<<"$(admin_api_status "$1" initialization/status)" 2>/dev/null
+}
+
+# True when exactly COUNT ($2) identifiers follow the expected identifier ($1) and each of them is non-empty and equal to it.
+all_report_identifier() {
+  local expected=$1 count=$2 identifier
+  shift 2
+  [[ -n "$expected" && $# -eq $count ]] || return 1
+  for identifier in "$@"; do
+    [[ -n "$identifier" && "$identifier" == "$expected" ]] || return 1
+  done
 }
 
 # Checks that the software token of NODE ($1) is logged in, read through the admin API of the node (retried until a
@@ -456,6 +478,15 @@ INIT_EXPECTED="${CHECK_CS_INITIALIZED:-$(inventory_value "$first_node" "xroad_cs
 if [[ -z "$db_host" || -z "$db_nodes" || -z "$etcd_nodes" || -z "$write_port" || -z "$read_port" || -z "$lb_node" || -z "$cluster_name" || -z "$first_node" ]]; then
   echo "FAIL: cannot read the database, etcd, load balancer, cluster name and nodes from $INVENTORY" >&2
   exit 1
+fi
+require_boolean_init_flag "$INIT_EXPECTED"
+EXPECTED_INSTANCE_IDENTIFIER=""
+if initialization_expected; then
+  EXPECTED_INSTANCE_IDENTIFIER=$(inventory_value "$first_node" "xroad_cs_instance_identifier | default('DEV')")
+  if [[ -z "$EXPECTED_INSTANCE_IDENTIFIER" ]]; then
+    echo "ERROR: cannot read xroad_cs_instance_identifier from $INVENTORY" >&2
+    exit 2
+  fi
 fi
 
 running_db=$(running_of "$db_nodes")
@@ -721,11 +752,10 @@ if [[ $openbao_nodes -gt 0 ]]; then
 fi
 
 if initialization_expected; then
-  unique_identifiers=$(printf '%s\n' ${instance_identifiers[@]+"${instance_identifiers[@]}"} | sort -u | grep -c .)
-  if [[ ${#instance_identifiers[@]} -eq $node_count && $unique_identifiers -eq 1 && -n "${instance_identifiers[0]}" ]]; then
-    pass "all $node_count nodes report the instance identifier ${instance_identifiers[0]}"
+  if all_report_identifier "$EXPECTED_INSTANCE_IDENTIFIER" "$node_count" ${instance_identifiers[@]+"${instance_identifiers[@]}"}; then
+    pass "all $node_count nodes report the instance identifier $EXPECTED_INSTANCE_IDENTIFIER"
   else
-    fail "the $node_count nodes do not all report one non-empty instance identifier: '${instance_identifiers[*]+"${instance_identifiers[*]}"}'"
+    fail "the $node_count nodes do not all report the instance identifier '$EXPECTED_INSTANCE_IDENTIFIER' of the inventory: '${instance_identifiers[*]+"${instance_identifiers[*]}"}'"
   fi
 fi
 
