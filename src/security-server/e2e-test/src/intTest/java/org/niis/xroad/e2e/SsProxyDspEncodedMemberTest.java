@@ -27,13 +27,14 @@ package org.niis.xroad.e2e;
 
 import org.awaitility.Awaitility;
 import org.junit.jupiter.api.Assumptions;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.DisabledIf;
 import org.niis.xroad.e2e.AdminApi.AdminSession;
 
 import java.time.Duration;
+import java.time.LocalDate;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -52,9 +53,14 @@ import static org.niis.xroad.test.apitest.core.junit.Step.then;
 import static org.niis.xroad.test.apitest.core.junit.Step.when;
 
 /**
- * Disabled until did:web resolves a DID with a percent-encoded segment.
+ * A member whose code has special characters completes a DSP negotiation as the consumer.
  *
- * <p>A member whose code the context-id scheme percent-encodes acts as the <b>consumer</b> of a negotiation
+ * <p>Disabled until {@link #EDC_RECHECK_DATE}: EDC does not keep percent-encoded did:web path segments. Its
+ * did:web resolver and DID document parser decode them, and the IdentityHub self-issued token check
+ * ({@code SelfIssuedTokenPrecheck}) rejects them, so the Issuer Service issues no credential. From that date the
+ * test runs again and fails until an EDC upgrade fixes this.
+ *
+ * <p>The member's code is percent-encoded by the context-id scheme. It acts as the <b>consumer</b> of a negotiation
  * with ss1. Only the consumer's callback address is stored and used (the provider reads it from the DSP
  * message), so a provider-side encoded member would pass without the callback path encoding and prove
  * nothing. Member {@code DEV:COM:222(A)} has the context id {@code DEV:COM:222%28A%29}, so its callback
@@ -62,10 +68,10 @@ import static org.niis.xroad.test.apitest.core.junit.Step.when;
  *
  * <p>Parentheses are used because they are DN-safe in the sign certificate CSR, unlike {@code +}.
  *
- * <p>Once enabled, it self-skips on an environment without {@link DsControlPlaneDbOps}.
+ * <p>The member's DID keeps the escape in its path segment, and every component that resolves or serves it
+ * must keep it too. It self-skips on an environment without {@link DsControlPlaneDbOps}.
  */
-@DisplayName("SS proxy - disabled until did:web resolves encoded DIDs: consumer member with a percent-encoded "
-        + "context id negotiates with ss1")
+@DisplayName("SS proxy - consumer member with a percent-encoded context id negotiates with ss1")
 @Order(360)
 class SsProxyDspEncodedMemberTest extends E2eTest {
 
@@ -96,10 +102,18 @@ class SsProxyDspEncodedMemberTest extends E2eTest {
     private static final Duration CALL_TIMEOUT = Duration.ofSeconds(150);
     private static final Duration CALL_POLL_INTERVAL = Duration.ofSeconds(10);
 
+    static final LocalDate EDC_RECHECK_DATE = LocalDate.of(2027, 1, 4);
+
+    static boolean beforeEdcRecheckDate() {
+        return LocalDate.now().isBefore(EDC_RECHECK_DATE);
+    }
+
     @Test
-    @Disabled("did:web cannot resolve a DID with a percent-encoded segment yet; enable once it can")
-    @DisplayName("Disabled until did:web resolves encoded DIDs: a runtime-registered consumer member with a "
-            + "percent-encoded context id completes a negotiation with ss1")
+    @DisabledIf(value = "beforeEdcRecheckDate",
+            disabledReason = "EDC does not keep percent-encoded did:web path segments; runs again from "
+                    + "EDC_RECHECK_DATE")
+    @DisplayName("A runtime-registered consumer member with a percent-encoded context id completes a "
+            + "negotiation with ss1")
     void encodedConsumerMemberCompletesNegotiation(E2eEnvironment env) {
         Assumptions.assumeTrue(env instanceof DsControlPlaneDbOps,
                 () -> "%s has no ds-control-plane database access; runtime member provisioning needs it"
