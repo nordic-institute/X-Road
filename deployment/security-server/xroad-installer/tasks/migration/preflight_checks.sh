@@ -244,10 +244,8 @@ main() {
 
   require_root
   detect_os
-  case "$OS_FAMILY" in
-    debian|rhel) ;;
-    *) preflight_fail "Unsupported OS: $OS_NAME $OS_VERSION_ID. Supported: Ubuntu 24.04/26.04, RHEL 9/10." ;;
-  esac
+  is_supported_os_release "$OS_ID" "$OS_VERSION_ID" \
+    || preflight_fail "Unsupported OS: $OS_NAME $OS_VERSION_ID. Supported: Ubuntu 24.04/26.04, RHEL 9/10."
 
   local entry check phase
   for entry in "${PREFLIGHT_CHECKS[@]}"; do

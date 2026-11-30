@@ -214,6 +214,24 @@ handle_os_not_supported() {
   exit $EXIT_ERROR
 }
 
+# Succeeds when the OS ID and VERSION_ID of /etc/os-release name a supported release:
+# Ubuntu 24.04 or 26.04, RHEL 9 or 10 and its rebuilds.
+# Args: $1 - OS ID, $2 - VERSION_ID.
+is_supported_os_release() {
+  local id="$1" version="$2"
+  case "$id" in
+    ubuntu)
+      [[ "$version" == "24.04" || "$version" == "26.04" ]]
+      ;;
+    rhel|rocky|almalinux|ol)
+      [[ "$version" =~ ^9\. || "$version" =~ ^10\. ]]
+      ;;
+    *)
+      return 1
+      ;;
+  esac
+}
+
 # Detect OS type
 detect_os() {
   if [[ -f /etc/os-release ]]; then

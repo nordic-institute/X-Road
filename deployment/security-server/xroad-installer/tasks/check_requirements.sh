@@ -21,16 +21,8 @@ validate_os_version() {
     os_name="$NAME"
     os_version="$VERSION_ID"
 
-    # Check for supported Ubuntu versions
-    if [[ "$ID" == "ubuntu" ]]; then
-      if [[ "$VERSION_ID" == "24.04" ]] || [[ "$VERSION_ID" == "26.04" ]]; then
-        supported=true
-      fi
-    # Check for supported RHEL versions
-    elif [[ "$ID" == "rhel" ]] || [[ "$ID" == "rocky" ]] || [[ "$ID" == "almalinux" ]] || [[ "$ID" == "ol" ]]; then
-      if [[ "$VERSION_ID" =~ ^9\. ]] || [[ "$VERSION_ID" =~ ^10\. ]]; then
-        supported=true
-      fi
+    if is_supported_os_release "$ID" "$VERSION_ID"; then
+      supported=true
     fi
   fi
 

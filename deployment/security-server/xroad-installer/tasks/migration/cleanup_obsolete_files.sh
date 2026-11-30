@@ -65,9 +65,10 @@ token_pins_migrated() {
   [[ -f "$TOKEN_PINS_SENTINEL" ]]
 }
 
-# The proxy-ui-api TLS key lives in OpenBao once the tls phase has stored it together with its certificate.
+# The proxy-ui-api TLS key lives in OpenBao once the tls phase has stored it. The phase stores an identity only
+# when both its certificate and its key file exist, so the same two files must still be there.
 admin_tls_key_migrated() {
-  is_phase_done tls && [[ -f "$ADMIN_TLS_CERT_FILE" ]]
+  is_phase_done tls && [[ -f "$ADMIN_TLS_CERT_FILE" && -f "$ADMIN_TLS_KEY_FILE" ]]
 }
 
 # Prints the message log keystore path set in local.ini, or nothing.

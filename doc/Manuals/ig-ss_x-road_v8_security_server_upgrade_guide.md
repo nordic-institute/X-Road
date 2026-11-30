@@ -285,7 +285,7 @@ Step 1a runs right after the version gate and writes nothing. It lists all probl
 | Memory | At least 5 GiB. The wizard compares `MemTotal` with 95% of 5 GiB, so a 5 GiB virtual machine passes. An unreadable `/proc/meminfo` counts as low memory. The check belongs to the services-start phase: it runs on a fresh run and on a resume that has not started the services yet, so a resumed run checks the memory before the services start. |
 | PostgreSQL | Checked for the services-start phase only. Connects as the `serverconf` user to the database `postgres`, needs major version 15 or newer, reads the V7-format `db.properties` and needs `crudini`. |
 | ACME keystore | Information or warning only. |
-| Operating system | Ubuntu 24.04 or 26.04, or RHEL 9 or 10. |
+| Operating system | Ubuntu 24.04 or 26.04, or RHEL 9 or 10 (RHEL-compatible Rocky Linux, AlmaLinux and Oracle Linux at the same major versions). Any other release is listed as a problem. |
 
 Low memory is handled as follows:
 - **Interactive:** after the other checks, a "Low memory" yes/no prompt. Declining exits with code 130. A fresh run has changed nothing. On a resume, add memory and re-run the wizard to continue.
@@ -484,7 +484,7 @@ Step 14 removes the V7 leftovers. The files below are always removed:
 These files hold secrets that were migrated. The wizard removes each one only after its migration finished, and otherwise keeps it with a warning:
 - the PIN files `/etc/xroad/autologin` and `/usr/share/xroad/autologin/custom-fetch-pin.sh`, when `step-signer-token-pins.done` exists;
 - the soft token directory `/etc/xroad/signer`, when `step-keyconf.done` exists;
-- `/etc/xroad/ssl/proxy-ui-api.key` and `/etc/xroad/ssl/proxy-ui-api.p12`, when the TLS phase is done and `/etc/xroad/ssl/proxy-ui-api.crt` exists;
+- `/etc/xroad/ssl/proxy-ui-api.key` and `/etc/xroad/ssl/proxy-ui-api.p12`, when the TLS phase is done and both `/etc/xroad/ssl/proxy-ui-api.crt` and `/etc/xroad/ssl/proxy-ui-api.key` exist (a keystore without a key file was not migrated, so it stays);
 - `/etc/xroad/ssl/acme.p12`, when the `acme-account-keys` sub-step is done;
 - the message log keystore named in `local.ini` `[message-log]` `messagelog-keystore`, when the `messagelog-db-encryption-keys` sub-step is done.
 
@@ -837,7 +837,7 @@ dpkg-query -W -f='${db:Status-Abbrev} ${Package}\n' 'xroad-*' | awk '$1=="rc" {p
 `node.ini` stays, because it holds the node type. Delete the files that hold migrated secrets only when their migration finished:
 - the PIN files `/etc/xroad/autologin` and `/usr/share/xroad/autologin/custom-fetch-pin.sh`, after `signer-token-pins` succeeded;
 - the soft token directory `/etc/xroad/signer` (`sudo rm -rf /etc/xroad/signer`), after `keyconf` succeeded;
-- `/etc/xroad/ssl/proxy-ui-api.key` and `/etc/xroad/ssl/proxy-ui-api.p12`, after step 11 stored the TLS pair and `/etc/xroad/ssl/proxy-ui-api.crt` exists;
+- `/etc/xroad/ssl/proxy-ui-api.key` and `/etc/xroad/ssl/proxy-ui-api.p12`, after step 11 stored the TLS pair, which needs both `/etc/xroad/ssl/proxy-ui-api.crt` and `/etc/xroad/ssl/proxy-ui-api.key` (a keystore without a key file was not migrated, so keep it);
 - `/etc/xroad/ssl/acme.p12`, after `acme-account-keys` succeeded;
 - the message log keystore (the path you noted above), after `messagelog-db-encryption-keys` succeeded.
 
