@@ -296,7 +296,7 @@ class SsMonitoringTest extends E2eTest {
                     .timeout(OP_DATA_VISIBILITY_TIMEOUT)
                     .until(() -> {
                         var response = sendQuery(env, "ss0",
-                                buildOperationalDataRequestBody(caller.memberCode(), caller.subsystemCode(), "1234", "SS0"));
+                                buildOperationalDataRequestBody(caller.memberCode(), caller.subsystemCode(), "1234", "SS0", 0));
                         if (response.getStatusCode() != 200) {
                             lastFailure.set("HTTP %d: %s".formatted(response.getStatusCode(), response.asString()));
                             return false;
@@ -457,7 +457,7 @@ class SsMonitoringTest extends E2eTest {
 
     private void sendGetSecurityServerOperationalData(E2eEnvironment env, String envName) {
         Awaitility.await().pollDelay(OP_MONITOR_SETTLE_DELAY).timeout(OP_MONITOR_SETTLE_TIMEOUT).until(() -> true);
-        lastOpMonitorResponse = sendQuery(env, envName, buildOperationalDataRequestBody("1234", null, "1234", "SS0"));
+        lastOpMonitorResponse = sendQuery(env, envName, buildOperationalDataRequestBody("1234", null, "1234", "SS0", 0));
     }
 
     private void sendGetSecurityServerHealthData(E2eEnvironment env, String envName) {

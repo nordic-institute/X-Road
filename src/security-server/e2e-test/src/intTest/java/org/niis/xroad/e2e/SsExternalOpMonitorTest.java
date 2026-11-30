@@ -177,7 +177,7 @@ class SsExternalOpMonitorTest extends E2eTest {
                     callServiceWithQueryId(env, "ss0", CONSUMER_X_ROAD_CLIENT, PROVIDER_SERVICE_PATH, queryId)
                             .statusCode(200));
             then("the ss1 owner reads an operational data record of that call from the external op-monitor", () ->
-                    awaitOperationalDataRecord(env, queryId));
+                    awaitOperationalDataRecord(env, queryId, from));
             and("the ss1 owner reads health data with the 600 s period and a successful request", () ->
                     awaitHealthData(env));
         }));
@@ -249,9 +249,10 @@ class SsExternalOpMonitorTest extends E2eTest {
         }
     }
 
-    private static void awaitOperationalDataRecord(E2eEnvironment env, String queryId) {
+    private static void awaitOperationalDataRecord(E2eEnvironment env, String queryId, Instant recordsFrom) {
         Awaitility.await().atMost(SETTLE_TIMEOUT).pollInterval(POLL_INTERVAL).ignoreExceptions().untilAsserted(() -> {
-            var response = sendQuery(env, SS, buildOperationalDataRequestBody(OWNER_MEMBER_CODE, null, OWNER_MEMBER_CODE, SERVER_CODE));
+            var response = sendQuery(env, SS, buildOperationalDataRequestBody(
+                    OWNER_MEMBER_CODE, null, OWNER_MEMBER_CODE, SERVER_CODE, recordsFrom.getEpochSecond()));
             assertThat(response.getStatusCode()).isEqualTo(200);
             var records = decodeOperationalDataRecords(response);
             assertThat(records).as("operational data records").isNotNull();

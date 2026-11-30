@@ -84,11 +84,12 @@ final class OpMonitoringQueries {
     }
 
     /**
-     * Builds an operational data request that covers all records up to now. The client is a member when
-     * {@code clientSubsystemCode} is null. The service provider is the owner member of the server.
+     * Builds an operational data request that covers the records from {@code recordsFrom} (epoch seconds) up to
+     * now. The client is a member when {@code clientSubsystemCode} is null. The service provider is the owner
+     * member of the server.
      */
     static String buildOperationalDataRequestBody(String clientMemberCode, String clientSubsystemCode,
-                                                  String ownerMemberCode, String serverCode) {
+                                                  String ownerMemberCode, String serverCode, long recordsFrom) {
         long now = System.currentTimeMillis() / 1000;
         var clientObjectType = clientSubsystemCode == null ? "MEMBER" : "SUBSYSTEM";
         var clientSubsystemElement = clientSubsystemCode == null
@@ -124,14 +125,14 @@ final class OpMonitoringQueries {
                     <soapenv:Body>
                         <om:getSecurityServerOperationalData>
                             <om:searchCriteria>
-                                <om:recordsFrom>0</om:recordsFrom>
+                                <om:recordsFrom>%d</om:recordsFrom>
                                 <om:recordsTo>%d</om:recordsTo>
                             </om:searchCriteria>
                         </om:getSecurityServerOperationalData>
                     </soapenv:Body>
                 </soapenv:Envelope>
                 """.formatted(clientObjectType, clientMemberCode, clientSubsystemElement, ownerMemberCode,
-                ownerMemberCode, serverCode, now, now);
+                ownerMemberCode, serverCode, now, recordsFrom, now);
     }
 
     /**
