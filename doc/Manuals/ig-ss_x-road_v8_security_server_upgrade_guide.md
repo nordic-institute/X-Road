@@ -493,7 +493,7 @@ The wizard deletes these secret files before it purges the packages. If the purg
 These key locations stay, because X-Road 8 uses them:
 - `/etc/xroad/gpghome`: the X-Road 8 backup and restore scripts sign and verify with this GPG home. The PGP keys of the message log archive are copied to OpenBao, but the directory stays;
 - `/etc/xroad/ssl/internal.key` and `/etc/xroad/ssl/internal.crt`: the message log archive transfer script uses them by default;
-- `/etc/xroad/ssl/openbao.crt`: the TLS certificate of the local secret store. The wizard never removes the directory `/etc/xroad/ssl` or any `.crt` file in it.
+- `/usr/local/share/ca-certificates/openbao.crt` (Ubuntu) or `/etc/pki/ca-trust/source/anchors/openbao.crt` (RHEL): the copy of the local secret store's TLS certificate in the system trust store. The wizard never removes it, the directory `/etc/xroad/ssl` or any `.crt` file in that directory.
 
 The step also purges the `xroad-*` packages that are in the dpkg state `rc` (removed, configuration left; Ubuntu only), and deletes the wizard state: `step-*.done`, `phase-*.done`, `country-package.state`, `op-monitor.state`, `/var/tmp/migration-cli.jar` and its `.sha256`. The `upgrade.done` file stays as the record of the upgrade.
 
@@ -885,7 +885,53 @@ Port 80 must also be open, see [Prerequisites](#prerequisites).
 
 **2. Identity hub address.** The identity hub address is the host that other parties use to reach the server's DID documents, credential service and Security Token Service. The server takes the host from `xroad.proxy-ui-api.dataspace.identity-hub-url` when that setting has a value. The setting is empty on an upgraded server, and then the server uses its registered address from global configuration. Set `xroad.proxy-ui-api.dataspace.identity-hub-url` only when the identity hub must be reached on another host name. Only the host part of the URL is used. When neither the setting nor a registered address exists, provisioning does not start, and the reason is in the status below. See the [system parameters guide](ug-syspar_x-road_v6_system_parameters.md#39-management-rest-api-parameters-proxy-ui-api).
 
-**3. Provisioning status.** Call the admin REST API, as an administrator:
+**3. Data space TLS certificate.** The identity hub and the control plane serve HTTPS on the ports 7183, 7184, 7185 and 8183 (or the ports you chose) with one data space TLS certificate. An upgraded server has none, and the server does not order the first one by itself. Until the server has one, these ports stay closed, the Central Server cannot fetch the DID document, and the credentials stay `PENDING`. The journal of `xroad-ds-identity-hub` then says "Connector TLS certificate is not available yet". Check the state, as an administrator:
+
+```
+GET /api/v1/ds-tls-certificate
+```
+
+On an upgraded server the answer is `"key_generated": false` and has no `certificate`. In the admin UI, the same state is on **Keys and certificates > Dataspace TLS Certificate**. Both ways start with a new key, which stays on the server:
+
+- UI: **Re-create key**.
+- API: `POST /api/v1/ds-tls-certificate/key`. The answer is 201.
+
+Then get the certificate in one of two ways. Use the registered address of the server as the host name below (the `public_hostname` in the enrollment status).
+
+**Order from an ACME certification authority.** This works when global configuration lists a data space TLS certification authority with an ACME server. Check `acme_available` and the names in `acme_cas`:
+
+```
+GET /api/v1/ds-tls-certificate/enrollment-status
+```
+
+When `acme_available` is `true`, order the certificate:
+
+- UI: **Order certificate**. The button shows only when the key exists and `acme_available` is `true`. Pick the certification authority and keep the filled-in names.
+- API: `POST /api/v1/ds-tls-certificate/acme-order` with the body `{"ca_name": "<name from acme_cas>", "distinguished_name": "CN=<registered address>", "subject_alt_name": "<registered address>"}`. The call waits for the ACME server and answers 200 with the certificate details.
+
+The ACME order uses the same challenge as the ACME orders of the authentication and signing certificates, so port 80 must be reachable, see step 1. The server then renews the certificate by itself.
+
+**Sign a request with an approved certification authority.** Use this when no ACME authority is available, or when a specific authority must sign the certificate.
+
+1. Generate the certificate signing request (CSR) and save it:
+   - UI: **Generate CSR**, with the distinguished name and the subject alternative name.
+   - API: `POST /api/v1/ds-tls-certificate/csr` with the body `{"name": "CN=<registered address>", "subject_alt_name": "<registered address>"}`. The answer is 200 with the CSR.
+2. Have the data space TLS certification authority sign the CSR out of band. The certificate must carry the registered address as a DNS name.
+3. Upload the certificate, in PEM format, leaf certificate first:
+   - UI: **Upload certificate**.
+   - API: `POST /api/v1/ds-tls-certificate/certificate` as `multipart/form-data` with the file in the field `certificate`. The answer is 200 with the certificate details. The upload fails when the certificate is expired or its public key does not match the key on the server.
+
+Do not create the key again after you have sent the CSR: the signed certificate fits only the key that made the CSR.
+
+After the certificate is stored, the ports open within about 20 seconds. Check that the server listens on them:
+
+```bash
+ss -ltn '( sport = :7183 or sport = :7184 or sport = :7185 or sport = :8183 )'
+```
+
+Replace 7183 and 8183 with your DID and DSP ports when they differ from the defaults. The credentials reach `ISSUED` and the publication reaches `PUBLISHED` within a few minutes, see the next step.
+
+**4. Provisioning status.** Call the admin REST API, as an administrator:
 
 ```
 GET /api/v1/dataspace/provisioning-status
@@ -1052,7 +1098,7 @@ Each `step-<id>.done` represents a completed migration-CLI sub-step, and each `p
 | `Fetch-pin script not found`, step 12 fails (host with only the PIN file `/etc/xroad/autologin`) | The jar does not support the PIN file, such as the published `0.0.1-beta` jar | Delete `/var/tmp/migration-cli.jar`, set `XROAD_MIGRATION_CLI_URL` to a jar built from the same commit as the packages (with its `.sha256`), see [Before you start](#before-you-start), and re-run the wizard: it resumes at step 12 and downloads the new jar |
 | `X-Road <8.x> is installed, but /var/lib/xroad-upgrade has no record that this wizard finished its package step` | The package step stopped half-way, or the server was upgraded by other means | For a stopped package step, follow the recovery steps in [Resuming after a failed run](#resuming-after-a-failed-run) |
 | `Package upgrade failed. V8 repo is active.` (step 10) | A package script failed, memory ran out, or the connection dropped | If `xroad-securityserver` is still 7.8, fix the cause and re-run the wizard. If it is 8.x, follow the recovery steps in [Resuming after a failed run](#resuming-after-a-failed-run) |
-| `participant_contexts[].credential_status` stays `ABSENT` or `PENDING`, or `server.publication_state` stays `NOT_SENT` or `SUBMITTED` | The identity hub host is unknown or not reachable by the Central Server, or global configuration does not list a credential issuer yet | Read `server.identity_hub_host_reason` and `server.publication_reason` in the provisioning status. Check the registered address, the DID port 7183 (or your chosen port) from the Central Server, and the journal of `xroad-ds-identity-hub` and `xroad-ds-control-plane`. See [Post-upgrade data space](#post-upgrade-data-space) |
+| `participant_contexts[].credential_status` stays `ABSENT` or `PENDING`, or `server.publication_state` stays `NOT_SENT` or `SUBMITTED` | The server has no data space TLS certificate, so the DID port and the other data space ports are closed (`GET /api/v1/ds-tls-certificate` shows `"key_generated": false` or no `certificate`), or the identity hub host is unknown or not reachable by the Central Server, or global configuration does not list a credential issuer yet | Give the server a data space TLS certificate, see step 3 of [Post-upgrade data space](#post-upgrade-data-space). Then read `server.identity_hub_host_reason` and `server.publication_reason` in the provisioning status. Check the registered address, the DID port 7183 (or your chosen port) from the Central Server, and the journal of `xroad-ds-identity-hub` and `xroad-ds-control-plane`. See [Post-upgrade data space](#post-upgrade-data-space) |
 | `server.publication_state` is `REJECTED` | The Central Server refused the published values with a final reason | Read `server.publication_reason`, fix the cause and check the status again |
 
 **Getting help:**
