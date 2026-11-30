@@ -1,6 +1,6 @@
 # X-Road: Central Server User Guide <!-- omit in toc -->
 
-Version: 2.58  
+Version: 2.59  
 Doc. ID: UG-CS
 
 ## Version history <!-- omit in toc -->
@@ -84,6 +84,7 @@ Doc. ID: UG-CS
 | 12.11.2026 | 2.56    | Added Issuer Service issuance settings and statuslist capacity paragraph                                                                                                                                                                                                                                                                                                                                                                | Ričardas Bučiūnas    |
 | 12.11.2026 | 2.57    | Replaced the Issuer Service host section's automatic-binding note with the operator-started initialization step                                                                                                                                                                                                                                                                                                                         | Ovidijus Narkevicius |
 | 17.11.2026 | 2.58    | Documented the Issuer Service tab, its rows, the set-up order and both alerts; kept the REST API as an alternative                                                                                                                                                                                                                                                                                                                      | Ovidijus Narkevicius |
+| 30.11.2026 | 2.59    | Added memberDidReg to the list of management services in Section 4.2.3                                                                                                                                                                                                                                                                                                                                                                  | Justas Samuolis      |
 
 ## Table of Contents <!-- omit in toc -->
 
@@ -428,7 +429,9 @@ To configure management services in the management services’ Security Server, 
 5. Activate the management service’s WSDL by selecting the row of the WSDL and clicking Enable.
 6. Navigate to the Service Clients tab.
 7. Click Add subject and search for the global group security-server-owners. Select the group and click Next.
-8. In the window that opens, check management services checkboxes (authCertDeletion, clientDeletion, clientReg, ownerChange) and click Add Selected to add the security-server-owners group’s access rights list.
+8. In the window that opens, check management services checkboxes (authCertDeletion, clientDeletion, clientReg, memberDidReg, ownerChange) and click Add Selected to add the security-server-owners group’s access rights list.
+
+The service `memberDidReg` registers the DIDs of the members of a Security Server in the Central Server, so that other servers can call the members over the data space protocol.
 
 ### 4.3 Configuring the Central Server Address
 

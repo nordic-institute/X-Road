@@ -2,7 +2,7 @@
 
 **X-ROAD 8**
 
-Version: 1.3
+Version: 1.5
 Doc. ID: IG-SS-8-UPGRADE
 
 ---
@@ -16,6 +16,7 @@ Doc. ID: IG-SS-8-UPGRADE
 | 19.10.2026 | 1.2     | Added the operational monitoring changes: settings migration, add-on flag, op-monitor package upgrade and TLS files | Eneli Reimets      |
 | 17.11.2026 | 1.3     | Country package settings edits, combined package upgrade command, batch signing prompt for country profiles | Ričardas Bučiūnas  |
 | 18.11.2026 | 1.4     | Added the DID and DSP port choice in the upgrade wizard                    | Justas Samuolis    |
+| 30.11.2026 | 1.5     | Added the note on member DID publication                                   | Justas Samuolis    |
 
 ## License
 
@@ -658,6 +659,8 @@ Every X-Road package should be on `8.x`.
 **4. Send a test request** through the Security Server (use your existing client tooling) and confirm a successful response.
 
 **5. Inspect the upgrade log** for any warnings. The log file is written to the working directory from which the wizard was invoked, named `xroad-upgrade-<timestamp>.log` (the bootstrap one-liner places it next to where you ran the `curl ... | sudo bash` command).
+
+**6. Check the data space publication.** The SYSTEM DID and the DSP base URL of the Security Server publish on their own. The member DIDs publish only after the management Security Server offers the management service `memberDidReg`. Until then, the member DIDs show as not sent, with the reason `SEND_FAILURE: server.clientproxy.access_denied` or `SEND_FAILURE: server.serverproxy.access_denied`, and the Security Server tries again on its own. No action on this Security Server is needed. The operator of the Central Server does the step once for the instance. See [Enable memberDidReg on the management Security Server](ig-cs_x-road_v8_central_server_upgrade_guide.md#enable-memberdidreg-on-the-management-security-server) in the Central Server Upgrade Guide.
 
 ## Rollback
 
