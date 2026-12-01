@@ -356,7 +356,7 @@ class DataspaceProvisioningServiceTest {
     }
 
     @Test
-    void ensureMembershipCredentialReturnsIssuedAndSubmitsNothingWhenTheIssuedRequestsCredentialIsUnusable() {
+    void ensureMembershipCredentialReturnsIssuedWithoutReadingTheCredentialState() {
         when(identityHubClient.getCredentialRequestState(PARTICIPANT_ID, HOLDER_PID_SLOT0))
                 .thenReturn(CredentialStatus.ISSUED.name());
 

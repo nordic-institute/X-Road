@@ -59,9 +59,11 @@ import static org.niis.xroad.test.apitest.core.junit.Step.when;
  * outage. The scenario recreates ss1's identity hub with a short status list cache and a short credential check
  * period when it starts, and with the defaults when it ends, so no other scenario sees the short values.
  *
- * <p>When it ends, also on failure, it starts the Issuer Service, removes the shortened maximum age, waits until ss0
- * and ss1 have downloaded the default maximum age, recreates the identity hub with the defaults and waits until every
- * ss1 credential is ISSUED again. It is isolated and skipped like {@link SsIssuerOutageTest}.
+ * <p>When it ends, also on failure, it starts the Issuer Service, removes the shortened maximum age, waits until ss1,
+ * and ss0 when it runs separate dataspace services, have downloaded the default maximum age, recreates the identity
+ * hub with the defaults and waits until every ss1 credential is ISSUED again. It acts only on ss1, which always runs
+ * separate dataspace services, so it runs with either kind of ss0. It is isolated, and it is skipped in a legacy ACL
+ * run and in an environment without {@link IssuerOutageOps}.
  */
 @DisplayName("SS dataspace - credential status shows UNUSABLE during a status list outage")
 @Order(421)
@@ -77,7 +79,8 @@ class SsCredentialStatusOutageTest extends E2eTest {
     @Test
     @DisplayName("Every ss1 context shows UNUSABLE while the status list is unreachable and ISSUED again after")
     void credentialStatusFollowsTheStatusListOutage(E2eEnvironment env) throws Exception {
-        Assumptions.assumeTrue(env instanceof IssuerOutageOps candidate && candidate.ss0RunsSeparateDataspaceServices(),
+        Assumptions.assumeFalse(AclParityProperties.isLegacyRun(), "a legacy run has no Issuer Service to stop");
+        Assumptions.assumeTrue(env instanceof IssuerOutageOps,
                 () -> "%s cannot stop the Issuer Service and recreate the identity hub"
                         .formatted(env.getClass().getSimpleName()));
 
@@ -122,7 +125,9 @@ class SsCredentialStatusOutageTest extends E2eTest {
     }
 
     private static void awaitDefaultMaximumAge(IssuerOutageOps ops) {
-        ops.awaitIssuerDataFreshnessDelivered(SS0_ENV, DEFAULT_ISSUER_DATA_FRESHNESS_SECONDS);
+        if (ops.ss0RunsSeparateDataspaceServices()) {
+            ops.awaitIssuerDataFreshnessDelivered(SS0_ENV, DEFAULT_ISSUER_DATA_FRESHNESS_SECONDS);
+        }
         ops.awaitIssuerDataFreshnessDelivered(SS1_ENV, DEFAULT_ISSUER_DATA_FRESHNESS_SECONDS);
     }
 }

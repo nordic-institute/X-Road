@@ -37,6 +37,7 @@ import org.eclipse.edc.identityhub.spi.participantcontext.IdentityHubParticipant
 import org.eclipse.edc.identityhub.spi.participantcontext.model.KeyDescriptor;
 import org.eclipse.edc.identityhub.spi.participantcontext.model.ParticipantManifest;
 import org.eclipse.edc.identityhub.spi.verifiablecredentials.CredentialRequestManager;
+import org.eclipse.edc.identityhub.spi.verifiablecredentials.model.VcStatus;
 import org.eclipse.edc.spi.monitor.Monitor;
 import org.eclipse.edc.spi.result.ServiceFailure;
 import org.niis.xroad.common.rpc.server.RpcResponseHandler;
@@ -376,9 +377,24 @@ class IdentityHubProvisioningGrpcService extends IdentityHubProvisioningServiceG
         var state = Optional.ofNullable(credentialRequestManager.findById(request.getHolderPid()))
                 .filter(holderRequest -> holderRequest.stateAsEnum() == HolderRequestState.ISSUED)
                 .flatMap(credentialStateLookup::currentCredentialState)
-                .map(status -> CredentialState.valueOf(status.name()))
+                .map(IdentityHubProvisioningGrpcService::toCredentialState)
                 .orElse(CredentialState.CREDENTIAL_STATE_UNSPECIFIED);
         return GetCredentialStateResp.newBuilder().setState(state).build();
+    }
+
+    private static CredentialState toCredentialState(VcStatus status) {
+        return switch (status) {
+            case INITIAL -> CredentialState.INITIAL;
+            case REQUESTING -> CredentialState.REQUESTING;
+            case REQUESTED -> CredentialState.REQUESTED;
+            case ISSUING -> CredentialState.ISSUING;
+            case ISSUED -> CredentialState.ISSUED;
+            case REVOKED -> CredentialState.REVOKED;
+            case SUSPENDED -> CredentialState.SUSPENDED;
+            case EXPIRED -> CredentialState.EXPIRED;
+            case NOT_YET_VALID -> CredentialState.NOT_YET_VALID;
+            case ERROR -> CredentialState.ERROR;
+        };
     }
 
     private GetParticipantContextDidResp getParticipantContextDidInternal(GetParticipantContextDidReq request) {

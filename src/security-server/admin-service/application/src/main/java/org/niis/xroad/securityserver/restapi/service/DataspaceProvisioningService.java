@@ -606,6 +606,9 @@ public class DataspaceProvisioningService {
         return scanSlots(context, reportCredential);
     }
 
+    /**
+     * A REQUESTED credential is a renewal in flight; the held credential is still presented, so it reports ISSUED.
+     */
     private static CredentialStatus credentialStatusOf(CredentialState credentialState) {
         return switch (credentialState) {
             case ISSUED, REQUESTED -> CredentialStatus.ISSUED;

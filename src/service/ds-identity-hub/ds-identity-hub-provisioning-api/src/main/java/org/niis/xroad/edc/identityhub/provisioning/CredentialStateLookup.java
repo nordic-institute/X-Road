@@ -51,6 +51,9 @@ import java.util.Optional;
  * <p>No id links a request to its credential. The credential is matched on the keys the identity hub itself
  * uses to match a re-issued credential to the one it replaces: participant context, issuer, credential object id
  * (the requested credential definition id) and format. Credentials replaced by a newer one are ignored.
+ *
+ * <p>The query uses the same keys as EDC {@code CredentialWriterImpl#expireSupersededCredentials}, so a developer
+ * who upgrades EDC finds this code by that name.
  */
 @RequiredArgsConstructor
 class CredentialStateLookup {
@@ -63,6 +66,9 @@ class CredentialStateLookup {
      * Returns the state of the newest credential that is not superseded and matches the request, or empty when
      * there is none or the store cannot be read. An ISSUED or REQUESTED credential past its expiry date is
      * reported as EXPIRED, and one whose issuance date is still in the future as NOT_YET_VALID.
+     *
+     * <p>The holder requests this reads ask for exactly one credential, so the first entry of the ids-and-formats
+     * list is used.
      */
     Optional<VcStatus> currentCredentialState(HolderCredentialRequest request) {
         var requestedCredentials = request.getIdsAndFormats();

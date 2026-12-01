@@ -226,6 +226,9 @@ public class SsStackSetup extends AbstractSsStack {
      * once the new container is healthy. The new container may get an environment that differs from the old one,
      * which {@link #restartService(String)} cannot do. A recreate with no extra files takes every setting from the
      * stack's own files. Fails when the {@code docker compose} process does not finish in time.
+     *
+     * <p>Afterwards Testcontainers' lookup by service name still returns the replaced container, so no lookup-based
+     * helper may be used for that service.
      */
     @SneakyThrows
     public void recreateService(String service, List<String> extraComposeFiles) {
@@ -258,7 +261,10 @@ public class SsStackSetup extends AbstractSsStack {
         followLogs(service, runningContainerId(project, service));
     }
 
-    /** The proxy container is never recreated, so it always names the compose project. */
+    /**
+     * Testcontainers appends a random suffix to {@code composeProjectName()}, so the project is read from the label of
+     * a container that is never recreated.
+     */
     private String composeProject() {
         var proxy = env.getContainerByServiceName(PROXY)
                 .orElseThrow(() -> new IllegalStateException("Container not found: " + PROXY));
