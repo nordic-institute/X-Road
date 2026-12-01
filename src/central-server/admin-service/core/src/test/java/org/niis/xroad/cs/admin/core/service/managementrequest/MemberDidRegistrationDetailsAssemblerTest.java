@@ -43,7 +43,8 @@ class MemberDidRegistrationDetailsAssemblerTest {
     private static final String MEMBER_ONE = "DEV:COM:222";
     private static final String MEMBER_TWO = "DEV:COM:333";
     private static final String MEMBER_THREE = "DEV:COM:444";
-    private static final String SHARED_DID = "did:web:ss.example.org:participant:one";
+    private static final String DID_ONE = "did:web:ss.example.org:participant:one";
+    private static final String SHARED_DID = "did:web:ss.example.org:participant:shared";
     private static final String DID_TWO = "did:web:ss.example.org:participant:two";
     private static final String DID_THREE = "did:web:ss.example.org:participant:three";
 
@@ -56,7 +57,7 @@ class MemberDidRegistrationDetailsAssemblerTest {
                 new DidBatchJson.Result(SHARED_DID, Status.FINAL_CONFLICT, "CONFLICTING_DUPLICATE"),
                 new DidBatchJson.Result(SHARED_DID, Status.STORED, null));
 
-        var assembled = MemberDidRegistrationDetailsAssembler.assemble(entries, results, Map.of());
+        var assembled = MemberDidRegistrationDetailsAssembler.assemble(entries, results, entryId -> null);
 
         assertThat(assembled).containsExactly(
                 new MemberDidRegistrationDetailsEntry(MEMBER_ONE, null, SHARED_DID, Status.FINAL_CONFLICT, "CONFLICTING_DUPLICATE"),
@@ -66,13 +67,13 @@ class MemberDidRegistrationDetailsAssemblerTest {
     @Test
     void leavesStatusAndReasonEmptyForEntriesPastTheEndOfTheResults() {
         var entries = List.of(
-                new DidBatchJson.Entry(MEMBER_ONE, SHARED_DID),
+                new DidBatchJson.Entry(MEMBER_ONE, DID_ONE),
                 new DidBatchJson.Entry(MEMBER_TWO, DID_TWO),
                 new DidBatchJson.Entry(MEMBER_THREE, DID_THREE));
         var results = List.of(
-                new DidBatchJson.Result(SHARED_DID, Status.FIXABLE_CONFLICT, "SYSTEM_VALUES_NOT_STORED"));
+                new DidBatchJson.Result(DID_ONE, Status.FIXABLE_CONFLICT, "SYSTEM_VALUES_NOT_STORED"));
 
-        var assembled = MemberDidRegistrationDetailsAssembler.assemble(entries, results, Map.of());
+        var assembled = MemberDidRegistrationDetailsAssembler.assemble(entries, results, entryId -> null);
 
         assertThat(assembled).hasSize(3);
         assertThat(assembled.getFirst().status()).isEqualTo(Status.FIXABLE_CONFLICT);
@@ -82,16 +83,16 @@ class MemberDidRegistrationDetailsAssemblerTest {
             assertThat(entry.reason()).isNull();
         });
         assertThat(assembled).extracting(MemberDidRegistrationDetailsEntry::did)
-                .containsExactly(SHARED_DID, DID_TWO, DID_THREE);
+                .containsExactly(DID_ONE, DID_TWO, DID_THREE);
     }
 
     @Test
     void putsTheMemberNameOnTheMatchingEntryAndLeavesOtherEntriesWithoutOne() {
         var entries = List.of(
-                new DidBatchJson.Entry(MEMBER_ONE, SHARED_DID),
+                new DidBatchJson.Entry(MEMBER_ONE, DID_ONE),
                 new DidBatchJson.Entry(MEMBER_TWO, DID_TWO));
 
-        var assembled = MemberDidRegistrationDetailsAssembler.assemble(entries, null, Map.of(MEMBER_TWO, "Member two"));
+        var assembled = MemberDidRegistrationDetailsAssembler.assemble(entries, null, Map.of(MEMBER_TWO, "Member two")::get);
 
         assertThat(assembled).extracting(MemberDidRegistrationDetailsEntry::memberId, MemberDidRegistrationDetailsEntry::memberName)
                 .containsExactly(tuple(MEMBER_ONE, null), tuple(MEMBER_TWO, "Member two"));

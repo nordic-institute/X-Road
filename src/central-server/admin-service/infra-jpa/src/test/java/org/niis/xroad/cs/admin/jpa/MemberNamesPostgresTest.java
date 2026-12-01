@@ -46,6 +46,8 @@ import static org.niis.xroad.cs.admin.jpa.CentralServerSeed.MEMBER_CLASS;
  */
 class MemberNamesPostgresTest extends AbstractCentralServerPostgresTest {
 
+    private static final int MAX_BATCH_SIZE = 1000;
+
     @Autowired
     private XRoadMemberRepository members;
 
@@ -83,7 +85,7 @@ class MemberNamesPostgresTest extends AbstractCentralServerPostgresTest {
     void looksUpManyMembersInOneStatement() {
         var registered = new ArrayList<CentralServerSeed.ClientRef>();
         var ids = new ArrayList<ClientId>();
-        for (int i = 0; i < 20; i++) {
+        for (int i = 0; i < MAX_BATCH_SIZE; i++) {
             var member = seed.member();
             registered.add(member);
             ids.add(member.identifier());

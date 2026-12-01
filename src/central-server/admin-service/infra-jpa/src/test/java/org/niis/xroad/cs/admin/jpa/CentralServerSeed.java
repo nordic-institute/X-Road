@@ -84,7 +84,7 @@ final class CentralServerSeed {
     ClientRef memberWithoutName() {
         var member = member();
         transactions.executeWithoutResult(status -> entityManager
-                .createNativeQuery("update security_server_clients set name = null where id = :id")
+                .createNativeQuery("update " + SecurityServerClientEntity.TABLE_NAME + " set name = null where id = :id")
                 .setParameter("id", member.id())
                 .executeUpdate());
         return member;

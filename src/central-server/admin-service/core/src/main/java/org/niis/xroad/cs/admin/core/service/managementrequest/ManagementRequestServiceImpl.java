@@ -62,9 +62,7 @@ import org.niis.xroad.restapi.converter.ClientIdConverter;
 import org.springframework.stereotype.Service;
 
 import java.util.EnumSet;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -130,25 +128,18 @@ public class ManagementRequestServiceImpl implements ManagementRequestService {
         } else if (request instanceof MemberDidRegistrationRequestEntity member) {
             Optional.ofNullable(member.getRequestData())
                     .map(entries -> new MemberDidRegistrationValues(
-                            MemberDidRegistrationDetailsAssembler.assemble(entries, member.getResponseData(), memberNames(entries))))
+                            MemberDidRegistrationDetailsAssembler.assemble(entries, member.getResponseData(), memberNameResolver(entries))))
                     .ifPresent(view::setMemberDidRegistration);
         }
     }
 
-    private Map<String, String> memberNames(List<DidBatchJson.Entry> entries) {
+    private Function<String, String> memberNameResolver(List<DidBatchJson.Entry> entries) {
         var memberIdByEntryId = entries.stream()
                 .map(DidBatchJson.Entry::memberId)
                 .distinct()
                 .collect(Collectors.toMap(Function.identity(), this::toMemberId));
         var nameByMemberId = members.findMemberNames(memberIdByEntryId.values());
-        var names = new HashMap<String, String>();
-        memberIdByEntryId.forEach((entryId, memberId) -> {
-            var name = nameByMemberId.get(memberId);
-            if (name != null) {
-                names.put(entryId, name);
-            }
-        });
-        return names;
+        return entryId -> nameByMemberId.get(memberIdByEntryId.get(entryId));
     }
 
     private ClientId toMemberId(String encodedId) {

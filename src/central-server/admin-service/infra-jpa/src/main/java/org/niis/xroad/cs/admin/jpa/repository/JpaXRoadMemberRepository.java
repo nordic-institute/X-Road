@@ -29,6 +29,7 @@ package org.niis.xroad.cs.admin.jpa.repository;
 import ee.ria.xroad.common.identifier.ClientId;
 import ee.ria.xroad.common.identifier.XRoadObjectType;
 
+import jakarta.annotation.Nullable;
 import org.niis.xroad.common.identifiers.jpa.entity.MemberIdEntity;
 import org.niis.xroad.cs.admin.core.entity.MemberClassEntity;
 import org.niis.xroad.cs.admin.core.entity.XRoadMemberEntity;
@@ -62,9 +63,6 @@ public interface JpaXRoadMemberRepository extends JpaSecurityServerClientReposit
 
     @Override
     default Map<ClientId, String> findMemberNames(Collection<ClientId> memberIds) {
-        if (memberIds.isEmpty()) {
-            return Map.of();
-        }
         var idByEncodedId = memberIds.stream()
                 .collect(Collectors.toMap(ClientId::asEncodedId, Function.identity(), (first, second) -> first));
         return findNamesByEncodedIds(List.copyOf(idByEncodedId.keySet())).stream()
@@ -81,6 +79,7 @@ public interface JpaXRoadMemberRepository extends JpaSecurityServerClientReposit
     interface MemberName {
         String getMemberId();
 
+        @Nullable
         String getName();
     }
 
