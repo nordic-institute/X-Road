@@ -39,6 +39,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
@@ -731,6 +732,32 @@ class DataspaceProvisioningServiceTest {
 
         verify(controlPlaneClient).putParticipantContextConfig(eq(MEMBER_CONTEXT.participantId()), eq(hubDid),
                 eq("https://[2001:db8::1]:7184/api/sts/token"));
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "https://192.0.2.10:7183 | https://192.0.2.10:7184/api/sts/token",
+            "https://IH.Example.TEST:7183 | https://ih.example.test:7184/api/sts/token",
+            "https://[2001:DB8::1]:7183 | https://[2001:db8::1]:7184/api/sts/token"})
+    void ensureControlPlaneContextWritesTheCanonicalIdentityHubHostInTheStsUrl(String identityHubUrl, String stsUrl) {
+        when(dataspace.getIdentityHubUrl()).thenReturn(identityHubUrl);
+        var hubDid = ParticipantIdentifierScheme.memberDid(MEMBER, SS_HOST);
+
+        service.ensureControlPlaneContext(MEMBER_CONTEXT, hubDid);
+
+        verify(controlPlaneClient).putParticipantContextConfig(eq(MEMBER_CONTEXT.participantId()), eq(hubDid), eq(stsUrl));
+    }
+
+    @Test
+    void ensureControlPlaneContextRefusesARegisteredAddressWithAPort() {
+        when(dataspace.getIdentityHubUrl()).thenReturn("");
+        when(globalConfProvider.getSecurityServerAddress(SERVER_ID)).thenReturn("ss.example.test:7183");
+        var hubDid = ParticipantIdentifierScheme.memberDid(MEMBER, SS_HOST);
+
+        assertThatThrownBy(() -> service.ensureControlPlaneContext(MEMBER_CONTEXT, hubDid))
+                .isInstanceOfSatisfying(XrdRuntimeException.class,
+                        e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.VALIDATION_ERROR.code()));
+        verifyNoInteractions(controlPlaneClient);
     }
 
     @Test

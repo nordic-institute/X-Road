@@ -102,12 +102,47 @@ class IdentityHubHostResolverTest {
     }
 
     @Test
-    void theUnresolvedReasonNamesEveryStateThatGivesNoRegisteredAddress() {
-        assertThat(IdentityHubHostResolver.UNRESOLVED_REASON)
-                .contains("identity-hub-url is not set")
-                .contains("not registered yet")
-                .contains("owner is not initialised")
-                .contains("global configuration is unavailable");
+    void canonicalisesTheHostOfTheConfiguredUrl() {
+        assertThat(resolver("https://IH.Example.ORG:7182", NOT_REGISTERED).resolve()).contains("ih.example.org");
+    }
+
+    @Test
+    void canonicalisesTheRegisteredAddressFallback() {
+        assertThat(resolver(null, new OwnAddress.Registered(SERVER_ID, "SS1.Example.ORG")).resolve())
+                .contains("ss1.example.org");
+    }
+
+    @Test
+    void convertsAnInternationalRegisteredAddressToItsAsciiForm() {
+        assertThat(resolver(null, new OwnAddress.Registered(SERVER_ID, "b\u00fccher.example")).resolve())
+                .contains("xn--bcher-kva.example");
+    }
+
+    @Test
+    void bracketsAnIpv6RegisteredAddress() {
+        assertThat(resolver(null, new OwnAddress.Registered(SERVER_ID, "2001:DB8::1")).resolve())
+                .contains("[2001:db8::1]");
+    }
+
+    @Test
+    void refusesARegisteredAddressWithAPort() {
+        var resolver = resolver(null, new OwnAddress.Registered(SERVER_ID, "ss1.example.org:7183"));
+
+        assertThatThrownBy(resolver::resolve)
+                .isInstanceOfSatisfying(XrdRuntimeException.class,
+                        e -> assertThat(e.getErrorCode()).isEqualTo(VALIDATION_ERROR.code()));
+    }
+
+    @Test
+    void theUnresolvedReasonOfEachAddressStateNamesItsCause() {
+        var prefix = "The identity hub host is unknown: xroad.proxy-ui-api.dataspace.identity-hub-url is not set and ";
+
+        assertThat(IdentityHubHostResolver.unresolvedReason(NOT_REGISTERED))
+                .isEqualTo(prefix + "this Security Server is not registered yet, so it has no registered address");
+        assertThat(IdentityHubHostResolver.unresolvedReason(new OwnAddress.GlobalConfUnavailable(new IllegalStateException())))
+                .isEqualTo(prefix + "global configuration is unavailable, so the registered address cannot be read");
+        assertThat(IdentityHubHostResolver.unresolvedReason(new OwnerNotInitialised()))
+                .isEqualTo(prefix + "the Security Server owner is not initialised, so it has no registered address");
     }
 
     private static IdentityHubHostResolver resolver(String identityHubUrl, OwnAddress address) {

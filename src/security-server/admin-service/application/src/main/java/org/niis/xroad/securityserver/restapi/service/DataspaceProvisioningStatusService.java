@@ -126,7 +126,7 @@ public class DataspaceProvisioningStatusService {
     @Nullable
     private String identityHubHostReason(OwnAddress address) {
         try {
-            return identityHubHostResolver.resolve(address).isEmpty() ? IdentityHubHostResolver.UNRESOLVED_REASON : null;
+            return identityHubHostResolver.resolve(address).isEmpty() ? IdentityHubHostResolver.unresolvedReason(address) : null;
         } catch (XrdRuntimeException e) {
             return e.getDetails();
         }

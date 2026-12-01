@@ -75,6 +75,9 @@ class DataspaceProvisioningStatusServiceTest {
 
     private static final String SYSTEM_PARTICIPANT_ID = ParticipantIdentifierScheme.SYSTEM_SEGMENT;
 
+    private static final String UNKNOWN_HOST_PREFIX =
+            "The identity hub host is unknown: xroad.proxy-ui-api.dataspace.identity-hub-url is not set and ";
+
     private static final ClientId OWNER = ClientId.Conf.create("TEST", "GOV", "1234");
     private static final String OWNER_CTX_ID = ParticipantIdentifierScheme.memberCtxId(OWNER);
     private static final String SYSTEM_HOLDER_PID_SLOT0 =
@@ -167,12 +170,34 @@ class DataspaceProvisioningStatusServiceTest {
     }
 
     @Test
-    void readStatusReportsTheReasonWhenNeitherTheUrlNorARegisteredAddressGivesAnIdentityHubHost() {
+    void readStatusReportsTheNotRegisteredReasonWhenTheAddressIsNotInGlobalConf() {
         lenient().when(dataspace.getIdentityHubUrl()).thenReturn("");
         when(globalConfProvider.getSecurityServerAddress(any())).thenReturn(null);
 
         assertThat(statusService.readStatus().server().identityHubHostReason())
-                .isEqualTo(IdentityHubHostResolver.UNRESOLVED_REASON);
+                .isEqualTo(UNKNOWN_HOST_PREFIX
+                        + "this Security Server is not registered yet, so it has no registered address");
+    }
+
+    @Test
+    void readStatusReportsTheGlobalConfReasonWhenGlobalConfCannotBeRead() {
+        lenient().when(dataspace.getIdentityHubUrl()).thenReturn("");
+        when(globalConfProvider.getSecurityServerAddress(any()))
+                .thenThrow(XrdRuntimeException.systemException(ErrorCode.INTERNAL_ERROR, "global conf unavailable"));
+
+        assertThat(statusService.readStatus().server().identityHubHostReason())
+                .isEqualTo(UNKNOWN_HOST_PREFIX
+                        + "global configuration is unavailable, so the registered address cannot be read");
+    }
+
+    @Test
+    void readStatusReportsTheOwnerReasonWhenTheOwnerIsNotInitialised() {
+        lenient().when(dataspace.getIdentityHubUrl()).thenReturn("");
+        when(serverConfRepository.getServerConf().getOwner()).thenReturn(null);
+
+        assertThat(statusService.readStatus().server().identityHubHostReason())
+                .isEqualTo(UNKNOWN_HOST_PREFIX
+                        + "the Security Server owner is not initialised, so it has no registered address");
     }
 
     @Test
