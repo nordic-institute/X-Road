@@ -138,7 +138,7 @@ If this Security Server uses an external operational monitoring daemon host, fir
 The Central Server fetches the DID documents on the DID port, so the DID port must accept connections from the Central Server and from other Security Servers. When the wizard stores a DID or DSP port that differs from its default, change the firewall rules to match.
 
 **Wizard preflight limits.** The wizard checks the disk, memory, V8 repository, PostgreSQL and operating system before it changes anything (see [What the wizard does](#what-the-wizard-does)). Two limits matter for the prerequisites:
-- The GPG key check uses plain `curl` on both operating systems, and so does the package index check on Ubuntu. Neither uses an `apt` proxy. On RHEL the package index check runs `dnf repoquery`, which uses the `dnf` proxy settings. On an Ubuntu host that reaches the repository only through a proxy, these checks report a problem even though the package download would work.
+- The GPG key check uses plain `curl` on both operating systems, and so does the package index check on Ubuntu. `curl` does not read the `apt` or `dnf` proxy settings. On RHEL the package index check runs `dnf repoquery`, which uses the `dnf` proxy settings. On a host that reaches the repository only through an `apt` or `dnf` proxy, the key check (and on Ubuntu also the index check) reports a problem even though the package download would work.
 - The PostgreSQL check connects to the `serverconf` database with the user name and password of the V7-format `/etc/xroad/db.properties`, and it reads `/etc/xroad/db_libpq.env` as the services do: `PGHOST` and `PGPORT` there win over the host and port of the JDBC URL. The `crudini` tool and the `psql` client must be installed. Step 9 needs the same connection after the services stop, so the wizard blocks early when PostgreSQL cannot be reached.
 
 ## Before you start
@@ -152,7 +152,7 @@ The Central Server fetches the DID documents on the DID port, so the DID port mu
 4. **Decide on execution mode** — interactive for hands-on upgrades, unattended for Ansible or automated runs.
 
 5. **Have these values ready** (you will pass them to the wizard):
-   - `XROAD_MIGRATION_CLI_URL` — URL to `migration-cli.jar`. The release sets the default, so set this value only to override it. Step 2 stops before any change to the system when `/etc/xroad/autologin` exists, no custom fetch-PIN script exists, and the downloaded jar cannot read the PIN file. Then set `XROAD_MIGRATION_CLI_URL` to the migration-cli jar of the release. The published `0.0.1-beta` jar does not migrate token PIN files (see [Migration-CLI sub-steps](#migration-cli-sub-steps)). For a PIN-file migration with another jar, use a jar built from the same commit as the X-Road 8 packages: run `./gradlew :tool:migration-cli:shadowJar` in the `src/` directory of the X-Road source tree and publish the jar from `src/tool/migration-cli/build/libs/` where the Security Server can download it. Publish the checksum file next to the jar, at the same URL followed by `.sha256` (`<URL>.sha256`): step 2 downloads it and stops when it is missing or does not match the jar. Create it with `sha256sum migration-cli.jar > migration-cli.jar.sha256`.
+   - `XROAD_MIGRATION_CLI_URL` — URL to `migration-cli.jar`. The release sets the default, so set this value only to override it. On a fresh run, step 2 stops before any change to the system when `/etc/xroad/autologin` exists, no custom fetch-PIN script exists, and the downloaded jar cannot read the PIN file. Then set `XROAD_MIGRATION_CLI_URL` to the migration-cli jar of the release. The published `0.0.1-beta` jar does not migrate token PIN files (see [Migration-CLI sub-steps](#migration-cli-sub-steps)). For a PIN-file migration with another jar, use a jar built from the same commit as the X-Road 8 packages: run `./gradlew :tool:migration-cli:shadowJar` in the `src/` directory of the X-Road source tree and publish the jar from `src/tool/migration-cli/build/libs/` where the Security Server can download it. Publish the checksum file next to the jar, at the same URL followed by `.sha256` (`<URL>.sha256`): step 2 downloads it and stops when it is missing or does not match the jar. Create it with `sha256sum migration-cli.jar > migration-cli.jar.sha256`.
    - `XROAD_REPO_BASE_URL` — base URL of the X-Road 8 package repository (default: `https://artifactory.niis.org`).
    - `XROAD_REPO_MAIN` — repository name for your distribution. Defaults: `xroad8-snapshot-deb` on Ubuntu, `xroad8-snapshot-rpm` on RHEL.
    - `OPENBAO_MIRROR` and `OPENBAO_MIRROR_USER` — only if you use a private OpenBao mirror; leave empty for the official `pkgs.openbao.org`.
@@ -293,7 +293,7 @@ Step 1a runs right after the version gate and writes nothing. It lists all probl
 
 Low memory is handled as follows:
 - **Interactive:** after the other checks, a "Low memory" yes/no prompt. Declining exits with code 130. A fresh run has changed nothing. On a resume, add memory and re-run the wizard to continue.
-- **Unattended** (`XROAD_UPGRADE_UNATTENDED=true`): the wizard fails, unless `XROAD_SKIP_RAM_CHECK` is set to a true value. With that value it prints a warning and continues. The values `true`, `yes`, `1` and `on` count as true, and `false`, `no`, `0` and `off` as false. Any other value stops the run. Use it only when you have sized the host yourself.
+- **Unattended** (`XROAD_MIGRATION_UNATTENDED=true`, which the wizard sets when `XROAD_UPGRADE_UNATTENDED=true`): the wizard fails, unless `XROAD_SKIP_RAM_CHECK` is set to a true value. With that value it prints a warning and continues. The values `true`, `yes`, `1` and `on` count as true, and `false`, `no`, `0` and `off` as false. Any other value stops the run. Use it only when you have sized the host yourself.
 
 On success the wizard prints `X-Road 8.0 upgrade completed successfully!` and the path of its log file.
 
@@ -404,7 +404,7 @@ Two semantics changed between X-Road 7 and X-Road 8. The wizard asks once for ea
 
 **DID and DSP ports** (`xroad.dsp.did-port`, `xroad.dsp.dsp-port`).
 
-- What they set: the port on which the server serves the documents of its decentralized identifiers (DIDs), and the port for the Dataspace Protocol (DSP).
+- What they set: the port on which the server serves the documents of its decentralised identifiers (DIDs), and the port for the Dataspace Protocol (DSP).
 - Defaults: 7183 for the DID port and 8183 for the DSP port. Each port is a number from 1024 to 65535, and the two ports must be different.
 - Interactive prompt: the wizard asks for each port in step 1b, right after the preflight and before it changes anything, with the default filled in. An invalid answer is asked again, and cancelling the question keeps the default.
 - Pre-set values: `XROAD_DID_PORT` and `XROAD_DSP_PORT`, set in the `--config-file` (`xroad-upgrade.conf`, see `xroad-upgrade.conf.sample`). A port that is set is not asked. An invalid value stops the wizard before it changes anything.
@@ -470,7 +470,7 @@ A failure hint in the wizard log ends with "re-run the wizard: it resumes at thi
 - A port that is not in the config file gets its default. The wizard does not remember ports that you typed in an earlier interactive run, unless step 12b stored them.
 - A sub-step that you declined in an earlier interactive run runs now.
 - A failure ends with exit 1 and a message in the wizard log.
-- Cleanup deletes the obsolete files unless `XROAD_DELETE_OBSOLETE_FILES` says no.
+- Cleanup deletes the obsolete files unless `XROAD_DELETE_OBSOLETE_FILES` is set to `no`, `false`, `0`, `n` or a value that the wizard does not recognise.
 
 Do not remove `/var/lib/xroad-upgrade` after the package step. The wizard then sees 8.x without `phase-packages.done` and refuses to continue. Remove it only before step 10 has upgraded the packages, or after a snapshot restore to 7.8:
 
@@ -490,11 +490,13 @@ Step 14 removes the V7 leftovers. The files below are removed whatever the migra
 - `/etc/xroad/conf.d/acme.yml`, `/etc/xroad/conf.d/mail.yml` and `/etc/xroad/db.properties.bak`.
 
 These files hold secrets that were migrated. The wizard removes each one only after its migration finished, and otherwise keeps it with a warning:
-- the PIN files `/etc/xroad/autologin` and `/usr/share/xroad/autologin/custom-fetch-pin.sh`, only when both of these hold: the migration CLI reported `Token PIN migration status: SUCCESS` or `PARTIAL_SUCCESS`, and the restarted `xroad-signer` logged `Autologin successful for token` in its current run. When the cleanup is going to delete the files, the wizard polls for that line for about 2 minutes. When the proof is missing, the wizard keeps both files and prints a warning. Check the signer, then delete the files by hand, see check 5 of the [Central Server Upgrade Guide](ig-cs_x-road_v8_central_server_upgrade_guide.md). The status `SKIPPED` keeps the files;
+- the PIN files `/etc/xroad/autologin` and `/usr/share/xroad/autologin/custom-fetch-pin.sh`, only when both of these hold: the migration CLI reported `Token PIN migration status: SUCCESS` or `PARTIAL_SUCCESS`, and the restarted `xroad-signer` logged `Autologin successful for token` in its current run. When the cleanup is going to delete the files, the wizard polls for that line for about 2 minutes. When the proof is missing, the wizard keeps both files and prints a warning. Check the signer, then delete the files by hand, see check 5 in [Post-upgrade verification](ig-cs_x-road_v8_central_server_upgrade_guide.md#post-upgrade-verification) of the Central Server Upgrade Guide. The status `SKIPPED` keeps the files;
 - the contents of the soft token directory `/etc/xroad/signer`, when `step-keyconf.done` exists. The directory itself stays, because the X-Road 8 signer package owns it;
 - `/etc/xroad/ssl/proxy-ui-api.key` and `/etc/xroad/ssl/proxy-ui-api.p12`, when the TLS phase is done and both `/etc/xroad/ssl/proxy-ui-api.crt` and `/etc/xroad/ssl/proxy-ui-api.key` exist (a keystore without a key file was not migrated, so it stays);
 - `/etc/xroad/ssl/acme.p12`, when the `acme-account-keys` sub-step is done;
 - the message log keystore named in `local.ini` `[message-log]` `messagelog-keystore`, when the `messagelog-db-encryption-keys` sub-step is done.
+
+The wizard deletes the files of this list before it purges the packages. If the purge fails, step 14 stops, but these secret files are already gone.
 
 **Declined sub-steps.** A migration sub-step that you declined leaves `/var/lib/xroad-upgrade/step-<id>.declined`. Cleanup then keeps the source file of that sub-step and prints a warning, because its content is not in the configuration database:
 - `configuration-anchor.xml`, for the `configuration-anchor` sub-step;
@@ -503,8 +505,6 @@ These files hold secrets that were migrated. The wizard removes each one only af
 - `acme.yml`, for the `file-to-db` sub-step of the ACME settings;
 - `mail.yml`, for the `file-to-db` sub-step of the mail settings.
 
-The wizard deletes these secret files before it purges the packages. If the purge fails, step 14 stops, but the secret files are already gone.
-
 These key locations stay, because X-Road 8 uses them:
 - `/etc/xroad/gpghome`: the X-Road 8 backup and restore scripts sign and verify with this GPG home. The PGP keys of the message log archive are copied to OpenBao, but the directory stays;
 - `/etc/xroad/ssl/internal.key` and `/etc/xroad/ssl/internal.crt`: the message log archive transfer script uses them by default;
@@ -512,7 +512,7 @@ These key locations stay, because X-Road 8 uses them:
 
 The step also purges the `xroad-*` packages that are in the dpkg state `rc` (removed, configuration left; Ubuntu only), and deletes the wizard state: `step-*.done`, `step-*.declined`, `phase-*.done`, `country-package.state`, `op-monitor.state`, `/var/tmp/migration-cli.jar` and its `.sha256`. The `upgrade.done` file stays as the record of the upgrade.
 
-An interactive run shows a list with the exact paths and asks first. An unattended run deletes unless `XROAD_DELETE_OBSOLETE_FILES` is `no`, `false`, `0` or `n`. The values `yes`, `true`, `1` and `y` delete. Any other value keeps the files and prints a warning.
+When `XROAD_DELETE_OBSOLETE_FILES` has a value, that value decides, in an interactive run too, and the wizard ignores its case. The values `yes`, `true`, `1` and `y` delete. The values `no`, `false`, `0` and `n` keep the files. Any other value keeps the files and prints a warning. When the variable is empty, an interactive run shows a list with the exact paths and asks first, and an unattended run deletes.
 
 **Kept secrets.** When the files are kept (you decline, or `XROAD_DELETE_OBSOLETE_FILES` says no or has an unrecognised value), the wizard prints the warning "Obsolete V7 files were kept. These hold the token PIN or private keys: <paths>. Move them off this host or delete them once you have verified the upgrade." It names the PIN files and the key files that are still on the host. The warning is printed before the completion message.
 
@@ -830,7 +830,9 @@ done
 
 **14. Clean up obsolete V7 files.** Once you have verified the upgrade (see [Post-upgrade verification](#post-upgrade-verification)) the following V7 files can be deleted — X-Road 8 no longer reads them. The list is the same as in [Cleanup](#cleanup).
 
-Note the message log keystore path first, because the next command deletes `local.ini`:
+First check which migration sub-steps you skipped. Do not delete the source file of a skipped sub-step: the configuration database does not have its content. The commands below delete `configuration-anchor.xml`, `devices.ini`, the `*.ini` files, `acme.yml` and `mail.yml`, so leave out of the commands the file of each skipped sub-step.
+
+Note the message log keystore path next, because the later command deletes `local.ini`:
 
 ```bash
 crudini --get /etc/xroad/conf.d/local.ini message-log messagelog-keystore 2>/dev/null || true
@@ -849,8 +851,8 @@ rm -f /var/tmp/migration-cli.jar /var/tmp/migration-cli.jar.sha256
 dpkg-query -W -f='${db:Status-Abbrev} ${Package}\n' 'xroad-*' | awk '$1=="rc" {print $2}' | xargs -r dpkg --purge
 ```
 
-`node.ini` stays, because it holds the node type. Do not delete the source file of a sub-step that you skipped: the configuration database does not have its content. Delete the files that hold migrated secrets only when their migration finished:
-- the PIN files `/etc/xroad/autologin` and `/usr/share/xroad/autologin/custom-fetch-pin.sh`, after `signer-token-pins` reported `Token PIN migration status: SUCCESS` or `PARTIAL_SUCCESS` and the signer logged `Autologin successful for token` since its last start (see check 5 of the [Central Server Upgrade Guide](ig-cs_x-road_v8_central_server_upgrade_guide.md));
+`node.ini` stays, because it holds the node type. Delete the files that hold migrated secrets only when their migration finished:
+- the PIN files `/etc/xroad/autologin` and `/usr/share/xroad/autologin/custom-fetch-pin.sh`, after `signer-token-pins` reported `Token PIN migration status: SUCCESS` or `PARTIAL_SUCCESS` and the signer logged `Autologin successful for token` since its last start (see check 5 in [Post-upgrade verification](ig-cs_x-road_v8_central_server_upgrade_guide.md#post-upgrade-verification) of the Central Server Upgrade Guide);
 - the contents of the soft token directory `/etc/xroad/signer`, after `keyconf` succeeded. Empty the directory and keep it, because the X-Road 8 signer package owns it: `find /etc/xroad/signer -mindepth 1 -delete`;
 - `/etc/xroad/ssl/proxy-ui-api.key` and `/etc/xroad/ssl/proxy-ui-api.p12`, after step 11 stored the TLS pair, which needs both `/etc/xroad/ssl/proxy-ui-api.crt` and `/etc/xroad/ssl/proxy-ui-api.key` (a keystore without a key file was not migrated, so keep it);
 - `/etc/xroad/ssl/acme.p12`, after `acme-account-keys` succeeded;
@@ -898,7 +900,7 @@ systemctl restart xroad-proxy-ui-api
 
 Port 80 must also be open, see [Prerequisites](#prerequisites).
 
-**2. Identity hub host.** The decentralized identifiers (DIDs) of the server always use the registered address and the DID port. The identity hub host is the host in two URLs: the credential service URL, which the server publishes in its DID document, and the Security Token Service URL. It is also the default subject alternative name (SAN) of the dataspace TLS certificate. The server takes the host from `xroad.proxy-ui-api.dataspace.identity-hub-url` when that setting has a value. Otherwise it takes the registered address from global configuration. It normalises the host: lower case, internationalized names converted to ASCII, IPv6 addresses in square brackets.
+**2. Identity hub host.** The decentralised identifiers (DIDs) of the server always use the registered address and the DID port. The identity hub host is the host in two URLs: the credential service URL, which the server publishes in its DID document, and the Security Token Service URL. It is also the default subject alternative name (SAN) of the dataspace TLS certificate. The server takes the host from `xroad.proxy-ui-api.dataspace.identity-hub-url` when that setting has a value. Otherwise it takes the registered address from global configuration. It normalises the host: lower case, non-ASCII names converted to ASCII (Punycode), IPv6 addresses in square brackets.
 
 The setting is empty on an upgraded server. Set it only when other parties must reach the credential service and the Security Token Service on another name. That name must be the one that these parties connect to. Set a full URL, as a system parameter in the admin UI (**Settings > System Parameters**) or from the command line, then restart `xroad-proxy-ui-api`. The service reads its configuration only at start, so a change needs the restart.
 
@@ -964,7 +966,7 @@ GET /api/v1/dataspace/provisioning-status
 Expect:
 - `participant_contexts[].credential_status` is `ISSUED` for every participant context. `ABSENT` means no credential request was made yet: the participant context does not exist, or global configuration lists no credential issuer. `PENDING` means a credential request is in flight. If either stays, see [Troubleshooting](#troubleshooting).
 - `server.publication_state` is `PUBLISHED`. The states are `NOT_SENT`, `SUBMITTED` (accepted by the Central Server, not yet in global configuration), `PUBLISHED` and `REJECTED`. `server.publication_reason` gives the reason when it is not `PUBLISHED`.
-- `server.identity_hub_host_reason` is absent. When present, it names why the identity hub host cannot be determined, and provisioning does not start. The causes are: this Security Server is not registered yet, global configuration is unavailable, or the Security Server owner is not initialised. Each cause means the server has no registered address. Fix the cause, or set `xroad.proxy-ui-api.dataspace.identity-hub-url` as in step 2.
+- `server.identity_hub_host_reason` is absent. When present, it names why the identity hub host cannot be determined, and provisioning does not start. The causes are: this Security Server is not registered yet, or the Security Server owner is not initialised (the server has no registered address); or global configuration is unavailable (the registered address cannot be read). Fix the cause, or set `xroad.proxy-ui-api.dataspace.identity-hub-url` as in step 2.
 
 ## Rollback
 
@@ -992,7 +994,7 @@ If step 8a succeeded but a later step failed, restore `/etc/xroad/db.properties.
 **If step 8 or a later step failed while the packages are still 7.8,** restore the V7 package repository:
 
 - Ubuntu: copy the oldest `/etc/apt/sources.list.d/xroad.list.v7.bak.<timestamp>` over `/etc/apt/sources.list.d/xroad.list`, then run `apt-get update`. Use the oldest file, because a newer one can already hold the V8 repository.
-- RHEL: copy each `/etc/yum.repos.d/xroad*.repo.v7.bak.<timestamp>` back to the same name without the `.v7.bak.<timestamp>` suffix, and remove the V8 repository file that step 8 added.
+- RHEL: copy each `/etc/yum.repos.d/xroad*.repo.v7.bak.<timestamp>` back to the same name without the `.v7.bak.<timestamp>` suffix. Then remove the V8 repository file that step 8 added with `dnf config-manager --add-repo <V8 repository URL>`. The URL is `XROAD_REPO_URL_OVERRIDE` when that is set, else `<XROAD_REPO_BASE_URL>/<XROAD_REPO_MAIN>`; the wizard log line `Adding V8 X-Road repository: <URL>` shows it. For a URL that ends in `.repo`, the file has the name of the downloaded file. For any other URL, dnf names the file after the URL and writes the URL as its `baseurl`: find it with `grep -l '<V8 repository URL>' /etc/yum.repos.d/*.repo`.
 
 **If step 10 started,** the X-Road units can still be masked. Before you run `systemctl start`, set the `UNITS` list as in [step 10 of the manual procedure](#manual-upgrade-procedure), unmask the units and reload systemd:
 
@@ -1107,7 +1109,8 @@ After the verify step, the X-Road 7 op-monitor key files and the `*.ini` files a
 
 - Wizard log: `xroad-upgrade-<timestamp>.log` in the directory where the wizard was invoked (overridable via `XROAD_INSTALLER_LOG_FILE`).
 - Migration-CLI output: captured in the wizard log.
-- Service logs: `journalctl -u xroad-<service>` and `/var/log/xroad/*.log`.
+- Service logs: `/var/log/xroad/*.log`, for example `signer.log`, `proxy.log`, `ds-identity-hub.log` and `ds-control-plane.log`.
+- Unit start failures and console output: the systemd journal, for example `journalctl -u xroad-signer`.
 
 **Sentinel files (resume after partial failure):**
 
@@ -1131,8 +1134,8 @@ Each `step-<id>.done` represents a completed migration-CLI sub-step, and each `p
 | `Service <name> did not stop within 60 seconds` | A service is stuck or has long-running connections | Investigate with `systemctl status <name>`; once stopped manually, re-run the wizard. This happens before the package step, so the wizard starts again from the beginning |
 | `Package manager reported success but xroad-securityserver version did not change` | V8 repository has no package for your CPU architecture, or the repo URL points to a wrong distribution | Verify `XROAD_REPO_BASE_URL` and `XROAD_REPO_MAIN`, confirm packages exist for your `dpkg --print-architecture` / `uname -m` |
 | PIN migration skipped: `No token PIN source found (checked … custom-fetch-pin.sh, … default-fetch-pin.sh and /etc/xroad/autologin)` | None of the three PIN sources exists, so `signer-token-pins` did nothing. The package upgrade removes `xroad-autologin` and its default script, so a PIN file that was lost or never created leaves no source | Restore `/etc/xroad/autologin` or the custom script from the `/etc/xroad` backup, or log in to the token by hand after the upgrade. Use a `migration-cli.jar` built from the same commit as the packages |
-| `The migration CLI at <URL> does not read the token PIN file /etc/xroad/autologin, which is the only source of the token PIN on this host` (step 2) | The host has only the PIN file `/etc/xroad/autologin`, no custom fetch-PIN script, and the downloaded `migration-cli.jar` cannot read the PIN file. The wizard stops before it changes the system and removes the downloaded jar | Set `XROAD_MIGRATION_CLI_URL` to the `migration-cli.jar` of the X-Road 8 release you are upgrading to (with its `.sha256` file), see [Before you start](#before-you-start), and re-run the wizard |
-| `Fetch-pin script not found`, step 12 fails (host with only the PIN file `/etc/xroad/autologin`) | The jar does not support the PIN file, such as the published `0.0.1-beta` jar | Delete `/var/tmp/migration-cli.jar`, set `XROAD_MIGRATION_CLI_URL` to a jar built from the same commit as the packages (with its `.sha256`), see [Before you start](#before-you-start), and re-run the wizard: it resumes at step 12 and downloads the new jar |
+| `The migration CLI at <URL> does not read the token PIN file /etc/xroad/autologin, which is the only source of the token PIN on this host` (step 2) | The host has only the PIN file `/etc/xroad/autologin`, no custom fetch-PIN script, and the downloaded `migration-cli.jar` cannot read the PIN file. On a fresh run the wizard stops before it changes the system and removes the downloaded jar. On a resume that downloads the jar again, the earlier steps have already changed the system | Set `XROAD_MIGRATION_CLI_URL` to the `migration-cli.jar` of the X-Road 8 release you are upgrading to (with its `.sha256` file), see [Before you start](#before-you-start), and re-run the wizard |
+| `Fetch-pin script not found`, step 12 fails (a resume on a host with the PIN file `/etc/xroad/autologin` and no custom fetch-PIN script) | The resume reuses a `/var/tmp/migration-cli.jar` from an earlier run, or one put there by hand, and that jar does not support the PIN file, such as the published `0.0.1-beta` jar. A fresh run rejects such a jar in step 2. A resume checks the jar only when it downloads it again, so it does not check a jar that is already there | Delete `/var/tmp/migration-cli.jar`, set `XROAD_MIGRATION_CLI_URL` to a jar built from the same commit as the packages (with its `.sha256`), see [Before you start](#before-you-start), and re-run the wizard: it resumes at step 12 and downloads the new jar |
 | `X-Road <8.x> is installed, but /var/lib/xroad-upgrade has no record that this wizard finished its package step` | The package step stopped half-way, or the server was upgraded by other means | For a stopped package step, follow the recovery steps in [Resuming after a failed run](#resuming-after-a-failed-run) |
 | `Package upgrade failed. V8 repo is active.` (step 10) | A package script failed, memory ran out, or the connection dropped | If `xroad-securityserver` is still 7.8, fix the cause and re-run the wizard. If it is 8.x, follow the recovery steps in [Resuming after a failed run](#resuming-after-a-failed-run) |
 | `participant_contexts[].credential_status` stays `ABSENT` or `PENDING`, or `server.publication_state` stays `NOT_SENT` or `SUBMITTED` | The server has no dataspace TLS certificate, so the DID port and the other dataspace ports are closed (`GET /api/v1/ds-tls-certificate` shows `"key_generated": false` or no `certificate`), or the identity hub host is unknown or not reachable by the Central Server, or global configuration does not list a credential issuer yet | Give the server a dataspace TLS certificate, see step 3 of [Post-upgrade Dataspace](#post-upgrade-dataspace). Then read `server.identity_hub_host_reason` and `server.publication_reason` in the provisioning status. Check the identity hub host (step 2), the DID port 7183 (or your chosen port) from the Central Server, and the log files `/var/log/xroad/ds-identity-hub.log` and `/var/log/xroad/ds-control-plane.log`. See [Post-upgrade Dataspace](#post-upgrade-dataspace) |
