@@ -2,7 +2,7 @@
 
 **Technical Specification**
 
-Version: 1.20  
+Version: 1.21  
 Doc. ID: PR-MSERV
 
 | Date       | Version | Description                                                                  | Author               |
@@ -35,6 +35,7 @@ Doc. ID: PR-MSERV
 | 07.03.2025 | 1.18    | Add *clientRename* management service and update *clientReg* service         | Ovidijus Narkevičius |
 | 29.04.2025 | 1.19    | Add *maintenanceModeEnable* and *maintenanceModeDisable* management services | Ovidijus Narkevičius |
 | 29.04.2025 | 1.20    | Update Introduction section                                                  | Mohamed Elbeltagy    |
+| 01.12.2026 | 1.21    | Add *systemDidReg* and *memberDidReg* management services                    | Justas Samuolis      |
 
 ## Table of Contents <!-- omit in toc -->
 
@@ -54,6 +55,9 @@ Doc. ID: PR-MSERV
   - [2.9 *clientRename* - Rename Security Server Client Subsystem](#29-clientrename---rename-security-server-client-subsystem)
   - [2.10 *maintenanceModeEnable* - Enable Maintenance Mode for the Security Server](#210-maintenancemodeenable---enable-maintenance-mode-for-the-security-server)
   - [2.11 *maintenanceModeDisable* - Disable Maintenance Mode for the Security Server](#211-maintenancemodedisable---disable-maintenance-mode-for-the-security-server)
+  - [2.12 *systemDidReg* - Security Server SYSTEM DID and DSP Base URL Registration](#212-systemdidreg---security-server-system-did-and-dsp-base-url-registration)
+  - [2.13 *memberDidReg* - Security Server Member DID Registration](#213-memberdidreg---security-server-member-did-registration)
+  - [2.14 Size Limits of Management Requests](#214-size-limits-of-management-requests)
 - [Annex A. Example messages](#annex-a-example-messages)
   - [A.1 clientReg](#a1-clientreg)
   - [A.2 clientDeletion](#a2-clientdeletion)
@@ -66,6 +70,8 @@ Doc. ID: PR-MSERV
   - [A.9 clientRename](#a9-clientrename)
   - [A.10 maintenanceModeEnable](#a10-maintenancemodeenable)
   - [A.11 maintenanceModeDisable](#a11-maintenancemodedisable)
+  - [A.12 systemDidReg](#a12-systemdidreg)
+  - [A.13 memberDidReg](#a13-memberdidreg)
 - [Annex B WSDL File for Management Services](#annex-b-wsdl-file-for-management-services)
 
 ## License
@@ -98,8 +104,12 @@ Management services are services provided by the X-Road governing organization t
 
 * *maintenanceModeDisable* - disabling Security Server's maintenance mode.
 
+* *systemDidReg* - registering the SYSTEM DID and the DSP base URL of the Security Server.
 
-The management services are implemented as standard X-Road services (see \[[PR-MESS](#Ref_PR-MESS)\] for detailed description of the protocol) that are offered by the X-Road governing authority. The exception is the *authCertReg* service that, for technical reasons, is implemented as HTTPS POST (see below for details).
+* *memberDidReg* - registering the DIDs of the members that the Security Server serves.
+
+
+The management services are implemented as standard X-Road services (see \[[PR-MESS](#Ref_PR-MESS)\] for detailed description of the protocol) that are offered by the X-Road governing authority. The exceptions are the *authCertReg* and *systemDidReg* services that, for technical reasons, are implemented as HTTPS POST (see below for details).
 
 This protocol builds on existing transport and message encoding mechanisms. Therefore, this specification does not cover the technical details and error conditions related to making HTTPS requests together with processing MIME-encoded messages. These concerns are discussed in detail in their respective standards.
 
@@ -344,6 +354,24 @@ The request is sent using HTTP POST method. The content type of the request MUST
 
 The response echoes back the server and the client fields of the request and adds the field *requestId*.
 
+The *addressChange* request does not change. An address change also affects the DIDs and the DSP base URL that the Security Server has published with the *systemDidReg* and *memberDidReg* requests (see sections [2.12](#212-systemdidreg---security-server-system-did-and-dsp-base-url-registration) and [2.13](#213-memberdidreg---security-server-member-did-registration)). The Security Server handles this in the following way.
+
+1. The Security Server waits until the global configuration carries the new address.
+
+2. The Security Server re-identifies. It retires each binding that has a host other than the new address, and it creates new DIDs for the new address.
+
+3. The Security Server sends the *systemDidReg* request and the *memberDidReg* request again with the new values.
+
+The Central Server compares each sent value with the value that it has stored. The SYSTEM DID and the DSP base URL are one pair and are compared and replaced together. Each member DID is compared alone. The Central Server applies the following rules.
+
+* If the sent value is equal to the stored value, the Central Server accepts the request and changes nothing.
+
+* If the stored value is stale, the Central Server replaces it with the sent value. A stored value is stale when its host differs from the registered address of the Security Server, or when the registered address cannot be read as a host. The SYSTEM values are stale when the host of the stored SYSTEM DID or of the stored DSP base URL differs from the registered address.
+
+* If the stored value is not stale and differs from the sent value, the Central Server does not replace it. It refuses the sent value as a fixable conflict with the reason *VALUE_DIFFERS*.
+
+Before the comparison, the Central Server validates the sent value. For example, it refuses a DID whose host is not the registered address, with the reason *HOST_DIFFERS*. The reasons are listed in sections 2.12 and 2.13. Only an administrator of the Central Server can replace a stored value that is not stale.
+
 An example of the address change request and response is given in [Annex A.6](#a6-addresschange)).
 
 ### 2.7 *clientDisable* - Disable Security Server Client Subsystem Temporarily
@@ -528,6 +556,198 @@ The request is sent using HTTP POST method. The content type of the request MUST
 The response echoes back the client and the server fields of the request and adds the field *requestId*.
 
 An example of the maintenance mode disable request and response is given in [Annex A.11](#a11-maintenanceModeDisable).
+
+### 2.12 *systemDidReg* - Security Server SYSTEM DID and DSP Base URL Registration
+
+The *systemDidReg* service is invoked by the Security Server to register its SYSTEM DID and its DSP base URL at the Central Server. The two values are stored together as one pair.
+
+The body of the SYSTEM DID registration message (request or response) contains the following fields:
+
+* **server** – identifier of the Security Server that the values belong to;
+
+* **systemDid** – SYSTEM DID of the Security Server;
+
+* **dspBaseUrl** – DSP base URL of the Security Server;
+
+* **requestId** – for responses only, unique identifier of the request that is stored in the Central Server database \[[DM-CS](#Ref_DM-CS)\].
+
+The XML Schema fragment of the SYSTEM DID registration request body is shown below. For clarity, documentation in the schema fragment is omitted. The WSDL in [Annex B](#annex-b-wsdl-file-for-management-services) has no operation for this service, as it has none for *authCertReg*.
+
+```xml
+<xsd:complexType name="SystemDidRegRequestType">
+    <xsd:sequence>
+        <xsd:element name="server" type="id:XRoadSecurityServerIdentifierType"/>
+        <xsd:element name="systemDid" type="string"/>
+        <xsd:element name="dspBaseUrl" type="string"/>
+        <xsd:element name="requestId" type="tns:RequestIdType" minOccurs="0"/>
+    </xsd:sequence>
+</xsd:complexType>
+```
+
+Like the *authCertReg* request, the SYSTEM DID registration request is not sent as a regular X-Road request and is not negotiated over the data space protocol (DSP). The Security Server sends it directly to the registration service of the Central Server with HTTPS POST. When making the HTTPS connection the client MUST verify that the server uses the TLS certificate that is given in the global configuration.
+
+The request is sent using HTTP POST method. The content type of the request MUST be *multipart/related* and the request MUST contain the same six MIME parts as the *authCertReg* request (see section [2.3](#23-authcertreg---security-server-authentication-certificate-registration)), with the following differences.
+
+1. The SOAP request message MUST contain the three data fields (*server*, *systemDid*, *dspBaseUrl*).
+
+2. The authentication key signs the SOAP request message, and the authentication certificate in the fourth MIME part MUST be an authentication certificate that is registered to the Security Server named in the *server* field.
+
+3. The Security Server's owner signs the SOAP request message in the third MIME part, as in the *authCertReg* request. The client in the SOAP header MUST be the owner of the Security Server.
+
+If the request is accepted, the Central Server responds with an X-Road response message (content type MUST be *text/xml*). The response echoes back the three fields of the SOAP request and adds the field *requestId*.
+
+If the Central Server refuses the request, it responds with a SOAP fault message. When the Central Server refuses the values, the *faultcode* is one of the following codes and the *faultstring* is the reason of the refusal. The HTTP status of a SOAP fault is 500.
+
+| Fault code                    | Meaning                                                                     |
+| ----------------------------- | --------------------------------------------------------------------------- |
+| *system_did_final_conflict*   | A final conflict. See the final reasons below.                              |
+| *system_did_fixable_conflict* | A fixable conflict. See the fixable reasons below.                          |
+| *system_did_not_resolved*     | The Central Server could not resolve the SYSTEM DID. See the reasons below. |
+
+The Central Server validates the values and then compares them with the values that it has stored (see section [2.6](#26-addresschange---security-server-address-change) for the replacement rules). An equal resend is accepted. If the SYSTEM DID is new for the Security Server, the Central Server also resolves it. The reasons are grouped as follows.
+
+*Final conflict.* The value itself is not valid, or the request does not belong to the server. The same value is refused again.
+
+| Reason                         | Meaning                                                                       |
+| ------------------------------ | ----------------------------------------------------------------------------- |
+| *WRONG_SCHEME*                 | The DID is not a *did:web* DID of scheme version *v1*.                        |
+| *DID_TOO_LONG*                 | The DID is longer than 4000 characters.                                       |
+| *NOT_CANONICAL*                | The authority in the DID is not in its canonical form.                        |
+| *NON_ASCII_HOST*               | The host in the DID, or the registered address, is not ASCII. This is a fixable conflict when the registered address of the Security Server is not ASCII. |
+| *UNDECODABLE_DID*              | The DID has the shape of a *v1* DID but cannot be decoded.                    |
+| *FOREIGN_SYSTEM_DID*           | The SYSTEM DID is not the own *v1:system* DID of the Security Server.         |
+| *DSP_BASE_URL_NOT_HTTPS*       | The DSP base URL does not use *https*.                                        |
+| *DSP_BASE_URL_MALFORMED*       | The DSP base URL is not a URL, or has an invalid port, user information, a query or a fragment. |
+| *DSP_BASE_URL_NOT_CANONICAL*   | The authority in the DSP base URL is not in its canonical form.               |
+| *DSP_BASE_URL_NON_ASCII_HOST*  | The host in the DSP base URL is not ASCII.                                    |
+| *CERTIFICATE_OF_ANOTHER_SERVER* | The authentication certificate belongs to a Security Server other than the one in the *server* field. |
+
+*Fixable conflict.* The Central Server state decides the answer. The same value can be accepted after the state changes, for example after an address change.
+
+| Reason                         | Meaning                                                                       |
+| ------------------------------ | ----------------------------------------------------------------------------- |
+| *HOST_DIFFERS*                 | The host in the DID is not the registered address of the Security Server.     |
+| *DSP_BASE_URL_HOST_DIFFERS*    | The host in the DSP base URL is not the registered address.                   |
+| *UNPARSEABLE_REGISTERED_ADDRESS* | The registered address cannot be read as a host.                            |
+| *VALUE_DIFFERS*                | The stored pair is not stale and differs from the sent pair.                  |
+| *DID_HELD_BY_ANOTHER_SERVER*   | The DID is stored for another Security Server.                                |
+| *OWNER_CHANGED*                | The Security Server named in the request does not exist under this owner, and the certificate belongs to a Security Server that has the same instance and server code under another owner. |
+
+*Not resolved.* The reason is one of the following.
+
+| Reason                  | Meaning                                                              |
+| ----------------------- | -------------------------------------------------------------------- |
+| *MALFORMED_DID*         | The DID cannot be resolved because it is malformed.                  |
+| *NO_DOCUMENT*           | No DID document was found for the DID.                               |
+| *ID_MISMATCH*           | The DID document has an identifier other than the DID.               |
+| *FETCH_FAILURE*         | The DID document could not be fetched.                               |
+| *RESOLVER_UNAVAILABLE*  | The Central Server could not get an answer from the DID resolver.    |
+
+An example of the SYSTEM DID registration request, response and SOAP fault is given in [Annex A.12](#a12-systemdidreg).
+
+### 2.13 *memberDidReg* - Security Server Member DID Registration
+
+The *memberDidReg* service is invoked by the Security Server to register the DIDs of the members that it serves. The Security Server sends one entry for each served member, in one request.
+
+The body of the member DID registration message (request or response) contains the following fields:
+
+* **server** – identifier of the Security Server that serves the members;
+
+* **entry** – one or more entries. Each entry contains the following fields:
+  * **member** – identifier of a member that the Security Server serves;
+  * **did** – DID of that member;
+
+* **requestId** – for responses only, unique identifier of the request that is stored in the Central Server database \[[DM-CS](#Ref_DM-CS)\];
+
+* **result** – for responses only, the result of one entry. Each result contains the following fields:
+  * **member** – identifier of the member of the entry;
+  * **status** – status of the entry;
+  * **reason** – optional, the reason when the status is not *STORED*.
+
+The XML Schema fragment of the member DID registration request and response body is shown below. For clarity, documentation in the schema fragment is omitted. The type of the response extends the type of the request. The WSDL in [Annex B](#annex-b-wsdl-file-for-management-services) contains the operation of this service.
+
+```xml
+<xsd:complexType name="MemberDidRegRequestType">
+    <xsd:sequence>
+        <xsd:element name="server" type="id:XRoadSecurityServerIdentifierType"/>
+        <xsd:element name="entry" type="tns:MemberDidRegEntryType" maxOccurs="unbounded"/>
+        <xsd:element name="requestId" type="tns:RequestIdType" minOccurs="0"/>
+    </xsd:sequence>
+</xsd:complexType>
+
+<xsd:complexType name="MemberDidRegEntryType">
+    <xsd:sequence>
+        <xsd:element name="member" type="id:XRoadClientIdentifierType"/>
+        <xsd:element name="did" type="string"/>
+    </xsd:sequence>
+</xsd:complexType>
+
+<xsd:complexType name="MemberDidRegResponseType">
+    <xsd:complexContent>
+        <xsd:extension base="tns:MemberDidRegRequestType">
+            <xsd:sequence>
+                <xsd:element name="result" type="tns:MemberDidRegResultType" minOccurs="0" maxOccurs="unbounded"/>
+            </xsd:sequence>
+        </xsd:extension>
+    </xsd:complexContent>
+</xsd:complexType>
+
+<xsd:complexType name="MemberDidRegResultType">
+    <xsd:sequence>
+        <xsd:element name="member" type="id:XRoadClientIdentifierType"/>
+        <xsd:element name="status" type="string"/>
+        <xsd:element name="reason" type="string" minOccurs="0"/>
+    </xsd:sequence>
+</xsd:complexType>
+```
+
+The request is a regular X-Road message, signed by the owner of the Security Server. Like the other management requests except *authCertReg* and *systemDidReg*, it goes through the Security Server's own proxy to the management Security Server. The call is negotiated over the data space protocol (DSP) when the management Security Server has published its SYSTEM DID in the global configuration. Otherwise it is an unnegotiated X-Road call. The request is sent using HTTP POST method. The content type of the request MUST be *multipart/related* and the request MUST contain the following MIME parts.
+
+1. X-Road SOAP request message. The message MUST contain the regular X-Road headers and the data fields (*server* and one or more *entry*). The content type of this part MUST be *text/xml*.
+
+2. Signature of the owner member of the Security Server. The MIME part must contain signature of the SOAP request message, created with the private key corresponding to a **signing certificate** of the owner member. The content type of this part must be *application/octet-stream*. Additionally, the part MUST include header field *signature-algorithm-ID* that identifies the signature algorithm. Currently supported signature algorithms are *SHA256withRSA*, *SHA384withRSA*, *SHA512withRSA*, *SHA256withRSAandMGF1*, *SHA384withRSAandMGF1*, and *SHA512withRSAandMGF1*.
+
+3. Signing certificate of the owner member that was used to create the second MIME part. The content type of this part MUST be *application/octet-stream*.
+
+4. OCSP response certifying that the owner member's signing certificate was valid at the time of creation of the request. The content type of this part MUST be *application/octet-stream*.
+
+The client in the SOAP header and the subject of the signing certificate MUST be the owner of the Security Server.
+
+The Central Server answers each entry separately. The response echoes back the server and the entries of the request and adds the field *requestId* and one *result* for each entry. The results are in the same order as the entries in the request. The response is a normal response message, also when some or all of the entries are refused.
+
+The status of a result is one of the following.
+
+| Status              | Meaning                                                                                  |
+| ------------------- | ---------------------------------------------------------------------------------------- |
+| *STORED*            | The Central Server stored the DID, or it already had the same DID. There is no reason.   |
+| *FINAL_CONFLICT*    | The DID is refused and the same DID is refused again. The result has a reason.           |
+| *FIXABLE_CONFLICT*  | The DID is refused because of the Central Server state. The result has a reason.         |
+| *NOT_RESOLVED*      | The Central Server could not resolve the DID. The result has a reason.                   |
+
+The reasons are the reasons that section [2.12](#212-systemdidreg---security-server-system-did-and-dsp-base-url-registration) lists, with the following differences. The reasons that are only for the SYSTEM values (*FOREIGN_SYSTEM_DID*, *CERTIFICATE_OF_ANOTHER_SERVER* and the reasons that start with *DSP_BASE_URL_*) do not occur in a member result. The reasons *DID_OF_OTHER_MEMBER*, *CONFLICTING_DUPLICATE*, *MEMBER_NOT_SERVED* and *SYSTEM_VALUES_NOT_STORED* occur only in a member result.
+
+| Status              | Reason                        | Meaning                                                                          |
+| ------------------- | ----------------------------- | -------------------------------------------------------------------------------- |
+| *FINAL_CONFLICT*    | *DID_OF_OTHER_MEMBER*         | The DID decodes to a participant other than the member of the entry: another member or a SYSTEM participant. |
+| *FINAL_CONFLICT*    | *CONFLICTING_DUPLICATE*       | The request names the same member with more than one different DID. All entries of that member get this result. |
+| *FIXABLE_CONFLICT*  | *MEMBER_NOT_SERVED*           | The member is neither the owner nor a client of the Security Server.             |
+| *FIXABLE_CONFLICT*  | *SYSTEM_VALUES_NOT_STORED*    | The Central Server has not yet stored the SYSTEM DID and the DSP base URL of the Security Server. Send the *systemDidReg* request first. |
+
+The other reasons keep the status and the meaning that they have in section 2.12. The reason *OWNER_CHANGED* is given to every entry when the Security Server does not exist under the owner that sent the request. The reasons *WRONG_SCHEME*, *DID_TOO_LONG*, *NOT_CANONICAL*, *NON_ASCII_HOST* and *UNDECODABLE_DID* are final conflicts, with the same exception for *NON_ASCII_HOST*. The reasons *HOST_DIFFERS*, *UNPARSEABLE_REGISTERED_ADDRESS*, *VALUE_DIFFERS* and *DID_HELD_BY_ANOTHER_SERVER* are fixable conflicts. A *NOT_RESOLVED* result has one of the not resolved reasons of section 2.12. The replacement rules for a stored member DID are in section [2.6](#26-addresschange---security-server-address-change).
+
+A problem with the whole request is a SOAP fault, not a result. For example, a request with no entries is refused with the fault *invalid_request*. A request that is too large is refused with the fault *request_too_large* (see section [2.14](#214-size-limits-of-management-requests)).
+
+An example of the member DID registration request and response is given in [Annex A.13](#a13-memberdidreg).
+
+### 2.14 Size Limits of Management Requests
+
+The Central Server limits the size of a management request in two ways. Both refusals use the SOAP fault code *request_too_large*.
+
+* **Number of entries.** A *memberDidReg* request MUST NOT have more entries than the entry cap. The default cap is 100 entries. The Central Server administrator sets it with the Central Server system parameter *management-requests.member-did-reg-max-entries* in the *[admin-service]* section (full key *xroad.admin-service.management-requests.member-did-reg-max-entries*). The allowed values are from 1 to 1000. When a request has more entries, the *faultstring* is the number of the cap, for example *100*.
+
+* **Size of the request.** The request body, with all its MIME parts, MUST NOT be larger than 100,000 bytes. This limit is fixed and applies to every management request, including the *authCertReg* and *systemDidReg* requests. A larger body is refused with the *faultstring* *Request size limit 100000 exceeded*. A high entry cap does not raise this limit, so a request with many entries can reach it before it reaches the cap.
+
+A SOAP fault is sent with HTTP status 500. The fault contains the fault code, the fault string and, in the element *detail*, a trace identifier of the failed request.
 
 
 ## Annex A. Example messages
@@ -1679,7 +1899,240 @@ Response message
 </SOAP-ENV:Envelope>
 ```
 
+### A.12 systemDidReg
+
+Request message
+
+```xml
+--jetty832974847lp2nei0x
+Content-Type: text/xml; charset=UTF-8
+
+<?xml version="1.0" encoding="utf-8" ?>
+<SOAP-ENV:Envelope xmlns:SOAP-ENV="http://schemas.xmlsoap.org/soap/envelope/"
+                   xmlns:id="http://x-road.eu/xsd/identifiers" xmlns:xroad="http://x-road.eu/xsd/xroad.xsd">
+    <SOAP-ENV:Header xmlns:ns4="http://x-road.eu/xsd/representation.xsd">
+        <xroad:client id:objectType="MEMBER">
+            <id:xRoadInstance>DEV</id:xRoadInstance>
+            <id:memberClass>COM</id:memberClass>
+            <id:memberCode>222</id:memberCode>
+        </xroad:client>
+        <xroad:service id:objectType="SERVICE">
+            <id:xRoadInstance>DEV</id:xRoadInstance>
+            <id:memberClass>COM</id:memberClass>
+            <id:memberCode>222</id:memberCode>
+            <id:serviceCode>systemDidReg</id:serviceCode>
+        </xroad:service>
+        <xroad:id>7f47514b-a6eb-40ce-afea-34e81d7b38a3</xroad:id>
+        <xroad:protocolVersion>4.0</xroad:protocolVersion>
+    </SOAP-ENV:Header>
+    <SOAP-ENV:Body>
+        <xroad:systemDidReg>
+            <xroad:server id:objectType="SERVER">
+                <id:xRoadInstance>DEV</id:xRoadInstance>
+                <id:memberClass>COM</id:memberClass>
+                <id:memberCode>222</id:memberCode>
+                <id:serverCode>SS1</id:serverCode>
+            </xroad:server>
+            <xroad:systemDid>did:web:ss1.example.org:v1:system</xroad:systemDid>
+            <xroad:dspBaseUrl>https://ss1.example.org:8183/api/dsp</xroad:dspBaseUrl>
+        </xroad:systemDidReg>
+    </SOAP-ENV:Body>
+</SOAP-ENV:Envelope>
+--jetty832974847lp2nei0x
+Content-Type: application/octet-stream
+signature-algorithm-id: SHA512withRSA
+
+[AUTHENTICATION KEY SIGNATURE BYTES]
+--jetty832974847lp2nei0x
+Content-Type: application/octet-stream
+signature-algorithm-id: SHA512withRSA
+
+[SECURITY SERVER OWNER SIGNATURE BYTES]
+--jetty832974847lp2nei0x
+Content-Type: application/octet-stream
+
+[AUTHENTICATION CERTIFICATE BYTES]
+--jetty832974847lp2nei0x
+Content-Type: application/octet-stream
+
+[OWNER CERTIFICATE BYTES]
+--jetty832974847lp2nei0x
+Content-Type: application/octet-stream
+
+[OWNER CERTIFICATE OCSP RESPONSE BYTES]
+--jetty832974847lp2nei0x--
+```
+
+Response message
+
+```xml
+<?xml version="1.0" encoding="utf-8" ?>
+<SOAP-ENV:Envelope xmlns:SOAP-ENV="http://schemas.xmlsoap.org/soap/envelope/"
+                   xmlns:id="http://x-road.eu/xsd/identifiers" xmlns:xroad="http://x-road.eu/xsd/xroad.xsd">
+    <SOAP-ENV:Header xmlns:ns4="http://x-road.eu/xsd/representation.xsd">
+        <xroad:client id:objectType="MEMBER">
+            <id:xRoadInstance>DEV</id:xRoadInstance>
+            <id:memberClass>COM</id:memberClass>
+            <id:memberCode>222</id:memberCode>
+        </xroad:client>
+        <xroad:service id:objectType="SERVICE">
+            <id:xRoadInstance>DEV</id:xRoadInstance>
+            <id:memberClass>COM</id:memberClass>
+            <id:memberCode>222</id:memberCode>
+            <id:serviceCode>systemDidReg</id:serviceCode>
+        </xroad:service>
+        <xroad:id>7f47514b-a6eb-40ce-afea-34e81d7b38a3</xroad:id>
+        <xroad:protocolVersion>4.0</xroad:protocolVersion>
+    </SOAP-ENV:Header>
+    <SOAP-ENV:Body>
+        <xroad:systemDidRegResponse>
+            <xroad:server id:objectType="SERVER">
+                <id:xRoadInstance>DEV</id:xRoadInstance>
+                <id:memberClass>COM</id:memberClass>
+                <id:memberCode>222</id:memberCode>
+                <id:serverCode>SS1</id:serverCode>
+            </xroad:server>
+            <xroad:systemDid>did:web:ss1.example.org:v1:system</xroad:systemDid>
+            <xroad:dspBaseUrl>https://ss1.example.org:8183/api/dsp</xroad:dspBaseUrl>
+            <xroad:requestId>1133</xroad:requestId>
+        </xroad:systemDidRegResponse>
+    </SOAP-ENV:Body>
+</SOAP-ENV:Envelope>
+```
+
+SOAP fault message, when the stored values are not stale and differ from the sent values
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<SOAP-ENV:Envelope xmlns:SOAP-ENV="http://schemas.xmlsoap.org/soap/envelope/">
+    <SOAP-ENV:Body>
+        <SOAP-ENV:Fault>
+            <faultcode>system_did_fixable_conflict</faultcode>
+            <faultstring>VALUE_DIFFERS</faultstring>
+            <faultactor></faultactor>
+            <detail>
+                <faultDetail xmlns="">4f2c9a7e1b3d5a60</faultDetail>
+            </detail>
+        </SOAP-ENV:Fault>
+    </SOAP-ENV:Body>
+</SOAP-ENV:Envelope>
+```
+
+### A.13 memberDidReg
+
+Request message
+
+```xml
+--jetty832974847lp2nei0x
+Content-Type: text/xml; charset=UTF-8
+
+<?xml version="1.0" encoding="utf-8" ?>
+<SOAP-ENV:Envelope xmlns:SOAP-ENV="http://schemas.xmlsoap.org/soap/envelope/"
+                   xmlns:id="http://x-road.eu/xsd/identifiers" xmlns:xroad="http://x-road.eu/xsd/xroad.xsd">
+    <SOAP-ENV:Header xmlns:ns4="http://x-road.eu/xsd/representation.xsd">
+        <xroad:client id:objectType="MEMBER">
+            <id:xRoadInstance>DEV</id:xRoadInstance>
+            <id:memberClass>COM</id:memberClass>
+            <id:memberCode>222</id:memberCode>
+        </xroad:client>
+        <xroad:service id:objectType="SERVICE">
+            <id:xRoadInstance>DEV</id:xRoadInstance>
+            <id:memberClass>COM</id:memberClass>
+            <id:memberCode>222</id:memberCode>
+            <id:serviceCode>memberDidReg</id:serviceCode>
+        </xroad:service>
+        <xroad:id>7f47514b-a6eb-40ce-afea-34e81d7b38a3</xroad:id>
+        <xroad:protocolVersion>4.0</xroad:protocolVersion>
+    </SOAP-ENV:Header>
+    <SOAP-ENV:Body>
+        <xroad:memberDidReg>
+            <xroad:server id:objectType="SERVER">
+                <id:xRoadInstance>DEV</id:xRoadInstance>
+                <id:memberClass>COM</id:memberClass>
+                <id:memberCode>222</id:memberCode>
+                <id:serverCode>SS1</id:serverCode>
+            </xroad:server>
+            <xroad:entry>
+                <xroad:member id:objectType="MEMBER">
+                    <id:xRoadInstance>DEV</id:xRoadInstance>
+                    <id:memberClass>COM</id:memberClass>
+                    <id:memberCode>222</id:memberCode>
+                </xroad:member>
+                <xroad:did>did:web:ss1.example.org:v1:DEV:COM:222</xroad:did>
+            </xroad:entry>
+        </xroad:memberDidReg>
+    </SOAP-ENV:Body>
+</SOAP-ENV:Envelope>
+--jetty832974847lp2nei0x
+Content-Type: application/octet-stream
+signature-algorithm-id: SHA512withRSA
+
+[OWNER SIGNATURE BYTES]
+--jetty832974847lp2nei0x
+Content-Type: application/octet-stream
+
+[OWNER CERTIFICATE BYTES]
+--jetty832974847lp2nei0x
+Content-Type: application/octet-stream
+
+[OWNER CERTIFICATE OCSP RESPONSE BYTES]
+--jetty832974847lp2nei0x--
+```
+
+Response message
+
+```xml
+<?xml version="1.0" encoding="utf-8" ?>
+<SOAP-ENV:Envelope xmlns:SOAP-ENV="http://schemas.xmlsoap.org/soap/envelope/"
+                   xmlns:id="http://x-road.eu/xsd/identifiers" xmlns:xroad="http://x-road.eu/xsd/xroad.xsd">
+    <SOAP-ENV:Header xmlns:ns4="http://x-road.eu/xsd/representation.xsd">
+        <xroad:client id:objectType="MEMBER">
+            <id:xRoadInstance>DEV</id:xRoadInstance>
+            <id:memberClass>COM</id:memberClass>
+            <id:memberCode>222</id:memberCode>
+        </xroad:client>
+        <xroad:service id:objectType="SERVICE">
+            <id:xRoadInstance>DEV</id:xRoadInstance>
+            <id:memberClass>COM</id:memberClass>
+            <id:memberCode>222</id:memberCode>
+            <id:serviceCode>memberDidReg</id:serviceCode>
+        </xroad:service>
+        <xroad:id>7f47514b-a6eb-40ce-afea-34e81d7b38a3</xroad:id>
+        <xroad:protocolVersion>4.0</xroad:protocolVersion>
+    </SOAP-ENV:Header>
+    <SOAP-ENV:Body>
+        <xroad:memberDidRegResponse>
+            <xroad:server id:objectType="SERVER">
+                <id:xRoadInstance>DEV</id:xRoadInstance>
+                <id:memberClass>COM</id:memberClass>
+                <id:memberCode>222</id:memberCode>
+                <id:serverCode>SS1</id:serverCode>
+            </xroad:server>
+            <xroad:entry>
+                <xroad:member id:objectType="MEMBER">
+                    <id:xRoadInstance>DEV</id:xRoadInstance>
+                    <id:memberClass>COM</id:memberClass>
+                    <id:memberCode>222</id:memberCode>
+                </xroad:member>
+                <xroad:did>did:web:ss1.example.org:v1:DEV:COM:222</xroad:did>
+            </xroad:entry>
+            <xroad:requestId>1134</xroad:requestId>
+            <xroad:result>
+                <xroad:member id:objectType="MEMBER">
+                    <id:xRoadInstance>DEV</id:xRoadInstance>
+                    <id:memberClass>COM</id:memberClass>
+                    <id:memberCode>222</id:memberCode>
+                </xroad:member>
+                <xroad:status>STORED</xroad:status>
+            </xroad:result>
+        </xroad:memberDidRegResponse>
+    </SOAP-ENV:Body>
+</SOAP-ENV:Envelope>
+```
+
 ## Annex B WSDL File for Management Services
+
+The WSDL has no operation for the *authCertReg* and *systemDidReg* services. They are sent as HTTPS POST requests to the registration service of the Central Server (see sections [2.3](#23-authcertreg---security-server-authentication-certificate-registration) and [2.12](#212-systemdidreg---security-server-system-did-and-dsp-base-url-registration)). The schema of the *systemDidReg* request is shown in section 2.12.
 
 ```xml
 <?xml version="1.0" encoding="UTF-8" standalone="no"?>
@@ -1839,6 +2292,8 @@ Response message
       <xsd:element name="maintenanceModeEnableResponse" type="tns:MaintenanceModeEnableRequestType"/>
       <xsd:element name="maintenanceModeDisable" type="tns:MaintenanceModeDisableRequestType"/>
       <xsd:element name="maintenanceModeDisableResponse" type="tns:MaintenanceModeDisableRequestType"/>
+      <xsd:element name="memberDidReg" type="tns:MemberDidRegRequestType"/>
+      <xsd:element name="memberDidRegResponse" type="tns:MemberDidRegResponseType"/>
       <!-- Header fields -->
       <xsd:element name="client" type="id:XRoadClientIdentifierType"/>
       <xsd:element name="service" type="id:XRoadServiceIdentifierType"/>
@@ -2017,6 +2472,55 @@ Response message
           <xsd:element name="requestId" type="tns:RequestIdType" minOccurs="0"/>
         </xsd:sequence>
       </xsd:complexType>
+      <xsd:complexType name="MemberDidRegRequestType">
+        <xsd:sequence>
+          <xsd:element name="server" type="id:XRoadSecurityServerIdentifierType">
+            <xsd:annotation>
+              <xsd:documentation>Identifier of the security server the member DIDs belong to.</xsd:documentation>
+            </xsd:annotation>
+          </xsd:element>
+          <xsd:element name="entry" type="tns:MemberDidRegEntryType" maxOccurs="unbounded">
+            <xsd:annotation>
+              <xsd:documentation>A member served by the security server and the DID minted for it.</xsd:documentation>
+            </xsd:annotation>
+          </xsd:element>
+          <xsd:element name="requestId" type="tns:RequestIdType" minOccurs="0"/>
+        </xsd:sequence>
+      </xsd:complexType>
+      <xsd:complexType name="MemberDidRegEntryType">
+        <xsd:sequence>
+          <xsd:element name="member" type="id:XRoadClientIdentifierType">
+            <xsd:annotation>
+              <xsd:documentation>Identifier of the member.</xsd:documentation>
+            </xsd:annotation>
+          </xsd:element>
+          <xsd:element name="did" type="string">
+            <xsd:annotation>
+              <xsd:documentation>Dataspace identifier (DID) of the member.</xsd:documentation>
+            </xsd:annotation>
+          </xsd:element>
+        </xsd:sequence>
+      </xsd:complexType>
+      <xsd:complexType name="MemberDidRegResponseType">
+        <xsd:complexContent>
+          <xsd:extension base="tns:MemberDidRegRequestType">
+            <xsd:sequence>
+              <xsd:element name="result" type="tns:MemberDidRegResultType" minOccurs="0" maxOccurs="unbounded">
+                <xsd:annotation>
+                  <xsd:documentation>Outcome of one entry, in request order.</xsd:documentation>
+                </xsd:annotation>
+              </xsd:element>
+            </xsd:sequence>
+          </xsd:extension>
+        </xsd:complexContent>
+      </xsd:complexType>
+      <xsd:complexType name="MemberDidRegResultType">
+        <xsd:sequence>
+          <xsd:element name="member" type="id:XRoadClientIdentifierType"/>
+          <xsd:element name="status" type="string"/>
+          <xsd:element name="reason" type="string" minOccurs="0"/>
+        </xsd:sequence>
+      </xsd:complexType>
       <xsd:simpleType name="RequestIdType">
         <xsd:annotation>
           <xsd:documentation>For responses only, unique identifier
@@ -2100,6 +2604,12 @@ Response message
   <wsdl:message name="maintenanceModeDisableResponse">
     <wsdl:part element="xroad:maintenanceModeDisableResponse" name="parameters"/>
   </wsdl:message>
+  <wsdl:message name="memberDidReg">
+    <wsdl:part element="xroad:memberDidReg" name="parameters"/>
+  </wsdl:message>
+  <wsdl:message name="memberDidRegResponse">
+    <wsdl:part element="xroad:memberDidRegResponse" name="parameters"/>
+  </wsdl:message>
   <wsdl:portType name="centralservice">
     <wsdl:operation name="clientReg">
       <wsdl:input message="tns:clientReg"/>
@@ -2140,6 +2650,10 @@ Response message
     <wsdl:operation name="maintenanceModeDisable">
       <wsdl:input message="tns:maintenanceModeDisable"/>
       <wsdl:output message="tns:maintenanceModeDisableResponse"/>
+    </wsdl:operation>
+    <wsdl:operation name="memberDidReg">
+      <wsdl:input message="tns:memberDidReg"/>
+      <wsdl:output message="tns:memberDidRegResponse"/>
     </wsdl:operation>
   </wsdl:portType>
   <wsdl:binding name="centralserviceSOAP" type="tns:centralservice">
@@ -2307,6 +2821,24 @@ Response message
       </wsdl:output>
     </wsdl:operation>
     <wsdl:operation name="maintenanceModeDisable">
+      <soap:operation soapAction=""/>
+      <wsdl:input>
+        <soap:body use="literal"/>
+        <soap:header message="tns:requestheader" part="client" use="literal"/>
+        <soap:header message="tns:requestheader" part="service" use="literal"/>
+        <soap:header message="tns:requestheader" part="id" use="literal"/>
+        <soap:header message="tns:requestheader" part="protocolVersion" use="literal"/>
+      </wsdl:input>
+      <wsdl:output>
+        <soap:body use="literal"/>
+        <soap:header message="tns:requestheader" part="client" use="literal"/>
+        <soap:header message="tns:requestheader" part="service" use="literal"/>
+        <soap:header message="tns:requestheader" part="id" use="literal"/>
+        <soap:header message="tns:requestheader" part="protocolVersion" use="literal"/>
+        <soap:header message="tns:requestheader" part="requestHash" use="literal"/>
+      </wsdl:output>
+    </wsdl:operation>
+    <wsdl:operation name="memberDidReg">
       <soap:operation soapAction=""/>
       <wsdl:input>
         <soap:body use="literal"/>
