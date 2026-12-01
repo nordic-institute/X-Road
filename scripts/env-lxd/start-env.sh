@@ -390,6 +390,7 @@ function handleInitialize() {
     lxc exec xrd-hurl -- bash -c "cd /opt/hurl && ./run-hurl.sh"
     if [ "$PROFILE" = cluster ]; then
       ./cluster/init-nodes.sh
+      ./cluster/create-signing-keys.sh
     fi
     ./wait-xroad-ready.sh
   fi

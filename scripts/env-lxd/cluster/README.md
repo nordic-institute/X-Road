@@ -8,12 +8,12 @@ A two-node Central Server cluster on LXD, built from the packages of this checko
 | `xrd-db1`, `xrd-db2` | PostgreSQL with Patroni, and etcd |
 | `xrd-cs-lb` | haproxy and the third etcd member |
 | `xrd-repo` | package repository, shared with the dev env |
-| `xrd-hurl` | runs hurl for the initialisation of the nodes; the dev env's own `xrd-hurl` when the cluster runs in the dev env |
+| `xrd-hurl` | runs hurl for the initialisation and the signing keys of the nodes; the dev env's own `xrd-hurl` when the cluster runs in the dev env |
 
 Limits:
 
-- `start-cluster.sh` initialises both nodes through hurl (see [Initialisation](#initialisation)): instance identifier `DEV`, the development token PIN, token login through the admin API and signer autologin. The cluster has no signing keys, CA, timestamping service or members; only `setup.hurl` creates them in the dev env profile.
-- In the dev env profile, `start-env.sh` runs `start-cluster.sh --skip-init-nodes`, then `setup.hurl` (full setup through node 1), then `init-nodes.sh` for all nodes. Both nodes end initialised.
+- `start-cluster.sh` initialises both nodes through hurl (see [Initialisation](#initialisation)): instance identifier `DEV`, the development token PIN, token login through the admin API and signer autologin. The standalone cluster has no signing keys, CA, timestamping service or members, so it generates no global configuration. In the dev env profile, `setup.hurl` creates the signing keys of node 1 and `create-signing-keys.sh` those of the other nodes (see [Signing keys](#signing-keys)).
+- In the dev env profile, `start-env.sh` runs `start-cluster.sh --skip-init-nodes`, then `setup.hurl` (full setup through node 1), then `init-nodes.sh` for all nodes, then `create-signing-keys.sh`. Both nodes end initialised, with an active signing key of each source.
 - The Linux variant has not been run on a Linux host.
 
 ## Start, re-run, tear down
@@ -101,6 +101,23 @@ The scenario is the contract between the environments that run it. Run it with `
 `start-cluster.sh --skip-init-nodes` leaves the nodes uninitialised; run `init-nodes.sh` later. A run of `start-cluster.sh` or `init-nodes.sh` on an initialised cluster changes nothing: the scenario answers 409 and its status assertions hold.
 
 `check-signer-restart.sh` needs an initialised cluster. It waits for all software tokens to be logged in before the first restart and fails with a message about this precondition when they are not.
+
+## Signing keys
+
+A Central Server node generates global configuration only when it has an active INTERNAL and an active EXTERNAL configuration signing key, and signing keys belong to one node. `setup.hurl` creates the keys on the node it talks to (node 1). `create-signing-keys.sh` creates them on every other node of `cs_nodes`, with the hurl scenario [`development/hurl/scenarios/cs-node-signing-keys.hurl`](../../../development/hurl/scenarios/cs-node-signing-keys.hurl). `start-env.sh --profile=cluster` runs it after `init-nodes.sh`. Without keys a node never writes `/etc/xroad/globalconf`, and its Issuer Service has an empty trust list. The standalone `start-cluster.sh` does not run it.
+
+The script finds the node of `setup.hurl` by the `cs_host` value in `/opt/hurl/scenario/vars.env` on the hurl host and compares it with the address of each node; it stops when no node matches. For each other node it stops when the software token is not logged in (run `init-nodes.sh` first), reads the keys of token `0` through the admin API of that node, and runs the scenario through the same transport as `init-nodes.sh` (standard input, no secret on a command line). The first key of a source that a node gets becomes its active key, so the scenario does not activate anything; it asserts that each source has an active key.
+
+The script is safe to re-run. It leaves a source alone when the node already has a key for it, and it does nothing for a node that has both. The check is in the script because the tokens response has no boolean for "has a key of this source" and hurl has no filter that turns a count into a boolean; the script passes its result to the scenario as the variables `skip_internal_key` and `skip_external_key`, which the scenario uses in the `skip` option of the key requests.
+
+| Name | Kind | Meaning |
+|---|---|---|
+| `cs_node_host` | variable | admin API host of the node |
+| `cs_admin_user` | variable | admin user name |
+| `skip_internal_key`, `skip_external_key` | variable | `true` leaves that source alone |
+| `cs_admin_password` | secret (`HURL_SECRET_cs_admin_password`) | admin password |
+
+A Security Server reads only the sources in its configuration anchor. The anchor that `setup.hurl` stores lists node 1, so the Security Servers do not read the global configuration of the other nodes, and the other nodes only keep their own copy current.
 
 ## Check and fault steps
 

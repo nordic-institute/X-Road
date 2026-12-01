@@ -1,8 +1,9 @@
 # shellcheck shell=bash disable=SC2034
-# Shared helpers of the cluster scripts (start-cluster.sh, init-nodes.sh, delete-cluster.sh, list-cluster-containers.sh,
-# check-cluster.sh, check-signer-restart.sh, fault-step.sh) and the backend seam of the last three. Every host
-# command, state query and address lookup of check-cluster.sh, check-signer-restart.sh and fault-step.sh goes through
-# the primitives below, so the checks and the fault flows exist once and run on every backend.
+# Shared helpers of the cluster scripts (start-cluster.sh, init-nodes.sh, create-signing-keys.sh, delete-cluster.sh,
+# list-cluster-containers.sh, check-cluster.sh, check-signer-restart.sh, fault-step.sh) and the backend seam of the
+# last three. Every host command, state query and address lookup of check-cluster.sh, check-signer-restart.sh and
+# fault-step.sh goes through the primitives below, so the checks and the fault flows exist once and run on every
+# backend.
 #
 # Backend: FAULT_STEP_BACKEND, lxd (default). Another backend is loaded from the file CLUSTER_BACKEND_FILE
 # (a relative path is taken from the directory the script was started in; a missing file exits 2), which is
@@ -28,8 +29,10 @@
 # Database readers: patroni_members HOST..., psql_on HOST SQL [DATABASE], and
 # psql_through HOST ADDRESS PORT PASSWORD SQL, which runs psql on HOST as postgres against ADDRESS:PORT with the
 # password on the standard input.
-# Admin API readers, used by check-cluster.sh and check-signer-restart.sh: load_admin_password,
+# Admin API readers, used by check-cluster.sh, check-signer-restart.sh and create-signing-keys.sh: load_admin_password,
 # admin_api_status NODE [PATH], software_token_login_state NODE and software_token_logged_in NODE.
+# Hurl helpers, used by init-nodes.sh and create-signing-keys.sh: running_hurl_host and
+# run_hurl_scenario HURL_HOST SCENARIO SECRETS NAME=VALUE....
 # ensure_lima prepares the lima VM on macOS; it needs log_info and log_error of lib/base-script.sh.
 
 BACKEND="${FAULT_STEP_BACKEND:-lxd}"
@@ -139,6 +142,43 @@ EOF
 load_admin_password() {
   ADMIN_PASSWORD="${XROAD_ADMIN_PASSWORD:-$(inventory_value "$(group_hosts cs_nodes | head -n 1)" "xroad_cs_admin_password | default('')")}"
   ADMIN_PASSWORD="${ADMIN_PASSWORD:-$DEFAULT_ADMIN_PASSWORD}"
+}
+
+# Prints the first host of the hurl_servers group that is running; prints an error and fails otherwise.
+# Needs load_inventory.
+running_hurl_host() {
+  local hurl_host
+  hurl_host=$(group_hosts hurl_servers | head -n 1) || true
+  [[ -n "$hurl_host" ]] || { echo "ERROR: no hurl_servers host in $INVENTORY" >&2; return 1; }
+  host_state_is "$hurl_host" RUNNING || { echo "ERROR: $hurl_host is not running" >&2; return 1; }
+  echo "$hurl_host"
+}
+
+# The remote script reads NAME=VALUE secret lines from the start of its standard input, up to the first empty line,
+# and hurl reads the scenario from the rest. The arguments are --variable values.
+IFS= read -r -d '' HURL_SCENARIO_SCRIPT <<'EOF' || true
+while IFS= read -r line && [[ -n "$line" ]]; do
+  export "HURL_SECRET_${line%%=*}=${line#*=}"
+done
+args=()
+for variable in "$@"; do
+  args+=(--variable "$variable")
+done
+exec hurl --test --insecure --connect-timeout 15 "${args[@]}"
+EOF
+
+# run_hurl_scenario HURL_HOST SCENARIO SECRETS NAME=VALUE...
+# Runs the hurl scenario file SCENARIO on HURL_HOST with the variables NAME=VALUE. SECRETS holds one NAME=VALUE
+# secret per line. The secrets and the scenario reach the host on the standard input, so no secret is on a command
+# line, and hurl redacts them in its output. The scenario is not copied into the scenario directory of the host,
+# where run-hurl.sh would add it to the combined scenario.
+run_hurl_scenario() {
+  local hurl_host=$1 scenario=$2 secrets=$3
+  shift 3
+  {
+    printf '%s\n\n' "$secrets"
+    cat "$scenario"
+  } | host_exec_env "$hurl_host" -- bash -c "$HURL_SCENARIO_SCRIPT" bash "$@"
 }
 
 # Prints the response of GET /api/v1/<path> of the node's admin API; the path ($2) defaults to system/status.

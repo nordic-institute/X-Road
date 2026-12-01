@@ -22,15 +22,6 @@ source ./cluster-transport.sh
 
 SCENARIO="$(realpath ../../../development/hurl/scenarios/cs-node-init.hurl)"
 
-# The remote script reads the two secrets from the first two lines of its standard input; hurl reads the rest.
-IFS= read -r -d '' HURL_RUNNER <<'EOF' || true
-IFS= read -r HURL_SECRET_cs_admin_password
-IFS= read -r HURL_SECRET_cs_token_pin
-export HURL_SECRET_cs_admin_password HURL_SECRET_cs_token_pin
-exec hurl --test --insecure --connect-timeout 15 \
-  --variable "cs_node_host=$1" --variable "cs_admin_user=$2" --variable "cs_instance_identifier=$3"
-EOF
-
 usage() {
   echo "Usage: $0"
   echo "Initialises every Central Server node of the cluster inventory through cs-node-init.hurl."
@@ -57,9 +48,7 @@ main() {
   nodes=$(group_hosts cs_nodes) || die "cannot read the cs_nodes of $INVENTORY"
   [[ -n "$nodes" ]] || die "no cs_nodes in $INVENTORY"
   first_node=$(head -n 1 <<<"$nodes")
-  hurl_host=$(group_hosts hurl_servers | head -n 1) || true
-  [[ -n "$hurl_host" ]] || die "no hurl_servers host in $INVENTORY"
-  host_state_is "$hurl_host" RUNNING || die "$hurl_host is not running"
+  hurl_host=$(running_hurl_host) || exit 1
   identifier=$(inventory_value "$first_node" "xroad_cs_instance_identifier | default('DEV')")
   [[ -n "$identifier" ]] || die "cannot read xroad_cs_instance_identifier from $INVENTORY"
   pin=$(inventory_value "$first_node" "cs_cluster_token_pin | default('')")
@@ -68,10 +57,8 @@ main() {
 
   for node in $nodes; do
     echo "Initialising $node through $hurl_host"
-    {
-      printf '%s\n%s\n' "$ADMIN_PASSWORD" "$pin"
-      cat "$SCENARIO"
-    } | host_exec_env "$hurl_host" -- bash -c "$HURL_RUNNER" bash "$(host_address "$node")" "$ADMIN_USER" "$identifier" \
+    run_hurl_scenario "$hurl_host" "$SCENARIO" "$(printf 'cs_admin_password=%s\ncs_token_pin=%s' "$ADMIN_PASSWORD" "$pin")" \
+      "cs_node_host=$(host_address "$node")" "cs_admin_user=$ADMIN_USER" "cs_instance_identifier=$identifier" \
       || die "the initialisation of $node failed"
   done
   echo "Initialised: $(tr '\n' ' ' <<<"$nodes")"
