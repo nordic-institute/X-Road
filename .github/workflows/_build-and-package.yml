@@ -357,6 +357,7 @@ jobs:
             "${IMAGE_REGISTRY}/base-images/ss-baseline-runtime:${SERVICE_IMAGE_TAG}"
             "${IMAGE_REGISTRY}/base-images/ss-baseline-auxiliary-service-runtime:${SERVICE_IMAGE_TAG}"
             "${IMAGE_REGISTRY}/base-images/ss-baseline-message-log-archiver-runtime:${SERVICE_IMAGE_TAG}"
+            "${IMAGE_REGISTRY}/ss-signer-with-hsm:${SERVICE_IMAGE_TAG}"
             "${IMAGE_REGISTRY}/central-server-dev:${SERVICE_IMAGE_TAG}"
             "${IMAGE_REGISTRY}/testca-dev:${SERVICE_IMAGE_TAG}"
           )
