@@ -181,11 +181,7 @@ echo
 log_info "Setting up Docker Buildx..."
 if [[ -n "$PLATFORMS" ]]; then
   # Multi-platform build - use docker-container driver
-  if ! docker buildx inspect xroad-builder &>/dev/null; then
-    docker buildx create --name xroad-builder --driver docker-container --driver-opt network=host --bootstrap --use
-  else
-    docker buildx use xroad-builder
-  fi
+  ensure_buildx_builder "${NO_MIRROR}"
 else
   # Local build - use default docker driver for better image sharing
   docker buildx use default 2>/dev/null || docker buildx use orbstack

@@ -174,11 +174,7 @@ echo
 
 # Setup Docker Buildx for multi-platform builds
 log_info "Setting up Docker Buildx..."
-if ! docker buildx inspect xroad-builder &>/dev/null; then
-  docker buildx create --name xroad-builder --driver docker-container --driver-opt network=host --bootstrap --use
-else
-  docker buildx use xroad-builder
-fi
+ensure_buildx_builder
 
 # Build the image
 log_info "Building central-server-dev image..."
