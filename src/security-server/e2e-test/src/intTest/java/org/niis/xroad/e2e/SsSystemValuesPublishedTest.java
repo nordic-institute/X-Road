@@ -33,6 +33,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assumptions.assumeFalse;
 import static org.niis.xroad.e2e.AdminApi.adminBaseUrl;
 import static org.niis.xroad.e2e.AdminApi.awaitSystemValuesPublished;
 import static org.niis.xroad.e2e.AdminApi.login;
@@ -57,6 +58,7 @@ class SsSystemValuesPublishedTest extends E2eTest {
     @Test
     @DisplayName("ss1 and ss0 each report their SYSTEM values as PUBLISHED")
     void systemValuesReachPublishedOnEveryServer(E2eEnvironment env) {
+        assumeFalse(AclParityProperties.isLegacyRun(), "a legacy run has no Issuer Service, so nothing is published");
         given("the environment is initialized", () -> assertThat(env.isInitialized()).isTrue());
 
         for (var envName : List.of("ss1", "ss0")) {

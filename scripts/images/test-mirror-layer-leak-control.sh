@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # Negative control for test-mirror-layer-leak.sh.
 #
-# Builds a small probe image whose layer holds a dummy token, the apt TLS-verification override and
-# a large file, then scans it with the same dummy token. The control passes only when the scan exits
-# 1 and reports a token and a TLS override finding, so a scan that fails open or loses a check does not go unnoticed. The real mirror token
+# Builds a small probe image whose layer holds a dummy token, the apt TLS-verification override, a
+# mirror source file, a set-aside directory, no Ubuntu sources and a large file, then scans it with the
+# same dummy token. The control passes only when the scan exits 1 and reports a finding for each, so a
+# scan that fails open or loses a check does not go unnoticed. The real mirror token
 # is never used. test-mirror-layer-leak.sh runs this control itself before it scans images.
 #
 # Usage: ./test-mirror-layer-leak-control.sh
@@ -32,8 +33,10 @@ ARG DOCKER_REGISTRY=""
 FROM ${DOCKER_REGISTRY}alpine:3.22
 RUN --mount=type=secret,id=probe_token \
     cp /run/secrets/probe_token /a-token \
-    && mkdir -p /etc/apt/apt.conf.d \
+    && mkdir -p /etc/apt/apt.conf.d /etc/apt/sources.list.d /etc/apt/mirror-sources-original \
     && echo 'Acquire::https::Verify-Peer "false";' > /etc/apt/apt.conf.d/99mirror-no-verify \
+    && echo 'Types: deb' > /etc/apt/sources.list.d/00-mirror.sources \
+    && echo 'Types: deb' > /etc/apt/mirror-sources-original/ubuntu.sources \
     && head -c 41943040 /dev/zero > /z-filler
 EOF
 
@@ -71,4 +74,13 @@ fi
 if ! grep -q 'FAILED: .* final filesystem has no etc/apt/apt.conf.d/99mirror-no-verify' <<<"${scan_output}"; then
   control_failed "the scan exited 1 without a TLS override finding"
 fi
-log_success "Control passed: the scan reported the token and the TLS override in the probe image"
+if ! grep -q 'FAILED: .* final filesystem has no etc/apt/sources.list.d/00-mirror.sources' <<<"${scan_output}"; then
+  control_failed "the scan exited 1 without a mirror source finding"
+fi
+if ! grep -q 'FAILED: .* final filesystem has no etc/apt/mirror-sources-original' <<<"${scan_output}"; then
+  control_failed "the scan exited 1 without a set-aside finding"
+fi
+if ! grep -q 'FAILED: .* final filesystem has the original etc/apt/sources.list.d/ubuntu.sources' <<<"${scan_output}"; then
+  control_failed "the scan exited 1 without a missing Ubuntu sources finding"
+fi
+log_success "Control passed: the scan reported the token and the apt leftovers in the probe image"

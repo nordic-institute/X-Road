@@ -1,5 +1,3 @@
-# syntax=docker/dockerfile:1
-
 # internal or external
 ARG PACKAGE_SOURCE=internal
 

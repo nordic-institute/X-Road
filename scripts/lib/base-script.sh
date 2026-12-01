@@ -124,6 +124,7 @@ read_gradle_property() {
 
 # Ensure the local Docker registry container (xrd-registry / registry:2 on port 5555) is running.
 # States: running → no-op; stopped → start; absent → create.
+# The registry image is pulled through XROAD_MIRROR_DOCKER_URL when it is set.
 ensure_local_registry() {
   local container_name="xrd-registry"
 
@@ -137,7 +138,7 @@ ensure_local_registry() {
     docker start "${container_name}"
   else
     log_info "Creating and starting new container ${container_name}"
-    docker run -d -p 5555:5000 --name "${container_name}" registry:2
+    docker run -d -p 5555:5000 --name "${container_name}" "${XROAD_MIRROR_DOCKER_URL:-}registry:2"
   fi
 }
 
