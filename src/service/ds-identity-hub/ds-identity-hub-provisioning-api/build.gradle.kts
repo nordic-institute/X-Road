@@ -29,11 +29,6 @@ dependencies {
   testImplementation(project(":service:ds-identity-hub:ds-identity-hub-xroad-claim"))
   testImplementation(libs.edc.ih.did)
   testImplementation(libs.edc.core.runtime)
-  testImplementation(libs.postgresql)
-  testImplementation(libs.testcontainers.junit)
-  testImplementation(libs.testcontainers.postgresql)
-  testImplementation(libs.edc.ih.sql.holder.credential.request)
-  testImplementation(testFixtures(libs.edc.sql.test.fixtures))
   testImplementation(libs.awaitility)
 
   constraints {

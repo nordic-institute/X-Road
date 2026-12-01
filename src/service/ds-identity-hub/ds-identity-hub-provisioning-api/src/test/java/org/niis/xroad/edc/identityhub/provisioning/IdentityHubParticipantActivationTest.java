@@ -126,7 +126,7 @@ class IdentityHubParticipantActivationTest {
 
         service = new IdentityHubProvisioningGrpcService(participantContextService,
                 new ParticipantMemberIdConfig(configService), mock(CredentialRequestManager.class),
-                mock(ParticipantCredentialRecordsPurger.class), mock(DidResolverRegistry.class), new RpcResponseHandler(), monitor);
+                mock(DidResolverRegistry.class), new RpcResponseHandler(), monitor);
     }
 
     @Test

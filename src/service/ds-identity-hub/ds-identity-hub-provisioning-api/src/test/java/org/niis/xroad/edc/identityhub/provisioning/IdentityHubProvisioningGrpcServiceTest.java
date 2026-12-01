@@ -95,8 +95,6 @@ class IdentityHubProvisioningGrpcServiceTest {
     @Mock
     private CredentialRequestManager credentialRequestManager;
     @Mock
-    private ParticipantCredentialRecordsPurger recordsPurger;
-    @Mock
     private DidResolverRegistry didResolverRegistry;
     @Mock
     private Monitor monitor;
@@ -110,7 +108,7 @@ class IdentityHubProvisioningGrpcServiceTest {
         lenient().when(memberIdConfig.save(anyString(), anyString())).thenReturn(ServiceResult.success());
         lenient().when(memberIdConfig.remove(anyString())).thenReturn(ServiceResult.success());
         service = new IdentityHubProvisioningGrpcService(participantContextService, memberIdConfig,
-                credentialRequestManager, recordsPurger, didResolverRegistry, new RpcResponseHandler(), monitor);
+                credentialRequestManager, didResolverRegistry, new RpcResponseHandler(), monitor);
     }
 
     @AfterEach
@@ -392,9 +390,8 @@ class IdentityHubProvisioningGrpcServiceTest {
 
     @Test
     @SuppressWarnings("unchecked")
-    void deleteParticipantContextPurgesRecordsOnSuccess() {
+    void deleteParticipantContextCompletesOnSuccess() {
         when(participantContextService.deleteParticipantContext("ctx-1")).thenReturn(ServiceResult.success());
-        when(recordsPurger.purge("ctx-1")).thenReturn(new ParticipantCredentialRecordsPurger.PurgeCounts(2, 1));
 
         StreamObserver<DeleteParticipantContextResp> observer = mock(StreamObserver.class);
         var request = DeleteParticipantContextReq.newBuilder().setParticipantContextId("ctx-1").build();
@@ -406,14 +403,12 @@ class IdentityHubProvisioningGrpcServiceTest {
         verify(observer, never()).onError(any());
         verify(memberIdConfig).remove("ctx-1");
         verify(participantContextService).deleteParticipantContext("ctx-1");
-        verify(recordsPurger).purge("ctx-1");
     }
 
     @Test
     @SuppressWarnings("unchecked")
     void deleteParticipantContextIsIdempotentForAlreadyAbsentContext() {
         when(participantContextService.deleteParticipantContext("ctx-1")).thenReturn(ServiceResult.notFound("gone already"));
-        when(recordsPurger.purge("ctx-1")).thenReturn(new ParticipantCredentialRecordsPurger.PurgeCounts(0, 0));
 
         StreamObserver<DeleteParticipantContextResp> observer = mock(StreamObserver.class);
         var request = DeleteParticipantContextReq.newBuilder().setParticipantContextId("ctx-1").build();
@@ -423,13 +418,12 @@ class IdentityHubProvisioningGrpcServiceTest {
         verify(observer).onNext(DeleteParticipantContextResp.getDefaultInstance());
         verify(observer).onCompleted();
         verify(observer, never()).onError(any());
-        verify(recordsPurger).purge("ctx-1");
         verify(memberIdConfig).remove("ctx-1");
     }
 
     @Test
     @SuppressWarnings("unchecked")
-    void deleteParticipantContextSurfacesErrorForNonNotFoundFailureAndSkipsPurge() {
+    void deleteParticipantContextSurfacesErrorForNonNotFoundFailure() {
         when(participantContextService.deleteParticipantContext("ctx-1")).thenReturn(ServiceResult.unexpected("db unreachable"));
 
         StreamObserver<DeleteParticipantContextResp> observer = mock(StreamObserver.class);
@@ -439,7 +433,6 @@ class IdentityHubProvisioningGrpcServiceTest {
 
         verify(observer).onError(any(StatusRuntimeException.class));
         verify(observer, never()).onCompleted();
-        verify(recordsPurger, never()).purge(anyString());
         verify(memberIdConfig).remove("ctx-1");
     }
 
@@ -456,7 +449,6 @@ class IdentityHubProvisioningGrpcServiceTest {
         verify(observer).onError(any(StatusRuntimeException.class));
         verify(observer, never()).onCompleted();
         verify(participantContextService, never()).deleteParticipantContext(anyString());
-        verify(recordsPurger, never()).purge(anyString());
     }
 
     @Test
