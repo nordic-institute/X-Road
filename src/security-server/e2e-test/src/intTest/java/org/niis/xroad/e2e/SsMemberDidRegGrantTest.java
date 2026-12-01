@@ -40,6 +40,7 @@ import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assumptions.assumeFalse;
 import static org.niis.xroad.e2e.AdminApi.PUBLISHED_STATE;
 import static org.niis.xroad.e2e.AdminApi.addLocalClient;
 import static org.niis.xroad.e2e.AdminApi.adminBaseUrl;
@@ -108,6 +109,7 @@ class SsMemberDidRegGrantTest extends E2eTest {
     @Test
     @DisplayName("A member DID stays not sent while memberDidReg is not granted, then is published once it is")
     void memberDidIsPublishedAfterTheMemberDidRegGrant(E2eEnvironment env) {
+        assumeFalse(AclParityProperties.isLegacyRun(), "a legacy run has no Issuer Service, so nothing is published");
         given("the environment is initialized", () -> assertThat(env.isInitialized()).isTrue());
 
         var ss0BaseUrl = adminBaseUrl(env, SS0_ENV);
