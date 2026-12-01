@@ -93,6 +93,7 @@ dependencies {
   testImplementation(libs.systemStubs)
   testImplementation(libs.edc.ih.common.lib)
   testImplementation(libs.mockito.core)
+  testImplementation(libs.okhttp)
   testImplementation(libs.edc.boot)
   testImplementation(libs.edc.junit)
   testImplementation(libs.edc.spi.core)

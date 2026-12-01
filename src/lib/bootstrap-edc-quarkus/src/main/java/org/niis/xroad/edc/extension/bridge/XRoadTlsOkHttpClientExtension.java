@@ -26,7 +26,6 @@
  */
 package org.niis.xroad.edc.extension.bridge;
 
-import dev.failsafe.RetryPolicy;
 import okhttp3.Dispatcher;
 import okhttp3.OkHttpClient;
 import org.eclipse.edc.runtime.metamodel.annotation.Extension;
@@ -63,9 +62,8 @@ import java.time.Duration;
  * {@code maxRequestsPerHost} comes from {@link DspConfigKeys#OUTBOUND_HTTP_MAX_REQUESTS_PER_HOST}, and
  * {@code maxRequests} is raised to match it when the configured per-host limit exceeds the dispatcher default.
  *
- * <p>The {@code @Inject RetryPolicy} field forces EDC's dependency resolver to run this extension after
- * {@code RuntimeDefaultCoreServicesExtension}, whose {@code @Provider OkHttpClient} would otherwise be the last
- * registered instance.
+ * <p>The {@code @Inject OkHttpClient} field makes EDC's dependency resolver run this extension after every other
+ * extension that provides an {@code OkHttpClient}, so that this client is the last one registered.
  */
 @Extension(XRoadTlsOkHttpClientExtension.NAME)
 public class XRoadTlsOkHttpClientExtension implements ServiceExtension {
@@ -88,7 +86,7 @@ public class XRoadTlsOkHttpClientExtension implements ServiceExtension {
 
     @Inject
     @SuppressWarnings("unused")
-    private RetryPolicy<?> retryPolicy;
+    private OkHttpClient edcClient;
 
     private final Duration pendingPollInterval;
 

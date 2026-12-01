@@ -26,6 +26,7 @@
  */
 package org.niis.xroad.ds.issuance.application;
 
+import okhttp3.OkHttpClient;
 import org.eclipse.edc.issuerservice.publisher.LocalStatusListCredentialPublisherExtension;
 import org.eclipse.edc.spi.EdcException;
 import org.eclipse.edc.spi.system.Hostname;
@@ -71,6 +72,8 @@ class ExtensionBootTest {
     private static final String HOSTNAME_SETTING = "edc.hostname";
     private static final String LEFTOVER_HOSTNAME = "leftover-node.example";
 
+    private static final int XROAD_CONNECT_TIMEOUT_MILLIS = 10_000;
+
     private static final String IDENTITY_DB_URL_SETTING = "xroad.db.ds-issuer-service-identity.url";
     private static final String IDENTITY_DB_USERNAME_SETTING = "xroad.db.ds-issuer-service-identity.username";
     private static final String IDENTITY_DB_PASSWORD_SETTING = "xroad.db.ds-issuer-service-identity.password";
@@ -102,6 +105,14 @@ class ExtensionBootTest {
         var hostname = context.getService(Hostname.class);
 
         assertThatThrownBy(hostname::get).isInstanceOf(EdcException.class);
+    }
+
+    @Test
+    void theRegisteredOkHttpClientIsTheXRoadClient() {
+        var context = bootCapturingContext(Map.of());
+        var client = context.getService(OkHttpClient.class);
+
+        assertThat(client.connectTimeoutMillis()).isEqualTo(XROAD_CONNECT_TIMEOUT_MILLIS);
     }
 
     private static Map<String, String> withIdentityDbSettings(Map<String, String> base) {
