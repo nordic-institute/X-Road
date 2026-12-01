@@ -70,6 +70,16 @@ class MemberNamesPostgresTest extends AbstractCentralServerPostgresTest {
     }
 
     @Test
+    void leavesOutARegisteredMemberWithoutAName() {
+        var named = seed.member();
+        var unnamed = seed.memberWithoutName();
+
+        var names = members.findMemberNames(List.of(named.identifier(), unnamed.identifier()));
+
+        assertThat(names).containsExactly(nameEntry(named));
+    }
+
+    @Test
     void looksUpManyMembersInOneStatement() {
         var registered = new ArrayList<CentralServerSeed.ClientRef>();
         var ids = new ArrayList<ClientId>();
@@ -86,14 +96,10 @@ class MemberNamesPostgresTest extends AbstractCentralServerPostgresTest {
 
         assertThat(statements).hasSize(1);
         assertThat(names).containsExactlyInAnyOrderEntriesOf(
-                registered.stream().collect(Collectors.toMap(m -> m.identifier().asEncodedId(), MemberNamesPostgresTest::nameOf)));
+                registered.stream().collect(Collectors.toMap(CentralServerSeed.ClientRef::identifier, seed::nameOf)));
     }
 
-    private static Map.Entry<String, String> nameEntry(CentralServerSeed.ClientRef member) {
-        return Map.entry(member.identifier().asEncodedId(), nameOf(member));
-    }
-
-    private static String nameOf(CentralServerSeed.ClientRef member) {
-        return "name-" + member.identifier().getMemberCode();
+    private Map.Entry<ClientId, String> nameEntry(CentralServerSeed.ClientRef member) {
+        return Map.entry(member.identifier(), seed.nameOf(member));
     }
 }

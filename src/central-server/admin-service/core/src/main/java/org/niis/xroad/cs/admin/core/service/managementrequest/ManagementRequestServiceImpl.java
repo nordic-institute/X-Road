@@ -75,7 +75,8 @@ import static org.niis.xroad.cs.admin.api.exception.ErrorMessage.MR_NOT_SUPPORTE
 import static org.niis.xroad.restapi.config.audit.RestApiAuditEvent.DECLINE_MANAGEMENT_REQUEST;
 
 /**
- * Implements generic management request services that do not depend on the request type.
+ * Implements the management request services shared by all request types and the details view of
+ * DID registration requests.
  */
 @Service
 @RequiredArgsConstructor
@@ -122,26 +123,27 @@ public class ManagementRequestServiceImpl implements ManagementRequestService {
     }
 
     private void setDidDetails(ManagementRequestView view, RequestEntity request) {
-        switch (request) {
-            case SystemDidRegistrationRequestEntity system -> Optional.ofNullable(system.getRequestData())
+        if (request instanceof SystemDidRegistrationRequestEntity system) {
+            Optional.ofNullable(system.getRequestData())
                     .map(pair -> new SystemDidRegistrationValues(pair.systemDid(), pair.dspBaseUrl()))
                     .ifPresent(view::setSystemDidRegistration);
-            case MemberDidRegistrationRequestEntity member -> Optional.ofNullable(member.getRequestData())
+        } else if (request instanceof MemberDidRegistrationRequestEntity member) {
+            Optional.ofNullable(member.getRequestData())
                     .map(entries -> new MemberDidRegistrationValues(
                             MemberDidRegistrationDetailsAssembler.assemble(entries, member.getResponseData(), memberNames(entries))))
                     .ifPresent(view::setMemberDidRegistration);
-            default -> {
-            }
         }
     }
 
     private Map<String, String> memberNames(List<DidBatchJson.Entry> entries) {
-        var entryIds = entries.stream().map(DidBatchJson.Entry::memberId).collect(Collectors.toSet());
-        var nameByMemberId = members.findMemberNames(
-                entryIds.stream().map(this::toMemberId).collect(Collectors.toSet()));
+        var memberIdByEntryId = entries.stream()
+                .map(DidBatchJson.Entry::memberId)
+                .distinct()
+                .collect(Collectors.toMap(Function.identity(), this::toMemberId));
+        var nameByMemberId = members.findMemberNames(memberIdByEntryId.values());
         var names = new HashMap<String, String>();
-        entryIds.forEach(entryId -> {
-            var name = nameByMemberId.get(toMemberId(entryId).asEncodedId());
+        memberIdByEntryId.forEach((entryId, memberId) -> {
+            var name = nameByMemberId.get(memberId);
             if (name != null) {
                 names.put(entryId, name);
             }

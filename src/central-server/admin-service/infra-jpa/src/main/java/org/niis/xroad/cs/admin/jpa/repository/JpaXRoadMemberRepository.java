@@ -40,6 +40,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 @Repository
@@ -60,13 +61,16 @@ public interface JpaXRoadMemberRepository extends JpaSecurityServerClientReposit
     }
 
     @Override
-    default Map<String, String> findMemberNames(Collection<ClientId> memberIds) {
+    default Map<ClientId, String> findMemberNames(Collection<ClientId> memberIds) {
         if (memberIds.isEmpty()) {
             return Map.of();
         }
-        return findNamesByEncodedIds(memberIds.stream().map(ClientId::asEncodedId).toList()).stream()
+        var idByEncodedId = memberIds.stream()
+                .collect(Collectors.toMap(ClientId::asEncodedId, Function.identity(), (first, second) -> first));
+        return findNamesByEncodedIds(List.copyOf(idByEncodedId.keySet())).stream()
                 .filter(row -> row.getName() != null)
-                .collect(Collectors.toMap(MemberName::getMemberId, MemberName::getName, (first, second) -> first));
+                .collect(Collectors.toMap(row -> idByEncodedId.get(row.getMemberId()), MemberName::getName,
+                        (first, second) -> first));
     }
 
     @Query("select concat(mi.xRoadInstance, ':', mi.memberClass, ':', mi.memberCode) as memberId, m.name as name "

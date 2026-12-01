@@ -64,6 +64,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasItem;
+import static org.hamcrest.Matchers.hasKey;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.notNullValue;
@@ -1689,8 +1690,9 @@ class ManagementRequestsApiTest extends CsApiTest {
                         .body("member_did_registration.entries", hasSize(3))
                         .body("member_did_registration.entries.member_id", contains(duplicatedMemberId, memberId, duplicatedMemberId))
                         .body("member_did_registration.entries.did", contains(firstDid, secondDid, thirdDid))
-                        .body("member_did_registration.entries.member_name",
-                                contains(nullValue(), equalTo("Seeded member mr40"), nullValue()))
+                        .body("member_did_registration.entries[0]", not(hasKey("member_name")))
+                        .body("member_did_registration.entries[1].member_name", equalTo("Seeded member mr40"))
+                        .body("member_did_registration.entries[2]", not(hasKey("member_name")))
                         .body("member_did_registration.entries.status",
                                 contains("FINAL_CONFLICT", "FIXABLE_CONFLICT", "FINAL_CONFLICT"))
                         .body("member_did_registration.entries.reason",

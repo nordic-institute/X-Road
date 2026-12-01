@@ -29,6 +29,7 @@ package org.niis.xroad.cs.admin.api.domain;
 import ee.ria.xroad.common.identifier.ClientId;
 import ee.ria.xroad.common.identifier.SecurityServerId;
 
+import jakarta.annotation.Nullable;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
@@ -57,14 +58,13 @@ public class ManagementRequestView {
     }
 
     /**
-     * @param memberId   the encoded member identifier, such as {@code DEV:COM:222}
      * @param memberName the name of the registered member, {@code null} when the member is not registered
-     * @param did        the DID as received
      * @param status     the stored result of the entry, {@code null} when no result is stored
      * @param reason     the cause within the result, {@code null} when the entry is stored or has no result
      */
-    public record MemberDidRegistrationDetailsEntry(String memberId, String memberName, String did,
-                                             MemberDidRegistrationRequest.Status status, String reason) {
+    public record MemberDidRegistrationDetailsEntry(String memberId, @Nullable String memberName, String did,
+                                                    @Nullable MemberDidRegistrationRequest.Status status,
+                                                    @Nullable String reason) {
     }
 
     private int id;

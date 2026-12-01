@@ -27,21 +27,22 @@
 
 package org.niis.xroad.cs.admin.core.service.managementrequest;
 
+import jakarta.annotation.Nullable;
+import lombok.experimental.UtilityClass;
 import org.niis.xroad.cs.admin.api.domain.ManagementRequestView.MemberDidRegistrationDetailsEntry;
 import org.niis.xroad.cs.admin.core.entity.converter.DidBatchJson;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.stream.IntStream;
 
 /**
  * Builds the entries of the member DID registration details from the stored batch. A stored result carries no
  * member identifier, so the entry at a position takes the result at the same position.
  */
-final class MemberDidRegistrationDetailsAssembler {
-
-    private MemberDidRegistrationDetailsAssembler() {
-    }
+@UtilityClass
+class MemberDidRegistrationDetailsAssembler {
 
     /**
      * @param entries     the stored entries in request order
@@ -49,19 +50,20 @@ final class MemberDidRegistrationDetailsAssembler {
      * @param memberNames the names of the registered members by encoded member identifier
      * @return one view entry per stored entry; an entry without a result at its position has no status and no reason
      */
-    static List<MemberDidRegistrationDetailsEntry> assemble(List<DidBatchJson.Entry> entries, List<DidBatchJson.Result> results,
-                                                     Map<String, String> memberNames) {
-        var storedResults = results == null ? List.<DidBatchJson.Result>of() : results;
+    static List<MemberDidRegistrationDetailsEntry> assemble(List<DidBatchJson.Entry> entries,
+                                                            @Nullable List<DidBatchJson.Result> results,
+                                                            Map<String, String> memberNames) {
+        var storedResults = Objects.requireNonNullElse(results, List.<DidBatchJson.Result>of());
         return IntStream.range(0, entries.size())
                 .mapToObj(i -> {
                     var entry = entries.get(i);
+                    var name = memberNames.get(entry.memberId());
                     var result = i < storedResults.size() ? storedResults.get(i) : null;
+                    if (result == null) {
+                        return new MemberDidRegistrationDetailsEntry(entry.memberId(), name, entry.did(), null, null);
+                    }
                     return new MemberDidRegistrationDetailsEntry(
-                            entry.memberId(),
-                            memberNames.get(entry.memberId()),
-                            entry.did(),
-                            result == null ? null : result.status(),
-                            result == null ? null : result.reason());
+                            entry.memberId(), name, entry.did(), result.status(), result.reason());
                 })
                 .toList();
     }

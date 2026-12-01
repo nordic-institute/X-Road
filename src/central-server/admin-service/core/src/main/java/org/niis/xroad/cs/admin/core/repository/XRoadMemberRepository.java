@@ -51,7 +51,7 @@ public interface XRoadMemberRepository extends SecurityServerClientRepository<XR
      * Finds the names of the registered members among the given member ids in one query.
      *
      * @param memberIds member level ids
-     * @return names by encoded member id; unregistered members have no entry
+     * @return names by the given member id; unregistered members have no entry
      */
-    Map<String, String> findMemberNames(Collection<ClientId> memberIds);
+    Map<ClientId, String> findMemberNames(Collection<ClientId> memberIds);
 }
