@@ -59,6 +59,7 @@ import java.util.Map;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
 import static org.eclipse.edc.iam.verifiablecredentials.spi.model.revocation.bitstringstatuslist.BitstringStatusListStatus.STATUS_LIST_CREDENTIAL;
 import static org.eclipse.edc.iam.verifiablecredentials.spi.model.revocation.bitstringstatuslist.BitstringStatusListStatus.STATUS_LIST_INDEX;
 import static org.eclipse.edc.iam.verifiablecredentials.spi.model.revocation.bitstringstatuslist.BitstringStatusListStatus.STATUS_LIST_PURPOSE;
@@ -83,6 +84,7 @@ class IssuerDataExtensionTest {
     private static final long DID_CACHE_EXPIRY_MILLIS = 60_000;
     private static final long NEGATIVE_CACHE_VALIDITY_MILLIS = -FRESHNESS.toMillis();
     private static final Duration SEND_TIME_TOLERANCE = Duration.ofSeconds(5);
+    private static final Duration STORED_COPY_WAIT = Duration.ofSeconds(5);
 
     private final RevocationServiceRegistryImpl registry = new RevocationServiceRegistryImpl(mock(Monitor.class));
     private final GlobalConfProvider globalConf = mock(GlobalConfProvider.class);
@@ -110,6 +112,7 @@ class IssuerDataExtensionTest {
     @Test
     void shouldVerifyBitstringCredentialFromLastGoodCopyWhenIssuerGoesDown() {
         assertThat(registry.checkValidity(credentialWith(bitstringStatus())).succeeded()).isTrue();
+        awaitStoredStatusList();
         issuer.down(true);
         var requestsBeforeOutage = issuer.statusListRequests();
         clock.advance(PAST_CACHE_VALIDITY);
@@ -124,6 +127,7 @@ class IssuerDataExtensionTest {
         var token = statusListToken();
         var rule = extensions.getFirst().issuerStatusListAvailabilityRule();
         assertThat(rule.checkRule(token, Map.of()).succeeded()).isTrue();
+        awaitStoredStatusList();
         issuer.statusListDown(true);
         var requestsBeforeOutage = issuer.statusListRequests();
         clock.advance(PAST_CACHE_VALIDITY);
@@ -192,6 +196,7 @@ class IssuerDataExtensionTest {
         initializeExtension(negativeRegistry, EdcTestStack.create(), NEGATIVE_CACHE_VALIDITY_MILLIS);
         var credential = credentialWith(bitstringStatus());
         assertThat(negativeRegistry.checkValidity(credential).succeeded()).isTrue();
+        awaitStoredStatusList();
         issuer.down(true);
 
         var result = negativeRegistry.checkValidity(credential);
@@ -215,6 +220,8 @@ class IssuerDataExtensionTest {
         var didRequestsAfterFirstResolve = issuer.didDocumentRequests();
         assertThat(realDidResolvers.resolve(issuer.did()).succeeded()).isTrue();
         assertThat(issuer.didDocumentRequests()).isGreaterThan(didRequestsAfterFirstResolve);
+        awaitStoredStatusList();
+        awaitStoredDidDocument();
 
         issuer.down(true);
 
@@ -230,6 +237,7 @@ class IssuerDataExtensionTest {
                 globalConf, Clock.systemUTC(), defaultConfig()).initialize(context(0, 50));
 
         assertThat(realDidResolvers.resolve(issuer.did()).succeeded()).isTrue();
+        awaitStoredDidDocument();
         issuer.down(true);
 
         var duringOutage = realDidResolvers.resolve(issuer.did());
@@ -259,6 +267,7 @@ class IssuerDataExtensionTest {
         var resolvers = initializeWithDidCacheExpiry(didClock, IssuerDataExtension.DEFAULT_DID_CACHE_EXPIRY_MILLIS);
         didClock.set(Instant.now());
         assertThat(resolvers.resolve(issuer.did()).succeeded()).isTrue();
+        awaitStoredDidDocument();
         issuer.down(true);
         var requestsBeforeOutage = issuer.didDocumentRequests();
         var lastServedAge = Duration.ofMillis(IssuerDataExtension.DEFAULT_DID_CACHE_EXPIRY_MILLIS).plus(FRESHNESS)
@@ -325,6 +334,18 @@ class IssuerDataExtensionTest {
         checkTwoStatusListsAndResolveTwoIssuerDids(statusListServices, realDidResolvers);
         assertThat(issuer.statusListRequests()).isEqualTo(statusListRequests);
         assertThat(issuer.didDocumentRequests()).isGreaterThan(didDocumentRequests);
+    }
+
+    private void awaitStoredStatusList() {
+        awaitStoredCopy(IssuerDataKind.STATUSLIST, issuer.statusListUrl());
+    }
+
+    private void awaitStoredDidDocument() {
+        awaitStoredCopy(IssuerDataKind.DID, issuer.did());
+    }
+
+    private void awaitStoredCopy(IssuerDataKind kind, String key) {
+        await().pollDelay(Duration.ZERO).atMost(STORED_COPY_WAIT).until(() -> store.row(kind, key) != null);
     }
 
     private IssuerDataExtension initializeWithDownloadTimeout(Duration timeout, DidResolverRegistry targetDidResolvers) {
