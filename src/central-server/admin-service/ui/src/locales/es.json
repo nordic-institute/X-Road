@@ -15,6 +15,14 @@
     "invalidUrl": "La URL no es válida, ejemplos de formatos de URL válidos: 'http://www.ejemplo.com', 'https://www.ejemplo.com'",
     "description": "Use únicamente caracteres válidos en la descripción"
   },
+  "didResolution": {
+    "reason": {
+      "FETCH_FAILURE": "No se pudo obtener el documento DID.",
+      "ID_MISMATCH": "El documento DID pertenece a otro DID.",
+      "MALFORMED_DID": "El DID tiene un formato incorrecto.",
+      "NO_DOCUMENT": "No se encontró ningún documento DID."
+    }
+  },
   "error_code": {
     "backup_deletion_failed": "No se pudo eliminar la copia de seguridad",
     "cannot_add_member_to_owners_group": "No se puede agregar miembros al grupo propietario del servidor",
@@ -364,6 +372,13 @@
     "memberDidInformation": "DID de miembros enviados para su registro",
     "memberDidName": "Nombre del miembro",
     "memberDidReason": "Motivo",
+    "memberDidReasons": {
+      "CONFLICTING_DUPLICATE": "La solicitud incluye a este miembro con más de un DID.",
+      "OWNER_CHANGED": "El servidor de seguridad ya no está registrado con este propietario.",
+      "RESOLVER_UNAVAILABLE": "No se pudo resolver el DID porque el Issuer Service no está accesible.",
+      "SYSTEM_VALUES_NOT_STORED": "Primero se debe registrar el DID SYSTEM del servidor de seguridad.",
+      "VALUE_DIFFERS": "El miembro tiene registrado un DID distinto."
+    },
     "memberDidResult": "Resultado",
     "memberDidStatus": {
       "FINAL_CONFLICT": "Conflicto final",
@@ -431,10 +446,7 @@
         "deleteMember": "Eliminar miembro",
         "editDid": {
           "check": {
-            "not_resolved_fetch_failure": "El DID del miembro no se resuelve: no se pudo obtener su documento DID. Aun así, puede guardar.",
-            "not_resolved_id_mismatch": "El DID del miembro no se resuelve: el documento DID pertenece a otro DID. Aun así, puede guardar.",
-            "not_resolved_malformed_did": "El DID del miembro no se resuelve: su documento DID tiene un formato incorrecto. Aun así, puede guardar.",
-            "not_resolved_no_document": "El DID del miembro no se resuelve: no se encontró ningún documento DID. Aun así, puede guardar.",
+            "not_resolved": "El DID del miembro no se resuelve. {reason} Aun así, puede guardar.",
             "resolved": "El DID del miembro se resuelve.",
             "resolver_unavailable": "No se pudo comprobar el DID del miembro porque el Issuer Service no está accesible. Aun así, puede guardar."
           },
@@ -500,10 +512,7 @@
       "editAddress": {
         "addressField": "Dirección del servidor de seguridad",
         "check": {
-          "not_resolved_fetch_failure": "El SYSTEM DID no se resuelve: no se pudo obtener su documento DID. Aun así, puede guardar.",
-          "not_resolved_id_mismatch": "El SYSTEM DID no se resuelve: el documento DID pertenece a otro DID. Aun así, puede guardar.",
-          "not_resolved_malformed_did": "El SYSTEM DID no se resuelve: su documento DID tiene un formato incorrecto. Aun así, puede guardar.",
-          "not_resolved_no_document": "El SYSTEM DID no se resuelve: no se encontró ningún documento DID. Aun así, puede guardar.",
+          "not_resolved": "El SYSTEM DID no se resuelve. {reason} Aun así, puede guardar.",
           "resolved": "El SYSTEM DID se resuelve.",
           "resolver_unavailable": "No se pudo comprobar el SYSTEM DID porque el Issuer Service no está accesible. Aun así, puede guardar."
         },

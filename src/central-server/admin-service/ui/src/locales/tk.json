@@ -15,6 +15,14 @@
     "invalidUrl": "URL nädogry, dogry URL formatlarynyň nusgalary: 'http://www.example.com', 'https://www.example.com'",
     "description": "Beýany meýdançasynda diňe dogry nyşanlary ulanyň"
   },
+  "didResolution": {
+    "reason": {
+      "FETCH_FAILURE": "DID resminamasyny almak başartmady.",
+      "ID_MISMATCH": "DID resminamasy başga DID-e degişli.",
+      "MALFORMED_DID": "DID nädogry görnüşde.",
+      "NO_DOCUMENT": "DID resminamasy tapylmady."
+    }
+  },
   "error_code": {
     "backup_deletion_failed": "Ätiýaçlyk nusgasyny pozup bolmady",
     "cannot_add_member_to_owners_group": "Serweriň eýesi toparyna agzalary goşup bolmaýar",
@@ -363,6 +371,13 @@
     "memberDidInformation": "Hasaba alynmaga iberilen agzalaryň DID-leri",
     "memberDidName": "Agzanyň ady",
     "memberDidReason": "Sebäp",
+    "memberDidReasons": {
+      "CONFLICTING_DUPLICATE": "Haýyşda bu agza birnäçe DID bilen görkezilen.",
+      "OWNER_CHANGED": "Howpsuzlyk serweri indi bu eýäniň adyna hasaba alynmaýar.",
+      "RESOLVER_UNAVAILABLE": "DID çözülip bilinmedi, sebäbi Issuer Service elýeterli däl.",
+      "SYSTEM_VALUES_NOT_STORED": "Ilki bilen howpsuzlyk serweriniň SYSTEM DID-i hasaba alynmaly.",
+      "VALUE_DIFFERS": "Agzanyň başga DID-i hasaba alnan."
+    },
     "memberDidResult": "Netije",
     "memberDidStatus": {
       "FINAL_CONFLICT": "Soňky gapma-garşylyk",
@@ -429,10 +444,7 @@
         "deleteMember": "Agzany poz",
         "editDid": {
           "check": {
-            "not_resolved_fetch_failure": "Agzanyň DID-i çözülmeýär: onuň DID resminamasyny almak başartmady. Ýöne ýatda saklap bilersiňiz.",
-            "not_resolved_id_mismatch": "Agzanyň DID-i çözülmeýär: DID resminamasy başga DID-e degişli. Ýöne ýatda saklap bilersiňiz.",
-            "not_resolved_malformed_did": "Agzanyň DID-i çözülmeýär: onuň DID resminamasy nädogry görnüşde. Ýöne ýatda saklap bilersiňiz.",
-            "not_resolved_no_document": "Agzanyň DID-i çözülmeýär: DID resminamasy tapylmady. Ýöne ýatda saklap bilersiňiz.",
+            "not_resolved": "Agzanyň DID-i çözülmeýär. {reason} Ýöne ýatda saklap bilersiňiz.",
             "resolved": "Agzanyň DID-i çözülýär.",
             "resolver_unavailable": "Agzanyň DID-i barlanyp bilinmedi, sebäbi Issuer Service elýeterli däl. Ýöne ýatda saklap bilersiňiz."
           },
@@ -495,10 +507,7 @@
       "editAddress": {
         "addressField": "Howpsuzlyk serweriň salgysy",
         "check": {
-          "not_resolved_fetch_failure": "SYSTEM DID çözülmeýär: onuň DID resminamasyny almak başartmady. Ýöne ýatda saklap bilersiňiz.",
-          "not_resolved_id_mismatch": "SYSTEM DID çözülmeýär: DID resminamasy başga DID-e degişli. Ýöne ýatda saklap bilersiňiz.",
-          "not_resolved_malformed_did": "SYSTEM DID çözülmeýär: onuň DID resminamasy nädogry görnüşde. Ýöne ýatda saklap bilersiňiz.",
-          "not_resolved_no_document": "SYSTEM DID çözülmeýär: DID resminamasy tapylmady. Ýöne ýatda saklap bilersiňiz.",
+          "not_resolved": "SYSTEM DID çözülmeýär. {reason} Ýöne ýatda saklap bilersiňiz.",
           "resolved": "SYSTEM DID çözülýär.",
           "resolver_unavailable": "SYSTEM DID barlanyp bilinmedi, sebäbi Issuer Service elýeterli däl. Ýöne ýatda saklap bilersiňiz."
         },

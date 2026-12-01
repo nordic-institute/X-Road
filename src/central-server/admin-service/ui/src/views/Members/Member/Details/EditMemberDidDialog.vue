@@ -91,10 +91,10 @@ const props = defineProps({
 const emits = defineEmits(['save', 'cancel']);
 
 const RESOLUTION_TEXT: Record<DidResolutionReason, string> = {
-  MALFORMED_DID: 'members.member.details.editDid.check.not_resolved_malformed_did',
-  NO_DOCUMENT: 'members.member.details.editDid.check.not_resolved_no_document',
-  ID_MISMATCH: 'members.member.details.editDid.check.not_resolved_id_mismatch',
-  FETCH_FAILURE: 'members.member.details.editDid.check.not_resolved_fetch_failure',
+  MALFORMED_DID: 'didResolution.reason.MALFORMED_DID',
+  NO_DOCUMENT: 'didResolution.reason.NO_DOCUMENT',
+  ID_MISMATCH: 'didResolution.reason.ID_MISMATCH',
+  FETCH_FAILURE: 'didResolution.reason.FETCH_FAILURE',
 };
 
 const { meta, resetForm, defineField, handleSubmit } = useForm({
@@ -116,6 +116,7 @@ const { checking, outcome, check } = useDidCheck({
   resetOn: [memberDidInput],
   texts: {
     resolved: 'members.member.details.editDid.check.resolved',
+    notResolved: 'members.member.details.editDid.check.not_resolved',
     resolverUnavailable: 'members.member.details.editDid.check.resolver_unavailable',
     resolution: RESOLUTION_TEXT,
   },

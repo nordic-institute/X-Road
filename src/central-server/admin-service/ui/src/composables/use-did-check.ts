@@ -32,11 +32,12 @@ import { DID_REFUSAL_TEXT } from '@/util/did-refusal-text';
 
 export type DidCheckTexts = {
   resolved: string;
+  notResolved: string;
   resolverUnavailable: string;
   resolution: Record<DidResolutionReason, string>;
 };
 
-export type DidCheckOutcome = { icon: string; color: 'success' | 'warning' | 'error'; text: string };
+export type DidCheckOutcome = { icon: string; color: 'success' | 'warning' | 'error'; text: string; reasonText?: string };
 
 export function useDidCheck(options: { request: () => Promise<DidCheck>; resetOn: WatchSource[]; texts: DidCheckTexts }) {
   const { request, resetOn, texts } = options;
@@ -66,7 +67,8 @@ export function useDidCheck(options: { request: () => Promise<DidCheck>; resetOn
         return {
           icon: 'warning',
           color: 'warning',
-          text: (result.resolution_reason && texts.resolution[result.resolution_reason]) ?? texts.resolution.FETCH_FAILURE,
+          text: texts.notResolved,
+          reasonText: (result.resolution_reason && texts.resolution[result.resolution_reason]) ?? texts.resolution.FETCH_FAILURE,
         };
       case DidCheckStatus.RESOLVER_UNAVAILABLE:
         return { icon: 'warning', color: 'warning', text: texts.resolverUnavailable };

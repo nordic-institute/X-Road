@@ -566,14 +566,65 @@ describe('0900 — CS Management Requests — detail page renders the member DID
     expect(rowTexts[1]).toContain('DEV:COM:333');
     expect(rowTexts[1]).toContain('Final conflict');
     expect(rowTexts[1]).toContain('CONFLICTING_DUPLICATE');
+    expect(rowTexts[1]).toContain('The request lists this member with more than one DID.');
     expect(rowTexts[2]).toContain('Fixable conflict');
     expect(rowTexts[2]).toContain('SYSTEM_VALUES_NOT_STORED');
+    expect(rowTexts[2]).toContain('The SYSTEM DID of the security server must be registered first.');
     expect(rowTexts[3]).toContain('Not resolved');
     expect(rowTexts[3]).toContain('NO_DOCUMENT');
+    expect(rowTexts[3]).toContain('No DID document was found.');
     expect(rowTexts[4]).toContain('DEV:COM:666');
     const unprocessedCells = Array.from(tableRows()[4].querySelectorAll('td')).map((cell) => cell.textContent?.trim());
     expect(unprocessedCells.slice(0, 2)).toEqual(['', 'DEV:COM:666']);
     expect(unprocessedCells.slice(3)).toEqual(['', '']);
+  });
+
+  it.each([
+    ['HOST_DIFFERS', 'The host of the DID must match the security server address'],
+    ['VALUE_DIFFERS', 'The member has a different DID registered.'],
+  ])('shows the readable text of the reason %s with the raw code under it', async (reason, text) => {
+    await renderRoute('/management-requests/204/details', {
+      permissions: basePermissions,
+      msw: [
+        requestHandler(
+          memberDidRequest([
+            {
+              member_id: 'DEV:COM:222',
+              did: 'did:web:ss1.example.org:v1:one',
+              status: 'FINAL_CONFLICT',
+              reason,
+            },
+          ]),
+        ),
+      ],
+    });
+
+    await expect.poll(() => tableRows().length).toBe(1);
+    const reasonCell = tableRows()[0].querySelectorAll('td')[4];
+    const lines = Array.from(reasonCell.querySelectorAll(':scope > div > div')).map((line) => line.textContent?.trim());
+    expect(lines).toEqual([text, reason]);
+  });
+
+  it('shows an unknown reason code as the code only', async () => {
+    await renderRoute('/management-requests/204/details', {
+      permissions: basePermissions,
+      msw: [
+        requestHandler(
+          memberDidRequest([
+            {
+              member_id: 'DEV:COM:222',
+              did: 'did:web:ss1.example.org:v1:one',
+              status: 'FINAL_CONFLICT',
+              reason: 'constructor',
+            },
+          ]),
+        ),
+      ],
+    });
+
+    await expect.poll(() => tableRows().length).toBe(1);
+    const reasonCell = tableRows()[0].querySelectorAll('td')[4];
+    expect(reasonCell.textContent?.trim()).toBe('constructor');
   });
 
   it('shows all 100 entries of a batch without paging', async () => {

@@ -39,7 +39,17 @@
         <span class="text-break">{{ item.did }}</span>
       </template>
       <template #[`item.status`]="{ item }">
-        <span v-if="item.status">{{ $t(`managementRequestDetails.memberDidStatus.${item.status}`) }}</span>
+        <XrdStatusChip
+          v-if="item.status"
+          :type="statusChipType[item.status]"
+          :translated-text="$t(`managementRequestDetails.memberDidStatus.${item.status}`)"
+        />
+      </template>
+      <template #[`item.reason`]="{ item }">
+        <div v-if="item.reason">
+          <div v-if="readableReason(item.reason)">{{ readableReason(item.reason) }}</div>
+          <div :class="{ 'body-small opacity-60': readableReason(item.reason) }">{{ item.reason }}</div>
+        </div>
       </template>
     </v-data-table>
   </XrdCard>
@@ -49,8 +59,9 @@
 import { computed, PropType } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { DataTableHeader } from 'vuetify/lib/components/VDataTable/types';
-import { ManagementRequestDetailedView } from '@/openapi-types';
-import { XrdCard } from '@niis/shared-ui';
+import { ManagementRequestDetailedView, MemberDidRegistrationStatus } from '@/openapi-types';
+import { memberDidReasonTextKey } from '@/util/member-did-reason-text';
+import { StatusType, XrdCard, XrdStatusChip } from '@niis/shared-ui';
 
 const props = defineProps({
   managementRequest: {
@@ -64,6 +75,18 @@ const props = defineProps({
 });
 
 const { t } = useI18n();
+
+const statusChipType: Record<MemberDidRegistrationStatus, StatusType> = {
+  STORED: 'success',
+  FINAL_CONFLICT: 'error',
+  FIXABLE_CONFLICT: 'warning',
+  NOT_RESOLVED: 'warning',
+};
+
+function readableReason(code: string): string | undefined {
+  const key = memberDidReasonTextKey(code);
+  return key ? t(key) : undefined;
+}
 
 const entries = computed(() => props.managementRequest?.member_did_registration?.entries ?? []);
 

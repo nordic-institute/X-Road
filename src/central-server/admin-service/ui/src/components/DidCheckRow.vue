@@ -36,7 +36,7 @@
     />
     <div v-if="outcome" class="d-flex align-center" :data-test="resultTestId">
       <v-icon class="mr-2" :icon="outcome.icon" :color="outcome.color" filled />
-      <span class="body-regular">{{ $t(outcome.text) }}</span>
+      <span class="body-regular">{{ $t(outcome.text, { reason: outcome.reasonText ? $t(outcome.reasonText) : '' }) }}</span>
     </div>
   </div>
 </template>

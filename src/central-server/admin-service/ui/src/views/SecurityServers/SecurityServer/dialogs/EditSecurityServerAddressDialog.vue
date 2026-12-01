@@ -143,10 +143,10 @@ const props = defineProps({
 const emits = defineEmits(['save', 'cancel']);
 
 const RESOLUTION_TEXT: Record<DidResolutionReason, string> = {
-  MALFORMED_DID: 'securityServers.dialogs.editAddress.check.not_resolved_malformed_did',
-  NO_DOCUMENT: 'securityServers.dialogs.editAddress.check.not_resolved_no_document',
-  ID_MISMATCH: 'securityServers.dialogs.editAddress.check.not_resolved_id_mismatch',
-  FETCH_FAILURE: 'securityServers.dialogs.editAddress.check.not_resolved_fetch_failure',
+  MALFORMED_DID: 'didResolution.reason.MALFORMED_DID',
+  NO_DOCUMENT: 'didResolution.reason.NO_DOCUMENT',
+  ID_MISMATCH: 'didResolution.reason.ID_MISMATCH',
+  FETCH_FAILURE: 'didResolution.reason.FETCH_FAILURE',
 };
 
 const hasSystemPair = hasStoredSystemPair(props.systemDid, props.dspBaseUrl);
@@ -175,6 +175,7 @@ const { checking, outcome, check } = useDidCheck({
   resetOn: [securityServerAddress, systemDidInput, dspBaseUrlInput],
   texts: {
     resolved: 'securityServers.dialogs.editAddress.check.resolved',
+    notResolved: 'securityServers.dialogs.editAddress.check.not_resolved',
     resolverUnavailable: 'securityServers.dialogs.editAddress.check.resolver_unavailable',
     resolution: RESOLUTION_TEXT,
   },

@@ -15,6 +15,14 @@
     "invalidUrl": "URL недействителен. Примеры действительных форматов URL: 'http://www.example.com', 'https://www.example.com'",
     "description": "Используйте только допустимые символы в описании"
   },
+  "didResolution": {
+    "reason": {
+      "FETCH_FAILURE": "Не удалось получить документ DID.",
+      "ID_MISMATCH": "Документ DID принадлежит другому DID.",
+      "MALFORMED_DID": "DID имеет неверный формат.",
+      "NO_DOCUMENT": "Документ DID не найден."
+    }
+  },
   "error_code": {
     "backup_deletion_failed": "Не удалось удалить резервную копию",
     "cannot_add_member_to_owners_group": "Невозможно добавить участников в группу владельцев сервера",
@@ -363,6 +371,13 @@
     "memberDidInformation": "DID участников, отправленные на регистрацию",
     "memberDidName": "Имя участника",
     "memberDidReason": "Причина",
+    "memberDidReasons": {
+      "CONFLICTING_DUPLICATE": "В запросе этот участник указан с несколькими DID.",
+      "OWNER_CHANGED": "Сервер безопасности больше не зарегистрирован за этим владельцем.",
+      "RESOLVER_UNAVAILABLE": "Не удалось разрешить DID, так как Issuer Service недоступен.",
+      "SYSTEM_VALUES_NOT_STORED": "Сначала необходимо зарегистрировать SYSTEM DID сервера безопасности.",
+      "VALUE_DIFFERS": "У участника зарегистрирован другой DID."
+    },
     "memberDidResult": "Результат",
     "memberDidStatus": {
       "FINAL_CONFLICT": "Окончательный конфликт",
@@ -429,10 +444,7 @@
         "deleteMember": "Удалить участника",
         "editDid": {
           "check": {
-            "not_resolved_fetch_failure": "DID участника не разрешается: не удалось получить его документ DID. Сохранить всё равно можно.",
-            "not_resolved_id_mismatch": "DID участника не разрешается: документ DID принадлежит другому DID. Сохранить всё равно можно.",
-            "not_resolved_malformed_did": "DID участника не разрешается: его документ DID имеет неверный формат. Сохранить всё равно можно.",
-            "not_resolved_no_document": "DID участника не разрешается: документ DID не найден. Сохранить всё равно можно.",
+            "not_resolved": "DID участника не разрешается. {reason} Сохранить всё равно можно.",
             "resolved": "DID участника разрешается.",
             "resolver_unavailable": "Не удалось проверить DID участника, так как Issuer Service недоступен. Сохранить всё равно можно."
           },
@@ -495,10 +507,7 @@
       "editAddress": {
         "addressField": "Адрес сервера безопасности",
         "check": {
-          "not_resolved_fetch_failure": "SYSTEM DID не разрешается: не удалось получить его документ DID. Сохранить всё равно можно.",
-          "not_resolved_id_mismatch": "SYSTEM DID не разрешается: документ DID принадлежит другому DID. Сохранить всё равно можно.",
-          "not_resolved_malformed_did": "SYSTEM DID не разрешается: его документ DID имеет неверный формат. Сохранить всё равно можно.",
-          "not_resolved_no_document": "SYSTEM DID не разрешается: документ DID не найден. Сохранить всё равно можно.",
+          "not_resolved": "SYSTEM DID не разрешается. {reason} Сохранить всё равно можно.",
           "resolved": "SYSTEM DID разрешается.",
           "resolver_unavailable": "Не удалось проверить SYSTEM DID, так как Issuer Service недоступен. Сохранить всё равно можно."
         },
