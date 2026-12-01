@@ -297,8 +297,8 @@ public class SpringVaultClient implements VaultClient {
 
     /**
      * Spring Vault's {@code Versioned.Metadata.isDeleted()} counts a version as deleted once it carries any
-     * deletion time, even one still in the future. The {@code xrd-ds-secret} mount and the issuer key path must
-     * therefore never set {@code delete_version_after}.
+     * deletion time, even one still in the future. The {@value VaultClient#DS_ISSUER_SERVICE_SECRET_MOUNT} mount
+     * and the issuer key path must therefore never set {@code delete_version_after}.
      */
     @Override
     public boolean dsIssuerServiceKeypairSecretExists(String alias) {

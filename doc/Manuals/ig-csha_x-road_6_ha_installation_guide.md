@@ -468,6 +468,8 @@ You can run OpenBao yourself instead of using the local secret store of the Cent
 | `xrd-ds-secret` | `kv-v2`| Key-value, version 2               |
 | `xrd-pki`       | `pki`  | Maximum lease TTL `175200h`        |
 
+On `xrd-ds-secret` and every key path under it, never set `delete_version_after`. The Central Server's Issuer Service key-missing check reads a key's current-version metadata and treats a version with any deletion time, even one still in the future, as absent. With `delete_version_after` set, OpenBao gives every new version a future deletion time as soon as it is written, so a live key reads as missing at once.
+
 On `xrd-pki`, the local setup does the following:
 
 - generates an internal root CA with the common name `localhost` and the TTL `175200h`;

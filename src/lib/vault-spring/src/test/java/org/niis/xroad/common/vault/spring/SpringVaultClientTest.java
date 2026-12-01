@@ -37,6 +37,9 @@ import org.bouncycastle.operator.jcajce.JcaContentSignerBuilder;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.niis.xroad.common.core.exception.XrdRuntimeException;
@@ -64,6 +67,7 @@ import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -74,6 +78,7 @@ import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.niis.xroad.common.core.exception.ErrorCode.INVALID_RESPONSE;
 
 @ExtendWith(MockitoExtension.class)
 class SpringVaultClientTest {
@@ -412,25 +417,33 @@ class SpringVaultClientTest {
         assertThat(vaultClient.getAdminServiceTlsCredentials().getKey()).isEqualTo(key.getKey());
     }
 
-    @Test
-    void shouldReportDsIssuerServiceKeypairSecretExistsOnlyWhenTheCurrentVersionIsLive() {
-        when(dsIssuerServiceVaultMetadataOperations.get("ds/issuer-key"))
-                .thenReturn(metadataResponse(1, versionMetadata(1, false, false)));
-        when(dsIssuerServiceVaultMetadataOperations.get("ds/missing-key")).thenReturn(null);
-        when(dsIssuerServiceVaultMetadataOperations.get("ds/metadata-only-key")).thenReturn(metadataResponse(0));
-        when(dsIssuerServiceVaultMetadataOperations.get("ds/soft-deleted-key"))
-                .thenReturn(metadataResponse(1, versionMetadata(1, true, false)));
-        when(dsIssuerServiceVaultMetadataOperations.get("ds/destroyed-key"))
-                .thenReturn(metadataResponse(1, versionMetadata(1, false, true)));
-        when(dsIssuerServiceVaultMetadataOperations.get("ds/older-version-deleted-key"))
-                .thenReturn(metadataResponse(2, versionMetadata(1, true, false), versionMetadata(2, false, false)));
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("existenceCheckCases")
+    void shouldReportDsIssuerServiceKeypairSecretExistsOnlyWhenTheCurrentVersionIsLive(
+            String caseName, String alias, VaultMetadataResponse metadataResponse, boolean expectedToExist) {
+        when(dsIssuerServiceVaultMetadataOperations.get("ds/" + alias)).thenReturn(metadataResponse);
 
-        assertThat(vaultClient.dsIssuerServiceKeypairSecretExists("issuer-key")).isTrue();
-        assertThat(vaultClient.dsIssuerServiceKeypairSecretExists("missing-key")).isFalse();
-        assertThat(vaultClient.dsIssuerServiceKeypairSecretExists("metadata-only-key")).isFalse();
-        assertThat(vaultClient.dsIssuerServiceKeypairSecretExists("soft-deleted-key")).isFalse();
-        assertThat(vaultClient.dsIssuerServiceKeypairSecretExists("destroyed-key")).isFalse();
-        assertThat(vaultClient.dsIssuerServiceKeypairSecretExists("older-version-deleted-key")).isTrue();
+        assertThat(vaultClient.dsIssuerServiceKeypairSecretExists(alias)).isEqualTo(expectedToExist);
+
+        verify(dsIssuerServiceVaultVersionedOperations, never()).get(anyString());
+    }
+
+    private static Stream<Arguments> existenceCheckCases() {
+        return Stream.of(
+                Arguments.of("current version is live", "issuer-key",
+                        metadataResponse(1, versionMetadata(1, false, false)), true),
+                Arguments.of("no metadata at the path", "missing-key", null, false),
+                Arguments.of("metadata exists but no version was ever written", "metadata-only-key",
+                        metadataResponse(0), false),
+                Arguments.of("current version is soft-deleted", "soft-deleted-key",
+                        metadataResponse(1, versionMetadata(1, true, false)), false),
+                Arguments.of("current version is destroyed", "destroyed-key",
+                        metadataResponse(1, versionMetadata(1, false, true)), false),
+                Arguments.of("an older version is deleted, current version is live", "older-version-deleted-key",
+                        metadataResponse(2, versionMetadata(1, true, false), versionMetadata(2, false, false)), true),
+                Arguments.of("current version is listed first", "current-version-first-key",
+                        metadataResponse(2, versionMetadata(2, false, false), versionMetadata(1, true, false)), true)
+        );
     }
 
     @Test
@@ -447,7 +460,8 @@ class SpringVaultClientTest {
                 .thenReturn(metadataResponse(2, versionMetadata(1, false, false)));
 
         assertThatThrownBy(() -> vaultClient.dsIssuerServiceKeypairSecretExists("orphaned-current-version"))
-                .isInstanceOf(XrdRuntimeException.class);
+                .isInstanceOfSatisfying(XrdRuntimeException.class,
+                        e -> assertThat(e.isCausedBy(INVALID_RESPONSE)).isTrue());
     }
 
     private static VaultMetadataResponse metadataResponse(int currentVersion, Versioned.Metadata... versions) {

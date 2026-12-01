@@ -58,7 +58,9 @@ import org.springframework.vault.core.VaultKeyValueOperations;
 import org.springframework.vault.core.VaultKeyValueOperationsSupport.KeyValueBackend;
 import org.springframework.vault.core.VaultTemplate;
 import org.springframework.vault.core.VaultVersionedKeyValueOperations;
+import org.springframework.vault.support.VaultMetadataRequest;
 import org.springframework.vault.support.VaultTokenRequest;
+import org.springframework.vault.support.Versioned;
 import org.testcontainers.DockerClientFactory;
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.containers.wait.strategy.Wait;
@@ -104,9 +106,10 @@ class IssuerKeyGuardPostgresOpenBaoTest {
     private static final String INSTANCE_IDENTIFIER = "DEV";
     private static final String SOFTWARE_TOKEN_ID = "0";
     private static final String CONFIGURATION_SIGNING_KEY_ID = "configuration-signing-key";
+    private static final String DUMMY_SECRET_VALUE = "irrelevant";
 
     private static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:16-alpine");
-    private static final GenericContainer<?> OPENBAO = new GenericContainer<>("openbao/openbao:2.6.1")
+    private static final GenericContainer<?> OPENBAO = new GenericContainer<>("openbao/openbao:2.7.2")
             .withExposedPorts(OPENBAO_PORT)
             .withEnv("BAO_DEV_ROOT_TOKEN_ID", OPENBAO_ROOT_TOKEN)
             .withEnv("BAO_DEV_LISTEN_ADDRESS", "0.0.0.0:" + OPENBAO_PORT)
@@ -134,8 +137,7 @@ class IssuerKeyGuardPostgresOpenBaoTest {
         OPENBAO.start();
         vaultEndpoint = VaultEndpoint.from(URI.create("http://" + OPENBAO.getHost() + ":" + OPENBAO.getMappedPort(OPENBAO_PORT)));
         vaultTemplate = new VaultTemplate(vaultEndpoint, new TokenAuthentication(OPENBAO_ROOT_TOKEN));
-        vaultTemplate.write("sys/mounts/" + VaultClient.DS_ISSUER_SERVICE_SECRET_MOUNT,
-                Map.of("type", "kv", "options", Map.of("version", "2")));
+        vaultTemplate.write("sys/mounts/" + VaultClient.DS_ISSUER_SERVICE_SECRET_MOUNT, Map.of("type", "kv-v2"));
     }
 
     @AfterAll
@@ -184,8 +186,7 @@ class IssuerKeyGuardPostgresOpenBaoTest {
 
     @Test
     void guardAnswersYesWhenTheSigningKeysSecretExistsInOpenBao() {
-        insertKeypairRow("signing-key-present", SIGNING_STATE, true);
-        dsIssuerServiceVaultOperations().put("ds/signing-key-present", Map.of("payload", "irrelevant"));
+        seedSigningKey("signing-key-present");
 
         var answer = withTransaction(() -> guard.signingKeySecretPresent());
 
@@ -203,11 +204,9 @@ class IssuerKeyGuardPostgresOpenBaoTest {
 
     @Test
     void notificationServiceAlertAppearsWhenTheSigningKeysSecretIsRemovedAndClearsWhenItIsRestored() {
-        insertKeypairRow("notification-signing-key", SIGNING_STATE, true);
-        var secretPath = "ds/notification-signing-key";
-        var notificationService = notificationServiceWithTheRealGuard();
+        var secretPath = seedSigningKey("notification-signing-key");
+        var notificationService = notificationServiceWithTheRealGuard(guard);
 
-        dsIssuerServiceVaultOperations().put(secretPath, Map.of("payload", "irrelevant"));
         assertThat(withTransaction(notificationService::getAlerts))
                 .noneMatch(alert -> alert.getErrorCode().equals("status.issuer_service.key_missing"));
 
@@ -215,16 +214,25 @@ class IssuerKeyGuardPostgresOpenBaoTest {
         assertThat(withTransaction(notificationService::getAlerts))
                 .anyMatch(alert -> alert.getErrorCode().equals("status.issuer_service.key_missing"));
 
-        dsIssuerServiceVaultOperations().put(secretPath, Map.of("payload", "irrelevant"));
+        dsIssuerServiceVaultOperations().put(secretPath, Map.of(VaultClient.PAYLOAD_KEY, DUMMY_SECRET_VALUE));
         assertThat(withTransaction(notificationService::getAlerts))
                 .noneMatch(alert -> alert.getErrorCode().equals("status.issuer_service.key_missing"));
     }
 
     @Test
+    void notificationServiceAlertShowsCheckFailedWhenTheGuardsTokenHasNoMetadataAccess() {
+        seedSigningKey("check-failed-signing-key");
+        var tokenWithoutMetadataAccess = createTokenWithPolicy("default");
+        var guardWithoutMetadataAccess = new IssuerKeyGuardImpl(reader, clientFor(tokenWithoutMetadataAccess));
+        var notificationService = notificationServiceWithTheRealGuard(guardWithoutMetadataAccess);
+
+        assertThat(withTransaction(notificationService::getAlerts))
+                .anyMatch(alert -> alert.getErrorCode().equals("status.issuer_service.key_missing_check_failed"));
+    }
+
+    @Test
     void guardAnswersNoWhenTheCurrentVersionOfTheSigningKeysSecretIsSoftDeleted() {
-        insertKeypairRow("soft-deleted-signing-key", SIGNING_STATE, true);
-        var path = "ds/soft-deleted-signing-key";
-        dsIssuerServiceVaultOperations().put(path, Map.of("payload", "irrelevant"));
+        var path = seedSigningKey("soft-deleted-signing-key");
         dsIssuerServiceVaultOperations().delete(path);
 
         var answer = withTransaction(() -> guard.signingKeySecretPresent());
@@ -234,11 +242,18 @@ class IssuerKeyGuardPostgresOpenBaoTest {
 
     @Test
     void guardAnswersNoWhenTheCurrentVersionOfTheSigningKeysSecretIsDestroyed() {
-        insertKeypairRow("destroyed-signing-key", SIGNING_STATE, true);
-        var path = "ds/destroyed-signing-key";
-        var versionedOps = dsIssuerServiceVaultVersionedOperations();
-        var version = versionedOps.put(path, Map.of("payload", "irrelevant")).getVersion();
-        versionedOps.destroy(path, version);
+        var path = seedSigningKey("destroyed-signing-key");
+        dsIssuerServiceVaultVersionedOperations().destroy(path, Versioned.Version.from(1));
+
+        var answer = withTransaction(() -> guard.signingKeySecretPresent());
+
+        assertThat(answer).isFalse();
+    }
+
+    @Test
+    void guardAnswersNoWhenTheSigningKeysSecretHasMetadataButNoDataInOpenBao() {
+        var path = insertSigningKeyRow("metadata-only-signing-key");
+        dsIssuerServiceVaultVersionedOperations().opsForKeyValueMetadata().put(path, VaultMetadataRequest.builder().build());
 
         var answer = withTransaction(() -> guard.signingKeySecretPresent());
 
@@ -247,11 +262,10 @@ class IssuerKeyGuardPostgresOpenBaoTest {
 
     @Test
     void guardAnswersYesWhenOnlyAnOlderVersionOfTheSigningKeysSecretIsDeleted() {
-        insertKeypairRow("older-version-deleted-signing-key", SIGNING_STATE, true);
-        var path = "ds/older-version-deleted-signing-key";
+        var path = insertSigningKeyRow("older-version-deleted-signing-key");
         var versionedOps = dsIssuerServiceVaultVersionedOperations();
-        var firstVersion = versionedOps.put(path, Map.of("payload", "first")).getVersion();
-        versionedOps.put(path, Map.of("payload", "second"));
+        var firstVersion = versionedOps.put(path, Map.of(VaultClient.PAYLOAD_KEY, "first")).getVersion();
+        versionedOps.put(path, Map.of(VaultClient.PAYLOAD_KEY, "second"));
         versionedOps.delete(path, firstVersion);
 
         var answer = withTransaction(() -> guard.signingKeySecretPresent());
@@ -262,7 +276,7 @@ class IssuerKeyGuardPostgresOpenBaoTest {
     @Test
     void aTokenRestrictedToReadingOnlyTheMetadataPathGetsCorrectAnswersAndIsDeniedADataRead() {
         var path = "ds/metadata-only-policy-key";
-        dsIssuerServiceVaultOperations().put(path, Map.of("payload", "irrelevant"));
+        dsIssuerServiceVaultOperations().put(path, Map.of(VaultClient.PAYLOAD_KEY, DUMMY_SECRET_VALUE));
 
         var policyName = "issuer-metadata-read-only";
         createPolicy(policyName, """
@@ -281,26 +295,31 @@ class IssuerKeyGuardPostgresOpenBaoTest {
     }
 
     @Test
-    void aFailedMetadataReadPropagatesAsAnErrorRatherThanReportingAbsent() {
-        insertKeypairRow("unreadable-signing-key", SIGNING_STATE, true);
-        dsIssuerServiceVaultOperations().put("ds/unreadable-signing-key", Map.of("payload", "irrelevant"));
-        var tokenWithoutMetadataAccess = createTokenWithPolicy("default");
-        var clientWithoutMetadataAccess = clientFor(tokenWithoutMetadataAccess);
-        var guardWithoutMetadataAccess = new IssuerKeyGuardImpl(reader, clientWithoutMetadataAccess);
+    void guardPropagatesAFailedMetadataReadAsAnErrorRatherThanReportingAbsent() {
+        seedSigningKey("unreadable-signing-key");
+
+        var policyName = "issuer-data-read-only";
+        createPolicy(policyName, """
+                path "xrd-ds-secret/data/ds/*" {
+                  capabilities = ["read"]
+                }
+                """);
+        var tokenWithOnlyDataAccess = createTokenWithPolicy(policyName);
+        var guardWithoutMetadataAccess = new IssuerKeyGuardImpl(reader, clientFor(tokenWithOnlyDataAccess));
 
         assertThatThrownBy(() -> withTransaction(guardWithoutMetadataAccess::signingKeySecretPresent))
-                .isInstanceOf(VaultException.class);
+                .isInstanceOf(VaultException.class)
+                .hasMessageContaining("metadata/ds/unreadable-signing-key");
     }
 
     /**
-     * Wires the real {@link NotificationServiceImpl} to the real {@link #guard} built in
-     * {@link #wireRealCollaboratorsAndClearTheTable()} and a {@link DataspaceIssuerDidService} stub that
-     * reports one bound DID, so the alert's only real dependency is the guard. The Central Server is mocked
-     * as initialized (instance identifier, Central Server address, an initialized software token) so that
+     * Wires the real {@link NotificationServiceImpl} to the given guard and a {@link DataspaceIssuerDidService}
+     * stub that reports one bound DID, so the alert's only real dependency is the guard. The Central Server is
+     * mocked as initialized (instance identifier, Central Server address, an initialized software token) so that
      * {@code getAlerts()} reaches the issuer key check, and every other collaborator is mocked just enough
      * that the checks run alongside it do not throw.
      */
-    private NotificationServiceImpl notificationServiceWithTheRealGuard() {
+    private NotificationServiceImpl notificationServiceWithTheRealGuard(IssuerKeyGuardImpl issuerKeyGuard) {
         var systemParameterService = mock(SystemParameterService.class);
         when(systemParameterService.getInstanceIdentifier()).thenReturn(INSTANCE_IDENTIFIER);
         when(systemParameterService.getCentralServerAddress()).thenReturn("https://cs");
@@ -350,7 +369,7 @@ class IssuerKeyGuardPostgresOpenBaoTest {
                 globalConfGenerationStatus,
                 dsTlsCertificateService,
                 new OneBoundDidStub(),
-                guard);
+                issuerKeyGuard);
     }
 
     private static final class OneBoundDidStub implements DataspaceIssuerDidService {
@@ -371,6 +390,17 @@ class IssuerKeyGuardPostgresOpenBaoTest {
 
     private VaultVersionedKeyValueOperations dsIssuerServiceVaultVersionedOperations() {
         return vaultTemplate.opsForVersionedKeyValue(VaultClient.DS_ISSUER_SERVICE_SECRET_MOUNT);
+    }
+
+    private String insertSigningKeyRow(String alias) {
+        insertKeypairRow(alias, SIGNING_STATE, true);
+        return VaultClient.DS_ISSUER_SERVICE_KEYPAIR_SECRET_FOLDER + "/" + alias;
+    }
+
+    private String seedSigningKey(String alias) {
+        var path = insertSigningKeyRow(alias);
+        dsIssuerServiceVaultOperations().put(path, Map.of(VaultClient.PAYLOAD_KEY, DUMMY_SECRET_VALUE));
+        return path;
     }
 
     private void createPolicy(String name, String hclRules) {

@@ -134,14 +134,10 @@ class SpringVaultClientConfigTest {
 
     @Test
     void shouldNotCallTheMetadataOperationsWhenBuildingTheBean() {
-        var freshVersionedOperations = mock(VaultVersionedKeyValueOperations.class);
-        when(vaultTemplate.opsForVersionedKeyValue(VaultClient.DS_ISSUER_SERVICE_SECRET_MOUNT))
-                .thenReturn(freshVersionedOperations);
-
         contextRunner.withUserConfiguration(SpringVaultClientConfig.class).run(context -> {
             assertThat(context).hasSingleBean(SpringVaultClient.class);
 
-            verify(freshVersionedOperations, never()).opsForKeyValueMetadata();
+            verify(dsIssuerServiceVersionedOperations, never()).opsForKeyValueMetadata();
         });
     }
 
