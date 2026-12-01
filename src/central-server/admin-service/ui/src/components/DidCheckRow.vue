@@ -36,18 +36,19 @@
     />
     <div v-if="outcome" class="d-flex align-center" :data-test="resultTestId">
       <v-icon class="mr-2" :icon="outcome.icon" :color="outcome.color" filled />
-      <span class="body-regular">{{ $t(outcome.text, { reason: outcome.reasonText ? $t(outcome.reasonText) : '' }) }}</span>
+      <span class="body-regular">{{ outcomeText }}</span>
     </div>
   </div>
 </template>
 
 <script lang="ts" setup>
-import type { PropType } from 'vue';
+import { computed, type PropType } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { XrdBtn } from '@niis/shared-ui';
 
 import type { DidCheckOutcome } from '@/composables/use-did-check';
 
-defineProps({
+const props = defineProps({
   buttonText: {
     type: String,
     required: true,
@@ -75,4 +76,10 @@ defineProps({
 });
 
 defineEmits(['check']);
+
+const { t } = useI18n();
+
+const outcomeText = computed(() =>
+  props.outcome ? t(props.outcome.text, { reason: props.outcome.reasonText ? t(props.outcome.reasonText) : '' }) : '',
+);
 </script>

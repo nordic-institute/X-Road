@@ -42,13 +42,13 @@
         <XrdStatusChip
           v-if="item.status"
           :type="statusChipType[item.status]"
-          :translated-text="$t(`managementRequestDetails.memberDidStatus.${item.status}`)"
+          :text="`managementRequestDetails.memberDidStatus.${item.status}`"
         />
       </template>
       <template #[`item.reason`]="{ item }">
         <div v-if="item.reason">
-          <div v-if="readableReason(item.reason)">{{ readableReason(item.reason) }}</div>
-          <div :class="{ 'body-small opacity-60': readableReason(item.reason) }">{{ item.reason }}</div>
+          <div v-if="item.readableReason">{{ item.readableReason }}</div>
+          <div :class="{ 'body-small opacity-60': item.readableReason }">{{ item.reason }}</div>
         </div>
       </template>
     </v-data-table>
@@ -88,7 +88,12 @@ function readableReason(code: string): string | undefined {
   return key ? t(key) : undefined;
 }
 
-const entries = computed(() => props.managementRequest?.member_did_registration?.entries ?? []);
+const entries = computed(() =>
+  (props.managementRequest?.member_did_registration?.entries ?? []).map((entry) => ({
+    ...entry,
+    readableReason: entry.reason ? readableReason(entry.reason) : undefined,
+  })),
+);
 
 const headers = computed(
   () =>

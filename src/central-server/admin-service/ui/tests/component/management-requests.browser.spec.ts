@@ -642,6 +642,17 @@ describe('0900 — CS Management Requests — detail page renders the member DID
     await expect.element(page.getByTestId('member-did-table').getByText('did:web:ss1.example.org:v1:member-100')).toBeVisible();
     expect(document.querySelector('[data-test="member-did-table"] .v-data-table-footer')).toBeNull();
   });
+
+  it('shows no card when the request has no member DID values', async () => {
+    await renderRoute('/management-requests/204/details', {
+      permissions: basePermissions,
+      msw: [requestHandler({ ...memberDidRequest([]), member_did_registration: undefined })],
+    });
+
+    await expect.element(page.getByText('E2E TC1 Member')).toBeVisible();
+    await expect.element(page.getByText('Member DIDs Submitted for Registration')).not.toBeInTheDocument();
+    await expect.element(page.getByTestId('member-did-table')).not.toBeInTheDocument();
+  });
 });
 
 describe('0900 — CS Management Requests — DID registration rows show their own labels (Browser Mode)', () => {

@@ -113,7 +113,6 @@ import type { AxiosError } from 'axios';
 
 import DidCheckRow from '@/components/DidCheckRow.vue';
 import { useDidCheck } from '@/composables/use-did-check';
-import type { DidResolutionReason } from '@/openapi-types';
 import { useSecurityServer } from '@/store/modules/security-servers';
 import { addressChanged, hasStoredSystemPair } from '@/util/helpers';
 
@@ -141,13 +140,6 @@ const props = defineProps({
 });
 
 const emits = defineEmits(['save', 'cancel']);
-
-const RESOLUTION_TEXT: Record<DidResolutionReason, string> = {
-  MALFORMED_DID: 'didResolution.reason.MALFORMED_DID',
-  NO_DOCUMENT: 'didResolution.reason.NO_DOCUMENT',
-  ID_MISMATCH: 'didResolution.reason.ID_MISMATCH',
-  FETCH_FAILURE: 'didResolution.reason.FETCH_FAILURE',
-};
 
 const hasSystemPair = hasStoredSystemPair(props.systemDid, props.dspBaseUrl);
 
@@ -177,7 +169,6 @@ const { checking, outcome, check } = useDidCheck({
     resolved: 'securityServers.dialogs.editAddress.check.resolved',
     notResolved: 'securityServers.dialogs.editAddress.check.not_resolved',
     resolverUnavailable: 'securityServers.dialogs.editAddress.check.resolver_unavailable',
-    resolution: RESOLUTION_TEXT,
   },
 });
 

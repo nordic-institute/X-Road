@@ -24,26 +24,18 @@
  * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
  * THE SOFTWARE.
  */
-import { DID_REFUSAL_TEXT } from '@/util/did-refusal-text';
+import { DID_REFUSAL_TEXT, DID_RESOLUTION_TEXT } from '@/util/did-refusal-text';
 
 const MEMBER_DID_REASON_TEXT: Record<string, string> = {
   CONFLICTING_DUPLICATE: 'managementRequestDetails.memberDidReasons.CONFLICTING_DUPLICATE',
-  FETCH_FAILURE: 'didResolution.reason.FETCH_FAILURE',
-  ID_MISMATCH: 'didResolution.reason.ID_MISMATCH',
-  MALFORMED_DID: 'didResolution.reason.MALFORMED_DID',
-  NO_DOCUMENT: 'didResolution.reason.NO_DOCUMENT',
   OWNER_CHANGED: 'managementRequestDetails.memberDidReasons.OWNER_CHANGED',
   RESOLVER_UNAVAILABLE: 'managementRequestDetails.memberDidReasons.RESOLVER_UNAVAILABLE',
   SYSTEM_VALUES_NOT_STORED: 'managementRequestDetails.memberDidReasons.SYSTEM_VALUES_NOT_STORED',
   VALUE_DIFFERS: 'managementRequestDetails.memberDidReasons.VALUE_DIFFERS',
+  ...DID_RESOLUTION_TEXT,
+  ...DID_REFUSAL_TEXT,
 };
 
 export function memberDidReasonTextKey(code: string): string | undefined {
-  if (Object.hasOwn(DID_REFUSAL_TEXT, code)) {
-    return DID_REFUSAL_TEXT[code as keyof typeof DID_REFUSAL_TEXT];
-  }
-  if (Object.hasOwn(MEMBER_DID_REASON_TEXT, code)) {
-    return MEMBER_DID_REASON_TEXT[code];
-  }
-  return undefined;
+  return Object.hasOwn(MEMBER_DID_REASON_TEXT, code) ? MEMBER_DID_REASON_TEXT[code] : undefined;
 }

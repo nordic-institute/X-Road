@@ -74,7 +74,7 @@ import type { DialogSaveHandler } from '@niis/shared-ui';
 
 import DidCheckRow from '@/components/DidCheckRow.vue';
 import { useDidCheck } from '@/composables/use-did-check';
-import type { Client, DidResolutionReason, MemberServer } from '@/openapi-types';
+import type { Client, MemberServer } from '@/openapi-types';
 import { useMember } from '@/store/modules/members';
 
 const props = defineProps({
@@ -89,13 +89,6 @@ const props = defineProps({
 });
 
 const emits = defineEmits(['save', 'cancel']);
-
-const RESOLUTION_TEXT: Record<DidResolutionReason, string> = {
-  MALFORMED_DID: 'didResolution.reason.MALFORMED_DID',
-  NO_DOCUMENT: 'didResolution.reason.NO_DOCUMENT',
-  ID_MISMATCH: 'didResolution.reason.ID_MISMATCH',
-  FETCH_FAILURE: 'didResolution.reason.FETCH_FAILURE',
-};
 
 const { meta, resetForm, defineField, handleSubmit } = useForm({
   validationSchema: { memberDid: 'required' },
@@ -118,7 +111,6 @@ const { checking, outcome, check } = useDidCheck({
     resolved: 'members.member.details.editDid.check.resolved',
     notResolved: 'members.member.details.editDid.check.not_resolved',
     resolverUnavailable: 'members.member.details.editDid.check.resolver_unavailable',
-    resolution: RESOLUTION_TEXT,
   },
 });
 
