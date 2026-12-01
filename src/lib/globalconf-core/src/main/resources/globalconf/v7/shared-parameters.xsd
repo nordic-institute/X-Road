@@ -111,7 +111,8 @@
                             <annotation>
                                 <documentation>
                                     If present and true, every security server of this X-Road instance refuses legacy
-                                    calls, that is, calls that did not negotiate the protocol version.
+                                    calls, that is, unnegotiated calls made without Dataspace Protocol (DSP) negotiation
+                                    first. Absent means false.
                                 </documentation>
                             </annotation>
                         </element>
@@ -227,10 +228,10 @@
             <element name="credentialIssuer" type="tns:CredentialIssuerType" minOccurs="0" maxOccurs="unbounded">
                 <annotation>
                     <documentation>
-                        Credential issuer published by one Central Server node of this X-Road instance. Under a
-                        high-availability Central Server, each node publishes its own; the full set is the distributed
-                        credential issuer trust anchor that Security Servers use to trust issued credentials. Absent
-                        when no Central Server node of this instance has provisioned a credential issuer.
+                        Credential issuer of this X-Road instance: one entry for each credential issuer of the
+                        Central Server that has not been removed. The full set is the credential issuer trust anchor
+                        that Security Servers use to trust issued credentials. Absent while the Central Server has no
+                        trusted credential issuer.
                     </documentation>
                 </annotation>
             </element>
