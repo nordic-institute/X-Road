@@ -38,13 +38,18 @@ import org.niis.xroad.restapi.openapi.model.ConfigurablePropertyRestartPolicy;
 import org.niis.xroad.restapi.openapi.model.ConfigurablePropertyValueSource;
 import org.niis.xroad.restapi.repository.ConfigurationPropertyRepository;
 import org.niis.xroad.restapi.service.ConfigurablePropertiesService;
+import org.niis.xroad.restapi.test.LocaleDescriptions;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.when;
@@ -53,7 +58,8 @@ import static org.mockito.Mockito.when;
  * Guards the cross-module part of the system-parameters catalogue: the common global-conf,
  * OCSP-verifier, common-RPC and co-located signer keys reach the Central Server catalogue from
  * their own modules, with the scope names the {@code configuration_properties} table and the UI
- * expect.
+ * expect. Also covers that every exposed key has a description in every admin UI locale and that the
+ * common-RPC keys only the Security Server reads are not listed.
  */
 @ExtendWith(MockitoExtension.class)
 class CsConfigurablePropertiesCatalogueTest {
@@ -77,6 +83,18 @@ class CsConfigurablePropertiesCatalogueTest {
     /** Scope names the {@code configuration_properties} table and the UI restart-warning expect. */
     private static final Set<String> TARGET_SCOPES = Set.of(
             "admin-service", "management-service", "registration-service", "signer");
+
+    private static final Set<String> COMMON_RPC_KEYS = Set.of(
+            "xroad.common-rpc.use-tls",
+            "xroad.common-rpc.certificate-provisioning.refresh-interval",
+            "xroad.common-rpc.certificate-provisioning.wait-duration",
+            "xroad.common-rpc.certificate-provisioning.exponential-backoff-multiplier",
+            "xroad.common-rpc.certificate-provisioning.exponential-max-wait-duration",
+            "xroad.common-rpc.channel.configuration-client.host",
+            "xroad.common-rpc.channel.configuration-client.port",
+            "xroad.common-rpc.channel.configuration-client.deadline-after");
+
+    private static final Path LOCALES_DIR = Path.of("../ui/src/locales");
 
     private static final String COMMON_SCOPE = "common";
 
@@ -157,6 +175,61 @@ class CsConfigurablePropertiesCatalogueTest {
                 .collect(Collectors.toSet());
 
         assertThat(keys).noneMatch(key -> key.startsWith("xroad.dataspace."));
+    }
+
+    @Test
+    void catalogueListsOnlyTheCommonRpcKeysTheCentralServerReads() {
+        var commonRpcKeys = catalogueKeys().stream()
+                .filter(key -> key.startsWith("xroad.common-rpc."))
+                .collect(Collectors.toSet());
+
+        assertThat(commonRpcKeys).isEqualTo(COMMON_RPC_KEYS);
+    }
+
+    @Test
+    void everyExposedPropertyHasADescriptionInEveryLocale() throws IOException {
+        var catalogueKeys = catalogueKeys();
+        var locales = localeDescriptions();
+
+        var undescribed = locales.entrySet().stream()
+                .flatMap(locale -> catalogueKeys.stream()
+                        .filter(key -> locale.getValue().getOrDefault(key, "").isBlank())
+                        .map(key -> locale.getKey() + ": " + key))
+                .toList();
+
+        assertThat(catalogueKeys).isNotEmpty();
+        assertThat(undescribed).as("catalogue keys without a description").isEmpty();
+    }
+
+    @Test
+    void everyLocaleDescriptionBelongsToAnExposedProperty() throws IOException {
+        var catalogueKeys = catalogueKeys();
+        var locales = localeDescriptions();
+
+        var leftovers = locales.entrySet().stream()
+                .flatMap(locale -> locale.getValue().keySet().stream()
+                        .filter(key -> !catalogueKeys.contains(key))
+                        .map(key -> locale.getKey() + ": " + key))
+                .toList();
+
+        assertThat(catalogueKeys).isNotEmpty();
+        assertThat(leftovers).as("locale descriptions of keys not in the catalogue").isEmpty();
+    }
+
+    private Set<String> catalogueKeys() {
+        return service.getConfigurationProperties().stream()
+                .map(ConfigurablePropertyDto::getPropertyName)
+                .collect(Collectors.toSet());
+    }
+
+    private static Map<String, Map<String, String>> localeDescriptions() throws IOException {
+        try (Stream<Path> files = Files.list(LOCALES_DIR)) {
+            var locales = files
+                    .filter(file -> file.getFileName().toString().endsWith(".json"))
+                    .collect(Collectors.toMap(file -> file.getFileName().toString(), LocaleDescriptions::descriptions));
+            assertThat(locales).as("locale files in %s", LOCALES_DIR.toAbsolutePath()).isNotEmpty();
+            return locales;
+        }
     }
 
     private static Restart services(String... names) {

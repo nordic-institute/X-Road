@@ -571,9 +571,6 @@
       "descriptions": {
         "xroad": {
           "admin-service": {
-            "auto-approve-auth-cert-reg-requests": "Si está habilitado, las solicitudes de registro de certificados de autenticación se aprueban automáticamente sin esperar la aprobación del administrador.",
-            "auto-approve-client-reg-requests": "Si está habilitado, las solicitudes de registro de clientes se aprueban automáticamente sin esperar la aprobación del administrador.",
-            "auto-approve-owner-change-requests": "Si está habilitado, las solicitudes de cambio de propietario se aprueban automáticamente sin esperar la aprobación del administrador.",
             "authentication-provider": "Proveedor de autenticación utilizado para el inicio de sesión en la interfaz. Los valores posibles son PAM o DATABASE.",
             "cache-api-key-ttl": "Configura la caducidad de la caché de claves de API en segundos. Si el valor es -1, la caché se deshabilita.",
             "cache-default-ttl": "Configura la caducidad de la caché predeterminada en segundos. La caché se utiliza durante las solicitudes de autenticación. Si el valor es -1, la caché se deshabilita.",
@@ -587,7 +584,12 @@
             "request-size-limit-binary-upload": "Tamaño máximo de las solicitudes a la API de administración para la carga de archivos.",
             "request-size-limit-regular": "Tamaño máximo de las solicitudes a la API de administración.",
             "strict-identifier-checks": "Configura la validación de los identificadores de entrada (código de miembro, código de subsistema, etc.). Valores: true - los identificadores deben coincidir con el patrón ^[a-zA-Z0-9'()+,-.=?]*. false - los identificadores no deben contener dos puntos (:), punto y coma (;), barras (/\\), porcentaje (%) ni caracteres de control.",
-            "trusted-anchors-allowed": "Si está habilitado, permite cargar anclas de configuración de confianza adicionales además de la propia del Servidor Central."
+            "trusted-anchors-allowed": "Si está habilitado, permite cargar anclas de configuración de confianza adicionales además de la propia del Servidor Central.",
+            "management-requests": {
+              "auto-approve-auth-cert-reg-requests": "Si está habilitado, las solicitudes de registro de certificados de autenticación se aprueban automáticamente sin esperar la aprobación del administrador.",
+              "auto-approve-client-reg-requests": "Si está habilitado, las solicitudes de registro de clientes se aprueban automáticamente sin esperar la aprobación del administrador.",
+              "auto-approve-owner-change-requests": "Si está habilitado, las solicitudes de cambio de propietario se aprueban automáticamente sin esperar la aprobación del administrador."
+            }
           },
           "management-service": {
             "rate-limit-cache-size": "Controla cuántas direcciones IP se pueden recordar en la caché de límite de solicitudes. Compromiso entre el uso de memoria y la protección frente a un ataque masivo.",
@@ -639,30 +641,10 @@
               "exponential-max-wait-duration": "Límite superior del retraso de reintento tras cargas fallidas del certificado TLS de gRPC (p. ej. 5M)."
             },
             "channel": {
-              "op-monitor": {
-                "host": "Nombre de host utilizado para conectarse al servidor gRPC del daemon de monitoreo operacional.",
-                "port": "Puerto utilizado para conectarse al servidor gRPC del daemon de monitoreo operacional.",
-                "deadline-after": "Milisegundos antes de que una llamada gRPC al daemon de monitoreo operacional agote el tiempo de espera."
-              },
-              "env-monitor": {
-                "host": "Nombre de host utilizado para conectarse al servidor gRPC de env-monitor.",
-                "port": "Puerto utilizado para conectarse al servidor gRPC de env-monitor.",
-                "deadline-after": "Milisegundos antes de que una llamada gRPC a env-monitor agote el tiempo de espera."
-              },
               "configuration-client": {
                 "host": "Nombre de host utilizado para conectarse al servidor gRPC del cliente de configuración.",
                 "port": "Puerto utilizado para conectarse al servidor gRPC del cliente de configuración.",
                 "deadline-after": "Milisegundos antes de que una llamada gRPC al cliente de configuración agote el tiempo de espera."
-              },
-              "proxy": {
-                "host": "Nombre de host utilizado para conectarse al servidor gRPC del proxy.",
-                "port": "Puerto utilizado para conectarse al servidor gRPC del proxy.",
-                "deadline-after": "Milisegundos antes de que una llamada gRPC al proxy agote el tiempo de espera."
-              },
-              "auxiliary-service": {
-                "host": "Nombre de host utilizado para conectarse al servidor gRPC del servicio auxiliar.",
-                "port": "Puerto utilizado para conectarse al servidor gRPC del servicio auxiliar.",
-                "deadline-after": "Milisegundos antes de que una llamada gRPC al servicio auxiliar agote el tiempo de espera."
               }
             }
           },

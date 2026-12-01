@@ -29,6 +29,7 @@ package org.niis.xroad.cs.admin.core.service;
 import lombok.RequiredArgsConstructor;
 import org.niis.xroad.common.core.exception.XrdRuntimeException;
 import org.niis.xroad.common.properties.config.Category;
+import org.niis.xroad.common.properties.config.ConfigKey;
 import org.niis.xroad.common.properties.config.ConfigKeyProvider;
 import org.niis.xroad.common.properties.config.DeploymentMode;
 import org.niis.xroad.common.properties.config.keys.CommonRpcConfigKeys;
@@ -44,7 +45,10 @@ import org.niis.xroad.signer.common.config.SignerConfigKeys;
 import org.niis.xroad.signer.common.config.SignerKeyConfigKeys;
 import org.springframework.stereotype.Component;
 
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * Central Server's {@link ConfigurablePropertySource}: the providers whose exposed keys make up the
@@ -54,18 +58,40 @@ import java.util.List;
 @RequiredArgsConstructor
 public class CsConfigurablePropertySource implements ConfigurablePropertySource {
 
+    private static final Set<ConfigKey<?>> SECURITY_SERVER_ONLY_KEYS = Set.of(
+            CommonRpcConfigKeys.CHANNEL_OP_MONITOR_HOST,
+            CommonRpcConfigKeys.CHANNEL_OP_MONITOR_PORT,
+            CommonRpcConfigKeys.CHANNEL_OP_MONITOR_DEADLINE_AFTER,
+            CommonRpcConfigKeys.CHANNEL_OP_MONITOR_MAX_INBOUND_MESSAGE_SIZE,
+            CommonRpcConfigKeys.CHANNEL_ENV_MONITOR_HOST,
+            CommonRpcConfigKeys.CHANNEL_ENV_MONITOR_PORT,
+            CommonRpcConfigKeys.CHANNEL_ENV_MONITOR_DEADLINE_AFTER,
+            CommonRpcConfigKeys.CHANNEL_PROXY_HOST,
+            CommonRpcConfigKeys.CHANNEL_PROXY_PORT,
+            CommonRpcConfigKeys.CHANNEL_PROXY_DEADLINE_AFTER,
+            CommonRpcConfigKeys.CHANNEL_AUXILIARY_SERVICE_HOST,
+            CommonRpcConfigKeys.CHANNEL_AUXILIARY_SERVICE_PORT,
+            CommonRpcConfigKeys.CHANNEL_AUXILIARY_SERVICE_DEADLINE_AFTER);
+
     private static final List<ConfigKeyProvider> CS_PROVIDERS = List.of(
             CsAdminServiceConfigKeys.instance(),
             CsManagementServiceConfigKeys.instance(),
             CsRegistrationServiceConfigKeys.instance(),
             GlobalConfConfigKeys.instance(),
             OcspVerifierConfigKeys.instance(),
-            CommonRpcConfigKeys.instance(),
+            without(CommonRpcConfigKeys.instance(), SECURITY_SERVER_ONLY_KEYS),
             DataspaceConfigKeys.instance(),
             SignerConfigKeys.instance(),
             SignerKeyConfigKeys.instance());
 
     private final DeploymentMode deploymentMode;
+
+    private static ConfigKeyProvider without(ConfigKeyProvider provider, Set<ConfigKey<?>> excluded) {
+        var keys = provider.keys().stream()
+                .filter(key -> !excluded.contains(key))
+                .collect(Collectors.toCollection(LinkedHashSet::new));
+        return new WithoutKeys(provider.rootPath(), keys);
+    }
 
     @Override
     public DeploymentMode deploymentMode() {
@@ -101,5 +127,8 @@ public class CsConfigurablePropertySource implements ConfigurablePropertySource 
             default -> throw XrdRuntimeException.systemInternalError(
                     "Unmapped category for configurable properties catalogue: " + category);
         };
+    }
+
+    private record WithoutKeys(String rootPath, Set<ConfigKey<?>> keys) implements ConfigKeyProvider {
     }
 }
