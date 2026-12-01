@@ -2,7 +2,7 @@
 
 **X-ROAD 7**
 
-Version: 2.120
+Version: 2.121
 Doc. ID: UG-SS
 
 ---
@@ -149,6 +149,7 @@ Doc. ID: UG-SS
 | 11.11.2026 | 2.118   | Added section [15.3.2](#1532-generating-the-tls-identity-of-an-external-operational-monitoring-daemon) on the file-based TLS identity of an external operational monitoring daemon.                                                                                                                                                                                                                        | Eneli Reimets        |
 | 23.11.2026 | 2.119   | Restructured chapter [15](#15-operational-monitoring) | Eneli Reimets        |
 | 30.11.2026 | 2.120   | Corrected the file name of the management UI and REST API log in [17 Logs and System Services](#17-logs-and-system-services)                                                                                                                                                                                                                                                                               | Justas Samuolis      |
+| 01.12.2026 | 2.121   | Added chapter [27](#27-dataspace-publication) on publication states, host and mismatch status and re-identification, and the effect of an address change on the published values in section [10.1](#101-managing-the-security-server-address)                                                                                                                                                              | Justas Samuolis      |
 ## Table of Contents <!-- omit in toc -->
 
 <!-- toc -->
@@ -321,6 +322,11 @@ Doc. ID: UG-SS
   - [26.3 Automatic Rotation](#263-automatic-rotation)
   - [26.4 Key Retention](#264-key-retention)
   - [26.5 Secret Store Requirements](#265-secret-store-requirements)
+- [27 Dataspace Publication](#27-dataspace-publication)
+  - [27.1 Publication States](#271-publication-states)
+  - [27.2 Host Status and Mismatch Signals](#272-host-status-and-mismatch-signals)
+  - [27.3 Viewing the Publication Status](#273-viewing-the-publication-status)
+  - [27.4 Re-identification](#274-re-identification)
 
 <!-- vim-markdown-toc -->
 <!-- tocstop -->
@@ -1830,6 +1836,8 @@ To change the Security Server address, follow these steps.
 4. Enter the new Security Server address and click **SAVE**.
 
 *Note*: The updated Security Server address will come into effect after the global configuration refresh.
+
+The address change also affects the published values, that is, the DIDs and the DSP base URL of the Security Server (see chapter [27](#27-dataspace-publication)). A DID and the DSP base URL contain the host of the address. After the global configuration carries the new address, the Security Server re-identifies by itself: it retires the DIDs of the old address, creates and binds new DIDs for the new address, and sends the new values to the Central Server. The Central Server replaces the old values, which are stale, with the new values. Until the Central Server has replaced them, it keeps the old values. The re-identification starts by itself only when the global configuration carries the new address before the address change request expires. The request expires after the time set by the parameter `management-requests.address-change-expiry` (3 hours by default, see \[[UG-SYSPAR](#Ref_UG-SYSPAR)\]). If the re-identification did not start, use the re-identification action described in section [27.4](#274-re-identification).
 
 ### 10.2 Managing the Configuration Anchor
 
@@ -4105,3 +4113,145 @@ path "xrd-secret/agreement-token/signing-keys/*" {
 
 Without the `delete` capability the Security Server works normally but never deletes the old keys, and it writes the warning described in section [26.4](#264-key-retention).
 
+## 27 Dataspace Publication
+
+In X-Road 8, a Security Server sends its identities in the dataspace to the Central Server. These are the published values: the DIDs and the DSP base URL of the Security Server. They are one DID for each member that the Security Server serves, the SYSTEM DID of the Security Server, and one DSP base URL. The Security Server sends them with the management requests *systemDidReg* and *memberDidReg* (see sections [2.12](../Protocols/pr-mserv_x-road_protocol_for_management_services.md#212-systemdidreg---security-server-system-did-and-dsp-base-url-registration) and [2.13](../Protocols/pr-mserv_x-road_protocol_for_management_services.md#213-memberdidreg---security-server-member-did-registration) of the management services protocol). The Central Server stores the values and puts them in the global configuration, where the other Security Servers read them.
+
+In X-Road version 8.0.0, the publication status and the re-identification action are available only in the Management REST API (see chapter [19](#19-management-rest-api) and \[[REST_UI-API](#Ref_REST_UI-API)\]). The Security Server user interface has no page for them. The operations are:
+
+* `GET /api/v1/dataspace/provisioning-status` - shows the publication status (see section [27.3](#273-viewing-the-publication-status));
+* `POST /api/v1/dataspace/re-identify` - re-identifies the Security Server (see section [27.4](#274-re-identification)).
+
+Only the primary node or a standalone node sends the published values. A secondary node does not send them.
+
+### 27.1 Publication States
+
+The Security Server keeps a publication state for the SYSTEM values and a publication state for the DID of each member that it serves. The SYSTEM DID and the DSP base URL are sent and stored together, so they have one state. The state is one of the following:
+
+| State (REST value) | Meaning                                                                                                 |
+|--------------------|---------------------------------------------------------------------------------------------------------|
+| Not sent (`NOT_SENT`)   | The value is not sent yet, or the last attempt did not succeed and the Security Server will try again. |
+| Submitted (`SUBMITTED`) | The Central Server accepted and stored the value. The global configuration does not carry it yet.      |
+| Published (`PUBLISHED`) | The global configuration carries the value.                                                            |
+| Rejected (`REJECTED`)   | The Central Server refused the value with a final reason. The Security Server does not send it again.  |
+
+The following events move a value between the states:
+
+* A value is sent only when the dataspace is ready (a valid global configuration lists a credential issuer for the X-Road instance), the authentication certificate of the Security Server is registered and usable, the registered address is known, and the participant is bound and provisioned. The DIDs of the members are sent after the SYSTEM values are submitted or published, and only while the member context of the Security Server owner holds an issued credential.
+* Not sent to submitted: the Central Server accepts the value and answers that it is stored.
+* Not sent to rejected: the Central Server answers with a final conflict.
+* Not sent stays not sent: the Central Server answers with a fixable conflict or with "not resolved", the request cannot be sent, or the Central Server refuses it as too large. The Security Server sends the value again after a pause. The pause grows after each failed attempt. The reason is in the field `publication_reason` (see section [27.3](#273-viewing-the-publication-status)). The reason codes of the Central Server are listed in sections [2.12](../Protocols/pr-mserv_x-road_protocol_for_management_services.md#212-systemdidreg---security-server-system-did-and-dsp-base-url-registration) and [2.13](../Protocols/pr-mserv_x-road_protocol_for_management_services.md#213-memberdidreg---security-server-member-did-registration) of the management services protocol.
+* Submitted to published: the global configuration carries the same value.
+* Submitted to not sent: the global configuration still does not carry the value after a waiting time. The Security Server sends the value again.
+* Published to not sent: the global configuration no longer carries the value. The Security Server sends the value again.
+* Rejected stays rejected. A new binding, made by re-identification (see section [27.4](#274-re-identification)), starts as not sent. Re-identification does not retire a binding whose DID host is the registered address, and nothing on the Security Server clears the rejected state. Contact the Central Server administrator about the conflict.
+
+### 27.2 Host Status and Mismatch Signals
+
+The Security Server shows two kinds of signals that tell if the published values are right. The signals only report. They do not change any value.
+
+**Host status** compares the bound DIDs with the registered address of the Security Server. A DID contains the host of the address. The host status is one of the following:
+
+| Host status | Meaning                                                                                                                                   |
+|-------------|-------------------------------------------------------------------------------------------------------------------------------------------|
+| `OK`        | The host of every bound DID, the SYSTEM DID and the member DIDs, is the registered address.                                              |
+| `DIFFERS`   | The host of at least one bound DID is not the registered address. Re-identification is due (see section [27.4](#274-re-identification)). |
+| `UNKNOWN`   | The registered address is not known or cannot be used. Nothing is compared.                                                               |
+
+**Mismatch signals** compare the bound values with the values that the global configuration announces for the Security Server. A mismatch is reported only for a value that is submitted or published. The signals are:
+
+* `system_did_mismatch` - the global configuration announces a SYSTEM DID that is not the bound SYSTEM DID;
+* `dsp_base_url_mismatch` - the global configuration announces a DSP base URL that is not the DSP base URL that the Security Server builds from its registered address;
+* `globalconf_mismatch` of a member context - the global configuration announces a DID for the member that is not the bound DID of the member. The field is absent for the SYSTEM context.
+
+A stale value does not count as a mismatch. A value is stale when the global configuration announces it for another host than the registered address, for example after an address change. The SYSTEM DID and the DSP base URL are stale together when either of them is announced for another host. All mismatch signals are false while the host status is `UNKNOWN`.
+
+A mismatch means that the Central Server holds another value than the Security Server has bound. For example, an administrator of the Central Server replaced the stored value. Contact the administrator of the Central Server to find out which value is correct.
+
+### 27.3 Viewing the Publication Status
+
+**Access rights:** [System Administrator](#xroad-system-administrator), [Security Server Observer](#xroad-securityserver-observer)
+
+To view the publication status, call `GET /api/v1/dataspace/provisioning-status`. For example:
+
+```bash
+curl --header "Authorization: X-Road-ApiKey token=<api key>" "https://localhost:4000/api/v1/dataspace/provisioning-status" -k
+{
+  "enabled": true,
+  "auth_cert_registered": true,
+  "server": {
+    "dataspace_ready": true,
+    "dsp_base_url": "https://ss1.example.org:8183/api/dsp",
+    "publication_state": "PUBLISHED",
+    "system_did_mismatch": false,
+    "dsp_base_url_mismatch": false,
+    "host_status": "OK"
+  },
+  "participant_contexts": [
+    {
+      "participant_id": "DEV:COM:222",
+      "kind": "MEMBER",
+      "context_created": true,
+      "credential_status": "ISSUED",
+      "identity_status": "OK",
+      "publication_state": "PUBLISHED",
+      "globalconf_mismatch": false
+    }
+  ]
+}
+```
+
+The status has the following fields for the publication:
+
+| Field                                                | Meaning                                                                                                                                                               |
+|------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `server.publication_state`                           | The publication state of the SYSTEM values (see section [27.1](#271-publication-states)).                                                                             |
+| `server.publication_reason`                          | The reason for the state, for example the reason of a conflict that the Central Server returned. The field is absent when there is no reason.                         |
+| `server.dsp_base_url`                                | The DSP base URL that the Security Server builds from its registered address. The field is absent while the address is not known.                                      |
+| `server.host_status`                                 | The host status (see section [27.2](#272-host-status-and-mismatch-signals)).                                                                                          |
+| `server.system_did_mismatch`, `server.dsp_base_url_mismatch` | The mismatch signals of the SYSTEM values (see section [27.2](#272-host-status-and-mismatch-signals)).                                                                |
+| `participant_contexts[].publication_state`           | The publication state of the DID of a member context. The field is absent for the SYSTEM context.                                                                     |
+| `participant_contexts[].publication_reason`          | The reason for the state of a member context. The field is absent for the SYSTEM context.                                                                             |
+| `participant_contexts[].globalconf_mismatch`         | The mismatch signal of a member context. The field is absent for the SYSTEM context.                                                                                  |
+
+### 27.4 Re-identification
+
+**Access rights:** [System Administrator](#xroad-system-administrator)
+
+Re-identification is needed when the host status is `DIFFERS`. This happens after the registered address of the Security Server changed. A DID contains the host of the address, so the old DIDs cannot be used for the new address. In re-identification, the Security Server:
+
+1. retires every active binding whose DID host is not the registered address. The Security Server stops serving the DID of a retired binding. The credentials of the old DID are not revoked. A binding whose DID cannot be decoded is left as it is;
+2. mints new DIDs for the registered address;
+3. binds the new DIDs;
+4. provisions the participants, that is, creates their contexts and requests their credentials;
+5. publishes the new values: it sends the *systemDidReg* and *memberDidReg* requests again. The Central Server replaces the stale stored values with the new values.
+
+The re-identification action does the first step in one database transaction and starts steps 2 to 4 in the background. The Security Server carries out step 5 as described in section [27.1](#271-publication-states). The action sends no request to the Central Server. When the new DIDs are bound, the host status is `OK` and the new values start as not sent.
+
+The Security Server starts the re-identification by itself after its own address change, when the global configuration carries the new address before the address change request expires (see section [10.1](#101-managing-the-security-server-address)). Use the re-identification action when the host status is `DIFFERS` and the Security Server has not started it, for example because the address change request expired or because the address was changed in the Central Server.
+
+To start the re-identification, call `POST /api/v1/dataspace/re-identify` without a request body. The Security Server answers with the HTTP status 204 when it retired the bindings. The action is recorded in the audit log as the event **Re-identify data space participants** (see \[[SPEC-AL](#Ref_SPEC-AL)\]).
+
+The action runs only on the primary node or on a standalone node, because only these nodes run the provisioning of the participants. The Security Server refuses the action with the HTTP status 409 and an error code in the response body in the following cases:
+
+| Error code                                  | Meaning                                                                                                                                                                                                                                                          |
+|---------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `re_identification_provisioning_inactive`   | The node is a secondary node, or the provisioning of the participants is switched off. Call the action on the primary node.                                                                                                                                       |
+| `re_identification_address_unknown`         | The registered address of the Security Server is not known or cannot be used as a host.                                                                                                                                                                          |
+| `re_identification_cannot_bind`             | The Security Server could not bind new DIDs now. New DIDs can be bound only when the dataspace is ready and the authentication certificate is registered.                                                                                                         |
+| `re_identification_cannot_mint`             | A new DID cannot be created. The cause is one of the following: the registered address includes a port, the DID would be too long, the registered host is not ASCII or is not a valid host, or a member identifier cannot be encoded.                              |
+| `re_identification_not_needed`              | No bound DID has a host that differs from the registered address. A DID that cannot be decoded is not re-identified, even when the host status is `DIFFERS`.                                                                                                     |
+
+An example of a refused action:
+
+```
+POST https://localhost:4000/api/v1/dataspace/re-identify
+
+Response body:
+{
+  "error": {
+    "code": "re_identification_not_needed"
+  },
+  "status": 409
+}
+```
