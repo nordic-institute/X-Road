@@ -35,6 +35,7 @@ import org.niis.xroad.common.exception.NotFoundException;
 import org.niis.xroad.common.managementrequest.model.ManagementRequestType;
 import org.niis.xroad.cs.admin.api.domain.ManagementRequestStatus;
 import org.niis.xroad.cs.admin.api.domain.ManagementRequestView;
+import org.niis.xroad.cs.admin.api.domain.ManagementRequestView.SystemDidRegistrationValues;
 import org.niis.xroad.cs.admin.api.domain.Origin;
 import org.niis.xroad.cs.admin.api.domain.Request;
 import org.niis.xroad.cs.admin.api.paging.Page;
@@ -44,6 +45,7 @@ import org.niis.xroad.cs.admin.core.converter.PageConverter;
 import org.niis.xroad.cs.admin.core.converter.PageRequestDtoConverter;
 import org.niis.xroad.cs.admin.core.entity.RequestEntity;
 import org.niis.xroad.cs.admin.core.entity.RequestWithProcessingEntity;
+import org.niis.xroad.cs.admin.core.entity.SystemDidRegistrationRequestEntity;
 import org.niis.xroad.cs.admin.core.entity.mapper.ManagementRequestViewMapper;
 import org.niis.xroad.cs.admin.core.entity.mapper.RequestMapper;
 import org.niis.xroad.cs.admin.core.repository.ManagementRequestViewRepository;
@@ -95,9 +97,18 @@ public class ManagementRequestServiceImpl implements ManagementRequestService {
 
     @Override
     public ManagementRequestView getRequestView(int requestId) {
-        return managementRequestViewRepository.findById(requestId)
+        var view = managementRequestViewRepository.findById(requestId)
                 .map(viewMapper::toTarget)
                 .orElseThrow(() -> new NotFoundException(MR_NOT_FOUND.build()));
+        if (view.getType() == ManagementRequestType.SYSTEM_DID_REGISTRATION_REQUEST) {
+            requests.findById(requestId)
+                    .filter(SystemDidRegistrationRequestEntity.class::isInstance)
+                    .map(SystemDidRegistrationRequestEntity.class::cast)
+                    .map(SystemDidRegistrationRequestEntity::getRequestData)
+                    .map(pair -> new SystemDidRegistrationValues(pair.systemDid(), pair.dspBaseUrl()))
+                    .ifPresent(view::setSystemDidRegistration);
+        }
+        return view;
     }
 
     @Override

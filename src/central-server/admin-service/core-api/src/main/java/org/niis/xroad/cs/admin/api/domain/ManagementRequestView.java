@@ -42,6 +42,13 @@ import java.time.Instant;
 @EqualsAndHashCode
 public class ManagementRequestView {
 
+    /**
+     * @param systemDid  the SYSTEM DID registered by a SYSTEM DID registration request
+     * @param dspBaseUrl the DSP base URL registered by the same request
+     */
+    public record SystemDidRegistrationValues(String systemDid, String dspBaseUrl) {
+    }
+
     private int id;
     private Origin origin;
     private String comments;
@@ -58,4 +65,5 @@ public class ManagementRequestView {
     private CertificateDetails certificateDetails;
     private String address;
     private Instant createdAt;
+    private SystemDidRegistrationValues systemDidRegistration;
 }

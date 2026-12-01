@@ -365,6 +365,11 @@ public class TestGlobalConfWrapper implements GlobalConfProvider {
     }
 
     @Override
+    public boolean isDataspaceReady() {
+        return globalConfProvider.isDataspaceReady();
+    }
+
+    @Override
     public boolean isLegacyProtocolDisabled(String instanceIdentifier) {
         return globalConfProvider.isLegacyProtocolDisabled(instanceIdentifier);
     }
