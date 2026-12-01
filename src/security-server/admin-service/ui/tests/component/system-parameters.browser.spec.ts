@@ -517,7 +517,8 @@ describe('System Parameters — maintenance mode polling (Browser Mode)', () => 
         propertiesHandler,
       ],
     });
-    await expect.element(page.getByTestId('maintenance-mode-switch')).toBeVisible();
+    const toggle = page.getByTestId('maintenance-mode-switch').getByRole('checkbox');
+    await expect.element(toggle).toBeDisabled();
     return { ...rendered, server };
   }
 
@@ -571,7 +572,6 @@ describe('System Parameters — maintenance mode polling (Browser Mode)', () => 
 
   it('stops polling when the view is unmounted', async () => {
     const { router, server } = await renderWithServer({ status: 'PENDING_ENABLE_MAINTENANCE_MODE', is_management_services_provider: false });
-    await expect.poll(() => server.reads).toBeGreaterThan(0);
     await router.push('/forbidden');
     await expect.poll(() => page.getByTestId('system-parameters-tab-view').query()).toBeNull();
     const readsAfterUnmount = server.reads;
