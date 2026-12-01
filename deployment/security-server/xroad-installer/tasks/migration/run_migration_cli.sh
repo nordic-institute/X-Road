@@ -130,6 +130,7 @@ run_migration_step() {
 
   if [[ "$skip_confirm" != "true" ]]; then
     if ! confirm_step "$sentinel" "${description:-Run migration CLI step: $step}"; then
+      mark_step_declined "$sentinel"
       return 0
     fi
   fi
@@ -151,9 +152,18 @@ run_migration_step() {
     rm -f "$tmpout"
     log_die "Migration CLI step '$sentinel' reported an error: $firstline"
   fi
+  local pin_status=""
+  if [[ "$sentinel" == "signer-token-pins" ]]; then
+    pin_status=$(sed -n 's/^Token PIN migration status: *//p' "$tmpout" | tail -n 1 | tr -d '[:space:]')
+    pin_status="${pin_status:-UNKNOWN}"
+  fi
   rm -f "$tmpout"
 
   mark_step_done "$sentinel"
+  if [[ -n "$pin_status" ]]; then
+    printf '%s\n' "$pin_status" >"$TOKEN_PINS_SENTINEL"
+    token_pins_stored || log_warn "The migration CLI reported the token PIN status $pin_status: no PIN was stored in OpenBao, so the files that hold the PIN are kept."
+  fi
 }
 
 main() {
@@ -185,8 +195,7 @@ main() {
   # (proxy.configuration-anchor-file); fall back to the canonical default.
   # crudini is a guaranteed prerequisite (installed by setup_prerequisites.sh).
   local conf_anchor_file
-  conf_anchor_file=$(crudini --get /etc/xroad/conf.d/local.ini proxy configuration-anchor-file 2>/dev/null \
-    || echo "/etc/xroad/configuration-anchor.xml")
+  conf_anchor_file=$(v7_configured_path proxy configuration-anchor-file /etc/xroad/configuration-anchor.xml)
   if [[ -f "$conf_anchor_file" ]]; then
     run_migration_step "configuration-anchor" \
       --description "Import the X-Road configuration anchor XML\n  from: $conf_anchor_file\n  into: configuration database" \
@@ -200,8 +209,7 @@ main() {
   # configured in local.ini (signer.device-configuration-file); fall back to the
   # canonical default.
   local devices_ini_file
-  devices_ini_file=$(crudini --get /etc/xroad/conf.d/local.ini signer device-configuration-file 2>/dev/null \
-    || echo "/etc/xroad/devices.ini")
+  devices_ini_file=$(v7_configured_path signer device-configuration-file /etc/xroad/devices.ini)
   if [[ -f "$devices_ini_file" ]]; then
     run_migration_step "signer-devices" \
       --description "Migrate HSM/signer module declarations\n  from: $devices_ini_file\n  into: configuration database (signer scope)" \
@@ -266,8 +274,12 @@ main() {
   # signer-token-pins migrates token PINs to OpenBao. The package upgrade
   # removes the packaged default fetch-pin script before this runs, so the PIN
   # file counts as a source too. The migration-cli probes the same three paths
-  # and sets xroad.signer.autologin.enabled itself.
-  if [[ -f "$AUTOLOGIN_CUSTOM_SCRIPT" || -f "$AUTOLOGIN_DEFAULT_SCRIPT" || -f "$AUTOLOGIN_PIN_FILE" ]]; then
+  # and sets xroad.signer.autologin.enabled itself. The Sidecar migration sets
+  # XROAD_MIGRATION_SKIP_TOKEN_PINS: it has no fetch-pin script and deletes the
+  # PIN file itself.
+  if [[ "${XROAD_MIGRATION_SKIP_TOKEN_PINS:-}" == "true" ]]; then
+    log_info "Skipping signer-token-pins migration: the Sidecar migration does not migrate token PINs"
+  elif [[ -f "$AUTOLOGIN_CUSTOM_SCRIPT" || -f "$AUTOLOGIN_DEFAULT_SCRIPT" || -f "$AUTOLOGIN_PIN_FILE" ]]; then
     run_migration_step "signer-token-pins" \
       --description "Migrate signer token PINs\n  from: fetch-pin scripts or the PIN file $AUTOLOGIN_PIN_FILE\n  into: OpenBao secret store"
   else

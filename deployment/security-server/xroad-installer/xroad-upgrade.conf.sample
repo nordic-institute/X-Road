@@ -1,7 +1,8 @@
 XROAD_UPGRADE_UNATTENDED=true
 XROAD_UPGRADE_CONFIRMED=yes
 XROAD_MIGRATION_UNATTENDED=true
-XROAD_MIGRATION_CLI_URL=https://artifactory.niis.org/xroad-scripts/0.0.1-beta/migration-cli.jar
+# Optional: override the migration CLI download URL; the installer's own default fits its release
+# XROAD_MIGRATION_CLI_URL=
 XROAD_REPO_BASE_URL=https://artifactory.niis.org
 XROAD_REPO_MAIN=
 XROAD_REPO_GPG_KEY_URL=

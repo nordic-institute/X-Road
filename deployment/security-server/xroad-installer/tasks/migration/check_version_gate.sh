@@ -43,11 +43,6 @@ main() {
 
   classify_upgrade_state
 
-  if [[ "$XROAD_UPGRADE_MODE" == "done" ]]; then
-    log_info "X-Road $XROAD_VERSION is already upgraded; nothing to do."
-    return 0
-  fi
-
   confirm_upgrade
 
   if [[ "$XROAD_UPGRADE_MODE" == "fresh" ]]; then

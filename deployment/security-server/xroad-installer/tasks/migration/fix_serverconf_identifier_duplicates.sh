@@ -19,26 +19,17 @@ prepare_serverconf_db() {
   db_schema="$(get_db_prop "$DB_PROPS" 'xroad.db.serverconf.hibernate.hikari.dataSource.currentSchema')"
   db_schema="${db_schema%%,*}"
   db_schema="${db_schema:-serverconf}"
-  log_info "PostgreSQL connection: host=${db_host} port=${db_port} user=${db_user} db=${db_database} schema=${db_schema}"
+  log_info "PostgreSQL connection: host=${db_host} port=${db_port} user=${db_conn_user} db=${db_database} schema=${db_schema}"
 }
 
 psql_run() {
-  PGPASSWORD="${db_password}" psql \
-    -v ON_ERROR_STOP=1 \
-    -h "${db_host}" \
-    -p "${db_port}" \
-    -U "${db_user}" \
-    -d "${db_database}" \
-    "$@"
+  psql_as_serverconf "${db_host}" "${db_port}" "${db_conn_user}" "${db_password}" "${db_database}" \
+    -v ON_ERROR_STOP=1 "$@"
 }
 
 db_exists() {
-  PGPASSWORD="${db_password}" psql \
+  psql_as_serverconf "${db_host}" "${db_port}" "${db_conn_user}" "${db_password}" postgres \
     -qtAX \
-    -h "${db_host}" \
-    -p "${db_port}" \
-    -U "${db_user}" \
-    -d postgres \
     -c "SELECT 1 FROM pg_database WHERE datname = '${db_database}'" \
     | grep -qx '1'
 }

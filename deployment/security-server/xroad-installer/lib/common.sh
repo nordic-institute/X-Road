@@ -155,21 +155,41 @@ read_serverconf_pg_connection() {
     db_port="5432"
   fi
 
-  db_user=$(get_serverconf_prop 'hibernate.connection.username')
+  db_conn_user=$(get_serverconf_prop 'hibernate.connection.username')
   db_password=$(get_serverconf_prop 'hibernate.connection.password')
-  db_user="${db_user%%@*}"
 
   db_path=$(echo "$jdbc_url" | sed 's|jdbc:postgresql://[^/]*/\([^?]*\).*|\1|')
   db_database="${db_path:-serverconf}"
 }
 
+DB_LIBPQ_ENV="/etc/xroad/db_libpq.env"
+
+# Runs psql the way the X-Road services connect: the settings of db_libpq.env apply, and PGHOST and PGPORT
+# from it win over the host and port of the JDBC URL. The file is sourced in a subshell, without nounset, and
+# its exit status is ignored.
+# Args: host, port, user, password, database, then the psql arguments.
+psql_as_serverconf() {
+  local host="$1" port="$2" user="$3" pass="$4" database="$5"
+  shift 5
+  (
+    set +u
+    if [[ -f "$DB_LIBPQ_ENV" ]]; then
+      # shellcheck source=/dev/null
+      source "$DB_LIBPQ_ENV" || true
+    fi
+    PGPASSWORD="$pass" exec psql -h "${PGHOST:-$host}" -p "${PGPORT:-$port}" -U "$user" -d "$database" "$@"
+  )
+}
+
 # Checks that PostgreSQL is reachable and at major version 15 or newer.
 # Prints the major version and returns 0, or prints the problem and returns 1.
+# Args: host, port, user, password and, optionally, the database (default postgres).
 pg_check_version() {
   local host="$1"
   local port="$2"
   local user="$3"
   local pass="$4"
+  local database="${5:-postgres}"
 
   if ! command -v psql >/dev/null 2>&1; then
     echo "The psql client is not installed, so PostgreSQL at $host:$port cannot be reached"
@@ -177,8 +197,8 @@ pg_check_version() {
   fi
 
   local pg_version_num
-  pg_version_num=$(PGPASSWORD="$pass" psql -w -h "$host" -p "$port" -U "$user" \
-    -d postgres -tAc "SHOW server_version_num" 2>/dev/null | tr -d '[:space:]') || {
+  pg_version_num=$(psql_as_serverconf "$host" "$port" "$user" "$pass" "$database" \
+    -w -tAc "SHOW server_version_num" 2>/dev/null | tr -d '[:space:]') || {
     echo "Could not connect to PostgreSQL at $host:$port"
     return 1
   }
@@ -276,6 +296,19 @@ set_v8_repo_defaults() {
   esac
 }
 
+# Prints the X-Road 8 repository of the detected OS family: "URL suite component" on Debian (the suite
+# is the codename given as $1 plus -current), the base URL on RHEL. XROAD_REPO_URL_OVERRIDE wins.
+# Requires set_v8_repo_defaults to have run.
+v8_repo_url() {
+  if [[ -n "${XROAD_REPO_URL_OVERRIDE:-}" ]]; then
+    printf '%s\n' "$XROAD_REPO_URL_OVERRIDE"
+  elif [[ "$OS_FAMILY" == debian ]]; then
+    printf '%s/%s %s-current main\n' "$XROAD_REPO_BASE_URL" "$XROAD_REPO_MAIN" "$1"
+  else
+    printf '%s/%s\n' "$XROAD_REPO_BASE_URL" "$XROAD_REPO_MAIN"
+  fi
+}
+
 require_root() {
   if [[ $EUID -ne 0 ]]; then
     log_die "This script must be run as root"
@@ -340,6 +373,17 @@ execute_by_os() {
   "$fn" "$@"
 }
 
+# Memory an X-Road 8 Security Server needs. Measured: the nine Java services, OpenBao and PostgreSQL use
+# 4056 MiB at most; the figure adds 25% headroom and rounds up to the next 512 MiB.
+MIN_MEMORY_MIB=5120
+# The kernel reserves part of the RAM, so MemTotal of a host sold with the minimum size is below it.
+MEMORY_TOLERANCE_PERCENT=95
+
+# Prints the total memory of the host in KiB; prints nothing when it cannot be read.
+total_memory_kib() {
+  awk '/^MemTotal:/ { print $2 }' /proc/meminfo 2>/dev/null || true
+}
+
 # Security Server country packages. Mirrors the country profile files shipped in the product.
 COUNTRY_PACKAGES=(xroad-securityserver-ee xroad-securityserver-fi xroad-securityserver-is xroad-securityserver-fo)
 
@@ -352,6 +396,12 @@ AUTOLOGIN_CUSTOM_SCRIPT="/usr/share/xroad/autologin/custom-fetch-pin.sh"
 AUTOLOGIN_DEFAULT_SCRIPT="/usr/share/xroad/autologin/default-fetch-pin.sh"
 AUTOLOGIN_PIN_FILE="/etc/xroad/autologin"
 TOKEN_PINS_SENTINEL="$UPGRADE_STATE_DIR/step-signer-token-pins.done"
+
+# The sentinel of the signer-token-pins step holds the status the migration CLI reported. The PINs are in
+# OpenBao only for SUCCESS and PARTIAL_SUCCESS.
+token_pins_stored() {
+  grep -qxE 'SUCCESS|PARTIAL_SUCCESS' "$TOKEN_PINS_SENTINEL" 2>/dev/null
+}
 
 package_installed_ubuntu() {
   dpkg-query -W -f='${Status}' "$1" 2>/dev/null | grep -q '^install ok installed$'
@@ -408,7 +458,18 @@ is_step_done() {
 
 mark_step_done() {
   touch "$UPGRADE_STATE_DIR/step-${1}.done"
+  rm -f "$UPGRADE_STATE_DIR/step-${1}.declined"
   log_info "Sentinel written: $UPGRADE_STATE_DIR/step-${1}.done"
+}
+
+# An operator who declines a sub-step leaves a marker, so the cleanup keeps the files the step would have migrated.
+mark_step_declined() {
+  touch "$UPGRADE_STATE_DIR/step-${1}.declined"
+}
+
+# Prints the path set under [section] key of local.ini, or the default.
+v7_configured_path() {
+  crudini --get /etc/xroad/conf.d/local.ini "$1" "$2" 2>/dev/null || echo "$3"
 }
 
 # Each wizard step from the package step on leaves a marker when it finishes; upgrade.done follows the last one.
@@ -442,13 +503,13 @@ mark_upgrade_done() {
   touch "$UPGRADE_DONE_MARKER"
 }
 
-# Removes the phase markers, upgrade.done and the migration CLI sub-step sentinels. A fresh run starts
+# Removes the phase markers, upgrade.done, the migration CLI sub-step sentinels and declined markers. A fresh run starts
 # from 7.8, so any marker found is left over from an earlier upgrade and must not steer a later resume.
 clear_stale_upgrade_markers() {
   local marker
   local -a stale=()
   shopt -s nullglob
-  stale=("$UPGRADE_STATE_DIR"/phase-*.done "$UPGRADE_STATE_DIR"/step-*.done)
+  stale=("$UPGRADE_STATE_DIR"/phase-*.done "$UPGRADE_STATE_DIR"/step-*.done "$UPGRADE_STATE_DIR"/step-*.declined)
   shopt -u nullglob
   [[ -f "$UPGRADE_DONE_MARKER" ]] && stale+=("$UPGRADE_DONE_MARKER")
 
@@ -518,7 +579,7 @@ captured_country_package() {
 # units are held back so that they first start after write_dsp_ports.sh has stored
 # the DID and DSP ports.
 # xroad-secret-store-local is intentionally absent — its postinst fresh-install
-# branch starts OpenBao + the secret-store init service, which step 9 (TLS
+# branch starts OpenBao + the secret-store init service, which step 11 (TLS
 # migration) needs.
 XROAD_MASK_UNITS=(
   xroad-base.service

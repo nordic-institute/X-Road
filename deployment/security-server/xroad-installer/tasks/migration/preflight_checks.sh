@@ -11,19 +11,12 @@ XROAD_SS_PACKAGE="${XROAD_SS_PACKAGE:-xroad-securityserver}"
 XROAD_REPO_URL_OVERRIDE="${XROAD_REPO_URL_OVERRIDE:-}"
 XROAD_MIGRATION_UNATTENDED="${XROAD_MIGRATION_UNATTENDED:-}"
 XROAD_SKIP_RAM_CHECK="${XROAD_SKIP_RAM_CHECK:-}"
-XROAD_MEMINFO_PATH="${XROAD_MEMINFO_PATH:-/proc/meminfo}"
 
 DB_PROPS="/etc/xroad/db.properties"
 
 # Free space needed on / and /var: the package step (about 0.9 GiB download, 1.0 GiB installed), the two
 # data space services and OpenBao (about 0.6 GiB), the /etc/xroad backup (about 0.1 GiB), plus 20% headroom.
 PREFLIGHT_MIN_FREE_MIB=3072
-
-# Memory an X-Road 8 Security Server needs. Measured: the nine Java services, OpenBao and PostgreSQL use
-# 4056 MiB at most; the figure adds 25% headroom and rounds up to the next 512 MiB.
-PREFLIGHT_MIN_MEMORY_MIB=5120
-# The kernel reserves part of the RAM, so MemTotal of a host sold with the minimum size is below it.
-PREFLIGHT_MEMORY_TOLERANCE_PERCENT=95
 
 # Each check is a function that reports problems with preflight_fail and never exits. Append new checks here.
 # An entry is "check:phase". A check with a phase runs when that wizard step still has to run, so a resumed
@@ -86,8 +79,8 @@ check_disk_space() {
 # interactive run warns here and asks once the other checks have passed (confirm_low_memory).
 report_low_memory() {
   local problem="$1"
-  if [[ "$XROAD_SKIP_RAM_CHECK" == "yes" ]]; then
-    log_warn "$problem XROAD_SKIP_RAM_CHECK=yes: continuing."
+  if [[ "$XROAD_SKIP_RAM_CHECK" == "true" ]]; then
+    log_warn "$problem XROAD_SKIP_RAM_CHECK is set: continuing."
   elif [[ "$XROAD_MIGRATION_UNATTENDED" == "true" ]]; then
     preflight_fail "$problem Add memory, or set XROAD_SKIP_RAM_CHECK=yes to continue anyway."
   else
@@ -98,12 +91,12 @@ report_low_memory() {
 
 check_memory() {
   local total_kib min_kib required_gib
-  required_gib=$(awk -v mib="$PREFLIGHT_MIN_MEMORY_MIB" 'BEGIN { printf "%g", mib / 1024 }')
-  min_kib=$((PREFLIGHT_MIN_MEMORY_MIB * 1024 * PREFLIGHT_MEMORY_TOLERANCE_PERCENT / 100))
+  required_gib=$(awk -v mib="$MIN_MEMORY_MIB" 'BEGIN { printf "%g", mib / 1024 }')
+  min_kib=$((MIN_MEMORY_MIB * 1024 * MEMORY_TOLERANCE_PERCENT / 100))
 
-  total_kib=$(awk '/^MemTotal:/ { print $2 }' "$XROAD_MEMINFO_PATH" 2>/dev/null) || total_kib=""
+  total_kib=$(total_memory_kib)
   if ! [[ "$total_kib" =~ ^[0-9]+$ ]]; then
-    report_low_memory "Cannot read the total memory from $XROAD_MEMINFO_PATH; X-Road 8 needs at least $required_gib GiB of RAM."
+    report_low_memory "Cannot read the total memory from /proc/meminfo; X-Road 8 needs at least $required_gib GiB of RAM."
   elif [[ "$total_kib" -lt "$min_kib" ]]; then
     report_low_memory "This server has $((total_kib / 1024)) MiB of RAM; X-Road 8 needs at least $required_gib GiB of RAM."
   fi
@@ -132,16 +125,28 @@ check_repository_key() {
   fi
 }
 
-# Prints the versions of the Security Server package listed in a Debian Packages index read from stdin.
+# Prints the versions of the package given as $1 listed in a Debian Packages index read from stdin.
 debian_index_versions() {
-  awk -v pkg="$XROAD_SS_PACKAGE" '
+  awk -v pkg="$1" '
     /^Package:/ { current = $2 }
     /^Version:/ && current == pkg { print $2 }
   '
 }
 
+# Prints the packages the upgrade installs from the X-Road 8 repository: the Security Server package, the
+# operational monitoring package and the country package, the last two only when they are installed now.
+repository_packages() {
+  local pkg
+  echo "$XROAD_SS_PACKAGE"
+  for pkg in xroad-opmonitor "${COUNTRY_PACKAGES[@]}"; do
+    if [[ "$pkg" != "$XROAD_SS_PACKAGE" ]] && package_installed "$pkg"; then
+      echo "$pkg"
+    fi
+  done
+}
+
 check_v8_repository_debian() {
-  local codename arch repo_url url suite component index versions
+  local codename arch repo_url url suite component index packages versions pkg
 
   codename=$(lsb_release -sc 2>/dev/null) || codename=""
   arch=$(dpkg --print-architecture 2>/dev/null) || arch=""
@@ -150,37 +155,40 @@ check_v8_repository_debian() {
     return 0
   fi
 
-  repo_url="${XROAD_REPO_URL_OVERRIDE:-${XROAD_REPO_BASE_URL}/${XROAD_REPO_MAIN} ${codename}-current main}"
+  repo_url=$(v8_repo_url "$codename")
   read -r url suite component _ <<<"$repo_url"
   index="$url/dists/$suite/$component/binary-$arch"
 
-  versions=$(
+  packages=$(
     { curl -fsSL --max-time 60 "$index/Packages.gz" | gzip -dc; } 2>/dev/null \
       || curl -fsSL --max-time 60 "$index/Packages" 2>/dev/null
-  ) || versions=""
-  versions=$(printf '%s\n' "$versions" | debian_index_versions | grep -E '^(1:)?8\.' || true)
+  ) || packages=""
 
-  if [[ -z "$versions" ]]; then
-    preflight_fail "The X-Road 8 repository has no $XROAD_SS_PACKAGE 8.x package for $codename ($arch) at $index."
-  fi
+  for pkg in $(repository_packages); do
+    versions=$(printf '%s\n' "$packages" | debian_index_versions "$pkg" | grep -E '^(1:)?8\.' || true)
+    if [[ -z "$versions" ]]; then
+      preflight_fail "The X-Road 8 repository has no $pkg 8.x package for $codename ($arch) at $index."
+    fi
+  done
 }
 
 check_v8_repository_rhel() {
-  local repo_url cache_dir versions
+  local repo_url cache_dir versions pkg
 
-  repo_url="${XROAD_REPO_URL_OVERRIDE:-${XROAD_REPO_BASE_URL}/${XROAD_REPO_MAIN}}"
+  repo_url=$(v8_repo_url)
   cache_dir=$(mktemp -d)
-  versions=$(dnf -q --disablerepo='*' \
-    --repofrompath="xroad8-preflight,$repo_url" \
-    --setopt=xroad8-preflight.gpgcheck=0 \
-    --setopt=cachedir="$cache_dir" --setopt=keepcache=0 \
-    repoquery --repo=xroad8-preflight --qf '%{version}' "$XROAD_SS_PACKAGE" 2>/dev/null \
-    | grep -E '^8\.' || true)
+  for pkg in $(repository_packages); do
+    versions=$(dnf -q --disablerepo='*' \
+      --repofrompath="xroad8-preflight,$repo_url" \
+      --setopt=xroad8-preflight.gpgcheck=0 \
+      --setopt=cachedir="$cache_dir" --setopt=keepcache=0 \
+      repoquery --repo=xroad8-preflight --qf '%{version}' "$pkg" 2>/dev/null \
+      | grep -E '^8\.' || true)
+    if [[ -z "$versions" ]]; then
+      preflight_fail "The X-Road 8 repository has no $pkg 8.x package for this architecture at $repo_url."
+    fi
+  done
   rm -rf "$cache_dir"
-
-  if [[ -z "$versions" ]]; then
-    preflight_fail "The X-Road 8 repository has no $XROAD_SS_PACKAGE 8.x package for this architecture at $repo_url."
-  fi
 }
 
 # Reads the repository and key without changing the repository configuration of the system.
@@ -214,7 +222,7 @@ check_postgresql() {
   connection=$(
     read_serverconf_pg_connection 2>/dev/null
     # shellcheck disable=SC2154 # set by read_serverconf_pg_connection
-    printf '%s\n%s\n%s\n%s\n' "$db_host" "$db_port" "$db_user" "$db_password"
+    printf '%s\n%s\n%s\n%s\n%s\n' "$db_host" "$db_port" "$db_conn_user" "$db_password" "$db_database"
   ) || connection=""
   if [[ -z "$connection" ]]; then
     preflight_fail "The serverconf database connection cannot be read from $DB_PROPS."
@@ -223,7 +231,7 @@ check_postgresql() {
 
   local -a fields
   mapfile -t fields <<<"$connection"
-  result=$(pg_check_version "${fields[0]:-}" "${fields[1]:-}" "${fields[2]:-}" "${fields[3]:-}") \
+  result=$(pg_check_version "${fields[0]:-}" "${fields[1]:-}" "${fields[2]:-}" "${fields[3]:-}" "${fields[4]:-}") \
     || preflight_fail "$result"
 }
 
@@ -244,6 +252,9 @@ main() {
 
   require_root
   detect_os
+  if [[ -n "$XROAD_SKIP_RAM_CHECK" ]]; then
+    normalize_bool XROAD_SKIP_RAM_CHECK
+  fi
   is_supported_os_release "$OS_ID" "$OS_VERSION_ID" \
     || preflight_fail "Unsupported OS: $OS_NAME $OS_VERSION_ID. Supported: Ubuntu 24.04/26.04, RHEL 9/10."
 

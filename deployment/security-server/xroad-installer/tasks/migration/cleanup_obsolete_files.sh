@@ -39,7 +39,7 @@ KEPT_PATHS=(
 )
 
 # Files that hold the token PIN in plaintext. They are obsolete only once the
-# signer-token-pins migration has stored the PIN in OpenBao.
+# signer-token-pins migration has stored the PIN in OpenBao and the signer has logged in to its token with it.
 PIN_PATHS=(
   "$AUTOLOGIN_PIN_FILE"
   "$AUTOLOGIN_CUSTOM_SCRIPT"
@@ -54,6 +54,7 @@ SIGNER_KEYCONF_DIR="/etc/xroad/signer"
 # Upgrade state of the wizard, removed last and the phase markers at the very end. upgrade.done is not listed: it keeps the version gate reporting a finished upgrade.
 STATE_PATHS=(
   "$UPGRADE_STATE_DIR/step-*.done"
+  "$UPGRADE_STATE_DIR/step-*.declined"
   "$COUNTRY_PACKAGE_STATE_FILE"
   "$OP_MONITOR_STATE_FILE"
   "$MIGRATION_CLI_JAR"
@@ -61,8 +62,85 @@ STATE_PATHS=(
   "$UPGRADE_STATE_DIR/phase-*.done"
 )
 
+# The cleanup polls 24 x 5 s for the autologin line after the services started.
+TOKEN_PIN_AUTOLOGIN_POLLS=24
+TOKEN_PIN_AUTOLOGIN_POLL_SECONDS=5
+
+# yes once prove_token_pins_stored has seen the PIN stored in OpenBao and used by the signer.
+TOKEN_PINS_PROVEN=no
+
+# Succeeds when the current xroad-signer run logged in to a token with a PIN from OpenBao.
+signer_autologin_succeeded() {
+  local invocation journal
+  invocation=$(systemctl show -p InvocationID --value xroad-signer 2>/dev/null) || return 1
+  [[ -n "$invocation" ]] || return 1
+  journal=$(journalctl -u xroad-signer "_SYSTEMD_INVOCATION_ID=$invocation" --no-pager 2>/dev/null) || return 1
+  [[ "$journal" == *"Autologin successful for token"* ]]
+}
+
+# Succeeds when the migration CLI stored the PIN. The Sidecar migration never migrates PINs and has no systemd to ask.
+token_pins_candidate() {
+  [[ "${XROAD_MIGRATION_SKIP_TOKEN_PINS:-}" != "true" ]] && token_pins_stored
+}
+
+# Sets TOKEN_PINS_PROVEN=yes when the migration CLI stored the PIN and, unless no PIN file is left, the signer
+# has logged in with it.
+prove_token_pins_stored() {
+  TOKEN_PINS_PROVEN=no
+  token_pins_candidate || return 0
+
+  local p attempt
+  local -a present=()
+  for p in "${PIN_PATHS[@]}"; do
+    [[ -e "$p" ]] && present+=("$p")
+  done
+  if [[ ${#present[@]} -eq 0 ]]; then
+    TOKEN_PINS_PROVEN=yes
+    return 0
+  fi
+
+  log_info "Waiting up to $((TOKEN_PIN_AUTOLOGIN_POLLS * TOKEN_PIN_AUTOLOGIN_POLL_SECONDS)) s for xroad-signer to log in to its token with the PIN from OpenBao"
+  for ((attempt = 0; attempt < TOKEN_PIN_AUTOLOGIN_POLLS; attempt++)); do
+    if signer_autologin_succeeded; then
+      TOKEN_PINS_PROVEN=yes
+      return 0
+    fi
+    sleep "$TOKEN_PIN_AUTOLOGIN_POLL_SECONDS"
+  done
+  return 0
+}
+
 token_pins_migrated() {
-  [[ -f "$TOKEN_PINS_SENTINEL" ]]
+  [[ "$TOKEN_PINS_PROVEN" == "yes" ]]
+}
+
+# Files the operator declined to migrate: the source of each declined sub-step is kept.
+DECLINED_KEPT_PATHS=()
+
+# Prints the source file of a migration CLI sub-step, or nothing for a step that has none.
+declined_step_source() {
+  case "$1" in
+    configuration-anchor) v7_configured_path proxy configuration-anchor-file /etc/xroad/configuration-anchor.xml ;;
+    signer-devices) v7_configured_path signer device-configuration-file /etc/xroad/devices.ini ;;
+    ini-to-db-*) printf '/etc/xroad/conf.d/%s.ini\n' "${1#ini-to-db-}" ;;
+    file-to-db-acme) printf '%s\n' "$ACME_CONFIG_FILE" ;;
+    file-to-db-mail) printf '%s\n' "/etc/xroad/conf.d/mail.yml" ;;
+  esac
+  return 0
+}
+
+# Fills DECLINED_KEPT_PATHS from the declined markers of the sub-steps that migrate a file.
+collect_declined_paths() {
+  local marker id source
+  DECLINED_KEPT_PATHS=()
+  while IFS= read -r marker; do
+    [[ -n "$marker" ]] || continue
+    id="${marker##*/step-}"
+    id="${id%.declined}"
+    source=$(declined_step_source "$id")
+    [[ -n "$source" ]] && DECLINED_KEPT_PATHS+=("$source")
+  done < <(compgen -G "$UPGRADE_STATE_DIR/step-*.declined" || true)
+  return 0
 }
 
 # The proxy-ui-api TLS key lives in OpenBao once the tls phase has stored it. The phase stores an identity only
@@ -123,7 +201,7 @@ obsolete_patterns() {
 
 is_kept_path() {
   local kept
-  for kept in "${KEPT_PATHS[@]}"; do
+  for kept in "${KEPT_PATHS[@]}" ${DECLINED_KEPT_PATHS[@]+"${DECLINED_KEPT_PATHS[@]}"}; do
     [[ "$1" == "$kept" ]] && return 0
   done
   return 1
@@ -131,13 +209,29 @@ is_kept_path() {
 
 warn_if_pin_files_kept() {
   token_pins_migrated && return 0
+  [[ "${XROAD_MIGRATION_SKIP_TOKEN_PINS:-}" != "true" ]] || return 0
   local kept=() p
   for p in "${PIN_PATHS[@]}"; do
     [[ -e "$p" ]] && kept+=("$p")
   done
-  if [[ ${#kept[@]} -gt 0 ]]; then
+  if [[ ${#kept[@]} -eq 0 ]]; then
+    return 0
+  fi
+  if token_pins_stored; then
+    log_warn "The signer has not logged in to its token with the PIN from OpenBao (no 'Autologin successful for token' line from the current xroad-signer run). Keeping the files that hold the PIN: ${kept[*]}"
+  elif is_step_done signer-token-pins; then
+    log_warn "The migration CLI stored no token PIN in OpenBao (status: $(tr -d '[:space:]' <"$TOKEN_PINS_SENTINEL" 2>/dev/null)). Keeping the files that hold the PIN: ${kept[*]}"
+  else
     log_warn "The token PIN was not migrated to OpenBao (step signer-token-pins has not completed). Keeping the files that hold it: ${kept[*]}"
   fi
+  return 0
+}
+
+warn_if_declined_files_kept() {
+  local source
+  for source in ${DECLINED_KEPT_PATHS[@]+"${DECLINED_KEPT_PATHS[@]}"}; do
+    [[ -e "$source" ]] && log_warn "Keeping $source: you declined to migrate it, so its content is not in the configuration database."
+  done
   return 0
 }
 
@@ -199,7 +293,10 @@ resolve_paths() {
 delete_paths() {
   local p
   for p in "$@"; do
-    if [[ -d "$p" ]]; then
+    if [[ "$p" == "$SIGNER_KEYCONF_DIR" && -d "$p" ]]; then
+      find "$p" -mindepth 1 -delete || log_die "Emptying $p failed"
+      log_info "Deleted the contents of the obsolete directory: $p"
+    elif [[ -d "$p" ]]; then
       rm -rf "$p" || log_die "Deleting $p failed"
       log_info "Deleted obsolete directory: $p"
     else
@@ -219,6 +316,8 @@ ensure_upgrade_done_marker() {
 }
 
 delete_obsolete() {
+  prove_token_pins_stored
+  warn_if_pin_files_kept
   local resolved=() state=() packages=()
   mapfile -t resolved < <(obsolete_patterns | resolve_paths)
   mapfile -t state < <(printf '%s\n' "${STATE_PATHS[@]}" | resolve_paths)
@@ -255,7 +354,9 @@ format_group_for_prompt() {
       printf '%s\n' "$heading"
       first=no
     fi
-    if [[ -d "$p" ]]; then
+    if [[ "$p" == "$SIGNER_KEYCONF_DIR" && -d "$p" ]]; then
+      printf '  %s  (directory contents)\n' "$p"
+    elif [[ -d "$p" ]]; then
       printf '  %s  (directory)\n' "$p"
     else
       printf '  %s\n' "$p"
@@ -267,7 +368,7 @@ format_group_for_prompt() {
 format_paths_for_prompt() {
   {
     printf '%s\n' "${OBSOLETE_PATHS[@]}"
-    if token_pins_migrated; then
+    if token_pins_candidate; then
       printf '%s\n' "${PIN_PATHS[@]}"
     fi
   } | format_group_for_prompt "V7 configuration files:"
@@ -275,6 +376,9 @@ format_paths_for_prompt() {
   printf '%s\n' "${STATE_PATHS[@]}" | format_group_for_prompt "Upgrade wizard state (the record that the upgrade finished stays):"
   list_removed_packages | format_group_for_prompt "Removed packages, purged with their configuration files:"
   printf '%s\n' "Kept, because V8 reads it: ${KEPT_PATHS[*]}"
+  if [[ ${#DECLINED_KEPT_PATHS[@]} -gt 0 ]]; then
+    printf '%s\n' "Kept, because you declined to migrate it: ${DECLINED_KEPT_PATHS[*]}"
+  fi
   return 0
 }
 
@@ -294,8 +398,9 @@ warn_secret_files_kept() {
 }
 
 cleanup_obsolete() {
-  warn_if_pin_files_kept
+  collect_declined_paths
   warn_if_key_files_kept
+  warn_if_declined_files_kept
 
   # Explicit env-var override (works in interactive and unattended).
   local choice="${XROAD_DELETE_OBSOLETE_FILES,,}"

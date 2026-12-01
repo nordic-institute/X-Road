@@ -168,7 +168,7 @@ warn_pre_upgrade_backup_kept() {
 
 # Prints the recovery hint for a failed package step.
 package_failure_hint() {
-  printf '%s\n' "Package upgrade failed. V8 repo is active. Check this step's log messages for the package that failed. If xroad-securityserver is still at 7.8, fix the cause and re-run the wizard. If it is already at 8.x, the wizard has no record of the package step and will refuse to continue until you recover it:"
+  printf '%s\n' "Package upgrade failed. V8 repo is active. Check this step's log messages for the package that failed. If xroad-proxy is still at 7.8, fix the cause and re-run the wizard. If it is already at 8.x, the wizard has no record of the package step and will refuse to continue until you recover it:"
   package_step_recovery_steps
 }
 
@@ -414,7 +414,7 @@ main() {
   # Step 14: Remove obsolete V7 config files (operator-confirmed; unattended deletes by default — set XROAD_DELETE_OBSOLETE_FILES=no to keep).
   run_phase cleanup "cleanup_obsolete_files.sh" \
     "Obsolete V7 config files cleanup completed" \
-    "Obsolete files cleanup step failed. Upgrade succeeded; review /etc/xroad/conf.d and /etc/xroad/signer manually, or re-run the wizard: it resumes at this step."
+    "Obsolete files cleanup step failed. Upgrade succeeded; clean up the obsolete files by hand as manual step 14 of the upgrade guide describes, or re-run the wizard: it resumes at this step."
 
   mark_upgrade_done
 

@@ -41,10 +41,11 @@ backup_etc_xroad() {
 
   # --exclude is kept as a defensive belt: if an unexpected *.tar.gz is left in
   # /etc/xroad (e.g. operator-placed), tar won't try to read it back.
-  if tar -czf "$staging_path" \
+  # The archive holds the token PIN and the private keys: no other user may read it, not even briefly.
+  if (umask 077 && tar -czf "$staging_path" \
         --exclude="${BACKUP_PREFIX}-*.tar.gz" \
         -C "$(dirname "$XROAD_CONF_DIR")" \
-        "$(basename "$XROAD_CONF_DIR")"; then
+        "$(basename "$XROAD_CONF_DIR")"); then
     chmod 600 "$staging_path"
     if ! mv "$staging_path" "$final_path"; then
       rm -f "$staging_path"

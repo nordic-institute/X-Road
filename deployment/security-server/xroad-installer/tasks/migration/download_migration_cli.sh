@@ -94,6 +94,21 @@ download_jar() {
   log_info "migration-cli.jar permissions set to 600"
 }
 
+PIN_SOURCE_LOOKUP_ENTRY="org/niis/xroad/migration/tokenpin/PinSourceLookup"
+
+# The package upgrade removes the default fetch-pin script, so the token PIN file is the only PIN source unless
+# a custom script exists. An older migration CLI does not read the file, so the signer-token-pins step would skip
+# it and the PIN would stay unmigrated. A jar that reads the PIN file contains the PinSourceLookup class. Zip entry
+# names are stored uncompressed, so grep finds the name without running java.
+check_pin_file_support() {
+  [[ -f "$AUTOLOGIN_PIN_FILE" && ! -f "$AUTOLOGIN_CUSTOM_SCRIPT" ]] || return 0
+
+  if ! grep -qaF "$PIN_SOURCE_LOOKUP_ENTRY" "$MIGRATION_CLI_JAR"; then
+    rm -f "$MIGRATION_CLI_JAR"
+    log_die "The migration CLI at $XROAD_MIGRATION_CLI_URL does not read the token PIN file $AUTOLOGIN_PIN_FILE, which is the only source of the token PIN on this host. Set XROAD_MIGRATION_CLI_URL to the migration-cli jar of the X-Road 8 release you are upgrading to."
+  fi
+}
+
 main() {
   log_message "==============================="
   log_message "Step: Download Migration CLI"
@@ -103,6 +118,7 @@ main() {
   require_root
 
   download_jar
+  check_pin_file_support
 
   log_message ""
   log_info "Migration CLI downloaded to $MIGRATION_CLI_JAR"

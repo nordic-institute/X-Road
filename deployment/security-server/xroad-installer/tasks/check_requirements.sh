@@ -55,34 +55,22 @@ validate_architecture() {
 validate_minimum_ram() {
   log_message "Checking available RAM..."
 
-  local total_ram_kb
-  total_ram_kb=$(grep MemTotal /proc/meminfo | awk '{print $2}')
-  
-  # Calculate GB for display purposes (integer division is fine for display here)
-  local total_ram_gb
-  total_ram_gb=$(( total_ram_kb / 1024 / 1024 ))
-  
-  # Requirements in KB (using 1024 base)
-  local min_ram_kb=$(( 3 * 1024 * 1024 ))
-  local min_ram_with_opmonitor_kb=$(( 4 * 1024 * 1024 ))
+  local total_ram_kb min_ram_kb required_gib
+  total_ram_kb=$(total_memory_kib)
+  min_ram_kb=$((MIN_MEMORY_MIB * 1024 * MEMORY_TOLERANCE_PERCENT / 100))
+  required_gib=$(awk -v mib="$MIN_MEMORY_MIB" 'BEGIN { printf "%g", mib / 1024 }')
 
-  # Check if RAM meets minimum requirement (3GB)
-  if [[ "$total_ram_kb" -ge "$min_ram_kb" ]]; then
-    log_info "RAM: ${total_ram_gb}GB (minimum: 3GB)"
-
-    # Additional check for opmonitor
-    if [[ "$total_ram_kb" -lt "$min_ram_with_opmonitor_kb" ]]; then
-        log_warn "For systems with opmonitor, 4GB RAM is recommended"
-    fi
-    return $EXIT_SUCCESS
+  if ! [[ "$total_ram_kb" =~ ^[0-9]+$ ]]; then
+    log_warn "Cannot read the total RAM; X-Road 8 needs at least ${required_gib}GB"
+  elif [[ "$total_ram_kb" -ge "$min_ram_kb" ]]; then
+    log_info "RAM: $((total_ram_kb / 1024)) MiB (minimum: ${required_gib}GB)"
   else
     log_warn "Insufficient RAM detected"
-    log_message "  Current RAM: ~${total_ram_gb}GB ($total_ram_kb KB)"
-    log_message "  Minimum required: 3GB ($min_ram_kb KB)"
-    log_message "  Recommended with opmonitor: 4GB ($min_ram_with_opmonitor_kb KB)"
-    # This is a warning, not an error, so we don't exit
-    return $EXIT_SUCCESS
+    log_message "  Current RAM: $((total_ram_kb / 1024)) MiB ($total_ram_kb KB)"
+    log_message "  Minimum required: ${required_gib}GB"
   fi
+  # This is a warning, not an error, so we don't exit
+  return $EXIT_SUCCESS
 }
 
 # Validate disk space
