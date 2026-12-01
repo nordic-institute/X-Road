@@ -34,8 +34,10 @@ import org.niis.xroad.common.core.exception.ErrorOrigin;
 import org.niis.xroad.common.rpc.client.AbstractRpcClient;
 import org.niis.xroad.common.rpc.client.RpcChannelFactory;
 import org.niis.xroad.edc.identityhub.provisioning.proto.CreateParticipantContextReq;
+import org.niis.xroad.edc.identityhub.provisioning.proto.CredentialState;
 import org.niis.xroad.edc.identityhub.provisioning.proto.DeleteParticipantContextReq;
 import org.niis.xroad.edc.identityhub.provisioning.proto.GetCredentialRequestStateReq;
+import org.niis.xroad.edc.identityhub.provisioning.proto.GetCredentialStateReq;
 import org.niis.xroad.edc.identityhub.provisioning.proto.GetParticipantContextDidReq;
 import org.niis.xroad.edc.identityhub.provisioning.proto.IdentityHubProvisioningServiceGrpc;
 import org.niis.xroad.edc.identityhub.provisioning.proto.RequestCredentialReq;
@@ -136,6 +138,12 @@ public class IdentityHubProvisioningRpcClient extends AbstractRpcClient implemen
                 .setHolderPid(holderPid)
                 .build()));
         return response.getFound() ? response.getStatus() : null;
+    }
+
+    public CredentialState getCredentialState(String holderPid) {
+        return exec(() -> stub.getCredentialState(GetCredentialStateReq.newBuilder()
+                .setHolderPid(holderPid)
+                .build())).getState();
     }
 
     public Optional<String> getParticipantContextDid(String participantContextId) {

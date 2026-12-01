@@ -30,6 +30,7 @@ import com.apicatalog.did.Did;
 import jakarta.annotation.Nullable;
 import lombok.RequiredArgsConstructor;
 import org.niis.xroad.ds.identity.ParticipantIdentifierScheme;
+import org.niis.xroad.edc.identityhub.provisioning.proto.CredentialState;
 import org.niis.xroad.securityserver.restapi.config.IdentityHubProvisioningRpcClient;
 import org.springframework.stereotype.Component;
 
@@ -66,6 +67,11 @@ public class GrpcIdentityHubProvisioningClient implements IdentityHubProvisionin
     @Nullable
     public String getCredentialRequestState(String participantContextId, String holderPid) {
         return rpcClient.getCredentialRequestState(participantContextId, holderPid);
+    }
+
+    @Override
+    public CredentialState getCredentialState(String holderPid) {
+        return rpcClient.getCredentialState(holderPid);
     }
 
     @Override

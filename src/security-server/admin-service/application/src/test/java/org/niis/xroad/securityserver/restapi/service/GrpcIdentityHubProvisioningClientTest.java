@@ -32,6 +32,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.niis.xroad.edc.identityhub.provisioning.proto.CredentialState;
 import org.niis.xroad.securityserver.restapi.config.IdentityHubProvisioningRpcClient;
 import org.niis.xroad.securityserver.restapi.service.IdentityHubProvisioningClient.CreateParticipantContextRequest;
 
@@ -123,6 +124,16 @@ class GrpcIdentityHubProvisioningClientTest {
 
         assertThat(result).isEqualTo("REQUESTED");
         verify(rpcClient).getCredentialRequestState(CTX_ID, HOLDER_PID);
+    }
+
+    @Test
+    void getCredentialStateDelegatesToRpcClientAndReturnsState() {
+        when(rpcClient.getCredentialState(HOLDER_PID)).thenReturn(CredentialState.EXPIRED);
+
+        var result = client.getCredentialState(HOLDER_PID);
+
+        assertThat(result).isEqualTo(CredentialState.EXPIRED);
+        verify(rpcClient).getCredentialState(HOLDER_PID);
     }
 
     @Test

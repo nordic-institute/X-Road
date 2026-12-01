@@ -31,6 +31,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.eclipse.edc.iam.did.spi.document.Service;
 import org.eclipse.edc.iam.did.spi.resolution.DidResolverRegistry;
+import org.eclipse.edc.identityhub.spi.credential.request.model.HolderRequestState;
 import org.eclipse.edc.identityhub.spi.credential.request.model.RequestedCredential;
 import org.eclipse.edc.identityhub.spi.participantcontext.IdentityHubParticipantContextService;
 import org.eclipse.edc.identityhub.spi.participantcontext.model.KeyDescriptor;
@@ -43,10 +44,13 @@ import org.niis.xroad.ds.identity.DspConventions;
 import org.niis.xroad.ds.identityhub.memberid.ParticipantMemberIdConfig;
 import org.niis.xroad.edc.identityhub.provisioning.proto.CreateParticipantContextReq;
 import org.niis.xroad.edc.identityhub.provisioning.proto.CreateParticipantContextResp;
+import org.niis.xroad.edc.identityhub.provisioning.proto.CredentialState;
 import org.niis.xroad.edc.identityhub.provisioning.proto.DeleteParticipantContextReq;
 import org.niis.xroad.edc.identityhub.provisioning.proto.DeleteParticipantContextResp;
 import org.niis.xroad.edc.identityhub.provisioning.proto.GetCredentialRequestStateReq;
 import org.niis.xroad.edc.identityhub.provisioning.proto.GetCredentialRequestStateResp;
+import org.niis.xroad.edc.identityhub.provisioning.proto.GetCredentialStateReq;
+import org.niis.xroad.edc.identityhub.provisioning.proto.GetCredentialStateResp;
 import org.niis.xroad.edc.identityhub.provisioning.proto.GetParticipantContextDidReq;
 import org.niis.xroad.edc.identityhub.provisioning.proto.GetParticipantContextDidResp;
 import org.niis.xroad.edc.identityhub.provisioning.proto.IdentityHubProvisioningServiceGrpc;
@@ -91,6 +95,7 @@ class IdentityHubProvisioningGrpcService extends IdentityHubProvisioningServiceG
     private final ParticipantMemberIdConfig memberIdConfig;
     private final CredentialRequestManager credentialRequestManager;
     private final ParticipantCredentialRecordsPurger recordsPurger;
+    private final CredentialStateLookup credentialStateLookup;
     private final DidResolverRegistry didResolverRegistry;
     private final RpcResponseHandler responseHandler;
     private final Monitor monitor;
@@ -124,6 +129,11 @@ class IdentityHubProvisioningGrpcService extends IdentityHubProvisioningServiceG
     public void getCredentialRequestState(GetCredentialRequestStateReq request,
                                           StreamObserver<GetCredentialRequestStateResp> responseObserver) {
         responseHandler.handleRequest(responseObserver, () -> getCredentialRequestStateInternal(request));
+    }
+
+    @Override
+    public void getCredentialState(GetCredentialStateReq request, StreamObserver<GetCredentialStateResp> responseObserver) {
+        responseHandler.handleRequest(responseObserver, () -> getCredentialStateInternal(request));
     }
 
     @Override
@@ -360,6 +370,15 @@ class IdentityHubProvisioningGrpcService extends IdentityHubProvisioningServiceG
                 .setFound(true)
                 .setStatus(holderRequest.stateAsString())
                 .build();
+    }
+
+    private GetCredentialStateResp getCredentialStateInternal(GetCredentialStateReq request) {
+        var state = Optional.ofNullable(credentialRequestManager.findById(request.getHolderPid()))
+                .filter(holderRequest -> holderRequest.stateAsEnum() == HolderRequestState.ISSUED)
+                .flatMap(credentialStateLookup::currentCredentialState)
+                .map(status -> CredentialState.valueOf(status.name()))
+                .orElse(CredentialState.CREDENTIAL_STATE_UNSPECIFIED);
+        return GetCredentialStateResp.newBuilder().setState(state).build();
     }
 
     private GetParticipantContextDidResp getParticipantContextDidInternal(GetParticipantContextDidReq request) {

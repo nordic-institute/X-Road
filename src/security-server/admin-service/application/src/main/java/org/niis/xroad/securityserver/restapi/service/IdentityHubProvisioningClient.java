@@ -29,6 +29,7 @@ package org.niis.xroad.securityserver.restapi.service;
 import com.apicatalog.did.Did;
 import jakarta.annotation.Nullable;
 import lombok.Builder;
+import org.niis.xroad.edc.identityhub.provisioning.proto.CredentialState;
 
 import java.util.Collection;
 import java.util.Optional;
@@ -85,6 +86,15 @@ public interface IdentityHubProvisioningClient {
      */
     @Nullable
     String getCredentialRequestState(String participantContextId, String holderPid);
+
+    /**
+     * Fetches the state of the current credential the holder request produced. The hub answers only for an
+     * ISSUED holder request, and may report EXPIRED or NOT_YET_VALID from the credential's dates.
+     *
+     * @return the credential state as the hub reports it; {@code CREDENTIAL_STATE_UNSPECIFIED} when the hub
+     *         holds no credential for the request or the request is not ISSUED
+     */
+    CredentialState getCredentialState(String holderPid);
 
     /**
      * Returns the DID of the participant context with the given id, or empty if no such context

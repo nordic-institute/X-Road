@@ -28,6 +28,7 @@ package org.niis.xroad.securityserver.restapi.service;
 
 import com.apicatalog.did.Did;
 import jakarta.annotation.Nullable;
+import org.niis.xroad.edc.identityhub.provisioning.proto.CredentialState;
 
 import java.util.Collection;
 import java.util.HashMap;
@@ -46,12 +47,16 @@ import java.util.concurrent.atomic.AtomicInteger;
  */
 final class FakeIdentityHubProvisioningClient implements IdentityHubProvisioningClient {
 
+    private static final String ISSUED = "ISSUED";
+
     private record Context(Did did, String privateKeyAlias, int generation) {
     }
 
     private final Map<String, Context> contexts = new HashMap<>();
     private final Map<String, Map<String, String>> credentialRequests = new HashMap<>();
+    private final Map<String, CredentialState> credentialStates = new HashMap<>();
     private final AtomicInteger generationSeq = new AtomicInteger();
+    private final AtomicInteger submittedRequests = new AtomicInteger();
 
     private final Set<String> failCreateContextFor = new HashSet<>();
     private final Set<String> failDeleteContextFor = new HashSet<>();
@@ -74,7 +79,10 @@ final class FakeIdentityHubProvisioningClient implements IdentityHubProvisioning
             throw new FakeProvisioningException("identity hub: deleteParticipantContext " + participantContextId);
         }
         contexts.remove(participantContextId);
-        credentialRequests.remove(participantContextId);
+        var removed = credentialRequests.remove(participantContextId);
+        if (removed != null) {
+            credentialStates.keySet().removeAll(removed.keySet());
+        }
     }
 
     @Override
@@ -84,6 +92,7 @@ final class FakeIdentityHubProvisioningClient implements IdentityHubProvisioning
             throw new FakeProvisioningException("identity hub: requestMembershipCredential " + participantContextId);
         }
         credentialRequests.computeIfAbsent(participantContextId, id -> new HashMap<>()).put(holderPid, "REQUESTED");
+        submittedRequests.incrementAndGet();
         return holderPid;
     }
 
@@ -92,6 +101,11 @@ final class FakeIdentityHubProvisioningClient implements IdentityHubProvisioning
     public String getCredentialRequestState(String participantContextId, String holderPid) {
         var requests = credentialRequests.get(participantContextId);
         return requests == null ? null : requests.get(holderPid);
+    }
+
+    @Override
+    public CredentialState getCredentialState(String holderPid) {
+        return credentialStates.getOrDefault(holderPid, CredentialState.CREDENTIAL_STATE_UNSPECIFIED);
     }
 
     @Override
@@ -116,6 +130,26 @@ final class FakeIdentityHubProvisioningClient implements IdentityHubProvisioning
      */
     Optional<Integer> contextGeneration(String participantContextId) {
         return Optional.ofNullable(contexts.get(participantContextId)).map(Context::generation);
+    }
+
+    int credentialRequestsSubmitted() {
+        return submittedRequests.get();
+    }
+
+    void markCredentialRequestsIssued(String participantContextId) {
+        credentialRequests.computeIfPresent(participantContextId, (_, requests) -> {
+            requests.replaceAll((_, _) -> ISSUED);
+            return requests;
+        });
+        holderPidsOf(participantContextId).forEach(holderPid -> credentialStates.putIfAbsent(holderPid, CredentialState.ISSUED));
+    }
+
+    void setCredentialState(String participantContextId, CredentialState credentialState) {
+        holderPidsOf(participantContextId).forEach(holderPid -> credentialStates.put(holderPid, credentialState));
+    }
+
+    private Set<String> holderPidsOf(String participantContextId) {
+        return credentialRequests.getOrDefault(participantContextId, Map.of()).keySet();
     }
 
     void failNextCreateContext(String participantContextId) {
