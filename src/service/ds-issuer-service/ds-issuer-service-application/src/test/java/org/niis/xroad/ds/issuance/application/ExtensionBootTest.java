@@ -38,6 +38,7 @@ import org.niis.xroad.common.properties.config.impl.XRoadConfigBuilder;
 import org.niis.xroad.common.rpc.credentials.RpcCredentialsConfigurer;
 import org.niis.xroad.common.vault.VaultClient;
 import org.niis.xroad.edc.extension.bridge.ExtensionScanGuard;
+import org.niis.xroad.edc.trust.DelegatingTrustManager;
 import org.niis.xroad.globalconf.GlobalConfProvider;
 
 import java.util.HashMap;
@@ -53,8 +54,9 @@ import static org.mockito.Mockito.mock;
  * Initializes the Issuer Service's real EDC extension set — every {@link ServiceExtension} the application
  * module's runtime classpath offers, after the application's own {@code excluded-service-extensions} —
  * through the inject → {@code initialize()} → provide steps of the runtime's boot lifecycle, with the
- * identity database settings present and absent, the statuslist callback setting set and unset, and a
- * leftover {@code edc.hostname} setting present with no binding. The following {@code prepare()}/{@code
+ * identity database settings present and absent, the statuslist callback setting set and unset, a
+ * leftover {@code edc.hostname} setting present with no binding, and a check that the registered {@link
+ * OkHttpClient} is the X-Road client. The following {@code prepare()}/{@code
  * start()} phases are not covered: {@link VaultClient}, {@link
  * RpcCredentialsConfigurer} and {@link GlobalConfProvider} are Quarkus CDI beans the container wires in at
  * boot, and only a plain mock of each is registered here, so every other extension on the classpath still
@@ -71,8 +73,6 @@ class ExtensionBootTest {
 
     private static final String HOSTNAME_SETTING = "edc.hostname";
     private static final String LEFTOVER_HOSTNAME = "leftover-node.example";
-
-    private static final int XROAD_CONNECT_TIMEOUT_MILLIS = 10_000;
 
     private static final String IDENTITY_DB_URL_SETTING = "xroad.db.ds-issuer-service-identity.url";
     private static final String IDENTITY_DB_USERNAME_SETTING = "xroad.db.ds-issuer-service-identity.username";
@@ -109,10 +109,11 @@ class ExtensionBootTest {
 
     @Test
     void theRegisteredOkHttpClientIsTheXRoadClient() {
-        var context = bootCapturingContext(Map.of());
-        var client = context.getService(OkHttpClient.class);
+        var client = bootCapturingContext(Map.of()).getService(OkHttpClient.class);
 
-        assertThat(client.connectTimeoutMillis()).isEqualTo(XROAD_CONNECT_TIMEOUT_MILLIS);
+        assertThat(client.x509TrustManager())
+                .as("the X-Road OkHttpClient, not EDC's default client, is the registered one")
+                .isInstanceOf(DelegatingTrustManager.class);
     }
 
     private static Map<String, String> withIdentityDbSettings(Map<String, String> base) {
