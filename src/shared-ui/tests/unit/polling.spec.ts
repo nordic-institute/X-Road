@@ -27,7 +27,7 @@
 import { defineComponent } from 'vue';
 import { mount } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { PollingOptions, usePolling } from '@/composables/use-polling';
+import { PollingOptions, usePolling } from '@/composables/polling';
 
 type Status = { done: boolean };
 
@@ -77,13 +77,35 @@ describe('usePolling', () => {
     expect(onResult).toHaveBeenCalledTimes(2);
   });
 
+  it('with stopOnError: true, a failed read calls onError and stops polling', async () => {
+    const onResult = vi.fn();
+    const onError = vi.fn();
+    const request = vi.fn().mockResolvedValueOnce({ done: false }).mockRejectedValueOnce(new Error('read failed'));
+
+    const wrapper = mountPolling({
+      intervalMs: 1000,
+      request,
+      shouldContinue: (result) => !result.done,
+      onResult,
+      onError,
+      stopOnError: true,
+    });
+
+    await wrapper.vm.refresh();
+    expect(request).toHaveBeenCalledTimes(1);
+
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(onError).toHaveBeenCalledTimes(1);
+    expect(request).toHaveBeenCalledTimes(2);
+
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(request).toHaveBeenCalledTimes(2);
+  });
+
   it('stops polling once a read reports the run is over', async () => {
     const onResult = vi.fn();
     const onError = vi.fn();
-    const request = vi
-      .fn()
-      .mockResolvedValueOnce({ done: false })
-      .mockResolvedValueOnce({ done: true });
+    const request = vi.fn().mockResolvedValueOnce({ done: false }).mockResolvedValueOnce({ done: true });
 
     const wrapper = mountPolling({
       intervalMs: 1000,
@@ -103,6 +125,45 @@ describe('usePolling', () => {
     await vi.advanceTimersByTimeAsync(5000);
     expect(request).toHaveBeenCalledTimes(2);
     expect(onError).not.toHaveBeenCalled();
+  });
+
+  it('joins overlapping reads: a tick while a read is in flight starts no second request', async () => {
+    const onResult = vi.fn();
+    const onError = vi.fn();
+    let release: (() => void) | undefined;
+    const request = vi
+      .fn()
+      .mockResolvedValueOnce({ done: false })
+      .mockImplementationOnce(
+        () =>
+          new Promise<Status>((resolve) => {
+            release = () => resolve({ done: false });
+          }),
+      )
+      .mockResolvedValue({ done: false });
+
+    const wrapper = mountPolling({
+      intervalMs: 1000,
+      request,
+      shouldContinue: () => true,
+      onResult,
+      onError,
+    });
+
+    await wrapper.vm.refresh();
+    expect(request).toHaveBeenCalledTimes(1);
+
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(request).toHaveBeenCalledTimes(2);
+
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(request).toHaveBeenCalledTimes(2);
+
+    release?.();
+    await vi.advanceTimersByTimeAsync(1);
+
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(request).toHaveBeenCalledTimes(3);
   });
 
   it('stops polling once the view unmounts', async () => {

@@ -25,8 +25,9 @@
  * THE SOFTWARE.
  */
 
-import { describe, it, expect } from 'vitest';
+import { afterEach, describe, it, expect, vi } from 'vitest';
 import { page } from 'vitest/browser';
+import { HttpResponse } from 'msw';
 import { renderRoute } from '../setup/render-route';
 import { specHttp, validateBody } from '../setup/spec-http';
 import { Permissions } from '@/global';
@@ -487,5 +488,88 @@ describe('System Parameters — restart warning lists service names (Browser Mod
     await expect.element(restartIcon('proxy-ui-api', 'xroad.proxy-ui-api.rate-limit-requests-per-second')).toBeVisible();
     expect(restartIcon('proxy-ui-api', 'xroad.proxy-ui-api.rate-limit-delay-after-requests').query()).toBeNull();
     expect(restartIcon('message-log-archiver', 'xroad.message-log-archiver.max-filesize').query()).toBeNull();
+  });
+});
+
+describe('System Parameters — maintenance mode polling (Browser Mode)', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  type ServerState = { mode: MaintenanceMode | 'error'; gate: Promise<void> | undefined; reads: number };
+
+  async function renderWithServer(initial: MaintenanceMode) {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+    const server: ServerState = { mode: initial, gate: undefined, reads: 0 };
+    const rendered = await renderRoute('/settings/system-parameters', {
+      permissions: systemParamPermissions,
+      msw: [
+        specHttp.untyped.get('/api/v1/system/maintenance-mode', async () => {
+          server.reads++;
+          await server.gate;
+          return server.mode === 'error' ? HttpResponse.json({ status: 500 }, { status: 500 }) : HttpResponse.json(server.mode);
+        }),
+        propertiesHandler,
+      ],
+    });
+    await expect.element(page.getByTestId('maintenance-mode-switch')).toBeVisible();
+    return { ...rendered, server };
+  }
+
+  function holdReads(server: ServerState): () => void {
+    let release: () => void = () => {};
+    server.gate = new Promise<void>((resolve) => (release = resolve));
+    return () => {
+      server.gate = undefined;
+      release();
+    };
+  }
+
+  it('re-reads the status every 10 seconds while a change is pending and stops once it ends', async () => {
+    const { server } = await renderWithServer({ status: 'PENDING_ENABLE_MAINTENANCE_MODE', is_management_services_provider: false });
+    const readsAfterLoad = server.reads;
+
+    await vi.advanceTimersByTimeAsync(9_999);
+    expect(server.reads).toBe(readsAfterLoad);
+
+    server.mode = { status: 'ENABLED_MAINTENANCE_MODE', is_management_services_provider: false };
+    await vi.advanceTimersByTimeAsync(1);
+    await expect.poll(() => server.reads).toBe(readsAfterLoad + 1);
+
+    const readsAfterSwitch = server.reads;
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(server.reads).toBe(readsAfterSwitch);
+  });
+
+  it('does not start a read while a previous one is still in flight', async () => {
+    const { server } = await renderWithServer({ status: 'PENDING_DISABLE_MAINTENANCE_MODE', is_management_services_provider: false });
+    const readsAfterLoad = server.reads;
+    const release = holdReads(server);
+
+    await vi.advanceTimersByTimeAsync(10_000);
+    await expect.poll(() => server.reads).toBe(readsAfterLoad + 1);
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(server.reads).toBe(readsAfterLoad + 1);
+
+    release();
+    await expect
+      .poll(async () => {
+        await vi.advanceTimersByTimeAsync(10_000);
+        return server.reads;
+      })
+      .toBeGreaterThanOrEqual(readsAfterLoad + 2);
+  });
+
+  it('shows the error and keeps polling after a failed read', async () => {
+    const { server } = await renderWithServer({ status: 'PENDING_ENABLE_MAINTENANCE_MODE', is_management_services_provider: false });
+    const readsAfterLoad = server.reads;
+    server.mode = 'error';
+
+    await vi.advanceTimersByTimeAsync(10_000);
+    await expect.poll(() => server.reads).toBe(readsAfterLoad + 1);
+    await expect.element(page.getByTestId('contextual-alert')).toBeVisible();
+
+    await vi.advanceTimersByTimeAsync(10_000);
+    await expect.poll(() => server.reads).toBe(readsAfterLoad + 2);
   });
 });
