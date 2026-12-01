@@ -51,7 +51,6 @@ import org.niis.xroad.serverconf.model.ParticipantState;
 import org.niis.xroad.serverconf.model.PublicationState;
 
 import java.util.List;
-import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -101,9 +100,7 @@ class DataspaceReIdentificationServiceTest {
     void setUp() {
         when(provisioningTrigger.isActive()).thenReturn(true);
         when(ownSecurityServerResolver.address()).thenReturn(new OwnAddress.Registered(SERVER, NEW_ADDRESS));
-        when(globalConfProvider.getInstanceIdentifier()).thenReturn("DEV");
-        when(globalConfProvider.getCredentialIssuerDids("DEV")).thenReturn(Set.of("did:web:issuer.example.org"));
-        when(globalConfProvider.isValid()).thenReturn(true);
+        when(globalConfProvider.isDataspaceReady()).thenReturn(true);
         doReturn(true).when(readinessPredicates).hasRegisteredAuthCert();
         when(didAuthority.mintSystemDid())
                 .thenReturn(new DidMintResult.Minted(ParticipantIdentifierScheme.systemDid(NEW_AUTHORITY)));
@@ -181,7 +178,7 @@ class DataspaceReIdentificationServiceTest {
     @Test
     void reIdentifyReturnsZeroWithoutRefusalWhenNoBindingDiffersAndTheDataspaceIsNotReady() {
         bindAll(NEW_AUTHORITY, PublicationState.PUBLISHED);
-        when(globalConfProvider.getCredentialIssuerDids("DEV")).thenReturn(Set.of());
+        when(globalConfProvider.isDataspaceReady()).thenReturn(false);
 
         int retired = service.reIdentify();
 
@@ -227,7 +224,7 @@ class DataspaceReIdentificationServiceTest {
     @Test
     void isRefusedWithTheCannotBindCodeWhenTheDataspaceIsNotReady() {
         bindAll(OLD_AUTHORITY, PublicationState.PUBLISHED);
-        when(globalConfProvider.getCredentialIssuerDids("DEV")).thenReturn(Set.of());
+        when(globalConfProvider.isDataspaceReady()).thenReturn(false);
 
         assertRefusedWithNothingRetired(ErrorMessage.RE_IDENTIFICATION_CANNOT_BIND);
     }
@@ -236,14 +233,6 @@ class DataspaceReIdentificationServiceTest {
     void isRefusedWithTheCannotBindCodeWhenTheAuthCertIsNotRegistered() {
         bindAll(OLD_AUTHORITY, PublicationState.PUBLISHED);
         doReturn(false).when(readinessPredicates).hasRegisteredAuthCert();
-
-        assertRefusedWithNothingRetired(ErrorMessage.RE_IDENTIFICATION_CANNOT_BIND);
-    }
-
-    @Test
-    void isRefusedWithTheCannotBindCodeWhenGlobalConfIsNotUsable() {
-        bindAll(OLD_AUTHORITY, PublicationState.PUBLISHED);
-        when(globalConfProvider.isValid()).thenReturn(false);
 
         assertRefusedWithNothingRetired(ErrorMessage.RE_IDENTIFICATION_CANNOT_BIND);
     }
