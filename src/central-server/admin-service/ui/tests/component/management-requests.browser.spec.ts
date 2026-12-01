@@ -627,9 +627,9 @@ describe('0900 — CS Management Requests — detail page renders the member DID
     expect(reasonCell.textContent?.trim()).toBe('constructor');
   });
 
-  it('shows all 100 entries of a batch without paging', async () => {
+  it('shows all 1000 entries of a batch without paging', async () => {
     const entries: MemberDidEntry[] = [];
-    for (let i = 1; i <= 100; i++) {
+    for (let i = 1; i <= 1000; i++) {
       entries.push({ member_id: `DEV:COM:${i}`, did: `did:web:ss1.example.org:v1:member-${i}`, status: 'STORED' });
     }
 
@@ -638,8 +638,8 @@ describe('0900 — CS Management Requests — detail page renders the member DID
       msw: [requestHandler(memberDidRequest(entries))],
     });
 
-    await expect.poll(() => tableRows().length).toBe(100);
-    await expect.element(page.getByTestId('member-did-table').getByText('did:web:ss1.example.org:v1:member-100')).toBeVisible();
+    await expect.poll(() => tableRows().length).toBe(1000);
+    await expect.element(page.getByTestId('member-did-table').getByText('did:web:ss1.example.org:v1:member-1000')).toBeVisible();
     expect(document.querySelector('[data-test="member-did-table"] .v-data-table-footer')).toBeNull();
   });
 

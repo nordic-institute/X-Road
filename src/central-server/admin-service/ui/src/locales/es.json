@@ -376,7 +376,7 @@
       "CONFLICTING_DUPLICATE": "La solicitud incluye a este miembro con más de un DID.",
       "OWNER_CHANGED": "El servidor de seguridad ya no está registrado con este propietario.",
       "RESOLVER_UNAVAILABLE": "No se pudo resolver el DID porque el Issuer Service no está accesible.",
-      "SYSTEM_VALUES_NOT_STORED": "Primero se debe registrar el DID SYSTEM del servidor de seguridad.",
+      "SYSTEM_VALUES_NOT_STORED": "Primero se debe registrar el SYSTEM DID del servidor de seguridad.",
       "VALUE_DIFFERS": "El miembro tiene registrado un DID distinto."
     },
     "memberDidResult": "Resultado",
