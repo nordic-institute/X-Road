@@ -1021,7 +1021,7 @@
             "admin-port": "Proksiniň admin interfeýsini hödürleýän porty.",
             "ssl-enabled": "Eger dogry bolsa, hyzmat müşderisiniň we hyzmat üpjünçisiniň howpsuzlyk serwerleri arasynda TLS birikmeleri üçin ulanylýar.",
             "legacy-protocol-disabled": "Eger dogry bolsa, bu howpsuzlyk serweri X-Road 7 köne çagyryşlaryny ret edýär: hyzmat üpjünçisi hökmünde, ýaramly ylalaşyk tokeni bolmadyk we giriş gözegçiligi barlanýan soraglary ret edýär. Hyzmat müşderisi hökmünde bolsa, bu howpsuzlyk serweriniň özüniň ylalaşylmadyk çykyş çagyryşlary hem şowsuz bolýar. Global konfigurasiýada çap edilen nusga sazlamasy hem ret etmegi işe girizip biler; bu sazlama ony hiç wagt öçürmeýär.",
-            "health-check-enabled": "Saglyk barlag gullugynyň başladylýandygy. Howpsuzlyk serweriniň konteýner ýaýbaňlandyrmalarynda (Docker, Kubernetes) deslapky baha true, natiw gurnamalarda bolsa false. Sidecar natiw gurnamalaryň deslapky bahasyny saklaýar we gullugy başlanda işe girizýär.",
+            "health-check-enabled": "Saglyk barlag gullugynyň başladylýandygy. Konteýner ýaýbaňlandyrmalarynda (Docker/Kubernetes/Sidecar) deslapky baha true, natiw gurnamalarda bolsa false.",
             "health-check-port": "Saglyk barlag gullugynyň soraglary diňleýän TCP porty. Porty 0 etmek saglyk barlag gullugy doly öçürýär.",
             "health-check-interface": "Saglyk barlag gullugynyň soraglary diňleýän tor araýüzi. Deslapky ähli elýeterli araýüzlerdir.",
             "hsm-health-check-enabled": "Işe girizilende, saglyk barlag nokatynda HSM elýeterliligini hem barlaýar.",

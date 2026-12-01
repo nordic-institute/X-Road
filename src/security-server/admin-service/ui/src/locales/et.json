@@ -1158,7 +1158,7 @@
             "admin-port": "Port, millel puhverserver paljastab oma administreerimisliidese.",
             "ssl-enabled": "Kui tõene, kasutatakse TLS-i teenuse kliendi ja teenusepakkuja turvaserverite vaheliste ühenduste jaoks.",
             "legacy-protocol-disabled": "Kui true, keeldub see turvaserver vanadest X-Road 7 päringutest: teenusepakkujana keeldub ta juurdepääsukontrolliga päringutest, millel pole kehtivat kokkuleppe tõendit. Teenusetarbijana ebaõnnestuvad ka selle turvaserveri enda väljaminevad päringud, mille puhul läbirääkimist ei toimunud. Globaalses konfiguratsioonis avaldatud instantsi seadistus võib keeldumise samuti sisse lülitada; see seadistus ei tühista seda kunagi.",
-            "health-check-enabled": "Kas tervisekontrolli teenus käivitatakse. Vaikeväärtus on true turvaserveri konteinerpõhistes paigaldustes (Docker, Kubernetes) ja false natiivsetes paigaldustes. Sidecar jätab natiivse vaikeväärtuse kehtima, kuid lülitab teenuse käivitumisel sisse.",
+            "health-check-enabled": "Kas tervisekontrolli teenus käivitatakse. Vaikeväärtus on true konteinerpõhistes paigaldustes (Docker/Kubernetes/Sidecar) ja false natiivsetes paigaldustes.",
             "health-check-port": "TCP port, kus tervisekontrolli teenus kuulab päringuid. Pordi seadistamine väärtusele 0 keelab tervisekontrolli teenuse täielikult.",
             "health-check-interface": "Võrguliides, kus tervisekontrolli teenus kuulab päringuid. Vaikimisi kõik saadaolevad liidesed.",
             "hsm-health-check-enabled": "Kui lubatud, kontrollib tervisekontrolli lõpp-punkt ka HSM kättesaadavust.",

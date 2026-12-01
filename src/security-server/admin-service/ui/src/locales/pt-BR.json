@@ -1100,7 +1100,7 @@
             "admin-port": "Porta na qual o proxy expõe sua interface de administração.",
             "ssl-enabled": "Se verdadeiro, TLS é utilizado nas conexões entre os servidores de segurança do cliente e do provedor de serviço.",
             "legacy-protocol-disabled": "Se true, este servidor de segurança recusa chamadas legadas do X-Road 7: como provedor de serviços, recusa requisições com controle de acesso que não tenham um token de acordo válido. Como consumidor de serviços, as chamadas de saída deste servidor de segurança que não foram negociadas também falham. O valor da instância publicado na configuração global também pode ativar a recusa; esta configuração nunca a desativa.",
-            "health-check-enabled": "Se o serviço de verificação de integridade é iniciado. O padrão é true nas implantações em contêineres do servidor de segurança (Docker, Kubernetes) e false em instalações nativas. O Sidecar mantém o padrão nativo e ativa o serviço na inicialização.",
+            "health-check-enabled": "Se o serviço de verificação de integridade é iniciado. O padrão é true nas implantações em contêineres (Docker/Kubernetes/Sidecar) e false em instalações nativas.",
             "health-check-port": "A porta TCP onde o serviço de verificação de integridade escuta as requisições. Definir a porta como 0 desativa completamente o serviço de verificação de integridade.",
             "health-check-interface": "A interface de rede onde o serviço de verificação de integridade escuta as requisições. O padrão são todas as interfaces disponíveis.",
             "hsm-health-check-enabled": "Quando habilitado, o endpoint de verificação de integridade também verifica a disponibilidade do HSM.",

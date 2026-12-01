@@ -1212,7 +1212,7 @@
             "admin-port": "Port on which the proxy exposes its admin interface.",
             "ssl-enabled": "If true, TLS is used for connections between the service client's and service provider's security servers.",
             "legacy-protocol-disabled": "If true, this Security Server refuses X-Road 7 legacy calls: as a service provider it refuses access-checked requests without a valid agreement token. As a service consumer, this Security Server's own outgoing unnegotiated calls also fail. The instance setting published in the global configuration can also turn refusal on; this setting never lifts it.",
-            "health-check-enabled": "Whether the health check service is started. The default is true in the containerized Security Server deployments (Docker, Kubernetes) and false on native installations. The Sidecar keeps the native default and turns the service on at start-up.",
+            "health-check-enabled": "Whether the health check service is started. Defaults to true in containerized deployments (Docker/Kubernetes/Sidecar) and false on native installations.",
             "health-check-port": "The TCP port where the health check service listens to requests. Setting the port to 0 disables the health check service completely.",
             "health-check-interface": "The network interface where the health check service listens to requests. Default is all available interfaces.",
             "hsm-health-check-enabled": "When enabled, the health-check endpoint also verifies HSM availability.",
@@ -1246,7 +1246,7 @@
               "client-tls-protocols": "TLS protocols (comma-separated list) enabled on the client-side interfaces (for both incoming and outgoing requests). For backward compatibility TLSv1.1 is still supported on the client-side interfaces for outgoing requests (since version 6.7)",
               "client-tls-ciphers": "TLS ciphers (comma-separated list) enabled on the client-side interfaces (for both incoming and outgoing requests). (since version 6.7)",
               "pool-enable-connection-reuse": "Allow pooled connections between security servers to be used more than once on the client side. The service provider end of the connections has to have the setting server-support-clients-pooled-connections=true for the pooling to work between a provider and consumer security servers.",
-              "enable-request-retry": "If true, the client proxy retries a failed request: it tries another server proxy address after a TLS handshake failure and, for Data Space requests, another Security Server when nothing was sent yet. If false, the first failure fails the request."
+              "enable-request-retry": "If true, the client proxy retries a failed request: it tries another server proxy address after a TLS handshake failure and, for Dataspace requests, another Security Server when nothing was sent yet. If false, the first failure fails the request."
             },
             "server": {
               "listen-address": "IP address on which the service provider's security server listens for connections from the service client's security servers. The value 0.0.0.0 allows listening on all IPv4 interfaces.",
