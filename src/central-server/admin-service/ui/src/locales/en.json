@@ -442,6 +442,7 @@
     "memberDid": "DID",
     "memberDidIdentifier": "Member Identifier",
     "memberDidInformation": "Member DIDs Submitted for Registration",
+    "memberDidName": "Member Name",
     "memberDidReason": "Reason",
     "memberDidResult": "Result",
     "memberDidStatus": {

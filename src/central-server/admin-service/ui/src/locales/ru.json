@@ -361,6 +361,7 @@
     "memberDid": "DID",
     "memberDidIdentifier": "Идентификатор участника",
     "memberDidInformation": "DID участников, отправленные на регистрацию",
+    "memberDidName": "Имя участника",
     "memberDidReason": "Причина",
     "memberDidResult": "Результат",
     "memberDidStatus": {

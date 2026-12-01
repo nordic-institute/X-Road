@@ -361,6 +361,7 @@
     "memberDid": "DID",
     "memberDidIdentifier": "Agzanyň identifikatory",
     "memberDidInformation": "Hasaba alynmaga iberilen agzalaryň DID-leri",
+    "memberDidName": "Agzanyň ady",
     "memberDidReason": "Sebäp",
     "memberDidResult": "Netije",
     "memberDidStatus": {

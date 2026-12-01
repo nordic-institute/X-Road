@@ -1682,13 +1682,15 @@ class ManagementRequestsApiTest extends CsApiTest {
                         .statusCode(202)
                         .extract().jsonPath().getInt("id"));
 
-        Step.then("the administrator sees the entries in request order with their results", () ->
+        Step.then("the administrator sees the entries in request order with their results and the registered member name", () ->
                 mgmtClient.getRequest(requestId)
                         .statusCode(200)
                         .body("type", equalTo("MEMBER_DID_REGISTRATION_REQUEST"))
                         .body("member_did_registration.entries", hasSize(3))
                         .body("member_did_registration.entries.member_id", contains(duplicatedMemberId, memberId, duplicatedMemberId))
                         .body("member_did_registration.entries.did", contains(firstDid, secondDid, thirdDid))
+                        .body("member_did_registration.entries.member_name",
+                                contains(nullValue(), equalTo("Seeded member mr40"), nullValue()))
                         .body("member_did_registration.entries.status",
                                 contains("FINAL_CONFLICT", "FIXABLE_CONFLICT", "FINAL_CONFLICT"))
                         .body("member_did_registration.entries.reason",

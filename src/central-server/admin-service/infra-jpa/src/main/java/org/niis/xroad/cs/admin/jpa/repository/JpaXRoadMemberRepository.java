@@ -33,9 +33,14 @@ import org.niis.xroad.common.identifiers.jpa.entity.MemberIdEntity;
 import org.niis.xroad.cs.admin.core.entity.MemberClassEntity;
 import org.niis.xroad.cs.admin.core.entity.XRoadMemberEntity;
 import org.niis.xroad.cs.admin.core.repository.XRoadMemberRepository;
+import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
 
+import java.util.Collection;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 @Repository
 public interface JpaXRoadMemberRepository extends JpaSecurityServerClientRepository<XRoadMemberEntity>, XRoadMemberRepository {
@@ -52,6 +57,27 @@ public interface JpaXRoadMemberRepository extends JpaSecurityServerClientReposit
         ClientId memberId = clientId.getObjectType().equals(XRoadObjectType.MEMBER) ? clientId
                 : MemberIdEntity.create(clientId);
         return findOneBy(memberId);
+    }
+
+    @Override
+    default Map<String, String> findMemberNames(Collection<ClientId> memberIds) {
+        if (memberIds.isEmpty()) {
+            return Map.of();
+        }
+        return findNamesByEncodedIds(memberIds.stream().map(ClientId::asEncodedId).toList()).stream()
+                .filter(row -> row.getName() != null)
+                .collect(Collectors.toMap(MemberName::getMemberId, MemberName::getName, (first, second) -> first));
+    }
+
+    @Query("select concat(mi.xRoadInstance, ':', mi.memberClass, ':', mi.memberCode) as memberId, m.name as name "
+            + "from XRoadMemberEntity m join m.identifier mi "
+            + "where concat(mi.xRoadInstance, ':', mi.memberClass, ':', mi.memberCode) in :encodedIds")
+    List<MemberName> findNamesByEncodedIds(Collection<String> encodedIds);
+
+    interface MemberName {
+        String getMemberId();
+
+        String getName();
     }
 
 }

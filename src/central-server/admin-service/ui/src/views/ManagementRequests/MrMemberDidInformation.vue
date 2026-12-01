@@ -71,6 +71,12 @@ const headers = computed(
   () =>
     [
       {
+        title: t('managementRequestDetails.memberDidName'),
+        align: 'start',
+        key: 'member_name',
+        sortable: false,
+      },
+      {
         title: t('managementRequestDetails.memberDidIdentifier'),
         align: 'start',
         key: 'member_id',

@@ -31,6 +31,8 @@ import ee.ria.xroad.common.identifier.ClientId;
 import org.niis.xroad.cs.admin.core.entity.MemberClassEntity;
 import org.niis.xroad.cs.admin.core.entity.XRoadMemberEntity;
 
+import java.util.Collection;
+import java.util.Map;
 import java.util.Optional;
 
 public interface XRoadMemberRepository extends SecurityServerClientRepository<XRoadMemberEntity> {
@@ -44,4 +46,12 @@ public interface XRoadMemberRepository extends SecurityServerClientRepository<XR
      * @return XRoadMember or Optional.empty() if none exists
      */
     Optional<XRoadMemberEntity> findMember(ClientId clientId);
+
+    /**
+     * Finds the names of the registered members among the given member ids in one query.
+     *
+     * @param memberIds member level ids
+     * @return names by encoded member id; unregistered members have no entry
+     */
+    Map<String, String> findMemberNames(Collection<ClientId> memberIds);
 }

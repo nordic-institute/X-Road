@@ -362,6 +362,7 @@
     "memberDid": "DID",
     "memberDidIdentifier": "Identificador del miembro",
     "memberDidInformation": "DID de miembros enviados para su registro",
+    "memberDidName": "Nombre del miembro",
     "memberDidReason": "Motivo",
     "memberDidResult": "Resultado",
     "memberDidStatus": {

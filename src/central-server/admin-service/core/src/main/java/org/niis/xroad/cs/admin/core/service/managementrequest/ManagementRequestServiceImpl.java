@@ -26,6 +26,8 @@
  */
 package org.niis.xroad.cs.admin.core.service.managementrequest;
 
+import ee.ria.xroad.common.identifier.ClientId;
+
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.niis.xroad.common.exception.BadRequestException;
@@ -48,19 +50,24 @@ import org.niis.xroad.cs.admin.core.entity.MemberDidRegistrationRequestEntity;
 import org.niis.xroad.cs.admin.core.entity.RequestEntity;
 import org.niis.xroad.cs.admin.core.entity.RequestWithProcessingEntity;
 import org.niis.xroad.cs.admin.core.entity.SystemDidRegistrationRequestEntity;
+import org.niis.xroad.cs.admin.core.entity.converter.DidBatchJson;
 import org.niis.xroad.cs.admin.core.entity.mapper.ManagementRequestViewMapper;
 import org.niis.xroad.cs.admin.core.entity.mapper.RequestMapper;
 import org.niis.xroad.cs.admin.core.repository.ManagementRequestViewRepository;
 import org.niis.xroad.cs.admin.core.repository.RequestRepository;
+import org.niis.xroad.cs.admin.core.repository.XRoadMemberRepository;
 import org.niis.xroad.cs.admin.core.repository.paging.StableSortHelper;
 import org.niis.xroad.restapi.config.audit.AuditEventHelper;
+import org.niis.xroad.restapi.converter.ClientIdConverter;
 import org.springframework.stereotype.Service;
 
 import java.util.EnumSet;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Function;
+import java.util.stream.Collectors;
 
 import static org.niis.xroad.cs.admin.api.exception.ErrorMessage.MR_INVALID_STATE;
 import static org.niis.xroad.cs.admin.api.exception.ErrorMessage.MR_NOT_FOUND;
@@ -82,6 +89,7 @@ public class ManagementRequestServiceImpl implements ManagementRequestService {
             ManagementRequestType.MEMBER_DID_REGISTRATION_REQUEST);
 
     private final RequestRepository<RequestEntity> requests;
+    private final XRoadMemberRepository members;
     private final ManagementRequestViewRepository managementRequestViewRepository;
     private final List<RequestHandler<? extends Request>> handlers;
     private final RequestMapper requestMapper;
@@ -90,6 +98,7 @@ public class ManagementRequestServiceImpl implements ManagementRequestService {
     private final PageConverter pageConverter;
     private final StableSortHelper stableSortHelper;
     private final AuditEventHelper auditEventHelper;
+    private final ClientIdConverter clientIdConverter;
 
     /**
      * Get a management request
@@ -119,11 +128,29 @@ public class ManagementRequestServiceImpl implements ManagementRequestService {
                     .ifPresent(view::setSystemDidRegistration);
             case MemberDidRegistrationRequestEntity member -> Optional.ofNullable(member.getRequestData())
                     .map(entries -> new MemberDidRegistrationValues(
-                            MemberDidRegistrationDetailsAssembler.assemble(entries, member.getResponseData(), Map.of())))
+                            MemberDidRegistrationDetailsAssembler.assemble(entries, member.getResponseData(), memberNames(entries))))
                     .ifPresent(view::setMemberDidRegistration);
             default -> {
             }
         }
+    }
+
+    private Map<String, String> memberNames(List<DidBatchJson.Entry> entries) {
+        var entryIds = entries.stream().map(DidBatchJson.Entry::memberId).collect(Collectors.toSet());
+        var nameByMemberId = members.findMemberNames(
+                entryIds.stream().map(this::toMemberId).collect(Collectors.toSet()));
+        var names = new HashMap<String, String>();
+        entryIds.forEach(entryId -> {
+            var name = nameByMemberId.get(toMemberId(entryId).asEncodedId());
+            if (name != null) {
+                names.put(entryId, name);
+            }
+        });
+        return names;
+    }
+
+    private ClientId toMemberId(String encodedId) {
+        return clientIdConverter.convertId(encodedId).getMemberId();
     }
 
     @Override

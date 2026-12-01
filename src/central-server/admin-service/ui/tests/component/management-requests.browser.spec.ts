@@ -521,26 +521,34 @@ describe('0900 — CS Management Requests — detail page renders the member DID
 
   const tableRows = () => Array.from(document.querySelectorAll('[data-test="member-did-table"] tbody tr'));
 
-  it('shows one row per entry with identifier, DID, result label and reason code', async () => {
+  it('shows one row per entry with member name, identifier, DID, result label and reason code', async () => {
     await renderRoute('/management-requests/204/details', {
       permissions: basePermissions,
       msw: [
         requestHandler(
           memberDidRequest([
-            { member_id: 'DEV:COM:222', did: 'did:web:ss1.example.org:v1:one', status: 'STORED' },
+            { member_id: 'DEV:COM:222', member_name: 'Member 222', did: 'did:web:ss1.example.org:v1:one', status: 'STORED' },
             {
               member_id: 'DEV:COM:333',
+              member_name: 'Member 333',
               did: 'did:web:ss1.example.org:v1:two',
               status: 'FINAL_CONFLICT',
               reason: 'CONFLICTING_DUPLICATE',
             },
             {
               member_id: 'DEV:COM:444',
+              member_name: 'Member 444',
               did: 'did:web:ss1.example.org:v1:three',
               status: 'FIXABLE_CONFLICT',
               reason: 'SYSTEM_VALUES_NOT_STORED',
             },
-            { member_id: 'DEV:COM:555', did: 'did:web:ss1.example.org:v1:four', status: 'NOT_RESOLVED', reason: 'NO_DOCUMENT' },
+            {
+              member_id: 'DEV:COM:555',
+              member_name: 'Member 555',
+              did: 'did:web:ss1.example.org:v1:four',
+              status: 'NOT_RESOLVED',
+              reason: 'NO_DOCUMENT',
+            },
             { member_id: 'DEV:COM:666', did: 'did:web:ss1.example.org:v1:five' },
           ]),
         ),
@@ -550,9 +558,11 @@ describe('0900 — CS Management Requests — detail page renders the member DID
     await expect.element(page.getByText('Member DIDs Submitted for Registration')).toBeVisible();
     await expect.poll(() => tableRows().length).toBe(5);
     const rowTexts = tableRows().map((row) => row.textContent ?? '');
+    expect(rowTexts[0]).toContain('Member 222');
     expect(rowTexts[0]).toContain('DEV:COM:222');
     expect(rowTexts[0]).toContain('did:web:ss1.example.org:v1:one');
     expect(rowTexts[0]).toContain('Stored');
+    expect(rowTexts[1]).toContain('Member 333');
     expect(rowTexts[1]).toContain('DEV:COM:333');
     expect(rowTexts[1]).toContain('Final conflict');
     expect(rowTexts[1]).toContain('CONFLICTING_DUPLICATE');
@@ -562,7 +572,8 @@ describe('0900 — CS Management Requests — detail page renders the member DID
     expect(rowTexts[3]).toContain('NO_DOCUMENT');
     expect(rowTexts[4]).toContain('DEV:COM:666');
     const unprocessedCells = Array.from(tableRows()[4].querySelectorAll('td')).map((cell) => cell.textContent?.trim());
-    expect(unprocessedCells.slice(2)).toEqual(['', '']);
+    expect(unprocessedCells.slice(0, 2)).toEqual(['', 'DEV:COM:666']);
+    expect(unprocessedCells.slice(3)).toEqual(['', '']);
   });
 
   it('shows all 100 entries of a batch without paging', async () => {
