@@ -358,6 +358,17 @@
     "clientInformation": "Клиент отправлен на регистрацию",
     "comments": "Комментарии",
     "expires": "Истекает",
+    "memberDid": "DID",
+    "memberDidIdentifier": "Идентификатор участника",
+    "memberDidInformation": "DID участников, отправленные на регистрацию",
+    "memberDidReason": "Причина",
+    "memberDidResult": "Результат",
+    "memberDidStatus": {
+      "FINAL_CONFLICT": "Окончательный конфликт",
+      "FIXABLE_CONFLICT": "Исправимый конфликт",
+      "NOT_RESOLVED": "Не разрешён",
+      "STORED": "Сохранён"
+    },
     "ownerChangeInformation": "Новый владелец отправлен на регистрацию",
     "ownerClass": "Класс владельца",
     "ownerCode": "Код владельца",

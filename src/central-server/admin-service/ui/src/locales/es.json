@@ -359,6 +359,17 @@
     "clientInformation": "Cliente enviado para Registración",
     "comments": "Comentario",
     "expires": "Expira",
+    "memberDid": "DID",
+    "memberDidIdentifier": "Identificador del miembro",
+    "memberDidInformation": "DID de miembros enviados para su registro",
+    "memberDidReason": "Motivo",
+    "memberDidResult": "Resultado",
+    "memberDidStatus": {
+      "FINAL_CONFLICT": "Conflicto final",
+      "FIXABLE_CONFLICT": "Conflicto corregible",
+      "NOT_RESOLVED": "No resuelto",
+      "STORED": "Almacenado"
+    },
     "ownerChangeInformation": "Nuevo propietario enviado para su registro",
     "ownerClass": "Clase del propietario",
     "ownerCode": "Código del propietario",

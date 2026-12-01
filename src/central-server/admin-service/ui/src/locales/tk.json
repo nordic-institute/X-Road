@@ -358,6 +358,17 @@
     "clientInformation": "Müşderi hasaba alynmaga ugradyldy",
     "comments": "Teswirler",
     "expires": "Möhleti tamamlanýar",
+    "memberDid": "DID",
+    "memberDidIdentifier": "Agzanyň identifikatory",
+    "memberDidInformation": "Hasaba alynmaga iberilen agzalaryň DID-leri",
+    "memberDidReason": "Sebäp",
+    "memberDidResult": "Netije",
+    "memberDidStatus": {
+      "FINAL_CONFLICT": "Soňky gapma-garşylyk",
+      "FIXABLE_CONFLICT": "Düzedilip bolýan gapma-garşylyk",
+      "NOT_RESOLVED": "Çözülmedi",
+      "STORED": "Saklandy"
+    },
     "ownerChangeInformation": "Täze eýesi hasaba alynmaga ugradyldy",
     "ownerClass": "Eýesiniň klassy",
     "ownerCode": "Eýesiniň kody",

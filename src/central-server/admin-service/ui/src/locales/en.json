@@ -439,6 +439,17 @@
     "clientRenameInformation": "Renamed client",
     "comments": "Comments",
     "expires": "Expires",
+    "memberDid": "DID",
+    "memberDidIdentifier": "Member Identifier",
+    "memberDidInformation": "Member DIDs Submitted for Registration",
+    "memberDidReason": "Reason",
+    "memberDidResult": "Result",
+    "memberDidStatus": {
+      "FINAL_CONFLICT": "Final conflict",
+      "FIXABLE_CONFLICT": "Fixable conflict",
+      "NOT_RESOLVED": "Not resolved",
+      "STORED": "Stored"
+    },
     "ownerChangeInformation": "New Owner Submitted for Registration",
     "ownerClass": "Owner Class",
     "ownerCode": "Owner Code",

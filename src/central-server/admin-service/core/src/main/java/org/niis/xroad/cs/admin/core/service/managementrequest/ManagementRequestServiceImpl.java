@@ -35,6 +35,7 @@ import org.niis.xroad.common.exception.NotFoundException;
 import org.niis.xroad.common.managementrequest.model.ManagementRequestType;
 import org.niis.xroad.cs.admin.api.domain.ManagementRequestStatus;
 import org.niis.xroad.cs.admin.api.domain.ManagementRequestView;
+import org.niis.xroad.cs.admin.api.domain.ManagementRequestView.MemberDidRegistrationValues;
 import org.niis.xroad.cs.admin.api.domain.ManagementRequestView.SystemDidRegistrationValues;
 import org.niis.xroad.cs.admin.api.domain.Origin;
 import org.niis.xroad.cs.admin.api.domain.Request;
@@ -43,6 +44,7 @@ import org.niis.xroad.cs.admin.api.paging.PageRequestDto;
 import org.niis.xroad.cs.admin.api.service.ManagementRequestService;
 import org.niis.xroad.cs.admin.core.converter.PageConverter;
 import org.niis.xroad.cs.admin.core.converter.PageRequestDtoConverter;
+import org.niis.xroad.cs.admin.core.entity.MemberDidRegistrationRequestEntity;
 import org.niis.xroad.cs.admin.core.entity.RequestEntity;
 import org.niis.xroad.cs.admin.core.entity.RequestWithProcessingEntity;
 import org.niis.xroad.cs.admin.core.entity.SystemDidRegistrationRequestEntity;
@@ -56,6 +58,7 @@ import org.springframework.stereotype.Service;
 
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.function.Function;
 
@@ -74,6 +77,9 @@ public class ManagementRequestServiceImpl implements ManagementRequestService {
     private static final EnumSet<ManagementRequestStatus> REVOCABLE_MR_STATUSES = EnumSet.of(
             ManagementRequestStatus.WAITING,
             ManagementRequestStatus.SUBMITTED_FOR_APPROVAL);
+    private static final EnumSet<ManagementRequestType> DID_REQUEST_TYPES = EnumSet.of(
+            ManagementRequestType.SYSTEM_DID_REGISTRATION_REQUEST,
+            ManagementRequestType.MEMBER_DID_REGISTRATION_REQUEST);
 
     private final RequestRepository<RequestEntity> requests;
     private final ManagementRequestViewRepository managementRequestViewRepository;
@@ -100,15 +106,24 @@ public class ManagementRequestServiceImpl implements ManagementRequestService {
         var view = managementRequestViewRepository.findById(requestId)
                 .map(viewMapper::toTarget)
                 .orElseThrow(() -> new NotFoundException(MR_NOT_FOUND.build()));
-        if (view.getType() == ManagementRequestType.SYSTEM_DID_REGISTRATION_REQUEST) {
-            requests.findById(requestId)
-                    .filter(SystemDidRegistrationRequestEntity.class::isInstance)
-                    .map(SystemDidRegistrationRequestEntity.class::cast)
-                    .map(SystemDidRegistrationRequestEntity::getRequestData)
-                    .map(pair -> new SystemDidRegistrationValues(pair.systemDid(), pair.dspBaseUrl()))
-                    .ifPresent(view::setSystemDidRegistration);
+        if (DID_REQUEST_TYPES.contains(view.getType())) {
+            requests.findById(requestId).ifPresent(request -> setDidDetails(view, request));
         }
         return view;
+    }
+
+    private void setDidDetails(ManagementRequestView view, RequestEntity request) {
+        switch (request) {
+            case SystemDidRegistrationRequestEntity system -> Optional.ofNullable(system.getRequestData())
+                    .map(pair -> new SystemDidRegistrationValues(pair.systemDid(), pair.dspBaseUrl()))
+                    .ifPresent(view::setSystemDidRegistration);
+            case MemberDidRegistrationRequestEntity member -> Optional.ofNullable(member.getRequestData())
+                    .map(entries -> new MemberDidRegistrationValues(
+                            MemberDidRegistrationDetailsAssembler.assemble(entries, member.getResponseData(), Map.of())))
+                    .ifPresent(view::setMemberDidRegistration);
+            default -> {
+            }
+        }
     }
 
     @Override

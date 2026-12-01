@@ -64,6 +64,11 @@
         </v-col>
         <v-spacer v-if="onlyServerInfo" />
       </v-row>
+      <v-row v-if="hasMemberDidInfo">
+        <v-col cols="12">
+          <MrMemberDidInformation :management-request="managementRequest" :loading />
+        </v-col>
+      </v-row>
     </v-container>
     <MrConfirmDialog
       v-if="showApproveDialog && managementRequest?.id && managementRequest.security_server_id.encoded_id"
@@ -94,6 +99,7 @@ import MrConfirmDialog from './dialogs/MrConfirmDialog.vue';
 import MrCertificateInformation from './MrCertificateInformation.vue';
 import MrClientInformation from './MrClientInformation.vue';
 import MrSecurityServerInformation from './MrSecurityServerInformation.vue';
+import MrMemberDidInformation from './MrMemberDidInformation.vue';
 import MrSystemDidInformation from './MrSystemDidInformation.vue';
 import MrInformation from './MrInformation.vue';
 import { XrdView, XrdBtn, useNotifications } from '@niis/shared-ui';
@@ -159,6 +165,12 @@ const hasSystemDidInfo = computed(
   () =>
     managementRequest.value?.type === ManagementRequestType.SYSTEM_DID_REGISTRATION_REQUEST &&
     !!managementRequest.value.system_did_registration,
+);
+
+const hasMemberDidInfo = computed(
+  () =>
+    managementRequest.value?.type === ManagementRequestType.MEMBER_DID_REGISTRATION_REQUEST &&
+    !!managementRequest.value.member_did_registration,
 );
 
 const newClientOwner = computed(() => {

@@ -502,6 +502,86 @@ describe('0900 — CS Management Requests — detail page renders the registered
   });
 });
 
+describe('0900 — CS Management Requests — detail page renders the member DID entries (Browser Mode)', () => {
+  type MemberDidEntry = NonNullable<ManagementRequestDetailedView['member_did_registration']>['entries'][number];
+
+  const memberDidRequest = (entries: MemberDidEntry[]): ManagementRequestDetailedView => ({
+    id: 204,
+    type: 'MEMBER_DID_REGISTRATION_REQUEST',
+    origin: 'SECURITY_SERVER',
+    security_server_owner: 'E2E TC1 Member',
+    security_server_id: serverId,
+    status: undefined,
+    created_at: '2024-06-04T10:00:00Z',
+    member_did_registration: { entries },
+  });
+
+  const requestHandler = (request: ManagementRequestDetailedView) =>
+    specHttp.get('/management-requests/{management_request_id}', ({ response }) => response(200).json(request as never));
+
+  const tableRows = () => Array.from(document.querySelectorAll('[data-test="member-did-table"] tbody tr'));
+
+  it('shows one row per entry with identifier, DID, result label and reason code', async () => {
+    await renderRoute('/management-requests/204/details', {
+      permissions: basePermissions,
+      msw: [
+        requestHandler(
+          memberDidRequest([
+            { member_id: 'DEV:COM:222', did: 'did:web:ss1.example.org:v1:one', status: 'STORED' },
+            {
+              member_id: 'DEV:COM:333',
+              did: 'did:web:ss1.example.org:v1:two',
+              status: 'FINAL_CONFLICT',
+              reason: 'CONFLICTING_DUPLICATE',
+            },
+            {
+              member_id: 'DEV:COM:444',
+              did: 'did:web:ss1.example.org:v1:three',
+              status: 'FIXABLE_CONFLICT',
+              reason: 'SYSTEM_VALUES_NOT_STORED',
+            },
+            { member_id: 'DEV:COM:555', did: 'did:web:ss1.example.org:v1:four', status: 'NOT_RESOLVED', reason: 'NO_DOCUMENT' },
+            { member_id: 'DEV:COM:666', did: 'did:web:ss1.example.org:v1:five' },
+          ]),
+        ),
+      ],
+    });
+
+    await expect.element(page.getByText('Member DIDs Submitted for Registration')).toBeVisible();
+    await expect.poll(() => tableRows().length).toBe(5);
+    const rowTexts = tableRows().map((row) => row.textContent ?? '');
+    expect(rowTexts[0]).toContain('DEV:COM:222');
+    expect(rowTexts[0]).toContain('did:web:ss1.example.org:v1:one');
+    expect(rowTexts[0]).toContain('Stored');
+    expect(rowTexts[1]).toContain('DEV:COM:333');
+    expect(rowTexts[1]).toContain('Final conflict');
+    expect(rowTexts[1]).toContain('CONFLICTING_DUPLICATE');
+    expect(rowTexts[2]).toContain('Fixable conflict');
+    expect(rowTexts[2]).toContain('SYSTEM_VALUES_NOT_STORED');
+    expect(rowTexts[3]).toContain('Not resolved');
+    expect(rowTexts[3]).toContain('NO_DOCUMENT');
+    expect(rowTexts[4]).toContain('DEV:COM:666');
+    const unprocessedCells = Array.from(tableRows()[4].querySelectorAll('td')).map((cell) => cell.textContent?.trim());
+    expect(unprocessedCells.slice(2)).toEqual(['', '']);
+  });
+
+  it('shows all 100 entries of a batch without paging', async () => {
+    const entries: MemberDidEntry[] = [];
+    for (let i = 1; i <= 100; i++) {
+      entries.push({ member_id: `DEV:COM:${i}`, did: `did:web:ss1.example.org:v1:member-${i}`, status: 'STORED' });
+    }
+
+    await renderRoute('/management-requests/204/details', {
+      permissions: basePermissions,
+      msw: [requestHandler(memberDidRequest(entries))],
+    });
+
+    await expect.poll(() => tableRows().length).toBe(100);
+    await expect.element(page.getByTestId('member-did-table').getByText('did:web:ss1.example.org:v1:member-100')).toBeVisible();
+    expect(document.querySelector('[data-test="member-did-table"] .v-data-table-footer')).toBeNull();
+  });
+});
+
 describe('0900 — CS Management Requests — DID registration rows show their own labels (Browser Mode)', () => {
   it('a SYSTEM_DID_REGISTRATION_REQUEST row is labelled Register system DID', async () => {
     const systemDidRequest: ManagementRequestListView = {

@@ -36,6 +36,7 @@ import org.niis.xroad.common.managementrequest.model.ManagementRequestType;
 import org.niis.xroad.cs.admin.api.dto.CertificateDetails;
 
 import java.time.Instant;
+import java.util.List;
 
 @Data
 @NoArgsConstructor
@@ -47,6 +48,23 @@ public class ManagementRequestView {
      * @param dspBaseUrl the DSP base URL registered by the same request
      */
     public record SystemDidRegistrationValues(String systemDid, String dspBaseUrl) {
+    }
+
+    /**
+     * @param entries the entries of a member DID registration request, in request order
+     */
+    public record MemberDidRegistrationValues(List<MemberDidRegistrationDetailsEntry> entries) {
+    }
+
+    /**
+     * @param memberId   the encoded member identifier, such as {@code DEV:COM:222}
+     * @param memberName the name of the registered member, {@code null} when the member is not registered
+     * @param did        the DID as received
+     * @param status     the stored result of the entry, {@code null} when no result is stored
+     * @param reason     the cause within the result, {@code null} when the entry is stored or has no result
+     */
+    public record MemberDidRegistrationDetailsEntry(String memberId, String memberName, String did,
+                                             MemberDidRegistrationRequest.Status status, String reason) {
     }
 
     private int id;
@@ -66,4 +84,5 @@ public class ManagementRequestView {
     private String address;
     private Instant createdAt;
     private SystemDidRegistrationValues systemDidRegistration;
+    private MemberDidRegistrationValues memberDidRegistration;
 }
