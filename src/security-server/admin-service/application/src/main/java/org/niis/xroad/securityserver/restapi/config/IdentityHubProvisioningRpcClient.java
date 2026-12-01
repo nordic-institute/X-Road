@@ -132,9 +132,8 @@ public class IdentityHubProvisioningRpcClient extends AbstractRpcClient implemen
     }
 
     @Nullable
-    public String getCredentialRequestState(String participantContextId, String holderPid) {
+    public String getCredentialRequestState(String holderPid) {
         var response = exec(() -> stub.getCredentialRequestState(GetCredentialRequestStateReq.newBuilder()
-                .setParticipantContextId(participantContextId)
                 .setHolderPid(holderPid)
                 .build()));
         return response.getFound() ? response.getStatus() : null;

@@ -34,6 +34,7 @@ import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -98,9 +99,12 @@ final class FakeIdentityHubProvisioningClient implements IdentityHubProvisioning
 
     @Override
     @Nullable
-    public String getCredentialRequestState(String participantContextId, String holderPid) {
-        var requests = credentialRequests.get(participantContextId);
-        return requests == null ? null : requests.get(holderPid);
+    public String getCredentialRequestState(String holderPid) {
+        return credentialRequests.values().stream()
+                .map(requests -> requests.get(holderPid))
+                .filter(Objects::nonNull)
+                .findFirst()
+                .orElse(null);
     }
 
     @Override

@@ -118,12 +118,12 @@ class GrpcIdentityHubProvisioningClientTest {
 
     @Test
     void getCredentialRequestStateDelegatesToRpcClientAndReturnsStatus() {
-        when(rpcClient.getCredentialRequestState(CTX_ID, HOLDER_PID)).thenReturn("REQUESTED");
+        when(rpcClient.getCredentialRequestState(HOLDER_PID)).thenReturn("REQUESTED");
 
-        var result = client.getCredentialRequestState(CTX_ID, HOLDER_PID);
+        var result = client.getCredentialRequestState(HOLDER_PID);
 
         assertThat(result).isEqualTo("REQUESTED");
-        verify(rpcClient).getCredentialRequestState(CTX_ID, HOLDER_PID);
+        verify(rpcClient).getCredentialRequestState(HOLDER_PID);
     }
 
     @Test
@@ -138,9 +138,9 @@ class GrpcIdentityHubProvisioningClientTest {
 
     @Test
     void getCredentialRequestStateReturnsNullWhenRpcClientReturnsNull() {
-        when(rpcClient.getCredentialRequestState(CTX_ID, HOLDER_PID)).thenReturn(null);
+        when(rpcClient.getCredentialRequestState(HOLDER_PID)).thenReturn(null);
 
-        var result = client.getCredentialRequestState(CTX_ID, HOLDER_PID);
+        var result = client.getCredentialRequestState(HOLDER_PID);
 
         assertThat(result).isNull();
     }

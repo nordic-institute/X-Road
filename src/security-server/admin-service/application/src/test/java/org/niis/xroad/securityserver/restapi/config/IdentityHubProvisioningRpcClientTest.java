@@ -81,6 +81,7 @@ class IdentityHubProvisioningRpcClientTest {
     private final AtomicReference<CreateParticipantContextReq> capturedCreateReq = new AtomicReference<>();
     private final AtomicReference<DeleteParticipantContextReq> capturedDeleteReq = new AtomicReference<>();
     private final AtomicReference<RequestCredentialReq> capturedRequestCredReq = new AtomicReference<>();
+    private final AtomicReference<GetCredentialRequestStateReq> capturedRequestStateReq = new AtomicReference<>();
     private final AtomicReference<GetCredentialStateReq> capturedCredentialStateReq = new AtomicReference<>();
 
     @BeforeEach
@@ -113,6 +114,7 @@ class IdentityHubProvisioningRpcClientTest {
             @Override
             public void getCredentialRequestState(GetCredentialRequestStateReq request,
                                                   StreamObserver<GetCredentialRequestStateResp> responseObserver) {
+                capturedRequestStateReq.set(request);
                 responseObserver.onNext(configuredStateResp);
                 responseObserver.onCompleted();
             }
@@ -159,9 +161,10 @@ class IdentityHubProvisioningRpcClientTest {
                 .setStatus("ISSUED")
                 .build();
 
-        var result = client.getCredentialRequestState("ctx-id", "holder-pid");
+        var result = client.getCredentialRequestState("holder-pid");
 
         assertThat(result).isEqualTo("ISSUED");
+        assertThat(capturedRequestStateReq.get().getHolderPid()).isEqualTo("holder-pid");
     }
 
     @Test
@@ -170,7 +173,7 @@ class IdentityHubProvisioningRpcClientTest {
                 .setFound(false)
                 .build();
 
-        var result = client.getCredentialRequestState("ctx-id", "holder-pid");
+        var result = client.getCredentialRequestState("holder-pid");
 
         assertThat(result).isNull();
     }

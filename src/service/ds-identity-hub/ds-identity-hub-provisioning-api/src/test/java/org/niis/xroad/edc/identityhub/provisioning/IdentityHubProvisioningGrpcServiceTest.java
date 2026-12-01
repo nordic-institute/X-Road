@@ -850,7 +850,6 @@ class IdentityHubProvisioningGrpcServiceTest {
 
         StreamObserver<GetCredentialRequestStateResp> observer = mock(StreamObserver.class);
         var request = GetCredentialRequestStateReq.newBuilder()
-                .setParticipantContextId("ctx-1")
                 .setHolderPid("holder-pid-1")
                 .build();
 
@@ -869,7 +868,6 @@ class IdentityHubProvisioningGrpcServiceTest {
         lenient().when(holderRequest.stateAsEnum()).thenReturn(HolderRequestState.valueOf(state));
         StreamObserver<GetCredentialRequestStateResp> observer = mock(StreamObserver.class);
         var request = GetCredentialRequestStateReq.newBuilder()
-                .setParticipantContextId(PARTICIPANT_CONTEXT_ID)
                 .setHolderPid(HOLDER_PID)
                 .build();
 

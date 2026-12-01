@@ -236,9 +236,9 @@ class DataspaceProvisioningStatusServiceTest {
         when(readinessPredicates.hasRegisteredAuthCert()).thenReturn(false);
         when(identityHubClient.contextDid(SYSTEM_PARTICIPANT_ID)).thenReturn(Optional.of(Did.parse("did:web:host:v1:system")));
         when(identityHubClient.contextDid(OWNER_CTX_ID)).thenReturn(Optional.of(Did.parse("did:web:host:v1:TEST:GOV:1234")));
-        when(identityHubClient.getCredentialRequestState(SYSTEM_PARTICIPANT_ID, SYSTEM_HOLDER_PID_SLOT0))
+        when(identityHubClient.getCredentialRequestState(SYSTEM_HOLDER_PID_SLOT0))
                 .thenReturn(CredentialStatus.ISSUED.name());
-        when(identityHubClient.getCredentialRequestState(OWNER_CTX_ID, MEMBER_HOLDER_PID_SLOT0)).thenReturn(CredentialStatus.ISSUED.name());
+        when(identityHubClient.getCredentialRequestState(MEMBER_HOLDER_PID_SLOT0)).thenReturn(CredentialStatus.ISSUED.name());
         when(identityHubClient.getCredentialState(SYSTEM_HOLDER_PID_SLOT0)).thenReturn(hubState);
         when(identityHubClient.getCredentialState(MEMBER_HOLDER_PID_SLOT0)).thenReturn(hubState);
 
@@ -263,7 +263,7 @@ class DataspaceProvisioningStatusServiceTest {
         when(readinessPredicates.hasRegisteredAuthCert()).thenReturn(false);
         when(identityHubClient.contextDid(SYSTEM_PARTICIPANT_ID)).thenReturn(Optional.of(Did.parse("did:web:host:v1:system")));
         when(identityHubClient.contextDid(OWNER_CTX_ID)).thenReturn(Optional.empty());
-        when(identityHubClient.getCredentialRequestState(SYSTEM_PARTICIPANT_ID, SYSTEM_HOLDER_PID_SLOT0))
+        when(identityHubClient.getCredentialRequestState(SYSTEM_HOLDER_PID_SLOT0))
                 .thenReturn(CredentialStatus.ISSUED.name());
         when(identityHubClient.getCredentialState(SYSTEM_HOLDER_PID_SLOT0)).thenReturn(CredentialState.ISSUED);
 

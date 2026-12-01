@@ -358,7 +358,7 @@ public class DataspaceProvisioningService {
         var base = holderPidBase.get();
         for (int slot = 0; slot < ds.getMaxHolderPidSlots(); slot++) {
             var holderPid = holderPid(base, slot);
-            var state = identityHubClient.getCredentialRequestState(participantId, holderPid);
+            var state = identityHubClient.getCredentialRequestState(holderPid);
             if (state == null) {
                 globalConfProvider.verifyValidity();
                 log.info("Data space provisioning: submitting credential request for participant {}", participantId);
@@ -404,7 +404,7 @@ public class DataspaceProvisioningService {
         boolean anyError = false;
         for (int slot = 0; slot < ds.getMaxHolderPidSlots(); slot++) {
             var holderPid = holderPid(base, slot);
-            var state = identityHubClient.getCredentialRequestState(context.participantId(), holderPid);
+            var state = identityHubClient.getCredentialRequestState(holderPid);
             if (state == null) {
                 continue;
             }

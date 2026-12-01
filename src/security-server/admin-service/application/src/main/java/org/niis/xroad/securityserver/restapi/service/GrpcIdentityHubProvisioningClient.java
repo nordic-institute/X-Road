@@ -65,8 +65,8 @@ public class GrpcIdentityHubProvisioningClient implements IdentityHubProvisionin
 
     @Override
     @Nullable
-    public String getCredentialRequestState(String participantContextId, String holderPid) {
-        return rpcClient.getCredentialRequestState(participantContextId, holderPid);
+    public String getCredentialRequestState(String holderPid) {
+        return rpcClient.getCredentialRequestState(holderPid);
     }
 
     @Override

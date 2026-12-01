@@ -85,7 +85,7 @@ public interface IdentityHubProvisioningClient {
      * @return the request status string, or {@code null} if no such request exists
      */
     @Nullable
-    String getCredentialRequestState(String participantContextId, String holderPid);
+    String getCredentialRequestState(String holderPid);
 
     /**
      * Fetches the state of the current credential the holder request produced. The hub answers only for an

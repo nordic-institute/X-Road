@@ -81,8 +81,7 @@ message RequestCredentialResp {
 }
 
 message GetCredentialRequestStateReq {
-  string participant_context_id = 1;
-  string holder_pid = 2;
+  string holder_pid = 1;
 }
 
 message GetCredentialRequestStateResp {
