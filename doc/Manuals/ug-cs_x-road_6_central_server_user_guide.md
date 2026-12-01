@@ -1,6 +1,6 @@
 # X-Road: Central Server User Guide <!-- omit in toc -->
 
-Version: 2.60  
+Version: 2.61  
 Doc. ID: UG-CS
 
 ## Version history <!-- omit in toc -->
@@ -86,6 +86,7 @@ Doc. ID: UG-CS
 | 17.11.2026 | 2.58    | Documented the Issuer Service tab, its rows, the set-up order and both alerts; kept the REST API as an alternative                                                                                                                                                                                                                                                                                                                      | Ovidijus Narkevicius |
 | 20.11.2026 | 2.59    | Added the Trusted Issuers section: the list, removal, the last-entry warning and the restore behaviour                                                                                                                                                                                                                                                                                                                                 | Ovidijus Narkevicius |
 | 30.11.2026 | 2.60    | Added memberDidReg and the missing management services to the list in Section 4.2.3 | Justas Samuolis      |
+| 01.12.2026 | 2.61    | Added the published values in the Security Server address dialog (Section 8.2) and the effect of an address change on them (Section 6.3) | Justas Samuolis      |
 
 ## Table of Contents <!-- omit in toc -->
 
@@ -875,6 +876,10 @@ Deletion requests are
 
 Address change request is submitted through a Security Server to change its address. The request does not require any additional approvals on the Central Server.
 
+The request changes only the address. It carries no published values. The published values of a Security Server are its SYSTEM DID and its DSP base URL (see Section [8.2](#82-changing-the-security-server-address)), and one member DID for each member that it serves (see Section [7.2.1](#721-viewing-and-correcting-the-member-did)). All of them contain the host of the address. After the global configuration carries the new address, the Security Server re-identifies: it retires the DIDs of the old address, creates and binds new DIDs for the new address, and sends the new values to the Central Server. The Central Server replaces the old values with the new values, the member DIDs included. Until it does, the old values stay stored, and they are stale. For the SYSTEM DID and the DSP base URL, the stale values warning shows this in the "Details" section of the Security Server (see Section [8.2](#82-changing-the-security-server-address)). For a member DID, see Section [7.2.1](#721-viewing-and-correcting-the-member-did).
+
+If the Security Server does not re-identify by itself, for example because the address change request expired, the Security Server administrator can start the re-identification (see [UG-SS](ug-ss_x-road_6_security_server_user_guide.md#274-re-identification)).
+
 ### 6.4 Temporarily Disabling Client Requests
 
 Security Server can disable client subsystem temporarily by issuing "Disable client" request. Disabled client can be enabled again to with "Enable client" request.
@@ -1136,7 +1141,29 @@ The request can be submitted through the Security Server or changed in the Centr
 To change the Security Server address from the Central Server, follow these steps.
 1. In the Security Servers tab, select the Security Server whose address you wish to change and click server code.
 2. In the view that opens, locate the "Address" section and click Edit adjacent to the "Address" field.
-3. Enter the Security Server's address and click Save.
+3. In the "Edit Security Server address" window that opens, enter the Security Server's address in the "Security server address" field.
+4. If the window has a "Published values" group, edit the SYSTEM DID and the DSP base URL when needed (see below).
+5. Click Save.
+
+The Central Server stores two published values for a Security Server: the SYSTEM DID and the DSP base URL. The Security Server sends them to the Central Server, and the global configuration announces them to other servers. The "Details" section of the Security Server shows them in the "SYSTEM DID" and "DSP base URL" rows. The rows are shown only when the Central Server has stored both values.
+
+The "Published values" group in the window has the fields "SYSTEM DID" and "DSP base URL". The window edits the address, the SYSTEM DID and the DSP base URL together, in one save. It only edits values that are already stored. It never adds them. If the Central Server has no stored published values for the Security Server, the window shows only the address. A Security Server sends its published values itself (see Section [6.3](#63-address-change-request)).
+
+To check the SYSTEM DID before saving, click Check DID. The Central Server asks the Issuer Service to resolve the DID, that is, to fetch the DID document from the host that the DID names. The window shows one of these results:
+- the SYSTEM DID resolves;
+- the SYSTEM DID does not resolve, with the reason: its DID document is malformed, no DID document was found, the DID document belongs to another DID, or the DID document could not be fetched;
+- the SYSTEM DID could not be checked because the Issuer Service is unreachable;
+- the SYSTEM DID is refused, with the reason, for example "The host of the DID must match the security server address" when only the address was changed.
+
+Check DID only shows a result. The result does not prevent saving. If the Central Server refuses a value when you save, the window stays open and shows the error, and nothing is changed.
+
+A published value is stale when its host is not the address of the Security Server, for example after the address was changed. The Central Server keeps stale values until they are replaced. Other servers use the stale values to reach the Security Server. When the SYSTEM DID or the DSP base URL is stale, the "Details" section and the window show a warning. The warning asks you to edit the values, or to ask the Security Server operator to re-identify the server. When you change the address and leave the published values as they are, the window warns that the SYSTEM DID and the DSP base URL may still use the old host. Change them too, or leave them for the Security Server operator to re-identify the server.
+
+If the Central Server has a stored SYSTEM DID and DSP base URL for the Security Server, after a save that changed the address or the published values, the Central Server asks you to inform the Security Server operator about the change through an external channel, for example by email. The Central Server does not send the new values to the Security Server. The Security Server keeps its own values until the operator re-identifies it. For re-identification, see [UG-SS](ug-ss_x-road_6_security_server_user_guide.md#274-re-identification).
+
+To correct the DID of a member on the Security Server, see Section [7.2.1](#721-viewing-and-correcting-the-member-did).
+
+The Central Server writes the events "Edit security server" and "Check security server SYSTEM DID" to the audit log (see [Chapter 13](#13-audit-log) and [SPEC-AL](#13-references)).
 
 ### 8.3 Registering a Security Server's Authentication Certificate
 
