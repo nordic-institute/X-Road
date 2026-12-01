@@ -59,6 +59,9 @@
         <v-col v-if="hasCertificateInfo">
           <MrCertificateInformation class="h-100" :management-request="managementRequest" :loading />
         </v-col>
+        <v-col v-if="hasSystemDidInfo">
+          <MrSystemDidInformation class="h-100" :management-request="managementRequest" :loading />
+        </v-col>
         <v-spacer v-if="onlyServerInfo" />
       </v-row>
     </v-container>
@@ -91,6 +94,7 @@ import MrConfirmDialog from './dialogs/MrConfirmDialog.vue';
 import MrCertificateInformation from './MrCertificateInformation.vue';
 import MrClientInformation from './MrClientInformation.vue';
 import MrSecurityServerInformation from './MrSecurityServerInformation.vue';
+import MrSystemDidInformation from './MrSystemDidInformation.vue';
 import MrInformation from './MrInformation.vue';
 import { XrdView, XrdBtn, useNotifications } from '@niis/shared-ui';
 import { managementTypeToIconTextColor } from '@/util/helpers';
@@ -151,6 +155,12 @@ const hasClientInfo = computed(() => {
   return WITH_CLIENT_INFO.includes(managementRequest.value.type);
 });
 
+const hasSystemDidInfo = computed(
+  () =>
+    managementRequest.value?.type === ManagementRequestType.SYSTEM_DID_REGISTRATION_REQUEST &&
+    !!managementRequest.value.system_did_registration,
+);
+
 const newClientOwner = computed(() => {
   const req = managementRequest.value;
   return !!req && req.type === ManagementRequestType.CLIENT_REGISTRATION_REQUEST && !req.client_owner_name;
@@ -162,7 +172,7 @@ const newServerOwner = computed(() => {
 });
 
 const newMember = computed(() => newClientOwner.value || newServerOwner.value);
-const onlyServerInfo = computed(() => !hasCertificateInfo.value && !hasClientInfo.value);
+const onlyServerInfo = computed(() => !hasCertificateInfo.value && !hasClientInfo.value && !hasSystemDidInfo.value);
 
 function approve() {
   showApproveDialog.value = false;

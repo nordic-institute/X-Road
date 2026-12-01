@@ -461,6 +461,47 @@ describe('0900 — CS Management Requests — detail page renders client registr
   });
 });
 
+describe('0900 — CS Management Requests — detail page renders the registered SYSTEM values (Browser Mode)', () => {
+  const SYSTEM_DID = 'did:web:ss1.example.org%3A7183:v1:system';
+  const DSP_BASE_URL = 'https://ss1.example.org:8183/api/dsp';
+
+  const systemDidRequest: ManagementRequestDetailedView = {
+    id: 203,
+    type: 'SYSTEM_DID_REGISTRATION_REQUEST',
+    origin: 'SECURITY_SERVER',
+    security_server_owner: 'E2E TC1 Member',
+    security_server_id: serverId,
+    status: undefined,
+    created_at: '2024-06-03T10:00:00Z',
+    system_did_registration: { system_did: SYSTEM_DID, dsp_base_url: DSP_BASE_URL },
+  };
+
+  const requestHandler = (request: ManagementRequestDetailedView) =>
+    specHttp.get('/management-requests/{management_request_id}', ({ response }) => response(200).json(request as never));
+
+  it('shows the SYSTEM DID and the DSP base URL in the card', async () => {
+    await renderRoute('/management-requests/203/details', {
+      permissions: basePermissions,
+      msw: [requestHandler(systemDidRequest)],
+    });
+
+    await expect.element(page.getByText('SYSTEM Values Submitted for Registration')).toBeVisible();
+    await expect.element(page.getByTestId('system-did-row')).toMatchTextContent(SYSTEM_DID);
+    await expect.element(page.getByTestId('system-did-dsp-base-url-row')).toMatchTextContent(DSP_BASE_URL);
+  });
+
+  it('shows no card when the request has no SYSTEM values', async () => {
+    await renderRoute('/management-requests/203/details', {
+      permissions: basePermissions,
+      msw: [requestHandler({ ...systemDidRequest, system_did_registration: undefined })],
+    });
+
+    await expect.element(page.getByText('E2E TC1 Member')).toBeVisible();
+    await expect.element(page.getByText('SYSTEM Values Submitted for Registration')).not.toBeInTheDocument();
+    await expect.element(page.getByTestId('system-did-row')).not.toBeInTheDocument();
+  });
+});
+
 describe('0900 — CS Management Requests — DID registration rows show their own labels (Browser Mode)', () => {
   it('a SYSTEM_DID_REGISTRATION_REQUEST row is labelled Register system DID', async () => {
     const systemDidRequest: ManagementRequestListView = {

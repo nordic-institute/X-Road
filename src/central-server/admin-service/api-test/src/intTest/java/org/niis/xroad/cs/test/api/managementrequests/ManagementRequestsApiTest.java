@@ -78,6 +78,7 @@ class ManagementRequestsApiTest extends CsApiTest {
     private static final String SSMR37_ADDRESS = "security-server-address-ssmr37";
     private static final String SSMR38_ADDRESS = "security-server-address-ssmr38";
     private static final String SSMR38_NEW_ADDRESS = "security-server-address-ssmr38-new";
+    private static final String SSMR39_ADDRESS = "security-server-address-ssmr39";
     private static final String OWNERS_GROUP = "security-server-owners";
 
     @Test
@@ -1595,7 +1596,7 @@ class ManagementRequestsApiTest extends CsApiTest {
                 postAuthCertReg(mgmtClient, cert, serverId, SSMR37_ADDRESS, ManagementRequestOriginDto.SECURITY_SERVER));
         Step.given("auth cert registration approved", () -> mgmtClient.approveRequest(regId).statusCode(200));
         Step.and("a differing pair is stored", () ->
-                seeder.seedSystemPair(serverId, "did:web:" + SSMR37_ADDRESS + "%3A7183:v1:system",
+                seeder.seedSystemPair(serverId, systemDidFor(SSMR37_ADDRESS),
                         "https://" + SSMR37_ADDRESS + ":9183/api/dsp"));
 
         Step.when("the Security Server sends a pair that differs from the stored one", () ->
@@ -1607,8 +1608,8 @@ class ManagementRequestsApiTest extends CsApiTest {
         Step.and("the administrator replaces the stored pair at the same address", () ->
                 new SecurityServersAdminClient(session).updateSecurityServer(serverId, new SecurityServerEditDto()
                                 .serverAddress(SSMR37_ADDRESS)
-                                .systemDid("did:web:" + SSMR37_ADDRESS + "%3A7183:v1:system")
-                                .dspBaseUrl("https://" + SSMR37_ADDRESS + ":8183/api/dsp"))
+                                .systemDid(systemDidFor(SSMR37_ADDRESS))
+                                .dspBaseUrl(dspBaseUrlFor(SSMR37_ADDRESS)))
                         .statusCode(200));
 
         Step.then("the same send is accepted as an equal send without resolution", () ->
@@ -1616,6 +1617,41 @@ class ManagementRequestsApiTest extends CsApiTest {
                                 ManagementRequestOriginDto.SECURITY_SERVER, SSMR37_ADDRESS))
                         .statusCode(202)
                         .body("id", notNullValue()));
+    }
+
+    @Test
+    void viewSystemDidRegistrationRequestDetails(CsBaselineSeeder seeder) throws Exception {
+        var session = Step.given("admin session opened", seeder::newSession);
+        var msSession = Step.given("management service session opened", seeder::newManagementServiceOnlySession);
+        var memberId = Step.given("member seeded", () -> seeder.seedMember(session, "mr39", MEMBER_CLASS));
+        var serverId = memberId + ":ssmr39";
+        var cert = seeder.generateCertForServer(serverId);
+        var mgmtClient = new ManagementRequestsAdminClient(session);
+        var regId = Step.given("auth cert registration posted", () ->
+                postAuthCertReg(mgmtClient, cert, serverId, SSMR39_ADDRESS, ManagementRequestOriginDto.SECURITY_SERVER));
+        Step.given("auth cert registration approved", () -> mgmtClient.approveRequest(regId).statusCode(200));
+        var systemDid = systemDidFor(SSMR39_ADDRESS);
+        var dspBaseUrl = dspBaseUrlFor(SSMR39_ADDRESS);
+        Step.and("the same pair is stored", () -> seeder.seedSystemPair(serverId, systemDid, dspBaseUrl));
+
+        var requestId = Step.when("the Security Server sends the equal pair", () ->
+                new ManagementRequestsAdminClient(msSession)
+                        .addManagementRequest(systemDidRegistration(serverId, cert,
+                                ManagementRequestOriginDto.SECURITY_SERVER, SSMR39_ADDRESS))
+                        .statusCode(202)
+                        .extract().jsonPath().getInt("id"));
+
+        Step.then("the administrator sees the registered SYSTEM values", () ->
+                mgmtClient.getRequest(requestId)
+                        .statusCode(200)
+                        .body("type", equalTo("SYSTEM_DID_REGISTRATION_REQUEST"))
+                        .body("system_did_registration.system_did", equalTo(systemDid))
+                        .body("system_did_registration.dsp_base_url", equalTo(dspBaseUrl)));
+
+        Step.and("the security officer is refused", () ->
+                new ManagementRequestsAdminClient(seeder.newSecurityOfficerSession())
+                        .getRequest(requestId)
+                        .statusCode(403));
     }
 
     @Test
@@ -1630,8 +1666,8 @@ class ManagementRequestsApiTest extends CsApiTest {
                         ManagementRequestOriginDto.SECURITY_SERVER));
         Step.given("first auth cert registration approved", () ->
                 mgmtClient.approveRequest(firstRegId).statusCode(200));
-        var storedDid = "did:web:" + SSMR38_ADDRESS + "%3A7183:v1:system";
-        var storedUrl = "https://" + SSMR38_ADDRESS + ":8183/api/dsp";
+        var storedDid = systemDidFor(SSMR38_ADDRESS);
+        var storedUrl = dspBaseUrlFor(SSMR38_ADDRESS);
         Step.and("a pair is stored", () -> seeder.seedSystemPair(serverId, storedDid, storedUrl));
 
         var secondRegId = Step.when("an auth cert registration with another address is posted", () ->
@@ -1687,6 +1723,14 @@ class ManagementRequestsApiTest extends CsApiTest {
         return req;
     }
 
+    private static String systemDidFor(String address) {
+        return "did:web:" + address + "%3A7183:v1:system";
+    }
+
+    private static String dspBaseUrlFor(String address) {
+        return "https://" + address + ":8183/api/dsp";
+    }
+
     private SystemDidRegistrationRequestDto systemDidRegistration(String serverId, byte[] cert,
                                                                   ManagementRequestOriginDto origin) {
         return systemDidRegistration(serverId, cert, origin, "ss.example.org");
@@ -1696,8 +1740,8 @@ class ManagementRequestsApiTest extends CsApiTest {
                                                                   ManagementRequestOriginDto origin,
                                                                   String registeredAddress) {
         var req = new SystemDidRegistrationRequestDto()
-                .systemDid("did:web:" + registeredAddress + "%3A7183:v1:system")
-                .dspBaseUrl("https://" + registeredAddress + ":8183/api/dsp")
+                .systemDid(systemDidFor(registeredAddress))
+                .dspBaseUrl(dspBaseUrlFor(registeredAddress))
                 .certificate(cert);
         req.setType(ManagementRequestTypeDto.SYSTEM_DID_REGISTRATION_REQUEST);
         req.setOrigin(origin);

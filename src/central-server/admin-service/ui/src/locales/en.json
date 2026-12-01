@@ -453,7 +453,8 @@
     "status": "Status",
     "subject": "Subject",
     "subsystemCode": "Subsystem Code",
-    "subsystemName": "Subsystem Name"
+    "subsystemName": "Subsystem Name",
+    "systemValuesInformation": "SYSTEM Values Submitted for Registration"
   },
   "managementRequests": {
     "addCertificate": "Add Certificate",
