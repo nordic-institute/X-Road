@@ -45,6 +45,7 @@ import org.niis.xroad.signer.common.config.SignerConfigKeys;
 import org.niis.xroad.signer.common.config.SignerKeyConfigKeys;
 import org.springframework.stereotype.Component;
 
+import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
@@ -90,7 +91,7 @@ public class CsConfigurablePropertySource implements ConfigurablePropertySource 
         var keys = provider.keys().stream()
                 .filter(key -> !excluded.contains(key))
                 .collect(Collectors.toCollection(LinkedHashSet::new));
-        return new WithoutKeys(provider.rootPath(), keys);
+        return new WithoutKeys(provider.rootPath(), Collections.unmodifiableSet(keys));
     }
 
     @Override

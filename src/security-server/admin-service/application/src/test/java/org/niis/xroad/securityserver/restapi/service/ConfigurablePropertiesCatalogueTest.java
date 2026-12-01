@@ -172,6 +172,8 @@ class ConfigurablePropertiesCatalogueTest {
             "xroad.common-rpc.channel.op-monitor.max-inbound-message-size");
 
     private static final Path LOCALES_DIR = Path.of("../ui/src/locales");
+    private static final Set<String> EXPECTED_LOCALE_FILES =
+            Set.of("en.json", "es.json", "et.json", "pt-BR.json", "ru.json", "tk.json");
 
     private static final String COMMON_SCOPE = "common";
 
@@ -463,7 +465,8 @@ class ConfigurablePropertiesCatalogueTest {
             var locales = files
                     .filter(file -> file.getFileName().toString().endsWith(".json"))
                     .collect(Collectors.toMap(file -> file.getFileName().toString(), LocaleDescriptions::descriptions));
-            assertThat(locales).as("locale files in %s", LOCALES_DIR.toAbsolutePath()).isNotEmpty();
+            assertThat(locales.keySet()).as("locale files in %s", LOCALES_DIR.toAbsolutePath())
+                    .containsExactlyInAnyOrderElementsOf(EXPECTED_LOCALE_FILES);
             return locales;
         }
     }

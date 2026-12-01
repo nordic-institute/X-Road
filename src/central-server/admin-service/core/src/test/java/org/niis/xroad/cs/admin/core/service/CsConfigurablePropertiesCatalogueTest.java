@@ -95,6 +95,8 @@ class CsConfigurablePropertiesCatalogueTest {
             "xroad.common-rpc.channel.configuration-client.deadline-after");
 
     private static final Path LOCALES_DIR = Path.of("../ui/src/locales");
+    private static final Set<String> EXPECTED_LOCALE_FILES =
+            Set.of("en.json", "es.json", "pt-BR.json", "ru.json", "tk.json");
 
     private static final String COMMON_SCOPE = "common";
 
@@ -227,7 +229,8 @@ class CsConfigurablePropertiesCatalogueTest {
             var locales = files
                     .filter(file -> file.getFileName().toString().endsWith(".json"))
                     .collect(Collectors.toMap(file -> file.getFileName().toString(), LocaleDescriptions::descriptions));
-            assertThat(locales).as("locale files in %s", LOCALES_DIR.toAbsolutePath()).isNotEmpty();
+            assertThat(locales.keySet()).as("locale files in %s", LOCALES_DIR.toAbsolutePath())
+                    .containsExactlyInAnyOrderElementsOf(EXPECTED_LOCALE_FILES);
             return locales;
         }
     }
