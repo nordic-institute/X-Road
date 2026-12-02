@@ -27,6 +27,7 @@ package org.niis.xroad.e2e;
 
 import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
+import org.niis.xroad.e2e.host.CsDbLeaderProbe;
 import org.niis.xroad.e2e.host.HostShell;
 import org.niis.xroad.e2e.host.HostShell.ShellResult;
 import org.niis.xroad.e2e.host.HostTargets;
@@ -74,13 +75,20 @@ public abstract class NativeHostEnvSetup extends BaseComposeSetup
     private final HostShell hostShell;
     private final HostTargets hostTargets;
     private final String modeName;
+    private final NativeHostTopologyProperties topology;
+    private final CsDbLeaderProbe csDbLeaderProbe;
 
     protected NativeHostEnvSetup(HostShell hostShell, HostTargets hostTargets, String modeName,
-                                 ApiTestCoreProperties coreProperties) {
+                                 NativeHostTopologyProperties topology, ApiTestCoreProperties coreProperties) {
         super(coreProperties);
         this.hostShell = hostShell;
         this.hostTargets = hostTargets;
         this.modeName = modeName;
+        this.topology = topology;
+        this.csDbLeaderProbe = topology.csDbHosts()
+                .filter(hosts -> !hosts.isEmpty())
+                .map(hosts -> new CsDbLeaderProbe(hostShell, hosts))
+                .orElse(null);
     }
 
     /**
@@ -92,6 +100,16 @@ public abstract class NativeHostEnvSetup extends BaseComposeSetup
      * Returns the proxy port, the same on all Security Server hosts.
      */
     protected abstract int proxyPort();
+
+    /**
+     * Returns the addresses of the Central Server nodes; the single Central Server host when the topology
+     * sets none.
+     */
+    public List<String> csNodeHosts() {
+        return topology.csNodeHosts()
+                .filter(hosts -> !hosts.isEmpty())
+                .orElseGet(() -> List.of(resolveHost("aux")));
+    }
 
     @Override
     public void start() {
@@ -166,11 +184,14 @@ public abstract class NativeHostEnvSetup extends BaseComposeSetup
 
     /**
      * The issuer's credential store lives inside the Central Server's own database, so every call
-     * targets the {@code aux} host regardless of which Security Server the caller is investigating.
+     * targets the Central Server database regardless of which Security Server the caller is investigating.
+     * With database hosts configured the call goes to the host that is writable at that moment, found
+     * again on every call; otherwise it goes to the {@code aux} host.
      */
     @Override
     public String execCsIssuerSql(String env, String sql) {
-        return execPsql(hostTargets.target(env), CS_ISSUER_DB, sql, "PGOPTIONS=" + CS_ISSUER_SEARCH_PATH);
+        var target = csDbLeaderProbe != null ? csDbLeaderProbe.leader() : hostTargets.target(env);
+        return execPsql(target, CS_ISSUER_DB, sql, "PGOPTIONS=" + CS_ISSUER_SEARCH_PATH);
     }
 
     /**

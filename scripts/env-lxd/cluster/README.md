@@ -119,6 +119,27 @@ The script is safe to re-run. It leaves a source alone when the node already has
 
 The first configuration anchor that the Security Servers download is built from every node that has signing keys when `setup.hurl` runs. `init-env.sh` runs `create-signing-keys.sh` before `setup.hurl`, so that anchor lists every node. The Security Servers do not depend on node 1: they learn the nodes that are added later from the shared parameters of the global configuration (XRDADR-13), so no new anchor is needed.
 
+## Run the e2e program
+
+The e2e program runs against the dev env cluster profile (`./start-env.sh --profile=cluster`). Run it from the `core/src` directory:
+
+```
+TEST_FRAMEWORK_LXD_CS_HOST=xrd-cs1.lxd \
+TEST_FRAMEWORK_TOPOLOGY_CS_NODE_HOSTS=xrd-cs1.lxd,xrd-cs2.lxd \
+TEST_FRAMEWORK_TOPOLOGY_CS_DB_HOSTS=xrd-db1,xrd-db2 \
+./gradlew :security-server:e2e-test:e2eTest -Pe2e.env-mode=lxd
+```
+
+| Setting | Meaning |
+|---|---|
+| `TEST_FRAMEWORK_LXD_CS_HOST` | admin API host of the Central Server for the program; node 1, because the cluster has no `xrd-cs` |
+| `TEST_FRAMEWORK_TOPOLOGY_CS_NODE_HOSTS` | addresses of the Central Server nodes, comma separated; unset means the single Central Server host |
+| `TEST_FRAMEWORK_TOPOLOGY_CS_DB_HOSTS` | LXD container names of the database hosts, comma separated; unset means the Central Server host itself |
+
+With database hosts set, the program asks each of them `select pg_is_in_recovery()` through `lxc exec` before every Central Server database call and sends the call to the host that answers `f`. It fails with an error that names every host when none does. A switchover or failover between two calls is therefore followed.
+
+On macOS the test JVM does not use the `/etc/resolver` entry of the `.lxd` names. Add `-Pe2e.lxd-hosts-file=<file>` to the command, with a hosts file that lists every `xrd-*.lxd` name the program uses, including `xrd-cs1.lxd` and `xrd-cs2.lxd`.
+
 ## Check and fault steps
 
 ```

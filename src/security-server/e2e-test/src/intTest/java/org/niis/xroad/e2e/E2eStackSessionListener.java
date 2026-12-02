@@ -48,7 +48,8 @@ public class E2eStackSessionListener extends AbstractApiStackSessionListener {
         log.info("e2e environment mode: {}", mode);
         var setup = switch (mode) {
             case "compose" -> new E2eEnvSetup(properties);
-            case "lxd" -> new LxdEnvSetup(configSource.buildConfigMapping(LxdEnvProperties.class), properties);
+            case "lxd" -> new LxdEnvSetup(configSource.buildConfigMapping(LxdEnvProperties.class),
+                    configSource.buildConfigMapping(NativeHostTopologyProperties.class), properties);
             case "k8s" -> new K8sEnvSetup(configSource.buildConfigMapping(K8sEnvProperties.class), properties);
             default -> throw new IllegalArgumentException(
                     "Unknown env-mode: " + mode + " — expected 'compose', 'lxd', or 'k8s'");

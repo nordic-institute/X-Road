@@ -127,6 +127,13 @@ supports the same `--tests` narrowing as the default run. Address defaults
 mirror the Ansible `vars.env` (`xrd-ss0.lxd`, `xrd-ss1.lxd`, etc.) and can be
 overridden via environment variables — see `test-framework.lxd.*` properties.
 
+The Central Server topology is set with `test-framework.topology.cs-node-hosts` and
+`test-framework.topology.cs-db-hosts` (`TEST_FRAMEWORK_TOPOLOGY_CS_NODE_HOSTS`,
+`TEST_FRAMEWORK_TOPOLOGY_CS_DB_HOSTS`; comma separated). Unset, the program uses the single
+Central Server host `xrd-cs`. With database hosts set, each Central Server database call goes to the
+host that is not in recovery, found again on every call. The run command for the two-node cluster
+profile is in [`scripts/env-lxd/cluster/README.md`](../../../scripts/env-lxd/cluster/README.md#run-the-e2e-program).
+
 ## Compose-only operations
 
 Tests never touch Docker or `lxc` directly: environment-specific operations go

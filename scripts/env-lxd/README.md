@@ -105,12 +105,12 @@ Configuration:
   ```
 
   The Linux variant has not yet been run on a Linux host. See [Linux](cluster/README.md#linux).
+- The e2e program runs on the profile with the topology settings of [Run the e2e program](cluster/README.md#run-the-e2e-program).
 - `SMOKE_HOST` is the host name that `setup-mac-net.sh` and `setup-linux-net.sh` resolve to check the host networking. The default is `xrd-cs`; the profile sets `xrd-cs1`, because `xrd-cs` does not exist in it.
 - The single profile (without `--profile=cluster`) refuses to start when a cluster container exists. This check is skipped with `--recreate` or `--bust-cache`. When `start-env.sh` cannot list the cluster containers for it (for example the inventory is unreadable), it stops with an error and does not skip the check.
 
 What does not work in the profile:
 
-- The e2e Java suite: it expects `xrd-cs`.
 - Snapshots: `--snapshot-empty-containers` is refused.
 - The cluster and `xrd-cs` cannot run side by side.
 

@@ -49,8 +49,9 @@ public class LxdEnvSetup extends NativeHostEnvSetup {
 
     private final LxdEnvProperties lxdProperties;
 
-    public LxdEnvSetup(LxdEnvProperties lxdProperties, ApiTestCoreProperties coreProperties) {
-        super(new LxcHostShell(lxdProperties.lxcCommand()), CONTAINERS, "LXD", coreProperties);
+    public LxdEnvSetup(LxdEnvProperties lxdProperties, NativeHostTopologyProperties topology,
+                       ApiTestCoreProperties coreProperties) {
+        super(new LxcHostShell(lxdProperties.lxcCommand()), CONTAINERS, "LXD", topology, coreProperties);
         this.lxdProperties = lxdProperties;
     }
 
