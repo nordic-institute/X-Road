@@ -1,4 +1,4 @@
-name: Build and Package
+name: "Job: Build and Package"
 
 on:
   workflow_call:

@@ -1,4 +1,4 @@
-name: Build Package Builder Images
+name: "Image: Package Builders"
 
 on:
   # Build on changes to package builder Dockerfiles or preparation script

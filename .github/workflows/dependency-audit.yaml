@@ -1,4 +1,4 @@
-name: Dependency Security Audit
+name: "Sched: Dependency Audit"
 
 on:
   schedule:
