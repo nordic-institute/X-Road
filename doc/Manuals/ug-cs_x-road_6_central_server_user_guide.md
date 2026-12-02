@@ -918,11 +918,11 @@ The view shows sections 1 and 2 for every request, and at most one of sections 3
   - Code – the member code of the X-Road member managing the subsystem;
   - Subsystem – the code of the subsystem.
 
-4. Information about the SYSTEM DID of the Security Server. The "SYSTEM Values Submitted for Registration" section appears only for a "Register system DID" request, and only when the Central Server has stored the values of the request.
+4. Information about the SYSTEM DID of the Security Server. The "SYSTEM Values Submitted for Registration" section appears only for a "Register system DID" request.
   - SYSTEM DID – the SYSTEM DID that the Security Server submitted;
   - DSP base URL – the DSP base URL that the Security Server submitted.
 
-5. Information about the member DIDs. The "Member DIDs Submitted for Registration" section appears only for a "Register member DIDs" request, and only when the Central Server has stored the entries of the request. It is shown below the other sections and uses the full width of the view. The table has one row for each member DID that the Security Server submitted, in the order of the request. You can sort the rows by Result. The columns are:
+5. Information about the member DIDs. The "Member DIDs Submitted for Registration" section appears only for a "Register member DIDs" request. It is shown below the other sections and uses the full width of the view. The table has one row for each member DID that the Security Server submitted, in the order of the request. You can sort the rows by Result. The columns are:
   - Member Name – the name of the member. The cell is empty when the member is not registered in the Central Server;
   - Member Identifier – the identifier of the member, for example DEV:COM:222;
   - DID – the DID that the Security Server submitted for the member;
