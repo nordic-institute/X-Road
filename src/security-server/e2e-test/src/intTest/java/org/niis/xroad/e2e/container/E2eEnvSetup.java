@@ -192,8 +192,8 @@ public class E2eEnvSetup extends BaseComposeSetup
     }
 
     @Override
-    public boolean ss0HasDownloadedIssuerDataFreshnessSeconds(int seconds) {
-        return execInEnvContainer("ss0", SsStackSetup.CONFIGURATION_CLIENT, "grep", "-rlE",
+    public boolean hasDownloadedIssuerDataFreshnessSeconds(String envName, int seconds) {
+        return execInEnvContainer(envName, SsStackSetup.CONFIGURATION_CLIENT, "grep", "-rlE",
                 "%s>[[:space:]]*%d[[:space:]]*<".formatted(ISSUER_DATA_FRESHNESS_KEY, seconds), GLOBALCONF_DIRECTORY)
                 .getExitCode() == 0;
     }
@@ -202,6 +202,24 @@ public class E2eEnvSetup extends BaseComposeSetup
     public void resetIssuerDataFreshnessSeconds() {
         runCentralServerSql("SET ROLE centerui; DELETE FROM centerui.system_parameters WHERE key = '%s';"
                 .formatted(ISSUER_DATA_FRESHNESS_KEY));
+    }
+
+    @Override
+    public void recreateIdentityHubWithShortStatusTimings(String envName) {
+        recreateIdentityHub(envName, List.of(SsStackSetup.COMPOSE_HUB_SHORT_STATUS_TIMINGS_FILE));
+    }
+
+    @Override
+    public void recreateIdentityHubWithDefaultStatusTimings(String envName) {
+        recreateIdentityHub(envName, List.of());
+    }
+
+    private void recreateIdentityHub(String envName, List<String> extraComposeFiles) {
+        if (!(mapEnvironment(envName) instanceof SsStackSetup stack)) {
+            throw new IllegalStateException("%s has no identity hub container of its own to recreate".formatted(envName));
+        }
+        stack.recreateService(SsStackSetup.DS_IDENTITY_HUB, extraComposeFiles);
+        log.info("{} identity hub is healthy again with extra compose files {}", envName, extraComposeFiles);
     }
 
     private static void restartAndAwaitHealthy(SsStackSetup stack, List<HealthProbe> services) {

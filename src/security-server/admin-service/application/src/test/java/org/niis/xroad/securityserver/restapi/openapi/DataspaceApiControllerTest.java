@@ -26,7 +26,6 @@
  */
 package org.niis.xroad.securityserver.restapi.openapi;
 
-import com.apicatalog.did.Did;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -44,8 +43,8 @@ import org.niis.xroad.restapi.exceptions.ExceptionTranslator;
 import org.niis.xroad.securityserver.restapi.openapi.model.DataspacePublicationStateDto;
 import org.niis.xroad.securityserver.restapi.service.DataspaceProvisioningService.CredentialStatus;
 import org.niis.xroad.securityserver.restapi.service.DataspaceProvisioningService.IdentityStatus;
-import org.niis.xroad.securityserver.restapi.service.DataspaceProvisioningService.ParticipantContextStatus;
 import org.niis.xroad.securityserver.restapi.service.DataspaceProvisioningService.ParticipantKind;
+import org.niis.xroad.securityserver.restapi.service.DataspaceProvisioningService.ReportedContextStatus;
 import org.niis.xroad.securityserver.restapi.service.DataspaceProvisioningStatusService;
 import org.niis.xroad.securityserver.restapi.service.DataspaceProvisioningStatusService.DataspaceStatus;
 import org.niis.xroad.securityserver.restapi.service.DataspaceProvisioningStatusService.MemberPublication;
@@ -75,7 +74,6 @@ import static org.mockito.Mockito.when;
 class DataspaceApiControllerTest extends AbstractApiControllerTestContext {
 
     private static final Instant CREATED_AT = Instant.parse("2026-01-01T00:00:00Z");
-    private static final Did SYSTEM_DID = Did.parse("did:web:ss.example.test%3A7183:xrd-ss0");
 
     @Autowired
     private DataspaceApiController dataspaceApiController;
@@ -150,10 +148,8 @@ class DataspaceApiControllerTest extends AbstractApiControllerTestContext {
     @Test
     @WithMockUser(authorities = "VIEW_DATASPACE_STATUS")
     void provisioningStatusShowsThePublicationOfEachMemberContextAndNoneForTheSystemContext() {
-        var system = new ParticipantContextStatus("xrd-ss0", ParticipantKind.SYSTEM, SYSTEM_DID, false, SYSTEM_DID,
-                CredentialStatus.ISSUED, IdentityStatus.OK);
-        var member = new ParticipantContextStatus("DEV-COM-222", ParticipantKind.MEMBER, null, false, null,
-                CredentialStatus.ISSUED, IdentityStatus.OK);
+        var system = reportedContext("xrd-ss0", ParticipantKind.SYSTEM, CredentialStatus.ISSUED);
+        var member = reportedContext("DEV-COM-222", ParticipantKind.MEMBER, CredentialStatus.ISSUED);
         when(dataspaceProvisioningStatusService.readStatus()).thenReturn(new DataspaceStatus(true, true,
                 new ServerStatus(true, null, PublicationState.SUBMITTED, null, false, false, HostStatus.OK),
                 List.of(system, member),
@@ -167,15 +163,28 @@ class DataspaceApiControllerTest extends AbstractApiControllerTestContext {
         assertThat(contexts.getLast().getPublicationReason()).isEqualTo("DID_TAKEN");
     }
 
+    @ParameterizedTest
+    @EnumSource(CredentialStatus.class)
+    @WithMockUser(authorities = "VIEW_DATASPACE_STATUS")
+    void provisioningStatusReportsEveryCredentialStatus(CredentialStatus credentialStatus) {
+        var member = reportedContext("DEV-COM-222", ParticipantKind.MEMBER, credentialStatus);
+        when(dataspaceProvisioningStatusService.readStatus()).thenReturn(new DataspaceStatus(true, true,
+                new ServerStatus(true, null, PublicationState.SUBMITTED, null, false, false, HostStatus.OK),
+                List.of(member), Map.of()));
+
+        var response = dataspaceApiController.getDataspaceProvisioningStatus();
+
+        assertThat(response.getStatusCode().value()).isEqualTo(200);
+        assertThat(response.getBody().getParticipantContexts().getFirst().getCredentialStatus().name())
+                .isEqualTo(credentialStatus.name());
+    }
+
     @Test
     @WithMockUser(authorities = "VIEW_DATASPACE_STATUS")
     void provisioningStatusShowsTheGlobalconfMismatchOfMemberContextsAndNoneForTheSystemContext() {
-        var system = new ParticipantContextStatus("xrd-ss0", ParticipantKind.SYSTEM, SYSTEM_DID, false, SYSTEM_DID,
-                CredentialStatus.ISSUED, IdentityStatus.OK);
-        var mismatching = new ParticipantContextStatus("DEV-COM-222", ParticipantKind.MEMBER, null, false, null,
-                CredentialStatus.ISSUED, IdentityStatus.OK);
-        var equal = new ParticipantContextStatus("DEV-COM-333", ParticipantKind.MEMBER, null, false, null,
-                CredentialStatus.ISSUED, IdentityStatus.OK);
+        var system = reportedContext("xrd-ss0", ParticipantKind.SYSTEM, CredentialStatus.ISSUED);
+        var mismatching = reportedContext("DEV-COM-222", ParticipantKind.MEMBER, CredentialStatus.ISSUED);
+        var equal = reportedContext("DEV-COM-333", ParticipantKind.MEMBER, CredentialStatus.ISSUED);
         when(dataspaceProvisioningStatusService.readStatus()).thenReturn(new DataspaceStatus(true, true,
                 new ServerStatus(true, null, PublicationState.PUBLISHED, null, false, false, HostStatus.OK),
                 List.of(system, mismatching, equal),
@@ -203,8 +212,12 @@ class DataspaceApiControllerTest extends AbstractApiControllerTestContext {
 
     private static DataspaceStatus statusWith(ServerStatus server) {
         return new DataspaceStatus(true, true, server,
-                List.of(new ParticipantContextStatus("xrd-ss0", ParticipantKind.SYSTEM, SYSTEM_DID, false, SYSTEM_DID,
-                        CredentialStatus.ISSUED, IdentityStatus.OK)), Map.of());
+                List.of(reportedContext("xrd-ss0", ParticipantKind.SYSTEM, CredentialStatus.ISSUED)), Map.of());
+    }
+
+    private static ReportedContextStatus reportedContext(String participantId, ParticipantKind kind,
+                                                         CredentialStatus credentialStatus) {
+        return new ReportedContextStatus(participantId, kind, true, credentialStatus, IdentityStatus.OK);
     }
 
     @Test

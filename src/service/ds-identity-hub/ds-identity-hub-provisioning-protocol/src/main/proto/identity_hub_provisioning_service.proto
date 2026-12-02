@@ -35,6 +35,7 @@ service IdentityHubProvisioningService {
   rpc DeleteParticipantContext(DeleteParticipantContextReq) returns (DeleteParticipantContextResp);
   rpc RequestCredential(RequestCredentialReq) returns (RequestCredentialResp);
   rpc GetCredentialRequestState(GetCredentialRequestStateReq) returns (GetCredentialRequestStateResp);
+  rpc GetCredentialState(GetCredentialStateReq) returns (GetCredentialStateResp);
   rpc GetParticipantContextDid(GetParticipantContextDidReq) returns (GetParticipantContextDidResp);
 }
 
@@ -80,13 +81,40 @@ message RequestCredentialResp {
 }
 
 message GetCredentialRequestStateReq {
-  string participant_context_id = 1;
-  string holder_pid = 2;
+  string holder_pid = 1;
 }
 
 message GetCredentialRequestStateResp {
   bool found = 1;
   string status = 2;
+}
+
+message GetCredentialStateReq {
+  string holder_pid = 1;
+}
+
+message GetCredentialStateResp {
+  // State of the newest non-superseded credential for the request's participant context, issuer, credential
+  // definition and format, and only when the holder request is ISSUED. CREDENTIAL_STATE_UNSPECIFIED when there
+  // is no such credential: unknown holder request, holder request not ISSUED, missing or unsupported format,
+  // or a failed credential store read.
+  CredentialState state = 1;
+}
+
+// Lifecycle state of a stored credential, mirroring the identity hub's credential states. EXPIRED and
+// NOT_YET_VALID may be derived from the credential's dates when the stored state is still ISSUED or REQUESTED.
+enum CredentialState {
+  CREDENTIAL_STATE_UNSPECIFIED = 0;
+  INITIAL = 1;
+  REQUESTING = 2;
+  REQUESTED = 3;
+  ISSUING = 4;
+  ISSUED = 5;
+  REVOKED = 6;
+  SUSPENDED = 7;
+  EXPIRED = 8;
+  NOT_YET_VALID = 9;
+  ERROR = 10;
 }
 
 message GetParticipantContextDidReq {

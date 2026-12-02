@@ -77,6 +77,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
 import static org.eclipse.edc.iam.verifiablecredentials.spi.model.revocation.bitstringstatuslist.BitstringStatusListStatus.STATUS_LIST_CREDENTIAL;
 import static org.eclipse.edc.iam.verifiablecredentials.spi.model.revocation.bitstringstatuslist.BitstringStatusListStatus.STATUS_LIST_INDEX;
 import static org.eclipse.edc.iam.verifiablecredentials.spi.model.revocation.bitstringstatuslist.BitstringStatusListStatus.STATUS_LIST_PURPOSE;
@@ -102,6 +103,7 @@ class RevocationOutageVerdictCanaryTest {
     private static final Instant START = Instant.parse("2026-11-18T10:00:00Z");
     private static final Duration CACHE_TIME = Duration.ofSeconds(60);
     private static final Duration DOWNLOAD_WAIT = Duration.ofSeconds(10);
+    private static final Duration STORED_COPY_WAIT = Duration.ofSeconds(5);
     private static final Duration MAXIMUM_AGE = Duration.ofSeconds(120);
     private static final Duration PAST_THE_DEADLINE = Duration.ofMinutes(10);
     private static final int REVOKED_INDEX = 10;
@@ -110,6 +112,7 @@ class RevocationOutageVerdictCanaryTest {
     private final MutableClock clock = new MutableClock(START);
     private final GlobalConfProvider globalConf = mock(GlobalConfProvider.class);
     private final ExecutorService refreshPool = Executors.newCachedThreadPool();
+    private final InMemoryIssuerDataStore store = new InMemoryIssuerDataStore();
     private final AtomicReference<VerifiablePresentationContainer> nextPresentation = new AtomicReference<>();
     private FakeIssuer issuer;
     private String credentialIssuerDid;
@@ -181,6 +184,7 @@ class RevocationOutageVerdictCanaryTest {
     void shouldAcceptClearCredentialWhenStatusListIsDownAndTheLastGoodCopyEndsBeyondTheExpiryMargin() {
         var validator = validatorTrusting(issuer.did());
         assertThat(verify(validator, presentation(CLEAR_INDEX)).succeeded()).isTrue();
+        awaitStoredStatusList();
         issuer.statusListDown(true);
         clock.set(START.plus(CACHE_TIME).plus(MAXIMUM_AGE).minusSeconds(6));
 
@@ -203,6 +207,7 @@ class RevocationOutageVerdictCanaryTest {
     void shouldRefuseRevokedCredentialForGoodWhileLastGoodCopyIsServedDuringOutage() {
         var validator = validatorTrusting(issuer.did());
         assertThat(verify(validator, presentation(CLEAR_INDEX)).succeeded()).isTrue();
+        awaitStoredStatusList();
         issuer.statusListDown(true);
         clock.set(START.plus(CACHE_TIME).plusSeconds(30));
 
@@ -235,8 +240,12 @@ class RevocationOutageVerdictCanaryTest {
         assertThat(issuer.statusListRequests()).isZero();
     }
 
+    private void awaitStoredStatusList() {
+        await().pollDelay(Duration.ZERO).atMost(STORED_COPY_WAIT)
+                .until(() -> store.row(IssuerDataKind.STATUSLIST, issuer.statusListUrl()) != null);
+    }
+
     private ProtocolTokenValidatorImpl validatorTrusting(String trustedIssuerDid) {
-        var store = new InMemoryIssuerDataStore();
         var stack = EdcTestStack.create(didFetcher -> new IssuerWebDidResolver(
                 TestSources.source(didFetcher, clock, refreshPool, CACHE_TIME, DOWNLOAD_WAIT,
                         () -> Result.success(MAXIMUM_AGE), store), globalConf, mock(Monitor.class)));
