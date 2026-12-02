@@ -139,7 +139,7 @@
     - cs
     - install
   vars_files:
-    - vars_files/local_repo.yml
+    - "{{ xroad_repo_vars_file | default('vars_files/local_repo.yml') }}"
     - vars_files/cs_database.yml
 
 - name: Install CP servers
@@ -152,7 +152,7 @@
     - cp
     - install
   vars_files:
-    - vars_files/local_repo.yml
+    - "{{ xroad_repo_vars_file | default('vars_files/local_repo.yml') }}"
     - vars_files/cp_database.yml
 
 - name: Install SS servers
@@ -171,9 +171,11 @@
     # Ubuntu apt expects "http://xrd-repo/deb /", RHEL dnf expects "http://xrd-repo/rpm" —
     # mirrors vars_files/local_repo.yml (ubuntu_apt_repo / rhel_repo_baseurl). Packages are
     # served by the shared xrd-repo nginx container, not a per-host file:// repo.
+    # xroad_dev_installer_repo_url replaces both for hosts that use another repository.
     xroad_repo_url_override: >-
-      {{ 'http://xrd-repo/deb /' if ansible_facts['os_family'] == 'Debian'
-         else 'http://xrd-repo/rpm' }}
+      {{ xroad_dev_installer_repo_url
+         | default('http://xrd-repo/deb /' if ansible_facts['os_family'] == 'Debian'
+                   else 'http://xrd-repo/rpm') }}
     xroad_host_extra_dns_san: "{{ ',DNS:' + inventory_hostname if xroad_host_fqdn != inventory_hostname else '' }}"
     xroad_tls_hostname: "{{ xroad_host_fqdn }}"
     xroad_tls_alt_names: "IP:{{ ansible_facts['default_ipv4']['address'] }},DNS:{{ xroad_host_fqdn }}{{ xroad_host_extra_dns_san }}"
@@ -248,7 +250,7 @@
   become: true
   strategy: free
   vars_files:
-    - vars_files/local_repo.yml
+    - "{{ xroad_repo_vars_file | default('vars_files/local_repo.yml') }}"
   roles:
     - xroad-opmon
   tags:
@@ -267,7 +269,7 @@
     hwtoken_so_pin: "1234"
     hwtoken_user_pin: "Secret1234"
   vars_files:
-    - vars_files/local_repo.yml
+    - "{{ xroad_repo_vars_file | default('vars_files/local_repo.yml') }}"
   tasks:
     - name: Run ubuntu_hsm_ss hwtoken tasks
       include_role:
