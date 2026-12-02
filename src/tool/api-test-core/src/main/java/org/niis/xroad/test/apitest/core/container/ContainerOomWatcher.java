@@ -1,0 +1,130 @@
+/*
+ * The MIT License
+ *
+ * Copyright (c) 2019- Nordic Institute for Interoperability Solutions (NIIS)
+ * Copyright (c) 2018 Estonian Information System Authority (RIA),
+ * Nordic Institute for Interoperability Solutions (NIIS), Population Register Centre (VRK)
+ * Copyright (c) 2015-2017 Estonian Information System Authority (RIA), Population Register Centre (VRK)
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in
+ * all copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+ * THE SOFTWARE.
+ */
+package org.niis.xroad.test.apitest.core.container;
+
+import com.github.dockerjava.api.DockerClient;
+import com.github.dockerjava.api.async.ResultCallback;
+import com.github.dockerjava.api.model.Event;
+import com.github.dockerjava.api.model.EventActor;
+import com.github.dockerjava.api.model.EventType;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+
+import java.io.IOException;
+import java.time.Instant;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.concurrent.CopyOnWriteArrayList;
+
+import static org.niis.xroad.test.apitest.core.container.BaseComposeSetup.COMPOSE_PROJECT_LABEL;
+
+/**
+ * Collects the Docker events of a compose project that show a container ran out of memory: an {@code oom} event,
+ * or a {@code die} event with the exit code of {@code -XX:+ExitOnOutOfMemoryError}. A {@code die} with any other
+ * exit code (a normal stop, a restart, a kill) is not a finding. The container state resets when Docker restarts
+ * the container, so only the event stream keeps the evidence.
+ */
+@Slf4j
+@RequiredArgsConstructor
+final class ContainerOomWatcher extends ResultCallback.Adapter<Event> {
+
+    private static final String ACTION_OOM = "oom";
+    private static final String ACTION_DIE = "die";
+    private static final String EXIT_CODE_ATTRIBUTE = "exitCode";
+    private static final String NAME_ATTRIBUTE = "name";
+    private static final String EXIT_ON_OUT_OF_MEMORY_ERROR_EXIT_CODE = "3";
+
+    private final String composeProjectPrefix;
+    private final List<String> findings = new CopyOnWriteArrayList<>();
+
+    static ContainerOomWatcher watch(DockerClient dockerClient, String composeProjectPrefix) {
+        return dockerClient.eventsCmd()
+                .withEventTypeFilter(EventType.CONTAINER)
+                .withEventFilter(ACTION_OOM, ACTION_DIE)
+                .exec(new ContainerOomWatcher(composeProjectPrefix));
+    }
+
+    @Override
+    public void onNext(Event event) {
+        classify(event).ifPresent(finding -> {
+            log.error(finding);
+            findings.add(finding);
+        });
+    }
+
+    /**
+     * Stops the event stream.
+     */
+    @Override
+    public void close() {
+        try {
+            super.close();
+        } catch (IOException e) {
+            log.warn("Failed to close the Docker event stream", e);
+        }
+    }
+
+    /**
+     * Fails when any container of the project ran out of memory, also when it restarted afterwards.
+     */
+    void failIfOutOfMemory() {
+        if (!findings.isEmpty()) {
+            throw new IllegalStateException("Containers ran out of memory during the run:\n"
+                    + String.join("\n", findings));
+        }
+    }
+
+    private Optional<String> classify(Event event) {
+        var attributes = Optional.ofNullable(event.getActor())
+                .map(EventActor::getAttributes)
+                .orElse(Map.of());
+        var project = attributes.get(COMPOSE_PROJECT_LABEL);
+        if (project == null || !project.startsWith(composeProjectPrefix)) {
+            return Optional.empty();
+        }
+        var action = Optional.ofNullable(event.getAction()).orElse(event.getStatus());
+        var container = attributes.getOrDefault(NAME_ATTRIBUTE, event.getId());
+        if (ACTION_OOM.equals(action)) {
+            return Optional.of("Container %s was killed for memory (oom event) at %s"
+                    .formatted(container, time(event)));
+        }
+        if (ACTION_DIE.equals(action)
+                && EXIT_ON_OUT_OF_MEMORY_ERROR_EXIT_CODE.equals(attributes.get(EXIT_CODE_ATTRIBUTE))) {
+            return Optional.of("Container %s exited on a Java OutOfMemoryError (die event, exit code %s) at %s"
+                    .formatted(container, EXIT_ON_OUT_OF_MEMORY_ERROR_EXIT_CODE, time(event)));
+        }
+        return Optional.empty();
+    }
+
+    private static String time(Event event) {
+        if (event.getTimeNano() != null) {
+            return Instant.ofEpochSecond(0, event.getTimeNano()).toString();
+        }
+        return event.getTime() != null ? Instant.ofEpochSecond(event.getTime()).toString() : "unknown time";
+    }
+}

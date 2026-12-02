@@ -275,14 +275,20 @@ public class E2eEnvSetup extends BaseComposeSetup
 
     @Override
     public void stop() {
-        if (ss1 != null) {
-            ss1.stop();
-        }
-        if (ss0 != null) {
-            ss0.stop();
-        }
-        if (aux != null) {
-            aux.stop();
+        try {
+            if (ss1 != null) {
+                ss1.stop();
+            }
+        } finally {
+            try {
+                if (ss0 != null) {
+                    ss0.stop();
+                }
+            } finally {
+                if (aux != null) {
+                    aux.stop();
+                }
+            }
         }
     }
 

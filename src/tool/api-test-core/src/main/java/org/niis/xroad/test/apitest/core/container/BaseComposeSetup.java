@@ -75,6 +75,7 @@ public abstract class BaseComposeSetup {
     protected final ApiTestCoreProperties coreProperties;
     protected ComposeContainer env;
     private DockerStatsMonitor dockerStatsMonitor;
+    private ContainerOomWatcher oomWatcher;
 
     /**
      * Initialises and starts the compose stack, then waits the grace period before returning.
@@ -83,11 +84,13 @@ public abstract class BaseComposeSetup {
     @SneakyThrows
     public void start() {
         env = initEnv();
+        oomWatcher = ContainerOomWatcher.watch(DockerClientFactory.lazyClient(), composeProjectName());
         try {
             env.start();
         } catch (Throwable t) {
             log.error("Compose stack failed to start; capturing container logs before propagating", t);
             captureContainerLogsOnFailure();
+            oomWatcher.close();
             throw t;
         }
 
@@ -183,7 +186,8 @@ public abstract class BaseComposeSetup {
     }
 
     /**
-     * Stops the compose stack and the stats monitor.
+     * Stops the compose stack and the stats monitor, then fails if a container of the stack ran out of memory
+     * during the run.
      */
     public void stop() {
         if (env != null) {
@@ -198,6 +202,12 @@ public abstract class BaseComposeSetup {
         }
         if (env != null) {
             env.stop();
+        }
+        if (oomWatcher != null) {
+            var watcher = oomWatcher;
+            oomWatcher = null;
+            watcher.close();
+            watcher.failIfOutOfMemory();
         }
     }
 
