@@ -154,7 +154,6 @@ class SsProxyDspRuntimeMemberTest extends E2eTest {
     private static final String NEW_MEMBER_CTX_ID = "DEV:COM:4321";
 
     private static final String CREDENTIAL_STATUS_ISSUED = "ISSUED";
-    private static final String CREDENTIAL_STATUS_ERROR = "ERROR";
     private static final String PUBLICATION_STATE_PUBLISHED = "PUBLISHED";
     private static final String PUBLICATION_STATE_REJECTED = "REJECTED";
 
@@ -270,7 +269,8 @@ class SsProxyDspRuntimeMemberTest extends E2eTest {
      * Waits for the new member context's membership credential to be ISSUED and its member DID to be PUBLISHED
      * (the context's {@code publication_state}), as ss0's provisioning status reports them. The consumer and the
      * provider are both on ss0, so this is the server whose global configuration the call mode is chosen from.
-     * Stops at once on a credential {@code ERROR} or a {@code REJECTED} publication.
+     * Only a {@code REJECTED} publication is final and stops the wait at once. A credential {@code ERROR} is not
+     * final: the provisioning worker submits a new request on its next tick.
      */
     private void awaitMemberCredentialIssuedAndDidPublished(String ss0BaseUrl, AdminSession ss0) {
         var context = awaitMemberContext(ss0BaseUrl, ss0, NEW_MEMBER_CTX_ID,
@@ -284,8 +284,7 @@ class SsProxyDspRuntimeMemberTest extends E2eTest {
     }
 
     private static boolean isFailed(Map<String, Object> member) {
-        return CREDENTIAL_STATUS_ERROR.equals(member.get("credential_status"))
-                || PUBLICATION_STATE_REJECTED.equals(member.get("publication_state"));
+        return PUBLICATION_STATE_REJECTED.equals(member.get("publication_state"));
     }
 
     private static boolean isIssuedAndPublished(Map<String, Object> member) {
