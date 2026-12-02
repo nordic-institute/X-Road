@@ -45,7 +45,7 @@ import { useUser } from '@/store/modules/user';
 import AlertsContainer from '@/components/ui/AlertsContainer.vue';
 import AppToolbar from '@/layouts/AppToolbar.vue';
 import { POLL_SESSION_TIMEOUT, useAppState } from '@niis/shared-ui';
-import { computed } from "vue";
+import { computed, onUnmounted } from "vue";
 import { RouteName } from "@/global";
 import { useRoute } from "vue-router";
 
@@ -57,6 +57,14 @@ const route = useRoute();
 
 const initialUserView = computed(() => {
   return route.name === RouteName.InitialAdminUser;
+});
+
+let pollTimeout: number | undefined;
+let unmounted = false;
+
+onUnmounted(() => {
+  unmounted = true;
+  window.clearTimeout(pollTimeout);
 });
 
 // Set interval to poll backend for session
@@ -73,8 +81,8 @@ async function pollSessionStatus() {
       checkAlertStatus();
     })
     .finally(() => {
-      if (isSessionAlive()) {
-        window.setTimeout(pollSessionStatus, POLL_SESSION_TIMEOUT);
+      if (isSessionAlive() && !unmounted) {
+        pollTimeout = window.setTimeout(pollSessionStatus, POLL_SESSION_TIMEOUT);
       }
     });
 }
