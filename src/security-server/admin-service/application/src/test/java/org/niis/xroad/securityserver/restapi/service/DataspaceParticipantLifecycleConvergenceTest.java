@@ -35,6 +35,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
@@ -43,6 +44,7 @@ import org.niis.xroad.common.exception.ConflictException;
 import org.niis.xroad.common.identifiers.jpa.ClientIdEntityFactory;
 import org.niis.xroad.ds.identity.ParticipantIdentifierScheme;
 import org.niis.xroad.ds.identity.RegisteredHostMatcher;
+import org.niis.xroad.edc.identityhub.provisioning.proto.CredentialState;
 import org.niis.xroad.globalconf.GlobalConfProvider;
 import org.niis.xroad.securityserver.restapi.config.AdminServiceProperties;
 import org.niis.xroad.securityserver.restapi.config.AdminServiceProperties.Dataspace;
@@ -53,6 +55,7 @@ import org.niis.xroad.securityserver.restapi.repository.ServerConfRepository;
 import org.niis.xroad.securityserver.restapi.scheduling.DataspaceParticipantProvisioningWorker;
 import org.niis.xroad.securityserver.restapi.scheduling.DataspacePublicationStage;
 import org.niis.xroad.securityserver.restapi.service.DataspaceProvisioningService.BindingHold;
+import org.niis.xroad.securityserver.restapi.service.DataspaceProvisioningService.CredentialStatus;
 import org.niis.xroad.securityserver.restapi.service.DataspaceProvisioningService.IdentityStatus;
 import org.niis.xroad.serverconf.impl.entity.ClientEntity;
 import org.niis.xroad.serverconf.impl.entity.DsParticipantEntity;
@@ -81,6 +84,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -126,6 +130,8 @@ class DataspaceParticipantLifecycleConvergenceTest {
     private DsParticipantRepository dsParticipantRepository;
     @Mock
     private GlobalConfProvider globalConfProvider;
+    @Mock
+    private DataspacePublicationStage publicationStage;
 
     private final FakeIdentityHubProvisioningClient identityHubClient = new FakeIdentityHubProvisioningClient();
     private final FakeControlPlaneProvisioningClient controlPlaneClient = new FakeControlPlaneProvisioningClient();
@@ -164,7 +170,7 @@ class DataspaceParticipantLifecycleConvergenceTest {
                 new IdentityHubHostResolver(adminServiceProperties, ownSecurityServerResolver));
         worker = new DataspaceParticipantProvisioningWorker(provisioningService, readinessPredicates,
                 new DataspaceParticipantBindingService(dsParticipantRepository, didAuthority), adminServiceProperties,
-                mock(DataspacePublicationStage.class));
+                publicationStage);
         provisioningTrigger = mock(DataspaceParticipantProvisioningWorker.class);
         when(provisioningTrigger.isActive()).thenReturn(true);
         reIdentificationService = new DataspaceReIdentificationService(ownSecurityServerResolver,
@@ -659,6 +665,49 @@ class DataspaceParticipantLifecycleConvergenceTest {
 
         assertThat(identityHubClient.hasContext(SYSTEM_CTX_ID)).isTrue();
         assertThat(controlPlaneClient.hasContext(SYSTEM_CTX_ID)).isTrue();
+    }
+
+    @Test
+    void anIssuedRequestWhoseCredentialIsUnusableCausesNoNewRequestAndNoContextRecreation() {
+        givenMemberHasRegisteredClient(MEMBER);
+        worker.provisionParticipant();
+        for (var ctxId : List.of(SYSTEM_CTX_ID, MEMBER_CTX_ID)) {
+            identityHubClient.markCredentialRequestsIssued(ctxId);
+            identityHubClient.setCredentialState(ctxId, CredentialState.ERROR);
+        }
+        var contexts = provisioningService.participantContexts();
+        var requestStatuses = contexts.stream().map(provisioningService::readContextStatus).toList();
+        var reportedStatuses = contexts.stream().map(provisioningService::reportContextStatus).toList();
+        assertThat(requestStatuses).hasSize(2)
+                .allSatisfy(status -> assertThat(status.requestStatus()).isEqualTo(CredentialStatus.ISSUED));
+        assertThat(reportedStatuses).hasSize(2)
+                .allSatisfy(status -> assertThat(status.credentialStatus()).isEqualTo(CredentialStatus.UNUSABLE));
+        var systemGeneration = identityHubClient.contextGeneration(SYSTEM_CTX_ID).orElseThrow();
+        var memberGeneration = identityHubClient.contextGeneration(MEMBER_CTX_ID).orElseThrow();
+        var submitted = identityHubClient.credentialRequestsSubmitted();
+
+        for (int tick = 0; tick < 3; tick++) {
+            worker.provisionParticipant();
+        }
+
+        assertThat(identityHubClient.credentialRequestsSubmitted()).isEqualTo(submitted);
+        assertThat(identityHubClient.contextGeneration(SYSTEM_CTX_ID)).contains(systemGeneration);
+        assertThat(identityHubClient.contextGeneration(MEMBER_CTX_ID)).contains(memberGeneration);
+    }
+
+    @Test
+    void theOwnersIssuedRequestWithAnUnusableCredentialStillTellsThePublicationStageToSendMemberDids() {
+        givenMemberHasRegisteredClient(OWNER);
+        worker.provisionParticipant();
+        var ownerCtxId = ParticipantIdentifierScheme.memberCtxId(OWNER);
+        identityHubClient.markCredentialRequestsIssued(ownerCtxId);
+        identityHubClient.setCredentialState(ownerCtxId, CredentialState.ERROR);
+
+        worker.provisionParticipant();
+
+        var ownerRequestIssued = ArgumentCaptor.forClass(Boolean.class);
+        verify(publicationStage, atLeastOnce()).publish(any(), ownerRequestIssued.capture());
+        assertThat(ownerRequestIssued.getAllValues()).last().isEqualTo(true);
     }
 
     private void failProvisioningStep(int step) {

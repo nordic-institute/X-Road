@@ -41,7 +41,7 @@ import org.niis.xroad.securityserver.restapi.openapi.model.DataspaceProvisioning
 import org.niis.xroad.securityserver.restapi.openapi.model.DataspacePublicationStateDto;
 import org.niis.xroad.securityserver.restapi.openapi.model.DataspaceServerStatusDto;
 import org.niis.xroad.securityserver.restapi.service.AgreementTokenKeyService;
-import org.niis.xroad.securityserver.restapi.service.DataspaceProvisioningService.ParticipantContextStatus;
+import org.niis.xroad.securityserver.restapi.service.DataspaceProvisioningService.ReportedContextStatus;
 import org.niis.xroad.securityserver.restapi.service.DataspaceProvisioningStatusService;
 import org.niis.xroad.securityserver.restapi.service.DataspaceProvisioningStatusService.DataspaceStatus;
 import org.niis.xroad.securityserver.restapi.service.DataspaceProvisioningStatusService.MemberPublication;
@@ -129,12 +129,12 @@ public class DataspaceApiController implements DataspaceApi {
                 .identityHubHostReason(server.identityHubHostReason());
     }
 
-    private List<DataspaceParticipantContextStatusDto> toContextDtos(List<ParticipantContextStatus> contexts,
+    private List<DataspaceParticipantContextStatusDto> toContextDtos(List<ReportedContextStatus> contexts,
                                                                      Map<String, MemberPublication> memberPublications) {
         return contexts.stream().map(ctx -> toContextDto(ctx, memberPublications.get(ctx.participantId()))).toList();
     }
 
-    private DataspaceParticipantContextStatusDto toContextDto(ParticipantContextStatus ctx,
+    private DataspaceParticipantContextStatusDto toContextDto(ReportedContextStatus ctx,
                                                               @Nullable MemberPublication publication) {
         var dto = new DataspaceParticipantContextStatusDto();
         dto.setParticipantId(ctx.participantId());

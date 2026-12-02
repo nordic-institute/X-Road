@@ -44,7 +44,9 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Function;
 import java.util.function.Predicate;
 
 import static java.net.HttpURLConnection.HTTP_CONFLICT;
@@ -72,9 +74,15 @@ class AdminApi {
     private static final String REGISTERED_STATUS = "REGISTERED";
     private static final Duration REGISTRATION_POLL_TIMEOUT = Duration.ofMinutes(3);
     private static final Duration REGISTRATION_POLL_INTERVAL = Duration.ofSeconds(3);
+    static final String KIND_KEY = "kind";
+    static final String SYSTEM_KIND = "SYSTEM";
+    static final String MEMBER_KIND = "MEMBER";
+    private static final String CREDENTIAL_STATUS_KEY = "credential_status";
+    private static final String CONTEXT_CREATED_KEY = "context_created";
     /** The {@code credential_status} of a participant context whose membership credential has been issued. */
-    private static final String ISSUED_CREDENTIAL_STATUS = "ISSUED";
-    private static final Duration CREDENTIAL_ISSUED_POLL_TIMEOUT = Duration.ofMinutes(5);
+    static final String ISSUED_CREDENTIAL_STATUS = "ISSUED";
+    private static final Duration CREDENTIAL_STATUS_POLL_TIMEOUT = Duration.ofMinutes(5);
+    private static final Duration CREDENTIAL_STATUS_POLL_INTERVAL = Duration.ofSeconds(5);
     static final String REJECTED_STATE = "REJECTED";
     static final String PUBLISHED_STATE = "PUBLISHED";
     static final Duration PUBLICATION_POLL_TIMEOUT = Duration.ofMinutes(8);
@@ -466,7 +474,17 @@ class AdminApi {
      */
     static void awaitMemberCredentialIssued(String baseUrl, AdminSession session, String memberCtxId) {
         awaitMemberContext(baseUrl, session, memberCtxId, "membership credential of %s is ISSUED".formatted(memberCtxId),
-                context -> ISSUED_CREDENTIAL_STATUS.equals(context.get("credential_status")));
+                hasCredentialStatus(ISSUED_CREDENTIAL_STATUS));
+    }
+
+    /** Matches a provisioning status entry whose {@code credential_status} is {@code status}. */
+    static Predicate<Map<String, Object>> hasCredentialStatus(String status) {
+        return context -> status.equals(context.get(CREDENTIAL_STATUS_KEY));
+    }
+
+    /** Matches a provisioning status entry whose participant context exists. */
+    static Predicate<Map<String, Object>> isContextCreated() {
+        return context -> Boolean.TRUE.equals(context.get(CONTEXT_CREATED_KEY));
     }
 
     /**
@@ -477,41 +495,18 @@ class AdminApi {
      */
     static Map<String, Object> awaitMemberContext(String baseUrl, AdminSession session, String memberCtxId,
                                                   String alias, Predicate<Map<String, Object>> done) {
-        return awaitMemberContext(baseUrl, session, memberCtxId, alias, CREDENTIAL_ISSUED_POLL_TIMEOUT, done);
+        return awaitMemberContext(baseUrl, session, memberCtxId, alias, CREDENTIAL_STATUS_POLL_TIMEOUT, done);
     }
-
     /**
      * As {@link #awaitMemberContext(String, AdminSession, String, String, Predicate)}, with the poll bound given.
-     * The timeout message carries the outcome of the last poll: the entry, or that the member is not listed or
-     * the reply was not usable.
      */
     static Map<String, Object> awaitMemberContext(String baseUrl, AdminSession session, String memberCtxId,
                                                   String alias, Duration timeout,
                                                   Predicate<Map<String, Object>> done) {
-        var observed = new AtomicReference<Map<String, Object>>();
-        var lastOutcome = new AtomicReference<>("no reply received");
-        try {
-            Awaitility.await()
-                    .alias(alias)
-                    .pollInterval(PUBLICATION_POLL_INTERVAL)
-                    .timeout(timeout)
-                    .ignoreExceptions()
-                    .until(() -> {
-                        var lookup = memberContext(baseUrl, session, memberCtxId);
-                        lastOutcome.set(lookup.outcome());
-                        if (lookup.context() != null) {
-                            observed.set(lookup.context());
-                        }
-                        return lookup.context() != null && done.test(lookup.context());
-                    });
-        } catch (ConditionTimeoutException e) {
-            throw new ConditionTimeoutException(
-                    "Timed out waiting for %s; last poll of the provisioning status for member %s: %s"
-                            .formatted(alias, memberCtxId, lastOutcome.get()), e);
-        }
-        return observed.get();
+        return awaitParticipantContext(baseUrl, session,
+                "participant_contexts.find { it." + KIND_KEY + " == '" + MEMBER_KIND + "' && it.participant_id == '" + memberCtxId + "' }",
+                alias, timeout, done);
     }
-
     /**
      * Waits until the publication of the MEMBER participant context {@code memberCtxId} satisfies {@code done}, and
      * returns its provisioning status entry. Fails at once, naming the state and reason, when the member is REJECTED.
@@ -584,6 +579,73 @@ class AdminApi {
                     ("Timed out waiting for %s's SYSTEM values to reach publication_state=%s; last observed "
                             + "provisioning status server entry: %s").formatted(serverName, PUBLISHED_STATE, lastSeen.get()), e);
         }
+    }
+
+    /**
+     * Waits until the provisioning status entry of the SYSTEM participant context satisfies {@code done}, and
+     * returns that entry, with the same fields as {@link #awaitMemberContext}.
+     */
+    static Map<String, Object> awaitSystemContext(String baseUrl, AdminSession session, String alias,
+                                                  Predicate<Map<String, Object>> done) {
+        return awaitParticipantContext(baseUrl, session,
+                "participant_contexts.find { it." + KIND_KEY + " == '" + SYSTEM_KIND + "' }", alias,
+                CREDENTIAL_STATUS_POLL_TIMEOUT, done);
+    }
+
+    /**
+     * Waits until every participant context of the provisioning status, the SYSTEM one and each member's, satisfies
+     * {@code done}, and returns the entries.
+     */
+    static List<Map<String, Object>> awaitAllParticipantContexts(String baseUrl, AdminSession session, String alias,
+                                                                 Predicate<Map<String, Object>> done) {
+        return awaitProvisioningStatus(baseUrl, session, alias,
+                CREDENTIAL_STATUS_POLL_TIMEOUT, status -> status.<Map<String, Object>>getList("participant_contexts"),
+                contexts -> contexts != null && !contexts.isEmpty() && contexts.stream().allMatch(done));
+    }
+
+    private static Map<String, Object> awaitParticipantContext(String baseUrl, AdminSession session, String selector,
+                                                               String alias, Duration timeout,
+                                                               Predicate<Map<String, Object>> done) {
+        return awaitProvisioningStatus(baseUrl, session, alias, timeout, status -> status.<String, Object>getMap(selector),
+                context -> context != null && done.test(context));
+    }
+
+    private static <T> T awaitProvisioningStatus(String baseUrl, AdminSession session, String alias, Duration timeout,
+                                                 Function<JsonPath, T> select, Predicate<T> done) {
+        var observed = new AtomicReference<T>();
+        var lastHttpStatus = new AtomicInteger();
+        try {
+            Awaitility.await()
+                    .alias(alias)
+                    .pollDelay(Duration.ZERO)
+                    .pollInterval(CREDENTIAL_STATUS_POLL_INTERVAL)
+                    .timeout(timeout)
+                    .ignoreExceptions()
+                    .until(() -> {
+                        var response = authed(session).get(baseUrl + "/api/v1/dataspace/provisioning-status");
+                        lastHttpStatus.set(response.getStatusCode());
+                        if (response.getStatusCode() != HTTP_OK) {
+                            return false;
+                        }
+                        var selected = select.apply(response.jsonPath());
+                        observed.set(selected);
+                        return done.test(selected);
+                    });
+        } catch (ConditionTimeoutException e) {
+            throw new ConditionTimeoutException("%s; %s".formatted(e.getMessage(),
+                    describeLastPoll(lastHttpStatus.get(), observed.get())), e);
+        }
+        return observed.get();
+    }
+
+    private static String describeLastPoll(int lastHttpStatus, Object observed) {
+        if (lastHttpStatus != HTTP_OK) {
+            return lastHttpStatus == 0
+                    ? "the status endpoint never answered"
+                    : "the status endpoint last answered HTTP %d, last observed: %s".formatted(lastHttpStatus, observed);
+        }
+        return observed == null ? "no participant context found (status endpoint answered HTTP 200)"
+                : "last observed: " + observed;
     }
 
     /** Reads the Security Server's data space provisioning status, which must answer HTTP 200, and returns its body. */

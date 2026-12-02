@@ -1,0 +1,8 @@
+services:
+  ds-identity-hub:
+    environment:
+      # How long the hub keeps a downloaded status list, in ms (EDC default 900000), and how often its credential
+      # watchdog checks the credentials, in s (EDC default 60): a few seconds each, so an outage of the status list
+      # shows within seconds.
+      - EDC_IAM_CREDENTIAL_REVOCATION_CACHE_VALIDITY=5000
+      - EDC_IAM_CREDENTIAL_STATUS_CHECK_PERIOD=5
