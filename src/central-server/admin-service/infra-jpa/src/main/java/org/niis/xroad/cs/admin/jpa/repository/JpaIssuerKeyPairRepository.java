@@ -37,7 +37,7 @@ import java.util.Optional;
 
 /**
  * Runs a native query against the Issuer Service's {@code keypair_resource} table rather than mapping a
- * JPA entity to it: the Central Server owns no part of that schema, and this is its only query against it.
+ * JPA entity to it; the Central Server makes no other query against that table.
  * <p>
  * The query orders candidates by timestamp, newest first, so the result is the first Signing key by that
  * order if the XRDADR-48 invariant of exactly one Signing key is ever broken. A planned key switch has a
@@ -46,9 +46,9 @@ import java.util.Optional;
 @Repository
 @Transactional
 @RequiredArgsConstructor
-public class JpaIssuerKeyPairRepository implements IssuerKeyPairRepository {
+class JpaIssuerKeyPairRepository implements IssuerKeyPairRepository {
 
-    private static final int SIGNING_STATE = 200;
+    static final int SIGNING_STATE = 200;
 
     private final EntityManager entityManager;
 

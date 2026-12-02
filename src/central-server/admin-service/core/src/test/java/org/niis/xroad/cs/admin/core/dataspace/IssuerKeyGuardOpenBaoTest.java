@@ -92,7 +92,7 @@ import static org.niis.xroad.signer.protocol.dto.TokenStatusInfo.OK;
  * of through {@code @Testcontainers}: that extension starts it before a {@code @BeforeAll} can skip, so a
  * Docker-less run would fail instead of skip.
  */
-class IssuerKeyGuardPostgresOpenBaoTest {
+class IssuerKeyGuardOpenBaoTest {
 
     private static final int OPENBAO_PORT = 8200;
     private static final String OPENBAO_ROOT_TOKEN = "test-root-token";
@@ -205,7 +205,7 @@ class IssuerKeyGuardPostgresOpenBaoTest {
 
     @Test
     void guardAnswersNoWhenTheSigningKeysSecretHasMetadataButNoDataInOpenBao() {
-        var path = insertSigningKeyRow("metadata-only-signing-key");
+        var path = stubSigningKeyAlias("metadata-only-signing-key");
         dsIssuerServiceVaultVersionedOperations().opsForKeyValueMetadata().put(path, VaultMetadataRequest.builder().build());
 
         var answer = guard.signingKeySecretPresent();
@@ -215,7 +215,7 @@ class IssuerKeyGuardPostgresOpenBaoTest {
 
     @Test
     void guardAnswersYesWhenOnlyAnOlderVersionOfTheSigningKeysSecretIsDeleted() {
-        var path = insertSigningKeyRow("older-version-deleted-signing-key");
+        var path = stubSigningKeyAlias("older-version-deleted-signing-key");
         var versionedOps = dsIssuerServiceVaultVersionedOperations();
         var firstVersion = versionedOps.put(path, Map.of(VaultClient.PAYLOAD_KEY, "first")).getVersion();
         versionedOps.put(path, Map.of(VaultClient.PAYLOAD_KEY, "second"));
@@ -378,13 +378,13 @@ class IssuerKeyGuardPostgresOpenBaoTest {
         return vaultTemplate.opsForVersionedKeyValue(VaultClient.DS_ISSUER_SERVICE_SECRET_MOUNT);
     }
 
-    private String insertSigningKeyRow(String alias) {
+    private String stubSigningKeyAlias(String alias) {
         repository.returnsAlias(alias);
         return VaultClient.DS_ISSUER_SERVICE_KEYPAIR_SECRET_FOLDER + "/" + alias;
     }
 
     private String seedSigningKey(String alias) {
-        var path = insertSigningKeyRow(alias);
+        var path = stubSigningKeyAlias(alias);
         dsIssuerServiceVaultOperations().put(path, Map.of(VaultClient.PAYLOAD_KEY, DUMMY_SECRET_VALUE));
         return path;
     }

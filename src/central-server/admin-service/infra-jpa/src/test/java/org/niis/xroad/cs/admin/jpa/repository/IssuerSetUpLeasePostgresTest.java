@@ -31,7 +31,6 @@ import liquibase.Scope;
 import liquibase.command.CommandScope;
 import liquibase.resource.ClassLoaderResourceAccessor;
 import org.hibernate.SessionFactory;
-import org.hibernate.cfg.Configuration;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -80,17 +79,12 @@ class IssuerSetUpLeasePostgresTest {
         POSTGRES.start();
         createHstoreExtension();
         applyCenteruiChangelog();
-        sessionFactory = buildSessionFactory();
+        sessionFactory = PostgresRepositoryTestSupport.buildSessionFactory(POSTGRES, IssuerSetUpLeaseEntity.class);
     }
 
     @AfterAll
     static void disconnect() {
-        if (sessionFactory != null) {
-            sessionFactory.close();
-        }
-        if (POSTGRES.isRunning()) {
-            POSTGRES.stop();
-        }
+        PostgresRepositoryTestSupport.disconnect(sessionFactory, POSTGRES);
     }
 
     @BeforeEach
@@ -239,19 +233,6 @@ class IssuerSetUpLeasePostgresTest {
                 return resultSet.getLong(1);
             }
         }
-    }
-
-    private static SessionFactory buildSessionFactory() {
-        var configuration = new Configuration();
-        configuration.addAnnotatedClass(IssuerSetUpLeaseEntity.class);
-        configuration.setProperty("hibernate.connection.driver_class", "org.postgresql.Driver");
-        configuration.setProperty("hibernate.connection.url", POSTGRES.getJdbcUrl());
-        configuration.setProperty("hibernate.connection.username", POSTGRES.getUsername());
-        configuration.setProperty("hibernate.connection.password", POSTGRES.getPassword());
-        configuration.setProperty("hibernate.connection.provider_class", "org.hibernate.hikaricp.internal.HikariCPConnectionProvider");
-        configuration.setProperty("hibernate.hikari.maximumPoolSize", "5");
-        configuration.setProperty("hibernate.hbm2ddl.auto", "none");
-        return configuration.buildSessionFactory();
     }
 
     /**

@@ -27,7 +27,6 @@
 package org.niis.xroad.cs.admin.jpa.repository;
 
 import org.hibernate.SessionFactory;
-import org.hibernate.cfg.Configuration;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -35,7 +34,6 @@ import org.junit.jupiter.api.Test;
 import org.testcontainers.DockerClientFactory;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
-import java.sql.DriverManager;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -57,7 +55,6 @@ class IssuerKeyPairRepositoryPostgresTest {
 
     private static final String ISSUER_SCHEMA = "ds-issuer-service";
     private static final String PARTICIPANT = "issuer";
-    private static final int SIGNING_STATE = 200;
     private static final int ROTATED_STATE = 300;
 
     private static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:16-alpine");
@@ -73,22 +70,17 @@ class IssuerKeyPairRepositoryPostgresTest {
         IssuerSchemaTestSupport.applyIssuerServiceChangelog(
                 IssuerSchemaTestSupport.issuerSchemaUrl(POSTGRES.getJdbcUrl(), ISSUER_SCHEMA),
                 POSTGRES.getUsername(), POSTGRES.getPassword(), ISSUER_SCHEMA);
-        sessionFactory = buildSessionFactory();
+        sessionFactory = PostgresRepositoryTestSupport.buildSessionFactory(POSTGRES);
     }
 
     @AfterAll
     static void disconnect() {
-        if (sessionFactory != null) {
-            sessionFactory.close();
-        }
-        if (POSTGRES.isRunning()) {
-            POSTGRES.stop();
-        }
+        PostgresRepositoryTestSupport.disconnect(sessionFactory, POSTGRES);
     }
 
     @BeforeEach
     void clearKeypairTable() throws Exception {
-        try (var connection = DriverManager.getConnection(POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword());
+        try (var connection = PostgresRepositoryTestSupport.connect(POSTGRES);
                 var statement = connection.createStatement()) {
             statement.execute("DELETE FROM \"" + ISSUER_SCHEMA + "\".keypair_resource");
         }
@@ -101,24 +93,24 @@ class IssuerKeyPairRepositoryPostgresTest {
 
     @Test
     void returnsTheAliasOfTheOnlyDefaultSigningKey() {
-        insertKeypairRow("signing-key", SIGNING_STATE, true, 1_000L);
+        insertKeypairRow("signing-key", JpaIssuerKeyPairRepository.SIGNING_STATE, true, 1_000L);
 
         assertThat(findSigningKeyAlias()).contains("signing-key");
     }
 
     @Test
     void returnsTheNewestDefaultSigningKeyAmongSeveralRows() {
-        insertKeypairRow("beta-older-key", SIGNING_STATE, true, 1_000L);
-        insertKeypairRow("zulu-newest-key", SIGNING_STATE, true, 2_000L);
-        insertKeypairRow("alpha-oldest-key", SIGNING_STATE, true, 500L);
+        insertKeypairRow("beta-older-key", JpaIssuerKeyPairRepository.SIGNING_STATE, true, 1_000L);
+        insertKeypairRow("zulu-newest-key", JpaIssuerKeyPairRepository.SIGNING_STATE, true, 2_000L);
+        insertKeypairRow("alpha-oldest-key", JpaIssuerKeyPairRepository.SIGNING_STATE, true, 500L);
 
         assertThat(findSigningKeyAlias()).contains("zulu-newest-key");
     }
 
     @Test
     void breaksATimestampTieByAlias() {
-        insertKeypairRow("zebra-key", SIGNING_STATE, true, 1_000L);
-        insertKeypairRow("alpha-key", SIGNING_STATE, true, 1_000L);
+        insertKeypairRow("zebra-key", JpaIssuerKeyPairRepository.SIGNING_STATE, true, 1_000L);
+        insertKeypairRow("alpha-key", JpaIssuerKeyPairRepository.SIGNING_STATE, true, 1_000L);
 
         assertThat(findSigningKeyAlias()).contains("alpha-key");
     }
@@ -126,8 +118,8 @@ class IssuerKeyPairRepositoryPostgresTest {
     @Test
     void ignoresNonDefaultAndNonSigningRows() {
         insertKeypairRow("rotated-key", ROTATED_STATE, true, 2_000L);
-        insertKeypairRow("published-key", SIGNING_STATE, false, 2_000L);
-        insertKeypairRow("signing-key", SIGNING_STATE, true, 1_000L);
+        insertKeypairRow("published-key", JpaIssuerKeyPairRepository.SIGNING_STATE, false, 2_000L);
+        insertKeypairRow("signing-key", JpaIssuerKeyPairRepository.SIGNING_STATE, true, 1_000L);
 
         assertThat(findSigningKeyAlias()).contains("signing-key");
     }
@@ -146,7 +138,7 @@ class IssuerKeyPairRepositoryPostgresTest {
     }
 
     private void insertKeypairRow(String alias, int state, boolean isDefaultPair, long timestamp) {
-        try (var connection = DriverManager.getConnection(POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword());
+        try (var connection = PostgresRepositoryTestSupport.connect(POSTGRES);
                 var statement = connection.prepareStatement(
                         "INSERT INTO \"" + ISSUER_SCHEMA + "\".keypair_resource "
                                 + "(id, participant_context_id, \"timestamp\", key_id, is_default_pair, "
@@ -167,20 +159,8 @@ class IssuerKeyPairRepositoryPostgresTest {
         }
     }
 
-    private static SessionFactory buildSessionFactory() {
-        var configuration = new Configuration();
-        configuration.setProperty("hibernate.connection.driver_class", "org.postgresql.Driver");
-        configuration.setProperty("hibernate.connection.url", POSTGRES.getJdbcUrl());
-        configuration.setProperty("hibernate.connection.username", POSTGRES.getUsername());
-        configuration.setProperty("hibernate.connection.password", POSTGRES.getPassword());
-        configuration.setProperty("hibernate.connection.provider_class", "org.hibernate.hikaricp.internal.HikariCPConnectionProvider");
-        configuration.setProperty("hibernate.hikari.maximumPoolSize", "5");
-        configuration.setProperty("hibernate.hbm2ddl.auto", "none");
-        return configuration.buildSessionFactory();
-    }
-
     private static void createIssuerSchema() throws Exception {
-        try (var connection = DriverManager.getConnection(POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword());
+        try (var connection = PostgresRepositoryTestSupport.connect(POSTGRES);
                 var statement = connection.createStatement()) {
             statement.execute("CREATE SCHEMA IF NOT EXISTS \"" + ISSUER_SCHEMA + "\"");
         }
