@@ -531,10 +531,11 @@ public final class DataspaceParticipantProvisioningWorker implements DataspacePa
     /**
      * Ensures every context, then returns only those eligible for the credential pass in this tick:
      * the ensure call must not have thrown, and {@link DataspaceProvisioningService#ensureParticipantContext}
-     * must report it safe to issue a credential. For a SYSTEM context that means the identity hub has
-     * confirmed the member-id re-anchor to the current owner; while unconfirmed, the context itself is
-     * still created/updated as usual, only its credential request is deferred to a later tick. A context
-     * with an unconfirmed anchor is not returned.
+     * must report it safe to issue a credential. That is not the case while the identity hub host is
+     * unknown, when nothing is provisioned for the context. For a SYSTEM context it also requires that the
+     * identity hub has confirmed the member-id re-anchor to the current owner; while unconfirmed, the context
+     * itself is still created/updated as usual, only its credential request is deferred to a later tick. A
+     * context deferred for either cause is not returned.
      */
     private List<ParticipantContext> ensureContexts(List<ParticipantContext> contexts) {
         List<ParticipantContext> ensured = new ArrayList<>();
@@ -545,7 +546,8 @@ public final class DataspaceParticipantProvisioningWorker implements DataspacePa
                     ensured.add(context);
                 } else {
                     log.debug("Dataspace provisioning: deferring credential issuance for participant {} until the "
-                            + "SYSTEM member-id re-anchor is confirmed", context.participantId());
+                            + "identity hub host is known and, for the SYSTEM context, the member-id re-anchor is "
+                            + "confirmed", context.participantId());
                 }
             } catch (Exception e) {
                 log.error("Dataspace provisioning: failed to ensure participant context {}, continuing with the rest",

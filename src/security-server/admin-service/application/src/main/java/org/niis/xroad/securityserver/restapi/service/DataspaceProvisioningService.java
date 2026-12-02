@@ -34,6 +34,7 @@ import jakarta.annotation.Nullable;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.niis.xroad.common.core.exception.XrdRuntimeException;
+import org.niis.xroad.ds.identity.DidAuthority;
 import org.niis.xroad.ds.identity.DspConventions;
 import org.niis.xroad.ds.identity.ParticipantIdentifierScheme;
 import org.niis.xroad.ds.identity.RegisteredHostMatcher;
@@ -225,6 +226,7 @@ public class DataspaceProvisioningService {
     private final DsParticipantRepository dsParticipantRepository;
     private final GlobalConfProvider globalConfProvider;
     private final DataspaceDidAuthority didAuthority;
+    private final IdentityHubHostResolver identityHubHostResolver;
 
     /**
      * Creates (idempotently) the IdentityHub and Control Plane participant context for a single participant.
@@ -238,7 +240,9 @@ public class DataspaceProvisioningService {
      *
      * @param context the participant context to create
      * @return whether it is safe to issue a membership credential for this context in the same tick.
-     *         Trivially {@code true} for MEMBER. For SYSTEM, {@code false} means
+     *         {@code false}, for MEMBER and SYSTEM alike, without touching the identity hub or the Control Plane
+     *         while the identity hub host is unknown, see {@link IdentityHubHostResolver}. Otherwise
+     *         {@code true} for MEMBER. For SYSTEM, {@code false} then means
      *         an owner change is in progress and the hub has not yet confirmed the stored member id
      *         was re-anchored to the new owner — issuing now would submit a credential into the new
      *         owner's holder-pid slot while the hub still builds the membership claim from the old
@@ -246,18 +250,26 @@ public class DataspaceProvisioningService {
      *         The caller must skip the credential pass for this context and retry on the next tick;
      *         an older hub that never sets the re-anchor ack always reports {@code false} here, so
      *         SYSTEM credential issuance stays deferred until the hub is upgraded.
-     * @throws XrdRuntimeException with {@code DSP_PROVISIONING_FAILED} when the context has no active binding row
+     * @throws XrdRuntimeException with {@code VALIDATION_ERROR} when the configured identity-hub URL has no
+     *         resolvable host or, with the URL unset, the registered address is not ASCII, or with
+     *         {@code DSP_PROVISIONING_FAILED} when the identity hub host is known and the context has no active
+     *         binding row
      */
     public boolean ensureParticipantContext(ParticipantContext context) {
-        var identityHubHost = didAuthority.identityHubHost();
+        var identityHubHost = identityHubHostResolver.resolve();
+        if (identityHubHost.isEmpty()) {
+            log.debug("Data space provisioning: participant context {} not provisioned: {}",
+                    context.participantId(), IdentityHubHostResolver.UNRESOLVED_REASON);
+            return false;
+        }
         var participantId = context.participantId();
 
         var did = boundDidOf(context);
         var existingDid = identityHubClient.contextDid(participantId);
         requireNoHubDidDrift(participantId, existingDid, did);
 
-        var anchorConfirmed = createIdentityHubContext(context, did, identityHubHost);
-        ensureControlPlaneContext(participantId, did, identityHubHost);
+        var anchorConfirmed = createIdentityHubContext(context, did, identityHubHost.get());
+        ensureControlPlaneContext(participantId, did, identityHubHost.get());
         if (existingDid.isEmpty()) {
             log.info("Data space provisioning: participant context {} created", participantId);
         }
@@ -275,7 +287,10 @@ public class DataspaceProvisioningService {
      * @param did     the DID the identity hub serves for it, as read by {@link #readContextStatus}
      */
     public void ensureControlPlaneContext(ParticipantContext context, Did did) {
-        ensureControlPlaneContext(context.participantId(), did, didAuthority.identityHubHost());
+        identityHubHostResolver.resolve().ifPresentOrElse(
+                host -> ensureControlPlaneContext(context.participantId(), did, host),
+                () -> log.debug("Data space provisioning: Control Plane records of {} not applied: {}",
+                        context.participantId(), IdentityHubHostResolver.UNRESOLVED_REASON));
     }
 
     private void ensureControlPlaneContext(String participantId, Did did, String identityHubHost) {
@@ -776,7 +791,7 @@ public class DataspaceProvisioningService {
 
     private String stsTokenUrl(String identityHubHost) {
         return "https://%s:%d/api/sts/token"
-                .formatted(identityHubHost, adminServiceProperties.getDataspace().getIdentityHubStsPort());
+                .formatted(DidAuthority.canonicalHost(identityHubHost), adminServiceProperties.getDataspace().getIdentityHubStsPort());
     }
 
     private String holderPid(String base, int slot) {

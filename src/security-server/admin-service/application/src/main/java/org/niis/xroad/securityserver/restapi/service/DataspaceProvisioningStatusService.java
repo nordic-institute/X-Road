@@ -30,6 +30,7 @@ import ee.ria.xroad.common.identifier.ClientId;
 
 import jakarta.annotation.Nullable;
 import lombok.RequiredArgsConstructor;
+import org.niis.xroad.common.core.exception.XrdRuntimeException;
 import org.niis.xroad.globalconf.GlobalConfProvider;
 import org.niis.xroad.securityserver.restapi.repository.DsParticipantRepository;
 import org.niis.xroad.securityserver.restapi.scheduling.DataspaceParticipantProvisioningWorker;
@@ -64,6 +65,7 @@ public class DataspaceProvisioningStatusService {
     private final DsParticipantRepository dsParticipantRepository;
     private final OwnSecurityServerResolver ownSecurityServerResolver;
     private final GlobalConfProvider globalConfProvider;
+    private final IdentityHubHostResolver identityHubHostResolver;
 
     /**
      * Returns a snapshot of the current provisioning status. Deliberately not transactional: the context
@@ -91,7 +93,7 @@ public class DataspaceProvisioningStatusService {
                 .forEach(context -> memberPublications.put(context.participantId(),
                         readMemberPublication(context, memberRows, differences)));
 
-        return new DataspaceStatus(true, authCertRegistered, readServerStatus(system, dspBaseUrl, differences),
+        return new DataspaceStatus(true, authCertRegistered, readServerStatus(system, dspBaseUrl, differences, address),
                 contextStatuses, memberPublications);
     }
 
@@ -113,12 +115,21 @@ public class DataspaceProvisioningStatusService {
     }
 
     private ServerStatus readServerStatus(Optional<DsParticipantEntity> system, @Nullable String dspBaseUrl,
-            Differences differences) {
+            Differences differences, OwnAddress address) {
         var state = system.map(DsParticipantEntity::getPublicationState).orElse(PublicationState.NOT_SENT);
         var mismatch = differences.systemMismatch();
         return new ServerStatus(readinessPredicates.isDataspaceReady(), dspBaseUrl,
                 state, system.map(DsParticipantEntity::getPublicationReason).orElse(null),
-                mismatch.systemDid(), mismatch.dspBaseUrl(), differences.hostStatus());
+                mismatch.systemDid(), mismatch.dspBaseUrl(), differences.hostStatus(), identityHubHostReason(address));
+    }
+
+    @Nullable
+    private String identityHubHostReason(OwnAddress address) {
+        try {
+            return identityHubHostResolver.resolve(address).isEmpty() ? IdentityHubHostResolver.unresolvedReason(address) : null;
+        } catch (XrdRuntimeException e) {
+            return e.getDetails();
+        }
     }
 
     /**
@@ -163,6 +174,7 @@ public class DataspaceProvisioningStatusService {
      * @param dspBaseUrlMismatch whether globalconf announces another, not stale, DSP base URL than the built one
      *                           while the SYSTEM values are submitted or published
      * @param hostStatus         whether the DIDs of the active bindings carry the registered address as their host
+     * @param identityHubHostReason why the identity hub host cannot be determined, {@code null} when it can
      */
     public record ServerStatus(
             boolean dataspaceReady,
@@ -171,7 +183,8 @@ public class DataspaceProvisioningStatusService {
             @Nullable String publicationReason,
             boolean systemDidMismatch,
             boolean dspBaseUrlMismatch,
-            HostStatus hostStatus
+            HostStatus hostStatus,
+            @Nullable String identityHubHostReason
     ) {
     }
 }
