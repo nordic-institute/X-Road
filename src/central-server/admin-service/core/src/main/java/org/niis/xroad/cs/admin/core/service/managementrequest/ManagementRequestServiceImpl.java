@@ -65,6 +65,7 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Function;
+import java.util.function.UnaryOperator;
 import java.util.stream.Collectors;
 
 import static org.niis.xroad.cs.admin.api.exception.ErrorMessage.MR_INVALID_STATE;
@@ -133,7 +134,7 @@ public class ManagementRequestServiceImpl implements ManagementRequestService {
         }
     }
 
-    private Function<String, String> memberNameResolver(List<DidBatchJson.Entry> entries) {
+    private UnaryOperator<String> memberNameResolver(List<DidBatchJson.Entry> entries) {
         var memberIdByEntryId = entries.stream()
                 .map(DidBatchJson.Entry::memberId)
                 .distinct()

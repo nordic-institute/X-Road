@@ -34,7 +34,7 @@ import org.niis.xroad.cs.admin.core.entity.converter.DidBatchJson;
 
 import java.util.List;
 import java.util.Objects;
-import java.util.function.Function;
+import java.util.function.UnaryOperator;
 import java.util.stream.IntStream;
 
 /**
@@ -55,7 +55,7 @@ class MemberDidRegistrationDetailsAssembler {
      */
     static List<MemberDidRegistrationDetailsEntry> assemble(List<DidBatchJson.Entry> entries,
                                                             @Nullable List<DidBatchJson.Result> results,
-                                                            Function<String, String> memberNames) {
+                                                            UnaryOperator<String> memberNames) {
         var storedResults = Objects.requireNonNullElse(results, List.<DidBatchJson.Result>of());
         return IntStream.range(0, entries.size())
                 .mapToObj(i -> {
