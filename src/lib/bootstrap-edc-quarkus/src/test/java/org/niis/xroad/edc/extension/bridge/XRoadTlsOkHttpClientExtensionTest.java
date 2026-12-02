@@ -44,6 +44,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -88,6 +89,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
@@ -280,28 +282,54 @@ class XRoadTlsOkHttpClientExtensionTest {
     }
 
     @Test
-    void withNoConfiguredValueTheDispatcherUsesTheDefaultPerHostLimitAndMaxRequestsIsAtLeastThat() throws Exception {
+    void withNoConfiguredValueTheDispatcherUsesTheDefaultLimits() throws Exception {
         var ca = selfSignedCa("Any CA");
         startHttpsServer(issueLeaf(ca, "any"));
         stubContext(List.of(connectorTlsCaInfo("any", ca.certificate())));
 
         var client = new XRoadTlsOkHttpClientExtension().okHttpClient(context);
 
+        assertThat(client.dispatcher().getMaxRequests()).isEqualTo(64);
         assertThat(client.dispatcher().getMaxRequestsPerHost()).isEqualTo(8);
-        assertThat(client.dispatcher().getMaxRequests()).isGreaterThanOrEqualTo(8);
+        assertThat(client.connectTimeoutMillis()).isEqualTo(10_000);
+        assertThat(client.readTimeoutMillis()).isEqualTo(10_000);
+        verify(context).getSetting("edc.http.client.max.requests", 64);
+        verify(context).getSetting("edc.http.client.max.requests.per.host", 8);
     }
 
     @Test
-    void aConfiguredValueReachesTheDispatcherAndMaxRequestsIsNeverBelowIt() throws Exception {
+    void configuredLimitsReachTheDispatcherAsGivenWithoutRaisingTheTotal() throws Exception {
         var ca = selfSignedCa("Any CA");
         startHttpsServer(issueLeaf(ca, "any"));
         stubContext(List.of(connectorTlsCaInfo("any", ca.certificate())));
-        lenient().when(context.getSetting("xroad.dsp.outbound-http.max-requests-per-host", 8)).thenReturn(200);
+        lenient().when(context.getSetting("edc.http.client.max.requests", 64)).thenReturn(20);
+        lenient().when(context.getSetting("edc.http.client.max.requests.per.host", 8)).thenReturn(200);
 
         var client = new XRoadTlsOkHttpClientExtension().okHttpClient(context);
 
+        assertThat(client.dispatcher().getMaxRequests()).isEqualTo(20);
         assertThat(client.dispatcher().getMaxRequestsPerHost()).isEqualTo(200);
-        assertThat(client.dispatcher().getMaxRequests()).isGreaterThanOrEqualTo(200);
+    }
+
+    @ParameterizedTest(name = "{0} = {1}")
+    @CsvSource({
+            "edc.http.client.max.requests, 0",
+            "edc.http.client.max.requests, -3",
+            "edc.http.client.max.requests.per.host, 0",
+            "edc.http.client.max.requests.per.host, -3"
+    })
+    void aLimitBelowOneWarnsAndFallsBackToThatKeysDefault(String key, int value) throws Exception {
+        var ca = selfSignedCa("Any CA");
+        startHttpsServer(issueLeaf(ca, "any"));
+        stubContext(List.of(connectorTlsCaInfo("any", ca.certificate())));
+        int defaultValue = key.endsWith("per.host") ? 8 : 64;
+        lenient().when(context.getSetting(key, defaultValue)).thenReturn(value);
+
+        var client = new XRoadTlsOkHttpClientExtension().okHttpClient(context);
+
+        assertThat(client.dispatcher().getMaxRequests()).isEqualTo(64);
+        assertThat(client.dispatcher().getMaxRequestsPerHost()).isEqualTo(8);
+        verify(monitor).warning(contains(key + " must be at least 1, got " + value + "; using " + defaultValue));
     }
 
     @Test
@@ -329,7 +357,7 @@ class XRoadTlsOkHttpClientExtensionTest {
         // PeriodicMaterialReloader.schedule a zero-second interval and blow up scheduleWithFixedDelay.
         lenient().when(context.getSetting(anyString(), anyLong()))
                 .thenAnswer(invocation -> invocation.getArgument(1));
-        // Same reasoning as the anyLong() stub above, for the int-typed per-host limit setting.
+        // Same reasoning as the anyLong() stub above, for the int-typed request limit settings.
         lenient().when(context.getSetting(anyString(), anyInt()))
                 .thenAnswer(invocation -> invocation.getArgument(1));
     }

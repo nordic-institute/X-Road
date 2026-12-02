@@ -48,9 +48,8 @@ import static org.niis.xroad.common.properties.config.Validator.range;
  * <p>A key is consumed in one of three ways. An EDC extension reads a key through
  * {@code ServiceExtensionContext.getSetting}: the control-plane extensions read the catalog cache keys, the
  * built-in services keys, the issuer-trust refresh interval, the task-poll worker count, the datasource pool
- * size and the outbound per-host request limit, and the Issuer Service's DID resolution extension reads the
- * DID resolution fetch timeout. An X-Road process reads a key
- * through {@code XRoadConfig}: the admin
+ * size, and the Issuer Service's DID resolution extension reads the DID resolution fetch timeout.
+ * An X-Road process reads a key through {@code XRoadConfig}: the admin
  * service reads both port keys through {@code AdminServiceProperties.Dataspace.getDidPort()} and
  * {@code getDspPort()}, and the issuer data extensions of the control plane and the Identity Hub read the
  * {@code issuer-data} keys. An application configuration interpolates a
@@ -68,7 +67,6 @@ public final class DspConfigKeys implements ConfigKeyProvider {
     private static final Prefix ISSUER_TRUST = DSP.subPrefix("issuer-trust");
     private static final Prefix DID_RESOLUTION = DSP.subPrefix("did-resolution");
     private static final Prefix TASK_POLL = DSP.subPrefix("task-poll");
-    private static final Prefix OUTBOUND_HTTP = DSP.subPrefix("outbound-http");
     private static final Prefix CONTROL_PLANE_POOL = DSP.subPrefix("control-plane").subPrefix("pool");
     private static final Prefix ISSUER_DATA = DSP.subPrefix("issuer-data");
     private static final Prefix ISSUER_DATA_CACHE = ISSUER_DATA.subPrefix("cache");
@@ -167,14 +165,6 @@ public final class DspConfigKeys implements ConfigKeyProvider {
     public static final ConfigKey<Integer> TASK_POLL_WORKERS = TASK_POLL
             .integer("workers")
             .withDefaultValue(4)
-            .withValidator(range(1, Integer.MAX_VALUE))
-            .publishedToFramework()
-            .build();
-
-    /** {@code xroad.dsp.outbound-http.max-requests-per-host}. */
-    public static final ConfigKey<Integer> OUTBOUND_HTTP_MAX_REQUESTS_PER_HOST = OUTBOUND_HTTP
-            .integer("max-requests-per-host")
-            .withDefaultValue(8)
             .withValidator(range(1, Integer.MAX_VALUE))
             .publishedToFramework()
             .build();

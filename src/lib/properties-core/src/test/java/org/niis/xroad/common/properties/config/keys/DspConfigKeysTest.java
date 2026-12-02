@@ -66,7 +66,6 @@ class DspConfigKeysTest {
             "xroad.dsp.issuer-trust.refresh-interval-seconds",
             "xroad.dsp.did-resolution.fetch-timeout-ms",
             "xroad.dsp.task-poll.workers",
-            "xroad.dsp.outbound-http.max-requests-per-host",
             "xroad.dsp.control-plane.pool.max-total",
             "xroad.dsp.control-plane.pool.max-idle");
 
@@ -131,14 +130,6 @@ class DspConfigKeysTest {
         assertThat(DspConfigKeys.TASK_POLL_WORKERS.validate(-1).valid()).isFalse();
         assertThat(DspConfigKeys.TASK_POLL_WORKERS.validate(1).valid()).isTrue();
         assertThat(DspConfigKeys.TASK_POLL_WORKERS.convertedDefaultValue()).isEqualTo(4);
-    }
-
-    @Test
-    void outboundHttpMaxRequestsPerHostRejectsLessThanOneAndAcceptsDefault() {
-        assertThat(DspConfigKeys.OUTBOUND_HTTP_MAX_REQUESTS_PER_HOST.validate(0).valid()).isFalse();
-        assertThat(DspConfigKeys.OUTBOUND_HTTP_MAX_REQUESTS_PER_HOST.validate(-1).valid()).isFalse();
-        assertThat(DspConfigKeys.OUTBOUND_HTTP_MAX_REQUESTS_PER_HOST.validate(1).valid()).isTrue();
-        assertThat(DspConfigKeys.OUTBOUND_HTTP_MAX_REQUESTS_PER_HOST.convertedDefaultValue()).isEqualTo(8);
     }
 
     @Test

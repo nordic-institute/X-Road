@@ -79,7 +79,6 @@ class FrameworkPublishedConfigTest {
             "xroad.dataspace.issuer.health-check-listen-address",
             "xroad.dataspace.issuer.health-check-port",
             "xroad.dsp.task-poll.workers",
-            "xroad.dsp.outbound-http.max-requests-per-host",
             "xroad.dsp.control-plane.pool.max-total",
             "xroad.dsp.control-plane.pool.max-idle",
             "xroad.dsp.issuer-data.download-wait",

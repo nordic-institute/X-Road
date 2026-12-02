@@ -35,7 +35,6 @@ import org.eclipse.edc.spi.EdcException;
 import org.eclipse.edc.spi.monitor.Monitor;
 import org.eclipse.edc.spi.system.ServiceExtension;
 import org.eclipse.edc.spi.system.ServiceExtensionContext;
-import org.niis.xroad.common.properties.config.keys.DspConfigKeys;
 import org.niis.xroad.edc.reload.PeriodicMaterialReloader;
 import org.niis.xroad.edc.trust.ConnectorTlsCaTrustManagerLoader;
 import org.niis.xroad.edc.trust.DelegatingTrustManager;
@@ -59,8 +58,9 @@ import java.time.Duration;
  * {@code approvedCA} list is never consulted.
  *
  * <p>It is also the only place that sets the client's concurrent-request limits: the {@link Dispatcher}'s
- * {@code maxRequestsPerHost} comes from {@link DspConfigKeys#OUTBOUND_HTTP_MAX_REQUESTS_PER_HOST}, and
- * {@code maxRequests} is raised to match it when the configured per-host limit exceeds the dispatcher default.
+ * {@code maxRequests} and {@code maxRequestsPerHost} come from EDC's {@code edc.http.client.max.requests} and
+ * {@code edc.http.client.max.requests.per.host} settings, defaulting to 64 and 8. Each limit is applied as
+ * configured; a value below 1 is replaced by that setting's default.
  *
  * <p>The {@code @Inject OkHttpClient} field makes EDC's dependency resolver run this extension after every other
  * extension that provides an {@code OkHttpClient}, so that this client is the last one registered.
@@ -83,6 +83,11 @@ public class XRoadTlsOkHttpClientExtension implements ServiceExtension {
     private static final String READ_TIMEOUT_SETTING = "edc.http.client.timeout.read";
     private static final long DEFAULT_CONNECT_TIMEOUT_SECONDS = 10;
     private static final long DEFAULT_READ_TIMEOUT_SECONDS = 10;
+    /** EDC's own setting keys for the dispatcher limits; X-Road defaults the per-host limit to 8 where EDC defaults to 5. */
+    private static final String MAX_REQUESTS_SETTING = "edc.http.client.max.requests";
+    private static final String MAX_REQUESTS_PER_HOST_SETTING = "edc.http.client.max.requests.per.host";
+    private static final int DEFAULT_MAX_REQUESTS = 64;
+    private static final int DEFAULT_MAX_REQUESTS_PER_HOST = 8;
 
     @Inject
     @SuppressWarnings("unused")
@@ -126,7 +131,8 @@ public class XRoadTlsOkHttpClientExtension implements ServiceExtension {
         return buildClient(listTrustManager,
                 Duration.ofSeconds(context.getSetting(CONNECT_TIMEOUT_SETTING, DEFAULT_CONNECT_TIMEOUT_SECONDS)),
                 Duration.ofSeconds(context.getSetting(READ_TIMEOUT_SETTING, DEFAULT_READ_TIMEOUT_SECONDS)),
-                resolveMaxRequestsPerHost(context, monitor));
+                resolveLimit(context, monitor, MAX_REQUESTS_SETTING, DEFAULT_MAX_REQUESTS),
+                resolveLimit(context, monitor, MAX_REQUESTS_PER_HOST_SETTING, DEFAULT_MAX_REQUESTS_PER_HOST));
     }
 
     @Override
@@ -160,13 +166,13 @@ public class XRoadTlsOkHttpClientExtension implements ServiceExtension {
     }
 
     private static OkHttpClient buildClient(X509ExtendedTrustManager trustManager, Duration connectTimeout, Duration readTimeout,
-                                            int maxRequestsPerHost) {
+                                            int maxRequests, int maxRequestsPerHost) {
         try {
             var sslContext = SSLContext.getInstance("TLS");
             sslContext.init(null, new TrustManager[] {trustManager}, null);
             var dispatcher = new Dispatcher();
+            dispatcher.setMaxRequests(maxRequests);
             dispatcher.setMaxRequestsPerHost(maxRequestsPerHost);
-            dispatcher.setMaxRequests(Math.max(dispatcher.getMaxRequests(), maxRequestsPerHost));
             return new OkHttpClient.Builder()
                     .sslSocketFactory(sslContext.getSocketFactory(), trustManager)
                     .connectTimeout(connectTimeout)
@@ -178,13 +184,11 @@ public class XRoadTlsOkHttpClientExtension implements ServiceExtension {
         }
     }
 
-    private static int resolveMaxRequestsPerHost(ServiceExtensionContext context, Monitor monitor) {
-        var key = DspConfigKeys.OUTBOUND_HTTP_MAX_REQUESTS_PER_HOST;
-        int defaultValue = key.convertedDefaultValue();
-        int configuredValue = context.getSetting(key.key(), defaultValue);
+    private static int resolveLimit(ServiceExtensionContext context, Monitor monitor, String setting, int defaultValue) {
+        int configuredValue = context.getSetting(setting, defaultValue);
         if (configuredValue < 1) {
             monitor.warning("%s: %s must be at least 1, got %d; using %d"
-                    .formatted(NAME, key.key(), configuredValue, defaultValue));
+                    .formatted(NAME, setting, configuredValue, defaultValue));
             return defaultValue;
         }
         return configuredValue;
