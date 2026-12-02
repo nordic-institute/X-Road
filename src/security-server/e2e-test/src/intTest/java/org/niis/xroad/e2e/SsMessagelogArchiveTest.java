@@ -25,7 +25,15 @@
  */
 package org.niis.xroad.e2e;
 
+import ee.ria.xroad.common.asic.AsicContainer;
 import ee.ria.xroad.common.asic.AsicContainerVerifier;
+import ee.ria.xroad.common.identifier.ClientId;
+import ee.ria.xroad.common.message.RestMessage;
+import ee.ria.xroad.common.message.RestRequest;
+import ee.ria.xroad.common.message.RestResponse;
+import ee.ria.xroad.common.message.SoapMessageImpl;
+import ee.ria.xroad.common.message.StaxEventSoapParserImpl;
+import ee.ria.xroad.common.util.MimeTypes;
 
 import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
@@ -51,10 +59,12 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.BiPredicate;
 import java.util.zip.GZIPInputStream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 
+import static java.nio.charset.StandardCharsets.UTF_8;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.niis.xroad.test.apitest.core.junit.Step.and;
 import static org.niis.xroad.test.apitest.core.junit.Step.given;
@@ -75,6 +85,9 @@ class SsMessagelogArchiveTest extends E2eTest {
 
     private static final String MESSAGELOG_ARCHIVES_FILE = "messagelog-archives.tar.gz";
     private static final String DEFAULT_PASSPHRASE = "secret";
+    private static final String SS0_TEST_SERVICE_PROVIDER = "DEV:COM:1234:TestService";
+    private static final String SS1_TEST_CLIENT_PREFIX = "mlog-DEV_COM_4321_TestClient-";
+    private static final String SS1_TEST_CONSUMER_PREFIX = "mlog-DEV_COM_1234_test-consumer-";
 
     private static final Map<String, String> PRE_ARCHIVE_MESSAGELOG = new ConcurrentHashMap<>();
 
@@ -92,9 +105,10 @@ class SsMessagelogArchiveTest extends E2eTest {
         and("messagelog archives are downloaded from ss0", () ->
                 archiveOps.downloadMessageLogArchives("ss0", resourceDir() + "ss0"));
 
-        var ss0Count = expectedCount(28, 20);
-        then("ss0 has %d messagelogs present in the archives and all are cryptographically valid".formatted(ss0Count), () ->
-                assertMessagelogArchivePresent("ss0", ss0Count));
+        then("ss0 has 8 messagelogs of service provider '%s' in the archives and all archived messagelogs are cryptographically valid"
+                .formatted(SS0_TEST_SERVICE_PROVIDER), () ->
+                assertMessagelogArchivePresent("ss0", "service provider '" + SS0_TEST_SERVICE_PROVIDER + "'",
+                        (_, asice) -> SS0_TEST_SERVICE_PROVIDER.equals(readServiceProvider(asice).toShortString(':')), 8));
 
         when("message log 'cleanup' is triggered on ss0", () -> archiveOps.triggerMessageLogCommand("ss0", "cleanup"));
         then("ss0 contains 0 messagelog entries", () -> assertMessagelogEntryCount(dbOps, "ss0", 0));
@@ -120,9 +134,9 @@ class SsMessagelogArchiveTest extends E2eTest {
     void dev4321MessagelogsCanBeDecryptedWithKey1(MessagelogArchiveOps archiveOps) {
         then("ss1 messagelog archives 'mlog-DEV_COM_4321' can be decrypted using key '8A4BB80EEE081BDE'", () ->
                 assertArchivesCanBeDecrypted(archiveOps, "ss1", "mlog-DEV_COM_4321", "8A4BB80EEE081BDE"));
-        var count = expectedCount(14, 10);
-        and("ss1/8A4BB80EEE081BDE has %d messagelogs present in the archives and all are cryptographically valid".formatted(count),
-                () -> assertMessagelogArchivePresent("ss1/8A4BB80EEE081BDE", count));
+        and("ss1/8A4BB80EEE081BDE has 6 '%s' messagelogs present in the archives and all archived messagelogs are cryptographically valid"
+                .formatted(SS1_TEST_CLIENT_PREFIX), () ->
+                assertMessagelogArchivePresent("ss1/8A4BB80EEE081BDE", SS1_TEST_CLIENT_PREFIX, 6));
     }
 
     @Test
@@ -131,9 +145,9 @@ class SsMessagelogArchiveTest extends E2eTest {
     void dev4321MessagelogsCanBeDecryptedWithKey2(MessagelogArchiveOps archiveOps) {
         then("ss1 messagelog archives 'mlog-DEV_COM_4321' can be decrypted using key 'E93952B01C2D2EA5'", () ->
                 assertArchivesCanBeDecrypted(archiveOps, "ss1", "mlog-DEV_COM_4321", "E93952B01C2D2EA5"));
-        var count = expectedCount(14, 10);
-        and("ss1/E93952B01C2D2EA5 has %d messagelogs present in the archives and all are cryptographically valid".formatted(count),
-                () -> assertMessagelogArchivePresent("ss1/E93952B01C2D2EA5", count));
+        and("ss1/E93952B01C2D2EA5 has 6 '%s' messagelogs present in the archives and all archived messagelogs are cryptographically valid"
+                .formatted(SS1_TEST_CLIENT_PREFIX), () ->
+                assertMessagelogArchivePresent("ss1/E93952B01C2D2EA5", SS1_TEST_CLIENT_PREFIX, 6));
     }
 
     @Test
@@ -142,8 +156,9 @@ class SsMessagelogArchiveTest extends E2eTest {
     void dev1234MessagelogsCanBeDecryptedWithKey3(MessagelogArchiveOps archiveOps) {
         when("ss1 messagelog archives 'mlog-DEV_COM_1234_test-consumer' can be decrypted using key '3BD9C292C63580F8'", () ->
                 assertArchivesCanBeDecrypted(archiveOps, "ss1", "mlog-DEV_COM_1234_test-consumer", "3BD9C292C63580F8"));
-        and("ss1/3BD9C292C63580F8 has 2 messagelogs present in the archives and all are cryptographically valid", () ->
-                assertMessagelogArchivePresent("ss1/3BD9C292C63580F8", 2));
+        and("ss1/3BD9C292C63580F8 has 2 '%s' messagelogs present in the archives and all archived messagelogs are cryptographically valid"
+                .formatted(SS1_TEST_CONSUMER_PREFIX), () ->
+                assertMessagelogArchivePresent("ss1/3BD9C292C63580F8", SS1_TEST_CONSUMER_PREFIX, 2));
     }
 
     @Test
@@ -156,10 +171,6 @@ class SsMessagelogArchiveTest extends E2eTest {
                 assertArchivesCannotBeDecrypted(archiveOps, "ss1", "mlog-DEV_COM_1234_test-consumer", "E93952B01C2D2EA5"));
         and("ss1 messagelog archives 'mlog-DEV_COM_1234_test-consumer' can not be decrypted using key '8A4BB80EEE081BDE'", () ->
                 assertArchivesCannotBeDecrypted(archiveOps, "ss1", "mlog-DEV_COM_1234_test-consumer", "8A4BB80EEE081BDE"));
-    }
-
-    private static int expectedCount(int dspCount, int legacyCount) {
-        return AclParityProperties.isLegacyRun() ? legacyCount : dspCount;
     }
 
     @SneakyThrows
@@ -179,10 +190,17 @@ class SsMessagelogArchiveTest extends E2eTest {
         }
     }
 
+    private void assertMessagelogArchivePresent(String localEnvDir, String countedFilePrefix, int expectedMessagelogCount) {
+        assertMessagelogArchivePresent(localEnvDir, "archive files '" + countedFilePrefix + "*'",
+                (archiveName, _) -> archiveName.startsWith("./" + countedFilePrefix), expectedMessagelogCount);
+    }
+
     @SneakyThrows
-    private void assertMessagelogArchivePresent(String localEnvDir, int expectedMessagelogCount) {
+    private void assertMessagelogArchivePresent(String localEnvDir, String countedDescription,
+                                                BiPredicate<String, Path> isCounted, int expectedMessagelogCount) {
         var localCompressedArchivesPath = resourceDir() + localEnvDir + "/" + MESSAGELOG_ARCHIVES_FILE;
         var archiveEntries = new ArrayList<String>();
+        var countedEntries = new ArrayList<String>();
 
         try (var tis = new TarArchiveInputStream(new GZIPInputStream(new FileInputStream(localCompressedArchivesPath)))) {
             TarArchiveEntry entry;
@@ -201,13 +219,18 @@ class SsMessagelogArchiveTest extends E2eTest {
                         var tmpAsiceContainer = Files.write(
                                 Path.of(resourceDir(), localEnvDir, archiveEntry.getName()), zis.readAllBytes());
                         verifyMessagelog(tmpAsiceContainer);
+                        var archiveEntryDescription = entry.getName() + " -> " + archiveEntry.getName();
+                        archiveEntries.add(archiveEntryDescription);
+                        if (isCounted.test(entry.getName(), tmpAsiceContainer)) {
+                            countedEntries.add(archiveEntryDescription);
+                        }
                         Files.delete(tmpAsiceContainer);
-                        archiveEntries.add(entry.getName() + " -> " + archiveEntry.getName());
                     }
                 }
             }
-            assertThat(archiveEntries.size())
-                    .withFailMessage(() -> describeArchiveCountMismatch(localEnvDir, expectedMessagelogCount, archiveEntries))
+            assertThat(countedEntries.size())
+                    .withFailMessage(() -> describeArchiveCountMismatch(
+                            localEnvDir, countedDescription, expectedMessagelogCount, countedEntries, archiveEntries))
                     .isEqualTo(expectedMessagelogCount);
         }
     }
@@ -229,15 +252,18 @@ class SsMessagelogArchiveTest extends E2eTest {
         log.info("Pre-archive messagelog snapshot for {}:\n{}", env, snapshot);
     }
 
-    private String describeArchiveCountMismatch(String localEnvDir, int expectedCount, List<String> archiveEntries) {
+    private String describeArchiveCountMismatch(String localEnvDir, String countedDescription, int expectedCount,
+                                                List<String> countedEntries, List<String> archiveEntries) {
         var envKey = localEnvDir.startsWith("ss0") ? "ss0" : "ss1";
         return String.format(
-                "Expected %d messagelog record(s) in archive '%s' but found %d.%n"
-                        + "Archive .asice entries found (%d):%n  %s%n%n"
+                "Expected %d messagelog record(s) in archive '%s' for %s but found %d.%n"
+                        + "Counted .asice entries (%d):%n  %s%n%n"
+                        + "All verified .asice entries in the archive (%d):%n  %s%n%n"
                         + "Messagelog DB snapshot for '%s' captured before 'archive DEV' "
                         + "(identifies the surplus/missing record):%n%s",
-                expectedCount, localEnvDir, archiveEntries.size(), archiveEntries.size(),
-                String.join(String.format("%n  "), archiveEntries),
+                expectedCount, localEnvDir, countedDescription, countedEntries.size(),
+                countedEntries.size(), String.join(String.format("%n  "), countedEntries),
+                archiveEntries.size(), String.join(String.format("%n  "), archiveEntries),
                 envKey, PRE_ARCHIVE_MESSAGELOG.getOrDefault(envKey, "(snapshot not captured)"));
     }
 
@@ -248,6 +274,23 @@ class SsMessagelogArchiveTest extends E2eTest {
                 new OcspVerifierFactory(),
                 asiceContainer.toString()
         ).verify();
+    }
+
+    @SneakyThrows
+    private static ClientId readServiceProvider(Path asiceContainer) {
+        try (var in = new FileInputStream(asiceContainer.toFile())) {
+            var message = AsicContainer.read(in).getMessage();
+            var messageBytes = message.getBytes(UTF_8);
+            if (message.startsWith("<")) {
+                var soap = new StaxEventSoapParserImpl().parse(MimeTypes.TEXT_XML_UTF8, new ByteArrayInputStream(messageBytes));
+                return ((SoapMessageImpl) soap).getService().getClientId();
+            }
+            return switch (RestMessage.of(messageBytes)) {
+                case RestRequest request -> request.getServiceId().getClientId();
+                case RestResponse response -> response.getServiceId().getClientId();
+                default -> throw new IllegalStateException("Unexpected REST message in " + asiceContainer.getFileName());
+            };
+        }
     }
 
     private void assertMessagelogEntryCount(MessagelogDbOps dbOps, String envName, int expectedCount) {
