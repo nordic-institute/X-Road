@@ -26,6 +26,8 @@
  */
 package org.niis.xroad.cs.admin.core.dataspace;
 
+import ee.ria.xroad.common.TestPortUtils;
+
 import com.google.protobuf.Any;
 import io.grpc.ManagedChannel;
 import io.grpc.ManagedChannelBuilder;
@@ -53,7 +55,6 @@ import org.niis.xroad.edc.issuer.provisioning.proto.RevokeCredentialReq;
 import org.niis.xroad.edc.issuer.provisioning.proto.RevokeCredentialResp;
 import org.niis.xroad.rpc.error.XrdRuntimeExceptionProto;
 
-import java.net.ServerSocket;
 import java.time.Duration;
 import java.util.concurrent.atomic.AtomicReference;
 
@@ -274,10 +275,7 @@ class IssuerProvisioningRpcClientTest {
      */
     @Test
     void canSignReturnsCannotSignWithIssuerServiceUnreachableCauseFastOnAClosedPort() throws Exception {
-        int closedPort;
-        try (var probe = new ServerSocket(0)) {
-            closedPort = probe.getLocalPort();
-        }
+        int closedPort = TestPortUtils.findRandomPort();
 
         var closedPortChannelFactory = mock(RpcChannelFactory.class);
         var closedPortChannelProperties = mock(IssuerProvisioningRpcChannelProperties.class);

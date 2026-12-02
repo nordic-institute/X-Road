@@ -26,6 +26,8 @@
  */
 package org.niis.xroad.cs.admin.core.dataspace;
 
+import ee.ria.xroad.common.TestPortUtils;
+
 import com.google.protobuf.Any;
 import com.google.protobuf.ByteString;
 import io.grpc.InsecureChannelCredentials;
@@ -58,7 +60,6 @@ import org.niis.xroad.edc.issuer.provisioning.proto.ResolveDidsReq;
 import org.niis.xroad.edc.issuer.provisioning.proto.ResolveDidsResp;
 import org.niis.xroad.rpc.error.XrdRuntimeExceptionProto;
 
-import java.net.ServerSocket;
 import java.time.Duration;
 import java.util.Arrays;
 import java.util.List;
@@ -248,10 +249,7 @@ class DidResolutionRpcClientTest {
 
     @Test
     void aStoppedIssuerServiceFailsAtOnceWithoutWaitingForReadiness() throws Exception {
-        int closedPort;
-        try (var socket = new ServerSocket(0)) {
-            closedPort = socket.getLocalPort();
-        }
+        int closedPort = TestPortUtils.findRandomPort();
         var closedChannel = ManagedChannelBuilder.forAddress("localhost", closedPort).usePlaintext().build();
         when(rpcChannelFactory.createChannel(channelProperties)).thenReturn(closedChannel);
         var stoppedClient = new DidResolutionRpcClient(rpcChannelFactory, channelProperties);
