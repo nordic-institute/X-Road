@@ -33,6 +33,7 @@ import ee.ria.xroad.common.util.TimeUtils;
 import com.google.common.cache.Cache;
 import org.bouncycastle.asn1.x509.CRLReason;
 import org.bouncycastle.cert.ocsp.CertificateStatus;
+import org.bouncycastle.cert.ocsp.OCSPException;
 import org.bouncycastle.cert.ocsp.OCSPResp;
 import org.bouncycastle.cert.ocsp.RevokedStatus;
 import org.bouncycastle.cert.ocsp.SingleResp;
@@ -43,6 +44,7 @@ import org.niis.xroad.common.core.exception.XrdRuntimeException;
 import org.niis.xroad.globalconf.GlobalConfProvider;
 import org.niis.xroad.test.globalconf.EmptyGlobalConf;
 
+import java.io.IOException;
 import java.lang.reflect.Field;
 import java.security.PrivateKey;
 import java.security.cert.X509Certificate;
@@ -54,7 +56,6 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.niis.xroad.common.core.exception.ErrorCode.CERT_VALIDATION;
 import static org.niis.xroad.common.core.exception.ErrorCode.INCORRECT_VALIDATION_INFO;
 
@@ -71,9 +72,12 @@ public class OcspVerifierTest {
 
     GlobalConfProvider globalConfProvider;
     X509Certificate subject;
+    X509Certificate anotherSubject;
     X509Certificate issuer;
     X509Certificate signer;
     PrivateKey signerKey;
+    X509Certificate unauthorizedSigner;
+    PrivateKey unauthorizedSignerKey;
 
     /**
      * Test that verifying OCSP response against an invalid certificate fails.
@@ -255,11 +259,167 @@ public class OcspVerifierTest {
 
         OcspVerifier verifier =
                 ocspVerifierFactory.create(globalConfProvider, new OcspVerifierOptions(true));
-        verifier.verifyValidity(ocsp, subject, issuer);
         Field field = OcspVerifierFactory.class.getDeclaredField("responseValidityCache");
         field.setAccessible(true);
         Cache<String, SingleResp> cache = (Cache<String, SingleResp>) field.get(ocspVerifierFactory);
-        assertTrue(cache != null && cache.size() > 0, "Cache should be filled");
+
+        verifier.verifyValidity(ocsp, subject, issuer);
+        SingleResp first = cache.asMap().values().iterator().next();
+        verifier.verifyValidity(ocsp, subject, issuer);
+
+        assertThat(cache.size()).isEqualTo(1);
+        assertThat(cache.asMap().values().iterator().next()).isSameAs(first);
+    }
+
+    /**
+     * A response cached for one subject certificate is rejected when the same response is then checked
+     * for a different subject certificate under the same issuer, on the same verifier.
+     */
+    @Test
+    void cachedResponseRejectedForDifferentSubject() throws Exception {
+        Date thisUpdate = Date.from(TimeUtils.now().plus(1, ChronoUnit.DAYS));
+        OCSPResp ocsp = OcspTestUtils.createOCSPResponse(subject, issuer,
+                signer, signerKey, CertificateStatus.GOOD, thisUpdate, null);
+
+        var verifier = ocspVerifierFactory.create(globalConfProvider, new OcspVerifierOptions(true));
+        verifier.verifyValidityAndStatus(ocsp, subject, issuer);
+
+        assertThatThrownBy(() -> verifier.verifyValidityAndStatus(ocsp, anotherSubject, issuer))
+                .isInstanceOfSatisfying(XrdRuntimeException.class,
+                        ce -> assertThat(ce.getErrorCode()).isEqualTo(INCORRECT_VALIDATION_INFO.code()));
+    }
+
+    /**
+     * {@code verifyValidity} accepts a fresh REVOKED response, because it does not check the status.
+     * {@code verifyValidityAndStatus} on the same verifier then rejects the same response on its status.
+     */
+    @Test
+    void verifyValidityAcceptsRevokedResponseThatVerifyValidityAndStatusRejects() throws Exception {
+        Date thisUpdate = Date.from(TimeUtils.now().plus(1, ChronoUnit.DAYS));
+        OCSPResp ocsp = OcspTestUtils.createOCSPResponse(subject, issuer, signer, signerKey,
+                new RevokedStatus(new Date(), CRLReason.unspecified), thisUpdate, null);
+
+        var verifier = ocspVerifierFactory.create(globalConfProvider, new OcspVerifierOptions(true));
+        verifier.verifyValidity(ocsp, subject, issuer);
+
+        assertThatThrownBy(() -> verifier.verifyValidityAndStatus(ocsp, subject, issuer))
+                .isInstanceOfSatisfying(XrdRuntimeException.class,
+                        ce -> assertThat(ce.getErrorCode()).isEqualTo(CERT_VALIDATION.code()));
+    }
+
+    /**
+     * A response with the same {@code hashCode()} as a genuine REVOKED response that already filled the
+     * cache must still be rejected, because its own signer is not authorized.
+     */
+    @Test
+    void lookAlikeResponseAfterRevokedIsRejected() throws Exception {
+        Date thisUpdate = Date.from(TimeUtils.now().plus(1, ChronoUnit.DAYS));
+        OCSPResp genuineRevoked = OcspTestUtils.createOCSPResponse(subject, issuer, signer, signerKey,
+                new RevokedStatus(new Date(), CRLReason.unspecified), thisUpdate, null);
+        OCSPResp lookAlike = lookAlikeOf(genuineRevoked, thisUpdate);
+
+        var verifier = ocspVerifierFactory.create(globalConfProvider, new OcspVerifierOptions(true));
+        assertThatThrownBy(() -> verifier.verifyValidityAndStatus(genuineRevoked, subject, issuer))
+                .isInstanceOfSatisfying(XrdRuntimeException.class,
+                        ce -> assertThat(ce.getErrorCode()).isEqualTo(CERT_VALIDATION.code()));
+
+        assertThatThrownBy(() -> verifier.verifyValidityAndStatus(lookAlike, subject, issuer))
+                .isInstanceOfSatisfying(XrdRuntimeException.class,
+                        ce -> assertThat(ce.getErrorCode()).isEqualTo(INCORRECT_VALIDATION_INFO.code()));
+    }
+
+    /**
+     * The same as {@link #lookAlikeResponseAfterRevokedIsRejected()}, but a genuine GOOD response fills
+     * the cache first.
+     */
+    @Test
+    void lookAlikeResponseAfterGoodIsRejected() throws Exception {
+        Date thisUpdate = Date.from(TimeUtils.now().plus(1, ChronoUnit.DAYS));
+        OCSPResp genuineGood = OcspTestUtils.createOCSPResponse(subject, issuer, signer, signerKey,
+                CertificateStatus.GOOD, thisUpdate, null);
+        OCSPResp lookAlike = lookAlikeOf(genuineGood, thisUpdate);
+
+        var verifier = ocspVerifierFactory.create(globalConfProvider, new OcspVerifierOptions(true));
+        verifier.verifyValidityAndStatus(genuineGood, subject, issuer);
+
+        assertThatThrownBy(() -> verifier.verifyValidityAndStatus(lookAlike, subject, issuer))
+                .isInstanceOfSatisfying(XrdRuntimeException.class,
+                        ce -> assertThat(ce.getErrorCode()).isEqualTo(INCORRECT_VALIDATION_INFO.code()));
+    }
+
+    /**
+     * A response with the same encoded bytes as a genuine REVOKED response that already filled the cache,
+     * but whose parsed object reports GOOD, is rejected on the cached REVOKED status.
+     */
+    @Test
+    void cachedStatusNotOverriddenByLaterResponseObject() throws Exception {
+        Date thisUpdate = Date.from(TimeUtils.now().plus(1, ChronoUnit.DAYS));
+        OCSPResp genuineRevoked = OcspTestUtils.createOCSPResponse(subject, issuer, signer, signerKey,
+                new RevokedStatus(new Date(), CRLReason.unspecified), thisUpdate, null);
+        OCSPResp goodParse = OcspTestUtils.createOCSPResponse(subject, issuer, signer, signerKey,
+                CertificateStatus.GOOD, thisUpdate, null);
+        OCSPResp sameBytesDifferentParse = withResponseObjectFrom(genuineRevoked, goodParse);
+
+        var verifier = ocspVerifierFactory.create(globalConfProvider, new OcspVerifierOptions(true));
+        assertThatThrownBy(() -> verifier.verifyValidityAndStatus(genuineRevoked, subject, issuer))
+                .isInstanceOfSatisfying(XrdRuntimeException.class,
+                        ce -> assertThat(ce.getErrorCode()).isEqualTo(CERT_VALIDATION.code()));
+
+        assertThatThrownBy(() -> verifier.verifyValidityAndStatus(sameBytesDifferentParse, subject, issuer))
+                .isInstanceOfSatisfying(XrdRuntimeException.class,
+                        ce -> assertThat(ce.getErrorCode()).isEqualTo(CERT_VALIDATION.code()));
+    }
+
+    private OCSPResp lookAlikeOf(OCSPResp genuineResponse, Date thisUpdate) throws Exception {
+        OCSPResp lookAlike = withSameHashCode(
+                OcspTestUtils.createOCSPResponse(subject, issuer, unauthorizedSigner, unauthorizedSignerKey,
+                        CertificateStatus.GOOD, thisUpdate, null),
+                genuineResponse.hashCode());
+        assertThat(lookAlike).hasSameHashCodeAs(genuineResponse);
+        return lookAlike;
+    }
+
+    private static OCSPResp withSameHashCode(OCSPResp response, int sameHashCode) throws IOException {
+        return new SameHashCodeOcspResp(response, sameHashCode);
+    }
+
+    private static OCSPResp withResponseObjectFrom(OCSPResp encodedSource, OCSPResp responseObjectSource)
+            throws IOException {
+        return new SameEncodingDifferentParseOcspResp(encodedSource, responseObjectSource);
+    }
+
+    private static final class SameHashCodeOcspResp extends OCSPResp {
+        private final int sameHashCode;
+
+        private SameHashCodeOcspResp(OCSPResp delegate, int sameHashCode) throws IOException {
+            super(delegate.getEncoded());
+            this.sameHashCode = sameHashCode;
+        }
+
+        @Override
+        public int hashCode() {
+            return sameHashCode;
+        }
+
+        @Override
+        public boolean equals(Object obj) {
+            return super.equals(obj);
+        }
+    }
+
+    private static final class SameEncodingDifferentParseOcspResp extends OCSPResp {
+        private final OCSPResp responseObjectSource;
+
+        private SameEncodingDifferentParseOcspResp(OCSPResp encodedSource, OCSPResp responseObjectSource)
+                throws IOException {
+            super(encodedSource.getEncoded());
+            this.responseObjectSource = responseObjectSource;
+        }
+
+        @Override
+        public Object getResponseObject() throws OCSPException {
+            return responseObjectSource.getResponseObject();
+        }
     }
 
     /**
@@ -283,6 +443,18 @@ public class OcspVerifierTest {
         if (subject == null) {
             subject = TestCertUtil.getCertChainCert("user_0.p12");
             assertNotNull(subject);
+        }
+
+        if (anotherSubject == null) {
+            anotherSubject = TestCertUtil.getCertChainCert("user_4.p12");
+            assertNotNull(anotherSubject);
+        }
+
+        if (unauthorizedSigner == null) {
+            unauthorizedSigner = TestCertUtil.getCa2TestOrg().certChain[0];
+            assertNotNull(unauthorizedSigner);
+            unauthorizedSignerKey = TestCertUtil.getCa2TestOrg().key;
+            assertNotNull(unauthorizedSignerKey);
         }
     }
 

@@ -372,7 +372,8 @@
     "source": "Origen",
     "status": "Estado",
     "subject": "Sujeto",
-    "subsystemCode": "Código de subsistema"
+    "subsystemCode": "Código de subsistema",
+    "systemValuesInformation": "Valores SYSTEM enviados para Registración"
   },
   "managementRequests": {
     "addCertificate": "Agregar certificado",

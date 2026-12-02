@@ -2,7 +2,7 @@
 
 **X-ROAD 8**
 
-Version: 1.7
+Version: 1.8
 Doc. ID: IG-SS-8-UPGRADE
 
 ---
@@ -18,7 +18,8 @@ Doc. ID: IG-SS-8-UPGRADE
 | 18.11.2026 | 1.4     | Added the DID and DSP port choice in the upgrade wizard                                                             | Justas Samuolis    |
 | 27.11.2026 | 1.5     | Update supported Ubuntu versions                                                                                    | Petteri Kivimäki   |
 | 23.11.2026 | 1.6     | Added the chapter [Upgrading External Operational Monitoring Daemon Host](#upgrading-external-operational-monitoring-daemon-host) | Eneli Reimets      |
-| 27.11.2026 | 1.7     | Preflight, resume, PIN migration and cleanup behaviour, memory, disk and port prerequisites, dataspace post-upgrade steps, identity hub host, dataspace TLS certificate and ACME challenge port, rollback, log files, release-neutral wording | Andres Rosenthal   |
+| 30.11.2026 | 1.7     | Added the note on member DID publication                                   | Justas Samuolis    |
+| 02.12.2026 | 1.8     | Preflight, resume, PIN migration and cleanup behaviour, memory, disk and port prerequisites, dataspace post-upgrade steps, identity hub host, dataspace TLS certificate and ACME challenge port, rollback, log files, release-neutral wording | Andres Rosenthal   |
 
 ## License
 
@@ -886,6 +887,8 @@ On Ubuntu, the filter hides only the lines with the status `rc` (removed, config
 **4. Send a test request** through the Security Server (use your existing client tooling) and confirm a successful response.
 
 **5. Inspect the upgrade log** for any warnings. The log file is written to the working directory from which the wizard was invoked, named `xroad-upgrade-<timestamp>.log` (the bootstrap one-liner places it next to where you ran the `curl ... | sudo bash` command).
+
+**6. Check the dataspace publication.** The SYSTEM DID and the Dataspace Protocol (DSP) base URL of the Security Server are published on their own. The member DIDs wait until the management Security Server offers the management service `memberDidReg`. The operator of the management Security Server does that step once for the instance, with the Service Administrator role; the other Security Servers need no action. See [Enable memberDidReg on the management Security Server](ig-cs_x-road_v8_central_server_upgrade_guide.md#enable-memberdidreg-on-the-management-security-server) in the Central Server Upgrade Guide for the step and the symptoms.
 
 ## Post-upgrade Dataspace
 

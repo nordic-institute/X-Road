@@ -56,18 +56,17 @@ import static org.niis.xroad.test.apitest.core.junit.Step.when;
  * the deadlines is covered by unit tests; the maximum age keeps its default during the outage and is set to 0 only
  * to end it.
  *
- * <p>Every failure of the transfer reaches the client as the same HTTP 500 from the consumer's proxy, whatever
- * status the provider answered. The scenario therefore expects a failure that is neither a success nor
- * {@code access_denied} nor a rejected agreement token, and reads the cause from ss0's control plane log. ss0 is its
- * own provider, so its control plane warns once for each 503 caused by unusable issuer data. The restart empties
- * every in-memory copy of issuer data, so a call after it counts as a new verification when the provider's control
- * plane logs an incoming transfer request during that call; the Issuer Service is stopped, so the stored copies
- * served it.
+ * <p>Once the maximum age reaches 0, the provider's control plane cannot verify the consumer's request token and
+ * answers the same way it would for a rejected one, so the scenario expects the client to see {@code access_denied}.
+ * It reads the actual cause from ss0's control plane log: ss0 is its own provider, so its control plane warns once
+ * for each 503 caused by unusable issuer data. The restart empties every in-memory copy of issuer data, so a call
+ * after it counts as a new verification when the provider's control plane logs an incoming transfer request during
+ * that call; the Issuer Service is stopped, so the stored copies served it.
  *
  * <p>The scenario changes the Central Server's global configuration and stops a service, so it is {@link Isolated}
  * (the suite runs serially in {@link Order} order) and restores the Issuer Service and the default maximum age
  * when it ends, also on failure. It needs {@link IssuerOutageOps}, which only the compose adapter implements,
- * and self-skips elsewhere via {@link Assumptions}.
+ * and self-skips elsewhere via {@link Assumptions}. It also skips in a legacy ACL run, which has no Issuer Service.
  */
 @DisplayName("SS dataspace - verification survives a short Issuer Service outage")
 @Slf4j
@@ -108,6 +107,9 @@ class SsIssuerOutageTest extends E2eTest {
     @Test
     @DisplayName("Calls survive the outage and a restart, fail once the maximum age is 0 and recover")
     void callsSurviveTheOutageAcrossARestart(E2eEnvironment env) {
+        Assumptions.assumeFalse(AclParityProperties.isLegacyRun(),
+                "a legacy run has no Issuer Service to stop, and every call is unnegotiated, so the provider verifies "
+                        + "no credential");
         Assumptions.assumeTrue(env instanceof IssuerOutageOps candidate && candidate.ss0RunsSeparateDataspaceServices(),
                 () -> "%s cannot stop the Issuer Service and restart ss0's dataspace services"
                         .formatted(env.getClass().getSimpleName()));
@@ -144,8 +146,9 @@ class SsIssuerOutageTest extends E2eTest {
             timeline(outageStart, "maximum age 0 delivered to ss0");
 
             var unavailableAnswersBefore = ops.countSs0ControlPlaneLogLines(ISSUER_DATA_UNAVAILABLE);
-            then("calls fail on the consumer side, not with access_denied or a rejected token",
-                    () -> awaitVerdict(env, outageStart, "call after the maximum age 0", Verdict.CONSUMER_FAILED,
+            then("the call fails with access_denied because the provider cannot verify the token and answers like a "
+                            + "rejection",
+                    () -> awaitVerdict(env, outageStart, "call after the maximum age 0", Verdict.ACCESS_DENIED,
                             FAILURE_TIMEOUT, FAILURE_POLL_INTERVAL));
             timeline(outageStart, "first consumer failure seen");
             and("the provider answered 503 because no usable copy of the issuer data remains",
