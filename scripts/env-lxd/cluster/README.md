@@ -13,7 +13,7 @@ A two-node Central Server cluster on LXD, built from the packages of this checko
 Limits:
 
 - `start-cluster.sh` initialises both nodes through hurl (see [Initialisation](#initialisation)): instance identifier `DEV`, the development token PIN, token login through the admin API and signer autologin. The standalone cluster has no signing keys, CA, timestamping service or members, so it generates no global configuration. In the dev env profile, `setup.hurl` creates the signing keys of node 1 and `create-signing-keys.sh` those of the other nodes (see [Signing keys](#signing-keys)).
-- In the dev env profile, `start-env.sh` runs `start-cluster.sh --skip-init-nodes`, then `setup.hurl` (full setup through node 1), then `init-nodes.sh` for all nodes, then `create-signing-keys.sh`. Both nodes end initialised, with an active signing key of each source.
+- In the dev env profile, `start-env.sh` runs `start-cluster.sh --skip-init-nodes`, then `../init-env.sh --profile=cluster`: `init-nodes.sh` for the nodes other than node 1, `create-signing-keys.sh`, `setup.hurl` (full setup through node 1, which initialises node 1 itself), then `../wait-xroad-ready.sh`. Both nodes end initialised, with an active signing key of each source.
 - The Linux variant has not been run on a Linux host.
 
 ## Start, re-run, tear down
@@ -74,7 +74,7 @@ A node serves the Issuer Service ports only with an Issuer Service TLS certifica
 
 ## Initialisation
 
-Ansible only installs the Central Server. `init-nodes.sh` initialises the nodes afterwards, one node at a time in inventory order, with the hurl scenario [`development/hurl/scenarios/cs-node-init.hurl`](../../../development/hurl/scenarios/cs-node-init.hurl). `start-cluster.sh` runs it after the playbook. The script runs hurl inside the `hurl_servers` host of the inventory (`xrd-hurl`), which the playbook creates when it is absent and installs hurl on. It sends the scenario and the two secrets on the standard input, so no secret is on a command line, and hurl redacts them in its output. The scenario is not in the hurl host's scenario directory, so `run-hurl.sh` never adds it to `setup.hurl`.
+Ansible only installs the Central Server. `init-nodes.sh` initialises the nodes afterwards, one node at a time in inventory order, with the hurl scenario [`development/hurl/scenarios/cs-node-init.hurl`](../../../development/hurl/scenarios/cs-node-init.hurl). `start-cluster.sh` runs it with `--all` after the playbook, as no `setup.hurl` runs there. Without `--all` the script leaves alone the node that `setup.hurl` configures (see [Signing keys](#signing-keys) for how it is found), because `setup.hurl` initialises that node itself and expects the answer 200. `../init-env.sh` runs it without `--all`. The script runs hurl inside the `hurl_servers` host of the inventory (`xrd-hurl`), which the playbook creates when it is absent and installs hurl on. It sends the scenario and the two secrets on the standard input, so no secret is on a command line, and hurl redacts them in its output. The scenario is not in the hurl host's scenario directory, so `run-hurl.sh` never adds it to `setup.hurl`.
 
 The scenario logs in to the admin API, waits until the initialisation status is known, sends the initialisation request without retries, and accepts the answers 200 (initialised now) and 409 (already initialised, or a failed token initialisation). It then asserts that the status is `INITIALIZED`, that the instance identifier is the expected one and that the Central Server address is not empty, so a 409 after a failed token initialisation fails the run. It then logs in software token `0` (any answer is accepted: an active token refuses the login), sets the shared `xroad.signer.autologin.enabled` row to `true` through `PATCH /api/v1/system/property`, and waits until token `0` is logged in. The token login stores the PIN under `signer/token-pins/<node>/` in OpenBao, which the autologin of a restarted signer reads. The signer is not restarted; `check-signer-restart.sh` proves the autologin.
 
@@ -104,7 +104,7 @@ The scenario is the contract between the environments that run it. Run it with `
 
 ## Signing keys
 
-A Central Server node generates global configuration only when it has an active INTERNAL and an active EXTERNAL configuration signing key, and signing keys belong to one node. `setup.hurl` creates the keys on the node it talks to (node 1). `create-signing-keys.sh` creates them on every other node of `cs_nodes`, with the hurl scenario [`development/hurl/scenarios/cs-node-signing-keys.hurl`](../../../development/hurl/scenarios/cs-node-signing-keys.hurl). `start-env.sh --profile=cluster` runs it after `init-nodes.sh`. Without keys a node never writes `/etc/xroad/globalconf`, and its Issuer Service has an empty trust list. The standalone `start-cluster.sh` does not run it.
+A Central Server node generates global configuration only when it has an active INTERNAL and an active EXTERNAL configuration signing key, and signing keys belong to one node. `setup.hurl` creates the keys on the node it talks to (node 1). `create-signing-keys.sh` creates them on every other node of `cs_nodes`, with the hurl scenario [`development/hurl/scenarios/cs-node-signing-keys.hurl`](../../../development/hurl/scenarios/cs-node-signing-keys.hurl). `../init-env.sh --profile=cluster` runs it after `init-nodes.sh` and before `setup.hurl`. Without keys a node never writes `/etc/xroad/globalconf`, and its Issuer Service has an empty trust list. The standalone `start-cluster.sh` does not run it.
 
 The script finds the node of `setup.hurl` by the `cs_host` value in `/opt/hurl/scenario/vars.env` on the hurl host and compares it with the address of each node; it stops when no node matches. For each other node it stops when the software token is not logged in (run `init-nodes.sh` first), reads the keys of token `0` through the admin API of that node, and runs the scenario through the same transport as `init-nodes.sh` (standard input, no secret on a command line). The first key of a source that a node gets becomes its active key, so the scenario does not activate anything; it asserts that each source has an active key.
 
@@ -117,7 +117,7 @@ The script is safe to re-run. It leaves a source alone when the node already has
 | `skip_internal_key`, `skip_external_key` | variable | `true` leaves that source alone |
 | `cs_admin_password` | secret (`HURL_SECRET_cs_admin_password`) | admin password |
 
-A Security Server reads only the sources in its configuration anchor. The anchor that `setup.hurl` stores lists node 1, so the Security Servers do not read the global configuration of the other nodes, and the other nodes only keep their own copy current.
+The first configuration anchor that the Security Servers download is built from every node that has signing keys when `setup.hurl` runs. `init-env.sh` runs `create-signing-keys.sh` before `setup.hurl`, so that anchor lists every node. The Security Servers do not depend on node 1: they learn the nodes that are added later from the shared parameters of the global configuration (XRDADR-13), so no new anchor is needed.
 
 ## Check and fault steps
 
@@ -159,7 +159,7 @@ The first Central Server admin API change after a failover may need a retry. `ch
 | `--custom-inventory` | none | `start-env.sh` option: dev env host inventory for the profile |
 | `package_source` | `local` | `-e package_source=remote -e xroad_package_repo="deb ..."` takes packages from a remote repository, skips the local package check and does not create the package repository container |
 | `cs_ds_tls_throwaway` | `true` | `-e cs_ds_tls_throwaway=false` leaves the Issuer Service TLS certificate to the caller |
-| `--skip-init-nodes` | off | `start-cluster.sh` option: do not run `init-nodes.sh` after the playbook (`start-env.sh --profile=cluster` passes it and runs `init-nodes.sh` itself after `setup.hurl`) |
+| `--skip-init-nodes` | off | `start-cluster.sh` option: do not run `init-nodes.sh` after the playbook (`start-env.sh --profile=cluster` passes it and runs `init-env.sh`, which runs `init-nodes.sh` before `setup.hurl`) |
 | `xroad_cs_instance_identifier`, `cs_cluster_token_pin` | `DEV`, a development PIN | inventory values that `init-nodes.sh` reads; `check-cluster.sh` reads the identifier |
 | `RESTART_PROOF_WAIT` | 120 | seconds `check-signer-restart.sh` waits for the tokens before the first restart and after each restart |
 | `FAULT_STEP_TIMEOUT` | 180 | seconds each fault step waits |

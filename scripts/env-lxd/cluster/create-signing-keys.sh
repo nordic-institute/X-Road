@@ -28,7 +28,6 @@ cd "$(dirname "${BASH_SOURCE[0]}")"
 source ./cluster-transport.sh
 
 SCENARIO="$(realpath ../../../development/hurl/scenarios/cs-node-signing-keys.hurl)"
-HURL_VARS_FILE=/opt/hurl/scenario/vars.env
 
 usage() {
   echo "Usage: $0"
@@ -61,24 +60,16 @@ main() {
   load_inventory
   load_admin_password
 
-  local nodes hurl_host setup_host setup_node="" node targets="" internal external
+  local nodes hurl_host node internal external
   nodes=$(group_hosts cs_nodes) || die "cannot read the cs_nodes of $INVENTORY"
   [[ -n "$nodes" ]] || die "no cs_nodes in $INVENTORY"
   hurl_host=$(running_hurl_host) || exit 1
-  setup_host=$(host_exec "$hurl_host" grep -h '^cs_host=' "$HURL_VARS_FILE" </dev/null | tail -n 1 | cut -d= -f2-) || true
-  [[ -n "$setup_host" ]] || die "cannot read cs_host from $HURL_VARS_FILE on $hurl_host"
-
-  for node in $nodes; do
-    if [[ "$(host_address "$node")" == "$setup_host" ]]; then
-      setup_node=$node
-    else
-      targets="$targets $node"
-    fi
-  done
-  [[ -n "$setup_node" ]] || die "no node of $INVENTORY has the address $setup_host that setup.hurl configures"
+  # shellcheck disable=SC2086
+  split_setup_node "$hurl_host" $nodes
+  local setup_node=$SETUP_NODE
   echo "Node of setup.hurl, left alone: $setup_node"
 
-  for node in $targets; do
+  for node in ${OTHER_NODES[@]+"${OTHER_NODES[@]}"}; do
     host_state_is "$node" RUNNING || die "$node is not running"
     software_token_logged_in "$node" || die "software token 0 of $node is not logged in: run init-nodes.sh first"
     internal=$(signing_key_count "$node" INTERNAL) || die "cannot read the signing keys of $node"

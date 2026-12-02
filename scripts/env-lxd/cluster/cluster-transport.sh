@@ -1,8 +1,9 @@
 # shellcheck shell=bash disable=SC2034
 # Shared helpers of the cluster scripts (start-cluster.sh, init-nodes.sh, create-signing-keys.sh, delete-cluster.sh,
-# list-cluster-containers.sh, check-cluster.sh, check-signer-restart.sh, fault-step.sh) and the backend seam of the
-# last three. Every host command, state query and address lookup of check-cluster.sh, check-signer-restart.sh and
-# fault-step.sh goes through the primitives below, so the checks and the fault flows exist once and run on every
+# list-cluster-containers.sh, check-cluster.sh, check-signer-restart.sh, fault-step.sh) and of ../init-env.sh and
+# ../wait-xroad-ready.sh, and the backend seam of check-cluster.sh, check-signer-restart.sh, fault-step.sh,
+# init-env.sh and wait-xroad-ready.sh. Every host command, state query and address lookup of these scripts goes
+# through the primitives below, so the checks, the fault flows and the start-up exist once and run on every
 # backend.
 #
 # Backend: FAULT_STEP_BACKEND, lxd (default). Another backend is loaded from the file CLUSTER_BACKEND_FILE
@@ -31,7 +32,8 @@
 # password on the standard input.
 # Admin API readers, used by check-cluster.sh, check-signer-restart.sh and create-signing-keys.sh: load_admin_password,
 # admin_api_status NODE [PATH], software_token_login_state NODE and software_token_logged_in NODE.
-# Hurl helpers, used by init-nodes.sh and create-signing-keys.sh: running_hurl_host and
+# Hurl helpers, used by init-nodes.sh, create-signing-keys.sh and init-env.sh: running_hurl_host,
+# hurl_vars_value HURL_HOST NAME, split_setup_node HURL_HOST NODE... (sets SETUP_NODE and OTHER_NODES) and
 # run_hurl_scenario HURL_HOST SCENARIO SECRETS NAME=VALUE....
 # ensure_lima prepares the lima VM on macOS; it needs log_info and log_error of lib/base-script.sh.
 
@@ -51,6 +53,10 @@ INVENTORY_JSON=""
 HOST_CMD=()
 ENV_ASSIGNMENTS=()
 COMMAND_WORDS=()
+HURL_DIR=/opt/hurl
+HURL_VARS_FILE="$HURL_DIR/scenario/vars.env"
+SETUP_NODE=""
+OTHER_NODES=()
 
 die() { echo "ERROR: $*" >&2; exit 1; }
 
@@ -152,6 +158,31 @@ running_hurl_host() {
   [[ -n "$hurl_host" ]] || { echo "ERROR: no hurl_servers host in $INVENTORY" >&2; return 1; }
   host_state_is "$hurl_host" RUNNING || { echo "ERROR: $hurl_host is not running" >&2; return 1; }
   echo "$hurl_host"
+}
+
+# Prints the value of NAME in the vars.env of HURL_HOST (the file that run-hurl.sh gives setup.hurl); empty and
+# non-zero when the file or the name is missing.
+hurl_vars_value() {
+  host_exec "$1" grep -h "^$2=" "$HURL_VARS_FILE" </dev/null | tail -n 1 | cut -d= -f2-
+}
+
+# Sets SETUP_NODE to the node that setup.hurl configures and OTHER_NODES to the remaining NODEs. The node of
+# setup.hurl is the one whose address equals cs_host in the vars.env of HURL_HOST. Stops when no node matches.
+split_setup_node() {
+  local hurl_host=$1 setup_host node
+  shift
+  setup_host=$(hurl_vars_value "$hurl_host" cs_host) || true
+  [[ -n "$setup_host" ]] || die "cannot read cs_host from $HURL_VARS_FILE on $hurl_host"
+  SETUP_NODE=""
+  OTHER_NODES=()
+  for node in "$@"; do
+    if [[ "$(host_address "$node")" == "$setup_host" ]]; then
+      SETUP_NODE=$node
+    else
+      OTHER_NODES+=("$node")
+    fi
+  done
+  [[ -n "$SETUP_NODE" ]] || die "no node of $INVENTORY has the address $setup_host that setup.hurl configures"
 }
 
 # The remote script reads NAME=VALUE secret lines from the start of its standard input, up to the first empty line,
@@ -296,6 +327,7 @@ if [[ -n "${CLUSTER_BACKEND_FILE:-}" ]]; then
     echo "ERROR: CLUSTER_BACKEND_FILE $BACKEND_FILE is not a file" >&2
     exit 2
   fi
+  export CLUSTER_BACKEND_FILE="$BACKEND_FILE"
   # shellcheck source=/dev/null
   source "$BACKEND_FILE"
 fi

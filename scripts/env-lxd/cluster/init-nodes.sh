@@ -1,8 +1,12 @@
 #!/bin/bash
-# Initialises every Central Server node of the cluster inventory (CLUSTER_INVENTORY, default inventory.yml)
-# through the hurl scenario development/hurl/scenarios/cs-node-init.hurl, run one node at a time on the hurl host
-# of the inventory (group hurl_servers). Safe to re-run: an initialised node answers the scenario's init request
-# with 409, and the scenario then checks that the node is initialised.
+# Initialises the Central Server nodes of the cluster inventory (CLUSTER_INVENTORY, default inventory.yml) through
+# the hurl scenario development/hurl/scenarios/cs-node-init.hurl, run one node at a time on the hurl host of the
+# inventory (group hurl_servers). Safe to re-run: an initialised node answers the scenario's init request with 409,
+# and the scenario then checks that the node is initialised.
+#
+# By default the script leaves the node that setup.hurl configures alone: setup.hurl initialises it itself and
+# expects a 200 on the init request. That node is the one whose address equals cs_host in the vars.env of the hurl
+# host. --all initialises every node and needs no vars.env; start-cluster.sh uses it, as no setup.hurl runs there.
 #
 # Per-node values:
 #   cs_node_host            host_address of the node (the address Security Servers register through)
@@ -23,17 +27,20 @@ source ./cluster-transport.sh
 SCENARIO="$(realpath ../../../development/hurl/scenarios/cs-node-init.hurl)"
 
 usage() {
-  echo "Usage: $0"
-  echo "Initialises every Central Server node of the cluster inventory through cs-node-init.hurl."
+  echo "Usage: $0 [--all]"
+  echo "Initialises the Central Server nodes of the cluster inventory through cs-node-init.hurl, except the node"
+  echo "that setup.hurl configures. --all initialises every node."
   echo "CLUSTER_INVENTORY selects the inventory (default inventory.yml)."
 }
 
 main() {
+  local all=false
   case "${1:-}" in
     -h | --help)
       usage
       exit 0
       ;;
+    --all) all=true ;;
     "") ;;
     *)
       usage >&2
@@ -55,13 +62,25 @@ main() {
   [[ -n "$pin" ]] || die "cannot read cs_cluster_token_pin from $INVENTORY"
   [[ "$pin" != *[\"\\]* ]] || die "cs_cluster_token_pin must not contain \" or \\"
 
-  for node in $nodes; do
+  local targets=()
+  if [[ "$all" == true ]]; then
+    while IFS= read -r node; do
+      targets+=("$node")
+    done <<<"$nodes"
+  else
+    # shellcheck disable=SC2086
+    split_setup_node "$hurl_host" $nodes
+    echo "Node of setup.hurl, left alone: $SETUP_NODE"
+    targets=(${OTHER_NODES[@]+"${OTHER_NODES[@]}"})
+  fi
+
+  for node in ${targets[@]+"${targets[@]}"}; do
     echo "Initialising $node through $hurl_host"
     run_hurl_scenario "$hurl_host" "$SCENARIO" "$(printf 'cs_admin_password=%s\ncs_token_pin=%s' "$ADMIN_PASSWORD" "$pin")" \
       "cs_node_host=$(host_address "$node")" "cs_admin_user=$ADMIN_USER" "cs_instance_identifier=$identifier" \
       || die "the initialisation of $node failed"
   done
-  echo "Initialised: $(tr '\n' ' ' <<<"$nodes")"
+  echo "Initialised: ${targets[*]-}"
 }
 
 main "$@"

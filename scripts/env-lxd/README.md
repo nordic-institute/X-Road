@@ -67,7 +67,7 @@ Common URLs after a successful start:
 
 The profile needs an LXD host with at least 20 GiB memory. On macOS the LXD host is the lima VM. `start-env.sh` stops when the VM has less memory. Create it with `./scripts/setup-mac.sh --memory=20`.
 
-The profile starts the dev env as usual, without `xrd-cs`: test CA, Security Servers, Information System host `xrd-is`, hurl host and the package repository `xrd-repo`. It then runs `cluster/start-cluster.sh --skip-init-nodes` for the cluster, `setup.hurl` (the full setup, through node 1), `cluster/init-nodes.sh` for all nodes, and `cluster/create-signing-keys.sh`. Node 1 answers the initialisation request with 409 and passes the status check, node 2 is initialised. `create-signing-keys.sh` creates the configuration signing keys of every node except node 1, whose keys `setup.hurl` creates, so that each node generates global configuration. Both nodes end initialised with the software token logged in, and `cluster/check-cluster.sh` passes without a special case. The scenario, its variables and secrets, and the `--skip-init-nodes` option are described in [`cluster/README.md`](cluster/README.md#initialisation); the signing keys in [`cluster/README.md`](cluster/README.md#signing-keys).
+The profile starts the dev env as usual, without `xrd-cs`: test CA, Security Servers, Information System host `xrd-is`, hurl host and the package repository `xrd-repo`. It then runs `cluster/start-cluster.sh --skip-init-nodes` for the cluster and `init-env.sh --profile=cluster`, which runs `cluster/init-nodes.sh` for the nodes other than node 1, `cluster/create-signing-keys.sh`, `setup.hurl` (the full setup, through node 1, which it initialises itself) and `wait-xroad-ready.sh`, in this order. `create-signing-keys.sh` creates the configuration signing keys of every node except node 1, whose keys `setup.hurl` creates, so that each node generates global configuration and the first configuration anchor lists every node. `init-env.sh --profile=single` runs `setup.hurl` and `wait-xroad-ready.sh`; the GitHub CI LXD job calls it too. Both nodes end initialised with the software token logged in, and `cluster/check-cluster.sh` passes without a special case. The scenario, its variables and secrets, and the `--skip-init-nodes` option are described in [`cluster/README.md`](cluster/README.md#initialisation); the signing keys in [`cluster/README.md`](cluster/README.md#signing-keys).
 
 Containers:
 
@@ -83,7 +83,7 @@ In the profile:
 - The Issuer Service host is the cluster name. Every container and the host resolve it.
 - `setup.hurl` issues the Issuer Service TLS certificate from the test CA. The cluster's throwaway CA is not used.
 - The Security Servers send mail to Mailpit on `xrd-cs1`. Node 1 and node 2 get the dev `local.conf` and Mailpit, like `xrd-cs` in the single-node env.
-- The configuration anchor lists node 1's address, not the cluster name.
+- The configuration anchor lists the addresses of both nodes, not the cluster name.
 
 Lifecycle:
 
