@@ -27,6 +27,7 @@ package org.niis.xroad.cs.admin.core.dataspace;
 
 import org.niis.xroad.common.vault.VaultClient;
 import org.niis.xroad.cs.admin.api.service.IssuerKeyGuard;
+import org.niis.xroad.cs.admin.core.repository.IssuerKeyPairRepository;
 import org.springframework.stereotype.Service;
 
 import java.time.Duration;
@@ -34,17 +35,17 @@ import java.time.Duration;
 @Service
 public class IssuerKeyGuardImpl implements IssuerKeyGuard {
 
-    private final IssuerKeyPairReaderImpl issuerKeyPairReader;
+    private final IssuerKeyPairRepository issuerKeyPairRepository;
     private final VaultClient vaultClient;
 
-    public IssuerKeyGuardImpl(IssuerKeyPairReaderImpl issuerKeyPairReader, VaultClient vaultClient) {
-        this.issuerKeyPairReader = issuerKeyPairReader;
+    public IssuerKeyGuardImpl(IssuerKeyPairRepository issuerKeyPairRepository, VaultClient vaultClient) {
+        this.issuerKeyPairRepository = issuerKeyPairRepository;
         this.vaultClient = vaultClient.withRetryBudget(Duration.ZERO);
     }
 
     @Override
     public boolean signingKeySecretPresent() {
-        return issuerKeyPairReader.findSigningKeyAlias()
+        return issuerKeyPairRepository.findSigningKeyAlias(DataspaceIssuerProvisioningServiceImpl.ISSUER_PARTICIPANT_ID)
                 .map(vaultClient::dsIssuerServiceKeypairSecretExists)
                 .orElse(false);
     }

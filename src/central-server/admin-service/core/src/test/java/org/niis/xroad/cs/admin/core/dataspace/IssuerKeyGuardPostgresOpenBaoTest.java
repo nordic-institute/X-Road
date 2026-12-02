@@ -27,11 +27,7 @@ package org.niis.xroad.cs.admin.core.dataspace;
 
 import ee.ria.xroad.common.util.TimeUtils;
 
-import jakarta.persistence.EntityManager;
-import org.hibernate.SessionFactory;
-import org.hibernate.cfg.Configuration;
 import org.junit.jupiter.api.AfterAll;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -49,6 +45,7 @@ import org.niis.xroad.cs.admin.api.service.DataspaceIssuerDidService;
 import org.niis.xroad.cs.admin.api.service.GlobalConfGenerationStatusService;
 import org.niis.xroad.cs.admin.api.service.SystemParameterService;
 import org.niis.xroad.cs.admin.core.config.AdminServiceProperties;
+import org.niis.xroad.cs.admin.core.repository.IssuerKeyPairRepository;
 import org.niis.xroad.cs.admin.core.service.NotificationServiceImpl;
 import org.niis.xroad.restapi.service.DsTlsCertificateService;
 import org.niis.xroad.signer.api.dto.TokenInfo;
@@ -67,16 +64,12 @@ import org.springframework.vault.support.Versioned;
 import org.testcontainers.DockerClientFactory;
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.containers.wait.strategy.Wait;
-import org.testcontainers.postgresql.PostgreSQLContainer;
 
 import java.net.URI;
-import java.sql.DriverManager;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.UUID;
-import java.util.function.Supplier;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -89,21 +82,18 @@ import static org.niis.xroad.signer.protocol.dto.KeyUsageInfo.SIGNING;
 import static org.niis.xroad.signer.protocol.dto.TokenStatusInfo.OK;
 
 /**
- * Proves the Issuer Service key-missing guard against a real {@code ds-issuer-service} schema and a real
- * OpenBao, not the fakes {@link IssuerKeyGuardImplTest} uses: {@link IssuerKeyPairReaderImpl}'s native
- * query picks only the Signing row out of a real table, and {@link IssuerKeyGuardImpl} answers from a real
- * {@link SpringVaultClient} read of the {@code xrd-ds-secret} mount.
+ * Proves the Issuer Service key-missing guard against a real OpenBao, not the fakes {@link IssuerKeyGuardImplTest}
+ * uses: {@link IssuerKeyGuardImpl} answers from a real {@link SpringVaultClient} read of the
+ * {@code xrd-ds-secret} mount, fed the alias of a stub {@link IssuerKeyPairRepository} rather than a real
+ * {@code ds-issuer-service} database. The repository's own query is proved separately, against a real
+ * database, by the Postgres test in {@code infra-jpa}.
  *
- * <p>Both containers are started by hand, behind a Docker check, instead of through
- * {@code @Testcontainers}: that extension starts them before a {@code @BeforeAll} can skip, so a
+ * <p>The container is started by hand, gated behind {@link DockerClientFactory#isDockerAvailable()}, instead
+ * of through {@code @Testcontainers}: that extension starts it before a {@code @BeforeAll} can skip, so a
  * Docker-less run would fail instead of skip.
  */
 class IssuerKeyGuardPostgresOpenBaoTest {
 
-    private static final String ISSUER_SCHEMA = "ds-issuer-service";
-    private static final String PARTICIPANT = "issuer";
-    private static final int SIGNING_STATE = 200;
-    private static final int ROTATED_STATE = 300;
     private static final int OPENBAO_PORT = 8200;
     private static final String OPENBAO_ROOT_TOKEN = "test-root-token";
     private static final String INSTANCE_IDENTIFIER = "DEV";
@@ -111,32 +101,22 @@ class IssuerKeyGuardPostgresOpenBaoTest {
     private static final String CONFIGURATION_SIGNING_KEY_ID = "configuration-signing-key";
     private static final String DUMMY_SECRET_VALUE = "irrelevant";
 
-    private static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:16-alpine");
     private static final GenericContainer<?> OPENBAO = new GenericContainer<>("openbao/openbao:2.7.2")
             .withExposedPorts(OPENBAO_PORT)
             .withEnv("BAO_DEV_ROOT_TOKEN_ID", OPENBAO_ROOT_TOKEN)
             .withEnv("BAO_DEV_LISTEN_ADDRESS", "0.0.0.0:" + OPENBAO_PORT)
             .waitingFor(Wait.forHttp("/v1/sys/health").forPort(OPENBAO_PORT).withStartupTimeout(Duration.ofSeconds(60)));
 
-    private static SessionFactory sessionFactory;
     private static VaultEndpoint vaultEndpoint;
     private static VaultTemplate vaultTemplate;
 
-    private EntityManager entityManager;
-    private IssuerKeyPairReaderImpl reader;
+    private StubIssuerKeyPairRepository repository;
     private IssuerKeyGuardImpl guard;
 
     @BeforeAll
-    static void startContainersAndMigrate() throws Exception {
+    static void startContainer() {
         assumeTrue(DockerClientFactory.instance().isDockerAvailable(),
-                "Docker is not available, skipping the Postgres- and OpenBao-backed integration test");
-        POSTGRES.start();
-        createIssuerSchema();
-        IssuerSchemaTestSupport.applyIssuerServiceChangelog(
-                IssuerSchemaTestSupport.issuerSchemaUrl(POSTGRES.getJdbcUrl(), ISSUER_SCHEMA),
-                POSTGRES.getUsername(), POSTGRES.getPassword(), ISSUER_SCHEMA);
-        sessionFactory = buildSessionFactory();
-
+                "Docker is not available, skipping the OpenBao-backed integration test");
         OPENBAO.start();
         vaultEndpoint = VaultEndpoint.from(URI.create("http://" + OPENBAO.getHost() + ":" + OPENBAO.getMappedPort(OPENBAO_PORT)));
         vaultTemplate = new VaultTemplate(vaultEndpoint, new TokenAuthentication(OPENBAO_ROOT_TOKEN));
@@ -144,63 +124,33 @@ class IssuerKeyGuardPostgresOpenBaoTest {
     }
 
     @AfterAll
-    static void stopContainers() {
-        if (sessionFactory != null) {
-            sessionFactory.close();
-        }
-        if (POSTGRES.isRunning()) {
-            POSTGRES.stop();
-        }
+    static void stopContainer() {
         if (OPENBAO.isRunning()) {
             OPENBAO.stop();
         }
     }
 
     @BeforeEach
-    void wireRealCollaboratorsAndClearTheTable() throws Exception {
-        entityManager = sessionFactory.createEntityManager();
-        reader = new IssuerKeyPairReaderImpl(entityManager);
+    void wireRealCollaborators() {
+        repository = new StubIssuerKeyPairRepository();
         var vaultClient = new SpringVaultClient(null, dsIssuerServiceVaultVersionedOperations(), null, Duration.ZERO);
-        guard = new IssuerKeyGuardImpl(reader, vaultClient);
-
-        try (var connection = DriverManager.getConnection(POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword());
-             var statement = connection.createStatement()) {
-            statement.execute("DELETE FROM \"" + ISSUER_SCHEMA + "\".keypair_resource");
-        }
-    }
-
-    @AfterEach
-    void closeEntityManager() {
-        if (entityManager != null) {
-            entityManager.close();
-        }
-    }
-
-    @Test
-    void readerReturnsOnlyTheSigningAliasAmongARotatedAndANonDefaultActivatedRow() {
-        insertKeypairRow("rotated-key", ROTATED_STATE, false);
-        insertKeypairRow("published-key", SIGNING_STATE, false);
-        insertKeypairRow("signing-key", SIGNING_STATE, true);
-
-        var alias = withTransaction(() -> reader.findSigningKeyAlias());
-
-        assertThat(alias).contains("signing-key");
+        guard = new IssuerKeyGuardImpl(repository, vaultClient);
     }
 
     @Test
     void guardAnswersYesWhenTheSigningKeysSecretExistsInOpenBao() {
         seedSigningKey("signing-key-present");
 
-        var answer = withTransaction(() -> guard.signingKeySecretPresent());
+        var answer = guard.signingKeySecretPresent();
 
         assertThat(answer).isTrue();
     }
 
     @Test
     void guardAnswersNoWhenTheSigningKeysSecretIsAbsentFromOpenBao() {
-        insertKeypairRow("signing-key-absent", SIGNING_STATE, true);
+        repository.returnsAlias("signing-key-absent");
 
-        var answer = withTransaction(() -> guard.signingKeySecretPresent());
+        var answer = guard.signingKeySecretPresent();
 
         assertThat(answer).isFalse();
     }
@@ -210,15 +160,15 @@ class IssuerKeyGuardPostgresOpenBaoTest {
         var secretPath = seedSigningKey("notification-signing-key");
         var notificationService = notificationServiceWithTheRealGuard(guard);
 
-        assertThat(withTransaction(notificationService::getAlerts))
+        assertThat(notificationService.getAlerts())
                 .noneMatch(alert -> alert.getErrorCode().equals("status.issuer_service.key_missing"));
 
         dsIssuerServiceVaultOperations().delete(secretPath);
-        assertThat(withTransaction(notificationService::getAlerts))
+        assertThat(notificationService.getAlerts())
                 .anyMatch(alert -> alert.getErrorCode().equals("status.issuer_service.key_missing"));
 
         dsIssuerServiceVaultOperations().put(secretPath, Map.of(VaultClient.PAYLOAD_KEY, DUMMY_SECRET_VALUE));
-        assertThat(withTransaction(notificationService::getAlerts))
+        assertThat(notificationService.getAlerts())
                 .noneMatch(alert -> alert.getErrorCode().equals("status.issuer_service.key_missing"));
     }
 
@@ -226,10 +176,10 @@ class IssuerKeyGuardPostgresOpenBaoTest {
     void notificationServiceAlertShowsCheckFailedWhenTheGuardsTokenHasNoMetadataAccess() {
         seedSigningKey("check-failed-signing-key");
         var tokenWithoutMetadataAccess = createTokenWithPolicy("default");
-        var guardWithoutMetadataAccess = new IssuerKeyGuardImpl(reader, clientFor(tokenWithoutMetadataAccess));
+        var guardWithoutMetadataAccess = new IssuerKeyGuardImpl(repository, clientFor(tokenWithoutMetadataAccess));
         var notificationService = notificationServiceWithTheRealGuard(guardWithoutMetadataAccess);
 
-        assertThat(withTransaction(notificationService::getAlerts))
+        assertThat(notificationService.getAlerts())
                 .anyMatch(alert -> alert.getErrorCode().equals("status.issuer_service.key_missing_check_failed"));
     }
 
@@ -238,7 +188,7 @@ class IssuerKeyGuardPostgresOpenBaoTest {
         var path = seedSigningKey("soft-deleted-signing-key");
         dsIssuerServiceVaultOperations().delete(path);
 
-        var answer = withTransaction(() -> guard.signingKeySecretPresent());
+        var answer = guard.signingKeySecretPresent();
 
         assertThat(answer).isFalse();
     }
@@ -248,7 +198,7 @@ class IssuerKeyGuardPostgresOpenBaoTest {
         var path = seedSigningKey("destroyed-signing-key");
         dsIssuerServiceVaultVersionedOperations().destroy(path, Versioned.Version.from(1));
 
-        var answer = withTransaction(() -> guard.signingKeySecretPresent());
+        var answer = guard.signingKeySecretPresent();
 
         assertThat(answer).isFalse();
     }
@@ -258,7 +208,7 @@ class IssuerKeyGuardPostgresOpenBaoTest {
         var path = insertSigningKeyRow("metadata-only-signing-key");
         dsIssuerServiceVaultVersionedOperations().opsForKeyValueMetadata().put(path, VaultMetadataRequest.builder().build());
 
-        var answer = withTransaction(() -> guard.signingKeySecretPresent());
+        var answer = guard.signingKeySecretPresent();
 
         assertThat(answer).isFalse();
     }
@@ -271,7 +221,7 @@ class IssuerKeyGuardPostgresOpenBaoTest {
         versionedOps.put(path, Map.of(VaultClient.PAYLOAD_KEY, "second"));
         versionedOps.delete(path, firstVersion);
 
-        var answer = withTransaction(() -> guard.signingKeySecretPresent());
+        var answer = guard.signingKeySecretPresent();
 
         assertThat(answer).isTrue();
     }
@@ -308,9 +258,9 @@ class IssuerKeyGuardPostgresOpenBaoTest {
                 }
                 """);
         var tokenWithOnlyDataAccess = createTokenWithPolicy(policyName);
-        var guardWithoutMetadataAccess = new IssuerKeyGuardImpl(reader, clientFor(tokenWithOnlyDataAccess));
+        var guardWithoutMetadataAccess = new IssuerKeyGuardImpl(repository, clientFor(tokenWithOnlyDataAccess));
 
-        assertThatThrownBy(() -> withTransaction(guardWithoutMetadataAccess::signingKeySecretPresent))
+        assertThatThrownBy(guardWithoutMetadataAccess::signingKeySecretPresent)
                 .isInstanceOf(VaultException.class)
                 .hasMessageContaining("metadata/ds/unreadable-signing-key");
     }
@@ -402,6 +352,24 @@ class IssuerKeyGuardPostgresOpenBaoTest {
         }
     }
 
+    /**
+     * Stands in for the real {@code ds-issuer-service} database read: it returns whichever alias the test
+     * last gave it, with none of the production query's filtering or ordering — that behaviour is proved
+     * separately by the Postgres test in {@code infra-jpa}.
+     */
+    private static final class StubIssuerKeyPairRepository implements IssuerKeyPairRepository {
+        private Optional<String> alias = Optional.empty();
+
+        void returnsAlias(String signingKeyAlias) {
+            this.alias = Optional.of(signingKeyAlias);
+        }
+
+        @Override
+        public Optional<String> findSigningKeyAlias(String participantId) {
+            return alias;
+        }
+    }
+
     private VaultKeyValueOperations dsIssuerServiceVaultOperations() {
         return vaultTemplate.opsForKeyValue(VaultClient.DS_ISSUER_SERVICE_SECRET_MOUNT, KeyValueBackend.KV_2);
     }
@@ -411,7 +379,7 @@ class IssuerKeyGuardPostgresOpenBaoTest {
     }
 
     private String insertSigningKeyRow(String alias) {
-        insertKeypairRow(alias, SIGNING_STATE, true);
+        repository.returnsAlias(alias);
         return VaultClient.DS_ISSUER_SERVICE_KEYPAIR_SECRET_FOLDER + "/" + alias;
     }
 
@@ -444,58 +412,5 @@ class IssuerKeyGuardPostgresOpenBaoTest {
 
     private VaultTemplate vaultTemplateFor(String token) {
         return new VaultTemplate(vaultEndpoint, new TokenAuthentication(token));
-    }
-
-    private <T> T withTransaction(Supplier<T> action) {
-        entityManager.getTransaction().begin();
-        try {
-            var result = action.get();
-            entityManager.getTransaction().commit();
-            return result;
-        } catch (RuntimeException e) {
-            entityManager.getTransaction().rollback();
-            throw e;
-        }
-    }
-
-    private void insertKeypairRow(String alias, int state, boolean isDefaultPair) {
-        try (var connection = DriverManager.getConnection(POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword());
-             var statement = connection.prepareStatement(
-                     "INSERT INTO \"" + ISSUER_SCHEMA + "\".keypair_resource "
-                             + "(id, participant_context_id, \"timestamp\", key_id, is_default_pair, "
-                             + "serialized_public_key, private_key_alias, state, usage) "
-                             + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")) {
-            statement.setString(1, UUID.randomUUID().toString());
-            statement.setString(2, PARTICIPANT);
-            statement.setLong(3, System.currentTimeMillis());
-            statement.setString(4, alias);
-            statement.setBoolean(5, isDefaultPair);
-            statement.setString(6, "serialized-public-key");
-            statement.setString(7, alias);
-            statement.setInt(8, state);
-            statement.setString(9, "signing");
-            statement.execute();
-        } catch (Exception e) {
-            throw new IllegalStateException(e);
-        }
-    }
-
-    private static SessionFactory buildSessionFactory() {
-        var configuration = new Configuration();
-        configuration.setProperty("hibernate.connection.driver_class", "org.postgresql.Driver");
-        configuration.setProperty("hibernate.connection.url", POSTGRES.getJdbcUrl());
-        configuration.setProperty("hibernate.connection.username", POSTGRES.getUsername());
-        configuration.setProperty("hibernate.connection.password", POSTGRES.getPassword());
-        configuration.setProperty("hibernate.connection.provider_class", "org.hibernate.hikaricp.internal.HikariCPConnectionProvider");
-        configuration.setProperty("hibernate.hikari.maximumPoolSize", "5");
-        configuration.setProperty("hibernate.hbm2ddl.auto", "none");
-        return configuration.buildSessionFactory();
-    }
-
-    private static void createIssuerSchema() throws Exception {
-        try (var connection = DriverManager.getConnection(POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword());
-             var statement = connection.createStatement()) {
-            statement.execute("CREATE SCHEMA IF NOT EXISTS \"" + ISSUER_SCHEMA + "\"");
-        }
     }
 }
