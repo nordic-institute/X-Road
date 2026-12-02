@@ -38,6 +38,7 @@ import io.restassured.specification.FilterableRequestSpecification;
 import io.restassured.specification.FilterableResponseSpecification;
 
 import java.util.LinkedHashMap;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
@@ -55,11 +56,14 @@ import java.util.TreeSet;
  * machinery are sourced from {@code allure-attachments}, the same dependency used internally by the
  * official {@code allure-rest-assured} adapter. The {@code allure-rest-assured} artifact is therefore
  * not required on the classpath.
+ *
+ * <p>Form parameters whose name contains {@code password} are attached with a masked value; reports are archived.
  */
 public final class NamedHttpAttachmentFilter implements OrderedFilter {
 
     private static final String REQUEST_TEMPLATE = "http-request.ftl";
     private static final String RESPONSE_TEMPLATE = "http-response.ftl";
+    private static final String MASKED_VALUE = "[ MASKED ]";
 
     @Override
     public Response filter(FilterableRequestSpecification requestSpec,
@@ -76,7 +80,7 @@ public final class NamedHttpAttachmentFilter implements OrderedFilter {
                 .setMethod(method)
                 .setHeaders(toHeaderMap(requestSpec.getHeaders(), blacklisted))
                 .setCookies(toCookieMap(requestSpec.getCookies(), Set.of()))
-                .setFormParams(toStringMap(requestSpec.getFormParams()))
+                .setFormParams(toFormParamMap(requestSpec.getFormParams()))
                 .setBody(requestBody(prettifier, requestSpec))
                 .build();
 
@@ -141,14 +145,18 @@ public final class NamedHttpAttachmentFilter implements OrderedFilter {
         return map;
     }
 
-    private Map<String, String> toStringMap(Map<String, ?> source) {
+    private Map<String, String> toFormParamMap(Map<String, ?> source) {
         var map = new LinkedHashMap<String, String>();
         for (var entry : source.entrySet()) {
             if (entry.getValue() != null) {
-                map.put(entry.getKey(), entry.getValue().toString());
+                map.put(entry.getKey(), isPasswordParam(entry.getKey()) ? MASKED_VALUE : entry.getValue().toString());
             }
         }
         return map;
+    }
+
+    private static boolean isPasswordParam(String name) {
+        return name.toLowerCase(Locale.ROOT).contains("password");
     }
 
     private String requestBody(Prettifier prettifier, FilterableRequestSpecification requestSpec) {
