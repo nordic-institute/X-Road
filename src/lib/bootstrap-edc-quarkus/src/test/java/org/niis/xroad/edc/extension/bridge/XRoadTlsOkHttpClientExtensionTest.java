@@ -44,6 +44,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -88,6 +89,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
@@ -225,18 +227,18 @@ class XRoadTlsOkHttpClientExtensionTest {
 
         assertThat(client.connectTimeoutMillis()).isEqualTo(10_000);
         assertThat(client.readTimeoutMillis()).isEqualTo(10_000);
-        verify(context).getSetting("edc.http.client.timeout.connect", 10L);
-        verify(context).getSetting("edc.http.client.timeout.read", 10L);
+        verify(context).getSetting("xroad.dsp.outbound-http.connect-timeout-ms", 10_000L);
+        verify(context).getSetting("xroad.dsp.outbound-http.read-timeout-ms", 10_000L);
     }
 
     @Test
-    void theEdcClientTimeoutSettingsOverrideTheDefaults() throws Exception {
+    void theOutboundHttpTimeoutKeysOverrideTheDefaults() throws Exception {
         var ca = selfSignedCa("Any CA");
         startHttpsServer(issueLeaf(ca, "any"));
         stubContext(List.of(connectorTlsCaInfo("any", ca.certificate())));
         stubConnectTimeout();
-        lenient().when(context.getSetting(eq("edc.http.client.timeout.read"), anyLong()))
-                .thenReturn(45L);
+        lenient().when(context.getSetting(eq("xroad.dsp.outbound-http.read-timeout-ms"), anyLong()))
+                .thenReturn(45_000L);
 
         var client = new XRoadTlsOkHttpClientExtension().okHttpClient(context);
 
@@ -280,28 +282,58 @@ class XRoadTlsOkHttpClientExtensionTest {
     }
 
     @Test
-    void withNoConfiguredValueTheDispatcherUsesTheDefaultPerHostLimitAndMaxRequestsIsAtLeastThat() throws Exception {
+    void withNoConfiguredValueTheDispatcherUsesTheDefaultLimits() throws Exception {
         var ca = selfSignedCa("Any CA");
         startHttpsServer(issueLeaf(ca, "any"));
         stubContext(List.of(connectorTlsCaInfo("any", ca.certificate())));
 
         var client = new XRoadTlsOkHttpClientExtension().okHttpClient(context);
 
+        assertThat(client.dispatcher().getMaxRequests()).isEqualTo(64);
         assertThat(client.dispatcher().getMaxRequestsPerHost()).isEqualTo(8);
-        assertThat(client.dispatcher().getMaxRequests()).isGreaterThanOrEqualTo(8);
+        verify(context).getSetting("xroad.dsp.outbound-http.max-requests", 64);
+        verify(context).getSetting("xroad.dsp.outbound-http.max-requests-per-host", 8);
     }
 
     @Test
-    void aConfiguredValueReachesTheDispatcherAndMaxRequestsIsNeverBelowIt() throws Exception {
+    void configuredLimitsReachTheDispatcherAsGivenWithoutRaisingTheTotal() throws Exception {
         var ca = selfSignedCa("Any CA");
         startHttpsServer(issueLeaf(ca, "any"));
         stubContext(List.of(connectorTlsCaInfo("any", ca.certificate())));
+        lenient().when(context.getSetting("xroad.dsp.outbound-http.max-requests", 64)).thenReturn(20);
         lenient().when(context.getSetting("xroad.dsp.outbound-http.max-requests-per-host", 8)).thenReturn(200);
 
         var client = new XRoadTlsOkHttpClientExtension().okHttpClient(context);
 
+        assertThat(client.dispatcher().getMaxRequests()).isEqualTo(20);
         assertThat(client.dispatcher().getMaxRequestsPerHost()).isEqualTo(200);
-        assertThat(client.dispatcher().getMaxRequests()).isGreaterThanOrEqualTo(200);
+    }
+
+    @ParameterizedTest(name = "{0} = {1}")
+    @CsvSource({
+            "xroad.dsp.outbound-http.max-requests, 0, 64",
+            "xroad.dsp.outbound-http.max-requests, -3, 64",
+            "xroad.dsp.outbound-http.max-requests-per-host, 0, 8",
+            "xroad.dsp.outbound-http.max-requests-per-host, -3, 8",
+            "xroad.dsp.outbound-http.connect-timeout-ms, 0, 10000",
+            "xroad.dsp.outbound-http.connect-timeout-ms, -3, 10000",
+            "xroad.dsp.outbound-http.read-timeout-ms, 0, 10000",
+            "xroad.dsp.outbound-http.read-timeout-ms, -3, 10000"
+    })
+    void aValueBelowOneWarnsAndFallsBackToThatKeysDefault(String key, int value, int defaultValue) throws Exception {
+        var ca = selfSignedCa("Any CA");
+        startHttpsServer(issueLeaf(ca, "any"));
+        stubContext(List.of(connectorTlsCaInfo("any", ca.certificate())));
+        lenient().when(context.getSetting(key, defaultValue)).thenReturn(value);
+        lenient().when(context.getSetting(key, (long) defaultValue)).thenReturn((long) value);
+
+        var client = new XRoadTlsOkHttpClientExtension().okHttpClient(context);
+
+        assertThat(client.dispatcher().getMaxRequests()).isEqualTo(64);
+        assertThat(client.dispatcher().getMaxRequestsPerHost()).isEqualTo(8);
+        assertThat(client.connectTimeoutMillis()).isEqualTo(10_000);
+        assertThat(client.readTimeoutMillis()).isEqualTo(10_000);
+        verify(monitor).warning(contains(key + " must be at least 1, got " + value + "; using " + defaultValue));
     }
 
     @Test
@@ -329,14 +361,14 @@ class XRoadTlsOkHttpClientExtensionTest {
         // PeriodicMaterialReloader.schedule a zero-second interval and blow up scheduleWithFixedDelay.
         lenient().when(context.getSetting(anyString(), anyLong()))
                 .thenAnswer(invocation -> invocation.getArgument(1));
-        // Same reasoning as the anyLong() stub above, for the int-typed per-host limit setting.
+        // Same reasoning as the anyLong() stub above, for the int-typed request limit settings.
         lenient().when(context.getSetting(anyString(), anyInt()))
                 .thenAnswer(invocation -> invocation.getArgument(1));
     }
 
     private void stubConnectTimeout() {
-        lenient().when(context.getSetting(eq("edc.http.client.timeout.connect"), anyLong()))
-                .thenReturn(CONNECT_TIMEOUT.toSeconds());
+        lenient().when(context.getSetting(eq("xroad.dsp.outbound-http.connect-timeout-ms"), anyLong()))
+                .thenReturn(CONNECT_TIMEOUT.toMillis());
     }
 
     private static int get(OkHttpClient client, HttpsServer server) throws Exception {
