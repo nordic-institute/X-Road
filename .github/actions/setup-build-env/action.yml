@@ -9,14 +9,6 @@ inputs:
     description: 'Whether Gradle cache should be read-only'
     required: false
     default: 'false'
-  gradle-cache-cleanup:
-    description: 'setup-gradle cache-cleanup: never, on-success or always'
-    required: false
-    default: 'never'
-  gradle-dependency-graph:
-    description: 'setup-gradle dependency-graph mode'
-    required: false
-    default: 'generate-and-submit'
   setup-docker-buildx:
     description: 'Whether to set up Docker Buildx for multi-platform image building'
     required: false
@@ -64,8 +56,8 @@ runs:
       uses: gradle/actions/setup-gradle@39e147cb9de83bb9910b8ef8bd7fff0ee20fcd6f # v6
       with:
         cache-read-only: ${{ inputs.gradle-cache-read-only }}
-        cache-cleanup: ${{ inputs.gradle-cache-cleanup }}
-        dependency-graph: ${{ inputs.gradle-dependency-graph }}
+        cache-cleanup: never
+        dependency-graph: generate-and-submit
         add-job-summary-as-pr-comment: always
         build-scan-publish: true
         build-scan-terms-of-use-url: "https://gradle.com/terms-of-service"
