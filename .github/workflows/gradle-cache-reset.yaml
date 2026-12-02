@@ -1,4 +1,4 @@
-name: Gradle Cache Reset
+name: "Maint: Gradle Cache Reset"
 
 # The build saves its Gradle cache with cleanup off, so dependencies dropped by version bumps stay in it.
 # A weekly reset makes the next develop build save a fresh cache with only what it uses.
