@@ -27,6 +27,8 @@ fi
 
 exec java \
   -XX:MaxRAMPercentage=${JAVA_MAX_RAM_PERCENTAGE:-60} \
+  -XX:MaxMetaspaceSize=256m \
+  -XX:+ExitOnOutOfMemoryError \
   -Dspring.profiles.include=containerized \
   $DEBUG_OPTS \
   $OTEL_OPTS \

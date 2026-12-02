@@ -28,6 +28,8 @@ fi
 
 exec java \
   -XX:MaxRAMPercentage=${JAVA_MAX_RAM_PERCENTAGE:-60} \
+  -XX:MaxMetaspaceSize=256m \
+  -XX:+ExitOnOutOfMemoryError \
   -Djava.util.logging.manager=org.jboss.logmanager.LogManager \
   -Djava.library.path=/usr/share/xroad/lib \
   -Dquarkus.profile=containerized \

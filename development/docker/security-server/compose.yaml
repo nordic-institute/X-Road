@@ -326,7 +326,7 @@ services:
         reservations:
           memory: 64M
         limits:
-          memory: 768M
+          memory: 1024M
   auxiliary-service:
     image: ${AUXILIARY_SERVICE_IMG}
     pull_policy: always
