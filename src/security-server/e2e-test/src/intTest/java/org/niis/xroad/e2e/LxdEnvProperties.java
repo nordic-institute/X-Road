@@ -28,6 +28,7 @@ package org.niis.xroad.e2e;
 import io.smallrye.config.ConfigMapping;
 import io.smallrye.config.WithDefault;
 import io.smallrye.config.WithName;
+import org.niis.xroad.e2e.host.LxcHostShell;
 
 /**
  * LXD topology configuration. Defaults mirror the Ansible vars.env.
@@ -82,7 +83,7 @@ public interface LxdEnvProperties {
     String ss1MemberId();
 
     /** Local {@code lxc} executable used to shell out to the LXD stack (TEST_FRAMEWORK_LXD_LXC_COMMAND). */
-    @WithDefault("lxc")
+    @WithDefault(LxcHostShell.DEFAULT_COMMAND)
     @WithName("lxc-command")
     String lxcCommand();
 }
