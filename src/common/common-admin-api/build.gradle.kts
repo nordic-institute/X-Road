@@ -48,6 +48,7 @@ dependencies {
 
     testFixturesImplementation(platform(libs.jackson.bom))
     testFixturesImplementation("tools.jackson.core:jackson-databind")
+    testFixturesImplementation(libs.assertj.core)
 }
 
 tasks.bootJar {

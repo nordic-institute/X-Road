@@ -684,9 +684,9 @@
             "strict-identifier-checks": "Configures identifier input validation (member code, subsystem code etc). Values: true - identifiers must match pattern ^[a-zA-Z0-9'()+,-.=?]*. false - identifiers must not contain colon (:), semicolon (;), slashes (/\\), percent (%) or control characters.",
             "trusted-anchors-allowed": "If enabled, allows uploading additional trusted configuration anchors besides the Central Server's own.",
             "management-requests": {
-              "auto-approve-auth-cert-reg-requests": "If enabled, authentication certificate registration requests are approved automatically instead of waiting for administrator approval.",
-              "auto-approve-client-reg-requests": "If enabled, client registration requests are approved automatically instead of waiting for administrator approval.",
-              "auto-approve-owner-change-requests": "If enabled, owner change requests are approved automatically instead of waiting for administrator approval."
+              "auto-approve-auth-cert-reg-requests": "If enabled, authentication certificate registration requests are approved automatically instead of waiting for administrator approval. Only for existing members and only for requests from a Security Server.",
+              "auto-approve-client-reg-requests": "If enabled, client registration requests are approved automatically instead of waiting for administrator approval. Only for existing members and only for requests from a Security Server.",
+              "auto-approve-owner-change-requests": "If enabled, owner change requests are approved automatically instead of waiting for administrator approval. Only for existing members."
             }
           },
           "management-service": {

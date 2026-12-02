@@ -582,9 +582,9 @@
             "strict-identifier-checks": "Girizilen identifikatorlaryň barlagyny sazlaýar (agza kody, kiçi ulgam kody we ş.m.). Bahalar: true - identifikatorlar ^[a-zA-Z0-9'()+,-.=?]* nusgasyna laýyk gelmeli. false - identifikatorlarda iki nokat (:), nokatly otur (;), çyzyklar (/\\), göterim belgisi (%) ýa-da dolandyryş simwollary bolmaly däl.",
             "trusted-anchors-allowed": "Işjeňleşdirilse, Merkezi serweriň öz labyryndan başga-da goşmaça ynamly konfigurasiýa labyrlaryny ýüklemäge rugsat berýär.",
             "management-requests": {
-              "auto-approve-auth-cert-reg-requests": "Işjeňleşdirilse, administratoryň tassyklamagyna garaşmazdan, autentifikasiýa şahadatnamasyny bellige almak haýyşlary awtomatiki tassyklanýar.",
-              "auto-approve-client-reg-requests": "Işjeňleşdirilse, müşderini bellige almak haýyşlary awtomatiki tassyklanýar, administratoryň tassyklamagyna garaşylmaýar.",
-              "auto-approve-owner-change-requests": "Işjeňleşdirilse, eýeçiligi üýtgetmek haýyşlary awtomatiki tassyklanýar, administratoryň tassyklamagyna garaşylmaýar."
+              "auto-approve-auth-cert-reg-requests": "Işjeňleşdirilse, administratoryň tassyklamagyna garaşmazdan, autentifikasiýa şahadatnamasyny bellige almak haýyşlary awtomatiki tassyklanýar. Diňe bar bolan agzalar üçin we diňe howpsuzlyk serwerinden gelen haýyşlar üçin.",
+              "auto-approve-client-reg-requests": "Işjeňleşdirilse, müşderini bellige almak haýyşlary awtomatiki tassyklanýar, administratoryň tassyklamagyna garaşylmaýar. Diňe bar bolan agzalar üçin we diňe howpsuzlyk serwerinden gelen haýyşlar üçin.",
+              "auto-approve-owner-change-requests": "Işjeňleşdirilse, eýeçiligi üýtgetmek haýyşlary awtomatiki tassyklanýar, administratoryň tassyklamagyna garaşylmaýar. Diňe bar bolan agzalar üçin."
             }
           },
           "management-service": {

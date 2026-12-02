@@ -59,20 +59,15 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class CsConfigurablePropertySource implements ConfigurablePropertySource {
 
-    private static final Set<ConfigKey<?>> SECURITY_SERVER_ONLY_KEYS = Set.of(
-            CommonRpcConfigKeys.CHANNEL_OP_MONITOR_HOST,
-            CommonRpcConfigKeys.CHANNEL_OP_MONITOR_PORT,
-            CommonRpcConfigKeys.CHANNEL_OP_MONITOR_DEADLINE_AFTER,
-            CommonRpcConfigKeys.CHANNEL_OP_MONITOR_MAX_INBOUND_MESSAGE_SIZE,
-            CommonRpcConfigKeys.CHANNEL_ENV_MONITOR_HOST,
-            CommonRpcConfigKeys.CHANNEL_ENV_MONITOR_PORT,
-            CommonRpcConfigKeys.CHANNEL_ENV_MONITOR_DEADLINE_AFTER,
-            CommonRpcConfigKeys.CHANNEL_PROXY_HOST,
-            CommonRpcConfigKeys.CHANNEL_PROXY_PORT,
-            CommonRpcConfigKeys.CHANNEL_PROXY_DEADLINE_AFTER,
-            CommonRpcConfigKeys.CHANNEL_AUXILIARY_SERVICE_HOST,
-            CommonRpcConfigKeys.CHANNEL_AUXILIARY_SERVICE_PORT,
-            CommonRpcConfigKeys.CHANNEL_AUXILIARY_SERVICE_DEADLINE_AFTER);
+    private static final Set<ConfigKey<?>> COMMON_RPC_KEYS_READ = Set.of(
+            CommonRpcConfigKeys.USE_TLS,
+            CommonRpcConfigKeys.CERT_PROVISIONING_REFRESH_INTERVAL,
+            CommonRpcConfigKeys.CERT_PROVISIONING_WAIT_DURATION,
+            CommonRpcConfigKeys.CERT_PROVISIONING_EXPONENTIAL_BACKOFF_MULTIPLIER,
+            CommonRpcConfigKeys.CERT_PROVISIONING_EXPONENTIAL_MAX_WAIT_DURATION,
+            CommonRpcConfigKeys.CHANNEL_CONF_CLIENT_HOST,
+            CommonRpcConfigKeys.CHANNEL_CONF_CLIENT_PORT,
+            CommonRpcConfigKeys.CHANNEL_CONF_CLIENT_DEADLINE_AFTER);
 
     private static final List<ConfigKeyProvider> CS_PROVIDERS = List.of(
             CsAdminServiceConfigKeys.instance(),
@@ -80,18 +75,18 @@ public class CsConfigurablePropertySource implements ConfigurablePropertySource 
             CsRegistrationServiceConfigKeys.instance(),
             GlobalConfConfigKeys.instance(),
             OcspVerifierConfigKeys.instance(),
-            without(CommonRpcConfigKeys.instance(), SECURITY_SERVER_ONLY_KEYS),
+            only(CommonRpcConfigKeys.instance(), COMMON_RPC_KEYS_READ),
             DataspaceConfigKeys.instance(),
             SignerConfigKeys.instance(),
             SignerKeyConfigKeys.instance());
 
     private final DeploymentMode deploymentMode;
 
-    private static ConfigKeyProvider without(ConfigKeyProvider provider, Set<ConfigKey<?>> excluded) {
+    private static ConfigKeyProvider only(ConfigKeyProvider provider, Set<ConfigKey<?>> kept) {
         var keys = provider.keys().stream()
-                .filter(key -> !excluded.contains(key))
+                .filter(kept::contains)
                 .collect(Collectors.toCollection(LinkedHashSet::new));
-        return new WithoutKeys(provider.rootPath(), Collections.unmodifiableSet(keys));
+        return new OnlyKeys(provider.rootPath(), Collections.unmodifiableSet(keys));
     }
 
     @Override
@@ -130,6 +125,6 @@ public class CsConfigurablePropertySource implements ConfigurablePropertySource 
         };
     }
 
-    private record WithoutKeys(String rootPath, Set<ConfigKey<?>> keys) implements ConfigKeyProvider {
+    private record OnlyKeys(String rootPath, Set<ConfigKey<?>> keys) implements ConfigKeyProvider {
     }
 }

@@ -41,7 +41,6 @@ import org.niis.xroad.restapi.service.ConfigurablePropertiesService;
 import org.niis.xroad.restapi.test.LocaleDescriptions;
 
 import java.io.IOException;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.List;
@@ -49,7 +48,6 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
-import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.when;
@@ -189,50 +187,14 @@ class CsConfigurablePropertiesCatalogueTest {
     }
 
     @Test
-    void everyExposedPropertyHasADescriptionInEveryLocale() throws IOException {
-        var catalogueKeys = catalogueKeys();
-        var locales = localeDescriptions();
-
-        var undescribed = locales.entrySet().stream()
-                .flatMap(locale -> catalogueKeys.stream()
-                        .filter(key -> locale.getValue().getOrDefault(key, "").isBlank())
-                        .map(key -> locale.getKey() + ": " + key))
-                .toList();
-
-        assertThat(catalogueKeys).isNotEmpty();
-        assertThat(undescribed).as("catalogue keys without a description").isEmpty();
-    }
-
-    @Test
-    void everyLocaleDescriptionBelongsToAnExposedProperty() throws IOException {
-        var catalogueKeys = catalogueKeys();
-        var locales = localeDescriptions();
-
-        var leftovers = locales.entrySet().stream()
-                .flatMap(locale -> locale.getValue().keySet().stream()
-                        .filter(key -> !catalogueKeys.contains(key))
-                        .map(key -> locale.getKey() + ": " + key))
-                .toList();
-
-        assertThat(catalogueKeys).isNotEmpty();
-        assertThat(leftovers).as("locale descriptions of keys not in the catalogue").isEmpty();
+    void everyLocaleDescribesExactlyTheExposedProperties() throws IOException {
+        LocaleDescriptions.assertDescriptionsMatchCatalogue(LOCALES_DIR, EXPECTED_LOCALE_FILES, catalogueKeys());
     }
 
     private Set<String> catalogueKeys() {
         return service.getConfigurationProperties().stream()
                 .map(ConfigurablePropertyDto::getPropertyName)
                 .collect(Collectors.toSet());
-    }
-
-    private static Map<String, Map<String, String>> localeDescriptions() throws IOException {
-        try (Stream<Path> files = Files.list(LOCALES_DIR)) {
-            var locales = files
-                    .filter(file -> file.getFileName().toString().endsWith(".json"))
-                    .collect(Collectors.toMap(file -> file.getFileName().toString(), LocaleDescriptions::descriptions));
-            assertThat(locales.keySet()).as("locale files in %s", LOCALES_DIR.toAbsolutePath())
-                    .containsExactlyInAnyOrderElementsOf(EXPECTED_LOCALE_FILES);
-            return locales;
-        }
     }
 
     private static Restart services(String... names) {

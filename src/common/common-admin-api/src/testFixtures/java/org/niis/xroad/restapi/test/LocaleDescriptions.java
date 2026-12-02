@@ -30,12 +30,19 @@ import lombok.experimental.UtilityClass;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
+import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
+import java.util.stream.Stream;
+
+import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Reads the system parameter descriptions out of an admin UI locale file.
+ * Reads the system parameter descriptions out of an admin UI locale file and checks them against a property catalogue.
  */
 @UtilityClass
 public class LocaleDescriptions {
@@ -51,6 +58,37 @@ public class LocaleDescriptions {
         flatten("", MAPPER.readTree(localeFile)
                 .path("systemParameters").path("configurableProperties").path("descriptions"), flat);
         return flat;
+    }
+
+    /**
+     * Asserts that the {@code *.json} files in {@code localesDir} are exactly {@code expectedLocaleFiles} and that
+     * every locale describes exactly the {@code catalogueKeys}: a missing, blank or extra description fails the
+     * assertion with the locale file and the key named. An empty {@code catalogueKeys} also fails.
+     */
+    public void assertDescriptionsMatchCatalogue(Path localesDir, Set<String> expectedLocaleFiles,
+                                                 Set<String> catalogueKeys) throws IOException {
+        assertThat(catalogueKeys).as("catalogue keys").isNotEmpty();
+
+        var localeFiles = new TreeMap<String, Path>();
+        try (Stream<Path> files = Files.list(localesDir)) {
+            files.filter(file -> file.getFileName().toString().endsWith(".json"))
+                    .forEach(file -> localeFiles.put(file.getFileName().toString(), file));
+        }
+        assertThat(localeFiles.keySet()).as("locale files in %s", localesDir.toAbsolutePath())
+                .containsExactlyInAnyOrderElementsOf(expectedLocaleFiles);
+
+        var problems = new ArrayList<String>();
+        localeFiles.forEach((name, file) -> {
+            var descriptions = descriptions(file);
+            catalogueKeys.stream()
+                    .filter(key -> descriptions.getOrDefault(key, "").isBlank())
+                    .sorted()
+                    .forEach(key -> problems.add(name + ": missing description for " + key));
+            descriptions.keySet().stream()
+                    .filter(key -> !catalogueKeys.contains(key))
+                    .forEach(key -> problems.add(name + ": description for a key not in the catalogue: " + key));
+        });
+        assertThat(problems).as("locale descriptions that differ from the catalogue").isEmpty();
     }
 
     private void flatten(String prefix, JsonNode node, Map<String, String> target) {

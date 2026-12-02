@@ -598,9 +598,9 @@
             "strict-identifier-checks": "Configura a validação de entrada dos identificadores (código do membro, código do subsistema etc.). Valores: true - os identificadores devem corresponder ao padrão ^[a-zA-Z0-9'()+,-.=?]*. false - os identificadores não podem conter dois pontos (:), ponto e vírgula (;), barras (/\\), porcentagem (%) ou caracteres de controle.",
             "trusted-anchors-allowed": "Se ativado, permite o envio de âncoras de configuração confiáveis adicionais além da própria do Servidor Central.",
             "management-requests": {
-              "auto-approve-auth-cert-reg-requests": "Se ativado, as solicitações de registro de certificado de autenticação são aprovadas automaticamente sem esperar a aprovação do administrador.",
-              "auto-approve-client-reg-requests": "Se ativado, as solicitações de registro de cliente são aprovadas automaticamente sem esperar a aprovação do administrador.",
-              "auto-approve-owner-change-requests": "Se ativado, as solicitações de mudança de proprietário são aprovadas automaticamente sem esperar a aprovação do administrador."
+              "auto-approve-auth-cert-reg-requests": "Se ativado, as solicitações de registro de certificado de autenticação são aprovadas automaticamente sem esperar a aprovação do administrador. Somente para membros existentes e somente para solicitações de um servidor seguro.",
+              "auto-approve-client-reg-requests": "Se ativado, as solicitações de registro de cliente são aprovadas automaticamente sem esperar a aprovação do administrador. Somente para membros existentes e somente para solicitações de um servidor seguro.",
+              "auto-approve-owner-change-requests": "Se ativado, as solicitações de mudança de proprietário são aprovadas automaticamente sem esperar a aprovação do administrador. Somente para membros existentes."
             }
           },
           "management-service": {
