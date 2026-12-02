@@ -42,6 +42,49 @@
   when: dsp_cache_enabled_current.stdout != (xroad_ss_dsp_cache_enabled | default(false) | lower)
   changed_when: true
 
+# xroad.proxy-ui-api.dataspace.identity-hub-url is kept out of the loop for the
+# same reason: xroad_ss_identity_hub_url_seeded decides per host whether the row
+# exists. Off means the row is removed, never set to "", so the host runs with no
+# row, as an upgraded Security Server does, and the identity hub host falls back
+# to the registered address.
+- name: read current xroad.proxy-ui-api.dataspace.identity-hub-url value
+  become: true
+  command:
+    argv:
+      - /usr/share/xroad/scripts/db_property.sh
+      - get
+      - xroad.proxy-ui-api.dataspace.identity-hub-url
+  register: identity_hub_url_current
+  changed_when: false
+  failed_when: identity_hub_url_current.rc not in [0, 1]
+
+- name: seed xroad.proxy-ui-api.dataspace.identity-hub-url
+  become: true
+  command:
+    argv:
+      - /usr/share/xroad/scripts/db_property.sh
+      - set
+      - xroad.proxy-ui-api.dataspace.identity-hub-url
+      - "https://{{ xroad_host_fqdn }}"
+      - --yes
+  when:
+    - xroad_ss_identity_hub_url_seeded | default(true) | bool
+    - identity_hub_url_current.rc != 0 or identity_hub_url_current.stdout != 'https://' ~ xroad_host_fqdn
+  changed_when: true
+
+- name: remove xroad.proxy-ui-api.dataspace.identity-hub-url
+  become: true
+  command:
+    argv:
+      - /usr/share/xroad/scripts/db_property.sh
+      - remove
+      - xroad.proxy-ui-api.dataspace.identity-hub-url
+      - --yes
+  when:
+    - not (xroad_ss_identity_hub_url_seeded | default(true) | bool)
+    - identity_hub_url_current.rc == 0
+  changed_when: true
+
 - name: seed xroad runtime config into serverconf configuration_properties
   become: true
   command:
@@ -56,8 +99,6 @@
     # suite's first DSP catalog fetch well inside the fixture-to-suite gap.
     - key: xroad.dsp.catalog.cache.ttl-seconds
       value: "5"
-    - key: xroad.proxy-ui-api.dataspace.identity-hub-url
-      value: "https://{{ xroad_host_fqdn }}"
     - key: xroad.common-global-conf.source
       value: REMOTE
     # Registration of the DS TLS CA (setup.hurl) happens well after xroad-proxy,
