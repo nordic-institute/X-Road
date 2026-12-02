@@ -1,5 +1,7 @@
 name: Build and Test
 on:
+  schedule:
+    - cron: '0 2 * * 1'
   workflow_dispatch:
   # Capture this event so that gradle caches are updated when a PR is merged to develop
   # More information on why: https://github.com/gradle/gradle-build-action#using-the-caches-read-only
@@ -44,10 +46,16 @@ jobs:
   # Draft PRs run only compile-check below (compile + Sonar analysis, no tests); the
   # full pipeline runs on non-draft events (ready_for_review re-triggers this workflow
   # when a draft is marked ready).
+  gradle-cache-cleanup:
+    name: gradle cache cleanup
+    if: github.event_name == 'schedule'
+    uses: ./.github/workflows/_gradle-cache-cleanup.yml
+    secrets: inherit
   build-and-package:
     name: build & package
     if: >
-      !(startsWith(github.head_ref, 'dependabot/gradle/')
+      github.event_name != 'schedule'
+      && !(startsWith(github.head_ref, 'dependabot/gradle/')
         && github.event.sender.login == 'dependabot[bot]')
       && (github.event_name != 'pull_request' || github.event.pull_request.draft == false)
     uses: ./.github/workflows/_build-and-package.yml
@@ -137,7 +145,8 @@ jobs:
   test-e2e:
     name: e2e
     if: >
-      !(startsWith(github.head_ref, 'dependabot/gradle/')
+      github.event_name != 'schedule'
+      && !(startsWith(github.head_ref, 'dependabot/gradle/')
         && github.event.sender.login == 'dependabot[bot]')
       && (github.event_name != 'pull_request' || github.event.pull_request.draft == false)
     strategy:
@@ -182,7 +191,8 @@ jobs:
   chart-lint-smoke:
     name: chart-lint-smoke
     if: >
-      github.event_name != 'pull_request' || github.event.pull_request.draft == false
+      github.event_name != 'schedule'
+      && (github.event_name != 'pull_request' || github.event.pull_request.draft == false)
     uses: ./.github/workflows/_test-charts.yml
     secrets: inherit
     with:

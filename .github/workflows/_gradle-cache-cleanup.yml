@@ -1,0 +1,45 @@
+name: Gradle Cache Cleanup
+
+on:
+  workflow_call:
+
+jobs:
+  # setup-gradle keys its cache entry on the job id and the calling workflow name, so this job keeps
+  # the id of the build job in _build-and-package.yml. The next develop build restores what it saves.
+  # The help task uses only the build's plugins; the cleanup drops every other cached file.
+  build-and-package:
+    name: Gradle cache cleanup
+    timeout-minutes: 30
+    runs-on:
+      labels: xrd-runner-8c
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup mirrors
+        id: mirrors
+        uses: ./.github/actions/setup-mirrors
+        with:
+          token: ${{ secrets.XROAD_MIRROR_TOKEN }}
+          base-url: ${{ vars.XROAD_MIRROR_BASE_URL }}
+          username: ${{ vars.XROAD_MIRROR_USERNAME }}
+          disabled: ${{ vars.XROAD_MIRRORS_DISABLED }}
+
+      - name: Setup build environment
+        uses: ./.github/actions/setup-build-env
+        with:
+          gradle-cache-read-only: ${{ github.ref != 'refs/heads/develop' }}
+          gradle-cache-cleanup: always
+          gradle-dependency-graph: disabled
+
+      - name: Run a dummy build
+        working-directory: ./src
+        run: ./gradlew help
+
+      - name: Log out of the mirror Docker host
+        if: always() && steps.mirrors.outputs.enabled == 'true'
+        run: |
+          docker_host="${XROAD_MIRROR_DOCKER_URL#*://}"
+          docker_host="${docker_host%%/*}"
+          if [[ -n "${docker_host}" ]]; then
+            docker logout "${docker_host}"
+          fi
