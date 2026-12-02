@@ -71,9 +71,9 @@ import static org.niis.xroad.test.apitest.core.junit.Step.when;
  * not two subsystems of one member, because credentials and DIDs belong to members. No cleanup step:
  * each CI run recreates the environment.
  *
- * <p>Only the Compose facade ({@link E2eEnvSetup}) publishes the Issuer Service's provisioning gRPC port
- * reachable from the test runner today; this scenario self-skips on every other environment via
- * {@link Assumptions}.
+ * <p>Wired for the Compose facade ({@link E2eEnvSetup}) and the Kubernetes adapter ({@link K8sEnvSetup}),
+ * the two environments that publish the Issuer Service's provisioning gRPC port to the test runner; this
+ * scenario self-skips on every other environment via {@link Assumptions}.
  */
 @DisplayName("SS dataspace - revoking a member's credential denies it and leaves another member unaffected")
 @Order(396)
@@ -158,11 +158,10 @@ class SsCredentialRevocationTest extends E2eTest {
     @Test
     @DisplayName("Revoking one member's credential denies its calls through ss0 and leaves the control member unaffected")
     void revokingACredentialDeniesOnlyThatMember(E2eEnvironment env) {
-        Assumptions.assumeTrue(env instanceof E2eEnvSetup,
+        Assumptions.assumeTrue(env instanceof E2eEnvSetup || env instanceof K8sEnvSetup,
                 () -> ("%s does not publish the Issuer Service's provisioning gRPC port; credential "
-                        + "revocation is only wired for the Compose e2e lane")
+                        + "revocation is only wired for the Compose and Kubernetes e2e lanes")
                         .formatted(env.getClass().getSimpleName()));
-        var stack = (E2eEnvSetup) env;
 
         given("the environment is initialized", () -> assertThat(env.isInitialized()).isTrue());
 
@@ -197,7 +196,7 @@ class SsCredentialRevocationTest extends E2eTest {
         });
 
         var revokedCount = when("the issuer revokes the first member's credential", () -> {
-            try (var revokeClient = IssuerRevokeClient.connect(stack)) {
+            try (var revokeClient = IssuerRevokeClient.connect(env)) {
                 return revokeClient.revoke(MEMBER_CLASS, REVOKED_MEMBER_CODE);
             }
         });

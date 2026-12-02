@@ -33,12 +33,14 @@ import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import org.awaitility.Awaitility;
 import org.awaitility.core.ConditionTimeoutException;
+import org.niis.xroad.ds.identity.DspConventions;
 import org.niis.xroad.e2e.container.AuxStackSetup;
 import org.niis.xroad.e2e.container.E2eEnvSetup;
 import org.niis.xroad.e2e.container.SsStackSetup;
 import org.niis.xroad.edc.issuer.provisioning.proto.IssuerProvisioningServiceGrpc;
 import org.niis.xroad.edc.issuer.provisioning.proto.RevokeCredentialReq;
 
+import java.net.HttpURLConnection;
 import java.time.Duration;
 import java.util.concurrent.atomic.AtomicReference;
 
@@ -48,6 +50,11 @@ import java.util.concurrent.atomic.AtomicReference;
  * the holder DID lookup: {@link #revoke(String, String)} takes the member's class and code only, resolving
  * the DID it was actually issued to from the member's published {@code did:web} document rather than
  * rederiving it.
+ *
+ * <p>Wired for the Compose facade ({@link E2eEnvSetup}) and the Kubernetes adapter
+ * ({@link K8sEnvSetup}); the holder DID fetch branches on the adapter, since only the Compose facade can
+ * curl from inside the identity hub's own container, while the other adapters expose the document through
+ * {@link DidResolutionOps}.
  */
 @RequiredArgsConstructor(access = AccessLevel.PRIVATE)
 final class IssuerRevokeClient implements AutoCloseable {
@@ -62,7 +69,7 @@ final class IssuerRevokeClient implements AutoCloseable {
     private static final Duration DID_POLL_TIMEOUT = Duration.ofSeconds(30);
     private static final Duration DID_POLL_INTERVAL = Duration.ofSeconds(2);
 
-    private final E2eEnvSetup env;
+    private final E2eEnvironment env;
     private final ManagedChannel channel;
     private final IssuerProvisioningServiceGrpc.IssuerProvisioningServiceBlockingStub stub;
 
@@ -76,7 +83,7 @@ final class IssuerRevokeClient implements AutoCloseable {
      * connects in plaintext, the same way the Central Server's own admin service connects to the Issuer
      * Service.
      */
-    static IssuerRevokeClient connect(E2eEnvSetup env) {
+    static IssuerRevokeClient connect(E2eEnvironment env) {
         var mapping = env.getContainerMapping(CentralServerApi.CS_ENV, AuxStackSetup.CS, AuxStackSetup.Port.ISSUER_PROVISIONING);
         var channel = Grpc.newChannelBuilderForAddress(mapping.host(), mapping.port(), InsecureChannelCredentials.create()).build();
         return new IssuerRevokeClient(env, channel, IssuerProvisioningServiceGrpc.newBlockingStub(channel));
@@ -103,23 +110,31 @@ final class IssuerRevokeClient implements AutoCloseable {
     }
 
     /**
-     * Polls the identity hub's did:web endpoint for {@code DEV:memberClass:memberCode} until it publishes a
-     * document, then reads the DID the issuer actually issued the member's credential to from the
-     * document's own {@code id}, never rederived from the member identifier.
-     *
-     * <p>The identity hub serves a DID document only under the authority it was published for — the
-     * Security Server's own address, not {@code localhost}. The request therefore carries that authority,
-     * and {@code curl}'s {@code --resolve} option points it at the hub's local loopback listener so the
-     * connection still reaches the container it runs in.
-     *
-     * <p>Curls the endpoint from inside the identity hub's own container rather than through an exposed
-     * port: {@code ds-identity-hub} sits on both {@code xrd-ss-network} and {@code xroad-network}, and the
-     * Compose lane's Testcontainers ambassador cannot join a container that is on more than one network.
+     * Resolves {@code DEV:memberClass:memberCode}'s holder DID from its published {@code did:web} document's
+     * own {@code id}, never rederived from the member identifier, branching on the environment adapter
+     * for how the document is fetched.
      */
     private String awaitHolderDid(String memberClass, String memberCode) {
-        var didAuthority = "%s:%d".formatted(env.securityServerAddress(SS0_ENV), IDENTITY_HUB_DID_PORT);
+        var didAuthority = DspConventions.didAuthority(env.securityServerAddress(SS0_ENV), IDENTITY_HUB_DID_PORT);
         var didDocumentUrl = "https://%s/v1/%s/%s/%s/did.json"
                 .formatted(didAuthority, X_ROAD_INSTANCE, memberClass, memberCode);
+        return switch (env) {
+            case E2eEnvSetup composeEnv -> awaitHolderDidInContainer(composeEnv, didAuthority, didDocumentUrl, memberClass, memberCode);
+            case DidResolutionOps didResolution -> awaitHolderDidViaResolutionOps(didResolution, didDocumentUrl, memberClass, memberCode);
+            default -> throw new IllegalStateException(
+                    "No holder DID resolution wired for " + env.getClass().getSimpleName());
+        };
+    }
+
+    /**
+     * Curls the did:web endpoint from inside the identity hub's own container rather than through an
+     * exposed port: {@code ds-identity-hub} sits on both {@code xrd-ss-network} and {@code xroad-network},
+     * and the Compose lane's Testcontainers ambassador cannot join a container that is on more than one
+     * network. {@code curl}'s {@code --resolve} option points the request at the hub's local loopback
+     * listener while still carrying the authority the hub published its document under.
+     */
+    private String awaitHolderDidInContainer(E2eEnvSetup composeEnv, String didAuthority, String didDocumentUrl,
+                                              String memberClass, String memberCode) {
         var holderDid = new AtomicReference<String>();
         var lastError = new AtomicReference<>("");
 
@@ -129,7 +144,7 @@ final class IssuerRevokeClient implements AutoCloseable {
                     .timeout(DID_POLL_TIMEOUT)
                     .ignoreExceptions()
                     .until(() -> {
-                        var result = env.execInEnvContainer(SS0_ENV, SsStackSetup.DS_IDENTITY_HUB,
+                        var result = composeEnv.execInEnvContainer(SS0_ENV, SsStackSetup.DS_IDENTITY_HUB,
                                 "curl", "-sSfk", "--resolve", didAuthority + ":127.0.0.1", didDocumentUrl);
                         if (result.getExitCode() != 0) {
                             lastError.set(result.getStderr());
@@ -142,6 +157,38 @@ final class IssuerRevokeClient implements AutoCloseable {
             throw new ConditionTimeoutException(
                     "Timed out waiting for %s:%s's DID document at %s: %s"
                             .formatted(memberClass, memberCode, didDocumentUrl, lastError.get()), e);
+        }
+        return holderDid.get();
+    }
+
+    /**
+     * Resolves the did:web endpoint through {@link DidResolutionOps}, the way a dataspace counter-party
+     * does: from inside the environment, since the identity hub serves a document only under the exact
+     * authority it was published for and the document cannot be fetched through a port-forward.
+     */
+    private String awaitHolderDidViaResolutionOps(DidResolutionOps didResolution, String didDocumentUrl,
+                                                   String memberClass, String memberCode) {
+        var holderDid = new AtomicReference<String>();
+        var lastStatus = new AtomicReference<>(-1);
+
+        try {
+            Awaitility.await()
+                    .pollInterval(DID_POLL_INTERVAL)
+                    .timeout(DID_POLL_TIMEOUT)
+                    .ignoreExceptions()
+                    .until(() -> {
+                        var response = didResolution.resolveDidDocument(SS0_ENV, didDocumentUrl);
+                        lastStatus.set(response.status());
+                        if (response.status() != HttpURLConnection.HTTP_OK) {
+                            return false;
+                        }
+                        holderDid.set(JsonPath.from(response.body()).getString("id"));
+                        return holderDid.get() != null;
+                    });
+        } catch (ConditionTimeoutException e) {
+            throw new ConditionTimeoutException(
+                    "Timed out waiting for %s:%s's DID document at %s: last status %d"
+                            .formatted(memberClass, memberCode, didDocumentUrl, lastStatus.get()), e);
         }
         return holderDid.get();
     }
