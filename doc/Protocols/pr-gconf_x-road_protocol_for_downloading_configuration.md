@@ -437,9 +437,9 @@ Version 7 is the X-Road 8 format. It publishes the dataspace identities of the S
             <element name="issuerDataFreshnessSeconds" type="integer">
                 <annotation>
                     <documentation>
-                        How long, in seconds, Security Servers keep using the last good Issuer Service data after it
-                        should have been refreshed, when the Issuer Service cannot be reached.
-                        0 means the data is not used once a refresh fails.
+                        How long, in seconds, Security Servers keep using the last good Issuer Service data after the
+                        normal cache time of the data has ended, when the Issuer Service cannot be reached.
+                        0 means the data is not used once its cache time ends.
                     </documentation>
                 </annotation>
             </element>
