@@ -1,4 +1,4 @@
-name: Cleanup Old Snapshot Images
+name: "Maint: Snapshot Image Cleanup"
 
 on:
   # Run daily at 03:00 UTC (after daily base image builds at 02:00)
