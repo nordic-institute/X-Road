@@ -8,6 +8,7 @@ dependencies {
     intTestImplementation(project(":security-server:openapi-model"))
     intTestImplementation(libs.bouncyCastle.bcpkix)
     intTestImplementation(libs.junit.jupiter.params)
+    intTestImplementation(libs.postgresql)
 }
 
 intTestComposeEnv {
