@@ -25,18 +25,28 @@
  */
 package org.niis.xroad.e2e;
 
+import ee.ria.xroad.common.util.MimeUtils;
+
+import io.restassured.RestAssured;
+import io.restassured.response.ValidatableResponse;
 import org.awaitility.Awaitility;
-import org.awaitility.core.ConditionTimeoutException;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
+import org.niis.xroad.common.core.exception.ErrorCode;
 import org.niis.xroad.e2e.container.E2eEnvSetup;
+import org.niis.xroad.e2e.container.SsStackSetup;
+import org.niis.xroad.test.apitest.core.restassured.RestAssuredFactory;
 
 import java.time.Duration;
-import java.util.concurrent.atomic.AtomicInteger;
+import java.util.regex.Pattern;
 
+import static ee.ria.xroad.common.ErrorCodes.SERVER_CLIENTPROXY_X;
+import static io.restassured.config.XmlConfig.xmlConfig;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.CoreMatchers.equalTo;
+import static org.hamcrest.Matchers.matchesPattern;
 import static org.niis.xroad.e2e.AdminApi.adminBaseUrl;
 import static org.niis.xroad.e2e.AdminApi.grantConsumerAccessRights;
 import static org.niis.xroad.e2e.AdminApi.login;
@@ -52,9 +62,9 @@ import static org.niis.xroad.test.apitest.core.junit.Step.when;
 
 /**
  * Proves the revocation check end to end: two new members, registered as local clients of ss0, call the
- * existing {@code TestService} provider through ss0's own client proxy and succeed; the issuer then revokes
- * one member's membership credential over a gRPC call, and the provider refuses that member while still
- * serving the other.
+ * existing {@code TestService} provider through ss0's own client proxy over both REST and SOAP and succeed;
+ * the issuer then revokes one member's membership credential over a gRPC call, and the provider refuses
+ * that member on both protocols while still serving the other.
  *
  * <p>Both members are registered as new local clients of ss0 through {@link DedicatedMemberFixture},
  * exactly like {@link SsMemberDeprovisioningTest}'s dedicated member. The two must be different members,
@@ -91,6 +101,47 @@ class SsCredentialRevocationTest extends E2eTest {
             X_ROAD_INSTANCE + "/" + MEMBER_CLASS + "/" + CONTROL_MEMBER_CODE + "/" + CONTROL_SUBSYSTEM_CODE;
 
     private static final int HTTP_OK = 200;
+    private static final int HTTP_INTERNAL_ERROR = 500;
+
+    private static final String GET_RANDOM_SERVICE_CODE = "getRandom";
+    private static final String GET_RANDOM_RESPONSE_PATTERN = "(?s).*<.*getRandomResponse.*>.+</.*getRandomResponse.*>.*";
+
+    /** The refusal code XRDADR-50 promises clients: {@code server.clientproxy.access_denied}. */
+    private static final String EXPECTED_FAULT_CODE = SERVER_CLIENTPROXY_X + "." + ErrorCode.ACCESS_DENIED.code();
+
+    /** Matches a SOAP fault body carrying {@link #EXPECTED_FAULT_CODE} as its {@code faultcode}. */
+    private static final String SOAP_ACCESS_DENIED_FAULT_PATTERN =
+            "(?s).*<(?:[\\w.-]+:)?faultcode[^>]*>\\s*" + Pattern.quote(EXPECTED_FAULT_CODE) + "\\s*</(?:[\\w.-]+:)?faultcode>.*";
+
+    private static final String SOAP_GET_RANDOM_REQUEST = """
+            <soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/"
+                    xmlns:xro="http://x-road.eu/xsd/xroad.xsd" xmlns:iden="http://x-road.eu/xsd/identifiers">
+                <soapenv:Header>
+                    <xro:client iden:objectType="SUBSYSTEM">
+                        <iden:xRoadInstance>%s</iden:xRoadInstance>
+                        <iden:memberClass>%s</iden:memberClass>
+                        <iden:memberCode>%s</iden:memberCode>
+                        <iden:subsystemCode>%s</iden:subsystemCode>
+                    </xro:client>
+                    <xro:service iden:objectType="SERVICE">
+                        <iden:xRoadInstance>DEV</iden:xRoadInstance>
+                        <iden:memberClass>COM</iden:memberClass>
+                        <iden:memberCode>1234</iden:memberCode>
+                        <iden:subsystemCode>TestService</iden:subsystemCode>
+                        <iden:serviceCode>getRandom</iden:serviceCode>
+                        <iden:serviceVersion>v1</iden:serviceVersion>
+                    </xro:service>
+                    <xro:id>%s</xro:id>
+                    <xro:userId>EE1234567890</xro:userId>
+                    <xro:protocolVersion>4.0</xro:protocolVersion>
+                </soapenv:Header>
+                <soapenv:Body>
+                    <prod:getRandom xmlns:prod="http://test.x-road.fi/producer">
+                        <prod:request/>
+                    </prod:getRandom>
+                </soapenv:Body>
+            </soapenv:Envelope>
+            """;
 
     /** The provider control plane serves its catalog from a cache with a bounded TTL; calls retry across it. */
     private static final Duration BASELINE_POLL_TIMEOUT = Duration.ofSeconds(150);
@@ -128,14 +179,21 @@ class SsCredentialRevocationTest extends E2eTest {
                 DedicatedMemberFixture.registerDedicatedMember(
                         env, ss0BaseUrl, ss0Session, csBaseUrl, csSession, CONTROL_CLIENT_ID, CONTROL_MEMBER_ID));
 
-        and("both new clients are granted access to the provider's service", () -> {
+        and("both new clients are granted access to the provider's REST and SOAP services", () -> {
             grantConsumerAccessRights(ss0BaseUrl, ss0Session, MOCK1_CLIENT_ID, REVOKED_CLIENT_ID, MOCK1_SERVICE_CODE);
             grantConsumerAccessRights(ss0BaseUrl, ss0Session, MOCK1_CLIENT_ID, CONTROL_CLIENT_ID, MOCK1_SERVICE_CODE);
+            grantConsumerAccessRights(ss0BaseUrl, ss0Session, MOCK1_CLIENT_ID, REVOKED_CLIENT_ID, GET_RANDOM_SERVICE_CODE);
+            grantConsumerAccessRights(ss0BaseUrl, ss0Session, MOCK1_CLIENT_ID, CONTROL_CLIENT_ID, GET_RANDOM_SERVICE_CODE);
         });
 
         then("both members call the provider over REST through ss0 and succeed, establishing the baseline", () -> {
             assertSucceeds(env, REVOKED_X_ROAD_CLIENT);
             assertSucceeds(env, CONTROL_X_ROAD_CLIENT);
+        });
+
+        and("both members call the provider over SOAP through ss0 and succeed, establishing the baseline", () -> {
+            assertSoapSucceeds(env, REVOKED_MEMBER_CODE, REVOKED_SUBSYSTEM_CODE);
+            assertSoapSucceeds(env, CONTROL_MEMBER_CODE, CONTROL_SUBSYSTEM_CODE);
         });
 
         var revokedCount = when("the issuer revokes the first member's credential", () -> {
@@ -146,9 +204,16 @@ class SsCredentialRevocationTest extends E2eTest {
 
         then("at least one credential was revoked", () -> assertThat(revokedCount).isGreaterThanOrEqualTo(1));
 
-        and("the revoked member's call is now denied", () -> awaitDenied(env, REVOKED_X_ROAD_CLIENT));
+        and("the revoked member's REST call is now denied with the access_denied error", () ->
+                awaitDenied(env, REVOKED_X_ROAD_CLIENT));
 
-        and("the control member's call still succeeds", () -> assertSucceeds(env, CONTROL_X_ROAD_CLIENT));
+        and("the revoked member's SOAP call is now denied with the access_denied fault", () ->
+                awaitSoapDenied(env, REVOKED_MEMBER_CODE, REVOKED_SUBSYSTEM_CODE));
+
+        and("the control member's REST call still succeeds", () -> assertSucceeds(env, CONTROL_X_ROAD_CLIENT));
+
+        and("the control member's SOAP call still succeeds", () ->
+                assertSoapSucceeds(env, CONTROL_MEMBER_CODE, CONTROL_SUBSYSTEM_CODE));
     }
 
     private void assertSucceeds(E2eEnvironment env, String xRoadClient) {
@@ -157,25 +222,59 @@ class SsCredentialRevocationTest extends E2eTest {
     }
 
     /**
-     * Polls the provider through ss0 until it answers with a non-200 response, the way a
-     * counter-party observing revocation enforcement would.
+     * Polls the provider through ss0 until the revoked member's call is refused with the exact
+     * refusal XRDADR-50 promises: HTTP 500, the {@code X-Road-Error} header and the body's
+     * {@code type} both equal to {@link #EXPECTED_FAULT_CODE}.
      */
     private void awaitDenied(E2eEnvironment env, String xRoadClient) {
-        var lastStatus = new AtomicInteger();
-        try {
-            Awaitility.await()
-                    .pollInterval(DENIAL_POLL_INTERVAL)
-                    .timeout(DENIAL_POLL_TIMEOUT)
-                    .ignoreExceptions()
-                    .until(() -> {
-                        var status = callService(env, SS0_ENV, xRoadClient, MOCK1_SERVICE_PATH).extract().statusCode();
-                        lastStatus.set(status);
-                        return status != HTTP_OK;
-                    });
-        } catch (ConditionTimeoutException e) {
-            throw new ConditionTimeoutException(
-                    "Timed out waiting for %s's call through ss0 to be denied; last observed status %d"
-                            .formatted(xRoadClient, lastStatus.get()), e);
-        }
+        Awaitility.await()
+                .pollInterval(DENIAL_POLL_INTERVAL)
+                .timeout(DENIAL_POLL_TIMEOUT)
+                .ignoreExceptions()
+                .untilAsserted(() ->
+                        callService(env, SS0_ENV, xRoadClient, MOCK1_SERVICE_PATH)
+                                .statusCode(HTTP_INTERNAL_ERROR)
+                                .header(MimeUtils.HEADER_ERROR, equalTo(EXPECTED_FAULT_CODE))
+                                .body("type", equalTo(EXPECTED_FAULT_CODE)));
+    }
+
+    private void assertSoapSucceeds(E2eEnvironment env, String memberCode, String subsystemCode) {
+        Awaitility.await()
+                .pollInterval(BASELINE_POLL_INTERVAL)
+                .timeout(BASELINE_POLL_TIMEOUT)
+                .ignoreExceptions()
+                .untilAsserted(() ->
+                        sendSoapRequest(env, memberCode, subsystemCode)
+                                .statusCode(HTTP_OK)
+                                .body(matchesPattern(GET_RANDOM_RESPONSE_PATTERN)));
+    }
+
+    /**
+     * Polls the provider through ss0 until the revoked member's SOAP call carries a fault whose
+     * {@code faultcode} equals {@link #EXPECTED_FAULT_CODE}.
+     */
+    private void awaitSoapDenied(E2eEnvironment env, String memberCode, String subsystemCode) {
+        Awaitility.await()
+                .pollInterval(DENIAL_POLL_INTERVAL)
+                .timeout(DENIAL_POLL_TIMEOUT)
+                .ignoreExceptions()
+                .untilAsserted(() ->
+                        sendSoapRequest(env, memberCode, subsystemCode)
+                                .body(matchesPattern(SOAP_ACCESS_DENIED_FAULT_PATTERN)));
+    }
+
+    private ValidatableResponse sendSoapRequest(E2eEnvironment env, String memberCode, String subsystemCode) {
+        var mapping = env.getContainerMapping(SS0_ENV, SsStackSetup.PROXY, SsStackSetup.Port.PROXY);
+        var body = SOAP_GET_RANDOM_REQUEST.formatted(X_ROAD_INSTANCE, MEMBER_CLASS, memberCode, subsystemCode,
+                "ID-" + memberCode);
+        return RestAssuredFactory.given()
+                .config(RestAssured.config()
+                        .xmlConfig(xmlConfig()
+                                .namespaceAware(true)
+                                .declareNamespace("soapenv", "http://schemas.xmlsoap.org/soap/envelope/")))
+                .body(body)
+                .header("Content-Type", "text/xml")
+                .post("http://%s:%s".formatted(mapping.host(), mapping.port()))
+                .then();
     }
 }
