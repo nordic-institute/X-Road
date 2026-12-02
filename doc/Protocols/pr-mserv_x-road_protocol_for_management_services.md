@@ -358,19 +358,21 @@ The *addressChange* request does not change. An address change also affects the 
 
 1. The Security Server waits until the global configuration carries the new address.
 
-2. The Security Server re-identifies. It retires each binding that has a host other than the new address, and it creates new DIDs for the new address.
+2. The Security Server re-identifies. It retires each binding that has a host other than the new address, and it creates and binds new DIDs for the new address. The re-identification sends no request.
 
-3. The Security Server sends the *systemDidReg* request and the *memberDidReg* request again with the new values.
+3. After the new DIDs are bound, the publication of the Security Server sends the *systemDidReg* request and the *memberDidReg* requests again with the new values.
+
+The Security Server starts the re-identification by itself only on the primary node or on a standalone node, and only while the address change request has not expired. Otherwise the Security Server administrator starts it. The steps of the Security Server, the refusals and the expiry are described in section [27.4](../Manuals/ug-ss_x-road_6_security_server_user_guide.md#274-re-identification) of the Security Server User Guide.
 
 The Central Server compares each sent value with the value that it has stored. The SYSTEM DID and the DSP base URL are one pair and are compared and replaced together. Each member DID is compared alone. The Central Server applies the following rules.
 
 * If the sent value is equal to the stored value, the Central Server accepts the request and changes nothing.
 
-* If the stored value is stale, the Central Server replaces it with the sent value. A stored value is stale when its host differs from the registered address of the Security Server, or when the registered address cannot be read as a host. The SYSTEM values are stale when the host of the stored SYSTEM DID or of the stored DSP base URL differs from the registered address.
+* If the stored value is stale, the Central Server replaces it with the sent value. A stored value is stale when its host differs from the registered address of the Security Server. The SYSTEM values are stale when the host of the stored SYSTEM DID or of the stored DSP base URL differs from the registered address.
 
 * If the stored value is not stale and differs from the sent value, the Central Server does not replace it. It refuses the sent value as a fixable conflict with the reason *VALUE_DIFFERS*.
 
-Before the comparison, the Central Server validates the sent value. For example, it refuses a DID whose host is not the registered address, with the reason *HOST_DIFFERS*. The reasons are listed in sections 2.12 and 2.13. Only an administrator of the Central Server can replace a stored value that is not stale.
+Before the comparison, the Central Server validates the sent value. For example, it refuses a DID whose host is not the registered address, with the reason *HOST_DIFFERS*. When the registered address cannot be read as a host, the validation refuses every sent value, so the stale rule is not applied. The reasons are listed in sections 2.12 and 2.13. Only an administrator of the Central Server can replace a stored value that is not stale.
 
 An example of the address change request and response is given in [Annex A.6](#a6-addresschange)).
 
@@ -647,7 +649,7 @@ An example of the SYSTEM DID registration request, response and SOAP fault is gi
 
 ### 2.13 *memberDidReg* - Security Server Member DID Registration
 
-The *memberDidReg* service is invoked by the Security Server to register the DIDs of the members that it serves. The Security Server sends one entry for each served member, in one request.
+The *memberDidReg* service is invoked by the Security Server to register the DIDs of the members that it serves. The Security Server may send several requests, each within the entry cap (see section [2.14](#214-size-limits-of-management-requests)). It sends at most the provisioning batch size of the Security Server per request. The default batch size is 100 entries.
 
 The body of the member DID registration message (request or response) contains the following fields:
 

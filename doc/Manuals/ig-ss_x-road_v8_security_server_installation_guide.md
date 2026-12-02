@@ -404,7 +404,7 @@ sudo systemctl restart xroad-ds-identity-hub xroad-ds-control-plane xroad-proxy-
 
 The checks of the installation do not run for rows written by hand. Use values that follow the rules above.
 
-**The ports cannot change after the DIDs are bound.** This rule includes a hand edit of the stored value. The server does not block such an edit. A bound DID keeps the old DID port, and the published DSP address keeps the old DSP port. The identity hub and the control plane listen on the new ports, so peers cannot reach them. Set the ports once, before the DIDs are bound.
+**The ports cannot change after the DIDs are bound.** This rule includes a hand edit of the stored value. The server does not block such an edit. A bound DID keeps the old DID port. Once the Security Server has published its DSP base URL, the published DSP base URL keeps the old DSP port. The identity hub and the control plane listen on the new ports, so peers cannot reach them. For a DSP port edit, the Security Server then shows the mismatch signal `dsp_base_url_mismatch` (see section [27.2](ug-ss_x-road_6_security_server_user_guide.md#272-host-status-and-mismatch-signals) of the Security Server User Guide). For a DID port edit, it shows no signal. Set the ports once, before the DIDs are bound.
 
 **Secondary nodes**
 
