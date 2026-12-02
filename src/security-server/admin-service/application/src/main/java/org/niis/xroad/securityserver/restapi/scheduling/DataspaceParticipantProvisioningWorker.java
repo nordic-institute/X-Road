@@ -242,7 +242,7 @@ public final class DataspaceParticipantProvisioningWorker implements DataspacePa
      * credential pass of the same tick — see {@link #ensureContexts}.
      *
      * <p>A context already converged — served by the identity hub under its bound DID, membership
-     * credential ISSUED and its identity OK — gets no identity hub
+     * credential request ISSUED and its identity OK — gets no identity hub
      * write, no bind and no credential request; only its Control Plane records are re-applied, because
      * the Control Plane has no status to read. A context of any kind whose hub DID differs from the
      * bound one is never converged: its identity is drifted, so it is dropped before the ensure pass and
@@ -281,8 +281,8 @@ public final class DataspaceParticipantProvisioningWorker implements DataspacePa
      * <p>The pass ends with {@link DataspacePublicationStage}, also when every context converged. It is
      * skipped while the owner is unknown, since the server has no identity to send under, and while the hold
      * above applies. The stage gets the contexts provisioned in this tick: those converged at its start and
-     * those whose ensure call reported the anchor confirmed, and whether the owner member's credential was
-     * issued at its start.
+     * those whose ensure call reported the anchor confirmed, and whether the owner member's credential request
+     * was ISSUED at its start.
      */
     private int ensure() {
         var contexts = dataspaceProvisioningService.participantContexts();
@@ -318,7 +318,7 @@ public final class DataspaceParticipantProvisioningWorker implements DataspacePa
             provisioned.addAll(provisionNonConverged(nonConverged, statuses, hold));
         }
         if (!hold) {
-            publicationStage.publish(provisioned, ownerCredentialIssued(contexts, statuses));
+            publicationStage.publish(provisioned, ownerCredentialRequestIssued(contexts, statuses));
         }
         return contextCount;
     }
@@ -506,7 +506,7 @@ public final class DataspaceParticipantProvisioningWorker implements DataspacePa
         }
     }
 
-    private static boolean ownerCredentialIssued(List<ParticipantContext> contexts,
+    private static boolean ownerCredentialRequestIssued(List<ParticipantContext> contexts,
             Map<ParticipantContext, ParticipantContextStatus> statuses) {
         var owner = contexts.stream()
                 .filter(context -> context.kind() == ParticipantKind.SYSTEM)
@@ -515,12 +515,12 @@ public final class DataspaceParticipantProvisioningWorker implements DataspacePa
         return owner.isPresent() && contexts.stream()
                 .anyMatch(context -> context.kind() == ParticipantKind.MEMBER
                         && owner.get().equals(context.memberId().asEncodedId())
-                        && statuses.get(context).credentialStatus() == ISSUED);
+                        && statuses.get(context).requestStatus() == ISSUED);
     }
 
     private static boolean converged(ParticipantContextStatus status) {
         return status.contextDidMatchesIntended()
-                && status.credentialStatus() == ISSUED
+                && status.requestStatus() == ISSUED
                 && status.identityStatus() == OK;
     }
 
@@ -559,9 +559,9 @@ public final class DataspaceParticipantProvisioningWorker implements DataspacePa
         for (var context : contexts) {
             try {
                 var newStatus = dataspaceProvisioningService.ensureMembershipCredential(context);
-                var previousStatus = statuses.get(context).credentialStatus();
+                var previousStatus = statuses.get(context).requestStatus();
                 if (newStatus != previousStatus) {
-                    log.info("Dataspace provisioning: participant {} credential {} -> {}",
+                    log.info("Dataspace provisioning: participant {} credential request {} -> {}",
                             context.participantId(), previousStatus, newStatus);
                 }
             } catch (Exception e) {

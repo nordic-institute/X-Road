@@ -45,6 +45,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
 import static org.eclipse.edc.iam.verifiablecredentials.spi.model.revocation.bitstringstatuslist.BitstringStatusListStatus.STATUS_LIST_CREDENTIAL;
 import static org.eclipse.edc.iam.verifiablecredentials.spi.model.revocation.bitstringstatuslist.BitstringStatusListStatus.STATUS_LIST_INDEX;
 import static org.eclipse.edc.iam.verifiablecredentials.spi.model.revocation.bitstringstatuslist.BitstringStatusListStatus.STATUS_LIST_PURPOSE;
@@ -58,10 +59,12 @@ class XRoadBitstringStatusListRevocationServiceTest {
     private static final int REVOKED_INDEX = 10;
     private static final int CLEAR_INDEX = 15;
     private static final Duration DOWNLOAD_WAIT = Duration.ofSeconds(10);
+    private static final Duration STORED_COPY_WAIT = Duration.ofSeconds(5);
 
     private final MutableClock clock = new MutableClock(START);
     private final AtomicReference<Result<Duration>> maximumAge = new AtomicReference<>();
     private final ExecutorService refreshPool = Executors.newCachedThreadPool();
+    private final InMemoryIssuerDataStore store = new InMemoryIssuerDataStore();
     private FakeIssuer issuer;
     private XRoadBitstringStatusListRevocationService service;
 
@@ -72,7 +75,6 @@ class XRoadBitstringStatusListRevocationServiceTest {
         maximumAge.set(Result.success(Duration.ofSeconds(120)));
         var stack = EdcTestStack.create();
         var contentTypes = List.of("*/*");
-        var store = new InMemoryIssuerDataStore();
         var fetcher = new BitstringStatusListFetcher(stack.mapper(), contentTypes, stack.httpClient(),
                 stack.tokenValidationService(), stack.didPublicKeyResolver());
         var source = TestSources.source(fetcher, clock, refreshPool, CACHE_TIME, DOWNLOAD_WAIT, maximumAge::get, store);
@@ -89,6 +91,7 @@ class XRoadBitstringStatusListRevocationServiceTest {
     @Test
     void shouldVerifyClearCredentialUntilDeadlineAndRefuseAfterWhenIssuerIsDown() {
         assertThat(service.checkValidity(status(CLEAR_INDEX)).succeeded()).isTrue();
+        awaitStoredCopy();
         issuer.down(true);
 
         clock.set(START.plus(CACHE_TIME).plusSeconds(100));
@@ -115,6 +118,7 @@ class XRoadBitstringStatusListRevocationServiceTest {
     @Test
     void shouldRefuseRevokedCredentialWhileLastGoodCopyIsServed() {
         assertThat(service.checkValidity(status(REVOKED_INDEX)).failed()).isTrue();
+        awaitStoredCopy();
         issuer.down(true);
         clock.set(START.plus(CACHE_TIME).plusSeconds(30));
 
@@ -139,6 +143,11 @@ class XRoadBitstringStatusListRevocationServiceTest {
         assertThat(result.failed()).isTrue();
         assertThat(result.getFailureDetail()).contains("status at index " + REVOKED_INDEX + " is '1'");
         assertThat(issuer.statusListRequests()).isEqualTo(2);
+    }
+
+    private void awaitStoredCopy() {
+        await().pollDelay(Duration.ZERO).atMost(STORED_COPY_WAIT)
+                .until(() -> store.row(IssuerDataKind.STATUSLIST, issuer.statusListUrl()) != null);
     }
 
     private CredentialStatus status(int index) {

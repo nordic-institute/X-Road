@@ -351,7 +351,7 @@ function handleAnsible() {
 
 function handleCluster() {
   if [ "$PROFILE" = cluster ]; then
-    ./cluster/start-cluster.sh -e cs_ds_tls_throwaway=false -e xroad_cs_dev_configuration=true
+    ./cluster/start-cluster.sh --skip-init-nodes -e cs_ds_tls_throwaway=false -e xroad_cs_dev_configuration=true
   fi
 }
 
@@ -388,6 +388,10 @@ function handleBuild() {
 function handleInitialize() {
   if [ "$SKIP_INITIALIZE" = false ]; then
     lxc exec xrd-hurl -- bash -c "cd /opt/hurl && ./run-hurl.sh"
+    if [ "$PROFILE" = cluster ]; then
+      ./cluster/init-nodes.sh
+      ./cluster/create-signing-keys.sh
+    fi
     ./wait-xroad-ready.sh
   fi
 }
