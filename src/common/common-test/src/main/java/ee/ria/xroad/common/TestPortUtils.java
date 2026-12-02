@@ -25,22 +25,29 @@
  */
 package ee.ria.xroad.common;
 
-import lombok.SneakyThrows;
 import lombok.experimental.UtilityClass;
 
-import java.net.ServerSocket;
+import java.nio.file.Path;
 
 @UtilityClass
 public class TestPortUtils {
 
+    private static final int BAND_START = 20_000;
+    private static final int BAND_END_EXCLUSIVE = 30_000;
+    private static final Path LOCK_DIR = Path.of("/tmp/xroad-test-ports");
+    private static final Path EPHEMERAL_RANGE_FILE = Path.of("/proc/sys/net/ipv4/ip_local_port_range");
+
+    private static final TestPortAllocator ALLOCATOR = createAllocator();
+
     /**
-     * Get random available port for use.
+     * Get an available port that no other test JVM on this host gets. The port is not bound when returned.
      */
-    @SneakyThrows
-    @SuppressWarnings("checkstyle:SneakyThrowsCheck")
     public static Integer findRandomPort() {
-        try (ServerSocket socket = new ServerSocket(0)) {
-            return socket.getLocalPort();
-        }
+        return ALLOCATOR.next();
+    }
+
+    private static TestPortAllocator createAllocator() {
+        TestPortAllocator.requireOutsideEphemeralRange(BAND_START, BAND_END_EXCLUSIVE, EPHEMERAL_RANGE_FILE);
+        return new TestPortAllocator(BAND_START, BAND_END_EXCLUSIVE, LOCK_DIR);
     }
 }
