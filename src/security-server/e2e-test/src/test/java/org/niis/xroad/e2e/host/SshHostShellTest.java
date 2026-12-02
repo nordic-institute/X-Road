@@ -45,7 +45,7 @@ class SshHostShellTest {
     private static final String STAND_IN_SSH = """
             #!/bin/sh
             PATH="${0%/*}:$PATH"
-            while [ "$1" = "-o" ] || [ "$1" = "-i" ]; do shift 2; done
+            while [ "$1" = "-o" ] || [ "$1" = "-i" ] || [ "$1" = "-F" ]; do shift 2; done
             shift
             exec sh -c "$*"
             """;
@@ -72,8 +72,8 @@ class SshHostShellTest {
     void setUp() throws IOException {
         var ssh = writeExecutable("ssh", STAND_IN_SSH);
         writeExecutable("sudo", STAND_IN_SUDO);
-        shell = new SshHostShell(ssh.toString(), "tester", null, dir.resolve("known_hosts"), false);
-        sudoShell = new SshHostShell(ssh.toString(), "tester", null, dir.resolve("known_hosts"), true);
+        shell = new SshHostShell(ssh.toString(), "tester", null, dir.resolve("known_hosts"), null, false);
+        sudoShell = new SshHostShell(ssh.toString(), "tester", null, dir.resolve("known_hosts"), null, true);
     }
 
     private Path writeExecutable(String name, String content) throws IOException {

@@ -84,7 +84,8 @@ tasks.register<Test>("e2eTest") {
 
   description = "Runs the e2e test suite in scenario order. The target environment is selected by " +
       "-Pe2e.env-mode (default 'compose': harness-boots the shared aux/ss0/ss1 stack via the " +
-      "LauncherSessionListener SPI; 'lxd': attaches to a pre-provisioned LXD environment; 'k8s': " +
+      "LauncherSessionListener SPI; 'lxd': attaches to a pre-provisioned LXD environment; 'remote': attaches to " +
+      "pre-provisioned machines over SSH; 'k8s': " +
       "attaches to a pre-provisioned kind cluster). In 'compose' mode, -Pe2e.ss0-stack selects ss0's " +
       "stack shape ('default': today's per-service stack; 'sidecar': one full-sidecar " +
       "container in its place), ignored otherwise. -Pe2e.acl-mode runs the ACL parity scenarios with no fail-fast " +

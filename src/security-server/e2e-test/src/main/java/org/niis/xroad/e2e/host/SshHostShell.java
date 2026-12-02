@@ -36,7 +36,8 @@ import java.util.stream.Collectors;
 /**
  * Reaches hosts through the OpenSSH client. Every command word is quoted for a POSIX shell, so the
  * remote shell receives each word unchanged. The connection is non-interactive and checks the host key
- * against the given known-hosts file. Exit code 255 is the client's own failure code and raises
+ * against the given known-hosts file alone; the client's own configuration files and the system known-hosts
+ * file are not read. Exit code 255 is the client's own failure code and raises
  * {@link HostTransportException}.
  *
  * <p>Files are copied through {@code cat} and {@code tee} over the same connection, as the remote user,
@@ -45,8 +46,12 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public final class SshHostShell implements HostShell {
 
+    /** The {@code ssh} executable looked up on the local path. */
+    public static final String DEFAULT_COMMAND = "ssh";
+
     private static final int SSH_FAILURE_EXIT_CODE = 255;
     private static final int CONNECT_TIMEOUT_SECONDS = 10;
+    private static final String NO_FILE = "/dev/null";
     private static final List<String> SUDO_PREFIX = List.of("sudo", "-n", "--");
 
     private final String sshCommand;
@@ -54,6 +59,8 @@ public final class SshHostShell implements HostShell {
     /** The private key to offer, or {@code null} for the client's own choice. */
     private final Path identityFile;
     private final Path knownHostsFile;
+    /** The client configuration file to read, or {@code null} to read none. */
+    private final Path configFile;
     /** Runs every remote command through {@code sudo -n --}. */
     private final boolean sudo;
 
@@ -106,9 +113,11 @@ public final class SshHostShell implements HostShell {
 
     private List<String> sshArguments(String target, String remoteCommand) {
         var arguments = new ArrayList<>(List.of(sshCommand,
+                "-F", configFile == null ? NO_FILE : configFile.toString(),
                 "-o", "BatchMode=yes",
                 "-o", "StrictHostKeyChecking=yes",
                 "-o", "UserKnownHostsFile=" + knownHostsFile,
+                "-o", "GlobalKnownHostsFile=" + NO_FILE,
                 "-o", "ConnectTimeout=" + CONNECT_TIMEOUT_SECONDS));
         if (identityFile != null) {
             arguments.addAll(List.of("-i", identityFile.toString()));

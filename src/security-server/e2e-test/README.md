@@ -134,6 +134,27 @@ host that is not in recovery, found again on every call. `CsClusterTest` reads t
 addresses from the high-availability cluster status API and skips when it lists fewer than two nodes. The run command for the two-node cluster
 profile is in [`scripts/env-lxd/cluster/README.md`](../../../scripts/env-lxd/cluster/README.md#run-the-e2e-program).
 
+## Running against remote machines — remote mode
+
+`-Pe2e.env-mode=remote` attaches to pre-provisioned machines reached over SSH. It performs the same host
+operations as the LXD mode; the topology and Central Server database hosts are set as in LXD mode.
+The `test-framework.remote.*` properties (environment variable: upper case, dots and dashes as underscores):
+
+| Property | Meaning |
+|---|---|
+| `cs-host`, `ca-host`, `ss0-host`, `ss1-host` | required; address of the machine, for the test JVM and for SSH |
+| `opmon-host`, `is-host` | optional |
+| `ssh-user` | required; the user to log in as, every remote command runs through `sudo` |
+| `known-hosts-file` | required; the only source of host keys |
+| `identity-file` | optional; with none, the SSH agent (`SSH_AUTH_SOCK`) authenticates |
+| `ssh-config-file` | optional; with none, no SSH client configuration file is read |
+| `ssh-command` | optional; the `ssh` executable, default `ssh` |
+| `proxy-port` | Security Server proxy port, default `8080` |
+
+A missing required property stops the run at start with the list of missing properties. The test JVM
+dials only ports 4000, 8080, 8443, 7183 and 8888 on these machines; `-Pe2e.lxd-hosts-file` supplies a
+hosts file when its name resolution cannot use DNS.
+
 ## Compose-only operations
 
 Tests never touch Docker or `lxc` directly: environment-specific operations go
