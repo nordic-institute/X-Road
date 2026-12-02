@@ -67,7 +67,8 @@ class SecurityServerConnectorTlsAcmeHostContext implements ConnectorTlsAcmeHostC
      * @return the host of the configured DataSpace IdentityHub URL, else the address this Security Server is
      *     registered with in global configuration, or {@code null} when neither is known — the same value
      *     {@code DataspaceProvisioningService} uses for the identity hub host.
-     * @throws IllegalArgumentException if the configured IdentityHub URL has no host
+     * @throws IllegalArgumentException if the configured IdentityHub URL has no host or, with the URL unset, the
+     *     registered address is not ASCII
      */
     @Override
     public String getPublicHostname() {

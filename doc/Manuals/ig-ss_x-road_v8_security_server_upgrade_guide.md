@@ -19,7 +19,7 @@ Doc. ID: IG-SS-8-UPGRADE
 | 27.11.2026 | 1.5     | Update supported Ubuntu versions                                                                                    | Petteri Kivimäki   |
 | 23.11.2026 | 1.6     | Added the chapter [Upgrading External Operational Monitoring Daemon Host](#upgrading-external-operational-monitoring-daemon-host) | Eneli Reimets      |
 | 30.11.2026 | 1.7     | Added the note on member DID publication                                   | Justas Samuolis    |
-| 02.12.2026 | 1.8     | Preflight, resume, PIN migration and cleanup behaviour, memory, disk and port prerequisites, dataspace post-upgrade steps, identity hub host, dataspace TLS certificate and ACME challenge port, rollback, log files, release-neutral wording | Andres Rosenthal   |
+| 02.12.2026 | 1.8     | Preflight, resume, PIN migration and cleanup behaviour, memory, disk and port prerequisites, dataspace post-upgrade steps, identity hub host, dataspace TLS certificate and ACME challenge port, rollback, log files, release-neutral wording, identity hub host and PostgreSQL host rules | Andres Rosenthal   |
 
 ## License
 
@@ -140,7 +140,7 @@ The Central Server fetches the DID documents on the DID port, so the DID port mu
 
 **Wizard preflight limits.** The wizard checks the disk, memory, V8 repository, PostgreSQL and operating system before it changes anything (see [What the wizard does](#what-the-wizard-does)). Two limits matter for the prerequisites:
 - The GPG key check uses plain `curl` on both operating systems, and so does the package index check on Ubuntu. `curl` does not read the `apt` or `dnf` proxy settings. On RHEL the package index check runs `dnf repoquery`, which uses the `dnf` proxy settings. On a host that reaches the repository only through an `apt` or `dnf` proxy, the key check (and on Ubuntu also the index check) reports a problem even though the package download would work.
-- The PostgreSQL check connects to the `serverconf` database with the user name and password of the V7-format `/etc/xroad/db.properties`, and it reads `/etc/xroad/db_libpq.env` as the services do: `PGHOST` and `PGPORT` there win over the host and port of the JDBC URL. The `crudini` tool and the `psql` client must be installed. Step 9 needs the same connection after the services stop, so the wizard blocks early when PostgreSQL cannot be reached.
+- The PostgreSQL check connects to the `serverconf` database with the user name and password of the V7-format `/etc/xroad/db.properties`, and it reads `/etc/xroad/db_libpq.env` as the services do: `PGHOST` and `PGPORT` there win over the host and port of the JDBC URL. The `crudini` tool and the `psql` client must be installed. When the JDBC URL lists several hosts, the check uses the first host and its port, as the X-Road packages do. Step 9 needs the same connection after the services stop, so the wizard blocks early when PostgreSQL cannot be reached.
 
 ## Before you start
 
@@ -903,7 +903,7 @@ systemctl restart xroad-proxy-ui-api
 
 Port 80 must also be open, see [Prerequisites](#prerequisites).
 
-**2. Identity hub host.** The decentralised identifiers (DIDs) of the server always use the registered address and the DID port. The identity hub host is the host in two URLs: the credential service URL, which the server publishes in its DID document, and the Security Token Service URL. It is also the default subject alternative name (SAN) of the dataspace TLS certificate. The server takes the host from `xroad.proxy-ui-api.dataspace.identity-hub-url` when that setting has a value. Otherwise it takes the registered address from global configuration. It normalises the host: lower case, non-ASCII names converted to ASCII (Punycode), IPv6 addresses in square brackets.
+**2. Identity hub host.** The decentralised identifiers (DIDs) of the server always use the registered address and the DID port. The identity hub host is the host in two URLs: the credential service URL, which the server publishes in its DID document, and the Security Token Service URL. It is also the default subject alternative name (SAN) of the dataspace TLS certificate. The server takes the host from `xroad.proxy-ui-api.dataspace.identity-hub-url` when that setting has a value. Otherwise it takes the registered address from global configuration. It normalises the host: lower case, and IPv6 addresses in square brackets. A host name in `identity-hub-url` must contain only ASCII characters: write an international name in its ASCII (Punycode) form. The registered address must also contain only ASCII characters, because the DIDs carry it as registered. The server refuses a non-ASCII registered address. While the setting is empty, `server.identity_hub_host_reason` gives the reason. While the setting has a value, the participant contexts show `participant_contexts[].identity_status` `REJECTED`.
 
 The setting is empty on an upgraded server. Set it only when other parties must reach the credential service and the Security Token Service on another name. That name must be the one that these parties connect to. Set a full URL, as a system parameter in the admin UI (**Settings > System Parameters**) or from the command line, then restart `xroad-proxy-ui-api`. The service reads its configuration only at start, so a change needs the restart.
 
@@ -912,7 +912,7 @@ The setting is empty on an upgraded server. Set it only when other parties must 
 systemctl restart xroad-proxy-ui-api
 ```
 
-The registered address must be a DNS name, because the dataspace TLS certificate does not support IP addresses as SANs. When neither the setting nor a registered address exists, provisioning does not start, and the reason is in the status below. See the [system parameters guide](ug-syspar_x-road_v6_system_parameters.md#39-management-rest-api-parameters-proxy-ui-api).
+The registered address must be a DNS name, because the dataspace TLS certificate does not support IP addresses as SANs. Provisioning starts only when the server has a registered address, because the DIDs always carry it. The setting does not replace it. Without a registered address, `server.host_status` is `UNKNOWN`, and `server.identity_hub_host_reason` names the cause only while the setting is empty. See the [system parameters guide](ug-syspar_x-road_v6_system_parameters.md#39-management-rest-api-parameters-proxy-ui-api).
 
 **3. Dataspace TLS certificate.** The identity hub and the control plane serve HTTPS on the ports 7183, 7184, 7185 and 8183 (or the ports you chose) with one dataspace TLS certificate. An upgraded server has none, and the server does not order the first one by itself. Until the server has one, these ports stay closed, the Central Server cannot fetch the DID document, and the credentials stay `PENDING`. The log files `/var/log/xroad/ds-identity-hub.log` and `/var/log/xroad/ds-control-plane.log` then say "Connector TLS certificate is not available yet". The services write this message to these files, not to the journal. Check the state, as an administrator:
 
@@ -969,7 +969,7 @@ GET /api/v1/dataspace/provisioning-status
 Expect:
 - `participant_contexts[].credential_status` is `ISSUED` for every participant context. `ABSENT` means no credential request was made yet: the participant context does not exist, or global configuration lists no credential issuer. `PENDING` means a credential request is in flight. If either stays, see [Troubleshooting](#troubleshooting).
 - `server.publication_state` is `PUBLISHED`. The states are `NOT_SENT`, `SUBMITTED` (accepted by the Central Server, not yet in global configuration), `PUBLISHED` and `REJECTED`. `server.publication_reason` gives the reason when it is not `PUBLISHED`.
-- `server.identity_hub_host_reason` is absent. When present, it names why the identity hub host cannot be determined, and provisioning does not start. The causes are: this Security Server is not registered yet, or the Security Server owner is not initialised (the server has no registered address); or global configuration is unavailable (the registered address cannot be read). Fix the cause, or set `xroad.proxy-ui-api.dataspace.identity-hub-url` as in step 2.
+- `server.identity_hub_host_reason` is absent. When present, it names why the identity hub host cannot be determined, and provisioning does not start. The causes are: this Security Server is not registered yet, or the Security Server owner is not initialised (the server has no registered address); or global configuration is unavailable (the registered address cannot be read). Fix the cause. Setting `xroad.proxy-ui-api.dataspace.identity-hub-url` removes this field but does not start provisioning, because the DIDs of the server always carry the registered address. While `server.host_status` is `UNKNOWN`, the server has no usable registered address and no participant context is bound.
 
 ## Rollback
 

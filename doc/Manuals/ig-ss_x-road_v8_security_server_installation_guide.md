@@ -19,7 +19,7 @@ Doc. ID: IG-SS-8
 | 18.11.2026 | 1.5     | Name the OpenBao configuration files in Annex C                                    | Ričardas Bučiūnas |
 | 26.11.2026 | 1.6     | Update network diagram and port listings, add the table of network interface ports | Petteri Kivimäki  |
 | 23.11.2026 | 1.7     | Added section 2.9 about installing an external operational monitoring              | Eneli Reimets     |
-| 27.11.2026 | 1.8     | One memory figure (5 GiB), dataspace units in the post-installation check          | Andres Rosenthal  |
+| 27.11.2026 | 1.8     | One memory figure (5 GiB), dataspace units in the post-installation check, registered address rule          | Andres Rosenthal  |
 
 ## License
 
@@ -361,6 +361,8 @@ To see where a value comes from, open **Settings > System Parameters** in the ad
 #### 2.6.3 DID and DSP ports
 
 The Security Server serves the documents of its decentralized identifiers (DIDs) on the DID port and the Dataspace Protocol (DSP) on the DSP port. The defaults are 7183 for the DID port and 8183 for the DSP port.
+
+The DIDs carry the address under which the Security Server is registered, together with the DID port. Register the Security Server under a DNS name that contains only ASCII characters, not an IP address: the dataspace TLS certificate supports only DNS names as subject alternative names.
 
 The ports are chosen once, on the first installation, before the services start. A DID cannot change its port after it is bound, so the installation never asks for the ports again and never changes them later.
 

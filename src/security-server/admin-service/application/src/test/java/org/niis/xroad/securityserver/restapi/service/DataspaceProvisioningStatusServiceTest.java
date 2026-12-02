@@ -209,6 +209,15 @@ class DataspaceProvisioningStatusServiceTest {
     }
 
     @Test
+    void readStatusReportsTheReasonWhenTheUrlIsUnsetAndTheRegisteredAddressIsNotAscii() {
+        lenient().when(dataspace.getIdentityHubUrl()).thenReturn("");
+        when(globalConfProvider.getSecurityServerAddress(any())).thenReturn("b\u00fccher.example");
+
+        assertThat(statusService.readStatus().server().identityHubHostReason())
+                .isEqualTo("address 'b\u00fccher.example' must contain only ASCII characters");
+    }
+
+    @Test
     void readStatusReportsNotSentWhenTheSystemRowHasNoPublicationState() {
         var systemRow = systemEntity(null, null);
         when(dsParticipantRepository.findActiveSystemParticipant()).thenReturn(Optional.of(systemRow));

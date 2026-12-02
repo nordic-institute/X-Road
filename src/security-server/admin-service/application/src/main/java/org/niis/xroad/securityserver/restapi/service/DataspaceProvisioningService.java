@@ -235,8 +235,9 @@ public class DataspaceProvisioningService {
      *         an older hub that never sets the re-anchor ack always reports {@code false} here, so
      *         SYSTEM credential issuance stays deferred until the hub is upgraded.
      * @throws XrdRuntimeException with {@code VALIDATION_ERROR} when the configured identity-hub URL has no
-     *         resolvable host, or with {@code DSP_PROVISIONING_FAILED} when the identity hub host is known and the
-     *         context has no active binding row
+     *         resolvable host or, with the URL unset, the registered address is not ASCII, or with
+     *         {@code DSP_PROVISIONING_FAILED} when the identity hub host is known and the context has no active
+     *         binding row
      */
     public boolean ensureParticipantContext(ParticipantContext context) {
         var identityHubHost = identityHubHostResolver.resolve();

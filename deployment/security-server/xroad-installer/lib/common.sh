@@ -134,7 +134,7 @@ get_serverconf_prop() {
 }
 
 read_serverconf_pg_connection() {
-  local jdbc_url hostport db_path
+  local jdbc_url hostport first_host db_path
 
   if [[ ! -f "$DB_PROPS" ]]; then
     log_die "$DB_PROPS not found."
@@ -148,9 +148,10 @@ read_serverconf_pg_connection() {
 
   hostport=$(echo "$jdbc_url" | sed 's|jdbc:postgresql://\([^/]*\)/.*|\1|')
 
-  db_host="${hostport%%:*}"
-  if [[ "$hostport" == *:* ]]; then
-    db_port="${hostport##*:}"
+  first_host="${hostport%%,*}"
+  db_host="${first_host%%:*}"
+  if [[ "$first_host" == *:* ]]; then
+    db_port="${first_host##*:}"
   else
     db_port="5432"
   fi

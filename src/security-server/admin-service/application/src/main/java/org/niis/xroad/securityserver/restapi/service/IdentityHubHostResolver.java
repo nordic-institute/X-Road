@@ -70,8 +70,9 @@ public class IdentityHubHostResolver {
 
     /**
      * @return the canonical host of the configured identity-hub URL, else of the registered address, else empty
-     * @throws XrdRuntimeException with {@code VALIDATION_ERROR} if the configured URL has no resolvable host, or
-     *         if the host is not valid as in {@link DidAuthority#canonicalHost}
+     * @throws XrdRuntimeException with {@code VALIDATION_ERROR} if the configured URL has no resolvable host, if
+     *         the host is not valid as in {@link DidAuthority#canonicalHost}, or if the URL setting is empty and
+     *         the registered address contains a non-ASCII character
      */
     public Optional<String> resolve() {
         return resolve(ownSecurityServerResolver::address);
@@ -82,8 +83,9 @@ public class IdentityHubHostResolver {
      *
      * @param ownAddress the own address as {@link OwnSecurityServerResolver#address()} returned it
      * @return the canonical host of the configured identity-hub URL, else of the registered address, else empty
-     * @throws XrdRuntimeException with {@code VALIDATION_ERROR} if the configured URL has no resolvable host, or
-     *         if the host is not valid as in {@link DidAuthority#canonicalHost}
+     * @throws XrdRuntimeException with {@code VALIDATION_ERROR} if the configured URL has no resolvable host, if
+     *         the host is not valid as in {@link DidAuthority#canonicalHost}, or if the URL setting is empty and
+     *         the registered address contains a non-ASCII character
      */
     public Optional<String> resolve(OwnAddress ownAddress) {
         return resolve(() -> ownAddress);
@@ -91,8 +93,15 @@ public class IdentityHubHostResolver {
 
     private Optional<String> resolve(Supplier<OwnAddress> ownAddress) {
         var url = adminServiceProperties.getDataspace().getIdentityHubUrl();
-        var host = isBlank(url) ? ownAddress.get().registeredAddress() : Optional.of(hostOf(url));
-        return host.map(DidAuthority::canonicalHost);
+        if (isBlank(url)) {
+            return ownAddress.get().registeredAddress().map(IdentityHubHostResolver::canonicalRegisteredAddress);
+        }
+        return Optional.of(DidAuthority.canonicalHost(hostOf(url)));
+    }
+
+    private static String canonicalRegisteredAddress(String address) {
+        DidAuthority.requireAscii(address);
+        return DidAuthority.canonicalHost(address);
     }
 
     /**

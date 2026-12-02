@@ -27,19 +27,8 @@ psql_run() {
     -v ON_ERROR_STOP=1 "$@"
 }
 
-db_exists() {
-  psql_as_serverconf "${db_host}" "${db_port}" "${db_conn_user}" "${db_password}" postgres \
-    -qtAX \
-    -c "SELECT 1 FROM pg_database WHERE datname = '${db_database}'" \
-    | grep -qx '1'
-}
-
 run_migration() {
   log_info "Using DB=${db_database}, HOST=${db_host}, PORT=${db_port}"
-
-  if ! db_exists; then
-    log_die "Database ${db_database} not found on this host. Cannot run serverconf.identifier deduplication."
-  fi
 
   psql_run -v schema="${db_schema}" -f "$SQL_FILE"
 }

@@ -84,6 +84,22 @@ class IdentityHubHostResolverTest {
     }
 
     @Test
+    void refusesAConfiguredUrlWithANonAsciiHost() {
+        var resolver = resolver("https://b\u00fccher.example", REGISTERED);
+
+        assertThatThrownBy(resolver::resolve)
+                .isInstanceOfSatisfying(XrdRuntimeException.class, e -> {
+                    assertThat(e.getErrorCode()).isEqualTo(VALIDATION_ERROR.code());
+                    assertThat(e.getDetails()).contains("no resolvable host");
+                });
+    }
+
+    @Test
+    void resolvesAConfiguredUrlWithAPunycodeHost() {
+        assertThat(resolver("https://xn--bcher-kva.example", REGISTERED).resolve()).contains("xn--bcher-kva.example");
+    }
+
+    @Test
     void refusesAMalformedConfiguredUrl() {
         var resolver = resolver("https://ih example.org", REGISTERED);
 
@@ -113,9 +129,14 @@ class IdentityHubHostResolverTest {
     }
 
     @Test
-    void convertsAnInternationalRegisteredAddressToItsAsciiForm() {
-        assertThat(resolver(null, new OwnAddress.Registered(SERVER_ID, "b\u00fccher.example")).resolve())
-                .contains("xn--bcher-kva.example");
+    void refusesANonAsciiRegisteredAddress() {
+        var resolver = resolver(null, new OwnAddress.Registered(SERVER_ID, "b\u00fccher.example"));
+
+        assertThatThrownBy(resolver::resolve)
+                .isInstanceOfSatisfying(XrdRuntimeException.class, e -> {
+                    assertThat(e.getErrorCode()).isEqualTo(VALIDATION_ERROR.code());
+                    assertThat(e.getDetails()).contains("ASCII");
+                });
     }
 
     @Test
