@@ -32,6 +32,7 @@ OPTIONS:
     --push                  Push image to registry
                             Default: true in CI, false locally
     --no-cache              Disable Docker build cache
+    --no-mirror             Skip package mirror configuration
     --platforms <list>      Target platforms for buildx (e.g. linux/amd64,linux/arm64)
                             Default: host platform
     --help                  Show this help
@@ -54,6 +55,7 @@ EOF
 
 PUSH=""
 NO_CACHE="false"
+NO_MIRROR="false"
 PLATFORMS=""
 
 while [[ $# -gt 0 ]]; do
@@ -61,6 +63,7 @@ while [[ $# -gt 0 ]]; do
   --help) show_help ;;
   --push) PUSH="true"; shift ;;
   --no-cache) NO_CACHE="true"; shift ;;
+  --no-mirror) NO_MIRROR="true"; shift ;;
   --platforms) PLATFORMS="$2"; shift 2 ;;
   *) log_error "Unknown option: $1"; show_help ;;
   esac
@@ -103,6 +106,8 @@ CACHE_FLAG=()
 BASE_SIGNER_IMAGE="${REGISTRY}/ss-signer:${IMAGE_TAG}"
 HSM_IMAGE="${REGISTRY}/ss-signer-with-hsm:${IMAGE_TAG}"
 
+build_mirror_args "${ROOT_DIR}" "${NO_MIRROR}"
+
 log_info "=== Signer-with-HSM Image Build ==="
 log_info "Registry: $REGISTRY"
 log_info "Image Tag: $IMAGE_TAG"
@@ -115,6 +120,7 @@ build_cmd=(
   "${CACHE_FLAG[@]}"
   --file "${HSM_CONTEXT}/Dockerfile"
   --build-arg "BASE_SIGNER_IMAGE=${BASE_SIGNER_IMAGE}"
+  "${MIRROR_BUILD_ARGS[@]}"
   --tag "$HSM_IMAGE"
 )
 

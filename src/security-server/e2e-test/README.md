@@ -20,6 +20,10 @@ stack — only `compose` wires the `generateIntTestEnv`/`copyComposeFiles` deps.
 Compose mode is the default. The harness starts the Compose stack, runs the
 bootstrap, executes the suite, then tears the stack down.
 
+The stack pulls every image, the signer-with-hsm image (`SIGNER_HSM_IMG`) included, from the local
+registry. The harness never builds it. `core/scripts/build-images.sh` pushes it, after it builds
+`ss-signer`.
+
 ```bash
 cd core/src
 ./gradlew :security-server:e2e-test:e2eTest

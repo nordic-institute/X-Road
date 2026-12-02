@@ -57,7 +57,6 @@ public class ConsoleE2ETestRunner extends AbstractConsoleApiTestRunner {
                 ".env",
                 "container-files/",
                 "wiremock_mappings/",
-                "signer-with-hsm/",
                 "hurl/",
                 "gpg_keys/"
         };
