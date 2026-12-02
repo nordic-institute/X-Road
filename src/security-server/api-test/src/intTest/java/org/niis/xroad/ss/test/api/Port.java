@@ -34,6 +34,7 @@ public final class Port {
     public static final int PROXY_HEALTHCHECK = 5558;
     public static final int TEST_CA = 8888;
     public static final int QUARKUS_HEALTH = 4099;
+    public static final int STATUSLIST = 6187;
 
     private Port() {
     }

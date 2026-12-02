@@ -198,6 +198,90 @@ services:
         limits:
           memory: 256M
 
+  # Stub for the Central Server database: only the three centerui tables the ds-issuer-service
+  # bound-identity reader queries (issuer_dids, system_parameters, configuration_properties), in
+  # the column shapes and ds-issuer-service role grants the real centerui Liquibase changelog and
+  # native installer produce. issuer_dids starts empty so the Issuer Service boots unbound; no
+  # volume, so it is recreated with the stack on every start.
+  db-centerui-stub:
+    image: ${POSTGRES_DEV_IMG:-postgres-dev}
+    pull_policy: always
+    environment:
+      - POSTGRES_PASSWORD=centerui_stub_admin_secret
+      - POSTGRES_USER=postgres
+    networks:
+      - xrd-ss-network
+    ports:
+      - "0:5432"
+    healthcheck:
+      start_period: 5s
+      interval: 5s
+      retries: 40
+      test: [ "CMD-SHELL", "pg_isready -U postgres -h localhost" ]
+    deploy:
+      resources:
+        reservations:
+          memory: 64M
+        limits:
+          memory: 256M
+
+  db-centerui-stub-seed:
+    image: ${POSTGRES_DEV_IMG:-postgres-dev}
+    pull_policy: always
+    entrypoint: [ "sh", "-c" ]
+    command:
+      - |
+        until pg_isready -h db-centerui-stub -U postgres; do sleep 1; done
+        PGPASSWORD=centerui_stub_admin_secret psql -h db-centerui-stub -U postgres -d postgres -v ON_ERROR_STOP=1 <<'SQL'
+        CREATE SCHEMA IF NOT EXISTS centerui;
+
+        CREATE TABLE centerui.system_parameters (
+            id SERIAL PRIMARY KEY,
+            key VARCHAR(255),
+            value VARCHAR(255),
+            created_at TIMESTAMP(6) WITHOUT TIME ZONE NOT NULL,
+            updated_at TIMESTAMP(6) WITHOUT TIME ZONE NOT NULL,
+            ha_node_name VARCHAR(255)
+        );
+
+        CREATE TABLE centerui.configuration_properties (
+            id SERIAL PRIMARY KEY,
+            property_key VARCHAR(1024) NOT NULL,
+            property_value VARCHAR(4096) NOT NULL,
+            created_at TIMESTAMP(6) WITHOUT TIME ZONE NOT NULL,
+            updated_at TIMESTAMP(6) WITHOUT TIME ZONE NOT NULL,
+            ha_node_name VARCHAR(255)
+        );
+
+        CREATE TABLE centerui.issuer_dids (
+            id SERIAL PRIMARY KEY,
+            did VARCHAR(255) NOT NULL UNIQUE,
+            host VARCHAR(255) NOT NULL,
+            did_port INTEGER NOT NULL,
+            issuance_url TEXT NOT NULL,
+            statuslist_base_url TEXT NOT NULL,
+            removed_at TIMESTAMP(6) WITHOUT TIME ZONE,
+            created_at TIMESTAMP(6) WITHOUT TIME ZONE NOT NULL,
+            updated_at TIMESTAMP(6) WITHOUT TIME ZONE NOT NULL
+        );
+
+        INSERT INTO centerui.system_parameters (key, value, created_at, updated_at) VALUES
+        ('issuerServiceHost', 'ds-issuer-service', now(), now());
+
+        INSERT INTO centerui.configuration_properties (property_key, property_value, created_at, updated_at) VALUES
+        ('xroad.dataspace.issuer.did-port', '6183', now(), now());
+
+        CREATE ROLE "ds-issuer-service" LOGIN PASSWORD 'secret';
+        GRANT USAGE ON SCHEMA centerui TO "ds-issuer-service";
+        GRANT SELECT ON centerui.issuer_dids, centerui.system_parameters, centerui.configuration_properties
+            TO "ds-issuer-service";
+        SQL
+    networks:
+      - xrd-ss-network
+    depends_on:
+      db-centerui-stub:
+        condition: service_healthy
+
   db-ds-issuer-service-init:
     image: ${DB_INIT_IMG}
     pull_policy: always
@@ -234,6 +318,10 @@ services:
       - XROAD_DB_DS_ISSUER_SERVICE_HIBERNATE_CONNECTION_URL=jdbc:postgresql://db-ds-issuer-service:5432/ds-issuer-service
       - XROAD_DB_DS_ISSUER_SERVICE_HIBERNATE_CONNECTION_USERNAME=ds_issuer_service
       - XROAD_DB_DS_ISSUER_SERVICE_HIBERNATE_CONNECTION_PASSWORD=secret
+      - JAVA_OPTS=-Dxroad.db.ds-issuer-service-identity.url=jdbc:postgresql://db-centerui-stub:5432/postgres
+        -Dxroad.db.ds-issuer-service-identity.username=ds-issuer-service
+        -Dxroad.db.ds-issuer-service-identity.password=secret
+        -Dxroad.db.ds-issuer-service-identity.schema=centerui
       - DEBUG=true
     healthcheck:
       start_period: 60s
@@ -256,6 +344,8 @@ services:
           memory: 320M
     depends_on:
       db-ds-issuer-service-init:
+        condition: service_completed_successfully
+      db-centerui-stub-seed:
         condition: service_completed_successfully
 
   # Owns this Security Server's GlobalConf-registered address (ss0) and fans its ports

@@ -36,6 +36,7 @@ import java.io.File;
 
 
 import static org.testcontainers.containers.wait.strategy.Wait.forListeningPort;
+import static org.testcontainers.containers.wait.strategy.Wait.forLogMessage;
 
 @Slf4j
 @SuppressWarnings("checkstyle:magicnumber")
@@ -50,6 +51,7 @@ public class SsApiTestContainerSetup extends BaseComposeSetup {
     public static final String DB_SERVERCONF = "db-serverconf";
     public static final String DB_MESSAGELOG = "db-messagelog";
     public static final String DB_DS_ISSUER_SERVICE = "db-ds-issuer-service";
+    public static final String DB_CENTERUI_STUB = "db-centerui-stub";
     public static final String OP_MONITOR = "op-monitor";
     public static final String NGINX = "nginx";
     public static final String OPENBAO = "openbao";
@@ -87,7 +89,16 @@ public class SsApiTestContainerSetup extends BaseComposeSetup {
                 .withExposedService(UI, Port.UI, forListeningPort())
                 .withExposedService(DB_SERVERCONF, Port.DB, forListeningPort())
                 .withExposedService(DB_MESSAGELOG, Port.DB, forListeningPort())
-                .withExposedService(DS_ISSUER_SERVICE, Port.QUARKUS_HEALTH, forListeningPort())
+                // .forPorts(...) scopes the liveness check to this port alone: with no explicit ports,
+                // HostPortWaitStrategy checks every port this service exposes, including the statuslist
+                // one below, which the next wait strategy deliberately does not gate stack start on.
+                .withExposedService(DS_ISSUER_SERVICE, Port.QUARKUS_HEALTH,
+                        forListeningPort().forPorts(Port.QUARKUS_HEALTH))
+                // Not forListeningPort(): the statuslist HTTPS connector stays closed until onPostStart's
+                // seeder stores the connector TLS certificate, which runs after this wait would need to pass.
+                .withExposedService(DS_ISSUER_SERVICE, Port.STATUSLIST,
+                        forLogMessage(".*Started X-Road Jetty Service.*\\n", 1))
+                .withExposedService(DB_CENTERUI_STUB, Port.DB, forListeningPort())
                 .withExposedService(TESTCA, Port.TEST_CA, forListeningPort())
                 .withLogConsumer(UI, createLogConsumer(UI))
                 .withLogConsumer(PROXY, createLogConsumer(PROXY))
