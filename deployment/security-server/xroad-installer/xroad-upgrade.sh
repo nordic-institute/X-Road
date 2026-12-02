@@ -328,16 +328,18 @@ main() {
     select_upgrade_dsp_ports
   fi
 
-  # Step 2: Download migration-CLI JAR — must exist before stopping services.
-  # A resume downloads it again only when the migration step still has to run and the file is gone.
-  if [[ "$XROAD_UPGRADE_MODE" == "fresh" ]]; then
-    run_step "download_migration_cli.sh" \
-      "Migration-CLI downloaded" \
-      "Migration CLI download failed. No changes were made to the X-Road installation. Check XROAD_MIGRATION_CLI_URL and network connectivity."
-  elif upgrade_phase_pending migration && [[ ! -f "$MIGRATION_CLI_JAR" ]]; then
-    run_step "download_migration_cli.sh" \
-      "Migration-CLI downloaded" \
-      "Migration CLI download failed. Check XROAD_MIGRATION_CLI_URL and network connectivity, then re-run the wizard to resume."
+  # Step 2: Download migration-CLI JAR and check it — must run before stopping services.
+  # Every run that still has to run the migration step downloads and checks the JAR again, so a JAR left in /var/tmp is never run unchecked.
+  if upgrade_phase_pending migration; then
+    if [[ "$XROAD_UPGRADE_MODE" == "fresh" ]]; then
+      run_step "download_migration_cli.sh" \
+        "Migration-CLI downloaded" \
+        "Migration CLI download or check failed. No changes were made to the X-Road installation. Check XROAD_MIGRATION_CLI_URL and network connectivity."
+    else
+      run_step "download_migration_cli.sh" \
+        "Migration-CLI downloaded" \
+        "Migration CLI download or check failed. Check XROAD_MIGRATION_CLI_URL and network connectivity, then re-run the wizard to resume."
+    fi
   fi
 
   # Step 3: Snapshot /etc/xroad to a timestamped tar.gz in /var/lib/xroad — must run before the first change to the system.

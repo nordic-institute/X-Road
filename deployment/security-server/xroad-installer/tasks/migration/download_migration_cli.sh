@@ -109,7 +109,17 @@ check_pin_file_support() {
   fi
 }
 
+# A jar that failed a check must not stay in /var/tmp, where a later run could use it.
+remove_downloaded_files_on_failure() {
+  local rc=$?
+  if [[ $rc -ne 0 ]]; then
+    rm -f "$MIGRATION_CLI_JAR" "$MIGRATION_CLI_SHA256" 2>/dev/null || true
+  fi
+}
+
 main() {
+  trap remove_downloaded_files_on_failure EXIT
+
   log_message "==============================="
   log_message "Step: Download Migration CLI"
   log_message "==============================="
