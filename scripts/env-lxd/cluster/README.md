@@ -125,7 +125,6 @@ The e2e program runs against the dev env cluster profile (`./start-env.sh --prof
 
 ```
 TEST_FRAMEWORK_LXD_CS_HOST=xrd-cs1.lxd \
-TEST_FRAMEWORK_TOPOLOGY_CS_NODE_HOSTS=xrd-cs1.lxd,xrd-cs2.lxd \
 TEST_FRAMEWORK_TOPOLOGY_CS_DB_HOSTS=xrd-db1,xrd-db2 \
 ./gradlew :security-server:e2e-test:e2eTest -Pe2e.env-mode=lxd
 ```
@@ -133,8 +132,9 @@ TEST_FRAMEWORK_TOPOLOGY_CS_DB_HOSTS=xrd-db1,xrd-db2 \
 | Setting | Meaning |
 |---|---|
 | `TEST_FRAMEWORK_LXD_CS_HOST` | admin API host of the Central Server for the program; node 1, because the cluster has no `xrd-cs` |
-| `TEST_FRAMEWORK_TOPOLOGY_CS_NODE_HOSTS` | addresses of the Central Server nodes, comma separated; unset means the single Central Server host |
 | `TEST_FRAMEWORK_TOPOLOGY_CS_DB_HOSTS` | LXD container names of the database hosts, comma separated; unset means the Central Server host itself |
+
+The program reads the addresses of the Central Server nodes from the high-availability cluster status API of `TEST_FRAMEWORK_LXD_CS_HOST`. The cluster checks (`CsClusterTest`) run when that API lists two or more nodes, and skip otherwise.
 
 With database hosts set, the program asks each of them `select pg_is_in_recovery()` through `lxc exec` before every Central Server database call and sends the call to the host that answers `f`. It fails with an error that names every host when none does. A switchover or failover between two calls is therefore followed.
 

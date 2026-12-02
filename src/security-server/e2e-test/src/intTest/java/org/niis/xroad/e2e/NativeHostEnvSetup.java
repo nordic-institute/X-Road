@@ -101,16 +101,6 @@ public abstract class NativeHostEnvSetup extends BaseComposeSetup
      */
     protected abstract int proxyPort();
 
-    /**
-     * Returns the addresses of the Central Server nodes; the single Central Server host when the topology
-     * sets none.
-     */
-    public List<String> csNodeHosts() {
-        return topology.csNodeHosts()
-                .filter(hosts -> !hosts.isEmpty())
-                .orElseGet(() -> List.of(resolveHost("aux")));
-    }
-
     @Override
     public void start() {
         log.info("Using pre-provisioned {} environment (ss0={}, ss1={}); bring-up is externally managed",

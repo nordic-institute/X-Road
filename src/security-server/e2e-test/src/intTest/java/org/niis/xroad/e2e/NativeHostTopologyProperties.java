@@ -39,13 +39,6 @@ import java.util.Optional;
 public interface NativeHostTopologyProperties {
 
     /**
-     * Addresses of the Central Server nodes (TEST_FRAMEWORK_TOPOLOGY_CS_NODE_HOSTS); unset means the single
-     * Central Server host.
-     */
-    @WithName("cs-node-hosts")
-    Optional<List<String>> csNodeHosts();
-
-    /**
      * Host shell targets of the Central Server database hosts (TEST_FRAMEWORK_TOPOLOGY_CS_DB_HOSTS); unset means
      * the Central Server host itself.
      */
