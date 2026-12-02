@@ -1,0 +1,151 @@
+name: "Probe: Mirror Latency"
+
+on:
+  push:
+    branches:
+      - probe-mirror-latency
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    name: probe (${{ matrix.runner }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [xrd-runner-8c, ubuntu-24.04]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup mirrors
+        id: mirrors
+        uses: ./.github/actions/setup-mirrors
+        with:
+          token: ${{ secrets.XROAD_MIRROR_TOKEN }}
+          base-url: ${{ vars.XROAD_MIRROR_BASE_URL }}
+          username: ${{ vars.XROAD_MIRROR_USERNAME }}
+          disabled: ''
+
+      - name: Time small and large downloads
+        env:
+          MIRRORS_ENABLED: ${{ steps.mirrors.outputs.enabled }}
+          RUNNER_LABEL: ${{ matrix.runner }}
+        run: |
+          set -euo pipefail
+
+          upstream_maven="https://repo.maven.apache.org/maven2/"
+          large_path="org/jetbrains/kotlin/kotlin-compiler-embeddable/2.4.10/kotlin-compiler-embeddable-2.4.10.jar"
+          work="${RUNNER_TEMP}/probe"
+          mkdir -p "${work}"
+          netrc="${work}/netrc"
+          trap 'rm -f "${netrc}"' EXIT
+
+          grep -o '<component group="[^"]*" name="[^"]*" version="[^"]*"' src/gradle/verification-metadata.xml \
+            | sed -E 's#<component group="([^"]*)" name="([^"]*)" version="([^"]*)"#\1 \2 \3#' \
+            | awk 'NR <= 200' \
+            | while read -r group name version; do
+                printf '%s/%s/%s/%s-%s.pom\n' "${group//.//}" "${name}" "${version}" "${name}" "${version}"
+              done > "${work}/paths.txt"
+
+          fmt='%{http_code} %{time_connect} %{time_appconnect} %{time_starttransfer} %{time_total}\n'
+
+          write_config() {
+            local base="$1" config="$2"
+            : > "${config}"
+            while read -r path; do
+              printf 'url = "%s%s"\noutput = "/dev/null"\n' "${base}" "${path}" >> "${config}"
+            done < "${work}/paths.txt"
+          }
+
+          run_mode() {
+            local mode="$1" base="$2" out="$3"
+            shift 3
+            case "${mode}" in
+              sequential-new)
+                while read -r path; do
+                  curl -sS -o /dev/null "$@" -w "${fmt}" "${base}${path}" || echo "000 0 0 0 0"
+                done < "${work}/paths.txt" > "${out}"
+                ;;
+              keepalive)
+                write_config "${base}" "${work}/config"
+                curl -sS "$@" -w "${fmt}" -K "${work}/config" > "${out}" || true
+                ;;
+              parallel-8)
+                write_config "${base}" "${work}/config"
+                curl -sS -Z --parallel-max 8 "$@" -w "${fmt}" -K "${work}/config" > "${out}" || true
+                ;;
+            esac
+          }
+
+          percentile() {
+            local column="$1" fraction="$2" file="$3"
+            awk -v c="${column}" '{print $c}' "${file}" | sort -n \
+              | awk -v f="${fraction}" '{a[NR]=$1} END {i=int(NR*f+0.999); if (i<1) i=1; if (NR==0) print "n/a"; else printf "%.3f", a[i]}'
+          }
+
+          summary() {
+            printf '%s\n' "$1" >> "${GITHUB_STEP_SUMMARY}"
+          }
+
+          time_mode() {
+            local label="$1" mode="$2" base="$3"
+            shift 3
+            local out="${work}/${label// /_}-${mode}.txt" start end wall ok total
+            start="$(date +%s.%N)"
+            run_mode "${mode}" "${base}" "${out}" "$@"
+            end="$(date +%s.%N)"
+            wall="$(awk -v s="${start}" -v e="${end}" 'BEGIN {printf "%.1f", e-s}')"
+            total="$(wc -l < "${out}" | tr -d ' ')"
+            ok="$(awk '$1==200' "${out}" | wc -l | tr -d ' ')"
+            summary "| ${label} | ${mode} | ${ok}/${total} | ${wall} | $(percentile 2 0.5 "${out}") | $(percentile 4 0.5 "${out}") | $(percentile 4 0.9 "${out}") |"
+          }
+
+          time_large() {
+            local label="$1" url="$2"
+            shift 2
+            local result
+            result="$(curl -sS -o /dev/null "$@" -w '%{http_code} %{size_download} %{speed_download} %{time_starttransfer} %{time_total}' "${url}" || echo "000 0 0 0 0")"
+            read -r code size speed ttfb total <<< "${result}"
+            summary "| ${label} | ${code} | $(awk -v s="${size}" 'BEGIN {printf "%.1f", s/1048576}') | $(awk -v s="${speed}" 'BEGIN {printf "%.1f", s/1048576}') | ${ttfb} | ${total} |"
+          }
+
+          summary "## Mirror latency probe: ${RUNNER_LABEL}"
+          summary ""
+          summary "200 Maven POMs from \`src/gradle/verification-metadata.xml\`. Times in seconds; connect = TCP handshake, about one round trip."
+          summary ""
+          summary "| Target | Mode | HTTP 200 | Wall | Connect p50 | TTFB p50 | TTFB p90 |"
+          summary "|---|---|---|---|---|---|---|"
+
+          mirror_auth=()
+          if [[ "${MIRRORS_ENABLED}" == "true" ]]; then
+            mirror_host="${XROAD_MIRROR_MAVEN_URL#*://}"
+            mirror_host="${mirror_host%%/*}"
+            ( umask 077; printf 'machine %s login %s password %s\n' "${mirror_host}" "${XROAD_MIRROR_USERNAME}" "${XROAD_MIRROR_TOKEN}" > "${netrc}" )
+            mirror_auth=(--netrc-file "${netrc}")
+          fi
+
+          for mode in sequential-new keepalive parallel-8; do
+            if [[ "${MIRRORS_ENABLED}" == "true" ]]; then
+              time_mode "mirror run 1" "${mode}" "${XROAD_MIRROR_MAVEN_URL}" "${mirror_auth[@]}"
+              time_mode "mirror run 2" "${mode}" "${XROAD_MIRROR_MAVEN_URL}" "${mirror_auth[@]}"
+            fi
+            time_mode "upstream" "${mode}" "${upstream_maven}"
+          done
+
+          summary ""
+          summary "Large file: \`${large_path##*/}\`."
+          summary ""
+          summary "| Target | HTTP | MiB | MiB/s | TTFB | Total |"
+          summary "|---|---|---|---|---|---|"
+          if [[ "${MIRRORS_ENABLED}" == "true" ]]; then
+            time_large "mirror run 1" "${XROAD_MIRROR_MAVEN_URL}${large_path}" "${mirror_auth[@]}"
+            time_large "mirror run 2" "${XROAD_MIRROR_MAVEN_URL}${large_path}" "${mirror_auth[@]}"
+          else
+            summary "| mirror | disabled | | | | |"
+          fi
+          time_large "upstream run 1" "${upstream_maven}${large_path}"
+          time_large "upstream run 2" "${upstream_maven}${large_path}"
