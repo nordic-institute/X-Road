@@ -37,6 +37,7 @@ import org.niis.xroad.common.properties.config.impl.CountryProfileLoader;
 import org.niis.xroad.restapi.config.audit.AuditDataHelper;
 import org.niis.xroad.restapi.entity.ConfigurationPropertyEntity;
 import org.niis.xroad.restapi.openapi.model.ConfigurablePropertyDto;
+import org.niis.xroad.restapi.openapi.model.ConfigurablePropertyRestartPolicy;
 import org.niis.xroad.restapi.openapi.model.ConfigurablePropertyValueSource;
 import org.niis.xroad.restapi.repository.ConfigurationPropertyRepository;
 import org.niis.xroad.restapi.service.ConfigurablePropertiesService;
@@ -53,8 +54,8 @@ import static org.mockito.Mockito.when;
 
 /**
  * Guards the cross-module part of the system-parameters catalogue: the signer, environmental
- * monitoring, message log archiver and message log encryption keys reach the Security Server
- * catalogue from their own modules, with the scope names the {@code configuration_properties}
+ * monitoring, message log archiver, message log encryption and dataspace issuer data keys reach the
+ * Security Server catalogue from their own modules, with the scope names the {@code configuration_properties}
  * table and the UI expect. Also covers the effective value and source reported for the active country
  * profile and the deployment mode.
  */
@@ -62,8 +63,9 @@ import static org.mockito.Mockito.when;
 class ConfigurablePropertiesCatalogueTest {
 
     /**
-     * key | scope | default — the keys that were reachable only through {@code configurable-properties.yaml}
-     * before the registries moved into shared modules.
+     * key | scope | default — the keys that reach the catalogue from registries in shared modules: the signer,
+     * monitoring, archiver and message log encryption keys, which were once reachable only through
+     * {@code configurable-properties.yaml}, and the dataspace issuer data keys.
      * Duration defaults render in ISO-8601 form ({@code PT1M}), not the yaml's {@code 60s}.
      */
     private static final String CROSS_MODULE_KEYS = """
@@ -119,12 +121,36 @@ class ConfigurablePropertiesCatalogueTest {
             xroad.message-log-encryption.archive.grouping-strategy||NONE
             xroad.message-log-encryption.db.encryption-enabled||false
             xroad.message-log-encryption.db.key-id||default
+            xroad.dsp.issuer-data.download-wait|dataspace|PT2S
+            xroad.dsp.issuer-data.download-retry-seconds|dataspace|5,10,15,20,30,60
+            xroad.dsp.issuer-data.download-expire-after|dataspace|PT10M
+            xroad.dsp.issuer-data.download-timeout|dataspace|PT30S
+            xroad.dsp.issuer-data.cache.statuslist.size|dataspace|1000
+            xroad.dsp.issuer-data.cache.statuslist-download.size|dataspace|10000
+            xroad.dsp.issuer-data.cache.did-download.size|dataspace|10000
+            xroad.dsp.issuer-data.cleanup.interval|dataspace|PT10M
+            xroad.dsp.issuer-data.cleanup.enabled|dataspace|true
             """;
 
     /** {@code application.name} of every Security Server process whose keys the UI edits. */
     private static final Set<String> TARGET_SCOPES = Set.of(
             "proxy", "proxy-ui-api", "signer", "monitor", "op-monitor-daemon",
-            "configuration-client", "auxiliary-service", "message-log-archiver");
+            "configuration-client", "auxiliary-service", "message-log-archiver", "dataspace");
+
+    private static final List<String> ISSUER_DATA_KEYS = List.of(
+            "xroad.dsp.issuer-data.download-wait",
+            "xroad.dsp.issuer-data.download-retry-seconds",
+            "xroad.dsp.issuer-data.download-expire-after",
+            "xroad.dsp.issuer-data.download-timeout",
+            "xroad.dsp.issuer-data.cache.statuslist.size",
+            "xroad.dsp.issuer-data.cache.statuslist-download.size",
+            "xroad.dsp.issuer-data.cache.did-download.size",
+            "xroad.dsp.issuer-data.cleanup.interval",
+            "xroad.dsp.issuer-data.cleanup.enabled");
+
+    private static final String COMMON_SCOPE = "common";
+
+    private static final String CLIENT_HTTPS_PORT = "xroad.proxy.client-proxy.client-https-port";
 
     @Mock
     private ConfigurationPropertyRepository repository;
@@ -164,6 +190,62 @@ class ConfigurablePropertiesCatalogueTest {
                 .collect(Collectors.toSet());
 
         assertThat(scopes).isEqualTo(TARGET_SCOPES);
+    }
+
+    @Test
+    void everyExposedPropertyResolvesToItsNativeRestartTarget() {
+        assertRestartTargets(service, Map.of(
+                "proxy", services("xroad-proxy"),
+                "signer", services("xroad-signer"),
+                "proxy-ui-api", services("xroad-proxy-ui-api"),
+                "op-monitor-daemon", services("xroad-opmonitor"),
+                "monitor", services("xroad-monitor"),
+                "configuration-client", services("xroad-confclient"),
+                "auxiliary-service", services("xroad-auxiliary-service"),
+                "message-log-archiver", new Restart(ConfigurablePropertyRestartPolicy.NONE, List.of()),
+                "dataspace", services("xroad-ds-control-plane", "xroad-ds-identity-hub"),
+                COMMON_SCOPE, new Restart(ConfigurablePropertyRestartPolicy.ALL_SERVICES, List.of())),
+                services("xroad-proxy", "xroad-proxy-ui-api"));
+    }
+
+    @Test
+    void everyExposedPropertyResolvesToItsHelmDeploymentNameInContainerizedMode() {
+        var containerizedService = new ConfigurablePropertiesService(auditDataHelper, repository,
+                new SsConfigurablePropertySource(DeploymentMode.CONTAINERIZED, ActiveCountryProfile.NONE));
+
+        assertRestartTargets(containerizedService, Map.of(
+                "proxy", services("proxy"),
+                "signer", services("signer"),
+                "proxy-ui-api", services("proxy-ui-api"),
+                "op-monitor-daemon", services("op-monitor"),
+                "monitor", services("monitor"),
+                "configuration-client", services("configuration-client"),
+                "auxiliary-service", services("auxiliary-service"),
+                "message-log-archiver", new Restart(ConfigurablePropertyRestartPolicy.NONE, List.of()),
+                "dataspace", services("ds-control-plane", "ds-identity-hub"),
+                COMMON_SCOPE, new Restart(ConfigurablePropertyRestartPolicy.ALL_SERVICES, List.of())),
+                services("proxy", "proxy-ui-api"));
+    }
+
+    @Test
+    void dataspaceScopeHoldsExactlyTheIssuerDataKeysAndRestartsTheTwoDataspaceServices() {
+        var natives = service.getConfigurationProperties().stream()
+                .filter(dto -> "dataspace".equals(dto.getScope())).toList();
+        var containerized = new ConfigurablePropertiesService(auditDataHelper, repository,
+                new SsConfigurablePropertySource(DeploymentMode.CONTAINERIZED, ActiveCountryProfile.NONE))
+                .getConfigurationProperties().stream()
+                .filter(dto -> "dataspace".equals(dto.getScope())).toList();
+
+        assertThat(natives).extracting(ConfigurablePropertyDto::getPropertyName)
+                .containsExactlyInAnyOrderElementsOf(ISSUER_DATA_KEYS);
+        assertThat(natives).extracting(ConfigurablePropertyDto::getRestartServices)
+                .allSatisfy(names -> assertThat(names)
+                        .containsExactlyInAnyOrder("xroad-ds-control-plane", "xroad-ds-identity-hub"));
+        assertThat(containerized).extracting(ConfigurablePropertyDto::getPropertyName)
+                .containsExactlyInAnyOrderElementsOf(ISSUER_DATA_KEYS);
+        assertThat(containerized).extracting(ConfigurablePropertyDto::getRestartServices)
+                .allSatisfy(names -> assertThat(names)
+                        .containsExactlyInAnyOrder("ds-control-plane", "ds-identity-hub"));
     }
 
     @Test
@@ -310,6 +392,24 @@ class ConfigurablePropertiesCatalogueTest {
         assertThat(dto.getValueSource()).isEqualTo(ConfigurablePropertyValueSource.DEFAULT);
     }
 
+    private static void assertRestartTargets(ConfigurablePropertiesService propertiesService,
+                                             Map<String, Restart> restartByScope, Restart clientHttpsPortRestart) {
+        var properties = propertiesService.getConfigurationProperties();
+        assertThat(properties).extracting(ConfigurablePropertyDto::getPropertyName).contains(CLIENT_HTTPS_PORT);
+        assertThat(properties).allSatisfy(dto -> {
+            var expected = CLIENT_HTTPS_PORT.equals(dto.getPropertyName())
+                    ? clientHttpsPortRestart
+                    : restartByScope.get(dto.getScope() == null ? COMMON_SCOPE : dto.getScope());
+            assertThat(new Restart(dto.getRestartPolicy(), List.copyOf(dto.getRestartServices())))
+                    .as("restart target of %s", dto.getPropertyName())
+                    .isEqualTo(expected);
+        });
+    }
+
+    private static Restart services(String... names) {
+        return new Restart(ConfigurablePropertyRestartPolicy.SERVICES, List.of(names));
+    }
+
     private Map<String, ConfigurablePropertyDto> propertiesWithProfile(String profileName) {
         return propertiesWith(DeploymentMode.NATIVE,
                 Map.of(CountryProfileLoader.PROFILE_ENV_VARIABLE, profileName));
@@ -348,5 +448,8 @@ class ConfigurablePropertiesCatalogueTest {
     }
 
     private record ExpectedProperty(String scope, String defaultValue) {
+    }
+
+    private record Restart(ConfigurablePropertyRestartPolicy policy, List<String> services) {
     }
 }

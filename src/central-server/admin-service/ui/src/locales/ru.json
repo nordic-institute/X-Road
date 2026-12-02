@@ -371,7 +371,8 @@
     "source": "Источник",
     "status": "Статус",
     "subject": "Тема",
-    "subsystemCode": "Код подсистемы"
+    "subsystemCode": "Код подсистемы",
+    "systemValuesInformation": "Значения SYSTEM, отправленные на регистрацию"
   },
   "managementRequests": {
     "addCertificate": "Добавить сертификат",

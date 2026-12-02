@@ -1,17 +1,22 @@
 # X-Road 8: Central Server Installation Guide <!-- omit in toc -->
 
-Version: 1.2
+Version: 1.8
 Doc. ID: IG-CS-8
 
 ---
 
 ## Version history <!-- omit in toc -->
-| Date       | Version | Description                                                                                          | Author          |
-|------------|---------|------------------------------------------------------------------------------------------------------|-----------------|
-| 07.10.2025 | 1.0     | Initial version                                                                                      | Justas Samuolis |
+| Date       | Version | Description                                                                                                                                                   | Author            |
+|------------|---------|---------------------------------------------------------------------------------------------------------------------------------------------------------------|-------------------|
+| 07.10.2025 | 1.0     | Initial version                                                                                                                                               | Justas Samuolis   |
 | 11.11.2026 | 1.1     | Document the TLS certificate names, the per-node rows, the node name check, the default node name, the shared rows of a standalone server and the signer rows | Ričardas Bučiūnas |
-| 12.11.2026 | 1.2     | Describe the root token file that every node of a cluster keeps                                      | Ričardas Bučiūnas |
-
+| 12.11.2026 | 1.2     | Describe the root token file that every node of a cluster keeps                                                                                               | Ričardas Bučiūnas |
+| 17.11.2026 | 1.3     | Document the ports between the nodes of a cluster and the OpenBao configuration files                                                                         | Ričardas Bučiūnas |
+| 18.11.2026 | 1.4     | Correct the introduction and the line breaks of the OpenBao configuration files                                                                               | Ričardas Bučiūnas |
+| 20.11.2026 | 1.5     | Use the term cluster bundle for the archive that a joining node imports                                                                                       | Ričardas Bučiūnas |
+| 23.11.2026 | 1.6     | Document the Issuer Service health endpoint and correct the description of port 6181                                                                          | Ričardas Bučiūnas |
+| 26.11.2026 | 1.7     | Update network diagram and port listings, add the table of network interface ports                                                                            | Petteri Kivimäki  |
+| 27.11.2026 | 1.8     | Add the annex on the remote and shared database: write address, PostgreSQL 15 or newer, database master user attributes, the role ds-issuer-service and the preconfiguration of the packages, including the database address | Ričardas Bučiūnas |
 
 ## Table of Contents <!-- omit in toc -->
 
@@ -27,6 +32,7 @@ Doc. ID: IG-CS-8
   - [2.1 Prerequisites to Installation](#21-prerequisites-to-installation)
   - [2.2 Reference Data](#22-reference-data)
     - [2.2.1 Network Diagram](#221-network-diagram)
+    - [2.2.2 Issuer Service health endpoint](#222-issuer-service-health-endpoint)
   - [2.3 Requirements to the Central Server](#23-requirements-to-the-central-server)
   - [2.4 Preparing OS](#24-preparing-os)
   - [2.5 Setup Package Repositories](#25-setup-package-repositories)
@@ -43,6 +49,7 @@ Doc. ID: IG-CS-8
 - [Annex A Central Server Default Database Properties](#annex-a-central-server-default-database-properties)
 - [Annex B Database Users](#annex-b-database-users)
 - [Annex C `xroad-secret-store-local` default configuration](#annex-c-xroad-secret-store-local-default-configuration)
+- [Annex D Remote and Shared Database](#annex-d-remote-and-shared-database)
 
 <!-- vim-markdown-toc -->
 <!-- tocstop -->
@@ -75,7 +82,7 @@ See X-Road terms and abbreviations documentation \[[TA-TERMS](#Ref_TERMS)\].
 
 ### 2.1 Prerequisites to Installation
 
-The Central Server software assumes an existing installation of the Ubuntu 24.04 LTS operating system, on an x86-64bit platform. To provide management services, a Security Server is installed alongside the Central Server.
+The Central Server software assumes an existing installation of the Ubuntu 24.04 or 26.04 LTS operating system, on an x86-64bit platform. To provide management services, a Security Server is installed alongside the Central Server.
 
 The Central Server’s software can be installed both on physical and virtualized hardware.
 
@@ -85,22 +92,23 @@ Note: The information in empty cells will be determined at the latest during the
 
 Caution: Data necessary for the functioning of the operating system is not included.
 
-| **Ref** |                                                                                                                                                                                                                                                                                                  | **Explanation**                                                                                                                                                                                                                                                                            |
-|---------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| 1.0     | Ubuntu 24.04 (x86-64), 2 GB RAM, 3 GB free disk space                                                                                                                                                                                                                                            | Minimum requirements                                                                                                                                                                                                                                                                       |
-| 1.1     | https://artifactory.niis.org/xroad8-snapshot-deb                                                                                                                                                                                                                                                 | X-Road package repository                                                                                                                                                                                                                                                                  |
-| 1.2     | https://artifactory.niis.org/api/gpg/key/public                                                                                                                                                                                                                                                  | The repository key.<br /><br />Hash: `935CC5E7FA5397B171749F80D6E3973B`<br  />Fingerprint: `A01B FE41 B9D8 EAF4 872F  A3F1 FB0D 532C 10F6 EC5B`<br  />3rd party key server: [Ubuntu key server](https://keyserver.ubuntu.com/pks/lookup?search=0xfb0d532c10f6ec5b&fingerprint=on&op=index) |
-| 1.3     | https://pkgs.openbao.org/deb                                                                                                                                                                                                                                                                     | OpenBao package repository                                                                                                                                                                                                                                                                 |
-| 1.4     |                                                                                                                                                                                                                                                                                                  | Account name in the user interface                                                                                                                                                                                                                                                         |
-| 1.5     | TCP 4001 service for authentication certificate registration<br>TCP 80 distribution of the global configuration<br>TCP 443 distribution of the global configuration                                                                                                                              | Ports for inbound connections (from the external network to the Central Server)                                                                                                                                                                                                            |
-| 1.5.1   | TCP 4002 management services                                                                                                                                                                                                                                                                     | Port for inbound connections from the management Security Server                                                                                                                                                                                                                           |
-| 1.6     | TCP 80, 443 software updates                                                                                                                                                                                                                                                                     | Ports for outbound connections (from the Central Server to the external network)                                                                                                                                                                                                           |
-| 1.7     | TCP 80 HTTP between the Central Server and the management services' Security Server<br>TCP 443 HTTP between the Central Server and the management services' Security Server<br>TCP 4000 user interface<br>TCP 4002 HTTPS between the Central Server and the management services' Security Server | Internal network ports, the user interface port, and management service ports for the management services' Security Server                                                                                                                                                                 |
-| 1.8     |                                                                                                                                                                                                                                                                                                  | Central Server internal IP address(es) and hostname(s)                                                                                                                                                                                                                                     |
-| 1.9     |                                                                                                                                                                                                                                                                                                  | Central Server public IP address, NAT address                                                                                                                                                                                                                                              |
-| 1.10    | <by default, the server’s host name is the common name and its IP addresses and names are the alternative names; the installation asks for them>                                                                                                                                                                                   | Information about the user interface TLS certificate                                                                                                                                                                                                                                       |
-| 1.11    | <by default, the server’s host name is the common name and its IP addresses and names are the alternative names; the installation asks for them>                                                                                                                                                                                   | Information about the services TLS certificate                                                                                                                                                                                                                                             |
-| 1.12    | <by default, the server’s IP addresses and names are added to the certificate’s Distinguished Name (DN) field>                                                                                                                                                                                   | Information about the global configuration TLS certificate                                                                                                                                                                                                                                 |
+| **Ref** |                                                                                                                                                                                                                                                                                                  | **Explanation**                                                                                                                                                                                                                                                                                 |
+|---------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| 1.0     | Ubuntu 24.04 or 26.04 (x86-64), 2 GB RAM, 3 GB free disk space                                                                                                                                                                                                                                   | Minimum requirements                                                                                                                                                                                                                                                                            |
+| 1.1     | https://artifactory.niis.org/xroad8-snapshot-deb                                                                                                                                                                                                                                                 | X-Road package repository                                                                                                                                                                                                                                                                       |
+| 1.2     | https://artifactory.niis.org/api/gpg/key/public                                                                                                                                                                                                                                                  | The repository key.<br /><br />Hash: `935CC5E7FA5397B171749F80D6E3973B`<br  />Fingerprint: `A01B FE41 B9D8 EAF4 872F  A3F1 FB0D 532C 10F6 EC5B`<br  />3rd party key server: [Ubuntu key server](https://keyserver.ubuntu.com/pks/lookup?search=0xfb0d532c10f6ec5b&fingerprint=on&op=index)      |
+| 1.3     | https://pkgs.openbao.org/deb                                                                                                                                                                                                                                                                     | OpenBao package repository                                                                                                                                                                                                                                                                      |
+| 1.4     |                                                                                                                                                                                                                                                                                                  | Account name in the user interface                                                                                                                                                                                                                                                              |
+| 1.5     | TCP 4001 service for authentication certificate registration<br>TCP 80 distribution of the global configuration, ACME challenge requests<br>TCP 443 distribution of the global configuration<br>TCP 6183, 6185, 6187 Issuer Service DID document, credential issuance and credential status lists | Ports for inbound connections (from the external network to the Central Server)                                                                                                                                                                                                                 |
+| 1.5.1   | TCP 4002 management services                                                                                                                                                                                                                                                                     | Port for inbound connections from the management Security Server                                                                                                                                                                                                                                |
+| 1.6     | TCP 80, 443 software updates<br>TCP 80, 443 communication with ACME servers<br>TCP 7183, 7185 DID documents and credentials API of the Security Servers (defaults shown)                                                                                                                         | Ports for outbound connections (from the Central Server to the external network)                                                                                                                                                                                                                |
+| 1.7     | TCP 80, 443 distribution of the global configuration to the management and monitoring Security Servers<br>TCP 4000 user interface and management REST API<br>TCP 4001 authentication certificate registration requests from the management and monitoring Security Servers<br>TCP 4002 management service requests (HTTPS) from the management Security Server<br>TCP 6183, 6185, 6187 Issuer Service, used by the management and monitoring Security Servers<br>TCP 7183, 7185 outbound to the DID documents and credentials API of the management and monitoring Security Servers (defaults shown) | Internal network ports: inbound connections to the Central Server from the internal network, and outbound connections to the management and monitoring Security Servers                                                                                                                         |
+| 1.7.1   | TCP 8200 OpenBao API between the Central Server nodes of a cluster<br>TCP 8201 OpenBao cluster traffic between the Central Server nodes of a cluster                                                                                                                                             | Ports for connections between the nodes of a cluster                                                                                                                                                                                                                                            |
+| 1.8     |                                                                                                                                                                                                                                                                                                  | Central Server internal IP address(es) and hostname(s)                                                                                                                                                                                                                                          |
+| 1.9     |                                                                                                                                                                                                                                                                                                  | Central Server public IP address, NAT address                                                                                                                                                                                                                                                   |
+| 1.10    | <by default, the server’s host name is the common name and its IP addresses and names are the alternative names; the installation asks for them>                                                                                                                                                 | Information about the user interface TLS certificate                                                                                                                                                                                                                                            |
+| 1.11    | <by default, the server’s host name is the common name and its IP addresses and names are the alternative names; the installation asks for them>                                                                                                                                                 | Information about the services TLS certificate                                                                                                                                                                                                                                                  |
+| 1.12    | <by default, the server’s IP addresses and names are added to the certificate’s Distinguished Name (DN) field>                                                                                                                                                                                   | Information about the global configuration TLS certificate                                                                                                                                                                                                                                      |
 
 It is strongly recommended to protect the Central Server from unwanted access using a firewall (hardware or software based). The firewall can be applied to both incoming and outgoing connections depending on the security requirements of the environment where the Central Server is deployed. It is recommended to allow incoming traffic to specific ports only from explicitly defined sources using IP filtering. **Special attention should be paid with the firewall configuration since incorrect configuration may leave the Central Server vulnerable to exploits and attacks.**
 
@@ -108,36 +116,57 @@ It is strongly recommended to protect the Central Server from unwanted access us
 
 The network diagram below provides an example of a basic Central Server setup.
 
-![network diagram](img/ig-cs_network_diagram.svg)
+![network diagram](img/ig-cs_network_diagram_v8.svg)
 
 The table below lists the required connections between different components. Please note that required connections between Security Servers and trust services (OCSP service, time-stamping service) have been omitted from the diagram and the table below. Their configuration is described in [IG-SS](#Ref_IG-SS).
 
-| **Connection Type** | **Source**                        | **Target**                    | **Target Ports**    | **Protocol** | **Note**                                                                                                                                                                         |
-|---------------------|-----------------------------------|-------------------------------|---------------------|--------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Out                 | Monitoring Security Server        | X-Road Member Security Server | 5500, 5577          | tcp          | Operational and environmental monitoring data collection                                                                                                                         |
-| In                  | X-Road Member Security Server     | Central Server                | 80, 443             | tcp          | Global configuration distribution                                                                                                                                                |
-| In                  | X-Road Member Security Server     | Central Server                | 4001                | tcp          | Authentication certificate registration requests from X-Road Members' Security Servers                                                                                           |
-| In                  | Management Security Server        | Central Server                | 80, 443, 4001, 4002 | tcp          | Source in the internal network. Management service requests from Management Security Server. Global configuration distribution. Authentication certificate registration requests |
-| In                  | Monitoring Security Server        | Central Server                | 80, 443, 4001       | tcp          | Source in the internal network. Global configuration distribution. Authentication certificate registration requests                                                              |
-| In                  | Security Server                   | Central Server                | 6183, 6185, 6187    | tcp          | Issuer Service DID documents, credential issuance and credential status lists, reached through the cluster DNS name                                                               |
-| In                  | X-Road Member Security Server     | Management Security Server    | 5500, 5577          | tcp          | Management service requests from X-Road Members' Security Servers                                                                                                                |
-| In                  | Central Monitoring Client         | Monitoring Security Server    | 8080, 8443          | tcp          | Source in the internal network                                                                                                                                                   |
-| In                  | Admin, management REST API client | Central Server                | 4000                | tcp          | Source in the internal network                                                                                                                                                   |
-| In                  | Admin                             | Management Security Server    | 4000                | tcp          | Source in the internal network                                                                                                                                                   |
-| In                  | Admin                             | Monitoring Security Server    | 4000                | tcp          | Source in the internal network                                                                                                                                                   |
+| **Connection Type** | **Source**                        | **Target**                    | **Target Ports**             | **Protocol** | **Note**                                                                                                                                                                         |
+|---------------------|-----------------------------------|-------------------------------|------------------------------|--------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Out                 | Monitoring Security Server        | X-Road Member Security Server | 5500, 5577, 7183, 7185, 8183 | tcp          | Operational and environmental monitoring data collection                                                                                                                         |
+| Out                 | Management Security Server        | X-Road Member Security Server | 7183, 7185, 8183             | tcp          | Security Server DID documents, credentials API, DSP endpoint                                                                                                                     |
+| Out                 | Central Server                    | Security Server               | 7183, 7185                   | tcp          | Security Server DID documents, credentials API. The DID port (7183) is chosen at each Security Server's installation (default shown)                                             |
+| Out                 | Central Server                    | ACME Server                   | 80, 443                      | tcp          | Ordering TLS certificates with ACME                                                                                                                                              |
+| In                  | X-Road Member Security Server     | Central Server                | 80, 443                      | tcp          | Global configuration distribution                                                                                                                                                |
+| In                  | X-Road Member Security Server     | Central Server                | 4001                         | tcp          | Authentication certificate registration requests from X-Road Members' Security Servers                                                                                           |
+| In                  | Management Security Server        | Central Server                | 80, 443, 4001, 4002          | tcp          | Source in the internal network. Management service requests from Management Security Server. Global configuration distribution. Authentication certificate registration requests |
+| In                  | Monitoring Security Server        | Central Server                | 80, 443, 4001                | tcp          | Source in the internal network. Global configuration distribution. Authentication certificate registration requests                                                              |
+| In                  | Security Server                   | Central Server                | 6183, 6185, 6187             | tcp          | Issuer Service DID document, credential issuance and credential status lists                                                                                                     |
+| In                  | ACME Server                       | Central Server                | 80                           | tcp          | ACME challenge requests                                                                                                                                                          |
+| In                  | X-Road Member Security Server     | Management Security Server    | 5500, 5577, 7183, 7185, 8183 | tcp          | Management service requests from X-Road Members' Security Servers                                                                                                                |
+| In                  | X-Road Member Security Server     | Monitoring Security Server    | 7183, 7185, 8183             | tcp          | Security Server DID documents, credentials API, DSP endpoint                                                                                                                     |
+| In                  | Central Monitoring Client         | Monitoring Security Server    | 8080, 8443                   | tcp          | Source in the internal network                                                                                                                                                   |
+| In                  | Admin, management REST API client | Central Server                | 4000                         | tcp          | Source in the internal network                                                                                                                                                   |
+| In                  | Admin                             | Management Security Server    | 4000                         | tcp          | Source in the internal network                                                                                                                                                   |
+| In                  | Admin                             | Monitoring Security Server    | 4000                         | tcp          | Source in the internal network                                                                                                                                                   |
+| In                  | Central Server node               | Central Server node           | 8200                | tcp          | OpenBao API between the nodes of a cluster, see the [Central Server High Availability Installation Guide](ig-csha_x-road_6_ha_installation_guide.md#43-joining-the-openbao-cluster)|
+| In                  | Central Server node               | Central Server node           | 8201                | tcp          | OpenBao cluster traffic between the nodes of a cluster (request forwarding)                                                                                                      |
 
-The table below lists the open ports for Central Server components utilizing the _loopback_ interface. A loopback interface is a virtual network interface on a computer, facilitating self-communication for processes and applications. This enables local communication and the ports must be accessible locally.
+The table below lists the open ports for Central Server components, and explains how each port is used. Open these ports in the firewall only to the sources listed in the table above.
 
-| **Component**        | **Ports** | **Protocol** | **Note**                                      |
-|----------------------|-----------|--------------|-----------------------------------------------|
-| Registration Service | 8084      | tcp          | For incoming requests to Registration Service |
-| Management Service   | 8085      | tcp          | For incoming requests to Management Service   |
-| Issuer Service       | 6181      | tcp          | EDC default API and health check              |
-| Issuer Service       | 5460      | tcp          | gRPC from the Central Server admin service     |
-| PostgreSQL database  | 5432      | tcp          | Default PostgreSQL database port              |
-| Signer               | 5560      | tcp          | Signer gRPC port                              |
-| Audit log            | 514       | udp          |                                               |
-| Secret Store         | 8200      | tcp          | Local Secret Store (OpenBao) port             |
+| **Component**                  | **Ports** | **Protocol** | **Note**                                                                                                                                       |
+|--------------------------------|-----------|--------------|------------------------------------------------------------------------------------------------------------------------------------------------|
+| Global configuration (nginx)   | 80        | tcp          | Serves the global configuration to Security Servers over HTTP, and forwards ACME challenge requests from the ACME server to the admin service. |
+| Global configuration (nginx)   | 443       | tcp          | Serves the global configuration to Security Servers over HTTPS.                                                                                |
+| Admin service                  | 4000      | tcp          | User interface and management REST API. Internal network only.                                                                                 |
+| Registration Service           | 4001      | tcp          | Receives authentication certificate registration requests from Security Servers.                                                               |
+| Management Service             | 4002      | tcp          | Receives management service requests from the management Security Server. Do not open it to other Security Servers. Internal network only.                            |
+| Issuer Service                 | 6183      | tcp          | Serves the Issuer Service's DID document, which Security Servers fetch to verify the signatures on membership credentials.                     |
+| Issuer Service                 | 6185      | tcp          | Receives membership credential requests from Security Servers.                                                                                 |
+| Issuer Service                 | 6187      | tcp          | Serves the credential status lists, which Security Servers check to see whether a membership credential has been revoked.                      |
+
+The table below lists the open ports for Central Server components utilizing the _loopback_ interface. A loopback interface is a virtual network interface on a computer, facilitating self-communication for processes and applications. This enables local communication and the ports must be accessible locally. The OpenBao port is the exception on a node of a cluster: besides the loopback interface, it also listens on the address of the node, and it uses the port 8201 for cluster traffic (see the table above).
+
+| **Component**        | **Ports** | **Protocol** | **Note**                                                   |
+|----------------------|-----------|--------------|------------------------------------------------------------|
+| Admin service        | 5987      | tcp          | ACME challenge responses, reached through nginx on port 80 |
+| Configuration Client | 5665      | tcp          | Configuration Client gRPC server port                      |
+| Issuer Service       | 6181      | tcp          | EDC default API (HTTPS). It is closed while no certificate is served. Do not use it as a load balancer probe |
+| Issuer Service       | 6189      | tcp          | Health endpoint (plain HTTP), loopback by default                                                            |
+| Issuer Service       | 5460      | tcp          | gRPC from the Central Server admin service                                                                   |
+| PostgreSQL database  | 5432      | tcp          | Default PostgreSQL database port                                                                             |
+| Signer               | 5560      | tcp          | Signer gRPC port                                                                                             |
+| Audit log            | 514       | udp          |                                                                                                              |
+| Secret Store         | 8200      | tcp          | Local Secret Store (OpenBao) port. A node of a cluster also listens on its node address                      |
 
 The Issuer Service's public ports (6183, 6185, 6187) listen on the interface set by the
 `xroad.dataspace.issuer.listen-address` property. The default is `0.0.0.0`; it and `::` both
@@ -168,6 +197,79 @@ haproxy backend that reaches these ports on loopback. The property has no valida
 address does not fail the command that sets it, and shows up only as a bind failure when the
 Issuer Service next starts.
 
+#### 2.2.2 Issuer Service health endpoint
+
+Each Issuer Service serves a read-only health endpoint in plain HTTP, without authentication.
+The `xroad.dataspace.issuer.health-check-listen-address` property sets the interface. The
+default is `127.0.0.1`. The `xroad.dataspace.issuer.health-check-port` property sets the port.
+The default is `6189`. With the defaults, the endpoint is reachable only from the node itself.
+To let a load balancer probe the node, set the address to one that the load balancer can reach.
+Then allow the load balancer to connect to the port in the firewall.
+
+Set a shared value, used by every node without its own value, with:
+
+```bash
+sudo /usr/share/xroad/scripts/db_property.sh set --yes -- xroad.dataspace.issuer.health-check-listen-address <address>
+sudo /usr/share/xroad/scripts/db_property.sh set --yes -- xroad.dataspace.issuer.health-check-port <port>
+```
+
+Set a value for one node of a cluster instead with:
+
+```bash
+sudo /usr/share/xroad/scripts/db_property.sh set --yes --node <node> -- xroad.dataspace.issuer.health-check-listen-address <address>
+sudo /usr/share/xroad/scripts/db_property.sh set --yes --node <node> -- xroad.dataspace.issuer.health-check-port <port>
+```
+
+The Issuer Service reads both properties once at startup, so restart it after a change:
+
+```bash
+sudo systemctl restart xroad-ds-issuer-service
+```
+
+**Caution:** the properties have no validator. A bad value does not fail the command that sets
+it. Bad values are a mistyped address, an address that is not on the node, and a port that
+another process uses. A bad value shows up as a bind failure when the Issuer Service next
+starts. Then the whole Issuer Service stops, including the DID document and the credential
+issuance.
+
+Use these two paths:
+
+| **Path**          | **Use**             | **Answers UP when**                                                                                         |
+|-------------------|---------------------|-------------------------------------------------------------------------------------------------------------|
+| `/q/health/ready` | Load balancer probe | The Central Server database is reachable, and the public ports serve a TLS certificate that has not expired |
+| `/q/health/live`  | Process check       | The Issuer Service process responds                                                                         |
+
+The load balancer checks the HTTP status code of the answer. Each path answers HTTP 200 when
+the answer is UP, and HTTP 503 when the answer is DOWN. This command, run on the node, prints
+the status code of the readiness path:
+
+```bash
+curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:6189/q/health/ready
+```
+
+If you changed the address or the port, use the new values in the URL.
+
+The body of the answer is JSON. The `status` field holds the overall answer, `UP` or `DOWN`.
+The `checks` array holds the checks behind it. For `/q/health/ready`, the check named
+`EDC_READINESS_CHECK` has a `data` object only when it is `DOWN`. That object has one field for
+each component that fails, `database` or `connector-tls`, with a short cause.
+
+The secret store (OpenBao) is not part of the readiness check. A short OpenBao outage keeps the
+nodes in rotation. A database outage or an OpenBao outage never makes `/q/health/live` answer
+DOWN.
+
+The port refuses connections while the Issuer Service starts, and when it fails to start. A load
+balancer reads this as down, which is correct.
+
+To take a node out of rotation, disable it at the load balancer, or stop the service:
+
+```bash
+sudo systemctl stop xroad-ds-issuer-service
+```
+
+The Issuer Service has no maintenance mode. If the Java process runs out of memory, it exits
+and systemd restarts it.
+
 ### 2.3 Requirements to the Central Server
 
 Minimum recommended hardware parameters:
@@ -177,8 +279,8 @@ Minimum recommended hardware parameters:
 - 100 Mbps network interface card.
 
 Requirements for software and settings:
-- an installed and configured Ubuntu 24.04 LTS x86-64 operating system;
-- the necessary connections are allowed in the firewall (reference data: 1.5; 1.5.1; 1.6; 1.7),
+- an installed and configured Ubuntu 24.04 or 26.04 LTS x86-64 operating system;
+- the necessary connections are allowed in the firewall (reference data: 1.5; 1.5.1; 1.6; 1.7; 1.7.1),
 - if the Central Server has a private IP address, a corresponding NAT record must be created in the firewall (reference data: 1.9).
 
 ### 2.4 Preparing OS
@@ -232,7 +334,7 @@ Upon the first installation of the Central Server software, the system asks for 
 
 - Account name for the user who will be granted the rights to perform all activities in the user interface (reference data: 1.4).
 
-- Database server URL. Locally installed database is suggested as default.
+- Database server URL. Locally installed database is suggested as default. For a remote or shared database, enter its write address, see [Annex D Remote and Shared Database](#annex-d-remote-and-shared-database).
 
 - Whether the database migrations should be skipped and handled manually instead. Usually automatic migrations should be used, but for legacy database support (like BDR1) it's possible to rely on manual operations instead. How to execute the database migrations manually is described in [Annex E Run Database Migrations Manually](#annex-e-run-database-migrations-manually).
 
@@ -372,7 +474,7 @@ A standalone Central Server does not need a node name. Set one on every node of 
   - The services use the name `node_0` in secret store paths.
   - Backup archive names have no node name suffix.
   - `node_0` is the default name of an initialized Central Server that is not clustered. The server does not report itself as clustered.
-- To turn a standalone Central Server into node 1 of a cluster, set `name=node_0` in `node.ini`. The server keeps its keys in the secret store, because they are already stored under `node_0`. It keeps its configuration rows too: the installation and the migration from X-Road 7 write shared rows, and shared rows keep applying to the node. Nothing is moved. From then on the server reports itself as clustered. See the [Central Server High Availability Installation Guide](ig-csha_x-road_6_ha_installation_guide.md) for the other steps.
+- To turn a standalone Central Server into node 1 of a cluster, set `name=node_0` in `node.ini`. The server keeps its keys in the secret store, because they are already stored under `node_0`. It keeps its configuration rows too: the installation and the migration from X-Road 7 write shared rows, and shared rows keep applying to the node. Nothing is moved. From then on the server reports itself as clustered. See the [Central Server High Availability Installation Guide](ig-csha_x-road_6_ha_installation_guide.md) for the other steps, including [joining the OpenBao cluster](ig-csha_x-road_6_ha_installation_guide.md#43-joining-the-openbao-cluster).
 - The installation checks the name that is entered at the prompt before it writes anything. A name that does not follow the rule stops the installation with an error, and neither `node.ini` nor any configuration row is written. Enter a valid name and run the installation again. The installation also stops when `node.ini` exists but cannot be read.
 - The package database setup checks a name that is already in `node.ini` on install, upgrade and reconfigure. A name that does not follow the rule stops it with an error. Restoring a backup with `restore_db.sh` stops the same way. The services also check the name when they start. A node with a name that does not follow the rule does not start, and the message in the service log names the rule.
 - Do not change the name after the node has been used. See the [Central Server High Availability Installation Guide](ig-csha_x-road_6_ha_installation_guide.md#41-node-name-and-renaming-a-node) for how to rename a node and move its configuration rows.
@@ -394,7 +496,7 @@ Configuration parameters for management web service are specified in the [UG-SYS
 
 The installation is successful if the system services are started and the user interface is responding.
 
--   Ensure from the command line that relevant X-Road services are in the `running` state (example output follows). Notice that it is normal for the `xroad-confclient` to be in `stopped` state on the Central Server since it operates in one-shot mode. `xroad-secret-store-local` is run once to initialize OpenBao and then stops.
+-   Ensure from the command line that relevant X-Road services are in the `running` state (example output follows). Notice that it is normal for the `xroad-confclient` to be in `stopped` state on the Central Server since it operates in one-shot mode. `xroad-secret-store-local` runs the OpenBao setup after every start and every upgrade and then stops.
     ```bash
     sudo systemctl list-units "xroad*"
 
@@ -452,8 +554,47 @@ GRANT SELECT ON "ds-issuer-service".keypair_resource TO "centerui";
 
 ## Annex C `xroad-secret-store-local` default configuration
 
-Local Secret Store uses OpenBao for secrets storage. The default configuration files are located in `/etc/openbao/`.<br/>
+Local Secret Store uses OpenBao for secrets storage. The default configuration files are located in `/etc/openbao/`, except the OpenBao configuration files and the systemd drop-in.<br/>
 Files:<br/>
-`openbao.hcl` - OpenBao main configuration file. Contains DB credentials and other options.<br/>
-`root-token` - root OpenBao token. In a cluster, every node keeps the same file, see the [Central Server High Availability Installation Guide](ig-csha_x-road_6_ha_installation_guide.md#42-root-token-file-and-unseal-keys-on-every-node).<br/>
-`unseal-keys` - OpenBao unseal keys.
+`/usr/share/xroad/openbao/xroad-openbao.hcl` - base OpenBao configuration file, shipped by the package. It holds the loopback listener `127.0.0.1:8200` with its TLS certificate, the PostgreSQL storage settings and the loopback API address. Owner `root:root`, mode `644`, in a directory with owner `root:root` and mode `755`. Do not edit it. The `openbao.hcl` file of the OpenBao package is not used.<br/>
+`/etc/xroad-secret-store/node.hcl` - node configuration file that X-Road writes with `/usr/share/xroad/scripts/secret-store-cluster-config.sh`, only on a cluster node. It holds the listener on the node address and the addresses that the node announces to the other nodes of the cluster. The file does not hold secrets. Owner `root:root`, mode `644`, in a directory with owner `root:root` and mode `755`. Do not edit it. To make the node a single node again, run the script with `--single-node`: the script removes the file.<br/>
+`/usr/lib/systemd/system/openbao.service.d/xroad.conf` - systemd drop-in, owned by the package, that starts OpenBao with the base file and, when it exists, the node file, and unseals OpenBao after every start. The OpenBao unit restarts OpenBao after a failure.<br/>
+`xroad-openbao.env` - the database connection of OpenBao, including the credentials of the database role `openbao`. Owner `openbao:xroad`, mode `640`. A node that joins a cluster gets the file from the cluster bundle.<br/>
+`root-token` - root OpenBao token. Owner `root:root`, mode `600`. In a cluster, every node keeps the same file, see the [Central Server High Availability Installation Guide](ig-csha_x-road_6_ha_installation_guide.md#42-root-token-file-and-unseal-keys-on-every-node).<br/>
+`unseal-keys` - OpenBao unseal keys. Owner `root:root`, mode `600`. In a cluster, every node keeps the same file.<br/>
+The steps for joining a node to a cluster are in the [Central Server High Availability Installation Guide](ig-csha_x-road_6_ha_installation_guide.md#43-joining-the-openbao-cluster).
+
+## Annex D Remote and Shared Database
+
+The Central Server can use a PostgreSQL database that runs on another host, and the nodes of a high availability cluster share one such database. Set up and operate this database yourself. The conditions below apply to a remote database and to a shared database. The Central Server High Availability Installation Guide gives the full conditions for a cluster: [section 3.1](ig-csha_x-road_6_ha_installation_guide.md#31-requirements).
+
+**Database address.** The database server URL that the installation asks for is one write address: the address of the one database server that accepts writes. It can be the primary server, a virtual IP address, a connection pooler, a managed database endpoint or a Kubernetes read-write service. Do not enter the address of a standby server or a read-only replica, and do not enter a list of hosts. The installer refuses an address that does not accept writes, and refuses a list of hosts on a first installation. You set the write address at the first installation. On an existing installation, the Central Server step uses the stored address and ignores the answer. On the upgrade from X-Road 7, the secret store step still creates the OpenBao database at the address in the answer, so enter the stored write address there. The installation stores the write address in `/etc/xroad/db.properties` and in `/etc/openbao/xroad-openbao.env`, and does not change it later, so use a stable name or a virtual IP address that follows a failover.
+
+**PostgreSQL version.** Use PostgreSQL 15 or newer. The installer refuses an older version.
+
+**Database master user.** The installer connects to the remote database as the master user. Set its name and password in `/etc/xroad.properties`:
+
+```properties
+postgres.connection.user=<master_user>
+postgres.connection.password=<master_password>
+```
+
+The master user needs the attributes `CREATEROLE` and `CREATEDB`. It does not need to be a superuser. The installer uses it to create the databases and the roles in [Annex B Database Users](#annex-b-database-users), and the role `ds-issuer-service`. The installer does not check these attributes. If `CREATEDB` is missing, the database creation step stops with a permission error. If `CREATEROLE` is missing, the Central Server and Issuer Service steps stop with `permission denied to create role`. The secret store step stops earlier, with an error that the OpenBao role does not exist. If the roles already exist, on PostgreSQL 16 and later the master user also needs ADMIN OPTION on them, see Annex B.
+
+The installation step of the secret store (OpenBao) also grants its new role to a role named `postgres`. The step then creates a schema that the new role owns. For this, the role `postgres` must exist, and the master user must be `postgres` or a member of the role `postgres` that can use `SET ROLE postgres` (PostgreSQL 16 and later: a membership with the `SET` option, which is the default). The attributes `CREATEROLE` and `CREATEDB` are not enough for this step.
+
+**Role `ds-issuer-service`.** The Issuer Service connects to the database as the role `ds-issuer-service`. The installer creates the role once, with a generated password, and stores the password in `/etc/xroad/db.properties`. The role can log in and has no other attributes. The Issuer Service schema `ds-issuer-service` is in the Central Server database. The role `centerui_admin` creates the schema and runs its migrations. The installer connects with it as `centerui.database.admin_user` and `centerui.database.admin_password` in `/etc/xroad.properties`. On the second and later nodes of a shared database, copy `/etc/xroad/db.properties` from the first node, so that the node has the password of the role. Also set `centerui.database.admin_user` and `centerui.database.admin_password` of the first node in `/etc/xroad.properties` on the node, because the Issuer Service step needs them. See the [Central Server High Availability Installation Guide](ig-csha_x-road_6_ha_installation_guide.md#4-general-installation-of-ha-support).
+
+**Preconfiguration of the packages.** For a Central Server with a remote or shared database, apt must load the questions of the Central Server package before it configures the secret store package. Otherwise the step of the installation that creates the OpenBao database cannot tell that it runs on a Central Server, and it skips the version check, the write check and the host list check. It does not show a message. Do one of these:
+
+- Make sure that the package `apt-utils` is installed. It is installed by default on Ubuntu Server. Then apt preconfigures all packages first.
+- Preseed the answers for the database migrations and for the database address before the installation:
+
+  ```bash
+  sudo debconf-set-selections <<< 'xroad-center xroad-common/skip-cs-db-migrations boolean false'
+  sudo debconf-set-selections <<< 'xroad-center xroad-common/database-host string <write_address_host>:<write_address_port>'
+  ```
+
+  Use `false` for automatic migrations, or `true` to run the migrations manually. Preseeding only the migrations answer is not enough. The question for the database address does not exist before the Central Server package is preconfigured, so the secret store step reads an empty answer. It then uses `127.0.0.1:5432`: it runs the checks against the local database and creates the OpenBao database there, not on the write address.
+
+The Central Server High Availability Installation Guide describes the installer checks and what to do when one fails: [section 3.1.3](ig-csha_x-road_6_ha_installation_guide.md#313-installer-checks-of-the-database).

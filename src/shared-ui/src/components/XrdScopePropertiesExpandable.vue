@@ -57,9 +57,15 @@
               <td class="property-description-cell">{{ getPropertyDescription(prop.property_name) }}</td>
               <td>
                 <div class="d-flex align-center justify-end">
-                  <v-tooltip v-if="modifiedProperties.has(prop.property_name!)" open-delay="500">
+                  <v-tooltip v-if="modifiedProperties.has(prop.property_name!) && prop.restart_policy !== 'NONE'" open-delay="500">
                     <template #activator="{ props: tooltipProps }">
-                      <v-icon v-bind="tooltipProps" icon="warning" color="warning" class="mr-2" />
+                      <v-icon
+                        v-bind="tooltipProps"
+                        icon="warning"
+                        color="warning"
+                        class="mr-2"
+                        data-test="configurable-properties-restart-icon"
+                      />
                     </template>
                     {{ $t('configurableProperties.propertyRestartWarning') }}
                   </v-tooltip>

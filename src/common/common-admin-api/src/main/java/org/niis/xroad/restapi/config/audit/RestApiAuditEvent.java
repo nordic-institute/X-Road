@@ -99,6 +99,7 @@ public enum RestApiAuditEvent {
     EDIT_CENTRAL_SERVER_ADDRESS("Edit central server address"),
     EDIT_ISSUER_SERVICE_HOST("Edit Issuer Service host"),
     INITIALIZE_ISSUER_SERVICE("Initialize Issuer Service"),
+    DELETE_TRUSTED_ISSUER("Delete trusted issuer"),
     ENABLE_MAINTENANCE_MODE("Enable maintenance mode of the security server"),
     DISABLE_MAINTENANCE_MODE("Disable maintenance mode of the security server"),
     UPDATE_CONFIGURATION_PROPERTY("Update configuration property"),
@@ -208,6 +209,7 @@ public enum RestApiAuditEvent {
     REJECT_CONNECTOR_PUBLISHED_VALUE("Reject connector published value"),
 
     ROTATE_AGREEMENT_TOKEN_KEY("Rotate agreement token signing key"),
+    RE_IDENTIFY_DATASPACE_PARTICIPANTS("Re-identify data space participants"),
 
     UPLOAD_OP_MONITOR_CA("Upload op-monitor CA certificate"),
     DELETE_OP_MONITOR_CA("Delete op-monitor CA certificate");

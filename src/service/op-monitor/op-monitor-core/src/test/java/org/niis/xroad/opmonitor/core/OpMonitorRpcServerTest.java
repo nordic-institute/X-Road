@@ -32,6 +32,8 @@ import io.grpc.InsecureServerCredentials;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.niis.xroad.common.properties.config.impl.XRoadConfigBuilder;
 import org.niis.xroad.common.properties.config.keys.OpMonitorConfigKeys;
 import org.niis.xroad.common.rpc.RpcProperties;
@@ -40,10 +42,19 @@ import org.niis.xroad.opmonitor.core.config.OpMonitorServerProperties;
 import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
+import java.net.Inet4Address;
+import java.net.InetAddress;
+import java.net.InetSocketAddress;
+import java.net.NetworkInterface;
+import java.net.ServerSocket;
+import java.net.Socket;
+import java.net.SocketException;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assumptions.assumeThat;
 import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
@@ -51,6 +62,10 @@ import static org.mockito.Mockito.when;
 
 class OpMonitorRpcServerTest {
     private static final String ALLOWED_CLIENT_NAMES = "xroad.op-monitor.rpc.allowed-client-names";
+    private static final String LISTEN_ADDRESS = "xroad.op-monitor.rpc.listen-address";
+    private static final String PORT = "xroad.op-monitor.rpc.port";
+    private static final String USE_TLS = "xroad.common-rpc.use-tls";
+    private static final int CONNECT_TIMEOUT_MILLIS = 2000;
 
     private final RpcCredentialsConfigurer credentialsConfigurer = mock(RpcCredentialsConfigurer.class);
     private final RpcProperties rpcProperties = mock(RpcProperties.class);
@@ -97,32 +112,54 @@ class OpMonitorRpcServerTest {
         verify(credentialsConfigurer).createServerCredentials(List.of());
     }
 
-    @Test
-    void clientNamesWithTlsOffLogExactlyOneWarningNamingBothSettings() {
+    @ParameterizedTest
+    @ValueSource(strings = {"127.0.0.1", "0.0.0.0", "192.0.2.10"})
+    void tlsOffWithoutClientNamesLogsExactlyOneWarningAboutUnencryptedTraffic(String address) {
         when(rpcProperties.useTls()).thenReturn(false);
 
-        server = newServer("proxy");
+        server = newServer("", address);
+
+        assertThat(warnings()).singleElement().satisfies(message -> {
+            assertThat(message).contains(USE_TLS, "not encrypted");
+            assertThat(message).doesNotContain(ALLOWED_CLIENT_NAMES, "not enforced");
+        });
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"127.0.0.1", "0.0.0.0"})
+    void tlsOffWithClientNamesLogsExactlyOneWarningAboutUnencryptedTrafficAndUnenforcedNames(String address) {
+        when(rpcProperties.useTls()).thenReturn(false);
+
+        server = newServer("proxy", address);
 
         assertThat(warnings()).singleElement().satisfies(message ->
-                assertThat(message).contains(ALLOWED_CLIENT_NAMES, "xroad.common-rpc.use-tls"));
+                assertThat(message).contains(USE_TLS, "not encrypted", ALLOWED_CLIENT_NAMES, "not enforced"));
     }
 
-    @Test
-    void emptyClientNamesWithTlsOffLogNoWarning() {
-        when(rpcProperties.useTls()).thenReturn(false);
-
-        server = newServer("");
-
-        assertThat(warnings()).isEmpty();
-    }
-
-    @Test
-    void clientNamesWithTlsOnLogNoWarning() {
+    @ParameterizedTest
+    @ValueSource(strings = {"", "proxy"})
+    void tlsOnLogsNoWarning(String allowedClientNames) {
         when(rpcProperties.useTls()).thenReturn(true);
 
-        server = newServer("proxy");
+        server = newServer(allowedClientNames, "0.0.0.0");
 
         assertThat(warnings()).isEmpty();
+    }
+
+    @Test
+    void serverListensOnTheConfiguredNonLoopbackAddressOnly() throws IOException {
+        var address = nonLoopbackAddress();
+        assumeThat(address).as("a non-loopback IPv4 address of this host").isPresent();
+        var port = freePort();
+        when(rpcProperties.useTls()).thenReturn(true);
+        server = newServer(Map.of(
+                LISTEN_ADDRESS, address.orElseThrow().getHostAddress(),
+                PORT, String.valueOf(port)));
+
+        server.init();
+
+        assertThat(canConnect(address.orElseThrow(), port)).isTrue();
+        assertThat(canConnect(InetAddress.getByName("127.0.0.1"), port)).isFalse();
     }
 
     private List<String> warnings() {
@@ -133,13 +170,51 @@ class OpMonitorRpcServerTest {
     }
 
     private OpMonitorRpcServer newServer(String allowedClientNames) {
+        return newServer(Map.of(ALLOWED_CLIENT_NAMES, allowedClientNames, PORT, "0"));
+    }
+
+    private OpMonitorRpcServer newServer(String allowedClientNames, String listenAddress) {
+        return newServer(Map.of(ALLOWED_CLIENT_NAMES, allowedClientNames, LISTEN_ADDRESS, listenAddress, PORT, "0"));
+    }
+
+    private OpMonitorRpcServer newServer(Map<String, String> overrides) {
         var config = XRoadConfigBuilder.create()
                 .register(OpMonitorConfigKeys.instance())
-                .overrides(Map.of(
-                        ALLOWED_CLIENT_NAMES, allowedClientNames,
-                        "xroad.op-monitor.rpc.port", "0"))
+                .overrides(overrides)
                 .build();
         return new OpMonitorRpcServer(List.of(), new OpMonitorServerProperties(config), credentialsConfigurer,
                 rpcProperties);
+    }
+
+    private static Optional<InetAddress> nonLoopbackAddress() throws SocketException {
+        return NetworkInterface.networkInterfaces()
+                .filter(OpMonitorRpcServerTest::isUp)
+                .flatMap(NetworkInterface::inetAddresses)
+                .filter(Inet4Address.class::isInstance)
+                .filter(address -> !address.isLoopbackAddress() && !address.isLinkLocalAddress())
+                .findFirst();
+    }
+
+    private static boolean isUp(NetworkInterface networkInterface) {
+        try {
+            return networkInterface.isUp();
+        } catch (SocketException _) {
+            return false;
+        }
+    }
+
+    private static int freePort() throws IOException {
+        try (var socket = new ServerSocket(0)) {
+            return socket.getLocalPort();
+        }
+    }
+
+    private static boolean canConnect(InetAddress address, int port) {
+        try (var socket = new Socket()) {
+            socket.connect(new InetSocketAddress(address, port), CONNECT_TIMEOUT_MILLIS);
+            return true;
+        } catch (IOException _) {
+            return false;
+        }
     }
 }

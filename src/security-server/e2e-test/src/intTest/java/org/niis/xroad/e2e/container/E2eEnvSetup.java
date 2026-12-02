@@ -27,12 +27,13 @@ package org.niis.xroad.e2e.container;
 
 import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
+import org.awaitility.core.ConditionTimeoutException;
 import org.niis.xroad.common.properties.config.keys.ProxyConfigKeys;
 import org.niis.xroad.e2e.AclParityProperties;
 import org.niis.xroad.e2e.E2eEnvironment;
+import org.niis.xroad.e2e.IssuerOutageOps;
 import org.niis.xroad.e2e.MessagelogArchiveOps;
 import org.niis.xroad.e2e.MessagelogDbOps;
-import org.niis.xroad.e2e.parity.acl.AclMode;
 import org.niis.xroad.e2e.parity.acl.AclModeProbe;
 import org.niis.xroad.test.apitest.core.config.ApiTestCoreProperties;
 import org.niis.xroad.test.apitest.core.container.BaseComposeSetup;
@@ -41,10 +42,12 @@ import org.testcontainers.containers.Container;
 import java.nio.file.Files;
 import java.nio.file.Paths;
 import java.time.Duration;
-import java.util.EnumSet;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 import static org.awaitility.Awaitility.await;
 
@@ -54,7 +57,8 @@ import static org.awaitility.Awaitility.await;
  * overridden to fail loudly — test code must use the env-qualified overloads.
  */
 @Slf4j
-public class E2eEnvSetup extends BaseComposeSetup implements E2eEnvironment, MessagelogDbOps, MessagelogArchiveOps {
+public class E2eEnvSetup extends BaseComposeSetup
+        implements E2eEnvironment, MessagelogDbOps, MessagelogArchiveOps, IssuerOutageOps {
 
     private static final Pattern PROCESSED_FILES_PATTERN = Pattern.compile("Processed (\\d+) files\\.");
     private static final String MESSAGELOG_ARCHIVES_FILE = "messagelog-archives.tar.gz";
@@ -63,9 +67,16 @@ public class E2eEnvSetup extends BaseComposeSetup implements E2eEnvironment, Mes
     static final String SS0_COUNTRY_PROFILE = "FO";
     private static final String AUX_ENV = "aux";
     private static final String CA_ENV = "ca";
+    /** The serverconf cache period the compose seed and the Sidecar e2e config set. */
+    private static final Duration E2E_SERVERCONF_CACHE_PERIOD = Duration.ofSeconds(2);
     private static final Duration GLOBALCONF_PROPAGATION_GRACE_PERIOD = Duration.ofSeconds(20);
-    private static final Duration PROXY_RESTART_TIMEOUT = Duration.ofMinutes(5);
-    private static final Duration PROXY_RESTART_POLL_INTERVAL = Duration.ofSeconds(5);
+    private static final Duration SERVICE_RESTART_TIMEOUT = Duration.ofMinutes(5);
+    private static final Duration SERVICE_RESTART_POLL_INTERVAL = Duration.ofSeconds(5);
+    private static final String ISSUER_SERVICE_PROGRAM = "xroad-ds-issuer-service";
+    private static final String CENTRAL_SERVER_DATABASE = "centerui_production";
+    private static final String ISSUER_DATA_FRESHNESS_KEY = "issuerDataFreshnessSeconds";
+    private static final String GLOBALCONF_DIRECTORY = "/etc/xroad/globalconf";
+    private static final Duration ISSUER_START_TIMEOUT = Duration.ofMinutes(3);
 
     private AuxStackSetup aux;
     private AbstractSsStack ss0;
@@ -86,7 +97,8 @@ public class E2eEnvSetup extends BaseComposeSetup implements E2eEnvironment, Mes
         ss0 = buildSs0Stack(coreProperties);
         ss0.start();
 
-        ss1 = new SsStackSetup(coreProperties, "ss1", ss1Features());
+        ss1 = new SsStackSetup(coreProperties, "ss1",
+                Set.of(SsStackSetup.Feature.HSM, SsStackSetup.Feature.MESSAGE_LOG_ENCRYPTION));
         ss1.start();
 
         aux.waitForHurlToFinish();
@@ -122,11 +134,143 @@ public class E2eEnvSetup extends BaseComposeSetup implements E2eEnvironment, Mes
             throw new IllegalStateException(
                     "storing legacy-protocol-disabled in the serverconf of ss0 failed: " + stored.getStderr());
         }
-        stack.restartService(SsStackSetup.PROXY);
-        await().atMost(PROXY_RESTART_TIMEOUT).pollInterval(PROXY_RESTART_POLL_INTERVAL).ignoreExceptions()
-                .until(() -> stack.execInContainer(SsStackSetup.PROXY, "curl", "-fs",
-                        "http://localhost:5588/q/health/ready").getExitCode() == 0);
+        restartAndAwaitHealthy(stack, List.of(new HealthProbe(SsStackSetup.PROXY,
+                List.of("curl", "-fs", "http://localhost:5588/q/health/ready"))));
         log.info("ss0 proxy is ready with legacy calls refused");
+    }
+
+    @Override
+    public boolean ss0RunsSeparateDataspaceServices() {
+        return ss0 instanceof SsStackSetup;
+    }
+
+    @Override
+    public void stopIssuerService() {
+        if (issuerServiceRuns()) {
+            superviseIssuerService("stop");
+        }
+    }
+
+    @Override
+    public void startIssuerService() {
+        if (!issuerServiceRuns()) {
+            superviseIssuerService("start");
+        }
+        await().pollDelay(Duration.ZERO).atMost(ISSUER_START_TIMEOUT).pollInterval(SERVICE_RESTART_POLL_INTERVAL)
+                .until(this::issuerServiceRuns);
+    }
+
+    @Override
+    public void restartSs0DataspaceServices() {
+        if (!(ss0 instanceof SsStackSetup stack)) {
+            throw new IllegalStateException("the sidecar stack has no separate dataspace containers to restart");
+        }
+        restartAndAwaitHealthy(stack, List.of(
+                new HealthProbe(SsStackSetup.DS_CONTROL_PLANE, List.of("curl", "-fsS", "http://localhost:4099/q/health")),
+                new HealthProbe(SsStackSetup.DS_IDENTITY_HUB,
+                        List.of("curl", "-fksS", "https://localhost:7181/api/check/health"))));
+        log.info("ss0 control plane and Identity Hub are healthy again");
+    }
+
+    @Override
+    public long countSs0ControlPlaneLogLines(Pattern pattern) {
+        if (!(ss0 instanceof SsStackSetup stack)) {
+            throw new IllegalStateException("the sidecar stack has no separate control plane container");
+        }
+        return stack.containerLogLines(SsStackSetup.DS_CONTROL_PLANE).filter(line -> pattern.matcher(line).find()).count();
+    }
+
+    @Override
+    public void setIssuerDataFreshnessSeconds(int seconds) {
+        runCentralServerSql("""
+                SET ROLE centerui;
+                UPDATE centerui.system_parameters SET value = '%1$d', updated_at = now() WHERE key = '%2$s';
+                INSERT INTO centerui.system_parameters (key, value, created_at, updated_at, ha_node_name)
+                SELECT '%2$s', '%1$d', now(), now(), (SELECT min(ha_node_name) FROM centerui.system_parameters)
+                WHERE NOT EXISTS (SELECT 1 FROM centerui.system_parameters WHERE key = '%2$s');
+                """.formatted(seconds, ISSUER_DATA_FRESHNESS_KEY));
+    }
+
+    @Override
+    public boolean hasDownloadedIssuerDataFreshnessSeconds(String envName, int seconds) {
+        return execInEnvContainer(envName, SsStackSetup.CONFIGURATION_CLIENT, "grep", "-rlE",
+                "%s>[[:space:]]*%d[[:space:]]*<".formatted(ISSUER_DATA_FRESHNESS_KEY, seconds), GLOBALCONF_DIRECTORY)
+                .getExitCode() == 0;
+    }
+
+    @Override
+    public void resetIssuerDataFreshnessSeconds() {
+        runCentralServerSql("SET ROLE centerui; DELETE FROM centerui.system_parameters WHERE key = '%s';"
+                .formatted(ISSUER_DATA_FRESHNESS_KEY));
+    }
+
+    @Override
+    public void recreateIdentityHubWithShortStatusTimings(String envName) {
+        recreateIdentityHub(envName, List.of(SsStackSetup.COMPOSE_HUB_SHORT_STATUS_TIMINGS_FILE));
+    }
+
+    @Override
+    public void recreateIdentityHubWithDefaultStatusTimings(String envName) {
+        recreateIdentityHub(envName, List.of());
+    }
+
+    private void recreateIdentityHub(String envName, List<String> extraComposeFiles) {
+        if (!(mapEnvironment(envName) instanceof SsStackSetup stack)) {
+            throw new IllegalStateException("%s has no identity hub container of its own to recreate".formatted(envName));
+        }
+        stack.recreateService(SsStackSetup.DS_IDENTITY_HUB, extraComposeFiles);
+        log.info("{} identity hub is healthy again with extra compose files {}", envName, extraComposeFiles);
+    }
+
+    private static void restartAndAwaitHealthy(SsStackSetup stack, List<HealthProbe> services) {
+        services.forEach(service -> stack.restartService(service.container()));
+        var lastFailure = new AtomicReference<>("no probe finished");
+        try {
+            await().pollDelay(Duration.ZERO).atMost(SERVICE_RESTART_TIMEOUT).pollInterval(SERVICE_RESTART_POLL_INTERVAL)
+                    .until(() -> services.stream().allMatch(service -> probe(stack, service, lastFailure)));
+        } catch (ConditionTimeoutException e) {
+            var dockerHealth = services.stream()
+                    .map(service -> service.container() + ": " + stack.dockerHealthLog(service.container()))
+                    .collect(Collectors.joining(" | "));
+            throw new IllegalStateException("not healthy %s after the restart, last failed probe: %s, docker healthchecks: %s"
+                    .formatted(SERVICE_RESTART_TIMEOUT, lastFailure.get(), dockerHealth), e);
+        }
+    }
+
+    private static boolean probe(SsStackSetup stack, HealthProbe service, AtomicReference<String> lastFailure) {
+        try {
+            var result = stack.execInContainer(service.container(), service.command().toArray(String[]::new));
+            if (result.getExitCode() == 0) {
+                return true;
+            }
+            lastFailure.set("%s exit=%d stdout=%s stderr=%s".formatted(service.container(), result.getExitCode(),
+                    result.getStdout().strip(), result.getStderr().strip()));
+        } catch (Exception e) {
+            lastFailure.set("%s %s".formatted(service.container(), e));
+        }
+        log.info("Health probe failed: {}", lastFailure.get());
+        return false;
+    }
+
+    private boolean issuerServiceRuns() {
+        return execInEnvContainer(AUX_ENV, AuxStackSetup.CS, "supervisorctl", "status", ISSUER_SERVICE_PROGRAM)
+                .getStdout().contains("RUNNING");
+    }
+
+    private void superviseIssuerService(String action) {
+        var result = execInEnvContainer(AUX_ENV, AuxStackSetup.CS, "supervisorctl", action, ISSUER_SERVICE_PROGRAM);
+        if (result.getExitCode() != 0) {
+            throw new IllegalStateException("supervisorctl %s %s failed: %s %s"
+                    .formatted(action, ISSUER_SERVICE_PROGRAM, result.getStdout(), result.getStderr()));
+        }
+    }
+
+    private void runCentralServerSql(String sql) {
+        var result = execInEnvContainer(AUX_ENV, AuxStackSetup.CS, "su", "-c",
+                "psql -q -v ON_ERROR_STOP=1 %s -c \"%s\"".formatted(CENTRAL_SERVER_DATABASE, sql), "postgres");
+        if (result.getExitCode() != 0) {
+            throw new IllegalStateException("SQL on the Central Server database failed: " + result.getStderr());
+        }
     }
 
     @Override
@@ -153,13 +297,18 @@ public class E2eEnvSetup extends BaseComposeSetup implements E2eEnvironment, Mes
     }
 
     @Override
+    public Duration serverConfCachePeriod() {
+        return E2E_SERVERCONF_CACHE_PERIOD;
+    }
+
+    @Override
     public ContainerMapping getContainerMapping(String envName, String service, int originalPort) {
         return mapEnvironment(envName).getContainerMapping(composeServiceName(envName, service), originalPort);
     }
 
     /**
      * The aux stack's admin UI is the compose service {@code cs}; the other environments' is {@code ui}.
-     * The test CA env resolves to the aux stack's {@code testca}, exposed only in ACL parity mode.
+     * The test CA env resolves to the aux stack's {@code testca}.
      */
     private static String composeServiceName(String envName, String service) {
         if (CA_ENV.equals(envName) && SsStackSetup.CA.equals(service)) {
@@ -261,18 +410,6 @@ public class E2eEnvSetup extends BaseComposeSetup implements E2eEnvironment, Mes
         throw new IllegalStateException("Could not find processed files count in decrypt-archives.sh output: " + output);
     }
 
-    /**
-     * ss1's optional stack features. In a legacy ACL parity run ss1 sends unnegotiated calls; in a DSP run it keeps
-     * its default and negotiates. ss0 is the same in both.
-     */
-    private static Set<SsStackSetup.Feature> ss1Features() {
-        var features = EnumSet.of(SsStackSetup.Feature.HSM, SsStackSetup.Feature.MESSAGE_LOG_ENCRYPTION);
-        if (AclParityProperties.configuredMode().orElse(null) == AclMode.LEGACY) {
-            features.add(SsStackSetup.Feature.LEGACY_PROTOCOL);
-        }
-        return features;
-    }
-
     private BaseComposeSetup mapEnvironment(String name) {
         return switch (name) {
             case "ss0" -> ss0;
@@ -287,7 +424,7 @@ public class E2eEnvSetup extends BaseComposeSetup implements E2eEnvironment, Mes
             case DEFAULT -> new SsStackSetup(coreProperties, "ss0",
                     Set.of(SsStackSetup.Feature.BATCH_SIGNATURES, SsStackSetup.Feature.SOFTTOKEN_SIGNER,
                             SsStackSetup.Feature.OP_MONITOR, SsStackSetup.Feature.AGREEMENT_TOKEN_KEY_PRUNING,
-                            SsStackSetup.Feature.COUNTRY_PROFILE));
+                            SsStackSetup.Feature.COUNTRY_PROFILE, SsStackSetup.Feature.ISSUER_OUTAGE));
             case SIDECAR -> new SidecarSsStackSetup(coreProperties, "ss0");
         };
     }
@@ -333,5 +470,8 @@ public class E2eEnvSetup extends BaseComposeSetup implements E2eEnvironment, Mes
     public void copyFileFromContainer(String containerName, String containerPath, String localPath) {
         throw new UnsupportedOperationException("Use copyFileFromContainer(env, container, containerPath, localPath); "
                 + "this facade manages three stacks");
+    }
+
+    private record HealthProbe(String container, List<String> command) {
     }
 }

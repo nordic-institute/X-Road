@@ -34,11 +34,13 @@ import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
 import com.apicatalog.did.Did;
+import io.grpc.Status;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
@@ -47,6 +49,7 @@ import org.niis.xroad.common.core.exception.ErrorCode;
 import org.niis.xroad.common.core.exception.XrdRuntimeException;
 import org.niis.xroad.common.identifiers.jpa.ClientIdEntityFactory;
 import org.niis.xroad.ds.identity.ParticipantIdentifierScheme;
+import org.niis.xroad.edc.identityhub.provisioning.proto.CredentialState;
 import org.niis.xroad.globalconf.GlobalConfProvider;
 import org.niis.xroad.securityserver.restapi.config.AdminServiceProperties;
 import org.niis.xroad.securityserver.restapi.config.AdminServiceProperties.Dataspace;
@@ -95,6 +98,8 @@ class DataspaceProvisioningServiceTest {
 
     private static final String INSTANCE_IDENTIFIER = "TEST";
     private static final String PARTICIPANT_ID = "test-participant";
+    private static final String HUB_REQUESTED = "REQUESTED";
+    private static final String HUB_DOWN = "identity hub down";
 
     private static final ClientId OWNER = ClientId.Conf.create("TEST", "ORG", "OWNER");
     private static final ClientId MEMBER = ClientId.Conf.create("TEST", "ORG", "MEMBER");
@@ -186,7 +191,7 @@ class DataspaceProvisioningServiceTest {
 
     @Test
     void ensureMembershipCredentialSubmitsIntoSlot0WhenNoExistingRequest() {
-        when(identityHubClient.getCredentialRequestState(PARTICIPANT_ID, HOLDER_PID_SLOT0)).thenReturn(null);
+        when(identityHubClient.getCredentialRequestState(HOLDER_PID_SLOT0)).thenReturn(null);
 
         assertThat(service.ensureMembershipCredential(GENERIC_CONTEXT)).isEqualTo(CredentialStatus.PENDING);
 
@@ -197,7 +202,7 @@ class DataspaceProvisioningServiceTest {
     @ParameterizedTest
     @ValueSource(strings = {"CREATED", "REQUESTING", "REQUESTED"})
     void ensureMembershipCredentialNoOpWhenSlot0IsInFlight(String hubState) {
-        when(identityHubClient.getCredentialRequestState(PARTICIPANT_ID, HOLDER_PID_SLOT0)).thenReturn(hubState);
+        when(identityHubClient.getCredentialRequestState(HOLDER_PID_SLOT0)).thenReturn(hubState);
 
         assertThat(service.ensureMembershipCredential(GENERIC_CONTEXT)).isEqualTo(CredentialStatus.PENDING);
 
@@ -206,7 +211,7 @@ class DataspaceProvisioningServiceTest {
 
     @Test
     void ensureMembershipCredentialNoOpWhenSlot0IsIssued() {
-        when(identityHubClient.getCredentialRequestState(PARTICIPANT_ID, HOLDER_PID_SLOT0)).thenReturn(CredentialStatus.ISSUED.name());
+        when(identityHubClient.getCredentialRequestState(HOLDER_PID_SLOT0)).thenReturn(CredentialStatus.ISSUED.name());
 
         assertThat(service.ensureMembershipCredential(GENERIC_CONTEXT)).isEqualTo(CredentialStatus.ISSUED);
 
@@ -215,8 +220,8 @@ class DataspaceProvisioningServiceTest {
 
     @Test
     void ensureMembershipCredentialAdvancesPastErrorSlot() {
-        when(identityHubClient.getCredentialRequestState(PARTICIPANT_ID, HOLDER_PID_SLOT0)).thenReturn(CredentialStatus.ERROR.name());
-        when(identityHubClient.getCredentialRequestState(PARTICIPANT_ID, HOLDER_PID_SLOT1)).thenReturn(null);
+        when(identityHubClient.getCredentialRequestState(HOLDER_PID_SLOT0)).thenReturn(CredentialStatus.ERROR.name());
+        when(identityHubClient.getCredentialRequestState(HOLDER_PID_SLOT1)).thenReturn(null);
 
         service.ensureMembershipCredential(GENERIC_CONTEXT);
 
@@ -226,9 +231,9 @@ class DataspaceProvisioningServiceTest {
 
     @Test
     void ensureMembershipCredentialAdvancesPastMultipleErrorSlots() {
-        when(identityHubClient.getCredentialRequestState(PARTICIPANT_ID, HOLDER_PID_SLOT0)).thenReturn(CredentialStatus.ERROR.name());
-        when(identityHubClient.getCredentialRequestState(PARTICIPANT_ID, HOLDER_PID_SLOT1)).thenReturn(CredentialStatus.ERROR.name());
-        when(identityHubClient.getCredentialRequestState(PARTICIPANT_ID, HOLDER_PID_SLOT2)).thenReturn(null);
+        when(identityHubClient.getCredentialRequestState(HOLDER_PID_SLOT0)).thenReturn(CredentialStatus.ERROR.name());
+        when(identityHubClient.getCredentialRequestState(HOLDER_PID_SLOT1)).thenReturn(CredentialStatus.ERROR.name());
+        when(identityHubClient.getCredentialRequestState(HOLDER_PID_SLOT2)).thenReturn(null);
 
         service.ensureMembershipCredential(GENERIC_CONTEXT);
 
@@ -239,8 +244,8 @@ class DataspaceProvisioningServiceTest {
     @Test
     void ensureMembershipCredentialNoSubmitWhenAllSlotsExhausted() {
         when(dataspace.getMaxHolderPidSlots()).thenReturn(2);
-        when(identityHubClient.getCredentialRequestState(PARTICIPANT_ID, HOLDER_PID_SLOT0)).thenReturn(CredentialStatus.ERROR.name());
-        when(identityHubClient.getCredentialRequestState(PARTICIPANT_ID, HOLDER_PID_SLOT1)).thenReturn(CredentialStatus.ERROR.name());
+        when(identityHubClient.getCredentialRequestState(HOLDER_PID_SLOT0)).thenReturn(CredentialStatus.ERROR.name());
+        when(identityHubClient.getCredentialRequestState(HOLDER_PID_SLOT1)).thenReturn(CredentialStatus.ERROR.name());
 
         assertThat(service.ensureMembershipCredential(GENERIC_CONTEXT)).isEqualTo(CredentialStatus.ERROR);
 
@@ -256,7 +261,7 @@ class DataspaceProvisioningServiceTest {
                 .isInstanceOfSatisfying(XrdRuntimeException.class,
                         e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.GLOBAL_CONF_OUTDATED.code()));
 
-        verify(identityHubClient, never()).getCredentialRequestState(any(), any());
+        verify(identityHubClient, never()).getCredentialRequestState(any());
         verify(identityHubClient, never()).requestMembershipCredential(any(), any(), any(), any(), any(), any());
     }
 
@@ -269,7 +274,7 @@ class DataspaceProvisioningServiceTest {
             }
             return null;
         }).when(globalConfProvider).verifyValidity();
-        when(identityHubClient.getCredentialRequestState(PARTICIPANT_ID, HOLDER_PID_SLOT0)).thenAnswer(_ -> {
+        when(identityHubClient.getCredentialRequestState(HOLDER_PID_SLOT0)).thenAnswer(_ -> {
             expired.set(true);
             return null;
         });
@@ -287,7 +292,7 @@ class DataspaceProvisioningServiceTest {
 
         assertThat(service.ensureMembershipCredential(GENERIC_CONTEXT)).isEqualTo(CredentialStatus.ABSENT);
 
-        verify(identityHubClient, never()).getCredentialRequestState(any(), any());
+        verify(identityHubClient, never()).getCredentialRequestState(any());
         verify(identityHubClient, never()).requestMembershipCredential(any(), any(), any(), any(), any(), any());
     }
 
@@ -295,7 +300,7 @@ class DataspaceProvisioningServiceTest {
     void ensureMembershipCredentialPassesTheFullTrustedIssuerSetToTheIdentityHub() {
         var trustedDids = Set.of("did:web:cs1.example.test%3A6183:issuer", "did:web:cs2.example.test%3A6183:issuer");
         when(globalConfProvider.getCredentialIssuerDids(INSTANCE_IDENTIFIER)).thenReturn(List.copyOf(trustedDids));
-        when(identityHubClient.getCredentialRequestState(PARTICIPANT_ID, HOLDER_PID_SLOT0)).thenReturn(null);
+        when(identityHubClient.getCredentialRequestState(HOLDER_PID_SLOT0)).thenReturn(null);
 
         service.ensureMembershipCredential(GENERIC_CONTEXT);
 
@@ -303,91 +308,67 @@ class DataspaceProvisioningServiceTest {
                 anyString(), anyString(), anyString());
     }
 
-    // --- readCredentialStatus ---
+    // --- request status read through readContextStatus ---
 
     @Test
-    void readCredentialStatusReturnsNullWhenNoRequests() {
-        when(dataspace.getMaxHolderPidSlots()).thenReturn(2);
-        when(identityHubClient.getCredentialRequestState(eq(PARTICIPANT_ID), anyString())).thenReturn(null);
+    void readContextStatusReportsAbsentWhenNoRequests() {
+        givenContextCreated(GENERIC_CONTEXT);
+        when(identityHubClient.getCredentialRequestState(anyString())).thenReturn(null);
 
-        var status = service.readCredentialStatus(GENERIC_CONTEXT);
+        var status = service.readContextStatus(GENERIC_CONTEXT);
 
-        assertThat(status).isNull();
-    }
-
-    @Test
-    void readCredentialStatusReturnsIssuedWhenSlot0Issued() {
-        when(identityHubClient.getCredentialRequestState(PARTICIPANT_ID, HOLDER_PID_SLOT0)).thenReturn(CredentialStatus.ISSUED.name());
-
-        var status = service.readCredentialStatus(GENERIC_CONTEXT);
-
-        assertThat(status).isEqualTo(CredentialStatus.ISSUED);
+        assertThat(status.requestStatus()).isEqualTo(CredentialStatus.ABSENT);
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"CREATED", "REQUESTING", "REQUESTED"})
-    void readCredentialStatusMapsInFlightHubStateToPending(String hubState) {
-        when(identityHubClient.getCredentialRequestState(PARTICIPANT_ID, HOLDER_PID_SLOT0)).thenReturn(hubState);
+    @CsvSource({"CREATED, PENDING", "REQUESTING, PENDING", "REQUESTED, PENDING", "ISSUED, ISSUED", "ERROR, ERROR",
+            "UNUSABLE, UNKNOWN", "EXPIRED, UNKNOWN", "REVOKED, UNKNOWN", "APPROVED, UNKNOWN"})
+    void readContextStatusMapsTheHubRequestStateToTheRequestStatus(String hubState, CredentialStatus expected) {
+        givenContextCreated(GENERIC_CONTEXT);
+        when(identityHubClient.getCredentialRequestState(anyString())).thenReturn(hubState);
 
-        var status = service.readCredentialStatus(GENERIC_CONTEXT);
+        var status = service.readContextStatus(GENERIC_CONTEXT);
 
-        assertThat(status).isEqualTo(CredentialStatus.PENDING);
+        assertThat(status.requestStatus()).isEqualTo(expected);
     }
 
     @Test
-    void readCredentialStatusSkipsErrorSlotAndReturnsNextActiveStatus() {
-        when(identityHubClient.getCredentialRequestState(PARTICIPANT_ID, HOLDER_PID_SLOT0)).thenReturn(CredentialStatus.ERROR.name());
-        when(identityHubClient.getCredentialRequestState(PARTICIPANT_ID, HOLDER_PID_SLOT1)).thenReturn("REQUESTED");
+    void readContextStatusSkipsErrorSlotAndReportsTheNextActiveStatus() {
+        givenContextCreated(GENERIC_CONTEXT);
+        when(identityHubClient.getCredentialRequestState(HOLDER_PID_SLOT0)).thenReturn(CredentialStatus.ERROR.name());
+        when(identityHubClient.getCredentialRequestState(HOLDER_PID_SLOT1)).thenReturn(HUB_REQUESTED);
 
-        var status = service.readCredentialStatus(GENERIC_CONTEXT);
+        var status = service.readContextStatus(GENERIC_CONTEXT);
 
-        assertThat(status).isEqualTo(CredentialStatus.PENDING);
+        assertThat(status.requestStatus()).isEqualTo(CredentialStatus.PENDING);
     }
 
     @Test
-    void readCredentialStatusReturnsErrorWhenAllSlotsError() {
-        when(dataspace.getMaxHolderPidSlots()).thenReturn(2);
-        when(identityHubClient.getCredentialRequestState(PARTICIPANT_ID, HOLDER_PID_SLOT0)).thenReturn(CredentialStatus.ERROR.name());
-        when(identityHubClient.getCredentialRequestState(PARTICIPANT_ID, HOLDER_PID_SLOT1)).thenReturn(CredentialStatus.ERROR.name());
+    void readContextStatusStopsAtFirstActiveSlotAfterErrors() {
+        givenContextCreated(GENERIC_CONTEXT);
+        when(identityHubClient.getCredentialRequestState(HOLDER_PID_SLOT0)).thenReturn(CredentialStatus.ERROR.name());
+        when(identityHubClient.getCredentialRequestState(HOLDER_PID_SLOT1)).thenReturn(CredentialStatus.ISSUED.name());
 
-        var status = service.readCredentialStatus(GENERIC_CONTEXT);
+        var status = service.readContextStatus(GENERIC_CONTEXT);
 
-        assertThat(status).isEqualTo(CredentialStatus.ERROR);
+        assertThat(status.requestStatus()).isEqualTo(CredentialStatus.ISSUED);
+        verify(identityHubClient, times(2)).getCredentialRequestState(anyString());
     }
 
     @Test
-    void readCredentialStatusReturnsNullWhenAllSlotsAbsent() {
-        when(dataspace.getMaxHolderPidSlots()).thenReturn(2);
-        when(identityHubClient.getCredentialRequestState(PARTICIPANT_ID, HOLDER_PID_SLOT0)).thenReturn(null);
-        when(identityHubClient.getCredentialRequestState(PARTICIPANT_ID, HOLDER_PID_SLOT1)).thenReturn(null);
+    void ensureMembershipCredentialReturnsIssuedWithoutReadingTheCredentialState() {
+        when(identityHubClient.getCredentialRequestState(HOLDER_PID_SLOT0))
+                .thenReturn(CredentialStatus.ISSUED.name());
 
-        var status = service.readCredentialStatus(GENERIC_CONTEXT);
+        assertThat(service.ensureMembershipCredential(GENERIC_CONTEXT)).isEqualTo(CredentialStatus.ISSUED);
 
-        assertThat(status).isNull();
-    }
-
-    @Test
-    void readCredentialStatusStopsAtFirstActiveSlotAfterErrors() {
-        when(identityHubClient.getCredentialRequestState(PARTICIPANT_ID, HOLDER_PID_SLOT0)).thenReturn(CredentialStatus.ERROR.name());
-        when(identityHubClient.getCredentialRequestState(PARTICIPANT_ID, HOLDER_PID_SLOT1)).thenReturn(CredentialStatus.ISSUED.name());
-
-        var status = service.readCredentialStatus(GENERIC_CONTEXT);
-
-        assertThat(status).isEqualTo(CredentialStatus.ISSUED);
-        // slot2..N are not queried
-        verify(identityHubClient, times(2)).getCredentialRequestState(eq(PARTICIPANT_ID), anyString());
-    }
-
-    @Test
-    void readCredentialStatusMapsUnrecognizedHubStateToUnknown() {
-        when(identityHubClient.getCredentialRequestState(PARTICIPANT_ID, HOLDER_PID_SLOT0)).thenReturn("APPROVED");
-
-        assertThat(service.readCredentialStatus(GENERIC_CONTEXT)).isEqualTo(CredentialStatus.UNKNOWN);
+        verify(identityHubClient, never()).requestMembershipCredential(any(), any(), any(), any(), any(), any());
+        verify(identityHubClient, never()).getCredentialState(any());
     }
 
     @Test
     void ensureMembershipCredentialLeavesUnrecognizedHubStateUntouched() {
-        when(identityHubClient.getCredentialRequestState(PARTICIPANT_ID, HOLDER_PID_SLOT0)).thenReturn("APPROVED");
+        when(identityHubClient.getCredentialRequestState(HOLDER_PID_SLOT0)).thenReturn("APPROVED");
 
         assertThat(service.ensureMembershipCredential(GENERIC_CONTEXT)).isEqualTo(CredentialStatus.UNKNOWN);
 
@@ -480,6 +461,31 @@ class DataspaceProvisioningServiceTest {
         assertThat(contexts).filteredOn(ctx -> ctx.kind() == ParticipantKind.MEMBER)
                 .extracting(DataspaceProvisioningService.ParticipantContext::participantId)
                 .containsExactly(ParticipantIdentifierScheme.memberCtxId(OWNER));
+    }
+
+    @Test
+    void participantContextsExcludesSystemWhileItsRowIsAnUnconvergedTombstone() {
+        givenServerConfWithOwner(OWNER);
+        var ownerClient = clientWith(OWNER);
+        when(clientRepository.getAllLocalClients()).thenReturn(List.of(ownerClient));
+        var decommissioned = boundSystemParticipant(SS_HOST);
+        decommissioned.setState(ParticipantState.DECOMMISSIONED);
+        when(dsParticipantRepository.findSystemParticipant()).thenReturn(Optional.of(decommissioned));
+
+        var contexts = service.participantContexts();
+
+        assertThat(contexts).extracting(DataspaceProvisioningService.ParticipantContext::kind)
+                .containsExactly(ParticipantKind.MEMBER);
+    }
+
+    @Test
+    void participantContextsListsSystemWhileItsRowIsActive() {
+        givenServerConfWithOwner(OWNER);
+        when(clientRepository.getAllLocalClients()).thenReturn(List.of());
+        when(dsParticipantRepository.findSystemParticipant()).thenReturn(Optional.of(boundSystemParticipant(SS_HOST)));
+
+        assertThat(service.participantContexts()).extracting(DataspaceProvisioningService.ParticipantContext::kind)
+                .containsExactly(ParticipantKind.SYSTEM);
     }
 
     @Test
@@ -777,7 +783,7 @@ class DataspaceProvisioningServiceTest {
 
         assertThat(status.contextCreated()).isFalse();
         assertThat(status.contextDidUnreadable()).isFalse();
-        assertThat(status.credentialStatus()).isEqualTo(CredentialStatus.ABSENT);
+        assertThat(status.requestStatus()).isEqualTo(CredentialStatus.ABSENT);
         assertThat(status.identityStatus()).isEqualTo(IdentityStatus.UNKNOWN);
     }
 
@@ -792,26 +798,118 @@ class DataspaceProvisioningServiceTest {
     void readContextStatusKeepsTheObservedContextWhenTheCredentialReadFails() {
         when(identityHubClient.contextDid(MEMBER_CONTEXT.participantId()))
                 .thenReturn(Optional.of(ParticipantIdentifierScheme.memberDid(MEMBER, SS_HOST)));
-        when(identityHubClient.getCredentialRequestState(eq(MEMBER_CONTEXT.participantId()), anyString()))
-                .thenThrow(new IllegalStateException("identity hub down"));
+        when(identityHubClient.getCredentialRequestState(anyString()))
+                .thenThrow(new IllegalStateException(HUB_DOWN));
 
         var status = service.readContextStatus(MEMBER_CONTEXT);
 
         assertThat(status.contextCreated()).isTrue();
-        assertThat(status.credentialStatus()).isEqualTo(CredentialStatus.UNKNOWN);
+        assertThat(status.requestStatus()).isEqualTo(CredentialStatus.UNKNOWN);
         assertThat(status.identityStatus()).isEqualTo(IdentityStatus.UNBOUND);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"ISSUED, ISSUED", "REQUESTED, ISSUED", "EXPIRED, EXPIRED", "REVOKED, REVOKED", "ERROR, UNUSABLE",
+            "SUSPENDED, UNUSABLE", "NOT_YET_VALID, UNUSABLE", "INITIAL, UNKNOWN", "REQUESTING, UNKNOWN",
+            "ISSUING, UNKNOWN", "CREDENTIAL_STATE_UNSPECIFIED, UNKNOWN", "UNRECOGNIZED, UNKNOWN"})
+    void reportContextStatusMapsTheHubCredentialStateOfAnIssuedRequest(CredentialState hubCredentialState,
+                                                                       CredentialStatus expected) {
+        givenContextCreated(MEMBER_CONTEXT);
+        when(identityHubClient.getCredentialRequestState(anyString()))
+                .thenReturn(CredentialStatus.ISSUED.name());
+        when(identityHubClient.getCredentialState(anyString())).thenReturn(hubCredentialState);
+
+        var status = service.reportContextStatus(MEMBER_CONTEXT);
+
+        assertThat(status.credentialStatus()).isEqualTo(expected);
+        verify(identityHubClient).getCredentialState(holderPidBase(MEMBER_CONTEXT.participantId(), OWNER, "SS0"));
+    }
+
+    @ParameterizedTest
+    @CsvSource({"CREATED, PENDING", "REQUESTING, PENDING", "REQUESTED, PENDING", "ERROR, ERROR", "APPROVED, UNKNOWN"})
+    void reportContextStatusDoesNotReadTheHubCredentialWhileTheRequestIsNotIssued(String hubRequestState,
+                                                                                  CredentialStatus expected) {
+        givenContextCreated(MEMBER_CONTEXT);
+        when(identityHubClient.getCredentialRequestState(anyString()))
+                .thenReturn(hubRequestState);
+        lenient().when(identityHubClient.getCredentialState(anyString())).thenReturn(CredentialState.ISSUED);
+
+        var status = service.reportContextStatus(MEMBER_CONTEXT);
+
+        assertThat(status.credentialStatus()).isEqualTo(expected);
+        verify(identityHubClient, never()).getCredentialState(anyString());
+    }
+
+    @Test
+    void reportContextStatusReportsUnknownWhenTheCredentialStateReadFails() {
+        givenContextCreated(MEMBER_CONTEXT);
+        when(identityHubClient.getCredentialRequestState(anyString()))
+                .thenReturn(CredentialStatus.ISSUED.name());
+        when(identityHubClient.getCredentialState(anyString())).thenThrow(Status.UNAVAILABLE.asRuntimeException());
+
+        var status = service.reportContextStatus(MEMBER_CONTEXT);
+
+        assertThat(status.credentialStatus()).isEqualTo(CredentialStatus.UNKNOWN);
+        assertThat(appender.list).filteredOn(event -> event.getLevel() == Level.WARN)
+                .singleElement()
+                .satisfies(event -> assertThat(event.getThrowableProxy()).isNotNull());
+    }
+
+    @Test
+    void reportContextStatusReadsTheCredentialOfTheIssuedSlotWithThatSlotsHolderPid() {
+        givenContextCreated(GENERIC_CONTEXT);
+        when(identityHubClient.getCredentialRequestState(HOLDER_PID_SLOT0))
+                .thenReturn(CredentialStatus.ERROR.name());
+        when(identityHubClient.getCredentialRequestState(HOLDER_PID_SLOT1))
+                .thenReturn(CredentialStatus.ISSUED.name());
+        when(identityHubClient.getCredentialState(HOLDER_PID_SLOT1)).thenReturn(CredentialState.EXPIRED);
+
+        var status = service.reportContextStatus(GENERIC_CONTEXT);
+
+        assertThat(status.credentialStatus()).isEqualTo(CredentialStatus.EXPIRED);
+        verify(identityHubClient).getCredentialState(HOLDER_PID_SLOT1);
+    }
+
+    @Test
+    void reportContextStatusReadsEachSlotsRequestStateOnceForAnIssuedContext() {
+        givenContextCreated(GENERIC_CONTEXT);
+        when(identityHubClient.getCredentialRequestState(HOLDER_PID_SLOT0))
+                .thenReturn(CredentialStatus.ERROR.name());
+        when(identityHubClient.getCredentialRequestState(HOLDER_PID_SLOT1))
+                .thenReturn(CredentialStatus.ISSUED.name());
+        when(identityHubClient.getCredentialState(HOLDER_PID_SLOT1)).thenReturn(CredentialState.ISSUED);
+
+        var status = service.reportContextStatus(GENERIC_CONTEXT);
+
+        assertThat(status.credentialStatus()).isEqualTo(CredentialStatus.ISSUED);
+        verify(identityHubClient, times(1)).getCredentialRequestState(HOLDER_PID_SLOT0);
+        verify(identityHubClient, times(1)).getCredentialRequestState(HOLDER_PID_SLOT1);
+        verify(identityHubClient, times(1)).getCredentialState(HOLDER_PID_SLOT1);
+    }
+
+    @Test
+    void reportContextStatusIgnoresTheCredentialOfARequestThatIsNotIssuedAfterASystemOwnerChange() {
+        givenContextCreated(SYSTEM_CONTEXT_OTHER_OWNER);
+        lenient().when(identityHubClient.getCredentialRequestState(ownerHolderPidSlot0(OWNER))).thenReturn(CredentialStatus.ISSUED.name());
+        when(identityHubClient.getCredentialRequestState(ownerHolderPidSlot0(OTHER_MEMBER))).thenReturn(HUB_REQUESTED);
+        lenient().when(identityHubClient.getCredentialState(anyString())).thenReturn(CredentialState.ISSUED);
+
+        var status = service.reportContextStatus(SYSTEM_CONTEXT_OTHER_OWNER);
+
+        assertThat(status.credentialStatus()).isEqualTo(CredentialStatus.PENDING);
+        verify(identityHubClient, never()).getCredentialState(anyString());
     }
 
     @Test
     void readContextStatusReportsUnknownCredentialStatusWhenTheContextDidIsUnreadable() {
         when(identityHubClient.contextDid(MEMBER_CONTEXT.participantId()))
-                .thenThrow(new IllegalStateException("identity hub down"));
+                .thenThrow(new IllegalStateException(HUB_DOWN));
 
         var status = service.readContextStatus(MEMBER_CONTEXT);
 
         assertThat(status.contextCreated()).isFalse();
         assertThat(status.contextDidUnreadable()).isTrue();
-        assertThat(status.credentialStatus()).isEqualTo(CredentialStatus.UNKNOWN);
+        assertThat(status.requestStatus()).isEqualTo(CredentialStatus.UNKNOWN);
         assertThat(status.identityStatus()).isEqualTo(IdentityStatus.UNBOUND);
     }
 
@@ -1057,11 +1155,11 @@ class DataspaceProvisioningServiceTest {
         assertThat(anchor).isTrue();
     }
 
-    // --- ensureMembershipCredential / readCredentialStatus (SYSTEM re-anchor) ---
+    // --- ensureMembershipCredential / readContextStatus (SYSTEM re-anchor) ---
 
     @Test
     void ensureMembershipCredentialForSystemParticipantIsIdempotentWhileActiveCredentialExists() {
-        when(identityHubClient.getCredentialRequestState(ParticipantIdentifierScheme.SYSTEM_SEGMENT, ownerHolderPidSlot0(OWNER)))
+        when(identityHubClient.getCredentialRequestState(ownerHolderPidSlot0(OWNER)))
                 .thenReturn(CredentialStatus.ISSUED.name());
 
         assertThat(service.ensureMembershipCredential(SYSTEM_CONTEXT))
@@ -1074,7 +1172,7 @@ class DataspaceProvisioningServiceTest {
 
     @Test
     void ensureMembershipCredentialForSystemSkipsWhenCredentialSubjectMatchesCurrentOwner() {
-        when(identityHubClient.getCredentialRequestState(ParticipantIdentifierScheme.SYSTEM_SEGMENT, ownerHolderPidSlot0(OWNER)))
+        when(identityHubClient.getCredentialRequestState(ownerHolderPidSlot0(OWNER)))
                 .thenReturn(CredentialStatus.ISSUED.name());
 
         var status = service.ensureMembershipCredential(SYSTEM_CONTEXT);
@@ -1085,8 +1183,8 @@ class DataspaceProvisioningServiceTest {
 
     @Test
     void ensureMembershipCredentialForSystemSkipsWhenSubjectRequestIsPendingInFlight() {
-        when(identityHubClient.getCredentialRequestState(ParticipantIdentifierScheme.SYSTEM_SEGMENT, ownerHolderPidSlot0(OWNER)))
-                .thenReturn(CredentialStatus.PENDING.name());
+        when(identityHubClient.getCredentialRequestState(ownerHolderPidSlot0(OWNER)))
+                .thenReturn(HUB_REQUESTED);
 
         var status = service.ensureMembershipCredential(SYSTEM_CONTEXT);
 
@@ -1096,7 +1194,7 @@ class DataspaceProvisioningServiceTest {
 
     @Test
     void ensureMembershipCredentialForSystemIssuesWhenNoActiveCredentialExists() {
-        when(identityHubClient.getCredentialRequestState(ParticipantIdentifierScheme.SYSTEM_SEGMENT, ownerHolderPidSlot0(OWNER)))
+        when(identityHubClient.getCredentialRequestState(ownerHolderPidSlot0(OWNER)))
                 .thenReturn(null);
 
         var status = service.ensureMembershipCredential(SYSTEM_CONTEXT);
@@ -1111,9 +1209,9 @@ class DataspaceProvisioningServiceTest {
         // Stale credential from the previous owner (OWNER) is left ISSUED at its own base; the new owner's
         // base has never been used, so the mismatch surfaces as "nothing active there yet" and a fresh
         // credential is issued on the new owner (OTHER_MEMBER) — the old one is neither read nor touched.
-        lenient().when(identityHubClient.getCredentialRequestState(ParticipantIdentifierScheme.SYSTEM_SEGMENT, ownerHolderPidSlot0(OWNER)))
+        lenient().when(identityHubClient.getCredentialRequestState(ownerHolderPidSlot0(OWNER)))
                 .thenReturn(CredentialStatus.ISSUED.name());
-        when(identityHubClient.getCredentialRequestState(ParticipantIdentifierScheme.SYSTEM_SEGMENT, ownerHolderPidSlot0(OTHER_MEMBER)))
+        when(identityHubClient.getCredentialRequestState(ownerHolderPidSlot0(OTHER_MEMBER)))
                 .thenReturn(null);
 
         var status = service.ensureMembershipCredential(SYSTEM_CONTEXT_OTHER_OWNER);
@@ -1126,21 +1224,22 @@ class DataspaceProvisioningServiceTest {
     }
 
     @Test
-    void readCredentialStatusForSystemReflectsCredentialAnchoredToCurrentOwner() {
-        when(identityHubClient.getCredentialRequestState(ParticipantIdentifierScheme.SYSTEM_SEGMENT, ownerHolderPidSlot0(OWNER)))
+    void readContextStatusForSystemReflectsCredentialAnchoredToCurrentOwner() {
+        givenContextCreated(SYSTEM_CONTEXT);
+        when(identityHubClient.getCredentialRequestState(ownerHolderPidSlot0(OWNER)))
                 .thenReturn(CredentialStatus.ISSUED.name());
-        when(identityHubClient.getCredentialRequestState(ParticipantIdentifierScheme.SYSTEM_SEGMENT, ownerHolderPidSlot0(OTHER_MEMBER)))
+        when(identityHubClient.getCredentialRequestState(ownerHolderPidSlot0(OTHER_MEMBER)))
                 .thenReturn(null);
 
-        assertThat(service.readCredentialStatus(SYSTEM_CONTEXT))
+        assertThat(service.readContextStatus(SYSTEM_CONTEXT).requestStatus())
                 .isEqualTo(CredentialStatus.ISSUED);
-        assertThat(service.readCredentialStatus(SYSTEM_CONTEXT_OTHER_OWNER))
-                .isNull();
+        assertThat(service.readContextStatus(SYSTEM_CONTEXT_OTHER_OWNER).requestStatus())
+                .isEqualTo(CredentialStatus.ABSENT);
     }
 
     @Test
     void ensureMembershipCredentialForNonSystemKindsUsesUnsaltedHolderPidRegardlessOfMemberId() {
-        when(identityHubClient.getCredentialRequestState(PARTICIPANT_ID, HOLDER_PID_SLOT0)).thenReturn(CredentialStatus.ISSUED.name());
+        when(identityHubClient.getCredentialRequestState(HOLDER_PID_SLOT0)).thenReturn(CredentialStatus.ISSUED.name());
 
         var status = service.ensureMembershipCredential(new ParticipantContext(PARTICIPANT_ID, ParticipantKind.MEMBER, MEMBER));
 
@@ -1204,21 +1303,22 @@ class DataspaceProvisioningServiceTest {
 
     @Test
     void holderPidSlotSuffixesFollowTheHostingServerBase() {
-        when(identityHubClient.getCredentialRequestState(PARTICIPANT_ID, HOLDER_PID_SLOT0))
+        when(identityHubClient.getCredentialRequestState(HOLDER_PID_SLOT0))
                 .thenReturn(CredentialStatus.ERROR.name());
-        when(identityHubClient.getCredentialRequestState(PARTICIPANT_ID, HOLDER_PID_SLOT1))
+        when(identityHubClient.getCredentialRequestState(HOLDER_PID_SLOT1))
                 .thenReturn(CredentialStatus.ISSUED.name());
+        givenContextCreated(GENERIC_CONTEXT);
 
         assertThat(service.ensureMembershipCredential(GENERIC_CONTEXT)).isEqualTo(CredentialStatus.ISSUED);
-        assertThat(service.readCredentialStatus(GENERIC_CONTEXT)).isEqualTo(CredentialStatus.ISSUED);
+        assertThat(service.readContextStatus(GENERIC_CONTEXT).requestStatus()).isEqualTo(CredentialStatus.ISSUED);
         verify(identityHubClient, never()).requestMembershipCredential(any(), any(), any(), any(), any(), any());
     }
 
     @Test
     void holderPidIsStableAcrossCallsSoEarlierRequestIsFound() {
-        when(identityHubClient.getCredentialRequestState(PARTICIPANT_ID, HOLDER_PID_SLOT0))
+        when(identityHubClient.getCredentialRequestState(HOLDER_PID_SLOT0))
                 .thenReturn(null)
-                .thenReturn("REQUESTED");
+                .thenReturn(HUB_REQUESTED);
 
         assertThat(service.ensureMembershipCredential(GENERIC_CONTEXT)).isEqualTo(CredentialStatus.PENDING);
         assertThat(service.ensureMembershipCredential(GENERIC_CONTEXT)).isEqualTo(CredentialStatus.PENDING);
@@ -1230,16 +1330,18 @@ class DataspaceProvisioningServiceTest {
         var status = service.ensureMembershipCredential(SYSTEM_CONTEXT_NO_OWNER);
 
         assertThat(status).isEqualTo(CredentialStatus.UNKNOWN);
-        verify(identityHubClient, never()).getCredentialRequestState(any(), any());
+        verify(identityHubClient, never()).getCredentialRequestState(any());
         verify(identityHubClient, never()).requestMembershipCredential(any(), any(), any(), any(), any(), any());
     }
 
     @Test
-    void readCredentialStatusForSystemWithUnknownOwnerReturnsUnknownWithoutTouchingHub() {
-        var status = service.readCredentialStatus(SYSTEM_CONTEXT_NO_OWNER);
+    void readContextStatusForSystemWithUnknownOwnerReturnsUnknownWithoutReadingRequests() {
+        givenContextCreated(SYSTEM_CONTEXT_NO_OWNER);
 
-        assertThat(status).isEqualTo(CredentialStatus.UNKNOWN);
-        verify(identityHubClient, never()).getCredentialRequestState(any(), any());
+        var status = service.readContextStatus(SYSTEM_CONTEXT_NO_OWNER);
+
+        assertThat(status.requestStatus()).isEqualTo(CredentialStatus.UNKNOWN);
+        verify(identityHubClient, never()).getCredentialRequestState(any());
     }
 
     @Test
@@ -1249,18 +1351,19 @@ class DataspaceProvisioningServiceTest {
         var status = service.ensureMembershipCredential(GENERIC_CONTEXT);
 
         assertThat(status).isEqualTo(CredentialStatus.UNKNOWN);
-        verify(identityHubClient, never()).getCredentialRequestState(any(), any());
+        verify(identityHubClient, never()).getCredentialRequestState(any());
         verify(identityHubClient, never()).requestMembershipCredential(any(), any(), any(), any(), any(), any());
     }
 
     @Test
-    void readCredentialStatusReturnsUnknownWithoutTouchingHubWhenOwnerNotInitialised() {
+    void readContextStatusReturnsUnknownWithoutReadingRequestsWhenOwnerNotInitialised() {
         givenServerConfWithoutOwner();
+        givenContextCreated(GENERIC_CONTEXT);
 
-        var status = service.readCredentialStatus(GENERIC_CONTEXT);
+        var status = service.readContextStatus(GENERIC_CONTEXT);
 
-        assertThat(status).isEqualTo(CredentialStatus.UNKNOWN);
-        verify(identityHubClient, never()).getCredentialRequestState(any(), any());
+        assertThat(status.requestStatus()).isEqualTo(CredentialStatus.UNKNOWN);
+        verify(identityHubClient, never()).getCredentialRequestState(any());
     }
 
     private static String ownerHolderPidSlot0(ClientId owner) {
@@ -1348,6 +1451,80 @@ class DataspaceProvisioningServiceTest {
     @Test
     void registeredAddressKnownIsTrueForRegisteredServer() {
         assertThat(service.registeredAddressKnown()).isTrue();
+    }
+
+    // --- bindingHold ---
+
+    @Test
+    void bindingHoldIsHeldWhenABindingDiffersAndEveryDifferingDidCanBeMinted() {
+        when(dsParticipantRepository.findDifferingBindings(argThat(matcher -> matcher.authorityHostMatches(SS_ADDRESS))))
+                .thenReturn(List.of(boundSystemParticipant("old.example.test:7183"),
+                        boundParticipant(MEMBER, "old.example.test:7183")));
+
+        assertThat(service.bindingHold()).isEqualTo(DataspaceProvisioningService.BindingHold.HELD);
+    }
+
+    @Test
+    void bindingHoldIsNoneWhenTheRepositoryFindsNoDifferingBinding() {
+        when(dsParticipantRepository.findDifferingBindings(any())).thenReturn(List.of());
+
+        assertThat(service.bindingHold()).isEqualTo(DataspaceProvisioningService.BindingHold.NONE);
+    }
+
+    @Test
+    void bindingHoldIsNoneWithoutAQueryWhileTheAddressIsNotRegistered() {
+        when(globalConfProvider.getSecurityServerAddress(SERVER_ID)).thenReturn(null);
+
+        assertThat(service.bindingHold()).isEqualTo(DataspaceProvisioningService.BindingHold.NONE);
+        verifyNoInteractions(dsParticipantRepository);
+    }
+
+    @Test
+    void bindingHoldIsAddressCannotCarryDidWhenABindingDiffersAndTheSystemDidCannotBeMinted() {
+        when(globalConfProvider.getSecurityServerAddress(SERVER_ID)).thenReturn(SS_ADDRESS + ":8443");
+        when(dsParticipantRepository.findDifferingBindings(any()))
+                .thenReturn(List.of(boundSystemParticipant("old.example.test:7183")));
+
+        assertThat(service.bindingHold()).isEqualTo(DataspaceProvisioningService.BindingHold.ADDRESS_CANNOT_CARRY_DID);
+    }
+
+    @Test
+    void bindingHoldIsNoneWhenNoBindingDiffersEvenIfTheSystemDidCannotBeMinted() {
+        when(globalConfProvider.getSecurityServerAddress(SERVER_ID)).thenReturn(SS_ADDRESS + ":8443");
+        when(dsParticipantRepository.findDifferingBindings(any())).thenReturn(List.of());
+
+        assertThat(service.bindingHold()).isEqualTo(DataspaceProvisioningService.BindingHold.NONE);
+    }
+
+    @Test
+    void bindingHoldIsAddressCannotCarryDidWhenTheSystemDidFitsButAMemberDidIsTooLong() {
+        var host = DidLengthTestHosts.hostForMemberDidLength(MEMBER, ParticipantIdentifierScheme.MAX_DID_LENGTH + 1);
+        when(globalConfProvider.getSecurityServerAddress(SERVER_ID)).thenReturn(host);
+        when(dsParticipantRepository.findDifferingBindings(any()))
+                .thenReturn(List.of(boundSystemParticipant("old.example.test:7183"),
+                        boundParticipant(MEMBER, "old.example.test:7183")));
+
+        assertThat(didAuthority().mintSystemDid()).isInstanceOf(DidMintResult.Minted.class);
+        assertThat(service.bindingHold()).isEqualTo(DataspaceProvisioningService.BindingHold.ADDRESS_CANNOT_CARRY_DID);
+    }
+
+    @Test
+    void bindingHoldIsAddressCannotCarryDidWhenAMemberIdentifierCannotBeEncoded() {
+        var didAuthority = mock(DataspaceDidAuthority.class);
+        when(didAuthority.mintSystemDid()).thenReturn(new DidMintResult.Minted(
+                ParticipantIdentifierScheme.systemDid(SS_HOST)));
+        when(didAuthority.mintMemberDid(MEMBER))
+                .thenThrow(XrdRuntimeException.systemException(ErrorCode.VALIDATION_ERROR, "cannot be encoded"));
+        when(dsParticipantRepository.findDifferingBindings(any()))
+                .thenReturn(List.of(boundSystemParticipant("old.example.test:7183"),
+                        boundParticipant(MEMBER, "old.example.test:7183")));
+        var ownSecurityServerResolver = new OwnSecurityServerResolver(
+                new ServerConfRepositoryIdentitySource(serverConfRepository), globalConfProvider);
+        var holdService = new DataspaceProvisioningService(adminServiceProperties, identityHubClient,
+                controlPlaneClient, clientRepository, ownSecurityServerResolver, dsParticipantRepository,
+                globalConfProvider, didAuthority);
+
+        assertThat(holdService.bindingHold()).isEqualTo(DataspaceProvisioningService.BindingHold.ADDRESS_CANNOT_CARRY_DID);
     }
 
     // --- decommissionedParticipants / teardownParticipant ---
@@ -1447,5 +1624,12 @@ class DataspaceProvisioningServiceTest {
         var captor = ArgumentCaptor.forClass(CreateParticipantContextRequest.class);
         verify(identityHubClient).createParticipantContext(captor.capture());
         return captor.getValue();
+    }
+
+    private void givenContextCreated(ParticipantContext context) {
+        var did = context.kind() == ParticipantKind.SYSTEM
+                ? ParticipantIdentifierScheme.systemDid(SS_HOST)
+                : ParticipantIdentifierScheme.memberDid(context.memberId(), SS_HOST);
+        when(identityHubClient.contextDid(context.participantId())).thenReturn(Optional.of(did));
     }
 }

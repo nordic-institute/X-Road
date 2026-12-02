@@ -169,9 +169,10 @@ class MemberClaimProvisioningFlowTest {
         when(recordsPurger.purge(anyString())).thenReturn(new ParticipantCredentialRecordsPurger.PurgeCounts(0, 0));
         memberIdConfig = spy(new ParticipantMemberIdConfig(configService));
         spiedParticipantContextService = spy(participantContextService);
+        var credentialStateLookup = mock(CredentialStateLookup.class);
         service = new IdentityHubProvisioningGrpcService(spiedParticipantContextService, memberIdConfig,
                 mock(CredentialRequestManager.class),
-                recordsPurger, mock(DidResolverRegistry.class), new RpcResponseHandler(), monitor);
+                recordsPurger, credentialStateLookup, mock(DidResolverRegistry.class), new RpcResponseHandler(), monitor);
 
         when(delegate.createToken(anyString(), anyMap(), any()))
                 .thenReturn(Result.success(TokenRepresentation.Builder.newInstance().token("outer-jwt").build()));

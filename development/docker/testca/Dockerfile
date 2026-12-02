@@ -6,21 +6,33 @@ ARG XROAD_MIRROR_URL
 ARG XROAD_MIRROR_USER
 
 RUN --mount=type=bind,from=mirror-scripts,source=configure-mirror-apt.sh,target=/tmp/configure-mirror-apt.sh \
-    --mount=type=secret,id=mirror_token \
+    --mount=type=secret,id=mirror_netrc \
     /bin/bash /tmp/configure-mirror-apt.sh "$XROAD_MIRROR_URL" "$XROAD_MIRROR_USER"
 
 # ACME
 ARG A2C_VER=0.42.1
 ARG A2C_DEB_RELEASE=2
-ADD https://github.com/grindsa/acme2certifier/releases/download/${A2C_VER}/acme2certifier_${A2C_VER}-${A2C_DEB_RELEASE}_all.deb /tmp/
 
 ENV DEBIAN_FRONTEND=noninteractive
 ENV ORGANIZATION_NAME=Test
 
-RUN apt-get -qq update \
+RUN --mount=type=secret,id=mirror_netrc,target=/etc/apt/auth.conf.d/mirror.conf \
+    apt-get -qq update \
   && apt-get -qq install --no-install-recommends  \
     python3 nginx supervisor bash openssl curl python3-pip uwsgi uwsgi-plugin-python3 \
-  && apt -y install --no-install-recommends /tmp/acme2certifier_${A2C_VER}-${A2C_DEB_RELEASE}_all.deb \
+  && apt-get -qq clean
+
+ARG GITHUB_URL=""
+RUN --mount=type=secret,id=mirror_netrc \
+    CURL_AUTH="" && \
+    if [ -n "$GITHUB_URL" ] && [ -s /run/secrets/mirror_netrc ]; then \
+      CURL_AUTH="--netrc-file /run/secrets/mirror_netrc"; \
+    fi && \
+    curl -fsSL $CURL_AUTH -o /tmp/acme2certifier_${A2C_VER}-${A2C_DEB_RELEASE}_all.deb \
+      "${GITHUB_URL:-https://github.com/}grindsa/acme2certifier/releases/download/${A2C_VER}/acme2certifier_${A2C_VER}-${A2C_DEB_RELEASE}_all.deb"
+
+RUN --mount=type=secret,id=mirror_netrc,target=/etc/apt/auth.conf.d/mirror.conf \
+    apt -y install --no-install-recommends /tmp/acme2certifier_${A2C_VER}-${A2C_DEB_RELEASE}_all.deb \
   && apt-get -qq clean \
   #Setup TEST-CA with TSA and OCSP
   && useradd -m ca -U \

@@ -246,8 +246,9 @@
   "configurableProperties": {
     "title": "Configurable System Properties",
     "search": "Search configurable properties",
-    "restartWarning": "The following services need to be restarted for the changes to take effect: {scopes}.",
+    "restartWarning": "The following services need to be restarted for the changes to take effect: {services}.",
     "propertyRestartWarning": "Restart required for changes to take effect.",
+    "restartAllWarning": "All X-Road services need to be restarted for the changes to take effect.",
     "collapseAll": "Collapse All",
     "updateSuccess": "Property updated successfully",
     "editDialog": {
@@ -381,7 +382,7 @@
   "footer": {
     "copyright": {
       "company": "Nordic Institute for Interoperability Solutions (NIIS)",
-      "domain": "niis.org",
+      "licenceInfo": "Licence info",
       "title": "Copyright"
     },
     "software": {

@@ -29,17 +29,27 @@ package org.niis.xroad.cs.admin.core.service.managementrequest;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
+import org.mockito.Mock;
 import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.niis.xroad.common.managementrequest.model.ManagementRequestType;
 import org.niis.xroad.cs.admin.api.domain.AuthenticationCertificateRegistrationRequest;
+import org.niis.xroad.cs.admin.api.domain.ManagementRequestView;
 import org.niis.xroad.cs.admin.api.domain.Origin;
 import org.niis.xroad.cs.admin.api.domain.Request;
 import org.niis.xroad.cs.admin.api.domain.SecurityServerId;
+import org.niis.xroad.cs.admin.core.entity.ManagementRequestViewEntity;
+import org.niis.xroad.cs.admin.core.entity.RequestEntity;
+import org.niis.xroad.cs.admin.core.entity.SystemDidRegistrationRequestEntity;
+import org.niis.xroad.cs.admin.core.entity.mapper.ManagementRequestViewMapper;
+import org.niis.xroad.cs.admin.core.repository.ManagementRequestViewRepository;
+import org.niis.xroad.cs.admin.core.repository.RequestRepository;
 
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -57,6 +67,12 @@ class ManagementRequestServiceImplTest {
             mock(ClientDeletionRequestHandler.class);
     private final OwnerChangeRequestHandler ownerChangeRequestHandler =
             mock(OwnerChangeRequestHandler.class);
+    @Mock
+    private RequestRepository<RequestEntity> requests;
+    @Mock
+    private ManagementRequestViewRepository managementRequestViewRepository;
+    @Mock
+    private ManagementRequestViewMapper viewMapper;
     @Spy
     private List<RequestHandler<? extends Request>> handlers = Arrays.asList(
             certificateRegistrationRequestHandler,
@@ -85,5 +101,19 @@ class ManagementRequestServiceImplTest {
                 .add(any(AuthenticationCertificateRegistrationRequest.class));
         verify(certificateRegistrationRequestHandler, never())
                 .approve(any(AuthenticationCertificateRegistrationRequest.class));
+    }
+
+    @Test
+    void getRequestViewOmitsTheSystemDidRegistrationWhenTheRequestHasNoPayload() {
+        var viewEntity = mock(ManagementRequestViewEntity.class);
+        var view = new ManagementRequestView();
+        view.setType(ManagementRequestType.SYSTEM_DID_REGISTRATION_REQUEST);
+        when(managementRequestViewRepository.findById(7)).thenReturn(Optional.of(viewEntity));
+        when(viewMapper.toTarget(viewEntity)).thenReturn(view);
+        when(requests.findById(7)).thenReturn(Optional.of(new SystemDidRegistrationRequestEntity()));
+
+        var result = service.getRequestView(7);
+
+        assertThat(result.getSystemDidRegistration()).isNull();
     }
 }

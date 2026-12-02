@@ -244,7 +244,7 @@ public interface VaultClient {
      * content.
      *
      * @param alias the Issuer Service key's private key alias, used verbatim as the secret name
-     * @return {@code true} if a secret exists at that alias, {@code false} otherwise
+     * @return {@code true} if a secret exists at that alias with a live current version, {@code false} otherwise
      */
     boolean dsIssuerServiceKeypairSecretExists(String alias);
 

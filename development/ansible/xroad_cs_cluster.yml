@@ -106,6 +106,34 @@
         timeout: 600
       loop: "{{ groups['cluster_containers'] | difference(groups['repo_servers']) }}"
 
+    # The hurl host belongs to the dev env when the cluster runs inside it, so only a host created
+    # here carries the marker that delete-cluster.sh looks for.
+    - name: Create the hurl host that initialises the Central Server nodes
+      community.general.lxd_container:
+        name: "{{ item }}"
+        url: "{{ lxd_url | default(omit) }}"
+        state: started
+        source: "{{ ubuntu_image_source | combine({'alias': hostvars[item].ubuntu_releasever | default(ubuntu_releasever)}) }}"
+        profiles: ["default"]
+        config:
+          user.xroad-cluster-hurl: "true"
+        wait_for_ipv4_addresses: true
+        timeout: 600
+      loop: "{{ groups['hurl_servers'] | default([]) }}"
+      when: (container_states.stdout_lines | select('match', '^' ~ item ~ ',') | list | length) == 0
+
+    - name: Start an existing hurl host that is not running
+      community.general.lxd_container:
+        name: "{{ item }}"
+        url: "{{ lxd_url | default(omit) }}"
+        state: started
+        wait_for_ipv4_addresses: true
+        timeout: 600
+      loop: "{{ groups['hurl_servers'] | default([]) }}"
+      when:
+        - (container_states.stdout_lines | select('match', '^' ~ item ~ ',') | list | length) == 1
+        - (container_states.stdout_lines | select('match', '^' ~ item ~ ',RUNNING$') | list | length) == 0
+
 - name: Prepare cluster containers
   hosts: cluster_containers
   gather_facts: false
@@ -209,11 +237,14 @@
         tasks_from: cs.yml
       when: xroad_cs_dev_configuration | default(false) | bool
 
-# One node at a time in inventory order: the first node creates the OpenBao database, the second stops there.
+# One node at a time in inventory order. The first node creates OpenBao and becomes a cluster member;
+# every other node imports its cluster bundle before the Central Server install.
 - name: Install Central Server nodes
   hosts: cs_nodes
   become: true
   serial: 1
+  vars:
+    xroad_cs_openbao_cluster_nodes: "{{ groups['cs_nodes'] if groups['cs_nodes'] | length > 1 else [] }}"
   pre_tasks:
     - name: Derive the admin user password hash from the inventory admin password
       command: openssl passwd -6 -salt xrdclusteradmin1 -stdin
@@ -235,3 +266,16 @@
   tags:
     - cs
     - install
+
+# Only hurl is installed: scripts/env-lxd/cluster/init-nodes.sh feeds it the scenario of each node.
+- name: Install hurl on the hurl host
+  hosts: hurl_servers
+  become: true
+  tags:
+    - hurl
+    - install
+  tasks:
+    - name: Install the hurl command
+      import_role:
+        name: xroad-hurl
+        tasks_from: install.yml

@@ -2,7 +2,7 @@
 
 **X-ROAD 8**
 
-Version: 1.2
+Version: 1.6
 Doc. ID: IG-CS-8-UPGRADE
 
 ---
@@ -14,6 +14,10 @@ Doc. ID: IG-CS-8-UPGRADE
 | 19.05.2026 | 1.0     | Initial version                                | Egidijus Milierius |
 | 11.11.2026 | 1.1     | Carry the node name before the package upgrade | Ričardas Bučiūnas  |
 | 12.11.2026 | 1.2     | Keep db.properties; add `--installation=cs`    | Ričardas Bučiūnas  |
+| 24.11.2026 | 1.3     | Close the gaps found on a test upgrade         | Andres Rosenthal   |
+| 27.11.2026 | 1.4     | Update supported Ubuntu versions               | Petteri Kivimäki   |
+| 27.11.2026 | 1.5     | Fix steps 11 and 13 and checks 2, 5 and 8; add step 14, a troubleshooting row and the autologin purge; move the cleanup after the verification | Andres Rosenthal   |
+| 30.11.2026 | 1.6     | Added the memberDidReg step                    | Justas Samuolis    |
 
 ## License
 
@@ -29,41 +33,45 @@ This document is licensed under the Creative Commons Attribution-ShareAlike 3.0 
 - [Prerequisites](#prerequisites)
 - [Before you start](#before-you-start)
 - [Manual upgrade procedure](#manual-upgrade-procedure)
+- [Enable memberDidReg on the management Security Server](#enable-memberdidreg-on-the-management-security-server)
 - [Post-upgrade verification](#post-upgrade-verification)
+- [Clean up after verification](#clean-up-after-verification)
 - [Rollback](#rollback)
 - [Troubleshooting](#troubleshooting)
 - [References](#references)
 
 ## Overview
 
-This guide walks you through upgrading an existing X-Road 7.8 Central Server to X-Road 8 (beta 2). There is no Central Server upgrade wizard for beta 2; the procedure documented here drives `migration-cli.jar` and the package manager directly.
+This guide walks you through upgrading an existing X-Road 7.8 Central Server to X-Road 8. There is no Central Server upgrade wizard; the procedure documented here drives `migration-cli.jar` and the package manager directly.
 
 ### What this guide covers
 
 - Single-node Central Server instances installed from native packages (DEB on Ubuntu)
 - Step-by-step manual procedure
+- Enabling the `memberDidReg` management service on the management Security Server
 - Post-upgrade verification
 - Rollback options
 
 ### What this guide does not cover
 
 - **Security Server upgrades** — see [Security Server Upgrade Guide](ig-ss_x-road_v8_security_server_upgrade_guide.md)
-- **Central Server HA (cluster) upgrades** — see the [Central Server High Availability Installation Guide](ig-csha_x-road_6_ha_installation_guide.md) for the existing cluster topology; the X-Road 8 HA upgrade workflow is **not yet documented for beta 2**. A clustered Central Server requires shared-database coordination during upgrade — running this single-node procedure independently on every node would conflict with the replicated `centerui` database.
+- **Central Server HA (cluster) upgrades** — see the [Central Server High Availability Installation Guide](ig-csha_x-road_6_ha_installation_guide.md) for the existing cluster topology; the X-Road 8 HA upgrade workflow is **not yet documented**. A clustered Central Server requires shared-database coordination during upgrade — running this single-node procedure independently on every node would conflict with the replicated `centerui` database.
 - Upgrade from X-Road versions older than 7.8.x — must first be brought to 7.8.x
 
 ### Disclaimer
 
-This document applies to X-Road 8 Beta 2. Pre-release software may behave differently from the final X-Road 8.0 release. **Central Server upgrades on beta 2 are operator-driven**; gaps in the procedure may exist and should be reported as GitHub issues.
+Pre-release X-Road 8 software may behave differently from the final X-Road 8.0 release. **Central Server upgrades are operator-driven**; gaps in the procedure may exist and should be reported as GitHub issues.
 
 ## Prerequisites
 
 | Requirement | Notes |
 |---|---|
-| Operating system | Ubuntu Server 22.04 / 24.04 LTS |
+| Operating system | Ubuntu Server 24.04 LTS |
 | Current X-Road version | 7.8.x (any patch level). Earlier versions must first be upgraded to 7.8.x. |
 | PostgreSQL major version | 15 or newer for the `centerui` database |
 | Java | Java 25 must be installable from the OS package repositories (the X-Road 8 packages depend on it). Step 8 installs it before the package upgrade, because `migration-cli.jar` needs it. |
-| Network reachability | Outbound HTTPS to `https://artifactory.niis.org` (X-Road 8 packages, GPG key, migration CLI) and `https://pkgs.openbao.org` (OpenBao packages) |
+| Network reachability | Outbound HTTPS to `https://artifactory.niis.org` (X-Road 8 packages, GPG key, migration CLI), `https://pkgs.openbao.org` (OpenBao packages) and `https://openbao.org` (OpenBao signing key, step 5) |
+| Hardware | See the hardware requirements in [IG-CS](ig-cs_x-road_8_central_server_installation_guide.md#23-requirements-to-the-central-server) section 2.3. |
 | Root / sudo access | Required for all steps |
 | Backup | A current backup of the Central Server (configuration, `centerui` database, signer keys) is **mandatory** |
 
@@ -80,13 +88,17 @@ The output must begin with `7.8.`.
 1. **Take a full backup.** Use the standard Central Server backup tooling, capture both the `centerui` database and `/etc/xroad/`. Copy the archive off the host. There is no automatic pre-upgrade snapshot for the Central Server upgrade.
 2. **Take a host snapshot if possible** (LXD, hypervisor, cloud-provider). This is the only fully-supported rollback path — see [Rollback](#rollback).
 3. **Notify federated members.** Global configuration distribution will be unavailable while the Central Server is stopped. Plan a maintenance window.
-4. **Stage the migration-CLI artifact:**
+4. **Stage the migration-CLI artifact.** Use the `migration-cli.jar` that is published with the X-Road 8 release you install. This command set downloads the published jar and checks its checksum:
    ```bash
    curl -fsSL https://artifactory.niis.org/xroad-scripts/0.0.1-beta/migration-cli.jar       -o /var/tmp/migration-cli.jar
    curl -fsSL https://artifactory.niis.org/xroad-scripts/0.0.1-beta/migration-cli.jar.sha256 -o /var/tmp/migration-cli.jar.sha256
    ( cd /var/tmp && awk '{print $1"  migration-cli.jar"}' migration-cli.jar.sha256 | sha256sum -c - )
    chmod 600 /var/tmp/migration-cli.jar
    ```
+
+   The `0.0.1-beta` jar matches X-Road 8 Beta 2 only. For any later build, use the jar built from the same commit, as described below.
+
+   If no jar is published for your release yet, build it from the same commit as the X-Road 8 packages. Run `./gradlew :tool:migration-cli:shadowJar` in the `src/` directory of the X-Road source tree. The jar is created under `src/tool/migration-cli/build/libs/`. Copy it to `/var/tmp/migration-cli.jar` on the Central Server and run `chmod 600` on it. A jar you built has no published checksum, so skip the checksum check.
 
 ## Manual upgrade procedure
 
@@ -106,7 +118,7 @@ Confirm the output begins with `7.8.`. Stop here if it does not.
 TS=$(date +%Y-%m-%d_%H%M%S)
 tar -czf "/var/tmp/xroad-pre-v8-backup-${TS}.tar.gz" -C /etc xroad
 chmod 600 "/var/tmp/xroad-pre-v8-backup-${TS}.tar.gz"
-mv "/var/tmp/xroad-pre-v8-backup-${TS}.tar.gz" /etc/xroad/
+mv "/var/tmp/xroad-pre-v8-backup-${TS}.tar.gz" /var/lib/xroad/
 ```
 
 **3. Back up db.properties.** Keep a `.bak` of the original. Do not edit `/etc/xroad/db.properties`: X-Road 8 reads it in the same format as X-Road 7.8.
@@ -146,7 +158,7 @@ for s in "${SERVICES[@]}"; do
 done
 ```
 
-The Central Server service set typically includes `xroad-center`, `xroad-center-management-service`, `xroad-center-registration-service`, `xroad-signer` and `xroad-nginx`.
+The Central Server service set typically includes `xroad-center`, `xroad-center-management-service`, `xroad-center-registration-service` and `xroad-signer`. nginx runs as `nginx`, not as an `xroad-*` unit, so this step does not stop it.
 
 **7. Switch the X-Road package repository from V7 to V8.**
 
@@ -182,8 +194,10 @@ Run the `node-name` sub-command before the package upgrade in step 9, so that th
 **9. Upgrade the Central Server packages.** The package scripts may start the X-Road services. A service that starts now uses the node name from step 8. Stop these services again after the installation.
 
 ```bash
-DEBIAN_FRONTEND=noninteractive apt-get install -y xroad-centralserver
+DEBIAN_FRONTEND=noninteractive apt-get install -y xroad-centralserver xroad-secret-store-local
 ```
+
+Both packages go in one command, so that a missing OpenBao repository (step 5) makes the installation fail with an error instead of quietly installing the remote secret store.
 
 Verify the version actually changed:
 
@@ -206,64 +220,115 @@ done
 
 **10. Migrate TLS material to the local secret store.** Source `/etc/xroad/services/secret-store-local.conf` to get `XROAD_SECRET_STORE_{SCHEME,HOST,PORT,TOKEN}`, then for each existing pair `/etc/xroad/ssl/{internal,center-admin-service,management-service}.{crt,key}` write a JSON `{"certificate": "...", "privateKey": "..."}` payload to `POST <secret-store>/v1/xrd-secret/tls/<path>`, where `<path>` is `internal`, `admin-service/<node>` (for `center-admin-service`), or `management-service/<node>`.
 
-`<node>` is the name of this Central Server node. Read it from the `name` key of the `[node]` section in `/etc/xroad/conf.d/node.ini`, which step 8 filled in from X-Road 7. If the key is not set, use `node_0`. The name must start with a letter or a digit, contain only letters, digits, `_` and `-`, and be at most 63 characters long. For example, the node name `node_1` gives the admin service key path `tls/admin-service/node_1`.
+`<node>` is the name of this Central Server node. Read it with `crudini --get /etc/xroad/conf.d/node.ini node name`, which gives the `name` key of the `[node]` section that step 8 filled in from X-Road 7. If the key is not set, use `node_0`. The name must start with a letter or a digit, contain only letters, digits, `_` and `-`, and be at most 63 characters long. For example, the node name `node_1` gives the admin service key path `tls/admin-service/node_1`.
 
 The Security Server wizard script `migrate_tls_to_secret_store.sh` shows the same request format, but it writes to the Security Server paths `tls/admin-service` and `tls/management-service`. Do not copy its paths: the Central Server reads `tls/admin-service/<node>` and `tls/management-service/<node>`.
 
 The migrated user interface and management services certificates keep their X-Road 7 names. To get certificates with the names stored in the configuration database, delete the key and restart the services as described in [IG-CS](ig-cs_x-road_8_central_server_installation_guide.md#262-provisioning-tls-certificates-for-management-services-and-user-interface) section 2.6.2. After the management services certificate is replaced, the management Security Server must trust the new certificate.
 
-**11. Run migration-CLI sub-steps.** The migration-CLI is shared between Security Server and Central Server. A sub-command exits with an error when its source file is missing. The `[ -f ]` checks below skip the optional ones. `keyconf` always needs `/etc/xroad/signer/keyconf.xml`. Pass `--installation=cs` to every sub-command. For a Central Server, the following sub-commands are the relevant ones:
+The following script is a tested example of this step. Save it to a file and run it with `bash`, so that `set -e` does not end your root shell and the secret store token does not stay in it. The script skips a certificate pair that does not exist. It exits with a non-zero status when a request returns an HTTP status other than 200 or 204. The node name is read from `node.ini`, with `node_0` as the default.
 
 ```bash
+set -euo pipefail
+set +u; source /etc/xroad/services/secret-store-local.conf; set -u
+ADDR="${XROAD_SECRET_STORE_SCHEME}://${XROAD_SECRET_STORE_HOST}:${XROAD_SECRET_STORE_PORT}"
+NODE=$(crudini --get /etc/xroad/conf.d/node.ini node name 2>/dev/null || true)
+NODE=${NODE:-node_0}
+declare -A TARGET=([internal]="internal" [center-admin-service]="admin-service/$NODE" [management-service]="management-service/$NODE")
+for name in internal center-admin-service management-service; do
+  crt=/etc/xroad/ssl/$name.crt; key=/etc/xroad/ssl/$name.key
+  [[ -f $crt && -f $key ]] || { echo "skip $name"; continue; }
+  code=$(python3 -I -c 'import json, sys; print(json.dumps({"certificate": open(sys.argv[1]).read(), "privateKey": open(sys.argv[2]).read()}))' "$crt" "$key" \
+    | curl -s -o /dev/null -w '%{http_code}' --connect-timeout 5 -X POST \
+        -H "Content-Type: application/json" -H "X-Vault-Token: $XROAD_SECRET_STORE_TOKEN" \
+        --data-binary @- "$ADDR/v1/xrd-secret/tls/${TARGET[$name]}")
+  echo "$name -> xrd-secret/tls/${TARGET[$name]}: HTTP $code"
+  [[ $code == 200 || $code == 204 ]] || exit 1
+done
+```
+
+**11. Run migration-CLI sub-steps.** The migration-CLI is shared between Security Server and Central Server. A sub-command exits with an error when its source file is missing. The `if` checks in the script skip the optional ones. `keyconf` always needs `/etc/xroad/signer/keyconf.xml`. Pass `--installation=cs` to every sub-command.
+
+`signer-devices` and `ini-to-db` print the list of properties they will write to the database. They then ask `Proceed with migration? [y/N]`. Without a terminal this prompt fails. The script sets `XROAD_MIGRATION_AUTO_CONFIRM=true`, which answers yes. The script prints the property lists so that you can check them afterwards. It writes the values right after it prints each list, so you cannot stop the write. A property that already exists in the database is overwritten, so running the script again overwrites the database values with the values from the files.
+
+Save the following script to a file and run it with `bash`, so that `set -e` does not end your root shell and the soft token PIN does not stay in it. The script stops at the first sub-command that exits with a non-zero status. It reads the node name from `node.ini` with `crudini`, as the script in step 10 does, with `node_0` as the default.
+
+```bash
+set -euo pipefail
+export XROAD_MIGRATION_AUTO_CONFIRM=true
+
+NODE=$(crudini --get /etc/xroad/conf.d/node.ini node name 2>/dev/null || true)
+NODE=${NODE:-node_0}
+
 java -jar /var/tmp/migration-cli.jar validate --installation=cs
 
-# devices.ini — HSM/signer module declarations
-[ -f /etc/xroad/devices.ini ] && \
+# devices.ini: HSM/signer module declarations
+if [ -f /etc/xroad/devices.ini ]; then
   java -jar /var/tmp/migration-cli.jar signer-devices --installation=cs /etc/xroad/devices.ini /etc/xroad/db.properties
+fi
 
-# ini-to-db — every override-*.ini, then local.ini
+# ini-to-db: every override-*.ini, then local.ini
 for ini in /etc/xroad/conf.d/override-*.ini /etc/xroad/conf.d/local.ini; do
-  [ -f "$ini" ] && java -jar /var/tmp/migration-cli.jar ini-to-db --installation=cs "$ini" /etc/xroad/db.properties
+  if [ -f "$ini" ]; then
+    java -jar /var/tmp/migration-cli.jar ini-to-db --installation=cs "$ini" /etc/xroad/db.properties
+  fi
 done
 
-# <node> is the node name from step 10; --node may be left out only for node_0
+# keyconf: signer state (soft token PIN required)
+read -rsp 'Soft token PIN: ' XROAD_MIGRATION_SOFTTOKEN_PIN; echo
+export XROAD_MIGRATION_SOFTTOKEN_PIN
+java -jar /var/tmp/migration-cli.jar keyconf --installation=cs --node "$NODE" /etc/xroad/signer /etc/xroad/db.properties
+unset XROAD_MIGRATION_SOFTTOKEN_PIN
 
-# keyconf — signer state (soft token PIN required)
-XROAD_MIGRATION_SOFTTOKEN_PIN='<pin>' \
-  java -jar /var/tmp/migration-cli.jar keyconf --installation=cs --node <node> /etc/xroad/signer /etc/xroad/db.properties
-
-# signer-token-pins — only if xroad-autologin is installed
+# signer-token-pins: only if a PIN source exists; the subshell keeps the secret store token out of this shell
 if [ -f /usr/share/xroad/autologin/custom-fetch-pin.sh ] \
-   || [ -f /usr/share/xroad/autologin/default-fetch-pin.sh ]; then
-  java -jar /var/tmp/migration-cli.jar signer-token-pins --installation=cs --node <node>
+   || [ -f /usr/share/xroad/autologin/default-fetch-pin.sh ] \
+   || [ -f /etc/xroad/autologin ]; then
+  ( source /etc/xroad/services/secret-store-local.conf
+    java -jar /var/tmp/migration-cli.jar signer-token-pins --installation=cs --node "$NODE" )
 fi
 ```
 
 With `--node <node>`, `keyconf` writes the signer keys and certificates under the node name, so the signer on this node sees only its own rows, and `signer-token-pins` stores the PINs in the secret store under `signer/token-pins/<node>/<tokenId>`. Without `--node`, the node name is `node_0`. If the name is not valid, migration-CLI stops before it writes anything. Tokens that already have a PIN under this node name are skipped, so it is safe to run the step again.
 
-Review the `keyconf` output. A ⚠ line that says `already exists` is expected when you run the step again. Act only on lines marked ❌ and on lines that say a key was skipped. Such a line means that a soft token key file was not migrated; `keyconf` still exits with status 0. To restore the key, put `<keyId>.p12` back under `/etc/xroad/signer/softtoken/` and run `keyconf` again. Running `keyconf` again is safe: it saves only the items that are not yet in the database.
+`signer-token-pins` needs the secret store settings in its environment. The subshell in the example sources `/etc/xroad/services/secret-store-local.conf` for this, so the secret store token does not stay in your root shell. The full form of the command is `signer-token-pins --installation=cs [--node <name>] [--db-properties <path>] [<script-path>]`. `--db-properties` defaults to `/etc/xroad/db.properties`, which on X-Road 8 holds the `spring.datasource.*` keys. The upgrade of the packages in step 9 removes `xroad-autologin` and its fetch-pin script, so the command does not depend on them. It reads the PIN from the first of these sources that exists:
 
-Stop and investigate when any command exits with a non-zero status. A failed sub-command often prints a Java stack trace too. Do not proceed if a command printed an exception. The Security Server wizard looks for the patterns `Error `, `Caused by:`, `Exception in ` and `<Class>Exception:` in the output, and the same patterns are reliable signals here.
+1. the `<script-path>` argument, if you give one (a script that does not exist is an error, and no other source is tried);
+2. `/usr/share/xroad/autologin/custom-fetch-pin.sh`;
+3. `/usr/share/xroad/autologin/default-fetch-pin.sh`;
+4. the PIN file `/etc/xroad/autologin`, read directly.
 
-**12. Start Central Server services.**
+The command logs the source it used. A script prints, and the PIN file holds, either one PIN (for token 0) or lines of the form `tokenId:pin`. A single PIN that contains `:` is read as a `tokenId:pin` line, so a PIN of that kind is not migrated correctly. If there is no source at all, the command exits with status 1 and names the four locations it checked. The `if` check in the example skips the command on a server that never used autologin. Once the command stores a PIN, it sets `xroad.signer.autologin.enabled=true` itself, so there is no extra step for that flag. A run where every PIN is already stored exits with status 0 and sets the flag only if it was never set, so a run that stopped before it could set the flag is completed by a re-run, and a value you set on purpose is kept. The command exits with a non-zero status when a token fails.
+
+Review the `keyconf` output. On the first run, `keyconf` usually finds the soft token that the signer created during the package upgrade in step 9. It sets the PIN hash on that token and logs `✅ PIN hash set on existing token 0`. If the signer did not start in step 9, `keyconf` creates the token and logs `✅ Token 0 saved` instead. When you run the step again, the PIN hash is already set, and `keyconf` logs `⚠ Token 0 already exists`. That message is expected only on a repeated run. If you see `⚠ Token 0 already exists` on the first run, `keyconf` did not set the PIN hash: stop, and use a `migration-cli.jar` built from the same commit as the X-Road 8 packages (see [Before you start](#before-you-start)). If the soft token was never initialized in X-Road 7.8, `keyconf` logs `⚠ Token 0 was not initialized in 7.8, its PIN hash was not set`. The token stays uninitialized, as it was in X-Road 7.8. Also act on lines marked ❌ and on lines that say a key was skipped. Such a line means that a soft token key file was not migrated; `keyconf` still exits with status 0. To restore the key, put `<keyId>.p12` back under `/etc/xroad/signer/softtoken/` and run `keyconf` again. Running `keyconf` again is safe: it saves only the items that are not yet in the database.
+
+The script stops when a sub-command exits with a non-zero status. A failed sub-command often prints a Java stack trace too. Do not proceed if a command printed an exception. The Security Server wizard looks for the patterns `Error `, `Caused by:`, `Exception in ` and `<Class>Exception:` in the output, and the same patterns are reliable signals here.
+
+**12. Start Central Server services.** The loop starts only the Central Server units.
 
 ```bash
-for s in xroad-signer xroad-center xroad-center-management-service xroad-center-registration-service xroad-monitor xroad-opmonitor xroad-ds-issuer-service; do
-  systemctl cat "$s" >/dev/null 2>&1 || { echo "skip $s (not installed)"; continue; }
+for s in xroad-signer xroad-center xroad-center-management-service xroad-center-registration-service xroad-ds-issuer-service; do
   systemctl start "$s"
   for _ in {1..30}; do systemctl is-active --quiet "$s" && break; sleep 2; done
 done
 ```
 
-**13. Clean up obsolete V7 config files** once you have verified the upgrade (see [Post-upgrade verification](#post-upgrade-verification)). Keep `/etc/xroad/conf.d/node.ini`; it holds the node name:
+Next, run the Post-upgrade verification. Steps 13 and 14 follow it, under [Clean up after verification](#clean-up-after-verification).
 
-```
-/etc/xroad/conf.d/*.ini      (all except node.ini)
-/etc/xroad/devices.ini
-/etc/xroad/signer            (directory)
-/etc/xroad/conf.d/*-logback*.xml
-/etc/xroad/db.properties.bak
-```
+## Enable memberDidReg on the management Security Server
+
+After the upgrade, the upgraded Central Server serves the new management service `memberDidReg`. A Security Server sends the Decentralised Identifiers (DIDs) of its members to the Central Server with this service, through the management Security Server. The management Security Server offers `memberDidReg` only after you do the following three actions on it. The Service Administrator of the management Security Server does them in its admin UI (see "Access rights" in section 4.2.3 of the [Central Server User Guide](ug-cs_x-road_6_central_server_user_guide.md#423-configuring-the-management-services-in-the-management-services-security-server)). Do them once, after the Central Server services start (step 12 of the [Manual upgrade procedure](#manual-upgrade-procedure)). Each change takes effect within about one minute, the cache period of the Security Server configuration.
+
+1. Refresh the management services WSDL service description. The upgraded Central Server serves it with `memberDidReg`. See section 6.2 "Refreshing a service description" of the [Security Server User Guide](ug-ss_x-road_6_security_server_user_guide.md#62-refreshing-a-service-description). A refresh keeps the address, the timeout and the TLS setting of the existing management services. The new service gets the placeholder address `INSERT_MANAGEMENT_SERVICE_ADDRESS_HERE`, the timeout of 60 seconds, **Verify TLS certificate** on, and no access rights.
+2. Set the address of the `memberDidReg` service. Replace the placeholder address with the address that the other management services use. Give `memberDidReg` the same timeout and **Verify TLS certificate** setting as the other management services, or select **Apply to All in WSDL** for these parameters as in step 4 of section 4.2.3 of the [Central Server User Guide](ug-cs_x-road_6_central_server_user_guide.md#423-configuring-the-management-services-in-the-management-services-security-server).
+3. Grant the global group `security-server-owners` access to `memberDidReg`. The group is already a service client of the management service provider subsystem. In the **Service Clients** tab of that subsystem, select the row of `security-server-owners`, click **Add service**, select only `memberDidReg` and save.
+
+Note the following:
+
+- **Symptom.** The symptom appears only after the Issuer Service is set up and the Security Servers have their credentials. Until then, the member DIDs stay unsent and show no reason. After that, and until you do the actions, the upgraded Security Servers show their member DIDs as not sent (`NOT_SENT`) with a `SEND_FAILURE` reason. The reason is `server.clientproxy.access_denied` before the refresh. After the refresh, it is `server.serverproxy.access_denied` until the access right is granted. The state is visible in the Security Server REST API (`GET /api/v1/dataspace/provisioning-status`) and in the admin service log `/var/log/xroad/proxy-ui-api.log`. The Security Servers try again on their own, with a longer pause after each failure, up to 5 minutes. No action on them is needed. This is expected until the actions are done, not a fault. The member DIDs are published when the access right is in place and the next try succeeds.
+- **SYSTEM values.** The SYSTEM DID and the Dataspace Protocol (DSP) base URL of each Security Server are published without this step.
+- **Rate limit.** Member DIDs are published gradually. All `memberDidReg` requests of the instance come from the IP address of the management Security Server, so they share one limit with each other and with the other management requests, for example `clientReg`. The management service accepts 10 requests per minute per IP address by default. For N Security Servers, publishing takes about N/10 minutes plus the retry pauses. To raise the limit, change the database property `xroad.management-service.rate-limit-requests-per-minute`. In the Central Server admin UI, open the **System Parameters** view (Settings), search for the property and change its value. Or run `sudo /usr/share/xroad/scripts/db_property.sh set --yes -- xroad.management-service.rate-limit-requests-per-minute <value>`. The management service reads the value once at startup, so restart it with `sudo systemctl restart xroad-center-management-service`. For the meaning of the value, see the parameter `rate-limit-requests-per-minute` in section 4.1.6 "Center parameters: `[management-service]`" of the [System Parameters](ug-syspar_x-road_v6_system_parameters.md#416-center-parameters-management-service) guide.
+- **Legacy calls.** Keep legacy (unnegotiated) calls allowed during the upgrade window. Do not set `legacyProtocolDisabled` on the Central Server, or `xroad.proxy.legacy-protocol-disabled` on a Security Server, until every upgraded Security Server has published its SYSTEM values and its member DIDs. While legacy calls are refused, a call to a server or member that has no published DID fails with `legacy_call_refused`.
 
 ## Post-upgrade verification
 
@@ -273,21 +338,101 @@ done
 systemctl list-units --type=service --state=active 'xroad-*'
 ```
 
-Expect: `xroad-signer`, `xroad-center`, `xroad-center-management-service`, `xroad-center-registration-service`, `xroad-monitor`, `xroad-ds-issuer-service`, plus any optional services that were active before the upgrade.
+Expect: `xroad-signer`, `xroad-center`, `xroad-center-management-service`, `xroad-center-registration-service` and `xroad-ds-issuer-service`, all running. `xroad-secret-store-local` and `xroad-base` are active (exited). It is normal for `xroad-confclient` to be stopped, because it runs once and exits.
 
 **2. Confirm the package version:**
 
 ```bash
-dpkg-query -W -f='${Package} ${Version}\n' 'xroad-*'
+dpkg-query -W -f='${db:Status-Abbrev} ${Package} ${Version}\n' 'xroad-*' | awk '$1!="rc" && $1!="un" && $1!="pn"'
 ```
 
-Every X-Road package should be on `8.x`.
+The filter hides only the lines with the status `rc` (removed, configuration files remain), `un` (known but not installed) and `pn` (purged). It does not hide a half-configured package (`iF`) or a package on hold (`hi`), so such a line is printed next to the `ii` lines (installed). Investigate every line that is not `ii`. The version in every line must begin with `8.`.
 
 **3. Open the Central Server admin UI** at `https://<server>:4000/` and sign in. Verify that the member list, global configuration sources, trusted anchors, and approved CAs/timestamping services are intact.
 
 **4. Verify global configuration distribution.** Trigger or wait for the configuration distribution cycle and confirm that Security Servers in your federation can still fetch global configuration from this Central Server.
 
-**5. Verify member registration and management endpoints respond.** Use the standard probes for the management and registration web services.
+**5. Verify that the signer token is logged in without a manual login.** Do not log in to the token by hand before this check. Skip it only on a server that had no PIN source in step 11.
+
+```bash
+journalctl -u xroad-signer _SYSTEMD_INVOCATION_ID="$(systemctl show -p InvocationID --value xroad-signer)" \
+  | grep -F 'Autologin successful for token'
+```
+
+The command shows only the messages of the latest signer start. The output must have one line for each token that has a PIN. If a token has no line, keep the PIN files and investigate the signer log.
+
+**6. Verify that the Central Server services own ports 4001 and 4002.**
+
+```bash
+ss -ltnp 'sport = :4001 or sport = :4002'
+```
+
+The process of each listening socket must be `java`. If it is `nginx`, an X-Road 7.8 nginx site still holds the port.
+
+**7. Verify that the management and registration services did not restart.**
+
+```bash
+systemctl show -p NRestarts xroad-center-management-service xroad-center-registration-service
+```
+
+Both lines must show `NRestarts=0`.
+
+**8. Verify that a management request succeeds.** Send one real management request from a Security Server, for example the registration of its authentication certificate, or the publication of its data space, which must reach `PUBLISHED`.
+
+## Clean up after verification
+
+Run steps 13 and 14 only after checks 1 to 8 of the [Post-upgrade verification](#post-upgrade-verification) pass. Run them as root.
+
+**13. Clean up obsolete V7 config files.** Keep `/etc/xroad/conf.d/node.ini`; it holds the node name. Delete the other `.ini` files in `/etc/xroad/conf.d` with this command. Do not use a wildcard such as `rm /etc/xroad/conf.d/*.ini` here: it deletes `node.ini`, and the signer then loses the node name.
+
+```bash
+find /etc/xroad/conf.d -maxdepth 1 -name '*.ini' ! -name node.ini -print -delete
+```
+
+Delete these files and this directory too:
+
+```
+/etc/xroad/devices.ini
+/etc/xroad/signer            (directory)
+/etc/xroad/conf.d/confclient-logback.xml
+/etc/xroad/conf.d/confclient-logback-service.xml
+/etc/xroad/conf.d/signer-logback.xml
+/etc/xroad/conf.d/signer-console-logback.xml
+/etc/xroad/db.properties.bak
+/etc/xroad/autologin                                 (plaintext token PIN file)
+/usr/share/xroad/autologin/custom-fetch-pin.sh       (if it is still present)
+/etc/xroad/ssl/management-service.crt
+/etc/xroad/ssl/management-service.key
+/etc/xroad/ssl/management-service.p12
+```
+
+Delete exactly these four logback files. Do not delete logback files with a wildcard. The three files `centralserver-admin-service-logback.xml`, `centralserver-management-service-logback.xml` and `centralserver-registration-service-logback.xml` in `/etc/xroad/conf.d` stay: the X-Road 8 services read them at every start, and a service fails to start without its file.
+
+Delete `/etc/xroad/autologin` and `custom-fetch-pin.sh` only after check 5 passes: the PIN is now in the secret store, and these files are the plaintext copy. Delete the three `management-service` files only after checks 6 to 8 pass: step 10 moved that TLS to the secret store. Do not remove the 7.8 nginx sites for ports 4001 and 4002 by hand. The package upgrade removes them.
+
+Then purge the `xroad-autologin` package. The package upgrade in step 9 removed it, but the package manager still lists it with the status `rc` (removed, configuration files remain). The package has no configuration files of its own, so the purge does not touch `/etc/xroad/autologin`. It prints a warning and changes nothing when the package is not known on this server.
+
+```bash
+dpkg --purge xroad-autologin
+```
+
+**14. Restart the Central Server services and check them.** Run this after step 13. The restart makes every service read its configuration files again, so a file that step 13 deleted by mistake shows up now and not at the next reboot.
+
+```bash
+for s in xroad-signer xroad-center xroad-center-management-service xroad-center-registration-service xroad-ds-issuer-service; do
+  systemctl restart "$s"
+  for _ in {1..30}; do systemctl is-active --quiet "$s" && break; sleep 2; done
+done
+sleep 30
+systemctl list-units --type=service --state=failed 'xroad-*' --no-legend --plain
+systemctl show -p Id -p NRestarts xroad-signer xroad-center xroad-center-management-service xroad-center-registration-service xroad-ds-issuer-service
+```
+
+The `sleep 30` gives a service that crashes soon after its start time to reach `failed` or to raise `NRestarts` before the two commands read them.
+
+The command `systemctl list-units --state=failed` must print nothing: no X-Road unit has failed. Every unit in the `NRestarts` list must show `NRestarts=0`. If a unit failed or restarted, read its log with `journalctl -u <unit> -b`. If the log has a logback `FileNotFoundException`, see [Troubleshooting](#troubleshooting).
+
+Then repeat checks 1, 5 and 7 of the [Post-upgrade verification](#post-upgrade-verification). Check 5 then shows the autologin of the restarted signer, which reads the PIN from the secret store only.
 
 ## Rollback
 
@@ -295,9 +440,9 @@ The upgrade is destructive once steps 7 (repo switch) and 9 (package install) ha
 
 **Snapshot restore (recommended).** Restore the host snapshot taken in [Before you start](#before-you-start).
 
-**Restore /etc/xroad and the centerui database from backup.** If no snapshot is available, restore the pre-upgrade backup on top of a freshly-reinstalled 7.8 Central Server. The `/etc/xroad/xroad-pre-v8-backup-*.tar.gz` written in step 2 covers `/etc/xroad/` only; the database must come from your standard CS backup. The `node-name` sub-command in step 8 may have written `/etc/xroad/conf.d/node.ini`; the backup does not contain it, so delete that file when you restore over a tree that already has it.
+**Restore /etc/xroad and the centerui database from backup.** If no snapshot is available, restore the pre-upgrade backup on top of a freshly-reinstalled 7.8 Central Server. The `/var/lib/xroad/xroad-pre-v8-backup-*.tar.gz` written in step 2 covers `/etc/xroad/` only; the database must come from your standard CS backup. The `node-name` sub-command in step 8 may have written `/etc/xroad/conf.d/node.ini`; the backup does not contain it, so delete that file when you restore over a tree that already has it.
 
-**The procedure halts before destructive change when preflight fails.** Steps 1–6 can be undone without a rollback procedure: remove the OpenBao sources file, and `systemctl start` the services. Beta 2 does not support a package-level downgrade as a primary rollback strategy.
+**The procedure halts before destructive change when preflight fails.** Steps 1–6 can be undone without a rollback procedure: remove the OpenBao sources file, and `systemctl start` the services. X-Road 8 does not support a package-level downgrade as a primary rollback strategy.
 
 **The package installation in step 9 changes `/etc/xroad/db.properties`.** Steps 1–6 do not change it. To get the original file back, copy `/etc/xroad/db.properties.bak` from step 3 over it.
 
@@ -316,12 +461,13 @@ The upgrade is destructive once steps 7 (repo switch) and 9 (package install) ha
 | `migration-cli.jar sha256 verification failed` | Corrupt or partial download | Re-download the JAR and re-verify |
 | `Could not connect to PostgreSQL at …` | Auth or networking issue against the centerui DB | Confirm `db.properties` credentials, that PostgreSQL is running, and the configured host/port is reachable |
 | `Connection to <secret-store> failed` (TLS migration step) | OpenBao is not running or not reachable | Verify `systemctl status` for the OpenBao service and the host/port in `/etc/xroad/services/secret-store-local.conf` |
-| `Migration CLI step '<step>' reported an error: …` | The migration-CLI printed a stack trace | Inspect the log; fix the underlying issue; re-run only the failed sub-command |
+| `Migration CLI step '<step>' reported an error: …` | The migration-CLI printed a stack trace | Inspect the log; fix the underlying issue; re-run the step 11 script. A lone sub-command lacks the auto-confirm setting, the node name and the PIN |
+| Services fail after the step 13 cleanup, with a logback `FileNotFoundException` in `journalctl -u <unit>` | Step 13 deleted one of the `centralserver-*-service-logback.xml` files, which the X-Road 8 services need | Restore the three files from the step 2 snapshot of `/etc/xroad`, then restart the services: `tar -xzpf /var/lib/xroad/xroad-pre-v8-backup-<timestamp>.tar.gz -C /etc xroad/conf.d/centralserver-admin-service-logback.xml xroad/conf.d/centralserver-management-service-logback.xml xroad/conf.d/centralserver-registration-service-logback.xml`, then `systemctl reset-failed` and repeat step 14 |
 | `Package manager reported success but xroad-center version did not change` | V8 repository has no package for your architecture, or wrong repo URL | Verify the repo configuration and confirm packages exist for your architecture |
 
 **Getting help:**
 
-X-Road is an open source project. Open a GitHub issue at <https://github.com/nordic-institute/X-Road/issues> with the migration-CLI output attached. If a `db.properties` file is needed, remove the database password from it first. <!-- TBD beta 2 discussion URL -->
+X-Road is an open source project. Open a GitHub issue at <https://github.com/nordic-institute/X-Road/issues> with the migration-CLI output attached. If a `db.properties` file is needed, remove the database password from it first.
 
 ## References
 

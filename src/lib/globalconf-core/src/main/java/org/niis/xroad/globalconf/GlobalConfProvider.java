@@ -43,6 +43,7 @@ import org.niis.xroad.globalconf.model.GlobalGroupInfo;
 import org.niis.xroad.globalconf.model.MemberInfo;
 import org.niis.xroad.globalconf.model.ServerSystemValues;
 import org.niis.xroad.globalconf.model.SharedParameters;
+import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
 import java.security.cert.CertificateEncodingException;
@@ -307,6 +308,33 @@ public interface GlobalConfProvider {
     default Collection<String> getCredentialIssuerDids(
             String instanceIdentifier) {
         return Collections.emptyList();
+    }
+
+    /**
+     * The dataspace readiness rule: the own instance lists at least one credential issuer in its global
+     * configuration and that global configuration is valid now. Components that gate dataspace behaviour use it.
+     * Read on every call so the answer follows globalconf additions and removals.
+     *
+     * @return true when ready. False when not ready or when any globalconf read fails (no anchor yet, no shared
+     * parameters yet).
+     */
+    default boolean isDataspaceReady() {
+        try {
+            return !getCredentialIssuerDids(getInstanceIdentifier()).isEmpty() && isValid();
+        } catch (RuntimeException e) {
+            LoggerFactory.getLogger(GlobalConfProvider.class).debug(
+                    "Data space: readiness check failed, treating the instance as not ready: {}", e.getMessage());
+            return false;
+        }
+    }
+
+    /**
+     * @param instanceIdentifier the instance identifier
+     * @return how many seconds, after a download, the last good Issuer Service data stays usable beyond its cache
+     * time. 0 when the instance does not publish the setting or publishes a negative value.
+     */
+    default int getIssuerDataFreshnessSeconds(String instanceIdentifier) {
+        return 0;
     }
 
     /**

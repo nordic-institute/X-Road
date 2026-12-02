@@ -67,7 +67,7 @@ Common URLs after a successful start:
 
 The profile needs an LXD host with at least 20 GiB memory. On macOS the LXD host is the lima VM. `start-env.sh` stops when the VM has less memory. Create it with `./scripts/setup-mac.sh --memory=20`.
 
-The profile starts the dev env as usual, without `xrd-cs`: test CA, Security Servers, Information System host `xrd-is`, hurl host and the package repository `xrd-repo`. It then runs `cluster/start-cluster.sh` for the cluster, and `setup.hurl` initialises the Central Server through node 1.
+The profile starts the dev env as usual, without `xrd-cs`: test CA, Security Servers, Information System host `xrd-is`, hurl host and the package repository `xrd-repo`. It then runs `cluster/start-cluster.sh --skip-init-nodes` for the cluster, `setup.hurl` (the full setup, through node 1), `cluster/init-nodes.sh` for all nodes, and `cluster/create-signing-keys.sh`. Node 1 answers the initialisation request with 409 and passes the status check, node 2 is initialised. `create-signing-keys.sh` creates the configuration signing keys of every node except node 1, whose keys `setup.hurl` creates, so that each node generates global configuration. Both nodes end initialised with the software token logged in, and `cluster/check-cluster.sh` passes without a special case. The scenario, its variables and secrets, and the `--skip-init-nodes` option are described in [`cluster/README.md`](cluster/README.md#initialisation); the signing keys in [`cluster/README.md`](cluster/README.md#signing-keys).
 
 Containers:
 
@@ -79,7 +79,7 @@ Containers:
 
 In the profile:
 
-- The Central Server admin UI and API are on node 1: <https://xrd-cs1.lxd:4000/>. Port 4000 is per node; node 2 serves no admin API while its install stops at OpenBao database creation.
+- The Central Server admin UI and API are on node 1: <https://xrd-cs1.lxd:4000/>. Port 4000 is per node; node 2 serves its own at <https://xrd-cs2.lxd:4000/> once its Central Server install completes.
 - The Issuer Service host is the cluster name. Every container and the host resolve it.
 - `setup.hurl` issues the Issuer Service TLS certificate from the test CA. The cluster's throwaway CA is not used.
 - The Security Servers send mail to Mailpit on `xrd-cs1`. Node 1 and node 2 get the dev `local.conf` and Mailpit, like `xrd-cs` in the single-node env.
@@ -91,7 +91,7 @@ Lifecycle:
 - Starting one profile while containers of the other exist stops before any change and asks for `--recreate`.
 - A second `./start-env.sh --profile=cluster --skip-build` leaves the cluster unchanged.
 - `scripts/delete-env.sh` removes every `xrd-*` container, the cluster included. `cluster/delete-cluster.sh` removes only the cluster containers.
-- To redeploy a module to the cluster nodes, use `./dev.sh -i cluster/deploy-inventory.yml -bdm <module>`. It targets node 1 only.
+- To redeploy a module to the cluster nodes, use `./dev.sh -i cluster/deploy-inventory.yml -bdm <module>`. It targets both nodes.
 
 Configuration:
 
@@ -112,7 +112,6 @@ What does not work in the profile:
 
 - The e2e Java suite: it expects `xrd-cs`.
 - Snapshots: `--snapshot-empty-containers` is refused.
-- Node 2 does not complete: its install stops at OpenBao database creation until the OpenBao join and the Issuer Service database handover exist.
 - The cluster and `xrd-cs` cannot run side by side.
 
 ### Monitoring
@@ -175,3 +174,19 @@ provision the container, and `otel.conf` sets `OTEL_SDK_DISABLED=true` so
 services do not export traces.
 
 Jaeger UI: <http://xrd-jaeger.lxd/>
+
+### External op-monitor host
+
+The external op-monitor e2e tests (`SsExternalOpMonitorTest`, `OpMonitorHostSmokeTest`) need a bare op-monitor
+host, the `xrd-opmon` LXD container. The host has the `xroad-opmonitor` package only, with no OpenBao and no
+configuration client. Its Security Server is `xrd-ss1`.
+
+**Disabled by default.** To enable, uncomment the host in your inventory (`config/ansible_hosts.txt` or your
+custom inventory):
+
+```ini
+[opmon_servers]
+xrd-opmon ansible_connection=lxd
+```
+
+Without the host, those tests are skipped. The CI inventory (`config/ci-localhost.txt`) keeps the host enabled.

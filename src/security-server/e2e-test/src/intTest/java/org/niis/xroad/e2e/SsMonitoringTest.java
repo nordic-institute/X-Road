@@ -25,13 +25,8 @@
  */
 package org.niis.xroad.e2e;
 
-import ee.ria.xroad.common.message.SoapFault;
-import ee.ria.xroad.common.message.SoapMessage;
-import ee.ria.xroad.common.message.SoapMessageDecoder;
-
 import io.restassured.response.Response;
 import io.restassured.response.ValidatableResponse;
-import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
 import org.awaitility.Awaitility;
 import org.awaitility.core.ConditionTimeoutException;
@@ -41,28 +36,13 @@ import org.junit.jupiter.api.MethodOrderer;
 import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestMethodOrder;
+import org.junit.jupiter.api.parallel.ResourceLock;
 import org.niis.xroad.common.core.exception.XrdRuntimeException;
 import org.niis.xroad.e2e.container.SsStackSetup;
 import org.niis.xroad.opmonitor.core.OperationalDataRecord;
-import org.niis.xroad.opmonitor.core.OperationalDataRecords;
 import org.niis.xroad.test.apitest.core.restassured.RestAssuredFactory;
-import org.w3c.dom.Element;
-import org.xml.sax.InputSource;
-import tools.jackson.databind.json.JsonMapper;
 
-import javax.xml.XMLConstants;
-import javax.xml.namespace.NamespaceContext;
-import javax.xml.xpath.XPathFactory;
-
-import java.io.BufferedReader;
-import java.io.ByteArrayInputStream;
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.InputStreamReader;
-import java.nio.charset.StandardCharsets;
 import java.time.Duration;
-import java.util.Collections;
-import java.util.Iterator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -70,10 +50,16 @@ import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Predicate;
-import java.util.zip.GZIPInputStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.CoreMatchers.equalTo;
+import static org.junit.jupiter.api.parallel.ResourceAccessMode.READ;
+import static org.niis.xroad.e2e.OpMonitoringQueries.assertHealthDataResponse;
+import static org.niis.xroad.e2e.OpMonitoringQueries.buildHealthDataRequestBody;
+import static org.niis.xroad.e2e.OpMonitoringQueries.buildOperationalDataRequestBody;
+import static org.niis.xroad.e2e.OpMonitoringQueries.decodeOperationalDataRecords;
+import static org.niis.xroad.e2e.OpMonitoringQueries.evalXpath;
+import static org.niis.xroad.e2e.OpMonitoringQueries.sendQuery;
 import static org.niis.xroad.test.apitest.core.junit.Step.and;
 import static org.niis.xroad.test.apitest.core.junit.Step.given;
 import static org.niis.xroad.test.apitest.core.junit.Step.then;
@@ -94,13 +80,13 @@ import static org.niis.xroad.test.apitest.core.junit.Step.when;
  */
 @DisplayName("SS monitoring - proxy metrics, operational data and health data")
 @Order(400)
+@ResourceLock(value = "op-monitor-ca", mode = READ)
+@ResourceLock(value = "configurable-property", mode = READ)
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
 @Slf4j
 @SuppressWarnings("checkstyle:magicnumber")
 class SsMonitoringTest extends E2eTest {
 
-    private static final String OPERATIONAL_DATA_JSON = "operational-monitoring-data.json.gz";
-    private static final String OP_MONITORING_XSD = "http://x-road.eu/xsd/op-monitoring.xsd";
     private static final Duration OP_MONITOR_SETTLE_DELAY = Duration.ofSeconds(2);
     private static final Duration OP_MONITOR_SETTLE_TIMEOUT = Duration.ofSeconds(5);
     private static final Duration CONNECTION_TYPE_PROPAGATION_TIMEOUT = Duration.ofSeconds(90);
@@ -250,7 +236,7 @@ class SsMonitoringTest extends E2eTest {
         when("a getSecurityServerHealthData request is sent to ss0", () -> sendGetSecurityServerHealthData(env, "ss0"));
 
         then("the health data response has statisticsPeriodSeconds 600 and at least 1 successfulRequestCount", () ->
-                assertHealthDataResponse(600, 1));
+                assertHealthDataResponse(lastOpMonitorResponse, 600, 1));
     }
 
     @Test
@@ -309,8 +295,8 @@ class SsMonitoringTest extends E2eTest {
                     .pollInterval(OP_DATA_VISIBILITY_POLL_INTERVAL)
                     .timeout(OP_DATA_VISIBILITY_TIMEOUT)
                     .until(() -> {
-                        var response = sendOperationalDataRequest(env, "ss0",
-                                buildOperationalDataRequestBody(caller.memberCode(), caller.subsystemCode(), "1234", "SS0"));
+                        var response = sendQuery(env, "ss0",
+                                buildOperationalDataRequestBody(caller.memberCode(), caller.subsystemCode(), "1234", "SS0", 0));
                         if (response.getStatusCode() != 200) {
                             lastFailure.set("HTTP %d: %s".formatted(response.getStatusCode(), response.asString()));
                             return false;
@@ -471,24 +457,12 @@ class SsMonitoringTest extends E2eTest {
 
     private void sendGetSecurityServerOperationalData(E2eEnvironment env, String envName) {
         Awaitility.await().pollDelay(OP_MONITOR_SETTLE_DELAY).timeout(OP_MONITOR_SETTLE_TIMEOUT).until(() -> true);
-        lastOpMonitorResponse = sendOperationalDataRequest(env, envName, buildOperationalDataRequestBody());
-    }
-
-    private Response sendOperationalDataRequest(E2eEnvironment env, String envName, String body) {
-        var mapping = env.getContainerMapping(envName, SsStackSetup.PROXY, SsStackSetup.Port.PROXY);
-        return RestAssuredFactory.given()
-                .header("Content-Type", "text/xml")
-                .body(body)
-                .post("http://%s:%s".formatted(mapping.host(), mapping.port()));
+        lastOpMonitorResponse = sendQuery(env, envName, buildOperationalDataRequestBody("1234", null, "1234", "SS0", 0));
     }
 
     private void sendGetSecurityServerHealthData(E2eEnvironment env, String envName) {
         Awaitility.await().pollDelay(OP_MONITOR_SETTLE_DELAY).timeout(OP_MONITOR_SETTLE_TIMEOUT).until(() -> true);
-        var mapping = env.getContainerMapping(envName, SsStackSetup.PROXY, SsStackSetup.Port.PROXY);
-        lastOpMonitorResponse = RestAssuredFactory.given()
-                .header("Content-Type", "text/xml")
-                .body(buildHealthDataRequestBody())
-                .post("http://%s:%s".formatted(mapping.host(), mapping.port()));
+        lastOpMonitorResponse = sendQuery(env, envName, buildHealthDataRequestBody("1234", "SS0", "1234", null));
     }
 
     private void assertOperationalDataRecordsAddress(String expectedAddress) {
@@ -509,99 +483,10 @@ class SsMonitoringTest extends E2eTest {
                 .contains(expectedAddress);
     }
 
-    @SneakyThrows
-    private OperationalDataRecords decodeOperationalDataRecords(Response response) {
-        var contentType = response.getContentType();
-        var responseBytes = response.asByteArray();
-        var recordsRef = new AtomicReference<OperationalDataRecords>();
-
-        var decoder = new SoapMessageDecoder(contentType, new SoapMessageDecoder.Callback() {
-            @Override
-            public void soap(SoapMessage message, Map<String, String> headers) {
-                var recordsRef = findOpDataElementText(message, "records");
-                log.info("op-data records attachment ref: {}", recordsRef);
-                assertThat(recordsRef).isNotBlank();
-            }
-
-            @Override
-            public void attachment(String attachContentType, InputStream content, Map<String, String> additionalHeaders)
-                    throws IOException {
-                String expectedCid = "<" + OPERATIONAL_DATA_JSON + ">";
-                assertThat(additionalHeaders.get("content-id")).isEqualTo(expectedCid);
-
-                recordsRef.set(JsonMapper.builder().build()
-                        .readValue(readGzipContent(content), OperationalDataRecords.class));
-            }
-
-            @Override
-            public void fault(SoapFault fault) {
-                throw fault.toXrdRuntimeException();
-            }
-
-            @Override
-            public void onCompleted() {
-            }
-
-            @Override
-            public void onError(Exception t) throws Exception {
-                throw t;
-            }
-        });
-        decoder.parse(new ByteArrayInputStream(responseBytes));
-        return recordsRef.get();
-    }
-
-    private void assertHealthDataResponse(int expectedPeriodSeconds, int minSuccessfulRequests) {
-        assertThat(lastOpMonitorResponse.getStatusCode()).isEqualTo(200);
-
-        var body = lastOpMonitorResponse.asString();
-        var periodSeconds = evalOpMonitorXpath(body, "//om:statisticsPeriodSeconds");
-        var successCount = evalOpMonitorXpath(body, "//om:successfulRequestCount");
-
-        assertThat(periodSeconds).as("statisticsPeriodSeconds").isEqualTo(String.valueOf(expectedPeriodSeconds));
-        assertThat(Integer.parseInt(successCount))
-                .as("successfulRequestCount >= %d", minSuccessfulRequests)
-                .isGreaterThanOrEqualTo(minSuccessfulRequests);
-    }
-
-    @SneakyThrows
     private String evalMonitoringXpath(String body, String xpathExpr) {
-        var xpath = XPathFactory.newInstance().newXPath();
-        xpath.setNamespaceContext(new MapNamespaceContext(Map.of(
+        return evalXpath(body, xpathExpr, Map.of(
                 "soap", "http://schemas.xmlsoap.org/soap/envelope/",
-                "monitoring", "http://x-road.eu/xsd/monitoring")));
-        return xpath.evaluate(xpathExpr, new InputSource(new ByteArrayInputStream(body.getBytes(StandardCharsets.UTF_8))));
-    }
-
-    @SneakyThrows
-    private String evalOpMonitorXpath(String body, String xpathExpr) {
-        var xpath = XPathFactory.newInstance().newXPath();
-        xpath.setNamespaceContext(new MapNamespaceContext(Map.of(
-                "soap", "http://schemas.xmlsoap.org/soap/envelope/",
-                "om", OP_MONITORING_XSD)));
-        return xpath.evaluate(xpathExpr, new InputSource(new ByteArrayInputStream(body.getBytes(StandardCharsets.UTF_8))));
-    }
-
-    @SneakyThrows
-    private static String findOpDataElementText(SoapMessage message, String elementTagName) {
-        Element responseElement = (Element) message.getSoap().getSOAPBody()
-                .getElementsByTagNameNS(OP_MONITORING_XSD, "getSecurityServerOperationalDataResponse")
-                .item(0);
-        return responseElement.getElementsByTagNameNS(OP_MONITORING_XSD, elementTagName)
-                .item(0)
-                .getTextContent();
-    }
-
-    private static String readGzipContent(InputStream inputStream) throws IOException {
-        try (var gzipIn = new GZIPInputStream(new ByteArrayInputStream(inputStream.readAllBytes()));
-                var reader = new BufferedReader(new InputStreamReader(gzipIn, StandardCharsets.UTF_8))) {
-            var sb = new StringBuilder();
-            String line;
-            while ((line = reader.readLine()) != null) {
-                sb.append(line).append("\n");
-            }
-            return sb.toString();
-        }
+                "monitoring", "http://x-road.eu/xsd/monitoring"));
     }
 
     private String buildMetricsRequestBody(String queryId, String metricName, String ownerMemberCode, String serverCode) {
@@ -648,100 +533,6 @@ class SsMonitoringTest extends E2eTest {
                 """.formatted(ownerMemberCode, ownerMemberCode, ownerMemberCode, serverCode, queryId, outputSpec);
     }
 
-    private String buildOperationalDataRequestBody() {
-        return buildOperationalDataRequestBody("1234", null, "1234", "SS0");
-    }
-
-    private String buildOperationalDataRequestBody(String clientMemberCode, String clientSubsystemCode,
-                                                   String ownerMemberCode, String serverCode) {
-        long now = System.currentTimeMillis() / 1000;
-        var clientObjectType = clientSubsystemCode == null ? "MEMBER" : "SUBSYSTEM";
-        var clientSubsystemElement = clientSubsystemCode == null
-                ? "" : "<iden:subsystemCode>%s</iden:subsystemCode>".formatted(clientSubsystemCode);
-        return """
-                <soapenv:Envelope
-                        xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/"
-                        xmlns:xro="http://x-road.eu/xsd/xroad.xsd"
-                        xmlns:iden="http://x-road.eu/xsd/identifiers"
-                        xmlns:om="http://x-road.eu/xsd/op-monitoring.xsd">
-                    <soapenv:Header>
-                        <xro:client iden:objectType="%s">
-                            <iden:xRoadInstance>DEV</iden:xRoadInstance>
-                            <iden:memberClass>COM</iden:memberClass>
-                            <iden:memberCode>%s</iden:memberCode>
-                            %s
-                        </xro:client>
-                        <xro:service iden:objectType="SERVICE">
-                            <iden:xRoadInstance>DEV</iden:xRoadInstance>
-                            <iden:memberClass>COM</iden:memberClass>
-                            <iden:memberCode>%s</iden:memberCode>
-                            <iden:serviceCode>getSecurityServerOperationalData</iden:serviceCode>
-                        </xro:service>
-                        <xro:securityServer iden:objectType="SERVER">
-                            <iden:xRoadInstance>DEV</iden:xRoadInstance>
-                            <iden:memberClass>COM</iden:memberClass>
-                            <iden:memberCode>%s</iden:memberCode>
-                            <iden:serverCode>%s</iden:serverCode>
-                        </xro:securityServer>
-                        <xro:id>E2E-OPDATA-%d</xro:id>
-                        <xro:protocolVersion>4.0</xro:protocolVersion>
-                    </soapenv:Header>
-                    <soapenv:Body>
-                        <om:getSecurityServerOperationalData>
-                            <om:searchCriteria>
-                                <om:recordsFrom>0</om:recordsFrom>
-                                <om:recordsTo>%d</om:recordsTo>
-                            </om:searchCriteria>
-                        </om:getSecurityServerOperationalData>
-                    </soapenv:Body>
-                </soapenv:Envelope>
-                """.formatted(clientObjectType, clientMemberCode, clientSubsystemElement, ownerMemberCode,
-                        ownerMemberCode, serverCode, now, now);
-    }
-
-    private String buildHealthDataRequestBody() {
-        return """
-                <soapenv:Envelope
-                        xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/"
-                        xmlns:xro="http://x-road.eu/xsd/xroad.xsd"
-                        xmlns:iden="http://x-road.eu/xsd/identifiers"
-                        xmlns:om="http://x-road.eu/xsd/op-monitoring.xsd">
-                    <soapenv:Header>
-                        <xro:client iden:objectType="MEMBER">
-                            <iden:xRoadInstance>DEV</iden:xRoadInstance>
-                            <iden:memberClass>COM</iden:memberClass>
-                            <iden:memberCode>1234</iden:memberCode>
-                        </xro:client>
-                        <xro:service iden:objectType="SERVICE">
-                            <iden:xRoadInstance>DEV</iden:xRoadInstance>
-                            <iden:memberClass>COM</iden:memberClass>
-                            <iden:memberCode>1234</iden:memberCode>
-                            <iden:serviceCode>getSecurityServerHealthData</iden:serviceCode>
-                        </xro:service>
-                        <xro:securityServer iden:objectType="SERVER">
-                            <iden:xRoadInstance>DEV</iden:xRoadInstance>
-                            <iden:memberClass>COM</iden:memberClass>
-                            <iden:memberCode>1234</iden:memberCode>
-                            <iden:serverCode>SS0</iden:serverCode>
-                        </xro:securityServer>
-                        <xro:id>E2E-HEALTH-1</xro:id>
-                        <xro:protocolVersion>4.0</xro:protocolVersion>
-                    </soapenv:Header>
-                    <soapenv:Body>
-                        <om:getSecurityServerHealthData>
-                            <om:filterCriteria>
-                                <om:client iden:objectType="MEMBER">
-                                    <iden:xRoadInstance>DEV</iden:xRoadInstance>
-                                    <iden:memberClass>COM</iden:memberClass>
-                                    <iden:memberCode>1234</iden:memberCode>
-                                </om:client>
-                            </om:filterCriteria>
-                        </om:getSecurityServerHealthData>
-                    </soapenv:Body>
-                </soapenv:Envelope>
-                """;
-    }
-
     private record OpDataClient(String memberCode, String subsystemCode) {
         boolean isParty(OperationalDataRecord record) {
             return isClientOf(record) || isServiceOf(record);
@@ -755,29 +546,6 @@ class SsMonitoringTest extends E2eTest {
         private boolean isServiceOf(OperationalDataRecord record) {
             return memberCode.equals(record.getServiceMemberCode())
                     && subsystemCode.equals(record.getServiceSubsystemCode());
-        }
-    }
-
-    private static final class MapNamespaceContext implements NamespaceContext {
-        private final Map<String, String> prefixToUri;
-
-        private MapNamespaceContext(Map<String, String> prefixToUri) {
-            this.prefixToUri = prefixToUri;
-        }
-
-        @Override
-        public String getNamespaceURI(String prefix) {
-            return prefixToUri.getOrDefault(prefix, XMLConstants.NULL_NS_URI);
-        }
-
-        @Override
-        public String getPrefix(String namespaceURI) {
-            return null;
-        }
-
-        @Override
-        public Iterator<String> getPrefixes(String namespaceURI) {
-            return Collections.emptyIterator();
         }
     }
 }

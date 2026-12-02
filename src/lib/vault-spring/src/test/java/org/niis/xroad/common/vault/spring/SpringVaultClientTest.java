@@ -37,16 +37,24 @@ import org.bouncycastle.operator.jcajce.JcaContentSignerBuilder;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.niis.xroad.common.core.exception.XrdRuntimeException;
 import org.niis.xroad.common.core.node.NodeIdentity;
 import org.niis.xroad.common.vault.AcmeAccountKey;
 import org.niis.xroad.common.vault.DsTlsEnrollmentMethod;
 import org.niis.xroad.common.vault.DsTlsEnrollmentStatus;
 import org.niis.xroad.common.vault.VaultClient;
 import org.springframework.vault.VaultException;
+import org.springframework.vault.core.VaultKeyValueMetadataOperations;
 import org.springframework.vault.core.VaultKeyValueOperations;
+import org.springframework.vault.core.VaultVersionedKeyValueOperations;
+import org.springframework.vault.support.VaultMetadataResponse;
 import org.springframework.vault.support.VaultResponse;
+import org.springframework.vault.support.Versioned;
 
 import java.math.BigInteger;
 import java.security.KeyPair;
@@ -59,6 +67,7 @@ import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -69,6 +78,7 @@ import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.niis.xroad.common.core.exception.ErrorCode.INVALID_RESPONSE;
 
 @ExtendWith(MockitoExtension.class)
 class SpringVaultClientTest {
@@ -77,7 +87,10 @@ class SpringVaultClientTest {
     private VaultKeyValueOperations vaultKeyValueOperations;
 
     @Mock
-    private VaultKeyValueOperations dsIssuerServiceVaultKeyValueOperations;
+    private VaultVersionedKeyValueOperations dsIssuerServiceVaultVersionedOperations;
+
+    @Mock
+    private VaultKeyValueMetadataOperations dsIssuerServiceVaultMetadataOperations;
 
     private final Map<String, Map<String, Object>> secretsByPath = new HashMap<>();
 
@@ -85,7 +98,8 @@ class SpringVaultClientTest {
 
     @BeforeEach
     void setUp() {
-        vaultClient = new SpringVaultClient(vaultKeyValueOperations, dsIssuerServiceVaultKeyValueOperations, null, Duration.ZERO);
+        lenient().when(dsIssuerServiceVaultVersionedOperations.opsForKeyValueMetadata()).thenReturn(dsIssuerServiceVaultMetadataOperations);
+        vaultClient = new SpringVaultClient(vaultKeyValueOperations, dsIssuerServiceVaultVersionedOperations, null, Duration.ZERO);
 
         lenient().doAnswer(invocation -> {
             String path = invocation.getArgument(0);
@@ -375,9 +389,9 @@ class SpringVaultClientTest {
 
     @Test
     void shouldKeepAdminAndManagementTlsKeysOfTwoNodesOnSeparatePaths() throws Exception {
-        var nodeA = new SpringVaultClient(vaultKeyValueOperations, dsIssuerServiceVaultKeyValueOperations,
+        var nodeA = new SpringVaultClient(vaultKeyValueOperations, dsIssuerServiceVaultVersionedOperations,
                 NodeIdentity.resolve("node_a"), Duration.ZERO);
-        var nodeB = new SpringVaultClient(vaultKeyValueOperations, dsIssuerServiceVaultKeyValueOperations,
+        var nodeB = new SpringVaultClient(vaultKeyValueOperations, dsIssuerServiceVaultVersionedOperations,
                 NodeIdentity.resolve("node_b"), Duration.ZERO);
         var keyA = tlsKey("CN=node-a");
         var keyB = tlsKey("CN=node-b");
@@ -403,17 +417,71 @@ class SpringVaultClientTest {
         assertThat(vaultClient.getAdminServiceTlsCredentials().getKey()).isEqualTo(key.getKey());
     }
 
-    @Test
-    void shouldReportDsIssuerServiceKeypairSecretExistsOnlyWhenTheSecretIsThere() {
-        var presentResponse = new VaultResponse();
-        presentResponse.setData(Map.of("private_key", "value"));
-        when(dsIssuerServiceVaultKeyValueOperations.get("ds/issuer-key")).thenReturn(presentResponse);
-        when(dsIssuerServiceVaultKeyValueOperations.get("ds/null-data-key")).thenReturn(new VaultResponse());
-        when(dsIssuerServiceVaultKeyValueOperations.get("ds/missing-key")).thenReturn(null);
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("existenceCheckCases")
+    void shouldReportDsIssuerServiceKeypairSecretExistsOnlyWhenTheCurrentVersionIsLive(
+            String caseName, String alias, VaultMetadataResponse metadataResponse, boolean expectedToExist) {
+        when(dsIssuerServiceVaultMetadataOperations.get("ds/" + alias)).thenReturn(metadataResponse);
 
-        assertThat(vaultClient.dsIssuerServiceKeypairSecretExists("issuer-key")).isTrue();
-        assertThat(vaultClient.dsIssuerServiceKeypairSecretExists("null-data-key")).isFalse();
-        assertThat(vaultClient.dsIssuerServiceKeypairSecretExists("missing-key")).isFalse();
+        assertThat(vaultClient.dsIssuerServiceKeypairSecretExists(alias)).isEqualTo(expectedToExist);
+
+        verify(dsIssuerServiceVaultVersionedOperations, never()).get(anyString());
+    }
+
+    private static Stream<Arguments> existenceCheckCases() {
+        return Stream.of(
+                Arguments.of("current version is live", "issuer-key",
+                        metadataResponse(1, versionMetadata(1, false, false)), true),
+                Arguments.of("no metadata at the path", "missing-key", null, false),
+                Arguments.of("metadata exists but no version was ever written", "metadata-only-key",
+                        metadataResponse(0), false),
+                Arguments.of("current version is soft-deleted", "soft-deleted-key",
+                        metadataResponse(1, versionMetadata(1, true, false)), false),
+                Arguments.of("current version is destroyed", "destroyed-key",
+                        metadataResponse(1, versionMetadata(1, false, true)), false),
+                Arguments.of("an older version is deleted, current version is live", "older-version-deleted-key",
+                        metadataResponse(2, versionMetadata(1, true, false), versionMetadata(2, false, false)), true),
+                Arguments.of("current version is listed first", "current-version-first-key",
+                        metadataResponse(2, versionMetadata(2, false, false), versionMetadata(1, true, false)), true)
+        );
+    }
+
+    @Test
+    void shouldPropagateADsIssuerServiceMetadataReadFailureRatherThanReportingAbsent() {
+        when(dsIssuerServiceVaultMetadataOperations.get("ds/failing-key")).thenThrow(new VaultException("permission denied"));
+
+        assertThatThrownBy(() -> vaultClient.dsIssuerServiceKeypairSecretExists("failing-key"))
+                .isInstanceOf(VaultException.class);
+    }
+
+    @Test
+    void shouldThrowWhenTheMetadataCurrentVersionHasNoEntryInTheVersionsList() {
+        when(dsIssuerServiceVaultMetadataOperations.get("ds/orphaned-current-version"))
+                .thenReturn(metadataResponse(2, versionMetadata(1, false, false)));
+
+        assertThatThrownBy(() -> vaultClient.dsIssuerServiceKeypairSecretExists("orphaned-current-version"))
+                .isInstanceOfSatisfying(XrdRuntimeException.class,
+                        e -> assertThat(e.isCausedBy(INVALID_RESPONSE)).isTrue());
+    }
+
+    private static VaultMetadataResponse metadataResponse(int currentVersion, Versioned.Metadata... versions) {
+        return VaultMetadataResponse.builder()
+                .createdTime(Instant.now())
+                .updatedTime(Instant.now())
+                .currentVersion(currentVersion)
+                .versions(List.of(versions))
+                .build();
+    }
+
+    private static Versioned.Metadata versionMetadata(int version, boolean deleted, boolean destroyed) {
+        var builder = Versioned.Metadata.builder()
+                .createdAt(Instant.now())
+                .version(Versioned.Version.from(version))
+                .destroyed(destroyed);
+        if (deleted) {
+            builder.deletedAt(Instant.now());
+        }
+        return builder.build();
     }
 
     private static InternalSSLKey tlsKey(String subjectName) throws Exception {

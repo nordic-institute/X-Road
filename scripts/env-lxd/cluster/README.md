@@ -1,6 +1,6 @@
 # LXD Central Server cluster
 
-A two-node Central Server cluster on LXD, built from the packages of this checkout. Both nodes use one PostgreSQL database. Patroni runs PostgreSQL on two hosts (one leader, one streaming replica) and fails over automatically. A haproxy host gives the cluster one name and one database write address.
+A two-node Central Server cluster on LXD, built from the packages of this checkout. Both nodes use one PostgreSQL database and share one OpenBao cluster: node 1 creates it and node 2 joins it with the product scripts (`secret-store-cluster-config.sh`, `secret-store-cluster-bundle.sh`). Patroni runs PostgreSQL on two hosts (one leader, one streaming replica) and fails over automatically. A haproxy host gives the cluster one name and one database write address.
 
 | Host | Role |
 |---|---|
@@ -8,10 +8,12 @@ A two-node Central Server cluster on LXD, built from the packages of this checko
 | `xrd-db1`, `xrd-db2` | PostgreSQL with Patroni, and etcd |
 | `xrd-cs-lb` | haproxy and the third etcd member |
 | `xrd-repo` | package repository, shared with the dev env |
+| `xrd-hurl` | runs hurl for the initialisation and the signing keys of the nodes; the dev env's own `xrd-hurl` when the cluster runs in the dev env |
 
 Limits:
 
-- Node 2 stops at OpenBao database creation until the OpenBao join and the Issuer Service database role handover land. It serves no admin API.
+- `start-cluster.sh` initialises both nodes through hurl (see [Initialisation](#initialisation)): instance identifier `DEV`, the development token PIN, token login through the admin API and signer autologin. The standalone cluster has no signing keys, CA, timestamping service or members, so it generates no global configuration. In the dev env profile, `setup.hurl` creates the signing keys of node 1 and `create-signing-keys.sh` those of the other nodes (see [Signing keys](#signing-keys)).
+- In the dev env profile, `start-env.sh` runs `start-cluster.sh --skip-init-nodes`, then `setup.hurl` (full setup through node 1), then `init-nodes.sh` for all nodes, then `create-signing-keys.sh`. Both nodes end initialised, with an active signing key of each source.
 - The Linux variant has not been run on a Linux host.
 
 ## Start, re-run, tear down
@@ -38,7 +40,7 @@ Tear down:
 scripts/env-lxd/cluster/delete-cluster.sh
 ```
 
-This removes the cluster hosts and keeps `xrd-repo`. `scripts/env-lxd/scripts/delete-env.sh` removes every `xrd-*` container.
+This removes the cluster hosts and keeps `xrd-repo`. It removes `xrd-hurl` only when `start-cluster.sh` created it for the cluster (LXD config `user.xroad-cluster-hurl` is `true`); the dev env's `xrd-hurl` stays. `scripts/env-lxd/scripts/delete-env.sh` removes every `xrd-*` container.
 
 ### Linux
 
@@ -64,22 +66,72 @@ Copy a sample before you change it: `config/custom/` ignores every file that is 
 | `xrd-cs-lb.lxd` | cluster name: the LXD name of `xrd-cs-lb`; haproxy passes ports 80, 6183, 6185 and 6187 to both nodes |
 | `xrd-cs-lb.lxd:5432` | PostgreSQL write address: always the Patroni leader |
 | `xrd-cs-lb.lxd:5433` | PostgreSQL read-only address: a streaming replica; refuses connections while only the leader runs |
-| `https://xrd-cs1.lxd:4000` | Central Server admin UI of node 1; node 2 has none yet |
+| `https://xrd-cs1.lxd:4000` | Central Server admin UI of node 1; node 2 serves its own at `https://xrd-cs2.lxd:4000` |
 
 `start-cluster.sh` prints these at the end.
 
 A node serves the Issuer Service ports only with an Issuer Service TLS certificate. With `cs_ds_tls_throwaway=true` (default) the playbook issues it from a throwaway CA. The dev env profile sets it to `false`, because `setup.hurl` issues the certificate from the test CA.
 
+## Initialisation
+
+Ansible only installs the Central Server. `init-nodes.sh` initialises the nodes afterwards, one node at a time in inventory order, with the hurl scenario [`development/hurl/scenarios/cs-node-init.hurl`](../../../development/hurl/scenarios/cs-node-init.hurl). `start-cluster.sh` runs it after the playbook. The script runs hurl inside the `hurl_servers` host of the inventory (`xrd-hurl`), which the playbook creates when it is absent and installs hurl on. It sends the scenario and the two secrets on the standard input, so no secret is on a command line, and hurl redacts them in its output. The scenario is not in the hurl host's scenario directory, so `run-hurl.sh` never adds it to `setup.hurl`.
+
+The scenario logs in to the admin API, waits until the initialisation status is known, sends the initialisation request without retries, and accepts the answers 200 (initialised now) and 409 (already initialised, or a failed token initialisation). It then asserts that the status is `INITIALIZED`, that the instance identifier is the expected one and that the Central Server address is not empty, so a 409 after a failed token initialisation fails the run. It then logs in software token `0` (any answer is accepted: an active token refuses the login), sets the shared `xroad.signer.autologin.enabled` row to `true` through `PATCH /api/v1/system/property`, and waits until token `0` is logged in. The token login stores the PIN under `signer/token-pins/<node>/` in OpenBao, which the autologin of a restarted signer reads. The signer is not restarted; `check-signer-restart.sh` proves the autologin.
+
+The scenario is the contract between the environments that run it. Run it with `hurl --test --insecure --connect-timeout 15` on the scenario file, once per node:
+
+| Name | Kind | Meaning |
+|---|---|---|
+| `cs_node_host` | variable (`--variable`) | admin API host of the node; also stored as its Central Server address, so it is the node's own host name, never the cluster name |
+| `cs_admin_user` | variable | admin user name |
+| `cs_instance_identifier` | variable | instance identifier of the Central Server |
+| `cs_admin_password` | secret (`HURL_SECRET_cs_admin_password`) | admin password |
+| `cs_token_pin` | secret (`HURL_SECRET_cs_token_pin`) | software token PIN; it must not contain `"` or `\`, because the scenario writes it into a JSON string |
+
+`init-nodes.sh` takes these values as follows:
+
+| Name | Source |
+|---|---|
+| `cs_node_host` | the node's address (`<node>.lxd`) |
+| `cs_admin_user` | `XROAD_ADMIN_USER`, default `xrd` |
+| `cs_instance_identifier` | `xroad_cs_instance_identifier` of the inventory, default `DEV` |
+| `cs_admin_password` | `XROAD_ADMIN_PASSWORD`, else `xroad_cs_admin_password` of the inventory, else the development default |
+| `cs_token_pin` | `cs_cluster_token_pin` of the inventory (a throwaway development value); the script stops when it is empty or has a `"` or `\` |
+
+`start-cluster.sh --skip-init-nodes` leaves the nodes uninitialised; run `init-nodes.sh` later. A run of `start-cluster.sh` or `init-nodes.sh` on an initialised cluster changes nothing: the scenario answers 409 and its status assertions hold.
+
+`check-signer-restart.sh` needs an initialised cluster. It waits for all software tokens to be logged in before the first restart and fails with a message about this precondition when they are not.
+
+## Signing keys
+
+A Central Server node generates global configuration only when it has an active INTERNAL and an active EXTERNAL configuration signing key, and signing keys belong to one node. `setup.hurl` creates the keys on the node it talks to (node 1). `create-signing-keys.sh` creates them on every other node of `cs_nodes`, with the hurl scenario [`development/hurl/scenarios/cs-node-signing-keys.hurl`](../../../development/hurl/scenarios/cs-node-signing-keys.hurl). `start-env.sh --profile=cluster` runs it after `init-nodes.sh`. Without keys a node never writes `/etc/xroad/globalconf`, and its Issuer Service has an empty trust list. The standalone `start-cluster.sh` does not run it.
+
+The script finds the node of `setup.hurl` by the `cs_host` value in `/opt/hurl/scenario/vars.env` on the hurl host and compares it with the address of each node; it stops when no node matches. For each other node it stops when the software token is not logged in (run `init-nodes.sh` first), reads the keys of token `0` through the admin API of that node, and runs the scenario through the same transport as `init-nodes.sh` (standard input, no secret on a command line). The first key of a source that a node gets becomes its active key, so the scenario does not activate anything; it asserts that each source has an active key.
+
+The script is safe to re-run. It leaves a source alone when the node already has a key for it, and it does nothing for a node that has both. The check is in the script because the tokens response has no boolean for "has a key of this source" and hurl has no filter that turns a count into a boolean; the script passes its result to the scenario as the variables `skip_internal_key` and `skip_external_key`, which the scenario uses in the `skip` option of the key requests.
+
+| Name | Kind | Meaning |
+|---|---|---|
+| `cs_node_host` | variable | admin API host of the node |
+| `cs_admin_user` | variable | admin user name |
+| `skip_internal_key`, `skip_external_key` | variable | `true` leaves that source alone |
+| `cs_admin_password` | secret (`HURL_SECRET_cs_admin_password`) | admin password |
+
+A Security Server reads only the sources in its configuration anchor. The anchor that `setup.hurl` stores lists node 1, so the Security Servers do not read the global configuration of the other nodes, and the other nodes only keep their own copy current.
+
 ## Check and fault steps
 
 ```
 scripts/env-lxd/cluster/check-cluster.sh
-scripts/env-lxd/cluster/fault-step.sh [--dry-run] <action> <host> [<service>]
+scripts/env-lxd/cluster/check-signer-restart.sh [--dry-run]
+scripts/env-lxd/cluster/fault-step.sh [--dry-run] [--start-again] <action> <host> [<service>]
 ```
 
-`check-cluster.sh` verifies the running cluster against the inventory and exits non-zero on any failure. Each run leaves a row in the table `cluster_probe` of the `postgres` database and the member class `CLUSTERPROBE` in the Central Server.
+`check-cluster.sh` verifies the running cluster against the inventory and exits non-zero on any failure. It checks the Patroni, etcd and database state, the Central Server nodes and the shared OpenBao cluster: every node runs OpenBao, HA is on, exactly one node is active and the others are standby, and the tokens, certificates and secrets of each node are as expected. A node whose software token is not initialised, that holds no `signer/token-pins/<node>/`, or whose token is not logged in fails the check, and every node must report the instance identifier of the inventory (`xroad_cs_instance_identifier`, default `DEV`); an empty or different value fails. A failed read of the identifier exits 2. Each run leaves a row in the table `cluster_probe` of the `postgres` database and the member class `CLUSTERPROBE` in the Central Server.
 
-`fault-step.sh` is the only supported way to change a running cluster. `<host>` is a cluster host name. Each action waits for its state (at most `FAULT_STEP_TIMEOUT` seconds) and fails with a message otherwise. Repeating a node or service action that already reached its state changes nothing and exits 0. `db-switchover` and `db-promote` exit 1 and change nothing when the host already leads. `--dry-run` prints the commands and changes nothing.
+`check-signer-restart.sh` first waits until the software tokens of all nodes are logged in; it fails when they are not (see [Initialisation](#initialisation)). It then restarts `xroad-signer` on each Central Server node in turn, through `fault-step.sh service-stop` and `service-start`, and after each restart waits until the software tokens of all nodes are logged in. When a stop or a start fails, it restarts no further node and exits 1. It proves the node-scoped PIN path and the signer autologin. It runs on the lxd backend and with `CLUSTER_BACKEND_FILE`. `--dry-run` changes nothing and reads no token. It prints the planned wait, then for each node the stop step as a command and a start step that reports the unit as already active (the unit still runs), followed by the planned wait. It still needs the hosts running.
+
+`fault-step.sh` is the only supported way to change a running cluster. `<host>` is a cluster host name. Each action waits for its state (at most `FAULT_STEP_TIMEOUT` seconds) and fails with a message otherwise. Repeating a node or service action that already reached its state changes nothing and exits 0. `db-switchover`, `db-promote` and `openbao-failover` exit 1 and change nothing when the host already leads. `--dry-run` prints the commands and changes nothing.
 
 | Action | Effect |
 |---|---|
@@ -91,10 +143,11 @@ scripts/env-lxd/cluster/fault-step.sh [--dry-run] <action> <host> [<service>]
 | `service-start <host> <service>` | start one systemd unit |
 | `db-switchover <replica-host>` | planned handover of the database leadership to the replica |
 | `db-promote <replica-host>` | forced failover to the replica |
+| `openbao-failover <node>` | stop the `openbao` unit of the node that holds the active OpenBao and wait until the OpenBao of the standby `<node>` is active; `--start-again` starts the stopped one again and waits until it is a standby; when the standby does not become active in time, the stopped one stays stopped: start it with `service-start <host> openbao` |
 
 Exit codes: 0 state reached, 1 failed or timed out, 2 unknown action, host or service, or wrong arguments (nothing changed).
 
-What to wait for after a fault (Patroni `ttl` 30 s, `loop_wait` 10 s): the write address works again within 15 s after `db-switchover`, `db-promote` or `node-stop` of the leader, and within 50 s after `node-freeze` of the leader.
+What to wait for after a fault (Patroni `ttl` 30 s, `loop_wait` 10 s): the write address works again within 15 s after `db-switchover`, `db-promote` or `node-stop` of the leader, and within 50 s after `node-freeze` of the leader. `openbao-failover` waits at most `FAULT_STEP_TIMEOUT` seconds (default 180) for the OpenBao of `<node>` to become active. With `--start-again` it waits at most the same time for the stopped OpenBao to become a standby.
 
 The first Central Server admin API change after a failover may need a retry. `check-cluster.sh` waits for Patroni and for that change (see the wait variables below).
 
@@ -106,9 +159,12 @@ The first Central Server admin API change after a failover may need a retry. `ch
 | `--custom-inventory` | none | `start-env.sh` option: dev env host inventory for the profile |
 | `package_source` | `local` | `-e package_source=remote -e xroad_package_repo="deb ..."` takes packages from a remote repository, skips the local package check and does not create the package repository container |
 | `cs_ds_tls_throwaway` | `true` | `-e cs_ds_tls_throwaway=false` leaves the Issuer Service TLS certificate to the caller |
+| `--skip-init-nodes` | off | `start-cluster.sh` option: do not run `init-nodes.sh` after the playbook (`start-env.sh --profile=cluster` passes it and runs `init-nodes.sh` itself after `setup.hurl`) |
+| `xroad_cs_instance_identifier`, `cs_cluster_token_pin` | `DEV`, a development PIN | inventory values that `init-nodes.sh` reads; `check-cluster.sh` reads the identifier |
+| `RESTART_PROOF_WAIT` | 120 | seconds `check-signer-restart.sh` waits for the tokens before the first restart and after each restart |
 | `FAULT_STEP_TIMEOUT` | 180 | seconds each fault step waits |
 | `CHECK_PATRONI_WAIT`, `CHECK_CS_WRITE_WAIT` | 120 | seconds `check-cluster.sh` waits for Patroni to converge, and for the admin API (HA node name, then the change) |
-| `XROAD_ADMIN_USER`, `XROAD_ADMIN_PASSWORD` | `xrd`, `xroad_cs_admin_password` of the inventory, else the development default | admin login of `check-cluster.sh` |
+| `XROAD_ADMIN_USER`, `XROAD_ADMIN_PASSWORD` | `xrd`, `xroad_cs_admin_password` of the inventory, else the development default | admin login of `init-nodes.sh`, `check-cluster.sh` and `check-signer-restart.sh` |
 | `FAULT_STEP_BACKEND`, `CLUSTER_BACKEND_FILE` | `lxd`, none | another backend: a shell file that defines `<name>_*` functions; run with `FAULT_STEP_BACKEND=<name> CLUSTER_BACKEND_FILE=<path>`; the functions are listed in the headers of `cluster-transport.sh` and `fault-step.sh` |
 
-Extra arguments of `start-cluster.sh` go to `ansible-playbook`; the other variables of the inventory (`inventory.yml`) can be set the same way with `-e`.
+Extra arguments of `start-cluster.sh` go to `ansible-playbook`; the other variables of the inventory (`inventory.yml`) can be set the same way with `-e`. The exception is `xroad_cs_admin_password`, `xroad_cs_instance_identifier` and `cs_cluster_token_pin`: `init-nodes.sh` reads them from the inventory only, so while the initialisation will run, `start-cluster.sh` stops before it touches the env when an argument names one of them (`-e name=value`, `--extra-vars=...` and JSON forms). It does not read an `-e @file` argument; keep these three out of such a file. With `--skip-init-nodes` the arguments go to Ansible unchanged. The preview and listing options `-C`, `--check`, `--syntax-check`, `--list-tasks`, `--list-hosts`, `--list-tags` and `--version` skip the initialisation too, because a preview must not change the cluster.
