@@ -37,6 +37,9 @@ import java.time.Duration;
  */
 public interface E2eEnvironment {
 
+    /** The serverconf cache period the compose seed, the Sidecar e2e config and the LXD playbook set. */
+    Duration E2E_SERVERCONF_CACHE_PERIOD = Duration.ofSeconds(2);
+
     /**
      * Resolves a service's reachable host and port from (env, service, port).
      */

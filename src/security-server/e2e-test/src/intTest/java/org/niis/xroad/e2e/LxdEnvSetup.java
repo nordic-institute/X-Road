@@ -38,6 +38,7 @@ import java.net.Socket;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -102,6 +103,11 @@ public class LxdEnvSetup extends BaseComposeSetup
     @Override
     public String securityServerAddress(String env) {
         return resolveHost(env);
+    }
+
+    @Override
+    public Duration serverConfCachePeriod() {
+        return E2E_SERVERCONF_CACHE_PERIOD;
     }
 
     @Override
