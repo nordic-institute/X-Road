@@ -38,6 +38,7 @@ import org.apache.http.impl.client.HttpClients;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.MockedStatic;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -345,6 +346,72 @@ class DiagnosticConnectionServiceTest {
             assertThat(status.getStatus()).isEqualTo(DiagnosticStatus.OK);
             assertThat(status.getErrorCode()).isNull();
             assertThat(status.getErrorMetadata()).isEmpty();
+        }
+    }
+
+    @Test
+    void getOtherSecurityServerStatusWithRestSendsEncodedPathAndHeaders() throws Exception {
+        var special = "a/b?c#d%e f";
+        var encoded = "a%2Fb%3Fc%23d%25e%20f";
+        var client = ClientId.Conf.create("CI" + special, "CC" + special, "CM" + special, "CS" + special);
+        var target = ClientId.Conf.create("TI" + special, "TC" + special, "TM" + special, "TS" + special);
+        var securityServer = SecurityServerId.Conf.create("SI" + special, "SC" + special, "SM" + special, "SS" + special);
+        CloseableHttpClient httpClient = mock(CloseableHttpClient.class);
+        CloseableHttpResponse httpResponse = mock(CloseableHttpResponse.class);
+        StatusLine statusLine = mock(StatusLine.class);
+        ArgumentCaptor<HttpGet> requestCaptor = ArgumentCaptor.forClass(HttpGet.class);
+
+        when(adminServiceProperties.getProxyServerUrl()).thenReturn("https://localhost:8443");
+        when(statusLine.getStatusCode()).thenReturn(200);
+        when(httpResponse.getStatusLine()).thenReturn(statusLine);
+        when(httpClient.execute(requestCaptor.capture())).thenReturn(httpResponse);
+
+        try (MockedStatic<HttpClients> httpClientsMock = org.mockito.Mockito.mockStatic(HttpClients.class)) {
+            HttpClientBuilder builder = mock(HttpClientBuilder.class);
+            httpClientsMock.when(HttpClients::custom).thenReturn(builder);
+
+            doReturn(builder).when(builder).setSSLSocketFactory(any());
+            doReturn(builder).when(builder).setDefaultRequestConfig(any());
+            doReturn(builder).when(builder).disableAutomaticRetries();
+            doReturn(httpClient).when(builder).build();
+
+            var status = service.getOtherSecurityServerStatus(ServiceProtocolType.REST, client, target, securityServer);
+
+            assertThat(status.getStatus()).isEqualTo(DiagnosticStatus.OK);
+        }
+
+        HttpGet sent = requestCaptor.getValue();
+        assertThat(sent.getURI().getRawPath()).isEqualTo("/r1/TI" + encoded + "/TC" + encoded + "/TM" + encoded
+                + "/TS" + encoded + "/listMethods");
+        assertThat(sent.getURI().getRawQuery()).isNull();
+        assertThat(sent.getURI().getRawFragment()).isNull();
+        assertThat(sent.getFirstHeader("X-Road-Client").getValue())
+                .isEqualTo("CI" + encoded + "/CC" + encoded + "/CM" + encoded + "/CS" + encoded);
+        assertThat(sent.getFirstHeader("X-Road-Security-Server").getValue())
+                .isEqualTo("SI" + encoded + "/SC" + encoded + "/SM" + encoded + "/SS" + encoded);
+    }
+
+    @Test
+    void getOtherSecurityServerStatusWithRestAndTargetWithoutSubsystemThenReturnCleanError() throws Exception {
+        CloseableHttpClient httpClient = mock(CloseableHttpClient.class);
+        var targetWithoutSubsystem = ClientId.Conf.create("DEV", "COM", "1234");
+
+        try (MockedStatic<HttpClients> httpClientsMock = org.mockito.Mockito.mockStatic(HttpClients.class)) {
+            HttpClientBuilder builder = mock(HttpClientBuilder.class);
+            httpClientsMock.when(HttpClients::custom).thenReturn(builder);
+
+            doReturn(builder).when(builder).setSSLSocketFactory(any());
+            doReturn(builder).when(builder).setDefaultRequestConfig(any());
+            doReturn(builder).when(builder).disableAutomaticRetries();
+            doReturn(httpClient).when(builder).build();
+
+            var status = service.getOtherSecurityServerStatus(ServiceProtocolType.REST, CLIENT_ID, targetWithoutSubsystem,
+                    SECURITY_SERVER_ID);
+
+            assertThat(status.getStatus()).isEqualTo(DiagnosticStatus.ERROR);
+            assertThat(status.getErrorCode()).isEqualTo("invalid_request");
+            assertThat(status.getErrorMetadata()).isNotEmpty()
+                    .allSatisfy(m -> assertThat(m).doesNotContainIgnoringCase("null"));
         }
     }
 

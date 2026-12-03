@@ -29,7 +29,6 @@ import ee.ria.xroad.common.identifier.ClientId;
 import ee.ria.xroad.common.identifier.SecurityServerId;
 import ee.ria.xroad.common.identifier.ServiceId;
 import ee.ria.xroad.common.message.ProtocolVersion;
-import ee.ria.xroad.common.message.RestMessage;
 import ee.ria.xroad.common.message.Soap;
 import ee.ria.xroad.common.message.SoapBuilder;
 import ee.ria.xroad.common.message.SoapFault;
@@ -344,24 +343,12 @@ public class DiagnosticConnectionService {
     }
 
     private HttpGet getRestHttpGet(ClientId clientId, ClientId targetClientId, SecurityServerId securityServerId) {
-        HttpGet request = new HttpGet(URI.create(adminServiceProperties.getProxyServerUrl() + getRestPath(targetClientId)));
+        HttpGet request = new HttpGet(URI.create(adminServiceProperties.getProxyServerUrl()
+                + DiagnosticRestRequestEncoder.listMethodsPath(targetClientId)));
         request.setProtocolVersion(org.apache.http.HttpVersion.HTTP_1_1);
         request.addHeader("accept", "application/json");
-        request.addHeader(HEADER_SECURITY_SERVER, String.format("%s/%s/%s/%s",
-                securityServerId.getXRoadInstance(),
-                securityServerId.getMemberClass(),
-                securityServerId.getMemberCode(),
-                securityServerId.getServerCode()));
-        request.addHeader(HEADER_CLIENT_ID, clientId.getSubsystemCode() != null
-                ? String.format("%s/%s/%s/%s",
-                clientId.getXRoadInstance(),
-                clientId.getMemberClass(),
-                clientId.getMemberCode(),
-                clientId.getSubsystemCode())
-                : String.format("%s/%s/%s",
-                clientId.getXRoadInstance(),
-                clientId.getMemberClass(),
-                clientId.getMemberCode()));
+        request.addHeader(HEADER_SECURITY_SERVER, DiagnosticRestRequestEncoder.securityServerHeaderValue(securityServerId));
+        request.addHeader(HEADER_CLIENT_ID, DiagnosticRestRequestEncoder.clientHeaderValue(clientId));
         return request;
     }
 
@@ -388,15 +375,6 @@ public class DiagnosticConnectionService {
         } catch (IllegalAccessException | SOAPException | JAXBException | IOException e) {
             throw XrdRuntimeException.systemException(e);
         }
-    }
-
-    private static String getRestPath(ClientId clientId) {
-        return String.format("/r%d/%s/%s/%s/%s/listMethods",
-                RestMessage.PROTOCOL_VERSION,
-                clientId.getXRoadInstance(),
-                clientId.getMemberClass(),
-                clientId.getMemberCode(),
-                clientId.getSubsystemCode());
     }
 
     private CertValidation validateAuthCert() {
