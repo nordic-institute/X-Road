@@ -47,5 +47,6 @@ xroad_cs_admin_api_no_log: true
 # mutual TLS, XRDADR-45) to the e2e test runner: seeds xroad.common-rpc.use-tls=false through the
 # centerui configuration_properties table and binds the shared gRPC server to every interface
 # (XROAD_DS_RPC_HOST). Off by default (the packaged loopback-bound, TLS listener stands); the LXD
-# e2e inventory turns it on, mirroring the Kubernetes e2e chart's central_server_issuer_provisioning_exposed.
+# e2e inventory turns it on, mirroring the Kubernetes e2e role's central_server_issuer_provisioning_exposed,
+# a role variable that feeds the chart values template.
 xroad_cs_issuer_provisioning_exposed: false

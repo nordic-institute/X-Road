@@ -208,7 +208,7 @@
       - xroad.common-rpc.use-tls
   register: cs_common_rpc_use_tls_current
   changed_when: false
-  failed_when: cs_common_rpc_use_tls_current.rc == 2
+  failed_when: cs_common_rpc_use_tls_current.rc not in [0, 1]
   when: xroad_cs_issuer_provisioning_exposed | bool
 
 - name: seed xroad.common-rpc.use-tls=false for the e2e test runner's plaintext gRPC client
