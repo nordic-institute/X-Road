@@ -5647,6 +5647,8 @@ components:
           $ref: '#/components/schemas/CertificateDetails'
         system_did_registration:
           $ref: '#/components/schemas/SystemDidRegistrationDetails'
+        member_did_registration:
+          $ref: '#/components/schemas/MemberDidRegistrationDetails'
     SystemDidRegistrationDetails:
       type: object
       description: >-
@@ -5665,6 +5667,46 @@ components:
       required:
         - system_did
         - dsp_base_url
+    MemberDidRegistrationDetails:
+      type: object
+      description: >-
+        The entries that a member DID registration request submitted, each with its stored result. Present in the
+        detailed view only for MEMBER_DID_REGISTRATION_REQUEST requests that have stored entries, absent for
+        every other request.
+      properties:
+        entries:
+          type: array
+          readOnly: true
+          description: One item per submitted entry, in request order
+          items:
+            $ref: '#/components/schemas/MemberDidRegistrationDetailsEntry'
+      required:
+        - entries
+    MemberDidRegistrationDetailsEntry:
+      type: object
+      properties:
+        member_id:
+          type: string
+          readOnly: true
+          description: Encoded member ID
+          example: DEV:COM:222
+        member_name:
+          type: string
+          readOnly: true
+          description: Name of the member, absent when the member is not registered
+        did:
+          type: string
+          readOnly: true
+          description: DID submitted for the member
+        status:
+          $ref: '#/components/schemas/MemberDidRegistrationStatus'
+        reason:
+          type: string
+          readOnly: true
+          description: Reason code, absent when the status is STORED or no result is stored
+      required:
+        - member_id
+        - did
     ManagementRequest:
       type: object
       description: Management request

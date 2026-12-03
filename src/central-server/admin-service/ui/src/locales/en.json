@@ -17,6 +17,14 @@
     "invalidUrl": "URL is invalid, examples of valid URL formats: 'http://www.example.com', 'https://www.example.com'",
     "description": "Use valid description characters only"
   },
+  "didResolution": {
+    "reason": {
+      "FETCH_FAILURE": "The DID document could not be fetched.",
+      "ID_MISMATCH": "The DID document belongs to another DID.",
+      "MALFORMED_DID": "The DID is malformed.",
+      "NO_DOCUMENT": "No DID document was found."
+    }
+  },
   "dsTlsCertificates": {
     "downloadSuccess": "Dataspace TLS certificate successfully downloaded",
     "generateCsr": {
@@ -439,6 +447,25 @@
     "clientRenameInformation": "Renamed client",
     "comments": "Comments",
     "expires": "Expires",
+    "memberDid": "DID",
+    "memberDidIdentifier": "Member Identifier",
+    "memberDidInformation": "Member DIDs Submitted for Registration",
+    "memberDidName": "Member Name",
+    "memberDidReason": "Reason",
+    "memberDidReasons": {
+      "CONFLICTING_DUPLICATE": "The request lists this member with more than one DID.",
+      "OWNER_CHANGED": "The security server is no longer registered under this owner.",
+      "RESOLVER_UNAVAILABLE": "The DID could not be resolved because the Issuer Service is unreachable.",
+      "SYSTEM_VALUES_NOT_STORED": "The SYSTEM DID of the security server must be registered first.",
+      "VALUE_DIFFERS": "The member has a different DID registered."
+    },
+    "memberDidResult": "Result",
+    "memberDidStatus": {
+      "FINAL_CONFLICT": "Final conflict",
+      "FIXABLE_CONFLICT": "Fixable conflict",
+      "NOT_RESOLVED": "Not resolved",
+      "STORED": "Stored"
+    },
     "ownerChangeInformation": "New Owner Submitted for Registration",
     "ownerClass": "Owner Class",
     "ownerCode": "Owner Code",
@@ -505,10 +532,7 @@
         "deleteMember": "Delete member",
         "editDid": {
           "check": {
-            "not_resolved_fetch_failure": "The member DID does not resolve: its DID document could not be fetched. You can still save.",
-            "not_resolved_id_mismatch": "The member DID does not resolve: the DID document belongs to another DID. You can still save.",
-            "not_resolved_malformed_did": "The member DID does not resolve: its DID document is malformed. You can still save.",
-            "not_resolved_no_document": "The member DID does not resolve: no DID document was found. You can still save.",
+            "not_resolved": "The member DID does not resolve. {reason} You can still save.",
             "resolved": "The member DID resolves.",
             "resolver_unavailable": "The member DID could not be checked because the Issuer Service is unreachable. You can still save."
           },
@@ -577,10 +601,7 @@
       "editAddress": {
         "addressField": "Security server address",
         "check": {
-          "not_resolved_fetch_failure": "The SYSTEM DID does not resolve: its DID document could not be fetched. You can still save.",
-          "not_resolved_id_mismatch": "The SYSTEM DID does not resolve: the DID document belongs to another DID. You can still save.",
-          "not_resolved_malformed_did": "The SYSTEM DID does not resolve: its DID document is malformed. You can still save.",
-          "not_resolved_no_document": "The SYSTEM DID does not resolve: no DID document was found. You can still save.",
+          "not_resolved": "The SYSTEM DID does not resolve. {reason} You can still save.",
           "resolved": "The SYSTEM DID resolves.",
           "resolver_unavailable": "The SYSTEM DID could not be checked because the Issuer Service is unreachable. You can still save."
         },

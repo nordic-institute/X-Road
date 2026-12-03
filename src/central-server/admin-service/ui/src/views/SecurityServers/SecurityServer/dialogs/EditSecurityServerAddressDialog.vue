@@ -113,7 +113,6 @@ import type { AxiosError } from 'axios';
 
 import DidCheckRow from '@/components/DidCheckRow.vue';
 import { useDidCheck } from '@/composables/use-did-check';
-import type { DidResolutionReason } from '@/openapi-types';
 import { useSecurityServer } from '@/store/modules/security-servers';
 import { addressChanged, hasStoredSystemPair } from '@/util/helpers';
 
@@ -142,13 +141,6 @@ const props = defineProps({
 
 const emits = defineEmits(['save', 'cancel']);
 
-const RESOLUTION_TEXT: Record<DidResolutionReason, string> = {
-  MALFORMED_DID: 'securityServers.dialogs.editAddress.check.not_resolved_malformed_did',
-  NO_DOCUMENT: 'securityServers.dialogs.editAddress.check.not_resolved_no_document',
-  ID_MISMATCH: 'securityServers.dialogs.editAddress.check.not_resolved_id_mismatch',
-  FETCH_FAILURE: 'securityServers.dialogs.editAddress.check.not_resolved_fetch_failure',
-};
-
 const hasSystemPair = hasStoredSystemPair(props.systemDid, props.dspBaseUrl);
 
 const { meta, errors, resetForm, setFieldError, defineField, handleSubmit } = useForm({
@@ -175,8 +167,8 @@ const { checking, outcome, check } = useDidCheck({
   resetOn: [securityServerAddress, systemDidInput, dspBaseUrlInput],
   texts: {
     resolved: 'securityServers.dialogs.editAddress.check.resolved',
+    notResolved: 'securityServers.dialogs.editAddress.check.not_resolved',
     resolverUnavailable: 'securityServers.dialogs.editAddress.check.resolver_unavailable',
-    resolution: RESOLUTION_TEXT,
   },
 });
 
