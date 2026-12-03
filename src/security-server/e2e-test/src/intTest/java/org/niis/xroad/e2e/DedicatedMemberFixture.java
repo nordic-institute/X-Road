@@ -25,7 +25,10 @@
  */
 package org.niis.xroad.e2e;
 
+import ee.ria.xroad.common.identifier.ClientId;
+
 import lombok.experimental.UtilityClass;
+import org.niis.xroad.ds.identity.ParticipantIdentifierScheme;
 import org.niis.xroad.e2e.AdminApi.AdminSession;
 
 import static org.niis.xroad.e2e.AdminApi.addLocalClient;
@@ -66,8 +69,18 @@ class DedicatedMemberFixture {
                 awaitClientRegistered(ss0BaseUrl, ss0Session, csBaseUrl, csSession, registeredClientId));
 
         then("the member's participant context and membership credential are provisioned", () ->
-                awaitMemberCredentialIssued(ss0BaseUrl, ss0Session, memberId));
+                awaitMemberCredentialIssued(ss0BaseUrl, ss0Session, memberCtxId(memberId)));
 
         return registeredClientId;
+    }
+
+    /**
+     * Derives {@code memberId}'s ({@code INSTANCE:CLASS:CODE}) participant context id the way the
+     * provisioning worker does, so a member code that needs percent-encoding still matches the
+     * provisioning status entry instead of never being found.
+     */
+    private static String memberCtxId(String memberId) {
+        var parts = memberId.split(":", -1);
+        return ParticipantIdentifierScheme.memberCtxId(ClientId.Conf.create(parts[0], parts[1], parts[2]));
     }
 }

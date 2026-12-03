@@ -39,6 +39,7 @@ import org.niis.xroad.e2e.container.E2eEnvSetup;
 import org.niis.xroad.e2e.container.SsStackSetup;
 import org.niis.xroad.test.apitest.core.restassured.RestAssuredFactory;
 
+import java.net.HttpURLConnection;
 import java.time.Duration;
 import java.util.regex.Pattern;
 
@@ -100,11 +101,7 @@ class SsCredentialRevocationTest extends E2eTest {
     private static final String CONTROL_X_ROAD_CLIENT =
             X_ROAD_INSTANCE + "/" + MEMBER_CLASS + "/" + CONTROL_MEMBER_CODE + "/" + CONTROL_SUBSYSTEM_CODE;
 
-    private static final int HTTP_OK = 200;
-    private static final int HTTP_INTERNAL_ERROR = 500;
-
     private static final String GET_RANDOM_SERVICE_CODE = "getRandom";
-    private static final String GET_RANDOM_RESPONSE_PATTERN = "(?s).*<.*getRandomResponse.*>.+</.*getRandomResponse.*>.*";
 
     /** The refusal code XRDADR-50 promises clients: {@code server.clientproxy.access_denied}. */
     private static final String EXPECTED_FAULT_CODE = SERVER_CLIENTPROXY_X + "." + ErrorCode.ACCESS_DENIED.code();
@@ -158,7 +155,7 @@ class SsCredentialRevocationTest extends E2eTest {
     @Test
     @DisplayName("Revoking one member's credential denies its calls through ss0 and leaves the control member unaffected")
     void revokingACredentialDeniesOnlyThatMember(E2eEnvironment env) {
-        Assumptions.assumeTrue(env instanceof E2eEnvSetup || env instanceof K8sEnvSetup || env instanceof LxdEnvSetup,
+        Assumptions.assumeTrue(env instanceof E2eEnvSetup || env instanceof DidResolutionOps,
                 () -> ("%s does not publish the Issuer Service's provisioning gRPC port; credential "
                         + "revocation is only wired for the Compose, Kubernetes and LXD e2e lanes")
                         .formatted(env.getClass().getSimpleName()));
@@ -209,15 +206,26 @@ class SsCredentialRevocationTest extends E2eTest {
         and("the revoked member's SOAP call is now denied with the access_denied fault", () ->
                 awaitSoapDenied(env, REVOKED_MEMBER_CODE, REVOKED_SUBSYSTEM_CODE));
 
-        and("the control member's REST call still succeeds", () -> assertSucceeds(env, CONTROL_X_ROAD_CLIENT));
+        and("the control member's REST call still succeeds", () -> assertSucceedsOnce(env, CONTROL_X_ROAD_CLIENT));
 
         and("the control member's SOAP call still succeeds", () ->
-                assertSoapSucceeds(env, CONTROL_MEMBER_CODE, CONTROL_SUBSYSTEM_CODE));
+                assertSoapSucceedsOnce(env, CONTROL_MEMBER_CODE, CONTROL_SUBSYSTEM_CODE));
     }
 
     private void assertSucceeds(E2eEnvironment env, String xRoadClient) {
         awaitCallSucceeds(() -> callService(env, SS0_ENV, xRoadClient, MOCK1_SERVICE_PATH),
                 BASELINE_POLL_TIMEOUT, BASELINE_POLL_INTERVAL);
+    }
+
+    /**
+     * Calls the provider through ss0 once, with no retry, and asserts the call succeeds: used for the
+     * control member's post-revoke check, so a wrong denial that clears before the next poll still fails
+     * the test.
+     */
+    private void assertSucceedsOnce(E2eEnvironment env, String xRoadClient) {
+        callService(env, SS0_ENV, xRoadClient, MOCK1_SERVICE_PATH)
+                .statusCode(HttpURLConnection.HTTP_OK)
+                .body("message", equalTo("Hello, world from POST service!"));
     }
 
     /**
@@ -232,7 +240,7 @@ class SsCredentialRevocationTest extends E2eTest {
                 .ignoreExceptions()
                 .untilAsserted(() ->
                         callService(env, SS0_ENV, xRoadClient, MOCK1_SERVICE_PATH)
-                                .statusCode(HTTP_INTERNAL_ERROR)
+                                .statusCode(HttpURLConnection.HTTP_INTERNAL_ERROR)
                                 .header(MimeUtils.HEADER_ERROR, equalTo(EXPECTED_FAULT_CODE))
                                 .body("type", equalTo(EXPECTED_FAULT_CODE)));
     }
@@ -244,8 +252,18 @@ class SsCredentialRevocationTest extends E2eTest {
                 .ignoreExceptions()
                 .untilAsserted(() ->
                         sendSoapRequest(env, memberCode, subsystemCode)
-                                .statusCode(HTTP_OK)
-                                .body(matchesPattern(GET_RANDOM_RESPONSE_PATTERN)));
+                                .statusCode(HttpURLConnection.HTTP_OK)
+                                .body(matchesPattern(SsProxyMessageFlowTest.GET_RANDOM_RESPONSE_PATTERN)));
+    }
+
+    /**
+     * Sends the SOAP request once, with no retry, and asserts the call succeeds: used for the control
+     * member's post-revoke check, so a wrong denial that clears before the next poll still fails the test.
+     */
+    private void assertSoapSucceedsOnce(E2eEnvironment env, String memberCode, String subsystemCode) {
+        sendSoapRequest(env, memberCode, subsystemCode)
+                .statusCode(HttpURLConnection.HTTP_OK)
+                .body(matchesPattern(SsProxyMessageFlowTest.GET_RANDOM_RESPONSE_PATTERN));
     }
 
     /**

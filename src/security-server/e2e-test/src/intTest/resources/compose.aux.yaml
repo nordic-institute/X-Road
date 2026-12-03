@@ -6,8 +6,9 @@ services:
       # The image's postinst already installs OpenBao's self-signed cert in the system trust store,
       # so this explicit path is belt-and-braces.
       - QUARKUS_VAULT_TLS_CA_CERT=/usr/local/share/ca-certificates/openbao.crt
-      # Issuer Service gRPC listener defaults to loopback; the e2e test runner is a separate container,
-      # so it must bind every interface to be reachable through the published port below.
+      # Issuer Service gRPC listener defaults to loopback; on Compose the test runner is the host JVM
+      # reaching the service through a Testcontainers-mapped port, so it must bind every interface to
+      # be reachable through the published port below.
       - XROAD_DS_RPC_HOST=0.0.0.0
     deploy:
       resources:

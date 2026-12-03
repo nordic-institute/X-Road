@@ -43,6 +43,7 @@ import org.niis.xroad.edc.issuer.provisioning.proto.RevokeCredentialReq;
 import java.net.HttpURLConnection;
 import java.time.Duration;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Supplier;
 
 /**
  * Revokes a member's membership credential at the Central Server's collocated Issuer Service, over a
@@ -79,9 +80,13 @@ final class IssuerRevokeClient implements AutoCloseable {
      *
      * <p>The dev Central Server image seeds {@code xroad.common-rpc.use-tls=false}
      * ({@code development/docker/central-server/files/etc/xroad/db-config-seed/10-central-server.properties})
-     * on the Compose and Kubernetes lanes; the LXD e2e inventory seeds the same row through ansible
-     * ({@code xroad_cs_issuer_provisioning_exposed}). Either way the Issuer Service's internal gRPC server
-     * runs without TLS, and the client connects in plaintext, the same way the Central Server's own admin
+     * on the Compose and Kubernetes lanes; the LXD e2e inventory seeds the same key through ansible
+     * ({@code xroad_cs_issuer_provisioning_exposed}), as a {@code configuration_properties} row that
+     * applies to the whole Central Server, not only the Issuer Service, and restarts every one of its
+     * gRPC peers ({@code xroad-signer}, {@code xroad-center}, {@code xroad-center-management-service},
+     * {@code xroad-center-registration-service}, {@code xroad-ds-issuer-service}) so none is left resolving
+     * TLS against a now-plaintext listener. Either way the Issuer Service's internal gRPC server runs
+     * without TLS, and the client connects in plaintext, the same way the Central Server's own admin
      * service connects to the Issuer Service.
      */
     static IssuerRevokeClient connect(E2eEnvironment env) {
@@ -128,6 +133,33 @@ final class IssuerRevokeClient implements AutoCloseable {
     }
 
     /**
+     * Polls {@code fetch} until it resolves a holder DID, and returns it. {@code fetch} returns the DID on
+     * success, or {@code null} plus the failure detail to report if the timeout is reached.
+     */
+    private String awaitHolderDid(Supplier<DidFetchAttempt> fetch, String memberClass, String memberCode, String didDocumentUrl) {
+        var holderDid = new AtomicReference<String>();
+        var lastDetail = new AtomicReference<>("");
+
+        try {
+            Awaitility.await()
+                    .pollInterval(DID_POLL_INTERVAL)
+                    .timeout(DID_POLL_TIMEOUT)
+                    .ignoreExceptions()
+                    .until(() -> {
+                        var attempt = fetch.get();
+                        lastDetail.set(attempt.failureDetail());
+                        holderDid.set(attempt.did());
+                        return holderDid.get() != null;
+                    });
+        } catch (ConditionTimeoutException e) {
+            throw new ConditionTimeoutException(
+                    "Timed out waiting for %s:%s's DID document at %s: %s"
+                            .formatted(memberClass, memberCode, didDocumentUrl, lastDetail.get()), e);
+        }
+        return holderDid.get();
+    }
+
+    /**
      * Curls the did:web endpoint from inside the identity hub's own container rather than through an
      * exposed port: {@code ds-identity-hub} sits on both {@code xrd-ss-network} and {@code xroad-network},
      * and the Compose lane's Testcontainers ambassador cannot join a container that is on more than one
@@ -136,30 +168,14 @@ final class IssuerRevokeClient implements AutoCloseable {
      */
     private String awaitHolderDidInContainer(E2eEnvSetup composeEnv, String didAuthority, String didDocumentUrl,
                                               String memberClass, String memberCode) {
-        var holderDid = new AtomicReference<String>();
-        var lastError = new AtomicReference<>("");
-
-        try {
-            Awaitility.await()
-                    .pollInterval(DID_POLL_INTERVAL)
-                    .timeout(DID_POLL_TIMEOUT)
-                    .ignoreExceptions()
-                    .until(() -> {
-                        var result = composeEnv.execInEnvContainer(SS0_ENV, SsStackSetup.DS_IDENTITY_HUB,
-                                "curl", "-sSfk", "--resolve", didAuthority + ":127.0.0.1", didDocumentUrl);
-                        if (result.getExitCode() != 0) {
-                            lastError.set(result.getStderr());
-                            return false;
-                        }
-                        holderDid.set(JsonPath.from(result.getStdout()).getString("id"));
-                        return holderDid.get() != null;
-                    });
-        } catch (ConditionTimeoutException e) {
-            throw new ConditionTimeoutException(
-                    "Timed out waiting for %s:%s's DID document at %s: %s"
-                            .formatted(memberClass, memberCode, didDocumentUrl, lastError.get()), e);
-        }
-        return holderDid.get();
+        return awaitHolderDid(() -> {
+            var result = composeEnv.execInEnvContainer(SS0_ENV, SsStackSetup.DS_IDENTITY_HUB,
+                    "curl", "-sSfk", "--resolve", didAuthority + ":127.0.0.1", didDocumentUrl);
+            if (result.getExitCode() != 0) {
+                return new DidFetchAttempt(null, result.getStderr());
+            }
+            return new DidFetchAttempt(JsonPath.from(result.getStdout()).getString("id"), "");
+        }, memberClass, memberCode, didDocumentUrl);
     }
 
     /**
@@ -169,28 +185,16 @@ final class IssuerRevokeClient implements AutoCloseable {
      */
     private String awaitHolderDidViaResolutionOps(DidResolutionOps didResolution, String didDocumentUrl,
                                                    String memberClass, String memberCode) {
-        var holderDid = new AtomicReference<String>();
-        var lastStatus = new AtomicReference<>(-1);
+        return awaitHolderDid(() -> {
+            var response = didResolution.resolveDidDocument(SS0_ENV, didDocumentUrl);
+            if (response.status() != HttpURLConnection.HTTP_OK) {
+                return new DidFetchAttempt(null, "last status " + response.status());
+            }
+            return new DidFetchAttempt(JsonPath.from(response.body()).getString("id"), "");
+        }, memberClass, memberCode, didDocumentUrl);
+    }
 
-        try {
-            Awaitility.await()
-                    .pollInterval(DID_POLL_INTERVAL)
-                    .timeout(DID_POLL_TIMEOUT)
-                    .ignoreExceptions()
-                    .until(() -> {
-                        var response = didResolution.resolveDidDocument(SS0_ENV, didDocumentUrl);
-                        lastStatus.set(response.status());
-                        if (response.status() != HttpURLConnection.HTTP_OK) {
-                            return false;
-                        }
-                        holderDid.set(JsonPath.from(response.body()).getString("id"));
-                        return holderDid.get() != null;
-                    });
-        } catch (ConditionTimeoutException e) {
-            throw new ConditionTimeoutException(
-                    "Timed out waiting for %s:%s's DID document at %s: last status %d"
-                            .formatted(memberClass, memberCode, didDocumentUrl, lastStatus.get()), e);
-        }
-        return holderDid.get();
+    /** One holder DID fetch attempt: the resolved DID, or {@code null} plus the detail to report on timeout. */
+    private record DidFetchAttempt(String did, String failureDetail) {
     }
 }
