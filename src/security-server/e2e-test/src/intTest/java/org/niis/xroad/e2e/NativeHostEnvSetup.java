@@ -141,7 +141,7 @@ public abstract class NativeHostEnvSetup extends BaseComposeSetup
 
     @Override
     public boolean hasHost(String env) {
-        return hostShell.reachable(hostTargets.target(env));
+        return hostTargets.reachable(env, hostShell);
     }
 
     @Override

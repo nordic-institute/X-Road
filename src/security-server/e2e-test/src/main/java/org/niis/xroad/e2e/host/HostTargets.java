@@ -49,4 +49,18 @@ public record HostTargets(Map<String, String> targets) {
         }
         return target;
     }
+
+    /**
+     * Returns true when the logical host is mapped to a target.
+     */
+    public boolean hasTarget(String host) {
+        return targets.containsKey(host);
+    }
+
+    /**
+     * Returns true when the logical host is mapped and its target answers on the shell.
+     */
+    public boolean reachable(String host, HostShell shell) {
+        return hasTarget(host) && shell.reachable(target(host));
+    }
 }
