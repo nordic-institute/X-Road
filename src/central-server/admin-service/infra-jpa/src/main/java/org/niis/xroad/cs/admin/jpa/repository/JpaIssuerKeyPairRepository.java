@@ -48,7 +48,7 @@ import java.util.Optional;
 @RequiredArgsConstructor
 class JpaIssuerKeyPairRepository implements IssuerKeyPairRepository {
 
-    static final int SIGNING_STATE = 200;
+    private static final int SIGNING_STATE = 200;
 
     private final EntityManager entityManager;
 

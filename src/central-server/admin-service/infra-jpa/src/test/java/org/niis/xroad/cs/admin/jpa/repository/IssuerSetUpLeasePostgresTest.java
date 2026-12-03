@@ -40,7 +40,6 @@ import org.springframework.data.jpa.repository.support.JpaRepositoryFactory;
 import org.testcontainers.DockerClientFactory;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
-import java.sql.DriverManager;
 import java.time.Duration;
 import java.util.Optional;
 import java.util.concurrent.Callable;
@@ -89,7 +88,7 @@ class IssuerSetUpLeasePostgresTest {
 
     @BeforeEach
     void clearLeaseRow() throws Exception {
-        try (var connection = DriverManager.getConnection(POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword());
+        try (var connection = PostgresRepositoryTestSupport.connect(POSTGRES);
                 var statement = connection.createStatement()) {
             statement.execute("DELETE FROM " + IssuerSetUpLeaseEntity.TABLE_NAME);
         }
@@ -226,7 +225,7 @@ class IssuerSetUpLeasePostgresTest {
     }
 
     private long countRows() throws Exception {
-        try (var connection = DriverManager.getConnection(POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword());
+        try (var connection = PostgresRepositoryTestSupport.connect(POSTGRES);
                 var statement = connection.prepareStatement("select count(*) from " + IssuerSetUpLeaseEntity.TABLE_NAME)) {
             try (var resultSet = statement.executeQuery()) {
                 resultSet.next();
@@ -241,7 +240,7 @@ class IssuerSetUpLeasePostgresTest {
      * {@code 001-baseline.xml} declares a column of that type.
      */
     private static void createHstoreExtension() throws Exception {
-        try (var connection = DriverManager.getConnection(POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword());
+        try (var connection = PostgresRepositoryTestSupport.connect(POSTGRES);
                 var statement = connection.createStatement()) {
             statement.execute("CREATE EXTENSION IF NOT EXISTS hstore");
         }

@@ -55,7 +55,14 @@ class IssuerKeyPairRepositoryPostgresTest {
 
     private static final String ISSUER_SCHEMA = "ds-issuer-service";
     private static final String PARTICIPANT = "issuer";
+    private static final String OTHER_PARTICIPANT = "other-issuer";
     private static final int ROTATED_STATE = 300;
+
+    /**
+     * The Issuer Service's signing state value for {@code keypair_resource.state}, declared independently of
+     * the production constant so the test fails if the production value drifts from the Issuer Service's.
+     */
+    private static final int ISSUER_SERVICE_SIGNING_STATE = 200;
 
     private static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:16-alpine");
 
@@ -93,24 +100,24 @@ class IssuerKeyPairRepositoryPostgresTest {
 
     @Test
     void returnsTheAliasOfTheOnlyDefaultSigningKey() {
-        insertKeypairRow("signing-key", JpaIssuerKeyPairRepository.SIGNING_STATE, true, 1_000L);
+        insertKeypairRow("signing-key", ISSUER_SERVICE_SIGNING_STATE, true, 1_000L);
 
         assertThat(findSigningKeyAlias()).contains("signing-key");
     }
 
     @Test
     void returnsTheNewestDefaultSigningKeyAmongSeveralRows() {
-        insertKeypairRow("beta-older-key", JpaIssuerKeyPairRepository.SIGNING_STATE, true, 1_000L);
-        insertKeypairRow("zulu-newest-key", JpaIssuerKeyPairRepository.SIGNING_STATE, true, 2_000L);
-        insertKeypairRow("alpha-oldest-key", JpaIssuerKeyPairRepository.SIGNING_STATE, true, 500L);
+        insertKeypairRow("beta-older-key", ISSUER_SERVICE_SIGNING_STATE, true, 1_000L);
+        insertKeypairRow("zulu-newest-key", ISSUER_SERVICE_SIGNING_STATE, true, 2_000L);
+        insertKeypairRow("alpha-oldest-key", ISSUER_SERVICE_SIGNING_STATE, true, 500L);
 
         assertThat(findSigningKeyAlias()).contains("zulu-newest-key");
     }
 
     @Test
     void breaksATimestampTieByAlias() {
-        insertKeypairRow("zebra-key", JpaIssuerKeyPairRepository.SIGNING_STATE, true, 1_000L);
-        insertKeypairRow("alpha-key", JpaIssuerKeyPairRepository.SIGNING_STATE, true, 1_000L);
+        insertKeypairRow("zebra-key", ISSUER_SERVICE_SIGNING_STATE, true, 1_000L);
+        insertKeypairRow("alpha-key", ISSUER_SERVICE_SIGNING_STATE, true, 1_000L);
 
         assertThat(findSigningKeyAlias()).contains("alpha-key");
     }
@@ -118,10 +125,18 @@ class IssuerKeyPairRepositoryPostgresTest {
     @Test
     void ignoresNonDefaultAndNonSigningRows() {
         insertKeypairRow("rotated-key", ROTATED_STATE, true, 2_000L);
-        insertKeypairRow("published-key", JpaIssuerKeyPairRepository.SIGNING_STATE, false, 2_000L);
-        insertKeypairRow("signing-key", JpaIssuerKeyPairRepository.SIGNING_STATE, true, 1_000L);
+        insertKeypairRow("published-key", ISSUER_SERVICE_SIGNING_STATE, false, 2_000L);
+        insertKeypairRow("signing-key", ISSUER_SERVICE_SIGNING_STATE, true, 1_000L);
 
         assertThat(findSigningKeyAlias()).contains("signing-key");
+    }
+
+    @Test
+    void ignoresAnotherParticipantsNewerDefaultSigningKey() {
+        insertKeypairRow(PARTICIPANT, "requested-key-id", "requested-alias", ISSUER_SERVICE_SIGNING_STATE, true, 1_000L);
+        insertKeypairRow(OTHER_PARTICIPANT, "other-key-id", "other-alias", ISSUER_SERVICE_SIGNING_STATE, true, 2_000L);
+
+        assertThat(findSigningKeyAlias()).contains("requested-alias");
     }
 
     private Optional<String> findSigningKeyAlias() {
@@ -138,6 +153,10 @@ class IssuerKeyPairRepositoryPostgresTest {
     }
 
     private void insertKeypairRow(String alias, int state, boolean isDefaultPair, long timestamp) {
+        insertKeypairRow(PARTICIPANT, alias, alias, state, isDefaultPair, timestamp);
+    }
+
+    private void insertKeypairRow(String participant, String keyId, String alias, int state, boolean isDefaultPair, long timestamp) {
         try (var connection = PostgresRepositoryTestSupport.connect(POSTGRES);
                 var statement = connection.prepareStatement(
                         "INSERT INTO \"" + ISSUER_SCHEMA + "\".keypair_resource "
@@ -145,9 +164,9 @@ class IssuerKeyPairRepositoryPostgresTest {
                                 + "serialized_public_key, private_key_alias, state, usage) "
                                 + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")) {
             statement.setString(1, UUID.randomUUID().toString());
-            statement.setString(2, PARTICIPANT);
+            statement.setString(2, participant);
             statement.setLong(3, timestamp);
-            statement.setString(4, alias);
+            statement.setString(4, keyId);
             statement.setBoolean(5, isDefaultPair);
             statement.setString(6, "serialized-public-key");
             statement.setString(7, alias);
