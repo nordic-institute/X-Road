@@ -98,7 +98,7 @@ public class IdentityHubProvisioningExtension implements ServiceExtension {
                 DataSourceRegistry.DEFAULT_DATASOURCE, transactionContext, typeManager::getMapper, queryExecutor);
         grpcService = new IdentityHubProvisioningGrpcService(
                 participantContextService, new ParticipantMemberIdConfig(participantContextConfigService),
-                credentialRequestManager, recordsPurger, didResolverRegistry,
+                credentialRequestManager, recordsPurger, new CredentialStateLookup(credentialStore, monitor), didResolverRegistry,
                 new RpcResponseHandler(), monitor);
         grpcServiceRegistry.register(grpcService);
         monitor.info("Initialized extension: " + EXTENSION_NAME);

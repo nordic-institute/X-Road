@@ -68,8 +68,8 @@ public abstract class BaseComposeSetup {
     private static final int EXEC_TIMEOUT_SECONDS = 20;
     private static final int LOG_CAPTURE_TIMEOUT_SECONDS = 15;
     private static final int LOG_CAPTURE_TAIL_LINES = 2000;
-    private static final String COMPOSE_PROJECT_LABEL = "com.docker.compose.project";
-    private static final String COMPOSE_SERVICE_LABEL = "com.docker.compose.service";
+    protected static final String COMPOSE_PROJECT_LABEL = "com.docker.compose.project";
+    protected static final String COMPOSE_SERVICE_LABEL = "com.docker.compose.service";
     private static final Duration DEFAULT_GRACE_PERIOD = Duration.ofSeconds(5);
 
     protected final ApiTestCoreProperties coreProperties;

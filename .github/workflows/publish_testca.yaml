@@ -1,4 +1,4 @@
-name: Publish test CA image
+name: "Image: Test CA"
 on: 
   workflow_dispatch:
   push:

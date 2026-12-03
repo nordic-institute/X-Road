@@ -1,4 +1,4 @@
-name: Double Open Compliance Scan
+name: "CI: Compliance Scan"
 
 on:
   push:

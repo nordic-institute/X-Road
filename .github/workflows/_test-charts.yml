@@ -1,4 +1,4 @@
-name: Chart lint/template/smoke
+name: "Job: Chart Lint and Smoke"
 
 on:
   workflow_call:

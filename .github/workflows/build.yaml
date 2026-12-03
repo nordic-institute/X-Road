@@ -1,4 +1,4 @@
-name: Build and Test
+name: "CI: Build and Test"
 on:
   workflow_dispatch:
   # Capture this event so that gradle caches are updated when a PR is merged to develop

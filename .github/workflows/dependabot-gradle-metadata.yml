@@ -1,4 +1,4 @@
-name: Update Gradle Metadata (Dependabot)
+name: "Deps: Gradle Metadata"
 
 # Triggered when Dependabot pushes a Gradle dependency-update branch.
 # Regenerates verification-metadata.xml so that the main build workflow

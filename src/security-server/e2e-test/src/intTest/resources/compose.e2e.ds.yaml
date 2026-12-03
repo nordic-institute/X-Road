@@ -137,7 +137,7 @@ services:
         reservations:
           memory: 64M
         limits:
-          memory: 512M
+          memory: 768M
     depends_on:
       db-ds-control-plane-init:
         condition: service_completed_successfully
