@@ -40,6 +40,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.stream.Collectors;
 
 import static org.niis.xroad.test.apitest.core.container.BaseComposeSetup.COMPOSE_PROJECT_LABEL;
 
@@ -58,10 +59,10 @@ final class ContainerOomWatcher extends ResultCallback.Adapter<Event> {
     private static final String EXIT_CODE_ATTRIBUTE = "exitCode";
     private static final String NAME_ATTRIBUTE = "name";
     private static final String EXIT_ON_OUT_OF_MEMORY_ERROR_EXIT_CODE = "3";
-    private static final int PROJECT_SUFFIX_LENGTH = 6;
 
     private final String composeProjectPrefix;
-    private final List<String> findings = new CopyOnWriteArrayList<>();
+    private final List<Finding> findings = new CopyOnWriteArrayList<>();
+    private volatile String boundProject;
 
     static ContainerOomWatcher watch(DockerClient dockerClient, String composeProjectPrefix) {
         return dockerClient.eventsCmd()
@@ -71,11 +72,19 @@ final class ContainerOomWatcher extends ResultCallback.Adapter<Event> {
     }
 
     @Override
-    public void onNext(Event event) {
+    public synchronized void onNext(Event event) {
         classify(event).ifPresent(finding -> {
-            log.error(finding);
+            log.error(finding.message());
             findings.add(finding);
         });
+    }
+
+    /**
+     * Limits the watcher to the exact compose project and drops the findings of any other project.
+     */
+    synchronized void bindProject(String project) {
+        boundProject = project;
+        findings.removeIf(finding -> !project.equals(finding.project()));
     }
 
     /**
@@ -96,11 +105,11 @@ final class ContainerOomWatcher extends ResultCallback.Adapter<Event> {
     void failIfOutOfMemory() {
         if (!findings.isEmpty()) {
             throw new IllegalStateException("Containers ran out of memory during the run:\n"
-                    + String.join("\n", findings));
+                    + findings.stream().map(Finding::message).collect(Collectors.joining("\n")));
         }
     }
 
-    private Optional<String> classify(Event event) {
+    private Optional<Finding> classify(Event event) {
         var attributes = Optional.ofNullable(event.getActor())
                 .map(EventActor::getAttributes)
                 .orElse(Map.of());
@@ -111,25 +120,28 @@ final class ContainerOomWatcher extends ResultCallback.Adapter<Event> {
         var action = Optional.ofNullable(event.getAction()).orElse(event.getStatus());
         var container = attributes.getOrDefault(NAME_ATTRIBUTE, event.getId());
         if (ACTION_OOM.equals(action)) {
-            return Optional.of("Container %s was killed for memory (oom event) at %s"
-                    .formatted(container, time(event)));
+            return Optional.of(new Finding(project, "Container %s was killed for memory (oom event) at %s"
+                    .formatted(container, time(event))));
         }
         if (ACTION_DIE.equals(action)
                 && EXIT_ON_OUT_OF_MEMORY_ERROR_EXIT_CODE.equals(attributes.get(EXIT_CODE_ATTRIBUTE))) {
-            return Optional.of("Container %s exited on a Java OutOfMemoryError (die event, exit code %s) at %s"
-                    .formatted(container, EXIT_ON_OUT_OF_MEMORY_ERROR_EXIT_CODE, time(event)));
+            return Optional.of(new Finding(project,
+                    "Container %s exited on a Java OutOfMemoryError (die event, exit code %s) at %s"
+                            .formatted(container, EXIT_ON_OUT_OF_MEMORY_ERROR_EXIT_CODE, time(event))));
         }
         return Optional.empty();
     }
 
     /**
-     * Testcontainers names the compose project as the identifier plus {@value #PROJECT_SUFFIX_LENGTH} random
-     * characters, so a project that only starts with the prefix belongs to another stack.
+     * Before {@link #bindProject} any project that starts with the prefix may be this stack's; afterwards only the
+     * bound project is.
      */
     private boolean isProjectOfStack(String project) {
-        return project != null
-                && project.startsWith(composeProjectPrefix)
-                && project.length() == composeProjectPrefix.length() + PROJECT_SUFFIX_LENGTH;
+        if (project == null) {
+            return false;
+        }
+        var bound = boundProject;
+        return bound != null ? bound.equals(project) : project.startsWith(composeProjectPrefix);
     }
 
     private static String time(Event event) {
@@ -137,5 +149,8 @@ final class ContainerOomWatcher extends ResultCallback.Adapter<Event> {
             return Instant.ofEpochSecond(0, event.getTimeNano()).toString();
         }
         return event.getTime() != null ? Instant.ofEpochSecond(event.getTime()).toString() : "unknown time";
+    }
+
+    private record Finding(String project, String message) {
     }
 }

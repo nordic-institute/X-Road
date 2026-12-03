@@ -39,6 +39,7 @@ import org.niis.xroad.test.apitest.core.logging.ComposeLoggerFactory;
 import org.testcontainers.DockerClientFactory;
 import org.testcontainers.containers.ComposeContainer;
 import org.testcontainers.containers.Container;
+import org.testcontainers.containers.ContainerState;
 import org.testcontainers.containers.output.Slf4jLogConsumer;
 import org.testcontainers.utility.MountableFile;
 
@@ -48,6 +49,8 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.util.List;
+import java.util.Optional;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Executors;
@@ -93,6 +96,7 @@ public abstract class BaseComposeSetup {
             oomWatcher.close();
             throw t;
         }
+        bindOomWatcherToProject();
 
         dockerStatsMonitor = new DockerStatsMonitor();
         dockerStatsMonitor.start();
@@ -114,6 +118,44 @@ public abstract class BaseComposeSetup {
      * Testcontainers appends 6 random characters to it to form the compose project name.
      */
     protected abstract String composeProjectName();
+
+    /**
+     * Testcontainers does not expose the generated project name, so it is read from the label of a container
+     * that {@link ComposeContainer#getContainerByServiceName} resolves within this stack.
+     */
+    private void bindOomWatcherToProject() {
+        var project = resolveComposeProject();
+        if (project.isPresent()) {
+            oomWatcher.bindProject(project.get());
+        } else {
+            log.warn("Compose project of the stack not resolved; the out-of-memory watcher matches by prefix {}",
+                    composeProjectName());
+        }
+    }
+
+    private Optional<String> resolveComposeProject() {
+        var candidates = DockerClientFactory.lazyClient().listContainersCmd()
+                .withLabelFilter(List.of(COMPOSE_PROJECT_LABEL))
+                .exec();
+        for (var candidate : candidates) {
+            var labels = candidate.getLabels();
+            if (labels == null || !startsWith(labels.get(COMPOSE_PROJECT_LABEL), composeProjectName())) {
+                continue;
+            }
+            var service = labels.get(COMPOSE_SERVICE_LABEL);
+            if (service == null) {
+                continue;
+            }
+            var project = env.getContainerByServiceName(service)
+                    .map(ContainerState::getCurrentContainerInfo)
+                    .map(info -> info.getConfig().getLabels())
+                    .map(ownLabels -> ownLabels.get(COMPOSE_PROJECT_LABEL));
+            if (project.isPresent()) {
+                return project;
+            }
+        }
+        return Optional.empty();
+    }
 
     /**
      * Dumps the logs of every container in this compose stack to the same

@@ -34,13 +34,12 @@ public class TestPortUtils {
 
     static final int BAND_START = 20_000;
     static final int BAND_END_EXCLUSIVE = 30_000;
-    private static final Path LOCK_DIR = Path.of("/tmp/xroad-test-ports");
     private static final Path EPHEMERAL_RANGE_FILE = Path.of("/proc/sys/net/ipv4/ip_local_port_range");
 
     private static final TestPortAllocator ALLOCATOR = createAllocator();
 
     /**
-     * Get an available port that no other test JVM on this host gets. The port is not bound when returned.
+     * Get an available port that this JVM has not handed out before. The port is not bound when returned.
      */
     public static Integer findRandomPort() {
         return ALLOCATOR.next();
@@ -48,6 +47,6 @@ public class TestPortUtils {
 
     private static TestPortAllocator createAllocator() {
         TestPortAllocator.requireOutsideEphemeralRange(BAND_START, BAND_END_EXCLUSIVE, EPHEMERAL_RANGE_FILE);
-        return new TestPortAllocator(BAND_START, BAND_END_EXCLUSIVE, LOCK_DIR);
+        return new TestPortAllocator(BAND_START, BAND_END_EXCLUSIVE);
     }
 }

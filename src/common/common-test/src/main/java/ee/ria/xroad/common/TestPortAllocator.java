@@ -31,28 +31,22 @@ import lombok.RequiredArgsConstructor;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.net.ServerSocket;
-import java.nio.channels.FileChannel;
-import java.nio.channels.FileLock;
-import java.nio.channels.OverlappingFileLockException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardOpenOption;
-import java.util.HashMap;
-import java.util.Map;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.concurrent.ThreadLocalRandom;
 
 /**
- * Hands out ports from a fixed band. A port is handed out only after this JVM has not used it before, a file lock
- * in the lock directory is held for it, and a bind on it succeeded. The locks stay held until the JVM exits, so
- * test JVMs on the same host that share the lock directory never get the same port.
+ * Hands out ports from a fixed band, starting at a random offset. A port is handed out only when this JVM has not
+ * handed it out before and a bind on it succeeds.
  */
 @RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 final class TestPortAllocator {
 
     private final int bandStart;
     private final int bandEndExclusive;
-    private final Path lockDir;
-    private final Map<Integer, FileChannel> heldLocks = new HashMap<>();
+    private final Set<Integer> handedOut = new HashSet<>();
 
     /**
      * Fails when the band overlaps the Linux ephemeral port range. Does nothing where the range file is absent.
@@ -75,57 +69,17 @@ final class TestPortAllocator {
     }
 
     synchronized int next() {
-        try {
-            Files.createDirectories(lockDir);
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
         int size = bandEndExclusive - bandStart;
         int offset = ThreadLocalRandom.current().nextInt(size);
         for (int i = 0; i < size; i++) {
             int port = bandStart + (offset + i) % size;
-            if (!heldLocks.containsKey(port) && tryReserve(port)) {
+            if (!handedOut.contains(port) && isBindable(port)) {
+                handedOut.add(port);
                 return port;
             }
         }
         throw new IllegalStateException("Test port band " + bandStart + "-" + (bandEndExclusive - 1)
-                + " is exhausted: no port is free, unlocked and bindable");
-    }
-
-    private boolean tryReserve(int port) {
-        try {
-            FileChannel channel = FileChannel.open(lockDir.resolve(port + ".lock"),
-                    StandardOpenOption.CREATE, StandardOpenOption.WRITE);
-            try {
-                if (tryLock(channel) != null && isBindable(port)) {
-                    heldLocks.put(port, channel);
-                    return true;
-                }
-            } catch (IOException e) {
-                closeQuietly(channel, e);
-                throw e;
-            }
-            channel.close();
-            return false;
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
-    }
-
-    private static void closeQuietly(FileChannel channel, IOException cause) {
-        try {
-            channel.close();
-        } catch (IOException suppressed) {
-            cause.addSuppressed(suppressed);
-        }
-    }
-
-    private static FileLock tryLock(FileChannel channel) throws IOException {
-        try {
-            return channel.tryLock();
-        } catch (OverlappingFileLockException _) {
-            return null;
-        }
+                + " is exhausted: no port is unused and bindable");
     }
 
     static boolean isBindable(int port) {

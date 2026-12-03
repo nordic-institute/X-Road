@@ -42,6 +42,8 @@ class ContainerOomWatcherTest {
     private static final String PREFIX = "op-monitor-";
     private static final String PROJECT = PREFIX + "4f2a1b";
     private static final String CONTAINER = PROJECT + "-signer-1";
+    private static final String SIBLING_PROJECT = PREFIX + "9c1d2e";
+    private static final String SIBLING_CONTAINER = SIBLING_PROJECT + "-signer-1";
 
     private final ContainerOomWatcher watcher = new ContainerOomWatcher(PREFIX);
 
@@ -82,9 +84,30 @@ class ContainerOomWatcherTest {
     }
 
     @Test
-    void eventsOfProjectThatOnlyStartsWithPrefixDoNotFailRun() {
-        var project = "op-monitor-file-identity-9c1d2e";
-        watcher.onNext(containerEvent("oom", project, project + "-proxy-1", null));
+    void siblingProjectWithSamePrefixDoesNotFailRunOnceBound() {
+        watcher.bindProject(PROJECT);
+
+        watcher.onNext(containerEvent("oom", SIBLING_PROJECT, SIBLING_CONTAINER, null));
+
+        assertThatCode(watcher::failIfOutOfMemory).doesNotThrowAnyException();
+    }
+
+    @Test
+    void oomOfOwnProjectBeforeBindingStillFailsRunAfterBinding() {
+        watcher.onNext(containerEvent("oom", PROJECT, CONTAINER, null));
+
+        watcher.bindProject(PROJECT);
+
+        assertThatThrownBy(watcher::failIfOutOfMemory)
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining(CONTAINER);
+    }
+
+    @Test
+    void siblingOomReceivedBeforeBindingIsDroppedOnBinding() {
+        watcher.onNext(containerEvent("oom", SIBLING_PROJECT, SIBLING_CONTAINER, null));
+
+        watcher.bindProject(PROJECT);
 
         assertThatCode(watcher::failIfOutOfMemory).doesNotThrowAnyException();
     }

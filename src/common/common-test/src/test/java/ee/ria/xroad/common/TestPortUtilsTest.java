@@ -26,14 +26,9 @@
 package ee.ria.xroad.common;
 
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
 
 import java.io.IOException;
 import java.net.ServerSocket;
-import java.nio.channels.FileChannel;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.StandardOpenOption;
 import java.time.Duration;
 import java.util.HashSet;
 import java.util.Set;
@@ -44,9 +39,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 
 class TestPortUtilsTest {
-
-    @TempDir
-    Path lockDir;
 
     @Test
     void portsAreDistinctBindableAndInsideTheBand() {
@@ -62,36 +54,23 @@ class TestPortUtilsTest {
     @Test
     void portHeldByALiveSocketIsSkipped() throws IOException {
         int held = TestPortUtils.findRandomPort();
-        assertThat(singlePortAllocator(held, lockDir.resolve("control")).next()).isEqualTo(held);
+        assertThat(singlePortAllocator(held).next()).isEqualTo(held);
 
         try (var _ = new ServerSocket(held)) {
-            assertBandIsExhausted(singlePortAllocator(held, lockDir.resolve("held")));
+            assertBandIsExhausted(singlePortAllocator(held));
         }
     }
 
     @Test
-    void portWithLockHeldByAnotherChannelIsSkippedEvenWhenBindable() throws IOException {
-        int locked = TestPortUtils.findRandomPort();
-        assertThat(singlePortAllocator(locked, lockDir.resolve("control")).next()).isEqualTo(locked);
+    void portAlreadyHandedOutIsNotHandedOutAgain() {
+        var allocator = singlePortAllocator(TestPortUtils.findRandomPort());
+        allocator.next();
 
-        Path heldLockDir = Files.createDirectories(lockDir.resolve("held"));
-        try (var channel = FileChannel.open(heldLockDir.resolve(locked + ".lock"),
-                StandardOpenOption.CREATE, StandardOpenOption.WRITE);
-             var _ = channel.lock()) {
-            assertBandIsExhausted(singlePortAllocator(locked, heldLockDir));
-        }
+        assertBandIsExhausted(allocator);
     }
 
-    @Test
-    void exhaustedBandFailsWithoutHanging() throws IOException {
-        int held = TestPortUtils.findRandomPort();
-        try (var _ = new ServerSocket(held)) {
-            assertBandIsExhausted(singlePortAllocator(held, lockDir));
-        }
-    }
-
-    private static TestPortAllocator singlePortAllocator(int port, Path allocatorLockDir) {
-        return new TestPortAllocator(port, port + 1, allocatorLockDir);
+    private static TestPortAllocator singlePortAllocator(int port) {
+        return new TestPortAllocator(port, port + 1);
     }
 
     private static void assertBandIsExhausted(TestPortAllocator allocator) {
