@@ -27,7 +27,9 @@ package org.niis.xroad.e2e.container;
 
 import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.ArrayUtils;
 import org.awaitility.core.ConditionTimeoutException;
+import org.junit.jupiter.api.Assumptions;
 import org.niis.xroad.common.properties.config.keys.ProxyConfigKeys;
 import org.niis.xroad.e2e.AclParityProperties;
 import org.niis.xroad.e2e.E2eEnvironment;
@@ -67,6 +69,14 @@ public class E2eEnvSetup extends BaseComposeSetup
     static final String SS0_COUNTRY_PROFILE = "FO";
     private static final String AUX_ENV = "aux";
     private static final String CA_ENV = "ca";
+    /** The loopback address inside the {@code cs} container. */
+    public static final String LOOPBACK = "127.0.0.1";
+    private static final int ISSUER_DID_PORT = 6183;
+    private static final String[] DEFAULT_CURL_COMMAND = {"curl", "-sSk"};
+    private static final String[] STATUS_ONLY_CURL_OPTIONS = {"-o", "/dev/null", "-w", "%{http_code}"};
+    private static final String[] ISSUER_DID_DOCUMENT_CURL_ARGUMENTS = {
+            "--resolve", AuxStackSetup.CS + ":" + ISSUER_DID_PORT + ":" + LOOPBACK,
+            "https://" + AuxStackSetup.CS + ":" + ISSUER_DID_PORT + "/issuer/did.json"};
     /** The serverconf cache period the compose seed and the Sidecar e2e config set. */
     private static final Duration E2E_SERVERCONF_CACHE_PERIOD = Duration.ofSeconds(2);
     private static final Duration GLOBALCONF_PROPAGATION_GRACE_PERIOD = Duration.ofSeconds(20);
@@ -84,6 +94,12 @@ public class E2eEnvSetup extends BaseComposeSetup
 
     public E2eEnvSetup(ApiTestCoreProperties coreProperties) {
         super(coreProperties);
+    }
+
+    /** Returns the Compose stack of {@code env}; skips the calling test when {@code env} is another environment. */
+    public static E2eEnvSetup composeStack(E2eEnvironment env) {
+        Assumptions.assumeTrue(env instanceof E2eEnvSetup, "only the Compose environment can exec into its containers");
+        return (E2eEnvSetup) env;
     }
 
     @Override
@@ -253,12 +269,11 @@ public class E2eEnvSetup extends BaseComposeSetup
     }
 
     private boolean issuerServiceRuns() {
-        return execInEnvContainer(AUX_ENV, AuxStackSetup.CS, "supervisorctl", "status", ISSUER_SERVICE_PROGRAM)
-                .getStdout().contains("RUNNING");
+        return execInCentralServer("supervisorctl", "status", ISSUER_SERVICE_PROGRAM).getStdout().contains("RUNNING");
     }
 
     private void superviseIssuerService(String action) {
-        var result = execInEnvContainer(AUX_ENV, AuxStackSetup.CS, "supervisorctl", action, ISSUER_SERVICE_PROGRAM);
+        var result = execInCentralServer("supervisorctl", action, ISSUER_SERVICE_PROGRAM);
         if (result.getExitCode() != 0) {
             throw new IllegalStateException("supervisorctl %s %s failed: %s %s"
                     .formatted(action, ISSUER_SERVICE_PROGRAM, result.getStdout(), result.getStderr()));
@@ -266,7 +281,7 @@ public class E2eEnvSetup extends BaseComposeSetup
     }
 
     private void runCentralServerSql(String sql) {
-        var result = execInEnvContainer(AUX_ENV, AuxStackSetup.CS, "su", "-c",
+        var result = execInCentralServer("su", "-c",
                 "psql -q -v ON_ERROR_STOP=1 %s -c \"%s\"".formatted(CENTRAL_SERVER_DATABASE, sql), "postgres");
         if (result.getExitCode() != 0) {
             throw new IllegalStateException("SQL on the Central Server database failed: " + result.getStderr());
@@ -336,13 +351,57 @@ public class E2eEnvSetup extends BaseComposeSetup
         if (sidecar != null) {
             return sidecar.execMessagelogSql(sql);
         }
-        var result = execInEnvContainer(envName, SsStackSetup.DB_MESSAGELOG,
-                "env", "PGOPTIONS=-c search_path=messagelog,public",
-                "psql", "-U", "postgres", "-d", "messagelog", "-tAX", "-c", sql);
+        return execPsql(envName, SsStackSetup.DB_MESSAGELOG, "messagelog", sql,
+                "env", "PGOPTIONS=-c search_path=messagelog,public");
+    }
+
+    /**
+     * Runs an SQL statement against the identity hub database of the given Security Server environment
+     * and returns psql's unaligned tuple-only output, trimmed.
+     */
+    public String execIdentityHubSql(String envName, String sql) {
+        return execPsql(envName, SsStackSetup.DB_DS_IDENTITY_HUB, "ds-identity-hub", sql);
+    }
+
+    private String execPsql(String envName, String container, String database, String sql, String... commandPrefix) {
+        var result = execInEnvContainer(envName, container,
+                ArrayUtils.addAll(commandPrefix, "psql", "-U", "postgres", "-d", database, "-tAX", "-c", sql));
         if (result.getExitCode() != 0) {
-            throw new IllegalStateException("psql query on %s failed: %s".formatted(envName, result.getStderr()));
+            throw new IllegalStateException("psql query on the %s database of %s failed: %s"
+                    .formatted(database, envName, result.getStderr()));
         }
         return result.getStdout().trim();
+    }
+
+    /** Runs {@code curl} inside the {@code cs} container, with {@code curlArguments} after the default options. */
+    public Container.ExecResult curlInCentralServer(String... curlArguments) {
+        return execInCentralServer(ArrayUtils.addAll(DEFAULT_CURL_COMMAND, curlArguments));
+    }
+
+    /**
+     * Runs {@code curl} inside the {@code cs} container, with {@code curlArguments} after the default options,
+     * and returns only the HTTP status code of the response.
+     */
+    public String httpStatusInCentralServer(String... curlArguments) {
+        return curlInCentralServer(ArrayUtils.addAll(STATUS_ONLY_CURL_OPTIONS, curlArguments)).getStdout().trim();
+    }
+
+    /** Runs {@code command} inside the {@code cs} container. */
+    public Container.ExecResult execInCentralServer(String... command) {
+        return execInEnvContainer(AUX_ENV, AuxStackSetup.CS, command);
+    }
+
+    /**
+     * Requests the issuer DID document from inside {@code cs}, with the advertised issuer host pinned to the
+     * loopback address, and returns the curl result.
+     */
+    public Container.ExecResult fetchIssuerDidDocument() {
+        return curlInCentralServer(ISSUER_DID_DOCUMENT_CURL_ARGUMENTS);
+    }
+
+    /** Requests the issuer DID document the same way as {@link #fetchIssuerDidDocument()} and returns its HTTP status code. */
+    public String issuerDidDocumentStatus() {
+        return httpStatusInCentralServer(ISSUER_DID_DOCUMENT_CURL_ARGUMENTS);
     }
 
     @Override

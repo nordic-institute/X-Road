@@ -34,19 +34,32 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.niis.xroad.common.exception.BadRequestException;
 import org.niis.xroad.common.exception.ConflictException;
 import org.niis.xroad.cs.admin.api.domain.CanSignCause;
+import org.niis.xroad.cs.admin.api.domain.IssuerKey;
+import org.niis.xroad.cs.admin.api.domain.IssuerKeyState;
 import org.niis.xroad.cs.admin.api.domain.IssuerServiceStatus;
 import org.niis.xroad.cs.admin.api.dto.IssuerHostState;
 import org.niis.xroad.cs.admin.api.dto.IssuerSetUpResult;
 import org.niis.xroad.cs.admin.api.exception.ErrorMessage;
 import org.niis.xroad.cs.admin.api.service.IssuerHostService;
+import org.niis.xroad.cs.admin.api.service.IssuerKeyService;
 import org.niis.xroad.cs.admin.api.service.IssuerServiceStatusService;
 import org.niis.xroad.cs.admin.api.service.IssuerSetUpService;
 import org.niis.xroad.cs.openapi.model.CanSignCauseDto;
+import org.niis.xroad.cs.openapi.model.IssuerKeyAddDto;
+import org.niis.xroad.cs.openapi.model.IssuerKeyDto;
+import org.niis.xroad.cs.openapi.model.IssuerKeyStateDto;
 import org.niis.xroad.cs.openapi.model.IssuerServiceHostDto;
 import org.niis.xroad.cs.openapi.model.IssuerServiceOverallStatusDto;
 import org.niis.xroad.restapi.config.audit.AuditDataHelper;
+import org.niis.xroad.restapi.config.audit.AuditEventMethod;
+import org.niis.xroad.restapi.config.audit.RestApiAuditEvent;
 import org.niis.xroad.restapi.config.audit.RestApiAuditProperty;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.prepost.PreAuthorize;
+
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -64,6 +77,8 @@ class IssuerServiceApiControllerTest {
     private IssuerServiceStatusService issuerServiceStatusService;
     @Mock
     private IssuerSetUpService issuerSetUpService;
+    @Mock
+    private IssuerKeyService issuerKeyService;
     @Mock
     private AuditDataHelper auditDataHelper;
 
@@ -189,12 +204,87 @@ class IssuerServiceApiControllerTest {
     void setIssuerServiceHostAuditsTheRejectedHostAndPropagatesTheException() {
         when(issuerHostService.setHost("not a valid host"))
                 .thenThrow(new BadRequestException(ErrorMessage.INVALID_DNS_NAME.build()));
+        var rejectedHost = new IssuerServiceHostDto().host("not a valid host");
 
-        assertThatThrownBy(() -> issuerServiceApiController.setIssuerServiceHost(new IssuerServiceHostDto().host("not a valid host")))
+        assertThatThrownBy(() -> issuerServiceApiController.setIssuerServiceHost(rejectedHost))
                 .isInstanceOf(BadRequestException.class);
 
         verify(auditDataHelper).put(RestApiAuditProperty.ISSUER_SERVICE_HOST, "not a valid host");
         verifyNoMoreInteractions(auditDataHelper);
+    }
+
+    @Test
+    void getIssuerKeysMapsEveryStateKeyIdKeyStoreIdAndGenerationInstant() {
+        var signingAt = Instant.parse("2026-01-02T03:04:05.123Z");
+        var publishedAt = Instant.parse("2026-02-03T04:05:06.456Z");
+        var retiredAt = Instant.parse("2026-03-04T05:06:07.789Z");
+        when(issuerKeyService.listKeys("issuer")).thenReturn(List.of(
+                new IssuerKey("signing-key", IssuerKeyState.SIGNING, signingAt, "store-a"),
+                new IssuerKey("published-key", IssuerKeyState.PUBLISHED, publishedAt, "store-b"),
+                new IssuerKey("retired-key", IssuerKeyState.RETIRED, retiredAt, "store-c")));
+
+        var response = issuerServiceApiController.getIssuerKeys("issuer");
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getBody()).containsExactly(
+                new IssuerKeyDto().keyId("signing-key").state(IssuerKeyStateDto.SIGNING)
+                        .generatedAt(signingAt.atOffset(ZoneOffset.UTC)).keyStoreId("store-a"),
+                new IssuerKeyDto().keyId("published-key").state(IssuerKeyStateDto.PUBLISHED)
+                        .generatedAt(publishedAt.atOffset(ZoneOffset.UTC)).keyStoreId("store-b"),
+                new IssuerKeyDto().keyId("retired-key").state(IssuerKeyStateDto.RETIRED)
+                        .generatedAt(retiredAt.atOffset(ZoneOffset.UTC)).keyStoreId("store-c"));
+    }
+
+    @Test
+    void addIssuerKeyAuditsTheKeyStoreIdAndTheNewKeyIdAndReturnsItAsCreated() {
+        var generatedAt = Instant.parse("2026-02-03T04:05:06.456Z");
+        when(issuerKeyService.addKey("issuer", "store-a")).thenReturn(
+                new IssuerKey("did:example:issuer#key-2", IssuerKeyState.PUBLISHED, generatedAt, "store-a"));
+
+        var response = issuerServiceApiController.addIssuerKey("issuer", new IssuerKeyAddDto().keyStoreId("store-a"));
+
+        verify(auditDataHelper).put(RestApiAuditProperty.KEY_STORE_ID, "store-a");
+        verify(auditDataHelper).put(RestApiAuditProperty.KEY_ID, "did:example:issuer#key-2");
+        verifyNoMoreInteractions(auditDataHelper);
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+        assertThat(response.getBody()).isEqualTo(
+                new IssuerKeyDto().keyId("did:example:issuer#key-2").state(IssuerKeyStateDto.PUBLISHED)
+                        .generatedAt(generatedAt.atOffset(ZoneOffset.UTC)).keyStoreId("store-a"));
+    }
+
+    @Test
+    void addIssuerKeyPropagatesARefusalAndAuditsTheKeyStoreIdWithoutAKeyId() {
+        when(issuerKeyService.addKey("issuer", "store-a"))
+                .thenThrow(new ConflictException(ErrorMessage.ISSUER_OPERATION_IN_PROGRESS.build()));
+        var keyAdd = new IssuerKeyAddDto().keyStoreId("store-a");
+
+        assertThatThrownBy(() -> issuerServiceApiController.addIssuerKey("issuer", keyAdd))
+                .isInstanceOf(ConflictException.class);
+
+        verify(auditDataHelper).put(RestApiAuditProperty.KEY_STORE_ID, "store-a");
+        verifyNoMoreInteractions(auditDataHelper);
+    }
+
+    @Test
+    void listingIssuerKeysNeedsTheViewIssuerKeysPermission() throws NoSuchMethodException {
+        var method = IssuerServiceApiController.class.getMethod("getIssuerKeys", String.class);
+
+        assertThat(method.getAnnotation(PreAuthorize.class).value()).isEqualTo("hasAuthority('VIEW_ISSUER_KEYS')");
+    }
+
+    @Test
+    void listingKeyStoresNeedsTheViewIssuerKeysPermission() throws NoSuchMethodException {
+        var method = IssuerServiceApiController.class.getMethod("getKeyStores");
+
+        assertThat(method.getAnnotation(PreAuthorize.class).value()).isEqualTo("hasAuthority('VIEW_ISSUER_KEYS')");
+    }
+
+    @Test
+    void addingAnIssuerKeyNeedsTheGenerateIssuerKeyPermissionAndIsAudited() throws NoSuchMethodException {
+        var method = IssuerServiceApiController.class.getMethod("addIssuerKey", String.class, IssuerKeyAddDto.class);
+
+        assertThat(method.getAnnotation(PreAuthorize.class).value()).isEqualTo("hasAuthority('GENERATE_ISSUER_KEY')");
+        assertThat(method.getAnnotation(AuditEventMethod.class).event()).isEqualTo(RestApiAuditEvent.GENERATE_ISSUER_KEY);
     }
 
     @Test

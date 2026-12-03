@@ -47,7 +47,7 @@ import static org.niis.xroad.test.apitest.core.junit.Step.when;
 @SuppressWarnings("checkstyle:magicnumber")
 class ManagementServicesApiTest extends CsApiTest {
 
-    private static final String VAULT_SECRET_PATH = "/v1/xrd-secret/tls/management-service/test_node";
+    private static final String VAULT_SECRET_PATH = "/v1/xrd-secret/tls/management-service/" + CsBaselineSeeder.CENTRAL_SERVER_NODE;
 
     private static final String VAULT_ISSUE_MOCK_TEMPLATE = """
             {

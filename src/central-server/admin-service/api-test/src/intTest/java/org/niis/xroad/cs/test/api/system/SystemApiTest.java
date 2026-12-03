@@ -57,7 +57,7 @@ class SystemApiTest extends CsApiTest {
                         .statusCode(200)
                         .body("initialization_status", notNullValue())
                         .body("high_availability_status", notNullValue())
-                        .body("high_availability_status.node_name", equalTo("test_node"))
+                        .body("high_availability_status.node_name", equalTo(CsBaselineSeeder.CENTRAL_SERVER_NODE))
                         .body("high_availability_status.is_ha_configured", equalTo(true)));
     }
 
@@ -70,9 +70,9 @@ class SystemApiTest extends CsApiTest {
                 system.getHighAvailabilityClusterStatus()
                         .statusCode(200)
                         .body("is_ha_configured", equalTo(true))
-                        .body("node_name", equalTo("test_node"))
+                        .body("node_name", equalTo(CsBaselineSeeder.CENTRAL_SERVER_NODE))
                         .body("nodes", hasSize(1))
-                        .body("nodes[0].node_name", equalTo("test_node"))
+                        .body("nodes[0].node_name", equalTo(CsBaselineSeeder.CENTRAL_SERVER_NODE))
                         .body("nodes[0].node_address", not(emptyOrNullString()))
                         .body("nodes[0].status", equalTo("ERROR"))
                         .body("nodes[0].configuration_generated", notNullValue())

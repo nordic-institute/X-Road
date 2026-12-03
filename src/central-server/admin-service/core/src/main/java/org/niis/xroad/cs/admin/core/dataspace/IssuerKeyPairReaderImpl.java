@@ -33,6 +33,8 @@ import org.springframework.stereotype.Component;
 import java.util.List;
 import java.util.Optional;
 
+import static org.niis.xroad.cs.admin.api.service.DataspaceIssuerProvisioningService.ISSUER_PARTICIPANT_ID;
+
 /**
  * Reads the Issuer Service's key-pair table with a native query rather than a JPA entity: the Central Server
  * owns no part of that schema and this is its only query against it.
@@ -57,7 +59,7 @@ class IssuerKeyPairReaderImpl {
                                 + "where participant_context_id = ?1 and state = ?2 and is_default_pair = true "
                                 + "order by \"timestamp\" desc, private_key_alias",
                         String.class)
-                .setParameter(1, DataspaceIssuerProvisioningServiceImpl.ISSUER_PARTICIPANT_ID)
+                .setParameter(1, ISSUER_PARTICIPANT_ID)
                 .setParameter(2, SIGNING_STATE)
                 .getResultList();
         return aliases.stream().findFirst();

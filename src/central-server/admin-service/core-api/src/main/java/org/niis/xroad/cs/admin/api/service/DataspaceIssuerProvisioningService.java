@@ -33,6 +33,11 @@ package org.niis.xroad.cs.admin.api.service;
 public interface DataspaceIssuerProvisioningService {
 
     /**
+     * The participant context id of the Central Server's issuer in the Issuer Service.
+     */
+    String ISSUER_PARTICIPANT_ID = "issuer";
+
+    /**
      * Ensures the issuer participant context, attestation definition and credential definition exist.
      */
     void provisionIssuer();

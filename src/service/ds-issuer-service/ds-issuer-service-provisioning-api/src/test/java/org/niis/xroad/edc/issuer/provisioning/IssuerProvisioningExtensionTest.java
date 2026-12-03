@@ -26,23 +26,46 @@
  */
 package org.niis.xroad.edc.issuer.provisioning;
 
+import io.grpc.stub.StreamObserver;
 import org.eclipse.edc.identityhub.spi.did.DidDocumentService;
 import org.eclipse.edc.identityhub.spi.keypair.KeyPairService;
+import org.eclipse.edc.identityhub.spi.keypair.model.KeyPairResource;
 import org.eclipse.edc.identityhub.spi.participantcontext.IdentityHubParticipantContextService;
+import org.eclipse.edc.identityhub.spi.participantcontext.model.KeyDescriptor;
 import org.eclipse.edc.issuerservice.spi.issuance.attestation.AttestationDefinitionService;
 import org.eclipse.edc.issuerservice.spi.issuance.credentialdefinition.CredentialDefinitionService;
 import org.eclipse.edc.keys.spi.PrivateKeyResolver;
 import org.eclipse.edc.spi.monitor.Monitor;
+import org.eclipse.edc.spi.query.QuerySpec;
+import org.eclipse.edc.spi.result.Result;
+import org.eclipse.edc.spi.result.ServiceResult;
 import org.eclipse.edc.spi.system.ServiceExtensionContext;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.niis.xroad.edc.extension.rpc.GrpcServiceRegistry;
+import org.niis.xroad.edc.issuer.provisioning.proto.AddIssuerKeyReq;
+import org.niis.xroad.edc.issuer.provisioning.proto.AddIssuerKeyResp;
+
+import java.util.ArrayList;
+import java.util.List;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+import static org.niis.xroad.ds.identity.IssuerKeyStores.CENTRAL_SERVER_SECRET_STORE_ID;
+import static org.niis.xroad.edc.issuer.provisioning.IssuerKeyFixtures.ISSUER_DID;
+import static org.niis.xroad.edc.issuer.provisioning.IssuerKeyFixtures.PARTICIPANT_CONTEXT_ID;
+import static org.niis.xroad.edc.issuer.provisioning.IssuerKeyFixtures.alias;
+import static org.niis.xroad.edc.issuer.provisioning.IssuerKeyFixtures.didResourceWithMethod;
+import static org.niis.xroad.edc.issuer.provisioning.IssuerKeyFixtures.keyId;
+import static org.niis.xroad.edc.issuer.provisioning.IssuerKeyFixtures.newKeyPair;
+import static org.niis.xroad.edc.issuer.provisioning.IssuerKeyFixtures.participantContext;
 
 @ExtendWith(MockitoExtension.class)
 class IssuerProvisioningExtensionTest {
@@ -65,6 +88,8 @@ class IssuerProvisioningExtensionTest {
     private Monitor monitor;
     @Mock
     private ServiceExtensionContext context;
+    @Mock
+    private StreamObserver<AddIssuerKeyResp> addKeyResponseObserver;
 
     private IssuerProvisioningExtension extension;
 
@@ -86,6 +111,38 @@ class IssuerProvisioningExtensionTest {
         extension.initialize(context);
 
         verify(grpcServiceRegistry).register(any(IssuerProvisioningGrpcService.class));
+    }
+
+    @Test
+    void initializeWiresEveryCollaboratorIntoTheIssuerKeyManager() {
+        var serviceCaptor = ArgumentCaptor.forClass(IssuerProvisioningGrpcService.class);
+        extension.initialize(context);
+        verify(grpcServiceRegistry).register(serviceCaptor.capture());
+        stubAddThatEndsInARevokeThatFails();
+
+        serviceCaptor.getValue().addIssuerKey(AddIssuerKeyReq.newBuilder()
+                .setParticipantContextId(PARTICIPANT_CONTEXT_ID)
+                .setKeyStoreId(CENTRAL_SERVER_SECRET_STORE_ID)
+                .build(), addKeyResponseObserver);
+
+        verify(addKeyResponseObserver).onError(any(Throwable.class));
+        verify(monitor).warning(argThat((String message) -> message.contains(keyId(1))
+                && message.contains("revoke refused")));
+    }
+
+    private void stubAddThatEndsInARevokeThatFails() {
+        var records = new ArrayList<KeyPairResource>();
+        when(participantContextService.getParticipantContext(PARTICIPANT_CONTEXT_ID))
+                .thenReturn(ServiceResult.success(participantContext()));
+        when(keyPairService.query(any(QuerySpec.class))).thenAnswer(_ -> ServiceResult.success(List.copyOf(records)));
+        when(keyPairService.addKeyPair(eq(PARTICIPANT_CONTEXT_ID), any(KeyDescriptor.class), eq(false))).thenAnswer(invocation -> {
+            records.add(newKeyPair(invocation.getArgument(1)));
+            return ServiceResult.success();
+        });
+        when(didDocumentService.findById(ISSUER_DID)).thenReturn(didResourceWithMethod(keyId(1)));
+        when(privateKeyResolver.resolvePrivateKey(PARTICIPANT_CONTEXT_ID, alias(1)))
+                .thenReturn(Result.failure("not in the vault"));
+        when(keyPairService.revokeKey(any(), any())).thenReturn(ServiceResult.unexpected("revoke refused"));
     }
 
     private static void setField(Object target, String fieldName, Object value) throws Exception {

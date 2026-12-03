@@ -57,6 +57,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.niis.xroad.common.core.exception.ErrorCode.DSP_PARTICIPANT_DID_DRIFT;
 import static org.niis.xroad.common.core.exception.ErrorCode.DSP_PROVISIONING_FAILED;
+import static org.niis.xroad.cs.admin.api.service.DataspaceIssuerProvisioningService.ISSUER_PARTICIPANT_ID;
 
 @ExtendWith(MockitoExtension.class)
 class DataspaceIssuerProvisioningServiceImplTest {
@@ -87,7 +88,7 @@ class DataspaceIssuerProvisioningServiceImplTest {
         lenient().when(properties.getStatuslistPort()).thenReturn(STATUSLIST_PORT);
         lenient().when(properties.getCredentialJsonSchemaUrl()).thenReturn(SCHEMA_URL);
         lenient().when(connectorCertificateCheck.isReadyFor(HOST)).thenReturn(true);
-        lenient().when(rpcClient.canSign(DataspaceIssuerProvisioningServiceImpl.ISSUER_PARTICIPANT_ID))
+        lenient().when(rpcClient.canSign(ISSUER_PARTICIPANT_ID))
                 .thenReturn(CanSignResult.absent(), CanSignResult.canSign(EXPECTED_DID));
         service = new DataspaceIssuerProvisioningServiceImpl(rpcClient, properties, dataspaceIssuerDidService, connectorCertificateCheck);
         service.sleeper = duration -> { };
@@ -242,7 +243,7 @@ class DataspaceIssuerProvisioningServiceImplTest {
 
     @Test
     void provisionIssuerSkipsCreationWhenIssuerAlreadyCanSignForTheIntendedDid() {
-        when(rpcClient.canSign(DataspaceIssuerProvisioningServiceImpl.ISSUER_PARTICIPANT_ID))
+        when(rpcClient.canSign(ISSUER_PARTICIPANT_ID))
                 .thenReturn(CanSignResult.canSign(EXPECTED_DID));
 
         service.provisionIssuer();
@@ -253,7 +254,7 @@ class DataspaceIssuerProvisioningServiceImplTest {
 
     @Test
     void provisionIssuerFailsAndCreatesNothingWhenTheIssuerCannotSignBeforeCreate() {
-        when(rpcClient.canSign(DataspaceIssuerProvisioningServiceImpl.ISSUER_PARTICIPANT_ID))
+        when(rpcClient.canSign(ISSUER_PARTICIPANT_ID))
                 .thenReturn(CanSignResult.cannotSign(CanSignCause.NO_ACTIVE_KEY));
 
         assertThatThrownBy(() -> service.provisionIssuer())
@@ -261,7 +262,7 @@ class DataspaceIssuerProvisioningServiceImplTest {
                     assertThat(e.isCausedBy(DSP_PROVISIONING_FAILED)).isTrue();
                     assertThat(e.getMessage())
                             .contains("existing participant context")
-                            .contains(DataspaceIssuerProvisioningServiceImpl.ISSUER_PARTICIPANT_ID)
+                            .contains(ISSUER_PARTICIPANT_ID)
                             .contains("cannot sign")
                             .contains(CanSignCause.NO_ACTIVE_KEY.toString())
                             .doesNotContain("before set-up created anything");
@@ -274,7 +275,7 @@ class DataspaceIssuerProvisioningServiceImplTest {
 
     @Test
     void provisionIssuerFailsAndCreatesNothingWhenTheIssuerCanSignForADifferentDidBeforeCreate() {
-        when(rpcClient.canSign(DataspaceIssuerProvisioningServiceImpl.ISSUER_PARTICIPANT_ID))
+        when(rpcClient.canSign(ISSUER_PARTICIPANT_ID))
                 .thenReturn(CanSignResult.canSign("did:web:other.example.test%3A7183:issuer"));
 
         assertThatThrownBy(() -> service.provisionIssuer())
@@ -287,7 +288,7 @@ class DataspaceIssuerProvisioningServiceImplTest {
 
     @Test
     void provisionIssuerFailsAndNeverBindsWhenTheFinalCanSignCheckFails() {
-        when(rpcClient.canSign(DataspaceIssuerProvisioningServiceImpl.ISSUER_PARTICIPANT_ID))
+        when(rpcClient.canSign(ISSUER_PARTICIPANT_ID))
                 .thenReturn(CanSignResult.absent(), CanSignResult.cannotSign(CanSignCause.DID_NOT_PUBLISHED));
 
         assertThatThrownBy(() -> service.provisionIssuer())
@@ -299,7 +300,7 @@ class DataspaceIssuerProvisioningServiceImplTest {
 
     @Test
     void provisionIssuerFailsAndNeverBindsWhenTheFinalCanSignCheckFindsAnotherDid() {
-        when(rpcClient.canSign(DataspaceIssuerProvisioningServiceImpl.ISSUER_PARTICIPANT_ID))
+        when(rpcClient.canSign(ISSUER_PARTICIPANT_ID))
                 .thenReturn(CanSignResult.absent(), CanSignResult.canSign("did:web:other.example.test%3A7183:issuer"));
 
         assertThatThrownBy(() -> service.provisionIssuer())
@@ -314,19 +315,19 @@ class DataspaceIssuerProvisioningServiceImplTest {
         service.provisionIssuer();
 
         InOrder order = inOrder(rpcClient, dataspaceIssuerDidService);
-        order.verify(rpcClient).canSign(DataspaceIssuerProvisioningServiceImpl.ISSUER_PARTICIPANT_ID);
+        order.verify(rpcClient).canSign(ISSUER_PARTICIPANT_ID);
         order.verify(rpcClient).createParticipantContext(anyString(), anyString(), anyString(), anyString(), anyString());
         order.verify(rpcClient).createAttestationDefinition(anyString(), anyString(), anyString());
         order.verify(rpcClient).createCredentialDefinition(
                 anyString(), anyString(), anyString(), anyString(), anyString(), anyString(),
                 anyLong(), anyList(), anyList());
-        order.verify(rpcClient).canSign(DataspaceIssuerProvisioningServiceImpl.ISSUER_PARTICIPANT_ID);
+        order.verify(rpcClient).canSign(ISSUER_PARTICIPANT_ID);
         order.verify(dataspaceIssuerDidService).register(anyString(), anyString(), anyInt(), anyString(), anyString());
     }
 
     @Test
     void provisionIssuerRetriesATransientCanSignFailureThenSucceeds() {
-        when(rpcClient.canSign(DataspaceIssuerProvisioningServiceImpl.ISSUER_PARTICIPANT_ID))
+        when(rpcClient.canSign(ISSUER_PARTICIPANT_ID))
                 .thenReturn(
                         CanSignResult.cannotSign(CanSignCause.TIMEOUT),
                         CanSignResult.cannotSign(CanSignCause.ISSUER_SERVICE_UNREACHABLE),
@@ -335,13 +336,13 @@ class DataspaceIssuerProvisioningServiceImplTest {
 
         service.provisionIssuer();
 
-        verify(rpcClient, times(4)).canSign(DataspaceIssuerProvisioningServiceImpl.ISSUER_PARTICIPANT_ID);
+        verify(rpcClient, times(4)).canSign(ISSUER_PARTICIPANT_ID);
         verify(dataspaceIssuerDidService).register(eq(EXPECTED_DID), eq(HOST), eq(DID_PORT), anyString(), anyString());
     }
 
     @Test
     void provisionIssuerStopsAfterTheRetryBoundWhenCanSignKeepsFailingTransiently() {
-        when(rpcClient.canSign(DataspaceIssuerProvisioningServiceImpl.ISSUER_PARTICIPANT_ID))
+        when(rpcClient.canSign(ISSUER_PARTICIPANT_ID))
                 .thenReturn(CanSignResult.cannotSign(CanSignCause.TIMEOUT));
 
         assertThatThrownBy(() -> service.provisionIssuer())
@@ -354,20 +355,20 @@ class DataspaceIssuerProvisioningServiceImplTest {
                 });
 
         verify(rpcClient, times(DataspaceIssuerProvisioningServiceImpl.CAN_SIGN_MAX_ATTEMPTS))
-                .canSign(DataspaceIssuerProvisioningServiceImpl.ISSUER_PARTICIPANT_ID);
+                .canSign(ISSUER_PARTICIPANT_ID);
         verify(rpcClient, never()).createParticipantContext(any(), any(), any(), any(), any());
         verify(dataspaceIssuerDidService, never()).register(any(), any(), anyInt(), any(), any());
     }
 
     @Test
     void provisionIssuerDoesNotRetryANonTransientCannotSignCause() {
-        when(rpcClient.canSign(DataspaceIssuerProvisioningServiceImpl.ISSUER_PARTICIPANT_ID))
+        when(rpcClient.canSign(ISSUER_PARTICIPANT_ID))
                 .thenReturn(CanSignResult.cannotSign(CanSignCause.NO_ACTIVE_KEY));
 
         assertThatThrownBy(() -> service.provisionIssuer())
                 .isInstanceOfSatisfying(XrdRuntimeException.class, e -> assertThat(e.isCausedBy(DSP_PROVISIONING_FAILED)).isTrue());
 
-        verify(rpcClient, times(1)).canSign(DataspaceIssuerProvisioningServiceImpl.ISSUER_PARTICIPANT_ID);
+        verify(rpcClient, times(1)).canSign(ISSUER_PARTICIPANT_ID);
     }
 
 }

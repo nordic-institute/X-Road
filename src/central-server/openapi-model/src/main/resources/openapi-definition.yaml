@@ -3550,6 +3550,114 @@ paths:
       summary: initialize the Issuer Service
       tags:
         - issuer-service
+  /issuers/{participant_id}/keys:
+    parameters:
+      - $ref: '#/components/parameters/ParticipantIdParam'
+    get:
+      description:
+        <h3>Security Officer views the keys of the issuer with their state.</h3>
+        <p>
+        A list that cannot reach the Issuer Service in time fails with HTTP 503 and the error code
+        issuer_service_unavailable.
+        </p>
+      operationId: getIssuerKeys
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                description: array of issuer keys
+                items:
+                  $ref: '#/components/schemas/IssuerKey'
+                type: array
+                uniqueItems: false
+          description: list of issuer keys
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        '503':
+          $ref: '#/components/responses/IssuerServiceUnavailable'
+      summary: get the issuer keys
+      tags:
+        - issuer-service
+    post:
+      description:
+        <h3>Security Officer adds a key to the issuer.</h3>
+        <p>
+        The new key is published in the issuer DID document and does not sign. The current signing key
+        keeps signing. Refused while an Issuer Service set-up or another key add is running, and when the
+        issuer has been removed. When no issuer is bound the call fails with HTTP 404 and the error code
+        issuer_not_found, and an unknown key store fails with HTTP 400 and the error code
+        issuer_key_store_unknown. When the Issuer Service cannot be reached the call fails at once. When the
+        outcome of the add is unknown because of a network error, the call fails with HTTP 500 and the
+        error code core.ds_issuer_service.network_error, and further key adds and host edits are refused until
+        the lease expires.
+        </p>
+      operationId: addIssuerKey
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IssuerKeyAdd'
+        description: the key store that holds the new private key
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IssuerKey'
+          description: the added key
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: >-
+            a set-up or another key add is running (error code issuer_operation_in_progress),
+            or the issuer has been removed (error code issuer_service_removed)
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        '503':
+          $ref: '#/components/responses/IssuerServiceUnavailable'
+      summary: add an issuer key
+      tags:
+        - issuer-service
+  /key-stores:
+    get:
+      description: <h3>Security Officer views the key stores that can hold an issuer key.</h3>
+      operationId: getKeyStores
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                description: array of key stores
+                items:
+                  $ref: '#/components/schemas/KeyStore'
+                type: array
+                uniqueItems: false
+          description: list of key stores
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+      summary: get the key stores
+      tags:
+        - issuer-service
   /trusted-issuers:
     get:
       description: <h3>CS administrator views the list of trusted issuers.</h3>
@@ -3695,6 +3803,8 @@ components:
       description: request has been refused
     InternalServerError:
       description: internal server error
+    IssuerServiceUnavailable:
+      description: the Issuer Service cannot be reached (error code issuer_service_unavailable)
     NoContent:
       description: request was successful
     NotFound:
@@ -4578,7 +4688,9 @@ components:
           description: whether the connector TLS certificate is present, unexpired and valid for the host
           type: boolean
         run_in_progress:
-          description: whether an initialization run currently holds the lease
+          description: >-
+            whether the issuer lease is held. The lease serialises initialization and key operations, so an
+            initialization run or a key add holds it; a key add whose outcome is unknown keeps it until it expires.
           type: boolean
         did_to_bind:
           description: the issuer DID that initialization would bind, absent when the host is not set
@@ -4613,6 +4725,64 @@ components:
           type: string
       required:
         - host
+      type: object
+    IssuerKeyState:
+      description: >-
+        the state of an issuer key: SIGNING signs credentials, PUBLISHED is in the DID document but does not
+        sign, RETIRED is no longer used for signing
+      enum:
+        - SIGNING
+        - PUBLISHED
+        - RETIRED
+      example: SIGNING
+      type: string
+    IssuerKey:
+      description: a key of the issuer
+      properties:
+        key_id:
+          description: the key id
+          format: text
+          type: string
+        state:
+          $ref: '#/components/schemas/IssuerKeyState'
+        generated_at:
+          description: the time the key was generated
+          example: '2022-01-17T00:00:00.001Z'
+          format: date-time
+          type: string
+        key_store_id:
+          description: the id of the key store that holds the private key
+          format: text
+          type: string
+      required:
+        - key_id
+        - state
+        - generated_at
+        - key_store_id
+      type: object
+    IssuerKeyAdd:
+      description: the key store to add an issuer key to
+      properties:
+        key_store_id:
+          description: the id of the key store that holds the new private key
+          example: central-server-secret-store
+          format: text
+          maxLength: 255
+          minLength: 1
+          type: string
+      required:
+        - key_store_id
+      type: object
+    KeyStore:
+      description: a key store that can hold an issuer key
+      properties:
+        id:
+          description: the key store id
+          example: central-server-secret-store
+          format: text
+          type: string
+      required:
+        - id
       type: object
     TrustedIssuer:
       description: a credential issuer trusted by this instance
@@ -6282,6 +6452,16 @@ components:
       in: path
       name: hash
       description: hash of the trusted anchor
+      required: true
+      schema:
+        format: text
+        maxLength: 255
+        minLength: 1
+        type: string
+    ParticipantIdParam:
+      in: path
+      name: participant_id
+      description: the participant id of the issuer
       required: true
       schema:
         format: text

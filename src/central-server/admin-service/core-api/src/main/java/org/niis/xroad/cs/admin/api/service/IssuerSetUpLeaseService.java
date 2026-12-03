@@ -30,12 +30,22 @@ import java.time.Duration;
 import java.util.Optional;
 
 /**
- * The single-flight lease that keeps Issuer Service set-up to one run at a time across a Central
- * Server cluster: one row in the shared database, naming the node that holds it and when that claim
- * expires on its own. No heartbeat: a node that crashed mid-run is found out only once its lease's TTL
- * passes, never renewed early.
+ * The single-flight lease that serialises Issuer Service set-up and issuer key operations across a
+ * Central Server cluster, so only one of them runs at a time: one row in the shared database, naming the
+ * node that holds it and when that claim expires on its own. No heartbeat: a node that crashed mid-run is
+ * found out only once its lease's TTL passes, never renewed early.
  */
 public interface IssuerSetUpLeaseService {
+
+    /**
+     * Extra headroom on top of the worst-case run time of the lease holder, included in every lease TTL.
+     * <p>
+     * A gRPC deadline only stops the caller waiting; the Issuer Service can still be writing after it. A holder
+     * that does not know the outcome of its call keeps the lease until it expires, and this margin makes that
+     * expiry fall after the Issuer Service has finished. A longer margin only delays a retry after a node crash.
+     * Expiry is compared with the database clock, so clock skew between nodes does not shorten it.
+     */
+    Duration LEASE_TTL_MARGIN = Duration.ofSeconds(30);
 
     /**
      * Takes the lease for {@code node}, unless any unexpired lease already exists, the caller's own node

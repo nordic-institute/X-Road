@@ -58,7 +58,6 @@ import static org.niis.xroad.common.core.exception.ErrorCode.DSP_PROVISIONING_FA
 @RequiredArgsConstructor
 public class DataspaceIssuerProvisioningServiceImpl implements DataspaceIssuerProvisioningService {
 
-    static final String ISSUER_PARTICIPANT_ID = "issuer";
     /** Bounds how often a "can sign" probe that keeps returning a transient cause is attempted. */
     static final int CAN_SIGN_MAX_ATTEMPTS = 7;
     static final Duration CAN_SIGN_RETRY_INTERVAL = Duration.ofSeconds(5);

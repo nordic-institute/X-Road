@@ -47,6 +47,7 @@ public enum RestApiAuditProperty {
     CERT_HASH_ALGORITHM,
     CERT_REQUEST_IDS,
     KEY_ID,
+    KEY_STORE_ID,
     SERVICE_TYPE,
     DISABLED,
     REFRESHED_DATE,

@@ -28,6 +28,7 @@ package org.niis.xroad.cs.test.api.admin;
 
 import io.restassured.http.ContentType;
 import io.restassured.response.ValidatableResponse;
+import org.niis.xroad.cs.openapi.model.IssuerKeyAddDto;
 
 /**
  * RestAssured client for the Central Server Issuer Service admin API.
@@ -51,6 +52,26 @@ public class IssuerServiceAdminClient {
                 .contentType(ContentType.JSON)
                 .body("{\"host\":\"" + host + "\"}")
                 .put("/issuer-service/host")
+                .then();
+    }
+
+    public ValidatableResponse getIssuerKeys(String participantId) {
+        return session.given()
+                .get("/issuers/{participant_id}/keys", participantId)
+                .then();
+    }
+
+    public ValidatableResponse addIssuerKey(String participantId, String keyStoreId) {
+        return session.given()
+                .contentType(ContentType.JSON)
+                .body(new IssuerKeyAddDto().keyStoreId(keyStoreId))
+                .post("/issuers/{participant_id}/keys", participantId)
+                .then();
+    }
+
+    public ValidatableResponse getKeyStores() {
+        return session.given()
+                .get("/key-stores")
                 .then();
     }
 

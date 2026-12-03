@@ -36,8 +36,9 @@ import lombok.NoArgsConstructor;
 import java.time.Instant;
 
 /**
- * The single-flight Issuer Service set-up lease row (always {@link #LEASE_ID}): the node currently
- * running set-up and when its claim expires on its own.
+ * The single-flight Issuer Service lease row (always {@link #LEASE_ID}): the node currently running set-up or
+ * a key add, and when its claim expires on its own. A key add whose outcome is unknown keeps the claim until
+ * it expires.
  */
 @Entity
 @Table(name = IssuerSetUpLeaseEntity.TABLE_NAME)
