@@ -126,7 +126,7 @@ export async function renderRoute(
       isAuthenticated: () => userStore.authenticated,
       isServerInitialized: () => !userStore.needsInitialization,
       isAdminUserCreationRequired: () =>
-        useInitializeServer()
+        useInitializeServer(pinia)
           .fetchInitialAdminUserStatus()
           .then((resp) => resp.admin_user_creation_required),
       routes,
@@ -143,7 +143,7 @@ export async function renderRoute(
   });
 
   const onLogout = () => {
-    useUser().logoutUser(false);
+    useUser(pinia).logoutUser(false);
     nextTick(() => router.replace({ name: RouteName.Login }));
   };
 

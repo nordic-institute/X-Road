@@ -86,7 +86,14 @@ describe('Auth / session / error-nav patterns (Browser Mode)', () => {
   });
 
   it('Spec D (session boot): session:"expired" option renders session-expired dialog on mount', async () => {
-    await renderRoute('/clients', { session: 'expired' });
+    await renderRoute('/clients', {
+      session: 'expired',
+      msw: [
+        specHttp.untyped.get('/api/v1/notifications/session-status', () => {
+          return HttpResponse.json({ valid: false });
+        }),
+      ],
+    });
 
     await expect.element(page.getByTestId('dialog-title')).toBeVisible();
     await expect.element(page.getByText('Session expired')).toBeVisible();

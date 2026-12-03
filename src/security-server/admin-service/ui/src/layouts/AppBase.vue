@@ -45,9 +45,9 @@ import { useUser } from '@/store/modules/user';
 import AlertsContainer from '@/components/ui/AlertsContainer.vue';
 import AppToolbar from '@/layouts/AppToolbar.vue';
 import { POLL_SESSION_TIMEOUT, useAppState } from '@niis/shared-ui';
-import { computed, onUnmounted } from "vue";
-import { RouteName } from "@/global";
-import { useRoute } from "vue-router";
+import { computed, onBeforeUnmount } from 'vue';
+import { RouteName } from '@/global';
+import { useRoute } from 'vue-router';
 
 const { isSessionAlive } = useAppState();
 const userStore = useUser();
@@ -62,7 +62,7 @@ const initialUserView = computed(() => {
 let pollTimeout: number | undefined;
 let unmounted = false;
 
-onUnmounted(() => {
+onBeforeUnmount(() => {
   unmounted = true;
   window.clearTimeout(pollTimeout);
 });
@@ -78,10 +78,12 @@ async function pollSessionStatus() {
     .fetchSessionStatus()
     .then(() => {
       // Check alert status after a successful session-status call
-      checkAlertStatus();
+      if (!unmounted) {
+        checkAlertStatus();
+      }
     })
     .finally(() => {
-      if (isSessionAlive() && !unmounted) {
+      if (!unmounted && isSessionAlive()) {
         pollTimeout = window.setTimeout(pollSessionStatus, POLL_SESSION_TIMEOUT);
       }
     });

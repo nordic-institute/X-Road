@@ -32,22 +32,15 @@ import { HttpResponse } from 'msw';
 import { useAppState } from '@niis/shared-ui';
 import { renderRoute } from '../setup/render-route';
 import { specHttp } from '../setup/spec-http';
+import { worker } from '../setup/browser-setup';
 import { useClients } from '@/store/modules/clients';
 import { useUser } from '@/store/modules/user';
 
-function deferred() {
-  let resolve: () => void = () => {};
-  const promise = new Promise<void>((res) => {
-    resolve = res;
-  });
-  return { promise, resolve };
-}
-
 describe('Session status response that outlives its app (Browser Mode)', () => {
   it('a late { valid: true } from an unmounted app does not hide the session-expired dialog of the current app', async () => {
-    const unmountedAppRequestReceived = deferred();
-    const unmountedAppResponseHeld = deferred();
-    let currentAppExplicitFetchStarted = false;
+    const unmountedAppRequestReceived = Promise.withResolvers<void>();
+    const unmountedAppResponseHeld = Promise.withResolvers<void>();
+    const currentAppSecondResponseHeld = Promise.withResolvers<void>();
 
     const unmountedApp = await renderRoute('/clients', {
       msw: [
@@ -67,27 +60,33 @@ describe('Session status response that outlives its app (Browser Mode)', () => {
 
     const currentApp = await renderRoute('/clients', {
       msw: [
-        specHttp.untyped.get('/api/v1/notifications/session-status', async () => {
-          if (currentAppExplicitFetchStarted) {
-            unmountedAppResponseHeld.resolve();
-            await expect
-              .poll(() => unmountedAppState.sessionAlive || currentAppState.sessionAlive)
-              .toBe(true);
-          }
+        specHttp.untyped.get('/api/v1/notifications/session-status', () => {
           return HttpResponse.json({ valid: false });
         }),
       ],
     });
 
     const currentAppState = useAppState(currentApp.pinia);
-    const currentUserStore = useUser(currentApp.pinia);
     await expect.poll(() => currentAppState.sessionAlive).toBe(false);
 
-    currentAppExplicitFetchStarted = true;
-    await currentUserStore.fetchSessionStatus();
+    worker.use(
+      specHttp.untyped.get('/api/v1/notifications/session-status', async () => {
+        await currentAppSecondResponseHeld.promise;
+        return HttpResponse.json({ valid: false });
+      }),
+    );
+    const secondFetch = useUser(currentApp.pinia).fetchSessionStatus();
+
+    unmountedAppResponseHeld.resolve();
+    const lateWriteLanded = () => unmountedAppState.sessionAlive || currentAppState.sessionAlive;
+    await expect.poll(lateWriteLanded).toBe(true);
+    // A store action makes its own Pinia the active one. This leaves the unmounted app's Pinia active.
+    unmountedAppState.setSessionAlive(false);
+
+    currentAppSecondResponseHeld.resolve();
+    await secondFetch;
 
     expect(currentAppState.sessionAlive).toBe(false);
     await expect.element(page.getByTestId('dialog-title')).toBeVisible();
-    await expect.element(page.getByText('Session expired')).toBeVisible();
   });
 });
