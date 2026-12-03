@@ -37,10 +37,8 @@ import java.nio.channels.OverlappingFileLockException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
-import java.util.ArrayList;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.concurrent.ThreadLocalRandom;
 
 /**
@@ -54,8 +52,7 @@ final class TestPortAllocator {
     private final int bandStart;
     private final int bandEndExclusive;
     private final Path lockDir;
-    private final Set<Integer> handedOut = new HashSet<>();
-    private final List<FileChannel> heldLocks = new ArrayList<>();
+    private final Map<Integer, FileChannel> heldLocks = new HashMap<>();
 
     /**
      * Fails when the band overlaps the Linux ephemeral port range. Does nothing where the range file is absent.
@@ -87,8 +84,7 @@ final class TestPortAllocator {
         int offset = ThreadLocalRandom.current().nextInt(size);
         for (int i = 0; i < size; i++) {
             int port = bandStart + (offset + i) % size;
-            if (!handedOut.contains(port) && tryReserve(port)) {
-                handedOut.add(port);
+            if (!heldLocks.containsKey(port) && tryReserve(port)) {
                 return port;
             }
         }
@@ -100,14 +96,27 @@ final class TestPortAllocator {
         try {
             FileChannel channel = FileChannel.open(lockDir.resolve(port + ".lock"),
                     StandardOpenOption.CREATE, StandardOpenOption.WRITE);
-            if (tryLock(channel) != null && isBindable(port)) {
-                heldLocks.add(channel);
-                return true;
+            try {
+                if (tryLock(channel) != null && isBindable(port)) {
+                    heldLocks.put(port, channel);
+                    return true;
+                }
+            } catch (IOException e) {
+                closeQuietly(channel, e);
+                throw e;
             }
             channel.close();
             return false;
         } catch (IOException e) {
             throw new UncheckedIOException(e);
+        }
+    }
+
+    private static void closeQuietly(FileChannel channel, IOException cause) {
+        try {
+            channel.close();
+        } catch (IOException suppressed) {
+            cause.addSuppressed(suppressed);
         }
     }
 
@@ -119,7 +128,7 @@ final class TestPortAllocator {
         }
     }
 
-    private static boolean isBindable(int port) {
+    static boolean isBindable(int port) {
         try (var _ = new ServerSocket(port)) {
             return true;
         } catch (IOException _) {

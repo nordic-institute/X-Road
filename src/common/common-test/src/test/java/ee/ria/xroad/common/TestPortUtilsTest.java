@@ -45,9 +45,6 @@ import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 
 class TestPortUtilsTest {
 
-    private static final int BAND_START = 20_000;
-    private static final int BAND_END_EXCLUSIVE = 30_000;
-
     @TempDir
     Path lockDir;
 
@@ -58,13 +55,13 @@ class TestPortUtilsTest {
 
         assertThat(ports)
                 .hasSize(50)
-                .allSatisfy(port -> assertThat(port).isBetween(BAND_START, BAND_END_EXCLUSIVE - 1))
-                .allMatch(TestPortUtilsTest::isFree);
+                .allSatisfy(port -> assertThat(port).isBetween(TestPortUtils.BAND_START, TestPortUtils.BAND_END_EXCLUSIVE - 1))
+                .allMatch(TestPortAllocator::isBindable);
     }
 
     @Test
     void portHeldByALiveSocketIsSkipped() throws IOException {
-        int held = findFreePort();
+        int held = TestPortUtils.findRandomPort();
         assertThat(singlePortAllocator(held, lockDir.resolve("control")).next()).isEqualTo(held);
 
         try (var _ = new ServerSocket(held)) {
@@ -74,7 +71,7 @@ class TestPortUtilsTest {
 
     @Test
     void portWithLockHeldByAnotherChannelIsSkippedEvenWhenBindable() throws IOException {
-        int locked = findFreePort();
+        int locked = TestPortUtils.findRandomPort();
         assertThat(singlePortAllocator(locked, lockDir.resolve("control")).next()).isEqualTo(locked);
 
         Path heldLockDir = Files.createDirectories(lockDir.resolve("held"));
@@ -87,7 +84,7 @@ class TestPortUtilsTest {
 
     @Test
     void exhaustedBandFailsWithoutHanging() throws IOException {
-        int held = findFreePort();
+        int held = TestPortUtils.findRandomPort();
         try (var _ = new ServerSocket(held)) {
             assertBandIsExhausted(singlePortAllocator(held, lockDir));
         }
@@ -102,22 +99,5 @@ class TestPortUtilsTest {
                 () -> assertThatThrownBy(allocator::next)
                         .isInstanceOf(IllegalStateException.class)
                         .hasMessageContaining("exhausted"));
-    }
-
-    private static int findFreePort() {
-        for (int port = BAND_START; port < BAND_END_EXCLUSIVE; port++) {
-            if (isFree(port)) {
-                return port;
-            }
-        }
-        throw new IllegalStateException("No free port in the test band");
-    }
-
-    private static boolean isFree(int port) {
-        try (var _ = new ServerSocket(port)) {
-            return true;
-        } catch (IOException _) {
-            return false;
-        }
     }
 }

@@ -248,7 +248,7 @@ class DidResolutionRpcClientTest {
     }
 
     @Test
-    void aStoppedIssuerServiceFailsAtOnceWithoutWaitingForReadiness() throws Exception {
+    void aStoppedIssuerServiceFailsAtOnceWithoutWaitingForReadiness() {
         int closedPort = TestPortUtils.findRandomPort();
         var closedChannel = ManagedChannelBuilder.forAddress("localhost", closedPort).usePlaintext().build();
         when(rpcChannelFactory.createChannel(channelProperties)).thenReturn(closedChannel);

@@ -144,7 +144,7 @@ class AssetAccessCacheTest {
         Function<AssetAccessCache.CacheKey, AssetAccessCache.CachedEntry> blockingLoader = k -> {
             loaderEntries.incrementAndGet();
             loaderStarted.countDown();
-            awaitQuietly(releaseLoad);
+            awaitOrFail(releaseLoad);
             return load(60);
         };
         var first = Thread.ofPlatform().start(() -> results.set(0, cacheUnderTest.get(key, blockingLoader)));
@@ -212,9 +212,9 @@ class AssetAccessCacheTest {
         }
     }
 
-    private static void awaitQuietly(CountDownLatch latch) {
+    private static void awaitOrFail(CountDownLatch latch) {
         try {
-            latch.await();
+            assertThat(latch.await(5, TimeUnit.SECONDS)).as("latch released in time").isTrue();
         } catch (InterruptedException _) {
             Thread.currentThread().interrupt();
         }
@@ -247,7 +247,7 @@ class AssetAccessCacheTest {
 
         var inFlight = Thread.ofPlatform().start(() -> cacheUnderTest.get(key, k -> {
             loaderStarted.countDown();
-            awaitQuietly(releaseLoad);
+            awaitOrFail(releaseLoad);
             return load(60);
         }));
         assertThat(loaderStarted.await(5, TimeUnit.SECONDS)).as("in-flight load started").isTrue();
@@ -274,16 +274,16 @@ class AssetAccessCacheTest {
                     done.countDown();
                 }
             });
-            awaitQuietly(done);
+            awaitOrFail(done);
         };
         var cacheUnderTest = new AssetAccessCache(cacheProperties, ticker, blockingSubmitExecutor);
         var key = key("asset-1");
 
-        cacheUnderTest.get(key, k -> {
+        cacheUnderTest.get(key, _ -> {
             cacheUnderTest.invalidate("test-participant-ctx", "asset-1", null);
             return load(60);
         });
-        cacheUnderTest.get(key, k -> load(60));
+        cacheUnderTest.get(key, _ -> load(60));
 
         assertThat(loadCount.get()).as("one load for the invalidated call, one for the fresh lookup")
                 .isEqualTo(2);

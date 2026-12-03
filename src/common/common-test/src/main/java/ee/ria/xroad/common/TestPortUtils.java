@@ -32,8 +32,8 @@ import java.nio.file.Path;
 @UtilityClass
 public class TestPortUtils {
 
-    private static final int BAND_START = 20_000;
-    private static final int BAND_END_EXCLUSIVE = 30_000;
+    static final int BAND_START = 20_000;
+    static final int BAND_END_EXCLUSIVE = 30_000;
     private static final Path LOCK_DIR = Path.of("/tmp/xroad-test-ports");
     private static final Path EPHEMERAL_RANGE_FILE = Path.of("/proc/sys/net/ipv4/ip_local_port_range");
 

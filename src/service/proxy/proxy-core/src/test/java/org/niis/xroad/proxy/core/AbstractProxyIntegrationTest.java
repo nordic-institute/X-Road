@@ -116,10 +116,8 @@ import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 import static java.lang.String.valueOf;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
@@ -130,7 +128,6 @@ import static org.mockito.Mockito.reset;
  * Base class for proxy integration tests.
  */
 public abstract class AbstractProxyIntegrationTest {
-    private static final Set<Integer> RESERVED_PORTS = new HashSet<>();
     private static final Instant CLOCK_FIXED_INSTANT = Instant.parse("2020-01-01T00:00:00Z");
 
     protected static ClientProxy clientProxy;
@@ -333,7 +330,6 @@ public abstract class AbstractProxyIntegrationTest {
 
     @AfterAll
     public static void afterAll() throws Exception {
-        RESERVED_PORTS.clear();
         ADDITIONAL_PROPERTIES.clear();
         serviceAddressResolverOverride = null;
         authTrustVerifiedListener = null;
@@ -354,12 +350,7 @@ public abstract class AbstractProxyIntegrationTest {
     }
 
     static int getFreePort() {
-        while (true) {
-            final int port = TestPortUtils.findRandomPort();
-            if (RESERVED_PORTS.add(port)) {
-                return port;
-            }
-        }
+        return TestPortUtils.findRandomPort();
     }
 
     @Getter

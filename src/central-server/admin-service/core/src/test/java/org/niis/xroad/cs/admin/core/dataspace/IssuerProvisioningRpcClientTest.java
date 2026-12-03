@@ -274,7 +274,7 @@ class IssuerProvisioningRpcClientTest {
      * until {@link IssuerProvisioningRpcClient#CAN_SIGN_DEADLINE_MILLIS} and come back as {@link CanSignCause#TIMEOUT}.
      */
     @Test
-    void canSignReturnsCannotSignWithIssuerServiceUnreachableCauseFastOnAClosedPort() throws Exception {
+    void canSignReturnsCannotSignWithIssuerServiceUnreachableCauseFastOnAClosedPort() {
         int closedPort = TestPortUtils.findRandomPort();
 
         var closedPortChannelFactory = mock(RpcChannelFactory.class);
