@@ -592,6 +592,7 @@
     "service_code_reserved": "Teenusekood on reserveeritud süsteemi sisemiseks kasutamiseks ja seda ei saa määrata kohandatud teenustele",
     "service_description_not_found": "Teenuse kirjeldust ei leitud",
     "service_not_found": "teenust ei leitud",
+    "service_response_error": "Teenus tagastas veavastuse, HTTP olek",
     "sign_cert_not_supported": "Signeerimise sertifikaati ei toetata",
     "software_token_init_failed": "Tarkvaralise krüptomooduli lähtestamine ebaõnnestus",
     "ssl_authentication_failed": "SSL-i autentimine ebaõnnestus",

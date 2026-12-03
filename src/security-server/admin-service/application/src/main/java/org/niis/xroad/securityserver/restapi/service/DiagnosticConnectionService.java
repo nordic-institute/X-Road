@@ -44,6 +44,7 @@ import jakarta.xml.soap.SOAPException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
+import org.apache.http.Header;
 import org.apache.http.client.config.RequestConfig;
 import org.apache.http.client.methods.CloseableHttpResponse;
 import org.apache.http.client.methods.HttpGet;
@@ -69,9 +70,6 @@ import org.niis.xroad.signer.protocol.dto.KeyUsageInfo;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import tools.jackson.databind.JsonNode;
-import tools.jackson.databind.ObjectMapper;
-import tools.jackson.databind.json.JsonMapper;
 
 import javax.net.ssl.KeyManager;
 import javax.net.ssl.SSLContext;
@@ -94,6 +92,7 @@ import java.util.stream.Stream;
 import static ee.ria.xroad.common.util.AbstractHttpSender.CHUNKED_LENGTH;
 import static ee.ria.xroad.common.util.MimeTypes.TEXT_XML_UTF8;
 import static ee.ria.xroad.common.util.MimeUtils.HEADER_CLIENT_ID;
+import static ee.ria.xroad.common.util.MimeUtils.HEADER_ERROR;
 import static ee.ria.xroad.common.util.MimeUtils.HEADER_SECURITY_SERVER;
 import static ee.ria.xroad.common.util.MimeUtils.getBaseContentType;
 import static org.niis.xroad.common.core.exception.ErrorCode.INTERNAL_ERROR;
@@ -230,18 +229,12 @@ public class DiagnosticConnectionService {
                     HttpGet request = getRestHttpGet(clientId, targetClientId, securityServerId);
 
                     try (CloseableHttpResponse response = proxyHttpClient.execute(request)) {
-                        if (response.getStatusLine().getStatusCode() != HTTP_200) {
-                            ObjectMapper mapper = JsonMapper.builder().build();
-                            String body = EntityUtils.toString(response.getEntity());
-                            JsonNode json = mapper.readTree(body);
-
-                            String errorCode = json.has("type") ? json.get("type").asString() : "Error";
-                            String details = json.has("message") ? json.get("message").asString() : body;
-
-                            return ConnectionStatus.error(errorCode, List.of(details));
-                        }
+                        int statusCode = response.getStatusLine().getStatusCode();
+                        Header xRoadError = response.getFirstHeader(HEADER_ERROR);
+                        String body = statusCode != HTTP_200 && xRoadError != null ? readBody(response) : "";
+                        return DiagnosticRestReplyMapper.toConnectionStatus(
+                                statusCode, xRoadError == null ? null : xRoadError.getValue(), body);
                     }
-
                 }
                 case SOAP -> {
                     try (HttpSender sender = createSender(proxyHttpClient)) {
@@ -260,6 +253,17 @@ public class DiagnosticConnectionService {
         }
 
         return ConnectionStatus.ok();
+    }
+
+    private static String readBody(CloseableHttpResponse response) {
+        if (response.getEntity() == null) {
+            return "";
+        }
+        try {
+            return EntityUtils.toString(response.getEntity());
+        } catch (IOException | RuntimeException e) {
+            return "";
+        }
     }
 
     private CloseableHttpClient createProxyHttpClient() {

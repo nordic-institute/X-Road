@@ -470,6 +470,7 @@
     "service_code_already_exists": "Gullugyň kody eýýäm bar",
     "service_description_not_found": "Gullugyň beýany tapylmady",
     "service_not_found": "gulluk tapylmady",
+    "service_response_error": "Gulluk ýalňyşlyk jogabyny gaýtardy, HTTP status",
     "sign_cert_not_supported": "Gol çekme şagadatnamasy goldanmaýar",
     "signer_not_reachable": "Gol çekiji şu wagt elýeterli däl. Has giňişleýin maglumat üçin gol çekijileriň loglaryna serediň.",
     "software_token_init_failed": "Programma tokeniň işe taýýar däl.",

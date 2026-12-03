@@ -32,9 +32,11 @@ import ee.ria.xroad.common.identifier.SecurityServerId;
 import org.apache.http.StatusLine;
 import org.apache.http.client.methods.CloseableHttpResponse;
 import org.apache.http.client.methods.HttpGet;
+import org.apache.http.entity.StringEntity;
 import org.apache.http.impl.client.CloseableHttpClient;
 import org.apache.http.impl.client.HttpClientBuilder;
 import org.apache.http.impl.client.HttpClients;
+import org.apache.http.message.BasicHeader;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -52,6 +54,7 @@ import org.niis.xroad.confclient.proto.CheckAndGetConnectionStatusResponse;
 import org.niis.xroad.confclient.rpc.ConfClientRpcClient;
 import org.niis.xroad.globalconf.GlobalConfProvider;
 import org.niis.xroad.securityserver.restapi.config.AdminServiceProperties;
+import org.niis.xroad.securityserver.restapi.dto.ConnectionStatus;
 import org.niis.xroad.securityserver.restapi.dto.DownloadUrlConnectionStatus;
 import org.niis.xroad.securityserver.restapi.dto.ServiceProtocolType;
 import org.niis.xroad.securityserver.restapi.util.AuthCertVerifier;
@@ -64,13 +67,17 @@ import java.nio.channels.UnresolvedAddressException;
 import java.util.List;
 import java.util.Set;
 
+import static ee.ria.xroad.common.util.MimeUtils.HEADER_ERROR;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.AssertionsForClassTypes.assertThatThrownBy;
 import static org.assertj.core.api.AssertionsForClassTypes.tuple;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.niis.xroad.common.core.exception.ErrorCode.INTERNAL_ERROR;
 import static org.niis.xroad.common.core.exception.ErrorCode.INVALID_REQUEST;
@@ -81,6 +88,7 @@ class DiagnosticConnectionServiceTest {
     private static final ClientId CLIENT_ID = ClientId.Conf.create("DEV", "COM", "4321");
     private static final ClientId TARGET_CLIENT_ID = ClientId.Conf.create("DEV", "COM", "1234", "MANAGEMENT");
     private static final SecurityServerId SECURITY_SERVER_ID = SecurityServerId.Conf.create("DEV", "COM", "1234", "SS0");
+    private static final String MARKER = "marker-from-service-reply";
 
     @Mock
     GlobalConfProvider globalConfProvider;
@@ -389,6 +397,72 @@ class DiagnosticConnectionServiceTest {
                 .isEqualTo("CI" + encoded + "/CC" + encoded + "/CM" + encoded + "/CS" + encoded);
         assertThat(sent.getFirstHeader("X-Road-Security-Server").getValue())
                 .isEqualTo("SI" + encoded + "/SC" + encoded + "/SM" + encoded + "/SS" + encoded);
+    }
+
+    @Test
+    void getOtherSecurityServerStatusWithRestAndErrorWithoutHeaderThenReturnOnlyStatus() throws Exception {
+        CloseableHttpResponse httpResponse = restReply(502, null, new StringEntity(MARKER + " {\"type\":\"" + MARKER + "\"}"));
+
+        var status = restStatus(httpResponse);
+
+        assertThat(status.getStatus()).isEqualTo(DiagnosticStatus.ERROR);
+        assertThat(status.getErrorCode()).isEqualTo("service_response_error");
+        assertThat(status.getErrorMetadata()).containsExactly("502");
+        verify(httpResponse, never()).getEntity();
+    }
+
+    @Test
+    void getOtherSecurityServerStatusWithRestAndErrorWithHeaderThenReturnProxyTypeAndMessage() throws Exception {
+        CloseableHttpResponse httpResponse = restReply(503, "server.clientproxy.network_error",
+                new StringEntity("{\"type\":\"server.clientproxy.network_error\",\"message\":\"proxy message\"}"));
+
+        var status = restStatus(httpResponse);
+
+        assertThat(status.getStatus()).isEqualTo(DiagnosticStatus.ERROR);
+        assertThat(status.getErrorCode()).isEqualTo("server.clientproxy.network_error");
+        assertThat(status.getErrorMetadata()).containsExactly("proxy message");
+    }
+
+    @Test
+    void getOtherSecurityServerStatusWithRestAndErrorWithHeaderAndBadCharsetThenReturnOnlyStatus() throws Exception {
+        StringEntity entity = new StringEntity("{\"type\":\"server.clientproxy.network_error\"}");
+        entity.setContentType("text/plain; charset=no-such-charset-" + MARKER);
+        CloseableHttpResponse httpResponse = restReply(503, "server.clientproxy.network_error", entity);
+
+        var status = restStatus(httpResponse);
+
+        assertThat(status.getStatus()).isEqualTo(DiagnosticStatus.ERROR);
+        assertThat(status.getErrorCode()).isEqualTo("service_response_error");
+        assertThat(status.getErrorMetadata()).containsExactly("503");
+    }
+
+    private CloseableHttpResponse restReply(int statusCode, String xRoadError, StringEntity entity) {
+        CloseableHttpResponse httpResponse = mock(CloseableHttpResponse.class);
+        StatusLine statusLine = mock(StatusLine.class);
+        when(statusLine.getStatusCode()).thenReturn(statusCode);
+        when(httpResponse.getStatusLine()).thenReturn(statusLine);
+        lenient().when(httpResponse.getEntity()).thenReturn(entity);
+        if (xRoadError != null) {
+            when(httpResponse.getFirstHeader(HEADER_ERROR)).thenReturn(new BasicHeader(HEADER_ERROR, xRoadError));
+        }
+        return httpResponse;
+    }
+
+    private ConnectionStatus restStatus(CloseableHttpResponse httpResponse) throws Exception {
+        CloseableHttpClient httpClient = mock(CloseableHttpClient.class);
+        when(httpClient.execute(any(HttpGet.class))).thenReturn(httpResponse);
+
+        try (MockedStatic<HttpClients> httpClientsMock = org.mockito.Mockito.mockStatic(HttpClients.class)) {
+            HttpClientBuilder builder = mock(HttpClientBuilder.class);
+            httpClientsMock.when(HttpClients::custom).thenReturn(builder);
+
+            doReturn(builder).when(builder).setSSLSocketFactory(any());
+            doReturn(builder).when(builder).setDefaultRequestConfig(any());
+            doReturn(builder).when(builder).disableAutomaticRetries();
+            doReturn(httpClient).when(builder).build();
+
+            return service.getOtherSecurityServerStatus(ServiceProtocolType.REST, CLIENT_ID, TARGET_CLIENT_ID, SECURITY_SERVER_ID);
+        }
     }
 
     @Test
