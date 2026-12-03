@@ -25,5 +25,5 @@ xroad_host_extra_dns_san: "{{ ',DNS:' + inventory_hostname if xroad_host_fqdn !=
 # Off by default; enable per run with -e xroad_ss_dsp_cache_enabled=true.
 xroad_ss_dsp_cache_enabled: false
 
-# Seeded into xroad.proxy-ui-api.dataspace.identity-hub-url (see seed-config-properties.yml).
+# When false, xroad.proxy-ui-api.dataspace.identity-hub-url is not seeded (see seed-config-properties.yml).
 xroad_ss_identity_hub_url_seeded: true
