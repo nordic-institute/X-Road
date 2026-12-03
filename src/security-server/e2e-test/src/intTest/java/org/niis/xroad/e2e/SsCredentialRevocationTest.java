@@ -155,6 +155,9 @@ class SsCredentialRevocationTest extends E2eTest {
     @Test
     @DisplayName("Revoking one member's credential denies its calls through ss0 and leaves the control member unaffected")
     void revokingACredentialDeniesOnlyThatMember(E2eEnvironment env) {
+        Assumptions.assumeFalse(AclParityProperties.isLegacyRun(),
+                "a legacy run starts the stack with SKIP_ISSUER_SERVICE, so no membership credential is ever "
+                        + "issued and the dedicated member registration would time out");
         Assumptions.assumeTrue(env instanceof E2eEnvSetup || env instanceof DidResolutionOps,
                 () -> ("%s does not publish the Issuer Service's provisioning gRPC port; credential "
                         + "revocation is only wired for the Compose, Kubernetes and LXD e2e lanes")

@@ -70,6 +70,9 @@ final class IssuerRevokeClient implements AutoCloseable {
     private static final Duration DID_POLL_TIMEOUT = Duration.ofSeconds(30);
     private static final Duration DID_POLL_INTERVAL = Duration.ofSeconds(2);
 
+    /** The revoke itself only re-signs one statuslist; a stalled issuer fails the call instead of hanging. */
+    private static final Duration REVOKE_DEADLINE = Duration.ofSeconds(30);
+
     private final E2eEnvironment env;
     private final ManagedChannel channel;
     private final IssuerProvisioningServiceGrpc.IssuerProvisioningServiceBlockingStub stub;
@@ -102,7 +105,7 @@ final class IssuerRevokeClient implements AutoCloseable {
      */
     int revoke(String memberClass, String memberCode) {
         var holderDid = awaitHolderDid(memberClass, memberCode);
-        var response = stub.revokeCredential(RevokeCredentialReq.newBuilder()
+        var response = stub.withDeadlineAfter(REVOKE_DEADLINE).revokeCredential(RevokeCredentialReq.newBuilder()
                 .setParticipantContextId(ISSUER_PARTICIPANT_ID)
                 .setHolderDid(holderDid)
                 .setIssuedBefore(System.currentTimeMillis())
