@@ -44,22 +44,23 @@ public final class LxcHostShell implements HostShell {
 
     @Override
     public ShellResult exec(String target, String... command) {
-        return HostProcess.run(new ProcessBuilder(execArguments(target, command)), false);
+        return HostProcess.run(target, String.join(" ", command), new ProcessBuilder(execArguments(target, command)), false);
     }
 
     @Override
     public ShellResult execWithStdin(String target, Path stdin, String... command) {
-        return HostProcess.run(new ProcessBuilder(execArguments(target, command)).redirectInput(stdin.toFile()), false);
+        var builder = new ProcessBuilder(execArguments(target, command)).redirectInput(stdin.toFile());
+        return HostProcess.run(target, String.join(" ", command), builder, false);
     }
 
     @Override
     public void pull(String target, String remotePath, Path localPath) {
-        runChecked(lxcCommand, "file", "pull", "%s%s".formatted(target, remotePath), localPath.toString());
+        runChecked(target, lxcCommand, "file", "pull", "%s%s".formatted(target, remotePath), localPath.toString());
     }
 
     @Override
     public boolean reachable(String target) {
-        return HostProcess.run(new ProcessBuilder(lxcCommand, "info", target), false).exitCode() == 0;
+        return HostProcess.run(target, "info", new ProcessBuilder(lxcCommand, "info", target), false).exitCode() == 0;
     }
 
     private List<String> execArguments(String target, String... command) {
@@ -68,8 +69,8 @@ public final class LxcHostShell implements HostShell {
         return arguments;
     }
 
-    private static void runChecked(String... command) {
-        var result = HostProcess.run(new ProcessBuilder(command), false);
+    private static void runChecked(String target, String... command) {
+        var result = HostProcess.run(target, String.join(" ", command), new ProcessBuilder(command), false);
         if (result.exitCode() != 0) {
             throw new IllegalStateException("%s failed (exit %d): %s%s"
                     .formatted(List.of(command), result.exitCode(), result.stdout(), result.stderr()));

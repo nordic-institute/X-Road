@@ -68,20 +68,22 @@ public final class SshHostShell implements HostShell {
 
     @Override
     public ShellResult exec(String target, String... command) {
-        return checkTransport(target, HostProcess.run(new ProcessBuilder(sshArguments(target, remoteCommand(command))), true));
+        return checkTransport(target, HostProcess.run(target, String.join(" ", command),
+                new ProcessBuilder(sshArguments(target, remoteCommand(command))), true));
     }
 
     @Override
     public ShellResult execWithStdin(String target, Path stdin, String... command) {
         var builder = new ProcessBuilder(sshArguments(target, remoteCommand(command))).redirectInput(stdin.toFile());
-        return checkTransport(target, HostProcess.run(builder, false));
+        return checkTransport(target, HostProcess.run(target, String.join(" ", command), builder, false));
     }
 
     @Override
     public void pull(String target, String remotePath, Path localPath) {
         var builder = new ProcessBuilder(sshArguments(target, remoteCommand("cat", "--", remotePath)))
                 .redirectOutput(localPath.toFile());
-        requireSuccess("pull " + remotePath, target, checkTransport(target, HostProcess.run(builder, true)));
+        var action = "pull " + remotePath;
+        requireSuccess(action, target, checkTransport(target, HostProcess.run(target, action, builder, true)));
     }
 
     @Override
