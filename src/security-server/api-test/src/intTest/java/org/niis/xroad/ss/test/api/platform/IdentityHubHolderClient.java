@@ -26,43 +26,39 @@
  */
 package org.niis.xroad.ss.test.api.platform;
 
-import io.grpc.ChannelCredentials;
-import io.grpc.Grpc;
 import io.grpc.ManagedChannel;
-import io.grpc.TlsChannelCredentials;
-import io.restassured.http.ContentType;
 import lombok.RequiredArgsConstructor;
-import lombok.SneakyThrows;
+import org.awaitility.Awaitility;
 import org.niis.xroad.edc.identityhub.provisioning.proto.CreateParticipantContextReq;
 import org.niis.xroad.edc.identityhub.provisioning.proto.DeleteParticipantContextReq;
+import org.niis.xroad.edc.identityhub.provisioning.proto.GetCredentialRequestStateReq;
 import org.niis.xroad.edc.identityhub.provisioning.proto.GetParticipantContextDidReq;
 import org.niis.xroad.edc.identityhub.provisioning.proto.IdentityHubProvisioningServiceGrpc;
+import org.niis.xroad.edc.identityhub.provisioning.proto.RequestCredentialReq;
 import org.niis.xroad.ss.test.api.Port;
 import org.niis.xroad.ss.test.api.SsApiTestContainerSetup;
-import org.niis.xroad.test.apitest.core.restassured.RestAssuredFactory;
 
-import java.io.ByteArrayInputStream;
-import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
-import java.util.Map;
+import java.time.Duration;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * Creates and deletes Identity Hub participant contexts over the stack's exposed provisioning gRPC, as a
- * client the server's mutual TLS accepts.
+ * client the server's mutual TLS accepts, and requests membership credentials for them.
  */
 @RequiredArgsConstructor
 @SuppressWarnings("checkstyle:magicnumber")
 final class IdentityHubHolderClient implements AutoCloseable {
 
-    private static final String HOLDER_DID_TEMPLATE = "did:web:ss-api-test-holder%%3A1:%s";
+    private static final String HOLDER_DID_TEMPLATE = "did:web:ss0%%3A7183:%s";
     private static final String CREDENTIAL_SERVICE_URL_TEMPLATE =
             "https://ds-identity-hub:7185/api/credentials/v1/participants/%s";
-    private static final String VAULT_TOKEN_HEADER = "X-Vault-Token";
-    private static final String PKI_ISSUE_PATH = "/v1/xrd-pki/issue/xrd-internal";
-    private static final String PKI_CLIENT_COMMON_NAME = "ss-api-test-identity-hub-holder-client";
-    private static final String PKCS8_PRIVATE_KEY_FORMAT = "pkcs8";
-    private static final String IDENTITY_HUB_RPC_AUTHORITY = "ds-identity-hub";
+    private static final String CREDENTIAL_TYPE = "XRoadMembershipCredential";
+    private static final String CREDENTIAL_FORMAT = "VC1_0_JWT";
+    private static final String STATE_ISSUED = "ISSUED";
+    private static final String STATE_ERROR = "ERROR";
+    private static final Duration REQUEST_STATE_POLL_INTERVAL = Duration.ofSeconds(2);
+    private static final Duration REQUEST_STATE_POLL_TIMEOUT = Duration.ofSeconds(90);
 
     private final ManagedChannel channel;
 
@@ -71,59 +67,17 @@ final class IdentityHubHolderClient implements AutoCloseable {
      * from the stack's OpenBao PKI.
      */
     static IdentityHubHolderClient create(SsApiTestContainerSetup stack) {
-        var openBaoMapping = stack.getContainerMapping(SsApiTestContainerSetup.OPENBAO, Port.OPENBAO);
-        var openBaoUrl = "http://%s:%d".formatted(openBaoMapping.host(), openBaoMapping.port());
-        var clientCertificate = issueClientCertificate(openBaoUrl, stack.openBaoDevToken());
-
-        var grpcMapping = stack.getContainerMapping(SsApiTestContainerSetup.DS_IDENTITY_HUB,
+        var channel = DsRpcChannelSupport.openMutualTlsChannel(stack, SsApiTestContainerSetup.DS_IDENTITY_HUB,
                 Port.DS_IDENTITY_HUB_PROVISIONING);
-        var channel = Grpc.newChannelBuilderForAddress(grpcMapping.host(), grpcMapping.port(),
-                        clientTlsCredentials(clientCertificate))
-                .overrideAuthority(IDENTITY_HUB_RPC_AUTHORITY)
-                .build();
         return new IdentityHubHolderClient(channel);
     }
 
     /**
-     * Issues the client its own short-lived certificate from the stack's OpenBao PKI, over HTTP with the
-     * dev token, so the provisioning gRPC channel can present it for the server's required mutual TLS.
-     */
-    private static ClientCertificate issueClientCertificate(String openBaoUrl, String openBaoToken) {
-        var response = RestAssuredFactory.givenSilent()
-                .header(VAULT_TOKEN_HEADER, openBaoToken)
-                .contentType(ContentType.JSON)
-                .body(Map.of("common_name", PKI_CLIENT_COMMON_NAME, "private_key_format", PKCS8_PRIVATE_KEY_FORMAT))
-                .post(openBaoUrl + PKI_ISSUE_PATH)
-                .then()
-                .statusCode(200)
-                .extract();
-
-        String certificatePem = response.path("data.certificate");
-        String privateKeyPem = response.path("data.private_key");
-        String issuingCaPem = response.path("data.issuing_ca");
-        if (certificatePem == null || privateKeyPem == null || issuingCaPem == null) {
-            throw new IllegalStateException(
-                    "OpenBao PKI issue response is missing certificate, private_key or issuing_ca");
-        }
-        return new ClientCertificate(certificatePem, privateKeyPem, issuingCaPem);
-    }
-
-    @SneakyThrows
-    private static ChannelCredentials clientTlsCredentials(ClientCertificate certificate) {
-        return TlsChannelCredentials.newBuilder()
-                .keyManager(pemStream(certificate.certificatePem()), pemStream(certificate.privateKeyPem()))
-                .trustManager(pemStream(certificate.issuingCaPem()))
-                .build();
-    }
-
-    private static InputStream pemStream(String pem) {
-        return new ByteArrayInputStream(pem.getBytes(StandardCharsets.UTF_8));
-    }
-
-    /**
      * Creates a participant context for the given id, with a {@code did:web:} identity Identity Hub stores
-     * and later returns unchanged from {@link #participantDid}. The credential service URL is the context's
-     * own DCP storage endpoint inside the stack network, where an issuer delivers credentials.
+     * and later returns unchanged from {@link #participantDid}. The DID's authority is the stack's
+     * {@code ss0} address and the DID port it fans out to Identity Hub, so an issuer inside the stack
+     * network resolves the holder's DID document. The credential service URL is the context's own DCP
+     * storage endpoint inside the stack network, where an issuer delivers credentials.
      */
     void createParticipantContext(String participantContextId) {
         var did = HOLDER_DID_TEMPLATE.formatted(participantContextId);
@@ -156,6 +110,53 @@ final class IdentityHubHolderClient implements AutoCloseable {
                 .build());
     }
 
+    /**
+     * Submits a membership credential request on behalf of the given holder participant context, targeting
+     * the given issuer DID and credential definition, as a Security Server does through Identity Hub.
+     *
+     * @return the created request id
+     */
+    String requestCredential(String participantContextId, String issuerDid, String holderPid, String credentialDefinitionId) {
+        return stub().requestCredential(RequestCredentialReq.newBuilder()
+                        .setParticipantContextId(participantContextId)
+                        .addIssuerDids(issuerDid)
+                        .setHolderPid(holderPid)
+                        .setCredentialDefinitionId(credentialDefinitionId)
+                        .setCredentialType(CREDENTIAL_TYPE)
+                        .setFormat(CREDENTIAL_FORMAT)
+                        .build())
+                .getRequestId();
+    }
+
+    /**
+     * Polls the given holder request's state until it reaches a terminal state ({@code ISSUED} or
+     * {@code ERROR}), within a bounded wait, and returns that terminal state.
+     */
+    String awaitRequestState(String holderPid) {
+        var terminalState = new AtomicReference<String>();
+        Awaitility.await()
+                .pollDelay(Duration.ZERO)
+                .pollInterval(REQUEST_STATE_POLL_INTERVAL)
+                .atMost(REQUEST_STATE_POLL_TIMEOUT)
+                .until(() -> {
+                    var state = requestState(holderPid);
+                    terminalState.set(state);
+                    return STATE_ISSUED.equals(state) || STATE_ERROR.equals(state);
+                });
+        return terminalState.get();
+    }
+
+    /**
+     * Returns the given holder request's current state name without waiting, or {@code null} when Identity
+     * Hub knows no request under that holder pid.
+     */
+    String requestState(String holderPid) {
+        var response = stub().getCredentialRequestState(GetCredentialRequestStateReq.newBuilder()
+                .setHolderPid(holderPid)
+                .build());
+        return response.getFound() ? response.getStatus() : null;
+    }
+
     private IdentityHubProvisioningServiceGrpc.IdentityHubProvisioningServiceBlockingStub stub() {
         return IdentityHubProvisioningServiceGrpc.newBlockingStub(channel);
     }
@@ -163,11 +164,5 @@ final class IdentityHubHolderClient implements AutoCloseable {
     @Override
     public void close() {
         channel.shutdown();
-    }
-
-    /**
-     * The PEM material OpenBao's PKI {@code issue} endpoint returns for a freshly issued client certificate.
-     */
-    private record ClientCertificate(String certificatePem, String privateKeyPem, String issuingCaPem) {
     }
 }

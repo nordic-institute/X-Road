@@ -313,6 +313,7 @@ services:
     pull_policy: always
     environment:
       - XROAD_HOST=ds-issuer-service
+      - XROAD_DS_RPC_HOST=0.0.0.0
       - XROAD_SECRET_STORE_HOST=openbao
       - XROAD_SECRET_STORE_TOKEN=${XROAD_SECRET_STORE_TOKEN}
       - XROAD_SECRET_STORE_SCHEME=http
@@ -333,6 +334,7 @@ services:
       - xrd-ss-network
     ports:
       - "0:4099"
+      - "0:5460"
       - "0:6183"
       - "0:6185"
       - "0:6187"

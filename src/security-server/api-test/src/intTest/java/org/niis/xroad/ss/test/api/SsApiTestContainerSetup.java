@@ -54,6 +54,7 @@ public class SsApiTestContainerSetup extends BaseComposeSetup {
     public static final String DB_SERVERCONF = "db-serverconf";
     public static final String DB_MESSAGELOG = "db-messagelog";
     public static final String DB_DS_ISSUER_SERVICE = "db-ds-issuer-service";
+    public static final String DB_DS_IDENTITY_HUB = "db-ds-identity-hub";
     public static final String DB_CENTERUI_STUB = "db-centerui-stub";
     public static final String OP_MONITOR = "op-monitor";
     public static final String NGINX = "nginx";
@@ -103,11 +104,16 @@ public class SsApiTestContainerSetup extends BaseComposeSetup {
                 // seeder stores the connector TLS certificate, which runs after this wait would need to pass.
                 .withExposedService(DS_ISSUER_SERVICE, Port.STATUSLIST,
                         forLogMessage(".*Started X-Road Jetty Service.*\\n", 1))
+                .withExposedService(DS_ISSUER_SERVICE, Port.DS_ISSUER_SERVICE_DID,
+                        forLogMessage(".*Started X-Road Jetty Service.*\\n", 1))
                 .withExposedService(DB_CENTERUI_STUB, Port.DB, forListeningPort())
+                .withExposedService(DB_DS_IDENTITY_HUB, Port.DB, forListeningPort())
                 .withExposedService(TESTCA, Port.TEST_CA, forListeningPort())
                 .withExposedService(OPENBAO, Port.OPENBAO, Wait.forHealthcheck())
                 .withExposedService(DS_IDENTITY_HUB, Port.DS_IDENTITY_HUB_PROVISIONING,
                         forListeningPort().forPorts(Port.DS_IDENTITY_HUB_PROVISIONING))
+                .withExposedService(DS_ISSUER_SERVICE, Port.DS_ISSUER_SERVICE_PROVISIONING,
+                        forListeningPort().forPorts(Port.DS_ISSUER_SERVICE_PROVISIONING))
                 .withLogConsumer(UI, createLogConsumer(UI))
                 .withLogConsumer(PROXY, createLogConsumer(PROXY))
                 .withLogConsumer(SIGNER, createLogConsumer(SIGNER))
