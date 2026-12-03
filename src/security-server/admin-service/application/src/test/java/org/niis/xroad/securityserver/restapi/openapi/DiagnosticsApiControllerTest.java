@@ -33,6 +33,7 @@ import ee.ria.xroad.common.DiagnosticsStatus;
 import ee.ria.xroad.common.util.TimeUtils;
 
 import com.google.protobuf.Timestamp;
+import org.junit.After;
 import org.junit.Test;
 import org.niis.xroad.common.CostType;
 import org.niis.xroad.common.core.exception.ErrorCode;
@@ -53,6 +54,8 @@ import org.niis.xroad.confclient.proto.CheckAndGetConnectionStatusResponse;
 import org.niis.xroad.opmonitor.api.OperationalDataInterval;
 import org.niis.xroad.opmonitor.api.OperationalDataIntervalProto;
 import org.niis.xroad.proxy.proto.dto.MessageLogArchiveEncryptionMember;
+import org.niis.xroad.restapi.auth.GrantedAuthorityMapper;
+import org.niis.xroad.restapi.domain.Role;
 import org.niis.xroad.restapi.exceptions.DeviationAwareRuntimeException;
 import org.niis.xroad.restapi.exceptions.DeviationCodes;
 import org.niis.xroad.securityserver.restapi.openapi.model.AddOnStatusDto;
@@ -80,6 +83,8 @@ import org.springframework.core.io.Resource;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authentication.TestingAuthenticationToken;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
@@ -168,6 +173,11 @@ public class DiagnosticsApiControllerTest extends AbstractApiControllerTestConte
     private DiagnosticReportService diagnosticReportService;
     @MockitoBean
     private VaultKeyProvider vaultKeyProvider;
+
+    @After
+    public void clearSecurityContext() {
+        SecurityContextHolder.clearContext();
+    }
 
     @Test
     public void getAddOnDiagnostics() {
@@ -676,7 +686,7 @@ public class DiagnosticsApiControllerTest extends AbstractApiControllerTestConte
     }
 
     @Test
-    @WithMockUser(authorities = {"DIAGNOSTICS"})
+    @WithMockUser(authorities = {"DIAGNOSTICS_CONNECTION_TEST"})
     public void getOtherSecurityServerStatus() {
         KeyManager keyManager = mock(KeyManager.class);
         when(vaultKeyProvider.getKeyManager()).thenReturn(keyManager);
@@ -692,6 +702,33 @@ public class DiagnosticsApiControllerTest extends AbstractApiControllerTestConte
         assertThat(connectionStatusDto.getError().getMetadata().getFirst())
                 .contains("Connect to localhost:" + UNBOUND_PROXY_PORT)
                 .contains("Connection refused");
+    }
+
+    @Test
+    public void systemAdministratorCanRunTheConnectionTest() {
+        actAs(Role.XROAD_SYSTEM_ADMINISTRATOR);
+        when(vaultKeyProvider.getKeyManager()).thenReturn(mock(KeyManager.class));
+
+        ResponseEntity<ConnectionStatusDto> response = diagnosticsApiController.getOtherSecurityServerStatus("REST",
+                "DEV:COM:4321", "DEV:COM:1234:MANAGEMENT", "DEV:COM:1234:SS0");
+
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+    }
+
+    @Test
+    public void observerCannotRunTheConnectionTestButCanReadOtherDiagnostics() {
+        actAs(Role.XROAD_SECURITYSERVER_OBSERVER);
+        when(proxyRpcClient.getAddOnStatus()).thenReturn(new AddOnStatusDiagnostics(true, true));
+
+        assertThrows(AccessDeniedException.class, () -> diagnosticsApiController.getOtherSecurityServerStatus("REST",
+                "DEV:COM:4321", "DEV:COM:1234:MANAGEMENT", "DEV:COM:1234:SS0"));
+        assertEquals(HttpStatus.OK, diagnosticsApiController.getAddOnDiagnostics().getStatusCode());
+    }
+
+    private static void actAs(Role role) {
+        var authorities = new GrantedAuthorityMapper().getAuthorities(List.of(role));
+        SecurityContextHolder.getContext().setAuthentication(
+                new TestingAuthenticationToken("user", "password", List.copyOf(authorities)));
     }
 
     private org.niis.xroad.rpc.common.DiagnosticsStatus createDiagnosticsStatus(DiagnosticStatus status,

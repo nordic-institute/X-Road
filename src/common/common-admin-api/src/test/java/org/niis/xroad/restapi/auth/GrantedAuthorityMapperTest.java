@@ -34,6 +34,7 @@ import org.springframework.security.core.GrantedAuthority;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -42,6 +43,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mockStatic;
 import static org.niis.xroad.restapi.auth.GrantedAuthorityMapper.PERMISSION_ACTIVATE_DEACTIVATE_TOKEN;
+import static org.niis.xroad.restapi.auth.GrantedAuthorityMapper.PERMISSION_DIAGNOSTICS_CONNECTION_TEST;
 
 /**
  * Test GrantedAuthorityMapper
@@ -88,7 +90,7 @@ public class GrantedAuthorityMapperTest {
                     .thenReturn(NodeProperties.NodeType.SECONDARY);
             final Set<GrantedAuthority> result = mapper.getAuthorities(ADMIN_ROLES);
 
-            assertEquals(6, result.size());
+            assertEquals(7, result.size());
             assertTrue(containsPermission(result, Role.XROAD_SECURITY_OFFICER.getGrantedAuthorityName()));
             assertTrue(containsPermission(result, Role.XROAD_REGISTRATION_OFFICER.getGrantedAuthorityName()));
             assertTrue(containsPermission(result, Role.XROAD_SERVICE_ADMINISTRATOR.getGrantedAuthorityName()));
@@ -100,10 +102,23 @@ public class GrantedAuthorityMapperTest {
     }
 
     @Test
+    public void connectionTestPermissionOnSecondaryNodeIsGrantedToSystemAdministratorOnly() {
+        try (MockedStatic<NodeProperties> nodePropertiesMock = mockStatic(NodeProperties.class)) {
+            nodePropertiesMock.when(NodeProperties::getServerNodeType)
+                    .thenReturn(NodeProperties.NodeType.SECONDARY);
+
+            assertTrue(containsPermission(mapper.getAuthorities(List.of(Role.XROAD_SYSTEM_ADMINISTRATOR)),
+                    PERMISSION_DIAGNOSTICS_CONNECTION_TEST));
+            assertFalse(containsPermission(mapper.getAuthorities(List.of(Role.XROAD_SECURITYSERVER_OBSERVER)),
+                    PERMISSION_DIAGNOSTICS_CONNECTION_TEST));
+        }
+    }
+
+    @Test
     public void shouldAllowAllPermissionsOnMasterNode() {
         final Set<GrantedAuthority> result = mapper.getAuthorities(ADMIN_ROLES);
 
-        assertEquals(9, result.size());
+        assertEquals(10, result.size());
         assertTrue(containsPermission(result, Role.XROAD_SECURITY_OFFICER.getGrantedAuthorityName()));
         assertTrue(containsPermission(result, Role.XROAD_REGISTRATION_OFFICER.getGrantedAuthorityName()));
         assertTrue(containsPermission(result, Role.XROAD_SERVICE_ADMINISTRATOR.getGrantedAuthorityName()));
@@ -114,6 +129,7 @@ public class GrantedAuthorityMapperTest {
         assertTrue(containsPermission(result, "ADD_CLIENT"));
         assertTrue(containsPermission(result, "INIT_CONFIG"));
         assertTrue(containsPermission(result, "GENERATE_KEY"));
+        assertTrue(containsPermission(result, PERMISSION_DIAGNOSTICS_CONNECTION_TEST));
     }
 
     private boolean containsPermission(final Set<GrantedAuthority> grantedAuthorities, final String permission) {

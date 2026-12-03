@@ -185,6 +185,7 @@ validateBody({ type: 'array', items: globalConfConnectionStatusSchema }, globalC
 // ── Permissions ───────────────────────────────────────────────────────────────
 
 const diagnosticsPermissions = [Permissions.DIAGNOSTICS];
+const connectionTestPermissions = [Permissions.DIAGNOSTICS, Permissions.DIAGNOSTICS_CONNECTION_TEST];
 
 // ── Base handlers for ConnectionContainer mount ───────────────────────────────
 
@@ -231,7 +232,7 @@ describe('Diagnostics connection — Central Server Test buttons always enabled 
 describe('Diagnostics connection — Other-SS Test button gating (Browser Mode)', () => {
   it('Other-SS Test button is disabled until client, protocol and server are selected', async () => {
     await renderRoute('/diagnostics/connection', {
-      permissions: diagnosticsPermissions,
+      permissions: connectionTestPermissions,
       msw: [
         ...baseHandlers(),
         specHttp.get('/clients/{id}/security-servers', ({ response }) =>
@@ -276,7 +277,7 @@ describe('Diagnostics connection — target instance prefilling (Browser Mode)',
 describe('Diagnostics connection — target server auto-prefill on single result (Browser Mode)', () => {
   it('security server field is auto-filled when fetchSecurityServers returns exactly one result', async () => {
     await renderRoute('/diagnostics/connection', {
-      permissions: diagnosticsPermissions,
+      permissions: connectionTestPermissions,
       msw: [
         ...baseHandlers(),
         specHttp.get('/clients/{id}/security-servers', ({ response }) =>
@@ -293,5 +294,69 @@ describe('Diagnostics connection — target server auto-prefill on single result
 
     const serverCombo = page.getByTestId('other-security-server-id');
     await expect.element(serverCombo.getByText('SS0')).toBeVisible();
+  });
+});
+
+describe('Diagnostics connection — connection test permission (Browser Mode)', () => {
+  function handlersWithOtherServerStatus(onTest: () => void) {
+    const managementProviders = subsystemsFixture.map((c) => ({ ...c, is_management_services_provider: true }));
+    return [
+      specHttp.get('/clients', ({ request, response }) => {
+        const url = new URL(request.url);
+        if (url.searchParams.get('show_members') === 'false') {
+          return response(200).json(managementProviders);
+        }
+        return response(200).json(localClientsFixture);
+      }),
+      ...baseHandlers(),
+      specHttp.get('/clients/{id}/security-servers', ({ response }) =>
+        response(200).json(securityServersFixture),
+      ),
+      specHttp.get('/diagnostics/other-security-server-status', ({ response }) => {
+        onTest();
+        return response(200).json(failedConnectionStatusFixture);
+      }),
+    ];
+  }
+
+  async function fillBothForms() {
+    await page.getByTestId('other-security-server-client-id').click();
+    await page.getByRole('option', { name: 'DEV:COM:1234:TestSubs' }).click();
+    await page.getByTestId('other-security-server-rest-radio-button').getByRole('radio').click();
+    await page.getByTestId('other-security-server-target-client-id').click();
+    await page.getByRole('option', { name: 'DEV:COM:1234:MANAGEMENT' }).click();
+    // SS0 is shown once per card when both cards have a selected Security Server
+    await expect.poll(() => page.getByText('SS0').elements().length).toBe(2);
+  }
+
+  it('without the connection test permission both test buttons stay disabled with a complete form and the Central Server cards stay enabled', async () => {
+    let testCalls = 0;
+    await renderRoute('/diagnostics/connection', {
+      permissions: diagnosticsPermissions,
+      msw: handlersWithOtherServerStatus(() => testCalls++),
+    });
+
+    await expect.element(page.getByTestId('central-server-global-conf-test-button')).not.toBeDisabled();
+    await expect.element(page.getByTestId('central-server-auth-cert-test-button')).not.toBeDisabled();
+
+    await fillBothForms();
+    await expect.element(page.getByTestId('management-server-test-button')).toBeDisabled();
+    await expect.element(page.getByTestId('other-security-server-test-button')).toBeDisabled();
+    expect(testCalls).toBe(0);
+  });
+
+  it('with the connection test permission both test buttons are enabled with a complete form', async () => {
+    let testCalls = 0;
+    await renderRoute('/diagnostics/connection', {
+      permissions: connectionTestPermissions,
+      msw: handlersWithOtherServerStatus(() => testCalls++),
+    });
+
+    await expect.element(page.getByTestId('other-security-server-test-button')).toBeDisabled();
+
+    await fillBothForms();
+    await expect.element(page.getByTestId('management-server-test-button')).not.toBeDisabled();
+    await expect.element(page.getByTestId('other-security-server-test-button')).not.toBeDisabled();
+    await expect.poll(() => testCalls).toBeGreaterThan(0);
   });
 });
