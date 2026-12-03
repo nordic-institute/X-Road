@@ -26,13 +26,16 @@
  */
 package org.niis.xroad.ss.test.api;
 
+import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
 import org.niis.xroad.test.apitest.core.config.ApiTestCoreProperties;
 import org.niis.xroad.test.apitest.core.container.BaseComposeSetup;
 import org.testcontainers.containers.ComposeContainer;
+import org.testcontainers.containers.wait.strategy.Wait;
 import org.testcontainers.utility.MountableFile;
 
 import java.io.File;
+import java.nio.file.Files;
 
 
 import static org.testcontainers.containers.wait.strategy.Wait.forListeningPort;
@@ -64,6 +67,8 @@ public class SsApiTestContainerSetup extends BaseComposeSetup {
     private static final String COMPOSE_SS_FILE = "compose.main.yaml";
     private static final String COMPOSE_API_FILE = "compose.api.yaml";
     private static final String COMPOSE_API_DS_FILE = "compose.api.ds.yaml";
+    private static final String ENV_FILE = ".env";
+    private static final String OPENBAO_TOKEN_VAR = "XROAD_SECRET_STORE_TOKEN=";
 
     public SsApiTestContainerSetup(ApiTestCoreProperties coreProperties) {
         super(coreProperties);
@@ -100,6 +105,9 @@ public class SsApiTestContainerSetup extends BaseComposeSetup {
                         forLogMessage(".*Started X-Road Jetty Service.*\\n", 1))
                 .withExposedService(DB_CENTERUI_STUB, Port.DB, forListeningPort())
                 .withExposedService(TESTCA, Port.TEST_CA, forListeningPort())
+                .withExposedService(OPENBAO, Port.OPENBAO, Wait.forHealthcheck())
+                .withExposedService(DS_IDENTITY_HUB, Port.DS_IDENTITY_HUB_PROVISIONING,
+                        forListeningPort().forPorts(Port.DS_IDENTITY_HUB_PROVISIONING))
                 .withLogConsumer(UI, createLogConsumer(UI))
                 .withLogConsumer(PROXY, createLogConsumer(PROXY))
                 .withLogConsumer(SIGNER, createLogConsumer(SIGNER))
@@ -143,6 +151,22 @@ public class SsApiTestContainerSetup extends BaseComposeSetup {
     public String containerLogs(String serviceName) {
         return env.getContainerByServiceName(serviceName).orElseThrow(
                 () -> new IllegalStateException("Container not found: " + serviceName)).getLogs();
+    }
+
+    /**
+     * Returns the dev OpenBao token the stack's services were started with, read from the generated
+     * {@code .env} resource {@code intTestComposeEnv} populates the compose stack from.
+     */
+    @SneakyThrows
+    public String openBaoDevToken() {
+        var envFile = new File(coreProperties.resourceDir() + ENV_FILE);
+        try (var lines = Files.lines(envFile.toPath())) {
+            return lines.filter(line -> line.startsWith(OPENBAO_TOKEN_VAR))
+                    .map(line -> line.substring(OPENBAO_TOKEN_VAR.length()))
+                    .findFirst()
+                    .orElseThrow(() -> new IllegalStateException(
+                            OPENBAO_TOKEN_VAR + " not found in " + envFile));
+        }
     }
 
     /**

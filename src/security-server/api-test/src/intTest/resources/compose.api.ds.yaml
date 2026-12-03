@@ -169,6 +169,7 @@ services:
     ports:
       - "0:7183"
       - "0:7185"
+      - "0:5460"
       - "0:9999"
     depends_on:
       db-ds-identity-hub-init:

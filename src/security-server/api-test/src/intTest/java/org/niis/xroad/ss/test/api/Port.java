@@ -35,6 +35,8 @@ public final class Port {
     public static final int TEST_CA = 8888;
     public static final int QUARKUS_HEALTH = 4099;
     public static final int STATUSLIST = 6187;
+    public static final int OPENBAO = 8200;
+    public static final int DS_IDENTITY_HUB_PROVISIONING = 5460;
 
     private Port() {
     }
