@@ -105,7 +105,7 @@
         <mxCell id="VIbD7kYxOJ4_p_2dQ8vP-31" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;startArrow=none;startFill=0;strokeColor=#663CDC;" parent="1" source="VIbD7kYxOJ4_p_2dQ8vP-6" target="VIbD7kYxOJ4_p_2dQ8vP-9" edge="1">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="VIbD7kYxOJ4_p_2dQ8vP-32" value="&lt;font color=&quot;#663cdc&quot;&gt;Global Configuration +&lt;br&gt;Auth Cert Registration +&lt;br&gt;Membership Credentials&lt;/font&gt;" style="edgeLabel;html=1;align=left;verticalAlign=middle;resizable=0;points=[];" parent="VIbD7kYxOJ4_p_2dQ8vP-31" vertex="1" connectable="0">
+        <mxCell id="VIbD7kYxOJ4_p_2dQ8vP-32" value="&lt;font color=&quot;#663cdc&quot;&gt;Global Configuration +&lt;br&gt;Auth Cert + DID Registration +&lt;br&gt;Membership Credentials&lt;/font&gt;" style="edgeLabel;html=1;align=left;verticalAlign=middle;resizable=0;points=[];" parent="VIbD7kYxOJ4_p_2dQ8vP-31" vertex="1" connectable="0">
           <mxGeometry x="-0.514" y="2" relative="1" as="geometry">
             <mxPoint x="84" y="-33" as="offset" />
           </mxGeometry>
@@ -359,7 +359,7 @@
         <mxCell id="legend-badge-TB-09" value="TB-09" style="rounded=1;arcSize=40;whiteSpace=wrap;html=1;fillColor=#B20000;strokeColor=none;fontColor=#FFFFFF;fontSize=9;fontStyle=1;fontFamily=Helvetica;" parent="1" vertex="1">
           <mxGeometry x="437" y="865" width="38" height="16" as="geometry" />
         </mxCell>
-        <mxCell id="legend-text-TB-09" value="Host-local processes to signer, credential storage and key&lt;br&gt;material on disk" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=10;fontFamily=Helvetica;" parent="1" vertex="1">
+        <mxCell id="legend-text-TB-09" value="Host-local processes to signer, credential storage and key&lt;br&gt;material at rest" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=10;fontFamily=Helvetica;" parent="1" vertex="1">
           <mxGeometry x="483" y="864" width="291" height="18" as="geometry" />
         </mxCell>
         <mxCell id="legend-badge-TB-10" value="TB-10" style="rounded=1;arcSize=40;whiteSpace=wrap;html=1;fillColor=#B20000;strokeColor=none;fontColor=#FFFFFF;fontSize=9;fontStyle=1;fontFamily=Helvetica;" parent="1" vertex="1">
