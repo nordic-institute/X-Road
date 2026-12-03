@@ -1162,7 +1162,7 @@ The "Published values" group in the window has the fields "SYSTEM DID" and "DSP 
 
 To check the SYSTEM DID before saving, click Check DID. The Central Server asks the Issuer Service to resolve the DID, that is, to fetch the DID document from the host that the DID names. The window shows one of these results:
 - the SYSTEM DID resolves;
-- the SYSTEM DID does not resolve, with the reason: its DID document is malformed, no DID document was found, the DID document belongs to another DID, or the DID document could not be fetched;
+- the SYSTEM DID does not resolve, with the reason: the DID is malformed, no DID document was found, the DID document belongs to another DID, or the DID document could not be fetched;
 - the SYSTEM DID could not be checked because the Issuer Service is unreachable;
 - the SYSTEM DID is refused, with the reason, for example "The host of the DID must match the security server address" when only the address was changed.
 
