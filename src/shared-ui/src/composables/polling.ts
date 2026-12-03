@@ -32,13 +32,15 @@ export type PollingOptions<T> = {
   shouldContinue: (result: T) => boolean;
   onResult: (result: T) => void;
   onError: (error: unknown) => void;
+  stopOnError?: boolean;
 };
 
 /**
  * Re-reads a status while it keeps asking for it, stopping when a read says to or when the view unmounts.
  *
- * A failed read reports the error through `onError` and schedules the next read at the configured
- * interval, so a read that fails before any result ever arrived still gets retried.
+ * A failed read reports the error through `onError`. By default it still schedules the next read at the
+ * configured interval, so a read that fails before any result ever arrived still gets retried. Set
+ * `stopOnError: true` to stop polling instead once a read fails.
  *
  * Call `refresh()` for the first read and after any action that may change whether polling should continue.
  * Call `syncSchedule()` instead when the caller already holds a result from such an action, so no extra request is made.
@@ -76,7 +78,7 @@ export function usePolling<T>(options: PollingOptions<T>) {
       })
       .catch((error) => {
         options.onError(error);
-        updateSchedule(true);
+        updateSchedule(!options.stopOnError);
       });
   }
 

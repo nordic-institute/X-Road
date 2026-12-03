@@ -39,6 +39,7 @@ import org.niis.xroad.cs.admin.api.domain.Origin;
 import org.niis.xroad.cs.admin.api.domain.Request;
 import org.niis.xroad.cs.admin.api.domain.SecurityServerId;
 import org.niis.xroad.cs.admin.core.entity.ManagementRequestViewEntity;
+import org.niis.xroad.cs.admin.core.entity.MemberDidRegistrationRequestEntity;
 import org.niis.xroad.cs.admin.core.entity.RequestEntity;
 import org.niis.xroad.cs.admin.core.entity.SystemDidRegistrationRequestEntity;
 import org.niis.xroad.cs.admin.core.entity.mapper.ManagementRequestViewMapper;
@@ -115,5 +116,19 @@ class ManagementRequestServiceImplTest {
         var result = service.getRequestView(7);
 
         assertThat(result.getSystemDidRegistration()).isNull();
+    }
+
+    @Test
+    void getRequestViewOmitsTheMemberDidRegistrationWhenTheRequestHasNoPayload() {
+        var viewEntity = mock(ManagementRequestViewEntity.class);
+        var view = new ManagementRequestView();
+        view.setType(ManagementRequestType.MEMBER_DID_REGISTRATION_REQUEST);
+        when(managementRequestViewRepository.findById(8)).thenReturn(Optional.of(viewEntity));
+        when(viewMapper.toTarget(viewEntity)).thenReturn(view);
+        when(requests.findById(8)).thenReturn(Optional.of(new MemberDidRegistrationRequestEntity()));
+
+        var result = service.getRequestView(8);
+
+        assertThat(result.getMemberDidRegistration()).isNull();
     }
 }

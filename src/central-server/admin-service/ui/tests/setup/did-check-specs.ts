@@ -68,16 +68,16 @@ function sharedCases(subject: string): DidCheckCase[] {
   const notResolved = (reason: DidResolutionReason, why: string): DidCheckCase => [
     `NOT_RESOLVED ${reason}`,
     { status: 'NOT_RESOLVED', resolution_reason: reason },
-    `The ${subject} does not resolve: ${why}. You can still save.`,
+    `The ${subject} does not resolve. ${why} You can still save.`,
     ...WARNING,
   ];
-  const fetchFailure = `The ${subject} does not resolve: its DID document could not be fetched. You can still save.`;
+  const fetchFailure = `The ${subject} does not resolve. The DID document could not be fetched. You can still save.`;
   return [
     ['RESOLVED', { status: 'RESOLVED' }, `The ${subject} resolves.`, ...SUCCESS],
-    notResolved('MALFORMED_DID', 'its DID document is malformed'),
-    notResolved('NO_DOCUMENT', 'no DID document was found'),
-    notResolved('ID_MISMATCH', 'the DID document belongs to another DID'),
-    notResolved('FETCH_FAILURE', 'its DID document could not be fetched'),
+    notResolved('MALFORMED_DID', 'The DID is malformed.'),
+    notResolved('NO_DOCUMENT', 'No DID document was found.'),
+    notResolved('ID_MISMATCH', 'The DID document belongs to another DID.'),
+    notResolved('FETCH_FAILURE', 'The DID document could not be fetched.'),
     ['NOT_RESOLVED without a reason', { status: 'NOT_RESOLVED' }, fetchFailure, ...WARNING],
     [
       'RESOLVER_UNAVAILABLE',
@@ -125,7 +125,7 @@ export function registerDidCheckSpecs(config: DidCheckSpecSubject) {
   });
 
   describe('late answers', () => {
-    const noDocumentText = `The ${subject} does not resolve: no DID document was found. You can still save.`;
+    const noDocumentText = `The ${subject} does not resolve. No DID document was found. You can still save.`;
 
     function gatedFirstCheck(firstStatus = 200, firstBody: object = { status: 'RESOLVED' }) {
       let release!: () => void;

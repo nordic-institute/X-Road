@@ -185,7 +185,7 @@ cancelled `build-and-package` fails every waiting leg within minutes instead
 of idling out. The suite runs through the shadow jar, e.g.
 `java -Dtest-framework.env-mode=lxd -jar e2e-test-1.0.jar` for the lxd leg.
 
-The compose leg runs the ACL parity rows in `dsp` mode. The `Nightly ACL Parity`
+The compose leg runs the ACL parity rows in `dsp` mode. The `Sched: ACL Parity`
 workflow (`nightly-acl-parity.yaml`, also on manual dispatch) runs the suite in
 `legacy` and `dsp-refusal` mode, one compose leg each, with no fail-fast. The
 `legacy` leg runs without the Issuer Service, so every call is unnegotiated. A

@@ -79,6 +79,9 @@ class DataspaceProvisioningStatusServiceTest {
 
     private static final String SYSTEM_PARTICIPANT_ID = ParticipantIdentifierScheme.SYSTEM_SEGMENT;
 
+    private static final String UNKNOWN_HOST_PREFIX =
+            "The identity hub host is unknown: xroad.proxy-ui-api.dataspace.identity-hub-url is not set and ";
+
     private static final ClientId OWNER = ClientId.Conf.create("TEST", "GOV", "1234");
     private static final String OWNER_CTX_ID = ParticipantIdentifierScheme.memberCtxId(OWNER);
     private static final String SYSTEM_HOLDER_PID_SLOT0 =
@@ -134,10 +137,13 @@ class DataspaceProvisioningStatusServiceTest {
         var ownSecurityServerResolver = new OwnSecurityServerResolver(
                 new ServerConfRepositoryIdentitySource(serverConfRepository), globalConfProvider);
         var didAuthority = new DataspaceDidAuthority(ownSecurityServerResolver, adminServiceProperties);
+        var identityHubHostResolver = new IdentityHubHostResolver(adminServiceProperties, ownSecurityServerResolver);
         provisioningService = new DataspaceProvisioningService(adminServiceProperties, identityHubClient, controlPlaneClient,
-                clientRepository, ownSecurityServerResolver, dsParticipantRepository, globalConfProvider, didAuthority);
+                clientRepository, ownSecurityServerResolver, dsParticipantRepository, globalConfProvider, didAuthority,
+                identityHubHostResolver);
         statusService = new DataspaceProvisioningStatusService(provisioningService, readinessPredicates,
-                didAuthority, dsParticipantRepository, ownSecurityServerResolver, globalConfProvider);
+                didAuthority, dsParticipantRepository, ownSecurityServerResolver, globalConfProvider,
+                identityHubHostResolver);
     }
 
     @Test
@@ -153,6 +159,66 @@ class DataspaceProvisioningStatusServiceTest {
         assertThat(server.dspBaseUrl()).contains("ss.example.test").contains("7181");
         assertThat(server.publicationState()).isEqualTo(PublicationState.REJECTED);
         assertThat(server.publicationReason()).isEqualTo("conflict-reason");
+    }
+
+    @Test
+    void readStatusReportsNoIdentityHubHostReasonWhileTheHostIsKnown() {
+        assertThat(statusService.readStatus().server().identityHubHostReason()).isNull();
+    }
+
+    @Test
+    void readStatusReportsNoIdentityHubHostReasonWhenTheUrlIsUnsetAndTheAddressIsRegistered() {
+        lenient().when(dataspace.getIdentityHubUrl()).thenReturn("");
+
+        assertThat(statusService.readStatus().server().identityHubHostReason()).isNull();
+    }
+
+    @Test
+    void readStatusReportsTheNotRegisteredReasonWhenTheAddressIsNotInGlobalConf() {
+        lenient().when(dataspace.getIdentityHubUrl()).thenReturn("");
+        when(globalConfProvider.getSecurityServerAddress(any())).thenReturn(null);
+
+        assertThat(statusService.readStatus().server().identityHubHostReason())
+                .isEqualTo(UNKNOWN_HOST_PREFIX
+                        + "this Security Server is not registered yet, so it has no registered address");
+    }
+
+    @Test
+    void readStatusReportsTheGlobalConfReasonWhenGlobalConfCannotBeRead() {
+        lenient().when(dataspace.getIdentityHubUrl()).thenReturn("");
+        when(globalConfProvider.getSecurityServerAddress(any()))
+                .thenThrow(XrdRuntimeException.systemException(ErrorCode.INTERNAL_ERROR, "global conf unavailable"));
+
+        assertThat(statusService.readStatus().server().identityHubHostReason())
+                .isEqualTo(UNKNOWN_HOST_PREFIX
+                        + "global configuration is unavailable, so the registered address cannot be read");
+    }
+
+    @Test
+    void readStatusReportsTheOwnerReasonWhenTheOwnerIsNotInitialised() {
+        lenient().when(dataspace.getIdentityHubUrl()).thenReturn("");
+        when(serverConfRepository.getServerConf().getOwner()).thenReturn(null);
+
+        assertThat(statusService.readStatus().server().identityHubHostReason())
+                .isEqualTo(UNKNOWN_HOST_PREFIX
+                        + "the Security Server owner is not initialised, so it has no registered address");
+    }
+
+    @Test
+    void readStatusReportsTheReasonWhenTheConfiguredUrlHasNoHost() {
+        lenient().when(dataspace.getIdentityHubUrl()).thenReturn("identity-hub-placeholder");
+
+        assertThat(statusService.readStatus().server().identityHubHostReason())
+                .contains("identity-hub-placeholder");
+    }
+
+    @Test
+    void readStatusReportsTheReasonWhenTheUrlIsUnsetAndTheRegisteredAddressIsNotAscii() {
+        lenient().when(dataspace.getIdentityHubUrl()).thenReturn("");
+        when(globalConfProvider.getSecurityServerAddress(any())).thenReturn("b\u00fccher.example");
+
+        assertThat(statusService.readStatus().server().identityHubHostReason())
+                .isEqualTo("address 'b\u00fccher.example' must contain only ASCII characters");
     }
 
     @Test
