@@ -28,6 +28,7 @@ package org.niis.xroad.ss.test.api.platform;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.parallel.ResourceLock;
 import org.niis.xroad.ss.test.api.SsApiTest;
 import org.niis.xroad.ss.test.api.SsApiTestContainerSetup;
 
@@ -50,20 +51,21 @@ import static org.niis.xroad.test.apitest.core.junit.Step.when;
  * binding row exists and the identity holder has refreshed. This test issues no credential.
  */
 @DisplayName("Issuer Service binding: unbound start serves no statuslist, bound serves no list yet")
+@ResourceLock(IssuerBindingSupport.RESOURCE_LOCK)
 @SuppressWarnings("checkstyle:magicnumber")
 class IssuerIdentityBindingTest extends SsApiTest {
 
     private static final Duration POLL_INTERVAL = Duration.ofSeconds(2);
-    private static final Duration POLL_TIMEOUT = Duration.ofSeconds(30);
+    private static final Duration IDENTITY_REFRESH_TIMEOUT = Duration.ofSeconds(90);
 
     @Test
     @DisplayName("statuslist GET is 503 while unbound and becomes 404 once the issuer_dids row is bound")
     void statusListGoesFrom503To404OnceBound(SsApiTestContainerSetup stack) {
-        given("the Issuer Service is unbound", () ->
+        given("the Issuer Service is unbound, once its identity holder has dropped any binding a previous test removed", () ->
                 await()
                         .pollDelay(Duration.ZERO)
                         .pollInterval(POLL_INTERVAL)
-                        .atMost(POLL_TIMEOUT)
+                        .atMost(IDENTITY_REFRESH_TIMEOUT)
                         .ignoreExceptions()
                         .untilAsserted(() ->
                                 assertThat(getStatusList(stack).statusCode()).isEqualTo(503)));
@@ -76,7 +78,7 @@ class IssuerIdentityBindingTest extends SsApiTest {
                     await()
                             .pollDelay(Duration.ZERO)
                             .pollInterval(POLL_INTERVAL)
-                            .atMost(POLL_TIMEOUT)
+                            .atMost(IDENTITY_REFRESH_TIMEOUT)
                             .ignoreExceptions()
                             .untilAsserted(() ->
                                     assertThat(getStatusList(stack).statusCode()).isEqualTo(404)));

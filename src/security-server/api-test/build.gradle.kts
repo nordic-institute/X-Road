@@ -7,6 +7,7 @@ dependencies {
     intTestImplementation(project(":tool:api-test-core"))
     intTestImplementation(project(":security-server:openapi-model"))
     intTestImplementation(project(":service:ds-identity-hub:ds-identity-hub-provisioning-protocol"))
+    intTestImplementation(project(":service:ds-issuer-service:ds-issuer-service-provisioning-protocol"))
     intTestImplementation(libs.bouncyCastle.bcpkix)
     intTestImplementation(libs.junit.jupiter.params)
     intTestImplementation(libs.postgresql)
