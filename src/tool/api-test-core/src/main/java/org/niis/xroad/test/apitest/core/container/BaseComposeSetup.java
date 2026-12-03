@@ -51,6 +51,7 @@ import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Executors;
@@ -88,7 +89,8 @@ public abstract class BaseComposeSetup {
     @SneakyThrows
     public void start() {
         env = initEnv();
-        oomWatcher = ContainerOomWatcher.watch(DockerClientFactory.lazyClient(), composeProjectName());
+        oomWatcher = ContainerOomWatcher.watch(DockerClientFactory.lazyClient(), composeProjectName(),
+                servicesWithoutJvm());
         try {
             env.start();
         } catch (Throwable t) {
@@ -119,6 +121,14 @@ public abstract class BaseComposeSetup {
      * Testcontainers appends 6 random characters to it to form the compose project name.
      */
     protected abstract String composeProjectName();
+
+    /**
+     * Compose service names that run no JVM. A {@code die} event with exit code 3 from such a service is not a
+     * Java out-of-memory exit.
+     */
+    protected Set<String> servicesWithoutJvm() {
+        return Set.of();
+    }
 
     /**
      * Testcontainers does not expose the generated project name, so it is read from the label of a container

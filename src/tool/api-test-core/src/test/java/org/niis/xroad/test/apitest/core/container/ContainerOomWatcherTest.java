@@ -30,12 +30,15 @@ import com.github.dockerjava.api.model.Event;
 import com.github.dockerjava.api.model.EventActor;
 import org.junit.jupiter.api.Test;
 
+import java.io.IOException;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.niis.xroad.test.apitest.core.container.BaseComposeSetup.COMPOSE_PROJECT_LABEL;
+import static org.niis.xroad.test.apitest.core.container.BaseComposeSetup.COMPOSE_SERVICE_LABEL;
 
 class ContainerOomWatcherTest {
 
@@ -45,7 +48,10 @@ class ContainerOomWatcherTest {
     private static final String SIBLING_PROJECT = PREFIX + "9c1d2e";
     private static final String SIBLING_CONTAINER = SIBLING_PROJECT + "-signer-1";
 
-    private final ContainerOomWatcher watcher = new ContainerOomWatcher(PREFIX);
+    private static final String NON_JVM_SERVICE = "hurl";
+    private static final String JVM_SERVICE = "signer";
+
+    private final ContainerOomWatcher watcher = new ContainerOomWatcher(PREFIX, Set.of(NON_JVM_SERVICE));
 
     @Test
     void oomEventFailsRunAndNamesContainer() {
@@ -119,10 +125,84 @@ class ContainerOomWatcherTest {
         assertThatCode(watcher::failIfOutOfMemory).doesNotThrowAnyException();
     }
 
+    @Test
+    void streamErrorBeforeCloseFailsRunAndNamesStreamEndAndError() {
+        watcher.onError(new IOException("connection reset"));
+
+        assertThatThrownBy(watcher::failIfOutOfMemory)
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("event stream ended before the run did")
+                .hasMessageContaining("connection reset")
+                .hasMessageContaining("not watched for the whole run");
+    }
+
+    @Test
+    void streamCompletionBeforeCloseFailsRun() {
+        watcher.onComplete();
+
+        assertThatThrownBy(watcher::failIfOutOfMemory)
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("event stream ended before the run did")
+                .hasMessageContaining("completed");
+    }
+
+    @Test
+    void streamEndAfterCloseDoesNotFailRun() {
+        watcher.close();
+        watcher.onError(new IOException("connection reset"));
+        watcher.onComplete();
+
+        assertThatCode(watcher::failIfOutOfMemory).doesNotThrowAnyException();
+    }
+
+    @Test
+    void oomFindingIsStillReportedWhenStreamEndedEarly() {
+        watcher.onNext(containerEvent("oom", PROJECT, CONTAINER, null));
+        watcher.onComplete();
+
+        assertThatThrownBy(watcher::failIfOutOfMemory)
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("Containers ran out of memory")
+                .hasMessageContaining(CONTAINER);
+    }
+
+    @Test
+    void dieWithExitCodeThreeFromServiceWithoutJvmDoesNotFailRun() {
+        watcher.onNext(containerEvent("die", PROJECT, PROJECT + "-hurl-1", "3", NON_JVM_SERVICE));
+
+        assertThatCode(watcher::failIfOutOfMemory).doesNotThrowAnyException();
+    }
+
+    @Test
+    void oomEventFromServiceWithoutJvmFailsRun() {
+        watcher.onNext(containerEvent("oom", PROJECT, PROJECT + "-hurl-1", null, NON_JVM_SERVICE));
+
+        assertThatThrownBy(watcher::failIfOutOfMemory)
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining(PROJECT + "-hurl-1");
+    }
+
+    @Test
+    void dieWithExitCodeThreeFromServiceOutsideNonJvmSetFailsRun() {
+        watcher.onNext(containerEvent("die", PROJECT, CONTAINER, "3", JVM_SERVICE));
+
+        assertThatThrownBy(watcher::failIfOutOfMemory)
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining(CONTAINER);
+    }
+
     private static Event containerEvent(String action, String project, String container, String exitCode) {
+        return containerEvent(action, project, container, exitCode, null);
+    }
+
+    private static Event containerEvent(String action, String project, String container, String exitCode,
+                                        String service) {
         var attributes = new HashMap<>(Map.of(COMPOSE_PROJECT_LABEL, project, "name", container));
         if (exitCode != null) {
             attributes.put("exitCode", exitCode);
+        }
+        if (service != null) {
+            attributes.put(COMPOSE_SERVICE_LABEL, service);
         }
         return new Event()
                 .withAction(action)

@@ -39,16 +39,20 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.stream.Collectors;
 
 import static org.niis.xroad.test.apitest.core.container.BaseComposeSetup.COMPOSE_PROJECT_LABEL;
+import static org.niis.xroad.test.apitest.core.container.BaseComposeSetup.COMPOSE_SERVICE_LABEL;
 
 /**
  * Collects the Docker events of a compose project that show a container ran out of memory: an {@code oom} event,
  * or a {@code die} event with the exit code of {@code -XX:+ExitOnOutOfMemoryError}. A {@code die} with any other
- * exit code (a normal stop, a restart, a kill) is not a finding. The container state resets when Docker restarts
- * the container, so only the event stream keeps the evidence.
+ * exit code (a normal stop, a restart, a kill) is not a finding. A service that runs no JVM can exit with that code
+ * for another reason, so its {@code die} events are not findings. The container state resets when Docker restarts
+ * the container, so only the event stream keeps the evidence. When the event stream ends before {@link #close()},
+ * later events are lost, so the run fails.
  */
 @Slf4j
 @RequiredArgsConstructor
@@ -61,14 +65,18 @@ final class ContainerOomWatcher extends ResultCallback.Adapter<Event> {
     private static final String EXIT_ON_OUT_OF_MEMORY_ERROR_EXIT_CODE = "3";
 
     private final String composeProjectPrefix;
+    private final Set<String> servicesWithoutJvm;
     private final List<Finding> findings = new CopyOnWriteArrayList<>();
     private volatile String boundProject;
+    private volatile boolean closed;
+    private volatile String streamEnd;
 
-    static ContainerOomWatcher watch(DockerClient dockerClient, String composeProjectPrefix) {
+    static ContainerOomWatcher watch(DockerClient dockerClient, String composeProjectPrefix,
+                                     Set<String> servicesWithoutJvm) {
         return dockerClient.eventsCmd()
                 .withEventTypeFilter(EventType.CONTAINER)
                 .withEventFilter(ACTION_OOM, ACTION_DIE)
-                .exec(new ContainerOomWatcher(composeProjectPrefix));
+                .exec(new ContainerOomWatcher(composeProjectPrefix, servicesWithoutJvm));
     }
 
     @Override
@@ -87,11 +95,24 @@ final class ContainerOomWatcher extends ResultCallback.Adapter<Event> {
         findings.removeIf(finding -> !project.equals(finding.project()));
     }
 
+    @Override
+    public void onError(Throwable throwable) {
+        recordStreamEnd(String.valueOf(throwable));
+        super.onError(throwable);
+    }
+
+    @Override
+    public void onComplete() {
+        recordStreamEnd("completed");
+        super.onComplete();
+    }
+
     /**
-     * Stops the event stream.
+     * Stops the event stream. Stream ends after this call are not counted.
      */
     @Override
     public void close() {
+        closed = true;
         try {
             super.close();
         } catch (IOException e) {
@@ -100,12 +121,24 @@ final class ContainerOomWatcher extends ResultCallback.Adapter<Event> {
     }
 
     /**
-     * Fails when any container of the project ran out of memory, also when it restarted afterwards.
+     * Fails when any container of the project ran out of memory, also when it restarted afterwards, or when the
+     * event stream ended before the run did.
      */
     void failIfOutOfMemory() {
         if (!findings.isEmpty()) {
             throw new IllegalStateException("Containers ran out of memory during the run:\n"
                     + findings.stream().map(Finding::message).collect(Collectors.joining("\n")));
+        }
+        var reason = streamEnd;
+        if (reason != null) {
+            throw new IllegalStateException(("The Docker event stream ended before the run did (%s); "
+                    + "out-of-memory events were not watched for the whole run.").formatted(reason));
+        }
+    }
+
+    private void recordStreamEnd(String reason) {
+        if (!closed) {
+            streamEnd = reason;
         }
     }
 
@@ -124,12 +157,17 @@ final class ContainerOomWatcher extends ResultCallback.Adapter<Event> {
                     .formatted(container, time(event))));
         }
         if (ACTION_DIE.equals(action)
-                && EXIT_ON_OUT_OF_MEMORY_ERROR_EXIT_CODE.equals(attributes.get(EXIT_CODE_ATTRIBUTE))) {
+                && EXIT_ON_OUT_OF_MEMORY_ERROR_EXIT_CODE.equals(attributes.get(EXIT_CODE_ATTRIBUTE))
+                && !runsNoJvm(attributes.get(COMPOSE_SERVICE_LABEL))) {
             return Optional.of(new Finding(project,
                     "Container %s exited on a Java OutOfMemoryError (die event, exit code %s) at %s"
                             .formatted(container, EXIT_ON_OUT_OF_MEMORY_ERROR_EXIT_CODE, time(event))));
         }
         return Optional.empty();
+    }
+
+    private boolean runsNoJvm(String service) {
+        return service != null && servicesWithoutJvm.contains(service);
     }
 
     /**
