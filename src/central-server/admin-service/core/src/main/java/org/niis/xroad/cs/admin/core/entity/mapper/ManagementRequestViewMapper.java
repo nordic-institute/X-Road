@@ -50,6 +50,7 @@ public interface ManagementRequestViewMapper extends GenericUniDirectionalMapper
     @Mapping(target = "securityServerId", source = ".", qualifiedByName = "toSecurityServerId")
     @Mapping(target = "clientId", source = ".", qualifiedByName = "toClientId")
     @Mapping(target = "systemDidRegistration", ignore = true)
+    @Mapping(target = "memberDidRegistration", ignore = true)
     ManagementRequestView toTarget(ManagementRequestViewEntity managementRequestViewEntity);
 
     @Named("toSecurityServerId")
