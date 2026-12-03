@@ -31,6 +31,7 @@ dependencies {
   implementation(project(":service:signer:signer-common"))
 
   testImplementation(project(":common:common-test"))
+  testImplementation(testFixtures(project(":common:common-admin-api")))
   testImplementation(libs.springBoot.starterTest)
   testImplementation(testFixtures(project(":lib:properties-core")))
   testImplementation(libs.systemStubs)
@@ -56,6 +57,10 @@ sourceSets {
       layout.buildDirectory.dir("generated/sources/annotationProcessor/java/main")
     )
   }
+}
+
+tasks.test {
+  inputs.dir("../ui/src/locales")
 }
 
 tasks.withType<JavaCompile>().configureEach {

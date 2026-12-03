@@ -41,7 +41,10 @@ import org.niis.xroad.restapi.openapi.model.ConfigurablePropertyRestartPolicy;
 import org.niis.xroad.restapi.openapi.model.ConfigurablePropertyValueSource;
 import org.niis.xroad.restapi.repository.ConfigurationPropertyRepository;
 import org.niis.xroad.restapi.service.ConfigurablePropertiesService;
+import org.niis.xroad.restapi.test.LocaleDescriptions;
 
+import java.io.IOException;
+import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
@@ -57,7 +60,7 @@ import static org.mockito.Mockito.when;
  * monitoring, message log archiver, message log encryption and dataspace issuer data keys reach the
  * Security Server catalogue from their own modules, with the scope names the {@code configuration_properties}
  * table and the UI expect. Also covers the effective value and source reported for the active country
- * profile and the deployment mode.
+ * profile and the deployment mode, and that every exposed key has a description in every admin UI locale.
  */
 @ExtendWith(MockitoExtension.class)
 class ConfigurablePropertiesCatalogueTest {
@@ -148,6 +151,28 @@ class ConfigurablePropertiesCatalogueTest {
             "xroad.dsp.issuer-data.cleanup.interval",
             "xroad.dsp.issuer-data.cleanup.enabled");
 
+    private static final List<String> COMMON_RPC_CHANNEL_KEYS = List.of(
+            "xroad.common-rpc.channel.proxy.host",
+            "xroad.common-rpc.channel.proxy.port",
+            "xroad.common-rpc.channel.proxy.deadline-after",
+            "xroad.common-rpc.channel.configuration-client.host",
+            "xroad.common-rpc.channel.configuration-client.port",
+            "xroad.common-rpc.channel.configuration-client.deadline-after",
+            "xroad.common-rpc.channel.env-monitor.host",
+            "xroad.common-rpc.channel.env-monitor.port",
+            "xroad.common-rpc.channel.env-monitor.deadline-after",
+            "xroad.common-rpc.channel.auxiliary-service.host",
+            "xroad.common-rpc.channel.auxiliary-service.port",
+            "xroad.common-rpc.channel.auxiliary-service.deadline-after",
+            "xroad.common-rpc.channel.op-monitor.host",
+            "xroad.common-rpc.channel.op-monitor.port",
+            "xroad.common-rpc.channel.op-monitor.deadline-after",
+            "xroad.common-rpc.channel.op-monitor.max-inbound-message-size");
+
+    private static final Path LOCALES_DIR = Path.of("../ui/src/locales");
+    private static final Set<String> EXPECTED_LOCALE_FILES =
+            Set.of("en.json", "es.json", "et.json", "pt-BR.json", "ru.json", "tk.json");
+
     private static final String COMMON_SCOPE = "common";
 
     private static final String CLIENT_HTTPS_PORT = "xroad.proxy.client-proxy.client-https-port";
@@ -180,6 +205,16 @@ class ConfigurablePropertiesCatalogueTest {
                     assertThat(dto.getScope()).as("scope of %s", key).isEqualTo(expected.scope());
                     assertThat(dto.getDefaultValue()).as("default of %s", key).isEqualTo(expected.defaultValue());
                 });
+    }
+
+    @Test
+    void everyLocaleDescribesExactlyTheExposedProperties() throws IOException {
+        LocaleDescriptions.assertDescriptionsMatchCatalogue(LOCALES_DIR, EXPECTED_LOCALE_FILES, catalogueKeys());
+    }
+
+    @Test
+    void catalogueContainsAllCommonRpcChannelKeys() {
+        assertThat(catalogueKeys()).containsAll(COMMON_RPC_CHANNEL_KEYS);
     }
 
     @Test
@@ -390,6 +425,12 @@ class ConfigurablePropertiesCatalogueTest {
 
         assertThat(dto.getEffectiveValue()).isEqualTo("PAM");
         assertThat(dto.getValueSource()).isEqualTo(ConfigurablePropertyValueSource.DEFAULT);
+    }
+
+    private Set<String> catalogueKeys() {
+        return service.getConfigurationProperties().stream()
+                .map(ConfigurablePropertyDto::getPropertyName)
+                .collect(Collectors.toSet());
     }
 
     private static void assertRestartTargets(ConfigurablePropertiesService propertiesService,
