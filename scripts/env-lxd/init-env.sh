@@ -26,7 +26,8 @@ usage() {
   echo "Usage: $0 [--profile=single|cluster]"
   echo "Initialises the dev env and waits until it is ready. single (default): setup scenarios, readiness wait."
   echo "cluster: Central Server node initialisation, signing keys, setup scenarios, readiness wait."
-  echo "CLUSTER_INVENTORY selects the inventory (default cluster/inventory.yml); CLUSTER_BACKEND_FILE selects the backend."
+  echo "CLUSTER_INVENTORY selects the inventory (default cluster/inventory.yml); CLUSTER_BACKEND_FILE selects the backend;"
+  echo "set CLUSTER_BACKEND_FILE and FAULT_STEP_BACKEND together."
 }
 
 parse_arguments() {
@@ -50,7 +51,8 @@ assert_instance_identifier() {
   local hurl_host=$1 first_node inventory_identifier hurl_identifier
   first_node=$(group_hosts cs_nodes | head -n 1)
   [[ -n "$first_node" ]] || die "no cs_nodes in $INVENTORY"
-  inventory_identifier=$(inventory_value "$first_node" "xroad_cs_instance_identifier | default('DEV')")
+  inventory_identifier=$(inventory_value "$first_node" "xroad_cs_instance_identifier | default('DEV')") \
+    || die "cannot read xroad_cs_instance_identifier from $INVENTORY"
   hurl_identifier=$(hurl_vars_value "$hurl_host" xroad_instance) || true
   [[ -n "$hurl_identifier" ]] || die "cannot read xroad_instance from $HURL_VARS_FILE on $hurl_host"
   [[ "$inventory_identifier" == "$hurl_identifier" ]] \

@@ -42,3 +42,12 @@
         owner: "root"
         mode: "0644"
       when: hurl_env_file | length == 0
+
+    - name: Render Hurl secrets file
+      template:
+        src: templates/secrets.env.j2
+        dest: "{{ hurl_install_dir }}/scenario/secrets.env"
+        group: "root"
+        owner: "root"
+        mode: "0600"
+      no_log: true

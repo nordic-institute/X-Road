@@ -29,13 +29,14 @@ import java.nio.file.Path;
 
 /**
  * Reaches one named host of a test environment from the machine that runs the tests: runs commands,
- * copies files and checks that the host answers. A target is the host's name in the transport, such as
- * an LXD container name or an SSH host name.
+ * copies files from the host and checks that the host answers. A target is the host's name in the transport,
+ * such as an LXD container name or an SSH host name.
  */
 public interface HostShell {
 
     /**
-     * Runs a command on the target. A non-zero exit code is part of the result, not an error.
+     * Runs a command on the target. A non-zero exit code is part of the result, not an error. The one
+     * exception is SSH exit code 255, the client's own failure code: it throws {@link HostTransportException}.
      */
     ShellResult exec(String target, String... command);
 
@@ -48,11 +49,6 @@ public interface HostShell {
      * Copies a file from the target to the local machine; fails when the copy fails.
      */
     void pull(String target, String remotePath, Path localPath);
-
-    /**
-     * Copies a local file to the target; fails when the copy fails.
-     */
-    void push(String target, Path localPath, String remotePath);
 
     /**
      * Returns true when the target answers.

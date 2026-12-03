@@ -330,4 +330,7 @@ if [[ -n "${CLUSTER_BACKEND_FILE:-}" ]]; then
   export CLUSTER_BACKEND_FILE="$BACKEND_FILE"
   # shellcheck source=/dev/null
   source "$BACKEND_FILE"
+  [[ "$BACKEND" != lxd ]] || die "CLUSTER_BACKEND_FILE is set but FAULT_STEP_BACKEND is still lxd; set both together"
 fi
+declare -F "${BACKEND}_host_command" >/dev/null ||
+  die "backend '$BACKEND' defines no host functions; built in: lxd, any other comes from CLUSTER_BACKEND_FILE"

@@ -58,11 +58,6 @@ public final class LxcHostShell implements HostShell {
     }
 
     @Override
-    public void push(String target, Path localPath, String remotePath) {
-        runChecked(lxcCommand, "file", "push", localPath.toString(), "%s%s".formatted(target, remotePath));
-    }
-
-    @Override
     public boolean reachable(String target) {
         return HostProcess.run(new ProcessBuilder(lxcCommand, "info", target), false).exitCode() == 0;
     }

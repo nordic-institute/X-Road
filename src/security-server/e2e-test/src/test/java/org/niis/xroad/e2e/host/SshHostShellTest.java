@@ -32,18 +32,19 @@ import org.junit.jupiter.api.io.TempDir;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.attribute.PosixFilePermissions;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.niis.xroad.e2e.host.HostTestSupport.writeExecutable;
 
 class SshHostShellTest {
 
     private static final String STAND_IN_SSH = """
             #!/bin/sh
+            printf '%s\\n' "$@" > "$0.arguments"
             PATH="${0%/*}:$PATH"
             while [ "$1" = "-o" ] || [ "$1" = "-i" ] || [ "$1" = "-F" ]; do shift 2; done
             shift
@@ -70,16 +71,10 @@ class SshHostShellTest {
 
     @BeforeEach
     void setUp() throws IOException {
-        var ssh = writeExecutable("ssh", STAND_IN_SSH);
-        writeExecutable("sudo", STAND_IN_SUDO);
+        var ssh = writeExecutable(dir, "ssh", STAND_IN_SSH);
+        writeExecutable(dir, "sudo", STAND_IN_SUDO);
         shell = new SshHostShell(ssh.toString(), "tester", null, dir.resolve("known_hosts"), null, false);
         sudoShell = new SshHostShell(ssh.toString(), "tester", null, dir.resolve("known_hosts"), null, true);
-    }
-
-    private Path writeExecutable(String name, String content) throws IOException {
-        var file = Files.writeString(dir.resolve(name), content);
-        Files.setPosixFilePermissions(file, PosixFilePermissions.fromString("rwxr-xr-x"));
-        return file;
     }
 
     @Test
@@ -96,11 +91,13 @@ class SshHostShellTest {
     void doesNotRunAnInjectedCommand() {
         var marker = dir.resolve("marker");
 
-        shell.exec("host", "echo", "ok; touch " + marker);
-        shell.exec("host", "echo", "; touch " + marker);
-        shell.exec("host", "echo", "$(touch " + marker + ")");
-        shell.exec("host", "echo", "`touch " + marker + "`");
+        var exitCodes = List.of(
+                shell.exec("host", "echo", "ok; touch " + marker).exitCode(),
+                shell.exec("host", "echo", "; touch " + marker).exitCode(),
+                shell.exec("host", "echo", "$(touch " + marker + ")").exitCode(),
+                shell.exec("host", "echo", "`touch " + marker + "`").exitCode());
 
+        assertThat(exitCodes).containsOnly(0);
         assertThat(marker).doesNotExist();
     }
 
@@ -120,5 +117,34 @@ class SshHostShellTest {
     void reportsExitCode255AsTransportError() {
         assertThatThrownBy(() -> shell.exec("host", "sh", "-c", "exit 255"))
                 .isInstanceOf(HostTransportException.class);
+    }
+
+    @Test
+    void returnsAnyOtherNonZeroExitCodeAsAResult() {
+        var result = shell.exec("host", "sh", "-c", "echo out; echo err >&2; exit 3");
+
+        assertThat(result.exitCode()).isEqualTo(3);
+        assertThat(result.stdout()).isEqualTo("out");
+        assertThat(result.stderr()).isEqualTo("err");
+    }
+
+    @Test
+    void connectsNonInteractivelyAgainstTheGivenHostKeysAndDetectsADeadPeer() throws IOException {
+        shell.exec("host", "true");
+
+        var arguments = Files.readAllLines(dir.resolve("ssh.arguments"));
+        assertThat(arguments).contains("BatchMode=yes", "StrictHostKeyChecking=yes", "tester@host");
+        assertThat(arguments).anyMatch(argument -> argument.startsWith("ConnectTimeout="));
+        assertThat(arguments).anyMatch(argument -> argument.startsWith("ServerAliveInterval="));
+        assertThat(arguments).anyMatch(argument -> argument.startsWith("ServerAliveCountMax="));
+    }
+
+    @Test
+    void runsTheCommandThroughSudoOnlyWhenAsked() throws IOException {
+        sudoShell.exec("host", "true");
+        assertThat(Files.readAllLines(dir.resolve("ssh.arguments"))).last().isEqualTo("'sudo' '-n' '--' 'true'");
+
+        shell.exec("host", "true");
+        assertThat(Files.readAllLines(dir.resolve("ssh.arguments"))).last().isEqualTo("'true'");
     }
 }

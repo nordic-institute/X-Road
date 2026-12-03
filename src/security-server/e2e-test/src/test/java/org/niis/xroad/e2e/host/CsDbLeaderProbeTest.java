@@ -26,11 +26,13 @@
 package org.niis.xroad.e2e.host;
 
 import org.junit.jupiter.api.Test;
+import org.niis.xroad.e2e.host.HostTestSupport.StubHostShell;
 
-import java.nio.file.Path;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -73,37 +75,44 @@ class CsDbLeaderProbeTest {
                 .hasMessageContaining("xrd-db2: in recovery");
     }
 
-    private static final class FakeDatabaseHosts implements HostShell {
+    @Test
+    void findsTheLeaderOnTheNextHostWhenTheFirstHostIsUnreachable() {
+        hosts.setUnreachable("xrd-db1");
+        hosts.setInRecovery("xrd-db2", false);
+
+        assertThat(probe.leader()).isEqualTo("xrd-db2");
+    }
+
+    @Test
+    void failsNamingTheUnreachableHostWhenNoOtherHostIsWritable() {
+        hosts.setUnreachable("xrd-db1");
+        hosts.setInRecovery("xrd-db2", true);
+
+        assertThatThrownBy(probe::leader)
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("xrd-db1: transport failed")
+                .hasMessageContaining("xrd-db2: in recovery");
+    }
+
+    private static final class FakeDatabaseHosts extends StubHostShell {
 
         private final Map<String, ShellResult> answers = new HashMap<>();
+        private final Set<String> unreachableHosts = new HashSet<>();
 
         void setInRecovery(String host, boolean inRecovery) {
             answers.put(host, new ShellResult(inRecovery ? "t" : "f", "", 0));
         }
 
+        void setUnreachable(String host) {
+            unreachableHosts.add(host);
+        }
+
         @Override
         public ShellResult exec(String target, String... command) {
+            if (unreachableHosts.contains(target)) {
+                throw new HostTransportException(target, "connection refused");
+            }
             return answers.get(target);
-        }
-
-        @Override
-        public ShellResult execWithStdin(String target, Path stdin, String... command) {
-            throw new UnsupportedOperationException();
-        }
-
-        @Override
-        public void pull(String target, String remotePath, Path localPath) {
-            throw new UnsupportedOperationException();
-        }
-
-        @Override
-        public void push(String target, Path localPath, String remotePath) {
-            throw new UnsupportedOperationException();
-        }
-
-        @Override
-        public boolean reachable(String target) {
-            throw new UnsupportedOperationException();
         }
     }
 }

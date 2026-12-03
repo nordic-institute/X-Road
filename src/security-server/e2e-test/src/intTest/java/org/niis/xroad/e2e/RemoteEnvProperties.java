@@ -28,7 +28,10 @@ package org.niis.xroad.e2e;
 import io.smallrye.config.ConfigMapping;
 import io.smallrye.config.WithDefault;
 import io.smallrye.config.WithName;
+import org.niis.xroad.e2e.host.RemoteHostConfig;
 
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -87,4 +90,27 @@ public interface RemoteEnvProperties {
     @WithDefault("8080")
     @WithName("proxy-port")
     int proxyPort();
+
+    /**
+     * Returns the values that are set, keyed by the {@link RemoteHostConfig} property names.
+     */
+    default Map<String, String> hostConfigValues() {
+        var values = new HashMap<String, String>();
+        put(values, RemoteHostConfig.CS_HOST, csHost());
+        put(values, RemoteHostConfig.CA_HOST, caHost());
+        put(values, RemoteHostConfig.SS0_HOST, ss0Host());
+        put(values, RemoteHostConfig.SS1_HOST, ss1Host());
+        put(values, RemoteHostConfig.OPMON_HOST, opmonHost());
+        put(values, RemoteHostConfig.IS_HOST, isHost());
+        put(values, RemoteHostConfig.SSH_USER, sshUser());
+        put(values, RemoteHostConfig.IDENTITY_FILE, identityFile());
+        put(values, RemoteHostConfig.KNOWN_HOSTS_FILE, knownHostsFile());
+        put(values, RemoteHostConfig.SSH_CONFIG_FILE, sshConfigFile());
+        put(values, RemoteHostConfig.SSH_COMMAND, sshCommand());
+        return values;
+    }
+
+    private static void put(Map<String, String> values, String name, Optional<String> value) {
+        value.ifPresent(present -> values.put(name, present));
+    }
 }

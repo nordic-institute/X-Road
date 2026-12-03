@@ -216,7 +216,9 @@ class CsClusterTest extends E2eTest {
     }
 
     private static List<ClusterNode> clusterNodes(E2eEnvironment env) {
-        return CentralServerApi.assumeClusterNodeAddresses(env).stream()
+        var addresses = CentralServerApi.assumeClusterNodeAddresses(env);
+        assertThat(addresses).as("cluster node addresses").doesNotHaveDuplicates();
+        return addresses.stream()
                 .map(address -> {
                     var adminUrl = "https://%s:%d".formatted(address, SsStackSetup.Port.UI);
                     return new ClusterNode(address, adminUrl, login(adminUrl));

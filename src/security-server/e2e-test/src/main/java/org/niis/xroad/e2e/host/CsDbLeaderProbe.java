@@ -55,11 +55,15 @@ public final class CsDbLeaderProbe {
     public String leader() {
         var answers = new ArrayList<String>();
         for (var host : dbHosts) {
-            var result = hostShell.exec(host, RECOVERY_QUERY);
-            if (result.exitCode() == 0 && NOT_IN_RECOVERY.equals(result.stdout())) {
-                return host;
+            try {
+                var result = hostShell.exec(host, RECOVERY_QUERY);
+                if (result.exitCode() == 0 && NOT_IN_RECOVERY.equals(result.stdout())) {
+                    return host;
+                }
+                answers.add(describe(host, result));
+            } catch (HostTransportException e) {
+                answers.add("%s: transport failed: %s".formatted(host, e.getMessage()));
             }
-            answers.add(describe(host, result));
         }
         throw new IllegalStateException(
                 "no writable Central Server database host among %s: %s".formatted(dbHosts, answers));

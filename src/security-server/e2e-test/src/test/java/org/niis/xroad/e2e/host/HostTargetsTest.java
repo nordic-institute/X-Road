@@ -26,8 +26,8 @@
 package org.niis.xroad.e2e.host;
 
 import org.junit.jupiter.api.Test;
+import org.niis.xroad.e2e.host.HostTestSupport.StubHostShell;
 
-import java.nio.file.Path;
 import java.util.Map;
 import java.util.Set;
 
@@ -53,26 +53,12 @@ class HostTargetsTest {
         assertThat(targets.reachable("opmon", new FakeHostShell(Set.of()))).isFalse();
     }
 
-    private record FakeHostShell(Set<String> reachableTargets) implements HostShell {
+    private static final class FakeHostShell extends StubHostShell {
 
-        @Override
-        public ShellResult exec(String target, String... command) {
-            throw new UnsupportedOperationException();
-        }
+        private final Set<String> reachableTargets;
 
-        @Override
-        public ShellResult execWithStdin(String target, Path stdin, String... command) {
-            throw new UnsupportedOperationException();
-        }
-
-        @Override
-        public void pull(String target, String remotePath, Path localPath) {
-            throw new UnsupportedOperationException();
-        }
-
-        @Override
-        public void push(String target, Path localPath, String remotePath) {
-            throw new UnsupportedOperationException();
+        FakeHostShell(Set<String> reachableTargets) {
+            this.reachableTargets = reachableTargets;
         }
 
         @Override

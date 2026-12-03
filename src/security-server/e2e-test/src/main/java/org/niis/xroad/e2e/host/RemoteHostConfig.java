@@ -25,6 +25,11 @@
  */
 package org.niis.xroad.e2e.host;
 
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.RequiredArgsConstructor;
+import lombok.experimental.Accessors;
+
 import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.List;
@@ -36,6 +41,7 @@ import java.util.Objects;
  * logs in to them. Built from the {@code test-framework.remote.*} properties, given here by their name without
  * that prefix. The same address serves the test JVM and the SSH connection.
  */
+@RequiredArgsConstructor(access = AccessLevel.PRIVATE)
 public final class RemoteHostConfig {
 
     public static final String PROPERTY_PREFIX = "test-framework.remote.";
@@ -55,14 +61,14 @@ public final class RemoteHostConfig {
     private static final List<String> REQUIRED = List.of(CS_HOST, CA_HOST, SS0_HOST, SS1_HOST, SSH_USER, KNOWN_HOSTS_FILE);
 
     private final Map<String, String> addresses;
+    /** The host shell targets by logical host name ({@code ss0}, {@code ss1}, {@code aux}, {@code opmon}). */
+    @Getter
+    @Accessors(fluent = true)
     private final HostTargets hostTargets;
+    /** The SSH host shell; every remote command runs through {@code sudo}. */
+    @Getter
+    @Accessors(fluent = true)
     private final SshHostShell hostShell;
-
-    private RemoteHostConfig(Map<String, String> addresses, HostTargets hostTargets, SshHostShell hostShell) {
-        this.addresses = addresses;
-        this.hostTargets = hostTargets;
-        this.hostShell = hostShell;
-    }
 
     /**
      * Builds the settings from the properties that are set, by name without the prefix. Fails with the full
@@ -91,20 +97,6 @@ public final class RemoteHostConfig {
                 path(value(properties, KNOWN_HOSTS_FILE)),
                 path(value(properties, SSH_CONFIG_FILE)),
                 true));
-    }
-
-    /**
-     * Returns the host shell targets by logical host name ({@code ss0}, {@code ss1}, {@code aux}, {@code opmon}).
-     */
-    public HostTargets hostTargets() {
-        return hostTargets;
-    }
-
-    /**
-     * Returns the SSH host shell; every remote command runs through {@code sudo}.
-     */
-    public SshHostShell hostShell() {
-        return hostShell;
     }
 
     /**

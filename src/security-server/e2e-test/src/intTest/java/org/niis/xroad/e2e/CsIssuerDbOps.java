@@ -31,7 +31,7 @@ package org.niis.xroad.e2e;
  * {@link MessagelogDbOps} — which reach a Security Server's own, per-environment database — this always
  * targets the single Central Server database regardless of which environment name is passed.
  *
- * <p>Implemented only by the LXD adapter for now: the k8s dev topology has no plumbing into the Central
+ * <p>Implemented only by the native-host adapters (LXD and remote) for now: the k8s dev topology has no plumbing into the Central
  * Server's own database at all (unlike the Security Server side, where each dataspace database runs as
  * its own CNPG cluster), so a scenario needing this must fall back or self-skip there.
  */

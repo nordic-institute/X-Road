@@ -39,6 +39,7 @@
       when: softhsm_slots.stdout is not search(_hwtoken_search_pattern)
       register: init_result
       changed_when: init_result.rc == 0
+      no_log: true
 
     - name: Show token initialization status
       debug:

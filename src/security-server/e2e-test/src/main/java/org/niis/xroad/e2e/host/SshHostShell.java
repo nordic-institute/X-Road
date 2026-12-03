@@ -40,7 +40,7 @@ import java.util.stream.Collectors;
  * file are not read. Exit code 255 is the client's own failure code and raises
  * {@link HostTransportException}.
  *
- * <p>Files are copied through {@code cat} and {@code tee} over the same connection, as the remote user,
+ * <p>Files are copied from the host through {@code cat} over the same connection, as the remote user,
  * or as root when {@code sudo} is set.
  */
 @RequiredArgsConstructor
@@ -51,6 +51,8 @@ public final class SshHostShell implements HostShell {
 
     private static final int SSH_FAILURE_EXIT_CODE = 255;
     private static final int CONNECT_TIMEOUT_SECONDS = 10;
+    private static final int SERVER_ALIVE_INTERVAL_SECONDS = 15;
+    private static final int SERVER_ALIVE_COUNT_MAX = 3;
     private static final String NO_FILE = "/dev/null";
     private static final List<String> SUDO_PREFIX = List.of("sudo", "-n", "--");
 
@@ -83,13 +85,6 @@ public final class SshHostShell implements HostShell {
     }
 
     @Override
-    public void push(String target, Path localPath, String remotePath) {
-        var remote = remoteCommand("tee", "--", remotePath) + " >/dev/null";
-        var builder = new ProcessBuilder(sshArguments(target, remote)).redirectInput(localPath.toFile());
-        requireSuccess("push " + remotePath, target, checkTransport(target, HostProcess.run(builder, false)));
-    }
-
-    @Override
     public boolean reachable(String target) {
         try {
             return exec(target, "true").exitCode() == 0;
@@ -118,7 +113,9 @@ public final class SshHostShell implements HostShell {
                 "-o", "StrictHostKeyChecking=yes",
                 "-o", "UserKnownHostsFile=" + knownHostsFile,
                 "-o", "GlobalKnownHostsFile=" + NO_FILE,
-                "-o", "ConnectTimeout=" + CONNECT_TIMEOUT_SECONDS));
+                "-o", "ConnectTimeout=" + CONNECT_TIMEOUT_SECONDS,
+                "-o", "ServerAliveInterval=" + SERVER_ALIVE_INTERVAL_SECONDS,
+                "-o", "ServerAliveCountMax=" + SERVER_ALIVE_COUNT_MAX));
         if (identityFile != null) {
             arguments.addAll(List.of("-i", identityFile.toString()));
         }

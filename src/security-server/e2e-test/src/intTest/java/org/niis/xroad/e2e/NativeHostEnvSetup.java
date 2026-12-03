@@ -31,6 +31,7 @@ import org.niis.xroad.e2e.host.CsDbLeaderProbe;
 import org.niis.xroad.e2e.host.HostShell;
 import org.niis.xroad.e2e.host.HostShell.ShellResult;
 import org.niis.xroad.e2e.host.HostTargets;
+import org.niis.xroad.e2e.host.HostTransportException;
 import org.niis.xroad.test.apitest.core.config.ApiTestCoreProperties;
 import org.niis.xroad.test.apitest.core.container.BaseComposeSetup;
 import org.testcontainers.containers.Container;
@@ -75,7 +76,6 @@ public abstract class NativeHostEnvSetup extends BaseComposeSetup
     private final HostShell hostShell;
     private final HostTargets hostTargets;
     private final String modeName;
-    private final NativeHostTopologyProperties topology;
     private final CsDbLeaderProbe csDbLeaderProbe;
 
     protected NativeHostEnvSetup(HostShell hostShell, HostTargets hostTargets, String modeName,
@@ -84,7 +84,6 @@ public abstract class NativeHostEnvSetup extends BaseComposeSetup
         this.hostShell = hostShell;
         this.hostTargets = hostTargets;
         this.modeName = modeName;
-        this.topology = topology;
         this.csDbLeaderProbe = topology.csDbHosts()
                 .filter(hosts -> !hosts.isEmpty())
                 .map(hosts -> new CsDbLeaderProbe(hostShell, hosts))
@@ -145,13 +144,12 @@ public abstract class NativeHostEnvSetup extends BaseComposeSetup
     }
 
     @Override
-    public HostCommandResult exec(String env, String... command) {
-        var result = hostShell.exec(hostTargets.target(env), command);
-        return new HostCommandResult(result.stdout(), result.stderr(), result.exitCode());
+    public ShellResult exec(String env, String... command) {
+        return hostShell.exec(hostTargets.target(env), command);
     }
 
     @Override
-    public HostCommandResult systemctl(String env, String... arguments) {
+    public ShellResult systemctl(String env, String... arguments) {
         var command = new ArrayList<String>(List.of("systemctl"));
         command.addAll(List.of(arguments));
         return exec(env, command.toArray(String[]::new));
@@ -160,11 +158,6 @@ public abstract class NativeHostEnvSetup extends BaseComposeSetup
     @Override
     public void pullFile(String env, String remotePath, Path localPath) {
         hostShell.pull(hostTargets.target(env), remotePath, localPath);
-    }
-
-    @Override
-    public void pushFile(String env, Path localPath, String remotePath) {
-        hostShell.push(hostTargets.target(env), localPath, remotePath);
     }
 
     @Override
@@ -260,7 +253,15 @@ public abstract class NativeHostEnvSetup extends BaseComposeSetup
             downloadDecryptedTarball(target, decryptedDir, outputDir);
             return remoteFiles.size();
         } finally {
+            removeWorkDir(target, workDir);
+        }
+    }
+
+    private void removeWorkDir(String target, String workDir) {
+        try {
             hostShell.exec(target, "rm", "-rf", workDir);
+        } catch (HostTransportException e) {
+            log.warn("Could not remove {} on {}: {}", workDir, target, e.getMessage());
         }
     }
 
@@ -272,9 +273,9 @@ public abstract class NativeHostEnvSetup extends BaseComposeSetup
         // Native SS hosts have other content under /var/lib/xroad (a "backup" directory, dotfiles)
         // that compose's stripped-down message-log-cli image never has; only mlog-* archive files
         // belong in the tarball the archive assertions later read entry-by-entry.
-        runChecked(target, "sh", "-c", "cd %s && find . -maxdepth 1 -type f -name 'mlog-*' | tar czf %s -T -"
+        execChecked(target, "sh", "-c", "cd %s && find . -maxdepth 1 -type f -name 'mlog-*' | tar czf %s -T -"
                 .formatted(remoteDir, remoteTarball));
-        runChecked(target, "chmod", "0644", remoteTarball);
+        execChecked(target, "chmod", "0644", remoteTarball);
         pullAndRemove(target, remoteTarball, localDir);
     }
 
@@ -288,13 +289,13 @@ public abstract class NativeHostEnvSetup extends BaseComposeSetup
     private void downloadDecryptedTarball(String target, String remoteDecryptedDir, String localDir) {
         Files.createDirectories(Path.of(localDir));
         var remoteTarball = TARBALL_PATH_PREFIX + UUID.randomUUID() + ".tar.gz";
-        runChecked(target, "sh", "-c", "cd %s && tar czf %s .".formatted(remoteDecryptedDir, remoteTarball));
+        execChecked(target, "sh", "-c", "cd %s && tar czf %s .".formatted(remoteDecryptedDir, remoteTarball));
         pullAndRemove(target, remoteTarball, localDir);
     }
 
     private void pullAndRemove(String target, String remoteTarball, String localDir) {
         hostShell.pull(target, remoteTarball, Path.of(localDir + ARCHIVES_TARBALL));
-        runChecked(target, "rm", "-f", remoteTarball);
+        execChecked(target, "rm", "-f", remoteTarball);
     }
 
     /**
@@ -337,18 +338,10 @@ public abstract class NativeHostEnvSetup extends BaseComposeSetup
     private ShellResult execChecked(String target, String... command) {
         var result = hostShell.exec(target, command);
         if (result.exitCode() != 0) {
-            throw new IllegalStateException("%s in %s failed (exit %d): %s"
-                    .formatted(List.of(command), target, result.exitCode(), result.stderr()));
+            throw new IllegalStateException("%s in %s failed (exit %d): %s%s"
+                    .formatted(List.of(command), target, result.exitCode(), result.stdout(), result.stderr()));
         }
         return result;
-    }
-
-    private void runChecked(String target, String... command) {
-        var result = hostShell.exec(target, command);
-        if (result.exitCode() != 0) {
-            throw new IllegalStateException("%s failed (exit %d): %s%s"
-                    .formatted(List.of(command), result.exitCode(), result.stdout(), result.stderr()));
-        }
     }
 
     private boolean probePort(String host, int port) {

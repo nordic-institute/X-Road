@@ -28,10 +28,6 @@ package org.niis.xroad.e2e;
 import org.niis.xroad.e2e.host.RemoteHostConfig;
 import org.niis.xroad.test.apitest.core.config.ApiTestCoreProperties;
 
-import java.util.HashMap;
-import java.util.Map;
-import java.util.Optional;
-
 /**
  * Remote implementation of the e2e environment. Assumes the machines are already provisioned and bootstrapped.
  * Reaches them over SSH, so it performs the same host operations as the LXD mode.
@@ -44,7 +40,7 @@ public class RemoteEnvSetup extends NativeHostEnvSetup {
 
     public RemoteEnvSetup(RemoteEnvProperties remoteProperties, NativeHostTopologyProperties topology,
                           ApiTestCoreProperties coreProperties) {
-        this(RemoteHostConfig.of(setValues(remoteProperties)), remoteProperties.proxyPort(), topology, coreProperties);
+        this(RemoteHostConfig.of(remoteProperties.hostConfigValues()), remoteProperties.proxyPort(), topology, coreProperties);
     }
 
     private RemoteEnvSetup(RemoteHostConfig remoteConfig, int proxyPort, NativeHostTopologyProperties topology,
@@ -62,25 +58,5 @@ public class RemoteEnvSetup extends NativeHostEnvSetup {
     @Override
     protected String resolveHost(String env) {
         return remoteConfig.address(env);
-    }
-
-    private static Map<String, String> setValues(RemoteEnvProperties properties) {
-        var values = new HashMap<String, String>();
-        put(values, RemoteHostConfig.CS_HOST, properties.csHost());
-        put(values, RemoteHostConfig.CA_HOST, properties.caHost());
-        put(values, RemoteHostConfig.SS0_HOST, properties.ss0Host());
-        put(values, RemoteHostConfig.SS1_HOST, properties.ss1Host());
-        put(values, RemoteHostConfig.OPMON_HOST, properties.opmonHost());
-        put(values, RemoteHostConfig.IS_HOST, properties.isHost());
-        put(values, RemoteHostConfig.SSH_USER, properties.sshUser());
-        put(values, RemoteHostConfig.IDENTITY_FILE, properties.identityFile());
-        put(values, RemoteHostConfig.KNOWN_HOSTS_FILE, properties.knownHostsFile());
-        put(values, RemoteHostConfig.SSH_CONFIG_FILE, properties.sshConfigFile());
-        put(values, RemoteHostConfig.SSH_COMMAND, properties.sshCommand());
-        return values;
-    }
-
-    private static void put(Map<String, String> values, String name, Optional<String> value) {
-        value.ifPresent(present -> values.put(name, present));
     }
 }

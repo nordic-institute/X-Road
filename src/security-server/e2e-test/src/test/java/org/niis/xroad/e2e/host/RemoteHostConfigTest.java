@@ -32,13 +32,13 @@ import org.junit.jupiter.api.io.TempDir;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.attribute.PosixFilePermissions;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.niis.xroad.e2e.host.HostTestSupport.writeExecutable;
 
 class RemoteHostConfigTest {
 
@@ -56,8 +56,7 @@ class RemoteHostConfigTest {
 
     @BeforeEach
     void setUp() throws IOException {
-        ssh = Files.writeString(dir.resolve("ssh"), RECORDING_SSH);
-        Files.setPosixFilePermissions(ssh, PosixFilePermissions.fromString("rwxr-xr-x"));
+        ssh = writeExecutable(dir, "ssh", RECORDING_SSH);
         properties = new HashMap<>(Map.of(
                 RemoteHostConfig.CS_HOST, "cs.example",
                 RemoteHostConfig.CA_HOST, "ca.example",
@@ -97,6 +96,13 @@ class RemoteHostConfigTest {
         var arguments = recordedArguments();
         assertThat(arguments).containsSubsequence("-i", "/keys/id");
         assertThat(arguments).contains("UserKnownHostsFile=/known/hosts", "tester@ss0.example");
+    }
+
+    @Test
+    void runsEveryRemoteCommandThroughSudo() throws IOException {
+        RemoteHostConfig.of(properties).hostShell().exec("ss0.example", "true");
+
+        assertThat(recordedArguments()).last().isEqualTo("'sudo' '-n' '--' 'true'");
     }
 
     @Test
