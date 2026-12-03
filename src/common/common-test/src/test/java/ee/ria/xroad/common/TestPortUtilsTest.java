@@ -48,34 +48,30 @@ class TestPortUtilsTest {
         assertThat(ports)
                 .hasSize(50)
                 .allSatisfy(port -> assertThat(port).isBetween(TestPortUtils.BAND_START, TestPortUtils.BAND_END_EXCLUSIVE - 1))
-                .allMatch(TestPortAllocator::isBindable);
+                .allMatch(TestPortUtils::isBindable);
     }
 
     @Test
     void portHeldByALiveSocketIsSkipped() throws IOException {
-        int held = TestPortUtils.findRandomPort();
-        assertThat(singlePortAllocator(held).next()).isEqualTo(held);
-
-        try (var _ = new ServerSocket(held)) {
-            assertBandIsExhausted(singlePortAllocator(held));
+        try (var socket = new ServerSocket(0)) {
+            assertBandIsExhausted(socket.getLocalPort());
         }
     }
 
     @Test
-    void portAlreadyHandedOutIsNotHandedOutAgain() {
-        var allocator = singlePortAllocator(TestPortUtils.findRandomPort());
-        allocator.next();
+    void portAlreadyHandedOutIsNotHandedOutAgain() throws IOException {
+        int port;
+        try (var socket = new ServerSocket(0)) {
+            port = socket.getLocalPort();
+        }
 
-        assertBandIsExhausted(allocator);
+        assertThat(TestPortUtils.findPort(port, port + 1)).isEqualTo(port);
+        assertBandIsExhausted(port);
     }
 
-    private static TestPortAllocator singlePortAllocator(int port) {
-        return new TestPortAllocator(port, port + 1);
-    }
-
-    private static void assertBandIsExhausted(TestPortAllocator allocator) {
+    private static void assertBandIsExhausted(int port) {
         assertTimeoutPreemptively(Duration.ofSeconds(10),
-                () -> assertThatThrownBy(allocator::next)
+                () -> assertThatThrownBy(() -> TestPortUtils.findPort(port, port + 1))
                         .isInstanceOf(IllegalStateException.class)
                         .hasMessageContaining("exhausted"));
     }

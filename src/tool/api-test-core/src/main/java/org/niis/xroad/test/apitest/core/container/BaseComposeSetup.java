@@ -74,6 +74,7 @@ public abstract class BaseComposeSetup {
     protected static final String COMPOSE_PROJECT_LABEL = "com.docker.compose.project";
     protected static final String COMPOSE_SERVICE_LABEL = "com.docker.compose.service";
     private static final Duration DEFAULT_GRACE_PERIOD = Duration.ofSeconds(5);
+    private static final String CONTAINER_NOT_FOUND = "Container not found: ";
 
     protected final ApiTestCoreProperties coreProperties;
     protected ComposeContainer env;
@@ -124,12 +125,17 @@ public abstract class BaseComposeSetup {
      * that {@link ComposeContainer#getContainerByServiceName} resolves within this stack.
      */
     private void bindOomWatcherToProject() {
-        var project = resolveComposeProject();
-        if (project.isPresent()) {
-            oomWatcher.bindProject(project.get());
-        } else {
-            log.warn("Compose project of the stack not resolved; the out-of-memory watcher matches by prefix {}",
-                    composeProjectName());
+        try {
+            var project = resolveComposeProject();
+            if (project.isPresent()) {
+                oomWatcher.bindProject(project.get());
+            } else {
+                log.warn("Compose project of the stack not resolved; the out-of-memory watcher matches by prefix {}",
+                        composeProjectName());
+            }
+        } catch (RuntimeException e) {
+            log.warn("Compose project lookup failed; the out-of-memory watcher matches by prefix {}",
+                    composeProjectName(), e);
         }
     }
 
@@ -270,7 +276,7 @@ public abstract class BaseComposeSetup {
      */
     public void restartService(String containerName) {
         var container = env.getContainerByServiceName(containerName).orElseThrow(
-                () -> new IllegalStateException("Container not found: " + containerName));
+                () -> new IllegalStateException(CONTAINER_NOT_FOUND + containerName));
         var containerId = container.getContainerId();
         log.info("Restarting container: {}", containerName);
         container.getDockerClient().restartContainerCmd(containerId).exec();
@@ -285,7 +291,7 @@ public abstract class BaseComposeSetup {
     public void copyFilesToContainer(String containerName, String classpathResource, String targetPath) {
         var files = MountableFile.forClasspathResource(classpathResource);
         env.getContainerByServiceName(containerName).orElseThrow(
-                () -> new IllegalStateException("Container not found: " + containerName))
+                () -> new IllegalStateException(CONTAINER_NOT_FOUND + containerName))
                 .copyFileToContainer(files, targetPath);
     }
 
@@ -295,7 +301,7 @@ public abstract class BaseComposeSetup {
     @SneakyThrows
     public void copyFileFromContainer(String containerName, String containerPath, String localPath) {
         env.getContainerByServiceName(containerName).orElseThrow(
-                () -> new IllegalStateException("Container not found: " + containerName))
+                () -> new IllegalStateException(CONTAINER_NOT_FOUND + containerName))
                 .copyFileFromContainer(containerPath, localPath);
     }
 
@@ -303,7 +309,7 @@ public abstract class BaseComposeSetup {
     public Container.ExecResult execInContainer(String container, String... command) {
         log.debug("Executing command in container {}: {}", container, String.join(" ", command));
         Callable<Container.ExecResult> task = () -> env.getContainerByServiceName(container)
-                .orElseThrow(() -> new IllegalStateException("Container not found: " + container))
+                .orElseThrow(() -> new IllegalStateException(CONTAINER_NOT_FOUND + container))
                 .execInContainer(command);
         try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
             return executor.submit(task).get(EXEC_TIMEOUT_SECONDS, TimeUnit.SECONDS);
