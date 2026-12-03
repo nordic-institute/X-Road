@@ -53,7 +53,8 @@ import java.util.concurrent.atomic.AtomicReference;
 final class IssuerProvisioningSupport {
 
     private static final String ISSUER_PARTICIPANT_ID = "issuer";
-    private static final String ISSUER_SERVICE_URL = "https://" + IssuerBindingSupport.HOST + ":6185/api/issuance/v1/participants/issuer";
+    private static final String ISSUER_SERVICE_URL =
+            "https://" + IssuerBindingSupport.HOST + ":" + Port.DS_ISSUER_SERVICE_ISSUANCE + "/api/issuance/v1/participants/issuer";
     private static final String ISSUER_KEY_ALIAS = "issuer-key";
     private static final String ATTESTATION_DEFINITION_ID = "xroad-membership-attestation-definition";
     private static final String ATTESTATION_TYPE = "holder";
@@ -74,7 +75,7 @@ final class IssuerProvisioningSupport {
      */
     static void ensureIssuerProvisioned(SsApiTestContainerSetup stack) {
         var channel = DsRpcChannelSupport.openMutualTlsChannel(stack, SsApiTestContainerSetup.DS_ISSUER_SERVICE,
-                Port.DS_ISSUER_SERVICE_PROVISIONING);
+                Port.DS_RPC);
         try {
             var stub = IssuerProvisioningServiceGrpc.newBlockingStub(channel);
             if (awaitFirstCanSignOutcome(stub) != CanSignOutcome.CAN_SIGN) {
@@ -119,8 +120,8 @@ final class IssuerProvisioningSupport {
 
     /**
      * Probes "can sign" once the Issuer Service's mutual TLS gRPC server accepts the call, retrying a
-     * transient rejection from its DataSpace TLS trust material still loading just after the container
-     * has started.
+     * transient rejection while the server is still becoming reachable on its configured interface just
+     * after the container starts.
      */
     private static CanSignOutcome awaitFirstCanSignOutcome(IssuerProvisioningServiceGrpc.IssuerProvisioningServiceBlockingStub stub) {
         var outcome = new AtomicReference<CanSignOutcome>();

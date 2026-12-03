@@ -27,13 +27,14 @@
 package org.niis.xroad.ss.test.api.platform;
 
 import io.restassured.response.Response;
+import lombok.AccessLevel;
+import lombok.NoArgsConstructor;
 import lombok.SneakyThrows;
 import org.niis.xroad.ss.test.api.Port;
 import org.niis.xroad.ss.test.api.SsApiTestContainerSetup;
 import org.niis.xroad.test.apitest.core.restassured.RestAssuredFactory;
 
 import java.sql.Connection;
-import java.sql.DriverManager;
 import java.sql.PreparedStatement;
 
 /**
@@ -42,6 +43,7 @@ import java.sql.PreparedStatement;
  * helper writes, rebuilt from the same host and DID port the stub seeds into {@code system_parameters} and
  * {@code configuration_properties}.
  */
+@NoArgsConstructor(access = AccessLevel.PRIVATE)
 @SuppressWarnings("checkstyle:magicnumber")
 final class IssuerBindingSupport {
 
@@ -52,19 +54,15 @@ final class IssuerBindingSupport {
     static final String RESOURCE_LOCK = "ds-issuer-service-identity";
 
     private static final String DB_USER = "postgres";
-    private static final String DB_PASSWORD = "centerui_stub_admin_secret";
     private static final String DB_NAME = "postgres";
 
     static final String HOST = "ds-issuer-service";
     private static final int DID_PORT = Port.DS_ISSUER_SERVICE_DID;
     static final String DID = "did:web:" + HOST + "%3A" + DID_PORT + ":issuer";
-    private static final String ISSUANCE_URL = "https://" + HOST + ":6185";
+    private static final String ISSUANCE_URL = "https://" + HOST + ":" + Port.DS_ISSUER_SERVICE_ISSUANCE;
     private static final String STATUSLIST_BASE_URL = "https://" + HOST + ":" + Port.STATUSLIST;
     private static final String STATUSLIST_PATH = "/statuslist/tracer";
     private static final String DID_DOCUMENT_PATH = "/issuer/did.json";
-
-    private IssuerBindingSupport() {
-    }
 
     /**
      * Inserts the {@code issuer_dids} row the bound-identity reader matches against the DID it rebuilds from
@@ -123,10 +121,8 @@ final class IssuerBindingSupport {
         return "https://%s:%d%s".formatted(mapping.host(), mapping.port(), path);
     }
 
-    @SneakyThrows
     private static Connection openConnection(SsApiTestContainerSetup stack) {
-        var mapping = stack.getContainerMapping(SsApiTestContainerSetup.DB_CENTERUI_STUB, Port.DB);
-        var url = "jdbc:postgresql://%s:%d/%s".formatted(mapping.host(), mapping.port(), DB_NAME);
-        return DriverManager.getConnection(url, DB_USER, DB_PASSWORD);
+        return StubDatabaseConnections.openConnection(
+                stack, SsApiTestContainerSetup.DB_CENTERUI_STUB, DB_NAME, DB_USER, stack.centeruiStubDbPassword());
     }
 }

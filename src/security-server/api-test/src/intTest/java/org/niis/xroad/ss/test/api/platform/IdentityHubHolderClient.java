@@ -68,7 +68,7 @@ final class IdentityHubHolderClient implements AutoCloseable {
      */
     static IdentityHubHolderClient create(SsApiTestContainerSetup stack) {
         var channel = DsRpcChannelSupport.openMutualTlsChannel(stack, SsApiTestContainerSetup.DS_IDENTITY_HUB,
-                Port.DS_IDENTITY_HUB_PROVISIONING);
+                Port.DS_RPC);
         return new IdentityHubHolderClient(channel);
     }
 
