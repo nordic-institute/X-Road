@@ -31,12 +31,18 @@ import io.grpc.ManagedChannel;
 import io.grpc.ManagedChannelBuilder;
 import io.grpc.Server;
 import io.grpc.ServerBuilder;
+import io.grpc.Status;
+import io.grpc.StatusRuntimeException;
 import io.grpc.protobuf.StatusProto;
 import io.grpc.stub.StreamObserver;
+import lombok.RequiredArgsConstructor;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.niis.xroad.common.core.exception.ErrorCode;
@@ -44,23 +50,39 @@ import org.niis.xroad.common.core.exception.XrdRuntimeException;
 import org.niis.xroad.common.rpc.client.RpcChannelFactory;
 import org.niis.xroad.cs.admin.api.domain.CanSignCause;
 import org.niis.xroad.cs.admin.api.domain.CanSignResult;
+import org.niis.xroad.cs.admin.api.domain.IssuerKey;
+import org.niis.xroad.cs.admin.api.domain.IssuerKeyState;
+import org.niis.xroad.cs.admin.core.exception.IssuerServiceUnavailableException;
+import org.niis.xroad.edc.issuer.provisioning.proto.AddIssuerKeyReq;
+import org.niis.xroad.edc.issuer.provisioning.proto.AddIssuerKeyResp;
 import org.niis.xroad.edc.issuer.provisioning.proto.CanSignReq;
 import org.niis.xroad.edc.issuer.provisioning.proto.CanSignResp;
 import org.niis.xroad.edc.issuer.provisioning.proto.CreateParticipantContextReq;
 import org.niis.xroad.edc.issuer.provisioning.proto.CreateParticipantContextResp;
 import org.niis.xroad.edc.issuer.provisioning.proto.IssuerProvisioningServiceGrpc;
+import org.niis.xroad.edc.issuer.provisioning.proto.ListIssuerKeysReq;
+import org.niis.xroad.edc.issuer.provisioning.proto.ListIssuerKeysResp;
 import org.niis.xroad.edc.issuer.provisioning.proto.RevokeCredentialReq;
 import org.niis.xroad.edc.issuer.provisioning.proto.RevokeCredentialResp;
 import org.niis.xroad.rpc.error.XrdRuntimeExceptionProto;
 
 import java.net.ServerSocket;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Consumer;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
+import static org.niis.xroad.edc.issuer.provisioning.proto.CanSignOutcome.ABSENT;
+import static org.niis.xroad.edc.issuer.provisioning.proto.CanSignOutcome.CANNOT_SIGN;
+import static org.niis.xroad.edc.issuer.provisioning.proto.CanSignOutcome.CAN_SIGN;
+import static org.niis.xroad.edc.issuer.provisioning.proto.IssuerKeyState.ISSUER_KEY_STATE_UNSPECIFIED;
+import static org.niis.xroad.edc.issuer.provisioning.proto.IssuerKeyState.PUBLISHED;
+import static org.niis.xroad.edc.issuer.provisioning.proto.IssuerKeyState.RETIRED;
+import static org.niis.xroad.edc.issuer.provisioning.proto.IssuerKeyState.SIGNING;
 
 @SuppressWarnings("java:S2925")
 @ExtendWith(MockitoExtension.class)
@@ -82,6 +104,17 @@ class IssuerProvisioningRpcClientTest {
     private final AtomicReference<CanSignReq> capturedCanSignReq = new AtomicReference<>();
     private long canSignDelayMillis;
     private boolean canSignUnavailable;
+
+    private ListIssuerKeysResp configuredListIssuerKeysResp;
+    private StatusRuntimeException configuredListIssuerKeysFailure;
+    private final AtomicReference<ListIssuerKeysReq> capturedListIssuerKeysReq = new AtomicReference<>();
+
+    private AddIssuerKeyResp configuredAddIssuerKeyResp;
+    private StatusRuntimeException configuredAddIssuerKeyFailure;
+    private final AtomicReference<AddIssuerKeyReq> capturedAddIssuerKeyReq = new AtomicReference<>();
+
+    private ManagedChannel closedPortChannel;
+    private IssuerProvisioningRpcClient closedPortClient;
 
     private final AtomicReference<CreateParticipantContextReq> capturedCreateParticipantContextReq = new AtomicReference<>();
     private ErrorCode configuredCreateParticipantContextError;
@@ -113,6 +146,28 @@ class IssuerProvisioningRpcClientTest {
                     }
                 }
                 responseObserver.onNext(configuredCanSignResp);
+                responseObserver.onCompleted();
+            }
+
+            @Override
+            public void listIssuerKeys(ListIssuerKeysReq request, StreamObserver<ListIssuerKeysResp> responseObserver) {
+                capturedListIssuerKeysReq.set(request);
+                if (configuredListIssuerKeysFailure != null) {
+                    responseObserver.onError(configuredListIssuerKeysFailure);
+                    return;
+                }
+                responseObserver.onNext(configuredListIssuerKeysResp);
+                responseObserver.onCompleted();
+            }
+
+            @Override
+            public void addIssuerKey(AddIssuerKeyReq request, StreamObserver<AddIssuerKeyResp> responseObserver) {
+                capturedAddIssuerKeyReq.set(request);
+                if (configuredAddIssuerKeyFailure != null) {
+                    responseObserver.onError(configuredAddIssuerKeyFailure);
+                    return;
+                }
+                responseObserver.onNext(configuredAddIssuerKeyResp);
                 responseObserver.onCompleted();
             }
 
@@ -156,6 +211,12 @@ class IssuerProvisioningRpcClientTest {
     @AfterEach
     void tearDown() {
         client.close();
+        if (closedPortClient != null) {
+            closedPortClient.close();
+        }
+        if (closedPortChannel != null) {
+            closedPortChannel.shutdownNow();
+        }
         if (channel != null) {
             channel.shutdownNow();
         }
@@ -187,9 +248,123 @@ class IssuerProvisioningRpcClientTest {
     }
 
     @Test
+    void listKeysMapsEveryStateKeyIdKeyStoreIdAndGenerationInstant() {
+        configuredListIssuerKeysResp = ListIssuerKeysResp.newBuilder()
+                .addKeys(protoKey("signing-key", SIGNING, 1_700_000_000_123L, "store-a"))
+                .addKeys(protoKey("published-key", PUBLISHED, 1_700_000_001_456L, "store-b"))
+                .addKeys(protoKey("retired-key", RETIRED, 1_700_000_002_789L, "store-c"))
+                .build();
+
+        var keys = client.listKeys("ctx-id");
+
+        assertThat(capturedListIssuerKeysReq.get().getParticipantContextId()).isEqualTo("ctx-id");
+        assertThat(keys).containsExactly(
+                new IssuerKey("signing-key", IssuerKeyState.SIGNING, Instant.ofEpochMilli(1_700_000_000_123L), "store-a"),
+                new IssuerKey("published-key", IssuerKeyState.PUBLISHED, Instant.ofEpochMilli(1_700_000_001_456L), "store-b"),
+                new IssuerKey("retired-key", IssuerKeyState.RETIRED, Instant.ofEpochMilli(1_700_000_002_789L), "store-c"));
+    }
+
+    @Test
+    void listKeysReturnsAnEmptyListWhenTheIssuerHasNoKeys() {
+        configuredListIssuerKeysResp = ListIssuerKeysResp.getDefaultInstance();
+
+        assertThat(client.listKeys("ctx-id")).isEmpty();
+    }
+
+    @ParameterizedTest
+    @EnumSource(KeyOperation.class)
+    void keyOperationFailsWithAnInternalErrorOnAnUnspecifiedState(KeyOperation operation) {
+        givenKeyOperationReplies(operation,
+                protoKey("unknown-key", ISSUER_KEY_STATE_UNSPECIFIED, 1_700_000_000_000L, "store-a"));
+
+        assertThatThrownBy(() -> operation.call.accept(client))
+                .isInstanceOfSatisfying(XrdRuntimeException.class, e -> {
+                    assertThat(e.isCausedBy(ErrorCode.INTERNAL_ERROR)).isTrue();
+                    assertThat(e.getDetails()).startsWith("Issuer Service returned an unknown issuer key state");
+                });
+    }
+
+    /**
+     * A closed port refuses the connection attempt outright; a wait-for-ready stub would instead queue the call
+     * until {@link IssuerProvisioningRpcClient#FAIL_FAST_DEADLINE_MILLIS}.
+     */
+    @ParameterizedTest
+    @EnumSource(KeyOperation.class)
+    @Timeout(10)
+    void keyOperationFailsFastWithIssuerServiceUnavailableOnAClosedPort(KeyOperation operation) throws Exception {
+        var unreachableClient = givenAClientOnAClosedPort();
+
+        var start = System.nanoTime();
+        assertThatThrownBy(() -> operation.call.accept(unreachableClient))
+                .isInstanceOf(IssuerServiceUnavailableException.class);
+        var elapsed = Duration.ofNanos(System.nanoTime() - start);
+
+        assertThat(elapsed).isLessThan(Duration.ofMillis(IssuerProvisioningRpcClient.FAIL_FAST_DEADLINE_MILLIS));
+    }
+
+    @ParameterizedTest
+    @EnumSource(KeyOperation.class)
+    void keyOperationFailsWithIssuerServiceUnavailableWhenTheIssuerServiceAnswersUnavailable(KeyOperation operation) {
+        givenKeyOperationFails(operation, Status.UNAVAILABLE.asRuntimeException());
+
+        assertThatThrownBy(() -> operation.call.accept(client)).isInstanceOf(IssuerServiceUnavailableException.class);
+    }
+
+    @ParameterizedTest
+    @EnumSource(KeyOperation.class)
+    void keyOperationFailsWithTheStatusItselfWhenTheIssuerServiceAnswersInternalWithoutErrorDetail(KeyOperation operation) {
+        givenKeyOperationFails(operation, Status.INTERNAL.asRuntimeException());
+
+        assertThatThrownBy(() -> operation.call.accept(client))
+                .isInstanceOfSatisfying(StatusRuntimeException.class,
+                        e -> assertThat(e.getStatus().getCode()).isEqualTo(Status.Code.INTERNAL));
+    }
+
+    @Test
+    void listKeysFailsWithIssuerServiceUnavailableWhenTheIssuerServiceAnswersDeadlineExceeded() {
+        configuredListIssuerKeysFailure = Status.DEADLINE_EXCEEDED.asRuntimeException();
+
+        assertThatThrownBy(() -> client.listKeys("ctx-id")).isInstanceOf(IssuerServiceUnavailableException.class);
+    }
+
+    @ParameterizedTest
+    @EnumSource(KeyOperation.class)
+    void keyOperationFailsWithTheCodeOfTheErrorDetailTheIssuerServiceSends(KeyOperation operation) {
+        givenKeyOperationFails(operation, failureWithErrorDetail(ErrorCode.DSP_PARTICIPANT_CONTEXT_FAILED));
+
+        assertThatThrownBy(() -> operation.call.accept(client))
+                .isInstanceOfSatisfying(XrdRuntimeException.class,
+                        e -> assertThat(e.isCausedBy(ErrorCode.DSP_PARTICIPANT_CONTEXT_FAILED)).isTrue());
+    }
+
+    @Test
+    void addKeyForwardsTheParticipantAndKeyStoreAndMapsTheNewKey() {
+        configuredAddIssuerKeyResp = AddIssuerKeyResp.newBuilder()
+                .setKey(protoKey("new-key", PUBLISHED, 1_700_000_003_000L, "store-a"))
+                .build();
+
+        var key = client.addKey("ctx-id", "store-a");
+
+        var req = capturedAddIssuerKeyReq.get();
+        assertThat(req.getParticipantContextId()).isEqualTo("ctx-id");
+        assertThat(req.getKeyStoreId()).isEqualTo("store-a");
+        assertThat(key).isEqualTo(
+                new IssuerKey("new-key", IssuerKeyState.PUBLISHED, Instant.ofEpochMilli(1_700_000_003_000L), "store-a"));
+    }
+
+    @Test
+    void addKeyFailsWithANetworkErrorWhenTheIssuerServiceAnswersDeadlineExceeded() {
+        configuredAddIssuerKeyFailure = Status.DEADLINE_EXCEEDED.asRuntimeException();
+
+        assertThatThrownBy(() -> client.addKey("ctx-id", "store-a"))
+                .isInstanceOfSatisfying(XrdRuntimeException.class,
+                        e -> assertThat(e.isCausedBy(ErrorCode.NETWORK_ERROR)).isTrue());
+    }
+
+    @Test
     void canSignReturnsAbsentWhenParticipantContextIsMissing() {
         configuredCanSignResp = CanSignResp.newBuilder()
-                .setOutcome(org.niis.xroad.edc.issuer.provisioning.proto.CanSignOutcome.ABSENT)
+                .setOutcome(ABSENT)
                 .build();
 
         var result = client.canSign("ctx-id");
@@ -201,7 +376,7 @@ class IssuerProvisioningRpcClientTest {
     @Test
     void canSignReturnsCanSignWithDidWhenIssuerCanSign() {
         configuredCanSignResp = CanSignResp.newBuilder()
-                .setOutcome(org.niis.xroad.edc.issuer.provisioning.proto.CanSignOutcome.CAN_SIGN)
+                .setOutcome(CAN_SIGN)
                 .setDid("did:web:issuer.example.com")
                 .build();
 
@@ -213,7 +388,7 @@ class IssuerProvisioningRpcClientTest {
     @Test
     void canSignReturnsCannotSignWithNoActiveKeyCause() {
         configuredCanSignResp = CanSignResp.newBuilder()
-                .setOutcome(org.niis.xroad.edc.issuer.provisioning.proto.CanSignOutcome.CANNOT_SIGN)
+                .setOutcome(CANNOT_SIGN)
                 .setCause(org.niis.xroad.edc.issuer.provisioning.proto.CanSignCause.NO_ACTIVE_KEY)
                 .build();
 
@@ -225,7 +400,7 @@ class IssuerProvisioningRpcClientTest {
     @Test
     void canSignReturnsCannotSignWithDidNotPublishedCause() {
         configuredCanSignResp = CanSignResp.newBuilder()
-                .setOutcome(org.niis.xroad.edc.issuer.provisioning.proto.CanSignOutcome.CANNOT_SIGN)
+                .setOutcome(CANNOT_SIGN)
                 .setCause(org.niis.xroad.edc.issuer.provisioning.proto.CanSignCause.DID_NOT_PUBLISHED)
                 .build();
 
@@ -237,7 +412,7 @@ class IssuerProvisioningRpcClientTest {
     @Test
     void canSignReturnsCannotSignWithKeySecretNotReadableCause() {
         configuredCanSignResp = CanSignResp.newBuilder()
-                .setOutcome(org.niis.xroad.edc.issuer.provisioning.proto.CanSignOutcome.CANNOT_SIGN)
+                .setOutcome(CANNOT_SIGN)
                 .setCause(org.niis.xroad.edc.issuer.provisioning.proto.CanSignCause.KEY_SECRET_NOT_READABLE)
                 .build();
 
@@ -249,7 +424,7 @@ class IssuerProvisioningRpcClientTest {
     @Test
     void canSignReturnsCannotSignWithTimeoutCauseOnDeadlineOverrun() {
         configuredCanSignResp = CanSignResp.newBuilder()
-                .setOutcome(org.niis.xroad.edc.issuer.provisioning.proto.CanSignOutcome.CAN_SIGN)
+                .setOutcome(CAN_SIGN)
                 .setDid("did:web:issuer.example.com")
                 .build();
         canSignDelayMillis = 4_000;
@@ -270,33 +445,19 @@ class IssuerProvisioningRpcClientTest {
 
     /**
      * A closed port refuses the connection attempt outright; a wait-for-ready stub would instead queue the call
-     * until {@link IssuerProvisioningRpcClient#CAN_SIGN_DEADLINE_MILLIS} and come back as {@link CanSignCause#TIMEOUT}.
+     * until {@link IssuerProvisioningRpcClient#FAIL_FAST_DEADLINE_MILLIS} and come back as {@link CanSignCause#TIMEOUT}.
      */
     @Test
+    @Timeout(10)
     void canSignReturnsCannotSignWithIssuerServiceUnreachableCauseFastOnAClosedPort() throws Exception {
-        int closedPort;
-        try (var probe = new ServerSocket(0)) {
-            closedPort = probe.getLocalPort();
-        }
+        var unreachableClient = givenAClientOnAClosedPort();
 
-        var closedPortChannelFactory = mock(RpcChannelFactory.class);
-        var closedPortChannelProperties = mock(IssuerProvisioningRpcChannelProperties.class);
-        var closedPortChannel = ManagedChannelBuilder.forAddress("localhost", closedPort).usePlaintext().build();
-        when(closedPortChannelFactory.createChannel(closedPortChannelProperties)).thenReturn(closedPortChannel);
+        var start = System.nanoTime();
+        var result = unreachableClient.canSign("ctx-id");
+        var elapsed = Duration.ofNanos(System.nanoTime() - start);
 
-        var closedPortClient = new IssuerProvisioningRpcClient(closedPortChannelFactory, closedPortChannelProperties);
-        closedPortClient.afterPropertiesSet();
-        try {
-            var start = System.nanoTime();
-            var result = closedPortClient.canSign("ctx-id");
-            var elapsed = Duration.ofNanos(System.nanoTime() - start);
-
-            assertThat(result).isEqualTo(CanSignResult.cannotSign(CanSignCause.ISSUER_SERVICE_UNREACHABLE));
-            assertThat(elapsed).isLessThan(Duration.ofMillis(IssuerProvisioningRpcClient.CAN_SIGN_DEADLINE_MILLIS));
-        } finally {
-            closedPortClient.close();
-            closedPortChannel.shutdownNow();
-        }
+        assertThat(result).isEqualTo(CanSignResult.cannotSign(CanSignCause.ISSUER_SERVICE_UNREACHABLE));
+        assertThat(elapsed).isLessThan(Duration.ofMillis(IssuerProvisioningRpcClient.FAIL_FAST_DEADLINE_MILLIS));
     }
 
     @Test
@@ -331,5 +492,65 @@ class IssuerProvisioningRpcClientTest {
                 "https://issuer.example.com", "key-id", "key-alias"))
                 .isInstanceOfSatisfying(XrdRuntimeException.class,
                         e -> assertThat(e.isCausedBy(ErrorCode.DSP_PARTICIPANT_CONTEXT_FAILED)).isTrue());
+    }
+
+    private IssuerProvisioningRpcClient givenAClientOnAClosedPort() throws Exception {
+        int closedPort;
+        try (var probe = new ServerSocket(0)) {
+            closedPort = probe.getLocalPort();
+        }
+
+        var closedPortChannelFactory = mock(RpcChannelFactory.class);
+        var closedPortChannelProperties = mock(IssuerProvisioningRpcChannelProperties.class);
+        closedPortChannel = ManagedChannelBuilder.forAddress("localhost", closedPort).usePlaintext().build();
+        when(closedPortChannelFactory.createChannel(closedPortChannelProperties)).thenReturn(closedPortChannel);
+
+        closedPortClient = new IssuerProvisioningRpcClient(closedPortChannelFactory, closedPortChannelProperties);
+        closedPortClient.afterPropertiesSet();
+        return closedPortClient;
+    }
+
+    private void givenKeyOperationReplies(KeyOperation operation, org.niis.xroad.edc.issuer.provisioning.proto.IssuerKey key) {
+        Runnable stub = switch (operation) {
+            case LIST_KEYS -> () -> configuredListIssuerKeysResp = ListIssuerKeysResp.newBuilder().addKeys(key).build();
+            case ADD_KEY -> () -> configuredAddIssuerKeyResp = AddIssuerKeyResp.newBuilder().setKey(key).build();
+        };
+        stub.run();
+    }
+
+    private void givenKeyOperationFails(KeyOperation operation, StatusRuntimeException failure) {
+        Runnable stub = switch (operation) {
+            case LIST_KEYS -> () -> configuredListIssuerKeysFailure = failure;
+            case ADD_KEY -> () -> configuredAddIssuerKeyFailure = failure;
+        };
+        stub.run();
+    }
+
+    private static StatusRuntimeException failureWithErrorDetail(ErrorCode errorCode) {
+        return StatusProto.toStatusRuntimeException(com.google.rpc.Status.newBuilder()
+                .setCode(Status.Code.INTERNAL.value())
+                .addDetails(Any.pack(XrdRuntimeExceptionProto.newBuilder()
+                        .setErrorCode(errorCode.code())
+                        .build()))
+                .build());
+    }
+
+    private static org.niis.xroad.edc.issuer.provisioning.proto.IssuerKey protoKey(
+            String keyId, org.niis.xroad.edc.issuer.provisioning.proto.IssuerKeyState state, long generatedAtMillis,
+            String keyStoreId) {
+        return org.niis.xroad.edc.issuer.provisioning.proto.IssuerKey.newBuilder()
+                .setKeyId(keyId)
+                .setState(state)
+                .setGeneratedAtMillis(generatedAtMillis)
+                .setKeyStoreId(keyStoreId)
+                .build();
+    }
+
+    @RequiredArgsConstructor
+    private enum KeyOperation {
+        LIST_KEYS(target -> target.listKeys("ctx-id")),
+        ADD_KEY(target -> target.addKey("ctx-id", "store-a"));
+
+        private final Consumer<IssuerProvisioningRpcClient> call;
     }
 }

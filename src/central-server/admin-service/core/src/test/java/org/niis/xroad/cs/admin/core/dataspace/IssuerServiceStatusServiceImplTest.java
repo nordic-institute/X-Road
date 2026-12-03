@@ -48,6 +48,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
+import static org.niis.xroad.cs.admin.api.service.DataspaceIssuerProvisioningService.ISSUER_PARTICIPANT_ID;
 
 @ExtendWith(MockitoExtension.class)
 class IssuerServiceStatusServiceImplTest {
@@ -85,7 +86,7 @@ class IssuerServiceStatusServiceImplTest {
         when(issuerSetUpLeaseService.currentHolder()).thenReturn(Optional.empty());
         when(dataspaceIssuerProperties.getDidPort()).thenReturn(DID_PORT);
         when(dataspaceIssuerDidService.findAllBound()).thenReturn(List.of(new BoundIssuer(DID, false)));
-        when(issuerProvisioningRpcClient.canSign(DataspaceIssuerProvisioningServiceImpl.ISSUER_PARTICIPANT_ID))
+        when(issuerProvisioningRpcClient.canSign(ISSUER_PARTICIPANT_ID))
                 .thenReturn(CanSignResult.canSign(DID));
 
         var status = issuerServiceStatusService.getStatus();
@@ -108,7 +109,7 @@ class IssuerServiceStatusServiceImplTest {
         when(issuerSetUpLeaseService.currentHolder()).thenReturn(Optional.empty());
         when(dataspaceIssuerProperties.getDidPort()).thenReturn(DID_PORT);
         when(dataspaceIssuerDidService.findAllBound()).thenReturn(List.of(new BoundIssuer(DID, false)));
-        when(issuerProvisioningRpcClient.canSign(DataspaceIssuerProvisioningServiceImpl.ISSUER_PARTICIPANT_ID))
+        when(issuerProvisioningRpcClient.canSign(ISSUER_PARTICIPANT_ID))
                 .thenReturn(CanSignResult.canSign(DID));
 
         var status = issuerServiceStatusService.getStatus();
@@ -124,7 +125,7 @@ class IssuerServiceStatusServiceImplTest {
         when(issuerSetUpLeaseService.currentHolder()).thenReturn(Optional.empty());
         when(dataspaceIssuerProperties.getDidPort()).thenReturn(DID_PORT);
         when(dataspaceIssuerDidService.findAllBound()).thenReturn(List.of(new BoundIssuer(DID, false)));
-        when(issuerProvisioningRpcClient.canSign(DataspaceIssuerProvisioningServiceImpl.ISSUER_PARTICIPANT_ID))
+        when(issuerProvisioningRpcClient.canSign(ISSUER_PARTICIPANT_ID))
                 .thenReturn(CanSignResult.canSign(DID));
 
         issuerServiceStatusService.getStatus();
@@ -140,7 +141,7 @@ class IssuerServiceStatusServiceImplTest {
         when(issuerSetUpLeaseService.currentHolder()).thenReturn(Optional.empty());
         when(dataspaceIssuerProperties.getDidPort()).thenReturn(DID_PORT);
         when(dataspaceIssuerDidService.findAllBound()).thenReturn(List.of(new BoundIssuer(DID, false), new BoundIssuer(laterDid, false)));
-        when(issuerProvisioningRpcClient.canSign(DataspaceIssuerProvisioningServiceImpl.ISSUER_PARTICIPANT_ID))
+        when(issuerProvisioningRpcClient.canSign(ISSUER_PARTICIPANT_ID))
                 .thenReturn(CanSignResult.canSign(laterDid));
 
         var status = issuerServiceStatusService.getStatus();
@@ -155,7 +156,7 @@ class IssuerServiceStatusServiceImplTest {
         when(connectorCertificateCheck.isReadyFor(HOST)).thenReturn(true);
         when(issuerSetUpLeaseService.currentHolder()).thenReturn(Optional.of(NODE));
         when(dataspaceIssuerProperties.getDidPort()).thenReturn(DID_PORT);
-        when(issuerProvisioningRpcClient.canSign(DataspaceIssuerProvisioningServiceImpl.ISSUER_PARTICIPANT_ID))
+        when(issuerProvisioningRpcClient.canSign(ISSUER_PARTICIPANT_ID))
                 .thenReturn(CanSignResult.absent());
 
         var status = issuerServiceStatusService.getStatus();
@@ -191,7 +192,7 @@ class IssuerServiceStatusServiceImplTest {
         when(issuerSetUpLeaseService.currentHolder()).thenReturn(Optional.empty());
         when(dataspaceIssuerProperties.getDidPort()).thenReturn(DID_PORT);
         when(dataspaceIssuerDidService.findAllBound()).thenReturn(List.of(new BoundIssuer(DID, false)));
-        when(issuerProvisioningRpcClient.canSign(DataspaceIssuerProvisioningServiceImpl.ISSUER_PARTICIPANT_ID))
+        when(issuerProvisioningRpcClient.canSign(ISSUER_PARTICIPANT_ID))
                 .thenReturn(CanSignResult.cannotSign(CanSignCause.DID_NOT_PUBLISHED));
 
         var status = issuerServiceStatusService.getStatus();
@@ -208,7 +209,7 @@ class IssuerServiceStatusServiceImplTest {
         when(issuerSetUpLeaseService.currentHolder()).thenReturn(Optional.empty());
         when(dataspaceIssuerProperties.getDidPort()).thenReturn(DID_PORT);
         when(dataspaceIssuerDidService.findAllBound()).thenReturn(List.of(new BoundIssuer(DID, false)));
-        when(issuerProvisioningRpcClient.canSign(DataspaceIssuerProvisioningServiceImpl.ISSUER_PARTICIPANT_ID))
+        when(issuerProvisioningRpcClient.canSign(ISSUER_PARTICIPANT_ID))
                 .thenThrow(new IllegalStateException("channel is not ready"));
 
         var status = issuerServiceStatusService.getStatus();
@@ -227,7 +228,7 @@ class IssuerServiceStatusServiceImplTest {
         when(dataspaceIssuerProperties.getDidPort()).thenReturn(DID_PORT);
         when(dataspaceIssuerDidService.findAllBound())
                 .thenReturn(List.of(new BoundIssuer(removedDid, true), new BoundIssuer(DID, false)));
-        when(issuerProvisioningRpcClient.canSign(DataspaceIssuerProvisioningServiceImpl.ISSUER_PARTICIPANT_ID))
+        when(issuerProvisioningRpcClient.canSign(ISSUER_PARTICIPANT_ID))
                 .thenReturn(CanSignResult.absent());
 
         var status = issuerServiceStatusService.getStatus();
@@ -242,7 +243,7 @@ class IssuerServiceStatusServiceImplTest {
         when(issuerSetUpLeaseService.currentHolder()).thenReturn(Optional.empty());
         when(dataspaceIssuerProperties.getDidPort()).thenReturn(DID_PORT);
         when(dataspaceIssuerDidService.findAllBound()).thenReturn(List.of(new BoundIssuer(DID, true)));
-        when(issuerProvisioningRpcClient.canSign(DataspaceIssuerProvisioningServiceImpl.ISSUER_PARTICIPANT_ID))
+        when(issuerProvisioningRpcClient.canSign(ISSUER_PARTICIPANT_ID))
                 .thenReturn(CanSignResult.absent());
 
         var status = issuerServiceStatusService.getStatus();
@@ -257,7 +258,7 @@ class IssuerServiceStatusServiceImplTest {
                 .thenThrow(new InternalServerErrorException("OpenBao is unreachable"));
         when(issuerSetUpLeaseService.currentHolder()).thenReturn(Optional.empty());
         when(dataspaceIssuerProperties.getDidPort()).thenReturn(DID_PORT);
-        when(issuerProvisioningRpcClient.canSign(DataspaceIssuerProvisioningServiceImpl.ISSUER_PARTICIPANT_ID))
+        when(issuerProvisioningRpcClient.canSign(ISSUER_PARTICIPANT_ID))
                 .thenReturn(CanSignResult.absent());
 
         var status = issuerServiceStatusService.getStatus();

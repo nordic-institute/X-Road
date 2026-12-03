@@ -232,7 +232,7 @@ class IssuerSetUpServiceImplTest {
         var ttlCaptor = ArgumentCaptor.forClass(Duration.class);
         verify(issuerSetUpLeaseService).tryAcquire(eq(NODE), ttlCaptor.capture());
 
-        var oneProbeWorstCase = Duration.ofMillis(IssuerProvisioningRpcClient.CAN_SIGN_DEADLINE_MILLIS)
+        var oneProbeWorstCase = Duration.ofMillis(IssuerProvisioningRpcClient.FAIL_FAST_DEADLINE_MILLIS)
                 .multipliedBy(DataspaceIssuerProvisioningServiceImpl.CAN_SIGN_MAX_ATTEMPTS)
                 .plus(DataspaceIssuerProvisioningServiceImpl.CAN_SIGN_RETRY_INTERVAL
                         .multipliedBy(DataspaceIssuerProvisioningServiceImpl.CAN_SIGN_MAX_ATTEMPTS - 1L));

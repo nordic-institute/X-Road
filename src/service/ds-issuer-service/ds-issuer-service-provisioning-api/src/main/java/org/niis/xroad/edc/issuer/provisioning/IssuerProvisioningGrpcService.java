@@ -50,6 +50,8 @@ import org.eclipse.edc.spi.query.QuerySpec;
 import org.eclipse.edc.spi.result.ServiceFailure;
 import org.niis.xroad.common.core.exception.XrdRuntimeException;
 import org.niis.xroad.common.rpc.server.RpcResponseHandler;
+import org.niis.xroad.edc.issuer.provisioning.proto.AddIssuerKeyReq;
+import org.niis.xroad.edc.issuer.provisioning.proto.AddIssuerKeyResp;
 import org.niis.xroad.edc.issuer.provisioning.proto.CanSignCause;
 import org.niis.xroad.edc.issuer.provisioning.proto.CanSignOutcome;
 import org.niis.xroad.edc.issuer.provisioning.proto.CanSignReq;
@@ -61,6 +63,8 @@ import org.niis.xroad.edc.issuer.provisioning.proto.CreateCredentialDefinitionRe
 import org.niis.xroad.edc.issuer.provisioning.proto.CreateParticipantContextReq;
 import org.niis.xroad.edc.issuer.provisioning.proto.CreateParticipantContextResp;
 import org.niis.xroad.edc.issuer.provisioning.proto.IssuerProvisioningServiceGrpc;
+import org.niis.xroad.edc.issuer.provisioning.proto.ListIssuerKeysReq;
+import org.niis.xroad.edc.issuer.provisioning.proto.ListIssuerKeysResp;
 import org.niis.xroad.edc.issuer.provisioning.proto.RevokeCredentialReq;
 import org.niis.xroad.edc.issuer.provisioning.proto.RevokeCredentialResp;
 
@@ -89,10 +93,6 @@ class IssuerProvisioningGrpcService extends IssuerProvisioningServiceGrpc.Issuer
     private static final String ISSUER_SERVICE_TYPE = "IssuerService";
     private static final String ISSUER_SERVICE_ID_SUFFIX = "-issuer-service";
     private static final String ADMIN_ROLE = "admin";
-    private static final String KEY_ALGORITHM_PARAM = "algorithm";
-    private static final String KEY_ALGORITHM = "EC";
-    private static final String KEY_CURVE_PARAM = "curve";
-    private static final String KEY_CURVE = "secp256r1";
     private static final String MGMT_HOLDER_DID_SUFFIX = ":mgmt";
     private static final String EQ_OPERATOR = "=";
     private static final String LT_OPERATOR = "<";
@@ -104,6 +104,7 @@ class IssuerProvisioningGrpcService extends IssuerProvisioningServiceGrpc.Issuer
     private final KeyPairService keyPairService;
     private final DidDocumentService didDocumentService;
     private final PrivateKeyResolver privateKeyResolver;
+    private final IssuerKeyManager issuerKeyManager;
     private final RpcResponseHandler responseHandler;
     private final Monitor monitor;
 
@@ -135,6 +136,20 @@ class IssuerProvisioningGrpcService extends IssuerProvisioningServiceGrpc.Issuer
         responseHandler.handleRequest(responseObserver, () -> canSignInternal(request));
     }
 
+    @Override
+    public void listIssuerKeys(ListIssuerKeysReq request, StreamObserver<ListIssuerKeysResp> responseObserver) {
+        responseHandler.handleRequest(responseObserver, () -> ListIssuerKeysResp.newBuilder()
+                .addAllKeys(issuerKeyManager.listKeys(request.getParticipantContextId()))
+                .build());
+    }
+
+    @Override
+    public void addIssuerKey(AddIssuerKeyReq request, StreamObserver<AddIssuerKeyResp> responseObserver) {
+        responseHandler.handleRequest(responseObserver, () -> AddIssuerKeyResp.newBuilder()
+                .setKey(issuerKeyManager.addKey(request.getParticipantContextId(), request.getKeyStoreId()))
+                .build());
+    }
+
     private CreateParticipantContextResp createParticipantContextInternal(CreateParticipantContextReq request) {
         validateManifestFields(request.getParticipantContextId(), request.getDid());
         var manifest = ParticipantManifest.Builder.newInstance()
@@ -149,7 +164,7 @@ class IssuerProvisioningGrpcService extends IssuerProvisioningServiceGrpc.Issuer
                 .key(KeyDescriptor.Builder.newInstance()
                         .keyId(request.getKeyId())
                         .privateKeyAlias(request.getPrivateKeyAlias())
-                        .keyGeneratorParams(Map.of(KEY_ALGORITHM_PARAM, KEY_ALGORITHM, KEY_CURVE_PARAM, KEY_CURVE))
+                        .keyGeneratorParams(IssuerKeyManager.KEY_GENERATOR_PARAMS)
                         .build())
                 .build();
 

@@ -43,6 +43,8 @@ import java.util.Optional;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
+import static org.niis.xroad.cs.admin.api.service.IssuerSetUpLeaseService.LEASE_TTL_MARGIN;
+
 /**
  * Starts the one-time dataspace issuer set-up: runs the synchronous prerequisite checks and, if they
  * pass, hands the provisioning sequence off to a background run.
@@ -62,9 +64,6 @@ public class IssuerSetUpServiceImpl implements IssuerSetUpService, DisposableBea
 
     /** How many "can sign" probes a run makes: the initial one and the final one before binding. */
     private static final int CAN_SIGN_PROBES_PER_RUN = 2;
-
-    /** Extra headroom on top of the worst-case RPC time, included in the lease TTL. */
-    private static final Duration LEASE_TTL_MARGIN = Duration.ofSeconds(30);
 
     private final IssuerHostService issuerHostService;
     private final DataspaceIssuerDidService dataspaceIssuerDidService;
@@ -142,7 +141,7 @@ public class IssuerSetUpServiceImpl implements IssuerSetUpService, DisposableBea
      * with a wait between attempts.
      */
     private static Duration canSignProbeBudget() {
-        return Duration.ofMillis(IssuerProvisioningRpcClient.CAN_SIGN_DEADLINE_MILLIS)
+        return Duration.ofMillis(IssuerProvisioningRpcClient.FAIL_FAST_DEADLINE_MILLIS)
                 .multipliedBy(DataspaceIssuerProvisioningServiceImpl.CAN_SIGN_MAX_ATTEMPTS)
                 .plus(DataspaceIssuerProvisioningServiceImpl.CAN_SIGN_RETRY_INTERVAL
                         .multipliedBy(DataspaceIssuerProvisioningServiceImpl.CAN_SIGN_MAX_ATTEMPTS - 1L));

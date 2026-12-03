@@ -86,6 +86,8 @@ public class IssuerProvisioningExtension implements ServiceExtension {
         var grpcService = new IssuerProvisioningGrpcService(
                 participantContextService, attestationDefinitionService, credentialDefinitionService,
                 credentialStatusService, keyPairService, didDocumentService, privateKeyResolver,
+                new IssuerKeyManager(keyPairService, participantContextService, didDocumentService,
+                        privateKeyResolver, monitor),
                 new RpcResponseHandler(), monitor);
         grpcServiceRegistry.register(grpcService);
         monitor.info("Initialized extension: " + EXTENSION_NAME);

@@ -38,6 +38,10 @@ import org.niis.xroad.common.rpc.client.AbstractRpcClient;
 import org.niis.xroad.common.rpc.client.RpcChannelFactory;
 import org.niis.xroad.cs.admin.api.domain.CanSignCause;
 import org.niis.xroad.cs.admin.api.domain.CanSignResult;
+import org.niis.xroad.cs.admin.api.domain.IssuerKey;
+import org.niis.xroad.cs.admin.api.domain.IssuerKeyState;
+import org.niis.xroad.cs.admin.core.exception.IssuerServiceUnavailableException;
+import org.niis.xroad.edc.issuer.provisioning.proto.AddIssuerKeyReq;
 import org.niis.xroad.edc.issuer.provisioning.proto.CanSignReq;
 import org.niis.xroad.edc.issuer.provisioning.proto.CanSignResp;
 import org.niis.xroad.edc.issuer.provisioning.proto.CreateAttestationDefinitionReq;
@@ -45,14 +49,19 @@ import org.niis.xroad.edc.issuer.provisioning.proto.CreateCredentialDefinitionRe
 import org.niis.xroad.edc.issuer.provisioning.proto.CreateParticipantContextReq;
 import org.niis.xroad.edc.issuer.provisioning.proto.CredentialMapping;
 import org.niis.xroad.edc.issuer.provisioning.proto.IssuerProvisioningServiceGrpc;
+import org.niis.xroad.edc.issuer.provisioning.proto.ListIssuerKeysReq;
+import org.niis.xroad.edc.issuer.provisioning.proto.ListIssuerKeysResp;
 import org.niis.xroad.edc.issuer.provisioning.proto.RevokeCredentialReq;
 import org.springframework.beans.factory.DisposableBean;
 import org.springframework.beans.factory.InitializingBean;
 
+import java.time.Instant;
 import java.util.List;
+import java.util.concurrent.Callable;
 
 import static java.util.concurrent.TimeUnit.MILLISECONDS;
 import static org.niis.xroad.common.core.exception.ErrorCode.INTERNAL_ERROR;
+import static org.niis.xroad.common.core.exception.ErrorCode.NETWORK_ERROR;
 import static org.niis.xroad.common.core.exception.ErrorCode.PARTICIPANT_CONTEXT_CONFLICT;
 
 /**
@@ -63,11 +72,11 @@ import static org.niis.xroad.common.core.exception.ErrorCode.PARTICIPANT_CONTEXT
 public class IssuerProvisioningRpcClient extends AbstractRpcClient implements InitializingBean, DisposableBean {
 
     /**
-     * Deadline for {@link #canSign(String)} alone. Set-up and the status check call it while a human waits, so it
-     * must fail fast when the Issuer Service is down rather than block for the channel's default deadline; a few
-     * seconds is enough for a healthy, collocated Issuer Service to answer.
+     * Deadline for the fail-fast calls, {@link #canSign(String)} and {@link #listKeys(String)}. A person waits for
+     * each of them, so they must answer within seconds when the Issuer Service is down rather than block for the
+     * channel's default deadline; a few seconds is enough for a healthy, collocated Issuer Service to answer.
      */
-    static final long CAN_SIGN_DEADLINE_MILLIS = 3_000;
+    static final long FAIL_FAST_DEADLINE_MILLIS = 3_000;
 
     private final RpcChannelFactory rpcChannelFactory;
     private final IssuerProvisioningRpcChannelProperties channelProperties;
@@ -76,11 +85,13 @@ public class IssuerProvisioningRpcClient extends AbstractRpcClient implements In
     private IssuerProvisioningServiceGrpc.IssuerProvisioningServiceBlockingStub stub;
 
     /**
-     * Same stub as {@link #stub}, minus wait-for-ready: used only by {@link #canSign(String)} so a refused
-     * connection fails at once instead of queueing until the deadline. {@link AbstractStub} has no
-     * {@code withoutWaitForReady()} of its own; a stub built without {@code withWaitForReady()} is fail-fast.
+     * Same stub as {@link #stub}, minus wait-for-ready: used by {@link #canSign(String)}, {@link #listKeys(String)}
+     * and {@link #addKey(String, String)} so a refused connection fails at once instead of queueing until the
+     * deadline.
+     * {@link AbstractStub} has no {@code withoutWaitForReady()} of its own; a stub built without
+     * {@code withWaitForReady()} is fail-fast.
      */
-    private IssuerProvisioningServiceGrpc.IssuerProvisioningServiceBlockingStub canSignStub;
+    private IssuerProvisioningServiceGrpc.IssuerProvisioningServiceBlockingStub failFastStub;
 
     @Override
     public ErrorOrigin getRpcOrigin() {
@@ -98,7 +109,7 @@ public class IssuerProvisioningRpcClient extends AbstractRpcClient implements In
                 channelProperties.host(), channelProperties.port());
         channel = rpcChannelFactory.createChannel(channelProperties);
         stub = IssuerProvisioningServiceGrpc.newBlockingStub(channel).withWaitForReady();
-        canSignStub = IssuerProvisioningServiceGrpc.newBlockingStub(channel);
+        failFastStub = IssuerProvisioningServiceGrpc.newBlockingStub(channel);
     }
 
     @Override
@@ -174,9 +185,49 @@ public class IssuerProvisioningRpcClient extends AbstractRpcClient implements In
     }
 
     /**
+     * Lists the keys of the given participant context, as the Issuer Service holds them, under
+     * {@link #FAIL_FAST_DEADLINE_MILLIS} and without wait-for-ready: a down Issuer Service fails within that
+     * deadline.
+     *
+     * @throws IssuerServiceUnavailableException when the Issuer Service cannot be reached or does not answer within
+     *         that deadline
+     */
+    public List<IssuerKey> listKeys(String participantContextId) {
+        ListIssuerKeysResp response;
+        try {
+            response = execFailFast(() -> failFastStub.withDeadlineAfter(FAIL_FAST_DEADLINE_MILLIS, MILLISECONDS)
+                    .listIssuerKeys(ListIssuerKeysReq.newBuilder()
+                            .setParticipantContextId(participantContextId)
+                            .build()));
+        } catch (XrdRuntimeException e) {
+            if (e.isCausedBy(NETWORK_ERROR)) {
+                throw new IssuerServiceUnavailableException(e);
+            }
+            throw e;
+        }
+        return response.getKeysList().stream().map(IssuerProvisioningRpcClient::toDomain).toList();
+    }
+
+    /**
+     * Asks the Issuer Service to add a key to the given participant context. The Issuer Service chooses the key id
+     * and the alias. The call has no wait-for-ready, so a refused connection fails at once; a request that was sent
+     * and not answered within the channel's deadline fails with a network error instead.
+     *
+     * @return the new key
+     * @throws IssuerServiceUnavailableException when the Issuer Service cannot be reached
+     */
+    public IssuerKey addKey(String participantContextId, String keyStoreId) {
+        var response = execFailFast(() -> failFastStub.addIssuerKey(AddIssuerKeyReq.newBuilder()
+                .setParticipantContextId(participantContextId)
+                .setKeyStoreId(keyStoreId)
+                .build()));
+        return toDomain(response.getKey());
+    }
+
+    /**
      * Checks whether the issuer can sign credentials for the given participant context, under
-     * {@link #CAN_SIGN_DEADLINE_MILLIS} instead of the channel's own deadline. Unlike every other call on this
-     * client, it opts out of wait-for-ready: a refused connection fails at once instead of queueing until the
+     * {@link #FAIL_FAST_DEADLINE_MILLIS} instead of the channel's own deadline. Like {@link #listKeys(String)}, it
+     * opts out of wait-for-ready: a refused connection fails at once instead of queueing until the
      * deadline, so a down Issuer Service is reported as {@link CanSignCause#ISSUER_SERVICE_UNREACHABLE} right
      * away rather than as a timeout. A deadline overrun on a connection that is up comes back as
      * {@link CanSignCause#TIMEOUT}; any other failure to reach the Issuer Service comes back as
@@ -185,7 +236,7 @@ public class IssuerProvisioningRpcClient extends AbstractRpcClient implements In
      */
     public CanSignResult canSign(String participantContextId) {
         try {
-            var response = canSignStub.withDeadlineAfter(CAN_SIGN_DEADLINE_MILLIS, MILLISECONDS)
+            var response = failFastStub.withDeadlineAfter(FAIL_FAST_DEADLINE_MILLIS, MILLISECONDS)
                     .canSign(CanSignReq.newBuilder().setParticipantContextId(participantContextId).build());
             return toDomain(response);
         } catch (StatusRuntimeException error) {
@@ -196,6 +247,34 @@ public class IssuerProvisioningRpcClient extends AbstractRpcClient implements In
                     error.getStatus().getCode(), mapServerError(error).map(Object::toString).orElse("none"));
             return CanSignResult.cannotSign(CanSignCause.ISSUER_SERVICE_UNREACHABLE);
         }
+    }
+
+    private <T> T execFailFast(Callable<T> call) {
+        try {
+            return exec(call);
+        } catch (StatusRuntimeException error) {
+            if (error.getStatus().getCode() == Status.Code.UNAVAILABLE) {
+                throw new IssuerServiceUnavailableException(error);
+            }
+            throw error;
+        }
+    }
+
+    private static IssuerKey toDomain(org.niis.xroad.edc.issuer.provisioning.proto.IssuerKey key) {
+        return new IssuerKey(key.getKeyId(), toDomain(key.getState()), Instant.ofEpochMilli(key.getGeneratedAtMillis()),
+                key.getKeyStoreId());
+    }
+
+    private static IssuerKeyState toDomain(org.niis.xroad.edc.issuer.provisioning.proto.IssuerKeyState state) {
+        return switch (state) {
+            case SIGNING -> IssuerKeyState.SIGNING;
+            case PUBLISHED -> IssuerKeyState.PUBLISHED;
+            case RETIRED -> IssuerKeyState.RETIRED;
+            default -> throw XrdRuntimeException.systemException(INTERNAL_ERROR)
+                    .origin(ErrorOrigin.DS_ISSUER_SERVICE)
+                    .details("Issuer Service returned an unknown issuer key state: " + state)
+                    .build();
+        };
     }
 
     private static CanSignResult toDomain(CanSignResp response) {

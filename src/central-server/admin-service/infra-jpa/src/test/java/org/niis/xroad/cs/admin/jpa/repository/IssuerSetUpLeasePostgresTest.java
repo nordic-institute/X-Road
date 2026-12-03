@@ -149,6 +149,23 @@ class IssuerSetUpLeasePostgresTest {
     }
 
     @Test
+    void theSameNodeCannotAcquireAnUnexpiredLeaseItAlreadyHolds() throws Exception {
+        var entityManager = sessionFactory.createEntityManager();
+        try {
+            var repository = leaseRepository(entityManager);
+
+            assertTrue(withTransaction(entityManager, () -> repository.tryAcquire("node-a", TTL)));
+
+            var secondAcquire = withTransaction(entityManager, () -> repository.tryAcquire("node-a", TTL));
+            assertFalse(secondAcquire, "a node must not re-acquire an unexpired lease it holds");
+            assertEquals(Optional.of("node-a"), withTransaction(entityManager, repository::findHolder));
+            assertEquals(1, countRows());
+        } finally {
+            entityManager.close();
+        }
+    }
+
+    @Test
     void anUnexpiredLeaseHoldsAcrossNodesInDifferentTimeZones() {
         var westEntityManager = sessionFactory.createEntityManager();
         var eastEntityManager = sessionFactory.createEntityManager();

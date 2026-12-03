@@ -42,8 +42,8 @@ import static org.niis.xroad.e2e.AdminApi.authed;
 import static org.niis.xroad.e2e.AdminApi.sendJson;
 
 /**
- * Central Server admin REST API access: approval of pending client registration requests, global groups, and
- * trusted issuers.
+ * Central Server admin REST API access: approval of pending client registration requests, global groups,
+ * trusted issuers, and issuer keys.
  */
 @UtilityClass
 class CentralServerApi {
@@ -138,6 +138,40 @@ class CentralServerApi {
         var response = authed(cs).get(csBaseUrl + "/api/v1/trusted-issuers");
         assertThat(response.getStatusCode()).as("list trusted issuers").isEqualTo(HTTP_OK);
         return response.jsonPath().getList("id", Integer.class);
+    }
+
+    /** Lists the ids of the key stores that can hold an issuer key. */
+    static List<String> listKeyStoreIds(String csBaseUrl, AdminSession cs) {
+        var response = authed(cs).get(csBaseUrl + "/api/v1/key-stores");
+        assertThat(response.getStatusCode()).as("list key stores").isEqualTo(HTTP_OK);
+        return response.jsonPath().getList("id", String.class);
+    }
+
+    /** Lists the keys of the issuer {@code participantId} with their states. */
+    static List<IssuerKey> listIssuerKeys(String csBaseUrl, AdminSession cs, String participantId) {
+        var response = authed(cs).get(csBaseUrl + "/api/v1/issuers/" + participantId + "/keys");
+        assertThat(response.getStatusCode()).as("list keys of issuer %s: %s", participantId, response.getBody().asString())
+                .isEqualTo(HTTP_OK);
+        List<Map<String, Object>> keys = response.jsonPath().getList("");
+        return keys.stream()
+                .map(key -> new IssuerKey((String) key.get("key_id"), (String) key.get("state")))
+                .toList();
+    }
+
+    /** Adds a key to the issuer {@code participantId} and returns it as the Central Server reports it. */
+    static IssuerKey addIssuerKey(String csBaseUrl, AdminSession cs, String participantId, String keyStoreId) {
+        var body = """
+                {
+                  "key_store_id": "%s"
+                }
+                """.formatted(keyStoreId);
+        var response = sendJson(cs, Method.POST, csBaseUrl + "/api/v1/issuers/" + participantId + "/keys", body,
+                HTTP_CREATED, "add a key to issuer " + participantId);
+        return new IssuerKey(response.jsonPath().getString("key_id"), response.jsonPath().getString("state"));
+    }
+
+    /** An issuer key as the Central Server lists it. */
+    record IssuerKey(String keyId, String state) {
     }
 
     /** Removes the trusted issuer, which is permanent: it cannot be set up again. */

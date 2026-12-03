@@ -9,6 +9,8 @@ dependencies {
   testImplementation(libs.assertj.core)
 
   intTestImplementation(libs.junit.jupiter.params)
+  intTestImplementation(libs.apache.commonsLang3)
+  intTestImplementation(libs.nimbus.jose.jwt)
   intTestImplementation(project(":tool:api-test-core"))
   intTestImplementation(project(":lib:asic-core"))
   intTestImplementation(project(":common:common-test"))

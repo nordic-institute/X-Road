@@ -53,9 +53,9 @@ class HistoryApiTest extends CsApiTest {
                         .statusCode(200));
 
         try {
-            then("history row for that address has node name test_node", () ->
+            then("history row for that address has node name " + CsBaselineSeeder.CENTRAL_SERVER_NODE, () ->
                     assertThat(seeder.queryHistory("ha_node_name", uniqueAddress))
-                            .isEqualTo("test_node"));
+                            .isEqualTo(CsBaselineSeeder.CENTRAL_SERVER_NODE));
 
             then("history row for that address has user name matching the seeded security-officer key", () ->
                     assertThat(seeder.queryHistory("user_name", uniqueAddress))

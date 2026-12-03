@@ -48,8 +48,6 @@ import org.eclipse.edc.issuerservice.issuance.generator.JwtCredentialGenerator;
 import org.eclipse.edc.keys.KeyParserRegistryImpl;
 import org.eclipse.edc.keys.spi.KeyParser;
 import org.eclipse.edc.participantcontext.spi.store.ParticipantContextStore;
-import org.eclipse.edc.participantcontext.spi.types.ParticipantContext;
-import org.eclipse.edc.participantcontext.spi.types.ParticipantContextState;
 import org.eclipse.edc.security.token.jwt.CryptoConverter;
 import org.eclipse.edc.security.token.jwt.DefaultJwsSignerProvider;
 import org.eclipse.edc.spi.event.EventEnvelope;
@@ -72,26 +70,27 @@ import java.text.ParseException;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.startsWith;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
+import static org.niis.xroad.edc.issuer.provisioning.IssuerKeyFixtures.ISSUER_DID;
+import static org.niis.xroad.edc.issuer.provisioning.IssuerKeyFixtures.PARTICIPANT_CONTEXT_ID;
+import static org.niis.xroad.edc.issuer.provisioning.IssuerKeyFixtures.activatedParticipantContextStore;
+import static org.niis.xroad.edc.issuer.provisioning.IssuerKeyFixtures.didWebPublisherRegistry;
+import static org.niis.xroad.edc.issuer.provisioning.IssuerKeyFixtures.keyId;
 
 class IssuerKeyEs256Test {
-    private static final String PARTICIPANT_CONTEXT_ID = "issuer";
-    private static final String ISSUER_DID = "did:web:issuer.example.com";
-    private static final String KEY_ID = ISSUER_DID + "#key-1";
+    private static final String KEY_ID = keyId(1);
     private static final String PRIVATE_KEY_ALIAS = "issuer-key-alias";
     private static final String HOLDER_DID = "did:web:holder.example.com";
 
     private final DidResourceStore didResourceStore = mock();
-    private final DidDocumentPublisherRegistry publisherRegistry = mock();
     private final DidDocumentPublisher publisher = mock();
-    private final ParticipantContextStore participantContextStore = mock();
+    private final DidDocumentPublisherRegistry publisherRegistry = didWebPublisherRegistry(publisher);
+    private final ParticipantContextStore participantContextStore = activatedParticipantContextStore();
     private final DidResolverRegistry didResolverRegistry = mock();
 
     private DidDocument didDocument;
@@ -99,7 +98,7 @@ class IssuerKeyEs256Test {
 
     @BeforeEach
     void setUp() {
-        keyPair = KeyPairGenerator.generateKeyPair(Map.of("algorithm", "EC", "curve", "secp256r1")).getContent();
+        keyPair = KeyPairGenerator.generateKeyPair(IssuerKeyManager.KEY_GENERATOR_PARAMS).getContent();
         didDocument = DidDocument.Builder.newInstance().id(ISSUER_DID).build();
 
         var didResource = DidResource.Builder.newInstance()
@@ -111,13 +110,7 @@ class IssuerKeyEs256Test {
         when(didResourceStore.queryForUpdate(any(QuerySpec.class))).thenReturn(List.of(didResource));
         when(didResourceStore.update(any())).thenReturn(StoreResult.success());
         when(didResourceStore.findById(ISSUER_DID)).thenReturn(didResource);
-        when(publisherRegistry.getPublisher(startsWith("did:web:"))).thenReturn(publisher);
         when(publisher.publish(ISSUER_DID)).thenReturn(Result.success());
-        when(participantContextStore.findById(any())).thenReturn(StoreResult.success(ParticipantContext.Builder.newInstance()
-                .participantContextId(PARTICIPANT_CONTEXT_ID)
-                .identity(ISSUER_DID)
-                .state(ParticipantContextState.ACTIVATED)
-                .build()));
         when(didResolverRegistry.resolve(ISSUER_DID)).thenReturn(Result.success(didDocument));
     }
 
@@ -189,6 +182,7 @@ class IssuerKeyEs256Test {
     private DidPublicKeyResolverImpl didPublicKeyResolver() {
         return new DidPublicKeyResolverImpl(keyParserRegistry(), didResolverRegistry);
     }
+
     private static KeyParserRegistryImpl keyParserRegistry() {
         var registry = new KeyParserRegistryImpl();
         registry.register(new KeyParser() {

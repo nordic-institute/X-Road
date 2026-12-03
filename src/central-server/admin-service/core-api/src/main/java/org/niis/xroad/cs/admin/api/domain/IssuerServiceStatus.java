@@ -39,7 +39,8 @@ import java.util.Objects;
  * @param host             the issuer host this status was derived from, or {@code null} when not set
  * @param hostSet          whether the issuer host is set
  * @param certificateReady whether the connector TLS certificate is present, unexpired and valid for the host
- * @param runInProgress    whether a set-up run currently holds the lease
+ * @param runInProgress    whether the lease is held; it serialises set-up and key operations, so a set-up run or a
+ *                         key add holds it, and a key add with an unknown outcome keeps it until it expires
  * @param didToBind        the issuer DID that set-up would bind, built from the host and DID port, or
  *                          {@code null} when the host is not set
  * @param didBound         whether the issuer identity is already bound

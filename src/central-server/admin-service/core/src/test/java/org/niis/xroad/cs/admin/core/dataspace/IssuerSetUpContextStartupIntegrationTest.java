@@ -108,6 +108,7 @@ import static org.mockito.Mockito.when;
                 ParticipantValueStoreImpl.class,
                 IssuerSetUpLeaseServiceImpl.class,
                 IssuerServiceStatusServiceImpl.class,
+                IssuerKeyServiceImpl.class,
                 IssuerKeyGuardImpl.class,
                 IssuerKeyPairReaderImpl.class
         }))

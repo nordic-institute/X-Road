@@ -43,7 +43,7 @@ import org.eclipse.edc.identityhub.spi.keypair.model.KeyPairResource;
 import org.eclipse.edc.identityhub.spi.keypair.model.KeyPairState;
 import org.eclipse.edc.identityhub.spi.participantcontext.IdentityHubParticipantContextService;
 import org.eclipse.edc.identityhub.spi.participantcontext.model.CreateParticipantContextResponse;
-import org.eclipse.edc.identityhub.spi.participantcontext.model.IdentityHubParticipantContext;
+import org.eclipse.edc.identityhub.spi.participantcontext.model.KeyDescriptor;
 import org.eclipse.edc.identityhub.spi.participantcontext.model.KeyPairUsage;
 import org.eclipse.edc.identityhub.spi.participantcontext.model.ParticipantManifest;
 import org.eclipse.edc.identityhub.spi.verifiablecredentials.model.VerifiableCredentialResource;
@@ -67,6 +67,8 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.niis.xroad.common.core.exception.ErrorOrigin;
 import org.niis.xroad.common.rpc.server.RpcResponseHandler;
+import org.niis.xroad.edc.issuer.provisioning.proto.AddIssuerKeyReq;
+import org.niis.xroad.edc.issuer.provisioning.proto.AddIssuerKeyResp;
 import org.niis.xroad.edc.issuer.provisioning.proto.CanSignCause;
 import org.niis.xroad.edc.issuer.provisioning.proto.CanSignOutcome;
 import org.niis.xroad.edc.issuer.provisioning.proto.CanSignReq;
@@ -75,12 +77,16 @@ import org.niis.xroad.edc.issuer.provisioning.proto.CreateAttestationDefinitionR
 import org.niis.xroad.edc.issuer.provisioning.proto.CreateAttestationDefinitionResp;
 import org.niis.xroad.edc.issuer.provisioning.proto.CreateParticipantContextReq;
 import org.niis.xroad.edc.issuer.provisioning.proto.CreateParticipantContextResp;
+import org.niis.xroad.edc.issuer.provisioning.proto.IssuerKeyState;
+import org.niis.xroad.edc.issuer.provisioning.proto.ListIssuerKeysReq;
+import org.niis.xroad.edc.issuer.provisioning.proto.ListIssuerKeysResp;
 import org.niis.xroad.edc.issuer.provisioning.proto.RevokeCredentialReq;
 import org.niis.xroad.edc.issuer.provisioning.proto.RevokeCredentialResp;
 import org.niis.xroad.rpc.error.XrdRuntimeExceptionProto;
 
 import java.security.PrivateKey;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
@@ -93,12 +99,26 @@ import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.niis.xroad.common.core.exception.ErrorCode.DSP_PARTICIPANT_CONTEXT_FAILED;
+import static org.niis.xroad.common.core.exception.ErrorCode.DSP_PROVISIONING_FAILED;
 import static org.niis.xroad.common.core.exception.ErrorCode.PARTICIPANT_CONTEXT_CONFLICT;
+import static org.niis.xroad.ds.identity.IssuerKeyStores.CENTRAL_SERVER_SECRET_STORE_ID;
+import static org.niis.xroad.edc.issuer.provisioning.IssuerKeyFixtures.ISSUER_DID;
+import static org.niis.xroad.edc.issuer.provisioning.IssuerKeyFixtures.NEW_KEY_TIMESTAMP;
+import static org.niis.xroad.edc.issuer.provisioning.IssuerKeyFixtures.PARTICIPANT_CONTEXT_ID;
+import static org.niis.xroad.edc.issuer.provisioning.IssuerKeyFixtures.didResourceWithMethod;
+import static org.niis.xroad.edc.issuer.provisioning.IssuerKeyFixtures.issuerKey;
+import static org.niis.xroad.edc.issuer.provisioning.IssuerKeyFixtures.keyId;
+import static org.niis.xroad.edc.issuer.provisioning.IssuerKeyFixtures.keyPair;
+import static org.niis.xroad.edc.issuer.provisioning.IssuerKeyFixtures.newKeyPair;
+import static org.niis.xroad.edc.issuer.provisioning.IssuerKeyFixtures.participantContext;
 
 @ExtendWith(MockitoExtension.class)
 class IssuerProvisioningGrpcServiceTest {
+
+    private static final String HOLDER_DID = "did:web:ss1.example.com";
 
     @Mock
     private IdentityHubParticipantContextService participantContextService;
@@ -124,6 +144,10 @@ class IssuerProvisioningGrpcServiceTest {
     private StreamObserver<RevokeCredentialResp> revokeResponseObserver;
     @Mock
     private StreamObserver<CanSignResp> canSignResponseObserver;
+    @Mock
+    private StreamObserver<ListIssuerKeysResp> listKeysResponseObserver;
+    @Mock
+    private StreamObserver<AddIssuerKeyResp> addKeyResponseObserver;
     @Captor
     private ArgumentCaptor<QuerySpec> querySpecCaptor;
     @Captor
@@ -135,7 +159,9 @@ class IssuerProvisioningGrpcServiceTest {
     void setUp() {
         service = new IssuerProvisioningGrpcService(participantContextService, attestationDefinitionService,
                 credentialDefinitionService, credentialStatusService, keyPairService, didDocumentService,
-                privateKeyResolver, new RpcResponseHandler(), monitor);
+                privateKeyResolver, new IssuerKeyManager(keyPairService, participantContextService, didDocumentService,
+                        privateKeyResolver, monitor),
+                new RpcResponseHandler(), monitor);
         lenient().when(privateKeyResolver.resolvePrivateKey(any(), any())).thenReturn(Result.success(mock(PrivateKey.class)));
     }
 
@@ -177,12 +203,15 @@ class IssuerProvisioningGrpcServiceTest {
         var keys = manifestCaptor.getValue().getKeys();
         assertThat(keys).hasSize(1);
         var key = keys.iterator().next();
-        assertThat(key.getKeyId()).isEqualTo("did:web:issuer.example.com#key-1");
+        assertThat(key.getKeyId()).isEqualTo(keyId(1));
         assertThat(key.getPrivateKeyAlias()).isEqualTo("issuer-key-alias");
         assertThat(key.getType()).isEqualTo("JsonWebKey2020");
         assertThat(key.getKeyGeneratorParams()).containsOnly(
                 entry("algorithm", "EC"),
                 entry("curve", "secp256r1"));
+        var defaults = KeyDescriptor.Builder.newInstance().keyId(keyId(1)).privateKeyAlias("alias").build();
+        assertThat(key.getUsage()).isNotEmpty().isEqualTo(defaults.getUsage());
+        assertThat(key.isActive()).isEqualTo(defaults.isActive());
         verify(participantContextResponseObserver).onCompleted();
     }
 
@@ -224,7 +253,7 @@ class IssuerProvisioningGrpcServiceTest {
 
         service.createAttestationDefinition(
                 CreateAttestationDefinitionReq.newBuilder()
-                        .setParticipantContextId("issuer")
+                        .setParticipantContextId(PARTICIPANT_CONTEXT_ID)
                         .setAttestationDefinitionId("xroad-membership-attestation-definition")
                         .setAttestationType("holder")
                         .build(),
@@ -237,98 +266,98 @@ class IssuerProvisioningGrpcServiceTest {
 
     @Test
     void revokeCredentialHappyPath() {
-        var resource = hostCredentialResource("cred-id-1", "issuer", "did:web:ss1.example.com", 1_000L);
+        var resource = hostCredentialResource("cred-id-1", HOLDER_DID, 1_000L);
         stubStore(resource);
-        when(credentialStatusService.revokeCredential("issuer", "cred-id-1"))
+        when(credentialStatusService.revokeCredential(PARTICIPANT_CONTEXT_ID, "cred-id-1"))
                 .thenReturn(ServiceResult.success(null));
 
-        service.revokeCredential(revokeReq("issuer", "did:web:ss1.example.com", 2_000L), revokeResponseObserver);
+        service.revokeCredential(revokeReq(PARTICIPANT_CONTEXT_ID, HOLDER_DID, 2_000L), revokeResponseObserver);
 
-        verify(credentialStatusService).revokeCredential(eq("issuer"), eq("cred-id-1"));
+        verify(credentialStatusService).revokeCredential(eq(PARTICIPANT_CONTEXT_ID), eq("cred-id-1"));
         verify(revokeResponseObserver).onNext(RevokeCredentialResp.newBuilder().setRevokedCount(1).build());
         verify(revokeResponseObserver).onCompleted();
     }
 
     @Test
     void revokeCredentialBuildsPushedDownQuerySpec() {
-        var resource = hostCredentialResource("cred-id-1", "issuer", "did:web:ss1.example.com", 1_000L);
+        var resource = hostCredentialResource("cred-id-1", HOLDER_DID, 1_000L);
         when(credentialStatusService.queryCredentials(querySpecCaptor.capture()))
                 .thenReturn(ServiceResult.success(List.of(resource)));
-        when(credentialStatusService.revokeCredential("issuer", "cred-id-1"))
+        when(credentialStatusService.revokeCredential(PARTICIPANT_CONTEXT_ID, "cred-id-1"))
                 .thenReturn(ServiceResult.success(null));
 
-        service.revokeCredential(revokeReq("issuer", "did:web:ss1.example.com", 2_000L), revokeResponseObserver);
+        service.revokeCredential(revokeReq(PARTICIPANT_CONTEXT_ID, HOLDER_DID, 2_000L), revokeResponseObserver);
 
         var querySpec = querySpecCaptor.getValue();
         assertThat(querySpec.getLimit()).isEqualTo(Integer.MAX_VALUE);
         assertThat(querySpec.getFilterExpression()).containsExactlyInAnyOrder(
-                Criterion.criterion("participantContextId", "=", "issuer"),
-                Criterion.criterion("holderId", "=", "did:web:ss1.example.com"),
+                Criterion.criterion("participantContextId", "=", PARTICIPANT_CONTEXT_ID),
+                Criterion.criterion("holderId", "=", HOLDER_DID),
                 Criterion.criterion("timestamp", "<", 2_000L));
     }
 
     @Test
     void revokeCredentialRevokesAllMatches() {
-        var first = hostCredentialResource("cred-id-1", "issuer", "did:web:ss1.example.com", 1_000L);
-        var second = hostCredentialResource("cred-id-2", "issuer", "did:web:ss1.example.com", 1_500L);
+        var first = hostCredentialResource("cred-id-1", HOLDER_DID, 1_000L);
+        var second = hostCredentialResource("cred-id-2", HOLDER_DID, 1_500L);
         stubStore(first, second);
         when(credentialStatusService.revokeCredential(any(), any())).thenReturn(ServiceResult.success(null));
 
-        service.revokeCredential(revokeReq("issuer", "did:web:ss1.example.com", 2_000L), revokeResponseObserver);
+        service.revokeCredential(revokeReq(PARTICIPANT_CONTEXT_ID, HOLDER_DID, 2_000L), revokeResponseObserver);
 
-        verify(credentialStatusService).revokeCredential("issuer", "cred-id-1");
-        verify(credentialStatusService).revokeCredential("issuer", "cred-id-2");
+        verify(credentialStatusService).revokeCredential(PARTICIPANT_CONTEXT_ID, "cred-id-1");
+        verify(credentialStatusService).revokeCredential(PARTICIPANT_CONTEXT_ID, "cred-id-2");
         verify(revokeResponseObserver).onNext(RevokeCredentialResp.newBuilder().setRevokedCount(2).build());
     }
 
     @Test
     void revokeCredentialIsolatesByHolderAcrossServers() {
-        var server1Credential = hostCredentialResource("cred-ss1", "issuer", "did:web:ss1.example.com", 1_000L);
-        var server2Credential = hostCredentialResource("cred-ss2", "issuer", "did:web:ss2.example.com", 1_000L);
+        var server1Credential = hostCredentialResource("cred-ss1", HOLDER_DID, 1_000L);
+        var server2Credential = hostCredentialResource("cred-ss2", "did:web:ss2.example.com", 1_000L);
         stubStore(server1Credential, server2Credential);
-        when(credentialStatusService.revokeCredential("issuer", "cred-ss1")).thenReturn(ServiceResult.success(null));
+        when(credentialStatusService.revokeCredential(PARTICIPANT_CONTEXT_ID, "cred-ss1")).thenReturn(ServiceResult.success(null));
 
-        service.revokeCredential(revokeReq("issuer", "did:web:ss1.example.com", 2_000L), revokeResponseObserver);
+        service.revokeCredential(revokeReq(PARTICIPANT_CONTEXT_ID, HOLDER_DID, 2_000L), revokeResponseObserver);
 
-        verify(credentialStatusService).revokeCredential("issuer", "cred-ss1");
-        verify(credentialStatusService, never()).revokeCredential("issuer", "cred-ss2");
+        verify(credentialStatusService).revokeCredential(PARTICIPANT_CONTEXT_ID, "cred-ss1");
+        verify(credentialStatusService, never()).revokeCredential(PARTICIPANT_CONTEXT_ID, "cred-ss2");
         verify(revokeResponseObserver).onNext(RevokeCredentialResp.newBuilder().setRevokedCount(1).build());
     }
 
     @Test
     void revokeCredentialAppliesIssuedBeforeCutoff() {
-        var beforeCutoff = hostCredentialResource("cred-old", "issuer", "did:web:ss1.example.com", 1_000L);
-        var atCutoff = hostCredentialResource("cred-new", "issuer", "did:web:ss1.example.com", 2_000L);
+        var beforeCutoff = hostCredentialResource("cred-old", HOLDER_DID, 1_000L);
+        var atCutoff = hostCredentialResource("cred-new", HOLDER_DID, 2_000L);
         stubStore(beforeCutoff, atCutoff);
-        when(credentialStatusService.revokeCredential("issuer", "cred-old")).thenReturn(ServiceResult.success(null));
+        when(credentialStatusService.revokeCredential(PARTICIPANT_CONTEXT_ID, "cred-old")).thenReturn(ServiceResult.success(null));
 
-        service.revokeCredential(revokeReq("issuer", "did:web:ss1.example.com", 2_000L), revokeResponseObserver);
+        service.revokeCredential(revokeReq(PARTICIPANT_CONTEXT_ID, HOLDER_DID, 2_000L), revokeResponseObserver);
 
-        verify(credentialStatusService).revokeCredential("issuer", "cred-old");
-        verify(credentialStatusService, never()).revokeCredential("issuer", "cred-new");
+        verify(credentialStatusService).revokeCredential(PARTICIPANT_CONTEXT_ID, "cred-old");
+        verify(credentialStatusService, never()).revokeCredential(PARTICIPANT_CONTEXT_ID, "cred-new");
         verify(revokeResponseObserver).onNext(RevokeCredentialResp.newBuilder().setRevokedCount(1).build());
     }
 
     @Test
     void revokeCredentialSkipsMgmtHolder() {
-        var mgmtResource = hostCredentialResource("mgmt-id", "issuer", "did:web:ss1.example.com:mgmt", 1_000L);
-        var hostResource = hostCredentialResource("host-id", "issuer", "did:web:ss1.example.com", 1_000L);
+        var mgmtResource = hostCredentialResource("mgmt-id", HOLDER_DID + ":mgmt", 1_000L);
+        var hostResource = hostCredentialResource("host-id", HOLDER_DID, 1_000L);
         when(credentialStatusService.queryCredentials(any(QuerySpec.class)))
                 .thenReturn(ServiceResult.success(List.of(mgmtResource, hostResource)));
-        when(credentialStatusService.revokeCredential("issuer", "host-id"))
+        when(credentialStatusService.revokeCredential(PARTICIPANT_CONTEXT_ID, "host-id"))
                 .thenReturn(ServiceResult.success(null));
 
-        service.revokeCredential(revokeReq("issuer", "did:web:ss1.example.com", 2_000L), revokeResponseObserver);
+        service.revokeCredential(revokeReq(PARTICIPANT_CONTEXT_ID, HOLDER_DID, 2_000L), revokeResponseObserver);
 
-        verify(credentialStatusService).revokeCredential(eq("issuer"), eq("host-id"));
-        verify(credentialStatusService, never()).revokeCredential(eq("issuer"), eq("mgmt-id"));
+        verify(credentialStatusService).revokeCredential(eq(PARTICIPANT_CONTEXT_ID), eq("host-id"));
+        verify(credentialStatusService, never()).revokeCredential(eq(PARTICIPANT_CONTEXT_ID), eq("mgmt-id"));
     }
 
     @Test
     void revokeCredentialZeroMatchesIsIdempotentSuccess() {
         stubStore();
 
-        service.revokeCredential(revokeReq("issuer", "did:web:ss1.example.com", 2_000L), revokeResponseObserver);
+        service.revokeCredential(revokeReq(PARTICIPANT_CONTEXT_ID, HOLDER_DID, 2_000L), revokeResponseObserver);
 
         verify(credentialStatusService, never()).revokeCredential(any(), any());
         verify(revokeResponseObserver).onNext(RevokeCredentialResp.newBuilder().setRevokedCount(0).build());
@@ -338,13 +367,13 @@ class IssuerProvisioningGrpcServiceTest {
         ArgumentCaptor<String> infoMessages = ArgumentCaptor.forClass(String.class);
         verify(monitor, atLeastOnce()).info(infoMessages.capture());
         assertThat(infoMessages.getAllValues())
-                .anySatisfy(message -> assertThat(message).contains("no credentials matched holder did:web:ss1.example.com"));
+                .anySatisfy(message -> assertThat(message).contains("no credentials matched holder " + HOLDER_DID));
     }
 
     @ParameterizedTest
     @ValueSource(strings = {"", "   "})
     void revokeCredentialRejectsBlankParticipantContextId(String blank) {
-        service.revokeCredential(revokeReq(blank, "did:web:ss1.example.com", 2_000L), revokeResponseObserver);
+        service.revokeCredential(revokeReq(blank, HOLDER_DID, 2_000L), revokeResponseObserver);
 
         verify(revokeResponseObserver).onError(any(StatusRuntimeException.class));
         verify(credentialStatusService, never()).queryCredentials(any());
@@ -353,7 +382,7 @@ class IssuerProvisioningGrpcServiceTest {
     @ParameterizedTest
     @ValueSource(strings = {"", "   "})
     void revokeCredentialRejectsBlankHolderDid(String blank) {
-        service.revokeCredential(revokeReq("issuer", blank, 2_000L), revokeResponseObserver);
+        service.revokeCredential(revokeReq(PARTICIPANT_CONTEXT_ID, blank, 2_000L), revokeResponseObserver);
 
         verify(revokeResponseObserver).onError(any(StatusRuntimeException.class));
         verify(credentialStatusService, never()).queryCredentials(any());
@@ -362,7 +391,7 @@ class IssuerProvisioningGrpcServiceTest {
     @ParameterizedTest
     @ValueSource(longs = {0L, -1L})
     void revokeCredentialRejectsNonPositiveIssuedBefore(long nonPositive) {
-        service.revokeCredential(revokeReq("issuer", "did:web:ss1.example.com", nonPositive), revokeResponseObserver);
+        service.revokeCredential(revokeReq(PARTICIPANT_CONTEXT_ID, HOLDER_DID, nonPositive), revokeResponseObserver);
 
         verify(revokeResponseObserver).onError(any(StatusRuntimeException.class));
         verify(credentialStatusService, never()).queryCredentials(any());
@@ -370,10 +399,10 @@ class IssuerProvisioningGrpcServiceTest {
 
     @Test
     void canSignReturnsAbsentWhenNoParticipantContext() {
-        when(participantContextService.getParticipantContext("issuer"))
+        when(participantContextService.getParticipantContext(PARTICIPANT_CONTEXT_ID))
                 .thenReturn(ServiceResult.notFound("not found"));
 
-        service.canSign(canSignReq("issuer"), canSignResponseObserver);
+        service.canSign(canSignReq(PARTICIPANT_CONTEXT_ID), canSignResponseObserver);
 
         verify(canSignResponseObserver).onNext(CanSignResp.newBuilder().setOutcome(CanSignOutcome.ABSENT).build());
         verify(canSignResponseObserver).onCompleted();
@@ -381,44 +410,44 @@ class IssuerProvisioningGrpcServiceTest {
 
     @Test
     void canSignReturnsCanSignWithDidWhenActiveKeyAndPublishedDidExist() {
-        stubParticipantContext("issuer", "did:web:issuer.example.com");
-        when(keyPairService.getActiveKeyPairForUsage("issuer", KeyPairUsage.CREDENTIAL_SIGNING))
-                .thenReturn(ServiceResult.success(activeSigningKey("did:web:issuer.example.com#key-1")));
-        when(didDocumentService.findById("did:web:issuer.example.com"))
-                .thenReturn(publishedDid("did:web:issuer.example.com"));
+        stubParticipantContext();
+        when(keyPairService.getActiveKeyPairForUsage(PARTICIPANT_CONTEXT_ID, KeyPairUsage.CREDENTIAL_SIGNING))
+                .thenReturn(ServiceResult.success(keyPair(keyId(1), KeyPairState.ACTIVATED, true, 1_000)));
+        when(didDocumentService.findById(ISSUER_DID))
+                .thenReturn(publishedDid());
 
-        service.canSign(canSignReq("issuer"), canSignResponseObserver);
+        service.canSign(canSignReq(PARTICIPANT_CONTEXT_ID), canSignResponseObserver);
 
         verify(canSignResponseObserver).onNext(CanSignResp.newBuilder()
                 .setOutcome(CanSignOutcome.CAN_SIGN)
-                .setDid("did:web:issuer.example.com")
+                .setDid(ISSUER_DID)
                 .build());
         verify(canSignResponseObserver).onCompleted();
     }
 
     @Test
     void canSignPassesForSigningKeyOtherThanKeyOne() {
-        stubParticipantContext("issuer", "did:web:issuer.example.com");
-        when(keyPairService.getActiveKeyPairForUsage("issuer", KeyPairUsage.CREDENTIAL_SIGNING))
-                .thenReturn(ServiceResult.success(activeSigningKey("did:web:issuer.example.com#key-7")));
-        when(didDocumentService.findById("did:web:issuer.example.com"))
-                .thenReturn(publishedDid("did:web:issuer.example.com"));
+        stubParticipantContext();
+        when(keyPairService.getActiveKeyPairForUsage(PARTICIPANT_CONTEXT_ID, KeyPairUsage.CREDENTIAL_SIGNING))
+                .thenReturn(ServiceResult.success(keyPair(keyId(7), KeyPairState.ACTIVATED, true, 1_000)));
+        when(didDocumentService.findById(ISSUER_DID))
+                .thenReturn(publishedDid());
 
-        service.canSign(canSignReq("issuer"), canSignResponseObserver);
+        service.canSign(canSignReq(PARTICIPANT_CONTEXT_ID), canSignResponseObserver);
 
         verify(canSignResponseObserver).onNext(CanSignResp.newBuilder()
                 .setOutcome(CanSignOutcome.CAN_SIGN)
-                .setDid("did:web:issuer.example.com")
+                .setDid(ISSUER_DID)
                 .build());
     }
 
     @Test
     void canSignReturnsCannotSignWithNoActiveKeyCauseWhenNoActiveSigningKey() {
-        stubParticipantContext("issuer", "did:web:issuer.example.com");
-        when(keyPairService.getActiveKeyPairForUsage("issuer", KeyPairUsage.CREDENTIAL_SIGNING))
+        stubParticipantContext();
+        when(keyPairService.getActiveKeyPairForUsage(PARTICIPANT_CONTEXT_ID, KeyPairUsage.CREDENTIAL_SIGNING))
                 .thenReturn(ServiceResult.notFound("no active key"));
 
-        service.canSign(canSignReq("issuer"), canSignResponseObserver);
+        service.canSign(canSignReq(PARTICIPANT_CONTEXT_ID), canSignResponseObserver);
 
         verify(canSignResponseObserver).onNext(CanSignResp.newBuilder()
                 .setOutcome(CanSignOutcome.CANNOT_SIGN)
@@ -429,13 +458,14 @@ class IssuerProvisioningGrpcServiceTest {
 
     @Test
     void canSignReturnsCannotSignWithKeySecretNotReadableCauseWhenPrivateKeyCannotBeResolved() {
-        stubParticipantContext("issuer", "did:web:issuer.example.com");
-        when(keyPairService.getActiveKeyPairForUsage("issuer", KeyPairUsage.CREDENTIAL_SIGNING))
-                .thenReturn(ServiceResult.success(activeSigningKey("did:web:issuer.example.com#key-1")));
-        when(privateKeyResolver.resolvePrivateKey("issuer", "did:web:issuer.example.com#key-1-alias"))
+        stubParticipantContext();
+        var signingKey = keyPair(keyId(1), KeyPairState.ACTIVATED, true, 1_000);
+        when(keyPairService.getActiveKeyPairForUsage(PARTICIPANT_CONTEXT_ID, KeyPairUsage.CREDENTIAL_SIGNING))
+                .thenReturn(ServiceResult.success(signingKey));
+        when(privateKeyResolver.resolvePrivateKey(PARTICIPANT_CONTEXT_ID, signingKey.getPrivateKeyAlias()))
                 .thenReturn(Result.failure("vault read failed"));
 
-        service.canSign(canSignReq("issuer"), canSignResponseObserver);
+        service.canSign(canSignReq(PARTICIPANT_CONTEXT_ID), canSignResponseObserver);
 
         verify(canSignResponseObserver).onNext(CanSignResp.newBuilder()
                 .setOutcome(CanSignOutcome.CANNOT_SIGN)
@@ -446,16 +476,16 @@ class IssuerProvisioningGrpcServiceTest {
 
     @Test
     void canSignReturnsCannotSignWithDidNotPublishedCauseWhenDidResourceNotPublished() {
-        stubParticipantContext("issuer", "did:web:issuer.example.com");
-        when(keyPairService.getActiveKeyPairForUsage("issuer", KeyPairUsage.CREDENTIAL_SIGNING))
-                .thenReturn(ServiceResult.success(activeSigningKey("did:web:issuer.example.com#key-1")));
-        when(didDocumentService.findById("did:web:issuer.example.com"))
+        stubParticipantContext();
+        when(keyPairService.getActiveKeyPairForUsage(PARTICIPANT_CONTEXT_ID, KeyPairUsage.CREDENTIAL_SIGNING))
+                .thenReturn(ServiceResult.success(keyPair(keyId(1), KeyPairState.ACTIVATED, true, 1_000)));
+        when(didDocumentService.findById(ISSUER_DID))
                 .thenReturn(DidResource.Builder.newInstance()
-                        .did("did:web:issuer.example.com")
+                        .did(ISSUER_DID)
                         .state(DidState.GENERATED)
                         .build());
 
-        service.canSign(canSignReq("issuer"), canSignResponseObserver);
+        service.canSign(canSignReq(PARTICIPANT_CONTEXT_ID), canSignResponseObserver);
 
         verify(canSignResponseObserver).onNext(CanSignResp.newBuilder()
                 .setOutcome(CanSignOutcome.CANNOT_SIGN)
@@ -465,12 +495,12 @@ class IssuerProvisioningGrpcServiceTest {
 
     @Test
     void canSignReturnsCannotSignWithDidNotPublishedCauseWhenDidResourceMissing() {
-        stubParticipantContext("issuer", "did:web:issuer.example.com");
-        when(keyPairService.getActiveKeyPairForUsage("issuer", KeyPairUsage.CREDENTIAL_SIGNING))
-                .thenReturn(ServiceResult.success(activeSigningKey("did:web:issuer.example.com#key-1")));
-        when(didDocumentService.findById("did:web:issuer.example.com")).thenReturn(null);
+        stubParticipantContext();
+        when(keyPairService.getActiveKeyPairForUsage(PARTICIPANT_CONTEXT_ID, KeyPairUsage.CREDENTIAL_SIGNING))
+                .thenReturn(ServiceResult.success(keyPair(keyId(1), KeyPairState.ACTIVATED, true, 1_000)));
+        when(didDocumentService.findById(ISSUER_DID)).thenReturn(null);
 
-        service.canSign(canSignReq("issuer"), canSignResponseObserver);
+        service.canSign(canSignReq(PARTICIPANT_CONTEXT_ID), canSignResponseObserver);
 
         verify(canSignResponseObserver).onNext(CanSignResp.newBuilder()
                 .setOutcome(CanSignOutcome.CANNOT_SIGN)
@@ -478,32 +508,93 @@ class IssuerProvisioningGrpcServiceTest {
                 .build());
     }
 
+    @Test
+    void listIssuerKeysReturnsTheKeysOfTheParticipant() {
+        stubParticipantContext();
+        when(keyPairService.query(any(QuerySpec.class))).thenReturn(ServiceResult.success(List.of(
+                keyPair("signing", KeyPairState.ACTIVATED, true, 1_000))));
+
+        service.listIssuerKeys(listIssuerKeysReq(PARTICIPANT_CONTEXT_ID), listKeysResponseObserver);
+
+        verify(listKeysResponseObserver).onNext(ListIssuerKeysResp.newBuilder()
+                .addKeys(issuerKey("signing", IssuerKeyState.SIGNING, 1_000))
+                .build());
+        verify(listKeysResponseObserver).onCompleted();
+    }
+
+    @Test
+    void addIssuerKeyReturnsThePublishedKey() {
+        stubParticipantContext();
+        var records = new ArrayList<KeyPairResource>();
+        when(keyPairService.query(any(QuerySpec.class))).thenAnswer(_ -> ServiceResult.success(List.copyOf(records)));
+        when(keyPairService.addKeyPair(any(), any(), eq(false))).thenAnswer(invocation -> {
+            records.add(newKeyPair(invocation.getArgument(1)));
+            return ServiceResult.success();
+        });
+        when(didDocumentService.findById(ISSUER_DID)).thenReturn(didResourceWithMethod(keyId(1)));
+
+        service.addIssuerKey(addIssuerKeyReq(), addKeyResponseObserver);
+
+        verify(addKeyResponseObserver).onNext(AddIssuerKeyResp.newBuilder()
+                .setKey(issuerKey(keyId(1), IssuerKeyState.PUBLISHED, NEW_KEY_TIMESTAMP))
+                .build());
+        verify(addKeyResponseObserver).onCompleted();
+        verify(keyPairService, never()).revokeKey(any(), any());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", "other-store"})
+    void addIssuerKeyFailsForAKeyStoreOtherThanTheCentralServerSecretStore(String keyStoreId) {
+        service.addIssuerKey(AddIssuerKeyReq.newBuilder()
+                .setParticipantContextId(PARTICIPANT_CONTEXT_ID)
+                .setKeyStoreId(keyStoreId)
+                .build(), addKeyResponseObserver);
+
+        verifyNoInteractions(participantContextService, keyPairService);
+        assertThat(verifyProvisioningFailed(addKeyResponseObserver).getErrorMetadataList()).containsExactly(keyStoreId);
+    }
+
+    @Test
+    void listIssuerKeysFailsForAParticipantWithoutContext() {
+        when(participantContextService.getParticipantContext(PARTICIPANT_CONTEXT_ID))
+                .thenReturn(ServiceResult.notFound("no context"));
+
+        service.listIssuerKeys(listIssuerKeysReq(PARTICIPANT_CONTEXT_ID), listKeysResponseObserver);
+
+        verifyProvisioningFailed(listKeysResponseObserver);
+        verify(keyPairService, never()).query(any(QuerySpec.class));
+    }
+
+    private static XrdRuntimeExceptionProto verifyProvisioningFailed(StreamObserver<?> observer) {
+        var error = ArgumentCaptor.forClass(Throwable.class);
+        verify(observer).onError(error.capture());
+        var proto = unpackProto(error.getValue());
+        assertThat(proto.getErrorCode()).isEqualTo(ErrorOrigin.DATASPACE.toPrefix() + DSP_PROVISIONING_FAILED.code());
+        verify(observer, never()).onNext(any());
+        verify(observer, never()).onCompleted();
+        return proto;
+    }
+
+    private AddIssuerKeyReq addIssuerKeyReq() {
+        return AddIssuerKeyReq.newBuilder().setParticipantContextId(PARTICIPANT_CONTEXT_ID)
+                .setKeyStoreId(CENTRAL_SERVER_SECRET_STORE_ID).build();
+    }
+
+    private ListIssuerKeysReq listIssuerKeysReq(String participantContextId) {
+        return ListIssuerKeysReq.newBuilder().setParticipantContextId(participantContextId).build();
+    }
+
     private CanSignReq canSignReq(String participantContextId) {
         return CanSignReq.newBuilder().setParticipantContextId(participantContextId).build();
     }
 
-    private void stubParticipantContext(String participantContextId, String did) {
-        var context = IdentityHubParticipantContext.Builder.newInstance()
-                .id(participantContextId)
-                .did(did)
-                .apiTokenAlias(participantContextId + "-api-token-alias")
-                .build();
-        when(participantContextService.getParticipantContext(participantContextId))
-                .thenReturn(ServiceResult.success(context));
+    private void stubParticipantContext() {
+        when(participantContextService.getParticipantContext(PARTICIPANT_CONTEXT_ID))
+                .thenReturn(ServiceResult.success(participantContext()));
     }
 
-    private KeyPairResource activeSigningKey(String keyId) {
-        return KeyPairResource.Builder.newInstance()
-                .id(keyId)
-                .keyId(keyId)
-                .privateKeyAlias(keyId + "-alias")
-                .usage(KeyPairUsage.CREDENTIAL_SIGNING)
-                .state(KeyPairState.ACTIVATED)
-                .build();
-    }
-
-    private DidResource publishedDid(String did) {
-        return DidResource.Builder.newInstance().did(did).state(DidState.PUBLISHED).build();
+    private DidResource publishedDid() {
+        return DidResource.Builder.newInstance().did(ISSUER_DID).state(DidState.PUBLISHED).build();
     }
 
     private void stubStore(VerifiableCredentialResource... seed) {
@@ -531,10 +622,10 @@ class IssuerProvisioningGrpcServiceTest {
 
     private CreateParticipantContextReq createReq() {
         return CreateParticipantContextReq.newBuilder()
-                .setParticipantContextId("issuer")
-                .setDid("did:web:issuer.example.com")
+                .setParticipantContextId(PARTICIPANT_CONTEXT_ID)
+                .setDid(ISSUER_DID)
                 .setIssuerServiceUrl("https://issuer.example.com/api/issuance")
-                .setKeyId("did:web:issuer.example.com#key-1")
+                .setKeyId(keyId(1))
                 .setPrivateKeyAlias("issuer-key-alias")
                 .build();
     }
@@ -547,23 +638,22 @@ class IssuerProvisioningGrpcServiceTest {
                 .build();
     }
 
-    private VerifiableCredentialResource hostCredentialResource(String id, String participantContextId,
-                                                                String subjectDid, long timestamp) {
+    private VerifiableCredentialResource hostCredentialResource(String id, String subjectDid, long timestamp) {
         var subject = CredentialSubject.Builder.newInstance()
                 .id(subjectDid)
                 .claim("subjectDid", subjectDid)
                 .build();
         var vc = VerifiableCredential.Builder.newInstance()
                 .type("MembershipCredential")
-                .issuer(new Issuer("did:web:issuer.example.com"))
+                .issuer(new Issuer(ISSUER_DID))
                 .issuanceDate(Instant.now())
                 .credentialSubject(subject)
                 .build();
         var container = new VerifiableCredentialContainer("raw", CredentialFormat.VC1_0_LD, vc);
         return VerifiableCredentialResource.Builder.newInstance()
                 .id(id)
-                .participantContextId(participantContextId)
-                .issuerId("did:web:issuer.example.com")
+                .participantContextId(PARTICIPANT_CONTEXT_ID)
+                .issuerId(ISSUER_DID)
                 .holderId(subjectDid)
                 .timestamp(timestamp)
                 .credential(container)

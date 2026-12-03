@@ -65,7 +65,8 @@ import static org.niis.xroad.test.apitest.core.junit.Step.then;
 import static org.niis.xroad.test.apitest.core.junit.Step.when;
 
 /**
- * API tests for the Central Server Issuer Service host.
+ * API tests for the Central Server Issuer Service host and issuer keys: the host, the status and the
+ * issuer removal, and the key list, key store list and key add endpoints with their refusals.
  */
 @SuppressWarnings("checkstyle:magicnumber")
 class IssuerServiceApiTest extends CsApiTest {
@@ -74,6 +75,12 @@ class IssuerServiceApiTest extends CsApiTest {
     private static final String VAULT_SECRET_PATH = "/v1/xrd-secret/tls/ds-https";
     private static final String VAULT_RESOURCE_LOCK = "ds-tls-vault-slot";
     private static final String LEASE_OWNER_NODE = "issuer-status-api-test";
+    private static final String ISSUER_PARTICIPANT_ID = "issuer";
+    private static final String ISSUER_KEY_STORE_ID = "central-server-secret-store";
+    private static final String OTHER_PARTICIPANT_ID = "other";
+    private static final String ISSUER_NOT_FOUND = "issuer_not_found";
+    private static final String ISSUER_SERVICE_UNAVAILABLE = "issuer_service_unavailable";
+    private static final String ISSUER_SERVICE_ALREADY_BOUND = "issuer_service_already_bound";
 
     /**
      * This stack runs no Issuer Service: {@link org.niis.xroad.cs.admin.core.dataspace.IssuerProvisioningRpcClient
@@ -204,6 +211,79 @@ class IssuerServiceApiTest extends CsApiTest {
                         .statusCode(403));
     }
 
+    @Test
+    void listingIssuerKeysAndKeyStoresIsForbiddenWithoutThePermission(CsBaselineSeeder seeder) {
+        var managementServiceOnly = new IssuerServiceAdminClient(seeder.newManagementServiceOnlySession());
+        var systemAdministratorOnly = new IssuerServiceAdminClient(seeder.newSystemAdministratorOnlySession());
+
+        then("listing the issuer keys is forbidden without the permission", () ->
+                managementServiceOnly.getIssuerKeys(ISSUER_PARTICIPANT_ID)
+                        .statusCode(403));
+
+        and("listing the key stores is forbidden without the permission", () ->
+                managementServiceOnly.getKeyStores()
+                        .statusCode(403));
+
+        and("listing the issuer keys is forbidden for a system administrator", () ->
+                systemAdministratorOnly.getIssuerKeys(ISSUER_PARTICIPANT_ID)
+                        .statusCode(403));
+
+        and("listing the key stores is forbidden for a system administrator", () ->
+                systemAdministratorOnly.getKeyStores()
+                        .statusCode(403));
+    }
+
+    @Test
+    void addingAnIssuerKeyIsForbiddenWithoutTheGeneratePermission(CsBaselineSeeder seeder) {
+        var managementServiceOnly = new IssuerServiceAdminClient(seeder.newManagementServiceOnlySession());
+        var systemAdministratorOnly = new IssuerServiceAdminClient(seeder.newSystemAdministratorOnlySession());
+
+        then("adding an issuer key is forbidden without the permission", () ->
+                managementServiceOnly.addIssuerKey(ISSUER_PARTICIPANT_ID, ISSUER_KEY_STORE_ID)
+                        .statusCode(403));
+
+        and("adding an issuer key is forbidden for a system administrator", () ->
+                systemAdministratorOnly.addIssuerKey(ISSUER_PARTICIPANT_ID, ISSUER_KEY_STORE_ID)
+                        .statusCode(403));
+    }
+
+    @Test
+    void securityOfficerListsTheCentralServerSecretStoreAsAKeyStore(CsBaselineSeeder seeder) {
+        var issuerService = new IssuerServiceAdminClient(seeder.newSecurityOfficerSession());
+
+        then("the key stores include the Central Server secret store", () ->
+                issuerService.getKeyStores()
+                        .statusCode(200)
+                        .body("id", hasItem(ISSUER_KEY_STORE_ID)));
+    }
+
+    /**
+     * Runs in the destructive phase: once any issuer identity is bound, even a removed one, the issuer counts as
+     * set up, so the test deletes every {@code issuer_dids} row first and binds the active identity again
+     * afterwards for the tests that follow.
+     */
+    @Test
+    @Tag("destructive")
+    void addingAnIssuerKeyIsRefusedAsNotFoundWhenNoIssuerIsSetUp(CsBaselineSeeder seeder) {
+        var issuerService = new IssuerServiceAdminClient(seeder.newSecurityOfficerSession());
+
+        try {
+            given("no issuer identity is bound", seeder::deleteIssuerBindings);
+
+            then("adding a key is refused because no issuer is set up", () ->
+                    issuerService.addIssuerKey(ISSUER_PARTICIPANT_ID, ISSUER_KEY_STORE_ID)
+                            .statusCode(404)
+                            .body("error.code", equalTo(ISSUER_NOT_FOUND)));
+
+            and("listing the keys is refused for the same reason", () ->
+                    issuerService.getIssuerKeys(ISSUER_PARTICIPANT_ID)
+                            .statusCode(404)
+                            .body("error.code", equalTo(ISSUER_NOT_FOUND)));
+        } finally {
+            seeder.bindIssuerIdentity();
+        }
+    }
+
     /**
      * The lease is held directly against its Postgres row rather than through a real set-up run, because
      * this stack has no reachable Issuer Service to run one against. Once the issuer identity is bound,
@@ -298,13 +378,13 @@ class IssuerServiceApiTest extends CsApiTest {
         when("a different host is set after binding", () ->
                 issuerService.setIssuerServiceHost("other-" + host)
                         .statusCode(409)
-                        .body("error.code", equalTo("issuer_service_already_bound"))
+                        .body("error.code", equalTo(ISSUER_SERVICE_ALREADY_BOUND))
                         .body("error.metadata[0]", equalTo(host)));
 
         when("the same host is set again after binding", () ->
                 issuerService.setIssuerServiceHost(host)
                         .statusCode(409)
-                        .body("error.code", equalTo("issuer_service_already_bound")));
+                        .body("error.code", equalTo(ISSUER_SERVICE_ALREADY_BOUND)));
 
         then("the stored host is unchanged and still reported as bound", () ->
                 issuerService.getIssuerServiceState()
@@ -315,23 +395,16 @@ class IssuerServiceApiTest extends CsApiTest {
 
     /**
      * Runs in the destructive phase alongside {@link #aHostChangeIsRefusedOnceTheIssuerIdentityIsBound}:
-     * binds the issuer identity if it is not already bound (idempotent, see that test for why). This
-     * stack runs no Issuer Service, so once bound the "can sign" probe always fails; which cause it
-     * reports depends on how the RPC client fails in this tier, so only its presence is asserted here.
+     * seeds an active issuer identity, also when an earlier test removed it. This stack runs no Issuer
+     * Service, so once bound the "can sign" probe always fails; which cause it reports depends on how the
+     * RPC client fails in this tier, so only its presence is asserted here.
      */
     @Test
     @Tag("destructive")
     void statusShowsCannotSignWithACauseWhenTheIssuerServiceIsUnreachable(CsBaselineSeeder seeder) {
         var issuerService = new IssuerServiceAdminClient(seeder.newSecurityOfficerSession());
 
-        seeder.bindIssuerIdentity();
-
-        var statusAfterBinding = given("the current issuer service status", () ->
-                issuerService.getIssuerServiceState()
-                        .statusCode(200)
-                        .extract().jsonPath().getString("status"));
-        assumeFalse("REMOVED".equals(statusAfterBinding),
-                "another destructive test already removed the seeded issuer");
+        given("an active issuer identity is seeded", seeder::bindIssuerIdentity);
 
         var start = Instant.now();
         then("the status reports cannot-sign with a cause and the overall state as failed, "
@@ -349,12 +422,111 @@ class IssuerServiceApiTest extends CsApiTest {
     }
 
     /**
-     * Runs in the destructive phase: binds the issuer identity if it is not already bound or removed
-     * (idempotent, see {@link #aHostChangeIsRefusedOnceTheIssuerIdentityIsBound} for why), then removes
-     * it through the trusted-issuers admin API, unless an earlier destructive test already removed it.
-     * A removed issuer stays removed: the trusted-issuers list no longer holds its DID, the issuer
-     * service state reports bound and {@code REMOVED}, a host change is refused with the already-bound
-     * cause, and initialization is refused with the removed cause.
+     * Runs in the destructive phase: the add endpoint needs an active bound issuer, which this stack can only
+     * get by seeding the row directly. The seeder makes the issuer active again if an earlier destructive
+     * test removed it, so this holds whichever destructive test ran first.
+     */
+    @Test
+    @Tag("destructive")
+    void addingAnIssuerKeyWithAnUnknownKeyStoreIsRejected(CsBaselineSeeder seeder) {
+        var issuerService = new IssuerServiceAdminClient(seeder.newSecurityOfficerSession());
+
+        given("an active issuer identity is seeded", seeder::bindIssuerIdentity);
+
+        then("adding a key to an unknown key store is rejected", () ->
+                issuerService.addIssuerKey(ISSUER_PARTICIPANT_ID, "unknown-store")
+                        .statusCode(400)
+                        .body("error.code", equalTo("issuer_key_store_unknown")));
+    }
+
+    /**
+     * Runs in the destructive phase: needs an active bound issuer (see
+     * {@link #addingAnIssuerKeyWithAnUnknownKeyStoreIsRejected}). The lease is held directly against its
+     * Postgres row, under this Central Server's own node name, as a running add on this node would hold it.
+     * A refused add must leave the lease in place, so a second add is refused too.
+     */
+    @Test
+    @Tag("destructive")
+    void addingAnIssuerKeyWhileAnOperationHoldsTheLeaseIsAConflict(CsBaselineSeeder seeder) {
+        var issuerService = new IssuerServiceAdminClient(seeder.newSecurityOfficerSession());
+
+        given("an active issuer identity is seeded", seeder::bindIssuerIdentity);
+        given("an operation on this node holds the lease",
+                () -> seeder.acquireIssuerSetUpLease(CsBaselineSeeder.CENTRAL_SERVER_NODE));
+        try {
+            then("adding a key is refused as an operation in progress", () ->
+                    issuerService.addIssuerKey(ISSUER_PARTICIPANT_ID, ISSUER_KEY_STORE_ID)
+                            .statusCode(409)
+                            .body("error.code", equalTo("issuer_operation_in_progress")));
+
+            and("adding a key again is still refused, so the refusal kept the lease", () ->
+                    issuerService.addIssuerKey(ISSUER_PARTICIPANT_ID, ISSUER_KEY_STORE_ID)
+                            .statusCode(409)
+                            .body("error.code", equalTo("issuer_operation_in_progress")));
+        } finally {
+            seeder.releaseIssuerSetUpLease();
+        }
+    }
+
+    /**
+     * Runs in the destructive phase: needs an active bound issuer (see
+     * {@link #addingAnIssuerKeyWithAnUnknownKeyStoreIsRejected}). This stack has no reachable Issuer Service,
+     * so the 201 case cannot run here. The add call has to pass authorization, the issuer check, the key
+     * store check and the lease, and so reach the Issuer Service call, which fails at once with
+     * {@code issuer_service_unavailable}. A second add gets the same answer: a lease kept by the first
+     * failed call would turn it into a conflict. The test releases the lease in case a failed call kept it.
+     */
+    @Test
+    @Tag("destructive")
+    void addingAnIssuerKeyAsASecurityOfficerReachesTheIssuerService(CsBaselineSeeder seeder) {
+        var issuerService = new IssuerServiceAdminClient(seeder.newSecurityOfficerSession());
+
+        given("an active issuer identity is seeded", seeder::bindIssuerIdentity);
+        try {
+            then("a key add reaches the Issuer Service call, which is unreachable", () ->
+                    issuerService.addIssuerKey(ISSUER_PARTICIPANT_ID, ISSUER_KEY_STORE_ID)
+                            .statusCode(503)
+                            .body("error.code", equalTo(ISSUER_SERVICE_UNAVAILABLE)));
+
+            and("a second key add gets the same answer, so the failed call kept no lease", () ->
+                    issuerService.addIssuerKey(ISSUER_PARTICIPANT_ID, ISSUER_KEY_STORE_ID)
+                            .statusCode(503)
+                            .body("error.code", equalTo(ISSUER_SERVICE_UNAVAILABLE)));
+        } finally {
+            seeder.releaseIssuerSetUpLease();
+        }
+    }
+
+    /**
+     * Runs in the destructive phase: with an active issuer bound, a participant id other than the issuer's
+     * is refused. Phase 1 has no bound issuer, so it cannot tell this refusal from the no-issuer one.
+     */
+    @Test
+    @Tag("destructive")
+    void listingAndAddingKeysForAnotherParticipantIsNotFoundOnceAnIssuerIsBound(CsBaselineSeeder seeder) {
+        var issuerService = new IssuerServiceAdminClient(seeder.newSecurityOfficerSession());
+
+        given("an active issuer identity is seeded", seeder::bindIssuerIdentity);
+
+        then("listing the keys of another participant is not found", () ->
+                issuerService.getIssuerKeys(OTHER_PARTICIPANT_ID)
+                        .statusCode(404)
+                        .body("error.code", equalTo(ISSUER_NOT_FOUND)));
+
+        and("adding a key for another participant is not found", () ->
+                issuerService.addIssuerKey(OTHER_PARTICIPANT_ID, ISSUER_KEY_STORE_ID)
+                        .statusCode(404)
+                        .body("error.code", equalTo(ISSUER_NOT_FOUND)));
+    }
+
+    /**
+     * Runs in the destructive phase: seeds an active bound issuer, then removes it through the
+     * trusted-issuers admin API. A removed issuer stays removed: the trusted-issuers list no longer holds
+     * its DID, the issuer service state reports bound and {@code REMOVED}, a host change is refused with the
+     * already-bound cause, initialization and a key add are refused with the removed cause, and a key list
+     * still reaches the Issuer Service and gets {@code issuer_service_unavailable}. The removed state stays
+     * for the tests that follow, which call {@link CsBaselineSeeder#bindIssuerIdentity()} when they need an
+     * active issuer.
      */
     @Test
     @Tag("destructive")
@@ -363,17 +535,16 @@ class IssuerServiceApiTest extends CsApiTest {
         var issuerService = new IssuerServiceAdminClient(seeder.newSecurityOfficerSession());
         var trustedIssuers = new TrustedIssuersAdminClient(seeder.newSecurityOfficerSession());
 
-        given("the bound issuer identity is seeded", seeder::bindIssuerIdentity);
+        given("an active issuer identity is seeded", seeder::bindIssuerIdentity);
 
-        var trustedIssuerList = when("the trusted-issuers list is read", () ->
-                trustedIssuers.list().statusCode(200).extract().jsonPath());
+        var boundId = when("the trusted-issuers list is read", () ->
+                trustedIssuers.list().statusCode(200)
+                        .body("did", hasItem(CsBaselineSeeder.BOUND_ISSUER_DID))
+                        .extract().jsonPath()
+                        .getInt("find { it.did == '" + CsBaselineSeeder.BOUND_ISSUER_DID + "' }.id"));
 
-        if (trustedIssuerList.getList("did", String.class).contains(CsBaselineSeeder.BOUND_ISSUER_DID)) {
-            var boundId = trustedIssuerList.getInt("find { it.did == '" + CsBaselineSeeder.BOUND_ISSUER_DID + "' }.id");
-
-            and("the bound issuer is removed", () ->
-                    trustedIssuers.delete(boundId).statusCode(204));
-        }
+        and("the bound issuer is removed", () ->
+                trustedIssuers.delete(boundId).statusCode(204));
 
         then("the trusted-issuers list no longer holds the bound DID", () ->
                 trustedIssuers.list()
@@ -389,12 +560,22 @@ class IssuerServiceApiTest extends CsApiTest {
         and("a host change is refused because the issuer is already bound", () ->
                 issuerService.setIssuerServiceHost("other-removed-issuer.example.org")
                         .statusCode(409)
-                        .body("error.code", equalTo("issuer_service_already_bound")));
+                        .body("error.code", equalTo(ISSUER_SERVICE_ALREADY_BOUND)));
 
         and("initialization is refused because the issuer has been removed", () ->
                 issuerService.initialize()
                         .statusCode(409)
                         .body("error.code", equalTo("issuer_service_removed")));
+
+        and("adding a key is refused because the issuer has been removed", () ->
+                issuerService.addIssuerKey(ISSUER_PARTICIPANT_ID, ISSUER_KEY_STORE_ID)
+                        .statusCode(409)
+                        .body("error.code", equalTo("issuer_service_removed")));
+
+        and("listing the keys still reaches the Issuer Service call, which is unreachable", () ->
+                issuerService.getIssuerKeys(ISSUER_PARTICIPANT_ID)
+                        .statusCode(503)
+                        .body("error.code", equalTo(ISSUER_SERVICE_UNAVAILABLE)));
     }
 
     /**

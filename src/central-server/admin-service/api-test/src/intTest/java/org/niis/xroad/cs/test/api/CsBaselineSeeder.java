@@ -27,6 +27,8 @@
 package org.niis.xroad.cs.test.api;
 
 import io.restassured.http.ContentType;
+import lombok.AccessLevel;
+import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 import org.bouncycastle.asn1.pkcs.PrivateKeyInfo;
 import org.bouncycastle.asn1.x509.Extension;
@@ -62,6 +64,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.PrivateKey;
 import java.security.cert.CertificateFactory;
 import java.security.cert.X509Certificate;
+import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.time.Instant;
@@ -105,6 +108,9 @@ public class CsBaselineSeeder {
     /** Instance identifier of the initialized CS. */
     public static final String INSTANCE_IDENTIFIER = "CS";
 
+    /** Node name this stack's Central Server runs under ({@code XROAD_NODE_NAME} in the compose file). */
+    public static final String CENTRAL_SERVER_NODE = "test_node";
+
     /** The constant DID {@link #bindIssuerIdentity()} seeds, for tests that remove the bound issuer. */
     public static final String BOUND_ISSUER_DID = "did:web:issuer-service-api-test-binding";
 
@@ -142,6 +148,12 @@ public class CsBaselineSeeder {
     private final CsApiTestContainerSetup stack;
     private final String adminBaseUrl;
     private final String mockServerBaseUrl;
+
+    @Getter(value = AccessLevel.PRIVATE, lazy = true)
+    private final String dbUsername = readContainerProperty("spring.datasource.username");
+
+    @Getter(value = AccessLevel.PRIVATE, lazy = true)
+    private final String dbPassword = readContainerProperty("spring.datasource.password");
 
     CsBaselineSeeder(CsApiTestContainerSetup stack) {
         this.stack = stack;
@@ -235,12 +247,7 @@ public class CsBaselineSeeder {
      * @return the field value, or {@code null} if no row matched
      */
     public String queryHistory(String field, String paramValue) {
-        var dbMapping = stack.getContainerMapping(CsApiTestContainerSetup.CS, Port.DB);
-        var jdbcUrl = "jdbc:postgresql://%s:%d/%s?currentSchema=centerui,public"
-                .formatted(dbMapping.host(), dbMapping.port(), DB_NAME);
-        var username = readContainerProperty("spring.datasource.username");
-        var password = readContainerProperty("spring.datasource.password");
-        try (var conn = DriverManager.getConnection(jdbcUrl, username, password);
+        try (var conn = openCsDb();
                 var stmt = conn.prepareStatement(
                         "SELECT " + field + " FROM history WHERE table_name = 'system_parameters' "
                                 + "AND field_name = 'value' AND new_value = ? ORDER BY id DESC LIMIT 1")) {
@@ -256,41 +263,56 @@ public class CsBaselineSeeder {
     }
 
     /**
-     * Inserts a row into {@code issuer_dids} directly, binding the issuer identity. Idempotent: does
-     * nothing if a live row is already present, and never inserts {@link #BOUND_ISSUER_DID} a second
-     * time once it has been removed, so it never trips the {@code did} unique constraint. This stack
-     * has no reachable Issuer Service to run set-up against, so destructive tests that need a bound
-     * issuer seed the row directly.
+     * Binds the issuer identity directly in {@code issuer_dids} and leaves it active. Idempotent: does
+     * nothing if a live row is already present; inserts {@link #BOUND_ISSUER_DID} when it is absent and
+     * clears {@code removed_at} when only a removed row of it exists, so it never trips the {@code did}
+     * unique constraint. This stack has no reachable Issuer Service to run set-up against, so tests that
+     * need a bound issuer seed the row directly, whichever order the destructive tests run in.
      */
     public void bindIssuerIdentity() {
-        var dbMapping = stack.getContainerMapping(CsApiTestContainerSetup.CS, Port.DB);
-        var jdbcUrl = "jdbc:postgresql://%s:%d/%s?currentSchema=centerui,public"
-                .formatted(dbMapping.host(), dbMapping.port(), DB_NAME);
-        var username = readContainerProperty("spring.datasource.username");
-        var password = readContainerProperty("spring.datasource.password");
-
-        try (var conn = DriverManager.getConnection(jdbcUrl, username, password);
-                var stmt = conn.prepareStatement("""
+        try (var conn = openCsDb();
+                var insert = conn.prepareStatement("""
                         INSERT INTO centerui.issuer_dids (did, host, did_port, issuance_url, statuslist_base_url, created_at, updated_at)
                         SELECT ?, ?, ?, ?, ?, now(), now()
                         WHERE NOT EXISTS (SELECT 1 FROM centerui.issuer_dids WHERE removed_at IS NULL)
                           AND NOT EXISTS (SELECT 1 FROM centerui.issuer_dids WHERE did = ?)
+                        """);
+                var reactivate = conn.prepareStatement("""
+                        UPDATE centerui.issuer_dids SET removed_at = NULL, updated_at = now()
+                        WHERE did = ? AND removed_at IS NOT NULL
+                          AND NOT EXISTS (SELECT 1 FROM centerui.issuer_dids WHERE removed_at IS NULL)
                         """)) {
-            stmt.setString(1, BOUND_ISSUER_DID);
-            stmt.setString(2, "issuer-service-api-test-binding");
-            stmt.setInt(3, 6183);
-            stmt.setString(4, "https://issuer-service-api-test-binding:6185/api/issuance/v1/participants/issuer");
-            stmt.setString(5, "https://issuer-service-api-test-binding:6187/statuslist");
-            stmt.setString(6, BOUND_ISSUER_DID);
-            stmt.execute();
+            insert.setString(1, BOUND_ISSUER_DID);
+            insert.setString(2, "issuer-service-api-test-binding");
+            insert.setInt(3, 6183);
+            insert.setString(4, "https://issuer-service-api-test-binding:6185/api/issuance/v1/participants/issuer");
+            insert.setString(5, "https://issuer-service-api-test-binding:6187/statuslist");
+            insert.setString(6, BOUND_ISSUER_DID);
+            insert.execute();
+
+            reactivate.setString(1, BOUND_ISSUER_DID);
+            reactivate.execute();
         } catch (SQLException e) {
             throw new IllegalStateException("Failed to seed issuer_dids binding into CS DB", e);
         }
     }
 
     /**
+     * Deletes every {@code issuer_dids} row, active or removed, so that no issuer counts as set up. A destructive
+     * test that calls it restores the binding with {@link #bindIssuerIdentity()}.
+     */
+    public void deleteIssuerBindings() {
+        try (var conn = openCsDb();
+                var stmt = conn.prepareStatement("DELETE FROM centerui.issuer_dids")) {
+            stmt.execute();
+        } catch (SQLException e) {
+            throw new IllegalStateException("Failed to delete the issuer_dids rows from CS DB", e);
+        }
+    }
+
+    /**
      * Inserts a uniquely named row into {@code issuer_dids} directly, unconditionally (unlike
-     * {@link #bindIssuerIdentity()}, which seeds only when the table is empty). For destructive tests
+     * {@link #bindIssuerIdentity()}, which does nothing while an active issuer exists). For destructive tests
      * that need a row of their own to remove, independent of whatever {@code bindIssuerIdentity} or an
      * earlier run may have bound.
      *
@@ -298,14 +320,9 @@ public class CsBaselineSeeder {
      * @return the DB id of the inserted row
      */
     public int seedTrustedIssuer(String namespace) {
-        var dbMapping = stack.getContainerMapping(CsApiTestContainerSetup.CS, Port.DB);
-        var jdbcUrl = "jdbc:postgresql://%s:%d/%s?currentSchema=centerui,public"
-                .formatted(dbMapping.host(), dbMapping.port(), DB_NAME);
-        var username = readContainerProperty("spring.datasource.username");
-        var password = readContainerProperty("spring.datasource.password");
         var did = "did:web:trusted-issuer-api-test-" + namespace;
 
-        try (var conn = DriverManager.getConnection(jdbcUrl, username, password);
+        try (var conn = openCsDb();
                 var stmt = conn.prepareStatement("""
                         INSERT INTO centerui.issuer_dids (did, host, did_port, issuance_url, statuslist_base_url, created_at, updated_at)
                         VALUES (?, ?, ?, ?, ?, now(), now())
@@ -331,13 +348,7 @@ public class CsBaselineSeeder {
      * @return the removed_at timestamp as text, or {@code null} if the row has not been removed
      */
     public String queryIssuerDidRemovedAt(int id) {
-        var dbMapping = stack.getContainerMapping(CsApiTestContainerSetup.CS, Port.DB);
-        var jdbcUrl = "jdbc:postgresql://%s:%d/%s?currentSchema=centerui,public"
-                .formatted(dbMapping.host(), dbMapping.port(), DB_NAME);
-        var username = readContainerProperty("spring.datasource.username");
-        var password = readContainerProperty("spring.datasource.password");
-
-        try (var conn = DriverManager.getConnection(jdbcUrl, username, password);
+        try (var conn = openCsDb();
                 var stmt = conn.prepareStatement("SELECT removed_at FROM centerui.issuer_dids WHERE id = ?")) {
             stmt.setInt(1, id);
             var rs = stmt.executeQuery();
@@ -365,13 +376,8 @@ public class CsBaselineSeeder {
         var ownerClass = idParts[1];
         var ownerCode = idParts[2];
         var serverCode = idParts[3];
-        var dbMapping = stack.getContainerMapping(CsApiTestContainerSetup.CS, Port.DB);
-        var jdbcUrl = "jdbc:postgresql://%s:%d/%s?currentSchema=centerui,public"
-                .formatted(dbMapping.host(), dbMapping.port(), DB_NAME);
-        var username = readContainerProperty("spring.datasource.username");
-        var password = readContainerProperty("spring.datasource.password");
 
-        try (var conn = DriverManager.getConnection(jdbcUrl, username, password);
+        try (var conn = openCsDb();
                 var stmt = conn.prepareStatement("""
                         UPDATE centerui.security_servers s SET system_did = ?, dsp_base_url = ?
                         FROM centerui.security_server_clients o
@@ -398,13 +404,7 @@ public class CsBaselineSeeder {
      * admin API.
      */
     public void clearIssuerServiceHost() {
-        var dbMapping = stack.getContainerMapping(CsApiTestContainerSetup.CS, Port.DB);
-        var jdbcUrl = "jdbc:postgresql://%s:%d/%s?currentSchema=centerui,public"
-                .formatted(dbMapping.host(), dbMapping.port(), DB_NAME);
-        var username = readContainerProperty("spring.datasource.username");
-        var password = readContainerProperty("spring.datasource.password");
-
-        try (var conn = DriverManager.getConnection(jdbcUrl, username, password);
+        try (var conn = openCsDb();
                 var stmt = conn.prepareStatement("DELETE FROM centerui.system_parameters WHERE key = ?")) {
             stmt.setString(1, "issuerServiceHost");
             stmt.execute();
@@ -420,13 +420,7 @@ public class CsBaselineSeeder {
      * set-up that would hold the lease itself.
      */
     public void acquireIssuerSetUpLease(String ownerNode) {
-        var dbMapping = stack.getContainerMapping(CsApiTestContainerSetup.CS, Port.DB);
-        var jdbcUrl = "jdbc:postgresql://%s:%d/%s?currentSchema=centerui,public"
-                .formatted(dbMapping.host(), dbMapping.port(), DB_NAME);
-        var username = readContainerProperty("spring.datasource.username");
-        var password = readContainerProperty("spring.datasource.password");
-
-        try (var conn = DriverManager.getConnection(jdbcUrl, username, password);
+        try (var conn = openCsDb();
                 var stmt = conn.prepareStatement("""
                         INSERT INTO centerui.issuer_set_up_lease (id, owner_node, started_at, expires_at)
                         VALUES (1, ?, now(), now() + interval '5 minutes')
@@ -446,13 +440,7 @@ public class CsBaselineSeeder {
      * Releases the issuer set-up lease claimed by {@link #acquireIssuerSetUpLease(String)}.
      */
     public void releaseIssuerSetUpLease() {
-        var dbMapping = stack.getContainerMapping(CsApiTestContainerSetup.CS, Port.DB);
-        var jdbcUrl = "jdbc:postgresql://%s:%d/%s?currentSchema=centerui,public"
-                .formatted(dbMapping.host(), dbMapping.port(), DB_NAME);
-        var username = readContainerProperty("spring.datasource.username");
-        var password = readContainerProperty("spring.datasource.password");
-
-        try (var conn = DriverManager.getConnection(jdbcUrl, username, password);
+        try (var conn = openCsDb();
                 var stmt = conn.prepareStatement("DELETE FROM centerui.issuer_set_up_lease WHERE id = 1")) {
             stmt.execute();
         } catch (SQLException e) {
@@ -820,13 +808,7 @@ public class CsBaselineSeeder {
 
     @SuppressWarnings({"checkstyle:MethodLength", "checkstyle:LineLength"})
     private void seedConfigurationTestData() {
-        var dbMapping = stack.getContainerMapping(CsApiTestContainerSetup.CS, Port.DB);
-        var jdbcUrl = "jdbc:postgresql://%s:%d/%s?currentSchema=centerui,public"
-                .formatted(dbMapping.host(), dbMapping.port(), DB_NAME);
-        var username = readContainerProperty("spring.datasource.username");
-        var password = readContainerProperty("spring.datasource.password");
-
-        try (var conn = DriverManager.getConnection(jdbcUrl, username, password);
+        try (var conn = openCsDb();
                 var stmt = conn.createStatement()) {
 
             stmt.execute("""
@@ -942,13 +924,7 @@ public class CsBaselineSeeder {
      * @param roles      roles to grant the key, e.g. {@code XROAD_SECURITY_OFFICER}
      */
     private void seedApiKey(long id, String encodedKey, String... roles) {
-        var dbMapping = stack.getContainerMapping(CsApiTestContainerSetup.CS, Port.DB);
-        var jdbcUrl = "jdbc:postgresql://%s:%d/%s?currentSchema=centerui,public"
-                .formatted(dbMapping.host(), dbMapping.port(), DB_NAME);
-        var username = readContainerProperty("spring.datasource.username");
-        var password = readContainerProperty("spring.datasource.password");
-
-        try (var conn = DriverManager.getConnection(jdbcUrl, username, password)) {
+        try (var conn = openCsDb()) {
             try (var stmt = conn.prepareStatement("""
                     INSERT INTO centerui.apikey (id, encodedkey)
                     SELECT ?, ?
@@ -977,6 +953,13 @@ public class CsBaselineSeeder {
         } catch (SQLException e) {
             throw new IllegalStateException("Failed to seed API key (id=" + id + ") into CS DB", e);
         }
+    }
+
+    private Connection openCsDb() throws SQLException {
+        var dbMapping = stack.getContainerMapping(CsApiTestContainerSetup.CS, Port.DB);
+        var jdbcUrl = "jdbc:postgresql://%s:%d/%s?currentSchema=centerui,public"
+                .formatted(dbMapping.host(), dbMapping.port(), DB_NAME);
+        return DriverManager.getConnection(jdbcUrl, getDbUsername(), getDbPassword());
     }
 
     private String readContainerProperty(String key) {

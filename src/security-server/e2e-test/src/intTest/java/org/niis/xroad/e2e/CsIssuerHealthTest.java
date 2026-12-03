@@ -34,16 +34,15 @@ import org.junit.jupiter.api.MethodOrderer;
 import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestMethodOrder;
-import org.niis.xroad.e2e.container.AuxStackSetup;
 import org.niis.xroad.e2e.container.E2eEnvSetup;
-import org.testcontainers.containers.Container;
 
 import java.net.URI;
 import java.time.Duration;
-import java.util.ArrayList;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.niis.xroad.e2e.container.E2eEnvSetup.LOOPBACK;
+import static org.niis.xroad.e2e.container.E2eEnvSetup.composeStack;
 import static org.niis.xroad.test.apitest.core.junit.Step.and;
 import static org.niis.xroad.test.apitest.core.junit.Step.given;
 import static org.niis.xroad.test.apitest.core.junit.Step.then;
@@ -76,12 +75,8 @@ import static org.niis.xroad.test.apitest.core.junit.Step.when;
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
 class CsIssuerHealthTest extends E2eTest {
 
-    private static final String CS_ENV = "aux";
-    private static final String LOOPBACK = "127.0.0.1";
     private static final int HEALTH_PORT = 6189;
     private static final String HEALTH_URL = "http://" + LOOPBACK + ":" + HEALTH_PORT + "/q/health/";
-    private static final int DID_PORT = 6183;
-    private static final String DID_DOCUMENT_URL = "https://" + AuxStackSetup.CS + ":" + DID_PORT + "/issuer/did.json";
     private static final String OPENBAO_SEAL_STATUS_URL = "https://" + LOOPBACK + ":8200/v1/sys/seal-status";
     private static final String OPENBAO_PROGRAM = "openbao";
     private static final String SECRET_STORE_INIT = "/usr/share/xroad/scripts/secret-store-init.sh";
@@ -110,13 +105,13 @@ class CsIssuerHealthTest extends E2eTest {
 
         given("the environment is initialized", () -> assertThat(env.isInitialized()).isTrue());
 
-        var listeners = when("the TCP listeners inside cs are listed", () -> exec(stack, "netstat", "-tln").getStdout());
+        var listeners = when("the TCP listeners inside cs are listed", () -> stack.execInCentralServer("netstat", "-tln").getStdout());
         then("the health port listens on 127.0.0.1 and on no other address, such as 0.0.0.0 or [::]", () ->
                 assertThat(listenAddresses(listeners, HEALTH_PORT))
                         .as("addresses listening on port %d in:%n%s", HEALTH_PORT, listeners)
                         .containsExactly(LOOPBACK + ":" + HEALTH_PORT));
         then("liveness answers 200 on 127.0.0.1", () ->
-                assertThat(httpStatus(stack, HEALTH_URL + "live")).isEqualTo(HTTP_OK));
+                assertThat(stack.httpStatusInCentralServer(HEALTH_URL + "live")).isEqualTo(HTTP_OK));
     }
 
     @Test
@@ -135,12 +130,12 @@ class CsIssuerHealthTest extends E2eTest {
         var failedReloadsBefore = and("the failed reloads logged so far are counted", () -> failedReloadCount(stack));
         try {
             when("OpenBao is stopped inside cs", () -> {
-                var stopped = exec(stack, "supervisorctl", "stop", OPENBAO_PROGRAM);
+                var stopped = stack.execInCentralServer("supervisorctl", "stop", OPENBAO_PROGRAM);
                 assertThat(stopped.getExitCode()).as("supervisorctl stop: %s%s", stopped.getStdout(), stopped.getStderr())
                         .isZero();
             });
             then("OpenBao no longer answers", () ->
-                    assertThat(exec(stack, "curl", "-sk", "--connect-timeout", "3", "-o", "/dev/null",
+                    assertThat(stack.curlInCentralServer("--connect-timeout", "3", "-o", "/dev/null",
                             OPENBAO_SEAL_STATUS_URL).getExitCode()).isNotZero());
             then("the node is still ready and serves the DID document and the status list", () ->
                     assertReadyAndServing(stack, statusListUrl));
@@ -157,31 +152,27 @@ class CsIssuerHealthTest extends E2eTest {
                 assertReadyAndServing(stack, statusListUrl));
     }
 
-    private static E2eEnvSetup composeStack(E2eEnvironment env) {
-        Assumptions.assumeTrue(env instanceof E2eEnvSetup, "only the Compose environment can exec into cs");
-        return (E2eEnvSetup) env;
-    }
-
     private static void assertReadyAndServing(E2eEnvSetup stack, String statusListUrl) {
-        var ready = exec(stack, "curl", "-s", HEALTH_URL + "ready").getStdout();
+        var ready = stack.curlInCentralServer(HEALTH_URL + "ready").getStdout();
         assertThat(JsonPath.from(ready.isBlank() ? "{}" : ready).getString("status"))
                 .as("readiness body: %s", ready)
                 .isEqualTo(STATUS_UP);
-        assertThat(httpStatus(stack, "--resolve", AuxStackSetup.CS + ":" + DID_PORT + ":" + LOOPBACK, DID_DOCUMENT_URL))
+        assertThat(stack.issuerDidDocumentStatus())
                 .as("DID document status")
                 .isEqualTo(HTTP_OK);
         var statusList = URI.create(statusListUrl);
-        assertThat(httpStatus(stack, "--resolve", statusList.getHost() + ":" + statusList.getPort() + ":" + LOOPBACK,
-                statusListUrl))
+        assertThat(stack.httpStatusInCentralServer("--resolve",
+                statusList.getHost() + ":" + statusList.getPort() + ":" + LOOPBACK, statusListUrl))
                 .as("status list status")
                 .isEqualTo(HTTP_OK);
     }
 
     private static int failedReloadCount(E2eEnvSetup stack) {
-        var result = exec(stack, "grep", "-c", "-F", "-e", FAILED_RELOAD_LOG_MARKER, ISSUER_LOG);
+        var result = stack.execInCentralServer("grep", "-c", "-F", "-e", FAILED_RELOAD_LOG_MARKER, ISSUER_LOG);
         assertThat(result.getExitCode()).as("grep in %s: %s", ISSUER_LOG, result.getStderr()).isIn(0, 1);
         return Integer.parseInt(result.getStdout().trim());
     }
+
     private static void awaitFailedReload(E2eEnvSetup stack, int failedReloadsBefore) {
         Awaitility.await()
                 .alias("failed reload of the connector TLS certificate")
@@ -189,8 +180,9 @@ class CsIssuerHealthTest extends E2eTest {
                 .pollInterval(RELOAD_POLL_INTERVAL)
                 .until(() -> failedReloadCount(stack) > failedReloadsBefore);
     }
+
     private static String publishedStatusListUrl(E2eEnvSetup stack) {
-        var result = exec(stack, "runuser", "-u", "postgres", "--", "psql", "-d", CS_DATABASE, "-tAX", "-c",
+        var result = stack.execInCentralServer("runuser", "-u", "postgres", "--", "psql", "-d", CS_DATABASE, "-tAX", "-c",
                 PUBLISHED_STATUS_LIST_URL_SQL);
         assertThat(result.getExitCode()).as("psql: %s", result.getStderr()).isZero();
         var url = result.getStdout().trim();
@@ -199,9 +191,9 @@ class CsIssuerHealthTest extends E2eTest {
     }
 
     private static void restoreOpenBao(E2eEnvSetup stack) {
-        var started = exec(stack, "supervisorctl", "start", OPENBAO_PROGRAM);
+        var started = stack.execInCentralServer("supervisorctl", "start", OPENBAO_PROGRAM);
         log.info("supervisorctl start {}: {}{}", OPENBAO_PROGRAM, started.getStdout(), started.getStderr());
-        var unsealed = exec(stack, SECRET_STORE_INIT);
+        var unsealed = stack.execInCentralServer(SECRET_STORE_INIT);
         assertThat(unsealed.getExitCode()).as("secret-store-init.sh: %s%s", unsealed.getStdout(), unsealed.getStderr())
                 .isZero();
         Awaitility.await()
@@ -213,7 +205,7 @@ class CsIssuerHealthTest extends E2eTest {
     }
 
     private static boolean isUnsealed(E2eEnvSetup stack) {
-        var body = exec(stack, "curl", "-sk", OPENBAO_SEAL_STATUS_URL).getStdout();
+        var body = stack.curlInCentralServer(OPENBAO_SEAL_STATUS_URL).getStdout();
         return !JsonPath.from(body).getBoolean("sealed");
     }
 
@@ -225,15 +217,5 @@ class CsIssuerHealthTest extends E2eTest {
                         && columns[NETSTAT_LOCAL_ADDRESS_COLUMN].endsWith(":" + port))
                 .map(columns -> columns[NETSTAT_LOCAL_ADDRESS_COLUMN])
                 .toList();
-    }
-
-    private static String httpStatus(E2eEnvSetup stack, String... curlArguments) {
-        var command = new ArrayList<>(List.of("curl", "-sk", "-o", "/dev/null", "-w", "%{http_code}"));
-        command.addAll(List.of(curlArguments));
-        return exec(stack, command.toArray(String[]::new)).getStdout().trim();
-    }
-
-    private static Container.ExecResult exec(E2eEnvSetup stack, String... command) {
-        return stack.execInEnvContainer(CS_ENV, AuxStackSetup.CS, command);
     }
 }

@@ -36,6 +36,8 @@ service IssuerProvisioningService {
   rpc CreateCredentialDefinition(CreateCredentialDefinitionReq) returns (CreateCredentialDefinitionResp);
   rpc RevokeCredential(RevokeCredentialReq) returns (RevokeCredentialResp);
   rpc CanSign(CanSignReq) returns (CanSignResp);
+  rpc ListIssuerKeys(ListIssuerKeysReq) returns (ListIssuerKeysResp);
+  rpc AddIssuerKey(AddIssuerKeyReq) returns (AddIssuerKeyResp);
 }
 
 message CreateParticipantContextReq {
@@ -111,4 +113,35 @@ enum CanSignCause {
   NO_ACTIVE_KEY = 1;
   DID_NOT_PUBLISHED = 2;
   KEY_SECRET_NOT_READABLE = 3;
+}
+
+message ListIssuerKeysReq {
+  string participant_context_id = 1;
+}
+
+message ListIssuerKeysResp {
+  repeated IssuerKey keys = 1;
+}
+
+message AddIssuerKeyReq {
+  string participant_context_id = 1;
+  string key_store_id = 2;
+}
+
+message AddIssuerKeyResp {
+  IssuerKey key = 1;
+}
+
+message IssuerKey {
+  string key_id = 1;
+  string key_store_id = 2;
+  IssuerKeyState state = 3;
+  int64 generated_at_millis = 4;
+}
+
+enum IssuerKeyState {
+  ISSUER_KEY_STATE_UNSPECIFIED = 0;
+  SIGNING = 1;
+  PUBLISHED = 2;
+  RETIRED = 3;
 }

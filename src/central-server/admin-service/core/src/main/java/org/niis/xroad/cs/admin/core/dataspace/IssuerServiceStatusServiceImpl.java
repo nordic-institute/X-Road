@@ -42,6 +42,8 @@ import org.springframework.stereotype.Service;
 import java.util.List;
 import java.util.Optional;
 
+import static org.niis.xroad.cs.admin.api.service.DataspaceIssuerProvisioningService.ISSUER_PARTICIPANT_ID;
+
 /**
  * Gathers the Issuer Service status's six source facts and hands them to {@link IssuerServiceStatus#derive}.
  */
@@ -104,7 +106,7 @@ public class IssuerServiceStatusServiceImpl implements IssuerServiceStatusServic
      */
     private CanSignResult canSign() {
         try {
-            return issuerProvisioningRpcClient.canSign(DataspaceIssuerProvisioningServiceImpl.ISSUER_PARTICIPANT_ID);
+            return issuerProvisioningRpcClient.canSign(ISSUER_PARTICIPANT_ID);
         } catch (RuntimeException e) {
             log.warn("Issuer Service status read could not reach the Issuer Service: {}", e.getMessage(), e);
             return CanSignResult.cannotSign(CanSignCause.ISSUER_SERVICE_UNREACHABLE);
