@@ -89,7 +89,11 @@ public class TestPortUtils {
             return;
         }
         try {
-            String[] bounds = Files.readString(rangeFile).trim().split("\\s+");
+            String line = Files.readAllLines(rangeFile).stream().findFirst().orElse("").trim();
+            String[] bounds = line.split("\\s+");
+            if (bounds.length != 2) {
+                throw new IllegalStateException("Unexpected content in " + rangeFile + ": '" + line + "'");
+            }
             int low = Integer.parseInt(bounds[0]);
             int high = Integer.parseInt(bounds[1]);
             if (bandStart <= high && bandEndExclusive - 1 >= low) {
