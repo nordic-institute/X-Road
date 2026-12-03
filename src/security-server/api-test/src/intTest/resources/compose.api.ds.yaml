@@ -208,7 +208,7 @@ services:
     image: ${POSTGRES_DEV_IMG:-postgres-dev}
     pull_policy: always
     environment:
-      - POSTGRES_PASSWORD=centerui_stub_admin_secret
+      - POSTGRES_PASSWORD=${CENTERUI_STUB_DB_PASSWORD}
       - POSTGRES_USER=postgres
     networks:
       - xrd-ss-network
@@ -233,7 +233,7 @@ services:
     command:
       - |
         until pg_isready -h db-centerui-stub -U postgres; do sleep 1; done
-        PGPASSWORD=centerui_stub_admin_secret psql -h db-centerui-stub -U postgres -d postgres -v ON_ERROR_STOP=1 <<'SQL'
+        PGPASSWORD=${CENTERUI_STUB_DB_PASSWORD} psql -h db-centerui-stub -U postgres -d postgres -v ON_ERROR_STOP=1 <<'SQL'
         CREATE SCHEMA IF NOT EXISTS centerui;
 
         CREATE TABLE centerui.system_parameters (
@@ -270,7 +270,7 @@ services:
         ('issuerServiceHost', 'ds-issuer-service', now(), now());
 
         INSERT INTO centerui.configuration_properties (property_key, property_value, created_at, updated_at) VALUES
-        ('xroad.dataspace.issuer.did-port', '6183', now(), now());
+        ('xroad.dataspace.issuer.did-port', '6193', now(), now());
 
         CREATE ROLE "ds-issuer-service" LOGIN PASSWORD 'secret';
         GRANT USAGE ON SCHEMA centerui TO "ds-issuer-service";
@@ -324,6 +324,7 @@ services:
         -Dxroad.db.ds-issuer-service-identity.username=ds-issuer-service
         -Dxroad.db.ds-issuer-service-identity.password=secret
         -Dxroad.db.ds-issuer-service-identity.schema=centerui
+        -Dweb.http.did.port=6193
       - DEBUG=true
     healthcheck:
       start_period: 60s
@@ -335,9 +336,9 @@ services:
     ports:
       - "0:4099"
       - "0:5460"
-      - "0:6183"
       - "0:6185"
       - "0:6187"
+      - "0:6193"
       - "0:9999"
     deploy:
       resources:

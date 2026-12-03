@@ -26,21 +26,21 @@
  */
 package org.niis.xroad.ss.test.api.platform;
 
+import lombok.AccessLevel;
+import lombok.NoArgsConstructor;
 import lombok.SneakyThrows;
-import org.niis.xroad.ss.test.api.Port;
 import org.niis.xroad.ss.test.api.SsApiTestContainerSetup;
 
 import java.sql.Connection;
-import java.sql.DriverManager;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.util.Optional;
 
 /**
- * Reads back a holder's credential request outcome from the Identity Hub database, the sanctioned JDBC
- * read for this stack (the Issuer Service's own database is off-limits). Same connection pattern as
- * {@link IssuerBindingSupport}.
+ * Reads back a holder's credential request outcome from the Identity Hub database, over a plain JDBC
+ * connection.
  */
+@NoArgsConstructor(access = AccessLevel.PRIVATE)
 @SuppressWarnings("checkstyle:magicnumber")
 final class IdentityHubDatabase {
 
@@ -49,9 +49,6 @@ final class IdentityHubDatabase {
     private static final String DB_NAME = "ds-identity-hub";
     private static final String ERROR_DETAIL_QUERY =
             "SELECT error_detail FROM ds_identity_hub.edc_holder_credentialrequest WHERE id = ?";
-
-    private IdentityHubDatabase() {
-    }
 
     /**
      * Returns the error detail Identity Hub recorded on the given holder request, or empty when the
@@ -68,10 +65,7 @@ final class IdentityHubDatabase {
         }
     }
 
-    @SneakyThrows
     private static Connection openConnection(SsApiTestContainerSetup stack) {
-        var mapping = stack.getContainerMapping(SsApiTestContainerSetup.DB_DS_IDENTITY_HUB, Port.DB);
-        var url = "jdbc:postgresql://%s:%d/%s".formatted(mapping.host(), mapping.port(), DB_NAME);
-        return DriverManager.getConnection(url, DB_USER, DB_PASSWORD);
+        return StubDatabaseConnections.openConnection(stack, SsApiTestContainerSetup.DB_DS_IDENTITY_HUB, DB_NAME, DB_USER, DB_PASSWORD);
     }
 }

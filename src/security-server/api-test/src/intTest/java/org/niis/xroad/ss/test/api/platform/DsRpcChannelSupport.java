@@ -31,6 +31,8 @@ import io.grpc.Grpc;
 import io.grpc.ManagedChannel;
 import io.grpc.TlsChannelCredentials;
 import io.restassured.http.ContentType;
+import lombok.AccessLevel;
+import lombok.NoArgsConstructor;
 import lombok.SneakyThrows;
 import org.niis.xroad.ss.test.api.Port;
 import org.niis.xroad.ss.test.api.SsApiTestContainerSetup;
@@ -46,6 +48,7 @@ import java.util.Map;
  * helper issues itself from the stack's OpenBao PKI, since the server requires client authentication and
  * no host-side caller holds a certificate from that PKI already.
  */
+@NoArgsConstructor(access = AccessLevel.PRIVATE)
 @SuppressWarnings("checkstyle:magicnumber")
 final class DsRpcChannelSupport {
 
@@ -53,9 +56,6 @@ final class DsRpcChannelSupport {
     private static final String PKI_ISSUE_PATH = "/v1/xrd-pki/issue/xrd-internal";
     private static final String PKI_CLIENT_COMMON_NAME = "ss-api-test-ds-rpc-client";
     private static final String PKCS8_PRIVATE_KEY_FORMAT = "pkcs8";
-
-    private DsRpcChannelSupport() {
-    }
 
     /**
      * Opens a mutual TLS channel to the given ds-* service's shared gRPC server, with the channel authority

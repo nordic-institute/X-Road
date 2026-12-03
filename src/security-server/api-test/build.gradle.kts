@@ -11,12 +11,12 @@ dependencies {
     intTestImplementation(libs.bouncyCastle.bcpkix)
     intTestImplementation(libs.junit.jupiter.params)
     intTestImplementation(libs.postgresql)
-    intTestImplementation(libs.grpc.nettyShaded)
 }
 
 intTestComposeEnv {
     env("XROAD_SECRET_STORE_ROOT_TOKEN", "root-token")
     env("XROAD_SECRET_STORE_TOKEN", "system-test-xroad-token")
+    env("CENTERUI_STUB_DB_PASSWORD", "centerui_stub_admin_secret")
 
     images(
         "OPENBAO_DEV_IMG" to "openbao-dev",
