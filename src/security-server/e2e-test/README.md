@@ -113,9 +113,10 @@ responsibility of the provisioning tooling.
    This runs Ansible (`xroad_dev.yml`) and the hurl bootstrap (`xroad-hurl`
    role), producing a fully federated LXD stack at the `xrd-*.lxd` hosts.
    The playbook gives the Security Servers the same short serverconf cache
-   period and globalconf download interval as the compose stack, and the
-   tests rely on them. Recreate an environment provisioned before these
-   timers existed (`./start-env.sh --recreate`).
+   period and globalconf download interval as the compose stack. The tests
+   read the cache period from the servers, so an environment provisioned
+   before these timers existed still passes, only slower; recreate it
+   (`./start-env.sh --recreate`) to get the short timers.
 
 2. Ensure your workstation resolves `xrd-*.lxd` hostnames. On Linux run:
 
