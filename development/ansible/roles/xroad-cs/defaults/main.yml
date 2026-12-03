@@ -42,3 +42,10 @@ xroad_cs_ds_tls_san: ""
 # Hides the admin API tasks that carry the admin password, session cookie or XSRF token from
 # the Ansible output. Set to false to see retry diagnostics of the login.
 xroad_cs_admin_api_no_log: true
+
+# Exposes the Issuer Service's provisioning gRPC port (5460, product default: localhost-only,
+# mutual TLS, XRDADR-45) to the e2e test runner: seeds xroad.common-rpc.use-tls=false through the
+# centerui configuration_properties table and binds the shared gRPC server to every interface
+# (XROAD_DS_RPC_HOST). Off by default (the packaged loopback-bound, TLS listener stands); the LXD
+# e2e inventory turns it on, mirroring the Kubernetes e2e chart's central_server_issuer_provisioning_exposed.
+xroad_cs_issuer_provisioning_exposed: false

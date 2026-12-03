@@ -196,3 +196,78 @@
   delay: 5
   no_log: "{{ xroad_cs_admin_api_no_log }}"
   when: xroad_cs_ds_tls_san | length > 0
+
+# e2e: expose the Issuer Service's provisioning gRPC port to the test runner. Off by default; the
+# LXD e2e inventory turns it on for cs_servers (xroad_cs_issuer_provisioning_exposed).
+- name: read the common-rpc TLS configuration row
+  become: true
+  command:
+    argv:
+      - /usr/share/xroad/scripts/db_property.sh
+      - get
+      - xroad.common-rpc.use-tls
+  register: cs_common_rpc_use_tls_current
+  changed_when: false
+  failed_when: cs_common_rpc_use_tls_current.rc == 2
+  when: xroad_cs_issuer_provisioning_exposed | bool
+
+- name: seed xroad.common-rpc.use-tls=false for the e2e test runner's plaintext gRPC client
+  become: true
+  command:
+    argv:
+      - /usr/share/xroad/scripts/db_property.sh
+      - set
+      - xroad.common-rpc.use-tls
+      - "false"
+      - --yes
+  when: >-
+    xroad_cs_issuer_provisioning_exposed | bool
+    and (cs_common_rpc_use_tls_current.rc == 1 or (cs_common_rpc_use_tls_current.stdout | trim) != "false")
+  register: cs_common_rpc_use_tls_seeded
+
+- name: ensure the Issuer Service systemd drop-in directory exists
+  file:
+    path: /etc/systemd/system/xroad-ds-issuer-service.service.d
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  when: xroad_cs_issuer_provisioning_exposed | bool
+
+- name: install the Issuer Service plaintext-listen systemd drop-in
+  copy:
+    dest: /etc/systemd/system/xroad-ds-issuer-service.service.d/e2e-rpc-listen.conf
+    owner: root
+    group: root
+    mode: "0644"
+    content: |
+      [Service]
+      Environment=XROAD_DS_RPC_HOST=0.0.0.0
+  register: cs_issuer_rpc_listen_dropin
+  when: xroad_cs_issuer_provisioning_exposed | bool
+
+- name: reload the systemd daemon for the new Issuer Service drop-in
+  systemd:
+    daemon_reload: true
+  when: cs_issuer_rpc_listen_dropin is changed
+
+# Every Central Server service that speaks internal gRPC resolved use-tls at start-up, so a
+# changed row has to restart all of them: a peer left on TLS cannot reach a plaintext listener.
+- name: restart the Central Server gRPC peers to resolve the e2e transport
+  systemd:
+    name: "{{ item }}"
+    state: restarted
+  loop:
+    - xroad-signer
+    - xroad-center
+    - xroad-center-management-service
+    - xroad-center-registration-service
+    - xroad-ds-issuer-service
+  when: (cs_common_rpc_use_tls_seeded is changed) or (cs_issuer_rpc_listen_dropin is changed)
+
+- name: wait for the Issuer Service to serve its provisioning gRPC port
+  wait_for:
+    host: localhost
+    port: 5460
+    timeout: 240
+  when: (cs_common_rpc_use_tls_seeded is changed) or (cs_issuer_rpc_listen_dropin is changed)

@@ -51,10 +51,10 @@ import java.util.concurrent.atomic.AtomicReference;
  * the DID it was actually issued to from the member's published {@code did:web} document rather than
  * rederiving it.
  *
- * <p>Wired for the Compose facade ({@link E2eEnvSetup}) and the Kubernetes adapter
- * ({@link K8sEnvSetup}); the holder DID fetch branches on the adapter, since only the Compose facade can
- * curl from inside the identity hub's own container, while the other adapters expose the document through
- * {@link DidResolutionOps}.
+ * <p>Wired for the Compose facade ({@link E2eEnvSetup}), the Kubernetes adapter ({@link K8sEnvSetup}) and
+ * the LXD adapter ({@link LxdEnvSetup}); the holder DID fetch branches on the adapter, since only the
+ * Compose facade can curl from inside the identity hub's own container, while the other adapters expose
+ * the document through {@link DidResolutionOps}.
  */
 @RequiredArgsConstructor(access = AccessLevel.PRIVATE)
 final class IssuerRevokeClient implements AutoCloseable {
@@ -78,10 +78,11 @@ final class IssuerRevokeClient implements AutoCloseable {
      * client ready to revoke credentials.
      *
      * <p>The dev Central Server image seeds {@code xroad.common-rpc.use-tls=false}
-     * ({@code development/docker/central-server/files/etc/xroad/db-config-seed/10-central-server.properties}),
-     * so its internal gRPC servers, the Issuer Service included, run without TLS on this lane; the client
-     * connects in plaintext, the same way the Central Server's own admin service connects to the Issuer
-     * Service.
+     * ({@code development/docker/central-server/files/etc/xroad/db-config-seed/10-central-server.properties})
+     * on the Compose and Kubernetes lanes; the LXD e2e inventory seeds the same row through ansible
+     * ({@code xroad_cs_issuer_provisioning_exposed}). Either way the Issuer Service's internal gRPC server
+     * runs without TLS, and the client connects in plaintext, the same way the Central Server's own admin
+     * service connects to the Issuer Service.
      */
     static IssuerRevokeClient connect(E2eEnvironment env) {
         var mapping = env.getContainerMapping(CentralServerApi.CS_ENV, AuxStackSetup.CS, AuxStackSetup.Port.ISSUER_PROVISIONING);
