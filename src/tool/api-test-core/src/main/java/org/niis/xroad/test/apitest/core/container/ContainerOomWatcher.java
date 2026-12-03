@@ -58,6 +58,7 @@ final class ContainerOomWatcher extends ResultCallback.Adapter<Event> {
     private static final String EXIT_CODE_ATTRIBUTE = "exitCode";
     private static final String NAME_ATTRIBUTE = "name";
     private static final String EXIT_ON_OUT_OF_MEMORY_ERROR_EXIT_CODE = "3";
+    private static final int PROJECT_SUFFIX_LENGTH = 6;
 
     private final String composeProjectPrefix;
     private final List<String> findings = new CopyOnWriteArrayList<>();
@@ -104,7 +105,7 @@ final class ContainerOomWatcher extends ResultCallback.Adapter<Event> {
                 .map(EventActor::getAttributes)
                 .orElse(Map.of());
         var project = attributes.get(COMPOSE_PROJECT_LABEL);
-        if (project == null || !project.startsWith(composeProjectPrefix)) {
+        if (!isProjectOfStack(project)) {
             return Optional.empty();
         }
         var action = Optional.ofNullable(event.getAction()).orElse(event.getStatus());
@@ -119,6 +120,16 @@ final class ContainerOomWatcher extends ResultCallback.Adapter<Event> {
                     .formatted(container, EXIT_ON_OUT_OF_MEMORY_ERROR_EXIT_CODE, time(event)));
         }
         return Optional.empty();
+    }
+
+    /**
+     * Testcontainers names the compose project as the identifier plus {@value #PROJECT_SUFFIX_LENGTH} random
+     * characters, so a project that only starts with the prefix belongs to another stack.
+     */
+    private boolean isProjectOfStack(String project) {
+        return project != null
+                && project.startsWith(composeProjectPrefix)
+                && project.length() == composeProjectPrefix.length() + PROJECT_SUFFIX_LENGTH;
     }
 
     private static String time(Event event) {

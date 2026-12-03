@@ -110,7 +110,8 @@ public abstract class BaseComposeSetup {
 
     /**
      * Compose project identifier passed to the {@link ComposeContainer}. Used to match this stack's
-     * containers when capturing logs after a startup failure.
+     * containers when capturing logs after a startup failure and when watching for out-of-memory events.
+     * Testcontainers appends 6 random characters to it to form the compose project name.
      */
     protected abstract String composeProjectName();
 
@@ -123,7 +124,7 @@ public abstract class BaseComposeSetup {
      */
     private void captureContainerLogsOnFailure() {
         try {
-            DockerClient dockerClient = DockerClientFactory.instance().client();
+            DockerClient dockerClient = DockerClientFactory.lazyClient();
             Path logsDir = Path.of(coreProperties.workingDir(), CONTAINER_LOGS_DIR);
             Files.createDirectories(logsDir);
 

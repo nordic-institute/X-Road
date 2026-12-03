@@ -53,7 +53,7 @@ import static org.niis.xroad.e2e.AdminApi.addLocalClient;
 import static org.niis.xroad.e2e.AdminApi.addRestServiceDescription;
 import static org.niis.xroad.e2e.AdminApi.adminBaseUrl;
 import static org.niis.xroad.e2e.AdminApi.awaitClientRegistered;
-import static org.niis.xroad.e2e.AdminApi.awaitMemberContext;
+import static org.niis.xroad.e2e.AdminApi.awaitMemberPublication;
 import static org.niis.xroad.e2e.AdminApi.discoverBackendUrl;
 import static org.niis.xroad.e2e.AdminApi.dspBaseUrl;
 import static org.niis.xroad.e2e.AdminApi.enableServiceDescription;
@@ -93,7 +93,7 @@ import static org.niis.xroad.test.apitest.core.junit.Step.when;
  * owning member has no provisioned context yet is not published anywhere at all (XRDADR-41's full
  * pre-provisioning discoverability remains a deferred follow-up). The consumer proxy reads the provider
  * member's published DID from global configuration, so it dials {@code DEV:COM:4321} directly;
- * {@link AdminApi#awaitMemberContext} confirms that context's membership credential is ISSUED and its DID
+ * {@link AdminApi#awaitMemberPublication} confirms that context's membership credential is ISSUED and its DID
  * PUBLISHED before any traffic flows. Without a published DID the call would go out unnegotiated, so this
  * scenario never exercises the pre-provisioning gap. The
  * exchange rides two member contexts: the consumer side negotiates on the sender member's context
@@ -155,7 +155,6 @@ class SsProxyDspRuntimeMemberTest extends E2eTest {
 
     private static final String CREDENTIAL_STATUS_ISSUED = "ISSUED";
     private static final String PUBLICATION_STATE_PUBLISHED = "PUBLISHED";
-    private static final String PUBLICATION_STATE_REJECTED = "REJECTED";
 
     private static final String DID_WEB_PREFIX = "did:web:";
     private static final ClientId.Conf NEW_MEMBER = ClientId.Conf.create(X_ROAD_INSTANCE, NEW_MEMBER_CLASS, NEW_MEMBER_CODE);
@@ -273,18 +272,9 @@ class SsProxyDspRuntimeMemberTest extends E2eTest {
      * final: the provisioning worker submits a new request on its next tick.
      */
     private void awaitMemberCredentialIssuedAndDidPublished(String ss0BaseUrl, AdminSession ss0) {
-        var context = awaitMemberContext(ss0BaseUrl, ss0, NEW_MEMBER_CTX_ID,
+        awaitMemberPublication(ss0BaseUrl, ss0, NEW_MEMBER_CTX_ID,
                 "credential of %s is ISSUED and its DID is PUBLISHED".formatted(NEW_MEMBER_CTX_ID),
-                member -> isFailed(member) || isIssuedAndPublished(member));
-        assertThat(isFailed(context))
-                .as("member context %s reached a terminal failure state: credential_status=%s, publication_state=%s, "
-                                + "publication_reason=%s", NEW_MEMBER_CTX_ID, context.get("credential_status"),
-                        context.get("publication_state"), context.get("publication_reason"))
-                .isFalse();
-    }
-
-    private static boolean isFailed(Map<String, Object> member) {
-        return PUBLICATION_STATE_REJECTED.equals(member.get("publication_state"));
+                SsProxyDspRuntimeMemberTest::isIssuedAndPublished);
     }
 
     private static boolean isIssuedAndPublished(Map<String, Object> member) {

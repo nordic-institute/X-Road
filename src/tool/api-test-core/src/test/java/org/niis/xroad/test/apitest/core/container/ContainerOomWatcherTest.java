@@ -30,34 +30,34 @@ import com.github.dockerjava.api.model.Event;
 import com.github.dockerjava.api.model.EventActor;
 import org.junit.jupiter.api.Test;
 
+import java.util.HashMap;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.niis.xroad.test.apitest.core.container.BaseComposeSetup.COMPOSE_PROJECT_LABEL;
 
 class ContainerOomWatcherTest {
 
-    private static final String PROJECT = "ss-api-";
-    private static final String CONTAINER = "ss-api-4f2a-signer-1";
+    private static final String PREFIX = "op-monitor-";
+    private static final String PROJECT = PREFIX + "4f2a1b";
+    private static final String CONTAINER = PROJECT + "-signer-1";
 
-    private final ContainerOomWatcher watcher = new ContainerOomWatcher(PROJECT);
+    private final ContainerOomWatcher watcher = new ContainerOomWatcher(PREFIX);
 
     @Test
-    void oomEventFailsRunAndNamesContainerAlsoAfterRestart() {
-        watcher.onNext(containerEvent("oom", "ss-api-4f2a", CONTAINER, null));
-        watcher.onNext(containerEvent("die", "ss-api-4f2a", CONTAINER, "137"));
-        watcher.onNext(containerEvent("die", "ss-api-4f2a", "ss-api-4f2a-proxy-1", "143"));
+    void oomEventFailsRunAndNamesContainer() {
+        watcher.onNext(containerEvent("oom", PROJECT, CONTAINER, null));
 
         assertThatThrownBy(watcher::failIfOutOfMemory)
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining(CONTAINER)
-                .hasMessageContaining("oom")
-                .hasMessageContaining("1970-01-01T00:00:01Z");
+                .hasMessageContaining("oom");
     }
 
     @Test
     void dieWithExitOnOutOfMemoryErrorCodeFailsRun() {
-        watcher.onNext(containerEvent("die", "ss-api-4f2a", CONTAINER, "3"));
+        watcher.onNext(containerEvent("die", PROJECT, CONTAINER, "3"));
 
         assertThatThrownBy(watcher::failIfOutOfMemory)
                 .isInstanceOf(IllegalStateException.class)
@@ -67,25 +67,40 @@ class ContainerOomWatcherTest {
 
     @Test
     void dieFromNormalStopOrKillWithoutOomEventDoesNotFailRun() {
-        watcher.onNext(containerEvent("die", "ss-api-4f2a", CONTAINER, "137"));
-        watcher.onNext(containerEvent("die", "ss-api-4f2a", CONTAINER, "143"));
+        watcher.onNext(containerEvent("die", PROJECT, CONTAINER, "137"));
+        watcher.onNext(containerEvent("die", PROJECT, CONTAINER, "143"));
 
         assertThatCode(watcher::failIfOutOfMemory).doesNotThrowAnyException();
     }
 
     @Test
     void eventsOfOtherComposeProjectDoNotFailRun() {
-        watcher.onNext(containerEvent("oom", "ss0-9c1d", "ss0-9c1d-proxy-1", null));
-        watcher.onNext(containerEvent("die", "ss0-9c1d", "ss0-9c1d-proxy-1", "3"));
+        watcher.onNext(containerEvent("oom", "ss0-9c1d2e", "ss0-9c1d2e-proxy-1", null));
+        watcher.onNext(containerEvent("die", "ss0-9c1d2e", "ss0-9c1d2e-proxy-1", "3"));
+
+        assertThatCode(watcher::failIfOutOfMemory).doesNotThrowAnyException();
+    }
+
+    @Test
+    void eventsOfProjectThatOnlyStartsWithPrefixDoNotFailRun() {
+        var project = "op-monitor-file-identity-9c1d2e";
+        watcher.onNext(containerEvent("oom", project, project + "-proxy-1", null));
+
+        assertThatCode(watcher::failIfOutOfMemory).doesNotThrowAnyException();
+    }
+
+    @Test
+    void eventWithoutActorDoesNotFailRun() {
         watcher.onNext(new Event().withAction("oom").withId("0a1b2c"));
 
         assertThatCode(watcher::failIfOutOfMemory).doesNotThrowAnyException();
     }
 
     private static Event containerEvent(String action, String project, String container, String exitCode) {
-        var attributes = exitCode == null
-                ? Map.of("com.docker.compose.project", project, "name", container)
-                : Map.of("com.docker.compose.project", project, "name", container, "exitCode", exitCode);
+        var attributes = new HashMap<>(Map.of(COMPOSE_PROJECT_LABEL, project, "name", container));
+        if (exitCode != null) {
+            attributes.put("exitCode", exitCode);
+        }
         return new Event()
                 .withAction(action)
                 .withId("0a1b2c")

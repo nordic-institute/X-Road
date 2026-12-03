@@ -43,11 +43,13 @@ import java.nio.file.Files;
 import java.nio.file.Paths;
 import java.time.Duration;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import static org.awaitility.Awaitility.await;
 
@@ -275,20 +277,20 @@ public class E2eEnvSetup extends BaseComposeSetup
 
     @Override
     public void stop() {
-        try {
-            if (ss1 != null) {
-                ss1.stop();
-            }
-        } finally {
+        RuntimeException failure = null;
+        for (var stack : Stream.of(ss1, ss0, aux).filter(Objects::nonNull).toList()) {
             try {
-                if (ss0 != null) {
-                    ss0.stop();
-                }
-            } finally {
-                if (aux != null) {
-                    aux.stop();
+                stack.stop();
+            } catch (RuntimeException e) {
+                if (failure == null) {
+                    failure = e;
+                } else {
+                    failure.addSuppressed(e);
                 }
             }
+        }
+        if (failure != null) {
+            throw failure;
         }
     }
 
