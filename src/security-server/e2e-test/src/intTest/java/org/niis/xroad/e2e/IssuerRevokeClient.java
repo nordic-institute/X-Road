@@ -36,7 +36,6 @@ import org.awaitility.core.ConditionTimeoutException;
 import org.niis.xroad.ds.identity.DspConventions;
 import org.niis.xroad.e2e.container.AuxStackSetup;
 import org.niis.xroad.e2e.container.E2eEnvSetup;
-import org.niis.xroad.e2e.container.SsStackSetup;
 import org.niis.xroad.edc.issuer.provisioning.proto.IssuerProvisioningServiceGrpc;
 import org.niis.xroad.edc.issuer.provisioning.proto.RevokeCredentialReq;
 
@@ -137,7 +136,9 @@ final class IssuerRevokeClient implements AutoCloseable {
 
     /**
      * Polls {@code fetch} until it resolves a holder DID, and returns it. {@code fetch} returns the DID on
-     * success, or {@code null} plus the failure detail to report if the timeout is reached.
+     * success, or {@code null} plus the failure detail to report if the timeout is reached. When
+     * {@code fetch} itself throws, the exception's message becomes the failure detail, so a timeout
+     * carries that cause instead of an empty string.
      */
     private String awaitHolderDid(Supplier<DidFetchAttempt> fetch, String memberClass, String memberCode, String didDocumentUrl) {
         var holderDid = new AtomicReference<String>();
@@ -149,7 +150,13 @@ final class IssuerRevokeClient implements AutoCloseable {
                     .timeout(DID_POLL_TIMEOUT)
                     .ignoreExceptions()
                     .until(() -> {
-                        var attempt = fetch.get();
+                        DidFetchAttempt attempt;
+                        try {
+                            attempt = fetch.get();
+                        } catch (Exception e) {
+                            lastDetail.set(e.getMessage());
+                            throw e;
+                        }
                         lastDetail.set(attempt.failureDetail());
                         holderDid.set(attempt.did());
                         return holderDid.get() != null;
@@ -163,16 +170,20 @@ final class IssuerRevokeClient implements AutoCloseable {
     }
 
     /**
-     * Curls the did:web endpoint from inside the identity hub's own container rather than through an
-     * exposed port: {@code ds-identity-hub} sits on both {@code xrd-ss-network} and {@code xroad-network},
-     * and the Compose lane's Testcontainers ambassador cannot join a container that is on more than one
-     * network. {@code curl}'s {@code --resolve} option points the request at the hub's local loopback
-     * listener while still carrying the authority the hub published its document under.
+     * Curls the did:web endpoint from inside the container that serves it rather than through an exposed
+     * port: on the multi-container stack that is {@code ds-identity-hub}, which sits on both
+     * {@code xrd-ss-network} and {@code xroad-network}, and the Compose lane's Testcontainers ambassador
+     * cannot join a container that is on more than one network; on the sidecar stack the identity hub
+     * listens on the single container's own loopback, so the curl runs there instead.
+     * {@link E2eEnvSetup#identityHubContainer(String)} tells the two apart. {@code curl}'s
+     * {@code --resolve} option points the request at the hub's local loopback listener while still
+     * carrying the authority the hub published its document under.
      */
     private String awaitHolderDidInContainer(E2eEnvSetup composeEnv, String didAuthority, String didDocumentUrl,
                                               String memberClass, String memberCode) {
+        var identityHubContainer = composeEnv.identityHubContainer(SS0_ENV);
         return awaitHolderDid(() -> {
-            var result = composeEnv.execInEnvContainer(SS0_ENV, SsStackSetup.DS_IDENTITY_HUB,
+            var result = composeEnv.execInEnvContainer(SS0_ENV, identityHubContainer,
                     "curl", "-sSfk", "--resolve", didAuthority + ":127.0.0.1", didDocumentUrl);
             if (result.getExitCode() != 0) {
                 return new DidFetchAttempt(null, result.getStderr());

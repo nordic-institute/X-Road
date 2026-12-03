@@ -325,6 +325,15 @@ public class E2eEnvSetup extends BaseComposeSetup
         return mapEnvironment(envName).execInContainer(container, command);
     }
 
+    /**
+     * Returns the container to exec into for {@code envName}'s identity hub: the dedicated
+     * {@code ds-identity-hub} container on the multi-container stack, or the single sidecar container,
+     * where the identity hub listens on its own loopback under the same alias.
+     */
+    public String identityHubContainer(String envName) {
+        return sidecarSs0(envName) != null ? SidecarSsStackSetup.SIDECAR : SsStackSetup.DS_IDENTITY_HUB;
+    }
+
     public void copyFileFromContainer(String envName, String container, String containerPath, String localPath) {
         mapEnvironment(envName).copyFileFromContainer(container, containerPath, localPath);
     }
