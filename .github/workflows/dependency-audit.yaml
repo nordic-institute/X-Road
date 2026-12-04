@@ -99,6 +99,9 @@ jobs:
         if: always()
         id: results
         working-directory: ./src
+        env:
+          FRONTEND_OUTCOME: ${{ steps.frontend.outcome }}
+          BACKEND_OUTCOME: ${{ steps.backend.outcome }}
         run: |
           BACKEND_CRITICAL=0
           BACKEND_HIGH=0
@@ -106,8 +109,8 @@ jobs:
           FRONTEND_HIGH=0
           ERRORS=""
 
-          FRONTEND_STATUS="${{ steps.frontend.outcome }}"
-          BACKEND_STATUS="${{ steps.backend.outcome }}"
+          FRONTEND_STATUS="${FRONTEND_OUTCOME}"
+          BACKEND_STATUS="${BACKEND_OUTCOME}"
 
           # Track job failures
           if [ "$FRONTEND_STATUS" = "failure" ]; then
