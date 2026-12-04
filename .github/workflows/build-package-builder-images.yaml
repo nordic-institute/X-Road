@@ -167,7 +167,7 @@ jobs:
           # Package Builder Images Build
 
           **Trigger:** ${{ github.event_name }}
-          **Branch/Tag:** ${{ github.ref_name }}
+          **Branch/Tag:** ${GITHUB_REF_NAME}
           **Version Tag:** \`${TAG}\`
           **Registry:** \`${REGISTRY}/${REPO_LOWERCASE}\`
 

@@ -99,11 +99,11 @@ jobs:
           get_branch_name() {
             local branch_name=""
             # For pull requests, prioritize head_ref (actual source branch) over ref_name (merge branch)
-            if [[ -n "${{ github.head_ref }}" ]]; then
-              branch_name="${{ github.head_ref }}"
+            if [[ -n "${GITHUB_HEAD_REF}" ]]; then
+              branch_name="${GITHUB_HEAD_REF}"
               echo "🔍 Using PR source branch: ${branch_name}" >&2
-            elif [[ -n "${{ github.ref_name }}" ]]; then
-              branch_name="${{ github.ref_name }}"
+            elif [[ -n "${GITHUB_REF_NAME}" ]]; then
+              branch_name="${GITHUB_REF_NAME}"
               echo "🔍 Using ref branch: ${branch_name}" >&2
             else
               branch_name="unknown"
