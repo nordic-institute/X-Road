@@ -118,7 +118,7 @@ class FakeIssuer implements AutoCloseable {
         server.createContext("/issuer/statuslist/", exchange -> answer(exchange, statusListJwt.get(), true));
         server.createContext("/issuer-", exchange -> {
             didDocumentRequests.incrementAndGet();
-            answer(exchange, didDocument.get(), false);
+            answer(exchange, didDocumentOf(exchange.getRequestURI().getPath()), false);
         });
         server.start();
     }
@@ -166,6 +166,13 @@ class FakeIssuer implements AutoCloseable {
      */
     void didDocumentRefused(boolean value) {
         didDocumentRefused.set(value);
+    }
+
+    /**
+     * Replaces the published DID document with this exact text.
+     */
+    void publishDidDocument(String json) {
+        didDocument.set(json);
     }
 
     /**
@@ -287,6 +294,17 @@ class FakeIssuer implements AutoCloseable {
                 }
                 """.formatted(statusListUrl, did, validUntilField, statusListUrl, encoded);
         statusListJwt.set(sign(JsonMapper.builder().build().readValue(credential, Map.class), null));
+    }
+
+    /**
+     * The published document, with the DID of this issuer replaced by the DID the numbered path
+     * {@code /issuer-<n>/did.json} stands for.
+     */
+    private String didDocumentOf(String path) {
+        var published = didDocument.get();
+        var numbered = path.substring(1, path.indexOf('/', 1));
+        var requestedDid = did.substring(0, did.lastIndexOf(':') + 1) + numbered;
+        return published == null ? null : published.replace(did, requestedDid);
     }
 
     private String didDocumentWithKey(String keyId, ECKey key) {

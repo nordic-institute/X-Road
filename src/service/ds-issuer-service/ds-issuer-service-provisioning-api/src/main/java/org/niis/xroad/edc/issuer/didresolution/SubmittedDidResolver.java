@@ -53,6 +53,8 @@ import java.util.concurrent.TimeUnit;
 @RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 public class SubmittedDidResolver {
 
+    static final long MAX_DOCUMENT_BYTES = WebDidResolver.DEFAULT_MAX_RESPONSE_BYTES;
+
     private final WebDidResolver webDidResolver;
     private final RecordingEdcHttpClient httpClient;
     private final Monitor monitor;
@@ -74,8 +76,10 @@ public class SubmittedDidResolver {
                 .callTimeout(fetchTimeout)
                 .build();
         var recordingClient = new RecordingEdcHttpClient(new EdcHttpClientImpl(
-                fetchClient, RetryPolicy.<Response>builder().withMaxRetries(0).build(), edcMonitor), mapper);
-        return new SubmittedDidResolver(new WebDidResolver(recordingClient, true, mapper, edcMonitor),
+                fetchClient, RetryPolicy.<Response>builder().withMaxRetries(0).build(), edcMonitor), mapper,
+                MAX_DOCUMENT_BYTES);
+        return new SubmittedDidResolver(
+                new WebDidResolver(recordingClient, true, mapper, edcMonitor, MAX_DOCUMENT_BYTES),
                 recordingClient, monitor);
     }
 
@@ -111,7 +115,7 @@ public class SubmittedDidResolver {
         if (attempt.failure() == null && attempt.status() != null && attempt.status() != HttpURLConnection.HTTP_OK) {
             return Reason.NO_DOCUMENT;
         }
-        if (attempt.documentParsed() && !did.equals(attempt.documentId())) {
+        if (attempt.document() != null && !did.equals(attempt.document().getId())) {
             return Reason.ID_MISMATCH;
         }
         return Reason.FETCH_FAILURE;

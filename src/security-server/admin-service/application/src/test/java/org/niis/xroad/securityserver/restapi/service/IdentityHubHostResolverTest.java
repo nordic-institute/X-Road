@@ -30,6 +30,8 @@ import ee.ria.xroad.common.identifier.ClientId;
 import ee.ria.xroad.common.identifier.SecurityServerId;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.niis.xroad.common.core.exception.XrdRuntimeException;
 import org.niis.xroad.securityserver.restapi.config.AdminServiceProperties;
 import org.niis.xroad.securityserver.restapi.config.AdminServiceProperties.Dataspace;
@@ -139,15 +141,15 @@ class IdentityHubHostResolverTest {
                 });
     }
 
-    @Test
-    void refusesAnIpv6RegisteredAddressAndAnIpv6ConfiguredUrl() {
-        var registered = resolver(null, new OwnAddress.Registered(SERVER_ID, "2001:db8::1"));
-        var configured = resolver("https://[2001:db8::1]:7183", NOT_REGISTERED);
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', nullValues = "NONE", value = {
+            "NONE | 2001:db8::1",
+            "https://[2001:db8::1]:7183 | NONE"})
+    void refusesAnIpv6Address(String configuredUrl, String registeredHost) {
+        var address = registeredHost == null ? NOT_REGISTERED : new OwnAddress.Registered(SERVER_ID, registeredHost);
+        var resolver = resolver(configuredUrl, address);
 
-        assertThatThrownBy(registered::resolve)
-                .isInstanceOfSatisfying(XrdRuntimeException.class,
-                        e -> assertThat(e.getErrorCode()).isEqualTo(VALIDATION_ERROR.code()));
-        assertThatThrownBy(configured::resolve)
+        assertThatThrownBy(resolver::resolve)
                 .isInstanceOfSatisfying(XrdRuntimeException.class,
                         e -> assertThat(e.getErrorCode()).isEqualTo(VALIDATION_ERROR.code()));
     }

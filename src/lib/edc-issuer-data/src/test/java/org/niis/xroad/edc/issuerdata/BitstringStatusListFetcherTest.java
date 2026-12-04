@@ -117,8 +117,20 @@ class BitstringStatusListFetcherTest {
     void shouldRejectSignedListWithKeyListedOnlyForAuthenticationOnParseAndAcceptItOnParseStored() {
         var payload = fetcher.download(issuer.statusListUrl()).getContent().payload();
         issuer.publishDidDocumentWithSigningKeyOnlyForAuthentication();
-        assertThat(fetcher.parse(issuer.statusListUrl(), payload).failed()).isTrue();
+        var rejected = fetcher.parse(issuer.statusListUrl(), payload);
+        assertThat(rejected.failed()).isTrue();
+        assertThat(rejected.getFailureDetail()).contains("assertionMethod");
         assertThat(fetcher.parseStored(issuer.statusListUrl(), payload).succeeded()).isTrue();
+    }
+
+    @Test
+    void shouldAcceptSignedListWithKeyListedUnderAssertionMethodOnParse() {
+        var payload = fetcher.download(issuer.statusListUrl()).getContent().payload();
+
+        var result = fetcher.parse(issuer.statusListUrl(), payload);
+
+        assertThat(result.succeeded()).isTrue();
+        assertThat(result.getContent().getCredentialSubject()).isNotEmpty();
     }
 
     @Test

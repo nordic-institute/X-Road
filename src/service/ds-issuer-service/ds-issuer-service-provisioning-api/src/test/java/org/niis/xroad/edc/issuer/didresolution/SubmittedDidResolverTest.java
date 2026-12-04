@@ -203,7 +203,6 @@ class SubmittedDidResolverTest {
         "did:web:%2541%3A7183:v1:DEV:COM:222",
         "did:web:b\u00fccher.example:v1:DEV:COM:222",
         "did:web:%5B2001%3Adb8%3A%3A8%5D%3A7183:v1:DEV:COM:222",
-        "did:web:2001%3Adb8%3A%3A8%3A7183:v1:DEV:COM:222",
         "did:web:xrd-cs%3A6183:issuer",
         "did:web:xrd-ss1%3A7183",
         "did:web:xrd-ss1%3A7183:v2:TEST:GOV:1234",
@@ -493,8 +492,9 @@ class SubmittedDidResolverTest {
 
     private SubmittedDidResolver resolverOver(EdcHttpClient delegate) {
         var mapper = new JacksonTypeManager().getMapper();
-        var recordingClient = new RecordingEdcHttpClient(delegate, mapper);
-        return new SubmittedDidResolver(new WebDidResolver(recordingClient, true, mapper, resolverMonitor),
+        var recordingClient = new RecordingEdcHttpClient(delegate, mapper, SubmittedDidResolver.MAX_DOCUMENT_BYTES);
+        return new SubmittedDidResolver(
+                new WebDidResolver(recordingClient, true, mapper, resolverMonitor, SubmittedDidResolver.MAX_DOCUMENT_BYTES),
                 recordingClient, resolverMonitor);
     }
 

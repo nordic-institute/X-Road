@@ -324,6 +324,13 @@ class ParticipantIdentifierSchemeTest {
     }
 
     @Test
+    void decodeDidShouldRejectUnderscoreInHost() {
+        assertThatThrownBy(() -> ParticipantIdentifierScheme.decodeDid("did:web:ss_0.example.org%3A7183:v1:DEV:COM:222"))
+                .isInstanceOfSatisfying(XrdRuntimeException.class, ex ->
+                        assertThat(ex.getCode()).isEqualTo(ErrorCode.INVALID_ENCODED_ID.code()));
+    }
+
+    @Test
     void decodeDidShouldRejectNonCanonicalHostEscape() {
         assertThatThrownBy(() -> ParticipantIdentifierScheme.decodeDid("did:web:ss0.example.org%3a7183:v1:DEV:COM:222"))
                 .isInstanceOf(XrdRuntimeException.class);
@@ -384,7 +391,7 @@ class ParticipantIdentifierSchemeTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"   ", "ss0.example.org%3A7183", "ss0 example.org", "ss0.example.org/path",
-            "[2001:db8::8]:7183"})
+            "[2001:db8::8]:7183", "ss_0.example.org", "ss_0.example.org:7183", "ss0.example.org:0"})
     void encodingShouldRejectInvalidHost(String invalidHost) {
         var member = ClientId.Conf.create("DEV", "COM", "222");
 
