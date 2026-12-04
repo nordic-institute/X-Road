@@ -237,11 +237,13 @@ class SubmittedDidResolverTest {
         assertThat(resolution.reason()).isEqualTo(Reason.NO_DOCUMENT);
     }
 
-    @Test
-    void aDocumentNamingAnotherDidIsAnIdMismatch() throws Exception {
+    @ParameterizedTest
+    @ValueSource(strings = {
+        "{\"@context\":[\"https://www.w3.org/ns/did/v1\"],\"id\":\"did:web:other.example.org:v1:DEV:COM:222\"}",
+        "{\"@context\":[\"https://www.w3.org/ns/did/v1\"]}"})
+    void aDocumentNamingAnotherDidIsAnIdMismatch(String document) throws Exception {
         var stub = start(sharedCa);
-        stub.route(DidStubServer.DID_PATH,
-                DidStubServer.respond(200, DidStubServer.minimalDocument("did:web:other.example.org:v1:DEV:COM:222")));
+        stub.route(DidStubServer.DID_PATH, DidStubServer.respond(200, document));
         trust(sharedCa);
 
         var resolution = resolver().resolve(stub.did());
@@ -490,8 +492,8 @@ class SubmittedDidResolverTest {
     }
 
     private SubmittedDidResolver resolverOver(EdcHttpClient delegate) {
-        var recordingClient = new RecordingEdcHttpClient(delegate);
         var mapper = new JacksonTypeManager().getMapper();
+        var recordingClient = new RecordingEdcHttpClient(delegate, mapper);
         return new SubmittedDidResolver(new WebDidResolver(recordingClient, true, mapper, resolverMonitor),
                 recordingClient, resolverMonitor);
     }

@@ -74,7 +74,7 @@ public class SubmittedDidResolver {
                 .callTimeout(fetchTimeout)
                 .build();
         var recordingClient = new RecordingEdcHttpClient(new EdcHttpClientImpl(
-                fetchClient, RetryPolicy.<Response>builder().withMaxRetries(0).build(), edcMonitor));
+                fetchClient, RetryPolicy.<Response>builder().withMaxRetries(0).build(), edcMonitor), mapper);
         return new SubmittedDidResolver(new WebDidResolver(recordingClient, true, mapper, edcMonitor),
                 recordingClient, monitor);
     }
@@ -86,12 +86,10 @@ public class SubmittedDidResolver {
         try {
             var result = webDidResolver.resolve(did);
             if (result.succeeded()) {
-                return did.equals(result.getContent().getId())
-                        ? Resolution.resolved(did)
-                        : Resolution.notResolved(did, Reason.ID_MISMATCH);
+                return Resolution.resolved(did);
             }
             monitor.debug(() -> "DID document of %s not resolved: %s".formatted(did, result.getFailureDetail()));
-            return Resolution.notResolved(did, failureReason(), requestFailed());
+            return Resolution.notResolved(did, failureReason(did), requestFailed());
         } catch (RuntimeException e) {
             monitor.debug(() -> "DID document of %s could not be fetched".formatted(did), e);
             return Resolution.notResolved(did, Reason.FETCH_FAILURE, requestFailed());
@@ -105,13 +103,16 @@ public class SubmittedDidResolver {
         return attempt != null && attempt.failure() != null;
     }
 
-    private Reason failureReason() {
+    private Reason failureReason(String did) {
         var attempt = httpClient.lastAttempt();
         if (attempt == null) {
             return Reason.MALFORMED_DID;
         }
         if (attempt.failure() == null && attempt.status() != null && attempt.status() != HttpURLConnection.HTTP_OK) {
             return Reason.NO_DOCUMENT;
+        }
+        if (attempt.documentParsed() && !did.equals(attempt.documentId())) {
+            return Reason.ID_MISMATCH;
         }
         return Reason.FETCH_FAILURE;
     }
