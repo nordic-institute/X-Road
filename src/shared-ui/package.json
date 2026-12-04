@@ -11,7 +11,8 @@
     "license-check": "license-check-and-add check -f license-check-and-add-config.json",
     "license-add": "license-check-and-add add -f license-check-and-add-config.json",
     "cleanup": "rm -rf dist && rm -rf node_modules",
-    "format": "prettier .  --write"
+    "format": "prettier .  --write",
+    "test:unit": "vitest run --project unit"
   },
   "main": "./src/index.ts",
   "dependencies": {
@@ -31,9 +32,12 @@
     "vuetify": "^4.3.3"
   },
   "devDependencies": {
+    "@vue/test-utils": "^2.6.0",
     "ajv": "^8.20.0",
     "ajv-formats": "^3.0.1",
-    "openapi-msw": "^2.1.1"
+    "happy-dom": "^21.0.4",
+    "openapi-msw": "^2.1.1",
+    "vitest": "5.1.0"
   },
   "engines": {
     "npm": "use-pnpm",

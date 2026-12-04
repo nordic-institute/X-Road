@@ -690,9 +690,6 @@
       "descriptions": {
         "xroad": {
           "admin-service": {
-            "auto-approve-auth-cert-reg-requests": "If enabled, authentication certificate registration requests are approved automatically instead of waiting for administrator approval.",
-            "auto-approve-client-reg-requests": "If enabled, client registration requests are approved automatically instead of waiting for administrator approval.",
-            "auto-approve-owner-change-requests": "If enabled, owner change requests are approved automatically instead of waiting for administrator approval.",
             "authentication-provider": "Authentication provider used for UI login. Possible values are PAM or DATABASE.",
             "cache-api-key-ttl": "Configures API key cache expiration in seconds. Setting the value to -1 disables the cache.",
             "cache-default-ttl": "Configures default cache expiration in seconds. Cache is hit during authentication requests. Setting the value to -1 disables the cache.",
@@ -706,7 +703,12 @@
             "request-size-limit-binary-upload": "Maximum size of Admin API requests for file uploads.",
             "request-size-limit-regular": "Maximum size of Admin API requests.",
             "strict-identifier-checks": "Configures identifier input validation (member code, subsystem code etc). Values: true - identifiers must match pattern ^[a-zA-Z0-9'()+,-.=?]*. false - identifiers must not contain colon (:), semicolon (;), slashes (/\\), percent (%) or control characters.",
-            "trusted-anchors-allowed": "If enabled, allows uploading additional trusted configuration anchors besides the Central Server's own."
+            "trusted-anchors-allowed": "If enabled, allows uploading additional trusted configuration anchors besides the Central Server's own.",
+            "management-requests": {
+              "auto-approve-auth-cert-reg-requests": "If enabled, authentication certificate registration requests are approved automatically instead of waiting for administrator approval. Only for existing members and only for requests from a Security Server.",
+              "auto-approve-client-reg-requests": "If enabled, client registration requests are approved automatically instead of waiting for administrator approval. Only for existing members and only for requests from a Security Server.",
+              "auto-approve-owner-change-requests": "If enabled, owner change requests are approved automatically instead of waiting for administrator approval. Only for existing members."
+            }
           },
           "management-service": {
             "rate-limit-cache-size": "Controls how many IP addresses can be remembered in the rate-limit cache. Tradeoff between memory usage and protection from a large attack.",
@@ -758,31 +760,10 @@
               "exponential-max-wait-duration": "Upper limit for the retry delay after failed loads of the gRPC TLS certificate (e.g. 5M)."
             },
             "channel": {
-              "op-monitor": {
-                "host": "Hostname used to connect to the operational monitoring daemon gRPC server.",
-                "port": "Port used to connect to the operational monitoring daemon gRPC server.",
-                "deadline-after": "Milliseconds before a gRPC call to the operational monitoring daemon times out.",
-                "max-inbound-message-size": "Maximum size in bytes of a response the operational monitoring daemon channel accepts. The minimum is 4194304 (4 MiB)."
-              },
-              "env-monitor": {
-                "host": "Hostname used to connect to the env-monitor gRPC server.",
-                "port": "Port used to connect to the env-monitor gRPC server.",
-                "deadline-after": "Milliseconds before a gRPC call to the env-monitor times out."
-              },
               "configuration-client": {
                 "host": "Hostname used to connect to the configuration client gRPC server.",
                 "port": "Port used to connect to the configuration client gRPC server.",
                 "deadline-after": "Milliseconds before a gRPC call to the configuration client times out."
-              },
-              "proxy": {
-                "host": "Hostname used to connect to the proxy gRPC server.",
-                "port": "Port used to connect to the proxy gRPC server.",
-                "deadline-after": "Milliseconds before a gRPC call to the proxy times out."
-              },
-              "auxiliary-service": {
-                "host": "Hostname used to connect to the auxiliary service gRPC server.",
-                "port": "Port used to connect to the auxiliary service gRPC server.",
-                "deadline-after": "Milliseconds before a gRPC call to the auxiliary service times out."
               }
             }
           },

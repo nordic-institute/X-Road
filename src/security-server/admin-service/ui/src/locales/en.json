@@ -1212,7 +1212,8 @@
             "admin-port": "Port on which the proxy exposes its admin interface.",
             "ssl-enabled": "If true, TLS is used for connections between the service client's and service provider's security servers.",
             "legacy-protocol-disabled": "If true, this Security Server refuses X-Road 7 legacy calls: as a service provider it refuses access-checked requests without a valid agreement token. As a service consumer, this Security Server's own outgoing unnegotiated calls also fail. The instance setting published in the global configuration can also turn refusal on; this setting never lifts it.",
-            "health-check-port": "The TCP port where the health check service listens to requests. Setting the port to 0 disables the health check service completely.",
+            "health-check-enabled": "Whether the health check service is started. Defaults to true in containerized deployments (Docker/Kubernetes/Sidecar) and false on native installations.",
+            "health-check-port": "The TCP port where the health check service listens to requests when health-check-enabled is true.",
             "health-check-interface": "The network interface where the health check service listens to requests. Default is all available interfaces.",
             "hsm-health-check-enabled": "When enabled, the health-check endpoint also verifies HSM availability.",
             "message-sign-digest-name": "Digest algorithm used to sign X-Road messages.",
@@ -1229,6 +1230,7 @@
               "client-https-port": "TCP port on which the service client's security server listens for HTTPS requests from client applications.",
               "jetty-configuration-file": "Absolute filename of the Jetty configuration file for the service client's security server. For more information about configuring Jetty server, see https://www.eclipse.org/jetty/documentation/jetty-9/index.html.",
               "client-connector-initial-idle-time": "The initial idle time (in milliseconds) that client connections are allowed to be idle before the security server starts closing them. Value of 0 means that an infinite idle time is allowed.",
+              "client-connector-max-idle-time": "Maximum time in milliseconds that a request being processed may stay idle before the Security Server fails it; a read or write resets this time. The limit is checked only when client-connector-initial-idle-time expires, so it rounds up to a multiple of that value and has no effect if that value is 0. The value 0 means no limit, but a stalled read or write still fails after client-connector-initial-idle-time.",
               "client-timeout": "Signing timeout in milliseconds.",
               "client-httpclient-so-linger": "The SO_LINGER time (in seconds) at the service consuming security server end for connections between security servers. A value larger than 0 means that upon closing a connection, the system will allow SO_LINGER seconds for the transmission and acknowledgement of all data written to the peer, at which point the socket is closed gracefully. Upon reaching the linger timeout, the socket is closed forcefully, with a TCP RST. Enabling the option with a timeout of zero does a forceful close immediately. Value of -1 disables the forceful close.",
               "client-httpclient-timeout": "The maximum time (SO_TIMEOUT, in milliseconds) that connections from a service consuming security server to a service providing security server are allowed to wait for a response before the consumer end httpclient gives up. Value of 0 means that an infinite wait time is allowed. This does not affect idle connections.",
@@ -1239,10 +1241,12 @@
               "client-idle-connection-monitor-timeout": "The minimum time (in milliseconds) that a pooled connection must be unused (idle) before it can be removed from the pool. Note that removal from the pool also depends on how often the connection monitor runs. This option requires the connection monitor to be enabled to have any effect.",
               "client-use-idle-connection-monitor": "Should the idle connection monitor be used to clean up idle and expired connections from the connection pool.",
               "fastest-connecting-ssl-uri-cache-period": "When a service consumer's security server finds the fastest responding service providing security server, how long the result should be kept in the TLS session cache? 0 to disable.",
+              "fastest-connecting-ssl-uri-unusable-period": "How long a server proxy address that failed a TLS handshake stays out of address selection. Duration, for example 180s; a number without a unit is seconds. A value below 1 second disables the exclusion.",
               "use-fastest-connecting-ssl-socket-autoclose": "On TLS connections between security servers, should the underlying TCP-layer connection (socket) be closed on the service consumer end when the TLS layer connection is terminated.",
               "client-tls-protocols": "TLS protocols (comma-separated list) enabled on the client-side interfaces (for both incoming and outgoing requests). For backward compatibility TLSv1.1 is still supported on the client-side interfaces for outgoing requests (since version 6.7)",
               "client-tls-ciphers": "TLS ciphers (comma-separated list) enabled on the client-side interfaces (for both incoming and outgoing requests). (since version 6.7)",
-              "pool-enable-connection-reuse": "Allow pooled connections between security servers to be used more than once on the client side. The service provider end of the connections has to have the setting server-support-clients-pooled-connections=true for the pooling to work between a provider and consumer security servers."
+              "pool-enable-connection-reuse": "Allow pooled connections between security servers to be used more than once on the client side. The service provider end of the connections has to have the setting server-support-clients-pooled-connections=true for the pooling to work between a provider and consumer security servers.",
+              "enable-request-retry": "If true, the client proxy retries a failed request: it tries another server proxy address after a TLS handshake failure and, for Dataspace requests, another Security Server when nothing was sent yet. If false, the first failure fails the request."
             },
             "server": {
               "listen-address": "IP address on which the service provider's security server listens for connections from the service client's security servers. The value 0.0.0.0 allows listening on all IPv4 interfaces.",
@@ -1310,6 +1314,21 @@
               "enabled": "Enable the proxy gRPC server.",
               "listen-address": "IP address on which the proxy gRPC server listens.",
               "port": "The (localhost) port where the proxy gRPC server binds to. Used for communicating with xroad-signer and xroad-monitor."
+            },
+            "dsp": {
+              "cache": {
+                "margin": "How long before a cached entry expires it is treated as expired, so that a token is reloaded before it can run out during a request. Duration, for example 5s. The value must not be negative."
+              }
+            },
+            "agreement-token": {
+              "issuer": "Value of the iss claim that the Security Server puts in the agreement tokens it issues. The verifying server proxy requires the same value.",
+              "audience": "Value of the aud claim that the Security Server puts in the agreement tokens it issues. The verifying server proxy requires the same value.",
+              "token-ttl": "How long an agreement token is valid after it is issued. Duration, for example 60s. The value must be above 0.",
+              "key-refresh-interval": "How often the proxy reloads the agreement token signing keys from the secret store. A new signing key starts signing within two refresh intervals. Duration, for example 30s. The value must be above 0.",
+              "max-key-age": "How old the newest agreement token signing key may get before the proxy rotates it automatically. Duration, for example P30D. The value 0 disables automatic rotation. A non-zero value must be longer than key-refresh-interval, otherwise the proxy does not start.",
+              "key-retention": "How long the proxy keeps an agreement token signing key after it stops signing, before it deletes the key. Duration, for example P1D. The value 0 keeps all keys. A non-zero value must be at least 10 times token-ttl, and at least 3 times key-refresh-interval plus token-ttl plus expiry-leeway. Otherwise the proxy does not start.",
+              "expiry-leeway": "Clock-skew allowance: how long after its expiry the verifier still accepts an agreement token. Duration, for example 5s. The value must not be negative.",
+              "grant-lookup-deadline": "Deadline for the control-plane grant lookup when a data flow starts. Duration, for example 5s. The value must be above 0."
             }
           },
           "signer": {
@@ -1354,7 +1373,8 @@
               "iterations": "Argon2 iteration count used when hashing token PINs.",
               "memory-kb": "Argon2 memory cost in kilobytes used when hashing token PINs.",
               "parallelism": "Argon2 parallelism degree used when hashing token PINs.",
-              "hash-length": "Output hash length in bytes used when hashing token PINs."
+              "hash-length": "Output hash length in bytes used when hashing token PINs.",
+              "salt-length": "Length in bytes of the random salt used when hashing token PINs. Allowed values: 8 to 64."
             }
           },
           "configuration-client": {

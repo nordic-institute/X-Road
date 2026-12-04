@@ -143,14 +143,15 @@ export const useUser = defineStore('user', {
     },
 
     async fetchSessionStatus() {
+      const appState = useAppState();
       return api
         .get<SessionStatus>('/notifications/session-status')
         .then((res) => {
-          useAppState().setSessionAlive(res?.data?.valid ?? false);
+          appState.setSessionAlive(res?.data?.valid ?? false);
           return res;
         })
         .catch((err) => {
-          useAppState().setSessionAlive(false);
+          appState.setSessionAlive(false);
           throw err;
         });
     },

@@ -25,10 +25,18 @@
  * THE SOFTWARE.
  */
 
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { page } from 'vitest/browser';
+import { HttpResponse } from 'msw';
 import { renderRoute } from '../setup/render-route';
 import { specHttp, validateBody } from '../setup/spec-http';
+import {
+  createGatedPollingServer,
+  holdReads,
+  restoreRealTimersAfterEach,
+  startFakeIntervalTimers,
+  type GatedPollingServer,
+} from '../setup/gated-polling-server';
 import { Permissions } from '@/global';
 import type { MaintenanceMode } from '@/openapi-types';
 import type { ConfigurablePropertyDto } from '@niis/shared-ui';
@@ -487,5 +495,89 @@ describe('System Parameters — restart warning lists service names (Browser Mod
     await expect.element(restartIcon('proxy-ui-api', 'xroad.proxy-ui-api.rate-limit-requests-per-second')).toBeVisible();
     expect(restartIcon('proxy-ui-api', 'xroad.proxy-ui-api.rate-limit-delay-after-requests').query()).toBeNull();
     expect(restartIcon('message-log-archiver', 'xroad.message-log-archiver.max-filesize').query()).toBeNull();
+  });
+});
+
+describe('System Parameters — maintenance mode polling (Browser Mode)', () => {
+  restoreRealTimersAfterEach();
+
+  type ServerState = GatedPollingServer<MaintenanceMode>;
+
+  async function renderWithServer(initial: MaintenanceMode) {
+    startFakeIntervalTimers();
+    const server: ServerState = createGatedPollingServer(initial);
+    const rendered = await renderRoute('/settings/system-parameters', {
+      permissions: systemParamPermissions,
+      msw: [
+        specHttp.untyped.get('/api/v1/system/maintenance-mode', async () => {
+          server.reads++;
+          await server.gate;
+          return server.status === 'error' ? HttpResponse.json({ status: 500 }, { status: 500 }) : HttpResponse.json(server.status);
+        }),
+        propertiesHandler,
+      ],
+    });
+    const toggle = page.getByTestId('maintenance-mode-switch').getByRole('checkbox');
+    await expect.element(toggle).toBeDisabled();
+    return { ...rendered, server };
+  }
+
+  it('re-reads the status every 10 seconds while a change is pending and stops once it ends', async () => {
+    const { server } = await renderWithServer({ status: 'PENDING_ENABLE_MAINTENANCE_MODE', is_management_services_provider: false });
+    const readsAfterLoad = server.reads;
+
+    await vi.advanceTimersByTimeAsync(9_999);
+    expect(server.reads).toBe(readsAfterLoad);
+
+    server.status = { status: 'ENABLED_MAINTENANCE_MODE', is_management_services_provider: false };
+    await vi.advanceTimersByTimeAsync(1);
+    await expect.poll(() => server.reads).toBe(readsAfterLoad + 1);
+
+    const readsAfterSwitch = server.reads;
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(server.reads).toBe(readsAfterSwitch);
+  });
+
+  it('does not start a read while a previous one is still in flight', async () => {
+    const { server } = await renderWithServer({ status: 'PENDING_DISABLE_MAINTENANCE_MODE', is_management_services_provider: false });
+    const readsAfterLoad = server.reads;
+    const release = holdReads(server);
+
+    await vi.advanceTimersByTimeAsync(10_000);
+    await expect.poll(() => server.reads).toBe(readsAfterLoad + 1);
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(server.reads).toBe(readsAfterLoad + 1);
+
+    release();
+    await expect
+      .poll(async () => {
+        await vi.advanceTimersByTimeAsync(10_000);
+        return server.reads;
+      })
+      .toBeGreaterThanOrEqual(readsAfterLoad + 2);
+  });
+
+  it('shows the error and keeps polling after a failed read', async () => {
+    const { server } = await renderWithServer({ status: 'PENDING_ENABLE_MAINTENANCE_MODE', is_management_services_provider: false });
+    const readsAfterLoad = server.reads;
+    server.status = 'error';
+
+    await vi.advanceTimersByTimeAsync(10_000);
+    await expect.poll(() => server.reads).toBe(readsAfterLoad + 1);
+    await expect.element(page.getByTestId('contextual-alert')).toBeVisible();
+
+    await vi.advanceTimersByTimeAsync(10_000);
+    await expect.poll(() => server.reads).toBe(readsAfterLoad + 2);
+  });
+
+  it('stops polling when the view is unmounted', async () => {
+    const { router, server } = await renderWithServer({ status: 'PENDING_ENABLE_MAINTENANCE_MODE', is_management_services_provider: false });
+    await router.push('/forbidden');
+    await expect.poll(() => page.getByTestId('system-parameters-tab-view').query()).toBeNull();
+    const readsAfterUnmount = server.reads;
+
+    await vi.advanceTimersByTimeAsync(60_000);
+
+    expect(server.reads).toBe(readsAfterUnmount);
   });
 });

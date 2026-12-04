@@ -2,7 +2,7 @@
 
 **X-ROAD 8**
 
-Version: 1.8
+Version: 1.9
 Doc. ID: IG-SS-8
 
 ---
@@ -20,6 +20,7 @@ Doc. ID: IG-SS-8
 | 26.11.2026 | 1.6     | Update network diagram and port listings, add the table of network interface ports | Petteri Kivimäki  |
 | 23.11.2026 | 1.7     | Added section 2.9 about installing an external operational monitoring              | Eneli Reimets     |
 | 27.11.2026 | 1.8     | One memory figure (5 GiB), dataspace units in the post-installation check, registered address rule          | Andres Rosenthal  |
+| 01.12.2026 | 1.9     | Added the installer script port keys and the fixed-after-binding port rule         | Justas Samuolis   |
 
 ## License
 
@@ -366,6 +367,8 @@ The DIDs carry the address under which the Security Server is registered, togeth
 
 The ports are chosen once, on the first installation, before the services start. A DID cannot change its port after it is bound, so the installation never asks for the ports again and never changes them later.
 
+The identity hub (`xroad-ds-identity-hub`) listens on the stored DID port, and the control plane (`xroad-ds-control-plane`) listens on the stored DSP port. Each service reads its key when it starts. When a key has no row, the service uses the default port.
+
 Each port must be a number from 1024 to 65535, and the DID port must differ from the DSP port. Leading zeros are ignored (`08183` is `8183`). A port that equals its default is not stored, because a missing row means the default. A port that differs from its default is stored in the `serverconf` database as the key `xroad.dsp.did-port` or `xroad.dsp.dsp-port`, before the identity hub, the control plane and the admin service (`xroad-ds-identity-hub`, `xroad-ds-control-plane`, `xroad-proxy-ui-api`) start. The installation stops with an error when a port cannot be stored, or when an answer is not valid. A key that already has a row keeps its value.
 
 **Ubuntu packages**
@@ -379,6 +382,17 @@ echo "xroad-proxy xroad-common/dsp-port string 8190" | sudo debconf-set-selectio
 
 A non-interactive installation without preseeded answers uses the defaults. An invalid preseeded value stops the installation.
 
+**Installer script**
+
+The Security Server installer script (`xroad-installer.sh`) asks for the two ports on a first installation. To answer them in advance, set these keys in the configuration file that you pass with `--config-file`. The file `xroad-installer.conf.sample` that comes with the installer shows both keys.
+
+| Key              | Meaning                                            | Default |
+|------------------|----------------------------------------------------|---------|
+| `XROAD_DID_PORT` | The DID port, which serves the DID documents.      | 7183    |
+| `XROAD_DSP_PORT` | The DSP port, which serves the Dataspace Protocol. | 8183    |
+
+The value rules are the same as above: a number from 1024 to 65535, and the two ports must differ. A key that is not set is asked for interactively. The script asks for the ports and applies them on the first installation only. It does not ask when the Security Server is already installed, or when the host is a secondary node.
+
 **Reinstall, upgrade and reconfigure**
 
 A reinstall, a package upgrade and `sudo dpkg-reconfigure xroad-proxy` neither ask for the ports nor change them. An upgrade from X-Road 7.8 to X-Road 8 runs the upgrade wizard, which asks for the ports once, see the [Security Server Upgrade Guide](ig-ss_x-road_v8_security_server_upgrade_guide.md#operator-choices). Changing them after the upgrade is not supported: the upgraded server is already registered, so its DIDs are bound soon after X-Road 8 starts.
@@ -391,7 +405,9 @@ sudo /usr/share/xroad/scripts/db_property.sh set xroad.dsp.dsp-port 8190 --yes
 sudo systemctl restart xroad-ds-identity-hub xroad-ds-control-plane xroad-proxy-ui-api
 ```
 
-The checks of the installation do not run for rows written by hand. Use values that follow the rules above. Changing a port after the DIDs are bound is not supported.
+The checks of the installation do not run for rows written by hand. Use values that follow the rules above.
+
+**The ports cannot change after the DIDs are bound.** This rule includes a hand edit of the stored value. The server does not block such an edit. A bound DID keeps the old DID port. Once the Security Server has published its DSP base URL, the published DSP base URL keeps the old DSP port. The identity hub and the control plane listen on the new ports, so peers cannot reach them. For a DSP port edit, the Security Server then shows the mismatch signal `dsp_base_url_mismatch` (see section [27.2](ug-ss_x-road_6_security_server_user_guide.md#272-host-status-and-mismatch-signals) of the Security Server User Guide). For a DID port edit, it shows no signal. Set the ports once, before the DIDs are bound.
 
 **Secondary nodes**
 

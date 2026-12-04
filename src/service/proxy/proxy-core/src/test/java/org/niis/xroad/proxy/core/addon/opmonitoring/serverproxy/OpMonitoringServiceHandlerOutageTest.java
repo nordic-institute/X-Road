@@ -25,6 +25,8 @@
  */
 package org.niis.xroad.proxy.core.addon.opmonitoring.serverproxy;
 
+import ee.ria.xroad.common.TestPortUtils;
+
 import com.google.protobuf.ByteString;
 import io.grpc.ConnectivityState;
 import io.grpc.Context;
@@ -59,9 +61,7 @@ import org.niis.xroad.opmonitor.client.OpMonitorRpcChannelProperties;
 import org.niis.xroad.serverconf.ServerConfProvider;
 
 import java.io.IOException;
-import java.net.InetAddress;
 import java.net.InetSocketAddress;
-import java.net.ServerSocket;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -101,8 +101,8 @@ class OpMonitoringServiceHandlerOutageTest {
     }
 
     @Test
-    void queryToClosedPortFailsWithNetworkErrorWhenTheDeadlineExpires() throws IOException {
-        var handler = handler(closedPort(), DEADLINE_MILLIS);
+    void queryToClosedPortFailsWithNetworkErrorWhenTheDeadlineExpires() {
+        var handler = handler(TestPortUtils.findRandomPort(), DEADLINE_MILLIS);
         var opMonitoringData = opMonitoringData();
 
         var elapsed = failedQuery(handler, opMonitoringData, NETWORK_ERROR_CODE).elapsed();
@@ -278,12 +278,6 @@ class OpMonitoringServiceHandlerOutageTest {
                 .pollInterval(Duration.ofMillis(10))
                 .until(() -> client.getChannel().getState(false) != ConnectivityState.READY);
         assertThat(client.getChannel().getState(false)).isNotEqualTo(ConnectivityState.READY);
-    }
-
-    private static int closedPort() throws IOException {
-        try (var socket = new ServerSocket(0, 1, InetAddress.getByName(LOOPBACK))) {
-            return socket.getLocalPort();
-        }
     }
 
     private int startServer(QueryBehaviour behaviour) throws IOException {
