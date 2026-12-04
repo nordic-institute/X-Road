@@ -26,7 +26,6 @@
 package org.niis.xroad.securityserver.restapi.service;
 
 import ee.ria.xroad.common.identifier.ClientId;
-import ee.ria.xroad.common.identifier.SecurityServerId;
 import ee.ria.xroad.common.identifier.XRoadId;
 import ee.ria.xroad.common.message.RestMessage;
 
@@ -52,18 +51,10 @@ class DiagnosticRestRequestEncoder {
         if (targetClientId.getSubsystemCode() == null) {
             throw XrdRuntimeException.systemException(INVALID_REQUEST, "Target client subsystem is required");
         }
-        return "/r%d/%s/listMethods".formatted(RestMessage.PROTOCOL_VERSION, encodeId(targetClientId));
+        return "/r%d/%s/listMethods".formatted(RestMessage.PROTOCOL_VERSION, headerValue(targetClientId));
     }
 
-    String clientHeaderValue(ClientId clientId) {
-        return encodeId(clientId);
-    }
-
-    String securityServerHeaderValue(SecurityServerId securityServerId) {
-        return encodeId(securityServerId);
-    }
-
-    private String encodeId(XRoadId id) {
+    String headerValue(XRoadId id) {
         return Stream.concat(Stream.of(id.getXRoadInstance()), Arrays.stream(id.getFieldsForStringFormat()))
                 .filter(Objects::nonNull)
                 .map(DiagnosticRestRequestEncoder::encodePart)

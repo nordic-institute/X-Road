@@ -96,6 +96,7 @@ public class GrantedAuthorityMapperTest {
             assertTrue(containsPermission(result, Role.XROAD_SYSTEM_ADMINISTRATOR.getGrantedAuthorityName()));
             assertTrue(containsPermission(result, Role.XROAD_SECURITYSERVER_OBSERVER.getGrantedAuthorityName()));
             assertTrue(containsPermission(result, PERMISSION_ACTIVATE_DEACTIVATE_TOKEN));
+            assertTrue(containsPermission(result, PERMISSION_DIAGNOSTICS_CONNECTION_TEST));
         }
 
     }

@@ -740,11 +740,13 @@ public class DiagnosticsApiControllerTest extends AbstractApiControllerTestConte
     @Test
     public void observerCannotRunTheConnectionTestButCanReadOtherDiagnostics() {
         actAs(Role.XROAD_SECURITYSERVER_OBSERVER);
-        when(proxyRpcClient.getAddOnStatus()).thenReturn(new AddOnStatusDiagnostics(true, true));
+        final Instant prevUpdate = Instant.now().truncatedTo(ChronoUnit.MILLIS);
+        when(confClientRpcClient.getStatus()).thenReturn(
+                createDiagnosticsStatus(DiagnosticStatus.OK, prevUpdate, prevUpdate.plus(1, ChronoUnit.HOURS)));
 
         assertThrows(AccessDeniedException.class, () -> diagnosticsApiController.getOtherSecurityServerStatus("REST",
                 "DEV:COM:4321", "DEV:COM:1234:MANAGEMENT", "DEV:COM:1234:SS0"));
-        assertEquals(HttpStatus.OK, diagnosticsApiController.getAddOnDiagnostics().getStatusCode());
+        assertEquals(HttpStatus.OK, diagnosticsApiController.getGlobalConfDiagnostics().getStatusCode());
     }
 
     private static void actAs(Role role) {

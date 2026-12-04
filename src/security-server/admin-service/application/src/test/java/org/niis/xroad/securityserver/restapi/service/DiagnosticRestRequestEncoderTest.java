@@ -51,27 +51,27 @@ class DiagnosticRestRequestEncoderTest {
     }
 
     @Test
-    void clientHeaderValueEncodesEachPartOfSubsystemForm() {
+    void headerValueEncodesEachPartOfSubsystemForm() {
         var client = ClientId.Conf.create("I" + SPECIAL, "C" + SPECIAL, "M" + SPECIAL, "S" + SPECIAL);
 
-        assertThat(DiagnosticRestRequestEncoder.clientHeaderValue(client))
+        assertThat(DiagnosticRestRequestEncoder.headerValue(client))
                 .isEqualTo("I" + SPECIAL_ENCODED + "/C" + SPECIAL_ENCODED + "/M" + SPECIAL_ENCODED
                         + "/S" + SPECIAL_ENCODED);
     }
 
     @Test
-    void clientHeaderValueEncodesEachPartOfMemberForm() {
+    void headerValueEncodesEachPartOfMemberForm() {
         var client = ClientId.Conf.create("I" + SPECIAL, "C" + SPECIAL, "M" + SPECIAL);
 
-        assertThat(DiagnosticRestRequestEncoder.clientHeaderValue(client))
+        assertThat(DiagnosticRestRequestEncoder.headerValue(client))
                 .isEqualTo("I" + SPECIAL_ENCODED + "/C" + SPECIAL_ENCODED + "/M" + SPECIAL_ENCODED);
     }
 
     @Test
-    void securityServerHeaderValueEncodesEachPart() {
+    void headerValueEncodesEachPartOfSecurityServerId() {
         var securityServer = SecurityServerId.Conf.create("I" + SPECIAL, "C" + SPECIAL, "M" + SPECIAL, "S" + SPECIAL);
 
-        assertThat(DiagnosticRestRequestEncoder.securityServerHeaderValue(securityServer))
+        assertThat(DiagnosticRestRequestEncoder.headerValue(securityServer))
                 .isEqualTo("I" + SPECIAL_ENCODED + "/C" + SPECIAL_ENCODED + "/M" + SPECIAL_ENCODED
                         + "/S" + SPECIAL_ENCODED);
     }
@@ -85,21 +85,21 @@ class DiagnosticRestRequestEncoderTest {
     }
 
     @Test
-    void clientHeaderValueEncodesPartsThatAreOnlyDots() {
+    void headerValueEncodesClientPartsThatAreOnlyDots() {
         var subsystemForm = ClientId.Conf.create(".", "..", ".", "..");
         var memberForm = ClientId.Conf.create("..", ".", "..");
 
-        assertThat(DiagnosticRestRequestEncoder.clientHeaderValue(subsystemForm))
+        assertThat(DiagnosticRestRequestEncoder.headerValue(subsystemForm))
                 .isEqualTo("%2E/%2E%2E/%2E/%2E%2E");
-        assertThat(DiagnosticRestRequestEncoder.clientHeaderValue(memberForm))
+        assertThat(DiagnosticRestRequestEncoder.headerValue(memberForm))
                 .isEqualTo("%2E%2E/%2E/%2E%2E");
     }
 
     @Test
-    void securityServerHeaderValueEncodesPartsThatAreOnlyDots() {
+    void headerValueEncodesSecurityServerPartsThatAreOnlyDots() {
         var securityServer = SecurityServerId.Conf.create("..", ".", "..", ".");
 
-        assertThat(DiagnosticRestRequestEncoder.securityServerHeaderValue(securityServer))
+        assertThat(DiagnosticRestRequestEncoder.headerValue(securityServer))
                 .isEqualTo("%2E%2E/%2E/%2E%2E/%2E");
     }
 

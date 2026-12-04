@@ -25,6 +25,7 @@
  */
 package org.niis.xroad.securityserver.restapi.service;
 
+import jakarta.annotation.Nullable;
 import lombok.experimental.UtilityClass;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.http.HttpStatus;
@@ -35,6 +36,7 @@ import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.function.Supplier;
 
 import static org.niis.xroad.common.core.exception.ErrorCode.SERVICE_RESPONSE_ERROR;
@@ -51,32 +53,30 @@ class DiagnosticRestReplyMapper {
     /**
      * The body supplier is called only for a non-200 reply that has a non-blank X-Road-Error header.
      */
-    ConnectionStatus toConnectionStatus(int httpStatus, String xRoadErrorHeader, Supplier<String> body) {
+    ConnectionStatus toConnectionStatus(int httpStatus, @Nullable String xRoadErrorHeader, Supplier<String> body) {
         if (httpStatus == HttpStatus.SC_OK) {
             return ConnectionStatus.ok();
         }
-        if (StringUtils.isNotBlank(xRoadErrorHeader)) {
-            var xRoadError = parseXRoadError(body.get());
-            if (xRoadError != null) {
-                return xRoadError;
-            }
-        }
-        return ConnectionStatus.error(SERVICE_RESPONSE_ERROR.code(), List.of(String.valueOf(httpStatus)));
+        return Optional.ofNullable(xRoadErrorHeader)
+                .filter(StringUtils::isNotBlank)
+                .flatMap(_ -> parseXRoadError(body.get()))
+                .orElseGet(() -> ConnectionStatus.error(SERVICE_RESPONSE_ERROR.code(), List.of(String.valueOf(httpStatus))));
     }
 
-    private ConnectionStatus parseXRoadError(String body) {
+    private Optional<ConnectionStatus> parseXRoadError(@Nullable String body) {
         if (body == null) {
-            return null;
+            return Optional.empty();
         }
         try {
             JsonNode json = MAPPER.readTree(body);
-            if (!json.has("type")) {
-                return null;
+            String type = json.path("type").asString("");
+            if (StringUtils.isBlank(type)) {
+                return Optional.empty();
             }
             List<String> metadata = json.has("message") ? List.of(json.get("message").asString()) : List.of();
-            return ConnectionStatus.error(json.get("type").asString(), metadata);
+            return Optional.of(ConnectionStatus.error(type, metadata));
         } catch (JacksonException _) {
-            return null;
+            return Optional.empty();
         }
     }
 }

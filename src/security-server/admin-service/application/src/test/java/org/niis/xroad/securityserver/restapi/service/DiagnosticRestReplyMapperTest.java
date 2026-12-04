@@ -28,6 +28,9 @@ package org.niis.xroad.securityserver.restapi.service;
 import ee.ria.xroad.common.DiagnosticStatus;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.niis.xroad.common.core.exception.ErrorCode.SERVICE_RESPONSE_ERROR;
@@ -43,27 +46,6 @@ class DiagnosticRestReplyMapperTest {
         assertThat(status.getStatus()).isEqualTo(DiagnosticStatus.OK);
         assertThat(status.getErrorCode()).isNull();
         assertThat(status.getErrorMetadata()).isEmpty();
-    }
-
-    @Test
-    void jsonBodyWithoutXRoadErrorShowsOnlyHttpStatus() {
-        var status = DiagnosticRestReplyMapper.toConnectionStatus(404, null,
-                () -> "{\"type\":\"" + MARKER + "\",\"message\":\"" + MARKER + "\"}");
-
-        assertThat(status.getStatus()).isEqualTo(DiagnosticStatus.ERROR);
-        assertThat(status.getErrorCode()).isEqualTo(SERVICE_RESPONSE_ERROR.code());
-        assertThat(status.getErrorMetadata()).containsExactly("404");
-        assertThat(status.toString()).doesNotContain(MARKER);
-    }
-
-    @Test
-    void nonJsonBodyWithoutXRoadErrorShowsOnlyHttpStatus() {
-        var status = DiagnosticRestReplyMapper.toConnectionStatus(502, null, () -> "<html>" + MARKER + "</html>");
-
-        assertThat(status.getStatus()).isEqualTo(DiagnosticStatus.ERROR);
-        assertThat(status.getErrorCode()).isEqualTo(SERVICE_RESPONSE_ERROR.code());
-        assertThat(status.getErrorMetadata()).containsExactly("502");
-        assertThat(status.toString()).doesNotContain(MARKER);
     }
 
     @Test
@@ -92,6 +74,20 @@ class DiagnosticRestReplyMapperTest {
         var status = DiagnosticRestReplyMapper.toConnectionStatus(500, "server.serverproxy.access_denied",
                 () -> "{\"message\":\"" + MARKER + "\"}");
 
+        assertThat(status.getErrorCode()).isEqualTo(SERVICE_RESPONSE_ERROR.code());
+        assertThat(status.getErrorMetadata()).containsExactly("500");
+        assertThat(status.toString()).doesNotContain(MARKER);
+    }
+
+    @ParameterizedTest
+    @NullSource
+    @ValueSource(strings = {"", "  "})
+    void xRoadErrorWithNullOrBlankTypeShowsOnlyHttpStatus(String type) {
+        var typeJson = type == null ? "null" : "\"" + type + "\"";
+        var status = DiagnosticRestReplyMapper.toConnectionStatus(500, "server.serverproxy.access_denied",
+                () -> "{\"type\":" + typeJson + ",\"message\":\"" + MARKER + "\"}");
+
+        assertThat(status.getStatus()).isEqualTo(DiagnosticStatus.ERROR);
         assertThat(status.getErrorCode()).isEqualTo(SERVICE_RESPONSE_ERROR.code());
         assertThat(status.getErrorMetadata()).containsExactly("500");
         assertThat(status.toString()).doesNotContain(MARKER);

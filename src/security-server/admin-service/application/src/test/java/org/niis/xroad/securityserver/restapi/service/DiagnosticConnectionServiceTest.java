@@ -72,6 +72,7 @@ import java.nio.channels.UnresolvedAddressException;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 
 import static ee.ria.xroad.common.util.MimeUtils.HEADER_ERROR;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -519,6 +520,38 @@ class DiagnosticConnectionServiceTest {
             assertThat(status.getErrorCode()).isEqualTo(SERVICE_RESPONSE_ERROR.code());
             assertThat(status.getErrorMetadata()).containsExactly("302");
             assertThat(requestCount).hasValue(1);
+        } finally {
+            stub.stop(0);
+        }
+    }
+
+    @Test
+    void getOtherSecurityServerStatusWithRestSendsEncodedPathAndClientHeaderAsReceivedByServer() throws Exception {
+        var received = new AtomicReference<String>();
+        var receivedClientHeader = new AtomicReference<String>();
+        HttpServer stub = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
+        stub.createContext("/", exchange -> {
+            received.set(exchange.getRequestURI().getRawPath());
+            receivedClientHeader.set(exchange.getRequestHeaders().getFirst("X-Road-Client"));
+            exchange.sendResponseHeaders(200, -1);
+            exchange.close();
+        });
+        stub.start();
+        try {
+            KeyManager keyManager = mock(KeyManager.class);
+            when(vaultKeyProvider.getKeyManager()).thenReturn(keyManager);
+            when(adminServiceProperties.getProxyServerUrl())
+                    .thenReturn("http://" + stub.getAddress().getHostString() + ":" + stub.getAddress().getPort());
+            when(adminServiceProperties.getProxyServerConnectTimeout()).thenReturn(5000);
+            when(adminServiceProperties.getProxyServerSocketTimeout()).thenReturn(5000);
+            var client = ClientId.Conf.create("DEV", "COM", "222/?#% x", "..");
+            var target = ClientId.Conf.create("DEV", ".", "222 a/b?c#d%e", "MANAGEMENT");
+
+            var status = service.getOtherSecurityServerStatus(ServiceProtocolType.REST, client, target, SECURITY_SERVER_ID);
+
+            assertThat(status.getStatus()).isEqualTo(DiagnosticStatus.OK);
+            assertThat(received).hasValue("/r1/DEV/%2E/222%20a%2Fb%3Fc%23d%25e/MANAGEMENT/listMethods");
+            assertThat(receivedClientHeader).hasValue("DEV/COM/222%2F%3F%23%25%20x/%2E%2E");
         } finally {
             stub.stop(0);
         }
