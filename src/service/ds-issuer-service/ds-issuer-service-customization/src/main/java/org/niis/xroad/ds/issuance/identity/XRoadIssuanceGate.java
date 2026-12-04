@@ -37,8 +37,8 @@ import static org.niis.xroad.ds.issuance.identity.XRoadIssuanceGateExtension.NAM
 /**
  * Decorator over EDC's {@link DcpIssuerService} that refuses every DCP (Decentralized Claims Protocol)
  * credential request while the issuer identity is unbound, read live from a {@link BoundIssuerIdentityHolder}.
- * Refusing to issue is a direct rule here, not a side effect of {@link XRoadStatusListCredentialPublisher}'s
- * own refusal: a credential request that needs no statuslist entry would otherwise still succeed while unbound.
+ * Refusing to issue is a direct rule here, not a side effect of the statuslist publisher: the publisher does
+ * not refuse while unbound, and a credential request that needs no statuslist entry would otherwise still succeed.
  */
 @RequiredArgsConstructor
 public class XRoadIssuanceGate implements DcpIssuerService {
