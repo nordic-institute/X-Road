@@ -12,6 +12,7 @@ dependencies {
   implementation(project(":service:auxiliary-service:auxiliary-service-rpc-client"))
   implementation(project(":service:configuration-client:configuration-client-rpc-client"))
 
+  testImplementation(project(":common:common-test"))
   testImplementation(libs.assertj.core)
   testImplementation(libs.mockito.jupiter)
   testImplementation(testFixtures(project(":lib:properties-core")))

@@ -26,33 +26,22 @@
 
 package ee.ria.xroad.common.util;
 
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
+import org.niis.xroad.test.FixedTimeUtilsClock;
 
-import java.time.Clock;
-import java.time.Instant;
-import java.time.ZoneOffset;
+import static org.assertj.core.api.Assertions.assertThat;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertTrue;
+@FixedTimeUtilsClock("2023-10-06T06:05:42Z")
+class BackupUtilsTest {
 
-public class BackupUtilsTest {
-    private static final int EPOCH_SECONDS = 1696572342; // 2023-10-06T06:05:42 UTC
-
-    @Before
-    public void setClock() {
-        TimeUtils.setClock(Clock.fixed(Instant.ofEpochSecond(EPOCH_SECONDS), ZoneOffset.UTC));
+    @Test
+    void generateBackupFileNameMatchesExpectedFormat() {
+        assertThat(BackupUtils.generateBackupFileName()).isEqualTo("conf_backup_20231006-060542.gpg");
     }
 
     @Test
-    public void generateBackupFileNameMatchesExpectedFormat() {
-        assertEquals("conf_backup_20231006-060542.gpg", BackupUtils.generateBackupFileName());
-    }
-
-    @Test
-    public void generateBackupFileNameIsUniquePerSecond() {
-        TimeUtils.setClock(Clock.fixed(Instant.ofEpochSecond(EPOCH_SECONDS + 1), ZoneOffset.UTC));
-
-        assertTrue(BackupUtils.generateBackupFileName().endsWith("20231006-060543.gpg"));
+    @FixedTimeUtilsClock("2023-10-06T06:05:43Z")
+    void generateBackupFileNameIsUniquePerSecond() {
+        assertThat(BackupUtils.generateBackupFileName()).endsWith("20231006-060543.gpg");
     }
 }
