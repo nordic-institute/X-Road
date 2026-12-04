@@ -170,7 +170,8 @@ class MemberClaimProvisioningFlowTest {
         var credentialStateLookup = mock(CredentialStateLookup.class);
         service = new IdentityHubProvisioningGrpcService(spiedParticipantContextService, memberIdConfig,
                 mock(CredentialRequestManager.class),
-                credentialStateLookup, mock(DidResolverRegistry.class), new RpcResponseHandler(), monitor);
+                credentialStateLookup, mock(HolderDataLeftovers.class), mock(DidResolverRegistry.class),
+                new RpcResponseHandler(), monitor);
 
         when(delegate.createToken(anyString(), anyMap(), any()))
                 .thenReturn(Result.success(TokenRepresentation.Builder.newInstance().token("outer-jwt").build()));

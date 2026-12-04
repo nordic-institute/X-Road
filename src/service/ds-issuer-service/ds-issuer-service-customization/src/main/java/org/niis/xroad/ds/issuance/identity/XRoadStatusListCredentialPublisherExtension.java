@@ -55,7 +55,8 @@ import static org.niis.xroad.ds.issuance.identity.XRoadStatusListCredentialPubli
  * Registers EDC's {@link LocalCredentialPublisher} as the {@link StatusListCredentialPublisher}, and mounts
  * EDC's {@link StatusListCredentialController} on the {@code statuslist} port and path EDC's own {@code
  * LocalStatusListCredentialPublisherExtension} would have used. Both read the status list base URL of the
- * bound issuer identity on each call, and fail with a 503 while no identity is bound.
+ * bound issuer identity on each call. While no identity is bound, the controller answers 503 and the
+ * publisher's {@code publicUrl} throws.
  *
  * <p>That upstream extension must stay excluded ({@code xroad.edc.boot.excluded-service-extensions}): its base
  * URL is {@code http://} or set once at boot, and the issuer host is bound after boot.
@@ -89,10 +90,6 @@ public class XRoadStatusListCredentialPublisherExtension implements ServiceExten
 
     @Configuration
     private StatusListCredentialEndpointConfig config;
-
-    XRoadStatusListCredentialPublisherExtension(BoundIssuerIdentityHolder holder) {
-        this.holder = holder;
-    }
 
     @Override
     public String name() {

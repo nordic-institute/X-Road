@@ -54,6 +54,9 @@ import org.eclipse.edc.token.spi.TokenValidationService;
 import org.jetbrains.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.niis.xroad.ds.issuance.membership.MembershipTestSupport;
 import org.niis.xroad.ds.issuance.membership.MembershipVerificationFailureReason;
 import org.niis.xroad.ds.issuance.membership.XRoadMembershipAttestationExtension;
@@ -70,6 +73,7 @@ import java.util.Date;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -141,13 +145,8 @@ class XRoadMembershipAttestationWiringTest {
 
     @Test
     void extensionRegistersXRoadsFactoryAndAcceptsTheHolderDefinition(ServiceExtensionContext context, ObjectFactory factory) {
-        var sourceRegistry = new AttestationPipelineImpl(mock(AttestationDefinitionStore.class));
         var validatorRegistry = new AttestationDefinitionValidatorRegistryImpl();
-        registerCollaborators(context, sourceRegistry, validatorRegistry, mock(GlobalConfProvider.class),
-                mock(TokenValidationService.class), mock(IdentityHubParticipantContextService.class), Clock.systemUTC());
-
-        var extension = factory.constructInstance(XRoadMembershipAttestationExtension.class);
-        extension.initialize(context);
+        initialisedPipeline(context, factory, validatorRegistry);
 
         assertThat(validatorRegistry.validateDefinition(holderDefinition()).succeeded()).isTrue();
     }
@@ -203,34 +202,31 @@ class XRoadMembershipAttestationWiringTest {
                 .containsEntry("memberCode", "SS0");
     }
 
-    @Test
-    void requestWithoutTheSelfIssuedTokenClaimsFailsClosedWithClaimMissing(ServiceExtensionContext context,
-                                                                         ObjectFactory factory) {
-        var pipeline = initialisedPipeline(context, factory);
+    @ParameterizedTest
+    @MethodSource("claimsWithoutAMemberClaim")
+    void requestWithoutAUsableMemberClaimFailsClosedWithClaimMissing(Map<String, ClaimToken> claimTokens,
+                                                                     ServiceExtensionContext context,
+                                                                     ObjectFactory factory) {
+        var pipeline = initialisedPipeline(context, factory, new AttestationDefinitionValidatorRegistryImpl());
 
-        var result = pipeline.evaluate(Set.of(ATTESTATION_ID), holderAttestationContext(Map.of()));
-
-        assertThat(result.failed()).isTrue();
-        assertThat(result.getFailureDetail()).contains(MembershipVerificationFailureReason.CLAIM_MISSING.name());
-    }
-
-    @Test
-    void claimUnderTheLegacyJwtKeyOnlyFailsClosedWithClaimMissing(ServiceExtensionContext context,
-                                                                  ObjectFactory factory) {
-        var pipeline = initialisedPipeline(context, factory);
-
-        var result = pipeline.evaluate(Set.of(ATTESTATION_ID),
-                holderAttestationContext(Map.of("jwt", outerToken("any.compact.jws"))));
+        var result = pipeline.evaluate(Set.of(ATTESTATION_ID), holderAttestationContext(claimTokens));
 
         assertThat(result.failed()).isTrue();
         assertThat(result.getFailureDetail()).contains(MembershipVerificationFailureReason.CLAIM_MISSING.name());
     }
 
-    private static AttestationPipelineImpl initialisedPipeline(ServiceExtensionContext context, ObjectFactory factory) {
+    private static Stream<Arguments> claimsWithoutAMemberClaim() {
+        return Stream.of(
+                Arguments.of(Map.of()),
+                Arguments.of(Map.of("jwt", outerToken("any.compact.jws"))));
+    }
+
+    private static AttestationPipelineImpl initialisedPipeline(ServiceExtensionContext context, ObjectFactory factory,
+                                                               AttestationDefinitionValidatorRegistry validatorRegistry) {
         var definitionStore = mock(AttestationDefinitionStore.class);
         when(definitionStore.resolveDefinition(PARTICIPANT_CONTEXT_ID, ATTESTATION_ID)).thenReturn(holderDefinition());
         var pipeline = new AttestationPipelineImpl(definitionStore);
-        registerCollaborators(context, pipeline, new AttestationDefinitionValidatorRegistryImpl(),
+        registerCollaborators(context, pipeline, validatorRegistry,
                 mock(GlobalConfProvider.class), mock(TokenValidationService.class),
                 mock(IdentityHubParticipantContextService.class), Clock.systemUTC());
         factory.constructInstance(XRoadMembershipAttestationExtension.class).initialize(context);

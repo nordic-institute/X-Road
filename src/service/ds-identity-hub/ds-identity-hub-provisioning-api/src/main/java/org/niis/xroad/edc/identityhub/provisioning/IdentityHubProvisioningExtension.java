@@ -27,8 +27,10 @@
 package org.niis.xroad.edc.identityhub.provisioning;
 
 import org.eclipse.edc.iam.did.spi.resolution.DidResolverRegistry;
+import org.eclipse.edc.identityhub.spi.credential.request.store.HolderCredentialRequestStore;
 import org.eclipse.edc.identityhub.spi.participantcontext.IdentityHubParticipantContextService;
 import org.eclipse.edc.identityhub.spi.verifiablecredentials.CredentialRequestManager;
+import org.eclipse.edc.identityhub.spi.verifiablecredentials.store.CredentialOfferStore;
 import org.eclipse.edc.identityhub.spi.verifiablecredentials.store.CredentialStore;
 import org.eclipse.edc.participantcontext.spi.config.service.ParticipantContextConfigService;
 import org.eclipse.edc.runtime.metamodel.annotation.Extension;
@@ -61,6 +63,12 @@ public class IdentityHubProvisioningExtension implements ServiceExtension {
     private CredentialStore credentialStore;
 
     @Inject
+    private HolderCredentialRequestStore holderCredentialRequestStore;
+
+    @Inject
+    private CredentialOfferStore credentialOfferStore;
+
+    @Inject
     private DidResolverRegistry didResolverRegistry;
 
     @Inject
@@ -80,7 +88,8 @@ public class IdentityHubProvisioningExtension implements ServiceExtension {
     public void initialize(ServiceExtensionContext context) {
         grpcService = new IdentityHubProvisioningGrpcService(
                 participantContextService, new ParticipantMemberIdConfig(participantContextConfigService),
-                credentialRequestManager, new CredentialStateLookup(credentialStore, monitor), didResolverRegistry,
+                credentialRequestManager, new CredentialStateLookup(credentialStore, monitor),
+                new HolderDataLeftovers(holderCredentialRequestStore, credentialOfferStore), didResolverRegistry,
                 new RpcResponseHandler(), monitor);
         grpcServiceRegistry.register(grpcService);
         monitor.info("Initialized extension: " + EXTENSION_NAME);
