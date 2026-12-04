@@ -108,8 +108,7 @@ import static org.mockito.Mockito.when;
                 ParticipantValueStoreImpl.class,
                 IssuerSetUpLeaseServiceImpl.class,
                 IssuerServiceStatusServiceImpl.class,
-                IssuerKeyGuardImpl.class,
-                IssuerKeyPairReaderImpl.class
+                IssuerKeyGuardImpl.class
         }))
 @EnableScheduling
 @Execution(ExecutionMode.SAME_THREAD)
