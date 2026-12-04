@@ -38,9 +38,13 @@ import com.tngtech.archunit.lang.ArchCondition;
 import com.tngtech.archunit.lang.ConditionEvents;
 import com.tngtech.archunit.lang.SimpleConditionEvent;
 import org.niis.xroad.arch.ArchUnitSuppressionHelper;
+import org.niis.xroad.common.core.exception.XrdRuntimeException;
 
+import java.lang.reflect.Method;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Clock;
+import java.util.Arrays;
 import java.util.Collection;
 
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
@@ -51,19 +55,22 @@ import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
  * <p>A test that sets the clock by hand and does not restore it leaks the frozen time into every later
  * test in the same JVM. Use {@code @FixedTimeUtilsClock} from {@code common-test}, which restores the previous
  * clock when the test ends.
+ *
+ * <p>The rule scans test classes only. {@code @ArchUnitSuppressed("NoTimeUtilsSetClock")} exempts the annotated
+ * class itself; a nested or anonymous class inside it needs its own annotation.
  */
 public class NoTimeUtilsSetClock implements ArchRuleTest {
 
     private static final String RULE_NAME = NoTimeUtilsSetClock.class.getSimpleName();
 
-    private static final String SET_CLOCK = "setClock";
-
     private static final String REASON = """
-            A hand-set TimeUtils clock is not restored when the test ends and leaks into later tests. \
+            A direct call can leak the frozen clock into later tests. \
             Use @FixedTimeUtilsClock from common-test instead.""";
 
     @Override
     public void execute(String packagePath, ScopePathProvider scopePathProvider, Collection<String> excludedPaths) {
+        Method setClock = resolveSetClock();
+
         RootClassFolder testClassesFolder = scopePathProvider.getTestClassesPath();
         if (testClassesFolder == null) {
             return;
@@ -77,16 +84,34 @@ public class NoTimeUtilsSetClock implements ArchRuleTest {
         JavaClasses classes = ArchUtils.importAllClassesInPackage(testClassesFolder, packagePath, excludedPaths);
 
         classes()
-                .should(new NoTimeUtilsSetClockCondition())
+                .should(new NoTimeUtilsSetClockCondition(setClock))
                 .because(REASON)
                 .allowEmptyShould(true)
                 .check(classes);
     }
 
+    private static Method resolveSetClock() {
+        try {
+            return TimeUtils.class.getMethod("setClock", Clock.class);
+        } catch (NoSuchMethodException e) {
+            throw XrdRuntimeException.systemInternalError("TimeUtils.setClock(Clock) not found, update the rule", e);
+        }
+    }
+
     static class NoTimeUtilsSetClockCondition extends ArchCondition<JavaClass> {
 
-        NoTimeUtilsSetClockCondition() {
+        private final Method setClock;
+
+        NoTimeUtilsSetClockCondition(Method setClock) {
             super("not call TimeUtils.setClock");
+            this.setClock = setClock;
+        }
+
+        private boolean targetsSetClock(JavaCodeUnitAccess<?> access) {
+            return access.getTargetOwner().isEquivalentTo(setClock.getDeclaringClass())
+                    && access.getName().equals(setClock.getName())
+                    && access.getTarget().getRawParameterTypes().stream().map(JavaClass::getName).toList()
+                    .equals(Arrays.stream(setClock.getParameterTypes()).map(Class::getName).toList());
         }
 
         @Override
@@ -96,9 +121,8 @@ public class NoTimeUtilsSetClock implements ArchRuleTest {
             }
 
             for (JavaCodeUnitAccess<?> access : javaClass.getCodeUnitAccessesFromSelf()) {
-                if (access.getTargetOwner().isEquivalentTo(TimeUtils.class) && SET_CLOCK.equals(access.getName())) {
-                    events.add(SimpleConditionEvent.violated(access,
-                            "%s. %s".formatted(access.getDescription(), REASON)));
+                if (targetsSetClock(access)) {
+                    events.add(SimpleConditionEvent.violated(access, access.getDescription()));
                 }
             }
         }

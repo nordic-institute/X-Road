@@ -67,7 +67,8 @@ class FileSystemBackupHandlerTest {
     private static final String SECURITY_SERVER_ID = "DEV/COM/1234/SS0";
     private static final String BACKUP_FILE_NAME = "conf_backup_20250515-010203.gpg";
     private static final String BACKUP_FILE_PATH = "/var/tmp/backup/" + BACKUP_FILE_NAME;
-    private static final Instant BACKUP_TIMESTAMP = Instant.parse("2025-05-15T01:02:03Z");
+    private static final String BACKUP_INSTANT = "2025-05-15T01:02:03Z";
+    private static final Instant BACKUP_TIMESTAMP = Instant.parse(BACKUP_INSTANT);
     private static final String ENCRYPTION_KEY_IDS = "KEY1,KEY2";
 
     @Mock
@@ -100,13 +101,13 @@ class FileSystemBackupHandlerTest {
     private ArgumentCaptor<String> cmdCaptor;
 
     @Test
-    @FixedTimeUtilsClock("2025-05-15T01:02:03Z")
+    @FixedTimeUtilsClock(BACKUP_INSTANT)
     void performBackup() throws Exception {
         assertManualBackupArgs(backupProperties, "-s", SECURITY_SERVER_ID, "-f", BACKUP_FILE_PATH);
     }
 
     @Test
-    @FixedTimeUtilsClock("2025-05-15T01:02:03Z")
+    @FixedTimeUtilsClock(BACKUP_INSTANT)
     void performBackupWithEncryptionEnabled() throws Exception {
         BackupProperties encryptingBackupProperties = encryptingBackupProperties();
         assertManualBackupArgs(encryptingBackupProperties, "-s", SECURITY_SERVER_ID,
@@ -114,7 +115,7 @@ class FileSystemBackupHandlerTest {
     }
 
     @Test
-    @FixedTimeUtilsClock("2025-05-15T01:02:03Z")
+    @FixedTimeUtilsClock(BACKUP_INSTANT)
     void performBackupWithEncryptionEnabledAndNoKeyIds() throws Exception {
         BackupProperties encryptingBackupProperties = encryptingBackupPropertiesWithoutKeyIds();
         assertManualBackupArgs(encryptingBackupProperties, "-s", SECURITY_SERVER_ID,

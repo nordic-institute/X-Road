@@ -42,6 +42,6 @@ class BackupUtilsTest {
     @Test
     @FixedTimeUtilsClock("2023-10-06T06:05:43Z")
     void generateBackupFileNameIsUniquePerSecond() {
-        assertThat(BackupUtils.generateBackupFileName()).endsWith("20231006-060543.gpg");
+        assertThat(BackupUtils.generateBackupFileName()).isEqualTo("conf_backup_20231006-060543.gpg");
     }
 }
