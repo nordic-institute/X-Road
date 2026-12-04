@@ -38,11 +38,11 @@ import java.util.Optional;
 
 /**
  * Reads back a holder's credential request outcome from the Identity Hub database, over a plain JDBC
- * connection.
+ * connection. Public so a test in another package can read it.
  */
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 @SuppressWarnings("checkstyle:magicnumber")
-final class IdentityHubDatabase {
+public final class IdentityHubDatabase {
 
     private static final String DB_USER = "postgres";
     private static final String DB_PASSWORD = "ds_identity_hub_admin_secret";
@@ -55,7 +55,7 @@ final class IdentityHubDatabase {
      * request is unknown or carries none.
      */
     @SneakyThrows
-    static Optional<String> requestErrorDetail(SsApiTestContainerSetup stack, String holderPid) {
+    public static Optional<String> requestErrorDetail(SsApiTestContainerSetup stack, String holderPid) {
         try (Connection connection = openConnection(stack);
                 PreparedStatement statement = connection.prepareStatement(ERROR_DETAIL_QUERY)) {
             statement.setString(1, holderPid);

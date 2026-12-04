@@ -44,11 +44,12 @@ import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * Creates and deletes Identity Hub participant contexts over the stack's exposed provisioning gRPC, as a
- * client the server's mutual TLS accepts, and requests membership credentials for them.
+ * client the server's mutual TLS accepts, and requests membership credentials for them. Public so a test in
+ * another package can drive a holder through it.
  */
 @RequiredArgsConstructor
 @SuppressWarnings("checkstyle:magicnumber")
-final class IdentityHubHolderClient implements AutoCloseable {
+public final class IdentityHubHolderClient implements AutoCloseable {
 
     private static final String HOLDER_DID_TEMPLATE = "did:web:ss0%%3A7183:%s";
     private static final String CREDENTIAL_SERVICE_URL_TEMPLATE =
@@ -66,7 +67,7 @@ final class IdentityHubHolderClient implements AutoCloseable {
      * Builds a client wired to the given stack's exposed provisioning gRPC, with a client certificate issued
      * from the stack's OpenBao PKI.
      */
-    static IdentityHubHolderClient create(SsApiTestContainerSetup stack) {
+    public static IdentityHubHolderClient create(SsApiTestContainerSetup stack) {
         var channel = DsRpcChannelSupport.openMutualTlsChannel(stack, SsApiTestContainerSetup.DS_IDENTITY_HUB,
                 Port.DS_RPC);
         return new IdentityHubHolderClient(channel);
@@ -79,7 +80,7 @@ final class IdentityHubHolderClient implements AutoCloseable {
      * network resolves the holder's DID document. The credential service URL is the context's own DCP
      * storage endpoint inside the stack network, where an issuer delivers credentials.
      */
-    void createParticipantContext(String participantContextId) {
+    public void createParticipantContext(String participantContextId) {
         var did = HOLDER_DID_TEMPLATE.formatted(participantContextId);
         stub().createParticipantContext(CreateParticipantContextReq.newBuilder()
                 .setParticipantContextId(participantContextId)
@@ -104,7 +105,7 @@ final class IdentityHubHolderClient implements AutoCloseable {
     /**
      * Deletes the given participant context, idempotently.
      */
-    void deleteParticipantContext(String participantContextId) {
+    public void deleteParticipantContext(String participantContextId) {
         stub().deleteParticipantContext(DeleteParticipantContextReq.newBuilder()
                 .setParticipantContextId(participantContextId)
                 .build());
@@ -112,27 +113,26 @@ final class IdentityHubHolderClient implements AutoCloseable {
 
     /**
      * Submits a membership credential request on behalf of the given holder participant context, targeting
-     * the given issuer DID and credential definition, as a Security Server does through Identity Hub.
-     *
-     * @return the created request id
+     * the given issuer DID and credential definition, as a Security Server does through Identity Hub. A
+     * caller tracks the request by the holder pid it supplied, with {@link #requestState} or
+     * {@link #awaitRequestState}.
      */
-    String requestCredential(String participantContextId, String issuerDid, String holderPid, String credentialDefinitionId) {
-        return stub().requestCredential(RequestCredentialReq.newBuilder()
-                        .setParticipantContextId(participantContextId)
-                        .addIssuerDids(issuerDid)
-                        .setHolderPid(holderPid)
-                        .setCredentialDefinitionId(credentialDefinitionId)
-                        .setCredentialType(CREDENTIAL_TYPE)
-                        .setFormat(CREDENTIAL_FORMAT)
-                        .build())
-                .getRequestId();
+    public void requestCredential(String participantContextId, String issuerDid, String holderPid, String credentialDefinitionId) {
+        stub().requestCredential(RequestCredentialReq.newBuilder()
+                .setParticipantContextId(participantContextId)
+                .addIssuerDids(issuerDid)
+                .setHolderPid(holderPid)
+                .setCredentialDefinitionId(credentialDefinitionId)
+                .setCredentialType(CREDENTIAL_TYPE)
+                .setFormat(CREDENTIAL_FORMAT)
+                .build());
     }
 
     /**
      * Polls the given holder request's state until it reaches a terminal state ({@code ISSUED} or
      * {@code ERROR}), within a bounded wait, and returns that terminal state.
      */
-    String awaitRequestState(String holderPid) {
+    public String awaitRequestState(String holderPid) {
         var terminalState = new AtomicReference<String>();
         Awaitility.await()
                 .pollDelay(Duration.ZERO)
@@ -150,7 +150,7 @@ final class IdentityHubHolderClient implements AutoCloseable {
      * Returns the given holder request's current state name without waiting, or {@code null} when Identity
      * Hub knows no request under that holder pid.
      */
-    String requestState(String holderPid) {
+    public String requestState(String holderPid) {
         var response = stub().getCredentialRequestState(GetCredentialRequestStateReq.newBuilder()
                 .setHolderPid(holderPid)
                 .build());

@@ -60,6 +60,9 @@ class IdentityHubHolderTest extends SsApiTest {
                 and("the participant context is deleted", () ->
                         client.deleteParticipantContext(PARTICIPANT_CONTEXT_ID));
             }
+
+            then("the participant context is gone", () ->
+                    assertThat(client.participantDid(PARTICIPANT_CONTEXT_ID)).isEmpty());
         }
     }
 }

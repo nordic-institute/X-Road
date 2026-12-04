@@ -34,6 +34,7 @@ import org.bouncycastle.cert.jcajce.JcaX509CertificateConverter;
 import org.bouncycastle.cert.jcajce.JcaX509v3CertificateBuilder;
 import org.bouncycastle.operator.jcajce.JcaContentSignerBuilder;
 import org.bouncycastle.pkcs.PKCS10CertificationRequest;
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.parallel.ResourceAccessMode;
@@ -42,6 +43,7 @@ import org.niis.xroad.ss.test.api.Port;
 import org.niis.xroad.ss.test.api.SsApiTestContainerSetup;
 import org.niis.xroad.ss.test.api.admin.AdminApiSession;
 import org.niis.xroad.ss.test.api.admin.DsTlsCertificateAdminClient;
+import org.niis.xroad.ss.test.api.seeding.SsBaselineSeeder;
 
 import java.io.ByteArrayInputStream;
 import java.math.BigInteger;
@@ -273,6 +275,11 @@ class DsTlsCertificateLifecycleDestructiveTest extends SsSharedStackDestructiveT
                 client.uploadCertificate(unrelatedCert)
                         .statusCode(400)
                         .body("error.code", equalTo("ds_tls_key_certificate_mismatch")));
+    }
+
+    @AfterAll
+    static void restoreDsTlsBaseline(SsBaselineSeeder seeder) {
+        seeder.restoreDsTlsBaseline();
     }
 
     private AdminApiSession adminSession(SsApiTestContainerSetup stack) {

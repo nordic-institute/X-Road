@@ -46,11 +46,12 @@ import java.util.concurrent.atomic.AtomicReference;
 /**
  * Provisions the Issuer Service's X-Road membership participant context, attestation definition and
  * credential definition over its provisioning gRPC, the way {@code DataspaceIssuerProvisioningServiceImpl}
- * provisions it for the Central Server, so a test can request a credential against it.
+ * provisions it for the Central Server, so a test can request a credential against it. Public so a test in
+ * another package can provision it before requesting a credential.
  */
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 @SuppressWarnings("checkstyle:magicnumber")
-final class IssuerProvisioningSupport {
+public final class IssuerProvisioningSupport {
 
     private static final String ISSUER_PARTICIPANT_ID = "issuer";
     private static final String ISSUER_SERVICE_URL =
@@ -58,7 +59,7 @@ final class IssuerProvisioningSupport {
     private static final String ISSUER_KEY_ALIAS = "issuer-key";
     private static final String ATTESTATION_DEFINITION_ID = "xroad-membership-attestation-definition";
     private static final String ATTESTATION_TYPE = "holder";
-    static final String CREDENTIAL_DEFINITION_ID = "xroad-membership-credential-definition";
+    public static final String CREDENTIAL_DEFINITION_ID = "xroad-membership-credential-definition";
     private static final String CREDENTIAL_TYPE = "XRoadMembershipCredential";
     private static final String CREDENTIAL_FORMAT = "VC1_0_JWT";
     private static final String CREDENTIAL_JSON_SCHEMA = "{}";
@@ -73,7 +74,7 @@ final class IssuerProvisioningSupport {
      * sign, since repeating that call fails; the attestation and credential definitions are recreated on
      * every call, since the server tolerates that repeat.
      */
-    static void ensureIssuerProvisioned(SsApiTestContainerSetup stack) {
+    public static void ensureIssuerProvisioned(SsApiTestContainerSetup stack) {
         var channel = DsRpcChannelSupport.openMutualTlsChannel(stack, SsApiTestContainerSetup.DS_ISSUER_SERVICE,
                 Port.DS_RPC);
         try {

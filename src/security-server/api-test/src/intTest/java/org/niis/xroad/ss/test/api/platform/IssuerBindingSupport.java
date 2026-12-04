@@ -36,29 +36,42 @@ import org.niis.xroad.test.apitest.core.restassured.RestAssuredFactory;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
+import java.time.Duration;
 
 /**
  * Binds and unbinds the Issuer Service's identity in the api-test stack's centerui stub database, and reads
  * back its statuslist endpoint over HTTP. The stub only ever holds the one {@code issuer_dids} row this
  * helper writes, rebuilt from the same host and DID port the stub seeds into {@code system_parameters} and
- * {@code configuration_properties}.
+ * {@code configuration_properties}. Public so a test in another package can bind, unbind and read back the
+ * identity it is coupled to.
  */
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 @SuppressWarnings("checkstyle:magicnumber")
-final class IssuerBindingSupport {
+public final class IssuerBindingSupport {
 
     /**
      * The {@code @ResourceLock} name every test that binds or unbinds the Issuer Service's identity must
      * share, so no two such tests ever touch the single {@code issuer_dids} row at once.
      */
-    static final String RESOURCE_LOCK = "ds-issuer-service-identity";
+    public static final String RESOURCE_LOCK = "ds-issuer-service-identity";
+
+    /**
+     * The poll interval every test that awaits the Issuer Service's identity holder shares.
+     */
+    public static final Duration POLL_INTERVAL = Duration.ofSeconds(2);
+
+    /**
+     * How long every test that awaits the issuer's identity holder noticing a binding change is willing to
+     * wait for it.
+     */
+    public static final Duration IDENTITY_REFRESH_TIMEOUT = Duration.ofSeconds(90);
 
     private static final String DB_USER = "postgres";
     private static final String DB_NAME = "postgres";
 
     static final String HOST = "ds-issuer-service";
     private static final int DID_PORT = Port.DS_ISSUER_SERVICE_DID;
-    static final String DID = "did:web:" + HOST + "%3A" + DID_PORT + ":issuer";
+    public static final String DID = "did:web:" + HOST + "%3A" + DID_PORT + ":issuer";
     private static final String ISSUANCE_URL = "https://" + HOST + ":" + Port.DS_ISSUER_SERVICE_ISSUANCE;
     private static final String STATUSLIST_BASE_URL = "https://" + HOST + ":" + Port.STATUSLIST;
     private static final String STATUSLIST_PATH = "/statuslist/tracer";
@@ -69,7 +82,7 @@ final class IssuerBindingSupport {
      * the stub's seeded host and DID port.
      */
     @SneakyThrows
-    static void bindIssuer(SsApiTestContainerSetup stack) {
+    public static void bindIssuer(SsApiTestContainerSetup stack) {
         try (Connection connection = openConnection(stack);
                 PreparedStatement statement = connection.prepareStatement(
                         "INSERT INTO centerui.issuer_dids (did, host, did_port, issuance_url, statuslist_base_url, "
@@ -87,7 +100,7 @@ final class IssuerBindingSupport {
      * Removes the row {@link #bindIssuer} inserted, restoring the stub to its unbound starting state.
      */
     @SneakyThrows
-    static void unbindIssuer(SsApiTestContainerSetup stack) {
+    public static void unbindIssuer(SsApiTestContainerSetup stack) {
         try (Connection connection = openConnection(stack);
                 PreparedStatement statement = connection.prepareStatement(
                         "DELETE FROM centerui.issuer_dids WHERE did = ?")) {
@@ -100,7 +113,7 @@ final class IssuerBindingSupport {
      * {@code GET}s the Issuer Service's statuslist endpoint on its public port with
      * {@code Accept: application/json}: 503 while unbound, 404 once bound with no list created yet.
      */
-    static Response getStatusList(SsApiTestContainerSetup stack) {
+    public static Response getStatusList(SsApiTestContainerSetup stack) {
         return RestAssuredFactory.given().accept("application/json").get(issuerUrl(stack, Port.STATUSLIST, STATUSLIST_PATH));
     }
 
@@ -110,7 +123,7 @@ final class IssuerBindingSupport {
      * header carries the in-network host and port, since the Issuer Service rebuilds the DID to look up
      * from the request URL and the stack's mapped host port would name a different DID.
      */
-    static Response getDidDocument(SsApiTestContainerSetup stack) {
+    public static Response getDidDocument(SsApiTestContainerSetup stack) {
         return RestAssuredFactory.given()
                 .header("Host", HOST + ":" + DID_PORT)
                 .get(issuerUrl(stack, Port.DS_ISSUER_SERVICE_DID, DID_DOCUMENT_PATH));
