@@ -55,6 +55,7 @@ import org.jetbrains.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.niis.xroad.ds.issuance.membership.MembershipTestSupport;
+import org.niis.xroad.ds.issuance.membership.MembershipVerificationFailureReason;
 import org.niis.xroad.ds.issuance.membership.XRoadMembershipAttestationExtension;
 import org.niis.xroad.edc.extension.bridge.ExtensionScanGuard;
 import org.niis.xroad.edc.extension.bridge.ReplacesExtensions;
@@ -191,7 +192,8 @@ class XRoadMembershipAttestationWiringTest {
         var extension = factory.constructInstance(XRoadMembershipAttestationExtension.class);
         extension.initialize(context);
 
-        var result = sourceRegistry.evaluate(Set.of(ATTESTATION_ID), holderAttestationContext(jws));
+        var result = sourceRegistry.evaluate(Set.of(ATTESTATION_ID),
+                holderAttestationContext(Map.of(AttestationContext.SELF_ISSUED_TOKEN_CLAIMS, outerToken(jws))));
 
         assertThat(result.succeeded()).withFailMessage(result::getFailureDetail).isTrue();
         assertThat(result.getContent())
@@ -199,6 +201,40 @@ class XRoadMembershipAttestationWiringTest {
                 .containsEntry("xroadInstance", "DEV")
                 .containsEntry("memberClass", "COM")
                 .containsEntry("memberCode", "SS0");
+    }
+
+    @Test
+    void requestWithoutTheSelfIssuedTokenClaimsFailsClosedWithClaimMissing(ServiceExtensionContext context,
+                                                                         ObjectFactory factory) {
+        var pipeline = initialisedPipeline(context, factory);
+
+        var result = pipeline.evaluate(Set.of(ATTESTATION_ID), holderAttestationContext(Map.of()));
+
+        assertThat(result.failed()).isTrue();
+        assertThat(result.getFailureDetail()).contains(MembershipVerificationFailureReason.CLAIM_MISSING.name());
+    }
+
+    @Test
+    void claimUnderTheLegacyJwtKeyOnlyFailsClosedWithClaimMissing(ServiceExtensionContext context,
+                                                                  ObjectFactory factory) {
+        var pipeline = initialisedPipeline(context, factory);
+
+        var result = pipeline.evaluate(Set.of(ATTESTATION_ID),
+                holderAttestationContext(Map.of("jwt", outerToken("any.compact.jws"))));
+
+        assertThat(result.failed()).isTrue();
+        assertThat(result.getFailureDetail()).contains(MembershipVerificationFailureReason.CLAIM_MISSING.name());
+    }
+
+    private static AttestationPipelineImpl initialisedPipeline(ServiceExtensionContext context, ObjectFactory factory) {
+        var definitionStore = mock(AttestationDefinitionStore.class);
+        when(definitionStore.resolveDefinition(PARTICIPANT_CONTEXT_ID, ATTESTATION_ID)).thenReturn(holderDefinition());
+        var pipeline = new AttestationPipelineImpl(definitionStore);
+        registerCollaborators(context, pipeline, new AttestationDefinitionValidatorRegistryImpl(),
+                mock(GlobalConfProvider.class), mock(TokenValidationService.class),
+                mock(IdentityHubParticipantContextService.class), Clock.systemUTC());
+        factory.constructInstance(XRoadMembershipAttestationExtension.class).initialize(context);
+        return pipeline;
     }
 
     private static void registerCollaborators(ServiceExtensionContext context,
@@ -236,21 +272,24 @@ class XRoadMembershipAttestationWiringTest {
                 .build();
     }
 
-    private static AttestationContext holderAttestationContext(String memberClaimJws) {
+    private static ClaimToken outerToken(String memberClaimJws) {
+        return ClaimToken.Builder.newInstance()
+                .claim("sub", HOLDER_DID)
+                .claim("xroadMemberClaim", memberClaimJws)
+                .build();
+    }
+
+    private static AttestationContext holderAttestationContext(Map<String, ClaimToken> claimTokens) {
         var holder = Holder.Builder.newInstance()
                 .holderId("holder-1")
                 .participantContextId(PARTICIPANT_CONTEXT_ID)
                 .did(HOLDER_DID)
                 .build();
-        var outerToken = ClaimToken.Builder.newInstance()
-                .claim("sub", HOLDER_DID)
-                .claim("xroadMemberClaim", memberClaimJws)
-                .build();
         return new AttestationContext() {
             @Override
             @Nullable
             public ClaimToken getClaimToken(String type) {
-                return "jwt".equals(type) ? outerToken : null;
+                return claimTokens.get(type);
             }
 
             @Override
