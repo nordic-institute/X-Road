@@ -26,24 +26,36 @@
  */
 package org.niis.xroad.edc.extension.catalog;
 
+import ee.ria.xroad.common.identifier.ClientId;
 import ee.ria.xroad.common.identifier.SecurityServerId;
+import ee.ria.xroad.common.identifier.ServiceId;
 
+import org.eclipse.edc.connector.controlplane.asset.spi.domain.Asset;
 import org.eclipse.edc.participantcontext.spi.service.ParticipantContextService;
+import org.eclipse.edc.spi.query.Criterion;
+import org.eclipse.edc.spi.query.QuerySpec;
+import org.eclipse.edc.spi.result.ServiceResult;
 import org.eclipse.edc.spi.system.ServiceExtensionContext;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.niis.xroad.ds.identity.ParticipantIdentifierScheme;
 import org.niis.xroad.globalconf.GlobalConfProvider;
 import org.niis.xroad.serverconf.ServerConfProvider;
 
+import java.util.List;
+
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.eclipse.edc.spi.constants.CoreConstants.EDC_NAMESPACE;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.when;
+import static org.niis.xroad.edc.extension.catalog.ParticipantContextTestFixtures.participantContext;
 
 @ExtendWith(MockitoExtension.class)
 class XRoadServerConfCatalogExtensionTest {
@@ -84,6 +96,25 @@ class XRoadServerConfCatalogExtensionTest {
     @Test
     void assetIndexReturnsCorrectInstance() {
         assertThat(extension.assetIndex()).isInstanceOf(AssetIndexServerConfStore.class);
+    }
+
+    @Test
+    void assetIndexAnswersAnIdQueryThroughTheInjectedRegistry() {
+        var member = ClientId.Conf.create("DEV", "GOV", "1111", "SubsystemA");
+        var service = ServiceId.Conf.create(member, "getRecords", "v1");
+        var memberContextId = ParticipantIdentifierScheme.memberCtxId(ClientId.Conf.create("DEV", "GOV", "1111"));
+        when(serverConfProvider.getMembers()).thenReturn(List.of(member));
+        when(serverConfProvider.getAllServices(member)).thenReturn(List.of(service));
+        when(globalConfProvider.getManagementRequestService()).thenReturn(null);
+        when(participantContextService.search(any())).thenReturn(ServiceResult.success(
+                List.of(participantContext(memberContextId))));
+        var querySpec = QuerySpec.Builder.newInstance()
+                .filter(new Criterion(EDC_NAMESPACE + "id", "=", service.asEncodedId()))
+                .build();
+
+        var result = extension.assetIndex().queryAssets(querySpec).toList();
+
+        assertThat(result).extracting(Asset::getId).containsExactly(service.asEncodedId());
     }
 
     @Test

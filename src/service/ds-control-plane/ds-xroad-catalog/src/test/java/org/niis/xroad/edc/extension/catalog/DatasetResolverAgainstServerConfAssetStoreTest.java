@@ -40,6 +40,8 @@ import org.eclipse.edc.participant.spi.ParticipantAgent;
 import org.eclipse.edc.participantcontext.spi.service.ParticipantContextService;
 import org.eclipse.edc.policy.model.Policy;
 import org.eclipse.edc.spi.monitor.Monitor;
+import org.eclipse.edc.spi.query.Criterion;
+import org.eclipse.edc.spi.query.CriterionOperatorRegistry;
 import org.eclipse.edc.spi.query.QuerySpec;
 import org.eclipse.edc.spi.result.ServiceResult;
 import org.junit.jupiter.api.BeforeEach;
@@ -56,7 +58,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.IntStream;
 
+import static java.util.stream.Collectors.toMap;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.lenient;
 import static org.niis.xroad.edc.extension.catalog.ParticipantContextTestFixtures.participantContext;
@@ -71,6 +75,8 @@ class DatasetResolverAgainstServerConfAssetStoreTest {
     private static final int CONTEXT_1_SERVICES = 2600;
     private static final int CONTEXT_2_SERVICES = 1100;
     private static final String POLICY_ID = "catch-all-policy";
+    private static final String PROTOCOL = "dataspace-protocol-http";
+    private static final ClientId.Conf CONSUMER = ClientId.Conf.create("DEV", "COM", "333");
 
     private static final ClientId.Conf MEMBER_1 = ClientId.Conf.create("DEV", "COM", "222", "SubsystemA");
     private static final ClientId.Conf MEMBER_2 = ClientId.Conf.create("DEV", "COM", "223", "SubsystemB");
@@ -98,6 +104,8 @@ class DatasetResolverAgainstServerConfAssetStoreTest {
     private List<ServiceId.Conf> context1Services;
     private List<ServiceId.Conf> context2Services;
     private DatasetResolverImpl datasetResolver;
+    private AssetIndexServerConfStore assetStore;
+    private CriterionOperatorRegistry registry;
 
     @BeforeEach
     void setUp() {
@@ -114,11 +122,10 @@ class DatasetResolverAgainstServerConfAssetStoreTest {
         var serviceContextResolver = new ServiceContextResolver(globalConfProvider, serverConfProvider, participantContextService);
         var builtins = new BuiltinServiceCatalog(serverConfProvider, false, false, false,
                 BuiltinServiceCatalog.DEFAULT_SERVER_PROXY_URL);
-        var registry = AssetStoreTestSupport.productionLikeRegistry();
-        var assetStore = new AssetIndexServerConfStore(serverConfProvider, builtins,
+        registry = AssetStoreTestSupport.productionLikeRegistry();
+        assetStore = new AssetIndexServerConfStore(serverConfProvider, builtins,
                 new StoreEnumerationCache<>(true, 60, 1000, "test"), serviceContextResolver, registry);
-        datasetResolver = new DatasetResolverImpl(catchAllDefinitionResolver(), assetStore, policyDefinitionStore,
-                distributionResolver, registry, monitor);
+        datasetResolver = datasetResolverFor(catchAllDefinitionResolver());
     }
 
     @Test
@@ -133,11 +140,51 @@ class DatasetResolverAgainstServerConfAssetStoreTest {
         assertThat(datasetIds(MEMBER_2_CTX)).doesNotContainAnyElementsOf(expectedIds(context1Services));
     }
 
-    private List<String> datasetIds(String contextId) {
-        var agent = new ParticipantAgent("consumer", Map.of(), Map.of());
-        return datasetResolver.query(participantContext(contextId), agent, QuerySpec.max(), "dataspace-protocol-http")
+    @Test
+    void listsServicesSelectedByXRoadIdSelectors() {
+        var selected = context1Services.subList(0, 5);
+        var definitions = selected.stream()
+                .map(service -> ContractDefinitionMapper.toContractDefinition(service, CONSUMER, MEMBER_1_CTX))
+                .toList();
+        var resolver = datasetResolverFor((participantContext, agent) -> new ResolvedContractDefinitions(
+                definitions,
+                definitions.stream().collect(toMap(ContractDefinition::getAccessPolicyId,
+                        definition -> Policy.Builder.newInstance().build()))));
+
+        var ids = resolver.query(participantContext(MEMBER_1_CTX), consumerAgent(), QuerySpec.max(), PROTOCOL)
                 .map(Dataset::getId)
                 .toList();
+
+        assertThat(ids).containsExactlyElementsOf(expectedIds(selected));
+    }
+
+    @Test
+    void consumerLikeFilterFailsInsteadOfRunningAPatternOverEveryService() {
+        var querySpec = QuerySpec.Builder.newInstance()
+                .filter(new Criterion("id", "like", "%svc%%%%%%%%"))
+                .build();
+
+        var context = participantContext(MEMBER_1_CTX);
+        var agent = consumerAgent();
+
+        assertThatThrownBy(() -> datasetResolver.query(context, agent, querySpec, PROTOCOL).toList())
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("like");
+    }
+
+    private DatasetResolverImpl datasetResolverFor(ContractDefinitionResolver definitionResolver) {
+        return new DatasetResolverImpl(definitionResolver, assetStore, policyDefinitionStore,
+                distributionResolver, registry, monitor);
+    }
+
+    private List<String> datasetIds(String contextId) {
+        return datasetResolver.query(participantContext(contextId), consumerAgent(), QuerySpec.max(), PROTOCOL)
+                .map(Dataset::getId)
+                .toList();
+    }
+
+    private static ParticipantAgent consumerAgent() {
+        return new ParticipantAgent("consumer", Map.of(), Map.of());
     }
 
     private ContractDefinitionResolver catchAllDefinitionResolver() {

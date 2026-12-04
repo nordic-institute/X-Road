@@ -52,6 +52,7 @@ import org.niis.xroad.serverconf.model.Endpoint;
 import java.util.Date;
 import java.util.List;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -270,11 +271,35 @@ class AssetIndexServerConfStoreTest {
     }
 
     @Test
-    void queryAssetsThrowsForUnknownOperator() {
-        setupMembersAndServices();
-        var spec = filter(ownContext(), new Criterion(PARTICIPANT_CONTEXT_ID, "unknownOperator", MEMBER_2_CTX));
+    void queryAssetsRejectsOperatorsOutsideTheAllowList() {
+        var specs = Stream.of("like", "ilike", "contains", "<", "<=", ">=", "unknownOperator")
+                .map(operator -> filter(ownContext(), new Criterion("id", operator, "%svc%%%%%%%%")))
+                .toList();
 
-        assertThatThrownBy(() -> assetIndex.queryAssets(spec).toList())
+        assertThat(specs).hasSize(7).allSatisfy(spec ->
+                assertThatThrownBy(() -> assetIndex.queryAssets(spec))
+                        .isInstanceOf(IllegalArgumentException.class)
+                        .hasMessageContaining("Unsupported asset query operator"));
+    }
+
+    @Test
+    void queryAssetsAnswersTheAllowedOperators() {
+        setupMembersAndServices();
+        var service1 = SERVICE_1.asEncodedId();
+        var service2 = SERVICE_2.asEncodedId();
+
+        assertThat(ids(new Criterion("id", "=", service1))).containsExactly(service1);
+        assertThat(ids(new Criterion("id", "!=", service1))).containsExactly(service2);
+        assertThat(ids(new Criterion("id", "in", List.of(service1, service2)))).containsExactlyInAnyOrder(service1, service2);
+        assertThat(ids(new Criterion("id", "not in", List.of(service1)))).containsExactly(service2);
+        assertThat(ids(new Criterion("id", ">", service1))).containsExactly(service2);
+    }
+
+    @Test
+    void countAssetsRejectsOperatorsOutsideTheAllowList() {
+        var criteria = List.of(new Criterion("id", "like", "%svc%"));
+
+        assertThatThrownBy(() -> assetIndex.countAssets(criteria))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
@@ -295,17 +320,26 @@ class AssetIndexServerConfStoreTest {
     @Test
     void queryAssetsFilterOnDataAddressOrPrivatePropertyMatchesNothing() {
         setupMembersAndServices();
-        lenient().when(serverConfProvider.getServiceAddress(SERVICE_1)).thenReturn(SERVICE_1_ADDRESS);
+        var dataAddressType = new Criterion("dataAddress.properties.'" + EDC_NAMESPACE + "type'", "=", "HttpData");
+        var dataAddressBaseUrl = new Criterion(
+                "dataAddress.properties.'" + EDC_NAMESPACE + "baseUrl'", "=", SERVICE_1_ADDRESS);
+        var privateProperty = new Criterion("privateProperties.secret", "=", "value");
+        var registry = AssetStoreTestSupport.productionLikeRegistry();
+        var assetWithPrivateData = Asset.Builder.newInstance()
+                .id("with-private-data")
+                .privateProperty("secret", "value")
+                .dataAddress(DataAddress.Builder.newInstance()
+                        .type("HttpData")
+                        .property(EDC_NAMESPACE + "baseUrl", SERVICE_1_ADDRESS)
+                        .build())
+                .build();
 
-        var dataAddressType = filter(ownContext(), new Criterion("dataAddress.type", "=", "HttpData"));
-        var dataAddressBaseUrl = filter(ownContext(),
-                new Criterion("dataAddress.properties.'" + EDC_NAMESPACE + "baseUrl'", "=", SERVICE_1_ADDRESS));
-        var privateProperty = filter(ownContext(), new Criterion("privateProperties.secret", "=", "value"));
-
+        assertThat(List.of(dataAddressType, dataAddressBaseUrl, privateProperty))
+                .allSatisfy(criterion -> assertThat(registry.<Asset>toPredicate(criterion).test(assetWithPrivateData)).isTrue());
         assertThat(assetIndex.queryAssets(QuerySpec.max()).count()).isPositive();
-        assertThat(assetIndex.queryAssets(dataAddressType).toList()).isEmpty();
-        assertThat(assetIndex.queryAssets(dataAddressBaseUrl).toList()).isEmpty();
-        assertThat(assetIndex.queryAssets(privateProperty).toList()).isEmpty();
+        assertThat(assetIndex.queryAssets(filter(ownContext(), dataAddressType)).toList()).isEmpty();
+        assertThat(assetIndex.queryAssets(filter(ownContext(), dataAddressBaseUrl)).toList()).isEmpty();
+        assertThat(assetIndex.queryAssets(filter(ownContext(), privateProperty)).toList()).isEmpty();
     }
 
     @Test
@@ -577,6 +611,10 @@ class AssetIndexServerConfStoreTest {
         when(globalConfProvider.getManagementRequestService()).thenReturn(null);
         when(participantContextService.search(any())).thenReturn(ServiceResult.success(List.of(
                 participantContext(MEMBER_1_CTX), participantContext(MEMBER_2_CTX))));
+    }
+
+    private List<String> ids(Criterion criterion) {
+        return assetIndex.queryAssets(filter(ownContext(), criterion)).map(Asset::getId).toList();
     }
 
     private static Criterion ownContext() {
