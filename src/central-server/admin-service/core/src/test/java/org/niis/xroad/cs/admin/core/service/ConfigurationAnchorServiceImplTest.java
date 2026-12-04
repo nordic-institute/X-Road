@@ -29,7 +29,6 @@ package org.niis.xroad.cs.admin.core.service;
 
 import ee.ria.xroad.common.util.TimeUtils;
 
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -49,16 +48,11 @@ import org.niis.xroad.cs.admin.core.entity.ConfigurationSourceEntity;
 import org.niis.xroad.cs.admin.core.repository.ConfigurationSourceRepository;
 import org.niis.xroad.restapi.config.audit.AuditDataHelper;
 import org.niis.xroad.restapi.config.audit.AuditEventHelper;
+import org.niis.xroad.test.FixedTimeUtilsClock;
 import org.xmlunit.assertj3.XmlAssert;
 
-import javax.xml.datatype.DatatypeConfigurationException;
-import javax.xml.datatype.DatatypeFactory;
-
-import java.time.Clock;
 import java.time.Instant;
-import java.time.ZoneOffset;
 import java.util.Base64;
-import java.util.GregorianCalendar;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -80,6 +74,7 @@ import static org.niis.xroad.restapi.config.audit.RestApiAuditEvent.RE_CREATE_IN
 @ExtendWith(MockitoExtension.class)
 public class ConfigurationAnchorServiceImplTest {
 
+    private static final String GENERATED_AT_VALUE = "2025-05-15T01:02:03.123456Z";
     private static final String INTERNAL_CONFIGURATION = "internal";
     private static final String EXTERNAL_CONFIGURATION = "external";
     private static final String CENTRAL_SERVICE = "cs";
@@ -183,6 +178,7 @@ public class ConfigurationAnchorServiceImplTest {
     }
 
     @Nested
+    @FixedTimeUtilsClock(GENERATED_AT_VALUE)
     class RecreateAnchor {
         final Map<String, String> namespace = Map.of(
                 "ns2", "http://x-road.eu/xsd/identifiers",
@@ -194,23 +190,13 @@ public class ConfigurationAnchorServiceImplTest {
         static final String CERT3 = "cert3";
         static final String HA_NODE_NAME2 = "haNodeName2";
         static final String CENTRAL_SERVICE2 = "cs2";
-        static final Instant GENERATED_AT = Instant.parse("2025-05-15T01:02:03.123456Z");
+        static final Instant GENERATED_AT = Instant.parse(GENERATED_AT_VALUE);
         @Mock
         private ConfigurationSigningKeyEntity signingKeyEntity1, signingKeyEntity2, signingKeyEntity3;
         @Mock
         private ConfigurationSourceEntity configurationSource2;
         @Captor
         private ArgumentCaptor<byte[]> xmlCaptor;
-
-        @BeforeEach
-        void fixClock() {
-            TimeUtils.setClock(Clock.fixed(GENERATED_AT, ZoneOffset.UTC));
-        }
-
-        @AfterEach
-        void restoreClock() {
-            TimeUtils.setClock(Clock.systemDefaultZone());
-        }
 
         @Test
         void shouldSuccessfullyRecreateInternal() {
@@ -252,7 +238,7 @@ public class ConfigurationAnchorServiceImplTest {
             XmlAssert.assertThat(xml).withNamespaceContext(namespace)
                     .valueByXPath("//ns3:configurationAnchor/instanceIdentifier").isEqualTo(INSTANCE_IDENTIFIER);
             XmlAssert.assertThat(xml).withNamespaceContext(namespace)
-                    .valueByXPath("//ns3:configurationAnchor/generatedAt").isEqualTo(asString(result.getAnchorGeneratedAt()));
+                    .valueByXPath("//ns3:configurationAnchor/generatedAt").isEqualTo("2025-05-15T01:02:03.123Z");
             XmlAssert.assertThat(xml).withNamespaceContext(namespace)
                     .valueByXPath("//ns3:configurationAnchor/source[1]/downloadURL")
                     .isEqualTo("http://cs/internalconf");
@@ -326,7 +312,7 @@ public class ConfigurationAnchorServiceImplTest {
             XmlAssert.assertThat(xml).withNamespaceContext(namespace)
                     .valueByXPath("//ns3:configurationAnchor/instanceIdentifier").isEqualTo(INSTANCE_IDENTIFIER);
             XmlAssert.assertThat(xml).withNamespaceContext(namespace)
-                    .valueByXPath("//ns3:configurationAnchor/generatedAt").isEqualTo(asString(result.getAnchorGeneratedAt()));
+                    .valueByXPath("//ns3:configurationAnchor/generatedAt").isEqualTo("2025-05-15T01:02:03.123Z");
             XmlAssert.assertThat(xml).withNamespaceContext(namespace)
                     .valueByXPath("//ns3:configurationAnchor/source[1]/downloadURL")
                     .isEqualTo("http://cs/externalconf");
@@ -382,16 +368,6 @@ public class ConfigurationAnchorServiceImplTest {
             assertThatThrownBy(() -> configurationAnchorService.recreateAnchor(INTERNAL, true))
                     .isInstanceOf(InternalServerErrorException.class)
                     .hasMessage("Error[code=no_configuration_signing_keys_configured]");
-        }
-
-        private String asString(final Instant instant) {
-            try {
-                return DatatypeFactory.newInstance()
-                        .newXMLGregorianCalendar(GregorianCalendar.from(instant.atZone(ZoneOffset.UTC)))
-                        .toXMLFormat();
-            } catch (DatatypeConfigurationException e) {
-                throw new IllegalStateException(e);
-            }
         }
     }
 
