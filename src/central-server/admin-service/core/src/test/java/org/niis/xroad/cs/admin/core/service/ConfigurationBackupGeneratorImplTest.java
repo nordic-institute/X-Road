@@ -29,6 +29,7 @@ import ee.ria.xroad.common.util.EncoderUtils;
 import ee.ria.xroad.common.util.TimeUtils;
 import ee.ria.xroad.common.util.process.ExternalProcessRunner;
 
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -82,6 +83,11 @@ class ConfigurationBackupGeneratorImplTest {
 
     @Captor
     private ArgumentCaptor<String[]> argsCaptor;
+
+    @AfterEach
+    void restoreClock() {
+        TimeUtils.setClock(Clock.systemDefaultZone());
+    }
 
     @Test
     void generateBackup() throws Exception {

@@ -29,6 +29,7 @@ package org.niis.xroad.cs.admin.core.service;
 
 import ee.ria.xroad.common.util.TimeUtils;
 
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -53,6 +54,7 @@ import org.xmlunit.assertj3.XmlAssert;
 import javax.xml.datatype.DatatypeConfigurationException;
 import javax.xml.datatype.DatatypeFactory;
 
+import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.Base64;
@@ -64,7 +66,6 @@ import java.util.Optional;
 import java.util.Set;
 
 import static java.nio.charset.StandardCharsets.UTF_8;
-import static java.time.temporal.ChronoUnit.MINUTES;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
@@ -193,12 +194,23 @@ public class ConfigurationAnchorServiceImplTest {
         static final String CERT3 = "cert3";
         static final String HA_NODE_NAME2 = "haNodeName2";
         static final String CENTRAL_SERVICE2 = "cs2";
+        static final Instant GENERATED_AT = Instant.parse("2025-05-15T01:02:03.123456Z");
         @Mock
         private ConfigurationSigningKeyEntity signingKeyEntity1, signingKeyEntity2, signingKeyEntity3;
         @Mock
         private ConfigurationSourceEntity configurationSource2;
         @Captor
         private ArgumentCaptor<byte[]> xmlCaptor;
+
+        @BeforeEach
+        void fixClock() {
+            TimeUtils.setClock(Clock.fixed(GENERATED_AT, ZoneOffset.UTC));
+        }
+
+        @AfterEach
+        void restoreClock() {
+            TimeUtils.setClock(Clock.systemDefaultZone());
+        }
 
         @Test
         void shouldSuccessfullyRecreateInternal() {
@@ -234,8 +246,7 @@ public class ConfigurationAnchorServiceImplTest {
             verify(auditEventHelper).changeRequestScopedEvent(RE_CREATE_INTERNAL_CONFIGURATION_ANCHOR);
             verify(auditDataHelper).putAnchorHash(any());
 
-            assertThat(result.getAnchorGeneratedAt().truncatedTo(MINUTES))
-                    .isEqualTo(TimeUtils.now().truncatedTo(MINUTES));
+            assertThat(result.getAnchorGeneratedAt()).isEqualTo(GENERATED_AT);
 
             final var xml = new String(xmlCaptor.getValue());
             XmlAssert.assertThat(xml).withNamespaceContext(namespace)
@@ -309,8 +320,7 @@ public class ConfigurationAnchorServiceImplTest {
             verify(auditEventHelper).changeRequestScopedEvent(RE_CREATE_EXTERNAL_CONFIGURATION_ANCHOR);
             verify(auditDataHelper).putAnchorHash(any());
 
-            assertThat(result.getAnchorGeneratedAt().truncatedTo(MINUTES))
-                    .isEqualTo(TimeUtils.now().truncatedTo(MINUTES));
+            assertThat(result.getAnchorGeneratedAt()).isEqualTo(GENERATED_AT);
 
             final var xml = new String(xmlCaptor.getValue());
             XmlAssert.assertThat(xml).withNamespaceContext(namespace)
