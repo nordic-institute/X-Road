@@ -1,7 +1,7 @@
 #!/bin/bash
 # Initialises a running dev env, in the order that leaves no credential pending, and waits until it is ready:
 #   single   the hurl setup scenarios, then the readiness wait
-#   cluster  cluster/init-nodes.sh (every Central Server node except the one setup.hurl configures),
+#   cluster  cluster/init-nodes.sh (every Central Server node),
 #            cluster/create-signing-keys.sh, the hurl setup scenarios, then the readiness wait
 # The Central Server nodes must have their signing keys before the setup scenarios run, so that the first
 # configuration anchor lists every node.
@@ -68,9 +68,9 @@ main() {
 
   if [[ "$PROFILE" == cluster ]]; then
     assert_instance_identifier "$hurl_host"
-    echo "== init-nodes: initialise the Central Server nodes other than the setup node"
+    echo "== init-nodes: initialise every Central Server node"
     ./cluster/init-nodes.sh
-    echo "== create-signing-keys: create the signing keys of those nodes"
+    echo "== create-signing-keys: create the signing keys of every node"
     ./cluster/create-signing-keys.sh
   fi
   echo "== setup scenarios: run them on $hurl_host"

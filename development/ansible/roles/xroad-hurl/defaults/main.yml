@@ -23,6 +23,9 @@ hurl_cs_ds_tls_san: DNS:xrd-cs,DNS:xrd-cs.lxd,DNS:localhost
 # true: setup.hurl skips the Issuer Service host, initialize, bound, publication and credential waits, for an
 # environment that runs without the Issuer Service.
 hurl_skip_issuer_service: false
+# true: setup.hurl skips the Central Server initialization and signing key requests, for an environment whose
+# Central Server nodes are initialised and keyed before setup.hurl runs.
+hurl_skip_cs_node_init: false
 # Written to secrets.env, which run-hurl.sh gives to hurl as a secrets file: ui_password, token_pin and
 # ss1_sign_token_pin of the scenarios. The defaults are the development ones.
 hurl_ui_password: "secret123!"

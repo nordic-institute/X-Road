@@ -33,8 +33,7 @@
 # Admin API readers, used by check-cluster.sh, check-signer-restart.sh and create-signing-keys.sh: load_admin_password,
 # admin_api_status NODE [PATH], software_token_login_state NODE and software_token_logged_in NODE.
 # Hurl helpers, used by init-nodes.sh, create-signing-keys.sh and init-env.sh: running_hurl_host,
-# hurl_vars_value HURL_HOST NAME, split_setup_node HURL_HOST NODE... (sets SETUP_NODE and OTHER_NODES) and
-# run_hurl_scenario HURL_HOST SCENARIO SECRETS NAME=VALUE....
+# hurl_vars_value HURL_HOST NAME and run_hurl_scenario HURL_HOST SCENARIO SECRETS NAME=VALUE....
 # ensure_lima prepares the lima VM on macOS; it needs log_info and log_error of lib/base-script.sh.
 
 BACKEND="${FAULT_STEP_BACKEND:-lxd}"
@@ -55,8 +54,6 @@ ENV_ASSIGNMENTS=()
 COMMAND_WORDS=()
 HURL_DIR=/opt/hurl
 HURL_VARS_FILE="$HURL_DIR/scenario/vars.env"
-SETUP_NODE=""
-OTHER_NODES=()
 
 die() { echo "ERROR: $*" >&2; exit 1; }
 
@@ -164,25 +161,6 @@ running_hurl_host() {
 # non-zero when the file or the name is missing.
 hurl_vars_value() {
   host_exec "$1" grep -h "^$2=" "$HURL_VARS_FILE" </dev/null | tail -n 1 | cut -d= -f2-
-}
-
-# Sets SETUP_NODE to the node that setup.hurl configures and OTHER_NODES to the remaining NODEs. The node of
-# setup.hurl is the one whose address equals cs_host in the vars.env of HURL_HOST. Stops when no node matches.
-split_setup_node() {
-  local hurl_host=$1 setup_host node
-  shift
-  setup_host=$(hurl_vars_value "$hurl_host" cs_host) || true
-  [[ -n "$setup_host" ]] || die "cannot read cs_host from $HURL_VARS_FILE on $hurl_host"
-  SETUP_NODE=""
-  OTHER_NODES=()
-  for node in "$@"; do
-    if [[ "$(host_address "$node")" == "$setup_host" ]]; then
-      SETUP_NODE=$node
-    else
-      OTHER_NODES+=("$node")
-    fi
-  done
-  [[ -n "$SETUP_NODE" ]] || die "no node of $INVENTORY has the address $setup_host that setup.hurl configures"
 }
 
 # The remote script reads NAME=VALUE secret lines from the start of its standard input, up to the first empty line,

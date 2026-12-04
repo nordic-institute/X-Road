@@ -130,7 +130,7 @@ main() {
   elif [[ -n "$preview" ]]; then
     log_info "Skipping the initialisation of the Central Server nodes (ansible-playbook option $preview does not change the cluster)"
   else
-    ./init-nodes.sh --all
+    ./init-nodes.sh
   fi
   print_addresses
 }
