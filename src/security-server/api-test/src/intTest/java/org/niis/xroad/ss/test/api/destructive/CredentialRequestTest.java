@@ -24,7 +24,7 @@
  * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
  * THE SOFTWARE.
  */
-package org.niis.xroad.ss.test.api.platform;
+package org.niis.xroad.ss.test.api.destructive;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.MethodOrderer;
@@ -32,8 +32,10 @@ import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestMethodOrder;
 import org.junit.jupiter.api.parallel.ResourceLock;
-import org.niis.xroad.ss.test.api.SsApiTest;
 import org.niis.xroad.ss.test.api.SsApiTestContainerSetup;
+import org.niis.xroad.ss.test.api.platform.IdentityHubDatabase;
+import org.niis.xroad.ss.test.api.platform.IdentityHubHolderClient;
+import org.niis.xroad.ss.test.api.platform.IssuerBindingSupport;
 
 import java.time.Duration;
 
@@ -58,22 +60,22 @@ import static org.niis.xroad.test.apitest.core.junit.Step.when;
  * issuance itself is proven in the e2e tier. Ordered so the unbound case runs first, on the fresh stack's
  * issuer that serves neither a statuslist nor a DID document yet, and sharing {@link IssuerBindingSupport}'s
  * resource lock with {@code IssuerIdentityBindingTest}, whose own {@code finally} unbinds and leaves the
- * issuer's identity holder holding a removed binding for up to its recheck interval.
+ * issuer's identity holder holding a removed binding for up to its recheck interval. The bound case
+ * provisions the Issuer Service's participant context, which no RPC in this stack ever deletes, so the class
+ * runs on the shared stack's destructive phase instead of the concurrent one.
  */
 @DisplayName("Credential request: unbound Issuer Service never answers, bound Issuer Service admits to attestation")
 @ResourceLock(IssuerBindingSupport.RESOURCE_LOCK)
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
 @SuppressWarnings("checkstyle:magicnumber")
-class CredentialRequestTest extends SsApiTest {
+class CredentialRequestTest extends SsSharedStackDestructiveTest {
 
     private static final String HOLDER_ID = "credential-request-holder";
     private static final String HOLDER_PID_UNBOUND = "credential-request-unbound";
     private static final String HOLDER_PID_BOUND = "credential-request-bound";
     private static final String STATE_ERROR = "ERROR";
     private static final String STATE_REQUESTING = "REQUESTING";
-    private static final String ISSUER_REFUSAL_STATUS = "'403'";
-    private static final Duration POLL_INTERVAL = Duration.ofSeconds(2);
-    private static final Duration IDENTITY_REFRESH_TIMEOUT = Duration.ofSeconds(90);
+    private static final String ISSUER_REFUSAL_STATUS = "403";
     private static final Duration UNBOUND_HOLD = Duration.ofSeconds(30);
 
     @Test
@@ -83,8 +85,8 @@ class CredentialRequestTest extends SsApiTest {
         given("the unbound Issuer Service serves no statuslist", () ->
                 await()
                         .pollDelay(Duration.ZERO)
-                        .pollInterval(POLL_INTERVAL)
-                        .atMost(IDENTITY_REFRESH_TIMEOUT)
+                        .pollInterval(IssuerBindingSupport.POLL_INTERVAL)
+                        .atMost(IssuerBindingSupport.IDENTITY_REFRESH_TIMEOUT)
                         .ignoreExceptions()
                         .untilAsserted(() ->
                                 assertThat(getStatusList(stack).statusCode()).isEqualTo(503)));
@@ -104,9 +106,10 @@ class CredentialRequestTest extends SsApiTest {
                 then("the request stays REQUESTING, never ISSUED or ERROR, for " + UNBOUND_HOLD.toSeconds() + " s", () ->
                         await()
                                 .pollDelay(Duration.ZERO)
-                                .pollInterval(POLL_INTERVAL)
+                                .pollInterval(IssuerBindingSupport.POLL_INTERVAL)
                                 .during(UNBOUND_HOLD)
-                                .atMost(UNBOUND_HOLD.plus(IDENTITY_REFRESH_TIMEOUT))
+                                .atMost(UNBOUND_HOLD.plus(IssuerBindingSupport.IDENTITY_REFRESH_TIMEOUT))
+                                .ignoreExceptions()
                                 .untilAsserted(() ->
                                         assertThat(client.requestState(HOLDER_PID_UNBOUND)).isEqualTo(STATE_REQUESTING)));
             } finally {
@@ -125,22 +128,25 @@ class CredentialRequestTest extends SsApiTest {
             bindIssuer(stack);
         });
 
-        and("its DID document is served", () ->
-                assertThat(getDidDocument(stack).statusCode()).isEqualTo(200));
+        and("its DID document carries the issuer's DID", () -> {
+            var response = getDidDocument(stack);
+            assertThat(response.statusCode()).isEqualTo(200);
+            assertThat(response.jsonPath().getString("id")).isEqualTo(IssuerBindingSupport.DID);
+        });
 
         try (var client = IdentityHubHolderClient.create(stack)) {
             try {
                 when("a holder participant context is created", () ->
                         client.createParticipantContext(HOLDER_ID));
 
-                and("the statuslist endpoint no longer refuses once the issuer's identity holder has refreshed", () ->
+                and("the statuslist endpoint serves no list yet once the issuer's identity holder has refreshed", () ->
                         await()
                                 .pollDelay(Duration.ZERO)
-                                .pollInterval(POLL_INTERVAL)
-                                .atMost(IDENTITY_REFRESH_TIMEOUT)
+                                .pollInterval(IssuerBindingSupport.POLL_INTERVAL)
+                                .atMost(IssuerBindingSupport.IDENTITY_REFRESH_TIMEOUT)
                                 .ignoreExceptions()
                                 .untilAsserted(() ->
-                                        assertThat(getStatusList(stack).statusCode()).isNotEqualTo(503)));
+                                        assertThat(getStatusList(stack).statusCode()).isEqualTo(404)));
 
                 and("a membership credential is requested", () ->
                         client.requestCredential(HOLDER_ID, IssuerBindingSupport.DID, HOLDER_PID_BOUND,
