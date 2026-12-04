@@ -59,8 +59,6 @@ import static org.niis.xroad.test.apitest.core.junit.Step.then;
 @SuppressWarnings("checkstyle:magicnumber")
 class SsProxyMessageFlowTest extends E2eTest {
 
-    private static final String ADMIN_USERNAME = "xrd";
-    private static final String ADMIN_PASSWORD = "secret123!";
     private static final String GET_RANDOM_RESPONSE_PATTERN = "(?s).*<.*getRandomResponse.*>.+</.*getRandomResponse.*>.*";
 
     private static final String SOAP_REQUEST_FROM_TEST_CLIENT = """
@@ -196,16 +194,10 @@ class SsProxyMessageFlowTest extends E2eTest {
         var mapping = env.getContainerMapping("ss1", SsStackSetup.UI, SsStackSetup.Port.UI);
         var baseUrl = "https://%s:%s".formatted(mapping.host(), mapping.port());
 
-        var loginResponse = given("an admin login request is sent to the ss1 UI", () ->
-                RestAssuredFactory.given()
-                        .formParam("username", ADMIN_USERNAME)
-                        .formParam("password", ADMIN_PASSWORD)
-                        .post(baseUrl + "/login"));
+        var session = given("an admin login request is sent to the ss1 UI", () -> AdminApi.login(baseUrl));
 
-        then("the login succeeds and issues an XSRF token", () -> {
-            loginResponse.then().statusCode(200);
-            assertThat(loginResponse.cookie("XSRF-TOKEN")).isNotBlank();
-        });
+        then("the login succeeds and issues an XSRF token", () ->
+                assertThat(session.xsrfToken()).isNotBlank());
     }
 
     /**

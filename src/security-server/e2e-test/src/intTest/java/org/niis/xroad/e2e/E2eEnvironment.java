@@ -31,8 +31,9 @@ import org.niis.xroad.test.apitest.core.container.BaseComposeSetup.ContainerMapp
 import java.time.Duration;
 
 /**
- * Environment abstraction for the e2e test suite. Implemented by both the Compose facade
- * ({@code E2eEnvSetup}) and the LXD adapter ({@code LxdEnvSetup}); tests declare this type (or one
+ * Environment abstraction for the e2e test suite. Implemented by the Compose facade
+ * ({@code E2eEnvSetup}), the k8s adapter and the native-host adapters ({@code LxdEnvSetup} and
+ * {@code RemoteEnvSetup}); tests declare this type (or one
  * of the ops interfaces) as a method parameter and never touch environment-specific operations.
  */
 public interface E2eEnvironment {

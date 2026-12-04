@@ -1,8 +1,11 @@
 #!/bin/bash
-# Initialises every Central Server node of the cluster inventory (CLUSTER_INVENTORY, default inventory.yml)
-# through the hurl scenario development/hurl/scenarios/cs-node-init.hurl, run one node at a time on the hurl host
-# of the inventory (group hurl_servers). Safe to re-run: an initialised node answers the scenario's init request
-# with 409, and the scenario then checks that the node is initialised.
+# Initialises the Central Server nodes of the cluster inventory (CLUSTER_INVENTORY, default inventory.yml) through
+# the hurl scenario development/hurl/scenarios/cs-node-init.hurl, run one node at a time on the hurl host of the
+# inventory (group hurl_servers). Safe to re-run: an initialised node answers the scenario's init request with 409,
+# and the scenario then checks that the node is initialised.
+#
+# setup.hurl does not initialise a Central Server node when the hurl host sets skip_cs_node_init
+# (hurl_skip_cs_node_init in the inventory), so this script initialises every node.
 #
 # Per-node values:
 #   cs_node_host            host_address of the node (the address Security Servers register through)
@@ -61,7 +64,7 @@ main() {
       "cs_node_host=$(host_address "$node")" "cs_admin_user=$ADMIN_USER" "cs_instance_identifier=$identifier" \
       || die "the initialisation of $node failed"
   done
-  echo "Initialised: $(tr '\n' ' ' <<<"$nodes")"
+  echo "Initialised: ${nodes//$'\n'/ }"
 }
 
 main "$@"

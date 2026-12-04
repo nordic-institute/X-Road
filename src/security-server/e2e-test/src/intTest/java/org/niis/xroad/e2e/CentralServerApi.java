@@ -26,7 +26,9 @@
 package org.niis.xroad.e2e;
 
 import io.restassured.http.Method;
+import io.restassured.path.json.JsonPath;
 import lombok.experimental.UtilityClass;
+import org.junit.jupiter.api.Assumptions;
 import org.niis.xroad.e2e.AdminApi.AdminSession;
 
 import java.util.Collection;
@@ -42,8 +44,8 @@ import static org.niis.xroad.e2e.AdminApi.authed;
 import static org.niis.xroad.e2e.AdminApi.sendJson;
 
 /**
- * Central Server admin REST API access: approval of pending client registration requests, global groups, and
- * trusted issuers.
+ * Central Server admin REST API access: approval of pending client registration requests, global groups,
+ * trusted issuers, and the high-availability cluster status.
  */
 @UtilityClass
 class CentralServerApi {
@@ -51,17 +53,43 @@ class CentralServerApi {
     static final String CS_ENV = "aux";
 
     private static final String CLIENT_REGISTRATION_REQUEST = "CLIENT_REGISTRATION_REQUEST";
+    private static final int MIN_CLUSTER_NODES = 2;
 
     /** The mapped {@code https://host:port} of the Central Server admin UI. */
     static String baseUrl(E2eEnvironment env) {
         return AdminApi.adminBaseUrl(env, CS_ENV);
     }
 
+    /** The high-availability cluster status the node reports: {@code nodes[]} and {@code all_nodes_ok}. */
+    static JsonPath haClusterStatus(String csBaseUrl, AdminSession cs) {
+        var response = authed(cs).get(csBaseUrl + "/api/v1/system/high-availability-cluster/status");
+        assertThat(response.getStatusCode()).as("GET %s/high-availability-cluster/status", csBaseUrl).isEqualTo(HTTP_OK);
+        return response.jsonPath();
+    }
+
+    /**
+     * Skips the calling test unless the Central Server reports two or more cluster nodes, and returns the
+     * addresses of the nodes.
+     */
+    static List<String> assumeClusterNodeAddresses(E2eEnvironment env) {
+        var csBaseUrl = baseUrl(env);
+        List<String> addresses = haClusterStatus(csBaseUrl, AdminApi.login(csBaseUrl)).getList("nodes.node_address");
+        Assumptions.assumeTrue(addresses != null && addresses.size() >= MIN_CLUSTER_NODES,
+                () -> "the Central Server reports %d cluster node(s); the cluster checks need at least %d"
+                        .formatted(addresses == null ? 0 : addresses.size(), MIN_CLUSTER_NODES));
+        return addresses;
+    }
+
+    /** The Issuer Service state the node reports. */
+    static JsonPath issuerServiceState(String csBaseUrl, AdminSession cs) {
+        var response = authed(cs).get(csBaseUrl + "/api/v1/issuer-service");
+        assertThat(response.getStatusCode()).as("GET %s/issuer-service", csBaseUrl).isEqualTo(HTTP_OK);
+        return response.jsonPath();
+    }
+
     /** Whether the Central Server reports its Issuer Service identity as bound. */
     static boolean issuerServiceBound(String csBaseUrl, AdminSession cs) {
-        var response = authed(cs).get(csBaseUrl + "/api/v1/issuer-service");
-        assertThat(response.getStatusCode()).as("GET /issuer-service").isEqualTo(HTTP_OK);
-        return response.jsonPath().getBoolean("bound");
+        return issuerServiceState(csBaseUrl, cs).getBoolean("bound");
     }
 
     /**

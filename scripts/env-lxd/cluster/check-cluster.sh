@@ -47,11 +47,6 @@ cd "$(dirname "${BASH_SOURCE[0]}")" || exit 1
 # shellcheck source=cluster-transport.sh
 source ./cluster-transport.sh
 
-if ! declare -F "${BACKEND}_host_command" >/dev/null; then
-  echo "ERROR: unknown backend '$BACKEND'; built in: lxd, any other comes from CLUSTER_BACKEND_FILE" >&2
-  exit 2
-fi
-
 CENTRAL_SERVER_DATABASES=(centerui_production openbao)
 ETCD_CLIENT_PORT=2379
 PATRONI_WAIT="${CHECK_PATRONI_WAIT:-$DEFAULT_CHECK_WAIT}"

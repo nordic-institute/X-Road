@@ -79,7 +79,7 @@ import static org.niis.xroad.test.apitest.core.junit.Step.when;
  *
  * <p>The credential-revocation scenario is disabled because the Central Server revokes no credentials yet.
  * Once enabled it runs after the teardown scenario, observes the issuer's credential store through
- * {@link CsIssuerDbOps}, which today only the LXD adapter implements, and self-skips on any other
+ * {@link CsIssuerDbOps}, which today only the native-host adapters implement, and self-skips on any other
  * environment via {@link Assumptions}.
  *
  * <p>Only k8s and LXD run the dataspace protocol stack; the Compose facade does not implement

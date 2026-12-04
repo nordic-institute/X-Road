@@ -14,7 +14,15 @@
 # reflects the proxy's loaded globalconf and produces no messagelog rows — the
 # e2e messagelog scenarios assert exact archive counts, so a real proxied
 # probe request would shift them.
+#
+# The security servers are the hosts of the ss_servers group of the cluster inventory (CLUSTER_INVENTORY), reached
+# through the cluster transport (CLUSTER_BACKEND_FILE). listClients is called from the hurl host, the host the setup
+# scenarios run on, so the machine running this script needs no route or name resolution into the environment.
 set -euo pipefail
+INVOKED_FROM=$PWD
+cd "$(dirname "${BASH_SOURCE[0]}")"
+# shellcheck source=cluster/cluster-transport.sh
+source ./cluster/cluster-transport.sh
 
 TIMEOUT="${1:-300}"
 SHARED_PARAMS=/etc/xroad/globalconf/DEV/shared-params.xml
@@ -40,18 +48,30 @@ check_params() {
 # The proxy's loaded view: listClients must contain every e2e subsystem.
 proxy_view_ready() {
   local body
-  body=$(curl -sf --max-time 10 "http://$1:8080/listClients") || return 1
+  body=$(host_exec "$HURL_HOST" curl -sf --max-time 10 "http://$1:8080/listClients" </dev/null) || return 1
   for sub in $SUBSYSTEMS; do
     grep -q ">$sub<" <<<"$body" || return 1
   done
 }
 
 ready() {
-  lxc exec xrd-ss1 -- cat "$SHARED_PARAMS" 2>/dev/null | check_params "xrd-ss0.lxd" "$SUBSYSTEMS" \
-    && lxc exec xrd-ss0 -- cat "$SHARED_PARAMS" 2>/dev/null | check_params "xrd-ss1.lxd" "$SUBSYSTEMS" \
-    && proxy_view_ready "xrd-ss0.lxd" \
-    && proxy_view_ready "xrd-ss1.lxd"
+  local host other
+  for host in "${SS_HOSTS[@]}"; do
+    for other in "${SS_HOSTS[@]}"; do
+      [[ "$host" != "$other" ]] || continue
+      host_exec "$host" cat "$SHARED_PARAMS" </dev/null 2>/dev/null | check_params "$(host_address "$other")" "$SUBSYSTEMS" || return 1
+    done
+    proxy_view_ready "$(host_address "$host")" || return 1
+  done
 }
+
+load_inventory
+HURL_HOST=$(running_hurl_host) || exit 1
+SS_HOSTS=()
+while IFS= read -r host; do
+  [[ -z "$host" ]] || SS_HOSTS+=("$host")
+done < <(group_hosts ss_servers)
+[[ ${#SS_HOSTS[@]} -gt 0 ]] || die "no ss_servers in $INVENTORY"
 
 start=$(date +%s)
 until ready; do

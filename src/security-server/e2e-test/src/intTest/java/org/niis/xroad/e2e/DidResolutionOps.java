@@ -31,8 +31,8 @@ package org.niis.xroad.e2e;
  * address at the identity hub's DID port, and the hub serves a document only for the exact
  * authority a request arrives on (EDC's controller and the registered-member fallback both derive
  * the DID from the request URL), so the document cannot be fetched through a port-forward or any
- * other host the test JVM happens to reach the server by. Implemented only by the k8s and LXD
- * adapters, the two that run the dataspace protocol stack with database-ops glue.
+ * other host the test JVM happens to reach the server by. Implemented only by the k8s and
+ * native-host (LXD and remote) adapters, the ones that run the dataspace protocol stack with database-ops glue.
  */
 public interface DidResolutionOps {
 

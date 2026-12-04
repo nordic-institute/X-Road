@@ -343,8 +343,7 @@ jobs:
         working-directory: ./scripts/env-lxd
         run: |
           start=$(date +%s)
-          sg lxd -c "lxc exec xrd-hurl -- bash -c 'cd /opt/hurl && ./run-hurl.sh'"
-          sg lxd -c "./wait-xroad-ready.sh"
+          sg lxd -c "./init-env.sh --profile=single"
           echo "HURL_SECS=$(( $(date +%s) - start ))" >> "$GITHUB_ENV"
 
       # ------------------------------------------------------- k8s provisioning

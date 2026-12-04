@@ -33,8 +33,8 @@ import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.niis.xroad.e2e.AdminApi.AdminSession;
-import org.niis.xroad.e2e.OpMonitorHostOps.HostCommandResult;
 import org.niis.xroad.e2e.container.SsStackSetup;
+import org.niis.xroad.e2e.host.HostShell.ShellResult;
 import org.niis.xroad.opmonitor.core.OperationalDataRecord;
 import org.niis.xroad.test.apitest.core.restassured.RestAssuredFactory;
 
@@ -377,7 +377,7 @@ class SsExternalOpMonitorTest extends E2eTest {
         });
     }
 
-    private static String commandOutput(HostCommandResult result) {
+    private static String commandOutput(ShellResult result) {
         assertThat(result.exitCode()).as("host command: %s", result.stderr()).isZero();
         assertThat(result.stdout()).isNotBlank();
         return result.stdout().trim();
