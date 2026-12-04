@@ -41,7 +41,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-import static com.google.common.collect.Sets.newHashSet;
 import static org.niis.xroad.common.properties.NodeProperties.NodeType.SECONDARY;
 
 /**
@@ -54,7 +53,7 @@ public class GrantedAuthorityMapper {
     static final String PERMISSION_ACTIVATE_DEACTIVATE_TOKEN = "activate_deactivate_token";
     static final String PERMISSION_DIAGNOSTICS_CONNECTION_TEST = "diagnostics_connection_test";
     private static final String YAML_PERMISSIONS_RESOURCE = "permissions.yml";
-    private static final Set<String> SLAVE_NODE_PERMISSION_WHITELIST = newHashSet(
+    private static final Set<String> SLAVE_NODE_PERMISSION_WHITELIST = Set.of(
             PERMISSION_ACTIVATE_DEACTIVATE_TOKEN, PERMISSION_DIAGNOSTICS_CONNECTION_TEST);
 
     private final Map<Role, Set<String>> rolesToPermissions;

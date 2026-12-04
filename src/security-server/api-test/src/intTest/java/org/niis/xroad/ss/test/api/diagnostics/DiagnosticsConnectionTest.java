@@ -191,8 +191,8 @@ class DiagnosticsConnectionTest extends SsApiTest {
         try {
             var observer = new DiagnosticsAdminClient(new AdminApiSession(uiBaseUrl, username, password));
 
-            then("the observer reads another diagnostics endpoint", () ->
-                    assertThat(observer.getAddonStatusRaw()).isNotEmpty());
+            then("the observer reads the global configuration status, which needs only the diagnostics permission", () ->
+                    assertThat(observer.getGlobalConfStatusRaw()).isNotEmpty());
 
             and("the observer is refused the connection test", () ->
                     observer.getOtherSecurityServerStatus("REST", SS_OWNER_ID, MGMT_SUBSYSTEM_ID, MGMT_SECURITY_SERVER_ID)

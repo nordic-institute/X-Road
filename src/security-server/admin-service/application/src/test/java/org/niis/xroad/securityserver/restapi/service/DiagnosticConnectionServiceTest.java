@@ -29,6 +29,7 @@ import ee.ria.xroad.common.DiagnosticStatus;
 import ee.ria.xroad.common.identifier.ClientId;
 import ee.ria.xroad.common.identifier.SecurityServerId;
 
+import com.sun.net.httpserver.HttpServer;
 import org.apache.http.StatusLine;
 import org.apache.http.client.methods.CloseableHttpResponse;
 import org.apache.http.client.methods.HttpGet;
@@ -63,9 +64,14 @@ import org.niis.xroad.signer.api.dto.KeyInfo;
 import org.niis.xroad.signer.api.dto.TokenInfo;
 import org.niis.xroad.signer.protocol.dto.KeyUsageInfo;
 
+import javax.net.ssl.KeyManager;
+
+import java.net.InetAddress;
+import java.net.InetSocketAddress;
 import java.nio.channels.UnresolvedAddressException;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import static ee.ria.xroad.common.util.MimeUtils.HEADER_ERROR;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -78,9 +84,11 @@ import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.niis.xroad.common.core.exception.ErrorCode.INTERNAL_ERROR;
 import static org.niis.xroad.common.core.exception.ErrorCode.INVALID_REQUEST;
+import static org.niis.xroad.common.core.exception.ErrorCode.SERVICE_RESPONSE_ERROR;
 
 @ExtendWith(MockitoExtension.class)
 class DiagnosticConnectionServiceTest {
@@ -347,6 +355,7 @@ class DiagnosticConnectionServiceTest {
             doReturn(builder).when(builder).setSSLSocketFactory(any());
             doReturn(builder).when(builder).setDefaultRequestConfig(any());
             doReturn(builder).when(builder).disableAutomaticRetries();
+            doReturn(builder).when(builder).disableRedirectHandling();
             doReturn(httpClient).when(builder).build();
 
             var status = service.getOtherSecurityServerStatus(ServiceProtocolType.REST, CLIENT_ID, TARGET_CLIENT_ID, SECURITY_SERVER_ID);
@@ -381,6 +390,7 @@ class DiagnosticConnectionServiceTest {
             doReturn(builder).when(builder).setSSLSocketFactory(any());
             doReturn(builder).when(builder).setDefaultRequestConfig(any());
             doReturn(builder).when(builder).disableAutomaticRetries();
+            doReturn(builder).when(builder).disableRedirectHandling();
             doReturn(httpClient).when(builder).build();
 
             var status = service.getOtherSecurityServerStatus(ServiceProtocolType.REST, client, target, securityServer);
@@ -406,7 +416,7 @@ class DiagnosticConnectionServiceTest {
         var status = restStatus(httpResponse);
 
         assertThat(status.getStatus()).isEqualTo(DiagnosticStatus.ERROR);
-        assertThat(status.getErrorCode()).isEqualTo("service_response_error");
+        assertThat(status.getErrorCode()).isEqualTo(SERVICE_RESPONSE_ERROR.code());
         assertThat(status.getErrorMetadata()).containsExactly("502");
         verify(httpResponse, never()).getEntity();
     }
@@ -432,7 +442,7 @@ class DiagnosticConnectionServiceTest {
         var status = restStatus(httpResponse);
 
         assertThat(status.getStatus()).isEqualTo(DiagnosticStatus.ERROR);
-        assertThat(status.getErrorCode()).isEqualTo("service_response_error");
+        assertThat(status.getErrorCode()).isEqualTo(SERVICE_RESPONSE_ERROR.code());
         assertThat(status.getErrorMetadata()).containsExactly("503");
     }
 
@@ -459,6 +469,7 @@ class DiagnosticConnectionServiceTest {
             doReturn(builder).when(builder).setSSLSocketFactory(any());
             doReturn(builder).when(builder).setDefaultRequestConfig(any());
             doReturn(builder).when(builder).disableAutomaticRetries();
+            doReturn(builder).when(builder).disableRedirectHandling();
             doReturn(httpClient).when(builder).build();
 
             return service.getOtherSecurityServerStatus(ServiceProtocolType.REST, CLIENT_ID, TARGET_CLIENT_ID, SECURITY_SERVER_ID);
@@ -466,19 +477,10 @@ class DiagnosticConnectionServiceTest {
     }
 
     @Test
-    void getOtherSecurityServerStatusWithRestAndTargetWithoutSubsystemThenReturnCleanError() throws Exception {
-        CloseableHttpClient httpClient = mock(CloseableHttpClient.class);
+    void getOtherSecurityServerStatusWithRestAndTargetWithoutSubsystemThenReturnCleanErrorWithoutCreatingClient() {
         var targetWithoutSubsystem = ClientId.Conf.create("DEV", "COM", "1234");
 
         try (MockedStatic<HttpClients> httpClientsMock = org.mockito.Mockito.mockStatic(HttpClients.class)) {
-            HttpClientBuilder builder = mock(HttpClientBuilder.class);
-            httpClientsMock.when(HttpClients::custom).thenReturn(builder);
-
-            doReturn(builder).when(builder).setSSLSocketFactory(any());
-            doReturn(builder).when(builder).setDefaultRequestConfig(any());
-            doReturn(builder).when(builder).disableAutomaticRetries();
-            doReturn(httpClient).when(builder).build();
-
             var status = service.getOtherSecurityServerStatus(ServiceProtocolType.REST, CLIENT_ID, targetWithoutSubsystem,
                     SECURITY_SERVER_ID);
 
@@ -486,6 +488,39 @@ class DiagnosticConnectionServiceTest {
             assertThat(status.getErrorCode()).isEqualTo("invalid_request");
             assertThat(status.getErrorMetadata()).isNotEmpty()
                     .allSatisfy(m -> assertThat(m).doesNotContainIgnoringCase("null"));
+            httpClientsMock.verifyNoInteractions();
+            verifyNoInteractions(vaultKeyProvider);
+        }
+    }
+
+    @Test
+    void getOtherSecurityServerStatusWithRestAndRedirectThenReturnStatusAndSendOneRequest() throws Exception {
+        var requestCount = new AtomicInteger();
+        HttpServer stub = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
+        stub.createContext("/", exchange -> {
+            requestCount.incrementAndGet();
+            exchange.getResponseHeaders().add("Location", "/followed");
+            exchange.sendResponseHeaders(302, -1);
+            exchange.close();
+        });
+        stub.start();
+        try {
+            KeyManager keyManager = mock(KeyManager.class);
+            when(vaultKeyProvider.getKeyManager()).thenReturn(keyManager);
+            when(adminServiceProperties.getProxyServerUrl())
+                    .thenReturn("http://" + stub.getAddress().getHostString() + ":" + stub.getAddress().getPort());
+            when(adminServiceProperties.getProxyServerConnectTimeout()).thenReturn(5000);
+            when(adminServiceProperties.getProxyServerSocketTimeout()).thenReturn(5000);
+
+            var status = service.getOtherSecurityServerStatus(ServiceProtocolType.REST, CLIENT_ID, TARGET_CLIENT_ID,
+                    SECURITY_SERVER_ID);
+
+            assertThat(status.getStatus()).isEqualTo(DiagnosticStatus.ERROR);
+            assertThat(status.getErrorCode()).isEqualTo(SERVICE_RESPONSE_ERROR.code());
+            assertThat(status.getErrorMetadata()).containsExactly("302");
+            assertThat(requestCount).hasValue(1);
+        } finally {
+            stub.stop(0);
         }
     }
 

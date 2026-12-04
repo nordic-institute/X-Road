@@ -79,6 +79,7 @@ import javax.net.ssl.X509TrustManager;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.net.URI;
+import java.net.URISyntaxException;
 import java.security.KeyManagementException;
 import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
@@ -105,7 +106,6 @@ import static org.niis.xroad.securityserver.restapi.service.PossibleActionsRuleE
 @PreAuthorize("isAuthenticated()")
 @RequiredArgsConstructor
 public class DiagnosticConnectionService {
-    private static final Integer HTTP_200 = 200;
     private static final String INTERNAL_CONF = "internalconf";
 
     private final GlobalConfProvider globalConfProvider;
@@ -223,36 +223,37 @@ public class DiagnosticConnectionService {
             throw new IllegalStateException("Unsupported protocol type: " + protocolType);
         }
 
-        try (CloseableHttpClient proxyHttpClient = createProxyHttpClient()) {
-            switch (protocolType) {
-                case REST -> {
-                    HttpGet request = getRestHttpGet(clientId, targetClientId, securityServerId);
-
-                    try (CloseableHttpResponse response = proxyHttpClient.execute(request)) {
-                        int statusCode = response.getStatusLine().getStatusCode();
-                        Header xRoadError = response.getFirstHeader(HEADER_ERROR);
-                        String body = statusCode != HTTP_200 && xRoadError != null ? readBody(response) : "";
-                        return DiagnosticRestReplyMapper.toConnectionStatus(
-                                statusCode, xRoadError == null ? null : xRoadError.getValue(), body);
-                    }
-                }
-                case SOAP -> {
-                    try (HttpSender sender = createSender(proxyHttpClient)) {
-                        SoapMessageImpl soapMessage = buildListMethodsSoapMessage(
-                                clientId, targetClientId, securityServerId);
-
-                        send(sender, new URI(adminServiceProperties.getProxyServerUrl()), soapMessage);
-                    }
-                }
-                default -> throw new IllegalStateException("should not get here");
-            }
-
+        try {
+            return ServiceProtocolType.REST.equals(protocolType)
+                    ? getRestStatus(clientId, targetClientId, securityServerId)
+                    : getSoapStatus(clientId, targetClientId, securityServerId);
         } catch (Exception e) {
             XrdRuntimeException result = XrdRuntimeException.systemException(e);
             return ConnectionStatus.error(result.getErrorCode(), List.of(result.getDetails()));
         }
+    }
 
-        return ConnectionStatus.ok();
+    private ConnectionStatus getRestStatus(ClientId clientId, ClientId targetClientId, SecurityServerId securityServerId)
+            throws IOException {
+        HttpGet request = getRestHttpGet(clientId, targetClientId, securityServerId);
+
+        try (CloseableHttpClient proxyHttpClient = createProxyHttpClient();
+             CloseableHttpResponse response = proxyHttpClient.execute(request)) {
+            Header xRoadError = response.getFirstHeader(HEADER_ERROR);
+            return DiagnosticRestReplyMapper.toConnectionStatus(response.getStatusLine().getStatusCode(),
+                    xRoadError == null ? null : xRoadError.getValue(), () -> readBody(response));
+        }
+    }
+
+    private ConnectionStatus getSoapStatus(ClientId clientId, ClientId targetClientId, SecurityServerId securityServerId)
+            throws IOException, URISyntaxException {
+        try (CloseableHttpClient proxyHttpClient = createProxyHttpClient();
+             HttpSender sender = createSender(proxyHttpClient)) {
+            SoapMessageImpl soapMessage = buildListMethodsSoapMessage(clientId, targetClientId, securityServerId);
+
+            send(sender, new URI(adminServiceProperties.getProxyServerUrl()), soapMessage);
+            return ConnectionStatus.ok();
+        }
     }
 
     private static String readBody(CloseableHttpResponse response) {
@@ -261,7 +262,7 @@ public class DiagnosticConnectionService {
         }
         try {
             return EntityUtils.toString(response.getEntity());
-        } catch (IOException | RuntimeException e) {
+        } catch (IOException | RuntimeException _) {
             return "";
         }
     }
@@ -322,6 +323,7 @@ public class DiagnosticConnectionService {
                 .setSSLSocketFactory(sslSocketFactory)
                 .setDefaultRequestConfig(requestConfig)
                 .disableAutomaticRetries()
+                .disableRedirectHandling()
                 .build();
     }
 

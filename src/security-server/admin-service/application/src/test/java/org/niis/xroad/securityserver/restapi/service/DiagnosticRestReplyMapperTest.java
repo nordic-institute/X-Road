@@ -30,6 +30,7 @@ import ee.ria.xroad.common.DiagnosticStatus;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.niis.xroad.common.core.exception.ErrorCode.SERVICE_RESPONSE_ERROR;
 
 class DiagnosticRestReplyMapperTest {
 
@@ -37,7 +38,7 @@ class DiagnosticRestReplyMapperTest {
 
     @Test
     void status200IsOk() {
-        var status = DiagnosticRestReplyMapper.toConnectionStatus(200, null, "{\"note\":\"" + MARKER + "\"}");
+        var status = DiagnosticRestReplyMapper.toConnectionStatus(200, null, () -> "{\"note\":\"" + MARKER + "\"}");
 
         assertThat(status.getStatus()).isEqualTo(DiagnosticStatus.OK);
         assertThat(status.getErrorCode()).isNull();
@@ -47,20 +48,20 @@ class DiagnosticRestReplyMapperTest {
     @Test
     void jsonBodyWithoutXRoadErrorShowsOnlyHttpStatus() {
         var status = DiagnosticRestReplyMapper.toConnectionStatus(404, null,
-                "{\"type\":\"" + MARKER + "\",\"message\":\"" + MARKER + "\"}");
+                () -> "{\"type\":\"" + MARKER + "\",\"message\":\"" + MARKER + "\"}");
 
         assertThat(status.getStatus()).isEqualTo(DiagnosticStatus.ERROR);
-        assertThat(status.getErrorCode()).isEqualTo("service_response_error");
+        assertThat(status.getErrorCode()).isEqualTo(SERVICE_RESPONSE_ERROR.code());
         assertThat(status.getErrorMetadata()).containsExactly("404");
         assertThat(status.toString()).doesNotContain(MARKER);
     }
 
     @Test
     void nonJsonBodyWithoutXRoadErrorShowsOnlyHttpStatus() {
-        var status = DiagnosticRestReplyMapper.toConnectionStatus(502, null, "<html>" + MARKER + "</html>");
+        var status = DiagnosticRestReplyMapper.toConnectionStatus(502, null, () -> "<html>" + MARKER + "</html>");
 
         assertThat(status.getStatus()).isEqualTo(DiagnosticStatus.ERROR);
-        assertThat(status.getErrorCode()).isEqualTo("service_response_error");
+        assertThat(status.getErrorCode()).isEqualTo(SERVICE_RESPONSE_ERROR.code());
         assertThat(status.getErrorMetadata()).containsExactly("502");
         assertThat(status.toString()).doesNotContain(MARKER);
     }
@@ -68,10 +69,10 @@ class DiagnosticRestReplyMapperTest {
     @Test
     void unparsableBodyWithXRoadErrorShowsOnlyHttpStatus() {
         var status = DiagnosticRestReplyMapper.toConnectionStatus(500, "server.serverproxy.service_failed",
-                "{\"type\": " + MARKER);
+                () -> "{\"type\": " + MARKER);
 
         assertThat(status.getStatus()).isEqualTo(DiagnosticStatus.ERROR);
-        assertThat(status.getErrorCode()).isEqualTo("service_response_error");
+        assertThat(status.getErrorCode()).isEqualTo(SERVICE_RESPONSE_ERROR.code());
         assertThat(status.getErrorMetadata()).containsExactly("500");
         assertThat(status.toString()).doesNotContain(MARKER);
     }
@@ -79,10 +80,57 @@ class DiagnosticRestReplyMapperTest {
     @Test
     void xRoadErrorKeepsTypeAsCodeAndMessageAsMetadata() {
         var status = DiagnosticRestReplyMapper.toConnectionStatus(500, "server.serverproxy.access_denied",
-                "{\"type\":\"server.serverproxy.access_denied\",\"message\":\"Request is not allowed\"}");
+                () -> "{\"type\":\"server.serverproxy.access_denied\",\"message\":\"Request is not allowed\"}");
 
         assertThat(status.getStatus()).isEqualTo(DiagnosticStatus.ERROR);
         assertThat(status.getErrorCode()).isEqualTo("server.serverproxy.access_denied");
         assertThat(status.getErrorMetadata()).containsExactly("Request is not allowed");
+    }
+
+    @Test
+    void xRoadErrorWithoutTypeShowsOnlyHttpStatus() {
+        var status = DiagnosticRestReplyMapper.toConnectionStatus(500, "server.serverproxy.access_denied",
+                () -> "{\"message\":\"" + MARKER + "\"}");
+
+        assertThat(status.getErrorCode()).isEqualTo(SERVICE_RESPONSE_ERROR.code());
+        assertThat(status.getErrorMetadata()).containsExactly("500");
+        assertThat(status.toString()).doesNotContain(MARKER);
+    }
+
+    @Test
+    void xRoadErrorWithoutMessageHasNoMetadata() {
+        var status = DiagnosticRestReplyMapper.toConnectionStatus(500, "server.serverproxy.access_denied",
+                () -> "{\"type\":\"server.serverproxy.access_denied\"}");
+
+        assertThat(status.getStatus()).isEqualTo(DiagnosticStatus.ERROR);
+        assertThat(status.getErrorCode()).isEqualTo("server.serverproxy.access_denied");
+        assertThat(status.getErrorMetadata()).isEmpty();
+    }
+
+    @Test
+    void blankXRoadErrorHeaderIgnoresBody() {
+        var status = DiagnosticRestReplyMapper.toConnectionStatus(500, "  ",
+                () -> "{\"type\":\"" + MARKER + "\",\"message\":\"" + MARKER + "\"}");
+
+        assertThat(status.getErrorCode()).isEqualTo(SERVICE_RESPONSE_ERROR.code());
+        assertThat(status.getErrorMetadata()).containsExactly("500");
+        assertThat(status.toString()).doesNotContain(MARKER);
+    }
+
+    @Test
+    void nullBodyWithXRoadErrorShowsOnlyHttpStatus() {
+        var status = DiagnosticRestReplyMapper.toConnectionStatus(500, "server.serverproxy.access_denied", () -> null);
+
+        assertThat(status.getErrorCode()).isEqualTo(SERVICE_RESPONSE_ERROR.code());
+        assertThat(status.getErrorMetadata()).containsExactly("500");
+    }
+
+    @Test
+    void bodyIsNotReadWithoutXRoadErrorHeader() {
+        var status = DiagnosticRestReplyMapper.toConnectionStatus(502, null, () -> {
+            throw new AssertionError("body must not be read");
+        });
+
+        assertThat(status.getErrorCode()).isEqualTo(SERVICE_RESPONSE_ERROR.code());
     }
 }

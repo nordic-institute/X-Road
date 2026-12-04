@@ -27,6 +27,7 @@ package org.niis.xroad.securityserver.restapi.service;
 
 import ee.ria.xroad.common.identifier.ClientId;
 import ee.ria.xroad.common.identifier.SecurityServerId;
+import ee.ria.xroad.common.identifier.XRoadId;
 import ee.ria.xroad.common.message.RestMessage;
 
 import com.google.common.net.UrlEscapers;
@@ -34,7 +35,9 @@ import lombok.experimental.UtilityClass;
 import org.niis.xroad.common.core.exception.XrdRuntimeException;
 
 import java.util.Arrays;
+import java.util.Objects;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import static org.niis.xroad.common.core.exception.ErrorCode.INVALID_REQUEST;
 
@@ -43,33 +46,26 @@ import static org.niis.xroad.common.core.exception.ErrorCode.INVALID_REQUEST;
  * Every identifier part is percent-encoded as a single path segment.
  */
 @UtilityClass
-final class DiagnosticRestRequestEncoder {
+class DiagnosticRestRequestEncoder {
 
     String listMethodsPath(ClientId targetClientId) {
         if (targetClientId.getSubsystemCode() == null) {
             throw XrdRuntimeException.systemException(INVALID_REQUEST, "Target client subsystem is required");
         }
-        return "/r%d/%s/listMethods".formatted(RestMessage.PROTOCOL_VERSION, encodeParts(
-                targetClientId.getXRoadInstance(),
-                targetClientId.getMemberClass(),
-                targetClientId.getMemberCode(),
-                targetClientId.getSubsystemCode()));
+        return "/r%d/%s/listMethods".formatted(RestMessage.PROTOCOL_VERSION, encodeId(targetClientId));
     }
 
     String clientHeaderValue(ClientId clientId) {
-        return clientId.getSubsystemCode() != null
-                ? encodeParts(clientId.getXRoadInstance(), clientId.getMemberClass(), clientId.getMemberCode(),
-                clientId.getSubsystemCode())
-                : encodeParts(clientId.getXRoadInstance(), clientId.getMemberClass(), clientId.getMemberCode());
+        return encodeId(clientId);
     }
 
     String securityServerHeaderValue(SecurityServerId securityServerId) {
-        return encodeParts(securityServerId.getXRoadInstance(), securityServerId.getMemberClass(),
-                securityServerId.getMemberCode(), securityServerId.getServerCode());
+        return encodeId(securityServerId);
     }
 
-    private String encodeParts(String... parts) {
-        return Arrays.stream(parts)
+    private String encodeId(XRoadId id) {
+        return Stream.concat(Stream.of(id.getXRoadInstance()), Arrays.stream(id.getFieldsForStringFormat()))
+                .filter(Objects::nonNull)
                 .map(DiagnosticRestRequestEncoder::encodePart)
                 .collect(Collectors.joining("/"));
     }

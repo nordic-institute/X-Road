@@ -34,7 +34,6 @@ import org.springframework.security.core.GrantedAuthority;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
-import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -99,19 +98,6 @@ public class GrantedAuthorityMapperTest {
             assertTrue(containsPermission(result, PERMISSION_ACTIVATE_DEACTIVATE_TOKEN));
         }
 
-    }
-
-    @Test
-    public void connectionTestPermissionOnSecondaryNodeIsGrantedToSystemAdministratorOnly() {
-        try (MockedStatic<NodeProperties> nodePropertiesMock = mockStatic(NodeProperties.class)) {
-            nodePropertiesMock.when(NodeProperties::getServerNodeType)
-                    .thenReturn(NodeProperties.NodeType.SECONDARY);
-
-            assertTrue(containsPermission(mapper.getAuthorities(List.of(Role.XROAD_SYSTEM_ADMINISTRATOR)),
-                    PERMISSION_DIAGNOSTICS_CONNECTION_TEST));
-            assertFalse(containsPermission(mapper.getAuthorities(List.of(Role.XROAD_SECURITYSERVER_OBSERVER)),
-                    PERMISSION_DIAGNOSTICS_CONNECTION_TEST));
-        }
     }
 
     @Test

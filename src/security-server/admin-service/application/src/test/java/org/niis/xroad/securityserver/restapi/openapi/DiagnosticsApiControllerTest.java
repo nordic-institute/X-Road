@@ -33,8 +33,15 @@ import ee.ria.xroad.common.DiagnosticsStatus;
 import ee.ria.xroad.common.util.TimeUtils;
 
 import com.google.protobuf.Timestamp;
+import org.apache.http.StatusLine;
+import org.apache.http.client.methods.CloseableHttpResponse;
+import org.apache.http.client.methods.HttpGet;
+import org.apache.http.impl.client.CloseableHttpClient;
+import org.apache.http.impl.client.HttpClientBuilder;
+import org.apache.http.impl.client.HttpClients;
 import org.junit.After;
 import org.junit.Test;
+import org.mockito.MockedStatic;
 import org.niis.xroad.common.CostType;
 import org.niis.xroad.common.core.exception.ErrorCode;
 import org.niis.xroad.common.core.exception.XrdRuntimeException;
@@ -114,7 +121,9 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.niis.xroad.common.core.exception.ErrorCode.INVALID_REQUEST;
@@ -705,14 +714,36 @@ public class DiagnosticsApiControllerTest extends AbstractApiControllerTestConte
     }
 
     @Test
-    public void systemAdministratorCanRunTheConnectionTest() {
+    public void systemAdministratorCanRunTheConnectionTest() throws IOException {
         actAs(Role.XROAD_SYSTEM_ADMINISTRATOR);
-        when(vaultKeyProvider.getKeyManager()).thenReturn(mock(KeyManager.class));
+        KeyManager keyManager = mock(KeyManager.class);
+        when(vaultKeyProvider.getKeyManager()).thenReturn(keyManager);
+        CloseableHttpClient httpClient = mock(CloseableHttpClient.class);
+        CloseableHttpResponse httpResponse = mock(CloseableHttpResponse.class);
+        StatusLine statusLine = mock(StatusLine.class);
+        when(statusLine.getStatusCode()).thenReturn(HttpStatus.BAD_GATEWAY.value());
+        when(httpResponse.getStatusLine()).thenReturn(statusLine);
+        when(httpClient.execute(any(HttpGet.class))).thenReturn(httpResponse);
 
-        ResponseEntity<ConnectionStatusDto> response = diagnosticsApiController.getOtherSecurityServerStatus("REST",
-                "DEV:COM:4321", "DEV:COM:1234:MANAGEMENT", "DEV:COM:1234:SS0");
+        try (MockedStatic<HttpClients> httpClients = mockStatic(HttpClients.class)) {
+            HttpClientBuilder builder = mock(HttpClientBuilder.class);
+            httpClients.when(HttpClients::custom).thenReturn(builder);
+            doReturn(builder).when(builder).setSSLSocketFactory(any());
+            doReturn(builder).when(builder).setDefaultRequestConfig(any());
+            doReturn(builder).when(builder).disableAutomaticRetries();
+            doReturn(builder).when(builder).disableRedirectHandling();
+            doReturn(httpClient).when(builder).build();
 
-        assertEquals(HttpStatus.OK, response.getStatusCode());
+            ResponseEntity<ConnectionStatusDto> response = diagnosticsApiController.getOtherSecurityServerStatus("REST",
+                    "DEV:COM:4321", "DEV:COM:1234:MANAGEMENT", "DEV:COM:1234:SS0");
+
+            assertEquals(HttpStatus.OK, response.getStatusCode());
+            ConnectionStatusDto connectionStatus = response.getBody();
+            assertNotNull(connectionStatus);
+            assertEquals(DiagnosticStatusClassDto.FAIL, connectionStatus.getStatusClass());
+            assertEquals(ErrorCode.SERVICE_RESPONSE_ERROR.code(), connectionStatus.getError().getCode());
+            assertEquals(List.of("502"), connectionStatus.getError().getMetadata());
+        }
     }
 
     @Test
