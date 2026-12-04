@@ -34,6 +34,7 @@ import org.eclipse.edc.iam.verifiablecredentials.spi.model.VerifiableCredentialC
 import org.eclipse.edc.identityhub.spi.credential.request.model.HolderCredentialRequest;
 import org.eclipse.edc.identityhub.spi.credential.request.model.HolderRequestState;
 import org.eclipse.edc.identityhub.spi.credential.request.model.RequestedCredential;
+import org.eclipse.edc.identityhub.spi.credential.request.store.HolderCredentialRequestStore;
 import org.eclipse.edc.identityhub.spi.participantcontext.IdentityHubParticipantContextService;
 import org.eclipse.edc.identityhub.spi.verifiablecredentials.CredentialRequestManager;
 import org.eclipse.edc.identityhub.spi.verifiablecredentials.model.VcStatus;
@@ -59,6 +60,7 @@ import org.niis.xroad.edc.identityhub.provisioning.proto.GetCredentialStateReq;
 import org.niis.xroad.edc.identityhub.provisioning.proto.GetCredentialStateResp;
 import tools.jackson.databind.ObjectMapper;
 
+import java.time.Clock;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThatCode;
@@ -82,6 +84,8 @@ class IdentityHubProvisioningExtensionTest {
     private CredentialRequestManager credentialRequestManager;
     @Mock
     private CredentialStore credentialStore;
+    @Mock
+    private HolderCredentialRequestStore holderCredentialRequestStore;
     @Mock
     private DataSourceRegistry dataSourceRegistry;
     @Mock
@@ -110,6 +114,8 @@ class IdentityHubProvisioningExtensionTest {
         setField(extension, "participantContextConfigService", participantContextConfigService);
         setField(extension, "credentialRequestManager", credentialRequestManager);
         setField(extension, "credentialStore", credentialStore);
+        setField(extension, "holderCredentialRequestStore", holderCredentialRequestStore);
+        setField(extension, "clock", Clock.systemUTC());
         setField(extension, "dataSourceRegistry", dataSourceRegistry);
         setField(extension, "transactionContext", transactionContext);
         setField(extension, "typeManager", typeManager);

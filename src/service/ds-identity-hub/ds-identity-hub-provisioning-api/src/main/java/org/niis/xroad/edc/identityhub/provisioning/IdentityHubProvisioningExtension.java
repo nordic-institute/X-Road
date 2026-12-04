@@ -27,6 +27,7 @@
 package org.niis.xroad.edc.identityhub.provisioning;
 
 import org.eclipse.edc.iam.did.spi.resolution.DidResolverRegistry;
+import org.eclipse.edc.identityhub.spi.credential.request.store.HolderCredentialRequestStore;
 import org.eclipse.edc.identityhub.spi.participantcontext.IdentityHubParticipantContextService;
 import org.eclipse.edc.identityhub.spi.verifiablecredentials.CredentialRequestManager;
 import org.eclipse.edc.identityhub.spi.verifiablecredentials.store.CredentialStore;
@@ -43,6 +44,8 @@ import org.eclipse.edc.transaction.spi.TransactionContext;
 import org.niis.xroad.common.rpc.server.RpcResponseHandler;
 import org.niis.xroad.ds.identityhub.memberid.ParticipantMemberIdConfig;
 import org.niis.xroad.edc.extension.rpc.GrpcServiceRegistry;
+
+import java.time.Clock;
 
 /**
  * EDC ServiceExtension that registers the IdentityHub provisioning gRPC service onto the runtime's shared gRPC server.
@@ -63,6 +66,12 @@ public class IdentityHubProvisioningExtension implements ServiceExtension {
 
     @Inject
     private CredentialStore credentialStore;
+
+    @Inject
+    private HolderCredentialRequestStore holderCredentialRequestStore;
+
+    @Inject
+    private Clock clock;
 
     @Inject
     private DataSourceRegistry dataSourceRegistry;
@@ -98,8 +107,9 @@ public class IdentityHubProvisioningExtension implements ServiceExtension {
                 DataSourceRegistry.DEFAULT_DATASOURCE, transactionContext, typeManager::getMapper, queryExecutor);
         grpcService = new IdentityHubProvisioningGrpcService(
                 participantContextService, new ParticipantMemberIdConfig(participantContextConfigService),
-                credentialRequestManager, recordsPurger, new CredentialStateLookup(credentialStore, monitor), didResolverRegistry,
-                new RpcResponseHandler(), monitor);
+                credentialRequestManager, recordsPurger, new CredentialStateLookup(credentialStore, monitor),
+                new MembershipCredentialStatusLookup(holderCredentialRequestStore), new MembershipCredentialBackoff(clock),
+                didResolverRegistry, new RpcResponseHandler(), monitor);
         grpcServiceRegistry.register(grpcService);
         monitor.info("Initialized extension: " + EXTENSION_NAME);
     }

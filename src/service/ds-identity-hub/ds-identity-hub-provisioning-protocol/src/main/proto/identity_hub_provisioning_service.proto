@@ -37,6 +37,8 @@ service IdentityHubProvisioningService {
   rpc GetCredentialRequestState(GetCredentialRequestStateReq) returns (GetCredentialRequestStateResp);
   rpc GetCredentialState(GetCredentialStateReq) returns (GetCredentialStateResp);
   rpc GetParticipantContextDid(GetParticipantContextDidReq) returns (GetParticipantContextDidResp);
+  rpc EnsureMembershipCredential(EnsureMembershipCredentialReq) returns (EnsureMembershipCredentialResp);
+  rpc GetMembershipCredentialStatus(GetMembershipCredentialStatusReq) returns (GetMembershipCredentialStatusResp);
 }
 
 message CreateParticipantContextReq {
@@ -123,4 +125,43 @@ message GetParticipantContextDidReq {
 
 message GetParticipantContextDidResp {
   optional string did = 1;
+}
+
+message EnsureMembershipCredentialReq {
+  string participant_context_id = 1;
+  // Member id in the form DEV/COM/222.
+  string member_id = 2;
+  repeated string issuer_dids = 3;
+  string credential_definition_id = 4;
+  string credential_type = 5;
+  string format = 6;
+}
+
+message EnsureMembershipCredentialResp {
+  MembershipCredentialStatus status = 1;
+}
+
+message GetMembershipCredentialStatusReq {
+  string participant_context_id = 1;
+  // Member id in the form DEV/COM/222.
+  string member_id = 2;
+  string credential_definition_id = 3;
+  string format = 4;
+}
+
+message GetMembershipCredentialStatusResp {
+  MembershipCredentialStatus status = 1;
+}
+
+// Status of the membership credential of a participant context for a member.
+enum MembershipCredentialStatus {
+  MEMBERSHIP_CREDENTIAL_STATUS_UNSPECIFIED = 0;
+  MEMBERSHIP_CREDENTIAL_STATUS_ISSUED = 1;
+  MEMBERSHIP_CREDENTIAL_STATUS_EXPIRED = 2;
+  MEMBERSHIP_CREDENTIAL_STATUS_REVOKED = 3;
+  MEMBERSHIP_CREDENTIAL_STATUS_UNUSABLE = 4;
+  MEMBERSHIP_CREDENTIAL_STATUS_PENDING = 5;
+  MEMBERSHIP_CREDENTIAL_STATUS_ERROR = 6;
+  MEMBERSHIP_CREDENTIAL_STATUS_ABSENT = 7;
+  MEMBERSHIP_CREDENTIAL_STATUS_UNKNOWN = 8;
 }

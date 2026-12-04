@@ -48,13 +48,18 @@ import org.niis.xroad.edc.identityhub.provisioning.proto.CreateParticipantContex
 import org.niis.xroad.edc.identityhub.provisioning.proto.CredentialState;
 import org.niis.xroad.edc.identityhub.provisioning.proto.DeleteParticipantContextReq;
 import org.niis.xroad.edc.identityhub.provisioning.proto.DeleteParticipantContextResp;
+import org.niis.xroad.edc.identityhub.provisioning.proto.EnsureMembershipCredentialReq;
+import org.niis.xroad.edc.identityhub.provisioning.proto.EnsureMembershipCredentialResp;
 import org.niis.xroad.edc.identityhub.provisioning.proto.GetCredentialRequestStateReq;
 import org.niis.xroad.edc.identityhub.provisioning.proto.GetCredentialRequestStateResp;
 import org.niis.xroad.edc.identityhub.provisioning.proto.GetCredentialStateReq;
 import org.niis.xroad.edc.identityhub.provisioning.proto.GetCredentialStateResp;
+import org.niis.xroad.edc.identityhub.provisioning.proto.GetMembershipCredentialStatusReq;
+import org.niis.xroad.edc.identityhub.provisioning.proto.GetMembershipCredentialStatusResp;
 import org.niis.xroad.edc.identityhub.provisioning.proto.GetParticipantContextDidReq;
 import org.niis.xroad.edc.identityhub.provisioning.proto.GetParticipantContextDidResp;
 import org.niis.xroad.edc.identityhub.provisioning.proto.IdentityHubProvisioningServiceGrpc;
+import org.niis.xroad.edc.identityhub.provisioning.proto.MembershipCredentialStatus;
 import org.niis.xroad.edc.identityhub.provisioning.proto.RequestCredentialReq;
 import org.niis.xroad.edc.identityhub.provisioning.proto.RequestCredentialResp;
 
@@ -63,6 +68,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutionException;
@@ -97,6 +103,8 @@ class IdentityHubProvisioningGrpcService extends IdentityHubProvisioningServiceG
     private final CredentialRequestManager credentialRequestManager;
     private final ParticipantCredentialRecordsPurger recordsPurger;
     private final CredentialStateLookup credentialStateLookup;
+    private final MembershipCredentialStatusLookup membershipCredentialStatusLookup;
+    private final MembershipCredentialBackoff membershipCredentialBackoff;
     private final DidResolverRegistry didResolverRegistry;
     private final RpcResponseHandler responseHandler;
     private final Monitor monitor;
@@ -141,6 +149,18 @@ class IdentityHubProvisioningGrpcService extends IdentityHubProvisioningServiceG
     public void getParticipantContextDid(GetParticipantContextDidReq request,
                                          StreamObserver<GetParticipantContextDidResp> responseObserver) {
         responseHandler.handleRequest(responseObserver, () -> getParticipantContextDidInternal(request));
+    }
+
+    @Override
+    public void ensureMembershipCredential(EnsureMembershipCredentialReq request,
+                                           StreamObserver<EnsureMembershipCredentialResp> responseObserver) {
+        responseHandler.handleRequest(responseObserver, () -> ensureMembershipCredentialInternal(request));
+    }
+
+    @Override
+    public void getMembershipCredentialStatus(GetMembershipCredentialStatusReq request,
+                                              StreamObserver<GetMembershipCredentialStatusResp> responseObserver) {
+        responseHandler.handleRequest(responseObserver, () -> getMembershipCredentialStatusInternal(request));
     }
 
     private CreateParticipantContextResp createParticipantContextInternal(CreateParticipantContextReq request) {
@@ -268,6 +288,48 @@ class IdentityHubProvisioningGrpcService extends IdentityHubProvisioningServiceG
             builder.setRequestId(result.getContent());
         }
         return builder.build();
+    }
+
+    private EnsureMembershipCredentialResp ensureMembershipCredentialInternal(EnsureMembershipCredentialReq request) {
+        var participantContextId = request.getParticipantContextId();
+        var status = membershipCredentialStatus(participantContextId, request.getMemberId(),
+                request.getCredentialDefinitionId(), request.getFormat());
+        if (status != MembershipCredentialStatus.MEMBERSHIP_CREDENTIAL_STATUS_PENDING
+                && membershipCredentialBackoff.isRequestDue(participantContextId)) {
+            submitMembershipCredentialRequest(request);
+            status = membershipCredentialStatus(participantContextId, request.getMemberId(),
+                    request.getCredentialDefinitionId(), request.getFormat());
+        }
+        return EnsureMembershipCredentialResp.newBuilder().setStatus(status).build();
+    }
+
+    private GetMembershipCredentialStatusResp getMembershipCredentialStatusInternal(
+            GetMembershipCredentialStatusReq request) {
+        var status = membershipCredentialStatus(request.getParticipantContextId(), request.getMemberId(),
+                request.getCredentialDefinitionId(), request.getFormat());
+        return GetMembershipCredentialStatusResp.newBuilder().setStatus(status).build();
+    }
+
+    private MembershipCredentialStatus membershipCredentialStatus(String participantContextId, String memberId,
+                                                                  String credentialDefinitionId, String format) {
+        return membershipCredentialStatusLookup.statusOf(participantContextId, memberId, credentialDefinitionId, format);
+    }
+
+    private void submitMembershipCredentialRequest(EnsureMembershipCredentialReq request) {
+        var requested = List.of(new RequestedCredential(
+                request.getCredentialDefinitionId(), request.getCredentialType(), request.getFormat()));
+
+        var issuerDid = selectReachableIssuer(request.getIssuerDidsList())
+                .orElseThrow(() -> failure(DSP_PROVISIONING_FAILED, request.getParticipantContextId(),
+                        "none of the %d candidate issuer DID(s) resolved to a reachable IssuerService endpoint"
+                                .formatted(request.getIssuerDidsCount())));
+
+        var holderPid = UUID.randomUUID().toString();
+        var result = credentialRequestManager.initiateRequest(
+                request.getParticipantContextId(), issuerDid, holderPid, requested);
+        if (result.failed()) {
+            throw failure(DSP_PROVISIONING_FAILED, request.getParticipantContextId(), result.getFailureDetail());
+        }
     }
 
     /**
