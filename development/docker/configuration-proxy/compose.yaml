@@ -104,6 +104,8 @@ services:
     pull_policy: always
     environment:
       - DEBUG=true
+      # The memory limit must fit the main JVM heap cap, about 200 MiB of main JVM memory outside the heap,
+      # and one confproxy-* CLI JVM (about 200 MiB) started with exec in the same container.
       - JAVA_OPTS=-Xmx128m -XX:MaxMetaspaceSize=128m
       - XROAD_HOST=configuration-proxy
       - XROAD_SECRET_STORE_HOST=openbao
