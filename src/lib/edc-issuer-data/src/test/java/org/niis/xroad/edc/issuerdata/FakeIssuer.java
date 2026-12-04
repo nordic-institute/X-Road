@@ -169,6 +169,13 @@ class FakeIssuer implements AutoCloseable {
     }
 
     /**
+     * Replaces the published DID document with one that lists the signing key under {@code authentication} only.
+     */
+    void publishDidDocumentWithSigningKeyOnlyForAuthentication() {
+        didDocument.set(didDocumentWithKey("key-1", signingKey, false));
+    }
+
+    /**
      * Replaces the published DID document with one that lists only the given key id, backed by a new key pair.
      */
     void publishDidDocumentWithOnlyKey(String keyId) {
@@ -283,6 +290,11 @@ class FakeIssuer implements AutoCloseable {
     }
 
     private String didDocumentWithKey(String keyId, ECKey key) {
+        return didDocumentWithKey(keyId, key, true);
+    }
+
+    private String didDocumentWithKey(String keyId, ECKey key, boolean assertionMethod) {
+        var assertionMethodIds = assertionMethod ? "\"%s#%s\"".formatted(did, keyId) : "";
         return """
                 {
                   "@context": ["https://www.w3.org/ns/did/v1"],
@@ -294,9 +306,9 @@ class FakeIssuer implements AutoCloseable {
                     "publicKeyJwk": %s
                   }],
                   "authentication": ["%s#%s"],
-                  "assertionMethod": ["%s#%s"]
+                  "assertionMethod": [%s]
                 }
-                """.formatted(did, did, keyId, did, key.toPublicJWK().toJSONString(), did, keyId, did, keyId);
+                """.formatted(did, did, keyId, did, key.toPublicJWK().toJSONString(), did, keyId, assertionMethodIds);
     }
 
     private String sign(Map<?, ?> credential, String subject) {

@@ -114,6 +114,14 @@ class BitstringStatusListFetcherTest {
     }
 
     @Test
+    void shouldRejectSignedListWithKeyListedOnlyForAuthenticationOnParseAndAcceptItOnParseStored() {
+        var payload = fetcher.download(issuer.statusListUrl()).getContent().payload();
+        issuer.publishDidDocumentWithSigningKeyOnlyForAuthentication();
+        assertThat(fetcher.parse(issuer.statusListUrl(), payload).failed()).isTrue();
+        assertThat(fetcher.parseStored(issuer.statusListUrl(), payload).succeeded()).isTrue();
+    }
+
+    @Test
     void shouldReadStoredListWhileIssuerIsDown() {
         var payload = fetcher.download(issuer.statusListUrl()).getContent().payload();
         issuer.down(true);
