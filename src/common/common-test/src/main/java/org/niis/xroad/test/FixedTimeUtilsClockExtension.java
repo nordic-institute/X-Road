@@ -43,6 +43,7 @@ import java.time.ZoneOffset;
  * Applies {@link FixedTimeUtilsClock}: fixes the {@code TimeUtils} clock when a class or method scope starts and
  * restores the clock that was in place before it when the scope ends.
  */
+@SuppressWarnings("java:S5803")
 public class FixedTimeUtilsClockExtension
         implements BeforeAllCallback, AfterAllCallback, BeforeEachCallback, AfterEachCallback {
 
