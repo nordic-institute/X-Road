@@ -27,7 +27,7 @@ jobs:
     timeout-minutes: 40
     steps:
       - name: Start Measurement
-        uses: green-coding-solutions/eco-ci-energy-estimation@782dd4a31bc426a6ae26a7b08d89af454b10ffc0 # v5.3.0
+        uses: green-coding-solutions/eco-ci-energy-estimation@e97977671b81e176b5174897ebf15d18ecd850c6 # v6.0.0
         with:
           task: start-measurement
           label: 'ss-api-test'
@@ -55,7 +55,7 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Setup measurement
-        uses: green-coding-solutions/eco-ci-energy-estimation@782dd4a31bc426a6ae26a7b08d89af454b10ffc0 # v5.3.0
+        uses: green-coding-solutions/eco-ci-energy-estimation@e97977671b81e176b5174897ebf15d18ecd850c6 # v6.0.0
         with:
           task: get-measurement
           label: 'ss-api-test setup'
@@ -71,7 +71,7 @@ jobs:
           show-docker-images: 'true'
 
       - name: Test measurement
-        uses: green-coding-solutions/eco-ci-energy-estimation@782dd4a31bc426a6ae26a7b08d89af454b10ffc0 # v5.3.0
+        uses: green-coding-solutions/eco-ci-energy-estimation@e97977671b81e176b5174897ebf15d18ecd850c6 # v6.0.0
         with:
           task: get-measurement
           label: 'ss-api-test'
@@ -97,7 +97,7 @@ jobs:
             test-framework-working-dir/test-automation-exec.log
 
       - name: Show Energy Results
-        uses: green-coding-solutions/eco-ci-energy-estimation@782dd4a31bc426a6ae26a7b08d89af454b10ffc0 # v5.3.0
+        uses: green-coding-solutions/eco-ci-energy-estimation@e97977671b81e176b5174897ebf15d18ecd850c6 # v6.0.0
         with:
           task: display-results
           display-badge: false
@@ -110,7 +110,7 @@ jobs:
     timeout-minutes: 20
     steps:
       - name: Start Measurement
-        uses: green-coding-solutions/eco-ci-energy-estimation@782dd4a31bc426a6ae26a7b08d89af454b10ffc0 # v5.3.0
+        uses: green-coding-solutions/eco-ci-energy-estimation@e97977671b81e176b5174897ebf15d18ecd850c6 # v6.0.0
         with:
           task: start-measurement
           label: 'ss-ui-integration-test'
@@ -132,7 +132,7 @@ jobs:
           cache-dependency-path: src/pnpm-lock.yaml
 
       - name: Setup measurement
-        uses: green-coding-solutions/eco-ci-energy-estimation@782dd4a31bc426a6ae26a7b08d89af454b10ffc0 # v5.3.0
+        uses: green-coding-solutions/eco-ci-energy-estimation@e97977671b81e176b5174897ebf15d18ecd850c6 # v6.0.0
         with:
           task: get-measurement
           label: 'ss-ui-integration-test setup'
@@ -177,13 +177,13 @@ jobs:
           path: src/security-server/admin-service/ui/tests/results/vitest-junit.xml
 
       - name: Test measurement
-        uses: green-coding-solutions/eco-ci-energy-estimation@782dd4a31bc426a6ae26a7b08d89af454b10ffc0 # v5.3.0
+        uses: green-coding-solutions/eco-ci-energy-estimation@e97977671b81e176b5174897ebf15d18ecd850c6 # v6.0.0
         with:
           task: get-measurement
           label: 'ss-ui-integration-test'
 
       - name: Show Energy Results
-        uses: green-coding-solutions/eco-ci-energy-estimation@782dd4a31bc426a6ae26a7b08d89af454b10ffc0 # v5.3.0
+        uses: green-coding-solutions/eco-ci-energy-estimation@e97977671b81e176b5174897ebf15d18ecd850c6 # v6.0.0
         with:
           task: display-results
           display-badge: false
