@@ -92,7 +92,11 @@ export default defineComponent({
   async created() {
     this.loading = true;
     try {
-      await Promise.all([this.fetchXRoadInstances(), this.fetchClients()]);
+      const requests = [this.fetchXRoadInstances()];
+      if (this.canTestConnection) {
+        requests.push(this.fetchClients());
+      }
+      await Promise.all(requests);
     } finally {
       this.loading = false;
     }

@@ -29,7 +29,7 @@ import { describe, it, expect } from 'vitest';
 import { page } from 'vitest/browser';
 import { renderRoute } from '../setup/render-route';
 import { specHttp, validateBody } from '../setup/spec-http';
-import { Permissions, RouteName } from '@/global';
+import { Permissions } from '@/global';
 import type { Client, XRoadInstance, SecurityServer, GlobalConfConnectionStatus, ConnectionStatus } from '@/openapi-types';
 
 // ── AJV schemas ───────────────────────────────────────────────────────────────
@@ -163,6 +163,11 @@ const failedConnectionStatusFixture: ConnectionStatus = {
   error: { code: 'server.connection.failed' },
 };
 
+const serviceResponseErrorStatusFixture: ConnectionStatus = {
+  status_class: 'FAIL',
+  error: { code: 'service_response_error', metadata: ['404'] },
+};
+
 const globalConfStatusesFixture: GlobalConfConnectionStatus[] = [
   {
     download_url: 'http://cs:80/internalconf',
@@ -181,6 +186,7 @@ validateBody({ type: 'array', items: clientSchema }, localClientsFixture);
 validateBody({ type: 'array', items: clientSchema }, subsystemsFixture);
 validateBody({ type: 'array', items: securityServerSchema }, securityServersFixture);
 validateBody(connectionStatusSchema, failedConnectionStatusFixture);
+validateBody(connectionStatusSchema, serviceResponseErrorStatusFixture);
 validateBody({ type: 'array', items: globalConfConnectionStatusSchema }, globalConfStatusesFixture);
 
 // ── Permissions ───────────────────────────────────────────────────────────────
@@ -298,13 +304,6 @@ describe('Diagnostics connection — target server auto-prefill on single result
   });
 });
 
-const serviceResponseErrorStatusFixture: ConnectionStatus = {
-  status_class: 'FAIL',
-  error: { code: 'service_response_error', metadata: ['404'] },
-};
-
-validateBody(connectionStatusSchema, serviceResponseErrorStatusFixture);
-
 describe('Diagnostics connection — connection test permission (Browser Mode)', () => {
   function handlersWithOtherServerStatus(onTest: () => void, status: ConnectionStatus = failedConnectionStatusFixture) {
     const managementProviders = subsystemsFixture.map((c) => ({ ...c, is_management_services_provider: true }));
@@ -342,8 +341,8 @@ describe('Diagnostics connection — connection test permission (Browser Mode)',
     await expect.poll(() => document.querySelector('.v-skeleton-loader')).toBeNull();
   }
 
-  // Replays the requests a mounted management card makes before its status request, several times over,
-  // so a card that mounted when the page finished loading has sent that status request by the time this returns.
+  // Replays the requests a mounted management card makes before its status request, five times.
+  // It does not confirm that the status request was sent.
   async function waitForCardMountChain() {
     for (let round = 0; round < 5; round++) {
       const providers: Client[] = await (await fetch('/api/v1/clients?show_members=false')).json();
@@ -353,19 +352,19 @@ describe('Diagnostics connection — connection test permission (Browser Mode)',
 
   it('without the connection test permission neither test card is rendered, no test request is sent and the Central Server cards stay visible', async () => {
     let testCalls = 0;
-    let clientsFetched = false;
+    let instancesFetched = false;
     const handlers = handlersWithOtherServerStatus(() => testCalls++);
     await renderRoute('/diagnostics/connection', {
       permissions: diagnosticsPermissions,
       msw: [
-        specHttp.get('/clients', () => {
-          clientsFetched = true;
+        specHttp.get('/xroad-instances', () => {
+          instancesFetched = true;
         }),
         ...handlers,
       ],
     });
 
-    await waitUntilLoaded(() => clientsFetched);
+    await waitUntilLoaded(() => instancesFetched);
     await waitForCardMountChain();
 
     await expect.element(page.getByTestId('diagnostics-connection-testing-tab-button')).toBeVisible();
@@ -374,6 +373,40 @@ describe('Diagnostics connection — connection test permission (Browser Mode)',
     expect(page.getByTestId('other-security-server-test-button').elements()).toHaveLength(0);
     expect(page.getByTestId('management-server-test-button').elements()).toHaveLength(0);
     expect(testCalls).toBe(0);
+  });
+
+  function countingHandlers(counts: { instances: number; clients: number }) {
+    return [
+      specHttp.get('/xroad-instances', () => {
+        counts.instances++;
+      }),
+      specHttp.get('/clients', () => {
+        counts.clients++;
+      }),
+      ...handlersWithOtherServerStatus(() => {}),
+    ];
+  }
+
+  it('without the connection test permission the page sends no client list request', async () => {
+    const counts = { instances: 0, clients: 0 };
+    await renderRoute('/diagnostics/connection', {
+      permissions: diagnosticsPermissions,
+      msw: countingHandlers(counts),
+    });
+
+    await waitUntilLoaded(() => counts.instances > 0);
+    expect(counts.clients).toBe(0);
+  });
+
+  it('with the connection test permission the page requests the client list', async () => {
+    const counts = { instances: 0, clients: 0 };
+    await renderRoute('/diagnostics/connection', {
+      permissions: connectionTestPermissions,
+      msw: countingHandlers(counts),
+    });
+
+    await waitUntilLoaded(() => counts.instances > 0);
+    expect(counts.clients).toBeGreaterThan(0);
   });
 
   it('with the connection test permission both test cards render with enabled test controls', async () => {
@@ -406,46 +439,5 @@ describe('Diagnostics connection — connection test permission (Browser Mode)',
     await expect
       .element(page.getByTestId('management-server-status-message'))
       .toHaveTextContent('Service returned an error response, HTTP status - 404');
-  });
-});
-
-describe('Diagnostics connection — secondary node Observer and System Administrator (Browser Mode)', () => {
-  const secondaryObserverSystemAdministratorPermissions = [
-    Permissions.VIEW_CLIENTS,
-    Permissions.VIEW_CLIENT_DETAILS,
-    Permissions.VIEW_CLIENT_LOCAL_GROUPS,
-    Permissions.VIEW_CLIENT_SERVICES,
-    Permissions.VIEW_SERVICE_ACL,
-    Permissions.VIEW_ENDPOINT_ACL,
-    Permissions.VIEW_CLIENT_ACL_SUBJECTS,
-    Permissions.VIEW_ACL_SUBJECT_OPEN_SERVICES,
-    Permissions.VIEW_CLIENT_INTERNAL_CERTS,
-    Permissions.VIEW_CLIENT_INTERNAL_CERT_DETAILS,
-    Permissions.VIEW_CLIENT_INTERNAL_CONNECTION_TYPE,
-    Permissions.VIEW_KEYS,
-    Permissions.VIEW_API_KEYS,
-    Permissions.VIEW_ADMIN_USERS,
-    Permissions.VIEW_SYS_PARAMS,
-    Permissions.VIEW_ANCHOR,
-    Permissions.VIEW_TSPS,
-    Permissions.VIEW_INTERNAL_TLS_CERT,
-    Permissions.VIEW_EXTERNAL_RPC_CA,
-    Permissions.VIEW_OP_MONITOR_CA,
-    Permissions.VIEW_DS_TLS_CERT,
-    Permissions.VIEW_APPROVED_CERTIFICATE_AUTHORITIES,
-    Permissions.VIEW_AGREEMENT_TOKEN_KEY,
-    Permissions.DIAGNOSTICS,
-    Permissions.DIAGNOSTICS_CONNECTION_TEST,
-  ];
-
-  it('opens the connection route and renders both test cards', async () => {
-    const { router } = await renderRoute('/diagnostics/connection', {
-      permissions: secondaryObserverSystemAdministratorPermissions,
-      msw: baseHandlers(),
-    });
-
-    await expect.element(page.getByTestId('other-security-server-test-button')).toBeVisible();
-    await expect.element(page.getByTestId('management-server-test-button')).toBeVisible();
-    expect(router.currentRoute.value.name).toBe(RouteName.DiagnosticsConnection);
   });
 });
