@@ -54,7 +54,7 @@
           <XrdBtn
             variant="text"
             text="diagnostics.connection.test"
-            :disabled="!canTestConnection || !selectedSecurityServerId || otherSecurityServerLoading"
+            :disabled="!selectedSecurityServerId || otherSecurityServerLoading"
             data-test="management-server-test-button"
             @click="testManagementServiceStatus()"
           />
@@ -142,8 +142,6 @@ import { useGeneral } from '@/store/modules/general';
 import { useClients } from '@/store/modules/clients';
 import { useClient } from '@/store/modules/client';
 import { useDiagnostics } from '@/store/modules/diagnostics';
-import { useUser } from '@/store/modules/user';
-import { Permissions } from '@/global';
 import { formatErrorForUi, statusIconType } from '@/util/formatting';
 import { Client, ConnectionStatus, SecurityServer } from '@/openapi-types';
 import StatusAvatar from '@/views/Diagnostics/Overview/StatusAvatar.vue';
@@ -187,11 +185,7 @@ export default defineComponent({
     ...mapState(useClients, ['clients', 'allSubsystems']),
     ...mapState(useClient, ['securityServers']),
     ...mapState(useDiagnostics, ['otherSecurityServerStatus']),
-    ...mapState(useUser, ['hasPermission']),
 
-    canTestConnection(): boolean {
-      return this.hasPermission(Permissions.DIAGNOSTICS_CONNECTION_TEST);
-    },
     localInstance(): string {
       return this.xRoadInstances.find((i) => i.local)?.identifier ?? '';
     },
@@ -236,7 +230,7 @@ export default defineComponent({
       }
     }
 
-    if (this.selectedSecurityServerId && this.canTestConnection) {
+    if (this.selectedSecurityServerId) {
       this.testManagementServiceStatus();
     }
   },
