@@ -218,6 +218,11 @@ extract_to_tmp_restore_dir () {
   # Restore to temporary directory and fix permissions before copying
   # etc/xroad is always included in the backup, etc/nginx only when backup is for CS
   tar xfv ${BACKUP_FILENAME} -C ${RESTORE_DIR} --exclude="services/*.conf" --exclude="gpghome/*" etc/xroad || die "Extracting etc/xroad failed"
+
+  # An archive made before these paths were excluded from backups can still carry them;
+  # never let a restore put them back on the server.
+  rm -f "${RESTORE_DIR}/etc/xroad/secret-store-client-token" "${RESTORE_DIR}/etc/xroad/autologin"
+
   if tar -tf ${BACKUP_FILENAME} etc/nginx >/dev/null 2>&1; then
     echo "Extracting tar archive to etc/nginx"
     tar xfv ${BACKUP_FILENAME} -C ${RESTORE_DIR} etc/nginx || die "Extracting etc/nginx failed"
@@ -360,6 +365,17 @@ restart_services () {
         if is_sealed "$BAO_ADDR"; then sealed_rc=0; else sealed_rc=$?; fi
         if [[ "$sealed_rc" -ne 1 ]]; then
           echo "OpenBao is still sealed or its seal status is unknown after the restore" >&2
+          exit 1
+        fi
+
+        # The restored OpenBao storage may not know the server's current client token
+        # (for example when the token was issued after the backup was taken). Run the
+        # secret store setup before any other X-Road service starts, so that none of
+        # them can start with an invalid token.
+        echo "RUNNING OPENBAO SECRET STORE SETUP"
+        if ! systemctl restart xroad-secret-store-local.service; then
+          journalctl --no-pager -u xroad-secret-store-local.service -n 50
+          echo "OpenBao secret store setup failed; aborting restore before starting the X-Road services" >&2
           exit 1
         fi
       fi
