@@ -204,14 +204,14 @@ The session-expired dialog also appears when `userStore.fetchSessionStatus()`
 returns `{ valid: false }`. Mock the endpoint and call the store action directly:
 
 ```ts
-await renderRoute('/clients', {
+const { pinia } = await renderRoute('/clients', {
   msw: [
     specHttp.untyped.get('/api/v1/notifications/session-status', () =>
       HttpResponse.json({ valid: false }),
     ),
   ],
 });
-await useUser().fetchSessionStatus();
+await useUser(pinia).fetchSessionStatus();
 await expect.element(page.getByTestId('dialog-title')).toBeVisible();
 ```
 

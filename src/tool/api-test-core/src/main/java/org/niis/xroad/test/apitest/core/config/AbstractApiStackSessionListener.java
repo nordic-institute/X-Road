@@ -54,10 +54,13 @@ public abstract class AbstractApiStackSessionListener implements LauncherSession
     public final void launcherSessionClosed(@Nonnull LauncherSession session) {
         AllureReportHook.generateReport();
         var setup = ApiStackHolder.setup();
-        if (setup instanceof BaseComposeSetup composeSetup) {
-            composeSetup.stop();
+        try {
+            if (setup instanceof BaseComposeSetup composeSetup) {
+                composeSetup.stop();
+            }
+        } finally {
+            ApiStackHolder.clear();
         }
-        ApiStackHolder.clear();
     }
 
     /**
