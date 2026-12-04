@@ -1,0 +1,3 @@
+---
+# Runs like a Security Server upgraded from 7.x; xrd-ss0 keeps the configured URL.
+xroad_ss_identity_hub_url_seeded: false

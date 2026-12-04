@@ -52,11 +52,11 @@ public class ConsoleE2ETestRunner extends AbstractConsoleApiTestRunner {
                 "compose.ss-agreement-token-key-pruning.e2e.yaml",
                 "compose.ss-country-profile.e2e.yaml",
                 "compose.ss-issuer-outage.e2e.yaml",
+                "compose.ss-hub-short-status-timings.e2e.yaml",
                 "compose.ss0-sidecar.e2e.yaml",
                 ".env",
                 "container-files/",
                 "wiremock_mappings/",
-                "signer-with-hsm/",
                 "hurl/",
                 "gpg_keys/"
         };

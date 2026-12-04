@@ -96,8 +96,6 @@ class SsIssuerOutageTest extends E2eTest {
 
     /** Longer than the time the consumer's proxy reuses an access it has won, so a call then needs a verification. */
     private static final Duration NEW_VERIFICATION_TIMEOUT = Duration.ofSeconds(60);
-    /** Time for the global configuration with the new maximum age to reach ss0's configuration client. */
-    private static final Duration MAXIMUM_AGE_DELIVERY_TIMEOUT = Duration.ofSeconds(90);
     private static final Duration FAILURE_TIMEOUT = Duration.ofMinutes(2);
     private static final Duration FAILURE_CAUSE_TIMEOUT = Duration.ofSeconds(10);
     private static final Duration CALL_POLL_INTERVAL = Duration.ofSeconds(5);
@@ -142,7 +140,7 @@ class SsIssuerOutageTest extends E2eTest {
                             .isEqualTo(unavailableAnswersAtOutageStart));
 
             when("the maximum age is set to 0", () -> ops.setIssuerDataFreshnessSeconds(0));
-            and("the maximum age reaches ss0", () -> awaitMaximumAgeDelivered(ops));
+            and("the maximum age reaches ss0", () -> ops.awaitIssuerDataFreshnessDelivered(SS0_ENV, 0));
             timeline(outageStart, "maximum age 0 delivered to ss0");
 
             var unavailableAnswersBefore = ops.countSs0ControlPlaneLogLines(ISSUER_DATA_UNAVAILABLE);
@@ -160,20 +158,9 @@ class SsIssuerOutageTest extends E2eTest {
                     Verdict.ALLOWED, RECOVERY_TIMEOUT, CALL_POLL_INTERVAL));
             timeline(outageStart, "calls recovered");
         } finally {
-            try {
-                ops.startIssuerService();
-            } finally {
-                ops.resetIssuerDataFreshnessSeconds();
-            }
+            ops.restoreIssuerServiceAndMaximumAge();
             awaitCallsSucceedAgainQuietly(env);
         }
-    }
-
-    private static void awaitMaximumAgeDelivered(IssuerOutageOps ops) {
-        await().alias("global configuration carrying a maximum age of 0 reached ss0")
-                .pollDelay(Duration.ZERO).atMost(MAXIMUM_AGE_DELIVERY_TIMEOUT).pollInterval(CALL_POLL_INTERVAL)
-                .ignoreExceptions()
-                .until(() -> ops.ss0HasDownloadedIssuerDataFreshnessSeconds(0));
     }
 
     private static void awaitAllowedWithNewVerification(E2eEnvironment env, IssuerOutageOps ops, Instant outageStart) {

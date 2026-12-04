@@ -1,4 +1,4 @@
-name: Central Server System Tests
+name: "Job: Central Server Tests"
 
 on:
   workflow_call:

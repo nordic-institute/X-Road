@@ -85,7 +85,7 @@ Doc. ID: UG-CS
 | 12.11.2026 | 2.57    | Replaced the Issuer Service host section's automatic-binding note with the operator-started initialization step                                                                                                                                                                                                                                                                                                                         | Ovidijus Narkevicius |
 | 17.11.2026 | 2.58    | Documented the Issuer Service tab, its rows, the set-up order and both alerts; kept the REST API as an alternative                                                                                                                                                                                                                                                                                                                      | Ovidijus Narkevicius |
 | 20.11.2026 | 2.59    | Added the Trusted Issuers section: the list, removal, the last-entry warning and the restore behaviour                                                                                                                                                                                                                                                                                                                                 | Ovidijus Narkevicius |
-| 30.11.2026 | 2.60    | Added memberDidReg and the missing management services to the list in Section 4.2.3 | Justas Samuolis      |
+| 01.12.2026 | 2.60    | Added memberDidReg and the missing management services to the list in Section 4.2.3; described the SYSTEM DID and member DID sections of the management request details and corrected the DID check reason wording (Sections 6.5 and 7.2.1)                                                                                                                                                                                            | Justas Samuolis      |
 
 ## Table of Contents <!-- omit in toc -->
 
@@ -889,7 +889,7 @@ To open the detail view, follow these steps.
 2. Select from the table a request and click Id field.
 3. Uncheck "Show only pending requests" checkbox, if you want to see all requests.
 
-There are three data sections in the view.
+The view shows sections 1 and 2 for every request, and at most one of sections 3, 4 and 5, depending on the type of the request.
 
 1. Information about the request.
   - Request ID – the identifier of the request;
@@ -917,6 +917,19 @@ There are three data sections in the view.
   - Class – the member class of the X-Road member managing the subsystem;
   - Code – the member code of the X-Road member managing the subsystem;
   - Subsystem – the code of the subsystem.
+
+4. Information about the SYSTEM DID of the Security Server. The "SYSTEM Values Submitted for Registration" section appears only for a "Register system DID" request.
+  - SYSTEM DID – the SYSTEM DID that the Security Server submitted;
+  - DSP base URL – the DSP base URL that the Security Server submitted.
+
+5. Information about the member DIDs. The "Member DIDs Submitted for Registration" section appears only for a "Register member DIDs" request. It is shown below the other sections and uses the full width of the view. The table has one row for each member DID that the Security Server submitted, in the order of the request. You can sort the rows by Result. The columns are:
+  - Member Name – the name of the member. The cell is empty when the member is not registered in the Central Server;
+  - Member Identifier – the identifier of the member, for example DEV:COM:222;
+  - DID – the DID that the Security Server submitted for the member;
+  - Result – the result of the registration of the DID: "Stored", "Final conflict", "Fixable conflict" or "Not resolved". The cell is empty when the Central Server has no result for the row;
+  - Reason – the reason for the result, shown when the result has a reason. If the Central Server knows the reason code, the cell shows a readable text and, below it in smaller text, the reason code. If the Central Server does not know the reason code, the cell shows only the code.
+
+  The "Stored" result means that the Central Server stored the DID. The other three results mean that the Central Server did not store the DID. The reason tells why.
 
 ## 7. Managing the X-Road Members
 ### 7.1 Adding a Member
@@ -956,7 +969,7 @@ To correct the DID of the member on a Security Server, follow these steps.
 2. In the window that opens, change the DID.
 3. Optionally, click Check DID. The Central Server asks the Issuer Service to resolve the DID, that is, to fetch the DID document from the host that the DID names. The window shows one of these results:
    - the DID resolves;
-   - the DID does not resolve, with the reason: its DID document is malformed, no DID document was found, the DID document belongs to another DID, or the DID document could not be fetched;
+   - the DID does not resolve, with the reason: the DID is malformed, no DID document was found, the DID document belongs to another DID, or the DID document could not be fetched;
    - the DID could not be checked because the Issuer Service is unreachable;
    - the DID is refused, with the reason from the table below.
 

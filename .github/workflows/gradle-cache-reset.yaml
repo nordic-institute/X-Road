@@ -1,0 +1,28 @@
+name: "Maint: Gradle Cache Reset"
+
+# The build saves its Gradle cache with cleanup off, so dependencies dropped by version bumps stay in it.
+# A weekly reset makes the next develop build save a fresh cache with only what it uses.
+on:
+  schedule:
+    - cron: '30 3 * * 1'
+  workflow_dispatch:
+
+permissions:
+  actions: write
+
+jobs:
+  reset:
+    name: Delete Gradle cache entries
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Delete Gradle cache entries
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          ids=$(gh cache list --key gradle- --limit 1000 --json id --jq '.[].id')
+          echo "Deleting $(wc -w <<< "${ids}") Gradle cache entries"
+          for id in ${ids}; do
+            gh cache delete "${id}"
+          done

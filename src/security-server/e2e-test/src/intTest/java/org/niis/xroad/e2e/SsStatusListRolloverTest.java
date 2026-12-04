@@ -187,7 +187,7 @@ class SsStatusListRolloverTest extends E2eTest {
         and("the trusted issuer is removed", () ->
                 CentralServerApi.deleteTrustedIssuer(csBaseUrl, csSession, trustedIssuerId));
         then("after the next globalconf refresh, ss0's proxy rejects a credential signed by the removed issuer",
-                () -> IssuerRemovedFault.awaitCallFailsAsConsumerFailed(
+                () -> IssuerRemovedFault.awaitCallFailsAsAccessDenied(
                         () -> callService(env, SS0_ENV, MOCK1_X_ROAD_CLIENT, MEMBERS.getFirst().servicePath())));
     }
 

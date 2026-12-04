@@ -34,6 +34,7 @@ intTestComposeEnv {
     "CONFIGURATION_CLIENT_IMG" to "ss-configuration-client",
     "MONITOR_IMG" to "ss-monitor",
     "SIGNER_IMG" to "ss-signer",
+    "SIGNER_HSM_IMG" to "ss-signer-with-hsm",
     "SOFTTOKEN_SIGNER_IMG" to "ss-softtoken-signer",
     "PROXY_IMG" to "ss-proxy",
     "PROXY_UI_IMG" to "ss-proxy-ui-api",
@@ -62,9 +63,6 @@ val copyComposeFiles by tasks.registering(Copy::class) {
   }
   from("../../../development/hurl") {
     into("hurl")
-  }
-  from("../../../development/docker/security-server/signer-with-hsm") {
-    into("signer-with-hsm")
   }
   into("build/resources/intTest")
 }

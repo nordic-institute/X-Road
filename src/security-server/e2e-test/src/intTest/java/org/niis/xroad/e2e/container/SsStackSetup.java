@@ -31,12 +31,17 @@ import com.github.dockerjava.api.model.Frame;
 import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
 import org.niis.xroad.test.apitest.core.config.ApiTestCoreProperties;
+import org.testcontainers.DockerClientFactory;
 import org.testcontainers.containers.ComposeContainer;
 
+import java.io.File;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
@@ -73,6 +78,8 @@ public class SsStackSetup extends AbstractSsStack {
     /** Not a compose service of this stack: a service-key token for {@code E2eEnvironment}'s test CA env. */
     public static final String CA = "ca";
     public static final String DS_GATEWAY = "ds-gateway";
+    /** Compose overlay that gives the identity hub a short status list cache and credential check period. */
+    public static final String COMPOSE_HUB_SHORT_STATUS_TIMINGS_FILE = "compose.ss-hub-short-status-timings.e2e.yaml";
 
     private static final String COMPOSE_SS_FILE = "compose.main.yaml";
     private static final String COMPOSE_SS_E2E_FILE = "compose.e2e.yaml";
@@ -81,9 +88,13 @@ public class SsStackSetup extends AbstractSsStack {
     private static final String XROAD_NETWORK = "xroad-network";
     private static final String COUNTRY_PROFILE_ENV = "COUNTRY_PROFILE";
     private static final Duration LOG_READ_TIMEOUT = Duration.ofSeconds(30);
+    private static final Duration RECREATE_WAIT_TIMEOUT = Duration.ofMinutes(5);
+    private static final Duration RECREATE_PROCESS_TIMEOUT = RECREATE_WAIT_TIMEOUT.plus(Duration.ofMinutes(1));
 
     private final String name;
     private final Set<Feature> features;
+    private List<File> composeFiles;
+    private Map<String, String> composeVariables;
 
     public SsStackSetup(ApiTestCoreProperties coreProperties, String name, Set<Feature> features) {
         super(coreProperties);
@@ -98,17 +109,22 @@ public class SsStackSetup extends AbstractSsStack {
 
     @Override
     protected ComposeContainer initEnv() {
-        var files = new ArrayList<>(List.of(
+        composeFiles = new ArrayList<>(List.of(
                 composeFile(COMPOSE_SS_FILE),
                 composeFile(COMPOSE_SS_E2E_FILE),
                 composeFile(COMPOSE_SS_MSGLOG_CLI),
                 composeFile(COMPOSE_SS_E2E_DS_FILE)));
-        features.forEach(f -> files.add(composeFile(f.composeFile)));
+        features.forEach(f -> composeFiles.add(composeFile(f.composeFile)));
 
-        var env = new ComposeContainer(composeProjectName(), files)
-                .withEnv("ENV_PREFIX", composeProjectName())
-                .withEnv("DSP_PARTICIPANT_ID", "xrd-" + name)
-                .withEnv("SS_ADDRESS", "xrd-" + name)
+        composeVariables = new LinkedHashMap<>();
+        composeVariables.put("ENV_PREFIX", composeProjectName());
+        composeVariables.put("DSP_PARTICIPANT_ID", "xrd-" + name);
+        composeVariables.put("SS_ADDRESS", "xrd-" + name);
+        if (features.contains(Feature.COUNTRY_PROFILE)) {
+            composeVariables.put(COUNTRY_PROFILE_ENV, E2eEnvSetup.SS0_COUNTRY_PROFILE);
+        }
+
+        var env = new ComposeContainer(composeProjectName(), composeFiles)
                 .withExposedService(PROXY, Port.PROXY, forListeningPort())
                 .withExposedService(PROXY, Port.PROXY_TLS, forListeningPort())
                 .withExposedService(PROXY, Port.PROXY_HEALTHCHECK, forListeningPort())
@@ -126,9 +142,7 @@ public class SsStackSetup extends AbstractSsStack {
                 .withLogConsumer(DS_CONTROL_PLANE, createLogConsumer(name, DS_CONTROL_PLANE))
                 .withLogConsumer(DS_GATEWAY, createLogConsumer(name, DS_GATEWAY));
 
-        if (features.contains(Feature.COUNTRY_PROFILE)) {
-            env.withEnv(COUNTRY_PROFILE_ENV, E2eEnvSetup.SS0_COUNTRY_PROFILE);
-        }
+        composeVariables.forEach(env::withEnv);
         if (features.contains(Feature.SOFTTOKEN_SIGNER)) {
             env.withLogConsumer(SOFTTOKEN_SIGNER, createLogConsumer(name, SOFTTOKEN_SIGNER));
         }
@@ -205,6 +219,69 @@ public class SsStackSetup extends AbstractSsStack {
         return health.getLog().stream()
                 .map(entry -> "exit=%d %s".formatted(entry.getExitCodeLong(), entry.getOutput().strip()))
                 .collect(Collectors.joining("; "));
+    }
+
+    /**
+     * Recreates the service's container from the stack's compose files plus {@code extraComposeFiles}, and returns
+     * once the new container is healthy. The new container may get an environment that differs from the old one,
+     * which {@link #restartService(String)} cannot do. A recreate with no extra files takes every setting from the
+     * stack's own files. Fails when the {@code docker compose} process does not finish in time.
+     *
+     * <p>Afterwards Testcontainers' lookup by service name still returns the replaced container, so no lookup-based
+     * helper may be used for that service.
+     */
+    @SneakyThrows
+    public void recreateService(String service, List<String> extraComposeFiles) {
+        var project = composeProject();
+        var command = new ArrayList<>(List.of("docker", "compose", "-p", project));
+        composeFiles.forEach(file -> command.addAll(List.of("-f", file.getAbsolutePath())));
+        extraComposeFiles.forEach(file -> command.addAll(List.of("-f", composeFile(file).getAbsolutePath())));
+        command.addAll(List.of("up", "-d", "--no-deps", "--force-recreate", "--pull", "never",
+                "--wait", "--wait-timeout", String.valueOf(RECREATE_WAIT_TIMEOUT.toSeconds()), service));
+        var outputFile = Files.createTempFile("compose-recreate-" + service, ".log");
+        try {
+            var process = new ProcessBuilder(command).redirectErrorStream(true).redirectOutput(outputFile.toFile());
+            process.environment().putAll(composeVariables);
+            process.environment().put("DOCKER_HOST",
+                    DockerClientFactory.instance().getTransportConfig().getDockerHost().toString());
+            log.info("Recreating {} service {} with extra compose files {}", name, service, extraComposeFiles);
+            var started = process.start();
+            if (!started.waitFor(RECREATE_PROCESS_TIMEOUT.toSeconds(), TimeUnit.SECONDS)) {
+                started.destroyForcibly();
+                throw new IllegalStateException("docker compose up for %s did not finish in %s and was destroyed: %s"
+                        .formatted(service, RECREATE_PROCESS_TIMEOUT, Files.readString(outputFile)));
+            }
+            if (started.exitValue() != 0) {
+                throw new IllegalStateException("docker compose up for %s failed: %s"
+                        .formatted(service, Files.readString(outputFile)));
+            }
+        } finally {
+            Files.deleteIfExists(outputFile);
+        }
+        followLogs(service, runningContainerId(project, service));
+    }
+
+    /**
+     * Testcontainers appends a random suffix to {@code composeProjectName()}, so the project is read from the label of
+     * a container that is never recreated.
+     */
+    private String composeProject() {
+        var proxy = env.getContainerByServiceName(PROXY)
+                .orElseThrow(() -> new IllegalStateException("Container not found: " + PROXY));
+        return proxy.getDockerClient().inspectContainerCmd(proxy.getContainerId()).exec()
+                .getConfig().getLabels().get(COMPOSE_PROJECT_LABEL);
+    }
+
+    private static String runningContainerId(String project, String service) {
+        var containers = DockerClientFactory.lazyClient().listContainersCmd()
+                .withLabelFilter(Map.of(COMPOSE_PROJECT_LABEL, project, COMPOSE_SERVICE_LABEL, service))
+                .withStatusFilter(List.of("running"))
+                .exec();
+        if (containers.size() != 1) {
+            throw new IllegalStateException("Expected one running container of %s service %s, found %d"
+                    .formatted(project, service, containers.size()));
+        }
+        return containers.getFirst().getId();
     }
 
     private void connectToExternalNetwork(List<String> serviceNames) {

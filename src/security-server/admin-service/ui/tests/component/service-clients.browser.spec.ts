@@ -119,6 +119,17 @@ function getTableRowTexts(): string[] {
     .map((el) => el.textContent?.trim() ?? '');
 }
 
+function getRowOrder(names: string[]): string[] {
+  const rows = getTableRowTexts();
+  return names
+    .map((name) => ({ name, index: rows.findIndex((r) => r.includes(name)) }))
+    .filter(({ index }) => index >= 0)
+    .sort((a, b) => a.index - b.index)
+    .map(({ name }) => name);
+}
+
+const expectedOrder = ['Test consumer', 'Test client', 'Security Server owners'];
+
 describe('Service clients — search filter: two-sided assertion (Browser Mode)', () => {
   it('shows matching service client and hides non-matching ones when filter is applied', async () => {
     await renderRoute(serviceClientsRoute, {
@@ -126,19 +137,16 @@ describe('Service clients — search filter: two-sided assertion (Browser Mode)'
       msw: [clientHandler, serviceClientsHandler],
     });
 
-    await expect.element(page.getByTestId('service-clients-main-view-table')).toBeVisible();
+    await expect.poll(() => getTableRowTexts().join('\n'), { timeout: 3000 }).toContain('Security Server owners');
+    await expect.poll(() => getTableRowTexts().join('\n')).toContain('Test client');
+    await expect.poll(() => getTableRowTexts().join('\n')).toContain('Test consumer');
 
     const searchField = page.getByTestId('search-service-client').getByRole('textbox');
     await searchField.fill('consumer');
 
-    await expect.element(page.getByTestId('service-clients-main-view-table')).toBeVisible();
-
-    const rows = getTableRowTexts();
-    const joined = rows.join('\n');
-
-    expect(joined).toContain('Test consumer');
-    expect(joined).not.toContain('Security Server owners');
-    expect(joined).not.toContain('Test client');
+    await expect.poll(() => getTableRowTexts().join('\n')).not.toContain('Security Server owners');
+    await expect.poll(() => getTableRowTexts().join('\n')).not.toContain('Test client');
+    await expect.poll(() => getTableRowTexts().join('\n')).toContain('Test consumer');
   });
 });
 
@@ -149,27 +157,16 @@ describe('Service clients — sort by Name descending: row positions change (Bro
       msw: [clientHandler, serviceClientsHandler],
     });
 
-    await expect.element(page.getByTestId('service-clients-main-view-table')).toBeVisible();
+    await expect.poll(() => getTableRowTexts().join('\n'), { timeout: 3000 }).toContain('Security Server owners');
+    await expect.poll(() => getTableRowTexts().join('\n')).toContain('Test client');
+    await expect.poll(() => getTableRowTexts().join('\n')).toContain('Test consumer');
 
     const nameHeader = page.getByRole('columnheader', { name: /subsystem name/i });
     await nameHeader.click();
     await nameHeader.click();
 
-    await expect.element(page.getByTestId('service-clients-main-view-table')).toBeVisible();
-
-    const rows = getTableRowTexts();
-
-    const consumerIdx = rows.findIndex((r) => r.includes('Test consumer'));
-    const clientIdx = rows.findIndex((r) => r.includes('Test client'));
-    const ownersIdx = rows.findIndex((r) => r.includes('Security Server owners'));
-
-    expect(consumerIdx).toBeGreaterThanOrEqual(0);
-    expect(clientIdx).toBeGreaterThanOrEqual(0);
-    expect(ownersIdx).toBeGreaterThanOrEqual(0);
-
     // By Name desc: Test consumer > Test client > Security Server owners
-    expect(consumerIdx).toBeLessThan(clientIdx);
-    expect(clientIdx).toBeLessThan(ownersIdx);
+    await expect.poll(() => getRowOrder(expectedOrder)).toEqual(expectedOrder);
   });
 });
 
@@ -180,25 +177,14 @@ describe('Service clients — sort by ID ascending: row positions change (Browse
       msw: [clientHandler, serviceClientsHandler],
     });
 
-    await expect.element(page.getByTestId('service-clients-main-view-table')).toBeVisible();
+    await expect.poll(() => getTableRowTexts().join('\n'), { timeout: 3000 }).toContain('Security Server owners');
+    await expect.poll(() => getTableRowTexts().join('\n')).toContain('Test client');
+    await expect.poll(() => getTableRowTexts().join('\n')).toContain('Test consumer');
 
     const idHeader = page.getByRole('columnheader', { name: /^id$/i });
     await idHeader.click();
 
-    await expect.element(page.getByTestId('service-clients-main-view-table')).toBeVisible();
-
-    const rows = getTableRowTexts();
-
-    const consumerIdx = rows.findIndex((r) => r.includes('Test consumer'));
-    const clientIdx = rows.findIndex((r) => r.includes('Test client'));
-    const ownersIdx = rows.findIndex((r) => r.includes('Security Server owners'));
-
-    expect(consumerIdx).toBeGreaterThanOrEqual(0);
-    expect(clientIdx).toBeGreaterThanOrEqual(0);
-    expect(ownersIdx).toBeGreaterThanOrEqual(0);
-
     // By ID asc: DEV:COM:1234:test-consumer < DEV:COM:4321:TestClient < DEV:security-server-owners
-    expect(consumerIdx).toBeLessThan(clientIdx);
-    expect(clientIdx).toBeLessThan(ownersIdx);
+    await expect.poll(() => getRowOrder(expectedOrder)).toEqual(expectedOrder);
   });
 });

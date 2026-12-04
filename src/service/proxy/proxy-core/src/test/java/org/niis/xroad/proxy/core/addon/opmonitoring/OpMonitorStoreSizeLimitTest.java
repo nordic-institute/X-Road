@@ -25,6 +25,7 @@
  */
 package org.niis.xroad.proxy.core.addon.opmonitoring;
 
+import ee.ria.xroad.common.TestPortUtils;
 import ee.ria.xroad.common.identifier.ClientId;
 import ee.ria.xroad.common.identifier.ServiceId;
 import ee.ria.xroad.common.message.RepresentedParty;
@@ -54,8 +55,6 @@ import org.niis.xroad.opmonitor.client.OpMonitorClient;
 import org.niis.xroad.opmonitor.client.OpMonitorRpcChannelProperties;
 
 import java.io.IOException;
-import java.io.UncheckedIOException;
-import java.net.ServerSocket;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
@@ -94,7 +93,7 @@ class OpMonitorStoreSizeLimitTest {
 
     @Test
     void batchAboveTheSmallestAllowedServerLimitIsSplitUntilEveryRecordIsStored() throws IOException {
-        int port = freePort();
+        int port = TestPortUtils.findRandomPort();
         var config = config(Map.of(
                 "xroad.op-monitor.rpc.max-inbound-message-size", String.valueOf(OpMonitorConfigKeys.MIN_STORE_MESSAGE_SIZE),
                 "xroad.common-rpc.channel.op-monitor.host", "127.0.0.1",
@@ -173,14 +172,6 @@ class OpMonitorStoreSizeLimitTest {
                 .register(ProxyConfigKeys.instance())
                 .overrides(overrides)
                 .build();
-    }
-
-    private static int freePort() {
-        try (var socket = new ServerSocket(0)) {
-            return socket.getLocalPort();
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
     }
 
     private final class RecordingStoreService extends OpMonitorServiceGrpc.OpMonitorServiceImplBase {

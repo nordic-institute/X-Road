@@ -1,4 +1,4 @@
-name: E2E Tests
+name: "Job: E2E Tests"
 
 # One definition for every E2E lane. The caller invokes this once with a matrix over
 # `variant`, so the Actions UI shows a single "e2e" group with one leg per substrate.
