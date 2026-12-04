@@ -4,7 +4,6 @@ export PATH={{ hurl_install_dir }}/{{ hurl_dirname }}/bin:$PATH
 # Define scenario directory
 SCENARIO_DIR="/opt/hurl/scenario"
 VARS_FILE="${SCENARIO_DIR}/vars.env"
-SECRETS_FILE="${SCENARIO_DIR}/secrets.env"
 CA_DIR="${SCENARIO_DIR}/ca"
 # Create a reports directory in the same location as the script
 REPORT_DIR="$(dirname "${BASH_SOURCE[0]}")/hurl-reports"
@@ -27,11 +26,6 @@ if [ -f "${VARS_FILE}" ]; then
   source <(grep -v '^#' "${VARS_FILE}" | sed 's/^/export /')
 else
   echo "Error: env file not found at ${VARS_FILE}"
-  exit 1
-fi
-
-if [ ! -f "${SECRETS_FILE}" ]; then
-  echo "Error: secrets file not found at ${SECRETS_FILE}"
   exit 1
 fi
 
@@ -66,7 +60,6 @@ done
 echo "Executing combined Hurl file..."
 hurl "${TEMP_FILE}" "$@" \
   --variables-file="${VARS_FILE}" \
-  --secrets-file="${SECRETS_FILE}" \
   --file-root="${SCENARIO_DIR}" \
   --connect-timeout 15s \
   --insecure \

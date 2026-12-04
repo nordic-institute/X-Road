@@ -35,7 +35,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.awaitility.Awaitility;
 import org.awaitility.core.ConditionTimeoutException;
 import org.niis.xroad.e2e.container.SsStackSetup;
-import org.niis.xroad.test.apitest.core.config.ApiTestConfigSource;
 import org.niis.xroad.test.apitest.core.restassured.RestAssuredFactory;
 
 import java.time.Duration;
@@ -67,8 +66,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 @UtilityClass
 class AdminApi {
 
-    private static final AdminCredentialProperties ADMIN_CREDENTIALS =
-            ApiTestConfigSource.getInstance().buildConfigMapping(AdminCredentialProperties.class);
+    private static final String ADMIN_USERNAME = "xrd";
+    private static final String ADMIN_PASSWORD = "secret123!";
     private static final int MEMBER_ID_PARTS = 3;
     private static final int CLIENT_ID_PARTS = 4;
     private static final int MAX_TRAFFIC_INTERVAL_MINUTES = 35_791;
@@ -95,11 +94,11 @@ class AdminApi {
         return "https://%s:%s".formatted(mapping.host(), mapping.port());
     }
 
-    /** Logs in as the configured admin user, failing the test if the form login does not return 200. */
+    /** Logs in as the default admin user, failing the test if the form login does not return 200. */
     static AdminSession login(String baseUrl) {
         var response = RestAssuredFactory.given()
-                .formParam("username", ADMIN_CREDENTIALS.username())
-                .formParam("password", ADMIN_CREDENTIALS.password())
+                .formParam("username", ADMIN_USERNAME)
+                .formParam("password", ADMIN_PASSWORD)
                 .post(baseUrl + "/login");
         assertThat(response.getStatusCode()).as("login to %s", baseUrl).isEqualTo(HTTP_OK);
         return new AdminSession(response.getCookies(), response.getCookie("XSRF-TOKEN"));

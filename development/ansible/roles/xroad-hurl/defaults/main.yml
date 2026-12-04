@@ -26,11 +26,6 @@ hurl_skip_issuer_service: false
 # true: setup.hurl skips the Central Server initialization and signing key requests, for an environment whose
 # Central Server nodes are initialised and keyed before setup.hurl runs.
 hurl_skip_cs_node_init: false
-# Written to secrets.env, which run-hurl.sh gives to hurl as a secrets file: ui_password, token_pin and
-# ss1_sign_token_pin of the scenarios. The defaults are the development ones.
-hurl_ui_password: "secret123!"
-hurl_token_pin: "Secret1234"
-hurl_ss1_sign_token_pin: "{{ hurl_token_pin }}"
 hurl_ss0_inventory_name: xrd-ss0
 hurl_ca_host: xrd-ca.lxd
 hurl_ss0_host: xrd-ss0.lxd
