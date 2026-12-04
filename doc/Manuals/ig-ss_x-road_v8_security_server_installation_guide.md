@@ -2,24 +2,26 @@
 
 **X-ROAD 8**
 
-Version: 1.8
+Version: 1.10
 Doc. ID: IG-SS-8
 
 ---
 
 ## Version history <!-- omit in toc -->
 
-| Date       | Version | Description                                                                        | Author            |
-|------------|---------|------------------------------------------------------------------------------------|-------------------|
-| 20.10.2025 | 1.0     | Initial version                                                                    | Justas Samuolis   |
-| 15.09.2026 | 1.1     | Updated component name and port for auxiliary service (7665 -> 5666)               | Eneli Reimets     |
-| 19.10.2026 | 1.2     | Updated port for operational monitoring daemon (2080 -> 2081)                      | Eneli Reimets     |
-| 17.11.2026 | 1.3     | Documented country profile selection and precedence                                | Ričardas Bučiūnas |
-| 18.11.2026 | 1.4     | Added the DID and DSP port choice at installation                                  | Justas Samuolis   |
-| 18.11.2026 | 1.5     | Name the OpenBao configuration files in Annex C                                    | Ričardas Bučiūnas |
-| 26.11.2026 | 1.6     | Update network diagram and port listings, add the table of network interface ports | Petteri Kivimäki  |
-| 23.11.2026 | 1.7     | Added section 2.9 about installing an external operational monitoring              | Eneli Reimets     |
-| 27.11.2026 | 1.8     | One memory figure (5 GiB), dataspace units in the post-installation check, registered address rule          | Andres Rosenthal  |
+| Date       | Version | Description                                                                                        | Author            |
+|------------|---------|----------------------------------------------------------------------------------------------------|-------------------|
+| 20.10.2025 | 1.0     | Initial version                                                                                    | Justas Samuolis   |
+| 15.09.2026 | 1.1     | Updated component name and port for auxiliary service (7665 -> 5666)                               | Eneli Reimets     |
+| 19.10.2026 | 1.2     | Updated port for operational monitoring daemon (2080 -> 2081)                                      | Eneli Reimets     |
+| 17.11.2026 | 1.3     | Documented country profile selection and precedence                                                | Ričardas Bučiūnas |
+| 18.11.2026 | 1.4     | Added the DID and DSP port choice at installation                                                  | Justas Samuolis   |
+| 18.11.2026 | 1.5     | Name the OpenBao configuration files in Annex C                                                    | Ričardas Bučiūnas |
+| 26.11.2026 | 1.6     | Update network diagram and port listings, add the table of network interface ports                 | Petteri Kivimäki  |
+| 23.11.2026 | 1.7     | Added section 2.9 about installing an external operational monitoring                              | Eneli Reimets     |
+| 27.11.2026 | 1.8     | One memory figure (5 GiB), dataspace units in the post-installation check, registered address rule | Andres Rosenthal  |
+| 01.12.2026 | 1.9     | Added the installer script port keys and the fixed-after-binding port rule                         | Justas Samuolis   |
+| 03.12.2026 | 1.10    | Add system DID registration request                                                                | Petteri Kivimäki  |
 
 ## License
 
@@ -99,7 +101,7 @@ The software can be installed both on physical and virtualized hardware.
 
 | **Ref** |                                                                                                                      | **Explanation**                                                                                                                                                                                                                                                                            |
 |---------|----------------------------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| 1.0     | Ubuntu 24.04 or 26.04 (x86-64)<br>5 GiB RAM, 3 GB free disk space                                                     | Minimum requirements, including the dataspace services and the `monitoring` and `op-monitoring` add-ons.                                                                                                                                                                                  |
+| 1.0     | Ubuntu 24.04 or 26.04 (x86-64)<br>5 GiB RAM, 3 GB free disk space                                                     | Minimum requirements, including the dataspace services and the `monitoring` and `op-monitoring` add-ons.                                                                                                                                                                                   |
 | 1.1     | https://artifactory.niis.org/xroad8-snapshot-deb                                                                     | X-Road package repository                                                                                                                                                                                                                                                                  |
 | 1.2     | https://artifactory.niis.org/api/gpg/key/public                                                                      | The repository key.<br /><br />Hash: `935CC5E7FA5397B171749F80D6E3973B`<br  />Fingerprint: `A01B FE41 B9D8 EAF4 872F  A3F1 FB0D 532C 10F6 EC5B`<br  />3rd party key server: [Ubuntu key server](https://keyserver.ubuntu.com/pks/lookup?search=0xfb0d532c10f6ec5b&fingerprint=on&op=index) |
 | 1.3   | https://pkgs.openbao.org/deb                                                                                         | OpenBao package repository                                                                                                                                                                                                                                                                 |
@@ -109,7 +111,7 @@ The software can be installed both on physical and virtualized hardware.
 | &nbsp;  | TCP 5500                                                                                                             | Message exchange between Security Servers                                                                                                                                                                                                                                                  |
 | &nbsp;  | TCP 5577                                                                                                             | Querying of OCSP responses between Security Servers                                                                                                                                                                                                                                        |
 | &nbsp;  | TCP 7183                                                                                                             | DID documents, fetched by the Central Server and by other Security Servers. Default; chosen at installation, see [2.6.3](#263-did-and-dsp-ports)                                                                                                                                           |
-| &nbsp;  | TCP 7184                                                                                                             | Security Token Service, called by the Security Server itself through its public hostname                                                                                                                                                                                                    |
+| &nbsp;  | TCP 7184                                                                                                             | Security Token Service, called by the Security Server itself through its public hostname                                                                                                                                                                                                   |
 | &nbsp;  | TCP 7185                                                                                                             | Credentials API, called by other Security Servers to verify membership credentials and by the Central Server to deliver issued credentials                                                                                                                                                 |
 | &nbsp;  | TCP 8183                                                                                                             | Dataspace Protocol messages from other Security Servers. Default; chosen at installation, see [2.6.3](#263-did-and-dsp-ports)                                                                                                                                                              |
 | 1.6     | **Outbound ports to external network**                                                                               | Ports for outbound connections from the Security Server to the external network                                                                                                                                                                                                            |
@@ -117,7 +119,7 @@ The software can be installed both on physical and virtualized hardware.
 | &nbsp;  | TCP 5577                                                                                                             | Querying of OCSP responses between Security Servers                                                                                                                                                                                                                                        |
 | &nbsp;  | TCP 7183, 7185, 8183                                                                                                 | DID documents, credentials API and Dataspace Protocol messages of other Security Servers (defaults shown)                                                                                                                                                                                  |
 | &nbsp;  | TCP 7184                                                                                                             | Security Token Service of the Security Server itself, reached through its public hostname                                                                                                                                                                                                  |
-| &nbsp;  | TCP 4001                                                                                                             | Authentication certificate registration requests to the Central Server                                                                                                                                                                                                                     |
+| &nbsp;  | TCP 4001                                                                                                             | Authentication certificate and system DID registration requests to the Central Server                                                                                                                                                                                                      |
 | &nbsp;  | TCP 80,443                                                                                                           | Downloading global configuration from the Central Server                                                                                                                                                                                                                                   |
 | &nbsp;  | TCP 6183, 6185, 6187                                                                                                 | Issuer Service of the Central Server: issuer DID document, membership credential requests and credential status lists                                                                                                                                                                      |
 | &nbsp;  | TCP 80,443                                                                                                           | Most common OCSP and time-stamping services                                                                                                                                                                                                                                                |
@@ -129,7 +131,7 @@ The software can be installed both on physical and virtualized hardware.
 | &nbsp;  | TCP *other*                                                                                                          | Health check interface for monitoring systems (in the local network). Disabled by default; the default port is 5588 when it is enabled                                                                                                                                                     |
 | 1.8     | **Outbound ports to internal network**                                                                               | Ports for outbound connections from the Security Server to the internal network                                                                                                                                                                                                            |
 | &nbsp;  | TCP 80, 443, *other*                                                                                                 | Producer information system endpoints                                                                                                                                                                                                                                                      |
-| &nbsp;  | TCP 2081                                                                                                             | gRPC connection between Security Server and operational data monitoring daemon, only when the daemon runs on another host. By default it runs on the Security Server and uses the loopback interface |
+| &nbsp;  | TCP 2081                                                                                                             | gRPC connection between Security Server and operational data monitoring daemon, only when the daemon runs on another host. By default it runs on the Security Server and uses the loopback interface                                                                                       |
 | 1.9     |                                                                                                                      | Security Server internal IP address(es) and hostname(s)                                                                                                                                                                                                                                    |
 | 1.10     |                                                                                                                      | Security Server public IP address, NAT address                                                                                                                                                                                                                                             |
 | 1.11    | &lt;by default, the server’s IP addresses and names are added to the certificate’s Distinguished Name (DN) field&gt; | Information about the user interface TLS certificate                                                                                                                                                                                                                                       |
@@ -366,6 +368,8 @@ The DIDs carry the address under which the Security Server is registered, togeth
 
 The ports are chosen once, on the first installation, before the services start. A DID cannot change its port after it is bound, so the installation never asks for the ports again and never changes them later.
 
+The identity hub (`xroad-ds-identity-hub`) listens on the stored DID port, and the control plane (`xroad-ds-control-plane`) listens on the stored DSP port. Each service reads its key when it starts. When a key has no row, the service uses the default port.
+
 Each port must be a number from 1024 to 65535, and the DID port must differ from the DSP port. Leading zeros are ignored (`08183` is `8183`). A port that equals its default is not stored, because a missing row means the default. A port that differs from its default is stored in the `serverconf` database as the key `xroad.dsp.did-port` or `xroad.dsp.dsp-port`, before the identity hub, the control plane and the admin service (`xroad-ds-identity-hub`, `xroad-ds-control-plane`, `xroad-proxy-ui-api`) start. The installation stops with an error when a port cannot be stored, or when an answer is not valid. A key that already has a row keeps its value.
 
 **Ubuntu packages**
@@ -379,6 +383,17 @@ echo "xroad-proxy xroad-common/dsp-port string 8190" | sudo debconf-set-selectio
 
 A non-interactive installation without preseeded answers uses the defaults. An invalid preseeded value stops the installation.
 
+**Installer script**
+
+The Security Server installer script (`xroad-installer.sh`) asks for the two ports on a first installation. To answer them in advance, set these keys in the configuration file that you pass with `--config-file`. The file `xroad-installer.conf.sample` that comes with the installer shows both keys.
+
+| Key              | Meaning                                            | Default |
+|------------------|----------------------------------------------------|---------|
+| `XROAD_DID_PORT` | The DID port, which serves the DID documents.      | 7183    |
+| `XROAD_DSP_PORT` | The DSP port, which serves the Dataspace Protocol. | 8183    |
+
+The value rules are the same as above: a number from 1024 to 65535, and the two ports must differ. A key that is not set is asked for interactively. The script asks for the ports and applies them on the first installation only. It does not ask when the Security Server is already installed, or when the host is a secondary node.
+
 **Reinstall, upgrade and reconfigure**
 
 A reinstall, a package upgrade and `sudo dpkg-reconfigure xroad-proxy` neither ask for the ports nor change them. An upgrade from X-Road 7.8 to X-Road 8 runs the upgrade wizard, which asks for the ports once, see the [Security Server Upgrade Guide](ig-ss_x-road_v8_security_server_upgrade_guide.md#operator-choices). Changing them after the upgrade is not supported: the upgraded server is already registered, so its DIDs are bound soon after X-Road 8 starts.
@@ -391,7 +406,9 @@ sudo /usr/share/xroad/scripts/db_property.sh set xroad.dsp.dsp-port 8190 --yes
 sudo systemctl restart xroad-ds-identity-hub xroad-ds-control-plane xroad-proxy-ui-api
 ```
 
-The checks of the installation do not run for rows written by hand. Use values that follow the rules above. Changing a port after the DIDs are bound is not supported.
+The checks of the installation do not run for rows written by hand. Use values that follow the rules above.
+
+**The ports cannot change after the DIDs are bound.** This rule includes a hand edit of the stored value. The server does not block such an edit. A bound DID keeps the old DID port. Once the Security Server has published its DSP base URL, the published DSP base URL keeps the old DSP port. The identity hub and the control plane listen on the new ports, so peers cannot reach them. For a DSP port edit, the Security Server then shows the mismatch signal `dsp_base_url_mismatch` (see section [27.2](ug-ss_x-road_6_security_server_user_guide.md#272-host-status-and-mismatch-signals) of the Security Server User Guide). For a DID port edit, it shows no signal. Set the ports once, before the DIDs are bound.
 
 **Secondary nodes**
 

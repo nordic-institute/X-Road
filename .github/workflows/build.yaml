@@ -53,7 +53,7 @@ jobs:
     uses: ./.github/workflows/_build-and-package.yml
     secrets: inherit
     with:
-      ref: ${{ github.ref }}
+      ref: ${{ github.sha }}
       sha: ${{ github.sha }}
 
   # Compiles and runs SonarCloud analysis for drafts, without tests, coverage,
@@ -70,7 +70,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.ref }}
+          ref: ${{ github.sha }}
           fetch-depth: 0  # SonarCloud: Shallow clones should be disabled for a better relevancy of analysis
 
       - name: Setup mirrors
@@ -117,7 +117,7 @@ jobs:
     uses: ./.github/workflows/_test-central-server.yml
     secrets: inherit
     with:
-      ref: ${{ github.ref }}
+      ref: ${{ github.sha }}
       sha: ${{ github.sha }}
       image_registry: ${{ needs.build-and-package.outputs.image_registry }}
       service_image_tag: ${{ needs.build-and-package.outputs.service_image_tag }}
@@ -128,7 +128,7 @@ jobs:
     uses: ./.github/workflows/_test-security-server.yml
     secrets: inherit
     with:
-      ref: ${{ github.ref }}
+      ref: ${{ github.sha }}
       sha: ${{ github.sha }}
       image_registry: ${{ needs.build-and-package.outputs.image_registry }}
       service_image_tag: ${{ needs.build-and-package.outputs.service_image_tag }}
@@ -162,7 +162,7 @@ jobs:
     uses: ./.github/workflows/_test-e2e.yml
     secrets: inherit
     with:
-      ref: ${{ github.ref }}
+      ref: ${{ github.sha }}
       sha: ${{ github.sha }}
       variant: ${{ matrix.variant }}
       runs_on: ${{ matrix.runs_on }}
@@ -174,7 +174,7 @@ jobs:
     uses: ./.github/workflows/_test-services.yml
     secrets: inherit
     with:
-      ref: ${{ github.ref }}
+      ref: ${{ github.sha }}
       sha: ${{ github.sha }}
       image_registry: ${{ needs.build-and-package.outputs.image_registry }}
       service_image_tag: ${{ needs.build-and-package.outputs.service_image_tag }}
@@ -186,7 +186,7 @@ jobs:
     uses: ./.github/workflows/_test-charts.yml
     secrets: inherit
     with:
-      ref: ${{ github.ref }}
+      ref: ${{ github.sha }}
       sha: ${{ github.sha }}
 
   build-summary:

@@ -96,7 +96,6 @@ import java.util.regex.Pattern;
 import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo;
 import static com.github.tomakehurst.wiremock.core.WireMockConfiguration.options;
-import static ee.ria.xroad.common.TestPortUtils.findRandomPort;
 import static ee.ria.xroad.common.util.MimeTypes.TEXT_XML_UTF8;
 import static ee.ria.xroad.common.util.MimeUtils.HEADER_CONTENT_TYPE;
 import static java.nio.charset.StandardCharsets.UTF_8;
@@ -139,12 +138,6 @@ public class MetadataServiceHandlerTest {
             "1234TEST_CLIENT", "SUBCODE5");
 
     private static final String EXPECTED_WSDL_QUERY_PATH = "/wsdlMock";
-
-    private static final int WSDL_SERVER_PORT = findRandomPort();
-    // the uri from which the WSDL can be found by the meta service
-    private static final String MOCK_SERVER_WSDL_URL =
-            "http://localhost:" + WSDL_SERVER_PORT + EXPECTED_WSDL_QUERY_PATH;
-
 
     private static Unmarshaller unmarshaller;
     private static MessageFactory messageFactory;
@@ -190,7 +183,7 @@ public class MetadataServiceHandlerTest {
             @Override
             public String getServiceDescriptionURL(ServiceId service) {
                 if (service.toString().equals("SERVICE:EE/GOV/1234TEST_CLIENT/SUBCODE5/someServiceWithWsdl122")) {
-                    return MOCK_SERVER_WSDL_URL;
+                    return mockServerWsdlUrl();
                 } else {
                     return super.getServiceDescriptionURL(service);
                 }
@@ -203,7 +196,8 @@ public class MetadataServiceHandlerTest {
 
         when(mockProxyMessage.getSoapContentType()).thenReturn(MimeTypes.TEXT_XML_UTF8);
 
-        this.mockServer = new WireMockServer(options().port(WSDL_SERVER_PORT));
+        this.mockServer = new WireMockServer(options().dynamicPort());
+        this.mockServer.start();
 
         // Build a ProxyProperties mock that supplies the TLS settings
         proxyProperties = mock(ProxyProperties.class);
@@ -211,6 +205,11 @@ public class MetadataServiceHandlerTest {
         when(proxyProperties.clientProxy()).thenReturn(clientProxy);
         when(clientProxy.clientTlsProtocols()).thenReturn(DEFAULT_PROXY_CLIENT_TLS_PROTOCOLS);
         when(clientProxy.clientTlsCiphers()).thenReturn(DEFAULT_PROXY_CLIENT_SSL_CIPHER_SUITES);
+    }
+
+    // the uri from which the WSDL can be found by the meta service
+    private String mockServerWsdlUrl() {
+        return "http://localhost:" + mockServer.port() + EXPECTED_WSDL_QUERY_PATH;
     }
 
     @After
@@ -469,7 +468,6 @@ public class MetadataServiceHandlerTest {
         serverConfReturnDescriptionType = DescriptionType.WSDL;
         mockServer.stubFor(WireMock.any(urlPathEqualTo(EXPECTED_WSDL_QUERY_PATH))
                 .willReturn(aResponse().withStatus(HttpStatus.FORBIDDEN_403)));
-        mockServer.start();
 
         handlerToTest.canHandle(serviceId, mockProxyMessage);
 
@@ -591,7 +589,7 @@ public class MetadataServiceHandlerTest {
         var handlerToTest = new MetadataServiceHandlerImpl(serverConfProvider, globalConfProvider, proxyProperties);
         prepareTestConstructsForWsdl(handlerToTest, serviceId, false, "wsdl_all_address_types.wsdl");
         String originalXml = readFile("__files/wsdl_all_address_types.wsdl")
-                .replace("localhost:9858", "localhost:" + WSDL_SERVER_PORT);
+                .replace("localhost:9858", "localhost:" + mockServer.port());
         mockServer.stubFor(WireMock.any(urlPathEqualTo(EXPECTED_WSDL_QUERY_PATH))
                 .willReturn(aResponse().withBody(originalXml)));
         mockServer.stubFor(WireMock.any(urlPathEqualTo("/types.xsd"))
@@ -622,7 +620,7 @@ public class MetadataServiceHandlerTest {
                 .build();
         assertFalse(diff.toString(), diff.hasDifferences());
         assertThat(resultXml, containsString("location=\"http://wsdl-host.example.net/imported.wsdl\""));
-        assertThat(resultXml, containsString("schemaLocation=\"http://localhost:" + WSDL_SERVER_PORT + "/types.xsd\""));
+        assertThat(resultXml, containsString("schemaLocation=\"http://localhost:" + mockServer.port() + "/types.xsd\""));
     }
 
     @Test
@@ -695,7 +693,6 @@ public class MetadataServiceHandlerTest {
         serverConfReturnDescriptionType = isRest ? DescriptionType.REST : DescriptionType.WSDL;
         mockServer.stubFor(WireMock.any(urlPathEqualTo(EXPECTED_WSDL_QUERY_PATH))
                 .willReturn(aResponse().withBodyFile(wsdlFile)));
-        mockServer.start();
 
         handlerToTest.canHandle(serviceId, mockProxyMessage);
     }

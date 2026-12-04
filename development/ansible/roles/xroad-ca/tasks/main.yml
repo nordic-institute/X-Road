@@ -26,10 +26,43 @@
       - "uwsgi-plugin-python3"
   when: not cache_marker.stat.exists
 
+- name: Select the acme2certifier download source
+  set_fact:
+    a2c_use_mirror: >-
+      {{ (github_mirror_url | default('') | length > 0)
+      and (package_mirror_user | default('') | length > 0)
+      and (lookup('env', 'XROAD_MIRROR_TOKEN') | length > 0) }}
+  no_log: true
+  when:
+    - not cache_marker.stat.exists
+    - ansible_facts['distribution_release'] in ["noble", "resolute"]
+
+- name: Set the acme2certifier download base URL
+  set_fact:
+    a2c_base_url: "{{ (github_mirror_url | regex_replace('/+$', '')) if a2c_use_mirror | bool else 'https://github.com' }}"
+  when:
+    - not cache_marker.stat.exists
+    - ansible_facts['distribution_release'] in ["noble", "resolute"]
+
+- name: Report the acme2certifier download source
+  debug:
+    msg: "acme2certifier downloads from {{ a2c_base_url | urlsplit('hostname') }}"
+  when:
+    - not cache_marker.stat.exists
+    - ansible_facts['distribution_release'] in ["noble", "resolute"]
+
 - name: download acme2certifier
   get_url:
-    url: "https://github.com/grindsa/acme2certifier/releases/download/{{ a2c_ver }}/acme2certifier_{{ a2c_ver }}-{{ a2c_deb_release }}_all.deb"
+    url: "{{ a2c_base_url }}/grindsa/acme2certifier/releases/download/{{ a2c_ver }}/acme2certifier_{{ a2c_ver }}-{{ a2c_deb_release }}_all.deb"
     dest: "/tmp/acme2certifier_{{ a2c_ver }}-{{ a2c_deb_release }}_all.deb"
+    url_username: "{{ package_mirror_user if a2c_use_mirror | bool else omit }}"
+    url_password: "{{ lookup('env', 'XROAD_MIRROR_TOKEN') if a2c_use_mirror | bool else omit }}"
+    force_basic_auth: "{{ a2c_use_mirror | bool }}"
+  no_log: true
+  register: a2c_download
+  retries: 3
+  delay: 15
+  until: a2c_download is succeeded
   when:
     - not cache_marker.stat.exists
     - ansible_facts['distribution_release'] in ["noble", "resolute"]

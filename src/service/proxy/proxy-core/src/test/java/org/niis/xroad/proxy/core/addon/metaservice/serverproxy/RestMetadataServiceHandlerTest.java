@@ -67,7 +67,6 @@ import java.util.stream.Collectors;
 import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo;
 import static com.github.tomakehurst.wiremock.core.WireMockConfiguration.options;
-import static ee.ria.xroad.common.TestPortUtils.findRandomPort;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -97,7 +96,6 @@ class RestMetadataServiceHandlerTest {
     private static final ClientId.Conf CLIENT_WITH_UNSUPPORTED_OPENAPI = ClientId.Conf.create(EXPECTED_XR_INSTANCE, "GOV",
             "1234TEST_CLIENT", SUBSYSTEM_FOR_UNSUPPORTED_YAML_FILE);
     private static final byte[] REQUEST_HASH = "foobar1234".getBytes();
-    private static final int MOCK_SERVER_PORT = findRandomPort();
     private static final String TMP_DIR = "build/tmp";
 
     static final ObjectMapper MAPPER;
@@ -124,6 +122,7 @@ class RestMetadataServiceHandlerTest {
      */
     @BeforeEach
     void init() {
+        mockServer = new WireMockServer(options().dynamicPort());
         serverConfProvider = new TestSuiteServerConf(new ProxyTestSuiteHelper()) {
             @Override
             public DescriptionType getDescriptionType(ServiceId service) {
@@ -133,11 +132,11 @@ class RestMetadataServiceHandlerTest {
             @Override
             public String getServiceDescriptionURL(ServiceId service) {
                 if (SUBSYSTEM_FOR_JSON_FILE.equals(service.getSubsystemCode())) {
-                    return "http://localhost:%d/petstore.json".formatted(MOCK_SERVER_PORT);
+                    return "http://localhost:%d/petstore.json".formatted(mockServer.port());
                 } else if (SUBSYSTEM_FOR_UNSUPPORTED_YAML_FILE.equals(service.getSubsystemCode())) {
-                    return "http://localhost:%d/openapi_incompatible_version.yaml".formatted(MOCK_SERVER_PORT);
+                    return "http://localhost:%d/openapi_incompatible_version.yaml".formatted(mockServer.port());
                 } else {
-                    return "http://localhost:%d/petstore.yaml".formatted(MOCK_SERVER_PORT);
+                    return "http://localhost:%d/petstore.yaml".formatted(mockServer.port());
                 }
             }
         };
@@ -158,8 +157,6 @@ class RestMetadataServiceHandlerTest {
         mockProxyMessage = mock(ProxyMessage.class);
 
         when(mockRequest.getHeaders()).thenReturn(mockHeaders);
-
-        mockServer = new WireMockServer(options().port(MOCK_SERVER_PORT));
 
         mockServer.stubFor(WireMock.any(urlPathEqualTo("/petstore.json"))
                 .willReturn(aResponse().withBodyFile("petstore.json")));

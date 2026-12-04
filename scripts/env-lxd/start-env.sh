@@ -310,6 +310,10 @@ function ensureCacheFilled() {
     extra_vars+=("-e" "package_mirror_url=$XROAD_MIRROR_UBUNTU_URL")
     extra_vars+=("-e" "package_mirror_user=$XROAD_MIRROR_USERNAME")
   fi
+  if [[ -n "$XROAD_MIRROR_GITHUB_URL" ]] && [[ -n "$XROAD_MIRROR_USERNAME" ]]; then
+    extra_vars+=("-e" "github_mirror_url=$XROAD_MIRROR_GITHUB_URL")
+    extra_vars+=("-e" "package_mirror_user=$XROAD_MIRROR_USERNAME")
+  fi
 
   ANSIBLE_CONFIG="config/ansible.cfg" ansible-playbook -i "$INVENTORY_PATH" \
     ../../development/ansible/xroad_cache_images.yml \
@@ -323,6 +327,10 @@ function handleAnsible() {
   local extra_vars=("-e" "onMacOs=$onMacOs")
   if [[ -n "$XROAD_MIRROR_UBUNTU_URL" ]] && [[ -n "$XROAD_MIRROR_USERNAME" ]] && [[ -n "$XROAD_MIRROR_TOKEN" ]]; then
     extra_vars+=("-e" "package_mirror_url=$XROAD_MIRROR_UBUNTU_URL")
+    extra_vars+=("-e" "package_mirror_user=$XROAD_MIRROR_USERNAME")
+  fi
+  if [[ -n "$XROAD_MIRROR_GITHUB_URL" ]] && [[ -n "$XROAD_MIRROR_USERNAME" ]]; then
+    extra_vars+=("-e" "github_mirror_url=$XROAD_MIRROR_GITHUB_URL")
     extra_vars+=("-e" "package_mirror_user=$XROAD_MIRROR_USERNAME")
   fi
 

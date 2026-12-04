@@ -30,6 +30,7 @@ import ee.ria.xroad.common.AddOnStatusDiagnostics;
 import ee.ria.xroad.common.BackupEncryptionStatusDiagnostics;
 import ee.ria.xroad.common.DiagnosticStatus;
 import ee.ria.xroad.common.DiagnosticsStatus;
+import ee.ria.xroad.common.TestPortUtils;
 import ee.ria.xroad.common.util.TimeUtils;
 
 import com.google.protobuf.Timestamp;
@@ -97,8 +98,6 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import javax.net.ssl.KeyManager;
 
-import java.io.IOException;
-import java.net.ServerSocket;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.time.LocalTime;
@@ -134,7 +133,7 @@ import static org.niis.xroad.common.core.exception.ErrorCode.OPERATIONAL_DATA_IN
 @WithMockUser(authorities = {"DIAGNOSTICS"})
 public class DiagnosticsApiControllerTest extends AbstractApiControllerTestContext {
 
-    private static final int UNBOUND_PROXY_PORT = pickClosedPort();
+    private static final int UNBOUND_PROXY_PORT = TestPortUtils.findRandomPort();
 
     /** Supplies the test proxy-server-url via the XRoadConfig resolver (AdminServiceProperties no longer reads the Spring env). */
     @TestConfiguration
@@ -153,14 +152,6 @@ public class DiagnosticsApiControllerTest extends AbstractApiControllerTestConte
                             "xroad.proxy-ui-api.proxy-server-url", "https://localhost:" + UNBOUND_PROXY_PORT,
                             "xroad.common-rpc.use-tls", "false"))
                     .build();
-        }
-    }
-
-    private static int pickClosedPort() {
-        try (ServerSocket s = new ServerSocket(0)) {
-            return s.getLocalPort();
-        } catch (IOException e) {
-            throw new IllegalStateException("Failed to allocate an ephemeral port", e);
         }
     }
 
