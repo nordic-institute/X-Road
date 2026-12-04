@@ -39,11 +39,14 @@ import java.net.Socket;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 
 /**
  * Kubernetes-based implementation of the e2e environment: two Security Server chart releases
@@ -69,6 +72,12 @@ public class K8sEnvSetup extends BaseComposeSetup
     private static final String DS_CONTROL_PLANE_CLUSTER = "db-ds-control-plane";
     private static final String DS_CONTROL_PLANE_PRIMARY_SELECTOR = "cnpg.io/cluster=" + DS_CONTROL_PLANE_CLUSTER
             + ",cnpg.io/instanceRole=primary";
+    private static final String SERVERCONF_DB = "serverconf";
+    private static final String SERVERCONF_CLUSTER = "db-serverconf";
+    private static final String SERVERCONF_PRIMARY_SELECTOR = "cnpg.io/cluster=" + SERVERCONF_CLUSTER
+            + ",cnpg.io/instanceRole=primary";
+    private static final String SERVERCONF_CACHE_PERIOD_SQL = "SELECT property_value FROM configuration_properties"
+            + " WHERE property_key = 'xroad.common-server-conf.cache-period' AND ha_node_name IS NULL";
     private static final String AUXILIARY_SERVICE_WORKLOAD = "deploy/auxiliary-service";
     private static final String ARCHIVE_DIR = "/var/lib/xroad/messagelog-archives";
     private static final String ARCHIVER_SCRIPT = "/usr/share/xroad/scripts/containerised/message_log_archiver.sh";
@@ -77,6 +86,7 @@ public class K8sEnvSetup extends BaseComposeSetup
     private static final Pattern JOB_NAME_PATTERN = Pattern.compile("Creating Kubernetes Job '([^']+)'");
 
     private final K8sEnvProperties k8sProperties;
+    private Duration serverConfCachePeriod;
 
     public K8sEnvSetup(K8sEnvProperties k8sProperties, ApiTestCoreProperties coreProperties) {
         super(coreProperties);
@@ -116,6 +126,28 @@ public class K8sEnvSetup extends BaseComposeSetup
     @Override
     public String securityServerAddress(String env) {
         return "proxy." + resolveNamespace(env);
+    }
+
+    /** The longest cache period stored on ss0 and ss1, read once, so a wait covers both servers. */
+    @Override
+    public synchronized Duration serverConfCachePeriod() {
+        if (serverConfCachePeriod == null) {
+            serverConfCachePeriod = Stream.of("ss0", "ss1")
+                    .map(this::readServerConfCachePeriod)
+                    .max(Comparator.naturalOrder())
+                    .orElseThrow();
+        }
+        return serverConfCachePeriod;
+    }
+
+    /** Read with psql: the Security Server images do not ship {@code db_property.sh}. */
+    private Duration readServerConfCachePeriod(String env) {
+        var namespace = resolveNamespace(env);
+        var pod = resolvePrimaryPod(namespace, SERVERCONF_PRIMARY_SELECTOR, SERVERCONF_CLUSTER);
+        var value = execPsql(namespace, pod, SERVERCONF_DB, SERVERCONF_CACHE_PERIOD_SQL);
+        return value.isEmpty()
+                ? E2eEnvironment.super.serverConfCachePeriod()
+                : Duration.ofSeconds(Long.parseLong(value));
     }
 
     @Override

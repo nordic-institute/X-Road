@@ -124,6 +124,10 @@ proxy_timestamp_immediately: true
 # re-fetches from the Central Server.
 common_global_conf_refresh_rate: "10s"
 
+# Same serverconf cache period as the compose, sidecar and LXD e2e Security Servers. The e2e suite
+# reads it back from serverconf, so the tests wait for this value instead of the 60 s default.
+server_conf_cache_period: "2"
+
 # Compose parity (compose.ss-batch-signature-enabled.e2e.yaml) — message flow scenarios don't
 # care which signing mode produced the signature, but this keeps the k8s lane exercising the
 # same proxy code path compose does.

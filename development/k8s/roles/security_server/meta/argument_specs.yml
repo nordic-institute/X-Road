@@ -18,6 +18,7 @@ argument_specs:
       op_monitor_records_available_offset_seconds: {type: str, default: ""}
       proxy_timestamp_immediately: {type: bool, default: false}
       common_global_conf_refresh_rate: {type: str, default: ""}
+      server_conf_cache_period: {type: str, default: ""}
       proxy_batch_signing_enabled: {type: bool, default: false}
       messagelog_archiver_clean_keep_records_for: {type: str, default: ""}
       messagelog_archive_cron: {type: str, default: ""}
