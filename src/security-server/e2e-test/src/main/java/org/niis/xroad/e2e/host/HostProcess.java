@@ -49,17 +49,13 @@ class HostProcess {
      */
     static final Duration DEFAULT_DEADLINE = Duration.ofMinutes(10);
 
-    static HostShell.ShellResult run(String target, String hostCommand, ProcessBuilder builder, boolean closeStdin) {
-        return run(target, hostCommand, builder, closeStdin, DEFAULT_DEADLINE);
-    }
-
     /**
      * Starts the process, drains standard output and standard error concurrently (a full pipe buffer on
      * one would otherwise block the process) and waits for it to end. Output redirected by the builder
      * reads as empty. With {@code closeStdin} the process's standard input ends at once.
      *
      * <p>A process that has not ended within the deadline is stopped together with its child processes, and
-     * {@link HostTransportException} names the host command and the target. An interrupted wait stops the
+     * {@link HostTimeoutException} names the host command, the target and the deadline. An interrupted wait stops the
      * process too.
      */
     static HostShell.ShellResult run(String target, String hostCommand, ProcessBuilder builder, boolean closeStdin,
@@ -77,9 +73,7 @@ class HostProcess {
         } catch (IOException | ExecutionException e) {
             throw new UncheckedIOException(new IOException("running " + client + " failed", e));
         } catch (TimeoutException _) {
-            throw new HostTransportException(target,
-                    "no result from '%s' within %d seconds, the client process was stopped"
-                            .formatted(hostCommand, deadline.toSeconds()));
+            throw new HostTimeoutException(target, hostCommand, deadline);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw new UncheckedIOException(new IOException("interrupted while running " + client, e));

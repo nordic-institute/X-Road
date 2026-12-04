@@ -26,11 +26,16 @@
 package org.niis.xroad.e2e.host;
 
 /**
- * The connection to a host failed, as opposed to a command on the host failing.
+ * The transport to a host failed, as opposed to a command on the host failing: the connection was lost
+ * or a command gave no result in time ({@link HostTimeoutException}).
  */
-public final class HostTransportException extends RuntimeException {
+public class HostTransportException extends RuntimeException {
 
     public HostTransportException(String target, String detail) {
         super("cannot reach host %s: %s".formatted(target, detail));
+    }
+
+    protected HostTransportException(String message) {
+        super(message);
     }
 }

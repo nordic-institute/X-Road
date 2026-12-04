@@ -28,6 +28,7 @@ package org.niis.xroad.e2e.host;
 import org.junit.jupiter.api.Test;
 import org.niis.xroad.e2e.host.HostTestSupport.StubHostShell;
 
+import java.time.Duration;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -84,6 +85,24 @@ class CsDbLeaderProbeTest {
     }
 
     @Test
+    void findsTheLeaderOnTheNextHostWhenTheFirstHostGivesNoResultInTime() {
+        hosts.setTimedOut("xrd-db1");
+        hosts.setInRecovery("xrd-db2", false);
+        assertThat(probe.leader()).isEqualTo("xrd-db2");
+    }
+
+    @Test
+    void failsNamingTheTimedOutHostWhenNoOtherHostIsWritable() {
+        hosts.setTimedOut("xrd-db1");
+        hosts.setInRecovery("xrd-db2", true);
+        assertThatThrownBy(probe::leader)
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("xrd-db1: transport failed")
+                .hasMessageContaining("gave no result")
+                .hasMessageContaining("xrd-db2: in recovery");
+    }
+
+    @Test
     void failsNamingTheUnreachableHostWhenNoOtherHostIsWritable() {
         hosts.setUnreachable("xrd-db1");
         hosts.setInRecovery("xrd-db2", true);
@@ -98,6 +117,7 @@ class CsDbLeaderProbeTest {
 
         private final Map<String, ShellResult> answers = new HashMap<>();
         private final Set<String> unreachableHosts = new HashSet<>();
+        private final Set<String> timedOutHosts = new HashSet<>();
 
         void setInRecovery(String host, boolean inRecovery) {
             answers.put(host, new ShellResult(inRecovery ? "t" : "f", "", 0));
@@ -107,10 +127,17 @@ class CsDbLeaderProbeTest {
             unreachableHosts.add(host);
         }
 
+        void setTimedOut(String host) {
+            timedOutHosts.add(host);
+        }
+
         @Override
         public ShellResult exec(String target, String... command) {
             if (unreachableHosts.contains(target)) {
                 throw new HostTransportException(target, "connection refused");
+            }
+            if (timedOutHosts.contains(target)) {
+                throw new HostTimeoutException(target, String.join(" ", command), Duration.ofMinutes(10));
             }
             return answers.get(target);
         }

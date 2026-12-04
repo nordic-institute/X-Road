@@ -32,6 +32,7 @@ import org.junit.jupiter.api.io.TempDir;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -120,6 +121,23 @@ class SshHostShellTest {
     }
 
     @Test
+    void reportsAHostItCannotConnectToAsNotReachable() throws IOException {
+        var refusing = writeExecutable(dir, "refusing-ssh", "#!/bin/sh\necho 'connection refused' >&2\nexit 255\n");
+        assertThat(shellUsing(refusing).reachable("host")).isFalse();
+        assertThat(shell.reachable("host")).isTrue();
+    }
+
+    @Test
+    void failsAReachabilityCheckThatGivesNoResultInTime() throws IOException {
+        var hanging = writeExecutable(dir, "hanging-ssh", "#!/bin/sh\nexec sleep 61.201\n");
+        var hangingShell = shellUsing(hanging);
+        assertThatThrownBy(() -> hangingShell.reachable("host"))
+                .isInstanceOf(HostTimeoutException.class)
+                .hasMessageContaining("host")
+                .hasMessageContaining("true");
+    }
+
+    @Test
     void returnsAnyOtherNonZeroExitCodeAsAResult() {
         var result = shell.exec("host", "sh", "-c", "echo out; echo err >&2; exit 3");
 
@@ -146,5 +164,10 @@ class SshHostShellTest {
 
         shell.exec("host", "true");
         assertThat(Files.readAllLines(dir.resolve("ssh.arguments"))).last().isEqualTo("'true'");
+    }
+
+    private SshHostShell shellUsing(Path ssh) {
+        return new SshHostShell(ssh.toString(), "tester", null, dir.resolve("known_hosts"), null, false,
+                Duration.ofSeconds(1));
     }
 }

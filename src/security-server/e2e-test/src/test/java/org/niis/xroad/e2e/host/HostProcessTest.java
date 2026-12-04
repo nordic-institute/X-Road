@@ -39,7 +39,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class HostProcessTest {
 
-    private static final Duration SHORT_DEADLINE = Duration.ofMillis(300);
+    private static final Duration SHORT_DEADLINE = Duration.ofSeconds(1);
     private static final Duration LONG_DEADLINE = Duration.ofMinutes(5);
     private static final long SETTLE_SECONDS = 10;
 
@@ -49,9 +49,12 @@ class HostProcessTest {
         var builder = new ProcessBuilder("sleep", marker);
 
         assertThatThrownBy(() -> HostProcess.run("ss0.example", "sleep " + marker, builder, true, SHORT_DEADLINE))
-                .isInstanceOf(HostTransportException.class)
+                .isInstanceOf(HostTimeoutException.class)
                 .hasMessageContaining("ss0.example")
-                .hasMessageContaining("sleep " + marker);
+                .hasMessageContaining("sleep " + marker)
+                .hasMessageContaining("within 1 seconds")
+                .hasMessageContaining("no result")
+                .hasMessageNotContaining("cannot reach");
 
         assertThat(stillRunningAfterStop(marker)).isEmpty();
     }

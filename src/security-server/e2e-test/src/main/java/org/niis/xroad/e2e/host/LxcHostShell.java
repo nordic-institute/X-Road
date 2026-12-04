@@ -25,32 +25,40 @@
  */
 package org.niis.xroad.e2e.host;
 
+import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 
 /**
  * Reaches LXD containers through the local {@code lxc} client.
  */
-@RequiredArgsConstructor
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 public final class LxcHostShell implements HostShell {
 
     /** The {@code lxc} executable looked up on the local path. */
     public static final String DEFAULT_COMMAND = "lxc";
 
     private final String lxcCommand;
+    private final Duration deadline;
+
+    public LxcHostShell(String lxcCommand) {
+        this(lxcCommand, HostProcess.DEFAULT_DEADLINE);
+    }
 
     @Override
     public ShellResult exec(String target, String... command) {
-        return HostProcess.run(target, String.join(" ", command), new ProcessBuilder(execArguments(target, command)), false);
+        return HostProcess.run(target, String.join(" ", command), new ProcessBuilder(execArguments(target, command)),
+                false, deadline);
     }
 
     @Override
     public ShellResult execWithStdin(String target, Path stdin, String... command) {
         var builder = new ProcessBuilder(execArguments(target, command)).redirectInput(stdin.toFile());
-        return HostProcess.run(target, String.join(" ", command), builder, false);
+        return HostProcess.run(target, String.join(" ", command), builder, false, deadline);
     }
 
     @Override
@@ -60,7 +68,8 @@ public final class LxcHostShell implements HostShell {
 
     @Override
     public boolean reachable(String target) {
-        return HostProcess.run(target, "info", new ProcessBuilder(lxcCommand, "info", target), false).exitCode() == 0;
+        return HostProcess.run(target, "info", new ProcessBuilder(lxcCommand, "info", target), false, deadline)
+                .exitCode() == 0;
     }
 
     private List<String> execArguments(String target, String... command) {
@@ -69,8 +78,8 @@ public final class LxcHostShell implements HostShell {
         return arguments;
     }
 
-    private static void runChecked(String target, String... command) {
-        var result = HostProcess.run(target, String.join(" ", command), new ProcessBuilder(command), false);
+    private void runChecked(String target, String... command) {
+        var result = HostProcess.run(target, String.join(" ", command), new ProcessBuilder(command), false, deadline);
         if (result.exitCode() != 0) {
             throw new IllegalStateException("%s failed (exit %d): %s%s"
                     .formatted(List.of(command), result.exitCode(), result.stdout(), result.stderr()));

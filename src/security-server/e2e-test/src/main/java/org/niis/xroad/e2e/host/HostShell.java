@@ -35,8 +35,9 @@ import java.nio.file.Path;
 public interface HostShell {
 
     /**
-     * Runs a command on the target. A non-zero exit code is part of the result, not an error. The one
-     * exception is SSH exit code 255, the client's own failure code: it throws {@link HostTransportException}.
+     * Runs a command on the target. A non-zero exit code is part of the result, not an error. Two transport
+     * failures throw {@link HostTransportException}: a lost connection (SSH exit code 255, the client's own
+     * failure code) and a command that gives no result in time ({@link HostTimeoutException}).
      */
     ShellResult exec(String target, String... command);
 
@@ -51,7 +52,8 @@ public interface HostShell {
     void pull(String target, String remotePath, Path localPath);
 
     /**
-     * Returns true when the target answers.
+     * Returns true when the target answers, false when it cannot be reached. A check that gives no result in
+     * time throws {@link HostTimeoutException}.
      */
     boolean reachable(String target);
 

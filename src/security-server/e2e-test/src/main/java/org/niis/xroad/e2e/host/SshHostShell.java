@@ -25,9 +25,11 @@
  */
 package org.niis.xroad.e2e.host;
 
+import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -43,7 +45,7 @@ import java.util.stream.Collectors;
  * <p>Files are copied from the host through {@code cat} over the same connection, as the remote user,
  * or as root when {@code sudo} is set.
  */
-@RequiredArgsConstructor
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 public final class SshHostShell implements HostShell {
 
     /** The {@code ssh} executable looked up on the local path. */
@@ -65,17 +67,23 @@ public final class SshHostShell implements HostShell {
     private final Path configFile;
     /** Runs every remote command through {@code sudo -n --}. */
     private final boolean sudo;
+    private final Duration deadline;
+
+    public SshHostShell(String sshCommand, String user, Path identityFile, Path knownHostsFile, Path configFile,
+                        boolean sudo) {
+        this(sshCommand, user, identityFile, knownHostsFile, configFile, sudo, HostProcess.DEFAULT_DEADLINE);
+    }
 
     @Override
     public ShellResult exec(String target, String... command) {
         return checkTransport(target, HostProcess.run(target, String.join(" ", command),
-                new ProcessBuilder(sshArguments(target, remoteCommand(command))), true));
+                new ProcessBuilder(sshArguments(target, remoteCommand(command))), true, deadline));
     }
 
     @Override
     public ShellResult execWithStdin(String target, Path stdin, String... command) {
         var builder = new ProcessBuilder(sshArguments(target, remoteCommand(command))).redirectInput(stdin.toFile());
-        return checkTransport(target, HostProcess.run(target, String.join(" ", command), builder, false));
+        return checkTransport(target, HostProcess.run(target, String.join(" ", command), builder, false, deadline));
     }
 
     @Override
@@ -83,13 +91,15 @@ public final class SshHostShell implements HostShell {
         var builder = new ProcessBuilder(sshArguments(target, remoteCommand("cat", "--", remotePath)))
                 .redirectOutput(localPath.toFile());
         var action = "pull " + remotePath;
-        requireSuccess(action, target, checkTransport(target, HostProcess.run(target, action, builder, true)));
+        requireSuccess(action, target, checkTransport(target, HostProcess.run(target, action, builder, true, deadline)));
     }
 
     @Override
     public boolean reachable(String target) {
         try {
             return exec(target, "true").exitCode() == 0;
+        } catch (HostTimeoutException e) {
+            throw e;
         } catch (HostTransportException _) {
             return false;
         }
