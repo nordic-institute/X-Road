@@ -71,6 +71,7 @@ class XRoadServerConfCatalogExtensionTest {
         setField(extension, "serverConfProvider", serverConfProvider);
         setField(extension, "globalConfProvider", globalConfProvider);
         setField(extension, "participantContextService", participantContextService);
+        setField(extension, "criterionOperatorRegistry", AssetStoreTestSupport.productionLikeRegistry());
 
         when(serverConfProvider.getIdentifier()).thenReturn(SS_ID);
         when(context.getSetting(anyString(), anyString())).thenAnswer(inv -> inv.getArgument(1));

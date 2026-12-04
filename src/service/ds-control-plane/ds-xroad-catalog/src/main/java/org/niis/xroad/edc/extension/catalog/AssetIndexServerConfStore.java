@@ -29,14 +29,16 @@ package org.niis.xroad.edc.extension.catalog;
 import ee.ria.xroad.common.identifier.ServiceId;
 
 import jakarta.annotation.Nullable;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.eclipse.edc.connector.controlplane.asset.spi.domain.Asset;
 import org.eclipse.edc.connector.controlplane.asset.spi.index.AssetIndex;
 import org.eclipse.edc.controlplane.DataAddress;
 import org.eclipse.edc.spi.query.Criterion;
+import org.eclipse.edc.spi.query.CriterionOperatorRegistry;
+import org.eclipse.edc.spi.query.QueryResolver;
 import org.eclipse.edc.spi.query.QuerySpec;
 import org.eclipse.edc.spi.result.StoreResult;
+import org.eclipse.edc.store.ReflectionBasedQueryResolver;
 import org.niis.xroad.ds.identity.ParticipantIdentifierScheme;
 import org.niis.xroad.serverconf.ServerConfProvider;
 
@@ -49,10 +51,10 @@ import static org.eclipse.edc.spi.constants.CoreConstants.EDC_NAMESPACE;
 /**
  * Read-only {@link AssetIndex} backed by live {@link ServerConfProvider} reads. Also serves
  * as {@code DataAddressResolver}, which the {@code AssetIndex} contract folds in. Lookups and deletes
- * are scoped to the participant context EDC passes; a null context resolves nothing.
+ * are scoped to the participant context EDC passes; a null context resolves nothing. Queries run on
+ * EDC's own query engine, so filters, sort, offset and limit behave as in any other EDC asset store.
  */
 @Slf4j
-@RequiredArgsConstructor
 class AssetIndexServerConfStore implements AssetIndex {
 
     private static final String READ_ONLY_MESSAGE = "Read-only: managed by ServerConf";
@@ -63,7 +65,19 @@ class AssetIndexServerConfStore implements AssetIndex {
     private final BuiltinServiceCatalog builtinServiceCatalog;
     private final StoreEnumerationCache<Asset> cache;
     private final ServiceContextResolver serviceContextResolver;
-    private final QueryEvaluator<Asset> queryEvaluator = new QueryEvaluator<>(Asset::getId, Asset::getParticipantContextId);
+    private final QueryResolver<Asset> queryResolver;
+
+    AssetIndexServerConfStore(ServerConfProvider serverConfProvider,
+                              BuiltinServiceCatalog builtinServiceCatalog,
+                              StoreEnumerationCache<Asset> cache,
+                              ServiceContextResolver serviceContextResolver,
+                              CriterionOperatorRegistry criterionOperatorRegistry) {
+        this.serverConfProvider = serverConfProvider;
+        this.builtinServiceCatalog = builtinServiceCatalog;
+        this.cache = cache;
+        this.serviceContextResolver = serviceContextResolver;
+        this.queryResolver = new ReflectionBasedQueryResolver<>(Asset.class, criterionOperatorRegistry);
+    }
 
     @Override
     public Stream<Asset> queryAssets(QuerySpec querySpec) {
@@ -75,7 +89,7 @@ class AssetIndexServerConfStore implements AssetIndex {
         if (log.isTraceEnabled()) {
             log.trace("queryAssets collected={} assets before filtering", snapshot.size());
         }
-        return queryEvaluator.evaluate(snapshot.stream(), querySpec);
+        return queryResolver.query(snapshot.stream(), querySpec);
     }
 
     private List<Asset> buildAssetList() {

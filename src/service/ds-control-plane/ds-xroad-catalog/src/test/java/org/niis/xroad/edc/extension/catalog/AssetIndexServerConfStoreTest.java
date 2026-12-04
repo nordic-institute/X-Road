@@ -54,6 +54,7 @@ import java.util.List;
 import java.util.stream.IntStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.entry;
 import static org.eclipse.edc.spi.constants.CoreConstants.EDC_NAMESPACE;
 import static org.mockito.ArgumentMatchers.any;
@@ -65,6 +66,7 @@ import static org.niis.xroad.edc.extension.catalog.ParticipantContextTestFixture
 class AssetIndexServerConfStoreTest {
 
     private static final String SYSTEM_PARTICIPANT_CONTEXT_ID = ParticipantIdentifierScheme.SYSTEM_SEGMENT;
+    private static final String PARTICIPANT_CONTEXT_ID = "participantContextId";
     private static final StoreEnumerationCache<Asset> DISABLED_CACHE =
             new StoreEnumerationCache<>(false, 60, 1000, "test");
 
@@ -107,7 +109,7 @@ class AssetIndexServerConfStoreTest {
         lenient().when(participantContextService.getParticipantContext(any())).thenReturn(ServiceResult.notFound("no such context"));
         serviceContextResolver = new ServiceContextResolver(
                 globalConfProvider, serverConfProvider, participantContextService);
-        assetIndex = new AssetIndexServerConfStore(
+        assetIndex = AssetStoreTestSupport.newStore(
                 serverConfProvider, noBuiltins(), DISABLED_CACHE, serviceContextResolver);
     }
 
@@ -226,6 +228,108 @@ class AssetIndexServerConfStoreTest {
         assertThat(result).isNotEmpty();
         assertThat(result).allSatisfy(asset ->
                 assertThat(asset.getParticipantContextId()).isIn(MEMBER_1_CTX, MEMBER_2_CTX));
+    }
+
+    @Test
+    void queryAssetsWithOwnContextAndFilterForOtherContextReturnsNothing() {
+        setupMembersAndServices();
+        var otherContext = new Criterion(PARTICIPANT_CONTEXT_ID, "=", MEMBER_2_CTX);
+
+        var withoutOwnContext = assetIndex.queryAssets(filter(otherContext)).toList();
+        var withOwnContext = assetIndex.queryAssets(filter(ownContext(), otherContext)).toList();
+
+        assertThat(withoutOwnContext).isNotEmpty();
+        assertThat(withOwnContext).isEmpty();
+    }
+
+    @Test
+    void queryAssetsWithOwnContextAndInFilterForOtherContextReturnsNothing() {
+        setupMembersAndServices();
+        var otherContext = new Criterion(PARTICIPANT_CONTEXT_ID, "in", List.of(MEMBER_2_CTX));
+
+        var withoutOwnContext = assetIndex.queryAssets(filter(otherContext)).toList();
+        var withOwnContext = assetIndex.queryAssets(filter(ownContext(), otherContext)).toList();
+
+        assertThat(withoutOwnContext).isNotEmpty();
+        assertThat(withOwnContext).isEmpty();
+    }
+
+    @Test
+    void queryAssetsWithOwnContextAndNotEqualFilterNeverReturnsOtherContextAssets() {
+        setupMembersAndServices();
+
+        var excludingOther = assetIndex.queryAssets(
+                filter(ownContext(), new Criterion(PARTICIPANT_CONTEXT_ID, "!=", MEMBER_2_CTX))).toList();
+        var excludingOwn = assetIndex.queryAssets(
+                filter(ownContext(), new Criterion(PARTICIPANT_CONTEXT_ID, "!=", MEMBER_1_CTX))).toList();
+
+        assertThat(excludingOther).isNotEmpty();
+        assertThat(excludingOther).allSatisfy(asset ->
+                assertThat(asset.getParticipantContextId()).isEqualTo(MEMBER_1_CTX));
+        assertThat(excludingOwn).isEmpty();
+    }
+
+    @Test
+    void queryAssetsThrowsForUnknownOperator() {
+        setupMembersAndServices();
+        var spec = filter(ownContext(), new Criterion(PARTICIPANT_CONTEXT_ID, "unknownOperator", MEMBER_2_CTX));
+
+        assertThatThrownBy(() -> assetIndex.queryAssets(spec).toList())
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    @SuppressWarnings("deprecation")
+    void queryAssetsPublishesNoPrivatePropertiesAndNoDataAddress() {
+        setupMembersAndServices();
+
+        var result = assetIndex.queryAssets(QuerySpec.max()).toList();
+
+        assertThat(result).isNotEmpty();
+        assertThat(result).allSatisfy(asset -> {
+            assertThat(asset.getPrivateProperties()).isEmpty();
+            assertThat(asset.getDataAddress()).isNull();
+        });
+    }
+
+    @Test
+    void queryAssetsFilterOnDataAddressOrPrivatePropertyMatchesNothing() {
+        setupMembersAndServices();
+        lenient().when(serverConfProvider.getServiceAddress(SERVICE_1)).thenReturn(SERVICE_1_ADDRESS);
+
+        var dataAddressType = filter(ownContext(), new Criterion("dataAddress.type", "=", "HttpData"));
+        var dataAddressBaseUrl = filter(ownContext(),
+                new Criterion("dataAddress.properties.'" + EDC_NAMESPACE + "baseUrl'", "=", SERVICE_1_ADDRESS));
+        var privateProperty = filter(ownContext(), new Criterion("privateProperties.secret", "=", "value"));
+
+        assertThat(assetIndex.queryAssets(QuerySpec.max()).count()).isPositive();
+        assertThat(assetIndex.queryAssets(dataAddressType).toList()).isEmpty();
+        assertThat(assetIndex.queryAssets(dataAddressBaseUrl).toList()).isEmpty();
+        assertThat(assetIndex.queryAssets(privateProperty).toList()).isEmpty();
+    }
+
+    @Test
+    void queryAssetsParticipantContextAndIdAreUniqueOverBuiltinRealAndSyntheticServices() {
+        var store = AssetStoreTestSupport.newStore(
+                serverConfProvider, allBuiltins(), DISABLED_CACHE, serviceContextResolver);
+        when(serverConfProvider.getMembers()).thenReturn(List.of(MEMBER_1, MEMBER_2, MGMT_CLIENT));
+        when(serverConfProvider.getAllServices(MEMBER_1)).thenReturn(List.of(SERVICE_1, SERVICE_2));
+        when(serverConfProvider.getAllServices(MEMBER_2)).thenReturn(List.of(SERVICE_3));
+        when(serverConfProvider.getAllServices(MGMT_CLIENT)).thenReturn(List.of());
+        lenient().when(serverConfProvider.getServiceAccessRights(any())).thenReturn(nonEmptyAcl());
+        when(globalConfProvider.getManagementRequestService()).thenReturn(MGMT_CLIENT);
+        when(globalConfProvider.isSecurityServerClient(MGMT_CLIENT, SS_ID)).thenReturn(true);
+        when(participantContextService.search(any())).thenReturn(ServiceResult.success(List.of(
+                participantContext(MEMBER_1_CTX), participantContext(MEMBER_2_CTX))));
+        var builtinId = "DEV:GOV:1111:" + BuiltinServiceCodes.GET_SECURITY_SERVER_METRICS;
+        var syntheticId = ServiceId.Conf.create(MGMT_CLIENT, ManagementServiceCodes.DSP_NEGOTIATED.iterator().next())
+                .asEncodedId();
+
+        var result = store.queryAssets(QuerySpec.max()).toList();
+
+        var keys = result.stream().map(a -> a.getParticipantContextId() + "|" + a.getId()).toList();
+        assertThat(keys).doesNotHaveDuplicates();
+        assertThat(result).extracting(Asset::getId).contains(builtinId, syntheticId, SERVICE_1.asEncodedId());
     }
 
     @Test
@@ -475,6 +579,14 @@ class AssetIndexServerConfStoreTest {
                 participantContext(MEMBER_1_CTX), participantContext(MEMBER_2_CTX))));
     }
 
+    private static Criterion ownContext() {
+        return new Criterion(PARTICIPANT_CONTEXT_ID, "=", MEMBER_1_CTX);
+    }
+
+    private static QuerySpec filter(Criterion... criteria) {
+        return QuerySpec.Builder.newInstance().filter(List.of(criteria)).limit(Integer.MAX_VALUE).build();
+    }
+
     private static List<AccessRight> nonEmptyAcl() {
         var ar = new AccessRight();
         ar.setSubjectId(ClientId.Conf.create("DEV", "GOV", "9999", "Consumer"));
@@ -535,7 +647,7 @@ class AssetIndexServerConfStoreTest {
 
     @Test
     void queryAssetsIncludesBuiltinsWhenNoServerconfServices() {
-        var store = new AssetIndexServerConfStore(
+        var store = AssetStoreTestSupport.newStore(
                 serverConfProvider, allBuiltins(), DISABLED_CACHE, serviceContextResolver);
         when(serverConfProvider.getMembers()).thenReturn(List.of());
 
@@ -548,7 +660,7 @@ class AssetIndexServerConfStoreTest {
 
     @Test
     void queryAssetsBuiltinsTaggedWithSystemContextOnly() {
-        var store = new AssetIndexServerConfStore(
+        var store = AssetStoreTestSupport.newStore(
                 serverConfProvider, allBuiltins(), DISABLED_CACHE, serviceContextResolver);
         when(serverConfProvider.getMembers()).thenReturn(List.of());
 
@@ -561,7 +673,7 @@ class AssetIndexServerConfStoreTest {
 
     @Test
     void findByIdReturnsBuiltinAsset() {
-        var store = new AssetIndexServerConfStore(
+        var store = AssetStoreTestSupport.newStore(
                 serverConfProvider, allBuiltins(), DISABLED_CACHE, serviceContextResolver);
         var builtinAssetId = "DEV:GOV:1111:" + BuiltinServiceCodes.GET_SECURITY_SERVER_METRICS;
 
@@ -574,7 +686,7 @@ class AssetIndexServerConfStoreTest {
 
     @Test
     void findByIdReturnsNullForUnknownBuiltinServiceCode() {
-        var store = new AssetIndexServerConfStore(
+        var store = AssetStoreTestSupport.newStore(
                 serverConfProvider, allBuiltins(), DISABLED_CACHE, serviceContextResolver);
 
         var result = store.findById(participantContextId, "DEV:GOV:1111:nonExistentService");
@@ -585,7 +697,7 @@ class AssetIndexServerConfStoreTest {
     @Test
     @SuppressWarnings("deprecation")
     void resolveForAssetReturnsDataAddressForBuiltin() {
-        var store = new AssetIndexServerConfStore(
+        var store = AssetStoreTestSupport.newStore(
                 serverConfProvider, allBuiltins(), DISABLED_CACHE, serviceContextResolver);
         var builtinAssetId = "DEV:GOV:1111:" + BuiltinServiceCodes.GET_SECURITY_SERVER_METRICS;
 
@@ -603,7 +715,7 @@ class AssetIndexServerConfStoreTest {
     @Test
     @SuppressWarnings("deprecation")
     void resolveForAssetReturnsNullForDisabledBuiltin() {
-        var store = new AssetIndexServerConfStore(
+        var store = AssetStoreTestSupport.newStore(
                 serverConfProvider, noBuiltins(), DISABLED_CACHE, serviceContextResolver);
         var builtinAssetId = "DEV:GOV:1111:" + BuiltinServiceCodes.GET_SECURITY_SERVER_METRICS;
 
@@ -625,7 +737,7 @@ class AssetIndexServerConfStoreTest {
 
     @Test
     void countAssetsIncludesBuiltins() {
-        var store = new AssetIndexServerConfStore(
+        var store = AssetStoreTestSupport.newStore(
                 serverConfProvider, allBuiltins(), DISABLED_CACHE, serviceContextResolver);
         when(serverConfProvider.getMembers()).thenReturn(List.of());
 
@@ -650,7 +762,7 @@ class AssetIndexServerConfStoreTest {
 
     @Test
     void findByIdBuiltinResolvesSystemContextWhenSystemRequested() {
-        var store = new AssetIndexServerConfStore(
+        var store = AssetStoreTestSupport.newStore(
                 serverConfProvider, allBuiltins(), DISABLED_CACHE, serviceContextResolver);
         var builtinAssetId = "DEV:GOV:1111:" + BuiltinServiceCodes.GET_SECURITY_SERVER_METRICS;
         participantContextId = SYSTEM_PARTICIPANT_CONTEXT_ID;
@@ -758,7 +870,7 @@ class AssetIndexServerConfStoreTest {
         lenient().when(globalConfProvider.isSecurityServerClient(MGMT_CLIENT, SS_ID)).thenReturn(true);
         lenient().when(participantContextService.getParticipantContext(mgmtMemberCtx))
                 .thenReturn(ServiceResult.success(participantContext(mgmtMemberCtx)));
-        var cachingAssetIndex = new AssetIndexServerConfStore(
+        var cachingAssetIndex = AssetStoreTestSupport.newStore(
                 serverConfProvider, noBuiltins(), new StoreEnumerationCache<>(true, 60, 1000, "test"), serviceContextResolver);
         var assetId = MGMT_SERVICE.asEncodedId();
 

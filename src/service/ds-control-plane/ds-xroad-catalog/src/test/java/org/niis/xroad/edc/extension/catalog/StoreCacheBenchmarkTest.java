@@ -212,7 +212,7 @@ class StoreCacheBenchmarkTest {
                 .thenReturn(ServiceResult.success(benchParticipantContext));
         var serviceContextResolver = new ServiceContextResolver(
                 globalConfProvider, provider, participantContextService);
-        return new AssetIndexServerConfStore(provider,
+        return AssetStoreTestSupport.newStore(provider,
                 new BuiltinServiceCatalog(provider, false, false, false,
                         BuiltinServiceCatalog.DEFAULT_SERVER_PROXY_URL),
                 cache, serviceContextResolver);
