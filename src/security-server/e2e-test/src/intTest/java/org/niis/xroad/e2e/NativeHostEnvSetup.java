@@ -42,9 +42,12 @@ import java.net.InetSocketAddress;
 import java.net.Socket;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 /**
  * Base of the e2e environments whose servers are pre-provisioned native hosts (packages installed by
@@ -73,11 +76,15 @@ public abstract class NativeHostEnvSetup extends BaseComposeSetup
     private static final String CLEANUP_SUCCESS_MARKER = "Cleanup operation completed successfully";
     private static final String ARCHIVES_TARBALL = "/messagelog-archives.tar.gz";
     private static final String TARBALL_PATH_PREFIX = "/tmp/messagelog-archives-";
+    private static final String DB_PROPERTY_SCRIPT = "/usr/share/xroad/scripts/db_property.sh";
+    private static final int DB_PROPERTY_NOT_SET = 1;
+    private static final String SERVERCONF_CACHE_PERIOD_KEY = "xroad.common-server-conf.cache-period";
 
     private final HostShell hostShell;
     private final HostTargets hostTargets;
     private final String modeName;
     private final CsDbLeaderProbe csDbLeaderProbe;
+    private Duration serverConfCachePeriod;
 
     protected NativeHostEnvSetup(HostShell hostShell, HostTargets hostTargets, String modeName,
                                  NativeHostTopologyProperties topology, ApiTestCoreProperties coreProperties) {
@@ -125,6 +132,28 @@ public abstract class NativeHostEnvSetup extends BaseComposeSetup
     @Override
     public String securityServerAddress(String env) {
         return resolveHost(env);
+    }
+
+    /** The longest cache period stored on ss0 and ss1, read once, so a wait covers both servers. */
+    @Override
+    public synchronized Duration serverConfCachePeriod() {
+        if (serverConfCachePeriod == null) {
+            serverConfCachePeriod = Stream.of("ss0", "ss1")
+                    .map(this::readServerConfCachePeriod)
+                    .max(Comparator.naturalOrder())
+                    .orElseThrow();
+        }
+        return serverConfCachePeriod;
+    }
+
+    private Duration readServerConfCachePeriod(String env) {
+        var result = exec(env, DB_PROPERTY_SCRIPT, "get", SERVERCONF_CACHE_PERIOD_KEY);
+        return switch (result.exitCode()) {
+            case 0 -> Duration.ofSeconds(Long.parseLong(result.stdout().trim()));
+            case DB_PROPERTY_NOT_SET -> E2eEnvironment.super.serverConfCachePeriod();
+            default -> throw new IllegalStateException("reading %s on %s failed (exit %d): %s"
+                    .formatted(SERVERCONF_CACHE_PERIOD_KEY, env, result.exitCode(), result.stderr()));
+        };
     }
 
     @Override

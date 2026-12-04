@@ -86,9 +86,11 @@ jobs:
       - name: Setup build configuration
         id: build-config
         working-directory: ./src
+        env:
+          BUILD_SHA: ${{ inputs.sha }}
         run: |
           # Setup GHCR registry URL (unified for both base images and application images)
-          REPO_LOWERCASE=$(echo "${{ github.repository }}" | tr '[:upper:]' '[:lower:]')
+          REPO_LOWERCASE=$(echo "${GITHUB_REPOSITORY}" | tr '[:upper:]' '[:lower:]')
           IMAGE_REGISTRY="ghcr.io/${REPO_LOWERCASE}"
           
           # Read version and build type from gradle.properties for service image tagging
@@ -99,11 +101,11 @@ jobs:
           get_branch_name() {
             local branch_name=""
             # For pull requests, prioritize head_ref (actual source branch) over ref_name (merge branch)
-            if [[ -n "${{ github.head_ref }}" ]]; then
-              branch_name="${{ github.head_ref }}"
+            if [[ -n "${GITHUB_HEAD_REF}" ]]; then
+              branch_name="${GITHUB_HEAD_REF}"
               echo "🔍 Using PR source branch: ${branch_name}" >&2
-            elif [[ -n "${{ github.ref_name }}" ]]; then
-              branch_name="${{ github.ref_name }}"
+            elif [[ -n "${GITHUB_REF_NAME}" ]]; then
+              branch_name="${GITHUB_REF_NAME}"
               echo "🔍 Using ref branch: ${branch_name}" >&2
             else
               branch_name="unknown"
@@ -117,9 +119,9 @@ jobs:
           BRANCH_NAME=$(get_branch_name)
           
           # Use GitHub run number for build uniqueness (handles re-runs of same commit)
-          BUILD_NUMBER="${{ github.run_number }}"
+          BUILD_NUMBER="${GITHUB_RUN_NUMBER}"
           
-          if [[ "${{ github.ref_type }}" == "tag" || "$XROAD_BUILD_TYPE" == "RELEASE" ]]; then
+          if [[ "${GITHUB_REF_TYPE}" == "tag" || "$XROAD_BUILD_TYPE" == "RELEASE" ]]; then
             # For releases, use simple version
             SERVICE_IMAGE_TAG="${XROAD_VERSION}"
           elif [[ "$BRANCH_NAME" == "develop" ]]; then
@@ -150,15 +152,15 @@ jobs:
           echo "  X-Road Version: ${XROAD_VERSION}"
           echo "  Build Type: ${XROAD_BUILD_TYPE}"
           echo "  Build Number: ${BUILD_NUMBER}"
-          echo "  Commit SHA: ${{ inputs.sha }}"
+          echo "  Commit SHA: ${BUILD_SHA}"
 
       # Test execution is deferred to the job end (see "Run tests")
       - name: Build source
         working-directory: ./src
         run: |
           ./gradlew -Dorg.gradle.jvmargs=-Xmx6g build -x test --parallel -Dorg.gradle.workers.max=6 \
-          -PxroadImageRegistry=${{ env.IMAGE_REGISTRY }} \
-          -PxroadImageTag=${{ env.SERVICE_IMAGE_TAG }}
+          -PxroadImageRegistry="${IMAGE_REGISTRY}" \
+          -PxroadImageTag="${SERVICE_IMAGE_TAG}"
 
       - name: Build RHEL9 packages
         if: ${{ !inputs.compose_e2e_only }}
@@ -178,7 +180,7 @@ jobs:
 
       - name: Free RHEL9 packages
         if: ${{ !inputs.compose_e2e_only }}
-        run: rm -rf ${{ github.workspace }}/deployment/native-packages/build/rhel/9
+        run: rm -rf "${GITHUB_WORKSPACE}/deployment/native-packages/build/rhel/9"
 
       - name: Build Ubuntu 24.04 (Noble) packages
         if: ${{ !inputs.compose_e2e_only }}
@@ -198,7 +200,7 @@ jobs:
 
       - name: Free Ubuntu 24.04 (Noble) packages
         if: ${{ !inputs.compose_e2e_only }}
-        run: rm -rf ${{ github.workspace }}/deployment/native-packages/build/ubuntu24.04
+        run: rm -rf "${GITHUB_WORKSPACE}/deployment/native-packages/build/ubuntu24.04"
 
       - name: Build Ubuntu 26.04 (Resolute) packages
         working-directory: ./scripts
@@ -227,8 +229,8 @@ jobs:
         if: ${{ !inputs.compose_e2e_only }}
         run: |
           mkdir -p ci-markers
-          echo "IMAGE_REGISTRY=${{ env.IMAGE_REGISTRY }}" > ci-markers/artifacts-ready.env
-          echo "SERVICE_IMAGE_TAG=${{ env.SERVICE_IMAGE_TAG }}" >> ci-markers/artifacts-ready.env
+          echo "IMAGE_REGISTRY=${IMAGE_REGISTRY}" > ci-markers/artifacts-ready.env
+          echo "SERVICE_IMAGE_TAG=${SERVICE_IMAGE_TAG}" >> ci-markers/artifacts-ready.env
 
       - name: Upload artifacts-ready marker
         if: ${{ !inputs.compose_e2e_only }}
@@ -325,7 +327,7 @@ jobs:
         run: |
           ./build-native-packages.sh -d -r rpm-el10 --package-only
           echo "Packages built successfully, removing packages.."
-          rm -rf ${{ github.workspace }}/deployment/native-packages/build/rhel/10
+          rm -rf "${GITHUB_WORKSPACE}/deployment/native-packages/build/rhel/10"
 
       - name: Build and push Central Server dev image
         working-directory: ./scripts/images
@@ -337,16 +339,16 @@ jobs:
 
           ./build-central-server.sh \
             --environment ci \
-            --registry ${{ env.IMAGE_REGISTRY }} \
-            --version ${{ env.SERVICE_IMAGE_TAG }} \
-            --packages-path ${{ github.workspace }}/deployment/native-packages/build/ubuntu26.04 \
+            --registry "${IMAGE_REGISTRY}" \
+            --version "${SERVICE_IMAGE_TAG}" \
+            --packages-path "${GITHUB_WORKSPACE}/deployment/native-packages/build/ubuntu26.04" \
             --platforms linux/amd64
 
       - name: Build development images
         working-directory: ./scripts/images
         run: |
-          IMAGE_REGISTRY=${{ env.IMAGE_REGISTRY }} \
-          IMAGE_TAG=${{ env.SERVICE_IMAGE_TAG }} \
+          IMAGE_REGISTRY=${IMAGE_REGISTRY} \
+          IMAGE_TAG=${SERVICE_IMAGE_TAG} \
             ./build-dev-infra.sh --push
 
       - name: Scan images for mirror credentials
@@ -369,8 +371,8 @@ jobs:
       - name: Write images-ready marker
         run: |
           mkdir -p ci-markers
-          echo "IMAGE_REGISTRY=${{ env.IMAGE_REGISTRY }}" > ci-markers/images-ready.env
-          echo "SERVICE_IMAGE_TAG=${{ env.SERVICE_IMAGE_TAG }}" >> ci-markers/images-ready.env
+          echo "IMAGE_REGISTRY=${IMAGE_REGISTRY}" > ci-markers/images-ready.env
+          echo "SERVICE_IMAGE_TAG=${SERVICE_IMAGE_TAG}" >> ci-markers/images-ready.env
 
       - name: Upload images-ready marker
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -385,8 +387,8 @@ jobs:
         working-directory: ./src
         run: |
           ./gradlew -Dorg.gradle.jvmargs=-Xmx6g build --parallel -Dorg.gradle.workers.max=6 \
-          -PxroadImageRegistry=${{ env.IMAGE_REGISTRY }} \
-          -PxroadImageTag=${{ env.SERVICE_IMAGE_TAG }}
+          -PxroadImageRegistry="${IMAGE_REGISTRY}" \
+          -PxroadImageTag="${SERVICE_IMAGE_TAG}"
 
       - name: Test report
         env:
