@@ -2,7 +2,7 @@
 
 **Technical Specification**
 
-Version: 2.12
+Version: 2.13
 Doc. ID: PR-GCONF
 
 | Date       | Version | Description                                           | Author               |
@@ -21,6 +21,7 @@ Doc. ID: PR-GCONF
 | 08.11.2018 | 2.10    | Introduction of V3                                    | Andres Rosenthal     |
 | 07.03.2025 | 2.11    | Introduction of V5                                    | Ovidijus Narkevičius |
 | 29.04.2025 | 2.12    | Update of V5 with additional elements                 | Ovidijus Narkevičius |
+| 01.12.2026 | 2.13    | Added V6 and V7 to the shared-parameters annex        | Justas Samuolis      |
 
 ## Table of Contents
 
@@ -47,6 +48,8 @@ Doc. ID: PR-GCONF
     * [A.1 Example of Configuration Anchor](#a1-example-of-configuration-anchor)
     * [A.2 Example of Signed Directory](#a2-example-of-signed-directory)
 * [Annex B. shared-parameters.xsd](#annex-b-shared-parametersxsd)
+    * [Version 7](#version-7)
+    * [Version 6](#version-6)
     * [Version 5](#version-5)
     * [Version 4](#version-4)
     * [Version 3](#version-3)
@@ -183,7 +186,7 @@ A configuration client can download the configuration by making HTTP GET request
 
 ### 2.7 Versioning
 
-The current version of the configuration is 5.
+The current version of the configuration is 7.
 
 Configuration source MAY support several versions of the configuration. The configuration client SHOULD signal the version it supports by appending a "version" query parameter in the download URI specified in the configuration anchor. The version number is an integer which is incremented when a backwards-incompatible change is made to the PRIVATE-PARAMETERS or SHARED-PARAMETERS configuration part.
 
@@ -291,6 +294,1209 @@ D1XfU3UXTFxS8s8iVW9+ePJhcuYTgpN4+Ze4oZgjbt...=
 ```
 
 ## Annex B. shared-parameters.xsd
+
+### Version 7
+
+Version 7 is the X-Road 8 format. It publishes the dataspace identities of the Security Servers. The schema below is complete: it has no `xs:redefine` and no `xs:include`.
+
+- Changes in version 7 (compared to version 6):
+    - optional, repeatable *approvedConnectorTlsCA* element of type *ApprovedConnectorTlsCAType* was added into *SharedParametersTypeV7*. It lists a certification authority that the Governing Authority approves to issue connector TLS server certificates (for example on the DSP, DID and credentials endpoints). The list is separate from *approvedCA*: trust for member certificates never comes from it. The element contains *name*, *topCA*, optional repeatable *intermediateCA* and optional *acmeServer*.
+    - optional *connectorTlsCertificateProfileId* element of type *string* was added into *AcmeServer*. It is the profile ID that some ACME servers need when a connector TLS server certificate is ordered.
+    - optional, repeatable *credentialIssuer* element of type *CredentialIssuerType* was added into *SharedParametersTypeV7*. Each entry is one credential issuer of the Central Server that has not been removed. The set of entries is the credential issuer trust anchor of the instance: Security Servers trust credentials only from the listed issuers. The inner *did* element holds the issuer DID (a `did:web` identifier). The element is absent while the Central Server has no trusted credential issuer.
+    - *issuerDataFreshnessSeconds* element of type *integer* was added into *SharedParametersTypeV7* as a required element. It is the maximum age, in seconds, of the last good Issuer Service data (the DID document and the statuslist) that a Security Server keeps using when the Issuer Service cannot be reached. The time starts when the normal cache time of the data ends. Value 0 means that the data is not used once its cache time ends.
+    - optional, repeatable *did* element of type *MemberDidType* was added into *MemberType*. The text of the element is the DID of the member on one Security Server that serves it. The member has at most one *did* element for each serving Security Server; a server without one has no published DID for that member. The required attribute *securityServer* refers (IDREF) to the *id* attribute of that Security Server.
+    - optional attribute *id* of type *ID* was added into *SecurityServerType*. It is the target of the *securityServer* attribute of the member *did* elements. The value is local to one globalconf document and can change on every generation; it is not an X-Road identifier.
+    - optional *dspBaseUrl* element of type *string* was added into *SecurityServerType*. It is the base URL of the Dataspace Protocol (DSP) endpoint of the Security Server.
+    - optional *systemDid* element of type *string* was added into *SecurityServerType*. It is the DID of the SYSTEM context of the Security Server. Readers use it only together with *dspBaseUrl*: one without the other means that the Security Server has no published SYSTEM values.
+    - optional *legacyProtocolDisabled* element of type *boolean* was added into *GlobalSettingsType*. The Central Server writes it only when its value is true. If it is present and true, every Security Server of the instance refuses legacy calls, that is, unnegotiated calls: calls made without Dataspace Protocol (DSP) negotiation first, in the X-Road 7 style. If the element is absent, the value is false.
+    - the optional *any* element is unchanged. It is still the last element of *SharedParametersTypeV7*, after all version 7 elements, and it is the only open point of version 7. A later version can add optional elements at the end of the root element without breaking schema validation on older version 7 clients. An element added inside another type does break them.
+    - the version 6 additions (*costType*, *defaultCsrFormat*) and the version 5 additions (*subsystemName*, *inMaintenanceMode*) are part of version 7 unchanged.
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<schema xmlns="http://www.w3.org/2001/XMLSchema"
+        xmlns:tns="http://x-road.eu/xsd/xroad.xsd"
+        targetNamespace="http://x-road.eu/xsd/xroad.xsd"
+        xmlns:id="http://x-road.eu/xsd/identifiers">
+    <import namespace="http://x-road.eu/xsd/identifiers"
+            schemaLocation="http://x-road.eu/xsd/identifiers.xsd" id="id"/>
+
+    <element name="conf" type="tns:SharedParametersTypeV7">
+        <annotation>
+            <documentation>
+                Set of configuration parameters that are used by members of this X-Road instance and other federated
+                instances.
+            </documentation>
+        </annotation>
+    </element>
+
+    <complexType name="MemberDidType">
+        <simpleContent>
+            <extension base="string">
+                <attribute name="securityServer" type="IDREF" use="required">
+                    <annotation>
+                        <documentation>
+                            The security server on which the member holds this DID.
+                        </documentation>
+                    </annotation>
+                </attribute>
+            </extension>
+        </simpleContent>
+    </complexType>
+
+    <complexType name="MaintenanceMode">
+        <sequence>
+            <element name="message" type="string" minOccurs="0">
+                <annotation>
+                    <documentation>
+                        The optional message that is shown to consumers when the server is in maintenance mode.
+                    </documentation>
+                </annotation>
+            </element>
+        </sequence>
+    </complexType>
+
+    <complexType name="ConfigurationSourceType">
+        <sequence>
+            <element name="address" type="string">
+                <annotation>
+                    <documentation>
+                        The address of the central server which provides the signed configuration.
+                    </documentation>
+                </annotation>
+            </element>
+            <element name="internalVerificationCert" type="base64Binary" minOccurs="0" maxOccurs="unbounded">
+                <annotation>
+                    <documentation>
+                        Public key that can be used to verify the signed configuration, presented as X.509 certificate.
+                    </documentation>
+                </annotation>
+            </element>
+            <element name="externalVerificationCert" type="base64Binary" minOccurs="0" maxOccurs="unbounded">
+                <annotation>
+                    <documentation>
+                        Public key that can be used to verify the signed configuration, presented as X.509 certificate.
+                    </documentation>
+                </annotation>
+            </element>
+        </sequence>
+    </complexType>
+
+    <complexType name="SharedParametersTypeV7">
+        <sequence>
+            <element name="instanceIdentifier" type="string">
+                <annotation>
+                    <documentation>
+                        Code that uniquely identifies this instance of the X-Road system within a federation of
+                        systems.
+                    </documentation>
+                </annotation>
+            </element>
+            <element name="source" type="tns:ConfigurationSourceType" maxOccurs="unbounded">
+                <annotation>
+                    <documentation>
+                        Describes one configuration source.
+                    </documentation>
+                </annotation>
+            </element>
+            <element name="approvedCA" type="tns:ApprovedCATypeV4" minOccurs="0" maxOccurs="unbounded">
+                <annotation>
+                    <documentation>
+                        Certification authority approved by the Governing Authority of providing certification services
+                        for members of this X-Road instance.
+                    </documentation>
+                </annotation>
+            </element>
+            <element name="approvedTSA" type="tns:ApprovedTSAType" minOccurs="0" maxOccurs="unbounded">
+                <annotation>
+                    <documentation>
+                        Time-stamping authority approved by the Governing Authority of providing time-stamping services
+                        for members of this X-Road instance.
+                    </documentation>
+                </annotation>
+            </element>
+            <element name="approvedConnectorTlsCA" type="tns:ApprovedConnectorTlsCAType" minOccurs="0" maxOccurs="unbounded">
+                <annotation>
+                    <documentation>
+                        Certification authority approved by the Governing Authority for issuing connector TLS server
+                        certificates. Separate from approvedCA: trust for member certificates never derives from this
+                        list.
+                    </documentation>
+                </annotation>
+            </element>
+            <element name="credentialIssuer" type="tns:CredentialIssuerType" minOccurs="0" maxOccurs="unbounded">
+                <annotation>
+                    <documentation>
+                        Credential issuer of this X-Road instance: one entry for each credential issuer of the
+                        Central Server that has not been removed. The full set is the credential issuer trust anchor
+                        that Security Servers use to trust issued credentials. Absent while the Central Server has no
+                        trusted credential issuer.
+                    </documentation>
+                </annotation>
+            </element>
+            <element name="issuerDataFreshnessSeconds" type="integer">
+                <annotation>
+                    <documentation>
+                        How long, in seconds, Security Servers keep using the last good Issuer Service data after the
+                        normal cache time of the data has ended, when the Issuer Service cannot be reached.
+                        0 means the data is not used once its cache time ends.
+                    </documentation>
+                </annotation>
+            </element>
+            <element name="member" type="tns:MemberType" minOccurs="0" maxOccurs="unbounded">
+                <annotation>
+                    <documentation>
+                        Registered member of this X-Road system.
+                    </documentation>
+                </annotation>
+            </element>
+            <element name="securityServer" type="tns:SecurityServerType" minOccurs="0" maxOccurs="unbounded">
+                <annotation>
+                    <documentation>
+                        Security server registered in this X-Road system.
+                    </documentation>
+                </annotation>
+            </element>
+            <element name="globalGroup" type="tns:GlobalGroupType" minOccurs="0" maxOccurs="unbounded">
+                <annotation>
+                    <documentation>
+                        Group of access rights subjects, defined by the Governing Authority. An access rights subject
+                        can be either a member or a subsystem.
+                    </documentation>
+                </annotation>
+            </element>
+            <element name="centralService" type="tns:CentralServiceType" minOccurs="0" maxOccurs="unbounded">
+                <annotation>
+                    <documentation>
+                        Central service, defined by the Governing Authority.
+                    </documentation>
+                </annotation>
+            </element>
+            <element name="globalSettings" type="tns:GlobalSettingsType">
+                <annotation>
+                    <documentation>
+                        Classifiers and security policy settings used in this X-Road instance.
+                    </documentation>
+                </annotation>
+            </element>
+            <any processContents="lax" minOccurs="0" maxOccurs="unbounded"/>
+        </sequence>
+    </complexType>
+
+    <complexType name="ApprovedCATypeV4">
+        <sequence>
+            <element name="name" type="string">
+                <annotation>
+                    <documentation>
+                        Name of the CA, used in user interfaces.
+                    </documentation>
+                </annotation>
+            </element>
+            <element name="authenticationOnly" type="boolean" minOccurs="0">
+                <annotation>
+                    <documentation>
+                        If present and true, indicates that certificates issued by this CA can only be used for TLS
+                        authentication and not for creating and verifying digital signatures/seals.
+                    </documentation>
+                </annotation>
+            </element>
+            <element name="topCA" type="tns:CaInfoType">
+                <annotation>
+                    <documentation>
+                        Topmost (usually self-signed) CA that is used as trust anchor.
+                    </documentation>
+                </annotation>
+            </element>
+            <element name="intermediateCA" type="tns:CaInfoType" minOccurs="0" maxOccurs="unbounded">
+                <annotation>
+                    <documentation>
+                        Intermediate CA. This information can be used for certificate path building and finding OCSP
+                        responders.
+                    </documentation>
+                </annotation>
+            </element>
+            <element name="certificateProfileInfo" type="string">
+                <annotation>
+                    <documentation>
+                        Fully qualified class name implementing the
+                        ee.ria.xroad.common.certificateprofile.CertificateProfileInfoProvider interface.
+                    </documentation>
+                </annotation>
+            </element>
+            <element name="defaultCsrFormat" type="tns:CsrFormat" minOccurs="0">
+                <annotation>
+                    <documentation>
+                        Default format of the CSR.
+                    </documentation>
+                </annotation>
+            </element>
+            <element name="acmeServer" type="tns:AcmeServer" minOccurs="0">
+                <annotation>
+                    <documentation>
+                        ACME specific certification services settings.
+                    </documentation>
+                </annotation>
+            </element>
+        </sequence>
+    </complexType>
+
+    <complexType name="ApprovedConnectorTlsCAType">
+        <sequence>
+            <element name="name" type="string">
+                <annotation>
+                    <documentation>
+                        Name of the CA, used in user interfaces.
+                    </documentation>
+                </annotation>
+            </element>
+            <element name="topCA" type="tns:CaInfoType">
+                <annotation>
+                    <documentation>
+                        Topmost (usually self-signed) CA that is used as trust anchor.
+                    </documentation>
+                </annotation>
+            </element>
+            <element name="intermediateCA" type="tns:CaInfoType" minOccurs="0" maxOccurs="unbounded">
+                <annotation>
+                    <documentation>
+                        Intermediate CA. This information can be used for certificate path building and finding OCSP
+                        responders.
+                    </documentation>
+                </annotation>
+            </element>
+            <element name="acmeServer" type="tns:AcmeServer" minOccurs="0">
+                <annotation>
+                    <documentation>
+                        ACME specific certification services settings. Absent when the certificate issued by this CA
+                        is obtained and uploaded out-of-band instead of via automated enrollment.
+                    </documentation>
+                </annotation>
+            </element>
+        </sequence>
+    </complexType>
+
+    <complexType name="CredentialIssuerType">
+        <sequence>
+            <element name="did" type="string">
+                <annotation>
+                    <documentation>
+                        Issuer DID (did:web) of this credential issuer.
+                    </documentation>
+                </annotation>
+            </element>
+        </sequence>
+    </complexType>
+
+    <complexType name="AcmeServer">
+        <sequence>
+            <element name="directoryURL" type="string" minOccurs="1">
+                <annotation>
+                    <documentation>
+                        ACME directory URL that is used as an entrypoint to communicate with the ACME server. The response of this
+                        endpoint will return all the other necessary API endpoints for making ACME operations.
+                        This is used by the Security Server's code internally to order and receive certificates from the CA
+                        automatically.
+                    </documentation>
+                </annotation>
+            </element>
+            <element name="ipAddress" type="string" minOccurs="0">
+                <annotation>
+                    <documentation>
+                        ACME server IP address or multiple addresses separated by comma, that Security Server admins can
+                        use to whitelist the ACME Server in their firewall rules, so that the ACME server's HTTP challenge
+                        wouldn't be blocked.
+                    </documentation>
+                </annotation>
+            </element>
+            <element name="authenticationCertificateProfileId" type="string" minOccurs="0">
+                <annotation>
+                    <documentation>
+                        Profile ID used for some ACME servers to let them know the certificate usage type when ordering
+                        an authentication certificate.
+                    </documentation>
+                </annotation>
+            </element>
+            <element name="signingCertificateProfileId" type="string" minOccurs="0">
+                <annotation>
+                    <documentation>
+                        Profile ID used for some ACME servers to let them know the certificate usage type when ordering
+                        a signing certificate.
+                    </documentation>
+                </annotation>
+            </element>
+            <element name="connectorTlsCertificateProfileId" type="string" minOccurs="0">
+                <annotation>
+                    <documentation>
+                        Profile ID used for some ACME servers to let them know the certificate usage type when ordering
+                        a connector TLS server certificate.
+                    </documentation>
+                </annotation>
+            </element>
+        </sequence>
+    </complexType>
+
+    <simpleType name="CostType">
+        <annotation>
+            <documentation>Describes whether the service is free or paid</documentation>
+        </annotation>
+        <restriction base="string">
+            <enumeration value="FREE"/>
+            <enumeration value="PAID"/>
+            <enumeration value="UNDEFINED"/>
+        </restriction>
+    </simpleType>
+
+    <simpleType name="CsrFormat">
+        <annotation>
+            <documentation>The format of the CSR</documentation>
+        </annotation>
+        <restriction base="string">
+            <enumeration value="PEM"/>
+            <enumeration value="DER"/>
+        </restriction>
+    </simpleType>
+
+    <complexType name="MemberType">
+        <sequence>
+            <element name="memberClass" type="tns:MemberClassType">
+                <annotation>
+                    <documentation>
+                        Member class of the member.
+                    </documentation>
+                </annotation>
+            </element>
+            <element name="memberCode" type="string">
+                <annotation>
+                    <documentation>
+                        Code that uniquely identifies the member within the given member class.
+                    </documentation>
+                </annotation>
+            </element>
+            <element name="name" type="string">
+                <annotation>
+                    <documentation>
+                        Full, official name of the member, used in user interfaces.
+                    </documentation>
+                </annotation>
+            </element>
+            <element name="subsystem" type="tns:SubsystemType" minOccurs="0" maxOccurs="unbounded">
+                <annotation>
+                    <documentation>
+                        Represents information about a part of the member's information system that is acting as an
+                        independent service consumer or provider in the X-Road system.
+                    </documentation>
+                </annotation>
+            </element>
+            <element name="did" type="tns:MemberDidType" minOccurs="0" maxOccurs="unbounded">
+                <annotation>
+                    <documentation>
+                        DID of this member on one of the security servers that serve it. One entry per
+                        serving security server.
+                    </documentation>
+                </annotation>
+            </element>
+        </sequence>
+        <attribute name="id" type="ID"/>
+    </complexType>
+
+    <complexType name="SecurityServerType">
+        <sequence>
+            <element name="owner" type="IDREF">
+                <annotation>
+                    <documentation>
+                        Identifier of the member who is responsible for the security server.
+                    </documentation>
+                </annotation>
+            </element>
+            <element name="serverCode" type="string">
+                <annotation>
+                    <documentation>
+                        Code that uniquely identifies this server within servers owned by the same member.
+                    </documentation>
+                </annotation>
+            </element>
+            <element name="address" type="string" minOccurs="0">
+                <annotation>
+                    <documentation>
+                        Externally visible address of the security server.
+                    </documentation>
+                </annotation>
+            </element>
+            <element name="authCertHash" type="base64Binary" minOccurs="0" maxOccurs="unbounded">
+                <annotation>
+                    <documentation>
+                        Hash of the authentication certificate used by the security server.
+                    </documentation>
+                </annotation>
+            </element>
+            <element name="client" type="IDREF" minOccurs="0" maxOccurs="unbounded">
+                <annotation>
+                    <documentation>
+                        Identifier a registered client of this security server. Client can be either a member or a subsystem.
+                    </documentation>
+                </annotation>
+            </element>
+            <element name="inMaintenanceMode" type="tns:MaintenanceMode" minOccurs="0">
+                <annotation>
+                    <documentation>
+                        If present marks security server as in maintenance mode and not available
+                    </documentation>
+                </annotation>
+            </element>
+            <element name="dspBaseUrl" type="string" minOccurs="0">
+                <annotation>
+                    <documentation>
+                        Base URL of the Dataspace Protocol endpoint of this security server.
+                    </documentation>
+                </annotation>
+            </element>
+            <element name="systemDid" type="string" minOccurs="0">
+                <annotation>
+                    <documentation>
+                        DID of the SYSTEM context of this security server.
+                    </documentation>
+                </annotation>
+            </element>
+        </sequence>
+        <attribute name="id" type="ID"/>
+    </complexType>
+
+    <complexType name="GlobalGroupType">
+        <sequence>
+            <element name="groupCode" type="string">
+                <annotation>
+                    <documentation>
+                        Code that uniquely identifies the group within an X-Road instance.
+                    </documentation>
+                </annotation>
+            </element>
+            <element name="description" type="string">
+                <annotation>
+                    <documentation>
+                        Description of the group.
+                    </documentation>
+                </annotation>
+            </element>
+            <element name="groupMember" type="id:XRoadClientIdentifierType" minOccurs="0" maxOccurs="unbounded">
+                <annotation>
+                    <documentation>
+                        Identifier of an X-Road member or a subsystem belonging to this group.
+                    </documentation>
+                </annotation>
+            </element>
+        </sequence>
+    </complexType>
+
+    <complexType name="OcspInfoType">
+        <annotation>
+            <documentation>
+                Information about an OCSP provider.
+            </documentation>
+        </annotation>
+        <sequence>
+            <element name="url" type="string">
+                <annotation>
+                    <documentation>
+                        URL of the OSCP server.
+                    </documentation>
+                </annotation>
+            </element>
+            <element name="cert" type="base64Binary" minOccurs="0">
+                <annotation>
+                    <documentation>
+                        Certificate used by the OCSP server to sign OCSP responses.
+                    </documentation>
+                </annotation>
+            </element>
+            <element name="costType" type="tns:CostType" minOccurs="0">
+                <annotation>
+                    <documentation>
+                        Is this OCSP service free or paid
+                    </documentation>
+                </annotation>
+            </element>
+        </sequence>
+    </complexType>
+
+    <complexType name="ApprovedTSAType">
+        <sequence>
+            <element name="name" type="string">
+                <annotation>
+                    <documentation>
+                        Name of the time-stamping authority, used in user interfaces.
+                    </documentation>
+                </annotation>
+            </element>
+            <element name="url" type="string">
+                <annotation>
+                    <documentation>
+                        URL of the time-stamping service.
+                    </documentation>
+                </annotation>
+            </element>
+            <element name="cert" type="base64Binary">
+                <annotation>
+                    <documentation>
+                        Certificate used by the time-stamping server to sign responses.
+                    </documentation>
+                </annotation>
+            </element>
+            <element name="costType" type="tns:CostType" minOccurs="0">
+                <annotation>
+                    <documentation>
+                        Is this TSA service free or paid
+                    </documentation>
+                </annotation>
+            </element>
+        </sequence>
+    </complexType>
+
+    <complexType name="CaInfoType">
+        <annotation>
+            <documentation>
+                This type encapsulates information about a certification authority.
+            </documentation>
+        </annotation>
+        <sequence>
+            <element name="cert" type="base64Binary">
+                <annotation>
+                    <documentation>
+                        The CA certificate value.
+                    </documentation>
+                </annotation>
+            </element>
+            <element name="ocsp" type="tns:OcspInfoType" minOccurs="0" maxOccurs="unbounded">
+                <annotation>
+                    <documentation>
+                        List of OCSP responders that provide status of certificates issued by this CA.
+                    </documentation>
+                </annotation>
+            </element>
+        </sequence>
+    </complexType>
+
+    <complexType name="SubsystemType">
+        <sequence>
+            <element name="subsystemCode" type="string">
+                <annotation>
+                    <documentation>
+                        Code that uniquely identifies this subsystem within the subsystems of its parent-member.
+                    </documentation>
+                </annotation>
+            </element>
+            <element name="subsystemName" type="string" minOccurs="0">
+                <annotation>
+                    <documentation>
+                        Full, official name of the subsystem, used in user interfaces.
+                    </documentation>
+                </annotation>
+            </element>
+        </sequence>
+        <attribute name="id" type="ID"/>
+    </complexType>
+
+    <complexType name="MemberClassType">
+        <sequence>
+            <element name="code" type="string">
+                <annotation>
+                    <documentation>
+                        Code that uniquely identifies the member class in this X-Road instance.
+                    </documentation>
+                </annotation>
+            </element>
+            <element name="description" type="string">
+                <annotation>
+                    <documentation>
+                        Description of the member class.
+                    </documentation>
+                </annotation>
+            </element>
+        </sequence>
+    </complexType>
+
+    <complexType name="CentralServiceType">
+        <sequence>
+            <element name="serviceCode" type="string">
+                <annotation>
+                    <documentation>
+                        Code that uniquely identifies a central service in this X-Road instance.
+                    </documentation>
+                </annotation>
+            </element>
+            <element name="implementingService" type="id:XRoadServiceIdentifierType" minOccurs="0">
+                <annotation>
+                    <documentation>
+                        Identifier of the service that implements the central service.
+                    </documentation>
+                </annotation>
+            </element>
+        </sequence>
+    </complexType>
+
+    <complexType name="GlobalSettingsType">
+        <sequence>
+            <element name="memberClass" type="tns:MemberClassType" minOccurs="0" maxOccurs="unbounded">
+                <annotation>
+                    <documentation>
+                        Lists the member classes used in this X-Road instance.
+                    </documentation>
+                </annotation>
+            </element>
+            <element name="ocspFreshnessSeconds" type="integer">
+                <annotation>
+                    <documentation>
+                        Maximum allowed validity time of OCSP responses. If thisUpdate field of an OCSP response is
+                        older than ocspFreshnessSeconds seconds, it is no longer valid.
+                    </documentation>
+                </annotation>
+            </element>
+            <element name="legacyProtocolDisabled" type="boolean" minOccurs="0">
+                <annotation>
+                    <documentation>
+                        If present and true, every security server of this X-Road instance refuses legacy
+                        calls, that is, unnegotiated calls made without Dataspace Protocol (DSP) negotiation
+                        first. Absent means false.
+                    </documentation>
+                </annotation>
+            </element>
+        </sequence>
+    </complexType>
+</schema>
+```
+
+### Version 6
+
+Version 6 was introduced in X-Road 7.8.0. The schema below is complete: it has no `xs:redefine` and no `xs:include`.
+
+- Changes in version 6 (compared to version 5):
+    - optional *costType* element of type *CostType* was added into *OcspInfoType* and into *ApprovedTSAType*. It tells whether the OCSP service or the time-stamping service is free or paid. The values are *FREE*, *PAID* and *UNDEFINED*.
+    - optional *defaultCsrFormat* element of type *CsrFormat* was added into *ApprovedCATypeV4* (the type of *approvedCA*). It is the default format of a certificate signing request (CSR) for the certification authority. The values are *PEM* and *DER*.
+- Carried over from version 5 and unchanged in version 6:
+    - optional *subsystemName* element of type *string* in *SubsystemType*. It is the full, official name of the subsystem, shown in user interfaces.
+    - optional *inMaintenanceMode* element in *SecurityServerType*. If it is present, the Security Server is in maintenance mode and not available. Its optional inner *message* element is the text shown to clients.
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<schema xmlns="http://www.w3.org/2001/XMLSchema"
+        xmlns:tns="http://x-road.eu/xsd/xroad.xsd"
+        targetNamespace="http://x-road.eu/xsd/xroad.xsd"
+        xmlns:id="http://x-road.eu/xsd/identifiers">
+    <import namespace="http://x-road.eu/xsd/identifiers"
+            schemaLocation="http://x-road.eu/xsd/identifiers.xsd" id="id"/>
+
+    <element name="conf" type="tns:SharedParametersTypeV6">
+        <annotation>
+            <documentation>
+                Set of configuration parameters that are used by members of this X-Road instance and other federated
+                instances.
+            </documentation>
+        </annotation>
+    </element>
+
+    <complexType name="MaintenanceMode">
+        <sequence>
+            <element name="message" type="string" minOccurs="0">
+                <annotation>
+                    <documentation>
+                        The optional message that is shown to consumers when the server is in maintenance mode.
+                    </documentation>
+                </annotation>
+            </element>
+        </sequence>
+    </complexType>
+
+    <complexType name="ConfigurationSourceType">
+        <sequence>
+            <element name="address" type="string">
+                <annotation>
+                    <documentation>
+                        The address of the central server which provides the signed configuration.
+                    </documentation>
+                </annotation>
+            </element>
+            <element name="internalVerificationCert" type="base64Binary" minOccurs="0" maxOccurs="unbounded">
+                <annotation>
+                    <documentation>
+                        Public key that can be used to verify the signed configuration, presented as X.509 certificate.
+                    </documentation>
+                </annotation>
+            </element>
+            <element name="externalVerificationCert" type="base64Binary" minOccurs="0" maxOccurs="unbounded">
+                <annotation>
+                    <documentation>
+                        Public key that can be used to verify the signed configuration, presented as X.509 certificate.
+                    </documentation>
+                </annotation>
+            </element>
+        </sequence>
+    </complexType>
+
+    <complexType name="SharedParametersTypeV6">
+        <sequence>
+            <element name="instanceIdentifier" type="string">
+                <annotation>
+                    <documentation>
+                        Code that uniquely identifies this instance of the X-Road system within a federation of
+                        systems.
+                    </documentation>
+                </annotation>
+            </element>
+            <element name="source" type="tns:ConfigurationSourceType" maxOccurs="unbounded">
+                <annotation>
+                    <documentation>
+                        Describes one configuration source.
+                    </documentation>
+                </annotation>
+            </element>
+            <element name="approvedCA" type="tns:ApprovedCATypeV4" minOccurs="0" maxOccurs="unbounded">
+                <annotation>
+                    <documentation>
+                        Certification authority approved by the Governing Authority of providing certification services
+                        for members of this X-Road instance.
+                    </documentation>
+                </annotation>
+            </element>
+            <element name="approvedTSA" type="tns:ApprovedTSAType" minOccurs="0" maxOccurs="unbounded">
+                <annotation>
+                    <documentation>
+                        Time-stamping authority approved by the Governing Authority of providing time-stamping services
+                        for members of this X-Road instance.
+                    </documentation>
+                </annotation>
+            </element>
+            <element name="member" type="tns:MemberType" minOccurs="0" maxOccurs="unbounded">
+                <annotation>
+                    <documentation>
+                        Registered member of this X-Road system.
+                    </documentation>
+                </annotation>
+            </element>
+            <element name="securityServer" type="tns:SecurityServerType" minOccurs="0" maxOccurs="unbounded">
+                <annotation>
+                    <documentation>
+                        Security server registered in this X-Road system.
+                    </documentation>
+                </annotation>
+            </element>
+            <element name="globalGroup" type="tns:GlobalGroupType" minOccurs="0" maxOccurs="unbounded">
+                <annotation>
+                    <documentation>
+                        Group of access rights subjects, defined by the Governing Authority. An access rights subject
+                        can be either a member or a subsystem.
+                    </documentation>
+                </annotation>
+            </element>
+            <element name="centralService" type="tns:CentralServiceType" minOccurs="0" maxOccurs="unbounded">
+                <annotation>
+                    <documentation>
+                        Central service, defined by the Governing Authority.
+                    </documentation>
+                </annotation>
+            </element>
+            <element name="globalSettings" type="tns:GlobalSettingsType">
+                <annotation>
+                    <documentation>
+                        Classifiers and security policy settings used in this X-Road instance.
+                    </documentation>
+                </annotation>
+            </element>
+            <any processContents="lax" minOccurs="0" maxOccurs="unbounded"/>
+        </sequence>
+    </complexType>
+
+    <complexType name="ApprovedCATypeV4">
+        <sequence>
+            <element name="name" type="string">
+                <annotation>
+                    <documentation>
+                        Name of the CA, used in user interfaces.
+                    </documentation>
+                </annotation>
+            </element>
+            <element name="authenticationOnly" type="boolean" minOccurs="0">
+                <annotation>
+                    <documentation>
+                        If present and true, indicates that certificates issued by this CA can only be used for TLS
+                        authentication and not for creating and verifying digital signatures/seals.
+                    </documentation>
+                </annotation>
+            </element>
+            <element name="topCA" type="tns:CaInfoType">
+                <annotation>
+                    <documentation>
+                        Topmost (usually self-signed) CA that is used as trust anchor.
+                    </documentation>
+                </annotation>
+            </element>
+            <element name="intermediateCA" type="tns:CaInfoType" minOccurs="0" maxOccurs="unbounded">
+                <annotation>
+                    <documentation>
+                        Intermediate CA. This information can be used for certificate path building and finding OCSP
+                        responders.
+                    </documentation>
+                </annotation>
+            </element>
+            <element name="certificateProfileInfo" type="string">
+                <annotation>
+                    <documentation>
+                        Fully qualified class name implementing the
+                        ee.ria.xroad.common.certificateprofile.CertificateProfileInfoProvider interface.
+                    </documentation>
+                </annotation>
+            </element>
+            <element name="defaultCsrFormat" type="tns:CsrFormat" minOccurs="0">
+                <annotation>
+                    <documentation>
+                        Default format of the CSR.
+                    </documentation>
+                </annotation>
+            </element>
+            <element name="acmeServer" type="tns:AcmeServer" minOccurs="0">
+                <annotation>
+                    <documentation>
+                        ACME specific certification services settings.
+                    </documentation>
+                </annotation>
+            </element>
+        </sequence>
+    </complexType>
+
+    <complexType name="AcmeServer">
+        <sequence>
+            <element name="directoryURL" type="string" minOccurs="1">
+                <annotation>
+                    <documentation>
+                        ACME directory URL that is used as an entrypoint to communicate with the ACME server. The response of this
+                        endpoint will return all the other necessary API endpoints for making ACME operations.
+                        This is used by the Security Server's code internally to order and receive certificates from the CA
+                        automatically.
+                    </documentation>
+                </annotation>
+            </element>
+            <element name="ipAddress" type="string" minOccurs="0">
+                <annotation>
+                    <documentation>
+                        ACME server IP address or multiple addresses separated by comma, that Security Server admins can
+                        use to whitelist the ACME Server in their firewall rules, so that the ACME server's HTTP challenge
+                        wouldn't be blocked.
+                    </documentation>
+                </annotation>
+            </element>
+            <element name="authenticationCertificateProfileId" type="string" minOccurs="0">
+                <annotation>
+                    <documentation>
+                        Profile ID used for some ACME servers to let them know the certificate usage type when ordering
+                        an authentication certificate.
+                    </documentation>
+                </annotation>
+            </element>
+            <element name="signingCertificateProfileId" type="string" minOccurs="0">
+                <annotation>
+                    <documentation>
+                        Profile ID used for some ACME servers to let them know the certificate usage type when ordering
+                        a signing certificate.
+                    </documentation>
+                </annotation>
+            </element>
+        </sequence>
+    </complexType>
+
+    <simpleType name="CostType">
+        <annotation>
+            <documentation>Describes whether the service is free or paid</documentation>
+        </annotation>
+        <restriction base="string">
+            <enumeration value="FREE"/>
+            <enumeration value="PAID"/>
+            <enumeration value="UNDEFINED"/>
+        </restriction>
+    </simpleType>
+
+    <simpleType name="CsrFormat">
+        <annotation>
+            <documentation>The format of the CSR</documentation>
+        </annotation>
+        <restriction base="string">
+            <enumeration value="PEM"/>
+            <enumeration value="DER"/>
+        </restriction>
+    </simpleType>
+
+    <complexType name="MemberType">
+        <sequence>
+            <element name="memberClass" type="tns:MemberClassType">
+                <annotation>
+                    <documentation>
+                        Member class of the member.
+                    </documentation>
+                </annotation>
+            </element>
+            <element name="memberCode" type="string">
+                <annotation>
+                    <documentation>
+                        Code that uniquely identifies the member within the given member class.
+                    </documentation>
+                </annotation>
+            </element>
+            <element name="name" type="string">
+                <annotation>
+                    <documentation>
+                        Full, official name of the member, used in user interfaces.
+                    </documentation>
+                </annotation>
+            </element>
+            <element name="subsystem" type="tns:SubsystemType" minOccurs="0" maxOccurs="unbounded">
+                <annotation>
+                    <documentation>
+                        Represents information about a part of the member's information system that is acting as an
+                        independent service consumer or provider in the X-Road system.
+                    </documentation>
+                </annotation>
+            </element>
+        </sequence>
+        <attribute name="id" type="ID"/>
+    </complexType>
+
+    <complexType name="SecurityServerType">
+        <sequence>
+            <element name="owner" type="IDREF">
+                <annotation>
+                    <documentation>
+                        Identifier of the member who is responsible for the security server.
+                    </documentation>
+                </annotation>
+            </element>
+            <element name="serverCode" type="string">
+                <annotation>
+                    <documentation>
+                        Code that uniquely identifies this server within servers owned by the same member.
+                    </documentation>
+                </annotation>
+            </element>
+            <element name="address" type="string" minOccurs="0">
+                <annotation>
+                    <documentation>
+                        Externally visible address of the security server.
+                    </documentation>
+                </annotation>
+            </element>
+            <element name="authCertHash" type="base64Binary" minOccurs="0" maxOccurs="unbounded">
+                <annotation>
+                    <documentation>
+                        Hash of the authentication certificate used by the security server.
+                    </documentation>
+                </annotation>
+            </element>
+            <element name="client" type="IDREF" minOccurs="0" maxOccurs="unbounded">
+                <annotation>
+                    <documentation>
+                        Identifier a registered client of this security server. Client can be either a member or a subsystem.
+                    </documentation>
+                </annotation>
+            </element>
+            <element name="inMaintenanceMode" type="tns:MaintenanceMode" minOccurs="0">
+                <annotation>
+                    <documentation>
+                        If present marks security server as in maintenance mode and not available
+                    </documentation>
+                </annotation>
+            </element>
+        </sequence>
+    </complexType>
+
+    <complexType name="GlobalGroupType">
+        <sequence>
+            <element name="groupCode" type="string">
+                <annotation>
+                    <documentation>
+                        Code that uniquely identifies the group within an X-Road instance.
+                    </documentation>
+                </annotation>
+            </element>
+            <element name="description" type="string">
+                <annotation>
+                    <documentation>
+                        Description of the group.
+                    </documentation>
+                </annotation>
+            </element>
+            <element name="groupMember" type="id:XRoadClientIdentifierType" minOccurs="0" maxOccurs="unbounded">
+                <annotation>
+                    <documentation>
+                        Identifier of an X-Road member or a subsystem belonging to this group.
+                    </documentation>
+                </annotation>
+            </element>
+        </sequence>
+    </complexType>
+
+    <complexType name="OcspInfoType">
+        <annotation>
+            <documentation>
+                Information about an OCSP provider.
+            </documentation>
+        </annotation>
+        <sequence>
+            <element name="url" type="string">
+                <annotation>
+                    <documentation>
+                        URL of the OSCP server.
+                    </documentation>
+                </annotation>
+            </element>
+            <element name="cert" type="base64Binary" minOccurs="0">
+                <annotation>
+                    <documentation>
+                        Certificate used by the OCSP server to sign OCSP responses.
+                    </documentation>
+                </annotation>
+            </element>
+            <element name="costType" type="tns:CostType" minOccurs="0">
+                <annotation>
+                    <documentation>
+                        Is this OCSP service free or paid
+                    </documentation>
+                </annotation>
+            </element>
+        </sequence>
+    </complexType>
+
+    <complexType name="ApprovedTSAType">
+        <sequence>
+            <element name="name" type="string">
+                <annotation>
+                    <documentation>
+                        Name of the time-stamping authority, used in user interfaces.
+                    </documentation>
+                </annotation>
+            </element>
+            <element name="url" type="string">
+                <annotation>
+                    <documentation>
+                        URL of the time-stamping service.
+                    </documentation>
+                </annotation>
+            </element>
+            <element name="cert" type="base64Binary">
+                <annotation>
+                    <documentation>
+                        Certificate used by the time-stamping server to sign responses.
+                    </documentation>
+                </annotation>
+            </element>
+            <element name="costType" type="tns:CostType" minOccurs="0">
+                <annotation>
+                    <documentation>
+                        Is this TSA service free or paid
+                    </documentation>
+                </annotation>
+            </element>
+        </sequence>
+    </complexType>
+
+    <complexType name="CaInfoType">
+        <annotation>
+            <documentation>
+                This type encapsulates information about a certification authority.
+            </documentation>
+        </annotation>
+        <sequence>
+            <element name="cert" type="base64Binary">
+                <annotation>
+                    <documentation>
+                        The CA certificate value.
+                    </documentation>
+                </annotation>
+            </element>
+            <element name="ocsp" type="tns:OcspInfoType" minOccurs="0" maxOccurs="unbounded">
+                <annotation>
+                    <documentation>
+                        List of OCSP responders that provide status of certificates issued by this CA.
+                    </documentation>
+                </annotation>
+            </element>
+        </sequence>
+    </complexType>
+
+    <complexType name="SubsystemType">
+        <sequence>
+            <element name="subsystemCode" type="string">
+                <annotation>
+                    <documentation>
+                        Code that uniquely identifies this subsystem within the subsystems of its parent-member.
+                    </documentation>
+                </annotation>
+            </element>
+            <element name="subsystemName" type="string" minOccurs="0">
+                <annotation>
+                    <documentation>
+                        Full, official name of the subsystem, used in user interfaces.
+                    </documentation>
+                </annotation>
+            </element>
+        </sequence>
+        <attribute name="id" type="ID"/>
+    </complexType>
+
+    <complexType name="MemberClassType">
+        <sequence>
+            <element name="code" type="string">
+                <annotation>
+                    <documentation>
+                        Code that uniquely identifies the member class in this X-Road instance.
+                    </documentation>
+                </annotation>
+            </element>
+            <element name="description" type="string">
+                <annotation>
+                    <documentation>
+                        Description of the member class.
+                    </documentation>
+                </annotation>
+            </element>
+        </sequence>
+    </complexType>
+
+    <complexType name="CentralServiceType">
+        <sequence>
+            <element name="serviceCode" type="string">
+                <annotation>
+                    <documentation>
+                        Code that uniquely identifies a central service in this X-Road instance.
+                    </documentation>
+                </annotation>
+            </element>
+            <element name="implementingService" type="id:XRoadServiceIdentifierType" minOccurs="0">
+                <annotation>
+                    <documentation>
+                        Identifier of the service that implements the central service.
+                    </documentation>
+                </annotation>
+            </element>
+        </sequence>
+    </complexType>
+
+    <complexType name="GlobalSettingsType">
+        <sequence>
+            <element name="memberClass" type="tns:MemberClassType" minOccurs="0" maxOccurs="unbounded">
+                <annotation>
+                    <documentation>
+                        Lists the member classes used in this X-Road instance.
+                    </documentation>
+                </annotation>
+            </element>
+            <element name="ocspFreshnessSeconds" type="integer">
+                <annotation>
+                    <documentation>
+                        Maximum allowed validity time of OCSP responses. If thisUpdate field of an OCSP response is
+                        older than ocspFreshnessSeconds seconds, it is no longer valid.
+                    </documentation>
+                </annotation>
+            </element>
+        </sequence>
+    </complexType>
+</schema>
+```
 
 ### Version 5
 

@@ -13,6 +13,8 @@ XROAD_INSTALLER_LOG_FILE="${XROAD_INSTALLER_LOG_FILE:-xroad-installer-${TIMESTAM
 # Exit codes
 EXIT_SUCCESS=0
 EXIT_ERROR=1
+# shellcheck disable=SC2034
+EXIT_CANCELLED=130
 
 # Return current timestamp in standard format
 timestamp() {
@@ -118,14 +120,27 @@ get_db_prop() {
   fi
 }
 
+# Reads a serverconf property of db.properties in the X-Road 8 format (xroad.db. prefix) or, when the file
+# has not been migrated yet, in the X-Road 7 format. Prints an empty string when neither key is set.
+get_serverconf_prop() {
+  local suffix="$1"
+  local value
+
+  value=$(get_db_prop "$DB_PROPS" "xroad.db.serverconf.$suffix")
+  if [[ -z "$value" ]]; then
+    value=$(get_db_prop "$DB_PROPS" "serverconf.$suffix")
+  fi
+  printf '%s\n' "$value"
+}
+
 read_serverconf_pg_connection() {
-  local jdbc_url hostport db_path
+  local jdbc_url hostport first_host db_path
 
   if [[ ! -f "$DB_PROPS" ]]; then
     log_die "$DB_PROPS not found."
   fi
 
-  jdbc_url=$(get_db_prop "$DB_PROPS" 'xroad.db.serverconf.hibernate.connection.url' | tr -d ' ')
+  jdbc_url=$(get_serverconf_prop 'hibernate.connection.url' | tr -d ' ')
 
   if [[ -z "$jdbc_url" ]]; then
     log_die "serverconf JDBC URL not found in $DB_PROPS."
@@ -133,49 +148,79 @@ read_serverconf_pg_connection() {
 
   hostport=$(echo "$jdbc_url" | sed 's|jdbc:postgresql://\([^/]*\)/.*|\1|')
 
-  db_host="${hostport%%:*}"
-  if [[ "$hostport" == *:* ]]; then
-    db_port="${hostport##*:}"
+  first_host="${hostport%%,*}"
+  db_host="${first_host%%:*}"
+  if [[ "$first_host" == *:* ]]; then
+    db_port="${first_host##*:}"
   else
     db_port="5432"
   fi
 
-  db_user=$(get_db_prop "$DB_PROPS" 'xroad.db.serverconf.hibernate.connection.username')
-  db_password=$(get_db_prop "$DB_PROPS" 'xroad.db.serverconf.hibernate.connection.password')
-  db_user="${db_user%%@*}"
+  db_conn_user=$(get_serverconf_prop 'hibernate.connection.username')
+  db_password=$(get_serverconf_prop 'hibernate.connection.password')
 
   db_path=$(echo "$jdbc_url" | sed 's|jdbc:postgresql://[^/]*/\([^?]*\).*|\1|')
   db_database="${db_path:-serverconf}"
 }
 
-# Check PostgreSQL server version. Exits with error if major version < 15.
-check_pg_version() {
+DB_LIBPQ_ENV="/etc/xroad/db_libpq.env"
+
+# Runs psql the way the X-Road services connect: the settings of db_libpq.env apply, and PGHOST and PGPORT
+# from it win over the host and port of the JDBC URL. The file is sourced in a subshell, without nounset, and
+# its exit status is ignored.
+# Args: host, port, user, password, database, then the psql arguments.
+psql_as_serverconf() {
+  local host="$1" port="$2" user="$3" pass="$4" database="$5"
+  shift 5
+  (
+    set +u
+    if [[ -f "$DB_LIBPQ_ENV" ]]; then
+      # shellcheck source=/dev/null
+      source "$DB_LIBPQ_ENV" || true
+    fi
+    PGPASSWORD="$pass" exec psql -h "${PGHOST:-$host}" -p "${PGPORT:-$port}" -U "$user" -d "$database" "$@"
+  )
+}
+
+# Checks that PostgreSQL is reachable and at major version 15 or newer.
+# Prints the major version and returns 0, or prints the problem and returns 1.
+# Args: host, port, user, password and, optionally, the database (default postgres).
+pg_check_version() {
   local host="$1"
   local port="$2"
   local user="$3"
   local pass="$4"
+  local database="${5:-postgres}"
 
   if ! command -v psql >/dev/null 2>&1; then
-    log_warn "psql client not found, skipping PostgreSQL version check"
-    return 0
+    echo "The psql client is not installed, so PostgreSQL at $host:$port cannot be reached"
+    return 1
   fi
 
   local pg_version_num
-  pg_version_num=$(PGPASSWORD="$pass" psql -w -h "$host" -p "$port" -U "$user" \
-    -d postgres -tAc "SHOW server_version_num" 2>/dev/null | tr -d '[:space:]') || {
-    log_warn "Could not connect to PostgreSQL at $host:$port to verify version"
-    return 0
+  pg_version_num=$(psql_as_serverconf "$host" "$port" "$user" "$pass" "$database" \
+    -w -tAc "SHOW server_version_num" 2>/dev/null | tr -d '[:space:]') || {
+    echo "Could not connect to PostgreSQL at $host:$port"
+    return 1
   }
 
-  if [[ -z "$pg_version_num" ]]; then
-    log_warn "Could not determine PostgreSQL version at $host:$port"
-    return 0
+  if ! [[ "$pg_version_num" =~ ^[0-9]+$ ]]; then
+    echo "Could not determine the PostgreSQL version at $host:$port"
+    return 1
   fi
 
   local pg_major=$(( pg_version_num / 10000 ))
   if [[ "$pg_major" -lt 15 ]]; then
-    log_die "PostgreSQL version $pg_major is not supported. Minimum required version is 15."
+    echo "PostgreSQL version $pg_major is not supported. Minimum required version is 15."
+    return 1
   fi
+  echo "$pg_major"
+}
+
+# Check PostgreSQL server version. Exits with error if PostgreSQL cannot be reached or its major version < 15.
+check_pg_version() {
+  local pg_major
+  pg_major=$(pg_check_version "$@") || log_die "$pg_major"
   log_info "PostgreSQL version $pg_major verified (minimum: 15)"
 }
 
@@ -188,6 +233,24 @@ handle_os_not_supported() {
   log_message "  - Ubuntu 24.04/26.04"
   log_message "  - RHEL 9/10"
   exit $EXIT_ERROR
+}
+
+# Succeeds when the OS ID and VERSION_ID of /etc/os-release name a supported release:
+# Ubuntu 24.04 or 26.04, RHEL 9 or 10 and its rebuilds.
+# Args: $1 - OS ID, $2 - VERSION_ID.
+is_supported_os_release() {
+  local id="$1" version="$2"
+  case "$id" in
+    ubuntu)
+      [[ "$version" == "24.04" || "$version" == "26.04" ]]
+      ;;
+    rhel|rocky|almalinux|ol)
+      [[ "$version" =~ ^9\. || "$version" =~ ^10\. ]]
+      ;;
+    *)
+      return 1
+      ;;
+  esac
 }
 
 # Detect OS type
@@ -212,6 +275,38 @@ detect_os() {
     esac
   else
     log_die "Cannot detect OS type"
+  fi
+}
+
+# Fills the X-Road 8 repository variables that are not set, with the defaults of the detected OS family.
+# Requires detect_os to have run.
+set_v8_repo_defaults() {
+  XROAD_REPO_BASE_URL="${XROAD_REPO_BASE_URL:-https://artifactory.niis.org}"
+  XROAD_REPO_GPG_KEY_URL="${XROAD_REPO_GPG_KEY_URL:-https://artifactory.niis.org/api/gpg/key/public}"
+
+  case "$OS_FAMILY" in
+    debian)
+      XROAD_REPO_MAIN="${XROAD_REPO_MAIN:-xroad8-snapshot-deb}"
+      ;;
+    rhel)
+      XROAD_REPO_MAIN="${XROAD_REPO_MAIN:-xroad8-snapshot-rpm}"
+      ;;
+    *)
+      handle_os_not_supported "$OS_NAME" "$OS_VERSION_ID"
+      ;;
+  esac
+}
+
+# Prints the X-Road 8 repository of the detected OS family: "URL suite component" on Debian (the suite
+# is the codename given as $1 plus -current), the base URL on RHEL. XROAD_REPO_URL_OVERRIDE wins.
+# Requires set_v8_repo_defaults to have run.
+v8_repo_url() {
+  if [[ -n "${XROAD_REPO_URL_OVERRIDE:-}" ]]; then
+    printf '%s\n' "$XROAD_REPO_URL_OVERRIDE"
+  elif [[ "$OS_FAMILY" == debian ]]; then
+    printf '%s/%s %s-current main\n' "$XROAD_REPO_BASE_URL" "$XROAD_REPO_MAIN" "$1"
+  else
+    printf '%s/%s\n' "$XROAD_REPO_BASE_URL" "$XROAD_REPO_MAIN"
   fi
 }
 
@@ -279,12 +374,35 @@ execute_by_os() {
   "$fn" "$@"
 }
 
+# Memory an X-Road 8 Security Server needs. Measured: the nine Java services, OpenBao and PostgreSQL use
+# 4056 MiB at most; the figure adds 25% headroom and rounds up to the next 512 MiB.
+MIN_MEMORY_MIB=5120
+# The kernel reserves part of the RAM, so MemTotal of a host sold with the minimum size is below it.
+MEMORY_TOLERANCE_PERCENT=95
+
+# Prints the total memory of the host in KiB; prints nothing when it cannot be read.
+total_memory_kib() {
+  awk '/^MemTotal:/ { print $2 }' /proc/meminfo 2>/dev/null || true
+}
+
 # Security Server country packages. Mirrors the country profile files shipped in the product.
 COUNTRY_PACKAGES=(xroad-securityserver-ee xroad-securityserver-fi xroad-securityserver-is xroad-securityserver-fo)
 
 UPGRADE_STATE_DIR="/var/lib/xroad-upgrade"
 COUNTRY_PACKAGE_STATE_FILE="$UPGRADE_STATE_DIR/country-package.state"
 OP_MONITOR_STATE_FILE="$UPGRADE_STATE_DIR/op-monitor.state"
+
+# Token PIN sources of X-Road 7 and the sentinel written once the PIN is in OpenBao.
+AUTOLOGIN_CUSTOM_SCRIPT="/usr/share/xroad/autologin/custom-fetch-pin.sh"
+AUTOLOGIN_DEFAULT_SCRIPT="/usr/share/xroad/autologin/default-fetch-pin.sh"
+AUTOLOGIN_PIN_FILE="/etc/xroad/autologin"
+TOKEN_PINS_SENTINEL="$UPGRADE_STATE_DIR/step-signer-token-pins.done"
+
+# The sentinel of the signer-token-pins step holds the status the migration CLI reported. The PINs are in
+# OpenBao only for SUCCESS and PARTIAL_SUCCESS.
+token_pins_stored() {
+  grep -qxE 'SUCCESS|PARTIAL_SUCCESS' "$TOKEN_PINS_SENTINEL" 2>/dev/null
+}
 
 package_installed_ubuntu() {
   dpkg-query -W -f='${Status}' "$1" 2>/dev/null | grep -q '^install ok installed$'
@@ -325,6 +443,132 @@ read_state_value() {
   sed -n "s/^${key}=//p" "$state_file"
 }
 
+# Creates the upgrade state directory when it is missing.
+ensure_sentinel_dir() {
+  if [[ ! -d "$UPGRADE_STATE_DIR" ]]; then
+    mkdir -p "$UPGRADE_STATE_DIR"
+    chmod 750 "$UPGRADE_STATE_DIR"
+    log_info "Created sentinel directory: $UPGRADE_STATE_DIR"
+  fi
+}
+
+# Sub-step sentinels of the migration CLI step.
+is_step_done() {
+  [[ -f "$UPGRADE_STATE_DIR/step-${1}.done" ]]
+}
+
+mark_step_done() {
+  touch "$UPGRADE_STATE_DIR/step-${1}.done"
+  rm -f "$UPGRADE_STATE_DIR/step-${1}.declined"
+  log_info "Sentinel written: $UPGRADE_STATE_DIR/step-${1}.done"
+}
+
+# An operator who declines a sub-step leaves a marker, so the cleanup keeps the files the step would have migrated.
+mark_step_declined() {
+  touch "$UPGRADE_STATE_DIR/step-${1}.declined"
+}
+
+# Prints the path set under [section] key of local.ini, or the default.
+v7_configured_path() {
+  crudini --get /etc/xroad/conf.d/local.ini "$1" "$2" 2>/dev/null || echo "$3"
+}
+
+# Each wizard step from the package step on leaves a marker when it finishes; upgrade.done follows the last one.
+# The phase names, in run order: packages, tls, migration, op-monitor-flag, dsp-ports, services-start, cleanup.
+# The markers are empty files: their presence is the state.
+UPGRADE_DONE_MARKER="$UPGRADE_STATE_DIR/upgrade.done"
+
+# The migration CLI JAR path, shared by the wizard and the migration tasks.
+MIGRATION_CLI_JAR="/var/tmp/migration-cli.jar"
+
+# The pre-upgrade snapshot of /etc/xroad is /var/lib/xroad/<prefix>-<timestamp>.tar.gz; an earlier installer left it in /etc/xroad.
+PRE_UPGRADE_BACKUP_PREFIX="xroad-pre-v8-backup"
+
+# Prints the path of each pre-upgrade snapshot found, one per line.
+find_pre_upgrade_backups() {
+  find /var/lib/xroad /etc/xroad -maxdepth 1 -type f -name "${PRE_UPGRADE_BACKUP_PREFIX}-*.tar.gz" 2>/dev/null | sort || true
+}
+
+is_phase_done() {
+  [[ -f "$UPGRADE_STATE_DIR/phase-${1}.done" ]]
+}
+
+mark_phase_done() {
+  ensure_sentinel_dir
+  touch "$UPGRADE_STATE_DIR/phase-${1}.done"
+  log_info "Step '$1' finished"
+}
+
+mark_upgrade_done() {
+  ensure_sentinel_dir
+  touch "$UPGRADE_DONE_MARKER"
+}
+
+# Removes the phase markers, upgrade.done, the migration CLI sub-step sentinels and declined markers. A fresh run starts
+# from 7.8, so any marker found is left over from an earlier upgrade and must not steer a later resume.
+clear_stale_upgrade_markers() {
+  local marker
+  local -a stale=()
+  shopt -s nullglob
+  stale=("$UPGRADE_STATE_DIR"/phase-*.done "$UPGRADE_STATE_DIR"/step-*.done "$UPGRADE_STATE_DIR"/step-*.declined)
+  shopt -u nullglob
+  [[ -f "$UPGRADE_DONE_MARKER" ]] && stale+=("$UPGRADE_DONE_MARKER")
+
+  for marker in "${stale[@]}"; do
+    rm -f "$marker"
+    log_warn "Removed a leftover marker of an earlier upgrade: $marker"
+  done
+}
+
+# Returns 0 when the phase still has to run: always on a fresh run, and on a resume until its marker exists.
+upgrade_phase_pending() {
+  [[ "${XROAD_UPGRADE_MODE:-fresh}" != "resume" ]] || ! is_phase_done "$1"
+}
+
+detect_xroad_version_ubuntu() {
+  dpkg-query -W -f='${Version}' xroad-proxy 2>/dev/null
+}
+
+detect_xroad_version_rhel() {
+  rpm -q --queryformat '%{VERSION}' xroad-proxy 2>/dev/null
+}
+
+# Prints the steps that recover a package step which stopped with X-Road 8 half installed.
+package_step_recovery_steps() {
+  printf '%s\n' \
+    "1. Finish the package installation. Ubuntu: run 'dpkg --configure -a', then 'apt-get -f install'. RHEL: run 'dnf upgrade -y \"xroad-*\"'." \
+    "2. Check that every X-Road package is fully installed at 8.x: on Ubuntu each line of 'dpkg -l \"xroad-*\"' for an installed package starts with 'ii'; on RHEL 'rpm -qa \"xroad-*\"' lists only 8.x versions. If not, do not go on: fix the package error first." \
+    "3. Run 'touch $UPGRADE_STATE_DIR/phase-packages.done', then re-run the wizard: it resumes after the package step."
+}
+
+# Decides what the wizard does from the installed xroad-proxy version and the state markers.
+# Sets XROAD_VERSION and XROAD_UPGRADE_MODE: "fresh" (7.8.x), "resume" (8.x, package step finished, upgrade
+# not finished) or "done" (8.x, upgrade.done present). Stops the script for any other installation.
+classify_upgrade_state() {
+  XROAD_VERSION=$(execute_by_os detect_xroad_version_ubuntu detect_xroad_version_rhel) || true
+
+  if [[ -z "$XROAD_VERSION" ]]; then
+    log_die "xroad-proxy package not found. Cannot determine X-Road version."
+  fi
+
+  log_message "Detected X-Road version: $XROAD_VERSION"
+
+  if [[ "$XROAD_VERSION" =~ ^7\.8\. ]]; then
+    XROAD_UPGRADE_MODE=fresh
+  elif [[ "$XROAD_VERSION" =~ ^8\. ]]; then
+    if [[ -f "$UPGRADE_DONE_MARKER" ]]; then
+      XROAD_UPGRADE_MODE="done"
+    elif is_phase_done packages; then
+      XROAD_UPGRADE_MODE=resume
+    else
+      log_die "X-Road $XROAD_VERSION is installed, but $UPGRADE_STATE_DIR has no record that this wizard finished its package step. Either the server was upgraded by other means, which the wizard cannot continue, or the package step stopped half-way. To recover from a package step that stopped half-way:
+$(package_step_recovery_steps)"
+    fi
+  else
+    log_die "This upgrade wizard requires X-Road 7.8.x. Detected version: $XROAD_VERSION"
+  fi
+}
+
 # Prints the country package recorded before the upgrade, or "none".
 captured_country_package() {
   local country_pkg
@@ -336,7 +580,7 @@ captured_country_package() {
 # units are held back so that they first start after write_dsp_ports.sh has stored
 # the DID and DSP ports.
 # xroad-secret-store-local is intentionally absent — its postinst fresh-install
-# branch starts OpenBao + the secret-store init service, which step 9 (TLS
+# branch starts OpenBao + the secret-store init service, which step 11 (TLS
 # migration) needs.
 XROAD_MASK_UNITS=(
   xroad-base.service

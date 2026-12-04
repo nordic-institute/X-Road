@@ -35,6 +35,7 @@ import org.testcontainers.containers.wait.strategy.Wait;
 
 import java.io.File;
 import java.time.Duration;
+import java.util.Set;
 
 import static org.awaitility.Awaitility.await;
 import static org.testcontainers.containers.wait.strategy.Wait.forListeningPort;
@@ -59,6 +60,11 @@ public class AuxStackSetup extends BaseComposeSetup {
     @Override
     protected String composeProjectName() {
         return "aux-";
+    }
+
+    @Override
+    protected Set<String> servicesWithoutJvm() {
+        return Set.of(HURL);
     }
 
     @Override

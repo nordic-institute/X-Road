@@ -1,6 +1,6 @@
 # Security Server Sidecar User Guide <!-- omit in toc -->
 
-Version: 1.32
+Version: 1.33
 Doc. ID: UG-SS-SIDECAR
 
 ## Version history <!-- omit in toc -->
@@ -40,6 +40,7 @@ Doc. ID: UG-SS-SIDECAR
 | 06.11.2026 | 1.30    | Link the operational monitoring connection trust settings        | Eneli Reimets             |
 | 12.11.2026 | 1.31    | Document the 7.8.3 to 8.0.0 migration                            | Marc David                |
 | 17.11.2026 | 1.32    | Document country profile selection and precedence                | Ričardas Bučiūnas         |
+| 01.12.2026 | 1.33    | Documented the ACME account key and token PIN migration steps    | Andres Rosenthal          |
 
 ## License
 
@@ -716,13 +717,15 @@ In the commands below, `<7.8.3 config volume name>` and `<7.8.3 archive volume n
 
 Add these to the migration command of your database type, before the image line, when they apply:
 
-* If the 7.8.3 Sidecar got the ACME account keystore password from `ACCOUNT_KEYSTORE_PASSWORD`, add it:
+* If the 7.8.3 Sidecar got the ACME account keystore password from `ACCOUNT_KEYSTORE_PASSWORD`, add it to migrate the ACME account keys:
 
     ```bash
       -e ACCOUNT_KEYSTORE_PASSWORD=<ACME keystore password> \
     ```
 
-* If the 7.8.3 Sidecar used autologin (`XROAD_TOKEN_PIN` or `/etc/xroad/autologin`), add the X-Road 8 autologin variables. The underlying implementation of autologin works differently in X-Road 8 and therefore, the migration mode doesn't migrate the 7.8.3 autologin and deletes `/etc/xroad/autologin`. For the variables, see [3.4 Autologin](#34-autologin).
+    Without the password, the migration skips the ACME account keys, logs `No ACME account keystore password known — skipping acme-account-keys migration` and still succeeds. X-Road 8 then registers new ACME accounts with the EAB credentials from the migrated ACME configuration.
+
+* If the 7.8.3 Sidecar used autologin (`XROAD_TOKEN_PIN` or `/etc/xroad/autologin`), add the X-Road 8 autologin variables. The underlying implementation of autologin works differently in X-Road 8 and therefore, the migration mode skips the token PIN migration step, doesn't migrate the 7.8.3 autologin and deletes `/etc/xroad/autologin`. For the variables, see [3.4 Autologin](#34-autologin).
 
     ```bash
       -e XROAD_SIGNER_AUTOLOGIN_ENABLED=true \
@@ -907,7 +910,6 @@ For each reason below, fix the cause, then retry as described in [Retrying a fai
 * `7.8 configuration volume is not mounted: /mnt/migration-source/etc/xroad is missing or empty`: mount the 7.8.3 configuration volume as in the migration command.
 * `country mismatch`: use the 8.0.0 image with the country of the 7.8.3 image, or pass `-e XROAD_COUNTRY_PROFILE=<CC>` with that country code when you use the image without a variant.
 * `XROAD_MIGRATION_SOFTTOKEN_PIN is not set`: add the variable as in the migration command.
-* `migration CLI steps failed`, with `No ACME account keystore password found` earlier in the log: add `ACCOUNT_KEYSTORE_PASSWORD` as in [Migration command additions](#migration-command-additions).
 * `target volume /etc/xroad is not empty`: the volumes hold a previous attempt.
 
 Local database only:

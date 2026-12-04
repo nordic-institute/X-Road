@@ -405,10 +405,11 @@ jobs:
         if: ${{ !inputs.compose_e2e_only }}
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          SONAR_BRANCH_NAME: ${{ github.event_name != 'pull_request' && github.ref_name || '' }}
         working-directory: ./src
         run: |
           ./gradlew -Dorg.gradle.jvmargs=-Xmx6g -PsonarqubeHost=https://sonarcloud.io -PsonarqubeProjectKey=nordic-institute_X-Road \
-          -PsonarqubeOrganization=nordic-institute jacocoAggregatedReport sonar
+          -PsonarqubeOrganization=nordic-institute ${SONAR_BRANCH_NAME:+"-Dsonar.branch.name=$SONAR_BRANCH_NAME"} jacocoAggregatedReport sonar
 
       - name: Log storage after all packaging
         if: always()

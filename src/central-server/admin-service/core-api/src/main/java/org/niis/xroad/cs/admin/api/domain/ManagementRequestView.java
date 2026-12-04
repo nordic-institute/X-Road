@@ -29,6 +29,7 @@ package org.niis.xroad.cs.admin.api.domain;
 import ee.ria.xroad.common.identifier.ClientId;
 import ee.ria.xroad.common.identifier.SecurityServerId;
 
+import jakarta.annotation.Nullable;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
@@ -36,6 +37,7 @@ import org.niis.xroad.common.managementrequest.model.ManagementRequestType;
 import org.niis.xroad.cs.admin.api.dto.CertificateDetails;
 
 import java.time.Instant;
+import java.util.List;
 
 @Data
 @NoArgsConstructor
@@ -47,6 +49,22 @@ public class ManagementRequestView {
      * @param dspBaseUrl the DSP base URL registered by the same request
      */
     public record SystemDidRegistrationValues(String systemDid, String dspBaseUrl) {
+    }
+
+    /**
+     * @param entries the entries of a member DID registration request, in request order
+     */
+    public record MemberDidRegistrationValues(List<MemberDidRegistrationDetailsEntry> entries) {
+    }
+
+    /**
+     * @param memberName the name of the registered member, {@code null} when the member is not registered
+     * @param status     the stored result of the entry, {@code null} when no result is stored
+     * @param reason     the cause within the result, {@code null} when the entry is stored or has no result
+     */
+    public record MemberDidRegistrationDetailsEntry(String memberId, @Nullable String memberName, String did,
+                                                    @Nullable MemberDidRegistrationRequest.Status status,
+                                                    @Nullable String reason) {
     }
 
     private int id;
@@ -66,4 +84,5 @@ public class ManagementRequestView {
     private String address;
     private Instant createdAt;
     private SystemDidRegistrationValues systemDidRegistration;
+    private MemberDidRegistrationValues memberDidRegistration;
 }

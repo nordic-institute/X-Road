@@ -125,7 +125,8 @@ public class DataspaceApiController implements DataspaceApi {
                 .publicationReason(server.publicationReason())
                 .systemDidMismatch(server.systemDidMismatch())
                 .dspBaseUrlMismatch(server.dspBaseUrlMismatch())
-                .hostStatus(DataspaceServerStatusDto.HostStatusEnum.valueOf(server.hostStatus().name()));
+                .hostStatus(DataspaceServerStatusDto.HostStatusEnum.valueOf(server.hostStatus().name()))
+                .identityHubHostReason(server.identityHubHostReason());
     }
 
     private List<DataspaceParticipantContextStatusDto> toContextDtos(List<ReportedContextStatus> contexts,

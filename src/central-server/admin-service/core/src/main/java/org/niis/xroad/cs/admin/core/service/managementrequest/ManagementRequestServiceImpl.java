@@ -26,6 +26,8 @@
  */
 package org.niis.xroad.cs.admin.core.service.managementrequest;
 
+import ee.ria.xroad.common.identifier.ClientId;
+
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.niis.xroad.common.exception.BadRequestException;
@@ -35,6 +37,7 @@ import org.niis.xroad.common.exception.NotFoundException;
 import org.niis.xroad.common.managementrequest.model.ManagementRequestType;
 import org.niis.xroad.cs.admin.api.domain.ManagementRequestStatus;
 import org.niis.xroad.cs.admin.api.domain.ManagementRequestView;
+import org.niis.xroad.cs.admin.api.domain.ManagementRequestView.MemberDidRegistrationValues;
 import org.niis.xroad.cs.admin.api.domain.ManagementRequestView.SystemDidRegistrationValues;
 import org.niis.xroad.cs.admin.api.domain.Origin;
 import org.niis.xroad.cs.admin.api.domain.Request;
@@ -43,21 +46,27 @@ import org.niis.xroad.cs.admin.api.paging.PageRequestDto;
 import org.niis.xroad.cs.admin.api.service.ManagementRequestService;
 import org.niis.xroad.cs.admin.core.converter.PageConverter;
 import org.niis.xroad.cs.admin.core.converter.PageRequestDtoConverter;
+import org.niis.xroad.cs.admin.core.entity.MemberDidRegistrationRequestEntity;
 import org.niis.xroad.cs.admin.core.entity.RequestEntity;
 import org.niis.xroad.cs.admin.core.entity.RequestWithProcessingEntity;
 import org.niis.xroad.cs.admin.core.entity.SystemDidRegistrationRequestEntity;
+import org.niis.xroad.cs.admin.core.entity.converter.DidBatchJson;
 import org.niis.xroad.cs.admin.core.entity.mapper.ManagementRequestViewMapper;
 import org.niis.xroad.cs.admin.core.entity.mapper.RequestMapper;
 import org.niis.xroad.cs.admin.core.repository.ManagementRequestViewRepository;
 import org.niis.xroad.cs.admin.core.repository.RequestRepository;
+import org.niis.xroad.cs.admin.core.repository.XRoadMemberRepository;
 import org.niis.xroad.cs.admin.core.repository.paging.StableSortHelper;
 import org.niis.xroad.restapi.config.audit.AuditEventHelper;
+import org.niis.xroad.restapi.converter.ClientIdConverter;
 import org.springframework.stereotype.Service;
 
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Function;
+import java.util.function.UnaryOperator;
+import java.util.stream.Collectors;
 
 import static org.niis.xroad.cs.admin.api.exception.ErrorMessage.MR_INVALID_STATE;
 import static org.niis.xroad.cs.admin.api.exception.ErrorMessage.MR_NOT_FOUND;
@@ -65,7 +74,8 @@ import static org.niis.xroad.cs.admin.api.exception.ErrorMessage.MR_NOT_SUPPORTE
 import static org.niis.xroad.restapi.config.audit.RestApiAuditEvent.DECLINE_MANAGEMENT_REQUEST;
 
 /**
- * Implements generic management request services that do not depend on the request type.
+ * Implements the management request services shared by all request types and the details view of
+ * DID registration requests.
  */
 @Service
 @RequiredArgsConstructor
@@ -74,8 +84,12 @@ public class ManagementRequestServiceImpl implements ManagementRequestService {
     private static final EnumSet<ManagementRequestStatus> REVOCABLE_MR_STATUSES = EnumSet.of(
             ManagementRequestStatus.WAITING,
             ManagementRequestStatus.SUBMITTED_FOR_APPROVAL);
+    private static final EnumSet<ManagementRequestType> DID_REQUEST_TYPES = EnumSet.of(
+            ManagementRequestType.SYSTEM_DID_REGISTRATION_REQUEST,
+            ManagementRequestType.MEMBER_DID_REGISTRATION_REQUEST);
 
     private final RequestRepository<RequestEntity> requests;
+    private final XRoadMemberRepository members;
     private final ManagementRequestViewRepository managementRequestViewRepository;
     private final List<RequestHandler<? extends Request>> handlers;
     private final RequestMapper requestMapper;
@@ -84,6 +98,7 @@ public class ManagementRequestServiceImpl implements ManagementRequestService {
     private final PageConverter pageConverter;
     private final StableSortHelper stableSortHelper;
     private final AuditEventHelper auditEventHelper;
+    private final ClientIdConverter clientIdConverter;
 
     /**
      * Get a management request
@@ -100,15 +115,36 @@ public class ManagementRequestServiceImpl implements ManagementRequestService {
         var view = managementRequestViewRepository.findById(requestId)
                 .map(viewMapper::toTarget)
                 .orElseThrow(() -> new NotFoundException(MR_NOT_FOUND.build()));
-        if (view.getType() == ManagementRequestType.SYSTEM_DID_REGISTRATION_REQUEST) {
-            requests.findById(requestId)
-                    .filter(SystemDidRegistrationRequestEntity.class::isInstance)
-                    .map(SystemDidRegistrationRequestEntity.class::cast)
-                    .map(SystemDidRegistrationRequestEntity::getRequestData)
-                    .map(pair -> new SystemDidRegistrationValues(pair.systemDid(), pair.dspBaseUrl()))
-                    .ifPresent(view::setSystemDidRegistration);
+        if (DID_REQUEST_TYPES.contains(view.getType())) {
+            requests.findById(requestId).ifPresent(request -> setDidDetails(view, request));
         }
         return view;
+    }
+
+    private void setDidDetails(ManagementRequestView view, RequestEntity request) {
+        if (request instanceof SystemDidRegistrationRequestEntity system) {
+            Optional.ofNullable(system.getRequestData())
+                    .map(pair -> new SystemDidRegistrationValues(pair.systemDid(), pair.dspBaseUrl()))
+                    .ifPresent(view::setSystemDidRegistration);
+        } else if (request instanceof MemberDidRegistrationRequestEntity member) {
+            Optional.ofNullable(member.getRequestData())
+                    .map(entries -> new MemberDidRegistrationValues(
+                            MemberDidRegistrationDetailsAssembler.assemble(entries, member.getResponseData(), memberNameResolver(entries))))
+                    .ifPresent(view::setMemberDidRegistration);
+        }
+    }
+
+    private UnaryOperator<String> memberNameResolver(List<DidBatchJson.Entry> entries) {
+        var memberIdByEntryId = entries.stream()
+                .map(DidBatchJson.Entry::memberId)
+                .distinct()
+                .collect(Collectors.toMap(Function.identity(), this::toMemberId));
+        var nameByMemberId = members.findMemberNames(memberIdByEntryId.values());
+        return entryId -> nameByMemberId.get(memberIdByEntryId.get(entryId));
+    }
+
+    private ClientId toMemberId(String encodedId) {
+        return clientIdConverter.convertId(encodedId).getMemberId();
     }
 
     @Override

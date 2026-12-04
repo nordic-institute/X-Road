@@ -29,6 +29,7 @@ package org.niis.xroad.cs.admin.core.service;
 import lombok.RequiredArgsConstructor;
 import org.niis.xroad.common.core.exception.XrdRuntimeException;
 import org.niis.xroad.common.properties.config.Category;
+import org.niis.xroad.common.properties.config.ConfigKey;
 import org.niis.xroad.common.properties.config.ConfigKeyProvider;
 import org.niis.xroad.common.properties.config.DeploymentMode;
 import org.niis.xroad.common.properties.config.keys.CommonRpcConfigKeys;
@@ -44,7 +45,11 @@ import org.niis.xroad.signer.common.config.SignerConfigKeys;
 import org.niis.xroad.signer.common.config.SignerKeyConfigKeys;
 import org.springframework.stereotype.Component;
 
+import java.util.Collections;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * Central Server's {@link ConfigurablePropertySource}: the providers whose exposed keys make up the
@@ -54,18 +59,35 @@ import java.util.List;
 @RequiredArgsConstructor
 public class CsConfigurablePropertySource implements ConfigurablePropertySource {
 
+    private static final Set<ConfigKey<?>> COMMON_RPC_KEYS_READ = Set.of(
+            CommonRpcConfigKeys.USE_TLS,
+            CommonRpcConfigKeys.CERT_PROVISIONING_REFRESH_INTERVAL,
+            CommonRpcConfigKeys.CERT_PROVISIONING_WAIT_DURATION,
+            CommonRpcConfigKeys.CERT_PROVISIONING_EXPONENTIAL_BACKOFF_MULTIPLIER,
+            CommonRpcConfigKeys.CERT_PROVISIONING_EXPONENTIAL_MAX_WAIT_DURATION,
+            CommonRpcConfigKeys.CHANNEL_CONF_CLIENT_HOST,
+            CommonRpcConfigKeys.CHANNEL_CONF_CLIENT_PORT,
+            CommonRpcConfigKeys.CHANNEL_CONF_CLIENT_DEADLINE_AFTER);
+
     private static final List<ConfigKeyProvider> CS_PROVIDERS = List.of(
             CsAdminServiceConfigKeys.instance(),
             CsManagementServiceConfigKeys.instance(),
             CsRegistrationServiceConfigKeys.instance(),
             GlobalConfConfigKeys.instance(),
             OcspVerifierConfigKeys.instance(),
-            CommonRpcConfigKeys.instance(),
+            only(CommonRpcConfigKeys.instance(), COMMON_RPC_KEYS_READ),
             DataspaceConfigKeys.instance(),
             SignerConfigKeys.instance(),
             SignerKeyConfigKeys.instance());
 
     private final DeploymentMode deploymentMode;
+
+    private static ConfigKeyProvider only(ConfigKeyProvider provider, Set<ConfigKey<?>> kept) {
+        var keys = provider.keys().stream()
+                .filter(kept::contains)
+                .collect(Collectors.toCollection(LinkedHashSet::new));
+        return new OnlyKeys(provider.rootPath(), Collections.unmodifiableSet(keys));
+    }
 
     @Override
     public DeploymentMode deploymentMode() {
@@ -101,5 +123,8 @@ public class CsConfigurablePropertySource implements ConfigurablePropertySource 
             default -> throw XrdRuntimeException.systemInternalError(
                     "Unmapped category for configurable properties catalogue: " + category);
         };
+    }
+
+    private record OnlyKeys(String rootPath, Set<ConfigKey<?>> keys) implements ConfigKeyProvider {
     }
 }

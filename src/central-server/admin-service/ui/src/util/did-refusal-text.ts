@@ -24,7 +24,7 @@
  * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
  * THE SOFTWARE.
  */
-import type { DidRefusalReason } from '@/openapi-types';
+import type { DidRefusalReason, DidResolutionReason } from '@/openapi-types';
 
 export const DID_REFUSAL_TEXT: Record<DidRefusalReason, string> = {
   NO_STORED_VALUE: 'error_code.did_not_stored',
@@ -39,4 +39,11 @@ export const DID_REFUSAL_TEXT: Record<DidRefusalReason, string> = {
   DID_OF_OTHER_MEMBER: 'error_code.did_of_other_member',
   MEMBER_NOT_SERVED: 'error_code.did_member_not_served',
   DID_HELD_BY_ANOTHER_SERVER: 'error_code.did_held_by_another_server',
+};
+
+export const DID_RESOLUTION_TEXT: Record<DidResolutionReason, string> = {
+  FETCH_FAILURE: 'didResolution.reason.FETCH_FAILURE',
+  ID_MISMATCH: 'didResolution.reason.ID_MISMATCH',
+  MALFORMED_DID: 'didResolution.reason.MALFORMED_DID',
+  NO_DOCUMENT: 'didResolution.reason.NO_DOCUMENT',
 };

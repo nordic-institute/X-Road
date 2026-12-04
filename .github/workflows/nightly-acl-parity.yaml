@@ -26,7 +26,7 @@ jobs:
     uses: ./.github/workflows/_build-and-package.yml
     secrets: inherit
     with:
-      ref: ${{ github.ref }}
+      ref: ${{ github.sha }}
       sha: ${{ github.sha }}
       compose_e2e_only: true
 
@@ -46,7 +46,7 @@ jobs:
     uses: ./.github/workflows/_test-e2e.yml
     secrets: inherit
     with:
-      ref: ${{ github.ref }}
+      ref: ${{ github.sha }}
       sha: ${{ github.sha }}
       variant: compose
       runs_on: ${{ matrix.runs_on }}

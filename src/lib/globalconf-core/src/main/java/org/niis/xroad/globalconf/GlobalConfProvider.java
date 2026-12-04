@@ -302,8 +302,8 @@ public interface GlobalConfProvider {
 
     /**
      * @param instanceIdentifier the instance identifier
-     * @return the distributed credential issuer trust anchor: every issuer DID published by any Central Server
-     * node of this instance. Empty when no node has provisioned a credential issuer.
+     * @return the distributed credential issuer trust anchor: one DID for each credential issuer of the Central
+     * Server that has not been removed. Empty when no credential issuer is trusted.
      */
     default Collection<String> getCredentialIssuerDids(
             String instanceIdentifier) {

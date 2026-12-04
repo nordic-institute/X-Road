@@ -166,7 +166,8 @@ class DataspaceParticipantLifecycleConvergenceTest {
         var didAuthority = new DataspaceDidAuthority(ownSecurityServerResolver, adminServiceProperties);
         provisioningService = new DataspaceProvisioningService(adminServiceProperties, identityHubClient,
                 controlPlaneClient, clientRepository, ownSecurityServerResolver, dsParticipantRepository,
-                globalConfProvider, didAuthority);
+                globalConfProvider, didAuthority,
+                new IdentityHubHostResolver(adminServiceProperties, ownSecurityServerResolver));
         worker = new DataspaceParticipantProvisioningWorker(provisioningService, readinessPredicates,
                 new DataspaceParticipantBindingService(dsParticipantRepository, didAuthority), adminServiceProperties,
                 publicationStage);
