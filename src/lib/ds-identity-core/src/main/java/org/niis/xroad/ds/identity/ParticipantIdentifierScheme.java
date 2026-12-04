@@ -87,9 +87,9 @@ public class ParticipantIdentifierScheme {
 
     private static final String SEGMENT_SEPARATOR = ":";
 
-    /** did:web's fixed escapes for the authority's port separator and IPv6 literal brackets. */
-    private static final Map<Character, String> HOST_ESCAPES_BY_CHAR = Map.of(':', "3A", '[', "5B", ']', "5D");
-    private static final Map<String, Character> HOST_CHARS_BY_ESCAPE = Map.of("3A", ':', "5B", '[', "5D", ']');
+    /** The did:web escape for the authority's port separator. */
+    private static final Map<Character, String> HOST_ESCAPES_BY_CHAR = Map.of(':', "3A");
+    private static final Map<String, Character> HOST_CHARS_BY_ESCAPE = Map.of("3A", ':');
     private static final int HOST_ESCAPE_HEX_LENGTH = 2;
 
     /** Number of segments in a member ctx-id, and in a member DID's payload after {@link #SCHEME_VERSION}. */
@@ -228,6 +228,9 @@ public class ParticipantIdentifierScheme {
         }
 
         String ssHost = decodeHost(segments[DID_HOST_INDEX]);
+        if (DidAuthority.canonicalHostOf(ssHost).isEmpty()) {
+            throw malformed("DID '%s' has host '%s' that is not a valid DID host", did, ssHost);
+        }
         String[] payload = Arrays.copyOfRange(segments, DID_PAYLOAD_START_INDEX, segments.length);
 
         if (payload.length == 1 && SYSTEM_SEGMENT.equals(payload[0])) {
@@ -317,17 +320,16 @@ public class ParticipantIdentifierScheme {
         return XrdRuntimeException.systemException(INVALID_ENCODED_ID, message, args);
     }
 
-    // -- did:web host encoding: the authority's port separator ':' and IPv6 literal brackets become
-    //    percent-escapes ('%3A', '%5B', '%5D' — the only escapes a DID's idchar set allows for
-    //    them), reversed on decode. --
+    // -- did:web host encoding: the authority's port separator ':' becomes a
+    //    percent-escape ('%3A', the only escape a DID's idchar set allows for it), reversed on decode. --
 
     /**
      * Encodes a {@code host} or {@code host:port} authority as a {@code did:web} host segment:
-     * the port separator and IPv6 literal brackets become percent-escapes, everything else must
-     * already be a legal host character.
+     * the port separator becomes a percent-escape, everything else must already be a legal host
+     * character.
      *
      * @param ssHost the authority to encode
-     * @return the encoded {@code did:web} host segment, e.g. {@code %5B2001%3Adb8%3A%3A8%5D%3A7183}
+     * @return the encoded {@code did:web} host segment, e.g. {@code ss0.example.org%3A7183}
      * @throws XrdRuntimeException if the authority contains a character that is neither a host
      *                             character nor escapable
      */

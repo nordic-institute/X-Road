@@ -140,9 +140,16 @@ class IdentityHubHostResolverTest {
     }
 
     @Test
-    void bracketsAnIpv6RegisteredAddress() {
-        assertThat(resolver(null, new OwnAddress.Registered(SERVER_ID, "2001:DB8::1")).resolve())
-                .contains("[2001:db8::1]");
+    void refusesAnIpv6RegisteredAddressAndAnIpv6ConfiguredUrl() {
+        var registered = resolver(null, new OwnAddress.Registered(SERVER_ID, "2001:db8::1"));
+        var configured = resolver("https://[2001:db8::1]:7183", NOT_REGISTERED);
+
+        assertThatThrownBy(registered::resolve)
+                .isInstanceOfSatisfying(XrdRuntimeException.class,
+                        e -> assertThat(e.getErrorCode()).isEqualTo(VALIDATION_ERROR.code()));
+        assertThatThrownBy(configured::resolve)
+                .isInstanceOfSatisfying(XrdRuntimeException.class,
+                        e -> assertThat(e.getErrorCode()).isEqualTo(VALIDATION_ERROR.code()));
     }
 
     @Test

@@ -160,8 +160,6 @@ class SubmittedDidResolverTest {
         "did:web:xrd-ss1%3A7183:v1:TEST:GOV:1234, https://xrd-ss1:7183/v1/TEST/GOV/1234/did.json",
         "did:web:xrd-ss1%3A7183:v1:system, https://xrd-ss1:7183/v1/system/did.json",
         "did:web:xrd-ss1:v1:TEST:GOV:1234, https://xrd-ss1/v1/TEST/GOV/1234/did.json",
-        "did:web:%5B2001%3Adb8%3A%3A8%5D%3A7183:v1:DEV:COM:222, https://[2001:db8::8]:7183/v1/DEV/COM/222/did.json",
-        "did:web:%5B2001%3A0db8%3A%3A0008%5D%3A7183:v1:DEV:COM:222, https://[2001:db8::8]:7183/v1/DEV/COM/222/did.json",
         "did:web:xrd-ss1%3A7183:v1:DEV%20X:COM:222, https://xrd-ss1:7183/v1/DEV%20X/COM/222/did.json",
         "did:web:xrd-ss1%3A7183:v1:DEV%C3%A9:COM:222, https://xrd-ss1:7183/v1/DEV%C3%A9/COM/222/did.json"})
     void anXRoadDidIsFetchedFromItsHostPortAndPath(String did, String expectedUrl) throws Exception {
@@ -204,6 +202,8 @@ class SubmittedDidResolverTest {
         "did:web:xrd-ss1%252Eexample%3A7183:v1:DEV:COM:222",
         "did:web:%2541%3A7183:v1:DEV:COM:222",
         "did:web:b\u00fccher.example:v1:DEV:COM:222",
+        "did:web:%5B2001%3Adb8%3A%3A8%5D%3A7183:v1:DEV:COM:222",
+        "did:web:2001%3Adb8%3A%3A8%3A7183:v1:DEV:COM:222",
         "did:web:xrd-cs%3A6183:issuer",
         "did:web:xrd-ss1%3A7183",
         "did:web:xrd-ss1%3A7183:v2:TEST:GOV:1234",
