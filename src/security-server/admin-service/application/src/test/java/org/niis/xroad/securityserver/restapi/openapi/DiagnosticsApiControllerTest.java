@@ -705,7 +705,7 @@ public class DiagnosticsApiControllerTest extends AbstractApiControllerTestConte
     }
 
     @Test
-    public void systemAdministratorCanRunTheConnectionTest() throws IOException {
+    public void systemAdministratorCanRunTheConnectionTest() throws Exception {
         actAs(Role.XROAD_SYSTEM_ADMINISTRATOR);
         KeyManager keyManager = mock(KeyManager.class);
         when(vaultKeyProvider.getKeyManager()).thenReturn(keyManager);
