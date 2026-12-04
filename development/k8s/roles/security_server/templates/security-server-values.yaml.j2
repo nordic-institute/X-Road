@@ -186,10 +186,15 @@ services:
 {% for svc in ['ds-control-plane', 'ds-identity-hub', 'ds-issuer-service'] %}
   {{ svc }}:
     replicas: 1
-{# Only ds-identity-hub needs a service-specific env entry (public DID hostname). #}
+{# ds-identity-hub needs the public DID hostname; ds-control-plane's e2e-only revocation-cache
+   validity override. Neither condition applies to the same svc, so each is its own env: block. #}
 {% if ds_tls and svc == 'ds-identity-hub' %}
     env:
       EDC_IH_DID_PUBLIC_HOSTNAME: "{{ ds_serverproxy_host }}"
+{% endif %}
+{% if svc == 'ds-control-plane' and (ds_control_plane_revocation_cache_validity | default('')) | length > 0 %}
+    env:
+      EDC_IAM_CREDENTIAL_REVOCATION_CACHE_VALIDITY: "{{ ds_control_plane_revocation_cache_validity }}"
 {% endif %}
 {% endfor %}
 {% if softtoken_signer_enabled | default(false) | bool %}
