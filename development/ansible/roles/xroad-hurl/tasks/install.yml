@@ -9,12 +9,57 @@
     state: directory
     mode: "0755"
 
-- name: Download and extract Hurl
+- name: Detect an extracted Hurl
+  stat:
+    path: "{{ hurl_install_dir }}/{{ hurl_dirname }}"
+  register: hurl_extracted
+
+- name: Select the Hurl download source
+  set_fact:
+    hurl_use_mirror: >-
+      {{ (github_mirror_url | default('') | length > 0)
+      and (package_mirror_user | default('') | length > 0)
+      and (lookup('env', 'XROAD_MIRROR_TOKEN') | length > 0) }}
+  no_log: true
+  when: not hurl_extracted.stat.exists
+
+- name: Set the Hurl download base URL
+  set_fact:
+    hurl_base_url: "{{ (github_mirror_url | regex_replace('/+$', '')) if hurl_use_mirror | bool else 'https://github.com' }}"
+  when: not hurl_extracted.stat.exists
+
+- name: Report the Hurl download source
+  debug:
+    msg: "Hurl downloads from {{ hurl_base_url | urlsplit('hostname') }}"
+  when: not hurl_extracted.stat.exists
+
+- name: Download Hurl
+  get_url:
+    url: "{{ hurl_base_url }}/Orange-OpenSource/hurl/releases/download/{{ hurl_version }}/{{ hurl_dirname }}.tar.gz"
+    dest: "/tmp/{{ hurl_dirname }}.tar.gz"
+    mode: "0644"
+    url_username: "{{ package_mirror_user if hurl_use_mirror | bool else omit }}"
+    url_password: "{{ lookup('env', 'XROAD_MIRROR_TOKEN') if hurl_use_mirror | bool else omit }}"
+    force_basic_auth: "{{ hurl_use_mirror | bool }}"
+  no_log: true
+  register: hurl_download
+  retries: 3
+  delay: 15
+  until: hurl_download is succeeded
+  when: not hurl_extracted.stat.exists
+
+- name: Extract Hurl
   unarchive:
-    src: "https://github.com/Orange-OpenSource/hurl/releases/download/{{ hurl_version }}/{{ hurl_dirname }}.tar.gz"
+    src: "/tmp/{{ hurl_dirname }}.tar.gz"
     dest: "{{ hurl_install_dir }}"
     remote_src: true
     creates: "{{ hurl_install_dir }}/{{ hurl_dirname }}"
+  when: not hurl_extracted.stat.exists
+
+- name: Remove the Hurl tarball
+  file:
+    path: "/tmp/{{ hurl_dirname }}.tar.gz"
+    state: absent
 
 - name: Put the hurl command on the PATH
   file:
