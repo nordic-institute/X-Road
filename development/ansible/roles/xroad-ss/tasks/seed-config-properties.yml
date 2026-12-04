@@ -95,6 +95,18 @@
   loop_control:
     label: "{{ item.key }}"
 
+- name: seed the serverconf cache period
+  become: true
+  command:
+    argv:
+      - /usr/share/xroad/scripts/db_property.sh
+      - set
+      - xroad.common-server-conf.cache-period
+      - "{{ xroad_server_conf_cache_period }}"
+      - --yes
+  when: xroad_server_conf_cache_period is defined
+  changed_when: true
+
 # Package postinst starts these before the seed exists, and XRoadConfigBuilder
 # resolves every registered key once at process start (DefaultXRoadConfig does
 # not reread) — restart so they pick up the seeded rows.
@@ -107,3 +119,4 @@
     - xroad-proxy-ui-api
     - xroad-ds-control-plane
     - xroad-ds-identity-hub
+    - xroad-monitor

@@ -177,6 +177,9 @@
     xroad_host_extra_dns_san: "{{ ',DNS:' + inventory_hostname if xroad_host_fqdn != inventory_hostname else '' }}"
     xroad_tls_hostname: "{{ xroad_host_fqdn }}"
     xroad_tls_alt_names: "IP:{{ ansible_facts['default_ipv4']['address'] }},DNS:{{ xroad_host_fqdn }}{{ xroad_host_extra_dns_san }}"
+    # Same timers as the compose e2e stack (compose.e2e.yaml).
+    xroad_server_conf_cache_period: 2
+    xroad_configuration_update_interval: 10
   vars_files:
     # ss_database.yml consumed by xroad-ss postinstall (enable_postgres_remote_access, pg_remote_dev_cidrs)
     - vars_files/ss_database.yml
