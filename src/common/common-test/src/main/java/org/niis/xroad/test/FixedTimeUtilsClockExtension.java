@@ -38,7 +38,6 @@ import java.lang.reflect.AnnotatedElement;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
-import java.util.Optional;
 
 /**
  * Applies {@link FixedTimeUtilsClock}: fixes the {@code TimeUtils} clock when a class or method scope starts and
@@ -49,11 +48,11 @@ public class FixedTimeUtilsClockExtension
 
     private static final ExtensionContext.Namespace NAMESPACE =
             ExtensionContext.Namespace.create(FixedTimeUtilsClockExtension.class);
-    private static final String RESTORE_KEY = "restoreClock";
+    private static final String PREVIOUS_CLOCK_KEY = "previousClock";
 
     @Override
     public void beforeAll(ExtensionContext context) {
-        fixClock(context, context.getTestClass());
+        fixClock(context, context.getRequiredTestClass());
     }
 
     @Override
@@ -63,7 +62,7 @@ public class FixedTimeUtilsClockExtension
 
     @Override
     public void beforeEach(ExtensionContext context) {
-        fixClock(context, context.getTestMethod());
+        fixClock(context, context.getRequiredTestMethod());
     }
 
     @Override
@@ -71,23 +70,16 @@ public class FixedTimeUtilsClockExtension
         restoreClock(context);
     }
 
-    private static void fixClock(ExtensionContext context, Optional<? extends AnnotatedElement> element) {
+    private static void fixClock(ExtensionContext context, AnnotatedElement element) {
         AnnotationSupport.findAnnotation(element, FixedTimeUtilsClock.class).ifPresent(annotation -> {
-            context.getStore(NAMESPACE).put(RESTORE_KEY, new ClockRestore(TimeUtils.getClock()));
+            context.getStore(NAMESPACE).put(PREVIOUS_CLOCK_KEY, TimeUtils.getClock());
             TimeUtils.setClock(Clock.fixed(Instant.parse(annotation.value()), ZoneOffset.UTC));
         });
     }
 
     private static void restoreClock(ExtensionContext context) {
-        ClockRestore restore = context.getStore(NAMESPACE).remove(RESTORE_KEY, ClockRestore.class);
-        if (restore != null) {
-            restore.close();
-        }
-    }
-
-    private record ClockRestore(Clock previous) implements AutoCloseable {
-        @Override
-        public void close() {
+        Clock previous = context.getStore(NAMESPACE).remove(PREVIOUS_CLOCK_KEY, Clock.class);
+        if (previous != null) {
             TimeUtils.setClock(previous);
         }
     }

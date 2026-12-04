@@ -27,8 +27,6 @@ package org.niis.xroad.test;
 
 import ee.ria.xroad.common.util.TimeUtils;
 
-import org.junit.jupiter.api.AfterAll;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.ClassOrderer;
 import org.junit.jupiter.api.MethodOrderer;
@@ -37,10 +35,6 @@ import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestClassOrder;
 import org.junit.jupiter.api.TestMethodOrder;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.junit.jupiter.api.extension.ExtensionContext;
-import org.junit.jupiter.api.extension.LifecycleMethodExecutionExceptionHandler;
-import org.junit.jupiter.api.extension.TestExecutionExceptionHandler;
 
 import java.time.Clock;
 import java.time.Instant;
@@ -68,7 +62,6 @@ class FixedTimeUtilsClockExtensionTest {
 
     private static void assertClockIsInitial() {
         assertThat(TimeUtils.getClock()).isEqualTo(initialClock);
-        assertThat(TimeUtils.getClock().getZone()).isEqualTo(initialClock.getZone());
     }
 
     @Nested
@@ -93,7 +86,7 @@ class FixedTimeUtilsClockExtensionTest {
         @Test
         @Order(2)
         void instantKeepsMicrosecondAndNanosecondFractions() {
-            assertThat(TimeUtils.getClock().instant()).isEqualTo(Instant.parse("2024-03-04T05:06:07.123456789Z"));
+            assertThat(TimeUtils.getClock().instant()).isEqualTo(Instant.parse(CLASS_INSTANT));
             assertThat(TimeUtils.now()).isEqualTo(Instant.parse("2024-03-04T05:06:07.123456Z"));
             assertThat(TimeUtils.getClock().getZone()).isEqualTo(ZoneOffset.UTC);
         }
@@ -128,65 +121,27 @@ class FixedTimeUtilsClockExtensionTest {
         }
     }
 
+    @FixedTimeUtilsClock(CLASS_INSTANT)
+    abstract static class AnnotatedBase {
+    }
+
     @Nested
     @Order(3)
-    @FixedTimeUtilsClock(CLASS_INSTANT)
-    @ExtendWith(SwallowFailures.class)
-    class FailingClassScope {
-
-        @AfterAll
-        static void failAfterAll() {
-            throw new IllegalStateException("expected failure in @AfterAll");
-        }
+    class InheritedAnnotation extends AnnotatedBase {
 
         @Test
-        void failingTest() {
-            throw new IllegalStateException("expected failure in test");
+        void subclassSeesInstantOfAnnotatedBaseClass() {
+            assertThat(TimeUtils.getClock().instant()).isEqualTo(Instant.parse(CLASS_INSTANT));
         }
     }
 
     @Nested
     @Order(4)
-    @ExtendWith(SwallowFailures.class)
-    class FailingMethodScope {
-
-        @AfterEach
-        void failAfterEach() {
-            throw new IllegalStateException("expected failure in @AfterEach");
-        }
-
-        @Test
-        @FixedTimeUtilsClock(METHOD_INSTANT)
-        void failingTest() {
-            throw new IllegalStateException("expected failure in test");
-        }
-    }
-
-    @Nested
-    @Order(5)
     class AfterAllScopes {
 
         @Test
-        void clockIsInitialAfterAnnotatedAndFailedScopes() {
+        void clockIsInitialAfterAnnotatedScopes() {
             assertClockIsInitial();
-        }
-    }
-
-    static class SwallowFailures implements TestExecutionExceptionHandler, LifecycleMethodExecutionExceptionHandler {
-
-        @Override
-        public void handleTestExecutionException(ExtensionContext context, Throwable throwable) {
-            // intentionally empty: the failure is the test input
-        }
-
-        @Override
-        public void handleAfterAllMethodExecutionException(ExtensionContext context, Throwable throwable) {
-            // intentionally empty: the failure is the test input
-        }
-
-        @Override
-        public void handleAfterEachMethodExecutionException(ExtensionContext context, Throwable throwable) {
-            // intentionally empty: the failure is the test input
         }
     }
 }

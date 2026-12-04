@@ -37,6 +37,8 @@ import java.lang.annotation.Target;
 /**
  * Fixes the {@code TimeUtils} clock at {@link #value()} (UTC) for the annotated test class or method and
  * restores the previous clock when that scope ends. A method annotation overrides the class one.
+ * <p>
+ * Works with JUnit Jupiter only. The clock is JVM-wide, so use the annotation only where tests run sequentially.
  */
 @Documented
 @Inherited
