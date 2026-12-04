@@ -26,6 +26,7 @@
  */
 package org.niis.xroad.ss.test.api;
 
+import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
 import org.niis.xroad.test.apitest.core.config.ApiTestCoreProperties;
 import org.niis.xroad.test.apitest.core.container.BaseComposeSetup;
@@ -33,13 +34,18 @@ import org.testcontainers.containers.ComposeContainer;
 import org.testcontainers.utility.MountableFile;
 
 import java.io.File;
+import java.io.FileInputStream;
+import java.util.Properties;
 
-
+import static org.testcontainers.containers.wait.strategy.Wait.forHealthcheck;
 import static org.testcontainers.containers.wait.strategy.Wait.forListeningPort;
+import static org.testcontainers.containers.wait.strategy.Wait.forLogMessage;
 
 @Slf4j
 @SuppressWarnings("checkstyle:magicnumber")
 public class SsApiTestContainerSetup extends BaseComposeSetup {
+
+    private static final String JETTY_STARTED_LOG_PATTERN = ".*Started X-Road Jetty Service.*\\n";
 
     public static final String SIGNER = "signer";
     public static final String CONFIGURATION_CLIENT = "configuration-client";
@@ -50,6 +56,8 @@ public class SsApiTestContainerSetup extends BaseComposeSetup {
     public static final String DB_SERVERCONF = "db-serverconf";
     public static final String DB_MESSAGELOG = "db-messagelog";
     public static final String DB_DS_ISSUER_SERVICE = "db-ds-issuer-service";
+    public static final String DB_DS_IDENTITY_HUB = "db-ds-identity-hub";
+    public static final String DB_CENTERUI_STUB = "db-centerui-stub";
     public static final String OP_MONITOR = "op-monitor";
     public static final String NGINX = "nginx";
     public static final String OPENBAO = "openbao";
@@ -62,6 +70,9 @@ public class SsApiTestContainerSetup extends BaseComposeSetup {
     private static final String COMPOSE_SS_FILE = "compose.main.yaml";
     private static final String COMPOSE_API_FILE = "compose.api.yaml";
     private static final String COMPOSE_API_DS_FILE = "compose.api.ds.yaml";
+    private static final String ENV_FILE = ".env";
+    private static final String OPENBAO_TOKEN_KEY = "XROAD_SECRET_STORE_TOKEN";
+    private static final String CENTERUI_STUB_DB_PASSWORD_KEY = "CENTERUI_STUB_DB_PASSWORD";
 
     public SsApiTestContainerSetup(ApiTestCoreProperties coreProperties) {
         super(coreProperties);
@@ -87,8 +98,23 @@ public class SsApiTestContainerSetup extends BaseComposeSetup {
                 .withExposedService(UI, Port.UI, forListeningPort())
                 .withExposedService(DB_SERVERCONF, Port.DB, forListeningPort())
                 .withExposedService(DB_MESSAGELOG, Port.DB, forListeningPort())
-                .withExposedService(DS_ISSUER_SERVICE, Port.QUARKUS_HEALTH, forListeningPort())
+                // .forPorts(...) scopes the liveness check to this port alone: with no explicit ports,
+                // HostPortWaitStrategy checks every port this service exposes, including the statuslist
+                // one below, which the next wait strategy deliberately does not gate stack start on.
+                .withExposedService(DS_ISSUER_SERVICE, Port.QUARKUS_HEALTH,
+                        forListeningPort().forPorts(Port.QUARKUS_HEALTH))
+                // Not forListeningPort(): the statuslist HTTPS connector stays closed until onPostStart's
+                // seeder stores the connector TLS certificate, which runs after this wait would need to pass.
+                .withExposedService(DS_ISSUER_SERVICE, Port.STATUSLIST,
+                        forLogMessage(JETTY_STARTED_LOG_PATTERN, 1))
+                .withExposedService(DS_ISSUER_SERVICE, Port.DS_ISSUER_SERVICE_DID,
+                        forLogMessage(JETTY_STARTED_LOG_PATTERN, 1))
+                .withExposedService(DB_CENTERUI_STUB, Port.DB, forListeningPort())
+                .withExposedService(DB_DS_IDENTITY_HUB, Port.DB, forListeningPort())
                 .withExposedService(TESTCA, Port.TEST_CA, forListeningPort())
+                .withExposedService(OPENBAO, Port.OPENBAO, forHealthcheck())
+                .withExposedService(DS_IDENTITY_HUB, Port.DS_RPC, forListeningPort().forPorts(Port.DS_RPC))
+                .withExposedService(DS_ISSUER_SERVICE, Port.DS_RPC, forListeningPort().forPorts(Port.DS_RPC))
                 .withLogConsumer(UI, createLogConsumer(UI))
                 .withLogConsumer(PROXY, createLogConsumer(PROXY))
                 .withLogConsumer(SIGNER, createLogConsumer(SIGNER))
@@ -132,6 +158,36 @@ public class SsApiTestContainerSetup extends BaseComposeSetup {
     public String containerLogs(String serviceName) {
         return env.getContainerByServiceName(serviceName).orElseThrow(
                 () -> new IllegalStateException("Container not found: " + serviceName)).getLogs();
+    }
+
+    /**
+     * Returns the dev OpenBao token the stack's services were started with, read from the generated
+     * {@code .env} resource {@code intTestComposeEnv} populates the compose stack from.
+     */
+    public String openBaoDevToken() {
+        return envValue(OPENBAO_TOKEN_KEY);
+    }
+
+    /**
+     * Returns the stub Central Server database's superuser password, read from the same generated
+     * {@code .env} resource the compose file takes it from.
+     */
+    public String centeruiStubDbPassword() {
+        return envValue(CENTERUI_STUB_DB_PASSWORD_KEY);
+    }
+
+    @SneakyThrows
+    private String envValue(String key) {
+        var envFile = new File(coreProperties.resourceDir() + ENV_FILE);
+        var envProperties = new Properties();
+        try (var in = new FileInputStream(envFile)) {
+            envProperties.load(in);
+        }
+        var value = envProperties.getProperty(key);
+        if (value == null) {
+            throw new IllegalStateException(key + " not found in " + envFile);
+        }
+        return value;
     }
 
     /**
