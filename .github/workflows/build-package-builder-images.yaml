@@ -166,7 +166,7 @@ jobs:
           cat >> $GITHUB_STEP_SUMMARY << EOF
           # Package Builder Images Build
 
-          **Trigger:** ${{ github.event_name }}
+          **Trigger:** ${GITHUB_EVENT_NAME}
           **Branch/Tag:** ${GITHUB_REF_NAME}
           **Version Tag:** \`${TAG}\`
           **Registry:** \`${REGISTRY}/${REPO_LOWERCASE}\`
