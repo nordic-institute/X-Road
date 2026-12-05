@@ -45,9 +45,10 @@ class DiagnosticRestRequestEncoderTest {
 
         var path = DiagnosticRestRequestEncoder.listMethodsPath(target);
 
-        assertThat(path).isEqualTo("/r1/I" + SPECIAL_ENCODED + "/C" + SPECIAL_ENCODED + "/M" + SPECIAL_ENCODED
-                + "/S" + SPECIAL_ENCODED + "/listMethods");
-        assertThat(path).doesNotContain("?", "#");
+        assertThat(path)
+                .isEqualTo("/r1/I" + SPECIAL_ENCODED + "/C" + SPECIAL_ENCODED + "/M" + SPECIAL_ENCODED
+                        + "/S" + SPECIAL_ENCODED + "/listMethods")
+                .doesNotContain("?", "#");
     }
 
     @Test
