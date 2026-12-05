@@ -51,10 +51,10 @@ class DiagnosticRestRequestEncoder {
         if (targetClientId.getSubsystemCode() == null) {
             throw XrdRuntimeException.systemException(INVALID_REQUEST, "Target client subsystem is required");
         }
-        return "/r%d/%s/listMethods".formatted(RestMessage.PROTOCOL_VERSION, headerValue(targetClientId));
+        return "/r%d/%s/listMethods".formatted(RestMessage.PROTOCOL_VERSION, encodeId(targetClientId));
     }
 
-    String headerValue(XRoadId id) {
+    String encodeId(XRoadId id) {
         return Stream.concat(Stream.of(id.getXRoadInstance()), Arrays.stream(id.getFieldsForStringFormat()))
                 .filter(Objects::nonNull)
                 .map(DiagnosticRestRequestEncoder::encodePart)

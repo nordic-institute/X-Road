@@ -29,6 +29,7 @@ import ee.ria.xroad.common.DiagnosticStatus;
 import ee.ria.xroad.common.identifier.ClientId;
 import ee.ria.xroad.common.identifier.SecurityServerId;
 
+import com.sun.net.httpserver.HttpHandler;
 import com.sun.net.httpserver.HttpServer;
 import org.apache.http.StatusLine;
 import org.apache.http.client.methods.CloseableHttpResponse;
@@ -66,6 +67,7 @@ import org.niis.xroad.signer.protocol.dto.KeyUsageInfo;
 
 import javax.net.ssl.KeyManager;
 
+import java.io.IOException;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.nio.channels.UnresolvedAddressException;
@@ -368,12 +370,9 @@ class DiagnosticConnectionServiceTest {
     }
 
     @Test
-    void getOtherSecurityServerStatusWithRestSendsEncodedPathAndHeaders() throws Exception {
+    void getOtherSecurityServerStatusWithRestSendsNoQueryAndNoFragment() throws Exception {
         var special = "a/b?c#d%e f";
-        var encoded = "a%2Fb%3Fc%23d%25e%20f";
-        var client = ClientId.Conf.create("CI" + special, "CC" + special, "CM" + special, "CS" + special);
         var target = ClientId.Conf.create("TI" + special, "TC" + special, "TM" + special, "TS" + special);
-        var securityServer = SecurityServerId.Conf.create("SI" + special, "SC" + special, "SM" + special, "SS" + special);
         CloseableHttpClient httpClient = mock(CloseableHttpClient.class);
         CloseableHttpResponse httpResponse = mock(CloseableHttpResponse.class);
         StatusLine statusLine = mock(StatusLine.class);
@@ -394,20 +393,14 @@ class DiagnosticConnectionServiceTest {
             doReturn(builder).when(builder).disableRedirectHandling();
             doReturn(httpClient).when(builder).build();
 
-            var status = service.getOtherSecurityServerStatus(ServiceProtocolType.REST, client, target, securityServer);
+            var status = service.getOtherSecurityServerStatus(ServiceProtocolType.REST, CLIENT_ID, target, SECURITY_SERVER_ID);
 
             assertThat(status.getStatus()).isEqualTo(DiagnosticStatus.OK);
         }
 
         HttpGet sent = requestCaptor.getValue();
-        assertThat(sent.getURI().getRawPath()).isEqualTo("/r1/TI" + encoded + "/TC" + encoded + "/TM" + encoded
-                + "/TS" + encoded + "/listMethods");
         assertThat(sent.getURI().getRawQuery()).isNull();
         assertThat(sent.getURI().getRawFragment()).isNull();
-        assertThat(sent.getFirstHeader("X-Road-Client").getValue())
-                .isEqualTo("CI" + encoded + "/CC" + encoded + "/CM" + encoded + "/CS" + encoded);
-        assertThat(sent.getFirstHeader("X-Road-Security-Server").getValue())
-                .isEqualTo("SI" + encoded + "/SC" + encoded + "/SM" + encoded + "/SS" + encoded);
     }
 
     @Test
@@ -497,21 +490,14 @@ class DiagnosticConnectionServiceTest {
     @Test
     void getOtherSecurityServerStatusWithRestAndRedirectThenReturnStatusAndSendOneRequest() throws Exception {
         var requestCount = new AtomicInteger();
-        HttpServer stub = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
-        stub.createContext("/", exchange -> {
+        HttpServer stub = startStub(exchange -> {
             requestCount.incrementAndGet();
             exchange.getResponseHeaders().add("Location", "/followed");
             exchange.sendResponseHeaders(302, -1);
             exchange.close();
         });
-        stub.start();
         try {
-            KeyManager keyManager = mock(KeyManager.class);
-            when(vaultKeyProvider.getKeyManager()).thenReturn(keyManager);
-            when(adminServiceProperties.getProxyServerUrl())
-                    .thenReturn("http://" + stub.getAddress().getHostString() + ":" + stub.getAddress().getPort());
-            when(adminServiceProperties.getProxyServerConnectTimeout()).thenReturn(5000);
-            when(adminServiceProperties.getProxyServerSocketTimeout()).thenReturn(5000);
+            pointProxyAt(stub);
 
             var status = service.getOtherSecurityServerStatus(ServiceProtocolType.REST, CLIENT_ID, TARGET_CLIENT_ID,
                     SECURITY_SERVER_ID);
@@ -526,35 +512,48 @@ class DiagnosticConnectionServiceTest {
     }
 
     @Test
-    void getOtherSecurityServerStatusWithRestSendsEncodedPathAndClientHeaderAsReceivedByServer() throws Exception {
-        var received = new AtomicReference<String>();
+    void getOtherSecurityServerStatusWithRestSendsEncodedPathAndHeadersAsReceivedByServer() throws Exception {
+        var receivedPath = new AtomicReference<String>();
         var receivedClientHeader = new AtomicReference<String>();
-        HttpServer stub = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
-        stub.createContext("/", exchange -> {
-            received.set(exchange.getRequestURI().getRawPath());
+        var receivedSecurityServerHeader = new AtomicReference<String>();
+        HttpServer stub = startStub(exchange -> {
+            receivedPath.set(exchange.getRequestURI().getRawPath());
             receivedClientHeader.set(exchange.getRequestHeaders().getFirst("X-Road-Client"));
+            receivedSecurityServerHeader.set(exchange.getRequestHeaders().getFirst("X-Road-Security-Server"));
             exchange.sendResponseHeaders(200, -1);
             exchange.close();
         });
-        stub.start();
         try {
-            KeyManager keyManager = mock(KeyManager.class);
-            when(vaultKeyProvider.getKeyManager()).thenReturn(keyManager);
-            when(adminServiceProperties.getProxyServerUrl())
-                    .thenReturn("http://" + stub.getAddress().getHostString() + ":" + stub.getAddress().getPort());
-            when(adminServiceProperties.getProxyServerConnectTimeout()).thenReturn(5000);
-            when(adminServiceProperties.getProxyServerSocketTimeout()).thenReturn(5000);
-            var client = ClientId.Conf.create("DEV", "COM", "222/?#% x", "..");
-            var target = ClientId.Conf.create("DEV", ".", "222 a/b?c#d%e", "MANAGEMENT");
+            pointProxyAt(stub);
+            var client = ClientId.Conf.create("DEV", "COM", "222/?#% x", "MANAGEMENT");
+            var target = ClientId.Conf.create("DEV", ".", "222 a/b?c#d%e", "..");
+            var securityServer = SecurityServerId.Conf.create("DEV", "COM", "222/?#% x", "SS/?#% 0");
 
-            var status = service.getOtherSecurityServerStatus(ServiceProtocolType.REST, client, target, SECURITY_SERVER_ID);
+            var status = service.getOtherSecurityServerStatus(ServiceProtocolType.REST, client, target, securityServer);
 
             assertThat(status.getStatus()).isEqualTo(DiagnosticStatus.OK);
-            assertThat(received).hasValue("/r1/DEV/%2E/222%20a%2Fb%3Fc%23d%25e/MANAGEMENT/listMethods");
-            assertThat(receivedClientHeader).hasValue("DEV/COM/222%2F%3F%23%25%20x/%2E%2E");
+            assertThat(receivedPath).hasValue("/r1/DEV/%2E/222%20a%2Fb%3Fc%23d%25e/%2E%2E/listMethods");
+            assertThat(receivedClientHeader).hasValue("DEV/COM/222%2F%3F%23%25%20x/MANAGEMENT");
+            assertThat(receivedSecurityServerHeader).hasValue("DEV/COM/222%2F%3F%23%25%20x/SS%2F%3F%23%25%200");
         } finally {
             stub.stop(0);
         }
+    }
+
+    private HttpServer startStub(HttpHandler handler) throws IOException {
+        HttpServer stub = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
+        stub.createContext("/", handler);
+        stub.start();
+        return stub;
+    }
+
+    private void pointProxyAt(HttpServer stub) {
+        KeyManager keyManager = mock(KeyManager.class);
+        when(vaultKeyProvider.getKeyManager()).thenReturn(keyManager);
+        when(adminServiceProperties.getProxyServerUrl())
+                .thenReturn("http://" + stub.getAddress().getHostString() + ":" + stub.getAddress().getPort());
+        when(adminServiceProperties.getProxyServerConnectTimeout()).thenReturn(5000);
+        when(adminServiceProperties.getProxyServerSocketTimeout()).thenReturn(5000);
     }
 
     @Test

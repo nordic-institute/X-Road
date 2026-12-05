@@ -353,8 +353,8 @@ public class DiagnosticConnectionService {
                 + DiagnosticRestRequestEncoder.listMethodsPath(targetClientId)));
         request.setProtocolVersion(org.apache.http.HttpVersion.HTTP_1_1);
         request.addHeader("accept", "application/json");
-        request.addHeader(HEADER_SECURITY_SERVER, DiagnosticRestRequestEncoder.headerValue(securityServerId));
-        request.addHeader(HEADER_CLIENT_ID, DiagnosticRestRequestEncoder.headerValue(clientId));
+        request.addHeader(HEADER_SECURITY_SERVER, DiagnosticRestRequestEncoder.encodeId(securityServerId));
+        request.addHeader(HEADER_CLIENT_ID, DiagnosticRestRequestEncoder.encodeId(clientId));
         return request;
     }
 

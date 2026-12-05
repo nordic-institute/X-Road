@@ -104,6 +104,16 @@ class DiagnosticRestReplyMapperTest {
     }
 
     @Test
+    void xRoadErrorWithNullMessageHasNoMetadata() {
+        var status = DiagnosticRestReplyMapper.toConnectionStatus(500, "server.serverproxy.access_denied",
+                () -> "{\"type\":\"server.serverproxy.access_denied\",\"message\":null}");
+
+        assertThat(status.getStatus()).isEqualTo(DiagnosticStatus.ERROR);
+        assertThat(status.getErrorCode()).isEqualTo("server.serverproxy.access_denied");
+        assertThat(status.getErrorMetadata()).isEmpty();
+    }
+
+    @Test
     void blankXRoadErrorHeaderIgnoresBody() {
         var status = DiagnosticRestReplyMapper.toConnectionStatus(500, "  ",
                 () -> "{\"type\":\"" + MARKER + "\",\"message\":\"" + MARKER + "\"}");

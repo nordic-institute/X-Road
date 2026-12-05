@@ -57,9 +57,10 @@ class DiagnosticRestReplyMapper {
         if (httpStatus == HttpStatus.SC_OK) {
             return ConnectionStatus.ok();
         }
-        return Optional.ofNullable(xRoadErrorHeader)
-                .filter(StringUtils::isNotBlank)
-                .flatMap(_ -> parseXRoadError(body.get()))
+        Optional<ConnectionStatus> xRoadError = StringUtils.isNotBlank(xRoadErrorHeader)
+                ? parseXRoadError(body.get())
+                : Optional.empty();
+        return xRoadError
                 .orElseGet(() -> ConnectionStatus.error(SERVICE_RESPONSE_ERROR.code(), List.of(String.valueOf(httpStatus))));
     }
 
@@ -73,7 +74,8 @@ class DiagnosticRestReplyMapper {
             if (StringUtils.isBlank(type)) {
                 return Optional.empty();
             }
-            List<String> metadata = json.has("message") ? List.of(json.get("message").asString()) : List.of();
+            String message = json.path("message").asString("");
+            List<String> metadata = StringUtils.isBlank(message) ? List.of() : List.of(message);
             return Optional.of(ConnectionStatus.error(type, metadata));
         } catch (JacksonException _) {
             return Optional.empty();
