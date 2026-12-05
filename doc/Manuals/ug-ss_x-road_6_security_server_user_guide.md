@@ -150,7 +150,7 @@ Doc. ID: UG-SS
 | 23.11.2026 | 2.119   | Restructured chapter [15](#15-operational-monitoring)                                                                                                                                                                                                                                                                                                                                                      | Eneli Reimets        |
 | 30.11.2026 | 2.120   | Corrected the file name of the management UI and REST API log in [17 Logs and System Services](#17-logs-and-system-services)                                                                                                                                                                                                                                                                               | Justas Samuolis      |
 | 01.12.2026 | 2.121   | Added chapter [27](#27-dataspace-publication) on publication states, host and mismatch status and re-identification, and the effect of an address change on the published values in section [10.1](#101-managing-the-security-server-address)                                                                                                                                                              | Justas Samuolis      |
-| 04.12.2026 | 2.122   | Updated the access rights of chapter [14](#14-diagnostics)                                                                                                                                                                                                                                                                                                                                                 | Eneli Reimets        |
+| 07.12.2026 | 2.122   | Updated the access rights of chapter [14](#14-diagnostics) and described the view without the connection test right in section [14.3](#143-security-server-connection-testing)                                                                                                                                                                                                                             | Eneli Reimets        |
 ## Table of Contents <!-- omit in toc -->
 
 <!-- toc -->
@@ -2742,6 +2742,8 @@ The page is divided into three logical blocks:
 Each block contains predefined tests that validate communication with the corresponding service. Test results include a status indicator ("Green" or "Red") and a detailed message to assist troubleshooting.
 
 A **Test** button next to each row allows re-running the specific connection test.
+
+A user who does not have the right to run the connection test, for example a [Security Server Observer](#xroad-securityserver-observer), sees only the Central Server block.
 
 ## 14.3.1 Testing the connection to the Central Server
 

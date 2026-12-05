@@ -40,7 +40,7 @@ Doc. ID: IG-XLB
 | 02.03.2026 | 1.31    | Fix broken link                                                                                                          | Petteri Kivimäki            |
 | 22.04.2026 | 1.32    | Remove RHEL 8 and add RHEL 10 support                                                                                    | Eneli Reimets               |
 | 22.05.2026 | 1.33    | Added ACME HTTP challenge port clarification for secondaries                                                             | Mikk-Erik Bachmann          |
-| 04.12.2026 | 1.34    | Listed the secondary node user groups and API key roles for token PIN entry and the connection test                      | Eneli Reimets               |
+| 07.12.2026 | 1.34    | Listed the secondary node user groups and API key roles for token activation and the connection test                     | Eneli Reimets               |
 
 ## Table of Contents
 
@@ -337,15 +337,14 @@ In order to properly set up the data replication, the secondary nodes must be ab
 
    * `xroad-registration-officer`
    * `xroad-service-administrator`
-   * `xroad-system-administrator`
    
-   On a secondary node, these user groups, and the API key roles with the same names, give the following rights:
+   On a secondary node, the following user groups and the matching API key roles (`XROAD_SECURITYSERVER_OBSERVER`, `XROAD_SECURITY_OFFICER` and `XROAD_SYSTEM_ADMINISTRATOR`) give the following rights:
 
    * `xroad-securityserver-observer`: log in to the admin user interface and read the configuration. Every user of the secondary's admin user interface needs this group.
    * `xroad-security-officer`: enter token PIN codes. Keep this group.
-   * `xroad-system-administrator`: run the connection test (`GET /api/v1/diagnostics/other-security-server-status`). Keep this group only for users who run the connection test.
+   * `xroad-system-administrator`: activate tokens and run the connection test (`GET /api/v1/diagnostics/other-security-server-status`).
 
-   After removing these groups, the super user created during the Security Server installation is a member of the `xroad-securityserver-observer` and `xroad-security-officer` groups. Since admin UI users are UNIX users that are members of specific privilege groups, more users can be added to the groups as necessary. Security Server installation scripts detect the node type of existing installations and modify user group creation accordingly. Instead, version upgrades do not overwrite or modify this configuration during Security Server updates.
+   After removing these groups, the super user created during the Security Server installation is a member of the `xroad-securityserver-observer`, `xroad-security-officer` and `xroad-system-administrator` groups. Since admin UI users are UNIX users that are members of specific privilege groups, more users can be added to the groups as necessary. Security Server installation scripts detect the node type of existing installations and modify user group creation accordingly. Instead, version upgrades do not overwrite or modify this configuration during Security Server updates.
 
    For more information on user groups and their effect on admin user interface privileges in the Security Server, see the  Security Server User Guide \[[UG-SS](#13-references)\].
 
