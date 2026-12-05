@@ -2743,7 +2743,7 @@ Each block contains predefined tests that validate communication with the corres
 
 A **Test** button next to each row allows re-running the specific connection test.
 
-A user who does not have the right to run the connection test, for example a [Security Server Observer](#xroad-securityserver-observer), sees only the Central Server block.
+A [Security Server Observer](#xroad-securityserver-observer) sees only the Central Server block.
 
 ## 14.3.1 Testing the connection to the Central Server
 

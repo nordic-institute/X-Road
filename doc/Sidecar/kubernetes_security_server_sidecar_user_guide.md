@@ -25,7 +25,7 @@ Doc. ID: UG-K-SS-SIDECAR
 | 01.09.2025 | 1.15    | Added link to "Enabling ACME Support" from Sidecar user guide | Mikk-Erik Bachmann        |
 | 14.10.2025 | 1.16    | Documented multiple token support for autologin               | Raido Kaju                |
 | 09.09.2026 | 1.17    | Remove the retired slim image                                 | Ričardas Bučiūnas         |
-| 07.12.2026 | 1.18    | Added the groups of the secondary Pod admin user              | Eneli Reimets             |
+| 07.12.2026 | 1.18    | Documented the groups of the secondary Pod admin user         | Eneli Reimets             |
 
 ## License
 
@@ -631,7 +631,7 @@ The manifest has two Kubernetes objects:
 
 The pods have a secrets volume for the public and private SSH keys which are required for the synchronization with the primary pod via SSH.
 
-The secondary pod creates the admin user from `XROAD_ADMIN_USER` and `XROAD_ADMIN_PASSWORD` with only the `xroad-securityserver-observer` group. A user who runs the diagnostics connection test on a secondary pod also needs the `xroad-system-administrator` group. For the rights of the groups on a secondary node, see step 9 in [3.3 Secondary installation](../Manuals/LoadBalancing/ig-xlb_x-road_external_load_balancer_installation_guide.md#33-secondary-installation) of the load balancer installation guide.
+The secondary Pod creates the admin user from `XROAD_ADMIN_USER` and `XROAD_ADMIN_PASSWORD` with only the `xroad-securityserver-observer` group. A user who runs the diagnostics connection test on a secondary Pod also needs the `xroad-system-administrator` group. For the rights of the groups on a secondary node, see step 9 in [3.3 Secondary installation](../Manuals/LoadBalancing/ig-xlb_x-road_external_load_balancer_installation_guide.md#33-secondary-installation) of the load balancer installation guide.
 
 The secondary pods also have a readiness probe, this test will run a healthcheck every 10 seconds. As long as the healthcheck result is not positive, the Pod status will remain in "NotReady" and will not be included in the Load Balancer Service.
 

@@ -341,10 +341,10 @@ In order to properly set up the data replication, the secondary nodes must be ab
    On a secondary node, the following user groups and the matching API key roles (`XROAD_SECURITYSERVER_OBSERVER`, `XROAD_SECURITY_OFFICER` and `XROAD_SYSTEM_ADMINISTRATOR`) give the following rights:
 
    * `xroad-securityserver-observer`: log in to the admin user interface and read the configuration. Every user of the secondary's admin user interface needs this group.
-   * `xroad-security-officer`: enter token PIN codes. Keep this group.
+   * `xroad-security-officer`: enter token PIN codes.
    * `xroad-system-administrator`: activate tokens and run the connection test (`GET /api/v1/diagnostics/other-security-server-status`).
 
-   After removing these groups, the super user created during the Security Server installation is a member of the `xroad-securityserver-observer`, `xroad-security-officer` and `xroad-system-administrator` groups. Since admin UI users are UNIX users that are members of specific privilege groups, more users can be added to the groups as necessary. Security Server installation scripts detect the node type of existing installations and modify user group creation accordingly. Instead, version upgrades do not overwrite or modify this configuration during Security Server updates.
+   After removing these groups, the super user created during the Security Server installation is a member of the `xroad-securityserver-observer`, `xroad-security-officer` and `xroad-system-administrator` groups. Since admin UI users are UNIX users that are members of specific privilege groups, more users can be added to the groups as necessary. Security Server installation scripts detect the node type of existing installations and modify user group creation accordingly. However, an Ubuntu package upgrade adds the super user to these groups again. On RHEL, the `xroad-add-admin-user` command adds the user it is given to these groups. Other users keep their groups.
 
    For more information on user groups and their effect on admin user interface privileges in the Security Server, see the  Security Server User Guide \[[UG-SS](#13-references)\].
 
@@ -355,7 +355,7 @@ In order to properly set up the data replication, the secondary nodes must be ab
 10. Note about API keys and caching.
     If API keys have been created for primary node, those keys are replicated to secondaries, like everything else from `serverconf` database is.
     On the secondary, a key has only the rights that item 9 lists for its roles. All other API calls with the key fail.
-    To read configuration from the secondary, use keys associated with the `xroad-securityserver-observer` role.
+    To read configuration from the secondary, use keys associated with the `XROAD_SECURITYSERVER_OBSERVER` role.
    
     Furthermore, API keys are accessed through a cache that assumes that all updates to keys (e.g. revoking keys, or changing permissions) are done using the same node.
     If API keys are changed on primary, the changes are not reflected on the secondary caches until the next time `xroad-proxy-ui-api` process is restarted.
