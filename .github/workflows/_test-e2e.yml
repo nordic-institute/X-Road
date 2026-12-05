@@ -236,8 +236,10 @@ jobs:
       # build marker (see the header comment).
       - name: Determine readiness marker
         id: marker
+        env:
+          VARIANT: ${{ inputs.variant }}
         run: |
-          if [[ "${{ inputs.variant }}" == "lxd" ]]; then
+          if [[ "${VARIANT}" == "lxd" ]]; then
             echo "name=artifacts-ready" >> "$GITHUB_OUTPUT"
           else
             echo "name=images-ready" >> "$GITHUB_OUTPUT"
@@ -252,13 +254,14 @@ jobs:
       - name: Wait for build-and-package
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          MARKER_NAME: ${{ steps.marker.outputs.name }}
         run: |
           set -euo pipefail
-          marker="${{ steps.marker.outputs.name }}"
+          marker="${MARKER_NAME}"
           start=$(date +%s)
           deadline=$(( start + 70 * 60 ))
           while true; do
-            if gh api "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/artifacts" \
+            if gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}/artifacts" \
                  --paginate -X GET -f per_page=100 \
                  --jq ".artifacts[] | select(.name == \"$marker\") | .name" \
                  | grep -qx "$marker"; then
@@ -268,7 +271,7 @@ jobs:
             # The reusable build-and-package job appears as "<caller job name> / <its
             # own job name>" in the run's job list; match on the caller name's prefix
             # so a rename of the inner job name cannot silently break this check.
-            conclusion=$(gh api "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/jobs" \
+            conclusion=$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}/jobs" \
               --paginate -X GET -f per_page=100 \
               --jq '[.jobs[] | select(.name | startswith("build & package"))][0].conclusion // ""')
             case "$conclusion" in
@@ -294,7 +297,9 @@ jobs:
           path: ci-markers
 
       - name: Load image registry/tag from marker
-        run: cat "ci-markers/${{ steps.marker.outputs.name }}.env" >> "$GITHUB_ENV"
+        env:
+          MARKER_NAME: ${{ steps.marker.outputs.name }}
+        run: cat "ci-markers/${MARKER_NAME}.env" >> "$GITHUB_ENV"
 
       # ------------------------------------------------------- lxd provisioning
 
@@ -358,9 +363,9 @@ jobs:
           set -euo pipefail
           start=$(date +%s)
           ./scripts/env-k8s/start-env.sh --env=e2e --recreate --skip-images \
-            -e "xroad_image_registry=${{ env.IMAGE_REGISTRY }}" \
-            -e "xroad_image_tag=${{ env.SERVICE_IMAGE_TAG }}" \
-            -e "serverconf_init_image=${{ env.IMAGE_REGISTRY }}/ss-db-init:${{ env.SERVICE_IMAGE_TAG }}" \
+            -e "xroad_image_registry=${IMAGE_REGISTRY}" \
+            -e "xroad_image_tag=${SERVICE_IMAGE_TAG}" \
+            -e "serverconf_init_image=${IMAGE_REGISTRY}/ss-db-init:${SERVICE_IMAGE_TAG}" \
             -e "xroad_image_pull_secret=ghcr-pull-secret" \
             -e "xroad_image_pull_registry=ghcr.io" \
             -e "xroad_image_pull_username=${GHCR_USERNAME}" \
@@ -392,13 +397,13 @@ jobs:
         working-directory: ./sidecar
         run: |
           ./docker-build.sh --target=full --packages-path=../deployment/native-packages/build/ubuntu26.04 \
-            "${{ env.SERVICE_IMAGE_TAG }}" "${{ env.IMAGE_REGISTRY }}/xroad-security-server-sidecar"
+            "${SERVICE_IMAGE_TAG}" "${IMAGE_REGISTRY}/xroad-security-server-sidecar"
 
       - name: Scan sidecar image for mirror credentials
         if: inputs.variant == 'sidecar' && steps.mirrors.outputs.enabled == 'true'
         run: |
           ./scripts/images/test-mirror-layer-leak.sh \
-            "${{ env.IMAGE_REGISTRY }}/xroad-security-server-sidecar:${{ env.SERVICE_IMAGE_TAG }}"
+            "${IMAGE_REGISTRY}/xroad-security-server-sidecar:${SERVICE_IMAGE_TAG}"
 
       # ------------------------------------------------------------------- shared
 
@@ -422,13 +427,17 @@ jobs:
 
       - name: Run e2e tests (compose)
         if: inputs.variant == 'compose' && !inputs.acl_report
-        run: java -Dtest-framework.acl-mode=${{ inputs.acl_mode }} -jar e2e-test-1.0.jar
+        env:
+          ACL_MODE: ${{ inputs.acl_mode }}
+        run: java -Dtest-framework.acl-mode="${ACL_MODE}" -jar e2e-test-1.0.jar
 
       - name: Run e2e tests (compose, acl ${{ inputs.acl_mode }} report)
         if: inputs.variant == 'compose' && inputs.acl_report
+        env:
+          ACL_MODE: ${{ inputs.acl_mode }}
         run: |
-          java -Dtest-framework.acl-mode=${{ inputs.acl_mode }} \
-            -Dtest-framework.acl-verdicts-file=test-framework-working-dir/acl-parity-${{ inputs.acl_mode }}-verdicts.tsv \
+          java -Dtest-framework.acl-mode="${ACL_MODE}" \
+            -Dtest-framework.acl-verdicts-file="test-framework-working-dir/acl-parity-${ACL_MODE}-verdicts.tsv" \
             -Dtest-framework.fail-fast.threshold=0 \
             -jar e2e-test-1.0.jar
 
