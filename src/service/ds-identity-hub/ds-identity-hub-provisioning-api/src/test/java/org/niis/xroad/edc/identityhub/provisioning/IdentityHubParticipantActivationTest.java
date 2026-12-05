@@ -127,7 +127,7 @@ class IdentityHubParticipantActivationTest {
         var credentialStateLookup = mock(CredentialStateLookup.class);
         service = new IdentityHubProvisioningGrpcService(participantContextService,
                 new ParticipantMemberIdConfig(configService), mock(CredentialRequestManager.class),
-                mock(ParticipantCredentialRecordsPurger.class), credentialStateLookup, mock(DidResolverRegistry.class),
+                credentialStateLookup, mock(HolderDataLeftovers.class), mock(DidResolverRegistry.class),
                 new RpcResponseHandler(), monitor);
     }
 

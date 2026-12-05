@@ -27,6 +27,7 @@
 
 package org.niis.xroad.edc.issuerdata;
 
+import org.eclipse.edc.iam.did.web.resolution.WebDidResolver;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -114,5 +115,73 @@ class DidDocumentFetcherTest {
 
         assertThat(result.failed()).isTrue();
         assertThat(result.isRetryable()).isFalse();
+    }
+
+    @Test
+    void shouldAcceptTheDocumentOfTheRequestedDid() {
+        var result = fetcher.parse(issuer.did(), issuer.didDocumentJson());
+
+        assertThat(result.succeeded()).isTrue();
+        assertThat(result.getContent().getId()).isEqualTo(issuer.did());
+    }
+
+    @Test
+    void shouldRefuseADocumentWhoseIdIsAnotherDid() {
+        var result = fetcher.parse(issuer.did(1), issuer.didDocumentJson());
+
+        assertThat(result.failed()).isTrue();
+        assertThat(result.isRetryable()).isFalse();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"#agent", "did:web:localhost%3A1:issuer#agent"})
+    void shouldRefuseADocumentWithRepeatedServiceIds(String secondServiceId) {
+        var did = "did:web:localhost%3A1:issuer";
+        var result = fetcher.parse(did, documentWithServices(did, "#agent", secondServiceId));
+
+        assertThat(result.failed()).isTrue();
+        assertThat(result.isRetryable()).isFalse();
+    }
+
+    @Test
+    void shouldAcceptADocumentWithDistinctServiceIds() {
+        var did = "did:web:localhost%3A1:issuer";
+
+        var result = fetcher.parse(did, documentWithServices(did, "#agent", "#other"));
+
+        assertThat(result.succeeded()).isTrue();
+    }
+
+    @Test
+    void shouldReportFinalFailureWhenTheBodyIsOverTheStockResolverLimit() {
+        issuer.publishDidDocument(" ".repeat(Math.toIntExact(WebDidResolver.DEFAULT_MAX_RESPONSE_BYTES) + 1));
+
+        var result = fetcher.download(issuer.did());
+
+        assertThat(result.failed()).isTrue();
+        assertThat(result.isRetryable()).isFalse();
+    }
+
+    @Test
+    void shouldDownloadABodyOfExactlyTheStockResolverLimit() {
+        var padding = " ".repeat(Math.toIntExact(WebDidResolver.DEFAULT_MAX_RESPONSE_BYTES) - issuer.didDocumentJson().length());
+        issuer.publishDidDocument(issuer.didDocumentJson() + padding);
+
+        var result = fetcher.download(issuer.did());
+
+        assertThat(result.succeeded()).isTrue();
+    }
+
+    private static String documentWithServices(String did, String firstId, String secondId) {
+        return """
+                {
+                  "@context": ["https://www.w3.org/ns/did/v1"],
+                  "id": "%s",
+                  "service": [
+                    {"id": "%s", "type": "Agent", "serviceEndpoint": "http://localhost/one"},
+                    {"id": "%s", "type": "Agent", "serviceEndpoint": "http://localhost/two"}
+                  ]
+                }
+                """.formatted(did, firstId, secondId);
     }
 }

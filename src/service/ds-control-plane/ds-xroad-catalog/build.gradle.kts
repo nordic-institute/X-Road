@@ -6,6 +6,7 @@ dependencies {
   implementation(libs.edc.spi.controlplane)
   implementation(libs.edc.spi.core)
   implementation(libs.edc.boot)
+  implementation(libs.edc.lib.controlplane)
 
   implementation(project(":lib:serverconf-core"))
   implementation(project(":lib:globalconf-core"))
@@ -16,5 +17,7 @@ dependencies {
   testImplementation(libs.assertj.core)
   testImplementation(libs.mockito.jupiter)
   testImplementation(libs.logback.classic)
+  testImplementation(libs.edc.core.controlplane)
+  testImplementation(libs.edc.lib.core)
   testImplementation(libs.edc.core.controlplane.catalog)
 }
