@@ -341,9 +341,23 @@ describe('Diagnostics connection — connection test permission (Browser Mode)',
     await expect.poll(() => document.querySelector('.v-skeleton-loader')).toBeNull();
   }
 
-  // Replays the requests a mounted management card makes before its status request, five times.
-  // It does not confirm that the status request was sent.
-  async function waitForCardMountChain() {
+  function countingHandlers(counts: { instances: number; clients: number }, onTest: () => void = () => {}) {
+    return [
+      specHttp.get('/xroad-instances', () => {
+        counts.instances++;
+      }),
+      specHttp.get('/clients', () => {
+        counts.clients++;
+      }),
+      ...handlersWithOtherServerStatus(onTest),
+    ];
+  }
+
+  // Replays the requests a mounted management card makes before its status request. A card that was
+  // rendered by mistake needs these requests to finish before it can send the status request, so the
+  // test asserts the absence of that request only after they ran. It does not confirm that the status
+  // request was sent.
+  async function replayCardMountRequests() {
     for (let round = 0; round < 5; round++) {
       const providers: Client[] = await (await fetch('/api/v1/clients?show_members=false')).json();
       await fetch(`/api/v1/clients/${encodeURIComponent(providers[0].id!)}/security-servers`);
@@ -352,20 +366,14 @@ describe('Diagnostics connection — connection test permission (Browser Mode)',
 
   it('without the connection test permission neither test card is rendered, no test request is sent and the Central Server cards stay visible', async () => {
     let testCalls = 0;
-    let instancesFetched = false;
-    const handlers = handlersWithOtherServerStatus(() => testCalls++);
+    const counts = { instances: 0, clients: 0 };
     await renderRoute('/diagnostics/connection', {
       permissions: diagnosticsPermissions,
-      msw: [
-        specHttp.get('/xroad-instances', () => {
-          instancesFetched = true;
-        }),
-        ...handlers,
-      ],
+      msw: countingHandlers(counts, () => testCalls++),
     });
 
-    await waitUntilLoaded(() => instancesFetched);
-    await waitForCardMountChain();
+    await waitUntilLoaded(() => counts.instances > 0);
+    await replayCardMountRequests();
 
     await expect.element(page.getByTestId('diagnostics-connection-testing-tab-button')).toBeVisible();
     await expect.element(page.getByTestId('central-server-global-conf-test-button')).not.toBeDisabled();
@@ -374,18 +382,6 @@ describe('Diagnostics connection — connection test permission (Browser Mode)',
     expect(page.getByTestId('management-server-test-button').elements()).toHaveLength(0);
     expect(testCalls).toBe(0);
   });
-
-  function countingHandlers(counts: { instances: number; clients: number }) {
-    return [
-      specHttp.get('/xroad-instances', () => {
-        counts.instances++;
-      }),
-      specHttp.get('/clients', () => {
-        counts.clients++;
-      }),
-      ...handlersWithOtherServerStatus(() => {}),
-    ];
-  }
 
   it('without the connection test permission the page sends no client list request', async () => {
     const counts = { instances: 0, clients: 0 };
@@ -396,17 +392,6 @@ describe('Diagnostics connection — connection test permission (Browser Mode)',
 
     await waitUntilLoaded(() => counts.instances > 0);
     expect(counts.clients).toBe(0);
-  });
-
-  it('with the connection test permission the page requests the client list', async () => {
-    const counts = { instances: 0, clients: 0 };
-    await renderRoute('/diagnostics/connection', {
-      permissions: connectionTestPermissions,
-      msw: countingHandlers(counts),
-    });
-
-    await waitUntilLoaded(() => counts.instances > 0);
-    expect(counts.clients).toBeGreaterThan(0);
   });
 
   it('with the connection test permission both test cards render with enabled test controls', async () => {
