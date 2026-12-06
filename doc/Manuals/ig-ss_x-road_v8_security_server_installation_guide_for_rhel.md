@@ -222,7 +222,48 @@ Requirements to software and settings:
 
 #### 2.3.1 Firewalld and SELinux
 
-*Placeholder: the firewalld rules and the SELinux statement are added here.*
+A default RHEL installation starts with firewalld and SELinux turned on. Keep both turned on.
+
+**Firewalld**
+
+If the Security Server is separated from other networks by a host firewall, allow the necessary connections to and from the Security Server (**reference data: 1.5; 1.6; 1.7; 1.8**). Firewalld allows outbound connections by default. Open only the inbound ports.
+
+The following commands open these ports in the default zone and make the rules permanent:
+
+* the user interface port 4000 (**reference data: 1.7**);
+* the inbound ports from the external network that every Security Server needs: 5500, 5577, 7183, 7185 and 8183 (**reference data: 1.5**).
+
+The DID port 7183 and the DSP port 8183 are the defaults. If you chose other ports, open those ports instead, see section [2.6.3 DID and DSP ports](#263-did-and-dsp-ports).
+
+Port 4000 gives access to the user interface and must not be accessible from the internet. If the default zone faces the internet, remove 4000 from the first command. Then open port 4000 only for the network of the administrators, for example in a firewalld zone that has the administrator network as its source.
+
+```bash
+sudo firewall-cmd --permanent --add-port={4000,5500,5577,7183,7185,8183}/tcp
+sudo firewall-cmd --reload
+```
+
+To check the open ports, run:
+
+```bash
+sudo firewall-cmd --list-ports
+```
+
+Port 7184 (Security Token Service) is called only by the Security Server itself, through its public host name. When that name resolves to an address on the Security Server, firewalld accepts the connection without a rule. When the Security Server is behind NAT (**reference data: 1.10**), open port 7184 only for the public address of the Security Server, for example with a rich rule:
+
+```bash
+sudo firewall-cmd --permanent --add-rich-rule='rule family="ipv4" source address="<public address>" port port="7184" protocol="tcp" accept'
+sudo firewall-cmd --reload
+```
+
+Open these ports only if the Security Server needs them:
+
+* TCP 80, to receive ACME challenge requests when you order certificates with ACME;
+* TCP 8080 and 8443, for the connections of client information systems. Open them only for the network of those systems (**reference data: 1.7**);
+* the health check port (default 5588), if you turn on the health check interface. Open it only for the network of the monitoring systems (**reference data: 1.7**).
+
+**SELinux**
+
+*To be confirmed by the manual test: this guide is tested with SELinux in enforcing mode.*
 
 ### 2.4 Preparing OS
 
