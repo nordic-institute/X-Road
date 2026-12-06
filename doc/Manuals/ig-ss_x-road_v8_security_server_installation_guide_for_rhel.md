@@ -613,7 +613,55 @@ The support for environmental monitoring functionality on a Security Server is p
 
 ### 2.9 Installing an External Operational Monitoring Daemon
 
-*Placeholder: the installation of the external operational monitoring daemon on RHEL is added here.*
+A standalone operational monitoring daemon runs on a host that is not the Security Server. This section describes how to install it on RHEL. For Ubuntu, see section 2.9 of the [Security Server Installation Guide for Ubuntu](ig-ss_x-road_v8_security_server_installation_guide.md#29-installing-an-external-operational-monitoring-daemon). The configuration of the daemon is in section [15.3.1](ug-ss_x-road_6_security_server_user_guide.md#1531-installing-and-configuring-an-external-operational-monitoring-daemon) of the Security Server User Guide \[[UG-SS](#Ref_UG-SS)\]. This section does not repeat it.
+
+**Prerequisites**
+
+* The host runs RHEL 9.8 or newer, or RHEL 10.1 or newer, on an x86-64 platform (see [2.1](#21-prerequisites-to-installation)). The packages install Java 25 as a dependency. If the host has another default Java version, set Java 25 as the default (see [2.4](#24-preparing-os)).
+* The host has the settings of section [2.4](#24-preparing-os), including the `postgresql:16` module stream on RHEL 9. The host needs no X-Road administrator user, no OpenBao and no secret store.
+* The database of the daemon is a local PostgreSQL 15 or later. The package `xroad-database-local` installs it.
+* The host has the same X-Road version as the Security Server that it serves.
+
+**Installation**
+
+1. Set up the package repositories as described in section [2.5](#25-setup-package-repositories). Skip the two steps that concern OpenBao: adding the OpenBao package repository and excluding OpenBao from the EPEL repositories. The host needs no OpenBao.
+
+2. Install the packages:
+
+   ```bash
+   sudo dnf install xroad-opmonitor xroad-database-local
+   ```
+
+The installation creates the database `op-monitor` and its database roles in the local PostgreSQL server on 127.0.0.1 and writes the connection properties to `/etc/xroad/db.properties` (see [Annex A](#annex-a-security-server-default-database-properties)). A remote database is not covered by this guide.
+
+The Security Server connects to the daemon on TCP port 2081 (**reference data: 1.8**). Open this port in firewalld on the host of the daemon, only for the address of the Security Server (see [2.3.1](#231-firewalld-and-selinux)):
+
+```bash
+sudo firewall-cmd --permanent --add-rich-rule='rule family="ipv4" source address="<Security Server address>" port port="2081" protocol="tcp" accept'
+sudo firewall-cmd --reload
+```
+
+The installation enables the service `xroad-opmonitor` but does not start it. The daemon cannot run before the host is configured, so its first start fails. Continue with section [15.3.1](ug-ss_x-road_6_security_server_user_guide.md#1531-installing-and-configuring-an-external-operational-monitoring-daemon) of the Security Server User Guide.
+
+**Verification**
+
+* Ensure that the package is installed and that the database properties of the daemon exist. The command prints the property names only:
+
+  ```bash
+  sudo systemctl list-units --all "xroad-*" "postgresql*"
+  sudo grep -E '^xroad\.db\.op-monitor\.hibernate\.' /etc/xroad/db.properties | cut -d= -f1
+  ```
+
+  The first command must list `xroad-opmonitor.service` as `loaded`. The installation does not start the daemon, so its state is `inactive` until the host is configured. Example output:
+
+  ```text
+  UNIT                    LOAD   ACTIVE   SUB     DESCRIPTION
+  postgresql.service      loaded active   running PostgreSQL database server
+  xroad-base.service      loaded inactive dead    X-Road initialization
+  xroad-opmonitor.service loaded inactive dead    X-Road opmonitor daemon
+  ```
+
+  The second command must list six property names, as in [Annex A](#annex-a-security-server-default-database-properties).
 
 ## 3 Security Server Initial Configuration
 
