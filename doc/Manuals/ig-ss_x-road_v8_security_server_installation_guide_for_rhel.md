@@ -82,7 +82,7 @@ The Security Server is officially supported on the following platforms:
 
 The software can be installed both on physical and virtualized hardware.
 
-This guide installs a Security Server with a local PostgreSQL database. A remote database is not covered by this guide.
+This guide installs a Security Server with a local PostgreSQL database and a local secret store (OpenBao). A remote database and a remote secret store (package `xroad-secret-store-remote`) are not covered by this guide.
 
 Hardware security tokens (smartcard, USB token, Hardware Security Module) have not been tested on RHEL.
 
