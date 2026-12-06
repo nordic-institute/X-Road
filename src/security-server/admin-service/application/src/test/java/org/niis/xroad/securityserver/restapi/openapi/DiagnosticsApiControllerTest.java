@@ -34,7 +34,15 @@ import ee.ria.xroad.common.TestPortUtils;
 import ee.ria.xroad.common.util.TimeUtils;
 
 import com.google.protobuf.Timestamp;
+import org.apache.http.StatusLine;
+import org.apache.http.client.methods.CloseableHttpResponse;
+import org.apache.http.client.methods.HttpGet;
+import org.apache.http.impl.client.CloseableHttpClient;
+import org.apache.http.impl.client.HttpClientBuilder;
+import org.apache.http.impl.client.HttpClients;
+import org.junit.After;
 import org.junit.Test;
+import org.mockito.MockedStatic;
 import org.niis.xroad.common.CostType;
 import org.niis.xroad.common.core.exception.ErrorCode;
 import org.niis.xroad.common.core.exception.XrdRuntimeException;
@@ -54,6 +62,8 @@ import org.niis.xroad.confclient.proto.CheckAndGetConnectionStatusResponse;
 import org.niis.xroad.opmonitor.api.OperationalDataInterval;
 import org.niis.xroad.opmonitor.api.OperationalDataIntervalProto;
 import org.niis.xroad.proxy.proto.dto.MessageLogArchiveEncryptionMember;
+import org.niis.xroad.restapi.auth.GrantedAuthorityMapper;
+import org.niis.xroad.restapi.domain.Role;
 import org.niis.xroad.restapi.exceptions.DeviationAwareRuntimeException;
 import org.niis.xroad.restapi.exceptions.DeviationCodes;
 import org.niis.xroad.securityserver.restapi.openapi.model.AddOnStatusDto;
@@ -81,6 +91,8 @@ import org.springframework.core.io.Resource;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authentication.TestingAuthenticationToken;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
@@ -108,7 +120,9 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.niis.xroad.common.core.exception.ErrorCode.INVALID_REQUEST;
@@ -159,6 +173,11 @@ public class DiagnosticsApiControllerTest extends AbstractApiControllerTestConte
     private DiagnosticReportService diagnosticReportService;
     @MockitoBean
     private VaultKeyProvider vaultKeyProvider;
+
+    @After
+    public void clearSecurityContext() {
+        SecurityContextHolder.clearContext();
+    }
 
     @Test
     public void getAddOnDiagnostics() {
@@ -667,7 +686,7 @@ public class DiagnosticsApiControllerTest extends AbstractApiControllerTestConte
     }
 
     @Test
-    @WithMockUser(authorities = {"DIAGNOSTICS"})
+    @WithMockUser(authorities = {"DIAGNOSTICS_CONNECTION_TEST"})
     public void getOtherSecurityServerStatus() {
         KeyManager keyManager = mock(KeyManager.class);
         when(vaultKeyProvider.getKeyManager()).thenReturn(keyManager);
@@ -683,6 +702,57 @@ public class DiagnosticsApiControllerTest extends AbstractApiControllerTestConte
         assertThat(connectionStatusDto.getError().getMetadata().getFirst())
                 .contains("Connect to localhost:" + UNBOUND_PROXY_PORT)
                 .contains("Connection refused");
+    }
+
+    @Test
+    public void systemAdministratorCanRunTheConnectionTest() throws Exception {
+        actAs(Role.XROAD_SYSTEM_ADMINISTRATOR);
+        KeyManager keyManager = mock(KeyManager.class);
+        when(vaultKeyProvider.getKeyManager()).thenReturn(keyManager);
+        CloseableHttpClient httpClient = mock(CloseableHttpClient.class);
+        CloseableHttpResponse httpResponse = mock(CloseableHttpResponse.class);
+        StatusLine statusLine = mock(StatusLine.class);
+        when(statusLine.getStatusCode()).thenReturn(HttpStatus.BAD_GATEWAY.value());
+        when(httpResponse.getStatusLine()).thenReturn(statusLine);
+        when(httpClient.execute(any(HttpGet.class))).thenReturn(httpResponse);
+
+        try (MockedStatic<HttpClients> httpClients = mockStatic(HttpClients.class)) {
+            HttpClientBuilder builder = mock(HttpClientBuilder.class);
+            httpClients.when(HttpClients::custom).thenReturn(builder);
+            doReturn(builder).when(builder).setSSLSocketFactory(any());
+            doReturn(builder).when(builder).setDefaultRequestConfig(any());
+            doReturn(builder).when(builder).disableAutomaticRetries();
+            doReturn(builder).when(builder).disableRedirectHandling();
+            doReturn(httpClient).when(builder).build();
+
+            ResponseEntity<ConnectionStatusDto> response = diagnosticsApiController.getOtherSecurityServerStatus("REST",
+                    "DEV:COM:4321", "DEV:COM:1234:MANAGEMENT", "DEV:COM:1234:SS0");
+
+            assertEquals(HttpStatus.OK, response.getStatusCode());
+            ConnectionStatusDto connectionStatus = response.getBody();
+            assertNotNull(connectionStatus);
+            assertEquals(DiagnosticStatusClassDto.FAIL, connectionStatus.getStatusClass());
+            assertEquals(ErrorCode.SERVICE_RESPONSE_ERROR.code(), connectionStatus.getError().getCode());
+            assertEquals(List.of("502"), connectionStatus.getError().getMetadata());
+        }
+    }
+
+    @Test
+    public void observerCannotRunTheConnectionTestButCanReadOtherDiagnostics() {
+        actAs(Role.XROAD_SECURITYSERVER_OBSERVER);
+        final Instant prevUpdate = Instant.now().truncatedTo(ChronoUnit.MILLIS);
+        when(confClientRpcClient.getStatus()).thenReturn(
+                createDiagnosticsStatus(DiagnosticStatus.OK, prevUpdate, prevUpdate.plus(1, ChronoUnit.HOURS)));
+
+        assertThrows(AccessDeniedException.class, () -> diagnosticsApiController.getOtherSecurityServerStatus("REST",
+                "DEV:COM:4321", "DEV:COM:1234:MANAGEMENT", "DEV:COM:1234:SS0"));
+        assertEquals(HttpStatus.OK, diagnosticsApiController.getGlobalConfDiagnostics().getStatusCode());
+    }
+
+    private static void actAs(Role role) {
+        var authorities = new GrantedAuthorityMapper().getAuthorities(List.of(role));
+        SecurityContextHolder.getContext().setAuthentication(
+                new TestingAuthenticationToken("user", "password", List.copyOf(authorities)));
     }
 
     private org.niis.xroad.rpc.common.DiagnosticsStatus createDiagnosticsStatus(DiagnosticStatus status,

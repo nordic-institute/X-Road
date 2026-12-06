@@ -33,7 +33,7 @@
     <XrdSubView>
       <ConnectionCentralServerView class="mt-0" />
 
-      <template v-if="!loading">
+      <template v-if="!loading && canTestConnection">
         <ConnectionSecurityServerView class="mt-4" />
         <ConnectionManagementView class="mt-4" />
       </template>
@@ -56,6 +56,8 @@ import ConnectionManagementView from '@/views/Diagnostics/Connection/ConnectionM
 import { mapActions, mapState } from 'pinia';
 import { useGeneral } from '@/store/modules/general';
 import { useClients } from '@/store/modules/clients';
+import { useUser } from '@/store/modules/user';
+import { Permissions } from '@/global';
 import { defineComponent } from 'vue';
 import DiagnosticsTabs from '@/views/Diagnostics/DiagnosticsTabs.vue';
 import { XrdSubView, XrdEmptyPlaceholder, XrdView } from '@niis/shared-ui';
@@ -80,12 +82,21 @@ export default defineComponent({
 
   computed: {
     ...mapState(useGeneral, ['xRoadInstances']),
+    ...mapState(useUser, ['hasPermission']),
+
+    canTestConnection(): boolean {
+      return this.hasPermission(Permissions.DIAGNOSTICS_CONNECTION_TEST);
+    },
   },
 
   async created() {
     this.loading = true;
     try {
-      await Promise.all([this.fetchXRoadInstances(), this.fetchClients()]);
+      const requests = [this.fetchXRoadInstances()];
+      if (this.canTestConnection) {
+        requests.push(this.fetchClients());
+      }
+      await Promise.all(requests);
     } finally {
       this.loading = false;
     }

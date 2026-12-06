@@ -86,6 +86,7 @@ const connectionStatusSchema = {
       required: ['code'],
       properties: {
         code: { type: 'string' },
+        metadata: { type: 'array', items: { type: 'string' } },
       },
     },
   },
@@ -162,6 +163,11 @@ const failedConnectionStatusFixture: ConnectionStatus = {
   error: { code: 'server.connection.failed' },
 };
 
+const serviceResponseErrorStatusFixture: ConnectionStatus = {
+  status_class: 'FAIL',
+  error: { code: 'service_response_error', metadata: ['404'] },
+};
+
 const globalConfStatusesFixture: GlobalConfConnectionStatus[] = [
   {
     download_url: 'http://cs:80/internalconf',
@@ -180,11 +186,13 @@ validateBody({ type: 'array', items: clientSchema }, localClientsFixture);
 validateBody({ type: 'array', items: clientSchema }, subsystemsFixture);
 validateBody({ type: 'array', items: securityServerSchema }, securityServersFixture);
 validateBody(connectionStatusSchema, failedConnectionStatusFixture);
+validateBody(connectionStatusSchema, serviceResponseErrorStatusFixture);
 validateBody({ type: 'array', items: globalConfConnectionStatusSchema }, globalConfStatusesFixture);
 
 // ── Permissions ───────────────────────────────────────────────────────────────
 
 const diagnosticsPermissions = [Permissions.DIAGNOSTICS];
+const connectionTestPermissions = [Permissions.DIAGNOSTICS, Permissions.DIAGNOSTICS_CONNECTION_TEST];
 
 // ── Base handlers for ConnectionContainer mount ───────────────────────────────
 
@@ -231,7 +239,7 @@ describe('Diagnostics connection — Central Server Test buttons always enabled 
 describe('Diagnostics connection — Other-SS Test button gating (Browser Mode)', () => {
   it('Other-SS Test button is disabled until client, protocol and server are selected', async () => {
     await renderRoute('/diagnostics/connection', {
-      permissions: diagnosticsPermissions,
+      permissions: connectionTestPermissions,
       msw: [
         ...baseHandlers(),
         specHttp.get('/clients/{id}/security-servers', ({ response }) =>
@@ -262,7 +270,7 @@ describe('Diagnostics connection — Other-SS Test button gating (Browser Mode)'
 describe('Diagnostics connection — target instance prefilling (Browser Mode)', () => {
   it('target instance v-select is prefilled with the local instance identifier', async () => {
     await renderRoute('/diagnostics/connection', {
-      permissions: diagnosticsPermissions,
+      permissions: connectionTestPermissions,
       msw: baseHandlers(),
     });
 
@@ -276,7 +284,7 @@ describe('Diagnostics connection — target instance prefilling (Browser Mode)',
 describe('Diagnostics connection — target server auto-prefill on single result (Browser Mode)', () => {
   it('security server field is auto-filled when fetchSecurityServers returns exactly one result', async () => {
     await renderRoute('/diagnostics/connection', {
-      permissions: diagnosticsPermissions,
+      permissions: connectionTestPermissions,
       msw: [
         ...baseHandlers(),
         specHttp.get('/clients/{id}/security-servers', ({ response }) =>
@@ -293,5 +301,128 @@ describe('Diagnostics connection — target server auto-prefill on single result
 
     const serverCombo = page.getByTestId('other-security-server-id');
     await expect.element(serverCombo.getByText('SS0')).toBeVisible();
+  });
+});
+
+describe('Diagnostics connection — connection test permission (Browser Mode)', () => {
+  function handlersWithOtherServerStatus(onTest: () => void, status: ConnectionStatus = failedConnectionStatusFixture) {
+    const managementProviders = subsystemsFixture.map((c) => ({ ...c, is_management_services_provider: true }));
+    return [
+      specHttp.get('/clients', ({ request, response }) => {
+        const url = new URL(request.url);
+        if (url.searchParams.get('show_members') === 'false') {
+          return response(200).json(managementProviders);
+        }
+        return response(200).json(localClientsFixture);
+      }),
+      ...baseHandlers(),
+      specHttp.get('/clients/{id}/security-servers', ({ response }) =>
+        response(200).json(securityServersFixture),
+      ),
+      specHttp.get('/diagnostics/other-security-server-status', ({ response }) => {
+        onTest();
+        return response(200).json(status);
+      }),
+    ];
+  }
+
+  async function fillOtherSecurityServerForm() {
+    await page.getByTestId('other-security-server-client-id').click();
+    await page.getByRole('option', { name: 'DEV:COM:1234:TestSubs' }).click();
+    await page.getByTestId('other-security-server-rest-radio-button').getByRole('radio').click();
+    await page.getByTestId('other-security-server-target-client-id').click();
+    await page.getByRole('option', { name: 'DEV:COM:1234:MANAGEMENT' }).click();
+    // SS0 is shown once per card when both cards have a selected Security Server
+    await expect.poll(() => page.getByText('SS0').elements().length).toBe(2);
+  }
+
+  async function waitUntilLoaded(fetched: () => boolean) {
+    await expect.poll(fetched).toBe(true);
+    await expect.poll(() => document.querySelector('.v-skeleton-loader')).toBeNull();
+  }
+
+  function countingHandlers(counts: { instances: number; clients: number }, onTest: () => void = () => {}) {
+    return [
+      specHttp.get('/xroad-instances', () => {
+        counts.instances++;
+      }),
+      specHttp.get('/clients', () => {
+        counts.clients++;
+      }),
+      ...handlersWithOtherServerStatus(onTest),
+    ];
+  }
+
+  // Replays the requests a mounted management card makes before its status request. A card that was
+  // rendered by mistake needs these requests to finish before it can send the status request, so the
+  // test asserts the absence of that request only after they ran. It does not confirm that the status
+  // request was sent.
+  async function replayCardMountRequests() {
+    for (let round = 0; round < 5; round++) {
+      const providers: Client[] = await (await fetch('/api/v1/clients?show_members=false')).json();
+      await fetch(`/api/v1/clients/${encodeURIComponent(providers[0].id!)}/security-servers`);
+    }
+  }
+
+  it('without the connection test permission neither test card is rendered, no test request is sent and the Central Server cards stay visible', async () => {
+    let testCalls = 0;
+    const counts = { instances: 0, clients: 0 };
+    await renderRoute('/diagnostics/connection', {
+      permissions: diagnosticsPermissions,
+      msw: countingHandlers(counts, () => testCalls++),
+    });
+
+    await waitUntilLoaded(() => counts.instances > 0);
+    await replayCardMountRequests();
+
+    await expect.element(page.getByTestId('diagnostics-connection-testing-tab-button')).toBeVisible();
+    await expect.element(page.getByTestId('central-server-global-conf-test-button')).not.toBeDisabled();
+    await expect.element(page.getByTestId('central-server-auth-cert-test-button')).not.toBeDisabled();
+    expect(page.getByTestId('other-security-server-test-button').elements()).toHaveLength(0);
+    expect(page.getByTestId('management-server-test-button').elements()).toHaveLength(0);
+    expect(testCalls).toBe(0);
+  });
+
+  it('without the connection test permission the page sends no client list request', async () => {
+    const counts = { instances: 0, clients: 0 };
+    await renderRoute('/diagnostics/connection', {
+      permissions: diagnosticsPermissions,
+      msw: countingHandlers(counts),
+    });
+
+    await waitUntilLoaded(() => counts.instances > 0);
+    expect(counts.clients).toBe(0);
+  });
+
+  it('with the connection test permission both test cards render with enabled test controls', async () => {
+    let testCalls = 0;
+    await renderRoute('/diagnostics/connection', {
+      permissions: connectionTestPermissions,
+      msw: handlersWithOtherServerStatus(() => testCalls++),
+    });
+
+    await expect.element(page.getByTestId('other-security-server-test-button')).toBeDisabled();
+
+    await fillOtherSecurityServerForm();
+    await expect.element(page.getByTestId('management-server-test-button')).not.toBeDisabled();
+    await expect.element(page.getByTestId('other-security-server-test-button')).not.toBeDisabled();
+    await expect.poll(() => testCalls).toBeGreaterThan(0);
+  });
+
+  it('shows the English text for a service_response_error result with its HTTP status', async () => {
+    await renderRoute('/diagnostics/connection', {
+      permissions: connectionTestPermissions,
+      msw: handlersWithOtherServerStatus(() => {}, serviceResponseErrorStatusFixture),
+    });
+
+    await fillOtherSecurityServerForm();
+    await page.getByTestId('other-security-server-test-button').click();
+
+    await expect
+      .element(page.getByTestId('other-security-server-status-message'))
+      .toHaveTextContent('Service returned an error response, HTTP status - 404');
+    await expect
+      .element(page.getByTestId('management-server-status-message'))
+      .toHaveTextContent('Service returned an error response, HTTP status - 404');
   });
 });
