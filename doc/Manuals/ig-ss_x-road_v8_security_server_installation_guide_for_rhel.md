@@ -471,7 +471,111 @@ The DID port must accept inbound connections from the Central Server and from ot
 
 #### 2.6.4 Installing with the Installer Script
 
-*Placeholder: the installer script route is added here.*
+The X-Road installer script is a second way to install the Security Server. It asks the same questions on RHEL and on Ubuntu and does the installation steps for you. Use it instead of the package manager route in sections [2.5](#25-setup-package-repositories) and [2.6](#26-security-server-installation), not together with it.
+
+The installer does these steps:
+
+* sets the operating system locale and installs EPEL, `dnf-plugins-core`, `crudini` and the other tools that it needs;
+* adds the X-Road and OpenBao package repositories;
+* creates the X-Road system administrator user, installs the Security Server package and stores the TLS names, the DID and DSP ports and the message log setting;
+* asks if it must start `xroad-proxy`.
+
+The installer supports RHEL 9 and RHEL 10. It needs a terminal, because it asks a question for each setting that you did not put in the configuration file.
+
+**Prerequisites**
+
+Do these steps before you run the installer. The installer does not do them.
+
+* Install Java 25 and make it the default Java, as described in section [2.4 Preparing OS](#24-preparing-os). The installer stops if the default Java is not version 25:
+
+        sudo dnf install java-25-openjdk-headless
+        java -version
+
+* Only on RHEL 9: enable the `postgresql:16` module stream, as described in section [2.4 Preparing OS](#24-preparing-os):
+
+        sudo dnf module enable postgresql:16
+
+* Install `tar` and the `curl` command. The bootstrap script needs them. Many hosts have the package `curl-minimal`, which conflicts with the package `curl` but gives the same command. Ask for the command, not for a package:
+
+        sudo dnf install tar /usr/bin/curl
+
+**Configuration file**
+
+A configuration file makes the installation repeatable. The installer then asks only one question, at the end (see below). This is the main route.
+
+The installer reads the file as a shell script. Write a value that contains a space or a special character in single quotes. A value in single quotes cannot contain a single quote, so do not use a password that contains `'`. A key that you do not set is asked for in the terminal.
+
+The file holds the password of the administrator user in plain text. Create the file with mode 0600, so that only `root` can read it. The commands below create the file in the home directory of `root` and write the example values to it. Replace the example values with your own values. See the table below the example.
+
+```bash
+sudo install -m 0600 /dev/null /root/xroad-installer.conf
+sudo tee /root/xroad-installer.conf >/dev/null <<'EOF'
+XROAD_ADMIN_USERNAME=xrd
+XROAD_ADMIN_PASSWORD='<admin password>'
+XROAD_DB_TYPE=local
+XROAD_SECRET_STORE_TYPE=local
+XROAD_TLS_HOSTNAME=server.domain.tld
+XROAD_TLS_ALT_NAMES=IP:1.2.3.4,DNS:server.domain.tld
+XROAD_DID_PORT=7183
+XROAD_DSP_PORT=8183
+XROAD_SS_PACKAGE=xroad-securityserver
+XROAD_PROXY_MEM_SETTING='512m 1g'
+XROAD_MESSAGELOG_ENABLED=true
+XROAD_REPO_URL_OVERRIDE='https://artifactory.niis.org/xroad8-snapshot-rpm/rhel/<major>/current'
+EOF
+```
+
+| Key                         | Meaning                                                                                                                                                                                                                                                                         | Default                        |
+|-----------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|--------------------------------|
+| `XROAD_ADMIN_USERNAME`      | The user name of the system administrator user (**reference data: 1.4**). All roles in the user interface are granted to this user. Do not use `xroad`, it is reserved for the X-Road system user.                                                                             | `xrd` when asked in the terminal |
+| `XROAD_ADMIN_PASSWORD`      | The password of the administrator user. It is the password for the login to the user interface.                                                                                                                                                                                 | none                           |
+| `XROAD_DB_TYPE`             | The type of the database. This guide covers only the database on the Security Server host. Use `local`.                                                                                                                                                                         | asked in the terminal          |
+| `XROAD_SECRET_STORE_TYPE`   | The type of the secret store. This guide covers only the secret store on the Security Server host. Use `local`.                                                                                                                                                                 | asked in the terminal          |
+| `XROAD_TLS_HOSTNAME`        | The *Subject Common Name* of the TLS certificates of the user interface and of the information system access point, in the format `server.domain.tld` (**reference data: 1.9; 1.11; 1.12**). See [2.6.1 Provisioning TLS certificates](#261-provisioning-tls-certificates). | asked in the terminal          |
+| `XROAD_TLS_ALT_NAMES`       | The alternative names (*subjectAltName*) of the TLS certificates, for example `IP:1.2.3.4,DNS:server.domain.tld`. Set this key together with `XROAD_TLS_HOSTNAME`: when one of the two keys is not set, the installer asks for the missing one.                                 | asked in the terminal          |
+| `XROAD_DID_PORT`            | The DID port, a number from 1024 to 65535. It must differ from the DSP port. The installer applies it on the first installation only. See [2.6.3 DID and DSP ports](#263-did-and-dsp-ports).                                                                                    | 7183                           |
+| `XROAD_DSP_PORT`            | The DSP port, a number from 1024 to 65535. It must differ from the DID port. The installer applies it on the first installation only.                                                                                                                                           | 8183                           |
+| `XROAD_SS_PACKAGE`          | The Security Server package to install. Use `xroad-securityserver`, or a country package: `xroad-securityserver-fi`, `xroad-securityserver-fo` or `xroad-securityserver-is`. See [2.6.2 Country profile](#262-country-profile).                                                 | asked in the terminal          |
+| `XROAD_PROXY_MEM_SETTING`   | The memory allocation of the Java Virtual Machine (JVM) of the proxy service, as a minimum and a maximum such as `'512m 1g'`. In the file, only this form works. The choices for the recommended values and for the default values are available only when you answer the question in the dialog: leave the key out to get the dialog.                                                  | asked in the terminal          |
+| `XROAD_MESSAGELOG_ENABLED`  | Turns the message log on (`true`) or off (`false`). The message log records the exchanged messages for non-repudiation.                                                                                                                                                         | `true` when asked in the terminal |
+| `XROAD_REPO_URL_OVERRIDE`   | The address of the X-Road package repository. Set it to the same repository as in section [2.5](#25-setup-package-repositories), with `<major>` replaced by the RHEL major version of the host, 9 or 10 (**reference data: 1.1**). The installer default is the repository root, which does not hold the packages for RHEL. | none                           |
+
+The installer imports the signing key of the X-Road repository from its default address, so the file needs no key setting.
+
+**Run the installer**
+
+Download the bootstrap script `get-xroad.sh`. Then run it with the full path of the configuration file. The script downloads the installer, changes to the directory of the installer and runs `xroad-installer.sh` with `sudo`. A relative path to the configuration file does not work.
+
+```bash
+curl -fsSL -O https://artifactory.niis.org/xroad-scripts/0.0.1-beta/get-xroad.sh
+bash get-xroad.sh --config-file /root/xroad-installer.conf
+```
+
+The installer writes a log file `xroad-installer-<timestamp>.log` to the directory that you ran the command in.
+
+At the end, the installer asks if it must start the Security Server. This question does not have a configuration key. When you answer yes, it starts `xroad-proxy`. The installer does not start the dataspace services `xroad-ds-control-plane` and `xroad-ds-identity-hub`.
+
+Remove the configuration file when the installer is done, because it holds the password of the administrator user:
+
+```bash
+sudo rm /root/xroad-installer.conf
+```
+
+**Interactive installation**
+
+To answer the questions in the terminal, use a configuration file that holds only the key `XROAD_REPO_URL_OVERRIDE`. The installer asks for every other setting in a dialog. The installer cannot ask for the repository address, so this key is always needed. The file holds no password, so the default file mode is enough. Remove the file when the installer is done:
+
+```bash
+echo "XROAD_REPO_URL_OVERRIDE='https://artifactory.niis.org/xroad8-snapshot-rpm/rhel/<major>/current'" > xroad-installer.conf
+bash get-xroad.sh --config-file "$PWD/xroad-installer.conf"
+rm xroad-installer.conf
+```
+
+Replace `<major>` with the RHEL major version of the host, as in the table above.
+
+**After the installation**
+
+Start the dataspace services. When you did not let the installer start `xroad-proxy`, start it too. The command in section [2.7 Post-Installation Checks](#27-post-installation-checks) starts all three services. It does no harm when `xroad-proxy` already runs. Then do the checks in that section.
 
 ### 2.7 Post-Installation Checks
 
