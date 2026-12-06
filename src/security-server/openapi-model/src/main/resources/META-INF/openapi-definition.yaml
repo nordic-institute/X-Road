@@ -2836,15 +2836,17 @@ paths:
         </ul>
         </p>
         <p>
-        This endpoint can return a warnings response which can be ignored by setting <code>InitialServerConf.ignore_warnings</code> = true.
+        The warnings listed below can be bypassed by setting <code>InitialServerConf.ignore_warnings</code> = true. This setting does not bypass initialization errors.
         If <code>InitialServerConf.ignore_warnings</code> = false, a warnings response will be returned if any one of the following conditions is true
         <ul>
         <li>server code has already been set for this Security Server (warning code <code>init_servercode_exists</code>)</li>
         <li>server owner has already been set for this Security Server(warning code <code>init_server_owner_exists</code>)</li>
         <li>software token has already been initialized in this Security Server(warning code <code>init_software_token_initialized</code>)</li>
-        <li>the provided owner member is unregistered(warning code <code>init_unregistered_member</code>)</li>
         <li>the provided server id is already in use by another Security Server(warning code <code>init_server_id_exists</code>)</li>
         </ul>
+        </p>
+        <p>
+        Initialization is rejected with error code <code>init_owner_unregistered</code> if the provided owner member is not registered in Global Configuration. This error cannot be ignored by setting <code>InitialServerConf.ignore_warnings</code> = true.
         </p>
         <strong>See the '400' response examples</strong>
       requestBody:
@@ -2867,6 +2869,8 @@ paths:
                   $ref: '#/components/examples/ErrorExample'
                 error_invalid_init_params:
                   $ref: '#/components/examples/ErrorInvalidInitParamsMetadataExample'
+                error_unregistered_owner:
+                  $ref: '#/components/examples/ErrorUnregisteredOwnerExample'
                 error_weak_pin:
                   $ref: '#/components/examples/ErrorWeakPinMetadataExample'
                 warnings_response:
@@ -6331,6 +6335,12 @@ components:
             - "member_class_not_provided"
             - "member_code_not_provided"
             - "pin_code_not_provided"
+    ErrorUnregisteredOwnerExample:
+      summary: Initialization error because the owner member is not registered
+      value:
+        status: 400
+        error:
+          code: init_owner_unregistered
     ErrorWeakPinMetadataExample:
       summary: Initialization or pin change error with metadata when the provided pin is too weak
       value:
@@ -6422,9 +6432,6 @@ components:
           - code: init_server_id_exists
             metadata:
               - CS/ORG/123/SS1
-          - code: init_unregistered_member
-            metadata:
-              - CS/ORG/123
           - code: init_servercode_exists
           - code: init_server_owner_exists
           - code: init_software_token_initialized
