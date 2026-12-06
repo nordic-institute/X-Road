@@ -45,6 +45,10 @@ This document is licensed under the Creative Commons Attribution-ShareAlike 3.0 
   - [2.9 Installing an External Operational Monitoring Daemon](#29-installing-an-external-operational-monitoring-daemon)
 - [3 Security Server Initial Configuration](#3-security-server-initial-configuration)
 - [4 Installation Error handling](#4-installation-error-handling)
+  - [4.1 PostgreSQL version is too old](#41-postgresql-version-is-too-old)
+  - [4.2 Java 25 is not the default Java](#42-java-25-is-not-the-default-java)
+  - [4.3 EPEL OpenBao package conflict](#43-epel-openbao-package-conflict)
+  - [4.4 Repository or signing key error](#44-repository-or-signing-key-error)
 - [Annex A Security Server Default Database Properties](#annex-a-security-server-default-database-properties)
 - [Annex B Default Database Users](#annex-b-default-database-users)
 - [Annex C `xroad-secret-store-local` default configuration](#annex-c-xroad-secret-store-local-default-configuration)
@@ -665,11 +669,78 @@ The installation enables the service `xroad-opmonitor` but does not start it. Th
 
 ## 3 Security Server Initial Configuration
 
-*Placeholder: the link to the initial configuration instructions is added here.*
+Refer to X-Road 7. Security Server Installation Guide for RHEL [IG-SS-RHEL](ig-ss_x-road_v6_security_server_installation_guide_for_rhel.md#3-security-server-initial-configuration), section "Security Server Initial Configuration".
 
 ## 4 Installation Error handling
 
-*Placeholder: the installation errors of X-Road 8 on RHEL are added here.*
+### 4.1 PostgreSQL version is too old
+
+The installation of the package `xroad-database-local` fails with the following message:
+
+```
+ERROR: PostgreSQL version 13 is not supported. Minimum required version is 15.
+```
+
+The version number in the message is the PostgreSQL version that is installed on the host. X-Road needs PostgreSQL 15 or later.
+
+On RHEL 9, enable the `postgresql:16` module stream as described in section [2.4 Preparing OS](#24-preparing-os), and then run the installation again:
+
+```bash
+sudo dnf module enable postgresql:16
+```
+
+On RHEL 10 the default PostgreSQL version is 16, and this error does not occur.
+
+### 4.2 Java 25 is not the default Java
+
+The package installation prints the following message:
+
+```
+Cannot find supported java version. Please set system default java installation with 'alternatives' command.
+```
+
+The installer stops with the message `Java 25 is NOT the default version`.
+
+Install Java 25, check the default Java version and set it with *alternatives* if needed, as described in section [2.4 Preparing OS](#24-preparing-os):
+
+```bash
+sudo dnf install java-25-openjdk-headless
+java -version
+sudo alternatives --config java
+```
+
+### 4.3 EPEL OpenBao package conflict
+
+`dnf` selects the `openbao` package from an EPEL repository instead of the OpenBao repository, or reports a conflict between the two. The EPEL OpenBao packages are not compatible with X-Road.
+
+Exclude OpenBao from every EPEL repository with the command in section [2.5 Setup Package Repositories](#25-setup-package-repositories), and then run the installation again:
+
+```bash
+for repo_id in $(dnf repolist --all -q | awk '{print $1}' | grep -i epel); do
+  sudo dnf config-manager --save --setopt="${repo_id}.exclude=openbao*"
+done
+sudo dnf clean all
+```
+
+### 4.4 Repository or signing key error
+
+`dnf` cannot download the repository metadata (for example, the error `Status code: 404`), or it cannot verify a package signature (for example, the error `Public key ... is not installed` or `GPG check FAILED`).
+
+Check the following, as described in section [2.5 Setup Package Repositories](#25-setup-package-repositories):
+
+* The X-Road repository URL contains the RHEL major version of the host, `https://artifactory.niis.org/xroad8-snapshot-rpm/rhel/<major version>/current`. If the variable `RHEL_MAJOR_VERSION` was empty in the shell session of the `dnf config-manager --add-repo` command, the URL is wrong. Remove the wrong repository file from `/etc/yum.repos.d/` and run the command again. When you use the installer, the same URL is set with `XROAD_REPO_URL_OVERRIDE`.
+* The X-Road signing key is imported:
+
+        sudo rpm --import https://artifactory.niis.org/api/gpg/key/public
+
+* The OpenBao signing key is imported, as in the OpenBao repository step.
+
+Then update the repository metadata:
+
+```bash
+sudo dnf clean all
+sudo dnf makecache
+```
 
 ## Annex A Security Server Default Database Properties
 
