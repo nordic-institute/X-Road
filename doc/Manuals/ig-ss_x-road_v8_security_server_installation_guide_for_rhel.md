@@ -1,0 +1,540 @@
+# Security Server Installation Guide for RHEL <!-- omit in toc -->
+
+**X-ROAD 8**
+
+Version: 1.0
+Doc. ID: IG-SS-RHEL-8
+
+---
+
+## Version history <!-- omit in toc -->
+
+| Date       | Version | Description     | Author        |
+|------------|---------|-----------------|---------------|
+| 06.12.2026 | 1.0     | Initial version | Eneli Reimets |
+
+## License
+
+This document is licensed under the Creative Commons Attribution-ShareAlike 3.0 Unported License. To view a copy of this license, visit http://creativecommons.org/licenses/by-sa/3.0/
+
+## Table of Contents <!-- omit in toc -->
+
+<!-- toc -->
+<!-- vim-markdown-toc GFM -->
+
+- [License](#license)
+- [1 Introduction](#1-introduction)
+  - [1.1 Target Audience](#11-target-audience)
+  - [1.2 Terms and abbreviations](#12-terms-and-abbreviations)
+  - [1.3 References](#13-references)
+- [2 Installation](#2-installation)
+  - [2.1 Prerequisites to Installation](#21-prerequisites-to-installation)
+  - [2.2 Reference Data](#22-reference-data)
+    - [2.2.1 Network Diagram](#221-network-diagram)
+  - [2.3 Requirements for the Security Server](#23-requirements-for-the-security-server)
+    - [2.3.1 Firewalld and SELinux](#231-firewalld-and-selinux)
+  - [2.4 Preparing OS](#24-preparing-os)
+  - [2.5 Setup Package Repositories](#25-setup-package-repositories)
+  - [2.6 Security Server Installation](#26-security-server-installation)
+    - [2.6.1 Provisioning TLS certificates](#261-provisioning-tls-certificates)
+    - [2.6.2 Country profile](#262-country-profile)
+    - [2.6.3 DID and DSP ports](#263-did-and-dsp-ports)
+    - [2.6.4 Installing with the Installer Script](#264-installing-with-the-installer-script)
+  - [2.7 Post-Installation Checks](#27-post-installation-checks)
+  - [2.8 Installing the Support for Environmental Monitoring](#28-installing-the-support-for-environmental-monitoring)
+  - [2.9 Installing an External Operational Monitoring Daemon](#29-installing-an-external-operational-monitoring-daemon)
+- [3 Security Server Initial Configuration](#3-security-server-initial-configuration)
+- [4 Installation Error handling](#4-installation-error-handling)
+- [Annex A Security Server Default Database Properties](#annex-a-security-server-default-database-properties)
+- [Annex B Default Database Users](#annex-b-default-database-users)
+- [Annex C `xroad-secret-store-local` default configuration](#annex-c-xroad-secret-store-local-default-configuration)
+
+<!-- vim-markdown-toc -->
+<!-- tocstop -->
+
+## 1 Introduction
+
+
+### 1.1 Target Audience
+
+The intended audience of this Installation Guide are X-Road Security Server system administrators responsible for installing and using X-Road software. The daily operation and maintenance of the Security Server is covered by its User Guide \[[UG-SS](#Ref_UG-SS)\].
+
+The document is intended for readers with a moderate knowledge of Linux server management, computer networks, and the X-Road working principles.
+
+
+### 1.2 Terms and abbreviations
+
+See X-Road terms and abbreviations documentation \[[TA-TERMS](#Ref_TERMS)\].
+
+
+### 1.3 References
+
+1. <a id="Ref_UG-SS" class="anchor"></a>\[UG-SS\] X-Road 7. Security Server User Guide. Document ID: [UG-SS](ug-ss_x-road_6_security_server_user_guide.md)
+2. <a id="Ref_TERMS" class="anchor"></a>\[TA-TERMS\] X-Road Terms and Abbreviations. Document ID: [TA-TERMS](../terms_x-road_docs.md)
+
+## 2 Installation
+
+### 2.1 Prerequisites to Installation
+
+The Security Server is officially supported on the following platforms:
+
+* Red Hat Enterprise Linux (RHEL) 9.8 or newer, or RHEL 10.1 or newer, on a x86-64 platform.
+
+The software can be installed both on physical and virtualized hardware.
+
+This guide installs a Security Server with a local PostgreSQL database. A remote database is not covered by this guide.
+
+Hardware security tokens (smartcard, USB token, Hardware Security Module) have not been tested on RHEL.
+
+
+### 2.2 Reference Data
+
+*Note*: The information in empty cells should be determined before the server’s installation, by the person performing the installation.
+
+**Caution**: Data necessary for the functioning of the operating system is not included.
+
+
+| **Ref** |                                                                                                                      | **Explanation**                                                                                                                                                                                                                                                                            |
+|---------|----------------------------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| 1.0 | RHEL 9.8 or newer, or 10.1 or newer (x86-64)<br>5 GiB RAM, 3 GB free disk space | Minimum requirements, including the dataspace services and environmental and operational monitoring. |
+| 1.1 | `https://artifactory.niis.org/xroad8-snapshot-rpm/rhel/<major>/current` | X-Road package repository. `<major>` is the RHEL major version, 9 or 10. |
+| 1.2     | https://artifactory.niis.org/api/gpg/key/public                                                                      | The repository key.<br /><br />Hash: `935CC5E7FA5397B171749F80D6E3973B`<br  />Fingerprint: `A01B FE41 B9D8 EAF4 872F  A3F1 FB0D 532C 10F6 EC5B`<br  />3rd party key server: [Ubuntu key server](https://keyserver.ubuntu.com/pks/lookup?search=0xfb0d532c10f6ec5b&fingerprint=on&op=index) |
+| 1.3 | https://pkgs.openbao.org/rpm | OpenBao package repository |
+| 1.4     |                                                                                                                      | Account name in the user interface                                                                                                                                                                                                                                                         |
+| 1.5     | **Inbound ports from external network**                                                                              | Ports for inbound connections from the external network to the Security Server                                                                                                                                                                                                             |
+| &nbsp;  | TCP 80                                                                                                               | Incoming ACME challenge requests from ACME servers                                                                                                                                                                                                                                         |
+| &nbsp;  | TCP 5500                                                                                                             | Message exchange between Security Servers                                                                                                                                                                                                                                                  |
+| &nbsp;  | TCP 5577                                                                                                             | Querying of OCSP responses between Security Servers                                                                                                                                                                                                                                        |
+| &nbsp;  | TCP 7183                                                                                                             | DID documents, fetched by the Central Server and by other Security Servers. Default; chosen at installation, see [2.6.3](#263-did-and-dsp-ports)                                                                                                                                           |
+| &nbsp;  | TCP 7184                                                                                                             | Security Token Service, called by the Security Server itself through its public hostname                                                                                                                                                                                                   |
+| &nbsp;  | TCP 7185                                                                                                             | Credentials API, called by other Security Servers to verify membership credentials and by the Central Server to deliver issued credentials                                                                                                                                                 |
+| &nbsp;  | TCP 8183                                                                                                             | Dataspace Protocol messages from other Security Servers. Default; chosen at installation, see [2.6.3](#263-did-and-dsp-ports)                                                                                                                                                              |
+| 1.6     | **Outbound ports to external network**                                                                               | Ports for outbound connections from the Security Server to the external network                                                                                                                                                                                                            |
+| &nbsp;  | TCP 5500                                                                                                             | Message exchange between Security Servers                                                                                                                                                                                                                                                  |
+| &nbsp;  | TCP 5577                                                                                                             | Querying of OCSP responses between Security Servers                                                                                                                                                                                                                                        |
+| &nbsp;  | TCP 7183, 7185, 8183                                                                                                 | DID documents, credentials API and Dataspace Protocol messages of other Security Servers (defaults shown)                                                                                                                                                                                  |
+| &nbsp;  | TCP 7184                                                                                                             | Security Token Service of the Security Server itself, reached through its public hostname                                                                                                                                                                                                  |
+| &nbsp;  | TCP 4001                                                                                                             | Authentication certificate and system DID registration requests to the Central Server                                                                                                                                                                                                      |
+| &nbsp;  | TCP 80,443                                                                                                           | Downloading global configuration from the Central Server                                                                                                                                                                                                                                   |
+| &nbsp;  | TCP 6183, 6185, 6187                                                                                                 | Issuer Service of the Central Server: issuer DID document, membership credential requests and credential status lists                                                                                                                                                                      |
+| &nbsp;  | TCP 80,443                                                                                                           | Most common OCSP and time-stamping services                                                                                                                                                                                                                                                |
+| &nbsp;  | TCP 80,443                                                                                                           | Communication with ACME servers                                                                                                                                                                                                                                                            |
+| &nbsp;  | TCP 587                                                                                                              | Communication with mail servers. The mail server may be located in internal or external network                                                                                                                                                                                            |
+| 1.7     | **Inbound ports from internal network**                                                                              | Ports for inbound connections from the internal network to the Security Server                                                                                                                                                                                                             |
+| &nbsp;  | TCP 4000                                                                                                             | User interface and management REST API (local network). **Must not be accessible from the internet!**                                                                                                                                                                                      |
+| &nbsp;  | TCP 8080, 8443                                                                                                       | Information system access points (in the local network). **Must not be accessible from the external network without strong authentication. If open to the external network, IP filtering is strongly recommended.**                                                                        |
+| &nbsp;  | TCP *other*                                                                                                          | Health check interface for monitoring systems (in the local network). Disabled by default; the default port is 5588 when it is enabled                                                                                                                                                     |
+| 1.8     | **Outbound ports to internal network**                                                                               | Ports for outbound connections from the Security Server to the internal network                                                                                                                                                                                                            |
+| &nbsp;  | TCP 80, 443, *other*                                                                                                 | Producer information system endpoints                                                                                                                                                                                                                                                      |
+| &nbsp;  | TCP 2081                                                                                                             | gRPC connection between Security Server and operational data monitoring daemon, only when the daemon runs on another host. By default it runs on the Security Server and uses the loopback interface                                                                                       |
+| 1.9     |                                                                                                                      | Security Server internal IP address(es) and hostname(s)                                                                                                                                                                                                                                    |
+| 1.10     |                                                                                                                      | Security Server public IP address, NAT address                                                                                                                                                                                                                                             |
+| 1.11    | &lt;by default, the server’s IP addresses and names are added to the certificate’s Distinguished Name (DN) field&gt; | Information about the user interface TLS certificate                                                                                                                                                                                                                                       |
+| 1.12    | &lt;by default, the server’s IP addresses and names are added to the certificate’s Distinguished Name (DN) field&gt; | Information about the services TLS certificate                                                                                                                                                                                                                                             |
+
+#### 2.2.1 Network Diagram
+
+The network diagram below provides an example of a basic Security Server setup. Allowing incoming connections from the Monitoring Security Server on ports 5500/tcp, 5577/tcp, 7183/tcp, 7185/tcp and 8183/tcp is necessary for the X-Road Operator to be able to monitor the ecosystem and provide statistics and support for Members. Monitoring requests are negotiated with the Dataspace Protocol, so the Monitoring Security Server also needs the DID, credentials and DSP ports.
+
+![network diagram](img/ig-ss_network_diagram_v8.svg)
+
+The table below lists the required connections between different components.
+
+| **Connection Type** | **Source**                                               | **Target**                                               | **Target Ports**                  | **Protocol** | **Note**                                                                                                                                                                              |
+|---------------------|----------------------------------------------------------|----------------------------------------------------------|-----------------------------------|--------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Out                 | Security Server                                          | Central Server                                           | 80, 443, 4001, 6183, 6185, 6187   | tcp          |                                                                                                                                                                                       |
+| Out                 | Security Server                                          | Management Security Server                               | 5500, 5577, 7183\*, 7185, 8183\*  | tcp          |                                                                                                                                                                                       |
+| Out                 | Security Server                                          | Monitoring Security Server                               | 7183\*, 7185, 8183\*              | tcp          |                                                                                                                                                                                       |
+| Out                 | Security Server                                          | OCSP Service                                             | 80 / 443                          | tcp          |                                                                                                                                                                                       |
+| Out                 | Security Server                                          | Timestamping Service                                     | 80 / 443                          | tcp          |                                                                                                                                                                                       |
+| Out                 | Security Server                                          | Data Exchange Partner Security Server (Service Producer) | 5500, 5577, 7183\*, 7185, 8183\*  | tcp          |                                                                                                                                                                                       |
+| Out                 | Security Server                                          | Data Exchange Partner Security Server (Service Consumer) | 7183\*, 7185, 8183\*              | tcp          |                                                                                                                                                                                       |
+| Out                 | Security Server                                          | Producer Information System                              | 80, 443, other                    | tcp          | Target in the internal network                                                                                                                                                        |
+| Out                 | Security Server                                          | ACME Server                                              | 80 / 443                          | tcp          |                                                                                                                                                                                       |
+| Out                 | Security Server                                          | Mail server                                              | 587                               | tcp          |                                                                                                                                                                                       |
+| Out                 | Security Server                                          | Security Server                                          | 7184                              | tcp          | Security Server must be able to connect to port 7184 on itself using its public hostname.                                                                                             |
+| In                  | Central Server                                           | Security Server                                          | 7183\*, 7185                        | tcp          |                                                                                                                                                                                       |
+| In                  | Management Security Server                               | Security Server                                          | 7183\*, 7185, 8183\*              | tcp          |                                                                                                                                                                                       |
+| In                  | Monitoring Security Server                               | Security Server                                          | 5500, 5577, 7183\*, 7185, 8183\*  | tcp          |                                                                                                                                                                                       |
+| In                  | Data Exchange Partner Security Server (Service Consumer) | Security Server                                          | 5500, 5577, 7183\*, 7185, 8183\*  | tcp          |                                                                                                                                                                                       |
+| In                  | Data Exchange Partner Security Server (Service Producer) | Security Server                                          | 7183\*, 7185, 8183\*              | tcp          |                                                                                                                                                                                       |
+| In                  | ACME Server                                              | Security Server                                          | 80                                | tcp          |                                                                                                                                                                                       |
+| In                  | Consumer Information System                              | Security Server                                          | 8080, 8443                        | tcp          | Source in the internal network                                                                                                                                                        |
+| In                  | Admin                                                    | Security Server                                          | 4000                              | tcp          | Source in the internal network                                                                                                                                                        |
+| In                  | Monitoring system                                        | Security Server                                          | other                             | tcp          | Source in the internal network<br />The health check interface is disabled by default and the target port is defined by the Security Server administrator when the feature is enabled |
+| In                  | Security Server                                          | Security Server                                          | 7184                              | tcp          | Security Server must be able to connect to port 7184 on itself using its public hostname.                                                                                             |
+
+\* Chosen at installation, see [2.6.3](#263-did-and-dsp-ports) for details.
+
+The table below lists the open ports for Security Server components, and explains how each port is used. Open these ports in the firewall only to the sources listed in the table above.
+
+| **Component**           | **Ports**  | **Protocol** | **Note**                                                                                                                                                                                                     |
+|-------------------------|------------|--------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Proxy                   | 5500       | tcp          | Receives service request messages from other Security Servers.                                                                                                                                               |
+| Proxy                   | 5577       | tcp          | Serves the OCSP responses of the Security Server's authentication certificates to other Security Servers.                                                                                                    |
+| Proxy                   | 8080, 8443 | tcp          | Receives requests from client information systems over HTTP and HTTPS. Internal network only.                                                                                                                |
+| Proxy                   | other      | tcp          | Health check interface for monitoring systems. Disabled by default, the default port is 5588 when it is enabled. Internal network only.                                                                      |
+| Admin service           | 4000       | tcp          | User interface and management REST API. Internal network only.                                                                                                                                               |
+| Admin service           | 80         | tcp          | Receives ACME HTTP challenge requests from the ACME server when certificates are ordered with ACME.                                                                                                          |
+| Dataspace identity hub  | 7183       | tcp          | Serves the Security Server's DID documents, which the Central Server and other Security Servers fetch to verify its identity and signed tokens. Chosen at installation, see [2.6.3](#263-did-and-dsp-ports). |
+| Dataspace identity hub  | 7184       | tcp          | Security Token Service, which the control plane uses to get signed identity tokens for its outgoing Dataspace Protocol messages. Reached through the Security Server's own public hostname.                  |
+| Dataspace identity hub  | 7185       | tcp          | Serves the Credentials API that other Security Servers query for the X-Road membership credential, and the Central Server's Issuer Service delivers issued credentials to it.                             |
+| Dataspace control plane | 8183       | tcp          | Dataspace Protocol endpoint for catalog requests, contract negotiations and transfer processes with other Security Servers. Chosen at installation, see [2.6.3](#263-did-and-dsp-ports).                     |
+
+The table below lists the open ports for Security Server components utilizing the _loopback_ interface. A loopback interface is a virtual network interface on a computer, facilitating self-communication for processes and applications. This enables local communication and the ports must be accessible locally.
+
+| **Component**                 | **Ports** | **Protocol** | **Note**                                                   |
+|-------------------------------|-----------|--------------|------------------------------------------------------------|
+| PostgreSQL database           | 5432      | tcp          | Default PostgreSQL port                                    |
+| OP Monitoring daemon          | 2081      | tcp          | Operational monitoring gRPC server port                    |
+| Environmental monitoring      | 2552      | tcp          | Environmental monitoring gRPC server port                  |
+| Signer                        | 5560      | tcp          | Signer gRPC port                                           |
+| Proxy                         | 5566      | tcp          | Proxy admin port                                           |
+| Proxy                         | 5567      | tcp          | Proxy gRPC server port                                     |
+| Proxy                         | 5590      | tcp          | Proxy data plane port, called by the dataspace control plane |
+| Configuration Client          | 5665      | tcp          | Configuration Client gRPC server port                      |
+| Auxiliary service             | 5666      | tcp          | Auxiliary service gRPC server port                         |
+| Dataspace control plane       | 8181      | tcp          | Control plane default API port                             |
+| Dataspace control plane       | 8185      | tcp          | Control plane data plane signalling port \*\*              |
+| Dataspace control plane       | 5461      | tcp          | Control plane gRPC provisioning port \*\*                  |
+| Dataspace identity hub        | 7181      | tcp          | Identity hub default API port                              |
+| Dataspace identity hub        | 5460      | tcp          | Identity hub gRPC provisioning port \*\*                   |
+| Secret Store                  | 8200      | tcp          | Local Secret Store (OpenBao) port                          |
+| Audit Log                     | 514       | udp          |                                                            |
+
+\*\* These ports listen on all network interfaces by default, although only local components use them. Block them from external networks with a firewall.
+
+### 2.3 Requirements for the Security Server
+
+Minimum recommended hardware parameters:
+
+* the server’s hardware (motherboard, CPU, network interface cards, storage system) must be supported by RHEL in general;
+* a 64-bit dual-core Intel, AMD or compatible CPU; AES instruction set support is highly recommended;
+* 5 GiB RAM. A virtual machine sold as "5 GB" may have less usable memory: 5 GB is about 4.66 GiB, and the kernel reserves some. Check `MemTotal` in `/proc/meminfo` before you install;
+* a 100 Mbps network interface card.
+
+Requirements to software and settings:
+
+* an installed and configured RHEL 9.8 or newer, or RHEL 10.1 or newer, x86-64 operating system;
+* if the Security Server is separated from other networks by a firewall and/or NAT, the necessary connections to and from the Security Server are allowed (**reference data: 1.5; 1.6; 1.7; 1.8**). The enabling of auxiliary services which are necessary for the functioning and management of the operating system (such as DNS, NTP, and SSH) stay outside the scope of this guide;
+* the DID port (default 7183), the credentials port 7185, the Security Token Service port 7184 and the DSP port (default 8183) are allowed for inbound connections (**reference data: 1.5**). The DID and DSP ports are chosen at installation, see [2.6.3 DID and DSP ports](#263-did-and-dsp-ports);
+* if the Security Server has a private IP address, a corresponding NAT record must be created in the firewall (**reference data: 1.10**).
+
+#### 2.3.1 Firewalld and SELinux
+
+*Placeholder: the firewalld rules and the SELinux statement are added here.*
+
+### 2.4 Preparing OS
+
+* Install Java 25 (OpenJDK). The Security Server packages need Java 25 as the default Java. The package installation in section [2.6](#26-security-server-installation) installs it too, but install it first so that you can check the default Java before the installation:
+
+        sudo dnf install java-25-openjdk-headless
+
+    Check that the output of the following command shows Java version 25:
+
+        java -version
+
+    If it does not, set the default Java to version 25 with *alternatives*:
+
+        sudo alternatives --config java
+
+* Only on RHEL 9: enable the `postgresql:16` module stream before you install the X-Road packages. X-Road needs PostgreSQL 15 or later, and the default module stream of RHEL 9 is older.
+
+        sudo dnf module enable postgresql:16
+
+    On RHEL 10 this step is not needed, because the default PostgreSQL version is 16.
+
+* Set the operating system locale. Add following line to the `/etc/environment` file.
+
+        LC_ALL=en_US.UTF-8
+
+
+### 2.5 Setup Package Repositories
+
+Install `dnf-plugins-core`, which provides the `dnf config-manager` command:
+```bash
+sudo dnf install dnf-plugins-core
+```
+
+Find the RHEL major version of the host, add the Extra Packages for Enterprise Linux (EPEL) repository and add the X-Road package repository (**reference data: 1.1**). Run the three commands in the same shell session, because the next commands use the variable `RHEL_MAJOR_VERSION`:
+```bash
+RHEL_MAJOR_VERSION=$(source /etc/os-release; echo ${VERSION_ID%.*})
+sudo dnf install https://dl.fedoraproject.org/pub/epel/epel-release-latest-${RHEL_MAJOR_VERSION}.noarch.rpm
+sudo dnf config-manager --add-repo https://artifactory.niis.org/xroad8-snapshot-rpm/rhel/${RHEL_MAJOR_VERSION}/current
+```
+
+Only the package `crudini` is fetched from EPEL.
+
+Add the X-Road repository’s signing key to the list of trusted keys (**reference data: 1.2**):
+```bash
+sudo rpm --import https://artifactory.niis.org/api/gpg/key/public
+```
+
+Add OpenBao package repository (**reference data: 1.3**):
+```bash
+sudo mkdir -p /etc/pki/rpm-gpg
+sudo curl -fsSL -o /etc/pki/rpm-gpg/openbao-gpg-pub-20240618.asc \
+  https://openbao.org/assets/openbao-gpg-pub-20240618.asc
+
+sudo rpm --import /etc/pki/rpm-gpg/openbao-gpg-pub-20240618.asc
+
+sudo tee /etc/yum.repos.d/openbao.repo >/dev/null <<'EOF'
+[openbao]
+name=openbao
+baseurl=https://pkgs.openbao.org/rpm/$basearch
+repo_gpgcheck=0
+gpgcheck=1
+enabled=1
+excludepkgs=openbao-hsm*
+gpgkey=file:///etc/pki/rpm-gpg/openbao-gpg-pub-20240618.asc
+sslverify=1
+sslcacert=/etc/pki/tls/certs/ca-bundle.crt
+metadata_expire=300
+EOF
+```
+
+Exclude OpenBao from every EPEL repository, because the EPEL OpenBao packages are not compatible with X-Road:
+```bash
+for repo_id in $(dnf repolist --all -q | awk '{print $1}' | grep -i epel); do
+  sudo dnf config-manager --save --setopt="${repo_id}.exclude=openbao*"
+done
+```
+
+Update package repository metadata:
+```bash
+sudo dnf clean all
+sudo dnf makecache
+```
+
+### 2.6 Security Server Installation
+
+Issue the following command to install the Security Server packages:
+
+```bash
+sudo dnf install xroad-securityserver
+```
+
+To use a country profile, install a country package instead. See [2.6.2 Country profile](#262-country-profile).
+
+Packages for RHEL cannot ask questions during the installation. Instead, use the commands below to set the values that `apt` asks for on Ubuntu.
+
+* Add an X-Road system administrator user (**reference data: 1.4**) whom all roles in the user interface are granted to. Add the user with the command
+
+        sudo xroad-add-admin-user <username>
+
+    User roles are discussed in detail in X-Road Security Server User Guide \[[UG-SS](#Ref_UG-SS)\]. Do not use the user name `xroad`, it is reserved for the X-Road system user.
+
+* Optional: set the memory allocation of the Java Virtual Machine (JVM) used by the proxy service. For example, to apply the recommended values for the total memory of the server:
+
+        sudo /usr/share/xroad/scripts/proxy_memory_helper.sh apply-recommended
+
+    The script `proxy_memory_helper.sh` is described in section [21.1](ug-ss_x-road_6_security_server_user_guide.md#211-updating-proxy-services-memory-allocation-command-line-arguments) of the Security Server User Guide \[[UG-SS](#Ref_UG-SS)\].
+
+* Optional, before the first start of the services: set the names of the TLS certificates (see [2.6.1 Provisioning TLS certificates](#261-provisioning-tls-certificates)) and the DID and DSP ports (see [2.6.3 DID and DSP ports](#263-did-and-dsp-ports)). Without these commands, the packages use the default names and the default ports.
+
+When these steps are done, start the services as described in [2.7 Post-Installation Checks](#27-post-installation-checks).
+
+#### 2.6.1 Provisioning TLS certificates
+
+TLS certificates for the user interface, the information system access point and gRPC services are automatically provisioned at the application startup, using OpenBao PKI secrets engine (package `xroad-secret-store-local`).
+
+The installation stores the default names for the certificates of the **user interface and management REST API** (`proxy-ui-api`) and of the **HTTPS access point of information systems** (`proxy`) (**reference data: 1.9; 1.11; 1.12**). The *Subject Common Name* is the name from the command `hostname -f`. The alternative names (*subjectAltName*) are the IP addresses and the host names that are detected from the operating system.
+
+To use other names, run the following commands once for each of the two modules before the first start of the services. Replace the example values with your own values:
+
+```bash
+sudo /usr/share/xroad/scripts/write_tls_config.sh set proxy-ui-api server.domain.tld "IP:1.2.3.4,IP:4.3.2.1,DNS:servername,DNS:servername2.domain.tld" --yes
+sudo /usr/share/xroad/scripts/write_tls_config.sh set proxy server.domain.tld "IP:1.2.3.4,IP:4.3.2.1,DNS:servername,DNS:servername2.domain.tld" --yes
+```
+
+* The *Subject Common Name* is a host name in the format `server.domain.tld`.
+* All IP addresses and domain names in use must be entered as alternative names in the format `IP:1.2.3.4,IP:4.3.2.1,DNS:servername,DNS:servername2.domain.tld`.
+* The option `--yes` replaces the names that the installation stored.
+
+The TLS certificate for the dataspace services is not set at installation. It is enrolled later, with ACME or with a certificate signing request (CSR) in the user interface.
+
+#### 2.6.2 Country profile
+
+A country profile is a set of default values for system parameters that fit the rules of one country. The profiles are part of the product. A server without a country package uses only the default values of X-Road.
+
+The profile files are in the X-Road source code, in the directory `src/lib/properties-core/src/main/resources/xroad-config/country-profile/`. There is one YAML file for each profile, named `<CC>.yaml`, where `<CC>` is the upper case country code. The files define the values of the profiles.
+
+To use a country profile, install the country package `xroad-securityserver-<cc>` in place of the base package `xroad-securityserver`. Here `<cc>` is the lower case country code. To list the available country packages, run:
+
+```bash
+dnf search xroad-securityserver-
+```
+
+The country packages for RHEL are `xroad-securityserver-fi`, `xroad-securityserver-fo` and `xroad-securityserver-is`. There is no country package for Estonia. Install the package of your country. For example:
+
+```bash
+sudo dnf install xroad-securityserver-<cc>
+```
+
+A country package installs `xroad-securityserver` and `xroad-opmonitor`, so no other package is needed. The country profile switches operational monitoring on. The same command adds a country profile to a server that has only the base package. Only one country package can be installed on a server. On the first installation of a country package, the X-Road services that run are restarted so that they load the profile. A service that does not run loads the profile when it starts.
+
+If you remove a country package, the X-Road services keep the profile until their next restart.
+
+The country profile is not part of the configuration backup. To restore a backup on a server that must use a country profile, install the same country package on that server before the restore.
+
+The value of a system parameter comes from the first of these sources that has a value:
+
+1. The value that you saved for the system parameter in the admin user interface or in the configuration database. It always wins over the country profile.
+2. The value of the country profile.
+3. The default value of X-Road.
+
+To see where a value comes from, open **Settings > System Parameters** in the admin user interface. The **Current Value** column shows the value that the server uses after the restart that the user interface asks for when you save a change. The **Source** column shows its origin:
+
+| Source                 | Meaning                                                    |
+|------------------------|------------------------------------------------------------|
+| `Database`             | A value that an operator saved for the system parameter.   |
+| `Country profile <CC>` | The value of the profile of the installed country package. |
+| `Default`              | The default value of X-Road.                               |
+
+#### 2.6.3 DID and DSP ports
+
+The Security Server serves the documents of its decentralized identifiers (DIDs) on the DID port and the Dataspace Protocol (DSP) on the DSP port. The defaults are 7183 for the DID port and 8183 for the DSP port.
+
+The DIDs carry the address under which the Security Server is registered, together with the DID port. Register the Security Server under a DNS name that contains only ASCII characters, not an IP address: the dataspace TLS certificate supports only DNS names as subject alternative names.
+
+Choose the ports before the services start for the first time. They can still change until the DIDs are bound. A DID cannot change its port after it is bound.
+
+The identity hub (`xroad-ds-identity-hub`) listens on the stored DID port, and the control plane (`xroad-ds-control-plane`) listens on the stored DSP port. Each service reads its key when it starts. When a key has no row, the service uses the default port.
+
+Each port must be a number from 1024 to 65535, and the DID port must differ from the DSP port. A port that equals its default is not stored, because a missing row means the default.
+
+**RPM packages**
+
+The packages for RHEL do not ask for the ports. They store no port rows, so the services use the defaults 7183 and 8183. To use other ports, write the rows before the first start of the services. The keys are `xroad.dsp.did-port` and `xroad.dsp.dsp-port`:
+
+```bash
+sudo /usr/share/xroad/scripts/db_property.sh set xroad.dsp.did-port 7190 --yes
+sudo /usr/share/xroad/scripts/db_property.sh set xroad.dsp.dsp-port 8190 --yes
+```
+
+The commands do not check the values. Use values that follow the rules above.
+
+To use other ports on a server whose services already run with the defaults, before the server is registered and its DIDs are bound, write the rows and restart the services that read them:
+
+```bash
+sudo /usr/share/xroad/scripts/db_property.sh set xroad.dsp.did-port 7190 --yes
+sudo /usr/share/xroad/scripts/db_property.sh set xroad.dsp.dsp-port 8190 --yes
+sudo systemctl restart xroad-ds-identity-hub xroad-ds-control-plane xroad-proxy-ui-api
+```
+
+**The ports cannot change after the DIDs are bound.** This rule includes a hand edit of the stored value. The server does not block such an edit. A bound DID keeps the old DID port. Once the Security Server has published its DSP base URL, the published DSP base URL keeps the old DSP port. The identity hub and the control plane listen on the new ports, so peers cannot reach them. For a DSP port edit, the Security Server then shows the mismatch signal `dsp_base_url_mismatch` (see section [27.2](ug-ss_x-road_6_security_server_user_guide.md#272-host-status-and-mismatch-signals) of the Security Server User Guide). For a DID port edit, it shows no signal. Set the ports once, before the DIDs are bound.
+
+**Firewall**
+
+The DID port must accept inbound connections from the Central Server and from other Security Servers, which fetch DID documents from it. Other Security Servers send Dataspace Protocol messages to the DSP port. When a port differs from its default, change the firewall rules to match.
+
+#### 2.6.4 Installing with the Installer Script
+
+*Placeholder: the installer script route is added here.*
+
+### 2.7 Post-Installation Checks
+
+The packages for RHEL enable the X-Road services but do not start them. The dataspace services `xroad-ds-control-plane` and `xroad-ds-identity-hub` do not start together with `xroad-proxy`. Start the three services with one command:
+
+```bash
+sudo systemctl start xroad-proxy xroad-ds-control-plane xroad-ds-identity-hub
+```
+
+The installation is successful if system services are started and the user interface is responding.
+
+* Ensure from the command line that X-Road services, OpenBao and PostgreSQL are in the `running` state (example output follows):
+  ```bash
+  sudo systemctl list-units "xroad-*" openbao.service postgresql.service
+
+  UNIT                              LOAD   ACTIVE SUB     DESCRIPTION
+  openbao.service                  loaded active running OpenBao
+  postgresql.service               loaded active running PostgreSQL database server
+  xroad-auxiliary-service.service   loaded active running X-Road auxiliary service
+  xroad-base.service               loaded active exited  X-Road initialization
+  xroad-confclient.service         loaded active running X-Road confclient
+  xroad-ds-control-plane.service   loaded active running X-Road DS Control Plane
+  xroad-ds-identity-hub.service    loaded active running X-Road DS Identity Hub
+  xroad-monitor.service            loaded active running X-Road Monitor
+  xroad-proxy-ui-api.service       loaded active running X-Road Proxy UI REST API
+  xroad-proxy.service              loaded active running X-Road Proxy
+  xroad-secret-store-local.service loaded active exited  X-Road OpenBao Auto Init Service
+  xroad-signer.service             loaded active running X-Road signer
+  ```
+* Ensure that the Security Server user interface at https://SECURITYSERVER:4000/ (**reference data: 1.9; 1.7**) can be opened in a Web browser. To log in, use the account name chosen during the installation (**reference data: 1.4**). While the user interface is still starting up, the Web browser may display a connection refused -error.
+
+### 2.8 Installing the Support for Environmental Monitoring
+
+The support for environmental monitoring functionality on a Security Server is provided by package xroad-monitor that is installed by default. The package installs and starts the `xroad-monitor` process that will gather and make available the monitoring information.
+
+### 2.9 Installing an External Operational Monitoring Daemon
+
+*Placeholder: the installation of the external operational monitoring daemon on RHEL is added here.*
+
+## 3 Security Server Initial Configuration
+
+*Placeholder: the link to the initial configuration instructions is added here.*
+
+## 4 Installation Error handling
+
+*Placeholder: the installation errors of X-Road 8 on RHEL are added here.*
+
+## Annex A Security Server Default Database Properties
+
+`/etc/xroad/db.properties`
+
+```properties
+# connection.url format: jdbc:postgresql://<hostname>:<port>/<database name>
+
+xroad.db.serverconf.hibernate.connection.url = jdbc:postgresql://127.0.0.1:5432/serverconf
+xroad.db.serverconf.hibernate.connection.username = serverconf
+xroad.db.serverconf.hibernate.connection.password = <randomly generated password>
+xroad.db.serverconf.hibernate.connection.driver_class = org.postgresql.Driver
+xroad.db.serverconf.hibernate.dialect = ee.ria.xroad.common.db.CustomPostgreSQLDialect
+xroad.db.serverconf.hibernate.hikari.dataSource.currentSchema = serverconf,public
+xroad.db.serverconf.hibernate.jdbc.use_streams_for_binary = true
+
+xroad.db.messagelog.hibernate.connection.url = jdbc:postgresql://127.0.0.1:5432/messagelog
+xroad.db.messagelog.hibernate.connection.username = messagelog
+xroad.db.messagelog.hibernate.connection.password = <randomly generated password>
+xroad.db.messagelog.hibernate.connection.driver_class = org.postgresql.Driver
+xroad.db.messagelog.hibernate.dialect = ee.ria.xroad.common.db.CustomPostgreSQLDialect
+xroad.db.messagelog.hibernate.hikari.dataSource.currentSchema = messagelog,public
+xroad.db.messagelog.hibernate.jdbc.use_streams_for_binary = true
+
+xroad.db.op-monitor.hibernate.connection.url = jdbc:postgresql://127.0.0.1:5432/op-monitor
+xroad.db.op-monitor.hibernate.connection.username = opmonitor
+xroad.db.op-monitor.hibernate.connection.password = <randomly generated password>
+xroad.db.op-monitor.hibernate.connection.driver_class = org.postgresql.Driver
+xroad.db.op-monitor.hibernate.hikari.dataSource.currentSchema = opmonitor,public
+xroad.db.op-monitor.hibernate.jdbc.use_streams_for_binary = true
+
+```
+
+The installation of the package `xroad-opmonitor` writes the operational monitoring block.
+
+## Annex B Default Database Users
+
+| User             | Database   | Privileges               | Description                                                                              |
+|------------------|------------|--------------------------|------------------------------------------------------------------------------------------|
+| serverconf       | serverconf | TEMPORARY,CONNECT        | The database user used to read/write the serverconf database during application runtime. |
+| serverconf_admin | serverconf | CREATE,TEMPORARY,CONNECT | The database user used to create/update the serverconf schema.                           |
+| messagelog       | messagelog | TEMPORARY,CONNECT        | The database user used to read/write the messagelog database during application runtime. |
+| messagelog_admin | messagelog | CREATE,TEMPORARY,CONNECT | The database user used to create/update the messagelog schema.                           |
+| opmonitor        | op-monitor | TEMPORARY,CONNECT        | The database user used to read/write the op-monitor database during application runtime. |
+| opmonitor_admin  | op-monitor | CREATE,TEMPORARY,CONNECT | The database user used to create/update the op-monitor schema.                           |
+| openbao          | openbao    | CREATE,TEMPORARY,CONNECT | The database user for local OpenBao (package `xroad-secret-store`)                       |
+| postgres         | ALL        | ALL                      | PostgreSQL database default superuser.                                                   |
+
+If a database role already exists and its password differs from the one stored in `db.properties`, the installation stops with the message "Logging in as database role '<role>' failed". Set the stored password in `db.properties` to match the role and rerun the installation.
+
+The installer creates the database roles itself. If they already exist, on PostgreSQL 16 and later the master user needs ADMIN OPTION on them.
+
+## Annex C `xroad-secret-store-local` default configuration
+
+Local Secret Store uses OpenBao for secrets storage. The default configuration files are located in `/etc/openbao/`, except the OpenBao configuration file.<br/>
+Files:<br/>
+`/usr/share/xroad/openbao/xroad-openbao.hcl` - OpenBao configuration file, shipped by the package. Contains the loopback listener and the storage options. Owner `root:root`, mode `644`, in a directory with owner `root:root` and mode `755`. Do not edit it. A Security Server is a single node and has no node configuration file. `/usr/share/xroad/scripts/secret-store-cluster-config.sh --single-node` removes `/etc/xroad-secret-store/node.hcl` if it exists.<br/>
+`xroad-openbao.env` - OpenBao database connection and credentials. Owner `openbao:xroad`, mode `640`.<br/>
+`root-token` - root OpenBao token.<br/>
+`unseal-keys` - OpenBao unseal keys.
+
