@@ -50,7 +50,8 @@ final class DidWebUrl implements UnaryOperator<String> {
     private static final String DID_SCHEME = "did";
     private static final String DID_METHOD_PREFIX = "web:";
     private static final String DID_DOCUMENT = "did.json";
-    private static final String WELL_KNOWN = "/.well-known";
+    private static final String PATH_DELIMITER = "/";
+    private static final String WELL_KNOWN = PATH_DELIMITER + ".well-known";
     private static final Pattern ENCODED_PORT_SEPARATOR = Pattern.compile("%3A", Pattern.CASE_INSENSITIVE);
 
     private final boolean useHttps;
@@ -62,8 +63,10 @@ final class DidWebUrl implements UnaryOperator<String> {
             var identifier = identifier(did);
             var separator = identifier.indexOf(':');
             var host = separator < 0 ? identifier : identifier.substring(0, separator);
-            var path = separator < 0 ? WELL_KNOWN : "/" + identifier.substring(separator + 1).replace(':', '/');
-            var url = scheme() + "://" + ENCODED_PORT_SEPARATOR.matcher(host).replaceAll(":") + path + "/" + DID_DOCUMENT;
+            var path = separator < 0 ? WELL_KNOWN
+                    : PATH_DELIMITER + identifier.substring(separator + 1).replace(":", PATH_DELIMITER);
+            var url = scheme() + "://" + ENCODED_PORT_SEPARATOR.matcher(host).replaceAll(":") + path + PATH_DELIMITER
+                    + DID_DOCUMENT;
             new URI(url).toURL();
             return url;
         } catch (MalformedURLException | URISyntaxException e) {

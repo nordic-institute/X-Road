@@ -167,7 +167,7 @@ class DatasetResolverAgainstServerConfAssetStoreTest {
         var context = participantContext(MEMBER_1_CTX);
         var agent = consumerAgent();
 
-        assertThatThrownBy(() -> datasetResolver.query(context, agent, querySpec, PROTOCOL).toList())
+        assertThatThrownBy(() -> datasetResolver.query(context, agent, querySpec, PROTOCOL))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("like");
     }

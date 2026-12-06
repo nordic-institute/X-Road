@@ -264,8 +264,7 @@ class AssetIndexServerConfStoreTest {
         var excludingOwn = assetIndex.queryAssets(
                 filter(ownContext(), new Criterion(PARTICIPANT_CONTEXT_ID, "!=", MEMBER_1_CTX))).toList();
 
-        assertThat(excludingOther).isNotEmpty();
-        assertThat(excludingOther).allSatisfy(asset ->
+        assertThat(excludingOther).isNotEmpty().allSatisfy(asset ->
                 assertThat(asset.getParticipantContextId()).isEqualTo(MEMBER_1_CTX));
         assertThat(excludingOwn).isEmpty();
     }
@@ -310,8 +309,7 @@ class AssetIndexServerConfStoreTest {
 
         var result = assetIndex.queryAssets(QuerySpec.max()).toList();
 
-        assertThat(result).isNotEmpty();
-        assertThat(result).allSatisfy(asset -> {
+        assertThat(result).isNotEmpty().allSatisfy(asset -> {
             assertThat(asset.getPrivateProperties()).isEmpty();
             assertThat(asset.getDataAddress()).isNull();
         });
