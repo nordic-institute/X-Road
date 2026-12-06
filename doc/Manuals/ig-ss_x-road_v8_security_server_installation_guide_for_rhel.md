@@ -489,7 +489,6 @@ xroad.db.serverconf.hibernate.connection.url = jdbc:postgresql://127.0.0.1:5432/
 xroad.db.serverconf.hibernate.connection.username = serverconf
 xroad.db.serverconf.hibernate.connection.password = <randomly generated password>
 xroad.db.serverconf.hibernate.connection.driver_class = org.postgresql.Driver
-xroad.db.serverconf.hibernate.dialect = ee.ria.xroad.common.db.CustomPostgreSQLDialect
 xroad.db.serverconf.hibernate.hikari.dataSource.currentSchema = serverconf,public
 xroad.db.serverconf.hibernate.jdbc.use_streams_for_binary = true
 
@@ -497,7 +496,6 @@ xroad.db.messagelog.hibernate.connection.url = jdbc:postgresql://127.0.0.1:5432/
 xroad.db.messagelog.hibernate.connection.username = messagelog
 xroad.db.messagelog.hibernate.connection.password = <randomly generated password>
 xroad.db.messagelog.hibernate.connection.driver_class = org.postgresql.Driver
-xroad.db.messagelog.hibernate.dialect = ee.ria.xroad.common.db.CustomPostgreSQLDialect
 xroad.db.messagelog.hibernate.hikari.dataSource.currentSchema = messagelog,public
 xroad.db.messagelog.hibernate.jdbc.use_streams_for_binary = true
 
@@ -522,7 +520,7 @@ The installation of the package `xroad-opmonitor` writes the operational monitor
 | messagelog_admin | messagelog | CREATE,TEMPORARY,CONNECT | The database user used to create/update the messagelog schema.                           |
 | opmonitor        | op-monitor | TEMPORARY,CONNECT        | The database user used to read/write the op-monitor database during application runtime. |
 | opmonitor_admin  | op-monitor | CREATE,TEMPORARY,CONNECT | The database user used to create/update the op-monitor schema.                           |
-| openbao          | openbao    | CREATE,TEMPORARY,CONNECT | The database user for local OpenBao (package `xroad-secret-store`)                       |
+| openbao          | openbao    | CREATE,TEMPORARY,CONNECT | The database user for local OpenBao (package `xroad-secret-store-local`)                 |
 | postgres         | ALL        | ALL                      | PostgreSQL database default superuser.                                                   |
 
 If a database role already exists and its password differs from the one stored in `db.properties`, the installation stops with the message "Logging in as database role '<role>' failed". Set the stored password in `db.properties` to match the role and rerun the installation.
