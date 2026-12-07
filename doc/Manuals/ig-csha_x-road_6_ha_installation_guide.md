@@ -1,7 +1,7 @@
 # Central Server High Availability Installation Guide <!-- omit in toc -->
 **X-ROAD 7**
 
-Version: 1.28
+Version: 1.29
 Doc. ID: IG-CSHA
 
 ---
@@ -160,7 +160,7 @@ You set up and operate the database. X-Road does not choose or provide a Postgre
 - **One writer.** At any time, only one database server accepts writes. A database with more than one writer is not supported.
 - **Isolation level `READ COMMITTED`.** This is the default of PostgreSQL, and no X-Road component sets another level. Do not set another default transaction isolation level for the database or for the roles of X-Road.
 - **Tight clock synchronization.** Use a time synchronization service on every node. Keep the difference between the clocks of the nodes small.
-- **A database master user that can create roles and databases.** The user named by `postgres.connection.user` in `/etc/xroad.properties` (`postgres` by default) needs the attributes `CREATEROLE` and `CREATEDB` to create the databases and the roles of the Central Server. It does not need to be a superuser. The installation step of the secret store (OpenBao) uses the same user and the same attributes. The user can have any name, and the server needs no role named `postgres`. See [Annex D of the X-Road 8 Central Server Installation Guide](ig-cs_x-road_8_central_server_installation_guide.md#annex-d-remote-and-shared-database).
+- **A database master user that can create roles and databases.** The user named by `postgres.connection.user` in `/etc/xroad.properties` (`postgres` by default) is the master user. It needs the attributes `CREATEDB` and `CREATEROLE` only, not `SUPERUSER`. The installer uses it to create the databases and the roles of the Central Server, and the installation step of the secret store (OpenBao) uses it too. The installer does not check these attributes. If `CREATEDB` is missing, the database creation step stops with a permission error. If `CREATEROLE` is missing, the step stops with `permission denied to create role`. The user can have any name, and the server needs no role named `postgres`. If the roles already exist, for example after a reinstallation, on PostgreSQL 16 and later the master user also needs `ADMIN OPTION` on them. A superuser has it already. See [Annex D of the X-Road 8 Central Server Installation Guide](ig-cs_x-road_8_central_server_installation_guide.md#annex-d-remote-and-shared-database).
 
 #### 3.1.2 Connection pools
 

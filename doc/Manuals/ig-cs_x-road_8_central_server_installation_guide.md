@@ -1,6 +1,6 @@
 # X-Road 8: Central Server Installation Guide <!-- omit in toc -->
 
-Version: 1.9
+Version: 1.10
 Doc. ID: IG-CS-8
 
 ---
@@ -545,7 +545,13 @@ skip_migrations=false
 
 If a database role already exists and its password differs from the one stored in `db.properties`, the installation stops with the message "Logging in as database role '<role>' failed". Set the stored password in `db.properties` to match the role and rerun the installation.
 
-The installer creates the database roles itself. If they already exist, on PostgreSQL 16 and later the master user needs ADMIN OPTION on them.
+For the role `openbao`, the stored password is in `/etc/openbao/xroad-openbao.env`. The file holds it twice: as the value of the key `BAO_PG_PASSWORD`, and as the password part of the key `BAO_PG_CONNECTION_URL` (`postgres://<role>:<password>@<host>:<port>/<database>?search_path=<schema>`). OpenBao uses the connection URL. The password in the URL must be URL-encoded, so the two values can differ. If you change the stored password, change both, then restart OpenBao:
+
+```bash
+sudo systemctl restart openbao
+```
+
+The installer creates the database roles itself. If they already exist, for example after a reinstallation, on PostgreSQL 16 and later the master user needs `ADMIN OPTION` on them, see [Annex D](#annex-d-remote-and-shared-database).
 
 The grant on `ds-issuer-service.keypair_resource` lets the key-missing alert read the Issuer Service's key-pair table directly. `setup_ds_issuerservice_db.sh` makes it on every install and upgrade; a failure there only logs a warning and does not stop the install. When `XROAD_IGNORE_DATABASE_SETUP` is set, that script does not run, so make the grant by hand once the Issuer Service's own schema exists:
 
@@ -581,7 +587,7 @@ postgres.connection.user=<master_user>
 postgres.connection.password=<master_password>
 ```
 
-The master user needs the attributes `CREATEROLE` and `CREATEDB`. It does not need to be a superuser. The installer uses it to create the databases and the roles in [Annex B Database Users](#annex-b-database-users), the OpenBao database and role of the secret store, and the role `ds-issuer-service`. The installer does not check these attributes. If `CREATEDB` is missing, the database creation step stops with a permission error. If `CREATEROLE` is missing, the Central Server, Issuer Service and secret store steps stop with `permission denied to create role`. The master user can have any name, and the server needs no role named `postgres`. If the roles already exist, on PostgreSQL 16 and later the master user also needs ADMIN OPTION on them, see Annex B.
+The master user needs the attributes `CREATEDB` and `CREATEROLE` only, not `SUPERUSER`. The installer uses it to create the databases and the roles in [Annex B Database Users](#annex-b-database-users), the OpenBao database and role of the secret store, and the role `ds-issuer-service`. The installer does not check these attributes. If `CREATEDB` is missing, the database creation step stops with a permission error. If `CREATEROLE` is missing, the step stops with `permission denied to create role`. The master user can have any name, and the server needs no role named `postgres`. If the roles already exist, for example after a reinstallation, on PostgreSQL 16 and later the master user also needs `ADMIN OPTION` on them. A superuser has it already.
 
 **Role `ds-issuer-service`.** The Issuer Service connects to the database as the role `ds-issuer-service`. The installer creates the role once, with a generated password, and stores the password in `/etc/xroad/db.properties`. The role can log in and has no other attributes. The Issuer Service schema `ds-issuer-service` is in the Central Server database. The role `centerui_admin` creates the schema and runs its migrations. The installer connects with it as `centerui.database.admin_user` and `centerui.database.admin_password` in `/etc/xroad.properties`. On the second and later nodes of a shared database, copy `/etc/xroad/db.properties` from the first node, so that the node has the password of the role. Also set `centerui.database.admin_user` and `centerui.database.admin_password` of the first node in `/etc/xroad.properties` on the node, because the Issuer Service step needs them. See the [Central Server High Availability Installation Guide](ig-csha_x-road_6_ha_installation_guide.md#4-general-installation-of-ha-support).
 
