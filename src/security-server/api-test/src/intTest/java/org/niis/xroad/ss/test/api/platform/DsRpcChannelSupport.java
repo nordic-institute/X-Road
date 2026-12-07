@@ -41,6 +41,7 @@ import org.niis.xroad.test.apitest.core.restassured.RestAssuredFactory;
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.util.Map;
 
 /**
@@ -56,6 +57,13 @@ final class DsRpcChannelSupport {
     private static final String PKI_ISSUE_PATH = "/v1/xrd-pki/issue/xrd-internal";
     private static final String PKI_CLIENT_COMMON_NAME = "ss-api-test-ds-rpc-client";
     private static final String PKCS8_PRIVATE_KEY_FORMAT = "pkcs8";
+
+    /**
+     * Deadline a blocking gRPC stub to a ds-* service's provisioning server applies per call, so a server
+     * that accepts the call and stops answering fails it with {@code DEADLINE_EXCEEDED} instead of blocking
+     * the caller's thread indefinitely.
+     */
+    static final Duration RPC_DEADLINE = Duration.ofSeconds(30);
 
     /**
      * Opens a mutual TLS channel to the given ds-* service's shared gRPC server, with the channel authority

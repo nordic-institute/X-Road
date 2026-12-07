@@ -40,6 +40,7 @@ import org.niis.xroad.ss.test.api.SsApiTestContainerSetup;
 
 import java.time.Duration;
 import java.util.Optional;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 
 /**
@@ -158,7 +159,8 @@ public final class IdentityHubHolderClient implements AutoCloseable {
     }
 
     private IdentityHubProvisioningServiceGrpc.IdentityHubProvisioningServiceBlockingStub stub() {
-        return IdentityHubProvisioningServiceGrpc.newBlockingStub(channel);
+        return IdentityHubProvisioningServiceGrpc.newBlockingStub(channel)
+                .withDeadlineAfter(DsRpcChannelSupport.RPC_DEADLINE.toMillis(), TimeUnit.MILLISECONDS);
     }
 
     @Override

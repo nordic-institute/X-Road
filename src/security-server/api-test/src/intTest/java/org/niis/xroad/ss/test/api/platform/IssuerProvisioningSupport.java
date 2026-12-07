@@ -26,6 +26,7 @@
  */
 package org.niis.xroad.ss.test.api.platform;
 
+import io.grpc.ManagedChannel;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 import org.awaitility.Awaitility;
@@ -41,6 +42,7 @@ import org.niis.xroad.ss.test.api.SsApiTestContainerSetup;
 
 import java.time.Duration;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 
 /**
@@ -78,9 +80,8 @@ public final class IssuerProvisioningSupport {
         var channel = DsRpcChannelSupport.openMutualTlsChannel(stack, SsApiTestContainerSetup.DS_ISSUER_SERVICE,
                 Port.DS_RPC);
         try {
-            var stub = IssuerProvisioningServiceGrpc.newBlockingStub(channel);
-            if (awaitFirstCanSignOutcome(stub) != CanSignOutcome.CAN_SIGN) {
-                stub.createParticipantContext(CreateParticipantContextReq.newBuilder()
+            if (awaitFirstCanSignOutcome(channel) != CanSignOutcome.CAN_SIGN) {
+                stub(channel).createParticipantContext(CreateParticipantContextReq.newBuilder()
                         .setParticipantContextId(ISSUER_PARTICIPANT_ID)
                         .setDid(IssuerBindingSupport.DID)
                         .setIssuerServiceUrl(ISSUER_SERVICE_URL)
@@ -89,12 +90,12 @@ public final class IssuerProvisioningSupport {
                         .build());
             }
 
-            stub.createAttestationDefinition(CreateAttestationDefinitionReq.newBuilder()
+            stub(channel).createAttestationDefinition(CreateAttestationDefinitionReq.newBuilder()
                     .setParticipantContextId(ISSUER_PARTICIPANT_ID)
                     .setAttestationDefinitionId(ATTESTATION_DEFINITION_ID)
                     .setAttestationType(ATTESTATION_TYPE)
                     .build());
-            stub.createCredentialDefinition(CreateCredentialDefinitionReq.newBuilder()
+            stub(channel).createCredentialDefinition(CreateCredentialDefinitionReq.newBuilder()
                     .setParticipantContextId(ISSUER_PARTICIPANT_ID)
                     .setCredentialDefinitionId(CREDENTIAL_DEFINITION_ID)
                     .setCredentialType(CREDENTIAL_TYPE)
@@ -109,14 +110,14 @@ public final class IssuerProvisioningSupport {
                     .pollDelay(Duration.ZERO)
                     .pollInterval(CAN_SIGN_POLL_INTERVAL)
                     .atMost(CAN_SIGN_POLL_TIMEOUT)
-                    .until(() -> canSignOutcome(stub) == CanSignOutcome.CAN_SIGN);
+                    .until(() -> canSignOutcome(channel) == CanSignOutcome.CAN_SIGN);
         } finally {
             channel.shutdown();
         }
     }
 
-    private static CanSignOutcome canSignOutcome(IssuerProvisioningServiceGrpc.IssuerProvisioningServiceBlockingStub stub) {
-        return stub.canSign(CanSignReq.newBuilder().setParticipantContextId(ISSUER_PARTICIPANT_ID).build()).getOutcome();
+    private static CanSignOutcome canSignOutcome(ManagedChannel channel) {
+        return stub(channel).canSign(CanSignReq.newBuilder().setParticipantContextId(ISSUER_PARTICIPANT_ID).build()).getOutcome();
     }
 
     /**
@@ -124,7 +125,7 @@ public final class IssuerProvisioningSupport {
      * transient rejection while the server is still becoming reachable on its configured interface just
      * after the container starts.
      */
-    private static CanSignOutcome awaitFirstCanSignOutcome(IssuerProvisioningServiceGrpc.IssuerProvisioningServiceBlockingStub stub) {
+    private static CanSignOutcome awaitFirstCanSignOutcome(ManagedChannel channel) {
         var outcome = new AtomicReference<CanSignOutcome>();
         Awaitility.await()
                 .pollDelay(Duration.ZERO)
@@ -132,10 +133,15 @@ public final class IssuerProvisioningSupport {
                 .atMost(CAN_SIGN_POLL_TIMEOUT)
                 .ignoreExceptions()
                 .until(() -> {
-                    outcome.set(canSignOutcome(stub));
+                    outcome.set(canSignOutcome(channel));
                     return true;
                 });
         return outcome.get();
+    }
+
+    private static IssuerProvisioningServiceGrpc.IssuerProvisioningServiceBlockingStub stub(ManagedChannel channel) {
+        return IssuerProvisioningServiceGrpc.newBlockingStub(channel)
+                .withDeadlineAfter(DsRpcChannelSupport.RPC_DEADLINE.toMillis(), TimeUnit.MILLISECONDS);
     }
 
     private static List<CredentialMapping> membershipMappings() {

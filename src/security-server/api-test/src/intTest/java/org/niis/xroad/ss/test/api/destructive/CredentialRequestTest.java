@@ -76,7 +76,9 @@ class CredentialRequestTest extends SsSharedStackDestructiveTest {
     private static final String STATE_ERROR = "ERROR";
     private static final String STATE_REQUESTING = "REQUESTING";
     private static final String ISSUER_REFUSAL_STATUS = "403";
+    private static final String ISSUER_ATTESTATION_REJECTION_LOG = "X-Road membership attestation rejected: CLAIM_MISSING";
     private static final Duration UNBOUND_HOLD = Duration.ofSeconds(30);
+    private static final Duration ATTESTATION_LOG_TIMEOUT = Duration.ofSeconds(10);
 
     @Test
     @Order(1)
@@ -158,6 +160,16 @@ class CredentialRequestTest extends SsSharedStackDestructiveTest {
                 and("the issuer refused it at membership attestation with 403, not at the gate", () ->
                         assertThat(IdentityHubDatabase.requestErrorDetail(stack, HOLDER_PID_BOUND))
                                 .hasValueSatisfying(detail -> assertThat(detail).contains(ISSUER_REFUSAL_STATUS)));
+
+                and("the Issuer Service log names the refusing step: membership attestation, missing claim", () ->
+                        await()
+                                .pollDelay(Duration.ZERO)
+                                .pollInterval(IssuerBindingSupport.POLL_INTERVAL)
+                                .atMost(ATTESTATION_LOG_TIMEOUT)
+                                .ignoreExceptions()
+                                .untilAsserted(() ->
+                                        assertThat(stack.containerLogs(SsApiTestContainerSetup.DS_ISSUER_SERVICE))
+                                                .contains(ISSUER_ATTESTATION_REJECTION_LOG)));
             } finally {
                 and("the holder context is deleted and the issuer unbound", () -> {
                     client.deleteParticipantContext(HOLDER_ID);
