@@ -293,6 +293,22 @@ public class DsTlsCertificateService {
      * @return {@code true} if the recorded error changed, {@code false} if it was already exactly this value
      */
     public boolean recordAcmeOutcome(String errorDescription) {
+        return recordOutcome(errorDescription, DsTlsEnrollmentMethod.ACME);
+    }
+
+    /**
+     * Records or clears the last error for a manually uploaded certificate, like {@link #recordAcmeOutcome}, but a
+     * missing or empty method record is stored as {@link DsTlsEnrollmentMethod#MANUAL}, so the certificate is not
+     * relabelled as ACME-enrolled.
+     *
+     * @param errorDescription the error to record, or {@code null} to clear it
+     * @return {@code true} if the recorded error changed, {@code false} if it was already exactly this value
+     */
+    public boolean recordManualCertificateNotice(String errorDescription) {
+        return recordOutcome(errorDescription, DsTlsEnrollmentMethod.MANUAL);
+    }
+
+    private boolean recordOutcome(String errorDescription, DsTlsEnrollmentMethod defaultMethod) {
         slotLock.lock();
         try {
             Optional<DsTlsEnrollmentStatus> existing = readEnrollmentStatus();
@@ -301,7 +317,7 @@ public class DsTlsCertificateService {
                 return false;
             }
 
-            DsTlsEnrollmentMethod method = existing.map(DsTlsEnrollmentStatus::method).orElse(DsTlsEnrollmentMethod.ACME);
+            DsTlsEnrollmentMethod method = existing.map(DsTlsEnrollmentStatus::method).orElse(defaultMethod);
             Instant nextRenewalTime = existing.map(DsTlsEnrollmentStatus::nextRenewalTime).orElse(null);
             writeEnrollmentStatus(new DsTlsEnrollmentStatus(method, nextRenewalTime, errorDescription));
             return true;

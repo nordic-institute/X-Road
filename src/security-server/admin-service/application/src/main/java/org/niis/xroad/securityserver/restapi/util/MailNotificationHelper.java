@@ -39,6 +39,7 @@ import org.niis.xroad.signer.protocol.dto.KeyUsageInfo;
 import org.springframework.context.support.MessageSourceAccessor;
 import org.springframework.stereotype.Component;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -195,6 +196,15 @@ public class MailNotificationHelper {
                     new String[]{isRenewal ? RENEWAL : ENROLLMENT});
             String content = notificationMessageSourceAccessor.getMessage("acme_ds_tls_cert_renewal_failure_content",
                     new String[]{isRenewal ? RENEWAL : ENROLLMENT, hostname, errorDescription});
+            sendToDsTlsNotificationContacts(title, content);
+        }
+    }
+
+    public void sendDsTlsManualCertificateNotCoveringNotification(Collection<String> missingNames) {
+        if (adminServiceProperties.getDataspace().isTlsCertificateRenewalFailureNotificationEnabled()) {
+            String title = notificationMessageSourceAccessor.getMessage("ds_tls_manual_cert_not_covering_title");
+            String content = notificationMessageSourceAccessor.getMessage("ds_tls_manual_cert_not_covering_content",
+                    new String[]{String.join(", ", missingNames)});
             sendToDsTlsNotificationContacts(title, content);
         }
     }

@@ -40,6 +40,7 @@ import java.time.Duration;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
+import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.nullValue;
 import static org.niis.xroad.test.apitest.core.junit.Step.and;
@@ -50,7 +51,8 @@ import static org.niis.xroad.test.apitest.core.junit.Step.when;
 /**
  * Verifies the DS TLS ACME renewal worker's auth/sign rule end to end against the project's test ACME server
  * (acme2certifier): the worker never enrolls a first certificate on its own, and once a certificate exists it is
- * renewed only when its issuer is a designated DS TLS CA with an ACME server and it is actually due -
+ * renewed only when it is recorded as ACME-enrolled, its issuer is a designated DS TLS CA with an ACME server and it
+ * is actually due; a certificate recorded as manual is never replaced -
  * administrator-triggered ordering ({@link org.niis.xroad.ss.test.api.keys.AcmeOrderTest} and
  * {@link DsTlsCertificateLifecycleDestructiveTest#orderStoresACertificateFromTheNamedAcmeCapableCa}) is the only
  * way a first certificate is ever obtained.
@@ -59,7 +61,7 @@ import static org.niis.xroad.test.apitest.core.junit.Step.when;
  * long-lived test-CA-signed certificate into the {@code tls/ds-https} vault slot through the admin API
  * (see {@link org.niis.xroad.ss.test.api.keys.DsTlsCertificateTest}), which the worker correctly treats as not
  * yet due for renewal and leaves alone. Clearing that slot to observe the never-enrolls rule, and replacing its
- * content to observe the not-due rule, are vault-mutating operations only safe once Phase 1's read-only
+ * content to observe the manual-certificate rule, are vault-mutating operations only safe once Phase 1's read-only
  * {@code DsTlsCertificateTest} assertions about the seeded certificate have already run.
  */
 @DisplayName("DS TLS ACME certificate renewal")
@@ -108,11 +110,11 @@ class DsTlsAcmeEnrollmentTest extends SsSharedStackDestructiveTest {
     }
 
     @Test
-    @DisplayName("A certificate manually re-signed by the same designated CA after an ACME order is not yet due "
-            + "and is left untouched across a further worker cycle")
+    @DisplayName("An uncovered certificate manually re-signed by the same designated CA after an ACME order is left "
+            + "untouched across a further worker cycle and its notice keeps the method MANUAL")
     // See ServiceRestartSmokeTest for why this ACME order against testca holds a READ lock on "testca-acme-server".
     @ResourceLock(value = "testca-acme-server", mode = ResourceAccessMode.READ)
-    void manualUploadAfterAnAcmeOrderIsLeftUntouchedByAFurtherCycle(SsApiTestContainerSetup stack) throws Exception {
+    void uncoveredManualUploadAfterAnAcmeOrderIsLeftUntouchedByAFurtherCycle(SsApiTestContainerSetup stack) throws Exception {
         var session = adminSession(stack);
         var dsTlsCertificate = new DsTlsCertificateAdminClient(session);
         var testCaMapping = stack.getContainerMapping(SsApiTestContainerSetup.TESTCA, Port.TEST_CA);
@@ -142,7 +144,8 @@ class DsTlsAcmeEnrollmentTest extends SsSharedStackDestructiveTest {
         String hashAfterUpload = and("the certificate's hash right after upload is recorded", () ->
                 dsTlsCertificate.getStatus().statusCode(200).extract().jsonPath().getString("certificate.hash"));
 
-        then("across a further worker cycle the not-due certificate is left alone, its hash unchanged", () -> {
+        then("across a further worker cycle the certificate is left alone, its hash unchanged, and the method stays "
+                + "MANUAL with the missing names recorded", () -> {
             await().pollDelay(POLL_TIMEOUT).atMost(POLL_TIMEOUT.plus(POLL_INTERVAL).plusSeconds(10))
                     .until(() -> true);
 
@@ -151,6 +154,11 @@ class DsTlsAcmeEnrollmentTest extends SsSharedStackDestructiveTest {
             var dsTlsCertificateAfterWait = new DsTlsCertificateAdminClient(adminSession(stack));
             JsonPath statusAfterCycle = dsTlsCertificateAfterWait.getStatus().statusCode(200).extract().jsonPath();
             assertThat(statusAfterCycle.getString("certificate.hash")).isEqualTo(hashAfterUpload);
+
+            dsTlsCertificateAfterWait.getEnrollmentStatus()
+                    .statusCode(200)
+                    .body("enrollment_method", equalTo("MANUAL"))
+                    .body("last_error", containsString("does not cover"));
         });
     }
 

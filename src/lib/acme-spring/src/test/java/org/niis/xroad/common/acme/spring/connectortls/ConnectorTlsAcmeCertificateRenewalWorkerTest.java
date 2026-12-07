@@ -66,7 +66,9 @@ import java.util.Arrays;
 import java.util.Date;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicReference;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -106,7 +108,10 @@ class ConnectorTlsAcmeCertificateRenewalWorkerTest {
         lenient().when(globalConfProvider.isValid()).thenReturn(true);
         lenient().when(hostContext.requiresValidGlobalConf()).thenReturn(true);
         lenient().when(connectorTlsCertificateService.recordAcmeOutcome(any())).thenReturn(true);
+        lenient().when(connectorTlsCertificateService.recordManualCertificateNotice(any())).thenReturn(true);
         lenient().when(connectorTlsCertificateService.storeRenewedCertificate(any(), any(), any(), any())).thenReturn(true);
+        lenient().when(connectorTlsCertificateService.getEnrollmentStatus())
+                .thenReturn(new DsTlsEnrollmentStatus(DsTlsEnrollmentMethod.ACME, null, null));
         worker = new ConnectorTlsAcmeCertificateRenewalWorker(globalConfProvider, connectorTlsCertificateService,
                 connectorTlsAcmeService, hostContext);
     }
@@ -580,11 +585,46 @@ class ConnectorTlsAcmeCertificateRenewalWorkerTest {
     }
 
     @Test
-    void executeShouldNotReissueAnUncoveredManualCertificate() throws Exception {
+    void executeShouldSendOneNoticeForAnUncoveredManualCertificateAndANewOneWhenTheMissingNamesChange() throws Exception {
         KeyPair caKeyPair = generateRsaKeyPair();
-        X509Certificate caCert = selfSignedCertificate(caKeyPair, "CN=" + CA_NAME);
-        ApprovedConnectorTlsCAInfo caInfo = connectorTlsCaInfo(caCert, CA_NAME, CA_URL);
         X509Certificate currentCertificate = certificateSignedBy(caKeyPair, "CN=" + CA_NAME, "CN=" + HOSTNAME,
+                generateRsaKeyPair(), HOSTNAME);
+        AtomicReference<String> recordedError = new AtomicReference<>();
+
+        when(connectorTlsCertificateService.getStatus()).thenReturn(new DsTlsCertificateStatus(true, currentCertificate));
+        when(connectorTlsCertificateService.getEnrollmentStatus())
+                .thenReturn(new DsTlsEnrollmentStatus(DsTlsEnrollmentMethod.MANUAL, null, null));
+        when(connectorTlsCertificateService.recordManualCertificateNotice(any())).thenAnswer(invocation ->
+                !Objects.equals(recordedError.getAndSet(invocation.getArgument(0)), invocation.getArgument(0)));
+        when(hostContext.isCoverageReissueEnabled()).thenReturn(true);
+        when(hostContext.getRequiredHostnames()).thenReturn(Set.of("new.example.org"), Set.of("new.example.org"),
+                new LinkedHashSet<>(List.of("new.example.org", "other.example.org")));
+
+        worker.execute(scheduler);
+
+        verify(hostContext).notifyManualCertificateNotCovering(Set.of("new.example.org"));
+        assertThat(recordedError.get()).contains("new.example.org");
+
+        worker.execute(scheduler);
+
+        verify(hostContext, times(1)).notifyManualCertificateNotCovering(any());
+
+        worker.execute(scheduler);
+
+        verify(hostContext).notifyManualCertificateNotCovering(new LinkedHashSet<>(List.of("new.example.org", "other.example.org")));
+        verify(hostContext, times(2)).notifyManualCertificateNotCovering(any());
+        verify(connectorTlsAcmeService, never()).enroll(any(), any(), any());
+        verify(connectorTlsAcmeService, never()).renew(any(), any(), any(), any());
+        verify(connectorTlsCertificateService, never()).storeRenewedCertificate(any(), any(), any(), any());
+        verify(hostContext, never()).notifyEnrollmentFailure(any(), any());
+        verify(connectorTlsCertificateService, never()).recordAcmeOutcome(any());
+        verify(scheduler, times(3)).success();
+        verify(scheduler, never()).failure();
+    }
+
+    @Test
+    void executeShouldSendTheNoticeForAnUncoveredManualCertificateOfAnUndesignatedIssuer() throws Exception {
+        X509Certificate currentCertificate = certificateSignedBy(generateRsaKeyPair(), "CN=Unrelated CA", "CN=" + HOSTNAME,
                 generateRsaKeyPair(), HOSTNAME);
 
         when(connectorTlsCertificateService.getStatus()).thenReturn(new DsTlsCertificateStatus(true, currentCertificate));
@@ -592,9 +632,82 @@ class ConnectorTlsAcmeCertificateRenewalWorkerTest {
                 .thenReturn(new DsTlsEnrollmentStatus(DsTlsEnrollmentMethod.MANUAL, null, null));
         when(hostContext.isCoverageReissueEnabled()).thenReturn(true);
         when(hostContext.getRequiredHostnames()).thenReturn(Set.of("new.example.org"));
-        when(hostContext.getConnectorTlsCertificationAuthorities()).thenReturn(List.of(caInfo));
-        when(connectorTlsAcmeService.getNextRenewalTime(eq(caInfo), eq(currentCertificate)))
-                .thenReturn(Instant.now().plus(60, ChronoUnit.DAYS));
+
+        worker.execute(scheduler);
+
+        verify(hostContext).notifyManualCertificateNotCovering(Set.of("new.example.org"));
+        verifyNoInteractions(connectorTlsAcmeService);
+        verify(scheduler).success();
+    }
+
+    @Test
+    void executeShouldSendNoNoticeForAManualCertificateThatCoversTheRequiredNames() throws Exception {
+        X509Certificate currentCertificate = certificateSignedBy(generateRsaKeyPair(), "CN=Unrelated CA", "CN=" + HOSTNAME,
+                generateRsaKeyPair(), HOSTNAME);
+
+        when(connectorTlsCertificateService.getStatus()).thenReturn(new DsTlsCertificateStatus(true, currentCertificate));
+        when(connectorTlsCertificateService.getEnrollmentStatus())
+                .thenReturn(new DsTlsEnrollmentStatus(DsTlsEnrollmentMethod.MANUAL, null, null));
+        when(hostContext.isCoverageReissueEnabled()).thenReturn(true);
+        when(hostContext.getRequiredHostnames()).thenReturn(Set.of(HOSTNAME));
+
+        worker.execute(scheduler);
+
+        verify(hostContext, never()).notifyManualCertificateNotCovering(any());
+        verify(connectorTlsCertificateService, never()).recordManualCertificateNotice(any());
+        verify(scheduler).success();
+    }
+
+    @Test
+    void executeShouldSendNoNoticeForAManualCertificateWhenOnlyUnsupportedNamesAreMissing() throws Exception {
+        X509Certificate currentCertificate = certificateSignedBy(generateRsaKeyPair(), "CN=Unrelated CA", "CN=" + HOSTNAME,
+                generateRsaKeyPair(), HOSTNAME);
+
+        when(connectorTlsCertificateService.getStatus()).thenReturn(new DsTlsCertificateStatus(true, currentCertificate));
+        when(connectorTlsCertificateService.getEnrollmentStatus())
+                .thenReturn(new DsTlsEnrollmentStatus(DsTlsEnrollmentMethod.MANUAL, null, null));
+        when(hostContext.isCoverageReissueEnabled()).thenReturn(true);
+        when(hostContext.getRequiredHostnames()).thenReturn(new LinkedHashSet<>(List.of(HOSTNAME, "192.0.2.10", "*.example.org")));
+
+        worker.execute(scheduler);
+
+        verify(hostContext, never()).notifyManualCertificateNotCovering(any());
+        verify(connectorTlsCertificateService, never()).recordManualCertificateNotice(any());
+        verify(scheduler).success();
+    }
+
+    @Test
+    void executeShouldSendNoNoticeForAnUncoveredManualCertificateWhenTheHostContextDoesNotOptIn() throws Exception {
+        X509Certificate currentCertificate = certificateSignedBy(generateRsaKeyPair(), "CN=Unrelated CA", "CN=" + HOSTNAME,
+                generateRsaKeyPair(), HOSTNAME);
+
+        when(connectorTlsCertificateService.getStatus()).thenReturn(new DsTlsCertificateStatus(true, currentCertificate));
+        when(connectorTlsCertificateService.getEnrollmentStatus())
+                .thenReturn(new DsTlsEnrollmentStatus(DsTlsEnrollmentMethod.MANUAL, null, null));
+        lenient().when(hostContext.getRequiredHostnames()).thenReturn(Set.of("new.example.org"));
+
+        worker.execute(scheduler);
+
+        verify(hostContext, never()).notifyManualCertificateNotCovering(any());
+        verify(connectorTlsCertificateService, never()).recordManualCertificateNotice(any());
+        verifyNoInteractions(connectorTlsAcmeService);
+        verify(scheduler).success();
+    }
+
+    @Test
+    void executeShouldNotRenewADueManualCertificateSignedByADesignatedAcmeCa() throws Exception {
+        KeyPair caKeyPair = generateRsaKeyPair();
+        ApprovedConnectorTlsCAInfo caInfo = connectorTlsCaInfo(selfSignedCertificate(caKeyPair, "CN=" + CA_NAME), CA_NAME, CA_URL);
+        X509Certificate currentCertificate = certificateSignedBy(caKeyPair, "CN=" + CA_NAME, "CN=" + HOSTNAME,
+                generateRsaKeyPair(), HOSTNAME);
+
+        when(connectorTlsCertificateService.getStatus()).thenReturn(new DsTlsCertificateStatus(true, currentCertificate));
+        when(connectorTlsCertificateService.getEnrollmentStatus())
+                .thenReturn(new DsTlsEnrollmentStatus(DsTlsEnrollmentMethod.MANUAL, null, null));
+        lenient().when(hostContext.getConnectorTlsCertificationAuthorities()).thenReturn(List.of(caInfo));
+        lenient().when(connectorTlsAcmeService.getNextRenewalTime(eq(caInfo), eq(currentCertificate)))
+                .thenReturn(Instant.now().minus(1, ChronoUnit.DAYS));
+        lenient().when(hostContext.getRequiredHostnames()).thenReturn(Set.of(HOSTNAME));
 
         worker.execute(scheduler);
 
@@ -602,6 +715,7 @@ class ConnectorTlsAcmeCertificateRenewalWorkerTest {
         verify(connectorTlsAcmeService, never()).renew(any(), any(), any(), any());
         verify(connectorTlsCertificateService, never()).storeRenewedCertificate(any(), any(), any(), any());
         verify(scheduler).success();
+        verify(scheduler, never()).failure();
     }
 
     @Test
@@ -622,7 +736,6 @@ class ConnectorTlsAcmeCertificateRenewalWorkerTest {
 
         verify(connectorTlsAcmeService, never()).enroll(any(), any(), any());
         verify(connectorTlsAcmeService, never()).renew(any(), any(), any(), any());
-        verify(connectorTlsCertificateService, never()).getEnrollmentStatus();
         verify(scheduler).success();
     }
 

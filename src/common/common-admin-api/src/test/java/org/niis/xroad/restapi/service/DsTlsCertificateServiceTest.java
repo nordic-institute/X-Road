@@ -622,6 +622,45 @@ class DsTlsCertificateServiceTest {
     }
 
     @Test
+    void recordManualCertificateNoticeShouldTagManualWhenNoStatusHasEverBeenRecorded() {
+        when(vaultClient.getDsTlsEnrollmentStatus()).thenReturn(Optional.empty());
+
+        boolean changed = service().recordManualCertificateNotice("does not cover");
+
+        assertThat(changed).isTrue();
+        ArgumentCaptor<DsTlsEnrollmentStatus> captor = ArgumentCaptor.forClass(DsTlsEnrollmentStatus.class);
+        verify(vaultClient).createDsTlsEnrollmentStatus(captor.capture());
+        assertThat(captor.getValue().method()).isEqualTo(DsTlsEnrollmentMethod.MANUAL);
+        assertThat(captor.getValue().nextRenewalTime()).isNull();
+        assertThat(captor.getValue().lastError()).isEqualTo("does not cover");
+    }
+
+    @Test
+    void recordManualCertificateNoticeShouldKeepTheRecordedMethod() {
+        when(vaultClient.getDsTlsEnrollmentStatus())
+                .thenReturn(Optional.of(new DsTlsEnrollmentStatus(DsTlsEnrollmentMethod.MANUAL, null, null)));
+
+        boolean changed = service().recordManualCertificateNotice("does not cover");
+
+        assertThat(changed).isTrue();
+        ArgumentCaptor<DsTlsEnrollmentStatus> captor = ArgumentCaptor.forClass(DsTlsEnrollmentStatus.class);
+        verify(vaultClient).createDsTlsEnrollmentStatus(captor.capture());
+        assertThat(captor.getValue().method()).isEqualTo(DsTlsEnrollmentMethod.MANUAL);
+        assertThat(captor.getValue().lastError()).isEqualTo("does not cover");
+    }
+
+    @Test
+    void recordManualCertificateNoticeShouldBeANoOpWhenTheErrorIsUnchanged() {
+        when(vaultClient.getDsTlsEnrollmentStatus())
+                .thenReturn(Optional.of(new DsTlsEnrollmentStatus(DsTlsEnrollmentMethod.MANUAL, null, "does not cover")));
+
+        boolean changed = service().recordManualCertificateNotice("does not cover");
+
+        assertThat(changed).isFalse();
+        verify(vaultClient, never()).createDsTlsEnrollmentStatus(any());
+    }
+
+    @Test
     void getEnrollmentStatusShouldReportNoneConfiguredWhenNothingIsStoredAtAll() throws Exception {
         when(vaultClient.getDsHttpsTlsCredentials()).thenThrow(missingSecretException());
         when(vaultClient.getDsTlsEnrollmentStatus()).thenReturn(Optional.empty());

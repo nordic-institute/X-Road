@@ -129,6 +129,11 @@ class SecurityServerConnectorTlsAcmeHostContext implements ConnectorTlsAcmeHostC
     }
 
     @Override
+    public void notifyManualCertificateNotCovering(Set<String> missingNames) {
+        mailNotificationHelper.sendDsTlsManualCertificateNotCoveringNotification(missingNames);
+    }
+
+    @Override
     public void notifyEnrollmentFailure(String hostname, String errorDescription) {
         boolean isRenewal = connectorTlsCertificateService.getEnrollmentStatus().method() != null;
         mailNotificationHelper.sendDsTlsAcmeFailureNotification(hostname, isRenewal, errorDescription);

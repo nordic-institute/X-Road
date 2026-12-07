@@ -42,6 +42,7 @@ import org.niis.xroad.serverconf.impl.ownserver.OwnAddress;
 import org.niis.xroad.serverconf.impl.ownserver.OwnSecurityServerResolver;
 
 import java.util.List;
+import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
@@ -172,5 +173,12 @@ class SecurityServerConnectorTlsAcmeHostContextTest {
         hostContext.notifyEnrollmentFailure("ds.example.org", "boom");
 
         verify(mailNotificationHelper).sendDsTlsAcmeFailureNotification("ds.example.org", true, "boom");
+    }
+
+    @Test
+    void notifyManualCertificateNotCoveringShouldDelegateToMailNotificationHelper() {
+        hostContext.notifyManualCertificateNotCovering(Set.of("ds.example.org"));
+
+        verify(mailNotificationHelper).sendDsTlsManualCertificateNotCoveringNotification(Set.of("ds.example.org"));
     }
 }

@@ -63,14 +63,19 @@ import static org.apache.commons.lang3.StringUtils.isBlank;
  * generation, no {@code KeyUsageInfo}, no member id. Runs on its own {@link CertificateRenewalScheduler}
  * instance, wired by {@link ConnectorTlsAcmeCertificateRenewalSchedulingConfig}.
  * <p>
- * Each cycle: read the stored certificate (none stored — skip, nothing to renew); resolve its issuing CA among
+ * Each cycle: read the stored certificate (none stored — skip, nothing to renew); when its recorded enrolment
+ * method is manual, never order anything, and when the host context opts in, report the required names the
+ * certificate misses (see below); resolve its issuing CA among
  * {@link ConnectorTlsAcmeHostContext#getConnectorTlsCertificationAuthorities()} by matching the certificate against each
  * candidate's chain (no match, or a match with no ACME server — skip); when the host context opts in, the
  * certificate's recorded enrolment method is ACME and it does not cover every required host name, order a new
  * certificate at once for the required names, without ARI {@code replaces}; otherwise, when due (ARI-aware),
  * renew from that CA with a fresh key pair, the certificate's own subject and every required host name
  * (falling back to its first DNS Subject Alternative Name, then to the product's public hostname, when the
- * product defines no required names). A certificate recorded as manual is never replaced for coverage. A required
+ * product defines no required names). A certificate recorded as manual is never replaced, neither for coverage nor
+ * when due. When it misses required names, the missing names are recorded as the last error and reported once
+ * through {@link ConnectorTlsAcmeHostContext#notifyManualCertificateNotCovering}; the notice repeats only when the
+ * recorded error, and so the set of missing names, changes. A required
  * wildcard or IP address name is unsupported: it is left out of every order and never triggers a reissue, and the
  * last error names it, also after a successful order of the other names. A skip never writes
  * bookkeeping, so a last error recorded by a failed administrator-triggered order (see the shared DS TLS
@@ -115,6 +120,9 @@ public class ConnectorTlsAcmeCertificateRenewalWorker implements AcmeRenewalWork
      * @return {@code true} on success (including a skipped or not-yet-due cycle), {@code false} on a real failure
      */
     private boolean runCycle(X509Certificate currentCertificate) {
+        if (connectorTlsCertificateService.getEnrollmentStatus().method() == DsTlsEnrollmentMethod.MANUAL) {
+            return runManualCycle(currentCertificate);
+        }
         ApprovedConnectorTlsCAInfo issuingCa = resolveIssuingCa(currentCertificate, hostContext.getConnectorTlsCertificationAuthorities());
         if (issuingCa == null) {
             log.debug("The DS TLS certificate's issuer is not a designated DS TLS CA, renewal skipped");
@@ -135,6 +143,28 @@ public class ConnectorTlsAcmeCertificateRenewalWorker implements AcmeRenewalWork
         } catch (Exception ex) {
             log.error("DS TLS ACME renewal failed", ex);
             notifyAndRecord(currentCertificate, describeError(ex));
+            return false;
+        }
+    }
+
+    private boolean runManualCycle(X509Certificate currentCertificate) {
+        if (!hostContext.isCoverageReissueEnabled()) {
+            log.debug("The DS TLS certificate is recorded as manual, it is never renewed");
+            return true;
+        }
+        try {
+            CertUtils.HostNameCoverage coverage = CertUtils.checkHostNameCoverage(currentCertificate, hostContext.getRequiredHostnames());
+            Set<String> missingNames = new LinkedHashSet<>(coverage.uncovered());
+            missingNames.removeAll(coverage.unsupported());
+            if (!missingNames.isEmpty()
+                    && connectorTlsCertificateService.recordManualCertificateNotice(
+                    "The manually uploaded DS TLS certificate does not cover the required host names " + missingNames
+                            + " and is not replaced automatically")) {
+                hostContext.notifyManualCertificateNotCovering(missingNames);
+            }
+            return true;
+        } catch (Exception ex) {
+            log.error("Checking the manually uploaded DS TLS certificate failed", ex);
             return false;
         }
     }

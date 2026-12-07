@@ -74,7 +74,8 @@ public interface ConnectorTlsAcmeHostContext {
 
     /**
      * @return whether the shared worker reissues an ACME-issued certificate at once when it does not cover
-     *     {@link #getRequiredHostnames()}, even when renewal is not due. Defaults to {@code false}.
+     *     {@link #getRequiredHostnames()}, even when renewal is not due, and reports a manually uploaded
+     *     certificate that does not cover them. Defaults to {@code false}.
      */
     default boolean isCoverageReissueEnabled() {
         return false;
@@ -107,6 +108,15 @@ public interface ConnectorTlsAcmeHostContext {
      * Called after a cycle successfully enrolls or renews the DS TLS certificate.
      */
     void notifyEnrollmentSuccess(String hostname, boolean isRenewal);
+
+    /**
+     * Called once for each new set of required names that a manually uploaded certificate does not cover. The
+     * certificate is never replaced automatically. Defaults to doing nothing.
+     *
+     * @param missingNames the supported required names the certificate does not cover
+     */
+    default void notifyManualCertificateNotCovering(Set<String> missingNames) {
+    }
 
     /**
      * Called after a cycle's enrollment/renewal outcome changes to a failure.

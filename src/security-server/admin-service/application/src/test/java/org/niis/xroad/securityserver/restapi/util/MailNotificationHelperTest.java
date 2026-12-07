@@ -191,4 +191,37 @@ class MailNotificationHelperTest {
         verify(mailService).sendMailAsync(eq("a@example.org"), anyString(), anyString());
         verifyNoInteractions(notificationConfig);
     }
+
+    @Test
+    void sendDsTlsManualCertificateNotCoveringNotificationShouldListTheMissingNamesForEveryConfiguredContact() {
+        when(dataspace.isTlsCertificateRenewalFailureNotificationEnabled()).thenReturn(true);
+        when(dataspace.getTlsCertificateNotificationContacts()).thenReturn(List.of("a@example.org", "b@example.org"));
+
+        helper.sendDsTlsManualCertificateNotCoveringNotification(List.of("ss1.example.org", "ss2.example.org"));
+
+        verify(mailService).sendMailAsync(eq("a@example.org"), anyString(), anyString());
+        verify(mailService).sendMailAsync(eq("b@example.org"), anyString(), anyString());
+        verify(notificationMessageSourceAccessor).getMessage("ds_tls_manual_cert_not_covering_title");
+        verify(notificationMessageSourceAccessor).getMessage("ds_tls_manual_cert_not_covering_content",
+                new String[]{"ss1.example.org, ss2.example.org"});
+    }
+
+    @Test
+    void sendDsTlsManualCertificateNotCoveringNotificationShouldDoNothingWhenDisabled() {
+        when(dataspace.isTlsCertificateRenewalFailureNotificationEnabled()).thenReturn(false);
+
+        helper.sendDsTlsManualCertificateNotCoveringNotification(List.of("ss1.example.org"));
+
+        verifyNoInteractions(mailService);
+    }
+
+    @Test
+    void sendDsTlsManualCertificateNotCoveringNotificationShouldDoNothingWhenNoContactsAreConfigured() {
+        when(dataspace.isTlsCertificateRenewalFailureNotificationEnabled()).thenReturn(true);
+        when(dataspace.getTlsCertificateNotificationContacts()).thenReturn(null);
+
+        helper.sendDsTlsManualCertificateNotCoveringNotification(List.of("ss1.example.org"));
+
+        verifyNoInteractions(mailService);
+    }
 }
