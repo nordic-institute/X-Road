@@ -106,11 +106,13 @@ public class IdentityHubProvisioningExtension implements ServiceExtension {
         var recordsPurger = new ParticipantCredentialRecordsPurger(credentialStore, dataSourceRegistry,
                 DataSourceRegistry.DEFAULT_DATASOURCE, transactionContext, typeManager::getMapper, queryExecutor);
         var credentialStateLookup = new CredentialStateLookup(credentialStore, monitor);
+        var membershipCredentialBackoff = new MembershipCredentialBackoff(holderCredentialRequestStore, clock);
         grpcService = new IdentityHubProvisioningGrpcService(
                 participantContextService, new ParticipantMemberIdConfig(participantContextConfigService),
                 credentialRequestManager, recordsPurger, credentialStateLookup,
-                new MembershipCredentialStatusLookup(holderCredentialRequestStore, credentialStateLookup, monitor),
-                new MembershipCredentialBackoff(clock),
+                new MembershipCredentialStatusLookup(holderCredentialRequestStore, credentialStateLookup,
+                        membershipCredentialBackoff, monitor),
+                membershipCredentialBackoff,
                 didResolverRegistry, new RpcResponseHandler(), monitor);
         grpcServiceRegistry.register(grpcService);
         monitor.info("Initialized extension: " + EXTENSION_NAME);

@@ -93,6 +93,7 @@ import org.niis.xroad.edc.identityhub.provisioning.proto.RequestCredentialResp;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Optional;
@@ -154,6 +155,7 @@ class IdentityHubProvisioningGrpcServiceTest {
     @Mock
     private StreamObserver<CreateParticipantContextResp> createObserver;
 
+    private final Clock clock = Clock.fixed(Instant.parse("2026-12-07T08:00:00Z"), ZoneOffset.UTC);
     private final FakeHolderCredentialRequestStore requestStore = new FakeHolderCredentialRequestStore();
 
     private IdentityHubProvisioningGrpcService service;
@@ -162,10 +164,12 @@ class IdentityHubProvisioningGrpcServiceTest {
     void setUp() {
         lenient().when(memberIdConfig.save(anyString(), anyString())).thenReturn(ServiceResult.success());
         lenient().when(memberIdConfig.remove(anyString())).thenReturn(ServiceResult.success());
+        var backoff = new MembershipCredentialBackoff(requestStore, clock);
         service = new IdentityHubProvisioningGrpcService(participantContextService, memberIdConfig,
                 credentialRequestManager, recordsPurger, new CredentialStateLookup(credentialStore, monitor),
-                new MembershipCredentialStatusLookup(requestStore, new CredentialStateLookup(credentialStore, monitor), monitor),
-                new MembershipCredentialBackoff(Clock.systemUTC()),
+                new MembershipCredentialStatusLookup(requestStore, new CredentialStateLookup(credentialStore, monitor),
+                        backoff, monitor),
+                backoff,
                 didResolverRegistry, new RpcResponseHandler(), monitor);
     }
 
@@ -759,6 +763,21 @@ class IdentityHubProvisioningGrpcServiceTest {
 
         assertThat(ensured).isEqualTo(MembershipCredentialStatus.MEMBERSHIP_CREDENTIAL_STATUS_ISSUED);
         assertThat(reported).isEqualTo(MembershipCredentialStatus.MEMBERSHIP_CREDENTIAL_STATUS_ISSUED);
+    }
+
+    @Test
+    void failedRequestThatJustFinishedSubmitsNothingProbesNoIssuerAndKeepsTheStatusError() {
+        givenNoCredentialHeld();
+        givenStoredMemberId(MEMBER_ID);
+        requestStore.save(holderRequest("just-failed-request", HolderRequestState.ERROR, clock.millis()));
+
+        var ensured = ensureStatus(ensureRequest(REACHABLE_ISSUER_DID, UNREACHABLE_ISSUER_DID));
+        var reported = reportedStatus();
+
+        assertThat(ensured).isEqualTo(MembershipCredentialStatus.MEMBERSHIP_CREDENTIAL_STATUS_ERROR);
+        assertThat(reported).isEqualTo(MembershipCredentialStatus.MEMBERSHIP_CREDENTIAL_STATUS_ERROR);
+        verify(credentialRequestManager, never()).initiateRequest(any(), any(), any(), any());
+        verifyNoInteractions(didResolverRegistry);
     }
 
     @Test

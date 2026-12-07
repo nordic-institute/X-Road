@@ -27,18 +27,63 @@
 package org.niis.xroad.edc.identityhub.provisioning;
 
 import lombok.RequiredArgsConstructor;
+import org.eclipse.edc.identityhub.spi.credential.request.model.HolderCredentialRequest;
+import org.eclipse.edc.identityhub.spi.credential.request.store.HolderCredentialRequestStore;
+import org.eclipse.edc.spi.query.Criterion;
+import org.eclipse.edc.spi.query.QuerySpec;
+import org.eclipse.edc.spi.query.SortOrder;
 
 import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.List;
 
 /**
  * Decides whether the next membership credential request of a participant context is due.
+ *
+ * <p>Every finished request of the participant context counts. The newest {@value #MAX_REQUESTS_READ} are read, and
+ * with n of them read the next request is due at the newest one's state timestamp plus
+ * min({@link #BASE_PAUSE} x 2^(n-1), {@link #MAX_PAUSE}). With no request, one is due at once.
  */
 @RequiredArgsConstructor
 class MembershipCredentialBackoff {
 
+    private static final Duration BASE_PAUSE = Duration.ofSeconds(20);
+    private static final Duration MAX_PAUSE = Duration.ofMinutes(15);
+    private static final int MAX_REQUESTS_READ = 10;
+    private static final String PARTICIPANT_CONTEXT_ID_PROPERTY = "participantContextId";
+    private static final String STATE_TIMESTAMP_PROPERTY = "stateTimestamp";
+
+    private final HolderCredentialRequestStore requestStore;
     private final Clock clock;
 
     boolean isRequestDue(String participantContextId) {
-        return true;
+        var newest = newestRequests(participantContextId, MAX_REQUESTS_READ);
+        if (newest.isEmpty()) {
+            return true;
+        }
+        var dueAt = Instant.ofEpochMilli(newest.getFirst().getStateTimestamp()).plus(pause(newest.size()));
+        return !clock.instant().isBefore(dueAt);
+    }
+
+    /**
+     * Returns at most {@code limit} requests of the participant context, newest state timestamp first. A request
+     * without a state timestamp cannot be placed in time, so it is left out: the database sorts it before every
+     * other request in a descending order, where it would take the place of the newest one.
+     */
+    List<HolderCredentialRequest> newestRequests(String participantContextId, int limit) {
+        var query = QuerySpec.Builder.newInstance()
+                .filter(new Criterion(PARTICIPANT_CONTEXT_ID_PROPERTY, "=", participantContextId))
+                .filter(new Criterion(STATE_TIMESTAMP_PROPERTY, ">", 0L))
+                .sortField(STATE_TIMESTAMP_PROPERTY)
+                .sortOrder(SortOrder.DESC)
+                .limit(limit)
+                .build();
+        return List.copyOf(requestStore.query(query));
+    }
+
+    private static Duration pause(int requestsRead) {
+        var pause = BASE_PAUSE.multipliedBy(1L << (requestsRead - 1));
+        return pause.compareTo(MAX_PAUSE) > 0 ? MAX_PAUSE : pause;
     }
 }

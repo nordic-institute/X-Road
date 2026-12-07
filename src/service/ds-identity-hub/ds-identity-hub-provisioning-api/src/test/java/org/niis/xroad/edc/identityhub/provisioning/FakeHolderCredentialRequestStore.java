@@ -41,8 +41,9 @@ import java.util.Map;
 
 /**
  * Stateful in-memory request store. A query supports an equality filter on {@code participantContextId}, an
- * {@code in} filter on {@code state}, sorting by {@code stateTimestamp} and a limit. Any other criterion, sort field
- * or a non-zero offset throws. A query fails with the exception set by {@link #failQueriesWith}.
+ * {@code in} filter on {@code state}, a {@code >} filter on {@code stateTimestamp}, sorting by
+ * {@code stateTimestamp} and a limit. Any other criterion, sort field or a non-zero offset throws. A query fails
+ * with the exception set by {@link #failQueriesWith}.
  */
 class FakeHolderCredentialRequestStore implements HolderCredentialRequestStore {
 
@@ -107,6 +108,10 @@ class FakeHolderCredentialRequestStore implements HolderCredentialRequestStore {
         if ("state".equals(criterion.getOperandLeft()) && "in".equals(criterion.getOperator())
                 && criterion.getOperandRight() instanceof Collection<?> stateCodes) {
             return stateCodes.contains(request.getState());
+        }
+        if ("stateTimestamp".equals(criterion.getOperandLeft()) && ">".equals(criterion.getOperator())
+                && criterion.getOperandRight() instanceof Number lowerBound) {
+            return request.getStateTimestamp() > lowerBound.longValue();
         }
         throw new UnsupportedOperationException("Unsupported criterion: " + criterion);
     }

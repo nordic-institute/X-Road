@@ -35,7 +35,6 @@ import org.eclipse.edc.spi.EdcException;
 import org.eclipse.edc.spi.monitor.Monitor;
 import org.eclipse.edc.spi.query.Criterion;
 import org.eclipse.edc.spi.query.QuerySpec;
-import org.eclipse.edc.spi.query.SortOrder;
 import org.niis.xroad.edc.identityhub.provisioning.proto.MembershipCredentialStatus;
 
 import java.util.List;
@@ -49,12 +48,12 @@ class MembershipCredentialStatusLookup {
 
     private static final String PARTICIPANT_CONTEXT_ID_PROPERTY = "participantContextId";
     private static final String STATE_PROPERTY = "state";
-    private static final String STATE_TIMESTAMP_PROPERTY = "stateTimestamp";
     private static final List<Integer> IN_FLIGHT_STATE_CODES = List.of(
             HolderRequestState.CREATED.code(), HolderRequestState.REQUESTING.code(), HolderRequestState.REQUESTED.code());
 
     private final HolderCredentialRequestStore requestStore;
     private final CredentialStateLookup credentialStateLookup;
+    private final MembershipCredentialBackoff backoff;
     private final Monitor monitor;
 
     MembershipCredentialStatus statusOf(String participantContextId, String memberId, String credentialDefinitionId,
@@ -110,13 +109,7 @@ class MembershipCredentialStatusLookup {
     }
 
     private Optional<HolderCredentialRequest> newestRequest(String participantContextId) {
-        var query = QuerySpec.Builder.newInstance()
-                .filter(new Criterion(PARTICIPANT_CONTEXT_ID_PROPERTY, "=", participantContextId))
-                .sortField(STATE_TIMESTAMP_PROPERTY)
-                .sortOrder(SortOrder.DESC)
-                .limit(1)
-                .build();
-        return requestStore.query(query).stream().findFirst();
+        return backoff.newestRequests(participantContextId, 1).stream().findFirst();
     }
 
     private static MembershipCredentialStatus requestPhase(HolderCredentialRequest request) {
