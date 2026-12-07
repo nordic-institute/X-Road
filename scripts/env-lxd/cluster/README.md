@@ -70,6 +70,8 @@ Copy a sample before you change it: `config/custom/` ignores every file that is 
 
 `start-cluster.sh` prints these at the end.
 
+The dev env profile sets `xroad_cs_issuer_provisioning_exposed=true`, so the Issuer Service of every node accepts plaintext provisioning calls on port 5460 from outside the node. The e2e program needs it for the credential revocation test. The inventory leaves it off.
+
 A node serves the Issuer Service ports only with an Issuer Service TLS certificate. With `cs_ds_tls_throwaway=true` (default) the playbook issues it from a throwaway CA. The dev env profile sets it to `false`, because `setup.hurl` issues the certificate from the test CA.
 
 ## Initialisation

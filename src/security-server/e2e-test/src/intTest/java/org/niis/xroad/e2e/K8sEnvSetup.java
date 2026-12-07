@@ -107,11 +107,6 @@ public class K8sEnvSetup extends BaseComposeSetup
                 && probePort(k8sProperties.ss1Host(), k8sProperties.ss1ProxyPort());
     }
 
-    @Override
-    public boolean issuerProvisioningExposed() {
-        return true;
-    }
-
     /**
      * The address the Security Server identifies itself by in global configuration and monitoring
      * data, which in this topology is its namespace-qualified in-cluster proxy Service. This is

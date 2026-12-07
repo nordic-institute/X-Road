@@ -35,6 +35,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
 import org.niis.xroad.common.core.exception.ErrorCode;
+import org.niis.xroad.e2e.container.E2eEnvSetup;
 import org.niis.xroad.e2e.container.SsStackSetup;
 import org.niis.xroad.test.apitest.core.restassured.RestAssuredFactory;
 
@@ -71,9 +72,9 @@ import static org.niis.xroad.test.apitest.core.junit.Step.when;
  * not two subsystems of one member, because credentials and DIDs belong to members. No cleanup step:
  * each CI run recreates the environment.
  *
- * <p>Runs only where {@link E2eEnvironment#issuerProvisioningExposed()} holds: Compose, Kubernetes and
- * single-node LXD publish the Issuer Service's provisioning gRPC port to the test runner. This scenario
- * self-skips on every other environment via {@link Assumptions}.
+ * <p>Wired for the Compose facade ({@link E2eEnvSetup}), the Kubernetes adapter ({@link K8sEnvSetup}) and
+ * the LXD adapter ({@link LxdEnvSetup}), the environments that publish the Issuer Service's provisioning
+ * gRPC port to the test runner; this scenario self-skips on every other environment via {@link Assumptions}.
  */
 @DisplayName("SS dataspace - revoking a member's credential denies it and leaves another member unaffected")
 @Order(396)
@@ -157,8 +158,9 @@ class SsCredentialRevocationTest extends E2eTest {
         Assumptions.assumeFalse(AclParityProperties.isLegacyRun(),
                 "a legacy run starts the stack with SKIP_ISSUER_SERVICE, so no membership credential is ever "
                         + "issued and the dedicated member registration would time out");
-        Assumptions.assumeTrue(env.issuerProvisioningExposed(),
-                () -> "%s does not publish the Issuer Service's provisioning gRPC port to the test runner"
+        Assumptions.assumeTrue(env instanceof E2eEnvSetup || env instanceof DidResolutionOps,
+                () -> ("%s does not publish the Issuer Service's provisioning gRPC port; credential "
+                        + "revocation is only wired for the Compose, Kubernetes and LXD e2e lanes")
                         .formatted(env.getClass().getSimpleName()));
 
         given("the environment is initialized", () -> assertThat(env.isInitialized()).isTrue());

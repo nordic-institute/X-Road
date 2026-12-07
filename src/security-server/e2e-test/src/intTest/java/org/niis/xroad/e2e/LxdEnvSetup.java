@@ -60,14 +60,6 @@ public class LxdEnvSetup extends NativeHostEnvSetup {
         return lxdProperties.proxyPort();
     }
 
-    /**
-     * The single-node LXD inventory exposes the port; the cluster inventory does not.
-     */
-    @Override
-    public boolean issuerProvisioningExposed() {
-        return !csCluster();
-    }
-
     @Override
     protected String resolveHost(String env) {
         return switch (env) {

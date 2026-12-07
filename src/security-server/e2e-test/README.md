@@ -161,7 +161,7 @@ The `test-framework.remote.*` properties (environment variable: upper case, dots
 | `proxy-port` | Security Server proxy port, default `8080` |
 
 A missing required property stops the run at start with the list of missing properties. The test JVM
-dials only ports 80 (globalconf per node), 4000, 8080, 8443, 7183 and 8888 on these machines; `-Pe2e.lxd-hosts-file` supplies a
+dials only ports 80 (globalconf per node), 4000, 5460 (Issuer Service provisioning, Central Server), 8080, 8443, 7183 and 8888 on these machines; `-Pe2e.lxd-hosts-file` supplies a
 hosts file when its name resolution cannot use DNS.
 
 ## Compose-only operations

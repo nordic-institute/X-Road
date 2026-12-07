@@ -361,7 +361,7 @@ function handleAnsible() {
 
 function handleCluster() {
   if [ "$PROFILE" = cluster ]; then
-    ./cluster/start-cluster.sh --skip-init-nodes -e cs_ds_tls_throwaway=false -e xroad_cs_dev_configuration=true
+    ./cluster/start-cluster.sh --skip-init-nodes -e cs_ds_tls_throwaway=false -e xroad_cs_dev_configuration=true -e xroad_cs_issuer_provisioning_exposed=true
   fi
 }
 
