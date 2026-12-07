@@ -569,7 +569,7 @@ sudo apt install xroad-opmonitor xroad-database-local
 
 The installation creates the database `op-monitor` and its database roles in the local PostgreSQL server on 127.0.0.1 and writes the connection properties to `/etc/xroad/db.properties` (see [Annex A](#annex-a-security-server-default-database-properties)). A remote database for the daemon is not covered by this guide. Section [2.6.4](#264-remote-database) is about the databases of the Security Server only.
 
-The daemon cannot run before the host is configured, so its first start after the installation fails. Continue with section [15.3.1](ug-ss_x-road_6_security_server_user_guide.md#1531-installing-and-configuring-an-external-operational-monitoring-daemon) of the Security Server User Guide.
+The daemon cannot run before the host is configured, so it fails to start and systemd restarts it again and again. Continue with section [15.3.1](ug-ss_x-road_6_security_server_user_guide.md#1531-installing-and-configuring-an-external-operational-monitoring-daemon) of the Security Server User Guide.
 
 **Verification**
 
@@ -580,13 +580,26 @@ The daemon cannot run before the host is configured, so its first start after th
   sudo grep -E '^xroad\.db\.op-monitor\.hibernate\.' /etc/xroad/db.properties | cut -d= -f1
   ```
 
-  The first command must list `xroad-opmonitor.service` as `loaded`. Until the host is configured, the daemon is not active: its state is `activating` (`auto-restart`) or `failed`. The name of the PostgreSQL unit depends on the release: `postgresql@16-main.service` on Ubuntu 24.04 and `postgresql@18-main.service` on Ubuntu 26.04. Example output on Ubuntu 24.04:
+  The first command must list `xroad-opmonitor.service` as `loaded`. Until the host is configured, the daemon stops with the error `op-monitor is not configured` and systemd starts it again after a short time. Its state therefore changes between `active` (`running`) and `activating` (`auto-restart`), and it is not `failed`. To see the error, run `sudo journalctl -u xroad-opmonitor`. The two units `xroad-secret-store-local.service` and `xroad-secret-store-remote.service` are listed as `not-found`. The daemon unit names them as optional dependencies, and this host has neither package. The name of the PostgreSQL unit depends on the release: `postgresql@16-main.service` on Ubuntu 24.04 and `postgresql@18-main.service` on Ubuntu 26.04. Example output on Ubuntu 24.04:
 
   ```text
-  UNIT                       LOAD   ACTIVE     SUB          DESCRIPTION
-  postgresql@16-main.service loaded active     running      PostgreSQL Cluster 16-main
-  xroad-base.service         loaded active     exited       X-Road initialization
-  xroad-opmonitor.service    loaded activating auto-restart X-Road opmonitor daemon
+    UNIT                              LOAD      ACTIVE   SUB     DESCRIPTION
+    postgresql@16-main.service        loaded    active   running PostgreSQL Cluster 16-main
+    xroad-base.service                loaded    active   exited  X-Road initialization
+    xroad-opmonitor.service           loaded    active   running X-Road opmonitor daemon
+  ● xroad-secret-store-local.service  not-found inactive dead    xroad-secret-store-local.service
+  ● xroad-secret-store-remote.service not-found inactive dead    xroad-secret-store-remote.service
+  ```
+
+  Example output on Ubuntu 26.04:
+
+  ```text
+    UNIT                              LOAD      ACTIVE   SUB     DESCRIPTION
+    postgresql@18-main.service        loaded    active   running PostgreSQL Cluster 18-main
+    xroad-base.service                loaded    active   exited  X-Road initialization
+    xroad-opmonitor.service           loaded    active   running X-Road opmonitor daemon
+  ● xroad-secret-store-local.service  not-found inactive dead    xroad-secret-store-local.service
+  ● xroad-secret-store-remote.service not-found inactive dead    xroad-secret-store-remote.service
   ```
 
   The second command must list six property names, as in [Annex A](#annex-a-security-server-default-database-properties).
