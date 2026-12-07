@@ -49,7 +49,7 @@
     "vite": "^8.4.1",
     "@vitest/browser": "5.1.2",
     "@vitest/browser-playwright": "5.1.2",
-    "msw": "^2.15.0",
+    "msw": "^3.0.8",
     "openapi-msw": "^2.1.1",
     "openapi-typescript": "^7.13.0",
     "ajv": "^8.20.0",
