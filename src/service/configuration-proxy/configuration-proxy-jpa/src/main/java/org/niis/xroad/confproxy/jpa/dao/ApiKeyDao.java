@@ -25,10 +25,22 @@
 package org.niis.xroad.confproxy.jpa.dao;
 
 import jakarta.enterprise.context.ApplicationScoped;
+import org.hibernate.Session;
 import org.niis.xroad.common.jpa.dao.AbstractDAOImpl;
 import org.niis.xroad.confproxy.jpa.entity.ApiKeyEntity;
 
+import java.util.Optional;
+
 @ApplicationScoped
 public class ApiKeyDao extends AbstractDAOImpl<ApiKeyEntity> {
+
+    public Optional<ApiKeyEntity> findByEncodedKey(Session session, String encodedKey) {
+        var criteriaBuilder = session.getCriteriaBuilder();
+        var query = criteriaBuilder.createQuery(ApiKeyEntity.class);
+        var root = query.from(ApiKeyEntity.class);
+        query.select(root).where(criteriaBuilder.equal(root.get("encodedKey"), encodedKey));
+
+        return session.createQuery(query).setMaxResults(1).uniqueResultOptional();
+    }
 
 }

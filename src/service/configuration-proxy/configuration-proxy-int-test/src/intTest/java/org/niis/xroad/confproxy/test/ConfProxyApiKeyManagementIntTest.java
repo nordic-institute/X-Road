@@ -31,8 +31,10 @@ import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestMethodOrder;
 import org.niis.xroad.test.apitest.core.junit.Step;
+import org.niis.xroad.test.apitest.core.restassured.RestAssuredFactory;
 
 import java.util.List;
+import java.util.UUID;
 import java.util.regex.Pattern;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -48,6 +50,8 @@ import static org.niis.xroad.confproxy.test.container.ConfProxyIntTestContainerS
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
 class ConfProxyApiKeyManagementIntTest extends AbstractConfProxyIntTest {
 
+    private static final int HTTP_OK = 200;
+    private static final int HTTP_UNAUTHORIZED = 401;
     private static final Pattern ROLES_PATTERN = Pattern.compile("Roles:\\s+(\\S+)");
 
     @Test
@@ -89,6 +93,36 @@ class ConfProxyApiKeyManagementIntTest extends AbstractConfProxyIntTest {
             assertThat(response).isNotNull();
             assertThat(response.availableInstances()).isNotNull();
         });
+    }
+
+    @Test
+    @Order(4)
+    @DisplayName("REST API rejects unknown, missing and malformed credentials")
+    void restApiRejectsInvalidCredentials() {
+        Step.then("an unknown API key is rejected",
+                () -> assertInstancesStatus("X-Road-ApiKey token=" + UUID.randomUUID(), HTTP_UNAUTHORIZED));
+        Step.and("a missing Authorization header is rejected", () -> assertInstancesStatus(null, HTTP_UNAUTHORIZED));
+        Step.and("a malformed Authorization header is rejected",
+                () -> assertInstancesStatus("Bearer " + UUID.randomUUID(), HTTP_UNAUTHORIZED));
+    }
+
+    @Test
+    @Order(5)
+    @DisplayName("Revoked API key stops authenticating")
+    void revokedApiKeyStopsAuthenticating() {
+        var apiKey = Step.given("new API key is generated via CLI", this::generateApiKeyViaCli);
+        Step.then("the REST API accepts the key", () -> assertInstancesStatus(authHeader(apiKey), HTTP_OK));
+
+        Step.when("the API key is revoked via CLI", () -> revokeApiKeyViaCli(apiKey.id()));
+        Step.then("the REST API rejects the key", () -> assertInstancesStatus(authHeader(apiKey), HTTP_UNAUTHORIZED));
+    }
+
+    private void assertInstancesStatus(String authorizationHeader, int expectedStatus) {
+        var request = RestAssuredFactory.given();
+        if (authorizationHeader != null) {
+            request = request.header("Authorization", authorizationHeader);
+        }
+        request.get(containerSetup.apiBaseUrl() + "/v1/instances").then().statusCode(expectedStatus);
     }
 
     private void assertNoApiKeys() {

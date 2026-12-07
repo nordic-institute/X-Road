@@ -45,9 +45,8 @@ public class ApiKeyService {
     private final ApiKeyEncoder apiKeyEncoder;
 
     public Optional<ApiKey> findByKey(String rawKey) {
-        return databaseCtx.doInTransaction((session) -> apiKeyDao.findAll(session, ApiKeyEntity.class).stream()
-                .filter(key -> apiKeyEncoder.matches(rawKey, key.getEncodedKey()))
-                .findFirst()
+        var encodedKey = apiKeyEncoder.encode(rawKey);
+        return databaseCtx.doInTransaction((session) -> apiKeyDao.findByEncodedKey(session, encodedKey)
                 .map(src -> new ApiKey(src.getId(), Set.copyOf(src.getRoles())))
         );
     }
