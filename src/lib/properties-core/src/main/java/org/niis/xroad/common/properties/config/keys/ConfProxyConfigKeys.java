@@ -126,6 +126,36 @@ public final class ConfProxyConfigKeys implements ConfigKeyProvider {
             .withDefaultValue("{}")
             .build();
 
+    /** {@code xroad.configuration-proxy.rate-limit-enabled}. */
+    public static final ConfigKey<Boolean> RATE_LIMIT_ENABLED = ROOT
+            .bool("rate-limit-enabled")
+            .withDefaultValue(true)
+            .build();
+
+    /** {@code xroad.configuration-proxy.rate-limit-requests-per-second}. */
+    public static final ConfigKey<Integer> RATE_LIMIT_REQUESTS_PER_SECOND = ROOT
+            .integer("rate-limit-requests-per-second")
+            .withDefaultValue(20)
+            .build();
+
+    /** {@code xroad.configuration-proxy.rate-limit-requests-per-minute}. */
+    public static final ConfigKey<Integer> RATE_LIMIT_REQUESTS_PER_MINUTE = ROOT
+            .integer("rate-limit-requests-per-minute")
+            .withDefaultValue(600)
+            .build();
+
+    /** {@code xroad.configuration-proxy.rate-limit-cache-size}. */
+    public static final ConfigKey<Integer> RATE_LIMIT_CACHE_SIZE = ROOT
+            .integer("rate-limit-cache-size")
+            .withDefaultValue(10000)
+            .build();
+
+    /** {@code xroad.configuration-proxy.rate-limit-expire-after-access-minutes}. */
+    public static final ConfigKey<Integer> RATE_LIMIT_EXPIRE_AFTER_ACCESS_MINUTES = ROOT
+            .integer("rate-limit-expire-after-access-minutes")
+            .withDefaultValue(5)
+            .build();
+
     /** {@code xroad.configuration-proxy.tls.certificate-provisioning.issuance-role-name}. */
     public static final ConfigKey<String> TLS_CERT_PROVISIONING_ISSUANCE_ROLE_NAME = TLS_CERT_PROVISIONING
             .string("issuance-role-name")

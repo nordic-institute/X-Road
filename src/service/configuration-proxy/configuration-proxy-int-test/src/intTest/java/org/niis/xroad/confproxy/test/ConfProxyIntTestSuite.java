@@ -32,7 +32,7 @@ import org.junit.platform.suite.api.Suite;
 
 /**
  * Entry point of the {@code intTest} task and {@link ConsoleIntTestRunner}: runs every scenario class as
- * one serial suite in ascending class {@code @Order}. All three classes drive the same proxy instance
+ * one serial suite in ascending class {@code @Order}. All classes drive the same proxy instance
  * ({@code TEST}) on the same long-lived configuration-proxy stack with no state reset between classes -
  * the instance's signing-key count and configuration state built up in one class is asserted on in the
  * next, exactly as the legacy Cucumber suite's file-ordered scenario execution did (0100 API keys, then
@@ -42,7 +42,8 @@ import org.junit.platform.suite.api.Suite;
 @SelectClasses({
         ConfProxyApiKeyManagementIntTest.class,
         ConfProxyInstanceConfigurationIntTest.class,
-        ConfProxyRestApiIntTest.class
+        ConfProxyRestApiIntTest.class,
+        ConfProxyRateLimitIntTest.class
 })
 @DisableParentConfigurationParameters
 @ConfigurationParameter(key = "junit.jupiter.testclass.order.default", value = "org.junit.jupiter.api.ClassOrderer$OrderAnnotation")

@@ -21,7 +21,8 @@ services:
           "INSERT INTO configuration_properties (property_key, property_value, created_at, updated_at) VALUES
            ('xroad.configuration-proxy.address', 'configuration-proxy-webserver', now(), now()),
            ('xroad.configuration-proxy.update-interval', '2s', now(), now()),
-           ('xroad.configuration-proxy.auto-init-soft-token', '4321', now(), now())
+           ('xroad.configuration-proxy.auto-init-soft-token', '4321', now(), now()),
+           ('xroad.configuration-proxy.rate-limit-requests-per-second', '5', now(), now())
            ON CONFLICT DO NOTHING;"
     networks:
       - xroad-network

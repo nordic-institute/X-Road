@@ -2,7 +2,7 @@
 
 **Technical Specification**
 
-Version: 1.3
+Version: 1.4
 02.12.2026
 
 Doc. ID: ARC-TM
@@ -17,6 +17,7 @@ Doc. ID: ARC-TM
  17.08.2026 | 1.1     | Clarify TM-07 file system permission ownership                                           | Petteri Kivimäki
  19.08.2026 | 1.2     | Add references to the Sidecar security guides, correct the TM-04 specification reference | Petteri Kivimäki
  02.12.2026 | 1.3     | Align with the X-Road 8 installation guides: add the dataspace trust boundaries, entry points, assets including the agreement-token signing keys, threat scenarios TM-11 and TM-12 and their controls, extend TM-04, TM-07 and TM-10 to the dataspace, move the key material at rest in TB-09, TM-07 and the assets to OpenBao and the signer database, add the database-backed administrator accounts of containerised Security Servers to AS-14, add the Configuration Proxy administration REST API (EP-20) and the X-Road 8 distribution channels, align setting names, defaults and references with develop, add TB-12 and TB-13 to Figure 1, add Central Server ACME, update a moved test path | Petteri Kivimäki
+ 07.12.2026 | 1.4     | Add per-IP rate limiting, the network restriction and the rate limit key to EP-20 | Ričardas Bučiūnas
 
 ## Table of Contents
 
@@ -219,7 +220,7 @@ The register lists network entry points, that is the interfaces at which traffic
  EP-17 | Central Server | Issuer Service DID document and credential status lists | HTTPS, TCP 6183 and 6187 | Internet | None; the documents are public and the status lists are signed by the issuer | Enabled | TB-13
  EP-18 | Central Server | Issuer Service credential issuance | HTTPS, TCP 6185 | Internet | Decentralized Claims Protocol token and a member claim signed with the member's X-Road signing key, validated as described in TB-13. The request header size limit is 32 KB | Enabled; issuance is refused while the issuer identity is not bound | TB-13
  EP-19 | Central Server | ACME challenge endpoint | HTTP, TCP 80, forwarded by nginx to the administration service | Internet | None; the endpoint serves only challenge files written by the server, under a validated token name | nginx forwards the challenge path to the administration service's challenge listener on the loopback interface (TCP 5987). The listener is disabled by default (`acme-challenge-port-enabled`), so no challenge is answered until it is enabled | TB-08
- EP-20 | Configuration Proxy | Administration REST API | HTTPS, TCP 4000 | Configuration Proxy operator's internal network | API key with the `XROAD_SYSTEM_ADMINISTRATOR` role | Enabled | TB-04
+ EP-20 | Configuration Proxy | Administration REST API | HTTPS, TCP 4000 | Configuration Proxy operator's internal network | API key with the `XROAD_SYSTEM_ADMINISTRATOR` role; per-IP rate limiting before authentication | Enabled, rate-limited; TCP 4000 must be reachable only from the operator's administration network. The rate limit key is the TCP peer IP address of the connection, so clients behind NAT or a load balancer share one limit | TB-04
 
 On the Security Server, the dataspace control plane signalling port (TCP 8185) and the gRPC provisioning ports of the control plane and the identity hub (TCP 5461 and 5460) are used only by local components, but listen on all network interfaces by default. They are not intended entry points and are not listed in the register; \[[IG-SS](#Ref_IG-SS)\] section 2.2.1 requires that they are blocked from external networks with a firewall.
 
