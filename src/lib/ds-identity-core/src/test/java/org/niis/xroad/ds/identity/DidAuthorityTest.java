@@ -51,10 +51,6 @@ class DidAuthorityTest {
             "ss0.example.org,    443,  ss0.example.org",
             "SS0.Example.ORG,    443,  ss0.example.org",
             "ss0.example.org,    8443, ss0.example.org:8443",
-            "2001:db8::1,        7183, [2001:db8::1]:7183",
-            "2001:DB8::A,        7183, [2001:db8::a]:7183",
-            "[2001:db8::1],      7183, [2001:db8::1]:7183",
-            "2001:db8::1,        443,  [2001:db8::1]",
             "127.0.0.1,          7183, 127.0.0.1:7183",
             "xrd-ss0.lxd,        7183, xrd-ss0.lxd:7183"
     })
@@ -65,9 +61,7 @@ class DidAuthorityTest {
     @ParameterizedTest
     @CsvSource({
             "SS0.Example.ORG,    ss0.example.org",
-            "bücher.example, xn--bcher-kva.example",
-            "2001:db8::1,        [2001:db8::1]",
-            "[2001:db8::1],      [2001:db8::1]"
+            "bücher.example, xn--bcher-kva.example"
     })
     void shouldBuildCanonicalHost(String host, String expected) {
         assertThat(DidAuthority.canonicalHost(host)).isEqualTo(expected);
@@ -77,9 +71,7 @@ class DidAuthorityTest {
     @CsvSource({
             "10.0.0.1,                10.0.0.1",
             "xrd-ss0.lxd,             xrd-ss0.lxd",
-            "1a.example,              1a.example",
-            "[2001:db8::1],           [2001:db8::1]",
-            "::1,                     [::1]"
+            "1a.example,              1a.example"
     })
     void shouldAcceptUsualHosts(String host, String expected) {
         assertThat(DidAuthority.canonicalHost(host)).isEqualTo(expected);
@@ -88,8 +80,7 @@ class DidAuthorityTest {
     @ParameterizedTest
     @ValueSource(strings = {
             "ss0.example.org ", " ss0.example.org", "a b", "a/b", "a%b", "a\\b", "a@b", "a?b", "a#b", "a[b", "a]b",
-            "host:80:90", "[host:80]", "[host", "host]", "[[2001:db8::1]]", "2001:db8::1%eth0", "[2001:db8::1%25eth0]",
-            "2001:db8:::1", "12345::1", "my_host", "_a", "-a.org", "a-.org", "a.-b.org", "ss0.123", "1.2.3", "999.1.1.1",
+            "host:80:90", "[host", "host]", "my_host", "_a", "-a.org", "a-.org", "a.-b.org", "ss0.123", "1.2.3", "999.1.1.1",
             "a.1b", "a..b", ".a"
     })
     void shouldRefuseMalformedHost(String host) {
@@ -111,7 +102,7 @@ class DidAuthorityTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"ss0.example.org", "xn--bcher-kva.example", "2001:db8::1"})
+    @ValueSource(strings = {"ss0.example.org", "xn--bcher-kva.example"})
     void shouldAcceptAsciiAddress(String address) {
         assertThatCode(() -> DidAuthority.requireAscii(address)).doesNotThrowAnyException();
     }
@@ -125,11 +116,7 @@ class DidAuthorityTest {
             "ss0.example.org:443,     ss0.example.org,   443",
             "ss0.example.org:1,       ss0.example.org,   1",
             "ss0.example.org:65535,   ss0.example.org,   65535",
-            "127.0.0.1:7183,          127.0.0.1,         7183",
-            "2001:db8::1,             2001:db8::1,       ",
-            "[2001:db8::1],           2001:db8::1,       ",
-            "[2001:db8::1]:7183,      2001:db8::1,       7183",
-            "[2001:DB8::A]:443,       2001:DB8::A,       443"
+            "127.0.0.1:7183,          127.0.0.1,         7183"
     })
     void shouldParseAuthority(String authority, String expectedHost, Integer expectedPort) {
         var parsed = DidAuthority.parse(authority);
@@ -142,24 +129,14 @@ class DidAuthorityTest {
     @CsvSource({
             "'',                       has an empty host",
             "':7183',                  has an empty host",
-            "'[]',                     has an empty host",
-            "'[]:7183',                has an empty host",
             "b\u00fccher.example,        must contain only ASCII characters",
             "b\u00fccher.example:7183,   must contain only ASCII characters",
-            "[2001:db8::1,             malformed brackets",
-            "2001:db8::1],             malformed brackets",
-            "[2001:db8::1]x,           malformed brackets",
-            "[[2001:db8::1]],          malformed brackets",
-            "ss0.example.org],         malformed brackets",
-            "[ss0.example.org:7183,    malformed brackets",
             "ss0.example.org:,         outside 1 to 65535",
             "ss0.example.org:0,        outside 1 to 65535",
             "ss0.example.org:65536,    outside 1 to 65535",
             "ss0.example.org:999999,   outside 1 to 65535",
             "ss0.example.org:-1,       outside 1 to 65535",
-            "ss0.example.org:http,     outside 1 to 65535",
-            "[2001:db8::1]:,           outside 1 to 65535",
-            "[2001:db8::1]:70000,      outside 1 to 65535"
+            "ss0.example.org:http,     outside 1 to 65535"
     })
     void shouldRefuseMalformedAuthorityWithDistinctReason(String authority, String reason) {
         assertThatThrownBy(() -> DidAuthority.parse(authority))
@@ -174,6 +151,24 @@ class DidAuthorityTest {
         assertThatThrownBy(() -> DidAuthority.parse(authority)).isInstanceOf(XrdRuntimeException.class);
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"2001:db8::8", "[2001:db8::8]"})
+    void shouldRefuseAnIpv6LiteralThroughEveryEntryPoint(String literal) {
+        assertThatThrownBy(() -> DidAuthority.canonicalHost(literal))
+                .isInstanceOf(XrdRuntimeException.class)
+                .hasMessageContaining("IPv6");
+        assertThatThrownBy(() -> DidAuthority.canonical(literal, 7183))
+                .isInstanceOf(XrdRuntimeException.class)
+                .hasMessageContaining("IPv6");
+        assertThatThrownBy(() -> DidAuthority.parse(literal))
+                .isInstanceOf(XrdRuntimeException.class)
+                .hasMessageContaining("IPv6");
+        assertThat(DidAuthority.canonicalHostOf(literal)).isEmpty();
+        assertThat(DidAuthority.canonicalHostOf(literal + ":7183")).isEmpty();
+        assertThat(DidAuthority.isCanonical(literal)).isFalse();
+        assertThat(DidAuthority.isCanonical(literal + ":7183")).isFalse();
+    }
+
     @Test
     void shouldTellAsciiText() {
         assertThat(DidAuthority.isAscii("ss0.example.org")).isTrue();
@@ -185,8 +180,6 @@ class DidAuthorityTest {
             "ss0.example.org,         true",
             "ss0.example.org:8183,    true",
             "127.0.0.1:7183,          true",
-            "[2001:db8::1]:7183,      true",
-            "2001:db8::1,             false",
             "'',                      false"
     })
     void shouldTellWhetherAnHttpsUrlCanCarryAuthorityAsHost(String authority, boolean expected) {
@@ -223,9 +216,7 @@ class DidAuthorityTest {
     @CsvSource({
             "ss0.example.org,          ss0.example.org",
             "SS0.Example.ORG:443,      ss0.example.org",
-            "ss0.example.org:7183,     ss0.example.org",
-            "[2001:db8::1]:7183,       [2001:db8::1]",
-            "2001:DB8::1,              [2001:db8::1]"
+            "ss0.example.org:7183,     ss0.example.org"
     })
     void shouldTakeTheCanonicalHostOfAnAuthority(String authority, String expected) {
         assertThat(DidAuthority.canonicalHostOf(authority)).contains(expected);
@@ -251,9 +242,7 @@ class DidAuthorityTest {
             "ss0.example.org:7183",
             "ss0.example.org:8443",
             "xn--bcher-kva.example:7183",
-            "127.0.0.1:7183",
-            "[2001:db8::1]",
-            "[2001:db8::1]:7183"
+            "127.0.0.1:7183"
     })
     void shouldAcceptCanonicalAuthority(String authority) {
         assertThat(DidAuthority.isCanonical(authority)).isTrue();
@@ -264,9 +253,7 @@ class DidAuthorityTest {
             "ss0.example.org,   7183",
             "SS0.Example.ORG,   7183",
             "bücher.example,    7183",
-            "ss0.example.org,   443",
-            "2001:db8::1,       7183",
-            "[2001:DB8::A],     7183"
+            "ss0.example.org,   443"
     })
     void shouldAcceptAuthorityBuiltByCanonicalBuilder(String host, int port) {
         assertThat(DidAuthority.isCanonical(DidAuthority.canonical(host, port))).isTrue();
@@ -279,15 +266,10 @@ class DidAuthorityTest {
             "b\u00fccher.example:7183",
             "ss0.example.org:443",
             "ss0.example.org:07183",
-            "2001:db8::1",
-            "2001:db8::1:7183",
             "host:80:90",
             "ss0.example.org :7183",
-            "[2001:DB8::1]:7183",
-            "[2001:db8::1]:443",
             "",
-            "ss0.example.org:70000",
-            "[2001:db8::1"
+            "ss0.example.org:70000"
     })
     void shouldRejectNonCanonicalAuthority(String authority) {
         assertThat(DidAuthority.isCanonical(authority)).isFalse();

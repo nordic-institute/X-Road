@@ -39,12 +39,15 @@ import org.eclipse.edc.iam.verifiablecredentials.spi.model.VerifiableCredentialC
 import org.eclipse.edc.identityhub.spi.credential.request.model.HolderCredentialRequest;
 import org.eclipse.edc.identityhub.spi.credential.request.model.HolderRequestState;
 import org.eclipse.edc.identityhub.spi.credential.request.model.RequestedCredential;
+import org.eclipse.edc.identityhub.spi.credential.request.store.HolderCredentialRequestStore;
 import org.eclipse.edc.identityhub.spi.participantcontext.IdentityHubParticipantContextService;
 import org.eclipse.edc.identityhub.spi.participantcontext.model.IdentityHubParticipantContext;
 import org.eclipse.edc.identityhub.spi.verifiablecredentials.CredentialRequestManager;
+import org.eclipse.edc.identityhub.spi.verifiablecredentials.model.CredentialOffer;
 import org.eclipse.edc.identityhub.spi.verifiablecredentials.model.CredentialUsage;
 import org.eclipse.edc.identityhub.spi.verifiablecredentials.model.VcStatus;
 import org.eclipse.edc.identityhub.spi.verifiablecredentials.model.VerifiableCredentialResource;
+import org.eclipse.edc.identityhub.spi.verifiablecredentials.store.CredentialOfferStore;
 import org.eclipse.edc.identityhub.spi.verifiablecredentials.store.CredentialStore;
 import org.eclipse.edc.spi.EdcException;
 import org.eclipse.edc.spi.monitor.Monitor;
@@ -145,9 +148,11 @@ class IdentityHubProvisioningGrpcServiceTest {
     @Mock
     private CredentialRequestManager credentialRequestManager;
     @Mock
-    private ParticipantCredentialRecordsPurger recordsPurger;
-    @Mock
     private CredentialStore credentialStore;
+    @Mock
+    private HolderCredentialRequestStore holderCredentialRequestStore;
+    @Mock
+    private CredentialOfferStore credentialOfferStore;
     @Mock
     private DidResolverRegistry didResolverRegistry;
     @Mock
@@ -166,10 +171,11 @@ class IdentityHubProvisioningGrpcServiceTest {
         lenient().when(memberIdConfig.remove(anyString())).thenReturn(ServiceResult.success());
         var backoff = new MembershipCredentialBackoff(requestStore, clock);
         service = new IdentityHubProvisioningGrpcService(participantContextService, memberIdConfig,
-                credentialRequestManager, recordsPurger, new CredentialStateLookup(credentialStore, monitor),
+                credentialRequestManager, new CredentialStateLookup(credentialStore, monitor),
                 new MembershipCredentialStatusLookup(requestStore, new CredentialStateLookup(credentialStore, monitor),
                         backoff, monitor),
                 backoff,
+                new HolderDataLeftovers(holderCredentialRequestStore, credentialOfferStore),
                 didResolverRegistry, new RpcResponseHandler(), monitor);
     }
 
@@ -452,9 +458,8 @@ class IdentityHubProvisioningGrpcServiceTest {
 
     @Test
     @SuppressWarnings("unchecked")
-    void deleteParticipantContextPurgesRecordsOnSuccess() {
+    void deleteParticipantContextCompletesOnSuccess() {
         when(participantContextService.deleteParticipantContext("ctx-1")).thenReturn(ServiceResult.success());
-        when(recordsPurger.purge("ctx-1")).thenReturn(new ParticipantCredentialRecordsPurger.PurgeCounts(2, 1));
 
         StreamObserver<DeleteParticipantContextResp> observer = mock(StreamObserver.class);
         var request = DeleteParticipantContextReq.newBuilder().setParticipantContextId("ctx-1").build();
@@ -466,14 +471,12 @@ class IdentityHubProvisioningGrpcServiceTest {
         verify(observer, never()).onError(any());
         verify(memberIdConfig).remove("ctx-1");
         verify(participantContextService).deleteParticipantContext("ctx-1");
-        verify(recordsPurger).purge("ctx-1");
     }
 
     @Test
     @SuppressWarnings("unchecked")
     void deleteParticipantContextIsIdempotentForAlreadyAbsentContext() {
         when(participantContextService.deleteParticipantContext("ctx-1")).thenReturn(ServiceResult.notFound("gone already"));
-        when(recordsPurger.purge("ctx-1")).thenReturn(new ParticipantCredentialRecordsPurger.PurgeCounts(0, 0));
 
         StreamObserver<DeleteParticipantContextResp> observer = mock(StreamObserver.class);
         var request = DeleteParticipantContextReq.newBuilder().setParticipantContextId("ctx-1").build();
@@ -483,13 +486,71 @@ class IdentityHubProvisioningGrpcServiceTest {
         verify(observer).onNext(DeleteParticipantContextResp.getDefaultInstance());
         verify(observer).onCompleted();
         verify(observer, never()).onError(any());
-        verify(recordsPurger).purge("ctx-1");
         verify(memberIdConfig).remove("ctx-1");
     }
 
     @Test
     @SuppressWarnings("unchecked")
-    void deleteParticipantContextSurfacesErrorForNonNotFoundFailureAndSkipsPurge() {
+    void deleteParticipantContextFailsWhenCredentialRequestRowSurvivesTheStockCleanup() {
+        var leased = holderRequestRow("request-1");
+        when(participantContextService.deleteParticipantContext("ctx-1")).thenReturn(ServiceResult.success());
+        when(holderCredentialRequestStore.query(any(QuerySpec.class))).thenReturn(List.of(leased));
+        when(holderCredentialRequestStore.deleteById("request-1")).thenReturn(StoreResult.alreadyLeased("leased"));
+        StreamObserver<DeleteParticipantContextResp> observer = mock(StreamObserver.class);
+        service.deleteParticipantContext(deleteRequest("ctx-1"), observer);
+        verify(observer).onError(any(StatusRuntimeException.class));
+        verify(observer, never()).onCompleted();
+    }
+    @Test
+    @SuppressWarnings("unchecked")
+    void deleteParticipantContextFailsWhenCredentialOfferRowSurvivesTheStockCleanup() {
+        var leased = mock(CredentialOffer.class);
+        when(leased.getId()).thenReturn("offer-1");
+        when(participantContextService.deleteParticipantContext("ctx-1")).thenReturn(ServiceResult.success());
+        when(credentialOfferStore.query(any(QuerySpec.class))).thenReturn(List.of(leased));
+        when(credentialOfferStore.deleteById("offer-1")).thenReturn(StoreResult.alreadyLeased("leased"));
+        StreamObserver<DeleteParticipantContextResp> observer = mock(StreamObserver.class);
+        service.deleteParticipantContext(deleteRequest("ctx-1"), observer);
+        verify(observer).onError(any(StatusRuntimeException.class));
+        verify(observer, never()).onCompleted();
+    }
+    @Test
+    @SuppressWarnings("unchecked")
+    void deleteRetryForAlreadyAbsentContextRemovesLeftoverRowsAndSucceeds() {
+        var leftover = holderRequestRow("request-1");
+        when(participantContextService.deleteParticipantContext("ctx-1")).thenReturn(ServiceResult.notFound("gone already"));
+        when(holderCredentialRequestStore.query(any(QuerySpec.class))).thenReturn(List.of(leftover), List.of());
+        when(holderCredentialRequestStore.deleteById("request-1")).thenReturn(StoreResult.success());
+        StreamObserver<DeleteParticipantContextResp> observer = mock(StreamObserver.class);
+        service.deleteParticipantContext(deleteRequest("ctx-1"), observer);
+        verify(holderCredentialRequestStore).deleteById("request-1");
+        verify(observer).onNext(DeleteParticipantContextResp.getDefaultInstance());
+        verify(observer).onCompleted();
+        verify(observer, never()).onError(any());
+    }
+    @Test
+    @SuppressWarnings("unchecked")
+    void deleteRetryForAlreadyAbsentContextFailsWhileLeftoverRowIsStillLeased() {
+        var leased = holderRequestRow("request-1");
+        when(participantContextService.deleteParticipantContext("ctx-1")).thenReturn(ServiceResult.notFound("gone already"));
+        when(holderCredentialRequestStore.query(any(QuerySpec.class))).thenReturn(List.of(leased));
+        when(holderCredentialRequestStore.deleteById("request-1")).thenReturn(StoreResult.alreadyLeased("leased"));
+        StreamObserver<DeleteParticipantContextResp> observer = mock(StreamObserver.class);
+        service.deleteParticipantContext(deleteRequest("ctx-1"), observer);
+        verify(observer).onError(any(StatusRuntimeException.class));
+        verify(observer, never()).onCompleted();
+    }
+    private static HolderCredentialRequest holderRequestRow(String id) {
+        var row = mock(HolderCredentialRequest.class);
+        when(row.getId()).thenReturn(id);
+        return row;
+    }
+    private static DeleteParticipantContextReq deleteRequest(String participantContextId) {
+        return DeleteParticipantContextReq.newBuilder().setParticipantContextId(participantContextId).build();
+    }
+    @Test
+    @SuppressWarnings("unchecked")
+    void deleteParticipantContextSurfacesErrorForNonNotFoundFailure() {
         when(participantContextService.deleteParticipantContext("ctx-1")).thenReturn(ServiceResult.unexpected("db unreachable"));
 
         StreamObserver<DeleteParticipantContextResp> observer = mock(StreamObserver.class);
@@ -499,7 +560,6 @@ class IdentityHubProvisioningGrpcServiceTest {
 
         verify(observer).onError(any(StatusRuntimeException.class));
         verify(observer, never()).onCompleted();
-        verify(recordsPurger, never()).purge(anyString());
         verify(memberIdConfig).remove("ctx-1");
     }
 
@@ -516,7 +576,6 @@ class IdentityHubProvisioningGrpcServiceTest {
         verify(observer).onError(any(StatusRuntimeException.class));
         verify(observer, never()).onCompleted();
         verify(participantContextService, never()).deleteParticipantContext(anyString());
-        verify(recordsPurger, never()).purge(anyString());
     }
 
     @Test

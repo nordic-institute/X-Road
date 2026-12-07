@@ -48,6 +48,9 @@ xrd-repo ansible_connection=lxd
 
 ### vars ###
 
+[cs_servers:vars]
+xroad_cs_issuer_provisioning_exposed=true
+
 [ss_servers:vars]
 variant=vanilla
 xroad_install_opmonitoring=true

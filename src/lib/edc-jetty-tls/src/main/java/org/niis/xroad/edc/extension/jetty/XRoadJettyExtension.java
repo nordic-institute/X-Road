@@ -53,11 +53,10 @@ import static org.niis.xroad.edc.extension.jetty.XRoadJettyExtension.NAME;
  * rotated certificate replaces the served one without a restart — capabilities stock's file-at-boot,
  * no-reload design does not expose. Boot never waits for the connector TLS certificate: one load attempt is
  * made, and when the slot is still empty the HTTPS endpoints stay closed while the rest of the runtime starts;
- * the reloader keeps polling and opens them as soon as the certificate is stored. Excluded from EDC's
- * own boot in favour of this one via
- * {@code xroad.edc.boot.excluded-service-extensions}; the {@code jetty-core} artifact carrying it is also
- * excluded from the runtime classpath entirely (see the {@code xroad.edc-owned-jetty-conventions} Gradle
- * convention), so both layers agree on which module serves HTTPS.
+ * the reloader keeps polling and opens them as soon as the certificate is stored. The {@code jetty-core}
+ * artifact carrying EDC's own {@code JettyExtension} is excluded from the runtime classpath (see the
+ * {@code xroad.edc-owned-jetty-conventions} Gradle convention), so this extension is the only one that serves
+ * HTTPS.
  *
  * <p>Supplies the {@link XRoadJettyService} with the bind host of every registered context, read from
  * {@code web.http.<context>.host} next to that context's existing port and path settings. The

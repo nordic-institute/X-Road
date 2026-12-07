@@ -102,7 +102,7 @@ class MembershipCredentialBackoffTest {
     @Mock
     private CredentialRequestManager credentialRequestManager;
     @Mock
-    private ParticipantCredentialRecordsPurger recordsPurger;
+    private HolderDataLeftovers holderDataLeftovers;
     @Mock
     private CredentialStore credentialStore;
     @Mock
@@ -139,9 +139,9 @@ class MembershipCredentialBackoffTest {
         var credentialStateLookup = new CredentialStateLookup(credentialStore, monitor);
         var backoff = new MembershipCredentialBackoff(requestStore, clock);
         service = new IdentityHubProvisioningGrpcService(participantContextService, memberIdConfig,
-                credentialRequestManager, recordsPurger, credentialStateLookup,
+                credentialRequestManager, credentialStateLookup,
                 new MembershipCredentialStatusLookup(requestStore, credentialStateLookup, backoff, monitor), backoff,
-                didResolverRegistry, new RpcResponseHandler(), monitor);
+                holderDataLeftovers, didResolverRegistry, new RpcResponseHandler(), monitor);
     }
 
     @AfterEach

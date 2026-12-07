@@ -184,6 +184,9 @@ export default defineConfig(function ({ mode }: ConfigEnv): UserConfig {
           },
           test: {
             name: 'browser',
+            // Vitest looks up the tester iframe by name, which races with the iframe swap between
+            // spec files (https://github.com/vitest-dev/vitest/issues/11876). Remove once upstream fixes it.
+            retry: { count: 2, delay: 500, condition: /Frame was detached|Cannot find "vitest-iframe"/ },
             include: ['tests/component/**/*.browser.spec.ts'],
             browser: {
               enabled: true,

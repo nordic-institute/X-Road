@@ -56,6 +56,9 @@ xrd-repo ansible_connection=lxd
 variant=vanilla
 xroad_install_opmonitoring=true
 
+[cs_servers:vars]
+xroad_cs_issuer_provisioning_exposed=true
+
 [all:vars]
 ansible_lxd_remote=local
 disable_automatic_upgrades=true

@@ -31,7 +31,6 @@ import liquibase.Scope;
 import liquibase.command.CommandScope;
 import liquibase.resource.ClassLoaderResourceAccessor;
 import org.hibernate.SessionFactory;
-import org.hibernate.cfg.Configuration;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -41,7 +40,6 @@ import org.springframework.data.jpa.repository.support.JpaRepositoryFactory;
 import org.testcontainers.DockerClientFactory;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
-import java.sql.DriverManager;
 import java.sql.Timestamp;
 import java.util.ArrayList;
 import java.util.List;
@@ -89,22 +87,17 @@ class IssuerDidPostgresTest {
         POSTGRES.start();
         createHstoreExtension();
         applyCenteruiChangelog();
-        sessionFactory = buildSessionFactory();
+        sessionFactory = PostgresRepositoryTestSupport.buildSessionFactory(POSTGRES, IssuerDidEntity.class);
     }
 
     @AfterAll
     static void disconnect() {
-        if (sessionFactory != null) {
-            sessionFactory.close();
-        }
-        if (POSTGRES.isRunning()) {
-            POSTGRES.stop();
-        }
+        PostgresRepositoryTestSupport.disconnect(sessionFactory, POSTGRES);
     }
 
     @BeforeEach
     void clearIssuerDidsRow() throws Exception {
-        try (var connection = DriverManager.getConnection(POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword());
+        try (var connection = PostgresRepositoryTestSupport.connect(POSTGRES);
                 var statement = connection.createStatement()) {
             statement.execute("DELETE FROM " + IssuerDidEntity.TABLE_NAME);
         }
@@ -282,7 +275,7 @@ class IssuerDidPostgresTest {
     }
 
     private static boolean isBackendWaitingOnALock(int pid) throws Exception {
-        try (var connection = DriverManager.getConnection(POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword());
+        try (var connection = PostgresRepositoryTestSupport.connect(POSTGRES);
                 var statement = connection.prepareStatement(
                         "SELECT 1 FROM pg_stat_activity WHERE pid = ? AND wait_event_type = 'Lock'")) {
             statement.setInt(1, pid);
@@ -293,7 +286,7 @@ class IssuerDidPostgresTest {
     }
 
     private List<Integer> readStoredIds() throws Exception {
-        try (var connection = DriverManager.getConnection(POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword());
+        try (var connection = PostgresRepositoryTestSupport.connect(POSTGRES);
                 var statement = connection.prepareStatement("SELECT id FROM " + IssuerDidEntity.TABLE_NAME + " ORDER BY id");
                 var resultSet = statement.executeQuery()) {
             var ids = new ArrayList<Integer>();
@@ -340,7 +333,7 @@ class IssuerDidPostgresTest {
     }
 
     private StoredIssuerDidRow readStoredRow() throws Exception {
-        try (var connection = DriverManager.getConnection(POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword());
+        try (var connection = PostgresRepositoryTestSupport.connect(POSTGRES);
                 var statement = connection.prepareStatement(
                         "SELECT id, did, host, did_port, issuance_url, statuslist_base_url, created_at, updated_at FROM "
                                 + IssuerDidEntity.TABLE_NAME)) {
@@ -378,7 +371,7 @@ class IssuerDidPostgresTest {
         var sql = "INSERT INTO " + IssuerDidEntity.TABLE_NAME + " (" + String.join(", ", columnNames)
                 + ", created_at, updated_at) VALUES (" + valuesSql + ", now(), now())";
 
-        try (var connection = DriverManager.getConnection(POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword());
+        try (var connection = PostgresRepositoryTestSupport.connect(POSTGRES);
                 var statement = connection.prepareStatement(sql)) {
             var parameterIndex = 1;
             for (var column : columnNames) {
@@ -409,26 +402,13 @@ class IssuerDidPostgresTest {
         return new JpaRepositoryFactory(entityManager).getRepository(JpaIssuerDidRepository.class);
     }
 
-    private static SessionFactory buildSessionFactory() {
-        var configuration = new Configuration();
-        configuration.addAnnotatedClass(IssuerDidEntity.class);
-        configuration.setProperty("hibernate.connection.driver_class", "org.postgresql.Driver");
-        configuration.setProperty("hibernate.connection.url", POSTGRES.getJdbcUrl());
-        configuration.setProperty("hibernate.connection.username", POSTGRES.getUsername());
-        configuration.setProperty("hibernate.connection.password", POSTGRES.getPassword());
-        configuration.setProperty("hibernate.connection.provider_class", "org.hibernate.hikaricp.internal.HikariCPConnectionProvider");
-        configuration.setProperty("hibernate.hikari.maximumPoolSize", "5");
-        configuration.setProperty("hibernate.hbm2ddl.auto", "none");
-        return configuration.buildSessionFactory();
-    }
-
     /**
      * The production database image provisions the {@code hstore} extension outside Liquibase; this
      * testcontainer needs it created explicitly before {@code centerui-changelog.xml} can run, since
      * {@code 001-baseline.xml} declares a column of that type.
      */
     private static void createHstoreExtension() throws Exception {
-        try (var connection = DriverManager.getConnection(POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword());
+        try (var connection = PostgresRepositoryTestSupport.connect(POSTGRES);
                 var statement = connection.createStatement()) {
             statement.execute("CREATE EXTENSION IF NOT EXISTS hstore");
         }

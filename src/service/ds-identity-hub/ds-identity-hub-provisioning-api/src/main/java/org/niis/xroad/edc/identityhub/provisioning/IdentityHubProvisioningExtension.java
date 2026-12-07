@@ -30,6 +30,7 @@ import org.eclipse.edc.iam.did.spi.resolution.DidResolverRegistry;
 import org.eclipse.edc.identityhub.spi.credential.request.store.HolderCredentialRequestStore;
 import org.eclipse.edc.identityhub.spi.participantcontext.IdentityHubParticipantContextService;
 import org.eclipse.edc.identityhub.spi.verifiablecredentials.CredentialRequestManager;
+import org.eclipse.edc.identityhub.spi.verifiablecredentials.store.CredentialOfferStore;
 import org.eclipse.edc.identityhub.spi.verifiablecredentials.store.CredentialStore;
 import org.eclipse.edc.participantcontext.spi.config.service.ParticipantContextConfigService;
 import org.eclipse.edc.runtime.metamodel.annotation.Extension;
@@ -37,10 +38,6 @@ import org.eclipse.edc.runtime.metamodel.annotation.Inject;
 import org.eclipse.edc.spi.monitor.Monitor;
 import org.eclipse.edc.spi.system.ServiceExtension;
 import org.eclipse.edc.spi.system.ServiceExtensionContext;
-import org.eclipse.edc.spi.types.TypeManager;
-import org.eclipse.edc.sql.QueryExecutor;
-import org.eclipse.edc.transaction.datasource.spi.DataSourceRegistry;
-import org.eclipse.edc.transaction.spi.TransactionContext;
 import org.niis.xroad.common.rpc.server.RpcResponseHandler;
 import org.niis.xroad.ds.identityhub.memberid.ParticipantMemberIdConfig;
 import org.niis.xroad.edc.extension.rpc.GrpcServiceRegistry;
@@ -74,16 +71,7 @@ public class IdentityHubProvisioningExtension implements ServiceExtension {
     private Clock clock;
 
     @Inject
-    private DataSourceRegistry dataSourceRegistry;
-
-    @Inject
-    private TransactionContext transactionContext;
-
-    @Inject
-    private TypeManager typeManager;
-
-    @Inject
-    private QueryExecutor queryExecutor;
+    private CredentialOfferStore credentialOfferStore;
 
     @Inject
     private DidResolverRegistry didResolverRegistry;
@@ -103,16 +91,15 @@ public class IdentityHubProvisioningExtension implements ServiceExtension {
 
     @Override
     public void initialize(ServiceExtensionContext context) {
-        var recordsPurger = new ParticipantCredentialRecordsPurger(credentialStore, dataSourceRegistry,
-                DataSourceRegistry.DEFAULT_DATASOURCE, transactionContext, typeManager::getMapper, queryExecutor);
         var credentialStateLookup = new CredentialStateLookup(credentialStore, monitor);
         var membershipCredentialBackoff = new MembershipCredentialBackoff(holderCredentialRequestStore, clock);
         grpcService = new IdentityHubProvisioningGrpcService(
                 participantContextService, new ParticipantMemberIdConfig(participantContextConfigService),
-                credentialRequestManager, recordsPurger, credentialStateLookup,
+                credentialRequestManager, credentialStateLookup,
                 new MembershipCredentialStatusLookup(holderCredentialRequestStore, credentialStateLookup,
                         membershipCredentialBackoff, monitor),
                 membershipCredentialBackoff,
+                new HolderDataLeftovers(holderCredentialRequestStore, credentialOfferStore),
                 didResolverRegistry, new RpcResponseHandler(), monitor);
         grpcServiceRegistry.register(grpcService);
         monitor.info("Initialized extension: " + EXTENSION_NAME);

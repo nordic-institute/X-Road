@@ -630,6 +630,7 @@
     "service_code_reserved": "The service code provided is reserved for internal system use and cannot be assigned to custom services.",
     "service_description_not_found": "Service description not found",
     "service_not_found": "Service not found",
+    "service_response_error": "Service returned an error response, HTTP status",
     "sign_cert_not_supported": "Signing certificate is not supported",
     "software_token_init_failed": "Software token initialisation failed",
     "ssl_authentication_failed": "SSL authentication failed",

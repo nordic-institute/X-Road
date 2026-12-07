@@ -129,9 +129,8 @@ class IdentityHubParticipantActivationTest {
         var membershipCredentialBackoff = mock(MembershipCredentialBackoff.class);
         service = new IdentityHubProvisioningGrpcService(participantContextService,
                 new ParticipantMemberIdConfig(configService), mock(CredentialRequestManager.class),
-                mock(ParticipantCredentialRecordsPurger.class), credentialStateLookup,
-                membershipCredentialStatusLookup, membershipCredentialBackoff,
-                mock(DidResolverRegistry.class), new RpcResponseHandler(), monitor);
+                credentialStateLookup, membershipCredentialStatusLookup, membershipCredentialBackoff,
+                mock(HolderDataLeftovers.class), mock(DidResolverRegistry.class), new RpcResponseHandler(), monitor);
     }
 
     @Test

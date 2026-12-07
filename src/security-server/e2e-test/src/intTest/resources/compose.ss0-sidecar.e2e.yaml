@@ -11,6 +11,8 @@ services:
       # the identity hub host that the admin-service uses in preference to the registered address.
       - XROAD_DATASPACE_IDENTITY_HUB_URL=https://${SS_NAME:-ss0}-ds-identity-hub:7183
       - XROAD_COUNTRY_PROFILE=${COUNTRY_PROFILE:-}
+      # Validity in ms (EDC default 900000); 1 ms ~= no cache, so revocation is seen immediately in the test.
+      - EDC_IAM_CREDENTIAL_REVOCATION_CACHE_VALIDITY=1
     volumes:
       - ./container-files/etc/xroad/entrypoint.d:/etc/xroad/entrypoint.d:ro
     deploy:

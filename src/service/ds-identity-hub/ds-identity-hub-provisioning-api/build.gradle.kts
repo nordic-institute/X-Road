@@ -13,7 +13,6 @@ dependencies {
   implementation(libs.edc.spi.identityhub.participantcontext)
   implementation(libs.edc.spi.identityhub.vc)
   implementation(libs.edc.spi.identityhub.holdercredentialrequest)
-  implementation(libs.edc.lib.core)
 
   testImplementation(libs.assertj.core)
   testImplementation(libs.junit.jupiter.params)
@@ -22,7 +21,6 @@ dependencies {
   testImplementation(libs.edc.spi.identityhub)
   testImplementation(libs.edc.spi.keypair)
   testImplementation(libs.edc.spi.controlplane)
-  testImplementation(libs.edc.lib.core)
   testImplementation(libs.edc.ih.participants)
   testImplementation(libs.edc.ih.participant.context.core)
   testImplementation(libs.edc.core.participantcontext.config)
