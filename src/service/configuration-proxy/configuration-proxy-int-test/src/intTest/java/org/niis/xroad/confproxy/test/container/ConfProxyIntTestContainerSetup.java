@@ -76,16 +76,19 @@ public class ConfProxyIntTestContainerSetup extends BaseComposeSetup {
      * Returns the base URL ({@code http://host:port/api}) of the configuration-proxy REST API.
      */
     public String apiBaseUrl() {
-        var mapping = getContainerMapping(CONFIGURATION_PROXY, Port.HTTP);
-        return "http://%s:%d/api".formatted(mapping.host(), mapping.port());
+        return apiBaseUrl("http", Port.HTTP);
     }
 
     /**
      * Returns the base URL ({@code https://host:port/api}) of the configuration-proxy REST API on the TLS listener.
      */
     public String httpsApiBaseUrl() {
-        var mapping = getContainerMapping(CONFIGURATION_PROXY, Port.HTTPS);
-        return "https://%s:%d/api".formatted(mapping.host(), mapping.port());
+        return apiBaseUrl("https", Port.HTTPS);
+    }
+
+    private String apiBaseUrl(String scheme, int port) {
+        var mapping = getContainerMapping(CONFIGURATION_PROXY, port);
+        return "%s://%s:%d/api".formatted(scheme, mapping.host(), mapping.port());
     }
 
     @UtilityClass

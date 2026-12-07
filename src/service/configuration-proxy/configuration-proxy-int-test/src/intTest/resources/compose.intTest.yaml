@@ -22,7 +22,7 @@ services:
            ('xroad.configuration-proxy.address', 'configuration-proxy-webserver', now(), now()),
            ('xroad.configuration-proxy.update-interval', '2s', now(), now()),
            ('xroad.configuration-proxy.auto-init-soft-token', '4321', now(), now()),
-           ('xroad.configuration-proxy.rate-limit-requests-per-second', '5', now(), now())
+           ('xroad.configuration-proxy.rate-limit-requests-per-second', '20', now(), now())
            ON CONFLICT DO NOTHING;"
     networks:
       - xroad-network

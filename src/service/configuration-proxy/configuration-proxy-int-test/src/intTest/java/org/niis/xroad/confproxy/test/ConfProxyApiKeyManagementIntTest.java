@@ -39,19 +39,20 @@ import java.util.regex.Pattern;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.niis.xroad.confproxy.test.container.ConfProxyIntTestContainerSetup.CONFIGURATION_PROXY;
+import static org.niis.xroad.confproxy.test.container.ConfProxyIntTestContainerSetup.DB_CONFPROXY;
 
 /**
- * 0100 - Configuration Proxy: API key management via CLI. Generates and revokes API keys via the
- * confproxy CLI; the resulting key ids are asserted in ascending order, so scenarios run in this exact
- * order. Runs first in the suite because every later class needs an API key to authenticate its REST
- * calls.
+ * 0100 - Configuration Proxy: API key management via CLI and REST authentication. Generates and revokes
+ * API keys via the confproxy CLI, checks that the REST API rejects unknown, missing, malformed and
+ * revoked credentials, and checks the unique API key lookup index in the database. The resulting key ids
+ * are asserted in ascending order, so scenarios run in this exact order. Runs first in the suite because
+ * every later class needs an API key to authenticate its REST calls.
  */
 @Order(100)
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
 class ConfProxyApiKeyManagementIntTest extends AbstractConfProxyIntTest {
 
-    private static final int HTTP_OK = 200;
-    private static final int HTTP_UNAUTHORIZED = 401;
+    private static final String API_KEY_INDEX = "idx_apikey_encodedkey";
     private static final Pattern ROLES_PATTERN = Pattern.compile("Roles:\\s+(\\S+)");
 
     @Test
@@ -115,6 +116,22 @@ class ConfProxyApiKeyManagementIntTest extends AbstractConfProxyIntTest {
 
         Step.when("the API key is revoked via CLI", () -> revokeApiKeyViaCli(apiKey.id()));
         Step.then("the REST API rejects the key", () -> assertInstancesStatus(authHeader(apiKey), HTTP_UNAUTHORIZED));
+    }
+
+    @Test
+    @Order(6)
+    @DisplayName("API key lookup index exists and is unique")
+    void apiKeyLookupIndexIsUnique() {
+        var indexDefinition = Step.when("the API key index is read from the database", this::queryApiKeyIndexDefinition);
+        Step.then("the index exists on the apikey table and is unique",
+                () -> assertThat(indexDefinition).contains("UNIQUE").contains(API_KEY_INDEX));
+    }
+
+    private String queryApiKeyIndexDefinition() {
+        var query = "SELECT indexdef FROM pg_indexes WHERE tablename = 'apikey' AND indexname = '%s'".formatted(API_KEY_INDEX);
+        var result = containerSetup.execInContainer(DB_CONFPROXY, "psql", "-U", "postgres", "-d", "confproxy", "-t", "-A", "-c", query);
+        assertThat(result.getExitCode()).isZero();
+        return result.getStdout().trim();
     }
 
     private void assertInstancesStatus(String authorizationHeader, int expectedStatus) {

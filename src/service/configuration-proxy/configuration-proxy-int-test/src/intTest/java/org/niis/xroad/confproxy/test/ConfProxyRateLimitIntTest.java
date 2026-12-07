@@ -33,31 +33,29 @@ import org.niis.xroad.test.apitest.core.junit.Step;
 import org.niis.xroad.test.apitest.core.restassured.RestAssuredFactory;
 
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.Executors;
 import java.util.stream.IntStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * 0400 - Configuration Proxy: per-IP rate limit of the REST API. The stack seeds
- * {@code rate-limit-requests-per-second} to 5. Runs last because it exhausts the bucket of the test
- * client address.
+ * 0400 - Configuration Proxy: per-IP rate limit of the REST API. The stack keeps the default limit of
+ * 20 requests per second. The limit is keyed on the TCP peer address, so every request of the test JVM
+ * shares one bucket. Runs last because the burst exhausts that bucket for about a second, and requests
+ * of later classes would be answered with 429.
  */
 @Order(400)
 class ConfProxyRateLimitIntTest extends AbstractConfProxyIntTest {
 
-    private static final int HTTP_UNAUTHORIZED = 401;
     private static final int HTTP_TOO_MANY_REQUESTS = 429;
-    private static final int BURST_SIZE = 12;
+    private static final int BURST_SIZE = 60;
 
     @Test
     @DisplayName("Burst of invalid-key requests over HTTPS is limited")
     void burstOfInvalidKeyRequestsIsLimited() {
-        var responses = Step.when("a burst of requests with an invalid API key is sent over HTTPS",
-                () -> IntStream.range(0, BURST_SIZE)
-                        .mapToObj(_ -> RestAssuredFactory.given()
-                                .header("Authorization", "X-Road-ApiKey token=invalid")
-                                .get(containerSetup.httpsApiBaseUrl() + "/v1/instances"))
-                        .toList());
+        var responses = Step.when("a concurrent burst of requests with an invalid API key is sent over HTTPS",
+                this::sendConcurrentBurst);
 
         Step.then("every response is 401 or 429", () -> {
             assertThat(responses).extracting(Response::statusCode).containsOnly(HTTP_UNAUTHORIZED, HTTP_TOO_MANY_REQUESTS);
@@ -69,10 +67,25 @@ class ConfProxyRateLimitIntTest extends AbstractConfProxyIntTest {
         });
     }
 
+    private List<Response> sendConcurrentBurst() {
+        try (var executor = Executors.newFixedThreadPool(BURST_SIZE)) {
+            var futures = IntStream.range(0, BURST_SIZE)
+                    .mapToObj(_ -> CompletableFuture.supplyAsync(this::sendInvalidKeyRequest, executor))
+                    .toList();
+            return futures.stream().map(CompletableFuture::join).toList();
+        }
+    }
+
+    private Response sendInvalidKeyRequest() {
+        return RestAssuredFactory.givenSilent()
+                .header("Authorization", "X-Road-ApiKey token=invalid")
+                .get(containerSetup.httpsApiBaseUrl() + "/v1/instances");
+    }
+
     private static List<String> rejectedBodies(List<Response> responses) {
         return responses.stream()
                 .filter(response -> response.statusCode() == HTTP_TOO_MANY_REQUESTS)
-                .map(response -> response.asString())
+                .map(Response::asString)
                 .toList();
     }
 }
