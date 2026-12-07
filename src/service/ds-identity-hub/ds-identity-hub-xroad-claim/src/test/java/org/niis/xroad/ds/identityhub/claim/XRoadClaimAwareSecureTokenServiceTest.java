@@ -162,6 +162,29 @@ class XRoadClaimAwareSecureTokenServiceTest {
         verify(delegate, never()).createToken(anyString(), anyMap(), any());
     }
 
+    @Test
+    void failsWithoutCreatingATokenWhenSigningFails() {
+        stubParticipantContextWithMemberId("DEV/COM/SS0");
+        when(signer.sign(any(), anyString(), any())).thenReturn(Result.failure("sign certificate not usable"));
+
+        Result<TokenRepresentation> result = wrapper.createToken(CONTEXT_ID, new HashMap<>(Map.of("aud", ISSUER_DID)), null);
+
+        assertTrue(result.failed());
+        verify(delegate, never()).createToken(anyString(), anyMap(), any());
+    }
+
+    @Test
+    void failsWithoutCreatingATokenWhenParticipantContextCannotBeRead() {
+        when(participantContextService.getParticipantContext(CONTEXT_ID))
+                .thenReturn(ServiceResult.unexpected("store unavailable"));
+
+        Result<TokenRepresentation> result = wrapper.createToken(CONTEXT_ID, new HashMap<>(Map.of("aud", ISSUER_DID)), null);
+
+        assertTrue(result.failed());
+        verify(signer, never()).sign(any(), anyString(), any());
+        verify(delegate, never()).createToken(anyString(), anyMap(), any());
+    }
+
     private void stubParticipantContextWithMemberId(String memberId) {
         IdentityHubParticipantContext ctx = IdentityHubParticipantContext.Builder.newInstance()
                 .participantContextId(CONTEXT_ID)

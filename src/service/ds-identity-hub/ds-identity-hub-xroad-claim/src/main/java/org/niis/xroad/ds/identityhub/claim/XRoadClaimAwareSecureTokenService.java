@@ -45,10 +45,10 @@ import java.util.Map;
 /**
  * Decorator over the default {@link ParticipantSecureTokenService} that injects a signed
  * {@code xroadMemberClaim} JWS into the JWT claims of every token created through the
- * {@link ParticipantSecureTokenService} service, which in the IdentityHub are the credential-request
- * tokens sent to the Issuer Service. The self-issued tokens that the STS endpoint mints for DSP
- * requests are built over the undecorated service instead (see {@link XRoadClaimSignerExtension}),
- * so they carry no claim.
+ * {@link ParticipantSecureTokenService} service, which in the IdentityHub are the tokens of
+ * credential requests and of their status polls, both sent to the Issuer Service. The self-issued
+ * tokens that the STS endpoint mints for DSP requests are built over the undecorated service instead
+ * (see {@link XRoadClaimSignerExtension}), so they carry no claim.
  *
  * <p>The X-Road MemberId is read from {@link ParticipantMemberIdConfig} as a canonical
  * {@code INSTANCE/CLASS/CODE} string, parsed to a {@link ClientId}, and handed to the
@@ -57,8 +57,9 @@ import java.util.Map;
  *
  * <p>If the member id is absent or malformed for a given participant context, the request
  * proceeds unchanged (the issuer-side attestation will then ERROR with {@code CLAIM_MISSING},
- * which surfaces the misconfiguration explicitly). If the member id cannot be read at all, token creation
- * fails instead, so a transient read failure never yields a token without the claim.
+ * which surfaces the misconfiguration explicitly). If the participant context or the member id cannot be
+ * read, or the claim cannot be signed, token creation fails instead, so a transient failure never yields a
+ * token without the claim. A status poll of an open request then fails too, and is tried again at the next poll.
  */
 public class XRoadClaimAwareSecureTokenService implements ParticipantSecureTokenService {
 
@@ -93,23 +94,27 @@ public class XRoadClaimAwareSecureTokenService implements ParticipantSecureToken
     public Result<TokenRepresentation> createToken(String participantContextId,
                                                    Map<String, String> claims,
                                                    String audience) {
-        Map<String, String> enrichedClaims;
+        Result<Map<String, String>> enrichedClaims;
         try {
             enrichedClaims = withXRoadClaim(participantContextId, claims);
         } catch (XrdRuntimeException e) {
             return Result.failure("Failed to read the member id of participant context '"
                     + participantContextId + "': " + e.getMessage());
         }
-        return delegate.createToken(participantContextId, enrichedClaims, audience);
+        if (enrichedClaims.failed()) {
+            return Result.failure(enrichedClaims.getFailureDetail());
+        }
+        return delegate.createToken(participantContextId, enrichedClaims.getContent(), audience);
     }
 
-    private Map<String, String> withXRoadClaim(String participantContextId, Map<String, String> claims) {
+    private Result<Map<String, String>> withXRoadClaim(String participantContextId, Map<String, String> claims) {
         ServiceResult<IdentityHubParticipantContext> ctxResult =
                 participantContextService.getParticipantContext(participantContextId);
         if (ctxResult.failed()) {
-            monitor.warning("X-Road claim signer: failed to resolve participant context '"
-                    + participantContextId + "': " + ctxResult.getFailureDetail());
-            return claims;
+            String detail = "X-Road claim signer: failed to resolve participant context '"
+                    + participantContextId + "': " + ctxResult.getFailureDetail();
+            monitor.warning(detail);
+            return Result.failure(detail);
         }
         IdentityHubParticipantContext ctx = ctxResult.getContent();
         String memberIdString = memberIdConfig.find(participantContextId).orElse(null);
@@ -117,25 +122,26 @@ public class XRoadClaimAwareSecureTokenService implements ParticipantSecureToken
             monitor.debug("X-Road claim signer: participant context '"
                     + participantContextId + "' has no member id configured"
                     + " — passing through without xroadMemberClaim");
-            return claims;
+            return Result.success(claims);
         }
         ClientId memberClientId = parseMemberId(memberIdString);
         if (memberClientId == null) {
             monitor.warning("X-Road claim signer: participant context '" + participantContextId
                     + "' has malformed member id '" + memberIdString
                     + "' (expected INSTANCE/CLASS/CODE) — passing through without xroadMemberClaim");
-            return claims;
+            return Result.success(claims);
         }
         String audience = claims == null ? null : claims.get(AUDIENCE_CLAIM);
         Result<String> signed = signer.sign(memberClientId, ctx.getDid(), audience);
         if (signed.failed()) {
-            monitor.warning("X-Road claim signer: signing failed for member '"
-                    + memberIdString + "': " + signed.getFailureDetail());
-            return claims;
+            String detail = "X-Road claim signer: signing failed for member '"
+                    + memberIdString + "': " + signed.getFailureDetail();
+            monitor.warning(detail);
+            return Result.failure(detail);
         }
         Map<String, String> enriched = new HashMap<>(claims == null ? Map.of() : claims);
         enriched.put(CLAIM_KEY, signed.getContent());
-        return enriched;
+        return Result.success(enriched);
     }
 
     /**
