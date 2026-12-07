@@ -75,6 +75,7 @@ See X-Road terms and abbreviations documentation \[[TA-TERMS](#Ref_TERMS)\].
 
 1. <a id="Ref_UG-SS" class="anchor"></a>\[UG-SS\] X-Road 7. Security Server User Guide. Document ID: [UG-SS](ug-ss_x-road_6_security_server_user_guide.md)
 2. <a id="Ref_TERMS" class="anchor"></a>\[TA-TERMS\] X-Road Terms and Abbreviations. Document ID: [TA-TERMS](../terms_x-road_docs.md)
+3. <a id="Ref_IG-SS-RHEL" class="anchor"></a>\[IG-SS-RHEL\] X-Road 7. Security Server Installation Guide for Red Hat Enterprise Linux. Document ID: [IG-SS-RHEL](ig-ss_x-road_v6_security_server_installation_guide_for_rhel.md)
 
 ## 2 Installation
 
@@ -669,9 +670,11 @@ The installation enables the service `xroad-opmonitor` but does not start it. Th
 
 ## 3 Security Server Initial Configuration
 
-Refer to X-Road 7. Security Server Installation Guide for RHEL [IG-SS-RHEL](ig-ss_x-road_v6_security_server_installation_guide_for_rhel.md#3-security-server-initial-configuration), section "Security Server Initial Configuration".
+Refer to X-Road 7. Security Server Installation Guide for RHEL [IG-SS-RHEL](#Ref_IG-SS-RHEL), section "Security Server Initial Configuration".
 
 ## 4 Installation Error handling
+
+This section lists the installation errors that are specific to X-Road 8 on RHEL. For the other installation errors, refer to X-Road 7. Security Server Installation Guide for RHEL [IG-SS-RHEL](#Ref_IG-SS-RHEL), section "Installation Error handling".
 
 ### 4.1 PostgreSQL version is too old
 
