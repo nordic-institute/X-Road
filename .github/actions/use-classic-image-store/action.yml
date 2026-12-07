@@ -1,0 +1,9 @@
+name: 'Use Classic Image Store'
+description: 'Switch the runner Docker daemon to the classic image store so that docker save writes the config and layer blobs; run before the first Docker use of the job'
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Use the classic Docker image store
+      shell: bash
+      run: bash "${GITHUB_ACTION_PATH}/use-classic-image-store.sh"

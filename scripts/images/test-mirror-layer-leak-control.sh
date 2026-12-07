@@ -68,6 +68,9 @@ control_failed() {
 if [[ ${scan_exit} -ne 1 ]]; then
   control_failed "the scan exited ${scan_exit} on the probe image, expected 1"
 fi
+if grep -q 'cannot read the content to scan' <<<"${scan_output}"; then
+  control_failed "the scan could not read the content to scan, so its findings do not show that it read the probe layers"
+fi
 if ! grep -q 'FAILED: .* has no token' <<<"${scan_output}"; then
   control_failed "the scan exited 1 without a token finding"
 fi
