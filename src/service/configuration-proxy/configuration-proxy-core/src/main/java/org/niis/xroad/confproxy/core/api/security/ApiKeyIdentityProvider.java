@@ -61,7 +61,7 @@ public class ApiKeyIdentityProvider implements IdentityProvider<ApiKeyAuthentica
                 }
 
                 var builder = QuarkusSecurityIdentity.builder()
-                        .setPrincipal(() -> "api-key-" + apiKey);
+                        .setPrincipal(() -> "api-key-" + key.get().id());
 
                 key.get().roles().stream()
                         .map(Enum::name)

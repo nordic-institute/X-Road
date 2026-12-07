@@ -23,5 +23,6 @@ dependencies {
   implementation(libs.quarkus.smallrye.openapi)
   api(libs.jakarta.validationApi)
 
+  testImplementation(libs.assertj.core)
   testImplementation(libs.junit.jupiter.params)
 }
