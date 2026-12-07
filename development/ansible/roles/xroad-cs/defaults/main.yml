@@ -34,10 +34,10 @@ xroad_cs_openbao_cluster_nodes: []
 # Temporary cluster bundle archive; kept on tmpfs and removed after each use.
 xroad_cs_openbao_bundle_archive: /run/xroad-openbao-join.tar
 
-# DNS name for the Issuer Service TLS certificate. When set, a key is generated through
-# the admin API and a certificate signed by a throwaway CA is uploaded, unless one exists.
-# Empty leaves the Issuer Service TLS enrolment to the operator.
-xroad_cs_ds_tls_san: ""
+# When true, a key is generated through the admin API and a certificate signed by a throwaway CA
+# for the host names the server reports as required is uploaded, unless one exists.
+# False leaves the Issuer Service TLS enrolment to the operator.
+xroad_cs_ds_tls_throwaway: false
 
 # Hides the admin API tasks that carry the admin password, session cookie or XSRF token from
 # the Ansible output. Set to false to see retry diagnostics of the login.

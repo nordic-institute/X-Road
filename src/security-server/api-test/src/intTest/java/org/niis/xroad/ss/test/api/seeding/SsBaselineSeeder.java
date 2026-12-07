@@ -46,6 +46,12 @@ import org.niis.xroad.ss.test.api.admin.TokensAdminClient;
 import org.niis.xroad.test.apitest.core.junit.Step;
 import org.niis.xroad.test.apitest.core.restassured.RestAssuredFactory;
 
+import java.time.Duration;
+import java.util.List;
+import java.util.stream.Collectors;
+
+import static org.awaitility.Awaitility.await;
+
 /**
  * Idempotent seeding facade for the Security Server API test warm substrate.
  *
@@ -75,8 +81,7 @@ public class SsBaselineSeeder {
     private static final String TEST_CA = "Test CA";
     private static final String OWNER_MEMBER_ID = "DEV:%s:%s".formatted(SS_OWNER_CLASS, SS_OWNER_CODE);
     private static final String OWNER_CLIENT_ID = OWNER_MEMBER_ID;
-    private static final String DS_TLS_SAN =
-            "DNS:ss0,DNS:ui,DNS:ds-identity-hub,DNS:ds-control-plane,DNS:ds-issuer-service,DNS:localhost";
+    private static final Duration DS_TLS_REQUIRED_HOSTNAMES_TIMEOUT = Duration.ofSeconds(60);
 
     private final String uiBaseUrl;
     private final String testCaBaseUrl;
@@ -273,7 +278,8 @@ public class SsBaselineSeeder {
     /**
      * Ensures the tls/ds-https vault slot holds a certificate, provisioning it through the same
      * admin API flow an operator would use: generate the server-side key, fetch a DN-only CSR,
-     * sign it at the stack's test CA with the SAN list the CA attaches, upload the certificate.
+     * sign it at the stack's test CA for the host names the server reports as required, upload the
+     * certificate.
      * Skips when a certificate is already present, so re-runs never roll back a rotated or
      * ACME-enrolled certificate. The ds-* containers open their HTTPS endpoints once this lands.
      */
@@ -293,6 +299,7 @@ public class SsBaselineSeeder {
                 .post("/ds-tls-certificate/key")
                 .then()
                 .statusCode(201);
+        var requiredHostnames = awaitRequiredHostnames();
         var csrBytes = session.given()
                 .contentType(ContentType.JSON)
                 .body("""
@@ -307,7 +314,7 @@ public class SsBaselineSeeder {
                 .relaxedHTTPSValidation()
                 .multiPart("certreq", "ds-tls.csr.pem", csrBytes, "application/octet-stream")
                 .multiPart("type", "auth")
-                .multiPart("san", DS_TLS_SAN)
+                .multiPart("san", requiredHostnames.stream().map("DNS:"::concat).collect(Collectors.joining(",")))
                 .post(testCaBaseUrl + "/sign")
                 .then()
                 .statusCode(200)
@@ -319,6 +326,23 @@ public class SsBaselineSeeder {
                 .then()
                 .statusCode(200);
         log.info("DS TLS certificate seeded successfully");
+    }
+
+    private List<String> awaitRequiredHostnames() {
+        return await()
+                .pollInterval(Duration.ofSeconds(1))
+                .atMost(DS_TLS_REQUIRED_HOSTNAMES_TIMEOUT)
+                .until(this::fetchRequiredHostnames, hostnames -> !hostnames.isEmpty());
+    }
+
+    private List<String> fetchRequiredHostnames() {
+        return session.given()
+                .get("/ds-tls-certificate/enrollment-status")
+                .then()
+                .statusCode(200)
+                .extract()
+                .jsonPath()
+                .getList("required_hostnames", String.class);
     }
 
     private void bootstrapAdminUser(String baseUrl) {

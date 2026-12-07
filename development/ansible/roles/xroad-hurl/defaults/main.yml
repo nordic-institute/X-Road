@@ -14,12 +14,13 @@ hurl_files:
 # Path of a vars.env file to copy into the scenario directory under its basename. Empty: vars.env is
 # rendered from templates/vars.env.j2 with the variables below.
 hurl_env_file: ""
-# Central Server admin API host, Issuer Service host and the DN and SAN of the Central Server's
+# Central Server admin API host, Issuer Service host and the DN of the Central Server's
 # DS TLS certificate, written to vars.env. The defaults name the single-node Central Server.
 hurl_cs_host: xrd-cs.lxd
 hurl_is_host: xrd-cs
 hurl_cs_ds_tls_dn: CN=xrd-cs
-hurl_cs_ds_tls_san: DNS:xrd-cs,DNS:xrd-cs.lxd,DNS:localhost
+# Test-only extra DS TLS certificate names, each entry with a leading comma, for example ",DNS:localhost".
+hurl_ds_tls_extra_names: ""
 # true: setup.hurl skips the Issuer Service host, initialize, bound, publication and credential waits, for an
 # environment that runs without the Issuer Service.
 hurl_skip_issuer_service: false

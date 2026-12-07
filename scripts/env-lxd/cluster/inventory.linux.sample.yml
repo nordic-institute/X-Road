@@ -35,10 +35,11 @@ all:
     xroad_cs_cluster_name: "{{ cluster_name }}"
     xroad_cs_issuer_host: "{{ cluster_name }}"
 
-    # The Issuer Service TLS certificate comes from a throwaway CA the role creates. A dev env that
-    # issues the certificate itself sets this false (-e cs_ds_tls_throwaway=false).
+    # The Issuer Service TLS certificate comes from a throwaway CA the role creates, for the host names
+    # the server reports as required. A dev env that issues the certificate itself sets this false
+    # (-e cs_ds_tls_throwaway=false).
     cs_ds_tls_throwaway: true
-    xroad_cs_ds_tls_san: "{{ cluster_name if cs_ds_tls_throwaway | bool else '' }}"
+    xroad_cs_ds_tls_throwaway: "{{ cs_ds_tls_throwaway }}"
 
     # Values of the Central Server initialisation that init-nodes.sh runs through hurl after the playbook, and
     # that check-cluster.sh reads (the identifier). The PIN is a throwaway development value; it must not contain

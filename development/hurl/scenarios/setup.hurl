@@ -214,14 +214,28 @@ HTTP 201
 
 # Provision the Central Server's DS TLS certificate through the admin API (the slice the
 # co-located Issuer Service serves from OpenBao): generate the server-side key, fetch a
-# DN-only CSR, sign it at the test CA with this environment's SAN list (the CA attaches
-# SANs from order metadata — the CSR carries none by design), and upload the certificate.
+# DN-only CSR, sign it at the test CA for the host names the server reports as required (the CA
+# attaches SANs from order metadata — the CSR carries none by design), upload the certificate and
+# check that it covers every required name.
 # The ds-* processes boot without HTTPS while the vault slot is empty and open their
 # HTTPS endpoints once this lands; every ds-* convergence gate below runs after it.
 POST https://{{cs_host}}:4000/api/v1/ds-tls-certificate/key
 X-XSRF-TOKEN: {{cs_xsrf_token}}
 
 HTTP 201
+
+# Read the host names the certificate must cover; the capture turns ["a","b"] into a,DNS:b.
+GET https://{{cs_host}}:4000/api/v1/ds-tls-certificate/enrollment-status
+X-XSRF-TOKEN: {{cs_xsrf_token}}
+[Options]
+retry: 60
+retry-interval: 5000
+
+HTTP 200
+[Captures]
+cs_ds_tls_required: body regex /"required_hostnames":\[([^\]]*)\]/ replace "\"" "" replace "," ",DNS:"
+[Asserts]
+jsonpath "$.required_hostnames" count > 0
 
 POST https://{{cs_host}}:4000/api/v1/ds-tls-certificate/csr
 X-XSRF-TOKEN: {{cs_xsrf_token}}
@@ -249,7 +263,7 @@ auth
 --certboundary
 Content-Disposition: form-data; name="san"
 
-{{cs_ds_tls_san}}
+DNS:{{cs_ds_tls_required}}{{ds_tls_extra_names}}
 --certboundary
 Content-Disposition: form-data; name="certreq"; filename="ds-tls.csr.pem"
 
@@ -265,6 +279,13 @@ X-XSRF-TOKEN: {{cs_xsrf_token}}
 certificate: file,cs_ds_tls_cert.pem;
 
 HTTP 200
+
+GET https://{{cs_host}}:4000/api/v1/ds-tls-certificate/enrollment-status
+X-XSRF-TOKEN: {{cs_xsrf_token}}
+
+HTTP 200
+[Asserts]
+jsonpath "$.uncovered_hostnames" count == 0
 
 # Initialize the Issuer Service now that the connector TLS certificate is in place, then wait
 # until the issuer identity is bound. Bounded by retries so a broken Issuer Service fails this
@@ -374,56 +395,6 @@ Content-Type: application/json
 }
 
 HTTP *
-
-# Provision SS0's DS TLS certificate through the admin API — same key/CSR/sign/upload flow
-# as the Central Server block above; the SAN list is this server's environment-supplied
-# ds-* host names. Runs as early as possible so the ds-* services open HTTPS
-# well before the DSP readiness gates at the end.
-POST https://{{ss0_host}}:4000/api/v1/ds-tls-certificate/key
-X-XSRF-TOKEN: {{ss0_xsrf_token}}
-
-HTTP 201
-
-POST https://{{ss0_host}}:4000/api/v1/ds-tls-certificate/csr
-X-XSRF-TOKEN: {{ss0_xsrf_token}}
-Content-Type: application/json
-{
-  "name": "{{ss0_ds_tls_dn}}"
-}
-
-HTTP 200
-
-[Captures]
-ss0_ds_tls_csr: body
-
-POST http://{{ca_host}}:8888/testca/sign
-Content-Type: multipart/form-data; boundary=certboundary
-[Options]
-output: ss0_ds_tls_cert.pem
-```
---certboundary
-Content-Disposition: form-data; name="type"
-
-auth
---certboundary
-Content-Disposition: form-data; name="san"
-
-{{ss0_ds_tls_san}}
---certboundary
-Content-Disposition: form-data; name="certreq"; filename="ds-tls.csr.pem"
-
-{{ss0_ds_tls_csr}}
---certboundary--
-```
-
-HTTP 200
-
-POST https://{{ss0_host}}:4000/api/v1/ds-tls-certificate/certificate
-X-XSRF-TOKEN: {{ss0_xsrf_token}}
-[MultipartFormData]
-certificate: file,ss0_ds_tls_cert.pem;
-
-HTTP 200
 
 # Get the CA name
 GET https://{{ss0_host}}:4000/api/v1/certificate-authorities
@@ -604,6 +575,75 @@ POST https://{{cs_host}}:4000/api/v1/management-requests/{{ss0_auth_cert_reg_req
 X-XSRF-TOKEN: {{cs_xsrf_token}}
 
 HTTP 200
+
+# Provision SS0's DS TLS certificate through the admin API — same flow as the Central Server
+# block above. The server reports its required host names once its registered address is in the
+# global configuration, so this runs right after the registration is approved, well before the
+# DSP readiness gates at the end.
+POST https://{{ss0_host}}:4000/api/v1/ds-tls-certificate/key
+X-XSRF-TOKEN: {{ss0_xsrf_token}}
+
+HTTP 201
+
+GET https://{{ss0_host}}:4000/api/v1/ds-tls-certificate/enrollment-status
+X-XSRF-TOKEN: {{ss0_xsrf_token}}
+[Options]
+retry: 60
+retry-interval: 5000
+
+HTTP 200
+[Captures]
+ss0_ds_tls_required: body regex /"required_hostnames":\[([^\]]*)\]/ replace "\"" "" replace "," ",DNS:"
+[Asserts]
+jsonpath "$.required_hostnames" count > 0
+
+POST https://{{ss0_host}}:4000/api/v1/ds-tls-certificate/csr
+X-XSRF-TOKEN: {{ss0_xsrf_token}}
+Content-Type: application/json
+{
+  "name": "{{ss0_ds_tls_dn}}"
+}
+
+HTTP 200
+
+[Captures]
+ss0_ds_tls_csr: body
+
+POST http://{{ca_host}}:8888/testca/sign
+Content-Type: multipart/form-data; boundary=certboundary
+[Options]
+output: ss0_ds_tls_cert.pem
+```
+--certboundary
+Content-Disposition: form-data; name="type"
+
+auth
+--certboundary
+Content-Disposition: form-data; name="san"
+
+DNS:{{ss0_ds_tls_required}}{{ds_tls_extra_names}}
+--certboundary
+Content-Disposition: form-data; name="certreq"; filename="ds-tls.csr.pem"
+
+{{ss0_ds_tls_csr}}
+--certboundary--
+```
+
+HTTP 200
+
+POST https://{{ss0_host}}:4000/api/v1/ds-tls-certificate/certificate
+X-XSRF-TOKEN: {{ss0_xsrf_token}}
+[MultipartFormData]
+certificate: file,ss0_ds_tls_cert.pem;
+
+HTTP 200
+
+GET https://{{ss0_host}}:4000/api/v1/ds-tls-certificate/enrollment-status
+X-XSRF-TOKEN: {{ss0_xsrf_token}}
+
+HTTP 200
+[Asserts]
+jsonpath "$.uncovered_hostnames" count == 0
 
 # Register management subsystem to SS0 Security Server
 POST https://{{cs_host}}:4000/api/v1/management-services-configuration/register-provider
@@ -810,53 +850,6 @@ Content-Type: application/json
 
 HTTP *
 
-# Provision SS1's DS TLS certificate through the admin API — same flow as SS0 above.
-POST https://{{ss1_host}}:4000/api/v1/ds-tls-certificate/key
-X-XSRF-TOKEN: {{ss1_xsrf_token}}
-
-HTTP 201
-
-POST https://{{ss1_host}}:4000/api/v1/ds-tls-certificate/csr
-X-XSRF-TOKEN: {{ss1_xsrf_token}}
-Content-Type: application/json
-{
-  "name": "{{ss1_ds_tls_dn}}"
-}
-
-HTTP 200
-
-[Captures]
-ss1_ds_tls_csr: body
-
-POST http://{{ca_host}}:8888/testca/sign
-Content-Type: multipart/form-data; boundary=certboundary
-[Options]
-output: ss1_ds_tls_cert.pem
-```
---certboundary
-Content-Disposition: form-data; name="type"
-
-auth
---certboundary
-Content-Disposition: form-data; name="san"
-
-{{ss1_ds_tls_san}}
---certboundary
-Content-Disposition: form-data; name="certreq"; filename="ds-tls.csr.pem"
-
-{{ss1_ds_tls_csr}}
---certboundary--
-```
-
-HTTP 200
-
-POST https://{{ss1_host}}:4000/api/v1/ds-tls-certificate/certificate
-X-XSRF-TOKEN: {{ss1_xsrf_token}}
-[MultipartFormData]
-certificate: file,ss1_ds_tls_cert.pem;
-
-HTTP 200
-
 # Add auth key to the Security Server token
 POST https://{{ss1_host}}:4000/api/v1/tokens/0/keys-with-csrs
 X-XSRF-TOKEN: {{ss1_xsrf_token}}
@@ -1038,6 +1031,72 @@ POST https://{{cs_host}}:4000/api/v1/management-requests/{{ss1_auth_cert_reg_req
 X-XSRF-TOKEN: {{cs_xsrf_token}}
 
 HTTP 200
+
+# Provision SS1's DS TLS certificate through the admin API — same flow as SS0 above.
+POST https://{{ss1_host}}:4000/api/v1/ds-tls-certificate/key
+X-XSRF-TOKEN: {{ss1_xsrf_token}}
+
+HTTP 201
+
+GET https://{{ss1_host}}:4000/api/v1/ds-tls-certificate/enrollment-status
+X-XSRF-TOKEN: {{ss1_xsrf_token}}
+[Options]
+retry: 60
+retry-interval: 5000
+
+HTTP 200
+[Captures]
+ss1_ds_tls_required: body regex /"required_hostnames":\[([^\]]*)\]/ replace "\"" "" replace "," ",DNS:"
+[Asserts]
+jsonpath "$.required_hostnames" count > 0
+
+POST https://{{ss1_host}}:4000/api/v1/ds-tls-certificate/csr
+X-XSRF-TOKEN: {{ss1_xsrf_token}}
+Content-Type: application/json
+{
+  "name": "{{ss1_ds_tls_dn}}"
+}
+
+HTTP 200
+
+[Captures]
+ss1_ds_tls_csr: body
+
+POST http://{{ca_host}}:8888/testca/sign
+Content-Type: multipart/form-data; boundary=certboundary
+[Options]
+output: ss1_ds_tls_cert.pem
+```
+--certboundary
+Content-Disposition: form-data; name="type"
+
+auth
+--certboundary
+Content-Disposition: form-data; name="san"
+
+DNS:{{ss1_ds_tls_required}}{{ds_tls_extra_names}}
+--certboundary
+Content-Disposition: form-data; name="certreq"; filename="ds-tls.csr.pem"
+
+{{ss1_ds_tls_csr}}
+--certboundary--
+```
+
+HTTP 200
+
+POST https://{{ss1_host}}:4000/api/v1/ds-tls-certificate/certificate
+X-XSRF-TOKEN: {{ss1_xsrf_token}}
+[MultipartFormData]
+certificate: file,ss1_ds_tls_cert.pem;
+
+HTTP 200
+
+GET https://{{ss1_host}}:4000/api/v1/ds-tls-certificate/enrollment-status
+X-XSRF-TOKEN: {{ss1_xsrf_token}}
+
+HTTP 200
+[Asserts]
+jsonpath "$.uncovered_hostnames" count == 0
 
 # Activate auth certificate on SS1 Security Server
 PUT https://{{ss1_host}}:4000/api/v1/token-certificates/{{ss1_auth_key_cert_hash}}/activate

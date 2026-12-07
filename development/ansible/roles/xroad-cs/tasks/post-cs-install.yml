@@ -138,21 +138,20 @@
       - -c
       - "{{ lookup('ansible.builtin.file', 'provision-ds-tls.sh') }}"
       - provision-ds-tls.sh
-      - "{{ xroad_cs_ds_tls_san }}"
     stdin: "{{ xroad_cs_admin_password }}"
   environment:
     XROAD_ADMIN_USER: "{{ xroad_ui_user }}"
   register: cs_ds_tls
   no_log: "{{ xroad_cs_admin_api_no_log }}"
   changed_when: "'provisioned' in cs_ds_tls.stdout"
-  when: xroad_cs_ds_tls_san | length > 0
+  when: xroad_cs_ds_tls_throwaway | bool
 
 - name: wait for the Issuer Service to serve its TLS port
   wait_for:
     host: localhost
     port: 6183
     timeout: 240
-  when: xroad_cs_ds_tls_san | length > 0
+  when: xroad_cs_ds_tls_throwaway | bool
 
 # Initializes the Issuer Service. 409 ("already bound" or "already running") is accepted so a
 # re-run of this role against an already-bound issuer stays idempotent. Any other 409 cause, such as
@@ -169,7 +168,7 @@
     status_code: [202, 409]
   register: cs_issuer_initialize
   no_log: "{{ xroad_cs_admin_api_no_log }}"
-  when: xroad_cs_ds_tls_san | length > 0
+  when: xroad_cs_ds_tls_throwaway | bool
 
 - name: Fail when the Issuer Service initialize 409 is not an already-bound or already-running cause
   ansible.builtin.assert:
@@ -179,7 +178,7 @@
     fail_msg: >-
       The Issuer Service initialize call failed with error code
       '{{ cs_issuer_initialize.json.error.code | default('') }}'.
-  when: xroad_cs_ds_tls_san | length > 0
+  when: xroad_cs_ds_tls_throwaway | bool
 
 - name: wait until the Issuer Service identity is bound
   uri:
@@ -195,4 +194,4 @@
   retries: 48
   delay: 5
   no_log: "{{ xroad_cs_admin_api_no_log }}"
-  when: xroad_cs_ds_tls_san | length > 0
+  when: xroad_cs_ds_tls_throwaway | bool
