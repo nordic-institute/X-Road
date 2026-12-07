@@ -25,69 +25,32 @@
  */
 package org.niis.xroad.common.api.throttle;
 
-import com.google.common.cache.CacheBuilder;
-import com.google.common.cache.CacheLoader;
-import com.google.common.cache.LoadingCache;
-import io.github.bucket4j.Bandwidth;
-import io.github.bucket4j.Bucket;
+import com.google.common.util.concurrent.UncheckedExecutionException;
 import jakarta.servlet.Filter;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.ServletRequest;
 import jakarta.servlet.ServletResponse;
 import jakarta.servlet.http.HttpServletResponse;
-import lombok.extern.slf4j.Slf4j;
 
 import java.io.IOException;
-import java.time.Duration;
-import java.util.concurrent.ExecutionException;
-import java.util.concurrent.TimeUnit;
+
+import static org.niis.xroad.common.api.throttle.IpRateLimiter.HTTP_STATUS_TOO_MANY_REQUESTS;
+import static org.niis.xroad.common.api.throttle.IpRateLimiter.TOO_MANY_REQUESTS_BODY;
+import static org.niis.xroad.common.api.throttle.IpRateLimiter.TOO_MANY_REQUESTS_CONTENT_TYPE;
 
 /**
- * Rate-limits requests
+ * Servlet adapter that rate-limits requests with an {@link IpRateLimiter}.
  */
-@Slf4j
 public class IpThrottlingFilter implements Filter {
-    private static final int HTTP_STATUS_TOO_MANY_REQUESTS = 429;
     public static final String[] ADMIN_UI_PATTERNS = {"/login", "/logout", "/api/*"};
 
     private final IpThrottlingFilterConfig ipThrottlingFilterConfig;
-    private final LoadingCache<String, Bucket> bucketCache;
+    private final IpRateLimiter rateLimiter;
 
     public IpThrottlingFilter(IpThrottlingFilterConfig properties) {
         this.ipThrottlingFilterConfig = properties;
-        //BandWidth is immutable and can be reused
-        bucketCache = CacheBuilder.newBuilder()
-                .maximumSize(properties.getRateLimitCacheSize())
-                .expireAfterAccess(properties.getRateLimitExpireAfterAccessMinutes(), TimeUnit.MINUTES)
-                .build(CacheLoader.from(this::createStandardBucket));
-    }
-
-    /**
-     * create a new bucket
-     */
-    private Bucket createStandardBucket() {
-        var builder = Bucket.builder();
-        if (ipThrottlingFilterConfig.getRateLimitRequestsPerSecond() > 0) {
-
-            builder.addLimit(createBandwidth(ipThrottlingFilterConfig.getRateLimitRequestsPerSecond(), Duration.ofSeconds(1)));
-        }
-        if (ipThrottlingFilterConfig.getRateLimitRequestsPerMinute() > 0) {
-            builder.addLimit(createBandwidth(ipThrottlingFilterConfig.getRateLimitRequestsPerMinute(), Duration.ofMinutes(1)));
-        }
-
-        log.info("API access rate limiting initialized with {} req/sec and {} req/min",
-                ipThrottlingFilterConfig.getRateLimitRequestsPerSecond(),
-                ipThrottlingFilterConfig.getRateLimitRequestsPerMinute());
-        return builder.build();
-    }
-
-    private Bandwidth createBandwidth(long capacity, Duration period) {
-        return Bandwidth.builder()
-                .capacity(capacity)
-                .refillGreedy(capacity, period)
-                .build();
-
+        this.rateLimiter = new IpRateLimiter(properties);
     }
 
     @Override
@@ -100,26 +63,21 @@ public class IpThrottlingFilter implements Filter {
             return;
         }
 
-        final var ip = servletRequest.getRemoteAddr();
-        final Bucket bucket;
-
+        final boolean allowed;
         try {
-            bucket = bucketCache.get(ip);
-        } catch (ExecutionException e) {
+            allowed = rateLimiter.tryAcquire(servletRequest.getRemoteAddr());
+        } catch (UncheckedExecutionException e) {
             throw new ServletException("Rate limit failure", e);
         }
 
-        if (bucket.tryConsume(1)) {
+        if (allowed) {
             filterChain.doFilter(servletRequest, servletResponse);
-        } else {
-            log.warn("Request rate limit exceeded for ip {}, responding with 429 TOO_MANY_REQUESTS", ip);
-            if (servletResponse instanceof HttpServletResponse httpResponse) {
-                httpResponse.setContentType("application/json");
-                httpResponse.setCharacterEncoding("UTF-8");
-                httpResponse.addHeader("Connection", "close");
-                httpResponse.setStatus(HTTP_STATUS_TOO_MANY_REQUESTS);
-                httpResponse.getWriter().append("{\"status\":429}");
-            }
+        } else if (servletResponse instanceof HttpServletResponse httpResponse) {
+            httpResponse.setContentType(TOO_MANY_REQUESTS_CONTENT_TYPE);
+            httpResponse.setCharacterEncoding("UTF-8");
+            httpResponse.addHeader("Connection", "close");
+            httpResponse.setStatus(HTTP_STATUS_TOO_MANY_REQUESTS);
+            httpResponse.getWriter().append(TOO_MANY_REQUESTS_BODY);
         }
     }
 }
