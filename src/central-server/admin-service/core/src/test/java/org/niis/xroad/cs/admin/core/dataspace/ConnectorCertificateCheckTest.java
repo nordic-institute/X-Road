@@ -30,16 +30,19 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.niis.xroad.restapi.dstls.DsTlsCertificateStatus;
 import org.niis.xroad.restapi.service.DsTlsCertificateService;
+import org.niis.xroad.test.ConnectorTlsCoverageFixture;
 
 import java.security.cert.CertificateExpiredException;
 import java.security.cert.CertificateParsingException;
 import java.security.cert.X509Certificate;
 import java.util.List;
+import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.doThrow;
@@ -98,47 +101,21 @@ class ConnectorCertificateCheckTest {
         assertThat(connectorCertificateCheck.isReadyFor(HOST)).isTrue();
     }
 
-    @Test
-    void isReadyWhenTheCertificateHasAMatchingWildcardSubjectAlternativeName() throws CertificateParsingException {
+    @ParameterizedTest(name = "[{index}] {0} is covered: {1}")
+    @MethodSource("fixtureNames")
+    void isReadyForARequiredNameExactlyWhenTheSharedRuleCoversIt(String name, boolean covered) throws CertificateParsingException {
         var certificate = mock(X509Certificate.class);
-        when(certificate.getSubjectAlternativeNames()).thenReturn(List.of(List.of(GENERAL_NAME_DNS, "*.example.org")));
+        List<List<?>> subjectAlternativeNames = ConnectorTlsCoverageFixture.CERTIFICATE_DNS_NAMES.stream()
+                .<List<?>>map(dnsName -> List.of(GENERAL_NAME_DNS, dnsName))
+                .toList();
+        lenient().when(certificate.getSubjectAlternativeNames()).thenReturn(subjectAlternativeNames);
         when(dsTlsCertificateService.getStatus()).thenReturn(new DsTlsCertificateStatus(true, certificate));
 
-        assertThat(connectorCertificateCheck.isReadyFor(HOST)).isTrue();
+        assertThat(connectorCertificateCheck.isReadyFor(name)).isEqualTo(covered);
     }
 
-    @Test
-    void isReadyWhenTheWildcardMatchIsCaseInsensitive() throws CertificateParsingException {
-        var certificate = mock(X509Certificate.class);
-        when(certificate.getSubjectAlternativeNames()).thenReturn(List.of(List.of(GENERAL_NAME_DNS, "*.Example.ORG")));
-        when(dsTlsCertificateService.getStatus()).thenReturn(new DsTlsCertificateStatus(true, certificate));
-
-        assertThat(connectorCertificateCheck.isReadyFor("ISSUER.example.org")).isTrue();
-    }
-
-    @Test
-    void isNotReadyWhenTheCertificateWithAMatchingWildcardIsExpired() throws Exception {
-        var certificate = mock(X509Certificate.class);
-        doThrow(new CertificateExpiredException("expired")).when(certificate).checkValidity();
-        lenient().when(certificate.getSubjectAlternativeNames()).thenReturn(List.of(List.of(GENERAL_NAME_DNS, "*.example.org")));
-        when(dsTlsCertificateService.getStatus()).thenReturn(new DsTlsCertificateStatus(true, certificate));
-
-        assertThat(connectorCertificateCheck.isReadyFor(HOST)).isFalse();
-    }
-
-    @ParameterizedTest(name = "[{index}] SAN {0} is not ready for host {1}")
-    @CsvSource({
-            "*.example.org, example.org",
-            "*.example.org, a.issuer.example.org",
-            "*.example.org, issuer.example.com",
-            "*.org, example.org",
-            "iss*.example.org, issuer.example.org"
-    })
-    void isNotReadyWhenTheWildcardDoesNotOverMatch(String subjectAlternativeName, String host) throws CertificateParsingException {
-        var certificate = mock(X509Certificate.class);
-        when(certificate.getSubjectAlternativeNames()).thenReturn(List.of(List.of(GENERAL_NAME_DNS, subjectAlternativeName)));
-        when(dsTlsCertificateService.getStatus()).thenReturn(new DsTlsCertificateStatus(true, certificate));
-
-        assertThat(connectorCertificateCheck.isReadyFor(host)).isFalse();
+    static Stream<Arguments> fixtureNames() {
+        return ConnectorTlsCoverageFixture.requiredNames().stream()
+                .map(name -> Arguments.of(name, ConnectorTlsCoverageFixture.COVERED.contains(name)));
     }
 }

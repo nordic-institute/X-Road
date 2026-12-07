@@ -46,6 +46,7 @@ import java.security.SignatureException;
 import java.security.cert.CertificateParsingException;
 import java.security.cert.X509Certificate;
 import java.time.Instant;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Stream;
@@ -69,7 +70,9 @@ import static org.apache.commons.lang3.StringUtils.isBlank;
  * certificate at once for the required names, without ARI {@code replaces}; otherwise, when due (ARI-aware),
  * renew from that CA with a fresh key pair, the certificate's own subject and every required host name
  * (falling back to its first DNS Subject Alternative Name, then to the product's public hostname, when the
- * product defines no required names). A certificate recorded as manual is never replaced for coverage. A skip never writes
+ * product defines no required names). A certificate recorded as manual is never replaced for coverage. A required
+ * wildcard or IP address name is unsupported: it is left out of every order and never triggers a reissue, and the
+ * last error names it, also after a successful order of the other names. A skip never writes
  * bookkeeping, so a last error recorded by a failed administrator-triggered order (see the shared DS TLS
  * certificate service) survives untouched until a real renewal outcome overwrites it.
  */
@@ -123,44 +126,72 @@ public class ConnectorTlsAcmeCertificateRenewalWorker implements AcmeRenewalWork
         }
 
         try {
-            if (requiresReissue(currentCertificate)) {
-                reissue(issuingCa, currentCertificate);
-                return true;
-            }
-            if (Instant.now().isBefore(connectorTlsAcmeService.getNextRenewalTime(issuingCa, currentCertificate))) {
-                log.debug("DS TLS certificate is not yet due for renewal");
-                return true;
-            }
-            renew(issuingCa, currentCertificate);
+            Set<String> requiredNames = hostContext.getRequiredHostnames();
+            CertUtils.HostNameCoverage coverage = CertUtils.checkHostNameCoverage(currentCertificate, requiredNames);
+            Set<String> orderableNames = orderableNames(requiredNames);
+            orderIfNeeded(issuingCa, currentCertificate, coverage, requiredNames, orderableNames);
+            recordUnsupportedNames(currentCertificate, coverage);
             return true;
         } catch (Exception ex) {
             log.error("DS TLS ACME renewal failed", ex);
-            String error = describeError(ex);
-            if (connectorTlsCertificateService.recordAcmeOutcome(error)) {
-                hostContext.notifyEnrollmentFailure(identifierForNotification(currentCertificate), error);
-            }
+            notifyAndRecord(currentCertificate, describeError(ex));
             return false;
         }
     }
 
-    private boolean requiresReissue(X509Certificate currentCertificate) {
+    private void orderIfNeeded(ApprovedConnectorTlsCAInfo issuingCa, X509Certificate currentCertificate,
+                               CertUtils.HostNameCoverage coverage, Set<String> requiredNames, Set<String> orderableNames) {
+        if (requiresReissue(coverage)) {
+            reissue(issuingCa, currentCertificate, orderableNames);
+            return;
+        }
+        if (Instant.now().isBefore(connectorTlsAcmeService.getNextRenewalTime(issuingCa, currentCertificate))) {
+            log.debug("DS TLS certificate is not yet due for renewal");
+            return;
+        }
+        if (!requiredNames.isEmpty() && orderableNames.isEmpty()) {
+            log.debug("No required host name is supported, DS TLS ACME renewal skipped");
+            return;
+        }
+        renew(issuingCa, currentCertificate, orderableNames);
+    }
+
+    private static Set<String> orderableNames(Set<String> requiredNames) {
+        Set<String> names = new LinkedHashSet<>();
+        for (String name : requiredNames) {
+            if (!CertUtils.isUnsupportedHostName(CertUtils.canonicalHostName(name))) {
+                names.add(name);
+            }
+        }
+        return names;
+    }
+
+    private boolean requiresReissue(CertUtils.HostNameCoverage coverage) {
         return hostContext.isCoverageReissueEnabled()
-                && hostContext.getRequiredHostnames().stream()
-                        .anyMatch(name -> !CertUtils.coversHostName(currentCertificate, name))
+                && coverage.uncovered().stream().anyMatch(name -> !coverage.unsupported().contains(name))
                 && connectorTlsCertificateService.getEnrollmentStatus().method() == DsTlsEnrollmentMethod.ACME;
     }
 
-    private void renew(ApprovedConnectorTlsCAInfo caInfo, X509Certificate currentCertificate) {
-        Set<String> names = hostContext.getRequiredHostnames();
-        if (names.isEmpty()) {
-            names = Set.of(resolveSubjectAltName(currentCertificate));
+    private void recordUnsupportedNames(X509Certificate currentCertificate, CertUtils.HostNameCoverage coverage) {
+        if (!coverage.unsupported().isEmpty()) {
+            notifyAndRecord(currentCertificate, "No DS TLS certificate is ordered for the required host names "
+                    + coverage.unsupported() + ": wildcard and IP address names are unsupported");
         }
+    }
+
+    private void notifyAndRecord(X509Certificate currentCertificate, String error) {
+        if (connectorTlsCertificateService.recordAcmeOutcome(error)) {
+            hostContext.notifyEnrollmentFailure(identifierForNotification(currentCertificate), error);
+        }
+    }
+
+    private void renew(ApprovedConnectorTlsCAInfo caInfo, X509Certificate currentCertificate, Set<String> orderableNames) {
+        Set<String> names = orderableNames.isEmpty() ? Set.of(resolveSubjectAltName(currentCertificate)) : orderableNames;
         orderAndStore(caInfo, currentCertificate, currentCertificate.getSubjectX500Principal().getName(), names, true);
     }
 
-    private void reissue(ApprovedConnectorTlsCAInfo caInfo, X509Certificate currentCertificate) {
-        Set<String> names = hostContext.getRequiredHostnames();
-        orderAndStore(caInfo, currentCertificate, "CN=" + names.iterator().next(), names, false);
+    private void reissue(ApprovedConnectorTlsCAInfo caInfo, X509Certificate currentCertificate, Set<String> orderableNames) {
+        orderAndStore(caInfo, currentCertificate, "CN=" + orderableNames.iterator().next(), orderableNames, false);
     }
 
     private void orderAndStore(ApprovedConnectorTlsCAInfo caInfo, X509Certificate currentCertificate, String subject,

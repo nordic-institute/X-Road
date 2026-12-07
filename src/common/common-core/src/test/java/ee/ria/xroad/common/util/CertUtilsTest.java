@@ -37,6 +37,7 @@ import org.junit.Before;
 import org.junit.Test;
 import org.niis.xroad.common.core.exception.ErrorCode;
 import org.niis.xroad.common.core.exception.XrdRuntimeException;
+import org.niis.xroad.test.ConnectorTlsCoverageFixture;
 
 import java.io.File;
 import java.io.FileInputStream;
@@ -55,9 +56,13 @@ import java.security.cert.CertificateFactory;
 import java.security.cert.CertificateParsingException;
 import java.security.cert.X509Certificate;
 import java.security.spec.InvalidKeySpecException;
+import java.util.Arrays;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
@@ -229,6 +234,90 @@ public class CertUtilsTest {
 
         assertEquals(List.of("zebra.example.org", "mango.example.org", "apple.example.org"),
                 CertUtils.getDnsSubjectAlternativeNames(cert));
+    }
+
+    @Test
+    public void coversHostNameMatchesExactNameAndWildcardIgnoringCase() throws CertificateParsingException {
+        assertTrue(CertUtils.coversHostName(certWithDnsNames("issuer.example.org"), "issuer.example.org"));
+        assertTrue(CertUtils.coversHostName(certWithDnsNames("*.example.org"), "issuer.example.org"));
+        assertTrue(CertUtils.coversHostName(certWithDnsNames("*.Example.ORG"), "ISSUER.example.org"));
+        assertFalse(CertUtils.coversHostName(certWithDnsNames("other.example.org"), "issuer.example.org"));
+    }
+
+    @Test
+    public void coversHostNameRejectsWildcardOverMatches() throws CertificateParsingException {
+        String[][] sanAndHost = {
+                {"*.example.org", "example.org"},
+                {"*.example.org", "a.b.example.org"},
+                {"*.example.org", "issuer.example.com"},
+                {"*.example.org", ".example.org"},
+                {"*.org", "example.org"},
+                {"iss*.example.org", "issuer.example.org"}
+        };
+        for (String[] pair : sanAndHost) {
+            assertFalse(pair[0] + " must not cover " + pair[1], CertUtils.coversHostName(certWithDnsNames(pair[0]), pair[1]));
+        }
+    }
+
+    @Test
+    public void coversHostNameTreatsATrailingDotAsCanonicalOnBothSides() throws CertificateParsingException {
+        assertTrue(CertUtils.coversHostName(certWithDnsNames("host.example.org"), "host.example.org."));
+        assertTrue(CertUtils.coversHostName(certWithDnsNames("host.example.org."), "host.example.org"));
+    }
+
+    @Test
+    public void coversHostNameCoversNothingWithoutAUsableSubjectAlternativeName() throws CertificateParsingException {
+        X509Certificate withoutSan = mock(X509Certificate.class);
+        doReturn(null).when(withoutSan).getSubjectAlternativeNames();
+        X509Certificate unparseable = mock(X509Certificate.class);
+        doThrow(new CertificateParsingException("bad SAN extension")).when(unparseable).getSubjectAlternativeNames();
+
+        assertFalse(CertUtils.coversHostName(withoutSan, "host.example.org"));
+        assertFalse(CertUtils.coversHostName(unparseable, "host.example.org"));
+    }
+
+    @Test
+    public void coversHostNameNeverCoversAWildcardOrIpAddressHost() throws CertificateParsingException {
+        assertFalse(CertUtils.coversHostName(certWithDnsNames("*.example.org"), "*.example.org"));
+        assertFalse(CertUtils.coversHostName(certWithDnsNames("192.0.2.10"), "192.0.2.10"));
+        assertFalse(CertUtils.coversHostName(certWithDnsNames("2001:db8::1"), "2001:db8::1"));
+    }
+
+    @Test
+    public void checkHostNameCoverageReportsIpLiteralAsUncoveredAndUnsupported() throws CertificateParsingException {
+        CertUtils.HostNameCoverage coverage = CertUtils.checkHostNameCoverage(
+                certWithDnsNames("host.example.org", "192.0.2.10"), List.of("host.example.org", "192.0.2.10", "2001:db8::1"));
+
+        assertEquals(Set.of("host.example.org"), coverage.covered());
+        assertEquals(Set.of("192.0.2.10", "2001:db8::1"), coverage.uncovered());
+        assertEquals(Set.of("192.0.2.10", "2001:db8::1"), coverage.unsupported());
+    }
+
+    @Test
+    public void checkHostNameCoverageReportsAWildcardNameAsUncoveredAndUnsupported() throws CertificateParsingException {
+        CertUtils.HostNameCoverage coverage = CertUtils.checkHostNameCoverage(
+                certWithDnsNames("*.example.org"), List.of("*.example.org", "a.example.org"));
+
+        assertEquals(Set.of("a.example.org"), coverage.covered());
+        assertEquals(Set.of("*.example.org"), coverage.uncovered());
+        assertEquals(Set.of("*.example.org"), coverage.unsupported());
+    }
+
+    @Test
+    public void checkHostNameCoverageSplitsTheFixtureNamesAndReportsThemCanonically() throws CertificateParsingException {
+        CertUtils.HostNameCoverage coverage = CertUtils.checkHostNameCoverage(
+                certWithDnsNames(ConnectorTlsCoverageFixture.CERTIFICATE_DNS_NAMES.toArray(String[]::new)),
+                ConnectorTlsCoverageFixture.requiredNames());
+
+        assertEquals(new LinkedHashSet<>(ConnectorTlsCoverageFixture.COVERED), coverage.covered());
+        assertEquals(new LinkedHashSet<>(ConnectorTlsCoverageFixture.uncoveredNames()), coverage.uncovered());
+        assertEquals(new LinkedHashSet<>(ConnectorTlsCoverageFixture.UNSUPPORTED), coverage.unsupported());
+    }
+
+    private static X509Certificate certWithDnsNames(String... dnsNames) throws CertificateParsingException {
+        X509Certificate cert = mock(X509Certificate.class);
+        doReturn(Arrays.stream(dnsNames).map(name -> List.of(2, name)).toList()).when(cert).getSubjectAlternativeNames();
+        return cert;
     }
 
     /**

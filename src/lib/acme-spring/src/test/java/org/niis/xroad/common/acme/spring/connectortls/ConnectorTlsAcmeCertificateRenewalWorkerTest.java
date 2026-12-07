@@ -39,6 +39,8 @@ import org.bouncycastle.pkcs.PKCS10CertificationRequest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -49,6 +51,7 @@ import org.niis.xroad.globalconf.GlobalConfProvider;
 import org.niis.xroad.globalconf.model.ApprovedConnectorTlsCAInfo;
 import org.niis.xroad.restapi.dstls.DsTlsCertificateStatus;
 import org.niis.xroad.restapi.service.DsTlsCertificateService;
+import org.niis.xroad.test.ConnectorTlsCoverageFixture;
 
 import javax.security.auth.x500.X500Principal;
 
@@ -610,6 +613,7 @@ class ConnectorTlsAcmeCertificateRenewalWorkerTest {
                 generateRsaKeyPair(), HOSTNAME);
 
         when(connectorTlsCertificateService.getStatus()).thenReturn(new DsTlsCertificateStatus(true, currentCertificate));
+        when(hostContext.getRequiredHostnames()).thenReturn(Set.of("new.example.org"));
         when(hostContext.getConnectorTlsCertificationAuthorities()).thenReturn(List.of(caInfo));
         when(connectorTlsAcmeService.getNextRenewalTime(eq(caInfo), eq(currentCertificate)))
                 .thenReturn(Instant.now().plus(60, ChronoUnit.DAYS));
@@ -620,6 +624,172 @@ class ConnectorTlsAcmeCertificateRenewalWorkerTest {
         verify(connectorTlsAcmeService, never()).renew(any(), any(), any(), any());
         verify(connectorTlsCertificateService, never()).getEnrollmentStatus();
         verify(scheduler).success();
+    }
+
+    @Test
+    void executeShouldOrderNothingWhenTheCertificateCoversEveryRequiredNameOfTheSharedFixture() throws Exception {
+        KeyPair caKeyPair = generateRsaKeyPair();
+        ApprovedConnectorTlsCAInfo caInfo = connectorTlsCaInfo(selfSignedCertificate(caKeyPair, "CN=" + CA_NAME), CA_NAME, CA_URL);
+        X509Certificate currentCertificate = fixtureCertificate(caKeyPair);
+
+        when(connectorTlsCertificateService.getStatus()).thenReturn(new DsTlsCertificateStatus(true, currentCertificate));
+        when(hostContext.isCoverageReissueEnabled()).thenReturn(true);
+        when(hostContext.getRequiredHostnames()).thenReturn(new LinkedHashSet<>(ConnectorTlsCoverageFixture.COVERED));
+        when(hostContext.getConnectorTlsCertificationAuthorities()).thenReturn(List.of(caInfo));
+        when(connectorTlsAcmeService.getNextRenewalTime(eq(caInfo), eq(currentCertificate)))
+                .thenReturn(Instant.now().plus(60, ChronoUnit.DAYS));
+
+        worker.execute(scheduler);
+
+        verify(connectorTlsAcmeService, never()).enroll(any(), any(), any());
+        verify(connectorTlsAcmeService, never()).renew(any(), any(), any(), any());
+        verify(scheduler).success();
+    }
+
+    @Test
+    void executeShouldReissueWhenTheSharedFixtureHasUncoveredButSupportedNames() throws Exception {
+        KeyPair caKeyPair = generateRsaKeyPair();
+        ApprovedConnectorTlsCAInfo caInfo = connectorTlsCaInfo(selfSignedCertificate(caKeyPair, "CN=" + CA_NAME), CA_NAME, CA_URL);
+        X509Certificate currentCertificate = fixtureCertificate(caKeyPair);
+        Set<String> requiredNames = new LinkedHashSet<>(ConnectorTlsCoverageFixture.COVERED);
+        requiredNames.addAll(ConnectorTlsCoverageFixture.UNCOVERED_SUPPORTED);
+        X509Certificate reissuedCertificate = certificateSignedBy(caKeyPair, "CN=" + CA_NAME, "CN=ss.example.org",
+                generateRsaKeyPair(), requiredNames.toArray(String[]::new));
+
+        when(connectorTlsCertificateService.getStatus()).thenReturn(new DsTlsCertificateStatus(true, currentCertificate));
+        when(connectorTlsCertificateService.getEnrollmentStatus())
+                .thenReturn(new DsTlsEnrollmentStatus(DsTlsEnrollmentMethod.ACME, null, null));
+        when(hostContext.isCoverageReissueEnabled()).thenReturn(true);
+        when(hostContext.getRequiredHostnames()).thenReturn(requiredNames);
+        when(hostContext.getConnectorTlsCertificationAuthorities()).thenReturn(List.of(caInfo));
+        when(connectorTlsAcmeService.getNextRenewalTime(eq(caInfo), eq(reissuedCertificate)))
+                .thenReturn(Instant.now().plus(60, ChronoUnit.DAYS));
+        when(connectorTlsAcmeService.enroll(eq(caInfo), eq(requiredNames), any())).thenReturn(List.of(reissuedCertificate));
+
+        worker.execute(scheduler);
+
+        verify(connectorTlsAcmeService).enroll(eq(caInfo), eq(requiredNames), any());
+        verify(scheduler).success();
+    }
+
+    @Test
+    void executeShouldReissueForTheSupportedNamesOnlyAndRecordTheUnsupportedNamesOfTheSharedFixture() throws Exception {
+        KeyPair caKeyPair = generateRsaKeyPair();
+        ApprovedConnectorTlsCAInfo caInfo = connectorTlsCaInfo(selfSignedCertificate(caKeyPair, "CN=" + CA_NAME), CA_NAME, CA_URL);
+        X509Certificate currentCertificate = fixtureCertificate(caKeyPair);
+        Set<String> supportedNames = new LinkedHashSet<>(ConnectorTlsCoverageFixture.COVERED);
+        supportedNames.addAll(ConnectorTlsCoverageFixture.UNCOVERED_SUPPORTED);
+        X509Certificate reissuedCertificate = certificateSignedBy(caKeyPair, "CN=" + CA_NAME, "CN=ss.example.org",
+                generateRsaKeyPair(), supportedNames.toArray(String[]::new));
+
+        when(connectorTlsCertificateService.getStatus()).thenReturn(new DsTlsCertificateStatus(true, currentCertificate));
+        when(connectorTlsCertificateService.getEnrollmentStatus())
+                .thenReturn(new DsTlsEnrollmentStatus(DsTlsEnrollmentMethod.ACME, null, null));
+        when(hostContext.isCoverageReissueEnabled()).thenReturn(true);
+        when(hostContext.getRequiredHostnames()).thenReturn(new LinkedHashSet<>(ConnectorTlsCoverageFixture.requiredNames()));
+        when(hostContext.getConnectorTlsCertificationAuthorities()).thenReturn(List.of(caInfo));
+        when(connectorTlsAcmeService.getNextRenewalTime(eq(caInfo), eq(reissuedCertificate)))
+                .thenReturn(Instant.now().plus(60, ChronoUnit.DAYS));
+        when(connectorTlsAcmeService.enroll(eq(caInfo), eq(supportedNames), any())).thenReturn(List.of(reissuedCertificate));
+
+        worker.execute(scheduler);
+
+        verify(connectorTlsAcmeService).enroll(eq(caInfo), eq(supportedNames), any());
+        verify(connectorTlsAcmeService, never()).renew(any(), any(), any(), any());
+        assertRecordedErrorNames(ConnectorTlsCoverageFixture.UNSUPPORTED);
+        verify(scheduler).success();
+        verify(scheduler, never()).failure();
+    }
+
+    @Test
+    void executeShouldOrderNothingButRecordTheUnsupportedNamesWhenTheSupportedNamesAreCoveredAndNotDue() throws Exception {
+        KeyPair caKeyPair = generateRsaKeyPair();
+        ApprovedConnectorTlsCAInfo caInfo = connectorTlsCaInfo(selfSignedCertificate(caKeyPair, "CN=" + CA_NAME), CA_NAME, CA_URL);
+        X509Certificate currentCertificate = fixtureCertificate(caKeyPair);
+        Set<String> requiredNames = new LinkedHashSet<>(ConnectorTlsCoverageFixture.COVERED);
+        requiredNames.addAll(ConnectorTlsCoverageFixture.UNSUPPORTED);
+
+        when(connectorTlsCertificateService.getStatus()).thenReturn(new DsTlsCertificateStatus(true, currentCertificate));
+        when(hostContext.isCoverageReissueEnabled()).thenReturn(true);
+        when(hostContext.getRequiredHostnames()).thenReturn(requiredNames);
+        when(hostContext.getConnectorTlsCertificationAuthorities()).thenReturn(List.of(caInfo));
+        when(connectorTlsAcmeService.getNextRenewalTime(eq(caInfo), eq(currentCertificate)))
+                .thenReturn(Instant.now().plus(60, ChronoUnit.DAYS));
+
+        worker.execute(scheduler);
+
+        verify(connectorTlsAcmeService, never()).enroll(any(), any(), any());
+        verify(connectorTlsAcmeService, never()).renew(any(), any(), any(), any());
+        verify(connectorTlsCertificateService, never()).storeRenewedCertificate(any(), any(), any(), any());
+        assertRecordedErrorNames(ConnectorTlsCoverageFixture.UNSUPPORTED);
+        verify(scheduler).success();
+        verify(scheduler, never()).failure();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"192.0.2.10", "*.example.org", "2001:db8::1"})
+    void executeShouldRenewADueCertificateForTheSupportedNamesOnlyAndRecordTheUnsupportedName(String unsupportedName)
+            throws Exception {
+        KeyPair caKeyPair = generateRsaKeyPair();
+        ApprovedConnectorTlsCAInfo caInfo = connectorTlsCaInfo(selfSignedCertificate(caKeyPair, "CN=" + CA_NAME), CA_NAME, CA_URL);
+        X509Certificate currentCertificate = certificateSignedBy(caKeyPair, "CN=" + CA_NAME, "CN=" + HOSTNAME,
+                generateRsaKeyPair(), HOSTNAME);
+        X509Certificate renewedCertificate = certificateSignedBy(caKeyPair, "CN=" + CA_NAME, "CN=" + HOSTNAME,
+                generateRsaKeyPair(), HOSTNAME);
+        Set<String> requiredNames = new LinkedHashSet<>(List.of(HOSTNAME, unsupportedName));
+
+        when(connectorTlsCertificateService.getStatus()).thenReturn(new DsTlsCertificateStatus(true, currentCertificate));
+        when(hostContext.getRequiredHostnames()).thenReturn(requiredNames);
+        when(hostContext.getConnectorTlsCertificationAuthorities()).thenReturn(List.of(caInfo));
+        when(connectorTlsAcmeService.getNextRenewalTime(eq(caInfo), eq(currentCertificate)))
+                .thenReturn(Instant.now().minusSeconds(1));
+        when(connectorTlsAcmeService.getNextRenewalTime(eq(caInfo), eq(renewedCertificate)))
+                .thenReturn(Instant.now().plus(60, ChronoUnit.DAYS));
+        when(connectorTlsAcmeService.renew(eq(caInfo), eq(Set.of(HOSTNAME)), eq(currentCertificate), any()))
+                .thenReturn(List.of(renewedCertificate));
+
+        worker.execute(scheduler);
+
+        ArgumentCaptor<byte[]> certRequestCaptor = ArgumentCaptor.forClass(byte[].class);
+        verify(connectorTlsAcmeService).renew(eq(caInfo), eq(Set.of(HOSTNAME)), eq(currentCertificate), certRequestCaptor.capture());
+        assertThat(requestedDnsNames(new PKCS10CertificationRequest(certRequestCaptor.getValue()))).containsExactly(HOSTNAME);
+        verify(connectorTlsAcmeService, never()).enroll(any(), any(), any());
+        assertRecordedErrorNames(List.of(unsupportedName));
+        verify(scheduler).success();
+        verify(scheduler, never()).failure();
+    }
+
+    @Test
+    void executeShouldOrderNothingButRecordTheErrorWhenNoRequiredNameIsSupported() throws Exception {
+        KeyPair caKeyPair = generateRsaKeyPair();
+        ApprovedConnectorTlsCAInfo caInfo = connectorTlsCaInfo(selfSignedCertificate(caKeyPair, "CN=" + CA_NAME), CA_NAME, CA_URL);
+        X509Certificate currentCertificate = certificateSignedBy(caKeyPair, "CN=" + CA_NAME, "CN=" + HOSTNAME,
+                generateRsaKeyPair(), HOSTNAME);
+
+        when(connectorTlsCertificateService.getStatus()).thenReturn(new DsTlsCertificateStatus(true, currentCertificate));
+        when(hostContext.getRequiredHostnames()).thenReturn(new LinkedHashSet<>(ConnectorTlsCoverageFixture.UNSUPPORTED));
+        when(hostContext.getConnectorTlsCertificationAuthorities()).thenReturn(List.of(caInfo));
+        when(connectorTlsAcmeService.getNextRenewalTime(eq(caInfo), eq(currentCertificate)))
+                .thenReturn(Instant.now().minusSeconds(1));
+
+        worker.execute(scheduler);
+
+        verify(connectorTlsAcmeService, never()).enroll(any(), any(), any());
+        verify(connectorTlsAcmeService, never()).renew(any(), any(), any(), any());
+        assertRecordedErrorNames(ConnectorTlsCoverageFixture.UNSUPPORTED);
+        verify(scheduler).success();
+        verify(scheduler, never()).failure();
+    }
+
+    private void assertRecordedErrorNames(List<String> unsupportedNames) {
+        ArgumentCaptor<String> errorCaptor = ArgumentCaptor.forClass(String.class);
+        verify(connectorTlsCertificateService).recordAcmeOutcome(errorCaptor.capture());
+        assertThat(errorCaptor.getValue()).contains(unsupportedNames.toArray(String[]::new));
+    }
+
+    private static X509Certificate fixtureCertificate(KeyPair caKeyPair) throws Exception {
+        return certificateSignedBy(caKeyPair, "CN=" + CA_NAME, "CN=ss.example.org", generateRsaKeyPair(),
+                ConnectorTlsCoverageFixture.CERTIFICATE_DNS_NAMES.toArray(String[]::new));
     }
 
     private static List<String> requestedDnsNames(PKCS10CertificationRequest csr) {

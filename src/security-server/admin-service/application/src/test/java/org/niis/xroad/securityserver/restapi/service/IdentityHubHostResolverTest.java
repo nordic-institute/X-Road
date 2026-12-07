@@ -154,6 +154,24 @@ class IdentityHubHostResolverTest {
                         e -> assertThat(e.getErrorCode()).isEqualTo(VALIDATION_ERROR.code()));
     }
 
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "*.Example.ORG | *.example.org",
+            "2001:DB8::1 | 2001:db8::1",
+            "192.0.2.10 | 192.0.2.10"})
+    void theRegisteredHostKeepsAWildcardOrIpLiteralForTheCoverageRuleInsteadOfRefusingIt(String registeredHost, String expected) {
+        var resolver = resolver(null, new OwnAddress.Registered(SERVER_ID, registeredHost));
+
+        assertThat(resolver.resolveRegisteredHost()).contains(expected);
+    }
+
+    @Test
+    void theRegisteredHostIsCanonicalisedWhenItIsAnOrdinaryName() {
+        var resolver = resolver(null, new OwnAddress.Registered(SERVER_ID, "SS1.Example.ORG"));
+
+        assertThat(resolver.resolveRegisteredHost()).contains("ss1.example.org");
+    }
+
     @Test
     void refusesARegisteredAddressWithAPort() {
         var resolver = resolver(null, new OwnAddress.Registered(SERVER_ID, "ss1.example.org:7183"));

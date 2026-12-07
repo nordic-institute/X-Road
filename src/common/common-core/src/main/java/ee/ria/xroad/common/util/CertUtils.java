@@ -98,9 +98,12 @@ import java.security.spec.RSAPublicKeySpec;
 import java.time.temporal.ChronoUnit;
 import java.util.Collection;
 import java.util.Date;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.Set;
+import java.util.regex.Pattern;
 
 import static ee.ria.xroad.common.crypto.identifier.SignAlgorithm.SHA256_WITH_RSA;
 import static ee.ria.xroad.common.util.CryptoUtils.CERT_FACTORY;
@@ -127,6 +130,8 @@ public final class CertUtils {
 
     /** Fewest labels a wildcard name may have: {@code *} plus at least two more, so {@code *.org} never matches. */
     private static final int MIN_WILDCARD_LABELS = 3;
+
+    private static final Pattern IPV4_LITERAL = Pattern.compile("\\d{1,3}(\\.\\d{1,3}){3}");
 
     private static final List<String> FIELD_NAMES = List.of(
             "othername", "email", "DNS", "x400", "DirName", "ediPartyName",
@@ -240,7 +245,8 @@ public final class CertUtils {
      * Whether a DNS subject alternative name of the certificate covers the given host. Both sides are compared in
      * canonical form (lower case, no trailing dot). A name covers the host on an exact match, or as a wildcard per
      * RFC 6125, section 6.4.3, restricted to the common safe form: the whole leftmost label is {@code *}, and at
-     * least two labels follow it.
+     * least two labels follow it. The wildcard covers a host with a non-empty leftmost label only. A host that is
+     * {@link #isUnsupportedHostName(String) unsupported} is never covered.
      *
      * @param cert certificate whose DNS subject alternative names are checked
      * @param host host name that must be covered
@@ -248,12 +254,58 @@ public final class CertUtils {
      */
     public static boolean coversHostName(X509Certificate cert, String host) {
         String canonicalHost = canonicalHostName(host);
+        if (isUnsupportedHostName(canonicalHost)) {
+            return false;
+        }
         try {
             return getDnsSubjectAlternativeNames(cert).stream()
                     .anyMatch(san -> nameMatchesHost(canonicalHostName(san), canonicalHost));
         } catch (CertificateParsingException _) {
             return false;
         }
+    }
+
+    /**
+     * Which of the required host names a certificate covers, as {@link #coversHostName} decides. Every name is
+     * reported in canonical form, in the order given. Each unsupported name is also in {@code uncovered}.
+     *
+     * @param covered names the certificate covers
+     * @param uncovered names the certificate does not cover
+     * @param unsupported names that are wildcard or IP address names, which a certificate is never ordered for
+     */
+    public record HostNameCoverage(Set<String> covered, Set<String> uncovered, Set<String> unsupported) {
+    }
+
+    /**
+     * @param cert certificate whose DNS subject alternative names are checked
+     * @param requiredNames host names that must be covered
+     * @return the covered, uncovered and unsupported names among {@code requiredNames}
+     */
+    public static HostNameCoverage checkHostNameCoverage(X509Certificate cert, Collection<String> requiredNames) {
+        Set<String> covered = new LinkedHashSet<>();
+        Set<String> uncovered = new LinkedHashSet<>();
+        Set<String> unsupported = new LinkedHashSet<>();
+        for (String name : requiredNames) {
+            String canonicalName = canonicalHostName(name);
+            if (isUnsupportedHostName(canonicalName)) {
+                unsupported.add(canonicalName);
+            }
+            if (coversHostName(cert, canonicalName)) {
+                covered.add(canonicalName);
+            } else {
+                uncovered.add(canonicalName);
+            }
+        }
+        return new HostNameCoverage(covered, uncovered, unsupported);
+    }
+
+    /**
+     * @param host host name
+     * @return {@code true} if the host is a wildcard name or an IP address literal, which no certificate is ordered
+     *     for and which {@link #coversHostName} never reports as covered
+     */
+    public static boolean isUnsupportedHostName(String host) {
+        return host.indexOf('*') >= 0 || host.indexOf(':') >= 0 || IPV4_LITERAL.matcher(host).matches();
     }
 
     /**
@@ -273,7 +325,7 @@ public final class CertUtils {
             return false;
         }
         String[] hostLabels = host.split("\\.", -1);
-        if (hostLabels.length != nameLabels.length) {
+        if (hostLabels.length != nameLabels.length || hostLabels[0].isEmpty()) {
             return false;
         }
         for (int i = 1; i < nameLabels.length; i++) {

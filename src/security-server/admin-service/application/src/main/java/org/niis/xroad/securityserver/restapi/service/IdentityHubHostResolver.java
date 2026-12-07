@@ -26,6 +26,8 @@
  */
 package org.niis.xroad.securityserver.restapi.service;
 
+import ee.ria.xroad.common.util.CertUtils;
+
 import lombok.RequiredArgsConstructor;
 import org.niis.xroad.common.core.exception.XrdRuntimeException;
 import org.niis.xroad.ds.identity.DidAuthority;
@@ -101,12 +103,20 @@ public class IdentityHubHostResolver {
 
     /**
      * @return the canonical form of the address this server is registered with in global configuration, or empty
-     *         when it has none, whatever the identity-hub URL setting is
+     *         when it has none, whatever the identity-hub URL setting is. A wildcard or IP address literal is
+     *         returned in lower case without further checks, so the certificate coverage rule can report it as
+     *         unsupported.
      * @throws XrdRuntimeException with {@code VALIDATION_ERROR} if the registered address is not valid as in
      *         {@link DidAuthority#canonicalHost}, or contains a non-ASCII character
      */
     public Optional<String> resolveRegisteredHost() {
-        return registeredHost(ownSecurityServerResolver.address());
+        return ownSecurityServerResolver.address().registeredAddress()
+                .map(IdentityHubHostResolver::requiredCertificateName);
+    }
+
+    private static String requiredCertificateName(String address) {
+        String name = CertUtils.canonicalHostName(address);
+        return CertUtils.isUnsupportedHostName(name) ? name : canonicalRegisteredAddress(address);
     }
 
     private static Optional<String> registeredHost(OwnAddress ownAddress) {

@@ -13,6 +13,7 @@ dependencies {
   implementation(libs.springBoot.starter)
   implementation(libs.springBoot.starterWeb)
 
+  testImplementation(project(":common:common-test"))
   testImplementation(libs.systemStubs)
   testImplementation(libs.assertj.core)
   testImplementation(libs.wiremock.standalone)
