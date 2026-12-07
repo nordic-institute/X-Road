@@ -28,6 +28,7 @@ package org.niis.xroad.cs.admin.core.dataspace;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.niis.xroad.common.vault.VaultClient;
+import org.niis.xroad.cs.admin.core.repository.IssuerKeyPairRepository;
 
 import java.time.Duration;
 import java.util.Optional;
@@ -42,7 +43,7 @@ import static org.mockito.Mockito.when;
 
 class IssuerKeyGuardImplTest {
 
-    private final IssuerKeyPairReaderImpl keyPairReader = mock(IssuerKeyPairReaderImpl.class);
+    private final IssuerKeyPairRepository issuerKeyPairRepository = mock(IssuerKeyPairRepository.class);
     private final VaultClient vaultClient = mock(VaultClient.class);
     private final VaultClient budgetZeroVaultClient = mock(VaultClient.class);
     private IssuerKeyGuardImpl guard;
@@ -50,12 +51,13 @@ class IssuerKeyGuardImplTest {
     @BeforeEach
     void setUp() {
         when(vaultClient.withRetryBudget(Duration.ZERO)).thenReturn(budgetZeroVaultClient);
-        guard = new IssuerKeyGuardImpl(keyPairReader, vaultClient);
+        guard = new IssuerKeyGuardImpl(issuerKeyPairRepository, vaultClient);
     }
 
     @Test
     void answersNoWhenNoSigningKeyExists() {
-        when(keyPairReader.findSigningKeyAlias()).thenReturn(Optional.empty());
+        when(issuerKeyPairRepository.findSigningKeyAlias(DataspaceIssuerProvisioningServiceImpl.ISSUER_PARTICIPANT_ID))
+                .thenReturn(Optional.empty());
 
         assertThat(guard.signingKeySecretPresent()).isFalse();
         verifyNoInteractions(budgetZeroVaultClient);
@@ -63,7 +65,8 @@ class IssuerKeyGuardImplTest {
 
     @Test
     void answersNoWhenSigningKeySecretIsAbsent() {
-        when(keyPairReader.findSigningKeyAlias()).thenReturn(Optional.of("issuer-key"));
+        when(issuerKeyPairRepository.findSigningKeyAlias(DataspaceIssuerProvisioningServiceImpl.ISSUER_PARTICIPANT_ID))
+                .thenReturn(Optional.of("issuer-key"));
         when(budgetZeroVaultClient.dsIssuerServiceKeypairSecretExists("issuer-key")).thenReturn(false);
 
         assertThat(guard.signingKeySecretPresent()).isFalse();
@@ -71,7 +74,8 @@ class IssuerKeyGuardImplTest {
 
     @Test
     void answersYesWhenSigningKeySecretExists() {
-        when(keyPairReader.findSigningKeyAlias()).thenReturn(Optional.of("issuer-key"));
+        when(issuerKeyPairRepository.findSigningKeyAlias(DataspaceIssuerProvisioningServiceImpl.ISSUER_PARTICIPANT_ID))
+                .thenReturn(Optional.of("issuer-key"));
         when(budgetZeroVaultClient.dsIssuerServiceKeypairSecretExists("issuer-key")).thenReturn(true);
 
         assertThat(guard.signingKeySecretPresent()).isTrue();
@@ -79,7 +83,8 @@ class IssuerKeyGuardImplTest {
 
     @Test
     void readsTheSecretThroughTheZeroRetryBudgetVaultClient() {
-        when(keyPairReader.findSigningKeyAlias()).thenReturn(Optional.of("issuer-key"));
+        when(issuerKeyPairRepository.findSigningKeyAlias(DataspaceIssuerProvisioningServiceImpl.ISSUER_PARTICIPANT_ID))
+                .thenReturn(Optional.of("issuer-key"));
         when(budgetZeroVaultClient.dsIssuerServiceKeypairSecretExists("issuer-key")).thenReturn(true);
 
         guard.signingKeySecretPresent();
