@@ -54,6 +54,7 @@ import static ee.ria.xroad.common.crypto.identifier.SignAlgorithm.SHA256_WITH_EC
 import static ee.ria.xroad.common.crypto.identifier.SignAlgorithm.SHA256_WITH_RSA;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.fail;
 import static org.awaitility.Awaitility.await;
 import static org.niis.xroad.common.properties.NodeProperties.NodeType.PRIMARY;
 
@@ -69,6 +70,7 @@ import static org.niis.xroad.common.properties.NodeProperties.NodeType.PRIMARY;
 abstract class AbstractSignerIntTest {
 
     private static final int HTTP_OK = 200;
+    private static final String ACCESS_DENIED_CODE = "signer.access_denied";
     private static final Duration TOKEN_ACTIVE_TIMEOUT = Duration.ofSeconds(60);
     private static final Duration TOKEN_ACTIVE_POLL_INTERVAL = Duration.ofMillis(500);
 
@@ -157,7 +159,7 @@ abstract class AbstractSignerIntTest {
         return tokenInfoByFriendlyName(friendlyName, nodeType).getKeyInfo().stream()
                 .filter(keyInfo -> keyName.equals(keyInfo.getFriendlyName()))
                 .findFirst()
-                .orElseThrow();
+                .orElseGet(() -> fail("Key '%s' not found in token '%s' on %s node".formatted(keyName, friendlyName, nodeType)));
     }
 
     protected static ClientId.Conf clientId(String client) {
@@ -188,6 +190,13 @@ abstract class AbstractSignerIntTest {
         assertThatThrownBy(callable)
                 .isExactlyInstanceOf(XrdRuntimeException.class)
                 .hasMessageContaining("signer.access_denied: Write operations are not allowed on secondary node");
+    }
+
+    protected static void assertAccessDeniedExactly(ThrowableAssert.ThrowingCallable callable) {
+        assertThatThrownBy(callable)
+                .isExactlyInstanceOf(XrdRuntimeException.class)
+                .isInstanceOfSatisfying(XrdRuntimeException.class,
+                        e -> assertThat(e.getCode()).isEqualTo(ACCESS_DENIED_CODE));
     }
 
     /**

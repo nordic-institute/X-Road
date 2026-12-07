@@ -29,6 +29,7 @@ package org.niis.xroad.signer.core.tokenmanager.token;
 
 import ee.ria.xroad.common.crypto.KeyManagers;
 
+import org.assertj.core.api.ThrowableAssert;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -50,16 +51,19 @@ import uk.org.webcompere.systemstubs.jupiter.SystemStubsExtension;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.niis.xroad.common.core.exception.ErrorCode.ACCESS_DENIED;
 import static org.niis.xroad.common.properties.NodeProperties.NODE_TYPE_ENV_VARIABLE;
+import static org.niis.xroad.signer.core.util.ExceptionHelper.writeNotAvailable;
 
 @ExtendWith(SystemStubsExtension.class)
 class HardwareTokenWorkerFactoryTest {
 
     private static final String TOKEN_ID = "token-id";
     private static final String KEY_ID = "key-id";
+    private static final String SECONDARY_NODE = "secondary";
 
     @SystemStub
     private final EnvironmentVariables variables = new EnvironmentVariables();
@@ -70,38 +74,40 @@ class HardwareTokenWorkerFactoryTest {
     private final TokenLookup tokenLookup = mock(TokenLookup.class);
     private final TokenInfo tokenInfo = mock(TokenInfo.class);
     private final TokenDefinition tokenDefinition = mock(TokenDefinition.class);
+    private final SignerHwTokenAddonProperties addonProperties = mock(SignerHwTokenAddonProperties.class);
+    private final KeyManagers keyManagers = mock(KeyManagers.class);
+    private final KeyPairHelpers keyPairHelpers = mock(KeyPairHelpers.class);
+    private final TokenPinStoreProvider tokenPinStoreProvider = mock(TokenPinStoreProvider.class);
 
     private final HardwareTokenWorkerFactory factory = new HardwareTokenWorkerFactory(
-            mock(SignerHwTokenAddonProperties.class), certManager, tokenManager, keyManager, tokenLookup,
-            mock(KeyManagers.class), mock(KeyPairHelpers.class));
+            addonProperties, certManager, tokenManager, keyManager, tokenLookup, keyManagers, keyPairHelpers);
 
     private HardwareTokenWorkerFactory.HardwareTokenWorker tokenWorker;
 
     @BeforeEach
     void beforeEach() {
+        variables.remove(NODE_TYPE_ENV_VARIABLE);
         when(tokenInfo.getId()).thenReturn(TOKEN_ID);
-        tokenWorker = factory.create(tokenInfo, tokenDefinition, mock(TokenPinStoreProvider.class));
+        tokenWorker = factory.create(tokenInfo, tokenDefinition, tokenPinStoreProvider);
     }
 
     @Test
     void generateKeyOnSecondaryNodeIsRefusedBeforeTheDeviceIsUsed() {
-        variables.set(NODE_TYPE_ENV_VARIABLE, "secondary");
+        variables.set(NODE_TYPE_ENV_VARIABLE, SECONDARY_NODE);
         var request = generateKeyRequest();
 
-        assertThatThrownBy(() -> tokenWorker.handleGenerateKey(request))
-                .isInstanceOfSatisfying(XrdRuntimeException.class, e -> assertThat(e.isCausedBy(ACCESS_DENIED)).isTrue());
+        assertWriteRefused(() -> tokenWorker.handleGenerateKey(request));
 
-        verifyNoInteractions(keyManager, certManager, tokenLookup);
+        verifyNoInteractions(keyManager, certManager, tokenLookup, tokenDefinition);
     }
 
     @Test
     void deleteKeyOnSecondaryNodeIsRefusedBeforeTheDeviceIsUsed() {
-        variables.set(NODE_TYPE_ENV_VARIABLE, "secondary");
+        variables.set(NODE_TYPE_ENV_VARIABLE, SECONDARY_NODE);
 
-        assertThatThrownBy(() -> tokenWorker.handleDeleteKey(KEY_ID))
-                .isInstanceOfSatisfying(XrdRuntimeException.class, e -> assertThat(e.isCausedBy(ACCESS_DENIED)).isTrue());
+        assertWriteRefused(() -> tokenWorker.handleDeleteKey(KEY_ID));
 
-        verifyNoInteractions(keyManager, certManager, tokenLookup);
+        verifyNoInteractions(keyManager, certManager, tokenLookup, tokenDefinition);
     }
 
     @Test
@@ -111,6 +117,15 @@ class HardwareTokenWorkerFactoryTest {
 
         assertThatThrownBy(() -> tokenWorker.handleGenerateKey(request))
                 .isInstanceOfSatisfying(XrdRuntimeException.class, e -> assertThat(e.isCausedBy(ACCESS_DENIED)).isFalse());
+
+        verify(tokenDefinition).readOnly();
+    }
+
+    private static void assertWriteRefused(ThrowableAssert.ThrowingCallable callable) {
+        assertThatThrownBy(callable)
+                .isExactlyInstanceOf(XrdRuntimeException.class)
+                .isInstanceOfSatisfying(XrdRuntimeException.class,
+                        e -> assertThat(e.getCode()).isEqualTo(writeNotAvailable().getCode()));
     }
 
     private static GenerateKeyReq generateKeyRequest() {
