@@ -35,6 +35,7 @@ get_properties_files() {
 
 load_or_generate_credentials() {
   local suffix="$1"
+  stored_password=""
 
   if [ -f /etc/openbao/xroad-openbao.env ] && [ -s /etc/openbao/xroad-openbao.env ]; then
     echo "Found existing /etc/openbao/xroad-openbao.env, attempting to load credentials"
@@ -53,6 +54,7 @@ load_or_generate_credentials() {
       db_conn_user="${BAO_PG_USER}"
       db_user=${db_conn_user%%@*}
       db_password="${BAO_PG_PASSWORD}"
+      stored_password="${BAO_PG_PASSWORD}"
       db_addr="${BAO_PG_HOST}"
       db_port="${BAO_PG_PORT}"
       db_database="${BAO_PG_DATABASE}"
@@ -138,6 +140,8 @@ create_database_if_needed() {
     return 0
   fi
 
+  refuse_existing_database "$db_user" "$db_database" /etc/openbao/xroad-openbao.env "$stored_password" || exit 1
+
   run_db_bootstrap \
     db_name="$db_database" \
     admin_role="$db_user" \
@@ -149,6 +153,7 @@ create_database_if_needed() {
     hstore=off \
     single_role=on ||
     die "Creating database '${db_database}' on '${db_host}' failed, please check database availability and configuration"
+  bootstrap_ran=true
 }
 
 # Group xroad read is required, not incidental: the backup driver runs as the
@@ -231,8 +236,12 @@ setup_database() {
     check_pg_version "$check_psql"
     check_db_writable "$check_psql" "${db_addr}:${db_port}"
   fi
+  bootstrap_ran=false
   create_database_if_needed "$db_host" "$role_login" "$db_master_user"
   create_env_file_if_needed
+  if [ "$bootstrap_ran" = true ]; then
+    check_runtime_login "$db_user" /etc/openbao/xroad-openbao.env || exit 1
+  fi
 }
 
 setup_database "$1" "$central_server"

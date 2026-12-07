@@ -1570,6 +1570,12 @@ psql_count() {
 psql_login() {
   docker exec -e "PGPASSWORD=$2" "${CONTAINER}" bash -c 'psql -h "$(hostname -i)" -U "$1" -d "$2" -qtA -c "SELECT current_user"' _ "$1" "$3" 2>/dev/null
 }
+# require_loopback_password: the postgres image trusts every connection from 127.0.0.1, which accepts any role password.
+# Makes the server check the password on that address too.
+require_loopback_password() {
+  docker exec -u postgres "${CONTAINER}" sh -c \
+    'sed -i "s#^\\(host .* 127.0.0.1/32 *\\)trust#\\1scram-sha-256#" "${PGDATA}/pg_hba.conf" && pg_ctl reload -D "${PGDATA}" >/dev/null' || exit 1
+}
 set_psql_mode() {
   if [[ "$1" == remote ]]; then
     printf 'postgres.connection.password=%s\n' "${PG_PASSWORD}" | docker exec -i "${CONTAINER}" sh -c 'cat > /etc/xroad.properties'
@@ -1611,6 +1617,14 @@ psql_invocations() { in_container cat "${PSQL_INVOCATIONS_FILE}"; }
 cmdlines_contain() { in_container grep -qF -- "$1" "${PSQL_CMDLINES_FILE}"; }
 cmdlines_lack() { ! in_container grep -qF -- "$1" "${PSQL_CMDLINES_FILE}"; }
 cmdlines_match() { in_container grep -qE -- "$1" "${PSQL_CMDLINES_FILE}"; }
+
+# check_role_login_refused DESCRIPTION ROLE: the last init run stopped with exit 1 and a message that names the role
+# and the env file.
+check_role_login_refused() {
+  check_eq "$1: exit 1" 1 "${RC}"
+  check "$1: the message names the role" grep -qF "database role '$2' failed" "${ERR_FILE}"
+  check "$1: the message names the env file" grep -qF "${ENV_FILE}" "${ERR_FILE}"
+}
 
 # check_psql_password_not_in_arguments DESCRIPTION PASSWORD: the last init run sampled the argument lists of all
 # processes when psql started. The sample holds the bootstrap psql run, the only psql call that takes no -c and
@@ -1748,6 +1762,7 @@ SHIM
 PSQL_ROLE_CALLS_FILE="/tmp/psql-role-calls"
 ROLE_LOGIN_OK_FILE="/tmp/stub-role-login-ok"
 ROLE_LOGIN_LATE_FILE="/tmp/stub-role-login-late"
+ROLE_LOGIN_AFTER_BOOTSTRAP_FILE="/tmp/stub-role-login-after-bootstrap"
 PSQL_ROLE_INPUT_FILE="/tmp/psql-role-input"
 # role_check_calls USER: the version and write checks the stub answered as USER.
 role_check_calls() { in_container sh -c "grep -c \"^$1 .*\\(server_version_num\\|transaction_read_only\\)\" ${PSQL_ROLE_CALLS_FILE} || true"; }
@@ -1760,7 +1775,9 @@ scenario_central_server_check_role() {
 echo "${PGUSER:-none} $*" >>/tmp/psql-role-calls
 case "$*" in
   *'\q'*)
-    [ -e /tmp/stub-role-login-ok ] && [ "${PGUSER}" = openbao ] || exit 1
+    [ "${PGUSER}" = openbao ] || exit 1
+    if [ -e /tmp/stub-role-login-after-bootstrap ] && grep -q 'CREATE DATABASE' /tmp/psql-role-input; then exit 0; fi
+    [ -e /tmp/stub-role-login-ok ] || exit 1
     if [ -e /tmp/stub-role-login-late ] && [ "$(grep -cF '\q' /tmp/psql-role-calls)" -le 1 ]; then exit 1; fi
     exit 0 ;;
   *server_version_num*) echo 180000; exit 0 ;;
@@ -1788,14 +1805,20 @@ SHIM
   check "working role, read-only for the role: the message says the database does not accept writes" grep -qF "The database at '${address}' does not accept writes" "${ERR_FILE}"
   check_eq "working role, read-only for the role: the master user runs no check" 0 "$(role_check_calls postgres)"
 
-  in_container sh -c "rm -f ${ROLE_LOGIN_OK_FILE} /tmp/stub-read-only-*; : > ${PSQL_ROLE_CALLS_FILE}; touch /tmp/stub-read-only-openbao"
+  in_container sh -c "rm -f ${ROLE_LOGIN_OK_FILE} /tmp/stub-read-only-*; : > ${PSQL_ROLE_CALLS_FILE}; : > ${PSQL_ROLE_INPUT_FILE}; touch ${ROLE_LOGIN_AFTER_BOOTSTRAP_FILE} /tmp/stub-read-only-openbao"
   run_in_container -- bash "${INIT_DB_SCRIPT}" --central-server "${address}"
   check_eq "role login fails, writable for the master user: exit 0" 0 "${RC}"
   check "role login fails: the write check passes" grep -qF "Database at '${address}' accepts writes" "${ERR_FILE}"
   check_ne "role login fails: the checks run as the master user" 0 "$(role_check_calls postgres)"
   check_eq "role login fails: the OpenBao role runs no check" 0 "$(role_check_calls openbao)"
 
-  in_container sh -c "rm -f ${ROLE_LOGIN_LATE_FILE} /tmp/stub-read-only-*; : > ${PSQL_ROLE_CALLS_FILE}; : > ${PSQL_ROLE_INPUT_FILE}; touch ${ROLE_LOGIN_OK_FILE} ${ROLE_LOGIN_LATE_FILE}"
+  in_container sh -c "rm -f ${ROLE_LOGIN_AFTER_BOOTSTRAP_FILE} /tmp/stub-read-only-*; : > ${PSQL_ROLE_CALLS_FILE}; : > ${PSQL_ROLE_INPUT_FILE}; touch /tmp/stub-read-only-openbao"
+  run_in_container -- bash "${INIT_DB_SCRIPT}" --central-server "${address}"
+  check_eq "role login fails after the bootstrap: exit 1" 1 "${RC}"
+  check "role login fails after the bootstrap: the message names the role" grep -qF "database role 'openbao' failed after database setup" "${ERR_FILE}"
+  check "role login fails after the bootstrap: the message names the env file" grep -qF "differs from the one in ${ENV_FILE}" "${ERR_FILE}"
+
+  in_container sh -c "rm -f ${ROLE_LOGIN_AFTER_BOOTSTRAP_FILE} ${ROLE_LOGIN_LATE_FILE} /tmp/stub-read-only-*; : > ${PSQL_ROLE_CALLS_FILE}; : > ${PSQL_ROLE_INPUT_FILE}; touch ${ROLE_LOGIN_OK_FILE} ${ROLE_LOGIN_LATE_FILE}"
   write_psql_env_file openbao role-pw-for-test 127.0.0.1 5432 openbao openbao
   run_in_container -- bash "${INIT_DB_SCRIPT}" --central-server "${address}"
   check_eq "first role login fails, a later one works: exit 0" 0 "${RC}"
@@ -1803,13 +1826,13 @@ SHIM
   check "first role login fails, a later one works: the existing database is kept" grep -qF "Database and user exists, skipping database creation." "${OUT_FILE}"
   check_eq "first role login fails, a later one works: no CREATE DATABASE is sent" 0 "$(in_container sh -c "grep -c 'CREATE DATABASE' ${PSQL_ROLE_INPUT_FILE} || true")"
 
-  in_container sh -c "rm -f ${ENV_FILE} /etc/xroad/db.properties ${ROLE_LOGIN_OK_FILE} ${ROLE_LOGIN_LATE_FILE} /tmp/stub-read-only-*; : > ${PSQL_ROLE_CALLS_FILE}; touch /tmp/stub-read-only-openbao"
+  in_container sh -c "rm -f ${ENV_FILE} /etc/xroad/db.properties ${ROLE_LOGIN_OK_FILE} ${ROLE_LOGIN_LATE_FILE} /tmp/stub-read-only-*; : > ${PSQL_ROLE_CALLS_FILE}; : > ${PSQL_ROLE_INPUT_FILE}; touch ${ROLE_LOGIN_AFTER_BOOTSTRAP_FILE} /tmp/stub-read-only-openbao"
   run_in_container -- bash "${INIT_DB_SCRIPT}" --central-server "${address}"
   check_eq "fresh install, writable for the master user: exit 0" 0 "${RC}"
   check_ne "fresh install: the checks run as the master user" 0 "$(role_check_calls postgres)"
   check "fresh install: the OpenBao environment file is written" in_container test -s "${ENV_FILE}"
 
-  in_container sh -c "rm -f ${ENV_FILE} /etc/xroad/db.properties /tmp/stub-read-only-*; touch /tmp/stub-read-only-postgres"
+  in_container sh -c "rm -f ${ENV_FILE} /etc/xroad/db.properties ${ROLE_LOGIN_AFTER_BOOTSTRAP_FILE} /tmp/stub-read-only-*; touch /tmp/stub-read-only-postgres"
   run_in_container -- bash "${INIT_DB_SCRIPT}" --central-server "${address}"
   check_eq "fresh install, read-only for the master user: exit 1" 1 "${RC}"
   check "fresh install, read-only for the master user: the message says the database does not accept writes" grep -qF "The database at '${address}' does not accept writes" "${ERR_FILE}"
@@ -1970,6 +1993,7 @@ scenario_psql_values_not_executed() {
   in_container sh -c 'getent group xroad >/dev/null || groupadd xroad; id openbao >/dev/null 2>&1 || useradd -g xroad openbao'
   install_crudini_shim
   install_psql_shim
+  require_loopback_password
 
   clear_hostile_markers
   psql_admin >/dev/null <<<'\! touch /tmp/hostile-marker-psql-baseline'
@@ -2005,10 +2029,14 @@ scenario_psql_values_not_executed() {
 
     psql_reset
     psql_admin >/dev/null <<<"CREATE ROLE ${generated_user} LOGIN PASSWORD 'unrelated'"
+    clear_psql_shim_logs
     run_in_container -- bash "${INIT_DB_SCRIPT}"
-    check "${mode} mode, existing role: exit 0" test "${RC}" -eq 0
-    check_eq "${mode} mode, existing role: the database is created" 1 "$(psql_count database openbao)"
-    check_eq "${mode} mode, existing role: the schema is created" 1 "$(psql_count schema openbao openbao)"
+    check_role_login_refused "${mode} mode, existing role with another password" "${generated_user}"
+    check_eq "${mode} mode, existing role with another password: the role keeps its password" "${generated_user}" \
+      "$(psql_login "${generated_user}" unrelated openbao)"
+    check_eq "${mode} mode, existing role with another password: the stored password is refused" "" \
+      "$(psql_login "${generated_user}" "${generated_password}" openbao)"
+    check_psql_password_not_in_arguments "${mode} mode, existing role with another password" "${generated_password}"
 
     check_psql_hostile_case "${mode}" password-quotes openbao "${normal_password}" 5432 openbao openbao 0
     marker="/tmp/hostile-marker-psql-${mode}-password"
@@ -2097,7 +2125,7 @@ admin_query() {
 
 scenario_psql_admin_without_postgres_role() {
   log_info "Scenario: the OpenBao database setup runs as the configured database admin user, on a server without a postgres role"
-  local admin admin_password description bao_role=""
+  local admin admin_password description old_password bao_role=""
   CONTAINER="${ADMIN_PSQL_CONTAINER}"
   docker rm -f "${CONTAINER}" >/dev/null 2>&1
   docker run -d --name "${CONTAINER}" -e "POSTGRES_USER=${ADMIN_SUPERUSER}" -e "POSTGRES_PASSWORD=${PG_PASSWORD}" \
@@ -2110,6 +2138,7 @@ scenario_psql_admin_without_postgres_role() {
   in_container mkdir -p /etc/openbao /etc/xroad
   in_container sh -c 'getent group xroad >/dev/null || groupadd xroad; id openbao >/dev/null 2>&1 || useradd -g xroad openbao'
   install_crudini_shim
+  require_loopback_password
   psql_as_admin "${ADMIN_SUPERUSER}" -d postgres -v ON_ERROR_STOP=1 >/dev/null \
     <<<"CREATE ROLE ${ADMIN_LIMITED} LOGIN PASSWORD '${ADMIN_LIMITED_PASSWORD}' CREATEDB CREATEROLE"
   check_eq "server setup: the server has no postgres role" 0 "$(admin_query "SELECT count(*) FROM pg_roles WHERE rolname = 'postgres'")"
@@ -2144,11 +2173,16 @@ scenario_psql_admin_without_postgres_role() {
     run_in_container -- bash "${INIT_DB_SCRIPT}"
     check_eq "${description}, second run: exit 0" 0 "${RC}"
     check "${description}, second run: the existing database and user are kept" grep -qF "Database and user exists" "${OUT_FILE}"
+    old_password="$(env_file_value BAO_PG_PASSWORD)"
     in_container rm -f "${ENV_FILE}"
     run_in_container -- bash "${INIT_DB_SCRIPT}"
-    check_eq "${description}, rerun on a finished setup without the env file: exit 0" 0 "${RC}"
+    check_role_login_refused "${description}, rerun on a finished setup without the env file" "${bao_role}"
     check_eq "${description}, rerun on a finished setup without the env file: the schema still belongs to the role" "${bao_role}" \
       "$(admin_query "SELECT schema_owner FROM information_schema.schemata WHERE schema_name = 'openbao'" openbao)"
+    check_eq "${description}, rerun on a finished setup without the env file: the role keeps its password" "${bao_role}" \
+      "$(psql_login "${bao_role}" "${old_password}" openbao)"
+    check_eq "${description}, rerun on a finished setup without the env file: the generated password is refused" "" \
+      "$(psql_login "${bao_role}" "$(env_file_value BAO_PG_PASSWORD)" openbao)"
 
     psql_admin_reset
     in_container rm -f "${ENV_FILE}"
@@ -2164,10 +2198,21 @@ scenario_psql_admin_without_postgres_role() {
     in_container rm -f "${ENV_FILE}"
     psql_as_admin "${admin}" -d postgres -v ON_ERROR_STOP=1 >/dev/null <<<"CREATE ROLE openbao LOGIN PASSWORD 'unrelated-pw-3e9'"
     run_in_container -- bash "${INIT_DB_SCRIPT}"
-    check_eq "${description}, existing role: exit 0" 0 "${RC}"
-    check_eq "${description}, existing role: the schema belongs to the role" openbao \
+    check_role_login_refused "${description}, existing role with another password" openbao
+    check_eq "${description}, existing role with another password: the schema belongs to the role" openbao \
       "$(admin_query "SELECT schema_owner FROM information_schema.schemata WHERE schema_name = 'openbao'" openbao)"
-    check_eq "${description}, existing role: the role keeps its password" openbao "$(psql_login openbao unrelated-pw-3e9 openbao)"
+    check_eq "${description}, existing role with another password: the role keeps its password" openbao "$(psql_login openbao unrelated-pw-3e9 openbao)"
+
+    psql_admin_reset
+    psql_as_admin "${admin}" -d postgres -v ON_ERROR_STOP=1 >/dev/null <<<"CREATE ROLE openbao LOGIN PASSWORD 'unrelated-pw-3e9'"
+    psql_as_admin "${admin}" -d postgres -v ON_ERROR_STOP=1 >/dev/null <<<"CREATE DATABASE openbao"
+    write_psql_env_file openbao stored-pw-8d4 127.0.0.1 5432 openbao openbao
+    run_in_container -- bash "${INIT_DB_SCRIPT}"
+    check_role_login_refused "${description}, stored password, existing database and role with another password" openbao
+    check "${description}, stored password, existing database: the message says nothing was changed" grep -qF "Database 'openbao' already exists" "${ERR_FILE}"
+    check_eq "${description}, stored password, existing database: the schema is not created" 0 \
+      "$(admin_query "SELECT count(*) FROM information_schema.schemata WHERE schema_name = 'openbao'" openbao)"
+    check_eq "${description}, stored password, existing database: the role keeps its password" openbao "$(psql_login openbao unrelated-pw-3e9 openbao)"
   done
   CONTAINER="${NODE1_CONTAINER}"
 }
