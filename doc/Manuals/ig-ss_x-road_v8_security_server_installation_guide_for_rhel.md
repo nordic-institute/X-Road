@@ -468,7 +468,7 @@ The X-Road installer script is a second way to install the Security Server. It a
 
 The installer does these steps:
 
-* sets the operating system locale and installs EPEL, `dnf-plugins-core`, `crudini` and the other tools that it needs;
+* sets the operating system locale and installs the English language pack `glibc-langpack-en`, EPEL, `dnf-plugins-core`, `crudini` and the other tools that it needs;
 * adds the X-Road and OpenBao package repositories;
 * creates the X-Road system administrator user, installs the Security Server package and stores the TLS names, the DID and DSP ports and the message log setting;
 * asks if it must start `xroad-proxy`.
@@ -480,8 +480,6 @@ The installer supports the platforms in section [2.1](#21-prerequisites-to-insta
 Do these steps before you run the installer. The installer does not do them.
 
 * Install Java 25 and make it the default Java, as described in section [2.4 Preparing OS](#24-preparing-os). The installer stops if the default Java is not version 25.
-
-* Install the English language pack `glibc-langpack-en`, as described in section [2.4 Preparing OS](#24-preparing-os). The installer sets the locale, but it does not install the language pack.
 
 * Only on RHEL 9: enable the `postgresql:16` module stream, as described in section [2.6.1 Local Database Setup](#261-local-database-setup). The installer installs PostgreSQL itself, so it needs no other step from that section.
 

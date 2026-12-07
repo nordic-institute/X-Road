@@ -114,7 +114,7 @@ setup_prerequisites_rhel() {
   log_message "Checking required packages..."
   local packages_to_install=()
 
-  for pkg in dnf-plugins-core crudini bc newt python3-pyyaml; do
+  for pkg in dnf-plugins-core crudini bc newt python3-pyyaml glibc-langpack-en; do
     if rpm -q "$pkg" >/dev/null 2>&1; then
       log_info "$pkg already installed"
     else
