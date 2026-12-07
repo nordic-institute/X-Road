@@ -110,6 +110,18 @@ public interface IdentityHubProvisioningClient {
                                                              String credentialDefinitionId, String format);
 
     /**
+     * Asks the hub to ensure the membership credential of one participant context for a member. The hub submits
+     * at most one request, and only when one is due.
+     *
+     * @param memberId the member the credential is for, in the form {@code DEV/COM/222}
+     * @return the status the hub reports; {@code MEMBERSHIP_CREDENTIAL_STATUS_UNKNOWN} when the hub cannot read its
+     *         stores and for an unspecified or unrecognized value
+     */
+    MembershipCredentialStatus ensureMembershipCredential(String participantContextId, String memberId,
+                                                          Collection<String> issuerDids, String credentialDefinitionId,
+                                                          String credentialType, String format);
+
+    /**
      * Returns the DID of the participant context with the given id, or empty if no such context
      * exists in IdentityHub.
      */

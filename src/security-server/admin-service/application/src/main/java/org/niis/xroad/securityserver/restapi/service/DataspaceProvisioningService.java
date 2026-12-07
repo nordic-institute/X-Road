@@ -84,10 +84,9 @@ import static org.niis.xroad.common.core.exception.ErrorCode.VALIDATION_ERROR;
  *       binding row, so SYSTEM provisioning waits for its binding too. This service
  *       never writes rows — {@link DataspaceParticipantBindingService} is the only writer. Reports whether it is safe to issue a membership
  *       credential for this context in the same tick — see the method's own Javadoc for the SYSTEM re-anchor case.</li>
- *   <li>{@link #ensureMembershipCredential(ParticipantContext)} — leaves an active
- *       (PENDING or ISSUED) request alone or submits a new one into the next available slot, in a single
- *       slot scan; advances past slots in terminal ERROR. While the hosting Security Server identity is not
- *       known (for SYSTEM, no owner yet), returns {@code UNKNOWN} without scanning or submitting — see {@link #holderPidBase}.
+ *   <li>{@link #ensureMembershipCredential(ParticipantContext)} — asks the identity hub to ensure the credential
+ *       of the context's own member. While the hosting Security Server identity is not known (for SYSTEM, no
+ *       owner yet), returns {@code UNKNOWN} without calling the hub.
  *       Fails with {@code GLOBAL_CONF_OUTDATED} while the globalconf is expired, submitting nothing.</li>
  *   <li>{@link #readContextStatus(ParticipantContext)} — the snapshot the provisioning worker decides from: the
  *       context, identity and credential status, where the credential status is the one the identity hub reports.</li>
@@ -99,15 +98,11 @@ import static org.niis.xroad.common.core.exception.ErrorCode.VALIDATION_ERROR;
  *       convergence marker.</li>
  * </ul>
  *
- * <p>Slot semantics: each participant holds up to {@code maxHolderPidSlots} sequentially named holder-request
- * ids. A slot in terminal ERROR is skipped and the next slot is used on the following submit; a slot in
- * PENDING is reused; a slot in ISSUED is the terminal success state. All 20 slots exhausted in ERROR logs a
- * warning and returns without submitting. The slots are read by the request path only; the status reads
- * ask the identity hub for the credential status. The slot namespace itself carries the hosting Security Server
- * identity — see {@link #holderPidBase}.</p>
- *
- * <p>The identity hub reports raw EDC {@code HolderRequestState} names, which have no PENDING value:
- * CREATED, REQUESTING and REQUESTED all denote a request in flight and map to {@link CredentialStatus#PENDING}.</p>
+ * <p>The identity hub decides whether a credential request is due, and reports one status value for the
+ * credential of a participant context for a member; {@link #ensureMembershipCredential(ParticipantContext)} and the
+ * status reads both return it. Some answers need no identity hub call: {@code ABSENT} from the ensure call while
+ * no issuer DID is distributed, {@code ABSENT} from a status read while the context does not exist, and
+ * {@code UNKNOWN} while the owner is not known.</p>
  */
 @Slf4j
 @Service
@@ -213,7 +208,6 @@ public class DataspaceProvisioningService {
     ) {
     }
 
-    private static final String HOLDER_PID_BASE = "xroad-membership-credential-request";
     private static final String CREDENTIAL_FORMAT = "VC1_0_JWT";
     private static final String CREDENTIAL_TYPE = "XRoadMembershipCredential";
     private static final ParticipantIdentity UNREADABLE_IDENTITY = new ParticipantIdentity(IdentityStatus.UNKNOWN, null);
@@ -244,9 +238,8 @@ public class DataspaceProvisioningService {
      *         while the identity hub host is unknown, see {@link IdentityHubHostResolver}. Otherwise
      *         {@code true} for MEMBER. For SYSTEM, {@code false} then means
      *         an owner change is in progress and the hub has not yet confirmed the stored member id
-     *         was re-anchored to the new owner — issuing now would submit a credential into the new
-     *         owner's holder-pid slot while the hub still builds the membership claim from the old
-     *         member id, a mismatch that a later tick's slot scan can no longer detect or correct.
+     *         was re-anchored to the new owner — issuing now would request a credential for the new
+     *         owner while the hub still builds the membership claim from the old member id.
      *         The caller must skip the credential pass for this context and retry on the next tick;
      *         an older hub that never sets the re-anchor ack always reports {@code false} here, so
      *         SYSTEM credential issuance stays deferred until the hub is upgraded.
@@ -341,103 +334,38 @@ public class DataspaceProvisioningService {
     }
 
     /**
-     * Ensures an active membership credential request exists for the given participant context,
-     * in a single holder-pid slot scan: a slot reporting any state other than terminal ERROR is
-     * left alone, a new request is submitted into the first free slot otherwise. Advances past
-     * slots in terminal ERROR state only. Returns immediately — does not poll for the outcome.
-     *
-     * <p>For a {@link ParticipantKind#SYSTEM} context the slot namespace carries the current
-     * owner ({@link #holderPidBase}): an owner change makes the scan land on an empty slot, so a fresh
-     * credential is issued on the new owner. The stale credential, parked under the previous owner's
-     * slot namespace, is left untouched and expires on its own — no revocation.
+     * Asks the identity hub to ensure the membership credential of the given participant context for its own
+     * member: the hosted member for a {@link ParticipantKind#MEMBER} context, the current owner for
+     * {@link ParticipantKind#SYSTEM}. The hub submits at most one request, and only when one is due. Returns
+     * immediately — does not poll for the outcome.
      *
      * @param context the participant context whose credential to ensure
-     * @return {@code ISSUED} for a request in the terminal ISSUED state, whatever the state of its credential,
-     *         {@code PENDING} when a request is active or was just submitted, {@code UNKNOWN} for an unrecognized hub state,
-     *         {@code ERROR} when all slots are exhausted, {@code ABSENT} when the instance has no
-     *         distributed issuer trust anchor — no request is submitted
-     * @throws XrdRuntimeException {@code GLOBAL_CONF_OUTDATED} when the globalconf is not usable, at the start of the
-     *         call or again right before a request would be submitted — no request is submitted
+     * @return the status the identity hub reports; {@code ABSENT} when the instance has no distributed issuer
+     *         trust anchor, {@code UNKNOWN} while the owner is not known — in both cases the hub is not called
+     * @throws XrdRuntimeException {@code GLOBAL_CONF_OUTDATED} when the globalconf is not usable — nothing is submitted
      */
     public CredentialStatus ensureMembershipCredential(ParticipantContext context) {
         var trustedIssuerDids = trustedIssuerDids();
         if (trustedIssuerDids.isEmpty()) {
             return CredentialStatus.ABSENT;
         }
-        var holderPidBase = holderPidBase(context);
-        if (holderPidBase.isEmpty()) {
+        if (!ownerKnown(context)) {
             return CredentialStatus.UNKNOWN;
         }
-        var participantId = context.participantId();
-        var ds = adminServiceProperties.getDataspace();
-        var base = holderPidBase.get();
-        for (int slot = 0; slot < ds.getMaxHolderPidSlots(); slot++) {
-            var holderPid = holderPid(base, slot);
-            var state = identityHubClient.getCredentialRequestState(holderPid);
-            if (state == null) {
-                globalConfProvider.verifyValidity();
-                log.info("Data space provisioning: submitting credential request for participant {}", participantId);
-                identityHubClient.requestMembershipCredential(participantId, trustedIssuerDids, holderPid,
-                        ds.getCredentialDefinitionId(), CREDENTIAL_TYPE, CREDENTIAL_FORMAT);
-                return CredentialStatus.PENDING;
-            }
-            var status = requestStatusOf(state);
-            if (status != CredentialStatus.ERROR) {
-                return status;
-            }
-            // ERROR — advance to next slot
-        }
-        log.warn("Data space credential for participant {} exhausted {} holder-pid slots (all in ERROR); no request submitted",
-                participantId, ds.getMaxHolderPidSlots());
-        return CredentialStatus.ERROR;
+        log.debug("Data space provisioning: ensuring credential for participant {}", context.participantId());
+        return credentialStatusOf(identityHubClient.ensureMembershipCredential(context.participantId(),
+                slashForm(context.memberId()), trustedIssuerDids,
+                adminServiceProperties.getDataspace().getCredentialDefinitionId(), CREDENTIAL_TYPE, CREDENTIAL_FORMAT));
     }
 
     /**
-     * The holder-pid slot-base for a participant context, or empty while the hosting Security Server
-     * identity is not known yet:
-     * {@code {participantId}-{ownerCtxId}:{serverCode}-xroad-membership-credential-request}.
-     *
-     * <p>The Issuer Service rejects a request whose holder-pid it has already seen, and several Security
-     * Servers can host the same member, so the hosting Security Server identity is part of the base. The
-     * result is deterministic, so the slot scan finds earlier requests. The server code stays in front of the
-     * constant tail so a server code ending in {@code -N} cannot collide with a slot suffix.
-     *
-     * <p>The SYSTEM identifier is owner-free by design (XRDADR-41), but its credential is issued to the
-     * current owner. Since the identity hub exposes no surface to read a credential's subject directly,
-     * the subject is tracked implicitly: the SYSTEM base carries the owner from the context, so a slot found
-     * active there was necessarily requested for that owner. An owner change derives a different, still
-     * empty namespace — the scan lands on nothing and a fresh credential is issued there, while the one
-     * parked under the previous owner's namespace is left to expire on its own (no revocation). A MEMBER
-     * base carries the owner as the server identity knows it.
-     *
-     * <p>Empty for SYSTEM with no owner known yet: there is no namespace to scan or write to.
+     * Whether the owner of the hosting Security Server is known: for SYSTEM the owner comes from the context,
+     * otherwise from the server identity.
      */
-    private Optional<String> holderPidBase(ParticipantContext context) {
-        return hostingServer(context)
-                .map(hostingServer -> context.participantId() + "-" + hostingServer + "-" + HOLDER_PID_BASE);
-    }
-
-    /**
-     * The owner and server code of the hosting Security Server as {@code {ownerCtxId}:{serverCode}}, or empty
-     * while the owner is not known: for SYSTEM the owner comes from the context, otherwise from the server identity.
-     */
-    private Optional<String> hostingServer(ParticipantContext context) {
-        return ownSecurityServerResolver.identity().serverId().flatMap(serverId -> {
-            var owner = context.kind() == ParticipantKind.SYSTEM ? context.memberId() : serverId.getOwner();
-            if (owner == null) {
-                return Optional.empty();
-            }
-            return Optional.of(ParticipantIdentifierScheme.memberCtxId(owner) + ":" + serverId.getServerCode());
-        });
-    }
-
-    private static CredentialStatus requestStatusOf(String requestState) {
-        return switch (requestState) {
-            case "CREATED", "REQUESTING", "REQUESTED" -> CredentialStatus.PENDING;
-            case "ISSUED" -> CredentialStatus.ISSUED;
-            case "ERROR" -> CredentialStatus.ERROR;
-            default -> CredentialStatus.UNKNOWN;
-        };
+    private boolean ownerKnown(ParticipantContext context) {
+        return ownSecurityServerResolver.identity().serverId()
+                .map(serverId -> context.kind() == ParticipantKind.SYSTEM ? context.memberId() : serverId.getOwner())
+                .isPresent();
     }
 
     /**
@@ -579,7 +507,7 @@ public class DataspaceProvisioningService {
     }
 
     private CredentialStatus readHubCredentialStatus(ParticipantContext context) {
-        if (hostingServer(context).isEmpty()) {
+        if (!ownerKnown(context)) {
             return CredentialStatus.UNKNOWN;
         }
         return credentialStatusOf(identityHubClient.getMembershipCredentialStatus(context.participantId(),
@@ -759,10 +687,6 @@ public class DataspaceProvisioningService {
     private String stsTokenUrl(String identityHubHost) {
         return "https://%s:%d/api/sts/token"
                 .formatted(DidAuthority.canonicalHost(identityHubHost), adminServiceProperties.getDataspace().getIdentityHubStsPort());
-    }
-
-    private String holderPid(String base, int slot) {
-        return slot == 0 ? base : base + "-" + slot;
     }
 
     private static String slashForm(ClientId id) {

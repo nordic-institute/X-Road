@@ -31,9 +31,11 @@ import jakarta.annotation.Nullable;
 import org.niis.xroad.edc.identityhub.provisioning.proto.CredentialState;
 import org.niis.xroad.edc.identityhub.provisioning.proto.MembershipCredentialStatus;
 
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -49,15 +51,22 @@ import java.util.concurrent.atomic.AtomicInteger;
  */
 final class FakeIdentityHubProvisioningClient implements IdentityHubProvisioningClient {
 
-    private static final String ISSUED = "ISSUED";
+    record EnsureCall(String participantContextId, String memberId, List<String> issuerDids,
+                      String credentialDefinitionId, String credentialType, String format) {
+    }
 
     private record Context(Did did, String privateKeyAlias, int generation) {
+    }
+
+    private record HeldCredential(String memberId, MembershipCredentialStatus status) {
     }
 
     private final Map<String, Context> contexts = new HashMap<>();
     private final Map<String, Map<String, String>> credentialRequests = new HashMap<>();
     private final Map<String, CredentialState> credentialStates = new HashMap<>();
-    private final Map<String, MembershipCredentialStatus> heldCredentials = new HashMap<>();
+    private final Map<String, HeldCredential> heldCredentials = new HashMap<>();
+    private final Map<String, MembershipCredentialStatus> requestPhases = new HashMap<>();
+    private final List<EnsureCall> ensureCalls = new ArrayList<>();
     private final AtomicInteger generationSeq = new AtomicInteger();
     private final AtomicInteger submittedRequests = new AtomicInteger();
 
@@ -83,6 +92,7 @@ final class FakeIdentityHubProvisioningClient implements IdentityHubProvisioning
         }
         contexts.remove(participantContextId);
         heldCredentials.remove(participantContextId);
+        requestPhases.remove(participantContextId);
         var removed = credentialRequests.remove(participantContextId);
         if (removed != null) {
             credentialStates.keySet().removeAll(removed.keySet());
@@ -95,9 +105,14 @@ final class FakeIdentityHubProvisioningClient implements IdentityHubProvisioning
         if (failRequestCredentialFor.remove(participantContextId)) {
             throw new FakeProvisioningException("identity hub: requestMembershipCredential " + participantContextId);
         }
-        credentialRequests.computeIfAbsent(participantContextId, id -> new HashMap<>()).put(holderPid, "REQUESTED");
-        submittedRequests.incrementAndGet();
+        submit(participantContextId, holderPid);
         return holderPid;
+    }
+
+    private void submit(String participantContextId, String requestId) {
+        credentialRequests.computeIfAbsent(participantContextId, _ -> new HashMap<>()).put(requestId, "REQUESTED");
+        requestPhases.put(participantContextId, MembershipCredentialStatus.MEMBERSHIP_CREDENTIAL_STATUS_PENDING);
+        submittedRequests.incrementAndGet();
     }
 
     @Override
@@ -118,8 +133,27 @@ final class FakeIdentityHubProvisioningClient implements IdentityHubProvisioning
     @Override
     public MembershipCredentialStatus getMembershipCredentialStatus(String participantContextId, String memberId,
                                                                     String credentialDefinitionId, String format) {
-        var held = heldCredentials.get(participantContextId);
-        return held != null ? held : requestPhaseOf(participantContextId);
+        return statusOf(participantContextId, memberId);
+    }
+
+    @Override
+    public MembershipCredentialStatus ensureMembershipCredential(String participantContextId, String memberId,
+                                                                 Collection<String> issuerDids,
+                                                                 String credentialDefinitionId, String credentialType,
+                                                                 String format) {
+        ensureCalls.add(new EnsureCall(participantContextId, memberId, List.copyOf(issuerDids),
+                credentialDefinitionId, credentialType, format));
+        if (failRequestCredentialFor.remove(participantContextId)) {
+            throw new FakeProvisioningException("identity hub: ensureMembershipCredential " + participantContextId);
+        }
+        var status = statusOf(participantContextId, memberId);
+        var due = status == MembershipCredentialStatus.MEMBERSHIP_CREDENTIAL_STATUS_ABSENT
+                || status == MembershipCredentialStatus.MEMBERSHIP_CREDENTIAL_STATUS_ERROR;
+        if (due) {
+            submit(participantContextId, participantContextId + "-request-" + submittedRequests.get());
+            return MembershipCredentialStatus.MEMBERSHIP_CREDENTIAL_STATUS_PENDING;
+        }
+        return status;
     }
 
     @Override
@@ -131,9 +165,8 @@ final class FakeIdentityHubProvisioningClient implements IdentityHubProvisioning
         return contexts.containsKey(participantContextId);
     }
 
-    boolean hasCredentialRequest(String participantContextId, String holderPid) {
-        var requests = credentialRequests.get(participantContextId);
-        return requests != null && requests.containsKey(holderPid);
+    boolean hasCredentialRequest(String participantContextId) {
+        return !credentialRequests.getOrDefault(participantContextId, Map.of()).isEmpty();
     }
 
     /**
@@ -150,20 +183,33 @@ final class FakeIdentityHubProvisioningClient implements IdentityHubProvisioning
         return submittedRequests.get();
     }
 
-    void markCredentialRequestsIssued(String participantContextId) {
-        credentialRequests.computeIfPresent(participantContextId, (_, requests) -> {
-            requests.replaceAll((_, _) -> ISSUED);
-            return requests;
-        });
-        holderPidsOf(participantContextId).forEach(holderPid -> credentialStates.putIfAbsent(holderPid, CredentialState.ISSUED));
-        if (credentialRequests.containsKey(participantContextId)) {
-            heldCredentials.putIfAbsent(participantContextId, MembershipCredentialStatus.MEMBERSHIP_CREDENTIAL_STATUS_ISSUED);
-        }
+    /**
+     * Makes the context hold a credential in the given state for the member of its latest ensure call. The
+     * request that produced it is finished, so the request phase becomes ABSENT.
+     */
+    void setCredentialState(String participantContextId, CredentialState credentialState) {
+        var memberId = ensureCalls.reversed().stream()
+                .filter(call -> call.participantContextId().equals(participantContextId))
+                .map(EnsureCall::memberId)
+                .findFirst()
+                .orElseThrow(() -> new IllegalStateException("no ensure call for " + participantContextId));
+        setCredentialState(participantContextId, memberId, credentialState);
     }
 
-    void setCredentialState(String participantContextId, CredentialState credentialState) {
-        holderPidsOf(participantContextId).forEach(holderPid -> credentialStates.put(holderPid, credentialState));
-        heldCredentials.put(participantContextId, heldStatusOf(credentialState));
+    void setCredentialState(String participantContextId, String memberId, CredentialState credentialState) {
+        credentialRequests.getOrDefault(participantContextId, Map.of()).keySet()
+                .forEach(requestId -> credentialStates.put(requestId, credentialState));
+        heldCredentials.put(participantContextId, new HeldCredential(memberId, heldStatusOf(credentialState)));
+        requestPhases.put(participantContextId, MembershipCredentialStatus.MEMBERSHIP_CREDENTIAL_STATUS_ABSENT);
+    }
+
+    private MembershipCredentialStatus statusOf(String participantContextId, String memberId) {
+        var held = heldCredentials.get(participantContextId);
+        if (held != null && held.memberId().equals(memberId)) {
+            return held.status();
+        }
+        return requestPhases.getOrDefault(participantContextId,
+                MembershipCredentialStatus.MEMBERSHIP_CREDENTIAL_STATUS_ABSENT);
     }
 
     private static MembershipCredentialStatus heldStatusOf(CredentialState credentialState) {
@@ -173,18 +219,6 @@ final class FakeIdentityHubProvisioningClient implements IdentityHubProvisioning
             case REVOKED -> MembershipCredentialStatus.MEMBERSHIP_CREDENTIAL_STATUS_REVOKED;
             default -> MembershipCredentialStatus.MEMBERSHIP_CREDENTIAL_STATUS_UNUSABLE;
         };
-    }
-
-    private MembershipCredentialStatus requestPhaseOf(String participantContextId) {
-        var pending = credentialRequests.getOrDefault(participantContextId, Map.of()).values().stream()
-                .anyMatch(state -> !ISSUED.equals(state));
-        return pending
-                ? MembershipCredentialStatus.MEMBERSHIP_CREDENTIAL_STATUS_PENDING
-                : MembershipCredentialStatus.MEMBERSHIP_CREDENTIAL_STATUS_ABSENT;
-    }
-
-    private Set<String> holderPidsOf(String participantContextId) {
-        return credentialRequests.getOrDefault(participantContextId, Map.of()).keySet();
     }
 
     void failNextCreateContext(String participantContextId) {

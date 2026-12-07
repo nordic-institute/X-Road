@@ -572,7 +572,7 @@ public final class DataspaceParticipantProvisioningWorker implements DataspacePa
                 var newStatus = dataspaceProvisioningService.ensureMembershipCredential(context);
                 var previousStatus = statuses.get(context).requestStatus();
                 if (newStatus != previousStatus) {
-                    log.info("Dataspace provisioning: participant {} credential request {} -> {}",
+                    log.info("Dataspace provisioning: participant {} credential status {} -> {}",
                             context.participantId(), previousStatus, newStatus);
                 }
             } catch (Exception e) {

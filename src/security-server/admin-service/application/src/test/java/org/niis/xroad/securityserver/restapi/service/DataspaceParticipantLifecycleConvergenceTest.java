@@ -113,8 +113,6 @@ class DataspaceParticipantLifecycleConvergenceTest {
     private static final String MEMBER_CTX_ID = ParticipantIdentifierScheme.memberCtxId(MEMBER);
     private static final String OTHER_MEMBER_CTX_ID = ParticipantIdentifierScheme.memberCtxId(OTHER_MEMBER);
     private static final String SYSTEM_CTX_ID = ParticipantIdentifierScheme.SYSTEM_SEGMENT;
-    private static final String CREDENTIAL_HOLDER_PID_SLOT0 = MEMBER_CTX_ID + "-"
-            + ParticipantIdentifierScheme.memberCtxId(OWNER) + ":" + SERVER_CODE + "-xroad-membership-credential-request";
 
     @Mock
     private ClientRepository clientRepository;
@@ -146,7 +144,6 @@ class DataspaceParticipantLifecycleConvergenceTest {
     void setUp() {
         when(dataspace.getIdentityHubUrl()).thenReturn("https://" + IDENTITY_HUB_HOST.split(":")[0]);
         when(dataspace.getCredentialDefinitionId()).thenReturn("xroad-membership-credential-definition");
-        when(dataspace.getMaxHolderPidSlots()).thenReturn(20);
         when(dataspace.getProvisioningBatchSize()).thenReturn(100);
         when(dataspace.getDidPort()).thenReturn(7183);
         when(dataspace.getIdentityHubStsPort()).thenReturn(7184);
@@ -216,13 +213,13 @@ class DataspaceParticipantLifecycleConvergenceTest {
         givenMemberHasRegisteredClient(MEMBER);
         worker.provisionParticipant();
         var firstGeneration = identityHubClient.contextGeneration(MEMBER_CTX_ID).orElseThrow();
-        assertThat(identityHubClient.hasCredentialRequest(MEMBER_CTX_ID, CREDENTIAL_HOLDER_PID_SLOT0)).isTrue();
+        assertThat(identityHubClient.hasCredentialRequest(MEMBER_CTX_ID)).isTrue();
 
         givenMemberHasNoClients();
         bindingTable.decommission(MEMBER);
         worker.provisionParticipant();
         assertThat(bindingTable.hasRow(MEMBER)).isFalse();
-        assertThat(identityHubClient.hasCredentialRequest(MEMBER_CTX_ID, CREDENTIAL_HOLDER_PID_SLOT0)).isFalse();
+        assertThat(identityHubClient.hasCredentialRequest(MEMBER_CTX_ID)).isFalse();
 
         givenMemberHasRegisteredClient(MEMBER);
         worker.provisionParticipant();
@@ -230,7 +227,7 @@ class DataspaceParticipantLifecycleConvergenceTest {
         var secondGeneration = identityHubClient.contextGeneration(MEMBER_CTX_ID).orElseThrow();
         assertThat(secondGeneration).isGreaterThan(firstGeneration);
         assertThat(controlPlaneClient.hasContext(MEMBER_CTX_ID)).isTrue();
-        assertThat(identityHubClient.hasCredentialRequest(MEMBER_CTX_ID, CREDENTIAL_HOLDER_PID_SLOT0)).isTrue();
+        assertThat(identityHubClient.hasCredentialRequest(MEMBER_CTX_ID)).isTrue();
     }
 
     @ParameterizedTest
@@ -245,7 +242,7 @@ class DataspaceParticipantLifecycleConvergenceTest {
         assertThat(identityHubClient.hasContext(MEMBER_CTX_ID)).isTrue();
         assertThat(controlPlaneClient.hasContext(MEMBER_CTX_ID)).isTrue();
         assertThat(controlPlaneClient.hasConfig(MEMBER_CTX_ID)).isTrue();
-        assertThat(identityHubClient.hasCredentialRequest(MEMBER_CTX_ID, CREDENTIAL_HOLDER_PID_SLOT0)).isTrue();
+        assertThat(identityHubClient.hasCredentialRequest(MEMBER_CTX_ID)).isTrue();
     }
 
     @ParameterizedTest

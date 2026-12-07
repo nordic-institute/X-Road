@@ -36,6 +36,7 @@ import org.niis.xroad.common.rpc.client.RpcChannelFactory;
 import org.niis.xroad.edc.identityhub.provisioning.proto.CreateParticipantContextReq;
 import org.niis.xroad.edc.identityhub.provisioning.proto.CredentialState;
 import org.niis.xroad.edc.identityhub.provisioning.proto.DeleteParticipantContextReq;
+import org.niis.xroad.edc.identityhub.provisioning.proto.EnsureMembershipCredentialReq;
 import org.niis.xroad.edc.identityhub.provisioning.proto.GetCredentialRequestStateReq;
 import org.niis.xroad.edc.identityhub.provisioning.proto.GetCredentialStateReq;
 import org.niis.xroad.edc.identityhub.provisioning.proto.GetMembershipCredentialStatusReq;
@@ -155,6 +156,25 @@ public class IdentityHubProvisioningRpcClient extends AbstractRpcClient implemen
                 .setCredentialDefinitionId(credentialDefinitionId)
                 .setFormat(format)
                 .build())).getStatus();
+        return knownOrUnknown(status);
+    }
+
+    public MembershipCredentialStatus ensureMembershipCredential(String participantContextId, String memberId,
+                                                                 Collection<String> issuerDids,
+                                                                 String credentialDefinitionId, String credentialType,
+                                                                 String format) {
+        var status = exec(() -> stub.ensureMembershipCredential(EnsureMembershipCredentialReq.newBuilder()
+                .setParticipantContextId(participantContextId)
+                .setMemberId(memberId)
+                .addAllIssuerDids(issuerDids)
+                .setCredentialDefinitionId(credentialDefinitionId)
+                .setCredentialType(credentialType)
+                .setFormat(format)
+                .build())).getStatus();
+        return knownOrUnknown(status);
+    }
+
+    private static MembershipCredentialStatus knownOrUnknown(MembershipCredentialStatus status) {
         return switch (status) {
             case MEMBERSHIP_CREDENTIAL_STATUS_UNSPECIFIED, UNRECOGNIZED ->
                     MembershipCredentialStatus.MEMBERSHIP_CREDENTIAL_STATUS_UNKNOWN;

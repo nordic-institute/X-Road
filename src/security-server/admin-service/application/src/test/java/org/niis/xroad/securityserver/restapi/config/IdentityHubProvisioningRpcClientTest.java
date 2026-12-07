@@ -44,6 +44,8 @@ import org.niis.xroad.edc.identityhub.provisioning.proto.CreateParticipantContex
 import org.niis.xroad.edc.identityhub.provisioning.proto.CredentialState;
 import org.niis.xroad.edc.identityhub.provisioning.proto.DeleteParticipantContextReq;
 import org.niis.xroad.edc.identityhub.provisioning.proto.DeleteParticipantContextResp;
+import org.niis.xroad.edc.identityhub.provisioning.proto.EnsureMembershipCredentialReq;
+import org.niis.xroad.edc.identityhub.provisioning.proto.EnsureMembershipCredentialResp;
 import org.niis.xroad.edc.identityhub.provisioning.proto.GetCredentialRequestStateReq;
 import org.niis.xroad.edc.identityhub.provisioning.proto.GetCredentialRequestStateResp;
 import org.niis.xroad.edc.identityhub.provisioning.proto.GetCredentialStateReq;
@@ -70,6 +72,7 @@ class IdentityHubProvisioningRpcClientTest {
     private static final String CONTEXT_ID = "ctx-id";
     private static final String MEMBER_ID = "DEV/COM/222";
     private static final String CREDENTIAL_DEFINITION_ID = "cred-def-id";
+    private static final String CREDENTIAL_TYPE = "XRoadMembershipCredential";
     private static final String CREDENTIAL_FORMAT = "VC1_0_JWT";
 
     @Mock
@@ -84,6 +87,7 @@ class IdentityHubProvisioningRpcClientTest {
     private GetCredentialRequestStateResp configuredStateResp;
     private GetCredentialStateResp configuredCredentialStateResp;
     private GetMembershipCredentialStatusResp configuredMembershipStatusResp;
+    private EnsureMembershipCredentialResp configuredEnsureResp;
     private GetParticipantContextDidResp configuredDidResp;
     private CreateParticipantContextResp configuredCreateResp =
             CreateParticipantContextResp.newBuilder().setMemberIdReanchored(true).build();
@@ -93,6 +97,7 @@ class IdentityHubProvisioningRpcClientTest {
     private final AtomicReference<GetCredentialRequestStateReq> capturedRequestStateReq = new AtomicReference<>();
     private final AtomicReference<GetCredentialStateReq> capturedCredentialStateReq = new AtomicReference<>();
     private final AtomicReference<GetMembershipCredentialStatusReq> capturedMembershipStatusReq = new AtomicReference<>();
+    private final AtomicReference<EnsureMembershipCredentialReq> capturedEnsureReq = new AtomicReference<>();
 
     @BeforeEach
     void setUp() throws Exception {
@@ -142,6 +147,14 @@ class IdentityHubProvisioningRpcClientTest {
                                                       StreamObserver<GetMembershipCredentialStatusResp> responseObserver) {
                 capturedMembershipStatusReq.set(request);
                 responseObserver.onNext(configuredMembershipStatusResp);
+                responseObserver.onCompleted();
+            }
+
+            @Override
+            public void ensureMembershipCredential(EnsureMembershipCredentialReq request,
+                                                   StreamObserver<EnsureMembershipCredentialResp> responseObserver) {
+                capturedEnsureReq.set(request);
+                responseObserver.onNext(configuredEnsureResp);
                 responseObserver.onCompleted();
             }
 
@@ -320,7 +333,7 @@ class IdentityHubProvisioningRpcClientTest {
     @Test
     void requestMembershipCredentialReturnsRequestId() {
         var requestId = client.requestMembershipCredential("ctx-id", List.of("did:web:issuer1", "did:web:issuer2"), "holder-pid",
-                "cred-def-id", "XRoadMembershipCredential", "VC1_0_JWT");
+                "cred-def-id", CREDENTIAL_TYPE, "VC1_0_JWT");
 
         assertThat(requestId).isEqualTo("req-42");
         var req = capturedRequestCredReq.get();
@@ -328,7 +341,47 @@ class IdentityHubProvisioningRpcClientTest {
         assertThat(req.getIssuerDidsList()).containsExactly("did:web:issuer1", "did:web:issuer2");
         assertThat(req.getHolderPid()).isEqualTo("holder-pid");
         assertThat(req.getCredentialDefinitionId()).isEqualTo("cred-def-id");
-        assertThat(req.getCredentialType()).isEqualTo("XRoadMembershipCredential");
+        assertThat(req.getCredentialType()).isEqualTo(CREDENTIAL_TYPE);
         assertThat(req.getFormat()).isEqualTo("VC1_0_JWT");
+    }
+
+    @Test
+    void ensureMembershipCredentialForwardsAllFieldsAndReturnsTheStatusTheHubSent() {
+        configuredEnsureResp = EnsureMembershipCredentialResp.newBuilder()
+                .setStatus(MembershipCredentialStatus.MEMBERSHIP_CREDENTIAL_STATUS_PENDING)
+                .build();
+
+        var result = client.ensureMembershipCredential(CONTEXT_ID, MEMBER_ID,
+                List.of("did:web:issuer1", "did:web:issuer2"), CREDENTIAL_DEFINITION_ID,
+                CREDENTIAL_TYPE, CREDENTIAL_FORMAT);
+
+        assertThat(result).isEqualTo(MembershipCredentialStatus.MEMBERSHIP_CREDENTIAL_STATUS_PENDING);
+        var req = capturedEnsureReq.get();
+        assertThat(req.getParticipantContextId()).isEqualTo(CONTEXT_ID);
+        assertThat(req.getMemberId()).isEqualTo(MEMBER_ID);
+        assertThat(req.getIssuerDidsList()).containsExactly("did:web:issuer1", "did:web:issuer2");
+        assertThat(req.getCredentialDefinitionId()).isEqualTo(CREDENTIAL_DEFINITION_ID);
+        assertThat(req.getCredentialType()).isEqualTo(CREDENTIAL_TYPE);
+        assertThat(req.getFormat()).isEqualTo(CREDENTIAL_FORMAT);
+    }
+
+    @Test
+    void ensureMembershipCredentialMapsAnUnspecifiedStatusToUnknown() {
+        configuredEnsureResp = EnsureMembershipCredentialResp.getDefaultInstance();
+
+        var result = client.ensureMembershipCredential(CONTEXT_ID, MEMBER_ID, List.of("did:web:issuer1"),
+                CREDENTIAL_DEFINITION_ID, CREDENTIAL_TYPE, CREDENTIAL_FORMAT);
+
+        assertThat(result).isEqualTo(MembershipCredentialStatus.MEMBERSHIP_CREDENTIAL_STATUS_UNKNOWN);
+    }
+
+    @Test
+    void ensureMembershipCredentialMapsAnUnrecognizedStatusToUnknown() {
+        configuredEnsureResp = EnsureMembershipCredentialResp.newBuilder().setStatusValue(99).build();
+
+        var result = client.ensureMembershipCredential(CONTEXT_ID, MEMBER_ID, List.of("did:web:issuer1"),
+                CREDENTIAL_DEFINITION_ID, CREDENTIAL_TYPE, CREDENTIAL_FORMAT);
+
+        assertThat(result).isEqualTo(MembershipCredentialStatus.MEMBERSHIP_CREDENTIAL_STATUS_UNKNOWN);
     }
 }
