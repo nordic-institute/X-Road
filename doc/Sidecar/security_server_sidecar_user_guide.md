@@ -41,6 +41,7 @@ Doc. ID: UG-SS-SIDECAR
 | 12.11.2026 | 1.31    | Document the 7.8.3 to 8.0.0 migration                            | Marc David                |
 | 17.11.2026 | 1.32    | Document country profile selection and precedence                | Ričardas Bučiūnas         |
 | 01.12.2026 | 1.33    | Documented the ACME account key and token PIN migration steps    | Andres Rosenthal          |
+| 07.12.2026 | 1.34    | Documented the identity hub address seed default                 | Andres Rosenthal          |
 
 ## License
 
@@ -444,6 +445,20 @@ certificate slot empty and wait until one is provisioned through the admin API �
 signed against a CSR downloaded from the server, or by ACME enrollment from an approved CA. Self-signed
 certificates are not accepted by peers: outbound dataspace connections validate the peer's certificate against the
 approved CAs designated in the global configuration only.
+
+By default the dataspace services use the address this Security Server is registered with for everything, and the
+certificate must name that address. To give the services a separate address that other participants reach for
+credential services, pass it when you start the container:
+
+| Variable                          | Description                                                                          |
+|-----------------------------------|--------------------------------------------------------------------------------------|
+| `XROAD_DATASPACE_IDENTITY_HUB_URL` | (Optional) Full URL with a scheme, for example `https://ds.example.org:7183`. Only its host is used. Not set by default. |
+
+The container seeds the system parameter `dataspace.identity-hub-url` from this variable only when it is passed, and
+never overwrites a value that already exists. Without the variable the parameter stays unset. When the parameter is
+set, the certificate must name both the registered address and the host of this URL. Each name must resolve to this Security Server with port 80 reachable for the ACME challenge, and a
+public certification authority validates only names that are reachable from the internet. See the
+[System Parameters User Guide](../Manuals/ug-syspar_x-road_v6_system_parameters.md).
 
 ### 2.11 Health Checks
 

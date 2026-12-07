@@ -37,6 +37,8 @@ import org.niis.xroad.securityserver.restapi.service.IdentityHubHostResolver;
 import org.niis.xroad.securityserver.restapi.util.MailNotificationHelper;
 import org.springframework.stereotype.Component;
 
+import java.util.Collections;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 
@@ -85,13 +87,22 @@ class SecurityServerConnectorTlsAcmeHostContext implements ConnectorTlsAcmeHostC
     }
 
     /**
-     * @return the canonical address this Security Server is registered with in global configuration as the only
-     *     required name, or an empty set when it has none
-     * @throws XrdRuntimeException if the registered address is not valid as a host
+     * @return the canonical address this Security Server is registered with in global configuration, followed by
+     *     the host of the configured identity hub URL when that differs; an empty set while it has no registered
+     *     address. The iteration order is stable: the registered address is always first.
+     * @throws XrdRuntimeException if the registered address or the configured identity hub URL is not valid as a
+     *     host
      */
     @Override
     public Set<String> getRequiredHostnames() {
-        return identityHubHostResolver.resolveRegisteredHost().map(Set::of).orElse(Set.of());
+        var registered = identityHubHostResolver.resolveRegisteredHost();
+        if (registered.isEmpty()) {
+            return Set.of();
+        }
+        Set<String> names = new LinkedHashSet<>();
+        names.add(registered.get());
+        identityHubHostResolver.resolveOverrideHost().ifPresent(names::add);
+        return Collections.unmodifiableSet(names);
     }
 
     @Override

@@ -6,10 +6,10 @@
 # The admin-service's own data space participant-context provisioning worker
 # (DataspaceParticipantProvisioningWorker) reads a set of
 # xroad.proxy-ui-api.dataspace.* rows - identity-hub-url has no built-in
-# default; its host is the identity hub host, used in preference to the
-# registered address. This script seeds it, the same way every other
-# deployment mode (compose, ansible, the k8s chart) seeds its equivalent
-# row at provisioning time.
+# default; its host, when set, is the identity hub host used in preference to
+# the registered address, and the connector TLS certificate must name it too.
+# This script seeds it only when the operator passes it; otherwise the
+# registered address is used for everything.
 #
 # The same worker also calls the identity-hub and ds-control-plane
 # provisioning gRPC services to create/inspect participant contexts. Both
@@ -18,8 +18,8 @@
 # where they would run anywhere else).
 #
 # Contract:
-#   in  - XROAD_DATASPACE_IDENTITY_HUB_URL (optional, defaults to
-#           https://<hostname>:7183 - override with the externally-resolvable
+#   in  - XROAD_DATASPACE_IDENTITY_HUB_URL (optional; when unset or empty,
+#           identity-hub-url is not seeded - set it to the externally-resolvable
 #           address other participants reach this container's identity-hub
 #           through, e.g. a shared network alias)
 #         /etc/xroad/db.properties (serverconf connection info, written by
@@ -42,8 +42,11 @@ seed_property_if_absent() {
   /usr/share/xroad/scripts/db_property.sh set --if-absent -- "$key" "$value"
 }
 
-seed_property_if_absent "xroad.proxy-ui-api.dataspace.identity-hub-url" \
-  "${XROAD_DATASPACE_IDENTITY_HUB_URL:-https://${HOSTNAME:-localhost}:7183}"
+if [[ -n "${XROAD_DATASPACE_IDENTITY_HUB_URL:-}" ]]; then
+  seed_property_if_absent "xroad.proxy-ui-api.dataspace.identity-hub-url" "${XROAD_DATASPACE_IDENTITY_HUB_URL}"
+else
+  log "XROAD_DATASPACE_IDENTITY_HUB_URL is not set: leaving identity-hub-url unset, the registered address is used"
+fi
 
 seed_property_if_absent "xroad.common-rpc.channel.control-plane.host" "127.0.0.1"
 

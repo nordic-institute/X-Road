@@ -109,6 +109,16 @@ class IdentityHubHostResolverTest {
     }
 
     @Test
+    void resolvesTheOverrideHostWithoutTheRegisteredAddress() {
+        var ownResolver = mock(OwnSecurityServerResolver.class);
+
+        assertThat(resolver("https://IH.Example.ORG:7182", ownResolver).resolveOverrideHost())
+                .contains("ih.example.org");
+        assertThat(resolver(" ", ownResolver).resolveOverrideHost()).isEmpty();
+        verifyNoInteractions(ownResolver);
+    }
+
+    @Test
     void resolvesTheGivenOwnAddressWithoutReadingItAgain() {
         var ownResolver = mock(OwnSecurityServerResolver.class);
         var resolver = resolver(null, ownResolver);

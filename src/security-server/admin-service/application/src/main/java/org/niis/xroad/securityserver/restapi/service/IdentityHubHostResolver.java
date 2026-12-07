@@ -48,8 +48,8 @@ import static org.niis.xroad.common.core.exception.ErrorCode.VALIDATION_ERROR;
  * The host at which this Security Server's identity hub is reached: the host of the configured identity-hub URL
  * ({@code xroad.proxy-ui-api.dataspace.identity-hub-url}) when it is set, otherwise the address this server is
  * registered with in global configuration. The host is in canonical form, see {@link DidAuthority#canonicalHost}.
- * It is the address the credential service and STS URLs and the TLS certificate use, and the host of the credential
- * service URL entry in the DID document; the DID itself carries the registered address.
+ * It is the address the credential service and STS URLs use, and the host of the credential service URL entry in
+ * the DID document; the DID itself carries the registered address.
  */
 @Component
 @RequiredArgsConstructor
@@ -94,9 +94,19 @@ public class IdentityHubHostResolver {
     }
 
     private Optional<String> resolve(Supplier<OwnAddress> ownAddress) {
+        return resolveOverrideHost().or(() -> registeredHost(ownAddress.get()));
+    }
+
+    /**
+     * @return the canonical host of the configured identity-hub URL, or empty when the URL setting is unset or
+     *         blank
+     * @throws XrdRuntimeException with {@code VALIDATION_ERROR} if the configured URL has no resolvable host, or
+     *         if the host is not valid as in {@link DidAuthority#canonicalHost}
+     */
+    public Optional<String> resolveOverrideHost() {
         var url = adminServiceProperties.getDataspace().getIdentityHubUrl();
         if (isBlank(url)) {
-            return registeredHost(ownAddress.get());
+            return Optional.empty();
         }
         return Optional.of(DidAuthority.canonicalHost(hostOf(url)));
     }

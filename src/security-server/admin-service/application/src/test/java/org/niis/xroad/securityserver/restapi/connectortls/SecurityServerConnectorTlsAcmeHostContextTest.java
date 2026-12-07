@@ -117,6 +117,38 @@ class SecurityServerConnectorTlsAcmeHostContextTest {
     }
 
     @Test
+    void getRequiredHostnamesShouldBeTheRegisteredAddressOnlyWhenNoIdentityHubUrlIsConfigured() {
+        when(dataspace.getIdentityHubUrl()).thenReturn("");
+        when(ownSecurityServerResolver.address()).thenReturn(new OwnAddress.Registered(null, "SS.Example.org"));
+
+        assertThat(hostContext.getRequiredHostnames()).containsExactly("ss.example.org");
+    }
+
+    @Test
+    void getRequiredHostnamesShouldListTheRegisteredAddressFirstThenTheOverrideHost() {
+        when(dataspace.getIdentityHubUrl()).thenReturn("https://Ds.Example.org:7183");
+        when(ownSecurityServerResolver.address()).thenReturn(new OwnAddress.Registered(null, "ss.example.org"));
+
+        assertThat(hostContext.getRequiredHostnames()).containsExactly("ss.example.org", "ds.example.org");
+    }
+
+    @Test
+    void getRequiredHostnamesShouldHaveOneNameWhenTheOverrideEqualsTheRegisteredAddress() {
+        when(dataspace.getIdentityHubUrl()).thenReturn("https://SS.example.org:7183");
+        when(ownSecurityServerResolver.address()).thenReturn(new OwnAddress.Registered(null, "ss.example.org"));
+
+        assertThat(hostContext.getRequiredHostnames()).containsExactly("ss.example.org");
+    }
+
+    @Test
+    void getRequiredHostnamesShouldBeEmptyWhileTheServerIsNotRegisteredEvenWithAnOverride() {
+        lenient().when(dataspace.getIdentityHubUrl()).thenReturn("https://ds.example.org:7183");
+        when(ownSecurityServerResolver.address()).thenReturn(new OwnAddress.NotRegistered(null));
+
+        assertThat(hostContext.getRequiredHostnames()).isEmpty();
+    }
+
+    @Test
     void getConfiguredHostnameSourceShouldReturnTheRawIdentityHubUrl() {
         when(dataspace.getIdentityHubUrl()).thenReturn("https://");
 
