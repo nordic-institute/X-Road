@@ -634,7 +634,7 @@ in a Web browser (**reference data: 1.9; 1.7**). To log in, use the account name
 
 Upon first log-in, the system asks for the following information in three steps.
 
-1. The global configuration anchor file (**reference data: 2.1**). The step is skipped when an anchor is already imported, for example by a country package.
+1. The global configuration anchor file (**reference data: 2.1**). The step is skipped when an anchor is already imported, for example after an upgrade from X-Road 7.
 
     **Please verify the anchor hash value with the published value.**
 
@@ -645,7 +645,9 @@ Upon first log-in, the system asks for the following information in three steps.
 
 3. The software token PIN (**reference data: 2.5**) and the checkbox "Enable token autologin".
     * The PIN protects the keys that are stored in the software token. Store the PIN in a secure place: when the PIN is lost, it is no longer possible to use or recover the private keys in the token.
-    * The checkbox is not checked by default. When it is checked, the PIN is stored in OpenBao (`xroad-secret-store-local`) and the signer logs in to the software token by itself when it starts. When it is not checked, the PIN is not stored. If the token shows as logged out after a restart of the `xroad-signer` service, log in to the token in the user interface.
+    * While the token is logged in, the signer keeps the PIN in OpenBao (`xroad-secret-store-local`).
+    * The checkbox is not checked by default. When it is checked, the signer logs in to the software token by itself when it starts.
+    * When it is not checked, the token stays logged in across restarts of the `xroad-signer` service until you log out. After a logout, log in to the token again in the user interface.
 
 After the last step, the Security Server is initialized.
 
@@ -662,26 +664,25 @@ The Security Server is ready when the authentication certificate shows as regist
 
 ### 3.4 Configuring Firewall
 
-It is strongly recommended to protect the Security Server from unwanted access using a firewall (hardware or software based). The firewall can be applied to both incoming and outgoing connections depending on the security requirements of the environment where the Security Server is deployed.
+Protect the Security Server from unwanted access with a firewall (hardware or software). The firewall can filter incoming and outgoing connections, depending on the security requirements of the environment.
 
-**Special attention should be paid with the firewall configuration since incorrect configuration may leave the Security Server vulnerable to exploits and attacks.**
-This type of abuse could result in compromised access to the Security Server and the data that is exchanged through it.
+**An incorrect firewall configuration can leave the Security Server open to exploits and attacks. This can compromise the Security Server and the data that passes through it.**
 
-It is recommended to allow incoming traffic to specific ports only from explicitly defined sources using IP filtering. Access for the ports `8080`, `8443` and `4000` should be especially defined, as these ports are used for making X-Road queries and accessing the user interface. `8080` and `8443` are the default client ports. A country package can change them, see [2.6.2](#262-country-profile).
+Allow incoming traffic to specific ports only from defined sources, using IP filtering. Define the access for the ports `8080`, `8443` and `4000` with special care. The ports `8080` and `8443` are the default client ports for X-Road queries. The port `4000` serves the user interface. A country package can change the client ports, see [2.6.2](#262-country-profile).
 
-When installing the Security Server, it is strongly recommended to look over the list of ports at [2.2 Reference Data](#22-reference-data) and define firewall access rules for specific hosts based on their descriptions.
+Look over the list of ports in [2.2 Reference Data](#22-reference-data). Define firewall rules for specific hosts according to the port descriptions.
 
 #### 3.4.1 Accepting Connections
 
-The database property `xroad.proxy.client-proxy.connector-host` sets the interface on which the Security Server listens for connections from client information systems. The default value in the default X-Road packages is `0.0.0.0`, which makes the Security Server accept connections from any host. A country package can set another default.
+The database property `xroad.proxy.client-proxy.connector-host` sets the interface on which the Security Server listens for connections from client information systems. The default value in the default X-Road packages is `0.0.0.0`: the Security Server accepts connections from any host. A country package can set another default.
 
-To change the value, open **System Parameters** in the user interface and edit the property, or run
+To change the value, edit the property in **System Parameters** in the user interface, or run
 
 ```bash
 sudo /usr/share/xroad/scripts/db_property.sh set xroad.proxy.client-proxy.connector-host <address> --yes
 ```
 
-Restart the service `xroad-proxy` after the change:
+Then restart the service `xroad-proxy`:
 
 ```bash
 sudo systemctl restart xroad-proxy
@@ -689,7 +690,7 @@ sudo systemctl restart xroad-proxy
 
 ### 3.5 Configuring Configuration Backup Encryption
 
-It is possible to automatically encrypt Security Server configuration backups. The Security Server uses The GNU Privacy Guard (https://www.gnupg.org) for backup encryption and verification. Backups are always signed, but backup encryption is initially turned off.
+The Security Server can encrypt its configuration backups automatically. It uses The GNU Privacy Guard (https://www.gnupg.org) for backup encryption and verification. Backups are always signed. Backup encryption is initially off.
 
 The settings are database properties of the auxiliary service:
 
@@ -711,35 +712,51 @@ The auxiliary service reads the values when it starts. Restart it after each cha
 sudo systemctl restart xroad-auxiliary-service
 ```
 
-To check the setting, call `GET /api/v1/diagnostics/backup-encryption-status` of the management REST API. The name of a backup file is `conf_backup_<date>.gpg` whether encryption is on or off, because backups are always signed. The file name does not show whether the backup is encrypted.
+To check the setting, call `GET /api/v1/diagnostics/backup-encryption-status` of the management REST API. The backup file name is `conf_backup_<date>.gpg` whether encryption is on or off, because backups are always signed. The file name does not show whether the backup is encrypted.
 
-By default, backups are encrypted using the Security Server's backup encryption key. Additional encryption keys can be imported into the keyring in `/etc/xroad/gpghome` and their identifiers listed in `xroad.auxiliary-service.backup.encryption-keyids`. It is recommended to set up at least one additional key, otherwise the backups are unusable in case the private key of the Security Server is lost. It is up to the Security Server administrator to check that the keys used are sufficiently strong, there are no automatic checks.
+When encryption is on, backups are encrypted with the Security Server's backup encryption key and the keys in `xroad.auxiliary-service.backup.encryption-keyids`. Import additional encryption keys into the keyring in `/etc/xroad/gpghome`. It is recommended to set up at least one additional key. Otherwise the backups are unusable if the private key of the Security Server is lost. The Security Server administrator must check that the keys are strong enough. There are no automatic checks.
 
-To add an additional key, copy its public key file to the Security Server, where the user `xroad` can read it. Import the key and set its owner trust to ultimate. Without the owner trust, GPG refuses the key and the backup fails with the message `There is no assurance this key belongs to the named user`:
+To add an additional key, do the following steps.
 
-```bash
-sudo -u xroad gpg --homedir /etc/xroad/gpghome --import <public-key-file>
-sudo -u xroad gpg --homedir /etc/xroad/gpghome --list-keys --with-colons <keyid> | grep '^fpr'
-echo '<fingerprint>:6:' | sudo -u xroad gpg --homedir /etc/xroad/gpghome --import-ownertrust
-```
+1. Copy the public key file to the Security Server. The user `xroad` must be able to read it.
+2. Import the key:
 
-The tenth field, separated by colons, of the first `fpr` line is the fingerprint of the key. Then list the key in `xroad.auxiliary-service.backup.encryption-keyids`, for example `backup.key1@example.org,backup.key2@example.org`, and restart the auxiliary service.
+    ```bash
+    sudo -u xroad gpg --homedir /etc/xroad/gpghome --import <public-key-file>
+    ```
+
+3. Show the fingerprint line of the key:
+
+    ```bash
+    sudo -u xroad gpg --homedir /etc/xroad/gpghome --list-keys --with-colons <keyid> | grep '^fpr'
+    ```
+
+    The fingerprint is the tenth field, separated by colons, of the first `fpr` line.
+
+4. Set the owner trust of the key to ultimate. Without the owner trust, GPG refuses the key and the backup fails with the message `There is no assurance this key belongs to the named user`:
+
+    ```bash
+    echo '<fingerprint>:6:' | sudo -u xroad gpg --homedir /etc/xroad/gpghome --import-ownertrust
+    ```
+
+5. List the key in `xroad.auxiliary-service.backup.encryption-keyids`, for example `backup.key1@example.org,backup.key2@example.org`.
+6. Restart the auxiliary service.
 
 **Warning.** All keys listed in `xroad.auxiliary-service.backup.encryption-keyids` must be present in the GPG keyring and trusted or the backup fails.
 
-All these keys are used to encrypt backups so that ANY of these keys can decrypt the backups. This is useful both for verifying the consistency of encrypted backups and for decrypting backups in case the backup encryption key of the Security Server is lost.
+Any of these keys can decrypt the backups. This is useful to verify the consistency of encrypted backups. It also lets you decrypt the backups if the backup encryption key of the Security Server is lost.
 
-To externally verify the consistency of a backup archive, the backup encryption public key of the Security Server has to be exported and imported into an external GPG keyring. This can be done only after the Security Server is initialized: the backup encryption key is generated during the initialization.
+To verify a backup archive outside the Security Server, export the backup encryption public key of the Security Server and import it into an external GPG keyring. The backup encryption key is generated during the initialization, so this works only after the Security Server is initialized.
 
-To export the backup encryption public key of the Security Server, use the following command:
+To export the key, run:
 
 ```bash
 sudo gpg --homedir /etc/xroad/gpghome --armor --output server-public-key.gpg --export DEV/COM/222/SS1
 ```
 
-where `DEV/COM/222/SS1` is the Security Server identifier.
+Here `DEV/COM/222/SS1` is the Security Server identifier.
 
-The key can then be moved to an external host and imported into the GPG keyring with the following command:
+Move the key file to the external host and import it into the GPG keyring:
 
 ```bash
 gpg --homedir /your_gpg_homedir_here --import server-public-key.gpg
@@ -778,9 +795,7 @@ Restart the service `xroad-proxy-ui-api` after the change. The certification aut
 
 ### 3.7 System DID Registration
 
-After the authentication certificate is registered and activated with a usable key, the Security Server sends the request to register its system DID to the Central Server automatically. No manual step is needed. The request is sent only from a standalone Security Server or the primary node of a cluster.
-
-The Security Server and its owner member are published after two global configuration refreshes each. This needs about 4 to 5 minutes. Right after the activation, the status `NOT_SENT` or `UNKNOWN` is normal. To check the result, call `GET /api/v1/dataspace/provisioning-status` of the management REST API. The registration is complete when the status of the server and of the member is `PUBLISHED`.
+When the authentication certificate is registered and its key is usable, the Security Server sends the request to register its system DID to the Central Server automatically. No manual step is needed. Only a standalone Security Server or the primary node of a cluster sends the request. The registration needs a few global configuration refreshes.
 
 For the registration states and the actions after a failed registration, see the Security Server User Guide \[[UG-SS](#Ref_UG-SS)\], [chapter 27](ug-ss_x-road_6_security_server_user_guide.md#27-dataspace-publication).
 
@@ -788,32 +803,17 @@ For the registration states and the actions after a failed registration, see the
 
 ### 4.1 Locale Not Available
 
-This item is for Ubuntu. If running the `locale` command results in the error message
+If the `locale` command prints the error message
 
-```bash
-locale: Cannot set LC_ALL to default locale: No such file or directory,
+```
+locale: Cannot set LC_ALL to default locale: No such file or directory
 ```
 
-then the support for this particular language has not been installed. To install it, run the command (the example uses the English language):
+the locale is not available. Set it as in [2.4](#24-preparing-os), then run:
 
 ```bash
-sudo apt-get install language-pack-en
-```
-
-Then, to update the locale files of the system, run the following commands (the example uses the US locale):
-
-```bash
-sudo locale-gen en_US.UTF-8
 sudo update-locale LANG=en_US.UTF-8
 ```
-
-Set the operating system locale. Add the following line to the `/etc/environment` file:
-
-```bash
-LC_ALL=en_US.UTF-8
-```
-
-After updating the locale settings of the system, it is recommended to restart the operating system.
 
 ### 4.2 Database Setup Failed
 
@@ -834,11 +834,11 @@ If the installation stops with one of the following messages, the database setup
 * `Logging in as database role '<role>' failed after database setup. If the role already existed, its password differs from the one in <file>: set the stored password to match the role and rerun.`
 * `Logging in as database role '<role>' failed. Database '<name>' already exists and <file> stores a password for it, so nothing was changed. Set the stored password to match the role and rerun.`
 
-  The role already exists with another password. Set the password of the role in the database to the value stored in the named file, or the stored value to the password of the role.
+  The role already exists with another password. Set the password of the role in the database to the value stored in the named file, or the stored value to the password of the role. For the role `openbao`, see [Annex B](#annex-b-default-database-users).
 
 * `Database setup failed. ABORTING.`
 
-  The packages `xroad-proxy`, `xroad-opmonitor`, `xroad-ds-control-plane`, `xroad-ds-identity-hub` and `xroad-ds-issuer-service` print it after one of the messages above. The package `xroad-secret-store-local` prints only the message above and stops. Fix the cause and complete the installation:
+  The packages `xroad-proxy`, `xroad-opmonitor`, `xroad-ds-control-plane` and `xroad-ds-identity-hub` print it after one of the messages above. The package `xroad-secret-store-local` prints one of the messages above and no `ABORTING` line, then stops. Fix the cause and complete the installation:
 
 ```bash
 sudo apt-get -f install
@@ -848,7 +848,7 @@ sudo apt-get -f install
 
 Sometimes, after using the `sudo apt-get upgrade` command, some of the packages are not upgraded. The command does not install new packages. When the upgrade needs a new package, the packages that depend on it stay at the old version.
 
-To be sure that the packages are installed correctly, use `sudo apt full-upgrade`. This item is for Ubuntu.
+To be sure that the packages are installed correctly, use `sudo apt full-upgrade`.
 
 ### 4.4 ERROR: Upgrade Supported from X.Y.Z or Newer
 
@@ -870,10 +870,10 @@ If `apt` stops with a message that the package `openbao` is not installable, for
 xroad-secret-store-local : Depends: openbao (>= 2.7.0) but it is not installable
 ```
 
-then the OpenBao package repository is not added, or the repository has no version 2.7.0 or later for the platform. Add the repository as in [2.5](#25-setup-package-repositories), run `sudo apt-get update` and complete the installation:
+then the OpenBao package repository is not added, or the repository has no version 2.7.0 or later for the platform. Add the repository as in [2.5](#25-setup-package-repositories), run `sudo apt-get update` and run the installation command again, for example:
 
 ```bash
-sudo apt-get -f install
+sudo apt install xroad-securityserver
 ```
 
 ### 4.6 Java 25 Not Available
@@ -886,7 +886,7 @@ xroad-base : Depends: openjdk-25-jre-headless but it is not installable or
                       java25-runtime but it is not installable
 ```
 
-then the package repositories of the operating system do not offer Java 25. On Ubuntu 24.04, the package is in the `universe` component of the `noble-updates` and `noble-security` repositories: check that they are enabled. Then run `sudo apt-get update` and complete the installation with `sudo apt-get -f install`.
+then the package repositories of the operating system do not offer Java 25. On Ubuntu 24.04, the package is in the `universe` component of the `noble-updates` and `noble-security` repositories: check that they are enabled. Then run `sudo apt-get update` and run the installation command again, for example `sudo apt install xroad-securityserver`.
 
 ### 4.7 Invalid DID or DSP Port
 
@@ -897,6 +897,7 @@ The installation asks for the DID port and the DSP port, see [2.6.3](#263-did-an
 * `The DID port and the DSP port must be different, both are '<value>'.`
 
 If the answers are preseeded and the installation does not ask for them, it stops with one of the following messages and then with `Failed to store the DID and DSP ports. ABORTING.`:
+
 * `FATAL: Invalid DID port '<value>': expected a number from 1024 to 65535.`
 * `FATAL: Invalid DSP port '<value>': expected a number from 1024 to 65535.`
 * `FATAL: The DID port and the DSP port must be different, both are '<value>'.`
@@ -904,6 +905,7 @@ If the answers are preseeded and the installation does not ask for them, it stop
 * `FATAL: failed to store xroad.dsp.did-port=<value> in the database`
 * `FATAL: failed to store xroad.dsp.dsp-port=<value> in the database`
 * `FATAL: Failed to store the DID port '<value>' and the DSP port '<value>'.`
+
 Correct the preseeded answers and run `sudo apt-get -f install`. A stored port is never changed by the installation, see [2.6.3](#263-did-and-dsp-ports).
 
 ## Annex A Security Server Default Database Properties
