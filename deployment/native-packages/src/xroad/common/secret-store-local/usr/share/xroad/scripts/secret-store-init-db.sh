@@ -9,21 +9,7 @@ if [ "$1" = "--central-server" ]; then
 fi
 
 . /usr/share/xroad/scripts/_openbao_env.sh
-# The helper has its own setup_database; the definition below replaces it, so the helper is sourced first.
 . /usr/share/xroad/scripts/_setup_db.sh
-
-die() {
-  echo >&2 "$@"
-  exit 1
-}
-
-get_prop() {
-  crudini --get "$1" '' "$2" 2>/dev/null || echo -n "$3"
-}
-
-gen_pw() {
-  head -c 24 /dev/urandom | base64 | tr "/+" "_-"
-}
 
 get_properties_files() {
   if [ -f /etc/xroad/xroad.properties ]; then
@@ -193,7 +179,7 @@ EOF
   enforce_env_file_permissions
 }
 
-setup_database() {
+setup_openbao_database() {
   local db_properties=/etc/xroad/db.properties
   local root_properties=$(get_properties_files)
   local new_db_host="$1"
@@ -244,4 +230,4 @@ setup_database() {
   fi
 }
 
-setup_database "$1" "$central_server"
+setup_openbao_database "$1" "$central_server"
