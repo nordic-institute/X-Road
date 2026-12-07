@@ -30,11 +30,9 @@ import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.condition.DisabledIf;
 import org.niis.xroad.e2e.AdminApi.AdminSession;
 
 import java.time.Duration;
-import java.time.LocalDate;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -54,11 +52,6 @@ import static org.niis.xroad.test.apitest.core.junit.Step.when;
 
 /**
  * A member whose code has special characters completes a DSP negotiation as the consumer.
- *
- * <p>Disabled until {@link #EDC_RECHECK_DATE}: EDC does not keep percent-encoded did:web path segments. Its
- * did:web resolver and DID document parser decode them, and the IdentityHub self-issued token check
- * ({@code SelfIssuedTokenPrecheck}) rejects them, so the Issuer Service issues no credential. From that date the
- * test runs again and fails until an EDC upgrade fixes this.
  *
  * <p>The member's code is percent-encoded by the context-id scheme. It acts as the <b>consumer</b> of a negotiation
  * with ss1. Only the consumer's callback address is stored and used (the provider reads it from the DSP
@@ -100,16 +93,7 @@ class SsProxyDspEncodedMemberTest extends E2eTest {
     private static final Duration CALL_TIMEOUT = Duration.ofSeconds(150);
     private static final Duration CALL_POLL_INTERVAL = Duration.ofSeconds(10);
 
-    static final LocalDate EDC_RECHECK_DATE = LocalDate.of(2027, 1, 4);
-
-    static boolean beforeEdcRecheckDate() {
-        return LocalDate.now().isBefore(EDC_RECHECK_DATE);
-    }
-
     @Test
-    @DisabledIf(value = "beforeEdcRecheckDate",
-            disabledReason = "EDC does not keep percent-encoded did:web path segments; runs again from "
-                    + "EDC_RECHECK_DATE")
     @DisplayName("A runtime-registered consumer member with a percent-encoded context id completes a "
             + "negotiation with ss1")
     void encodedConsumerMemberCompletesNegotiation(E2eEnvironment env) {
