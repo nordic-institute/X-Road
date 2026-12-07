@@ -336,11 +336,19 @@ sudo dnf module enable postgresql:16
 
 On RHEL 10, DNF module streams are not used and the default PostgreSQL version is 16, so this step is not needed.
 
-When you install with the package manager, install the package `xroad-database-local`. It installs PostgreSQL, initializes the database server and starts it:
+When you install with the package manager, first install the PostgreSQL packages:
+
+```bash
+sudo dnf install postgresql-server postgresql-contrib
+```
+
+Then install the package `xroad-database-local`. It initializes the database server and starts it:
 
 ```bash
 sudo dnf install xroad-database-local
 ```
+
+Run the two commands separately. If you install the PostgreSQL packages and `xroad-database-local` in one command, the database server does not start.
 
 ### 2.7 Security Server Installation
 
@@ -610,14 +618,20 @@ A standalone operational monitoring daemon runs on a host that is not the Securi
 **Prerequisites**
 
 * The host runs RHEL 9.8 or newer, or RHEL 10.1 or newer, on an x86-64 platform (see [2.1](#21-prerequisites-to-installation)). The packages install Java 25 as a dependency. The host has the settings of section [2.4](#24-preparing-os), including Java 25 as the default Java, and on RHEL 9 the `postgresql:16` module stream (see [2.6.1](#261-local-database-setup)). The host needs no X-Road administrator user, no OpenBao and no secret store.
-* The database of the daemon is a local PostgreSQL 15 or later. The package `xroad-database-local` installs it.
+* The database of the daemon is a local PostgreSQL 15 or later, installed in step 2 below.
 * The host has the same X-Road version as the Security Server that it serves.
 
 **Installation**
 
 1. Set up the package repositories as described in section [2.5](#25-setup-package-repositories). Skip the two steps that concern OpenBao: adding the OpenBao package repository and excluding OpenBao from the EPEL repositories. The host needs no OpenBao.
 
-2. Install the packages:
+2. Install the PostgreSQL packages:
+
+   ```bash
+   sudo dnf install postgresql-server postgresql-contrib
+   ```
+
+3. Install the X-Road packages with a separate command:
 
    ```bash
    sudo dnf install xroad-opmonitor xroad-database-local
