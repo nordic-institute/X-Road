@@ -2,7 +2,7 @@
 
 **X-ROAD 8**
 
-Version: 1.10
+Version: 1.11
 Doc. ID: IG-SS-8
 
 ---
@@ -17,11 +17,12 @@ Doc. ID: IG-SS-8
 | 17.11.2026 | 1.3     | Documented country profile selection and precedence                                                | Ričardas Bučiūnas |
 | 18.11.2026 | 1.4     | Added the DID and DSP port choice at installation                                                  | Justas Samuolis   |
 | 18.11.2026 | 1.5     | Name the OpenBao configuration files in Annex C                                                    | Ričardas Bučiūnas |
-| 26.11.2026 | 1.6     | Update network diagram and port listings, add the table of network interface ports                 | Petteri Kivimäki  |
-| 23.11.2026 | 1.7     | Added section 2.9 about installing an external operational monitoring                              | Eneli Reimets     |
+| 23.11.2026 | 1.6     | Added section 2.9 about installing an external operational monitoring                              | Eneli Reimets     |
+| 26.11.2026 | 1.7     | Update network diagram and port listings, add the table of network interface ports                 | Petteri Kivimäki  |
 | 27.11.2026 | 1.8     | One memory figure (5 GiB), dataspace units in the post-installation check, registered address rule | Andres Rosenthal  |
 | 01.12.2026 | 1.9     | Added the installer script port keys and the fixed-after-binding port rule                         | Justas Samuolis   |
 | 03.12.2026 | 1.10    | Add system DID registration request                                                                | Petteri Kivimäki  |
+| 07.12.2026 | 1.11    | Corrected requirements and installation steps, added the remote database installation              | Stefan Cvetkovski |
 
 ## License
 
@@ -48,6 +49,7 @@ This document is licensed under the Creative Commons Attribution-ShareAlike 3.0 
     - [2.6.1 Provisioning TLS certificates](#261-provisioning-tls-certificates) 
     - [2.6.2 Country profile](#262-country-profile)
     - [2.6.3 DID and DSP ports](#263-did-and-dsp-ports)
+    - [2.6.4 Remote database](#264-remote-database)
   - [2.7 Post-Installation Checks](#27-post-installation-checks)
   - [2.8 Installing the Support for Environmental Monitoring](#28-installing-the-support-for-environmental-monitoring)
   - [2.9 Installing an External Operational Monitoring Daemon](#29-installing-an-external-operational-monitoring-daemon)
@@ -101,10 +103,10 @@ The software can be installed both on physical and virtualized hardware.
 
 | **Ref** |                                                                                                                      | **Explanation**                                                                                                                                                                                                                                                                            |
 |---------|----------------------------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| 1.0     | Ubuntu 24.04 or 26.04 (x86-64)<br>5 GiB RAM, 3 GB free disk space                                                     | Minimum requirements, including the dataspace services and the `monitoring` and `op-monitoring` add-ons.                                                                                                                                                                                   |
+| 1.0     | Ubuntu 24.04 or 26.04 (x86-64)<br>5 GiB RAM, 3 GB free disk space                                                     | Minimum requirements, including the dataspace services and environmental monitoring (`xroad-monitor`, installed by default). Operational monitoring (`xroad-opmonitor`) is not in the base package: it comes with a country package (see [2.6.2](#262-country-profile)) or is installed on its own (see [2.9](#29-installing-an-external-operational-monitoring-daemon)).                                                                                                                                                                                   |
 | 1.1     | https://artifactory.niis.org/xroad8-snapshot-deb                                                                     | X-Road package repository                                                                                                                                                                                                                                                                  |
 | 1.2     | https://artifactory.niis.org/api/gpg/key/public                                                                      | The repository key.<br /><br />Hash: `935CC5E7FA5397B171749F80D6E3973B`<br  />Fingerprint: `A01B FE41 B9D8 EAF4 872F  A3F1 FB0D 532C 10F6 EC5B`<br  />3rd party key server: [Ubuntu key server](https://keyserver.ubuntu.com/pks/lookup?search=0xfb0d532c10f6ec5b&fingerprint=on&op=index) |
-| 1.3   | https://pkgs.openbao.org/deb                                                                                         | OpenBao package repository                                                                                                                                                                                                                                                                 |
+| 1.3   | https://pkgs.openbao.org/deb                                                                                         | OpenBao package repository. The Security Server packages need the package `openbao` 2.7.0 or later from it                                                                                                                                                                                 |
 | 1.4     |                                                                                                                      | Account name in the user interface                                                                                                                                                                                                                                                         |
 | 1.5     | **Inbound ports from external network**                                                                              | Ports for inbound connections from the external network to the Security Server                                                                                                                                                                                                             |
 | &nbsp;  | TCP 80                                                                                                               | Incoming ACME challenge requests from ACME servers                                                                                                                                                                                                                                         |
@@ -222,6 +224,8 @@ Minimum recommended hardware parameters:
 Requirements to software and settings:
 
 * an installed and configured 24.04 or 26.04 LTS x86-64 operating system;
+* a Java 25 runtime. The X-Road packages depend on `openjdk-25-jre-headless` (or another package that provides `java25-runtime-headless` or `java25-runtime`). `apt` installs it from the Ubuntu archive together with the X-Road packages, so no extra step is needed. An older Java version is not enough;
+* the package `openbao` 2.7.0 or later, from the OpenBao package repository (**reference data: 1.3**). The package `xroad-secret-store-local` depends on it. Add the repository in section [2.5](#25-setup-package-repositories), otherwise `apt` cannot install it;
 * if the Security Server is separated from other networks by a firewall and/or NAT, the necessary connections to and from the Security Server are allowed (**reference data: 1.5; 1.6; 1.7; 1.8**). The enabling of auxiliary services which are necessary for the functioning and management of the operating system (such as DNS, NTP, and SSH) stay outside the scope of this guide;
 * the DID port (default 7183), the credentials port 7185, the Security Token Service port 7184 and the DSP port (default 8183) are allowed for inbound connections (**reference data: 1.5**). The DID and DSP ports are chosen at installation, see [2.6.3 DID and DSP ports](#263-did-and-dsp-ports);
 * if the Security Server has a private IP address, a corresponding NAT record must be created in the firewall (**reference data: 1.10**).
@@ -280,33 +284,13 @@ sudo apt install xroad-securityserver
 
 To use a country profile, install a country package instead. See [2.6.2 Country profile](#262-country-profile).
 
-Upon the first installation of the packages, the system asks for the following information.
+To use a database on another host, install the package `xroad-database-remote` first. See [2.6.4 Remote database](#264-remote-database).
 
-* Account name for the user who will be granted the rights to perform all activities in the user interface (**reference data: 1.4**).
-* Database server URL. Locally installed database is suggested as default.
-* The memory allocation configuration for the Java Virtual Machine (JVM) used by the proxy service.
-  Allowed values are:
-    * *d* - default, adds `-Xms100m -Xmx512m` config to the JVM options in `XROAD_PROXY_PARAMS` in `/etc/xroad/services/local.properties` file;
-  
-    * *r* - recommended, adds recommended Xms and Xmx values based on total memory in current server to the JVM options in `XROAD_PROXY_PARAMS` in `/etc/xroad/services/local.properties` file;
-  
-    * `<initialSize>[k|m|g] <maxSize>[k|m|g]` - custom values, which will be transformed to `-Xms<initialSize>[k|m|g] -Xmx<maxSize>[k|m|g]`.
-  
-  Note that in all cases `/etc/xroad/services/local.properties` file is updated so that `XROAD_PROXY_PARAMS` property contains new memory configs in the end of any other already present options there.
+Upon the first installation of the packages, the system asks for the following information. The questions come in this order:
 
-* The Common Name of the owner of the **user interface's and management REST API's** self-signed TLS certificate (*Subject Common Name*) and its alternative names (*subjectAltName*) (**reference data: 1.9; 1.11**). The certificate is used for securing connections to the user interface and to the management REST API.
-  The name and IP addresses detected from the operating system are suggested as default values.
+* The database server connection string, in the format `<host>:<port>`. The dialog is titled `Configuring xroad-secret-store-local`. The suggested default is the local database, `127.0.0.1:5432`. For a remote database, enter its host name or IP address and port, see [2.6.4 Remote database](#264-remote-database).
 
-    * The *Subject Common Name* must be entered in the format:
-
-              server.domain.tld
-
-    * All IP addresses and domain names in use must be entered as alternative names in the format:
-
-              IP:1.2.3.4,IP:4.3.2.1,DNS:servername,DNS:servername2.domain.tld
-
-* The Common Name of the owner of the TLS certificate that is used for securing the HTTPS access point of information systems (**reference data: 1.9; 1.12**).
-  The name and IP addresses detected from the system are suggested as default values.
+* The Common Name of the owner of the TLS certificate of the `xroad-proxy` service (*Subject Common Name*) and its alternative names (*subjectAltName*) (**reference data: 1.9; 1.12**). This certificate is used for securing the HTTPS access point of information systems and the internal connections to the Security Server. The name and IP addresses detected from the system are suggested as default values.
 
     * The *Subject Common Name* must be entered in the format:
 
@@ -317,6 +301,32 @@ Upon the first installation of the packages, the system asks for the following i
             IP:1.2.3.4,IP:4.3.2.1,DNS:servername,DNS:servername2.domain.tld
 
 * The decentralized identifier (DID) port and the Dataspace Protocol (DSP) port, on the first installation only. The defaults are 7183 and 8183. See [2.6.3 DID and DSP ports](#263-did-and-dsp-ports).
+
+* The account name of the user who will be granted the rights to perform all activities in the user interface (**reference data: 1.4**). The user must exist in the operating system, see [2.4](#24-preparing-os).
+
+* The Common Name of the owner of the **user interface's and management REST API's** self-signed TLS certificate (*Subject Common Name*) and its alternative names (*subjectAltName*) (**reference data: 1.9; 1.11**). The certificate is used for securing connections to the user interface and to the management REST API.
+  The name and IP addresses detected from the operating system are suggested as default values. The formats are the same as for the certificate above.
+
+* The memory allocation configuration for the Java Virtual Machine (JVM) used by the proxy service.
+  Allowed values are:
+    * *d* - default, adds `-Xms100m -Xmx512m` config to the JVM options in `XROAD_PROXY_PARAMS` in `/etc/xroad/services/local.properties` file;
+
+    * *r* - recommended, adds recommended Xms and Xmx values based on total memory in current server to the JVM options in `XROAD_PROXY_PARAMS` in `/etc/xroad/services/local.properties` file;
+
+    * `<initialSize>[k|m|g] <maxSize>[k|m|g]` - custom values, which will be transformed to `-Xms<initialSize>[k|m|g] -Xmx<maxSize>[k|m|g]`.
+
+  Note that in all cases `/etc/xroad/services/local.properties` file is updated so that `XROAD_PROXY_PARAMS` property contains new memory configs in the end of any other already present options there.
+
+Four more questions about an OpenBao cluster (`xroad-common/secret-store-join`, `xroad-common/secret-store-node-address`, `xroad-common/secret-store-node-host` and `xroad-common/secret-store-disable-standby-reads`) have low priority, so `apt` does not ask them with the default settings. They are for the nodes of a Central Server cluster. A Security Server needs no answer to them.
+
+The default dialog frontend of `apt` shows every default value filled in. Other frontends, for example `DEBIAN_FRONTEND=readline`, do not fill them in: an empty answer stays empty, so type each value, including the two ports.
+
+To answer the questions in advance, preseed the answers before the installation, as described for the ports in [2.6.3 DID and DSP ports](#263-did-and-dsp-ports). The account name and the database server have these keys:
+
+```bash
+echo "xroad-proxy-ui-api xroad-common/username string <username>" | sudo debconf-set-selections
+echo "xroad-proxy xroad-common/database-host string <host>:<port>" | sudo debconf-set-selections
+```
 
 #### 2.6.1 Provisioning TLS certificates
 
@@ -429,6 +439,70 @@ A node that was installed first and made a secondary later, as described in the 
 
 The DID port must accept inbound connections from the Central Server and from other Security Servers, which fetch DID documents from it. Other Security Servers send Dataspace Protocol messages to the DSP port. When a port differs from its default, change the firewall rules to match.
 
+#### 2.6.4 Remote database
+
+*This is an optional step.*
+
+By default, the Security Server installs a local PostgreSQL server (package `xroad-database-local`). The Security Server can use a PostgreSQL server on another host instead. The package `xroad-database-remote` replaces `xroad-database-local`, and the two packages cannot be installed together. Install `xroad-database-remote` before `xroad-securityserver`, so that the installation does not install a local PostgreSQL server. The same database server holds all the databases of the Security Server: `serverconf`, `messagelog`, `openbao`, the databases of the dataspace services, and `op-monitor` when operational monitoring is installed (see [Annex B](#annex-b-default-database-users)).
+
+Prerequisites:
+
+* The remote server runs PostgreSQL 15 or later. The installation stops with the message "PostgreSQL version N is not supported. Minimum required version is 15." for an older version.
+* The remote server accepts connections from the Security Server on the address and port that you give at the installation prompt, and the firewall of the database host allows them (default port 5432).
+* A database administrator role of the remote server, called the *master user* in this section. It is `postgres` by default. The installer uses it to create the databases and the database roles of the Security Server. The master user needs the attributes `CREATEDB` and `CREATEROLE`. The secret store (OpenBao) step also needs a role named `postgres`, and the master user must be `postgres` or a member of it that can use `SET ROLE postgres`. See [Annex B](#annex-b-default-database-users).
+
+Steps:
+
+1. Install the package `xroad-database-remote`:
+
+   ```bash
+   sudo apt install xroad-database-remote
+   ```
+
+2. For the application level backup and restore to work, the PostgreSQL client on the Security Server must have the same or a later major version than the remote database server. The package `xroad-database-remote` installs `postgresql-client` of the Ubuntu release. Compare the versions, and when the server is newer, install a newer `postgresql-client` package (see https://www.postgresql.org/download/linux/ubuntu/):
+
+   ```bash
+   psql --version
+   psql -h <database host> -p <port> -U <master user> -d postgres -tAc 'show server_version'
+   ```
+
+3. Create the property file with the credentials of the master user:
+
+   ```bash
+   sudo touch /etc/xroad.properties
+   sudo chown root:root /etc/xroad.properties
+   sudo chmod 600 /etc/xroad.properties
+   ```
+
+   Edit `/etc/xroad.properties`. Replace the parameter values with your own:
+
+   ```properties
+   postgres.connection.user = <master user, postgres by default>
+   postgres.connection.password = <master user password>
+   ```
+
+   Without the password, the installer looks for a PostgreSQL server on the Security Server itself and fails when the database is remote. The installer also accepts a connection user in the format `username@hostname`, which some managed database services require.
+
+4. Test that the connection to the database works:
+
+   ```bash
+   PGPASSWORD=<master user password> psql -h <database host> -p <port> -U <master user> -d postgres -tAc 'show server_version'
+   ```
+
+   To connect with SSL, create the file `/etc/xroad/db_libpq.env` with the libpq environment variables. See section [23](ug-ss_x-road_6_security_server_user_guide.md#23-passing-additional-parameters-to-psql) of the Security Server User Guide \[[UG-SS](#Ref_UG-SS)\].
+
+5. Install the Security Server as described at the start of [2.6](#26-security-server-installation). When the system asks for the database server connection string, enter `<database host>:<port>`. To preseed the answer, see the key `xroad-common/database-host` in [2.6](#26-security-server-installation).
+
+The installer creates the databases, the database roles and their schemas on the remote server, and writes the connection properties of the databases to `/etc/xroad/db.properties` (see [Annex A](#annex-a-security-server-default-database-properties)). It stores the credentials of the administrator roles that it creates in `/etc/xroad.properties` too, next to the master user credentials. The OpenBao database credentials are in `/etc/openbao/xroad-openbao.env` instead (see [Annex C](#annex-c-xroad-secret-store-local-default-configuration)).
+
+Keep the `postgres.connection.user` and `postgres.connection.password` properties in `/etc/xroad.properties` after the installation. Package upgrades and reconfiguration use the master user to check the database server, and they fail without these properties.
+
+If the database setup fails, the installation stops with "Database setup failed. ABORTING." and one of these messages first. Check the address, the port, the firewall and the credentials of the master user, then run the installation again:
+
+* "Unable to determine PostgreSQL version. Check the address, the port, the firewall and the credentials of the database role...";
+* "Creating database '<database>' on '<host>' failed, please check database availability and configuration in /etc/xroad/db.properties and /etc/xroad.properties";
+* "Logging in as database role '<role>' failed after database setup...".
+
 ### 2.7 Post-Installation Checks
 
 The installation is successful if system services are started and the user interface is responding.
@@ -449,6 +523,7 @@ The installation is successful if system services are started and the user inter
   xroad-secret-store-local.service loaded active exited  X-Road OpenBao Auto Init Service
   xroad-signer.service             loaded active running X-Road signer
   ```
+  The units `xroad-ds-identity-hub` and `xroad-ds-control-plane` are `active` after the installation, but their ports (7181, 7183, 7184, 7185, 8181, 8183 and 8185) are not open yet. They open during the initial configuration of the Security Server (section 3). Do not look for these listeners at this stage.
 * Ensure that the Security Server user interface at https://SECURITYSERVER:4000/ (**reference data: 1.9; 1.7**) can be opened in a Web browser. To log in, use the account name chosen during the installation (**reference data: 1.4**). While the user interface is still starting up, the Web browser may display a connection refused -error.
 
 ### 2.8 Installing the Support for Environmental Monitoring
@@ -461,7 +536,7 @@ A standalone operational monitoring daemon runs on a host that is not the Securi
 
 **Prerequisites**
 
-* The host runs Ubuntu Server 24.04 LTS on a x86-64 platform (see [2.1](#21-prerequisites-to-installation)).
+* The host runs Ubuntu Server 24.04 or 26.04 LTS on a x86-64 platform (see [2.1](#21-prerequisites-to-installation)).
 * The host has the locale settings of section [2.4](#24-preparing-os) and the X-Road package repository of section [2.5](#25-setup-package-repositories). The host needs no X-Road administrator user. Do not add the OpenBao package repository: the host needs no OpenBao and no secret store.
 * The database of the daemon is a local PostgreSQL 15 or later. The package `xroad-database-local` installs it.
 * The host has the same X-Road version as the Security Server that it serves.
@@ -474,7 +549,7 @@ Run the following command to install the packages:
 sudo apt install xroad-opmonitor xroad-database-local
 ```
 
-The installation creates the database `op-monitor` and its database roles in the local PostgreSQL server on 127.0.0.1 and writes the connection properties to `/etc/xroad/db.properties` (see [Annex A](#annex-a-security-server-default-database-properties)). A remote database is not covered by this guide.
+The installation creates the database `op-monitor` and its database roles in the local PostgreSQL server on 127.0.0.1 and writes the connection properties to `/etc/xroad/db.properties` (see [Annex A](#annex-a-security-server-default-database-properties)). A remote database for the daemon is not covered by this guide. Section [2.6.4](#264-remote-database) is about the databases of the Security Server only.
 
 The daemon cannot run before the host is configured, so its first start after the installation fails. Continue with section [15.3.1](ug-ss_x-road_6_security_server_user_guide.md#1531-installing-and-configuring-an-external-operational-monitoring-daemon) of the Security Server User Guide.
 
@@ -487,7 +562,7 @@ The daemon cannot run before the host is configured, so its first start after th
   sudo grep -E '^xroad\.db\.op-monitor\.hibernate\.' /etc/xroad/db.properties | cut -d= -f1
   ```
 
-  The first command must list `xroad-opmonitor.service` as `loaded`. Until the host is configured, the daemon is not active: its state is `activating` (`auto-restart`) or `failed`. Example output:
+  The first command must list `xroad-opmonitor.service` as `loaded`. Until the host is configured, the daemon is not active: its state is `activating` (`auto-restart`) or `failed`. The name of the PostgreSQL unit depends on the release: `postgresql@16-main.service` on Ubuntu 24.04 and `postgresql@18-main.service` on Ubuntu 26.04. Example output on Ubuntu 24.04:
 
   ```text
   UNIT                       LOAD   ACTIVE     SUB          DESCRIPTION
@@ -517,7 +592,7 @@ xroad.db.serverconf.hibernate.connection.url = jdbc:postgresql://127.0.0.1:5432/
 xroad.db.serverconf.hibernate.connection.username = serverconf
 xroad.db.serverconf.hibernate.connection.password = <randomly generated password>
 xroad.db.serverconf.hibernate.connection.driver_class = org.postgresql.Driver
-xroad.db.serverconf.hibernate.dialect = ee.ria.xroad.common.db.CustomPostgreSQLDialect
+xroad.db.serverconf.hibernate.dialect = org.hibernate.dialect.PostgreSQLDialect
 xroad.db.serverconf.hibernate.hikari.dataSource.currentSchema = serverconf,public
 xroad.db.serverconf.hibernate.jdbc.use_streams_for_binary = true
 
@@ -525,9 +600,22 @@ xroad.db.messagelog.hibernate.connection.url = jdbc:postgresql://127.0.0.1:5432/
 xroad.db.messagelog.hibernate.connection.username = messagelog
 xroad.db.messagelog.hibernate.connection.password = <randomly generated password>
 xroad.db.messagelog.hibernate.connection.driver_class = org.postgresql.Driver
-xroad.db.messagelog.hibernate.dialect = ee.ria.xroad.common.db.CustomPostgreSQLDialect
 xroad.db.messagelog.hibernate.hikari.dataSource.currentSchema = messagelog,public
 xroad.db.messagelog.hibernate.jdbc.use_streams_for_binary = true
+
+xroad.db.ds-control-plane.hibernate.connection.url = jdbc:postgresql://127.0.0.1:5432/ds-control-plane?currentSchema=ds-control-plane
+xroad.db.ds-control-plane.hibernate.connection.username = ds-control-plane
+xroad.db.ds-control-plane.hibernate.connection.password = <randomly generated password>
+xroad.db.ds-control-plane.hibernate.connection.driver_class = org.postgresql.Driver
+xroad.db.ds-control-plane.hibernate.hikari.dataSource.currentSchema = ds-control-plane,public
+xroad.db.ds-control-plane.hibernate.jdbc.use_streams_for_binary = true
+
+xroad.db.ds-identity-hub.hibernate.connection.url = jdbc:postgresql://127.0.0.1:5432/ds-identity-hub?currentSchema=ds-identity-hub
+xroad.db.ds-identity-hub.hibernate.connection.username = ds-identity-hub
+xroad.db.ds-identity-hub.hibernate.connection.password = <randomly generated password>
+xroad.db.ds-identity-hub.hibernate.connection.driver_class = org.postgresql.Driver
+xroad.db.ds-identity-hub.hibernate.hikari.dataSource.currentSchema = ds-identity-hub,public
+xroad.db.ds-identity-hub.hibernate.jdbc.use_streams_for_binary = true
 
 xroad.db.op-monitor.hibernate.connection.url = jdbc:postgresql://127.0.0.1:5432/op-monitor
 xroad.db.op-monitor.hibernate.connection.username = opmonitor
@@ -538,7 +626,9 @@ xroad.db.op-monitor.hibernate.jdbc.use_streams_for_binary = true
 
 ```
 
-The installation of the package `xroad-opmonitor` writes the operational monitoring block.
+The installation of the package `xroad-opmonitor` writes the operational monitoring block. With a remote database, the host and port in the connection URLs are the database server connection string that was given at the installation (see [2.6.4](#264-remote-database)). The database of OpenBao is not in this file: its connection settings are in `/etc/openbao/xroad-openbao.env` (see [Annex C](#annex-c-xroad-secret-store-local-default-configuration)).
+
+The file `/etc/xroad.properties` (or `/etc/xroad/xroad.properties`) holds the database administrator credentials. The installer adds the properties `<database>.database.admin_user` and `<database>.database.admin_password` for each database in `/etc/xroad/db.properties` that it creates, in addition to the properties `postgres.connection.user` and `postgres.connection.password` of the master user (see [2.6.4](#264-remote-database)).
 
 ## Annex B Default Database Users
 
@@ -550,12 +640,20 @@ The installation of the package `xroad-opmonitor` writes the operational monitor
 | messagelog_admin | messagelog | CREATE,TEMPORARY,CONNECT | The database user used to create/update the messagelog schema.                           |
 | opmonitor        | op-monitor | TEMPORARY,CONNECT        | The database user used to read/write the op-monitor database during application runtime. |
 | opmonitor_admin  | op-monitor | CREATE,TEMPORARY,CONNECT | The database user used to create/update the op-monitor schema.                           |
-| openbao          | openbao    | CREATE,TEMPORARY,CONNECT | The database user for local OpenBao (package `xroad-secret-store`)                       |
-| postgres         | ALL        | ALL                      | PostgreSQL database default superuser.                                                   |
+| ds-control-plane | ds-control-plane | TEMPORARY,CONNECT  | The database user used to read/write the dataspace control plane database during application runtime. |
+| ds-control-plane_admin | ds-control-plane | CREATE,TEMPORARY,CONNECT | The database user used to create/update the dataspace control plane schema.        |
+| ds-identity-hub  | ds-identity-hub | TEMPORARY,CONNECT   | The database user used to read/write the dataspace identity hub database during application runtime. |
+| ds-identity-hub_admin | ds-identity-hub | CREATE,TEMPORARY,CONNECT | The database user used to create/update the dataspace identity hub schema.         |
+| openbao          | openbao    | CREATE,TEMPORARY,CONNECT | The database user for local OpenBao (package `xroad-secret-store-local`)              |
+| postgres         | ALL        | ALL                      | PostgreSQL database default superuser, also the default master user.                     |
 
 If a database role already exists and its password differs from the one stored in `db.properties`, the installation stops with the message "Logging in as database role '<role>' failed". Set the stored password in `db.properties` to match the role and rerun the installation.
 
-The installer creates the database roles itself. If they already exist, on PostgreSQL 16 and later the master user needs ADMIN OPTION on them.
+The installer creates the databases and the database roles itself, using the master user (see [2.6.4](#264-remote-database)). The master user needs the attributes `CREATEDB` and `CREATEROLE`. It does not need to be a superuser. If `CREATEDB` is missing, the database creation step stops with a permission error.
+
+The installation step of the secret store (OpenBao) also grants its new role to a role named `postgres`. The step then creates a schema that the new role owns. For this, the role `postgres` must exist, and the master user must be `postgres` or a member of the role `postgres` that can use `SET ROLE postgres` (PostgreSQL 16 and later: a membership with the `SET` option, which is the default). The attributes `CREATEDB` and `CREATEROLE` are not enough for this step. Without the membership, the step stops with the message `must be able to SET ROLE "openbao"`.
+
+If the roles already exist, for example after a reinstallation, on PostgreSQL 16 and later the master user needs `ADMIN OPTION` on them. A superuser has it already.
 
 ## Annex C `xroad-secret-store-local` default configuration
 
