@@ -1610,11 +1610,14 @@ clear_psql_shim_logs() { in_container sh -c ": > ${PSQL_INVOCATIONS_FILE}; : > $
 psql_invocations() { in_container cat "${PSQL_INVOCATIONS_FILE}"; }
 cmdlines_contain() { in_container grep -qF -- "$1" "${PSQL_CMDLINES_FILE}"; }
 cmdlines_lack() { ! in_container grep -qF -- "$1" "${PSQL_CMDLINES_FILE}"; }
+cmdlines_match() { in_container grep -qE -- "$1" "${PSQL_CMDLINES_FILE}"; }
 
 # check_psql_password_not_in_arguments DESCRIPTION PASSWORD: the last init run sampled the argument lists of all
-# processes when psql started. The sample holds the psql arguments and never the password.
+# processes when psql started. The sample holds the bootstrap psql run, the only psql call that takes no -c and
+# reads its SQL from stdin, and never the password.
 check_psql_password_not_in_arguments() {
-  check "$1: the sampled argument lists include the psql run" cmdlines_contain "-qtA"
+  check "$1: the sampled argument lists include the bootstrap psql run" \
+    cmdlines_match '/usr/local/bin/psql .*-qtA( -p [0-9]+)? $'
   check "$1: no process argument list holds the role password" cmdlines_lack "$2"
 }
 
