@@ -130,7 +130,6 @@ public class SsStackSetup extends AbstractSsStack {
                 .withExposedService(PROXY, Port.PROXY_TLS, forListeningPort())
                 .withExposedService(PROXY, Port.PROXY_HEALTHCHECK, forListeningPort())
                 .withExposedService(UI, Port.UI, forListeningPort())
-                .withExposedService(DS_IDENTITY_HUB, Port.IDENTITY_HUB_DID, NO_WAIT)
                 .withLogConsumer(DB_MESSAGELOG, createLogConsumer(name, DB_MESSAGELOG))
                 .withLogConsumer(UI, createLogConsumer(name, UI))
                 .withLogConsumer(PROXY, createLogConsumer(name, PROXY))
@@ -326,8 +325,6 @@ public class SsStackSetup extends AbstractSsStack {
         /** The client proxy's HTTPS port. */
         public static final int PROXY_TLS = 8443;
         public static final int PROXY_HEALTHCHECK = 5588;
-        /** The identity hub's HTTPS DID-resolution port. */
-        public static final int IDENTITY_HUB_DID = 7183;
         /** Test CA's cert-issuance/serving port (the {@code ca-api} service port in the k8s fixtures chart). */
         public static final int CA_API = 8888;
 

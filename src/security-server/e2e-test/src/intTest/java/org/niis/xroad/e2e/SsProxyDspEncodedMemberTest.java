@@ -26,7 +26,6 @@
 package org.niis.xroad.e2e;
 
 import org.awaitility.Awaitility;
-import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
@@ -62,7 +61,7 @@ import static org.niis.xroad.test.apitest.core.junit.Step.when;
  * <p>Parentheses are used because they are DN-safe in the sign certificate CSR, unlike {@code +}.
  *
  * <p>The member's DID keeps the escape in its path segment, and every component that resolves or serves it
- * must keep it too. It self-skips on an environment without {@link DsControlPlaneDbOps}.
+ * must keep it too.
  */
 @DisplayName("SS proxy - consumer member with a percent-encoded context id negotiates with ss1")
 @Order(360)
@@ -97,9 +96,6 @@ class SsProxyDspEncodedMemberTest extends E2eTest {
     @DisplayName("A runtime-registered consumer member with a percent-encoded context id completes a "
             + "negotiation with ss1")
     void encodedConsumerMemberCompletesNegotiation(E2eEnvironment env) {
-        Assumptions.assumeTrue(env instanceof DsControlPlaneDbOps,
-                () -> "%s has no ds-control-plane database access; runtime member provisioning needs it"
-                        .formatted(env.getClass().getSimpleName()));
         var ss1Assertions = new DspNegotiationDbAssertions((DsControlPlaneDbOps) env,
                 SS1_ENV, PROVIDER_ASSET_ID, MEMBER_CTX_ID, PROVIDER_CTX_ID);
 

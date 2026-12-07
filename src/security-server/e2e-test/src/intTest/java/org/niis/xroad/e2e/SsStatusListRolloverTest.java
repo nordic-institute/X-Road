@@ -79,8 +79,8 @@ import static org.niis.xroad.test.apitest.core.junit.Step.when;
  * permanent, so the class runs last among the e2e tests, its {@code @Order} raised above every other
  * class, including {@link AclParityTest}'s 500.
  *
- * <p>Needs {@link CsIssuerDbOps}, which only the LXD adapter implements, and the dataspace protocol
- * stack, so it self-skips elsewhere via {@link Assumptions}, like {@link SsMemberDeprovisioningTest}.
+ * <p>Needs {@link CsIssuerDbOps}, which only the LXD adapter implements, so it self-skips elsewhere via
+ * {@link Assumptions}, like {@link SsMemberDeprovisioningTest}.
  */
 @DisplayName("SS dataspace - credentials issued after the first status list is full still verify")
 @Order(600)
@@ -128,9 +128,8 @@ class SsStatusListRolloverTest extends E2eTest {
     @Test
     @DisplayName("Two credentials issued after the active status list is marked full verify through ss0's proxy")
     void credentialsIssuedAfterTheFirstListIsFullStillVerify(E2eEnvironment env) {
-        Assumptions.assumeTrue(env instanceof CsIssuerDbOps && env instanceof DsControlPlaneDbOps,
-                () -> "%s does not expose both the Central Server's issuer database and the ds-control-plane database"
-                        .formatted(env.getClass().getSimpleName()));
+        Assumptions.assumeTrue(env instanceof CsIssuerDbOps,
+                () -> "%s does not expose the Central Server's issuer database".formatted(env.getClass().getSimpleName()));
         var issuerDb = (CsIssuerDbOps) env;
         given("the environment is initialized", () -> assertThat(env.isInitialized()).isTrue());
         given("the issuer has created its first active status list", () -> awaitActiveStatusList(issuerDb));

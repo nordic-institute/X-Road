@@ -87,12 +87,27 @@ is seeded here by scripts mounted into the sidecar's first-boot hook directory
 (`/etc/xroad/entrypoint.d`, see `core/sidecar/SIDECAR.md`), calling the native `db_property.sh` tool
 instead. Messagelog DB and archive operations exec into the single container (psql against the
 embedded PostgreSQL, the archiver CLI as the `xroad` user) in place of the multi-container stack's
-dedicated `db-messagelog`/`message-log-cli` containers. The full suite — bootstrap, registration,
-message exchange in both directions, monitoring, batch signing, op-monitor, and the ss0 archive
-scenario — passes against the variant with the same self-skips as the default compose run (the scenarios
-gated on `CsIssuerDbOps`, which only `LxdEnvSetup` implements). The dataspace scenarios gated on
-`DsControlPlaneDbOps` and `DidResolutionOps` run on both compose shapes; the sidecar variant runs `psql` and
-`curl` inside its one container for them.
+dedicated `db-messagelog`/`message-log-cli` containers. The suite — bootstrap, registration,
+message exchange in both directions, monitoring, batch signing, and the ss0 archive scenario —
+passes against the variant. Some test classes skip themselves. Both compose shapes skip these:
+
+- `AclParityTest`: legacy ACL, disabled.
+- `OpMonitorHostSmokeTest` and `SsExternalOpMonitorTest`: they need a bare op-monitor host, which only
+  the LXD mode has.
+- The revocation test in `SsMemberDeprovisioningTest`: disabled.
+- `SsStatusListRolloverTest`: it needs `CsIssuerDbOps`, which only `LxdEnvSetup` implements.
+
+The sidecar variant also skips three classes that need the multi-container stack:
+
+- `SsAgreementTokenKeyPruningTest`: only the multi-container stack runs ss0 with the short
+  agreement-token key settings.
+- `SsIssuerOutageTest`: the harness cannot stop the Issuer Service and restart ss0's dataspace
+  services in the single container.
+- `SsOpMonitorAllowListTest`: only the multi-container stack runs ss0 with a separate op-monitor
+  service.
+
+The dataspace scenarios that use `DsControlPlaneDbOps` and `DidResolutionOps` run on both compose
+shapes; the sidecar variant runs `psql` and `curl` inside its one container for them.
 
 Softtoken-signer coverage is dropped from this variant: the sidecar image has no split-signer
 process, so a stack running it can never carry the softtoken-signer feature overlay. The k8s e2e mode

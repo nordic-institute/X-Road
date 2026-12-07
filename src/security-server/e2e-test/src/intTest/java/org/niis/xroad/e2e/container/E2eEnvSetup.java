@@ -181,18 +181,19 @@ public class E2eEnvSetup extends BaseComposeSetup
 
     @Override
     public long countSs0ControlPlaneLogLines(Pattern pattern) {
-        if (!(ss0 instanceof SsStackSetup stack)) {
-            throw new IllegalStateException("the sidecar stack has no separate control plane container");
-        }
-        return stack.containerLogLines(SsStackSetup.DS_CONTROL_PLANE).filter(line -> pattern.matcher(line).find()).count();
+        return countSs0LogLines(SsStackSetup.DS_CONTROL_PLANE, pattern);
     }
 
     @Override
     public long countSs0IdentityHubLogLines(Pattern pattern) {
+        return countSs0LogLines(SsStackSetup.DS_IDENTITY_HUB, pattern);
+    }
+
+    private long countSs0LogLines(String service, Pattern pattern) {
         if (!(ss0 instanceof SsStackSetup stack)) {
-            throw new IllegalStateException("the sidecar stack has no separate Identity Hub container");
+            throw new IllegalStateException("the sidecar stack has no separate %s container".formatted(service));
         }
-        return stack.containerLogLines(SsStackSetup.DS_IDENTITY_HUB).filter(line -> pattern.matcher(line).find()).count();
+        return stack.containerLogLines(service).filter(line -> pattern.matcher(line).find()).count();
     }
 
     @Override
@@ -346,33 +347,17 @@ public class E2eEnvSetup extends BaseComposeSetup
         return mapEnvironment(envName).execInContainer(container, command);
     }
 
-    /**
-     * Returns the container to exec into for {@code envName}'s identity hub: the dedicated
-     * {@code ds-identity-hub} container on the multi-container stack, or the single sidecar container,
-     * where the identity hub listens on its own loopback under the same alias.
-     */
-    public String identityHubContainer(String envName) {
-        return sidecarSs0(envName) != null ? SidecarSsStackSetup.SIDECAR : SsStackSetup.DS_IDENTITY_HUB;
-    }
-
     public void copyFileFromContainer(String envName, String container, String containerPath, String localPath) {
         mapEnvironment(envName).copyFileFromContainer(container, containerPath, localPath);
     }
 
     @Override
-    @SneakyThrows
     public String execMessagelogSql(String envName, String sql) {
         var sidecar = sidecarSs0(envName);
         if (sidecar != null) {
             return sidecar.execMessagelogSql(sql);
         }
-        var result = execInEnvContainer(envName, SsStackSetup.DB_MESSAGELOG,
-                "env", "PGOPTIONS=-c search_path=messagelog,public",
-                "psql", "-U", "postgres", "-d", "messagelog", "-tAX", "-c", sql);
-        if (result.getExitCode() != 0) {
-            throw new IllegalStateException("psql query on %s failed: %s".formatted(envName, result.getStderr()));
-        }
-        return result.getStdout().trim();
+        return execPsql(envName, SsStackSetup.DB_MESSAGELOG, "messagelog", "messagelog", sql);
     }
 
     @Override
@@ -381,15 +366,20 @@ public class E2eEnvSetup extends BaseComposeSetup
         if (sidecar != null) {
             return sidecar.execDsControlPlaneSql(sql);
         }
-        var result = execInEnvContainer(envName, SsStackSetup.DB_DS_CONTROL_PLANE,
-                "env", "PGOPTIONS=-c search_path=" + DS_CONTROL_PLANE_SCHEMA + ",public",
-                "psql", "-U", "postgres", "-d", DS_CONTROL_PLANE_DB, "-tAX", "-c", sql);
+        return execPsql(envName, SsStackSetup.DB_DS_CONTROL_PLANE, DS_CONTROL_PLANE_DB, DS_CONTROL_PLANE_SCHEMA, sql);
+    }
+
+    private String execPsql(String envName, String container, String database, String schema, String sql) {
+        var result = execInEnvContainer(envName, container,
+                "env", "PGOPTIONS=-c search_path=" + schema + ",public",
+                "psql", "-U", "postgres", "-d", database, "-tAX", "-c", sql);
         if (result.getExitCode() != 0) {
-            throw new IllegalStateException("psql query on the ds-control-plane database of %s failed: %s"
-                    .formatted(envName, result.getStderr()));
+            throw new IllegalStateException("psql query on the %s database of %s failed: %s"
+                    .formatted(database, envName, result.getStderr()));
         }
         return result.getStdout().trim();
     }
+
     /**
      * Fetched from the Security Server's own container on the shared network, where the registered address
      * {@code xrd-<env>} resolves to the {@code ds-gateway} that fans the DID port out to the identity hub.
@@ -400,14 +390,14 @@ public class E2eEnvSetup extends BaseComposeSetup
         if (sidecar != null) {
             return sidecar.resolveDidDocument(url);
         }
-        var result = execInEnvContainer(envName, SsStackSetup.PROXY,
-                "curl", "-sS", "-k", "-o", "-", "-w", "\n%{http_code}", url);
+        var result = execInEnvContainer(envName, SsStackSetup.PROXY, DidDocumentResponse.curlCommand(url));
         if (result.getExitCode() != 0) {
             throw new IllegalStateException("fetching %s from %s failed (exit %d): %s"
                     .formatted(url, envName, result.getExitCode(), result.getStderr()));
         }
         return DidDocumentResponse.fromCurlOutput(result.getStdout());
     }
+
     @Override
     @SneakyThrows
     public void triggerMessageLogCommand(String envName, String command) {

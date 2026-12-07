@@ -132,7 +132,7 @@ public class K8sEnvSetup extends BaseComposeSetup
      */
     @Override
     public DidDocumentResponse resolveDidDocument(String env, String url) {
-        var result = execInAuxiliaryServiceChecked(resolveNamespace(env), "curl", "-sS", "-k", "-o", "-", "-w", "\n%{http_code}", url);
+        var result = execInAuxiliaryServiceChecked(resolveNamespace(env), DidDocumentResponse.curlCommand(url));
         return DidDocumentResponse.fromCurlOutput(result.stdout());
     }
 

@@ -25,7 +25,6 @@
  */
 package org.niis.xroad.e2e;
 
-import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
@@ -66,10 +65,6 @@ import static org.niis.xroad.test.apitest.core.junit.Step.then;
  * scenario proves the narrower, still end-to-end claim those unit tests cannot: that a real running server
  * has actually provisioned the SYSTEM identity those stores publish under, on every server, not only the
  * one hosting the management provider.
- *
- * <p>It needs {@link DsControlPlaneDbOps}, which every adapter that runs the dataspace protocol stack the
- * provisioning worker depends on implements; it self-skips via {@link Assumptions} on any that does not,
- * exactly like {@link SsClientRegistrationTest}.
  */
 @DisplayName("SS dataspace - SYSTEM participant context provisioning")
 @Order(60)
@@ -78,10 +73,6 @@ class SsSystemParticipantContextTest extends E2eTest {
     @Test
     @DisplayName("ss0 and ss1 each provision their own SYSTEM context with an issued membership credential")
     void systemContextIsProvisionedOnEveryServer(E2eEnvironment env) {
-        Assumptions.assumeTrue(env instanceof DsControlPlaneDbOps,
-                () -> "%s has no ds-control-plane database access; SYSTEM context provisioning needs it"
-                        .formatted(env.getClass().getSimpleName()));
-
         given("the environment is initialized", () -> assertThat(env.isInitialized()).isTrue());
 
         for (var envName : List.of("ss1", "ss0")) {

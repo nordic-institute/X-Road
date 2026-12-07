@@ -31,8 +31,6 @@ import org.testcontainers.DockerClientFactory;
 import org.testcontainers.containers.output.FrameConsumerResultCallback;
 import org.testcontainers.containers.output.OutputFrame;
 import org.testcontainers.containers.output.Slf4jLogConsumer;
-import org.testcontainers.containers.wait.strategy.AbstractWaitStrategy;
-import org.testcontainers.containers.wait.strategy.WaitStrategy;
 
 import java.io.File;
 import java.time.Instant;
@@ -46,17 +44,6 @@ import java.util.Map;
  * declare {@code E2eEnvironment}/the ops interfaces and never see which shape is running.
  */
 public abstract class AbstractSsStack extends BaseComposeSetup {
-
-    /**
-     * For a port that only opens after the stack's serving certificate is provisioned, which happens
-     * after the stack has started.
-     */
-    protected static final WaitStrategy NO_WAIT = new AbstractWaitStrategy() {
-        @Override
-        protected void waitUntilReady() {
-            // nothing to wait for
-        }
-    };
 
     private final Map<String, Slf4jLogConsumer> logConsumers = new HashMap<>();
 

@@ -30,7 +30,6 @@ import io.restassured.response.ValidatableResponse;
 import lombok.extern.slf4j.Slf4j;
 import org.awaitility.Awaitility;
 import org.awaitility.core.ConditionTimeoutException;
-import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.MethodOrderer;
 import org.junit.jupiter.api.Order;
@@ -163,10 +162,6 @@ class SsMonitoringTest extends E2eTest {
     @Order(4)
     @DisplayName("Proxymonitor responds with correct response from management Security Server")
     void proxymonitorRespondsWithCorrectResponseFromManagementSecurityServer(E2eEnvironment env) {
-        Assumptions.assumeTrue(env instanceof DsControlPlaneDbOps,
-                () -> ("%s has no ds-control-plane database access; case-5 self-targeted built-ins on the "
-                        + "management Security Server need it").formatted(env.getClass().getSimpleName()));
-
         given("ss0 owner client internal connection type is set to HTTP", () ->
                 setOwnerClientConnectionType(env, "ss0", "HTTP"));
 

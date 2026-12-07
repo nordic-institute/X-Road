@@ -29,7 +29,6 @@ import ee.ria.xroad.common.identifier.ClientId;
 
 import io.restassured.path.json.JsonPath;
 import org.awaitility.Awaitility;
-import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
@@ -117,10 +116,6 @@ import static org.niis.xroad.test.apitest.core.junit.Step.when;
  * <p>The new member's sign certificate comes from {@link SignCertificateOps}, which needs the test CA
  * reachable from the test JVM (see {@link E2eEnvironment}'s {@code "ca"} environment).
  *
- * <p>It needs {@link DsControlPlaneDbOps} and {@link DidResolutionOps}, which every adapter that runs the
- * dataspace protocol stack implements; it self-skips via {@link Assumptions} on any that does not, exactly
- * like {@link SsProxyDspSelfCallTest}.
- *
  * <p>Runs after {@link SsMessagelogArchiveTest} (its own traffic must not be counted by that class's
  * exact pre-archive messagelog assertions) and after {@link SsProxyDspSelfCallTest}, before
  * {@link SsMonitoringTest} (whose operational-data assertions accumulate over the whole run).
@@ -130,8 +125,6 @@ import static org.niis.xroad.test.apitest.core.junit.Step.when;
 class SsProxyDspRuntimeMemberTest extends E2eTest {
 
     private static final String SS0_ENV = "ss0";
-
-    private static final int DID_PORT = 7183;
 
     private static final String X_ROAD_INSTANCE = "DEV";
     private static final String NEW_MEMBER_CLASS = "COM";
@@ -195,9 +188,6 @@ class SsProxyDspRuntimeMemberTest extends E2eTest {
     @Test
     @DisplayName("A member onboarded to ss0 at runtime serves an established member-context consumer, no restart")
     void memberOnboardedAtRuntimeServesAMemberContextConsumer(E2eEnvironment env) {
-        Assumptions.assumeTrue(env instanceof DsControlPlaneDbOps && env instanceof DidResolutionOps,
-                () -> "%s has no ds-control-plane database access or DID resolution; runtime member provisioning needs both"
-                        .formatted(env.getClass().getSimpleName()));
         var didResolution = (DidResolutionOps) env;
         var dspAssertions = new DspNegotiationDbAssertions((DsControlPlaneDbOps) env,
                 SS0_ENV, ASSET_ID, CONSUMER_MEMBER_CTX_ID, NEW_MEMBER_CTX_ID);
@@ -284,7 +274,7 @@ class SsProxyDspRuntimeMemberTest extends E2eTest {
 
     private String newMemberDid(E2eEnvironment env) {
         return ParticipantIdentifierScheme.memberDid(NEW_MEMBER,
-                DspConventions.didAuthority(env.securityServerAddress(SS0_ENV), DID_PORT)).toString();
+                DspConventions.didAuthority(env.securityServerAddress(SS0_ENV), DidResolutionOps.IDENTITY_HUB_DID_PORT)).toString();
     }
 
     /** The {@code did:web} resolution URL: the decoded authority, then the remaining DID segments as the path. */

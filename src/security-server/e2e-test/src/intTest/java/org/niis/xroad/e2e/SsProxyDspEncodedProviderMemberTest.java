@@ -25,7 +25,6 @@
  */
 package org.niis.xroad.e2e;
 
-import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
@@ -63,8 +62,7 @@ import static org.niis.xroad.test.apitest.core.junit.Step.when;
  * <p>The question mark is the hardest character: left unescaped, it ends the path and starts the query. The test
  * helpers therefore encode every client id they put in an admin API or proxy path.
  *
- * <p>The member's certificate subject carries {@code ?} safely. It self-skips on an environment without
- * {@link DsControlPlaneDbOps}.
+ * <p>The member's certificate subject carries {@code ?} safely.
  */
 @DisplayName("SS proxy - provider member with a percent-encoded context id serves a negotiation to ss1")
 @Order(365)
@@ -100,9 +98,6 @@ class SsProxyDspEncodedProviderMemberTest extends E2eTest {
     @DisplayName("A runtime-registered provider member with a percent-encoded context id completes a "
             + "negotiation with ss1")
     void encodedProviderMemberCompletesNegotiation(E2eEnvironment env) {
-        Assumptions.assumeTrue(env instanceof DsControlPlaneDbOps,
-                () -> "%s has no ds-control-plane database access; runtime member provisioning needs it"
-                        .formatted(env.getClass().getSimpleName()));
         var ss0Assertions = new DspNegotiationDbAssertions((DsControlPlaneDbOps) env,
                 SS0_ENV, PROVIDER_ASSET_ID, CONSUMER_CTX_ID, PROVIDER_CTX_ID);
         var ss1Assertions = new DspNegotiationDbAssertions((DsControlPlaneDbOps) env,

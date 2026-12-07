@@ -29,7 +29,6 @@ import io.restassured.RestAssured;
 import io.restassured.response.ValidatableResponse;
 import org.awaitility.Awaitility;
 import org.awaitility.core.ConditionTimeoutException;
-import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.MethodOrderer;
 import org.junit.jupiter.api.Order;
@@ -221,9 +220,6 @@ class SsProxyMessageFlowTest extends E2eTest {
     @Order(5)
     @DisplayName("The two SOAP exchanges negotiated as their sender members' own participant identities")
     void soapExchangesNegotiatedAsSenderMemberIdentities(E2eEnvironment env) {
-        Assumptions.assumeTrue(env instanceof DsControlPlaneDbOps,
-                () -> "%s has no ds-control-plane database access; negotiated-identity verification needs it"
-                        .formatted(env.getClass().getSimpleName()));
         var dbOps = (DsControlPlaneDbOps) env;
 
         then("ss0's control plane holds getRandom negotiations from two distinct sender-member identities", () ->

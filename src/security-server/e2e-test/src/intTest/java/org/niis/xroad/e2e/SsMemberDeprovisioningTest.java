@@ -36,10 +36,10 @@ import org.junit.jupiter.api.MethodOrderer;
 import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestMethodOrder;
+import org.niis.xroad.ds.identity.DspConventions;
 import org.niis.xroad.ds.identity.ParticipantIdentifierScheme;
-import org.niis.xroad.e2e.container.SsStackSetup;
-import org.niis.xroad.test.apitest.core.restassured.RestAssuredFactory;
 
+import java.net.HttpURLConnection;
 import java.time.Duration;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -76,10 +76,6 @@ import static org.niis.xroad.test.apitest.core.junit.Step.when;
  * Once enabled it runs after the teardown scenario, observes the issuer's credential store through
  * {@link CsIssuerDbOps}, which today only the LXD adapter implements, and self-skips on any other
  * environment via {@link Assumptions}.
- *
- * <p>It needs {@link DsControlPlaneDbOps}, which every adapter that runs the dataspace protocol stack
- * implements; it self-skips via {@link Assumptions} on any that does not, exactly like
- * {@link SsProxyDspRuntimeMemberTest}.
  *
  * <p>Runs after {@link SsProxyDspRuntimeMemberTest}, before {@link SsMonitoringTest} (whose
  * operational-data assertions accumulate over the whole run and should not observe a member appearing
@@ -130,31 +126,16 @@ class SsMemberDeprovisioningTest extends E2eTest {
     private static final Duration TEARDOWN_POLL_INTERVAL = Duration.ofSeconds(10);
 
     /**
-     * The identity hub's DID-serving web context port ({@code web.http.did.port} in its
-     * {@code application.yaml}), distinct from its admin/gRPC ports.
-     */
-    private static final int IDENTITY_HUB_DID_PORT = 7183;
-
-    /**
      * The did:web resolution path for {@link #MEMBER_CTX_ID}'s DID, following the well-known did:web
      * convention (authority, then the DID's remaining colon-segments joined by {@code /}, then
      * {@code did.json}) — the same convention {@code setup.hurl} uses to poll the issuer's own DID.
      */
     private static final String DID_DOCUMENT_PATH = "/v1/" + X_ROAD_INSTANCE + "/" + MEMBER_CLASS + "/" + MEMBER_CODE + "/did.json";
 
-    /**
-     * The identity hub's {@code did:web} endpoint answers {@code 404 Not Found} for a DID that is no
-     * longer published: its controller raises an object-not-found error for an unknown DID.
-     */
-    private static final int DID_NOT_FOUND_STATUS = 404;
-
     @Test
     @Order(1)
     @DisplayName("Deleting a member's last client removes its DID document and control-plane context")
     void deletingLastClientTearsDownTheMembersDataspacePresence(E2eEnvironment env) {
-        Assumptions.assumeTrue(env instanceof DsControlPlaneDbOps,
-                () -> "%s has no ds-control-plane database access; deprovisioning convergence needs it"
-                        .formatted(env.getClass().getSimpleName()));
         var dbOps = (DsControlPlaneDbOps) env;
 
         given("the environment is initialized", () -> assertThat(env.isInitialized()).isTrue());
@@ -170,6 +151,9 @@ class SsMemberDeprovisioningTest extends E2eTest {
                 DedicatedMemberFixture.registerDedicatedMember(
                         env, ss0BaseUrl, ss0Session, csBaseUrl, csSession, CLIENT_ID, MEMBER_ID));
 
+        then("the identity hub serves the member's DID document", () ->
+                awaitDidDocumentStatus(env, HttpURLConnection.HTTP_OK));
+
         when("the member's only client on ss0 is unregistered", () ->
                 unregisterClient(ss0BaseUrl, ss0Session, clientId));
 
@@ -177,7 +161,7 @@ class SsMemberDeprovisioningTest extends E2eTest {
                 deleteClient(ss0BaseUrl, ss0Session, clientId));
 
         then("the identity hub stops serving the member's DID document within a few reconcile ticks", () ->
-                awaitDidDocumentNotFound(env));
+                awaitDidDocumentStatus(env, HttpURLConnection.HTTP_NOT_FOUND));
 
         and("the control-plane participant context for the member is gone", () ->
                 awaitControlPlaneContextAbsent(dbOps));
@@ -202,23 +186,24 @@ class SsMemberDeprovisioningTest extends E2eTest {
     }
 
     /**
-     * Polls the identity hub's DID-serving web context directly, the same way a counter-party resolving
-     * the member's DID would, until it reports not-found for the member's DID document.
+     * Polls the member's DID document through {@link DidResolutionOps}, the same way a counter-party
+     * resolving the member's DID would, until the identity hub answers with {@code expectedStatus}.
      */
-    private void awaitDidDocumentNotFound(E2eEnvironment env) {
-        var mapping = env.getContainerMapping(SS0_ENV, SsStackSetup.DS_IDENTITY_HUB, IDENTITY_HUB_DID_PORT);
-        var didDocumentUrl = "https://%s:%s%s".formatted(mapping.host(), mapping.port(), DID_DOCUMENT_PATH);
+    private void awaitDidDocumentStatus(E2eEnvironment env, int expectedStatus) {
+        var didResolution = (DidResolutionOps) env;
+        var didAuthority = DspConventions.didAuthority(env.securityServerAddress(SS0_ENV), DidResolutionOps.IDENTITY_HUB_DID_PORT);
+        var didDocumentUrl = "https://" + didAuthority + DID_DOCUMENT_PATH;
 
         try {
             Awaitility.await()
                     .pollInterval(TEARDOWN_POLL_INTERVAL)
                     .timeout(TEARDOWN_POLL_TIMEOUT)
                     .ignoreExceptions()
-                    .until(() -> RestAssuredFactory.given().get(didDocumentUrl).getStatusCode() == DID_NOT_FOUND_STATUS);
+                    .until(() -> didResolution.resolveDidDocument(SS0_ENV, didDocumentUrl).status() == expectedStatus);
         } catch (ConditionTimeoutException e) {
             throw new ConditionTimeoutException(
-                    "Timed out waiting for the identity hub to stop serving %s's DID document at %s"
-                            .formatted(MEMBER_CTX_ID, didDocumentUrl), e);
+                    "Timed out waiting for the identity hub to answer %d for %s's DID document at %s"
+                            .formatted(expectedStatus, MEMBER_CTX_ID, didDocumentUrl), e);
         }
     }
 
@@ -248,7 +233,7 @@ class SsMemberDeprovisioningTest extends E2eTest {
      */
     private String expectedHolderDid(E2eEnvironment env, String memberClass, String memberCode) {
         var member = ClientId.Conf.create(X_ROAD_INSTANCE, memberClass, memberCode);
-        var ssHost = env.securityServerAddress(SS0_ENV) + ":" + IDENTITY_HUB_DID_PORT;
+        var ssHost = env.securityServerAddress(SS0_ENV) + ":" + DidResolutionOps.IDENTITY_HUB_DID_PORT;
         return ParticipantIdentifierScheme.memberDid(member, ssHost).toString();
     }
 

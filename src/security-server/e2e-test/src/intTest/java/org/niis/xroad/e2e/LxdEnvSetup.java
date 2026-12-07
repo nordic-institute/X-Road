@@ -144,7 +144,7 @@ public class LxdEnvSetup extends BaseComposeSetup
     /** Fetched from the Security Server host itself, which reaches its own identity hub at its {@code .lxd} name. */
     @Override
     public DidDocumentResponse resolveDidDocument(String env, String url) {
-        var result = lxcExecChecked("xrd-" + env, "curl", "-sS", "-k", "-o", "-", "-w", "\n%{http_code}", url);
+        var result = lxcExecChecked("xrd-" + env, DidDocumentResponse.curlCommand(url));
         return DidDocumentResponse.fromCurlOutput(result.stdout());
     }
 

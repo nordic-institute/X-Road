@@ -109,7 +109,6 @@ public class SidecarSsStackSetup extends AbstractSsStack {
                         forListeningPort().withStartupTimeout(PORT_WAIT_TIMEOUT))
                 .withExposedService(SIDECAR, SsStackSetup.Port.UI,
                         forListeningPort().withStartupTimeout(PORT_WAIT_TIMEOUT))
-                .withExposedService(SIDECAR, SsStackSetup.Port.IDENTITY_HUB_DID, NO_WAIT)
                 .withLogConsumer(SIDECAR, createLogConsumer(name, SIDECAR));
     }
 
@@ -165,9 +164,7 @@ public class SidecarSsStackSetup extends AbstractSsStack {
      * {@code public}.
      */
     public String execMessagelogSql(String sql) {
-        var result = execAsUserChecked(POSTGRES_USER, Map.of("PGOPTIONS", "--search_path=" + MESSAGELOG_SEARCH_PATH),
-                "psql", "-d", MESSAGELOG_DB, "-tAX", "-c", sql);
-        return result.getStdout().trim();
+        return execPsql(MESSAGELOG_DB, MESSAGELOG_SEARCH_PATH, sql);
     }
 
     /**
@@ -175,19 +172,24 @@ public class SidecarSsStackSetup extends AbstractSsStack {
      * user, mirroring {@link org.niis.xroad.e2e.LxdEnvSetup}'s single-host {@code psql} pattern.
      */
     public String execDsControlPlaneSql(String sql) {
-        var result = execAsUserChecked(POSTGRES_USER,
-                Map.of("PGOPTIONS", "--search_path=" + DS_CONTROL_PLANE_SEARCH_PATH),
-                "psql", "-d", DS_CONTROL_PLANE_DB, "-tAX", "-c", sql);
+        return execPsql(DS_CONTROL_PLANE_DB, DS_CONTROL_PLANE_SEARCH_PATH, sql);
+    }
+
+    private String execPsql(String database, String searchPath, String sql) {
+        var result = execAsUserChecked(POSTGRES_USER, Map.of("PGOPTIONS", "--search_path=" + searchPath),
+                "psql", "-d", database, "-tAX", "-c", sql);
         return result.getStdout().trim();
     }
+
     /**
      * Fetches {@code url} from inside the sidecar container, which answers to its own registered address
      * {@code xrd-<name>} and serves the DID port there.
      */
     public DidResolutionOps.DidDocumentResponse resolveDidDocument(String url) {
-        var result = execChecked("curl", "-sS", "-k", "-o", "-", "-w", "\n%{http_code}", url);
+        var result = execChecked(DidResolutionOps.DidDocumentResponse.curlCommand(url));
         return DidResolutionOps.DidDocumentResponse.fromCurlOutput(result.getStdout());
     }
+
     /**
      * Runs the message log archiver CLI as the {@code xroad} user, blocking until it completes. The CLI
      * always exits 0 regardless of outcome, so success is verified from its log file, exactly as
