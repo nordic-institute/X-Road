@@ -2945,7 +2945,7 @@ One operational monitoring daemon serves one Security Server. Do not connect sev
 
 #### 15.3.1 Installing and Configuring an External Operational Monitoring Daemon
 
-Install the package `xroad-opmonitor` on the external host. On Ubuntu, follow section 2.9 of the [Security Server Installation Guide](ig-ss_x-road_v8_security_server_installation_guide.md#29-installing-an-external-operational-monitoring-daemon). On RHEL, follow section 2.9 of the [Security Server Installation Guide for RHEL](ig-ss_x-road_v8_security_server_installation_guide_for_rhel.md#29-installing-an-external-operational-monitoring-daemon).
+Install the package `xroad-opmonitor` on the external host. On Ubuntu, follow section 2.9 of the [Security Server Installation Guide](ig-ss_x-road_v8_security_server_installation_guide.md#29-installing-an-external-operational-monitoring-daemon). On RHEL, follow section 2.10 of the [Security Server Installation Guide for RHEL](ig-ss_x-road_v8_security_server_installation_guide_for_rhel.md#210-installing-an-external-operational-monitoring-daemon).
 
 The external host and the Security Server must run the same X-Road version. The external host needs no configuration client and no configuration anchor.
 

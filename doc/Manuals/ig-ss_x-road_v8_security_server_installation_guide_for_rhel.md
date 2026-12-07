@@ -35,14 +35,18 @@ This document is licensed under the Creative Commons Attribution-ShareAlike 3.0 
     - [2.3.1 Firewalld and SELinux](#231-firewalld-and-selinux)
   - [2.4 Preparing OS](#24-preparing-os)
   - [2.5 Setup Package Repositories](#25-setup-package-repositories)
-  - [2.6 Security Server Installation](#26-security-server-installation)
-    - [2.6.1 Provisioning TLS certificates](#261-provisioning-tls-certificates)
-    - [2.6.2 Country profile](#262-country-profile)
-    - [2.6.3 DID and DSP ports](#263-did-and-dsp-ports)
-    - [2.6.4 Installing with the Installer Script](#264-installing-with-the-installer-script)
-  - [2.7 Post-Installation Checks](#27-post-installation-checks)
-  - [2.8 Installing the Support for Environmental Monitoring](#28-installing-the-support-for-environmental-monitoring)
-  - [2.9 Installing an External Operational Monitoring Daemon](#29-installing-an-external-operational-monitoring-daemon)
+  - [2.6 Database Setup](#26-database-setup)
+    - [2.6.1 Local Database Setup](#261-local-database-setup)
+  - [2.7 Security Server Installation](#27-security-server-installation)
+    - [2.7.1 Provisioning TLS certificates](#271-provisioning-tls-certificates)
+    - [2.7.2 Country profile](#272-country-profile)
+    - [2.7.3 DID and DSP ports](#273-did-and-dsp-ports)
+    - [2.7.4 Installing with the Installer Script](#274-installing-with-the-installer-script)
+  - [2.8 Post-Installation Checks](#28-post-installation-checks)
+    - [2.8.1 Starting the services](#281-starting-the-services)
+    - [2.8.2 Checking the installation](#282-checking-the-installation)
+  - [2.9 Installing the Support for Environmental Monitoring](#29-installing-the-support-for-environmental-monitoring)
+  - [2.10 Installing an External Operational Monitoring Daemon](#210-installing-an-external-operational-monitoring-daemon)
 - [3 Security Server Initial Configuration](#3-security-server-initial-configuration)
 - [4 Installation Error handling](#4-installation-error-handling)
   - [4.1 PostgreSQL version is too old](#41-postgresql-version-is-too-old)
@@ -83,7 +87,7 @@ See X-Road terms and abbreviations documentation \[[TA-TERMS](#Ref_TERMS)\].
 
 The Security Server is officially supported on the following platforms:
 
-* Red Hat Enterprise Linux (RHEL) 9.8 or newer, or RHEL 10.1 or newer, on a x86-64 platform.
+* Red Hat Enterprise Linux (RHEL) 9.8 or newer, or RHEL 10.1 or newer, on an x86-64 platform.
 
 The software can be installed both on physical and virtualized hardware.
 
@@ -101,19 +105,18 @@ Hardware security tokens (smartcard, USB token, Hardware Security Module) have n
 
 | **Ref** |                                                                                                                      | **Explanation**                                                                                                                                                                                                                                                                            |
 |---------|----------------------------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| 1.0 | RHEL 9.8 or newer, or 10.1 or newer (x86-64)<br>5 GiB RAM, 3 GB free disk space | Minimum requirements, including the dataspace services and environmental and operational monitoring. |
-| 1.1 | `https://artifactory.niis.org/xroad8-snapshot-rpm/rhel/<major>/current` | X-Road package repository. `<major>` is the RHEL major version, 9 or 10. |
+| 1.0     | RHEL 9.8 or newer, or 10.1 or newer (x86-64)<br>5 GiB RAM, 3 GB free disk space                                      | Minimum requirements, including the dataspace services and environmental and operational monitoring.                                                                                                                                                                                       |
+| 1.1     | `https://artifactory.niis.org/xroad8-snapshot-rpm/rhel/<major>/current`                                              | X-Road package repository. `<major>` is the RHEL major version, 9 or 10.                                                                                                                                                                                                                   |
 | 1.2     | https://artifactory.niis.org/api/gpg/key/public                                                                      | The repository key.<br /><br />Hash: `935CC5E7FA5397B171749F80D6E3973B`<br  />Fingerprint: `A01B FE41 B9D8 EAF4 872F  A3F1 FB0D 532C 10F6 EC5B`<br  />3rd party key server: [Ubuntu key server](https://keyserver.ubuntu.com/pks/lookup?search=0xfb0d532c10f6ec5b&fingerprint=on&op=index) |
-| 1.3 | https://pkgs.openbao.org/rpm | OpenBao package repository |
+| 1.3     | https://pkgs.openbao.org/rpm                                                                                         | OpenBao package repository                                                                                                                                                                                                                                                                 |
 | 1.4     |                                                                                                                      | Account name in the user interface                                                                                                                                                                                                                                                         |
 | 1.5     | **Inbound ports from external network**                                                                              | Ports for inbound connections from the external network to the Security Server                                                                                                                                                                                                             |
 | &nbsp;  | TCP 80                                                                                                               | Incoming ACME challenge requests from ACME servers                                                                                                                                                                                                                                         |
 | &nbsp;  | TCP 5500                                                                                                             | Message exchange between Security Servers                                                                                                                                                                                                                                                  |
 | &nbsp;  | TCP 5577                                                                                                             | Querying of OCSP responses between Security Servers                                                                                                                                                                                                                                        |
-| &nbsp;  | TCP 7183                                                                                                             | DID documents, fetched by the Central Server and by other Security Servers. Default; chosen at installation, see [2.6.3](#263-did-and-dsp-ports)                                                                                                                                           |
-| &nbsp;  | TCP 7184                                                                                                             | Security Token Service, called by the Security Server itself through its public hostname                                                                                                                                                                                                   |
+| &nbsp;  | TCP 7183                                                                                                             | DID documents, fetched by the Central Server and by other Security Servers. Default; chosen at installation, see [2.7.3](#273-did-and-dsp-ports)                                                                                                                                           |
 | &nbsp;  | TCP 7185                                                                                                             | Credentials API, called by other Security Servers to verify membership credentials and by the Central Server to deliver issued credentials                                                                                                                                                 |
-| &nbsp;  | TCP 8183                                                                                                             | Dataspace Protocol messages from other Security Servers. Default; chosen at installation, see [2.6.3](#263-did-and-dsp-ports)                                                                                                                                                              |
+| &nbsp;  | TCP 8183                                                                                                             | Dataspace Protocol messages from other Security Servers. Default; chosen at installation, see [2.7.3](#273-did-and-dsp-ports)                                                                                                                                                              |
 | 1.6     | **Outbound ports to external network**                                                                               | Ports for outbound connections from the Security Server to the external network                                                                                                                                                                                                            |
 | &nbsp;  | TCP 5500                                                                                                             | Message exchange between Security Servers                                                                                                                                                                                                                                                  |
 | &nbsp;  | TCP 5577                                                                                                             | Querying of OCSP responses between Security Servers                                                                                                                                                                                                                                        |
@@ -133,7 +136,7 @@ Hardware security tokens (smartcard, USB token, Hardware Security Module) have n
 | &nbsp;  | TCP 80, 443, *other*                                                                                                 | Producer information system endpoints                                                                                                                                                                                                                                                      |
 | &nbsp;  | TCP 2081                                                                                                             | gRPC connection between Security Server and operational data monitoring daemon, only when the daemon runs on another host. By default it runs on the Security Server and uses the loopback interface                                                                                       |
 | 1.9     |                                                                                                                      | Security Server internal IP address(es) and hostname(s)                                                                                                                                                                                                                                    |
-| 1.10     |                                                                                                                      | Security Server public IP address, NAT address                                                                                                                                                                                                                                             |
+| 1.10    |                                                                                                                      | Security Server public IP address, NAT address                                                                                                                                                                                                                                             |
 | 1.11    | &lt;by default, the server’s IP addresses and names are added to the certificate’s Distinguished Name (DN) field&gt; | Information about the user interface TLS certificate                                                                                                                                                                                                                                       |
 | 1.12    | &lt;by default, the server’s IP addresses and names are added to the certificate’s Distinguished Name (DN) field&gt; | Information about the services TLS certificate                                                                                                                                                                                                                                             |
 
@@ -169,7 +172,7 @@ The table below lists the required connections between different components.
 | In                  | Monitoring system                                        | Security Server                                          | other                             | tcp          | Source in the internal network<br />The health check interface is disabled by default and the target port is defined by the Security Server administrator when the feature is enabled |
 | In                  | Security Server                                          | Security Server                                          | 7184                              | tcp          | Security Server must be able to connect to port 7184 on itself using its public hostname.                                                                                             |
 
-\* Chosen at installation, see [2.6.3](#263-did-and-dsp-ports) for details.
+\* Chosen at installation, see [2.7.3](#273-did-and-dsp-ports) for details.
 
 The table below lists the open ports for Security Server components, and explains how each port is used. Open these ports in the firewall only to the sources listed in the table above.
 
@@ -181,10 +184,10 @@ The table below lists the open ports for Security Server components, and explain
 | Proxy                   | other      | tcp          | Health check interface for monitoring systems. Disabled by default, the default port is 5588 when it is enabled. Internal network only.                                                                      |
 | Admin service           | 4000       | tcp          | User interface and management REST API. Internal network only.                                                                                                                                               |
 | Admin service           | 80         | tcp          | Receives ACME HTTP challenge requests from the ACME server when certificates are ordered with ACME.                                                                                                          |
-| Dataspace identity hub  | 7183       | tcp          | Serves the Security Server's DID documents, which the Central Server and other Security Servers fetch to verify its identity and signed tokens. Chosen at installation, see [2.6.3](#263-did-and-dsp-ports). |
+| Dataspace identity hub  | 7183       | tcp          | Serves the Security Server's DID documents, which the Central Server and other Security Servers fetch to verify its identity and signed tokens. Chosen at installation, see [2.7.3](#273-did-and-dsp-ports). |
 | Dataspace identity hub  | 7184       | tcp          | Security Token Service, which the control plane uses to get signed identity tokens for its outgoing Dataspace Protocol messages. Reached through the Security Server's own public hostname.                  |
 | Dataspace identity hub  | 7185       | tcp          | Serves the Credentials API that other Security Servers query for the X-Road membership credential, and the Central Server's Issuer Service delivers issued credentials to it.                             |
-| Dataspace control plane | 8183       | tcp          | Dataspace Protocol endpoint for catalog requests, contract negotiations and transfer processes with other Security Servers. Chosen at installation, see [2.6.3](#263-did-and-dsp-ports).                     |
+| Dataspace control plane | 8183       | tcp          | Dataspace Protocol endpoint for catalog requests, contract negotiations and transfer processes with other Security Servers. Chosen at installation, see [2.7.3](#273-did-and-dsp-ports).                     |
 
 The table below lists the open ports for Security Server components utilizing the _loopback_ interface. A loopback interface is a virtual network interface on a computer, facilitating self-communication for processes and applications. This enables local communication and the ports must be accessible locally.
 
@@ -222,7 +225,7 @@ Requirements to software and settings:
 
 * an installed and configured RHEL 9.8 or newer, or RHEL 10.1 or newer, x86-64 operating system;
 * if the Security Server is separated from other networks by a firewall and/or NAT, the necessary connections to and from the Security Server are allowed (**reference data: 1.5; 1.6; 1.7; 1.8**). The enabling of auxiliary services which are necessary for the functioning and management of the operating system (such as DNS, NTP, and SSH) stay outside the scope of this guide;
-* the DID port (default 7183), the credentials port 7185, the Security Token Service port 7184 and the DSP port (default 8183) are allowed for inbound connections (**reference data: 1.5**). The DID and DSP ports are chosen at installation, see [2.6.3 DID and DSP ports](#263-did-and-dsp-ports);
+* the DID port (default 7183), the credentials port 7185 and the DSP port (default 8183) are allowed for inbound connections (**reference data: 1.5**). The DID and DSP ports are chosen at installation, see [2.7.3 DID and DSP ports](#273-did-and-dsp-ports). The Security Token Service port 7184 is called only by the Security Server itself, see [2.3.1](#231-firewalld-and-selinux);
 * if the Security Server has a private IP address, a corresponding NAT record must be created in the firewall (**reference data: 1.10**).
 
 #### 2.3.1 Firewalld and SELinux
@@ -231,40 +234,7 @@ A default RHEL installation starts with firewalld and SELinux turned on. Keep bo
 
 **Firewalld**
 
-If the Security Server is separated from other networks by a host firewall, allow the necessary connections to and from the Security Server (**reference data: 1.5; 1.6; 1.7; 1.8**). Firewalld allows outbound connections by default. Open only the inbound ports.
-
-The following commands open these ports in the default zone and make the rules permanent:
-
-* the user interface port 4000 (**reference data: 1.7**);
-* the inbound ports from the external network that every Security Server needs: 5500, 5577, 7183, 7185 and 8183 (**reference data: 1.5**).
-
-The DID port 7183 and the DSP port 8183 are the defaults. If you chose other ports, open those ports instead, see section [2.6.3 DID and DSP ports](#263-did-and-dsp-ports).
-
-Port 4000 gives access to the user interface and must not be accessible from the internet. If the default zone faces the internet, remove 4000 from the first command. Then open port 4000 only for the network of the administrators, for example in a firewalld zone that has the administrator network as its source.
-
-```bash
-sudo firewall-cmd --permanent --add-port={4000,5500,5577,7183,7185,8183}/tcp
-sudo firewall-cmd --reload
-```
-
-To check the open ports, run:
-
-```bash
-sudo firewall-cmd --list-ports
-```
-
-Port 7184 (Security Token Service) is called only by the Security Server itself, through its public host name. When that name resolves to an address on the Security Server, firewalld accepts the connection without a rule. When the Security Server is behind NAT (**reference data: 1.10**), open port 7184 only for the public address of the Security Server, for example with a rich rule:
-
-```bash
-sudo firewall-cmd --permanent --add-rich-rule='rule family="ipv4" source address="<public address>" port port="7184" protocol="tcp" accept'
-sudo firewall-cmd --reload
-```
-
-Open these ports only if the Security Server needs them:
-
-* TCP 80, to receive ACME challenge requests when you order certificates with ACME;
-* TCP 8080 and 8443, for the connections of client information systems. Open them only for the network of those systems (**reference data: 1.7**);
-* the health check port (default 5588), if you turn on the health check interface. Open it only for the network of the monitoring systems (**reference data: 1.7**).
+Firewalld protects the Security Server from unwanted access. Allow incoming traffic only to the ports that the Security Server needs (**reference data: 1.5; 1.7**), and only from the sources in the tables of section [2.2.1](#221-network-diagram). Firewalld allows outbound connections by default. Port 4000 (user interface) must not be accessible from the internet. Port 7184 is called only by the Security Server itself, through its public hostname: behind NAT (**reference data: 1.10**), allow it only from the public address of the Security Server. **Configure the firewall with care: an incorrect configuration can leave the Security Server open to attacks.**
 
 **SELinux**
 
@@ -272,7 +242,7 @@ Open these ports only if the Security Server needs them:
 
 ### 2.4 Preparing OS
 
-* Install Java 25 (OpenJDK). The Security Server packages need Java 25 as the default Java. The package installation in section [2.6](#26-security-server-installation) installs it too, but install it first so that you can check the default Java before the installation:
+* Install Java 25 (OpenJDK). The Security Server packages need Java 25 as the default Java. They install it too, but install it first so that you can check the default Java before the installation:
 
         sudo dnf install java-25-openjdk-headless
 
@@ -284,13 +254,11 @@ Open these ports only if the Security Server needs them:
 
         sudo alternatives --config java
 
-* Only on RHEL 9: enable the `postgresql:16` module stream before you install the X-Road packages. X-Road needs PostgreSQL 15 or later, and the default module stream of RHEL 9 is older.
+* Set the operating system locale. Install the English language pack:
 
-        sudo dnf module enable postgresql:16
+        sudo dnf install glibc-langpack-en
 
-    On RHEL 10 this step is not needed, because the default PostgreSQL version is 16.
-
-* Set the operating system locale. Add following line to the `/etc/environment` file.
+    Add the following line to the `/etc/environment` file:
 
         LC_ALL=en_US.UTF-8
 
@@ -352,15 +320,37 @@ sudo dnf clean all
 sudo dnf makecache
 ```
 
-### 2.6 Security Server Installation
+### 2.6 Database Setup
 
-Issue the following command to install the Security Server packages:
+The Security Server stores its data in PostgreSQL databases. X-Road needs PostgreSQL 15 or later.
+
+#### 2.6.1 Local Database Setup
+
+When you install the default setup with a local database, install the database before the Security Server packages. If you use the installer script (see [2.7.4](#274-installing-with-the-installer-script)), the installer installs PostgreSQL itself, and only the module stream step below applies.
+
+Only on RHEL 9: enable the `postgresql:16` module stream. The default module stream of RHEL 9 has a PostgreSQL version older than 15.
+
+```bash
+sudo dnf module enable postgresql:16
+```
+
+On RHEL 10, DNF module streams are not used and the default PostgreSQL version is 16, so this step is not needed.
+
+When you install with the package manager, install the package `xroad-database-local`. It installs PostgreSQL, initializes the database server and starts it:
+
+```bash
+sudo dnf install xroad-database-local
+```
+
+### 2.7 Security Server Installation
+
+Install the local database first, as described in [2.6.1 Local Database Setup](#261-local-database-setup). Then issue the following command to install the Security Server packages:
 
 ```bash
 sudo dnf install xroad-securityserver
 ```
 
-To use a country profile, install a country package instead. See [2.6.2 Country profile](#262-country-profile).
+To use a country profile, install a country package instead. See [2.7.2 Country profile](#272-country-profile).
 
 Packages for RHEL cannot ask questions during the installation. Instead, use the commands below to set the values that `apt` asks for on Ubuntu.
 
@@ -376,15 +366,15 @@ Packages for RHEL cannot ask questions during the installation. Instead, use the
 
     The script `proxy_memory_helper.sh` is described in section [21.1](ug-ss_x-road_6_security_server_user_guide.md#211-updating-proxy-services-memory-allocation-command-line-arguments) of the Security Server User Guide \[[UG-SS](#Ref_UG-SS)\].
 
-* Optional, before the first start of the services: set the names of the TLS certificates (see [2.6.1 Provisioning TLS certificates](#261-provisioning-tls-certificates)) and the DID and DSP ports (see [2.6.3 DID and DSP ports](#263-did-and-dsp-ports)). Without these commands, the packages use the default names and the default ports.
+* Optional, before the first start of the services: set the names of the TLS certificates (see [2.7.1 Provisioning TLS certificates](#271-provisioning-tls-certificates)) and the DID and DSP ports (see [2.7.3 DID and DSP ports](#273-did-and-dsp-ports)). Without these commands, the packages use the default names and the default ports.
 
-When these steps are done, start the services as described in [2.7 Post-Installation Checks](#27-post-installation-checks).
+When these steps are done, start the services as described in [2.8.1 Starting the services](#281-starting-the-services).
 
-#### 2.6.1 Provisioning TLS certificates
+#### 2.7.1 Provisioning TLS certificates
 
 TLS certificates for the user interface, the information system access point and gRPC services are automatically provisioned at the application startup, using OpenBao PKI secrets engine (package `xroad-secret-store-local`).
 
-The installation stores the default names for the certificates of the **user interface and management REST API** (`proxy-ui-api`) and of the **HTTPS access point of information systems** (`proxy`) (**reference data: 1.9; 1.11; 1.12**). The *Subject Common Name* is the name from the command `hostname -f`. The alternative names (*subjectAltName*) are the IP addresses and the host names that are detected from the operating system.
+The installation stores the default names for the certificates of the **user interface and management REST API** (`proxy-ui-api`) and of the **HTTPS access point of information systems** (`proxy`) (**reference data: 1.9; 1.11; 1.12**). The *Subject Common Name* is the name from the command `hostname -f`. The alternative names (*subjectAltName*) are the IP addresses and the hostnames that are detected from the operating system.
 
 To use other names, run the following commands once for each of the two modules before the first start of the services. Replace the example values with your own values:
 
@@ -393,13 +383,13 @@ sudo /usr/share/xroad/scripts/write_tls_config.sh set proxy-ui-api server.domain
 sudo /usr/share/xroad/scripts/write_tls_config.sh set proxy server.domain.tld "IP:1.2.3.4,IP:4.3.2.1,DNS:servername,DNS:servername2.domain.tld" --yes
 ```
 
-* The *Subject Common Name* is a host name in the format `server.domain.tld`.
+* The *Subject Common Name* is a hostname in the format `server.domain.tld`.
 * All IP addresses and domain names in use must be entered as alternative names in the format `IP:1.2.3.4,IP:4.3.2.1,DNS:servername,DNS:servername2.domain.tld`.
 * The option `--yes` replaces the names that the installation stored.
 
 The TLS certificate for the dataspace services is not set at installation. It is enrolled later, with ACME or with a certificate signing request (CSR) in the user interface.
 
-#### 2.6.2 Country profile
+#### 2.7.2 Country profile
 
 A country profile is a set of default values for system parameters that fit the rules of one country. The profiles are part of the product. A server without a country package uses only the default values of X-Road.
 
@@ -437,7 +427,7 @@ To see where a value comes from, open **Settings > System Parameters** in the ad
 | `Country profile <CC>` | The value of the profile of the installed country package. |
 | `Default`              | The default value of X-Road.                               |
 
-#### 2.6.3 DID and DSP ports
+#### 2.7.3 DID and DSP ports
 
 The Security Server serves the documents of its decentralized identifiers (DIDs) on the DID port and the Dataspace Protocol (DSP) on the DSP port. The defaults are 7183 for the DID port and 8183 for the DSP port.
 
@@ -460,11 +450,9 @@ sudo /usr/share/xroad/scripts/db_property.sh set xroad.dsp.dsp-port 8190 --yes
 
 The commands do not check the values. Use values that follow the rules above.
 
-To use other ports on a server whose services already run with the defaults, before the server is registered and its DIDs are bound, write the rows and restart the services that read them:
+If the services already run with the defaults, restart the services that read the rows. Do this before the server is registered and its DIDs are bound:
 
 ```bash
-sudo /usr/share/xroad/scripts/db_property.sh set xroad.dsp.did-port 7190 --yes
-sudo /usr/share/xroad/scripts/db_property.sh set xroad.dsp.dsp-port 8190 --yes
 sudo systemctl restart xroad-ds-identity-hub xroad-ds-control-plane xroad-proxy-ui-api
 ```
 
@@ -474,9 +462,9 @@ sudo systemctl restart xroad-ds-identity-hub xroad-ds-control-plane xroad-proxy-
 
 The DID port must accept inbound connections from the Central Server and from other Security Servers, which fetch DID documents from it. Other Security Servers send Dataspace Protocol messages to the DSP port. When a port differs from its default, change the firewall rules to match.
 
-#### 2.6.4 Installing with the Installer Script
+#### 2.7.4 Installing with the Installer Script
 
-The X-Road installer script is a second way to install the Security Server. It asks the same questions on RHEL and on Ubuntu and does the installation steps for you. Use it instead of the package manager route in sections [2.5](#25-setup-package-repositories) and [2.6](#26-security-server-installation), not together with it.
+The X-Road installer script is a second way to install the Security Server. It asks the same questions on RHEL and on Ubuntu and does the installation steps for you. Use it instead of the package manager route in sections [2.5](#25-setup-package-repositories) and [2.7](#27-security-server-installation), not together with it.
 
 The installer does these steps:
 
@@ -485,20 +473,17 @@ The installer does these steps:
 * creates the X-Road system administrator user, installs the Security Server package and stores the TLS names, the DID and DSP ports and the message log setting;
 * asks if it must start `xroad-proxy`.
 
-The installer supports RHEL 9 and RHEL 10. It needs a terminal, because it asks a question for each setting that you did not put in the configuration file.
+The installer supports the platforms in section [2.1](#21-prerequisites-to-installation): RHEL 9.8 or newer, and RHEL 10.1 or newer. It needs a terminal, because it asks a question for each setting that you did not put in the configuration file.
 
 **Prerequisites**
 
 Do these steps before you run the installer. The installer does not do them.
 
-* Install Java 25 and make it the default Java, as described in section [2.4 Preparing OS](#24-preparing-os). The installer stops if the default Java is not version 25:
+* Install Java 25 and make it the default Java, as described in section [2.4 Preparing OS](#24-preparing-os). The installer stops if the default Java is not version 25.
 
-        sudo dnf install java-25-openjdk-headless
-        java -version
+* Install the English language pack `glibc-langpack-en`, as described in section [2.4 Preparing OS](#24-preparing-os). The installer sets the locale, but it does not install the language pack.
 
-* Only on RHEL 9: enable the `postgresql:16` module stream, as described in section [2.4 Preparing OS](#24-preparing-os):
-
-        sudo dnf module enable postgresql:16
+* Only on RHEL 9: enable the `postgresql:16` module stream, as described in section [2.6.1 Local Database Setup](#261-local-database-setup). The installer installs PostgreSQL itself, so it needs no other step from that section.
 
 * Install `tar` and the `curl` command. The bootstrap script needs them. Many hosts have the package `curl-minimal`, which conflicts with the package `curl` but gives the same command. Ask for the command, not for a package:
 
@@ -530,20 +515,20 @@ XROAD_REPO_URL_OVERRIDE='https://artifactory.niis.org/xroad8-snapshot-rpm/rhel/<
 EOF
 ```
 
-| Key                         | Meaning                                                                                                                                                                                                                                                                         | Default                        |
-|-----------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|--------------------------------|
-| `XROAD_ADMIN_USERNAME`      | The user name of the system administrator user (**reference data: 1.4**). All roles in the user interface are granted to this user. Do not use `xroad`, it is reserved for the X-Road system user.                                                                             | `xrd` when asked in the terminal |
-| `XROAD_ADMIN_PASSWORD`      | The password of the administrator user. It is the password for the login to the user interface.                                                                                                                                                                                 | none                           |
-| `XROAD_DB_TYPE`             | The type of the database. This guide covers only the database on the Security Server host. Use `local`.                                                                                                                                                                         | asked in the terminal          |
-| `XROAD_SECRET_STORE_TYPE`   | The type of the secret store. This guide covers only the secret store on the Security Server host. Use `local`.                                                                                                                                                                 | asked in the terminal          |
-| `XROAD_TLS_HOSTNAME`        | The *Subject Common Name* of the TLS certificates of the user interface and of the information system access point, in the format `server.domain.tld` (**reference data: 1.9; 1.11; 1.12**). See [2.6.1 Provisioning TLS certificates](#261-provisioning-tls-certificates). | asked in the terminal          |
-| `XROAD_TLS_ALT_NAMES`       | The alternative names (*subjectAltName*) of the TLS certificates, for example `IP:1.2.3.4,DNS:server.domain.tld`. Set this key together with `XROAD_TLS_HOSTNAME`: when one of the two keys is not set, the installer asks for the missing one.                                 | asked in the terminal          |
-| `XROAD_DID_PORT`            | The DID port, a number from 1024 to 65535. It must differ from the DSP port. The installer applies it on the first installation only. See [2.6.3 DID and DSP ports](#263-did-and-dsp-ports).                                                                                    | 7183                           |
-| `XROAD_DSP_PORT`            | The DSP port, a number from 1024 to 65535. It must differ from the DID port. The installer applies it on the first installation only.                                                                                                                                           | 8183                           |
-| `XROAD_SS_PACKAGE`          | The Security Server package to install. Use `xroad-securityserver`, or a country package: `xroad-securityserver-fi`, `xroad-securityserver-fo` or `xroad-securityserver-is`. See [2.6.2 Country profile](#262-country-profile).                                                 | asked in the terminal          |
-| `XROAD_PROXY_MEM_SETTING`   | The memory allocation of the Java Virtual Machine (JVM) of the proxy service, as a minimum and a maximum such as `'512m 1g'`. In the file, only this form works. The choices for the recommended values and for the default values are available only when you answer the question in the dialog: leave the key out to get the dialog.                                                  | asked in the terminal          |
-| `XROAD_MESSAGELOG_ENABLED`  | Turns the message log on (`true`) or off (`false`). The message log records the exchanged messages for non-repudiation.                                                                                                                                                         | `true` when asked in the terminal |
-| `XROAD_REPO_URL_OVERRIDE`   | The address of the X-Road package repository. Set it to the same repository as in section [2.5](#25-setup-package-repositories), with `<major>` replaced by the RHEL major version of the host, 9 or 10 (**reference data: 1.1**). The installer default is the repository root, which does not hold the packages for RHEL. | none                           |
+| Key                        | Meaning                                                                                                                                                                                                                                                                                                                                | Default                           |
+|----------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|-----------------------------------|
+| `XROAD_ADMIN_USERNAME`     | The user name of the system administrator user (**reference data: 1.4**). All roles in the user interface are granted to this user. Do not use `xroad`, it is reserved for the X-Road system user.                                                                                                                                     | `xrd` when asked in the terminal  |
+| `XROAD_ADMIN_PASSWORD`     | The password of the administrator user. It is the password for the login to the user interface.                                                                                                                                                                                                                                        | not set, asked in the terminal    |
+| `XROAD_DB_TYPE`            | The type of the database. This guide covers only the database on the Security Server host. Use `local`.                                                                                                                                                                                                                                | asked in the terminal             |
+| `XROAD_SECRET_STORE_TYPE`  | The type of the secret store. This guide covers only the secret store on the Security Server host. Use `local`.                                                                                                                                                                                                                        | asked in the terminal             |
+| `XROAD_TLS_HOSTNAME`       | The *Subject Common Name* of the TLS certificates of the user interface and of the information system access point, in the format `server.domain.tld` (**reference data: 1.9; 1.11; 1.12**). See [2.7.1 Provisioning TLS certificates](#271-provisioning-tls-certificates).                                                            | asked in the terminal             |
+| `XROAD_TLS_ALT_NAMES`      | The alternative names (*subjectAltName*) of the TLS certificates, for example `IP:1.2.3.4,DNS:server.domain.tld`. Set this key together with `XROAD_TLS_HOSTNAME`: when one of the two keys is not set, the installer asks for the missing one.                                                                                        | asked in the terminal             |
+| `XROAD_DID_PORT`           | The DID port, a number from 1024 to 65535. It must differ from the DSP port. The installer applies it on the first installation only. See [2.7.3 DID and DSP ports](#273-did-and-dsp-ports).                                                                                                                                           | 7183                              |
+| `XROAD_DSP_PORT`           | The DSP port, a number from 1024 to 65535. It must differ from the DID port. The installer applies it on the first installation only.                                                                                                                                                                                                  | 8183                              |
+| `XROAD_SS_PACKAGE`         | The Security Server package to install. Use `xroad-securityserver`, or a country package: `xroad-securityserver-fi`, `xroad-securityserver-fo` or `xroad-securityserver-is`. See [2.7.2 Country profile](#272-country-profile).                                                                                                        | asked in the terminal             |
+| `XROAD_PROXY_MEM_SETTING`  | The memory allocation of the Java Virtual Machine (JVM) of the proxy service, as a minimum and a maximum such as `'512m 1g'`. In the file, only this form works. The choices for the recommended values and for the default values are available only when you answer the question in the dialog: leave the key out to get the dialog. | asked in the terminal             |
+| `XROAD_MESSAGELOG_ENABLED` | Turns the message log on (`true`) or off (`false`). The message log records the exchanged messages for non-repudiation.                                                                                                                                                                                                                | `true` when asked in the terminal |
+| `XROAD_REPO_URL_OVERRIDE`  | The address of the X-Road package repository. Set it to the same repository as in section [2.5](#25-setup-package-repositories), with `<major>` replaced by the RHEL major version of the host, 9 or 10 (**reference data: 1.1**). The installer default is the repository root, which does not hold the packages for RHEL.            | none                              |
 
 The installer imports the signing key of the X-Road repository from its default address, so the file needs no key setting.
 
@@ -580,15 +565,19 @@ Replace `<major>` with the RHEL major version of the host, as in the table above
 
 **After the installation**
 
-Start the dataspace services. When you did not let the installer start `xroad-proxy`, start it too. The command in section [2.7 Post-Installation Checks](#27-post-installation-checks) starts all three services. It does no harm when `xroad-proxy` already runs. Then do the checks in that section.
+Start the dataspace services. When you did not let the installer start `xroad-proxy`, start it too. The command in section [2.8.1 Starting the services](#281-starting-the-services) starts all three services. It does no harm when `xroad-proxy` already runs. Then do the checks in section [2.8.2 Checking the installation](#282-checking-the-installation).
 
-### 2.7 Post-Installation Checks
+### 2.8 Post-Installation Checks
 
-The packages for RHEL enable the X-Road services but do not start them. The dataspace services `xroad-ds-control-plane` and `xroad-ds-identity-hub` do not start together with `xroad-proxy`. Start the three services with one command:
+#### 2.8.1 Starting the services
+
+The packages for RHEL enable the X-Road services but do not start them. The installation starts only the services of the database and of the secret store: `postgresql`, `openbao` and `xroad-secret-store-local`. The dataspace services `xroad-ds-control-plane` and `xroad-ds-identity-hub` do not start together with `xroad-proxy`. Start the three services with one command:
 
 ```bash
 sudo systemctl start xroad-proxy xroad-ds-control-plane xroad-ds-identity-hub
 ```
+
+#### 2.8.2 Checking the installation
 
 The installation is successful if system services are started and the user interface is responding.
 
@@ -612,18 +601,17 @@ The installation is successful if system services are started and the user inter
   ```
 * Ensure that the Security Server user interface at https://SECURITYSERVER:4000/ (**reference data: 1.9; 1.7**) can be opened in a Web browser. To log in, use the account name chosen during the installation (**reference data: 1.4**). While the user interface is still starting up, the Web browser may display a connection refused -error.
 
-### 2.8 Installing the Support for Environmental Monitoring
+### 2.9 Installing the Support for Environmental Monitoring
 
-The support for environmental monitoring functionality on a Security Server is provided by package xroad-monitor that is installed by default. The package installs and starts the `xroad-monitor` process that will gather and make available the monitoring information.
+The support for environmental monitoring functionality on a Security Server is provided by package xroad-monitor that is installed by default. The package enables the `xroad-monitor` service. The service starts together with `xroad-proxy` and runs the process that will gather and make available the monitoring information.
 
-### 2.9 Installing an External Operational Monitoring Daemon
+### 2.10 Installing an External Operational Monitoring Daemon
 
 A standalone operational monitoring daemon runs on a host that is not the Security Server. This section describes how to install it on RHEL. For Ubuntu, see section 2.9 of the [Security Server Installation Guide for Ubuntu](ig-ss_x-road_v8_security_server_installation_guide.md#29-installing-an-external-operational-monitoring-daemon). The configuration of the daemon is in section [15.3.1](ug-ss_x-road_6_security_server_user_guide.md#1531-installing-and-configuring-an-external-operational-monitoring-daemon) of the Security Server User Guide \[[UG-SS](#Ref_UG-SS)\]. This section does not repeat it.
 
 **Prerequisites**
 
-* The host runs RHEL 9.8 or newer, or RHEL 10.1 or newer, on an x86-64 platform (see [2.1](#21-prerequisites-to-installation)). The packages install Java 25 as a dependency. If the host has another default Java version, set Java 25 as the default (see [2.4](#24-preparing-os)).
-* The host has the settings of section [2.4](#24-preparing-os), including the `postgresql:16` module stream on RHEL 9. The host needs no X-Road administrator user, no OpenBao and no secret store.
+* The host runs RHEL 9.8 or newer, or RHEL 10.1 or newer, on an x86-64 platform (see [2.1](#21-prerequisites-to-installation)). The packages install Java 25 as a dependency. The host has the settings of section [2.4](#24-preparing-os), including Java 25 as the default Java, and on RHEL 9 the `postgresql:16` module stream (see [2.6.1](#261-local-database-setup)). The host needs no X-Road administrator user, no OpenBao and no secret store.
 * The database of the daemon is a local PostgreSQL 15 or later. The package `xroad-database-local` installs it.
 * The host has the same X-Road version as the Security Server that it serves.
 
@@ -639,12 +627,7 @@ A standalone operational monitoring daemon runs on a host that is not the Securi
 
 The installation creates the database `op-monitor` and its database roles in the local PostgreSQL server on 127.0.0.1 and writes the connection properties to `/etc/xroad/db.properties` (see [Annex A](#annex-a-security-server-default-database-properties)).
 
-The Security Server connects to the daemon on TCP port 2081 (**reference data: 1.8**). Open this port in firewalld on the host of the daemon, only for the address of the Security Server (see [2.3.1](#231-firewalld-and-selinux)):
-
-```bash
-sudo firewall-cmd --permanent --add-rich-rule='rule family="ipv4" source address="<Security Server address>" port port="2081" protocol="tcp" accept'
-sudo firewall-cmd --reload
-```
+The Security Server connects to the daemon on TCP port 2081 (**reference data: 1.8**). Open this port in firewalld on the host of the daemon, only for the address of the Security Server (see [2.3.1](#231-firewalld-and-selinux)). 2081 is the default port. If you set a different `xroad.op-monitor.rpc.port` in \[[UG-SS](#Ref_UG-SS)\] 15.3.1, open that port.
 
 The installation enables the service `xroad-opmonitor` but does not start it. The daemon cannot run before the host is configured, so its first start fails. Continue with section [15.3.1](ug-ss_x-road_6_security_server_user_guide.md#1531-installing-and-configuring-an-external-operational-monitoring-daemon) of the Security Server User Guide.
 
@@ -686,11 +669,7 @@ ERROR: PostgreSQL version 13 is not supported. Minimum required version is 15.
 
 The version number in the message is the PostgreSQL version that is installed on the host. X-Road needs PostgreSQL 15 or later.
 
-On RHEL 9, enable the `postgresql:16` module stream as described in section [2.4 Preparing OS](#24-preparing-os), and then run the installation again:
-
-```bash
-sudo dnf module enable postgresql:16
-```
+On RHEL 9, enable the `postgresql:16` module stream as described in section [2.6.1 Local Database Setup](#261-local-database-setup), and then run the installation again.
 
 On RHEL 10 the default PostgreSQL version is 16, and this error does not occur.
 
@@ -702,28 +681,34 @@ The package installation prints the following message:
 Cannot find supported java version. Please set system default java installation with 'alternatives' command.
 ```
 
-The installer stops with the message `Java 25 is NOT the default version`.
+The installer stops with one of the following messages. The first message shows that another Java version is the default. The second message shows that Java is not installed.
 
-Install Java 25, check the default Java version and set it with *alternatives* if needed, as described in section [2.4 Preparing OS](#24-preparing-os):
-
-```bash
-sudo dnf install java-25-openjdk-headless
-java -version
-sudo alternatives --config java
 ```
+Java 25 is NOT the default version (Found: <first line of the output of java -version>). Please use 'alternatives --config java' to set it.
+Java is not installed. Java 25 is required (can be installed using 'sudo dnf install java-25-openjdk-headless').
+```
+
+Install Java 25, check the default Java version and set it with *alternatives* if needed, as described in section [2.4 Preparing OS](#24-preparing-os).
 
 ### 4.3 EPEL OpenBao package conflict
 
 `dnf` selects the `openbao` package from an EPEL repository instead of the OpenBao repository, or reports a conflict between the two. The EPEL OpenBao packages are not compatible with X-Road.
 
-Exclude OpenBao from every EPEL repository with the command in section [2.5 Setup Package Repositories](#25-setup-package-repositories), and then run the installation again:
+Exclude OpenBao from every EPEL repository with the commands in section [2.5 Setup Package Repositories](#25-setup-package-repositories), including the update of the repository metadata. Then run the installation again.
+
+The exclusion does not remove an EPEL `openbao` package that is already installed. To see the repository that the installed package comes from, run:
 
 ```bash
-for repo_id in $(dnf repolist --all -q | awk '{print $1}' | grep -i epel); do
-  sudo dnf config-manager --save --setopt="${repo_id}.exclude=openbao*"
-done
-sudo dnf clean all
+dnf info --installed openbao
 ```
+
+If the line `From repo` names an EPEL repository, remove the package and run the installation again, so that `dnf` installs `openbao` from the OpenBao repository:
+
+```bash
+sudo dnf remove openbao
+```
+
+Do this only on a host where `xroad-secret-store-local` is not installed. `dnf remove` also removes the packages that need `openbao`, and `xroad-secret-store-local` is one of them.
 
 ### 4.4 Repository or signing key error
 
@@ -731,11 +716,8 @@ sudo dnf clean all
 
 Check the following, as described in section [2.5 Setup Package Repositories](#25-setup-package-repositories):
 
-* The X-Road repository URL contains the RHEL major version of the host, `https://artifactory.niis.org/xroad8-snapshot-rpm/rhel/<major version>/current`. If the variable `RHEL_MAJOR_VERSION` was empty in the shell session of the `dnf config-manager --add-repo` command, the URL is wrong. Remove the wrong repository file from `/etc/yum.repos.d/` and run the command again. When you use the installer, the same URL is set with `XROAD_REPO_URL_OVERRIDE`.
-* The X-Road signing key is imported:
-
-        sudo rpm --import https://artifactory.niis.org/api/gpg/key/public
-
+* The X-Road repository URL contains the RHEL major version of the host, `https://artifactory.niis.org/xroad8-snapshot-rpm/rhel/<major>/current`. If the variable `RHEL_MAJOR_VERSION` was empty in the shell session of the `dnf config-manager --add-repo` command, the URL is wrong. Remove the wrong repository file from `/etc/yum.repos.d/` and run the command again. When you use the installer, the same URL is set with `XROAD_REPO_URL_OVERRIDE`.
+* The X-Road signing key is imported, as in the repository key step.
 * The OpenBao signing key is imported, as in the OpenBao repository step.
 
 Then update the repository metadata:
@@ -756,6 +738,7 @@ xroad.db.serverconf.hibernate.connection.url = jdbc:postgresql://127.0.0.1:5432/
 xroad.db.serverconf.hibernate.connection.username = serverconf
 xroad.db.serverconf.hibernate.connection.password = <randomly generated password>
 xroad.db.serverconf.hibernate.connection.driver_class = org.postgresql.Driver
+xroad.db.serverconf.hibernate.dialect = org.hibernate.dialect.PostgreSQLDialect
 xroad.db.serverconf.hibernate.hikari.dataSource.currentSchema = serverconf,public
 xroad.db.serverconf.hibernate.jdbc.use_streams_for_binary = true
 
@@ -792,7 +775,7 @@ The installation of the package `xroad-opmonitor` writes the operational monitor
 
 If a database role already exists and its password differs from the one stored in `db.properties`, the installation stops with the message "Logging in as database role '<role>' failed". Set the stored password in `db.properties` to match the role and rerun the installation.
 
-The installer creates the database roles itself. If they already exist, on PostgreSQL 16 and later the master user needs ADMIN OPTION on them.
+The package setup scripts create the database roles. If they already exist, on PostgreSQL 16 and later the master user needs ADMIN OPTION on them.
 
 ## Annex C `xroad-secret-store-local` default configuration
 
@@ -802,4 +785,3 @@ Files:<br/>
 `xroad-openbao.env` - OpenBao database connection and credentials. Owner `openbao:xroad`, mode `640`.<br/>
 `root-token` - root OpenBao token.<br/>
 `unseal-keys` - OpenBao unseal keys.
-
