@@ -27,6 +27,8 @@
 package org.niis.xroad.edc.identityhub.provisioning;
 
 import lombok.RequiredArgsConstructor;
+import org.eclipse.edc.iam.verifiablecredentials.spi.model.CredentialFormat;
+import org.eclipse.edc.iam.verifiablecredentials.spi.model.CredentialSubject;
 import org.eclipse.edc.iam.verifiablecredentials.spi.model.VerifiableCredential;
 import org.eclipse.edc.iam.verifiablecredentials.spi.model.VerifiableCredentialContainer;
 import org.eclipse.edc.identityhub.spi.credential.request.model.HolderCredentialRequest;
@@ -43,22 +45,29 @@ import org.eclipse.edc.spi.query.QuerySpec;
 
 import java.time.Instant;
 import java.util.Comparator;
+import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
+import java.util.stream.Stream;
 
 /**
- * Finds the credential a holder credential request produced and reports its state.
+ * Reports the state of stored credentials: the credential a holder credential request produced, and the credential
+ * a participant context holds for a member. Both lookups ignore credentials replaced by a newer one.
  *
- * <p>No id links a request to its credential. The credential is matched on the keys the identity hub itself
- * uses to match a re-issued credential to the one it replaces: participant context, issuer, credential object id
- * (the requested credential definition id) and format. Credentials replaced by a newer one are ignored.
+ * <p>No id links a request to its credential. The credential of a request is matched on the keys the identity hub
+ * itself uses to match a re-issued credential to the one it replaces: participant context, issuer, credential
+ * object id (the requested credential definition id) and format. That query uses the same keys as EDC
+ * {@code CredentialWriterImpl#expireSupersededCredentials}, so a developer who upgrades EDC finds this code by that
+ * name.
  *
- * <p>The query uses the same keys as EDC {@code CredentialWriterImpl#expireSupersededCredentials}, so a developer
- * who upgrades EDC finds this code by that name.
+ * <p>The credential held for a member is matched on the same keys without the issuer, and on the member that its
+ * subject claims name.
  */
 @RequiredArgsConstructor
 class CredentialStateLookup {
 
     private static final String PARTICIPANT_CONTEXT_ID_PROPERTY = "participantContextId";
+    private static final List<String> MEMBER_ID_CLAIMS = List.of("xroadInstance", "memberClass", "memberCode");
     private final CredentialStore credentialStore;
     private final Monitor monitor;
 
@@ -116,20 +125,10 @@ class CredentialStateLookup {
                     .formatted(requestedFormat, request.getParticipantContextId()));
             return Optional.empty();
         }
-        var query = QuerySpec.Builder.newInstance()
-                .filter(new Criterion(PARTICIPANT_CONTEXT_ID_PROPERTY, "=", request.getParticipantContextId()))
-                .filter(new Criterion("usage", "=", CredentialUsage.Holder.toString()))
+        var query = holderQuery(request.getParticipantContextId(), credentialObjectId, format.getContent())
                 .filter(new Criterion("issuerId", "=", request.getIssuerDid()))
-                .filter(new Criterion("metadata." + VerifiableCredentialResource.METADATA_CREDENTIAL_OBJECT_ID, "=",
-                        credentialObjectId))
-                .filter(new Criterion("verifiableCredential.format", "=", format.getContent().ordinal()))
-                .limit(Integer.MAX_VALUE)
                 .build();
-        var current = credentialStore.query(query)
-                .orElseThrow(failure -> new EdcPersistenceException(
-                        "Failed to query verifiable credentials for participant context '%s': %s"
-                                .formatted(request.getParticipantContextId(), failure.getFailureDetail())))
-                .stream()
+        var current = storedCredentials(request.getParticipantContextId(), query)
                 .filter(credential -> !credential.isSuperseded())
                 .max(Comparator.comparingLong(VerifiableCredentialResource::getTimestamp));
         if (current.isEmpty()) {
@@ -137,5 +136,73 @@ class CredentialStateLookup {
                     .formatted(request.getParticipantContextId()));
         }
         return current;
+    }
+
+    /**
+     * Returns the state of the newest credential that is not superseded, is held by the participant context for the
+     * credential definition and format, and names the member in its subject claims; empty when there is none. A
+     * credential of any issuer counts.
+     *
+     * @param memberId the member id in the form {@code INSTANCE/CLASS/CODE}
+     * @throws EdcException when the credential store cannot be read, the format is unsupported, or the state code of
+     *                      the credential is not known
+     */
+    Optional<VcStatus> heldCredentialState(String participantContextId, String memberId, String credentialDefinitionId,
+                                           String format) {
+        var credentialFormat = CredentialProfile.formatForProfile(format);
+        if (credentialFormat.failed()) {
+            throw new EdcException("Unsupported credential format '%s'".formatted(format));
+        }
+        var query = holderQuery(participantContextId, credentialDefinitionId, credentialFormat.getContent()).build();
+        return storedCredentials(participantContextId, query)
+                .filter(credential -> !credential.isSuperseded())
+                .filter(credential -> subjectNamesMember(credential, memberId))
+                .max(Comparator.comparingLong(VerifiableCredentialResource::getTimestamp))
+                .map(CredentialStateLookup::knownEffectiveState);
+    }
+
+    private static VcStatus knownEffectiveState(VerifiableCredentialResource credential) {
+        if (credential.getStateAsEnum() == null) {
+            throw new EdcException("Unknown credential state code %d".formatted(credential.getState()));
+        }
+        return effectiveState(credential);
+    }
+
+    private static boolean subjectNamesMember(VerifiableCredentialResource credential, String memberId) {
+        return Optional.ofNullable(credential.getVerifiableCredential())
+                .map(VerifiableCredentialContainer::credential)
+                .map(VerifiableCredential::getCredentialSubject)
+                .stream()
+                .flatMap(List::stream)
+                .anyMatch(subject -> memberIdOf(subject).filter(memberId::equals).isPresent());
+    }
+
+    private static Optional<String> memberIdOf(CredentialSubject subject) {
+        var parts = MEMBER_ID_CLAIMS.stream()
+                .map(subject.getClaims()::get)
+                .filter(Objects::nonNull)
+                .map(Object::toString)
+                .filter(part -> !part.isBlank())
+                .toList();
+        return parts.size() == MEMBER_ID_CLAIMS.size() ? Optional.of(String.join("/", parts)) : Optional.empty();
+    }
+
+    private static QuerySpec.Builder holderQuery(String participantContextId, String credentialObjectId,
+                                                 CredentialFormat format) {
+        return QuerySpec.Builder.newInstance()
+                .filter(new Criterion(PARTICIPANT_CONTEXT_ID_PROPERTY, "=", participantContextId))
+                .filter(new Criterion("usage", "=", CredentialUsage.Holder.toString()))
+                .filter(new Criterion("metadata." + VerifiableCredentialResource.METADATA_CREDENTIAL_OBJECT_ID, "=",
+                        credentialObjectId))
+                .filter(new Criterion("verifiableCredential.format", "=", format.ordinal()))
+                .limit(Integer.MAX_VALUE);
+    }
+
+    private Stream<VerifiableCredentialResource> storedCredentials(String participantContextId, QuerySpec query) {
+        return credentialStore.query(query)
+                .orElseThrow(failure -> new EdcPersistenceException(
+                        "Failed to query verifiable credentials for participant context '%s': %s"
+                                .formatted(participantContextId, failure.getFailureDetail())))
+                .stream();
     }
 }

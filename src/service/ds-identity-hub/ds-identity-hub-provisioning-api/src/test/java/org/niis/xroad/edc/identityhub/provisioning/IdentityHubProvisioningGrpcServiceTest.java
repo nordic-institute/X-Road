@@ -33,6 +33,7 @@ import org.eclipse.edc.iam.did.spi.document.DidDocument;
 import org.eclipse.edc.iam.did.spi.document.Service;
 import org.eclipse.edc.iam.did.spi.resolution.DidResolverRegistry;
 import org.eclipse.edc.iam.verifiablecredentials.spi.model.CredentialFormat;
+import org.eclipse.edc.iam.verifiablecredentials.spi.model.CredentialSubject;
 import org.eclipse.edc.iam.verifiablecredentials.spi.model.VerifiableCredential;
 import org.eclipse.edc.iam.verifiablecredentials.spi.model.VerifiableCredentialContainer;
 import org.eclipse.edc.identityhub.spi.credential.request.model.HolderCredentialRequest;
@@ -55,12 +56,14 @@ import org.eclipse.edc.spi.result.ServiceResult;
 import org.eclipse.edc.spi.result.StoreResult;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.NullSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
@@ -95,6 +98,8 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Consumer;
 import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -124,6 +129,10 @@ class IdentityHubProvisioningGrpcServiceTest {
     private static final String CREDENTIAL_TYPE = "MembershipCredential";
     private static final String JWT_FORMAT = "vc11-sl2021/jwt";
     private static final String JWT_FORMAT_NAME = "VC1_0_JWT";
+    private static final String MEMBER_INSTANCE = "DEV";
+    private static final String MEMBER_CLASS = "COM";
+    private static final String MEMBER_CODE = "222";
+    private static final String MEMBER_ID = MEMBER_INSTANCE + "/" + MEMBER_CLASS + "/" + MEMBER_CODE;
     private static final String STORE_UNAVAILABLE = "store unavailable";
     private static final String UNREACHABLE_ISSUER_DID = "did:web:unreachable.example.com";
     private static final String OTHER_UNREACHABLE_ISSUER_DID = "did:web:also-unreachable.example.com";
@@ -155,7 +164,8 @@ class IdentityHubProvisioningGrpcServiceTest {
         lenient().when(memberIdConfig.remove(anyString())).thenReturn(ServiceResult.success());
         service = new IdentityHubProvisioningGrpcService(participantContextService, memberIdConfig,
                 credentialRequestManager, recordsPurger, new CredentialStateLookup(credentialStore, monitor),
-                new MembershipCredentialStatusLookup(requestStore), new MembershipCredentialBackoff(Clock.systemUTC()),
+                new MembershipCredentialStatusLookup(requestStore, new CredentialStateLookup(credentialStore, monitor), monitor),
+                new MembershipCredentialBackoff(Clock.systemUTC()),
                 didResolverRegistry, new RpcResponseHandler(), monitor);
     }
 
@@ -508,6 +518,8 @@ class IdentityHubProvisioningGrpcServiceTest {
     @Test
     @SuppressWarnings("unchecked")
     void ensureMembershipCredentialSubmitsOnceWithGeneratedHolderPidThenReportsPending() {
+        givenNoCredentialHeld();
+        givenStoredMemberId(MEMBER_ID);
         when(credentialRequestManager.initiateRequest(anyString(), eq(REACHABLE_ISSUER_DID), anyString(), any()))
                 .thenAnswer(invocation -> {
                     String holderPid = invocation.getArgument(2);
@@ -521,7 +533,7 @@ class IdentityHubProvisioningGrpcServiceTest {
                 });
         var ensureRequest = EnsureMembershipCredentialReq.newBuilder()
                 .setParticipantContextId(PARTICIPANT_CONTEXT_ID)
-                .setMemberId("DEV/COM/222")
+                .setMemberId(MEMBER_ID)
                 .addIssuerDids(REACHABLE_ISSUER_DID)
                 .setCredentialDefinitionId(DEFINITION_ID)
                 .setCredentialType(CREDENTIAL_TYPE)
@@ -537,7 +549,7 @@ class IdentityHubProvisioningGrpcServiceTest {
         verify(credentialRequestManager).initiateRequest(
                 eq(PARTICIPANT_CONTEXT_ID), eq(REACHABLE_ISSUER_DID), holderPid.capture(), any());
         assertThat(UUID.fromString(holderPid.getValue()).toString()).isEqualTo(holderPid.getValue());
-        assertThat(holderPid.getValue()).isNotIn(PARTICIPANT_CONTEXT_ID, "DEV/COM/222", REACHABLE_ISSUER_DID,
+        assertThat(holderPid.getValue()).isNotIn(PARTICIPANT_CONTEXT_ID, MEMBER_ID, REACHABLE_ISSUER_DID,
                 DEFINITION_ID, CREDENTIAL_TYPE, JWT_FORMAT);
         assertThat(statusReported(firstObserver)).isEqualTo(MembershipCredentialStatus.MEMBERSHIP_CREDENTIAL_STATUS_PENDING);
 
@@ -549,7 +561,7 @@ class IdentityHubProvisioningGrpcServiceTest {
 
         service.getMembershipCredentialStatus(GetMembershipCredentialStatusReq.newBuilder()
                 .setParticipantContextId(PARTICIPANT_CONTEXT_ID)
-                .setMemberId("DEV/COM/222")
+                .setMemberId(MEMBER_ID)
                 .setCredentialDefinitionId(DEFINITION_ID)
                 .setFormat(JWT_FORMAT)
                 .build(), statusObserver);
@@ -564,11 +576,12 @@ class IdentityHubProvisioningGrpcServiceTest {
     @Test
     @SuppressWarnings("unchecked")
     void requestInFlightBehindNewerFailedRequestKeepsStatusPendingAndSubmitsNothing() {
+        givenNoCredentialHeld();
         requestStore.save(holderRequest("in-flight-request", HolderRequestState.REQUESTED, 1_000L));
         requestStore.save(holderRequest("newer-failed-request", HolderRequestState.ERROR, 2_000L));
         var ensureRequest = EnsureMembershipCredentialReq.newBuilder()
                 .setParticipantContextId(PARTICIPANT_CONTEXT_ID)
-                .setMemberId("DEV/COM/222")
+                .setMemberId(MEMBER_ID)
                 .addIssuerDids(REACHABLE_ISSUER_DID)
                 .setCredentialDefinitionId(DEFINITION_ID)
                 .setCredentialType(CREDENTIAL_TYPE)
@@ -584,7 +597,7 @@ class IdentityHubProvisioningGrpcServiceTest {
 
         service.getMembershipCredentialStatus(GetMembershipCredentialStatusReq.newBuilder()
                 .setParticipantContextId(PARTICIPANT_CONTEXT_ID)
-                .setMemberId("DEV/COM/222")
+                .setMemberId(MEMBER_ID)
                 .setCredentialDefinitionId(DEFINITION_ID)
                 .setFormat(JWT_FORMAT)
                 .build(), statusObserver);
@@ -593,6 +606,299 @@ class IdentityHubProvisioningGrpcServiceTest {
         verify(statusObserver).onNext(statusResponse.capture());
         assertThat(statusResponse.getValue().getStatus())
                 .isEqualTo(MembershipCredentialStatus.MEMBERSHIP_CREDENTIAL_STATUS_PENDING);
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "ISSUED, MEMBERSHIP_CREDENTIAL_STATUS_ISSUED",
+            "REQUESTED, MEMBERSHIP_CREDENTIAL_STATUS_ISSUED",
+            "EXPIRED, MEMBERSHIP_CREDENTIAL_STATUS_EXPIRED",
+            "REVOKED, MEMBERSHIP_CREDENTIAL_STATUS_REVOKED",
+            "ERROR, MEMBERSHIP_CREDENTIAL_STATUS_UNUSABLE",
+            "SUSPENDED, MEMBERSHIP_CREDENTIAL_STATUS_UNUSABLE",
+            "NOT_YET_VALID, MEMBERSHIP_CREDENTIAL_STATUS_UNUSABLE",
+            "INITIAL, MEMBERSHIP_CREDENTIAL_STATUS_UNUSABLE",
+            "REQUESTING, MEMBERSHIP_CREDENTIAL_STATUS_UNUSABLE",
+            "ISSUING, MEMBERSHIP_CREDENTIAL_STATUS_UNUSABLE"})
+    void heldCredentialDecidesTheStatusAndNothingIsSubmittedOrProbed(VcStatus held, MembershipCredentialStatus expected) {
+        givenHeldCredential(memberCredential(1L, held, false, MEMBER_INSTANCE, MEMBER_CLASS, MEMBER_CODE));
+        givenMatchingStoredMemberIdThatMustNotBeNeeded();
+        givenFailedRequest();
+
+        var ensured = ensureStatus(ensureRequest(REACHABLE_ISSUER_DID, UNREACHABLE_ISSUER_DID));
+        var reported = reportedStatus();
+
+        assertThat(ensured).isEqualTo(expected);
+        assertThat(reported).isEqualTo(expected);
+        verify(credentialRequestManager, never()).initiateRequest(any(), any(), any(), any());
+        verifyNoInteractions(didResolverRegistry);
+    }
+
+    @Test
+    void secondEnsureOnAContextThatHoldsACredentialChangesNothing() {
+        givenHeldCredential(memberCredential(1L, VcStatus.ISSUED, false, MEMBER_INSTANCE, MEMBER_CLASS, MEMBER_CODE));
+        givenMatchingStoredMemberIdThatMustNotBeNeeded();
+        requestStore.save(holderRequest("issued-request", HolderRequestState.ISSUED, 1_000L));
+
+        var first = ensureStatus(ensureRequest(REACHABLE_ISSUER_DID));
+        var second = ensureStatus(ensureRequest(REACHABLE_ISSUER_DID));
+
+        assertThat(first).isEqualTo(MembershipCredentialStatus.MEMBERSHIP_CREDENTIAL_STATUS_ISSUED);
+        assertThat(second).isEqualTo(first);
+        verify(credentialRequestManager, never()).initiateRequest(any(), any(), any(), any());
+        assertThat(requestStore.query(QuerySpec.Builder.newInstance().limit(100).build()))
+                .extracting(HolderCredentialRequest::getId).containsExactly("issued-request");
+    }
+
+    @ParameterizedTest
+    @CsvSource({"OTHER, COM, 222", "DEV, GOV, 222", "DEV, COM, 333"})
+    void credentialWhoseSubjectClaimDiffersFromTheMemberIdIsNotHeld(String instance, String memberClass, String memberCode) {
+        givenHeldCredential(memberCredential(1L, VcStatus.ISSUED, false, instance, memberClass, memberCode));
+
+        assertThat(reportedStatus()).isEqualTo(MembershipCredentialStatus.MEMBERSHIP_CREDENTIAL_STATUS_ABSENT);
+    }
+
+    @Test
+    void credentialWhoseMemberCodeClaimIsANumberIsHeld() {
+        givenHeldCredential(
+                memberCredential(1L, VcStatus.ISSUED, false, MEMBER_INSTANCE, MEMBER_CLASS, Integer.valueOf(MEMBER_CODE)));
+
+        assertThat(reportedStatus()).isEqualTo(MembershipCredentialStatus.MEMBERSHIP_CREDENTIAL_STATUS_ISSUED);
+    }
+
+    @Test
+    void credentialWithABlankSubjectClaimIsNotHeld() {
+        givenHeldCredential(memberCredential(1L, VcStatus.ISSUED, false, MEMBER_INSTANCE, " ", MEMBER_CODE));
+
+        assertThat(reportedStatus(MEMBER_INSTANCE + "/ /" + MEMBER_CODE))
+                .isEqualTo(MembershipCredentialStatus.MEMBERSHIP_CREDENTIAL_STATUS_ABSENT);
+    }
+
+    @Test
+    void newestMatchingCredentialDecidesAndOtherMembersOrSupersededCredentialsAreIgnored() {
+        givenHeldCredential(
+                memberCredential(1L, VcStatus.EXPIRED, false, MEMBER_INSTANCE, MEMBER_CLASS, MEMBER_CODE),
+                memberCredential(2L, VcStatus.REVOKED, false, MEMBER_INSTANCE, MEMBER_CLASS, "111"),
+                memberCredential(3L, VcStatus.ISSUED, true, MEMBER_INSTANCE, MEMBER_CLASS, MEMBER_CODE));
+
+        assertThat(reportedStatus()).isEqualTo(MembershipCredentialStatus.MEMBERSHIP_CREDENTIAL_STATUS_EXPIRED);
+    }
+
+    @Test
+    void ownerChangeAfterAFinishedRequestReportsAbsentWhilePreviousOwnersCredentialIsStored() {
+        givenHeldCredential(memberCredential(1L, VcStatus.ISSUED, false, MEMBER_INSTANCE, MEMBER_CLASS, "111"));
+        requestStore.save(holderRequest("previous-owner-request", HolderRequestState.ISSUED, 1_000L));
+
+        assertThat(reportedStatus(MEMBER_ID)).isEqualTo(MembershipCredentialStatus.MEMBERSHIP_CREDENTIAL_STATUS_ABSENT);
+        assertThat(reportedStatus("DEV/COM/111")).isEqualTo(MembershipCredentialStatus.MEMBERSHIP_CREDENTIAL_STATUS_ISSUED);
+    }
+
+    @Test
+    void credentialOfAnyIssuerCountsBecauseTheLookupHasNoIssuerCondition() {
+        givenHeldCredential(memberCredential(1L, VcStatus.ISSUED, false, MEMBER_INSTANCE, MEMBER_CLASS, MEMBER_CODE));
+
+        var status = reportedStatus();
+
+        assertThat(status).isEqualTo(MembershipCredentialStatus.MEMBERSHIP_CREDENTIAL_STATUS_ISSUED);
+        var query = ArgumentCaptor.forClass(QuerySpec.class);
+        verify(credentialStore).query(query.capture());
+        assertThat(query.getValue().getFilterExpression()).containsExactlyInAnyOrder(
+                new Criterion("participantContextId", "=", PARTICIPANT_CONTEXT_ID),
+                new Criterion("usage", "=", CredentialUsage.Holder.toString()),
+                new Criterion("metadata.credentialObjectId", "=", DEFINITION_ID),
+                new Criterion("verifiableCredential.format", "=", CredentialFormat.VC1_0_JWT.ordinal()));
+    }
+
+    @ParameterizedTest
+    @NullSource
+    @ValueSource(strings = "DEV/COM/111")
+    void ensureSubmitsNothingAndReportsItsStatusWhenTheStoredMemberIdDiffersOrIsMissing(String storedMemberId) {
+        givenNoCredentialHeld();
+        givenStoredMemberId(storedMemberId);
+        givenFailedRequest();
+
+        var ensured = ensureStatus(ensureRequest(REACHABLE_ISSUER_DID));
+
+        assertThat(ensured).isEqualTo(MembershipCredentialStatus.MEMBERSHIP_CREDENTIAL_STATUS_ERROR);
+        verify(credentialRequestManager, never()).initiateRequest(any(), any(), any(), any());
+    }
+
+    static Stream<Named<Consumer<IdentityHubProvisioningGrpcServiceTest>>> unreadableStores() {
+        return Stream.of(
+                Named.of("the credential store reports a failure",
+                        test -> when(test.credentialStore.query(any())).thenReturn(StoreResult.generalError(STORE_UNAVAILABLE))),
+                Named.of("the credential store throws",
+                        test -> when(test.credentialStore.query(any())).thenThrow(new EdcPersistenceException(STORE_UNAVAILABLE))),
+                Named.of("no credential is held and the request store throws", test -> {
+                    test.givenNoCredentialHeld();
+                    test.requestStore.failQueriesWith(new EdcPersistenceException(STORE_UNAVAILABLE));
+                }));
+    }
+
+    @ParameterizedTest
+    @MethodSource("unreadableStores")
+    void unreadableStoreGivesUnknownAndNothingIsSubmitted(Consumer<IdentityHubProvisioningGrpcServiceTest> breakStore) {
+        breakStore.accept(this);
+        givenMatchingStoredMemberIdThatMustNotBeNeeded();
+
+        var ensured = ensureStatus(ensureRequest(REACHABLE_ISSUER_DID));
+        var reported = reportedStatus();
+
+        assertThat(ensured).isEqualTo(MembershipCredentialStatus.MEMBERSHIP_CREDENTIAL_STATUS_UNKNOWN);
+        assertThat(reported).isEqualTo(MembershipCredentialStatus.MEMBERSHIP_CREDENTIAL_STATUS_UNKNOWN);
+        verify(credentialRequestManager, never()).initiateRequest(any(), any(), any(), any());
+    }
+
+    @Test
+    void heldCredentialDecidesTheStatusWhenTheRequestStoreIsUnreadable() {
+        givenHeldCredential(memberCredential(1L, VcStatus.ISSUED, false, MEMBER_INSTANCE, MEMBER_CLASS, MEMBER_CODE));
+        requestStore.failQueriesWith(new EdcPersistenceException(STORE_UNAVAILABLE));
+
+        var ensured = ensureStatus(ensureRequest(REACHABLE_ISSUER_DID));
+        var reported = reportedStatus();
+
+        assertThat(ensured).isEqualTo(MembershipCredentialStatus.MEMBERSHIP_CREDENTIAL_STATUS_ISSUED);
+        assertThat(reported).isEqualTo(MembershipCredentialStatus.MEMBERSHIP_CREDENTIAL_STATUS_ISSUED);
+    }
+
+    @Test
+    void newestRequestWithAnUnknownStateCodeGivesUnknownAndNothingIsSubmitted() {
+        givenNoCredentialHeld();
+        givenMatchingStoredMemberIdThatMustNotBeNeeded();
+        requestStore.save(HolderCredentialRequest.Builder.newInstance()
+                .id("unknown-state-request")
+                .issuerDid(REACHABLE_ISSUER_DID)
+                .participantContextId(PARTICIPANT_CONTEXT_ID)
+                .requestedCredential(DEFINITION_ID, CREDENTIAL_TYPE, JWT_FORMAT)
+                .state(999)
+                .stateTimestamp(1_000L)
+                .build());
+
+        var ensured = ensureStatus(ensureRequest(REACHABLE_ISSUER_DID));
+        var reported = reportedStatus();
+
+        assertThat(ensured).isEqualTo(MembershipCredentialStatus.MEMBERSHIP_CREDENTIAL_STATUS_UNKNOWN);
+        assertThat(reported).isEqualTo(MembershipCredentialStatus.MEMBERSHIP_CREDENTIAL_STATUS_UNKNOWN);
+        verify(credentialRequestManager, never()).initiateRequest(any(), any(), any(), any());
+    }
+
+    @Test
+    void heldCredentialWithAnUnknownStateCodeGivesUnknownAndNothingIsSubmitted() {
+        givenHeldCredential(memberCredential(1L, null, false, MEMBER_INSTANCE, MEMBER_CLASS, MEMBER_CODE));
+        givenMatchingStoredMemberIdThatMustNotBeNeeded();
+        givenFailedRequest();
+
+        var ensured = ensureStatus(ensureRequest(REACHABLE_ISSUER_DID));
+        var reported = reportedStatus();
+
+        assertThat(ensured).isEqualTo(MembershipCredentialStatus.MEMBERSHIP_CREDENTIAL_STATUS_UNKNOWN);
+        assertThat(reported).isEqualTo(MembershipCredentialStatus.MEMBERSHIP_CREDENTIAL_STATUS_UNKNOWN);
+        verify(credentialRequestManager, never()).initiateRequest(any(), any(), any(), any());
+    }
+
+    @Test
+    void credentialDeliveredAfterTheFirstCredentialReadIsReportedAsHeld() {
+        var credential = memberCredential(1L, VcStatus.ISSUED, false, MEMBER_INSTANCE, MEMBER_CLASS, MEMBER_CODE);
+        var delivered = new AtomicBoolean();
+        requestStore.save(holderRequest("delivered-request", HolderRequestState.REQUESTED, 1_000L));
+        when(credentialStore.query(any())).thenAnswer(_ -> {
+            if (delivered.get()) {
+                return StoreResult.success(List.of(credential));
+            }
+            requestStore.save(holderRequest("delivered-request", HolderRequestState.ISSUED, 2_000L));
+            delivered.set(true);
+            return StoreResult.success(List.of());
+        });
+
+        assertThat(reportedStatus()).isEqualTo(MembershipCredentialStatus.MEMBERSHIP_CREDENTIAL_STATUS_ISSUED);
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void ensureFailsWhenTheRequestSubmissionIsAConflict() {
+        givenNoCredentialHeld();
+        givenStoredMemberId(MEMBER_ID);
+        when(credentialRequestManager.initiateRequest(anyString(), eq(REACHABLE_ISSUER_DID), anyString(), any()))
+                .thenReturn(ServiceResult.conflict("already requested"));
+        StreamObserver<EnsureMembershipCredentialResp> observer = mock(StreamObserver.class);
+
+        service.ensureMembershipCredential(ensureRequest(REACHABLE_ISSUER_DID), observer);
+
+        verify(observer).onError(any());
+        verify(observer, never()).onNext(any());
+        verify(observer, never()).onCompleted();
+    }
+
+    private void givenNoCredentialHeld() {
+        givenHeldCredential();
+    }
+
+    private void givenHeldCredential(VerifiableCredentialResource... stored) {
+        lenient().when(credentialStore.query(any())).thenReturn(StoreResult.success(List.of(stored)));
+    }
+
+    private void givenStoredMemberId(String memberId) {
+        when(memberIdConfig.find(PARTICIPANT_CONTEXT_ID)).thenReturn(Optional.ofNullable(memberId));
+    }
+
+    private void givenMatchingStoredMemberIdThatMustNotBeNeeded() {
+        lenient().when(memberIdConfig.find(PARTICIPANT_CONTEXT_ID)).thenReturn(Optional.of(MEMBER_ID));
+    }
+
+    private void givenFailedRequest() {
+        requestStore.save(holderRequest("failed-request", HolderRequestState.ERROR, 1_000L));
+    }
+
+    private static EnsureMembershipCredentialReq ensureRequest(String... issuerDids) {
+        return EnsureMembershipCredentialReq.newBuilder()
+                .setParticipantContextId(PARTICIPANT_CONTEXT_ID)
+                .setMemberId(MEMBER_ID)
+                .addAllIssuerDids(List.of(issuerDids))
+                .setCredentialDefinitionId(DEFINITION_ID)
+                .setCredentialType(CREDENTIAL_TYPE)
+                .setFormat(JWT_FORMAT)
+                .build();
+    }
+
+    @SuppressWarnings("unchecked")
+    private MembershipCredentialStatus ensureStatus(EnsureMembershipCredentialReq request) {
+        StreamObserver<EnsureMembershipCredentialResp> observer = mock(StreamObserver.class);
+        service.ensureMembershipCredential(request, observer);
+        return statusReported(observer);
+    }
+
+    private MembershipCredentialStatus reportedStatus() {
+        return reportedStatus(MEMBER_ID);
+    }
+
+    @SuppressWarnings("unchecked")
+    private MembershipCredentialStatus reportedStatus(String memberId) {
+        StreamObserver<GetMembershipCredentialStatusResp> observer = mock(StreamObserver.class);
+        service.getMembershipCredentialStatus(GetMembershipCredentialStatusReq.newBuilder()
+                .setParticipantContextId(PARTICIPANT_CONTEXT_ID)
+                .setMemberId(memberId)
+                .setCredentialDefinitionId(DEFINITION_ID)
+                .setFormat(JWT_FORMAT)
+                .build(), observer);
+        var response = ArgumentCaptor.forClass(GetMembershipCredentialStatusResp.class);
+        verify(observer).onNext(response.capture());
+        verify(credentialRequestManager, never()).initiateRequest(any(), any(), any(), any());
+        return response.getValue().getStatus();
+    }
+
+    private static VerifiableCredentialResource memberCredential(long timestamp, VcStatus state, boolean superseded,
+                                                                 String instance, String memberClass, Object memberCode) {
+        var credential = credential(timestamp, state, superseded);
+        var subject = CredentialSubject.Builder.newInstance()
+                .id("did:web:holder.example.com")
+                .claim("membershipType", "MEMBER")
+                .claim("xroadInstance", instance)
+                .claim("memberClass", memberClass)
+                .claim("memberCode", memberCode)
+                .build();
+        var verifiableCredential = credential.getVerifiableCredential().credential();
+        lenient().when(verifiableCredential.getCredentialSubject()).thenReturn(List.of(subject));
+        return credential;
     }
 
     private static HolderCredentialRequest holderRequest(String id, HolderRequestState state, long stateTimestamp) {

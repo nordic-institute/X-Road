@@ -42,14 +42,22 @@ import java.util.Map;
 /**
  * Stateful in-memory request store. A query supports an equality filter on {@code participantContextId}, an
  * {@code in} filter on {@code state}, sorting by {@code stateTimestamp} and a limit. Any other criterion, sort field
- * or a non-zero offset throws.
+ * or a non-zero offset throws. A query fails with the exception set by {@link #failQueriesWith}.
  */
 class FakeHolderCredentialRequestStore implements HolderCredentialRequestStore {
 
     private final Map<String, HolderCredentialRequest> requests = new LinkedHashMap<>();
+    private RuntimeException queryFailure;
+
+    void failQueriesWith(RuntimeException failure) {
+        queryFailure = failure;
+    }
 
     @Override
     public Collection<HolderCredentialRequest> query(QuerySpec query) {
+        if (queryFailure != null) {
+            throw queryFailure;
+        }
         if (query.getOffset() != 0) {
             throw new UnsupportedOperationException("Unsupported offset: " + query.getOffset());
         }

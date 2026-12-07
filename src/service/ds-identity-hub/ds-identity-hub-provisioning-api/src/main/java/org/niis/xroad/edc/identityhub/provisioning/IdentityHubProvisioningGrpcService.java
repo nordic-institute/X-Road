@@ -294,13 +294,20 @@ class IdentityHubProvisioningGrpcService extends IdentityHubProvisioningServiceG
         var participantContextId = request.getParticipantContextId();
         var status = membershipCredentialStatus(participantContextId, request.getMemberId(),
                 request.getCredentialDefinitionId(), request.getFormat());
-        if (status != MembershipCredentialStatus.MEMBERSHIP_CREDENTIAL_STATUS_PENDING
-                && membershipCredentialBackoff.isRequestDue(participantContextId)) {
+        if (isSubmitAllowed(status, request) && membershipCredentialBackoff.isRequestDue(participantContextId)) {
             submitMembershipCredentialRequest(request);
             status = membershipCredentialStatus(participantContextId, request.getMemberId(),
                     request.getCredentialDefinitionId(), request.getFormat());
         }
         return EnsureMembershipCredentialResp.newBuilder().setStatus(status).build();
+    }
+
+    private boolean isSubmitAllowed(MembershipCredentialStatus status, EnsureMembershipCredentialReq request) {
+        return switch (status) {
+            case MEMBERSHIP_CREDENTIAL_STATUS_ERROR, MEMBERSHIP_CREDENTIAL_STATUS_ABSENT ->
+                    memberIdConfig.find(request.getParticipantContextId()).filter(request.getMemberId()::equals).isPresent();
+            default -> false;
+        };
     }
 
     private GetMembershipCredentialStatusResp getMembershipCredentialStatusInternal(

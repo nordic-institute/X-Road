@@ -30,6 +30,9 @@ import lombok.RequiredArgsConstructor;
 import org.eclipse.edc.identityhub.spi.credential.request.model.HolderCredentialRequest;
 import org.eclipse.edc.identityhub.spi.credential.request.model.HolderRequestState;
 import org.eclipse.edc.identityhub.spi.credential.request.store.HolderCredentialRequestStore;
+import org.eclipse.edc.identityhub.spi.verifiablecredentials.model.VcStatus;
+import org.eclipse.edc.spi.EdcException;
+import org.eclipse.edc.spi.monitor.Monitor;
 import org.eclipse.edc.spi.query.Criterion;
 import org.eclipse.edc.spi.query.QuerySpec;
 import org.eclipse.edc.spi.query.SortOrder;
@@ -51,15 +54,50 @@ class MembershipCredentialStatusLookup {
             HolderRequestState.CREATED.code(), HolderRequestState.REQUESTING.code(), HolderRequestState.REQUESTED.code());
 
     private final HolderCredentialRequestStore requestStore;
+    private final CredentialStateLookup credentialStateLookup;
+    private final Monitor monitor;
 
     MembershipCredentialStatus statusOf(String participantContextId, String memberId, String credentialDefinitionId,
                                         String format) {
+        try {
+            var held = heldStatus(participantContextId, memberId, credentialDefinitionId, format);
+            if (held.isPresent()) {
+                return held.get();
+            }
+            // The request phase is read between two credential reads. A credential delivered after the first read
+            // then shows as held; with a single credential read it would show as ABSENT.
+            var requestPhase = requestPhase(participantContextId);
+            return heldStatus(participantContextId, memberId, credentialDefinitionId, format).orElse(requestPhase);
+        } catch (EdcException e) {
+            monitor.warning("Membership credential status lookup failed for participant context '%s': %s"
+                    .formatted(participantContextId, e.getMessage()));
+            return MembershipCredentialStatus.MEMBERSHIP_CREDENTIAL_STATUS_UNKNOWN;
+        }
+    }
+
+    private Optional<MembershipCredentialStatus> heldStatus(String participantContextId, String memberId,
+                                                            String credentialDefinitionId, String format) {
+        return credentialStateLookup.heldCredentialState(participantContextId, memberId, credentialDefinitionId, format)
+                .map(MembershipCredentialStatusLookup::heldCredentialStatus);
+    }
+
+    private MembershipCredentialStatus requestPhase(String participantContextId) {
         if (hasRequestInFlight(participantContextId)) {
             return MembershipCredentialStatus.MEMBERSHIP_CREDENTIAL_STATUS_PENDING;
         }
         return newestRequest(participantContextId)
                 .map(MembershipCredentialStatusLookup::requestPhase)
                 .orElse(MembershipCredentialStatus.MEMBERSHIP_CREDENTIAL_STATUS_ABSENT);
+    }
+
+    private static MembershipCredentialStatus heldCredentialStatus(VcStatus state) {
+        return switch (state) {
+            case ISSUED, REQUESTED -> MembershipCredentialStatus.MEMBERSHIP_CREDENTIAL_STATUS_ISSUED;
+            case EXPIRED -> MembershipCredentialStatus.MEMBERSHIP_CREDENTIAL_STATUS_EXPIRED;
+            case REVOKED -> MembershipCredentialStatus.MEMBERSHIP_CREDENTIAL_STATUS_REVOKED;
+            case INITIAL, REQUESTING, ISSUING, SUSPENDED, NOT_YET_VALID, ERROR ->
+                    MembershipCredentialStatus.MEMBERSHIP_CREDENTIAL_STATUS_UNUSABLE;
+        };
     }
 
     private boolean hasRequestInFlight(String participantContextId) {
@@ -82,7 +120,11 @@ class MembershipCredentialStatusLookup {
     }
 
     private static MembershipCredentialStatus requestPhase(HolderCredentialRequest request) {
-        return switch (request.stateAsEnum()) {
+        var state = request.stateAsEnum();
+        if (state == null) {
+            return MembershipCredentialStatus.MEMBERSHIP_CREDENTIAL_STATUS_UNKNOWN;
+        }
+        return switch (state) {
             case CREATED, REQUESTING, REQUESTED -> MembershipCredentialStatus.MEMBERSHIP_CREDENTIAL_STATUS_PENDING;
             case ERROR -> MembershipCredentialStatus.MEMBERSHIP_CREDENTIAL_STATUS_ERROR;
             case ISSUED -> MembershipCredentialStatus.MEMBERSHIP_CREDENTIAL_STATUS_ABSENT;
