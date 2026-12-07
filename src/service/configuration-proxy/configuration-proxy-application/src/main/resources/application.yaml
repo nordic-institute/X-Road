@@ -3,6 +3,7 @@ quarkus:
     name: configuration-proxy
   http:
     host-enabled: true
+    insecure-requests: disabled
     ssl:
       protocols: TLSv1.3,TLSv1.2
     ssl-port: 4000

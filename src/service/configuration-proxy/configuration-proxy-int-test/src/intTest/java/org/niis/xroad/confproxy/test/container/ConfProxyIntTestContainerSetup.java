@@ -65,7 +65,6 @@ public class ConfProxyIntTestContainerSetup extends BaseComposeSetup {
         return new ComposeContainer(composeProjectName(),
                 new File(coreProperties.resourceDir() + COMPOSE_MAIN_FILE),
                 new File(coreProperties.resourceDir() + COMPOSE_INTTEST_FILE))
-                .withExposedService(CONFIGURATION_PROXY, Port.HTTP, Wait.forHealthcheck())
                 .withExposedService(CONFIGURATION_PROXY, Port.HTTPS, Wait.forHealthcheck())
                 .withExposedService(DB_CONFPROXY, Port.DB, Wait.forListeningPort())
                 .withLogConsumer(CONFIGURATION_PROXY, createLogConsumer(CONFIGURATION_PROXY))
@@ -73,27 +72,15 @@ public class ConfProxyIntTestContainerSetup extends BaseComposeSetup {
     }
 
     /**
-     * Returns the base URL ({@code http://host:port/api}) of the configuration-proxy REST API.
+     * Returns the base URL ({@code https://host:port/api}) of the configuration-proxy REST API.
      */
     public String apiBaseUrl() {
-        return apiBaseUrl("http", Port.HTTP);
-    }
-
-    /**
-     * Returns the base URL ({@code https://host:port/api}) of the configuration-proxy REST API on the TLS listener.
-     */
-    public String httpsApiBaseUrl() {
-        return apiBaseUrl("https", Port.HTTPS);
-    }
-
-    private String apiBaseUrl(String scheme, int port) {
-        var mapping = getContainerMapping(CONFIGURATION_PROXY, port);
-        return "%s://%s:%d/api".formatted(scheme, mapping.host(), mapping.port());
+        var mapping = getContainerMapping(CONFIGURATION_PROXY, Port.HTTPS);
+        return "https://%s:%d/api".formatted(mapping.host(), mapping.port());
     }
 
     @UtilityClass
     public static final class Port {
-        public static final int HTTP = 4099;
         public static final int HTTPS = 4000;
         public static final int DB = 5432;
     }

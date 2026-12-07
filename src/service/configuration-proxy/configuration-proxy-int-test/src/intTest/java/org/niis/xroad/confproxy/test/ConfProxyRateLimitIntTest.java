@@ -79,7 +79,7 @@ class ConfProxyRateLimitIntTest extends AbstractConfProxyIntTest {
     private Response sendInvalidKeyRequest() {
         return RestAssuredFactory.givenSilent()
                 .header("Authorization", "X-Road-ApiKey token=invalid")
-                .get(containerSetup.httpsApiBaseUrl() + "/v1/instances");
+                .get(containerSetup.apiBaseUrl() + "/v1/instances");
     }
 
     private static List<String> rejectedBodies(List<Response> responses) {
