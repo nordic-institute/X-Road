@@ -181,6 +181,8 @@ public class SoftwareTokenWorkerFactory {
 
         @Override
         public KeyInfo handleGenerateKey(GenerateKeyReq message) {
+            assertNotSecondaryNode();
+
             GenerateKeyResult result;
 
             try {

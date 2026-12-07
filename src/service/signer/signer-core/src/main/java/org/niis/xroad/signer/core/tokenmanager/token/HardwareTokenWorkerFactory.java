@@ -226,6 +226,8 @@ public class HardwareTokenWorkerFactory {
 
         @Override
         public KeyInfo handleGenerateKey(GenerateKeyReq message) {
+            assertNotSecondaryNode();
+
             GenerateKeyResult result;
 
             try {
