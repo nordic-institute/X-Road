@@ -725,7 +725,7 @@ The auxiliary service reads the values when it starts. Restart it after each cha
 sudo systemctl restart xroad-auxiliary-service
 ```
 
-To check the setting, call `GET /api/v1/diagnostics/backup-encryption-status` of the management REST API. The backup file name is `conf_backup_<date>.gpg` whether encryption is on or off, because backups are always signed. The file name does not show whether the backup is encrypted.
+To check the setting, call `GET /api/v1/diagnostics/backup-encryption-status` of the management REST API. The file name of a backup made in the user interface or with the management REST API is `conf_backup_<date>.gpg`. The file name of a scheduled backup is `ss-automatic-backup-<date>.gpg`. Both names are used whether encryption is on or off, because backups are always signed. The file name does not show whether the backup is encrypted.
 
 When encryption is on, backups are encrypted with the Security Server's backup encryption key and the keys in `xroad.auxiliary-service.backup.encryption-keyids`. Import additional encryption keys into the keyring in `/etc/xroad/gpghome`. It is recommended to set up at least one additional key. Otherwise the backups are unusable if the private key of the Security Server is lost. The Security Server administrator must check that the keys are strong enough. There are no automatic checks.
 
