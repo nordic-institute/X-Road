@@ -1,5 +1,5 @@
 name: 'Use Classic Image Store'
-description: 'Switch the runner Docker daemon to the classic image store so that docker save writes the config and layer blobs; run before the first Docker use of the job'
+description: 'Switch the runner Docker daemon to the classic image store. On the xrd-runner-8c runners (ubuntu-26.04, Docker 29, containerd image store) docker save wrote archives with no readable config or layer blobs; the same scan passed on the classic store, and the runner-side trigger is not known. Run before the first Docker use of the job; a no-op on a classic-store daemon'
 
 runs:
   using: 'composite'

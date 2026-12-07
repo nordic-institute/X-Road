@@ -1,13 +1,15 @@
 #!/usr/bin/env bash
 # Switches the runner's Docker daemon from the containerd image store to the classic image store.
 #
-# On the containerd image store, the layer scan (scripts/images/test-mirror-layer-leak.sh) cannot read
-# the config and layer blobs from `docker save` output. The switch writes
-# {"features":{"containerd-snapshotter":false}} into /etc/docker/daemon.json, keeps the other settings
-# of an existing file, and restarts the daemon. Images pulled or built before the switch are not visible
-# afterwards, so run this before the first Docker use of the job.
-# Does nothing when the daemon already uses the classic store. Fails when the daemon still reports the
-# containerd image store after the restart.
+# On the xrd-runner-8c runners (ubuntu-26.04, Docker 29, containerd image store), the archives that
+# `docker save` wrote had no readable config or layer blobs, so the layer scan
+# (scripts/images/test-mirror-layer-leak.sh) could not read them. The same scan passed on the classic
+# image store. The runner-side trigger is not known.
+# The switch writes {"features":{"containerd-snapshotter":false}} into /etc/docker/daemon.json, keeps
+# the other settings of an existing file, and restarts the daemon. Images pulled or built before the
+# switch are not visible afterwards, so run this before the first Docker use of the job.
+# Does nothing when the daemon already uses the classic store. Fails when the daemon cannot be reached
+# and when it still reports the containerd image store after the restart.
 
 set -euo pipefail
 
@@ -15,7 +17,12 @@ DAEMON_JSON="/etc/docker/daemon.json"
 CONTAINERD_DRIVER_MARKER="io.containerd.snapshotter.v1"
 
 uses_containerd_store() {
-  docker info --format '{{ .DriverStatus }}' 2>/dev/null | grep -qF "${CONTAINERD_DRIVER_MARKER}"
+  local info
+  if ! info="$(docker info --format '{{ .DriverStatus }}' 2>&1)"; then
+    echo "Cannot reach the Docker daemon: ${info}" >&2
+    exit 1
+  fi
+  [[ "${info}" == *"${CONTAINERD_DRIVER_MARKER}"* ]]
 }
 
 wait_for_daemon() {

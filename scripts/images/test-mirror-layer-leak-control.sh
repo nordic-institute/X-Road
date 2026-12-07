@@ -4,7 +4,10 @@
 # Builds a small probe image whose layer holds a dummy token, the apt TLS-verification override, a
 # mirror source file, a set-aside directory, no Ubuntu sources and a large file, then scans it with the
 # same dummy token. The control passes only when the scan exits 1 and reports a finding for each, so a
-# scan that fails open or loses a check does not go unnoticed. The real mirror token
+# scan that fails open or loses a check does not go unnoticed. The token finding must be on a layer
+# line: one on the image configuration line is not enough. The control fails when the scan could not
+# read the probe image content (a saved archive that lacks the configuration or a layer file, or a
+# read error), because its findings then say nothing about the layers. The real mirror token
 # is never used. test-mirror-layer-leak.sh runs this control itself before it scans images.
 #
 # Usage: ./test-mirror-layer-leak-control.sh
@@ -68,11 +71,11 @@ control_failed() {
 if [[ ${scan_exit} -ne 1 ]]; then
   control_failed "the scan exited ${scan_exit} on the probe image, expected 1"
 fi
-if grep -q 'cannot read the content to scan' <<<"${scan_output}"; then
-  control_failed "the scan could not read the content to scan, so its findings do not show that it read the probe layers"
+if grep -Eq 'cannot read the content to scan|saved archive lacks' <<<"${scan_output}"; then
+  control_failed "the scan could not read the probe image content"
 fi
-if ! grep -q 'FAILED: .* has no token' <<<"${scan_output}"; then
-  control_failed "the scan exited 1 without a token finding"
+if ! grep -Eq 'FAILED: .* layer [0-9]+/[0-9]+ .* has no token' <<<"${scan_output}"; then
+  control_failed "the scan exited 1 without a token finding on a layer"
 fi
 if ! grep -q 'FAILED: .* final filesystem has no etc/apt/apt.conf.d/99mirror-no-verify' <<<"${scan_output}"; then
   control_failed "the scan exited 1 without a TLS override finding"

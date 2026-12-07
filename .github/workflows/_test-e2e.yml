@@ -90,7 +90,7 @@ jobs:
           ref: ${{ inputs.ref }}
 
       - name: Use the classic Docker image store
-        if: inputs.variant == 'sidecar' && inputs.runs_on == 'xrd-runner-8c'
+        if: inputs.variant == 'sidecar'
         uses: ./.github/actions/use-classic-image-store
 
       - name: Setup mirrors
