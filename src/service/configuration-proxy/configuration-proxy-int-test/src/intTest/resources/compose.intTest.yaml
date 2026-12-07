@@ -36,8 +36,6 @@ services:
       - DB_CONFIG_SOURCE_URL=jdbc:postgresql://db-confproxy:5432/confproxy
       - DB_CONFIG_SOURCE_USERNAME=confproxy
       - DB_CONFIG_SOURCE_PASSWORD=secret
-    healthcheck:
-      test: [ "CMD", "curl", "-f", "-k", "https://localhost:4000/q/health" ]
     ports:
       - "0:4000"
     volumes:

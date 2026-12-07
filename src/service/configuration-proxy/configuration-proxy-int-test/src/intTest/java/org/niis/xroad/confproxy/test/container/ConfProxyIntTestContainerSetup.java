@@ -78,6 +78,7 @@ public class ConfProxyIntTestContainerSetup extends BaseComposeSetup {
         var mapping = getContainerMapping(CONFIGURATION_PROXY, Port.HTTPS);
         return "https://%s:%d".formatted(mapping.host(), mapping.port());
     }
+
     /**
      * Returns the base URL ({@code https://host:port/api}) of the configuration-proxy REST API.
      */

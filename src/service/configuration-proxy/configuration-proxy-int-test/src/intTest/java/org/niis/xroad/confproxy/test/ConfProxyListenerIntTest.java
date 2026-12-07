@@ -42,17 +42,18 @@ import static org.niis.xroad.confproxy.test.container.ConfProxyIntTestContainerS
 @Order(50)
 class ConfProxyListenerIntTest extends AbstractConfProxyIntTest {
 
-    private static final int HTTP_OK = 200;
     private static final int CURL_EXIT_COULDNT_CONNECT = 7;
 
     @Test
-    @DisplayName("Only the HTTPS port is open")
-    void onlyHttpsPortIsOpen() {
+    @DisplayName("Plain HTTP port 4099 is closed and HTTPS health answers")
+    void plainHttpPortIsClosedAndHttpsHealthAnswers() {
         var plainHttp = Step.when("a plain HTTP connection to port %d is attempted inside the container".formatted(PLAIN_HTTP),
                 () -> containerSetup.execInContainer(CONFIGURATION_PROXY, "curl", "-s", "-o", "/dev/null",
                         "http://localhost:%d/q/health/live".formatted(PLAIN_HTTP)));
         Step.then("the plain HTTP connection is refused",
-                () -> assertThat(plainHttp.getExitCode()).isEqualTo(CURL_EXIT_COULDNT_CONNECT));
+                () -> assertThat(plainHttp.getExitCode())
+                        .as("plain HTTP port %d accepted a connection", PLAIN_HTTP)
+                        .isEqualTo(CURL_EXIT_COULDNT_CONNECT));
 
         var statusCode = Step.when("the liveness endpoint is called over HTTPS 4000",
                 () -> RestAssuredFactory.given().get(containerSetup.httpsBaseUrl() + "/q/health/live").statusCode());

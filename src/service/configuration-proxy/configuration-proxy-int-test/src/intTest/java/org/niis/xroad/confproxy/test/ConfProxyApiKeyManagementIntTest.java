@@ -41,8 +41,7 @@ import static org.niis.xroad.confproxy.test.container.ConfProxyIntTestContainerS
 /**
  * 0100 - Configuration Proxy: API key management via CLI. Generates and revokes API keys via the
  * confproxy CLI; the resulting key ids are asserted in ascending order, so scenarios run in this exact
- * order. Runs first in the suite because every later class needs an API key to authenticate its REST
- * calls.
+ * order. Runs before every class that needs an API key to authenticate its REST calls.
  */
 @Order(100)
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
