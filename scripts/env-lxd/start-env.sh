@@ -309,7 +309,10 @@ function ensureCacheFilled() {
   if [[ -n "$XROAD_MIRROR_UBUNTU_URL" ]] && [[ -n "$XROAD_MIRROR_USERNAME" ]] && [[ -n "$XROAD_MIRROR_TOKEN" ]]; then
     extra_vars+=("-e" "package_mirror_url=$XROAD_MIRROR_UBUNTU_URL")
     extra_vars+=("-e" "package_mirror_user=$XROAD_MIRROR_USERNAME")
-    extra_vars+=("-e" "package_mirror_token=$XROAD_MIRROR_TOKEN")
+  fi
+  if [[ -n "$XROAD_MIRROR_GITHUB_URL" ]] && [[ -n "$XROAD_MIRROR_USERNAME" ]]; then
+    extra_vars+=("-e" "github_mirror_url=$XROAD_MIRROR_GITHUB_URL")
+    extra_vars+=("-e" "package_mirror_user=$XROAD_MIRROR_USERNAME")
   fi
 
   ANSIBLE_CONFIG="config/ansible.cfg" ansible-playbook -i "$INVENTORY_PATH" \
@@ -325,7 +328,10 @@ function handleAnsible() {
   if [[ -n "$XROAD_MIRROR_UBUNTU_URL" ]] && [[ -n "$XROAD_MIRROR_USERNAME" ]] && [[ -n "$XROAD_MIRROR_TOKEN" ]]; then
     extra_vars+=("-e" "package_mirror_url=$XROAD_MIRROR_UBUNTU_URL")
     extra_vars+=("-e" "package_mirror_user=$XROAD_MIRROR_USERNAME")
-    extra_vars+=("-e" "package_mirror_token=$XROAD_MIRROR_TOKEN")
+  fi
+  if [[ -n "$XROAD_MIRROR_GITHUB_URL" ]] && [[ -n "$XROAD_MIRROR_USERNAME" ]]; then
+    extra_vars+=("-e" "github_mirror_url=$XROAD_MIRROR_GITHUB_URL")
+    extra_vars+=("-e" "package_mirror_user=$XROAD_MIRROR_USERNAME")
   fi
 
   local become_flags=()
@@ -335,6 +341,11 @@ function handleAnsible() {
   else
     log_info "Netdata host monitoring will be installed (port 3999)"
     [ "$onMacOs" != "yes" ] && become_flags+=("--ask-become-pass")
+  fi
+
+  if [[ "${XROAD_SS_DSP_CACHE_ENABLED:-false}" =~ ^(true|1|yes|YES|TRUE)$ ]]; then
+    extra_vars+=("-e" "xroad_ss_dsp_cache_enabled=true")
+    log_info "Proxy DSP cache enabled for this run (XROAD_SS_DSP_CACHE_ENABLED)"
   fi
 
   ANSIBLE_CONFIG="config/ansible.cfg" ansible-playbook -i "$INVENTORY_PATH" \
@@ -348,7 +359,7 @@ function handleAnsible() {
 
 function handleCluster() {
   if [ "$PROFILE" = cluster ]; then
-    ./cluster/start-cluster.sh -e cs_ds_tls_throwaway=false -e xroad_cs_dev_configuration=true
+    ./cluster/start-cluster.sh --skip-init-nodes -e cs_ds_tls_throwaway=false -e xroad_cs_dev_configuration=true
   fi
 }
 
@@ -385,6 +396,10 @@ function handleBuild() {
 function handleInitialize() {
   if [ "$SKIP_INITIALIZE" = false ]; then
     lxc exec xrd-hurl -- bash -c "cd /opt/hurl && ./run-hurl.sh"
+    if [ "$PROFILE" = cluster ]; then
+      ./cluster/init-nodes.sh
+      ./cluster/create-signing-keys.sh
+    fi
     ./wait-xroad-ready.sh
   fi
 }

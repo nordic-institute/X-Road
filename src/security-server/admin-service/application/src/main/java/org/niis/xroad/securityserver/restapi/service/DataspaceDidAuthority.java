@@ -43,12 +43,10 @@ import org.niis.xroad.serverconf.impl.ownserver.OwnAddress;
 import org.niis.xroad.serverconf.impl.ownserver.OwnSecurityServerResolver;
 import org.springframework.stereotype.Component;
 
-import java.net.URI;
 import java.util.Optional;
 import java.util.function.Function;
 
 import static org.niis.xroad.common.core.exception.ErrorCode.DSP_PROVISIONING_FAILED;
-import static org.niis.xroad.common.core.exception.ErrorCode.VALIDATION_ERROR;
 
 /**
  * The authority (host:port) embedded in this Security Server's participant DIDs, and the DIDs
@@ -84,7 +82,7 @@ public class DataspaceDidAuthority {
      *
      * @param member the X-Road member identifier
      * @return the minted DID, or the rejection when the registered address is not ASCII or not a valid host
-     *         name or IPv6 literal, or the DID would be too long
+     *         name or IPv4 literal, or the DID would be too long
      * @throws XrdRuntimeException with {@code DSP_PROVISIONING_FAILED} while the registered address is unknown
      * @throws XrdRuntimeException with {@code VALIDATION_ERROR} if the member identifier cannot be encoded
      */
@@ -96,26 +94,11 @@ public class DataspaceDidAuthority {
      * Mints the per-server SYSTEM DID for the current authority.
      *
      * @return the minted DID, or the rejection when the registered address is not ASCII or not a valid host
-     *         name or IPv6 literal, or the DID would be too long
+     *         name or IPv4 literal, or the DID would be too long
      * @throws XrdRuntimeException with {@code DSP_PROVISIONING_FAILED} while the registered address is unknown
      */
     public DidMintResult mintSystemDid() {
         return mint(ParticipantIdentifierScheme::systemDid);
-    }
-
-    /**
-     * @return the identity hub's host, parsed from the configured identity-hub URL; the internal
-     *         reach-the-hub address for credential-service and STS URLs, not part of any DID
-     * @throws XrdRuntimeException with {@code VALIDATION_ERROR} if the URL has no resolvable host
-     */
-    public String identityHubHost() {
-        var url = adminServiceProperties.getDataspace().getIdentityHubUrl();
-        var host = URI.create(url).getHost();
-        if (host == null || host.isBlank()) {
-            throw XrdRuntimeException.systemException(VALIDATION_ERROR,
-                    "dataspace identity-hub URL '%s' has no resolvable host", url);
-        }
-        return host;
     }
 
     /**

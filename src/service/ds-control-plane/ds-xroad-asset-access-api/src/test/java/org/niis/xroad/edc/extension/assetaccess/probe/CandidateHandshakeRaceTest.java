@@ -26,6 +26,8 @@
  */
 package org.niis.xroad.edc.extension.assetaccess.probe;
 
+import ee.ria.xroad.common.TestPortUtils;
+
 import com.sun.net.httpserver.HttpServer;
 import okhttp3.Dispatcher;
 import okhttp3.OkHttpClient;
@@ -61,7 +63,6 @@ import java.math.BigInteger;
 import java.net.ConnectException;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
-import java.net.ServerSocket;
 import java.net.Socket;
 import java.net.SocketAddress;
 import java.nio.charset.StandardCharsets;
@@ -386,13 +387,8 @@ class CandidateHandshakeRaceTest {
         var race = new CandidateHandshakeRace(client, cooldownTracker, ExecutorInstrumentation.noop(), DEADLINE, Duration.ZERO,
                 new HandshakeTimes(SMOOTHING_FACTOR), mock(Monitor.class));
         races.add(race);
-        String firstAddress;
-        String secondAddress;
-        try (var first = new ServerSocket(0, 1, InetAddress.getLoopbackAddress());
-                var second = new ServerSocket(0, 1, InetAddress.getLoopbackAddress())) {
-            firstAddress = "https://127.0.0.1:" + first.getLocalPort() + DSP_PATH;
-            secondAddress = "https://127.0.0.1:" + second.getLocalPort() + DSP_PATH;
-        }
+        String firstAddress = "https://127.0.0.1:" + TestPortUtils.findRandomPort() + DSP_PATH;
+        String secondAddress = "https://127.0.0.1:" + TestPortUtils.findRandomPort() + DSP_PATH;
         CompletableFuture<List<Candidate>> order;
         try {
             order = race.order(List.of(new Candidate("first", firstAddress), new Candidate("second", secondAddress)));
@@ -741,10 +737,8 @@ class CandidateHandshakeRaceTest {
         return new Candidate(id, server.address());
     }
 
-    private static String unusedAddress(String host) throws IOException {
-        try (var socket = new ServerSocket(0, 1, InetAddress.getLoopbackAddress())) {
-            return "https://" + host + ":" + socket.getLocalPort() + DSP_PATH;
-        }
+    private static String unusedAddress(String host) {
+        return "https://" + host + ":" + TestPortUtils.findRandomPort() + DSP_PATH;
     }
 
     private static final class SlowFailingConnectSocketFactory extends SocketFactory {

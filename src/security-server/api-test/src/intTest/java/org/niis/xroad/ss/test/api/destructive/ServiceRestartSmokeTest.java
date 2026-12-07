@@ -63,6 +63,11 @@ class ServiceRestartSmokeTest extends SsSharedStackDestructiveTest {
     private static final Duration POLL_INTERVAL = Duration.ofSeconds(3);
     private static final Duration POLL_TIMEOUT = Duration.ofSeconds(60);
 
+    // While testca is stopped, the admin UI's JVM caches the failed lookup of its name for the JDK default of
+    // 10 s (networkaddress.cache.negative.ttl). An ACME order sent before that entry expires fails with HTTP 500.
+    private static final Duration JVM_NEGATIVE_DNS_TTL = Duration.ofSeconds(10);
+    private static final Duration DNS_CACHE_EXPIRY_POLL_DELAY = JVM_NEGATIVE_DNS_TTL.plusSeconds(1);
+
     @Test
     @DisplayName("testca stops, then restarts and health endpoint returns 200")
     // "testca-acme-server": also held (READ) by the destructive lane's DS TLS ACME-ordering tests
@@ -102,7 +107,7 @@ class ServiceRestartSmokeTest extends SsSharedStackDestructiveTest {
 
         then("the testca health endpoint returns 200 and its ACME service is ready for orders after recovery", () ->
                 await()
-                        .pollDelay(Duration.ZERO)
+                        .pollDelay(DNS_CACHE_EXPIRY_POLL_DELAY)
                         .pollInterval(POLL_INTERVAL)
                         .atMost(POLL_TIMEOUT)
                         .until(() -> testcaHealthCheckPasses(healthUrl) && acmeServiceIsReady(stack)));

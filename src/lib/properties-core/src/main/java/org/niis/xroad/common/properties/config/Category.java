@@ -44,6 +44,7 @@ public enum Category {
     CONFIGURATION_CLIENT("Configuration client"),
     AUXILIARY_SERVICE("Auxiliary service"),
     MESSAGE_LOG_ARCHIVER("Message log archiver"),
+    DATASPACE("Dataspace"),
     ADMIN_SERVICE("Admin service"),
     MANAGEMENT_SERVICE("Management service"),
     REGISTRATION_SERVICE("Registration service"),

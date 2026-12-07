@@ -1,6 +1,6 @@
 # Audit log events
 
-Version: 1.18
+Version: 1.19
 
 Doc. ID: SPEC-AL
 
@@ -30,6 +30,7 @@ Doc. ID: SPEC-AL
 | 06.11.2025 | 1.16    | Added default CSR format to certification services                                                                                                        | Mikk-Erik Bachmann |
 | 19.10.2026 | 1.17    | Added the event Rotate agreement token signing key                                                                                                        | Andres Rosenthal   |
 | 06.11.2026 | 1.18    | Renamed the Central Server event Edit security server address to Edit security server and added systemDid and dspBaseUrl; added the Central Server event Check security server SYSTEM DID; added the Security Server event Edit security server address; added the Central Server events Edit member DID and Check member DID | Justas Samuolis    |
+| 01.12.2026 | 1.19    | Added the Security Server event Re-identify data space participants                                                                                                                                                                                                                                                           | Justas Samuolis    |
 
 ## Table of Contents
 
@@ -395,6 +396,7 @@ The audit log events related to the system parameters.
 | Edit security server address                  | <ul><li>address - the requested new address of the security server, sent to the central server as an address change request</li></ul>                                                                                                                  |
 | Generate new internal TLS key and certificate | <ul><li>certHash - the hash of the generated internal TLS certificate</li><li>certHashAlgorithm - the hash algorithm used to calculate value of the field certHash</li></ul>                                                                           |
 | Rotate agreement token signing key            | <ul><li>keyId - the identifier of the newly generated agreement token signing key</li></ul>                                                                                                                                                            |
+| Re-identify data space participants           | <ul><li>retiredBindingCount - the number of DID bindings that were retired</li></ul>                                                                                                                                                                   |
 
 #### 2.2.5 Keys and Certificates Events
 

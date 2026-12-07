@@ -25,7 +25,7 @@
  * THE SOFTWARE.
  */
 import { defineComponent, h, nextTick, type Plugin } from 'vue';
-import { createPinia, setActivePinia } from 'pinia';
+import { createPinia, setActivePinia, type Pinia } from 'pinia';
 import { createPersistedState } from 'pinia-plugin-persistedstate';
 import { createRouter, createWebHashHistory, RouterView, type Router } from 'vue-router';
 import { render } from 'vitest-browser-vue';
@@ -78,7 +78,7 @@ const DEFAULT_PERMISSIONS: string[] = [
 export async function renderRoute(
   path: string,
   options: RenderRouteOptions = {},
-): Promise<{ router: Router }> {
+): Promise<{ router: Router; pinia: Pinia }> {
   const { permissions = DEFAULT_PERMISSIONS, session = 'alive', bootstrap = false } = options;
 
   await ensureMessages();
@@ -126,7 +126,7 @@ export async function renderRoute(
       isAuthenticated: () => userStore.authenticated,
       isServerInitialized: () => !userStore.needsInitialization,
       isAdminUserCreationRequired: () =>
-        useInitializeServer()
+        useInitializeServer(pinia)
           .fetchInitialAdminUserStatus()
           .then((resp) => resp.admin_user_creation_required),
       routes,
@@ -143,7 +143,7 @@ export async function renderRoute(
   });
 
   const onLogout = () => {
-    useUser().logoutUser(false);
+    useUser(pinia).logoutUser(false);
     nextTick(() => router.replace({ name: RouteName.Login }));
   };
 
@@ -172,5 +172,5 @@ export async function renderRoute(
   await router.push(path);
   await router.isReady();
 
-  return { router };
+  return { router, pinia };
 }

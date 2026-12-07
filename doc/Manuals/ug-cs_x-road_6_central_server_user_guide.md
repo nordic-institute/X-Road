@@ -1,6 +1,6 @@
 # X-Road: Central Server User Guide <!-- omit in toc -->
 
-Version: 2.57  
+Version: 2.61  
 Doc. ID: UG-CS
 
 ## Version history <!-- omit in toc -->
@@ -83,6 +83,10 @@ Doc. ID: UG-CS
 | 11.11.2026 | 2.55    | Added a note that xroad-center must be restarted before re-creating the management service key after a change of the certificate names                                                                                                                                                                                                                                                                                                  | Ričardas Bučiūnas    |
 | 12.11.2026 | 2.56    | Added Issuer Service issuance settings and statuslist capacity paragraph                                                                                                                                                                                                                                                                                                                                                                | Ričardas Bučiūnas    |
 | 12.11.2026 | 2.57    | Replaced the Issuer Service host section's automatic-binding note with the operator-started initialization step                                                                                                                                                                                                                                                                                                                         | Ovidijus Narkevicius |
+| 17.11.2026 | 2.58    | Documented the Issuer Service tab, its rows, the set-up order and both alerts; kept the REST API as an alternative                                                                                                                                                                                                                                                                                                                      | Ovidijus Narkevicius |
+| 20.11.2026 | 2.59    | Added the Trusted Issuers section: the list, removal, the last-entry warning and the restore behaviour                                                                                                                                                                                                                                                                                                                                 | Ovidijus Narkevicius |
+| 01.12.2026 | 2.60    | Added memberDidReg and the missing management services to the list in Section 4.2.3; described the SYSTEM DID and member DID sections of the management request details and corrected the DID check reason wording (Sections 6.5 and 7.2.1)                                                                                                                                                                                            | Justas Samuolis      |
+| 01.12.2026 | 2.61    | Added the published values in the Security Server address dialog (Section 8.2) and the effect of an address change on them (Section 6.3) | Justas Samuolis      |
 
 ## Table of Contents <!-- omit in toc -->
 
@@ -113,7 +117,14 @@ Doc. ID: UG-CS
   - [4.4 Managing the TLS certificates](#44-managing-the-tls-certificates)
     - [4.4.1 Registration and Management Service TLS certificate](#441-registration-and-management-service-tls-certificate)
       - [4.4.1.1 Necessary activities after changing certificate](#4411-necessary-activities-after-changing-certificate)
-  - [4.5 Configuring the Issuer Service Host](#45-configuring-the-issuer-service-host)
+  - [4.5 Setting Up the Issuer Service](#45-setting-up-the-issuer-service)
+    - [4.5.1 The Issuer Service Tab](#451-the-issuer-service-tab)
+    - [4.5.2 Setting the Issuer Host](#452-setting-the-issuer-host)
+    - [4.5.3 Getting a Connector TLS Certificate](#453-getting-a-connector-tls-certificate)
+    - [4.5.4 Initializing the Issuer Service](#454-initializing-the-issuer-service)
+    - [4.5.5 Issuer Service Alerts](#455-issuer-service-alerts)
+    - [4.5.6 Configuring the Issuer Service Host via the REST API](#456-configuring-the-issuer-service-host-via-the-rest-api)
+    - [4.5.7 Trusted Issuers](#457-trusted-issuers)
   - [4.6 Issuer Service Issuance Settings and Statuslist Capacity](#46-issuer-service-issuance-settings-and-statuslist-capacity)
     - [4.6.1 Issuance Settings](#461-issuance-settings)
     - [4.6.2 Statuslist Capacity](#462-statuslist-capacity)
@@ -421,7 +432,7 @@ To configure management services in the management services’ Security Server, 
 5. Activate the management service’s WSDL by selecting the row of the WSDL and clicking Enable.
 6. Navigate to the Service Clients tab.
 7. Click Add subject and search for the global group security-server-owners. Select the group and click Next.
-8. In the window that opens, check management services checkboxes (authCertDeletion, clientDeletion, clientReg, ownerChange) and click Add Selected to add the security-server-owners group’s access rights list.
+8. In the window that opens, check management services checkboxes (addressChange, authCertDeletion, clientDeletion, clientDisable, clientEnable, clientReg, clientRename, maintenanceModeDisable, maintenanceModeEnable, memberDidReg, ownerChange) and click Add Selected to add the security-server-owners group’s access rights list. The service memberDidReg registers the Decentralised Identifiers (DIDs) of the members of a Security Server in the Central Server, so that other servers can call the members over the Dataspace Protocol (DSP).
 
 ### 4.3 Configuring the Central Server Address
 
@@ -514,11 +525,56 @@ When the key and certificate are rotated, and mTLS is enabled between the manage
 - The changed TLS certificate is added in the global configuration `private-params.xml` part. The global configuration generation interval on the Central Server and the global configuration fetching interval on the Security Server depend on the system parameters. The system parameters are specified in the [UG-SYSPAR](#13-references) section "Center parameters: [admin-service]" and "Configuration Client parameters: [configuration-client]". With the default values, a new Registration and Management service TLS certificate is usable for the authentication certificate registration request on the Security Server side after ~1.5 min.
 - The running management services keep serving the old certificate until they are restarted. Restart `xroad-center-management-service`, then `xroad-center-registration-service`, in this order. See [IG-CS](ig-cs_x-road_8_central_server_installation_guide.md#262-provisioning-tls-certificates-for-management-services-and-user-interface) section 2.6.2.
 
-### 4.5 Configuring the Issuer Service Host
+### 4.5 Setting Up the Issuer Service
 
 Access rights: Security Officer
 
-Every membership credential names the Issuer Service by this host, so the host becomes part of the Issuer Service's permanent identity once that identity is bound. Set it after installation through the Central Server's management REST API. The user interface has no view for it. The calls need an API key with the Security Officer role; see [Managing API Keys](#24-managing-api-keys).
+The Issuer Service gives Security Servers their membership credentials. Before it can do that, it must be set up in order: set the issuer host, get a connector TLS certificate for that host, then initialize the service. Every membership credential names the Issuer Service by its host, so the host becomes part of the Issuer Service's permanent identity once that identity is bound.
+
+Only the Security Officer role can view the Issuer Service tab, edit the host or initialize the service; a user without that role does not see the tab. Adding, editing or deleting the Connector TLS CA in the Trust Services tab needs the System Administrator role.
+
+#### 4.5.1 The Issuer Service Tab
+
+In the Navigation tabs, select Settings --> Issuer Service. The tab lists the set-up state as four rows, each green when its condition holds and red otherwise:
+
+- **Issuer host** — green once a host is set, red as "Not set" otherwise. An Edit button opens a dialog to set it, shown while the host is still editable.
+- **Connector TLS certificate** — green once a certificate for the host is present, unexpired and valid; red as "Not ready" otherwise. A View certificate button goes to the Dataspace TLS certificate page, where the certificate is requested by CSR or ACME.
+- **Issuer Service** — green as "Can sign" when the Issuer Service on this node can currently sign; red with the cause otherwise: no active issuer key is configured, the issuer key's secret could not be read, the issuer DID has not yet been published, the bound DID does not match this node's active signing key, the Issuer Service could not be reached, or it did not answer in time; red as "Removed" once the bound issuer identity has been removed from the trusted issuers list (see [4.5.7 Trusted Issuers](#457-trusted-issuers)).
+- **Issuer identity** — the DID (decentralised identifier) that initializing will bind, or, once bound, the bound DID. Green once bound. Before that, the row is red: it shows the DID to be bound once a host is set, and "Not yet bound" while no host is set.
+
+#### 4.5.2 Setting the Issuer Host
+
+Click Edit next to the Issuer host row. The dialog explains the host's two constraints: a cluster needs the cluster DNS name; on a single server, use a dedicated DNS name instead of the node's own host name, because the host cannot change once the issuer identity is bound, and a dedicated name keeps a later move to a cluster possible.
+
+Only a valid DNS name is accepted: not an IP address, not `localhost` or a name ending in `.localhost`, and not a name ending in a dot. The host is stored in lower case. If the host is rejected, the dialog shows the error returned by the API, and nothing is stored. The Issuer host row stays editable until the issuer identity is bound; after that, it is read-only.
+
+**Recommendation:** use a separate cluster DNS name for the Issuer Service host, not the host name of a Central Server node, even on a single node. The host cannot change after binding. If you use the node's own host name and add a node later, the existing node needs a new address, and every Security Server needs a new configuration anchor. With more than one node, the host must be the cluster DNS name, never a node's own host name.
+
+#### 4.5.3 Getting a Connector TLS Certificate
+
+Once the host is set, click View certificate on the Connector TLS certificate row to open the Dataspace TLS certificate page, and request a certificate there by CSR or ACME for that host (wildcards included). The Connector TLS certificate row turns green once a matching, unexpired certificate is in place.
+
+#### 4.5.4 Initializing the Issuer Service
+
+Once the Issuer host and Connector TLS certificate rows are both green, no issuer identity is bound and no initialization is running, the Initialize button is enabled. Clicking it shows the DID to be bound and warns that the host and the DID cannot change afterwards; accepting starts the one-time initialization.
+
+The tab shows "Initialization in progress" and keeps refreshing until the run ends. If a run stopped before the identity was bound, for example after a restart, clicking Initialize again resumes it. Once the identity is bound, the button stays disabled, whether or not the Issuer Service can currently sign.
+
+#### 4.5.5 Issuer Service Alerts
+
+Five alerts about the Issuer Service can appear on every page until they are resolved:
+
+- **"Issuer Service not initialized"** — shown while no issuer identity is bound. Its action, "Set up", opens the tab. Set the host, get a certificate, and initialize, as above.
+- **"Issuer Service identity removed"** — shown once every bound issuer has been removed (see [4.5.7 Trusted Issuers](#457-trusted-issuers)). Dataspace Protocol (DSP) traffic has stopped, because no Security Server has a trusted issuer left. This alert has no action.
+- **"Issuer Service signing key missing"** — shown while an identity is bound but the issuer's signing key has no secret in the secret store (OpenBao). The Issuer Service cannot sign until the secret is restored. Its action, "View status", opens the tab.
+- **"Failed to check the Issuer Service signing key"** — shown when the Central Server cannot read whether the issuer's signing key has a secret. Its action, "View status", opens the tab.
+- **"Failed to check the Issuer Service set-up status"** — shown when the Central Server cannot read the Issuer Service's set-up state. This alert has no action.
+
+Only users who can see the Issuer Service tab get the "Set up" and "View status" actions. The alerts also appear on the Issuer Service tab, but without these actions.
+
+#### 4.5.6 Configuring the Issuer Service Host via the REST API
+
+The tab calls the same management REST API described here. The calls need an API key with the Security Officer role; see [Managing API Keys](#24-managing-api-keys).
 
 To read the current host, binding and initialization status, call:
 
@@ -537,7 +593,7 @@ curl --header "Authorization: X-Road-ApiKey token=<api key>" "https://localhost:
 }
 ```
 
-`host_set`, `certificate_ready` and `run_in_progress` are the host and certificate state and whether an initialization run is in progress. `did_to_bind` is the identifier the Issuer Service would bind on initialization; it is present once the host is set. `status` summarizes these into one value:
+`host_set`, `certificate_ready` and `run_in_progress` are the host and certificate state and whether an initialization run is in progress. `did_to_bind` is the identifier the Issuer Service would bind on initialization; it is present once the host is set. `bound_did` is the identifier the Issuer Service bound; it is present once `bound` is `true`. `status` summarizes these into one value:
 
 - `NOT_CONFIGURED` — the host is not set yet.
 - `WAITING_FOR_CERTIFICATE` — the host is set, but the connector TLS certificate is not yet present, valid and unexpired.
@@ -554,9 +610,7 @@ To set the host, call:
 curl -X PUT --header "Authorization: X-Road-ApiKey token=<api key>" --header "Content-Type: application/json" --data '{"host": "issuer.example.org"}' "https://localhost:4000/api/v1/issuer-service/host" -k
 ```
 
-Only a valid DNS name is accepted: not an IP address, not `localhost` or a name ending in `.localhost`, and not a name ending in a dot. The host is stored in lower case. An invalid value is refused and nothing is stored.
-
-**Recommendation:** use a separate cluster DNS name for the Issuer Service host, not the host name of a Central Server node, even on a single node. The host cannot change after binding. If you use the node's own host name and add a node later, the existing node needs a new address, and every Security Server needs a new configuration anchor. With more than one node, the host must be the cluster DNS name, never a node's own host name.
+The accepted values and the host recommendation are the same as in [4.5.2 Setting the Issuer Host](#452-setting-the-issuer-host).
 
 Once the host is set and its connector TLS certificate is ready, start the one-time initialization:
 
@@ -570,6 +624,23 @@ The call answers at once, without waiting for the run to finish:
 - `409` — refused, with the first failing cause: the issuer is already initialized, the host is not set, the connector TLS certificate is missing, expired or not valid for the issuer host, or an initialization run is already in progress.
 
 **ATTENTION!** Once the identity is bound, a valid new host, even the same one again, is refused, and the response names the bound host.
+
+#### 4.5.7 Trusted Issuers
+
+Below the set-up rows, the Issuer Service tab shows a Trusted issuers card. It lists every issuer that global configuration (globalconf) names as trusted, with its DID (decentralised identifier) and when it was added, in the DID and Created columns. A Security Server accepts a dataspace membership credential only if its issuer's DID is on this list. Only the Security Officer role sees the card and its Remove action; a user without that role sees neither.
+
+To remove a trusted issuer, click Remove on its row. A "Remove trusted issuer?" dialog opens. It warns that Security Servers refuse new access with the issuer's credentials within a few minutes (up to four refresh intervals of about 60 seconds each by default). Access already authorized before the Security Server refuses new access can continue until its agreement token expires (60 seconds by default, set on the providing Security Server). If the issuer is the last one left on the list, the dialog gives a stronger warning instead: removing it stops all Dataspace Protocol (DSP) traffic, because no Security Server would then have any trusted issuer left.
+
+Confirming the removal takes the issuer off the list at once. Security Servers refuse new access with the issuer's credentials within a few minutes. Access already authorized before the Security Server refuses new access can continue until its agreement token expires (60 seconds by default, set on the providing Security Server).
+
+**ATTENTION!** Removal cannot be undone, except by restoring an earlier configuration backup (see below). Once an issuer is removed:
+- its host stays locked, the same as for a bound issuer that was never removed;
+- a later set-up (initialize) call is refused, with a cause that says the issuer was removed;
+- the Issuer Service row on this tab (see [4.5.1 The Issuer Service Tab](#451-the-issuer-service-tab)) shows "Removed" instead of "Can sign" or a cause.
+
+Restoring a configuration backup taken before the removal (see [12. Configuration Backup and Restore](#12-configuration-backup-and-restore)) brings the issuer back as trusted: the restored database row carries no removal, so the next global configuration lists the issuer again. If the issuer must still be removed, repeat the removal after such a restore.
+
+Once every bound issuer has been removed, the "Issuer Service identity removed" alert (see [4.5.5 Issuer Service Alerts](#455-issuer-service-alerts)) appears on every page until a configuration backup taken before the removal is restored (see [12. Configuration Backup and Restore](#12-configuration-backup-and-restore)).
 
 ### 4.6 Issuer Service Issuance Settings and Statuslist Capacity
 
@@ -805,6 +876,8 @@ Deletion requests are
 
 Address change request is submitted through a Security Server to change its address. The request does not require any additional approvals on the Central Server.
 
+The request changes only the address and carries no published values. The DIDs and the DSP base URL of the Security Server contain the host of the address, so the Security Server re-identifies after the address changed (see [UG-SS](ug-ss_x-road_6_security_server_user_guide.md#274-re-identification)), and the Central Server replaces the stale stored values with the new values (see section [2.6](../Protocols/pr-mserv_x-road_protocol_for_management_services.md#26-addresschange---security-server-address-change) of the management services protocol). Until then, the stale values stay stored: for the SYSTEM DID and the DSP base URL see Section [8.2](#82-changing-the-security-server-address), for a member DID see Section [7.2.1](#721-viewing-and-correcting-the-member-did).
+
 ### 6.4 Temporarily Disabling Client Requests
 
 Security Server can disable client subsystem temporarily by issuing "Disable client" request. Disabled client can be enabled again to with "Enable client" request.
@@ -819,7 +892,7 @@ To open the detail view, follow these steps.
 2. Select from the table a request and click Id field.
 3. Uncheck "Show only pending requests" checkbox, if you want to see all requests.
 
-There are three data sections in the view.
+The view shows sections 1 and 2 for every request, and at most one of sections 3, 4 and 5, depending on the type of the request.
 
 1. Information about the request.
   - Request ID – the identifier of the request;
@@ -847,6 +920,19 @@ There are three data sections in the view.
   - Class – the member class of the X-Road member managing the subsystem;
   - Code – the member code of the X-Road member managing the subsystem;
   - Subsystem – the code of the subsystem.
+
+4. Information about the SYSTEM DID of the Security Server. The "SYSTEM Values Submitted for Registration" section appears only for a "Register system DID" request.
+  - SYSTEM DID – the SYSTEM DID that the Security Server submitted;
+  - DSP base URL – the DSP base URL that the Security Server submitted.
+
+5. Information about the member DIDs. The "Member DIDs Submitted for Registration" section appears only for a "Register member DIDs" request. It is shown below the other sections and uses the full width of the view. The table has one row for each member DID that the Security Server submitted, in the order of the request. You can sort the rows by Result. The columns are:
+  - Member Name – the name of the member. The cell is empty when the member is not registered in the Central Server;
+  - Member Identifier – the identifier of the member, for example DEV:COM:222;
+  - DID – the DID that the Security Server submitted for the member;
+  - Result – the result of the registration of the DID: "Stored", "Final conflict", "Fixable conflict" or "Not resolved". The cell is empty when the Central Server has no result for the row;
+  - Reason – the reason for the result, shown when the result has a reason. If the Central Server knows the reason code, the cell shows a readable text and, below it in smaller text, the reason code. If the Central Server does not know the reason code, the cell shows only the code.
+
+  The "Stored" result means that the Central Server stored the DID. The other three results mean that the Central Server did not store the DID. The reason tells why.
 
 ## 7. Managing the X-Road Members
 ### 7.1 Adding a Member
@@ -886,7 +972,7 @@ To correct the DID of the member on a Security Server, follow these steps.
 2. In the window that opens, change the DID.
 3. Optionally, click Check DID. The Central Server asks the Issuer Service to resolve the DID, that is, to fetch the DID document from the host that the DID names. The window shows one of these results:
    - the DID resolves;
-   - the DID does not resolve, with the reason: its DID document is malformed, no DID document was found, the DID document belongs to another DID, or the DID document could not be fetched;
+   - the DID does not resolve, with the reason: the DID is malformed, no DID document was found, the DID document belongs to another DID, or the DID document could not be fetched;
    - the DID could not be checked because the Issuer Service is unreachable;
    - the DID is refused, with the reason from the table below.
 
@@ -1066,7 +1152,29 @@ The request can be submitted through the Security Server or changed in the Centr
 To change the Security Server address from the Central Server, follow these steps.
 1. In the Security Servers tab, select the Security Server whose address you wish to change and click server code.
 2. In the view that opens, locate the "Address" section and click Edit adjacent to the "Address" field.
-3. Enter the Security Server's address and click Save.
+3. In the "Edit Security Server address" window that opens, enter the Security Server's address in the "Security server address" field.
+4. If the window has a "Published values" group, edit the SYSTEM DID and the DSP base URL when needed (see below).
+5. Click Save.
+
+The Central Server stores two published values for a Security Server: the SYSTEM DID and the DSP base URL. The Security Server sends them to the Central Server, and the global configuration announces them to other servers. The "Details" section of the Security Server shows them in the "SYSTEM DID" and "DSP base URL" rows. The rows are shown only when the Central Server has stored both values.
+
+The "Published values" group in the window has the fields "SYSTEM DID" and "DSP base URL". The window edits the address, the SYSTEM DID and the DSP base URL together, in one save. It only edits values that are already stored. It never adds them. If the Central Server has no stored published values for the Security Server, the window shows only the address. A Security Server sends its published values itself (see Section [6.3](#63-address-change-request)).
+
+To check the SYSTEM DID before saving, click Check DID. The Central Server asks the Issuer Service to resolve the DID, that is, to fetch the DID document from the host that the DID names. The window shows one of these results:
+- the SYSTEM DID resolves;
+- the SYSTEM DID does not resolve, with the reason: the DID is malformed, no DID document was found, the DID document belongs to another DID, or the DID document could not be fetched;
+- the SYSTEM DID could not be checked because the Issuer Service is unreachable;
+- the SYSTEM DID is refused, with the reason, for example "The host of the DID must match the security server address" when only the address was changed.
+
+Check DID only shows a result. The result does not prevent saving. If the Central Server refuses a value when you save, the window stays open and shows the error, and nothing is changed.
+
+A published value is stale when its host is not the address of the Security Server, for example after the address was changed. The Central Server keeps stale values until they are replaced. Other servers use the stale values to reach the Security Server. When the SYSTEM DID or the DSP base URL is stale, the "Details" section and the window show a warning. The warning asks you to edit the values, or to ask the Security Server operator to re-identify the server. When you change the address and leave the published values as they are, the window warns that the SYSTEM DID and the DSP base URL may still use the old host. Change them too, or leave them for the Security Server operator to re-identify the server.
+
+If the Central Server has a stored SYSTEM DID and DSP base URL for the Security Server, after a save that changed the address or the published values, the Central Server asks you to inform the Security Server operator about the change through an external channel, for example by email. The Central Server does not send the new values to the Security Server. The Security Server keeps its own values. When the address changed, the operator re-identifies the Security Server (see [UG-SS](ug-ss_x-road_6_security_server_user_guide.md#274-re-identification)). When only the SYSTEM DID or the DSP base URL changed and the host is the same, re-identification does not apply, and the Security Server shows a mismatch (see [UG-SS](ug-ss_x-road_6_security_server_user_guide.md#272-host-status-and-mismatch-signals)).
+
+To correct the DID of a member on the Security Server, see Section [7.2.1](#721-viewing-and-correcting-the-member-did).
+
+The Central Server writes the events "Edit security server" and "Check security server SYSTEM DID" to the audit log (see [Chapter 13](#13-audit-log) and [SPEC-AL](#13-references)).
 
 ### 8.3 Registering a Security Server's Authentication Certificate
 

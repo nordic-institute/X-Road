@@ -182,7 +182,13 @@ public enum RestApiAuditProperty {
     DID_ENTRIES,
     DID_ENTRY_COUNT,
     DID_ENTRY_STATUS,
-    DID_ENTRY_REASON;
+    DID_ENTRY_REASON,
+
+    ISSUER_DID,
+    LAST_TRUSTED_ISSUER,
+    TRUSTED_ISSUER_ID,
+
+    RETIRED_BINDING_COUNT;
 
     /**
      * Gets logged property name for the enum value.

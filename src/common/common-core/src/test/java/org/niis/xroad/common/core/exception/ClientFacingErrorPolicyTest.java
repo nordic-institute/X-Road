@@ -44,6 +44,7 @@ import static org.niis.xroad.common.core.exception.ErrorCode.DSP_CATALOG_PARSE_F
 import static org.niis.xroad.common.core.exception.ErrorCode.DSP_DATAADDRESS_INVALID;
 import static org.niis.xroad.common.core.exception.ErrorCode.DSP_DATASET_NOT_FOUND;
 import static org.niis.xroad.common.core.exception.ErrorCode.DSP_DATA_PLANE_UNREACHABLE;
+import static org.niis.xroad.common.core.exception.ErrorCode.DSP_IDENTITY_REJECTED;
 import static org.niis.xroad.common.core.exception.ErrorCode.DSP_NEGOTIATION_FAILED;
 import static org.niis.xroad.common.core.exception.ErrorCode.DSP_OFFERS_NOT_FOUND;
 import static org.niis.xroad.common.core.exception.ErrorCode.DSP_PARTICIPANT_CONTEXT_FAILED;
@@ -61,6 +62,8 @@ import static org.niis.xroad.common.core.exception.ErrorCode.UNKNOWN_MEMBER;
 
 class ClientFacingErrorPolicyTest {
 
+    private static final Throwable PROVIDER_TARGET_FAILURE_CAUSE = new IllegalStateException("root cause");
+
     static Stream<Arguments> dspToClientFacingMappings() {
         return Stream.of(
                 Arguments.of(DSP_CATALOG_FETCH_FAILED, IO_ERROR),
@@ -69,6 +72,7 @@ class ClientFacingErrorPolicyTest {
                 Arguments.of(DSP_ACQUISITION_FAILED, IO_ERROR),
                 Arguments.of(DSP_DATA_PLANE_UNREACHABLE, IO_ERROR),
                 Arguments.of(DSP_ACCESS_REFUSED, ACCESS_DENIED),
+                Arguments.of(DSP_IDENTITY_REJECTED, ACCESS_DENIED),
                 Arguments.of(DSP_PROVIDER_NOT_FOUND, UNKNOWN_MEMBER),
                 Arguments.of(DSP_DATASET_NOT_FOUND, ACCESS_DENIED),
                 Arguments.of(DSP_OFFERS_NOT_FOUND, ACCESS_DENIED),
@@ -205,6 +209,43 @@ class ClientFacingErrorPolicyTest {
         dspCodes.forEach(dspCode -> assertThat(ClientFacingErrorPolicy.resolve(dspCode))
                 .as("no ClientFacingRule registered for %s — every DSP_* code must be classified", dspCode)
                 .isPresent());
+    }
+
+    @ParameterizedTest
+    @MethodSource("providerTargetFailures")
+    void providerTargetFailureBecomesInternalErrorWithAGenericMessageAboutTheProvider(XrdRuntimeException failure) {
+        var result = ClientFacingErrorPolicy.sanitizeProviderTargetFailure(failure);
+
+        assertThat(result.getErrorCode()).isEqualTo(INTERNAL_ERROR.code());
+        assertThat(result.getDetails())
+                .contains("provider")
+                .doesNotContain("DEV:COM:222")
+                .doesNotContain("xrd-ss1.lxd")
+                .doesNotContainIgnoringCase("did:")
+                .doesNotContainIgnoringCase("configured on the security server");
+        assertThat(result.originatesFrom(ErrorOrigin.CLIENT)).isFalse();
+    }
+
+    @ParameterizedTest
+    @MethodSource("providerTargetFailures")
+    void providerTargetFailureKeepsTheOriginalCodeAndIdentifierAndDropsTheOriginalFromTheCauseChain(XrdRuntimeException failure) {
+        var result = ClientFacingErrorPolicy.sanitizeProviderTargetFailure(failure);
+
+        assertThat(result.getErrorCodeMetadata().getFirst()).isEqualTo("originalCode=" + failure.getErrorCode());
+        assertThat(result.getErrorCodeMetadata()).contains("meta");
+        assertThat(result.getIdentifier()).isEqualTo(failure.getIdentifier());
+        assertThat(result.getCause()).isSameAs(PROVIDER_TARGET_FAILURE_CAUSE);
+        assertThat(result.getMessage()).doesNotContain("DEV:COM:222").doesNotContainIgnoringCase("did:");
+    }
+
+    static Stream<XrdRuntimeException> providerTargetFailures() {
+        return Stream.of(
+                XrdRuntimeException.systemException(DSP_PARTICIPANT_SCHEME_VERSION_UNSUPPORTED)
+                        .cause(PROVIDER_TARGET_FAILURE_CAUSE)
+                        .details("did:web:xrd-ss1.lxd:v2:DEV:COM:222 uses scheme version v2").metadataItems("meta").build(),
+                XrdRuntimeException.systemException(ErrorCode.VALIDATION_ERROR)
+                        .cause(PROVIDER_TARGET_FAILURE_CAUSE)
+                        .details("Security server DEV:COM:222 published a DID of another member").metadataItems("meta").build());
     }
 
     private static XrdRuntimeException dspExceptionWithDoublePrefix(ErrorCode dspCode, String details, String... metadata) {

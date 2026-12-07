@@ -38,10 +38,13 @@ import java.net.Socket;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.stream.Stream;
 
 /**
  * LXD-based implementation of the e2e environment. Assumes the environment is already provisioned
@@ -52,7 +55,8 @@ import java.util.concurrent.CompletableFuture;
  */
 @Slf4j
 public class LxdEnvSetup extends BaseComposeSetup
-        implements E2eEnvironment, MessagelogDbOps, MessagelogArchiveOps, DsControlPlaneDbOps, CsIssuerDbOps, DidResolutionOps {
+        implements E2eEnvironment, MessagelogDbOps, MessagelogArchiveOps, DsControlPlaneDbOps, CsIssuerDbOps, DidResolutionOps,
+        OpMonitorHostOps {
 
     private static final int PROBE_TIMEOUT_MS = 5000;
     private static final String MESSAGELOG_SEARCH_PATH = "--search_path=messagelog,public";
@@ -68,7 +72,12 @@ public class LxdEnvSetup extends BaseComposeSetup
     private static final String ARCHIVE_SUCCESS_MARKER = "Archival operation completed successfully";
     private static final String CLEANUP_SUCCESS_MARKER = "Cleanup operation completed successfully";
 
+    private static final String DB_PROPERTY_SCRIPT = "/usr/share/xroad/scripts/db_property.sh";
+    private static final int DB_PROPERTY_NOT_SET = 1;
+    private static final String SERVERCONF_CACHE_PERIOD_KEY = "xroad.common-server-conf.cache-period";
+
     private final LxdEnvProperties lxdProperties;
+    private Duration serverConfCachePeriod;
 
     public LxdEnvSetup(LxdEnvProperties lxdProperties, ApiTestCoreProperties coreProperties) {
         super(coreProperties);
@@ -103,6 +112,29 @@ public class LxdEnvSetup extends BaseComposeSetup
         return resolveHost(env);
     }
 
+    /** The longest cache period stored on ss0 and ss1, read once, so a wait covers both servers. */
+    @Override
+    public synchronized Duration serverConfCachePeriod() {
+        if (serverConfCachePeriod == null) {
+            serverConfCachePeriod = Stream.of("ss0", "ss1")
+                    .map(this::readServerConfCachePeriod)
+                    .max(Comparator.naturalOrder())
+                    .orElseThrow();
+        }
+        return serverConfCachePeriod;
+    }
+
+    private Duration readServerConfCachePeriod(String env) {
+        var container = resolveContainer(env);
+        var result = lxcExec(container, DB_PROPERTY_SCRIPT, "get", SERVERCONF_CACHE_PERIOD_KEY);
+        return switch (result.exitCode()) {
+            case 0 -> Duration.ofSeconds(Long.parseLong(result.stdout().trim()));
+            case DB_PROPERTY_NOT_SET -> E2eEnvironment.super.serverConfCachePeriod();
+            default -> throw new IllegalStateException("reading %s in %s failed (exit %d): %s"
+                    .formatted(SERVERCONF_CACHE_PERIOD_KEY, container, result.exitCode(), result.stderr()));
+        };
+    }
+
     @Override
     @SneakyThrows
     public String execMessagelogSql(String env, String sql) {
@@ -114,6 +146,41 @@ public class LxdEnvSetup extends BaseComposeSetup
     public DidDocumentResponse resolveDidDocument(String env, String url) {
         var result = lxcExecChecked("xrd-" + env, "curl", "-sS", "-k", "-o", "-", "-w", "\n%{http_code}", url);
         return DidDocumentResponse.fromCurlOutput(result.stdout());
+    }
+
+    @Override
+    @SneakyThrows
+    public boolean hasHost(String env) {
+        var process = new ProcessBuilder(lxdProperties.lxcCommand(), "info", resolveContainer(env))
+                .redirectOutput(ProcessBuilder.Redirect.DISCARD)
+                .redirectError(ProcessBuilder.Redirect.DISCARD)
+                .start();
+        return process.waitFor() == 0;
+    }
+
+    @Override
+    public HostCommandResult exec(String env, String... command) {
+        var result = lxcExec(resolveContainer(env), command);
+        return new HostCommandResult(result.stdout(), result.stderr(), result.exitCode());
+    }
+
+    @Override
+    public HostCommandResult systemctl(String env, String... arguments) {
+        var command = new ArrayList<String>(List.of("systemctl"));
+        command.addAll(List.of(arguments));
+        return exec(env, command.toArray(String[]::new));
+    }
+
+    @Override
+    public void pullFile(String env, String remotePath, Path localPath) {
+        run(lxdProperties.lxcCommand(), "file", "pull",
+                "%s%s".formatted(resolveContainer(env), remotePath), localPath.toString());
+    }
+
+    @Override
+    public void pushFile(String env, Path localPath, String remotePath) {
+        run(lxdProperties.lxcCommand(), "file", "push", localPath.toString(),
+                "%s%s".formatted(resolveContainer(env), remotePath));
     }
 
     @Override
@@ -377,6 +444,7 @@ public class LxdEnvSetup extends BaseComposeSetup
             case "ss1" -> lxdProperties.ss1Host();
             case "aux" -> lxdProperties.csHost();
             case "ca" -> lxdProperties.caHost();
+            case "opmon" -> lxdProperties.opmonHost();
             default -> throw new IllegalArgumentException("Unknown LXD environment: " + env);
         };
     }
@@ -391,6 +459,7 @@ public class LxdEnvSetup extends BaseComposeSetup
             case "ss0" -> "xrd-ss0";
             case "ss1" -> "xrd-ss1";
             case "aux" -> "xrd-cs";
+            case "opmon" -> "xrd-opmon";
             default -> throw new IllegalArgumentException("Unknown LXD environment: " + env);
         };
     }

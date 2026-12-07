@@ -8,21 +8,7 @@ source "$SCRIPT_DIR/../../lib/common.sh"
 
 detect_os
 
-XROAD_REPO_BASE_URL="${XROAD_REPO_BASE_URL:-https://artifactory.niis.org}"
-
-case "$OS_FAMILY" in
-  debian)
-    XROAD_REPO_GPG_KEY_URL="${XROAD_REPO_GPG_KEY_URL:-https://artifactory.niis.org/api/gpg/key/public}"
-    XROAD_REPO_MAIN="${XROAD_REPO_MAIN:-xroad8-snapshot-deb}"
-    ;;
-  rhel)
-    XROAD_REPO_GPG_KEY_URL="${XROAD_REPO_GPG_KEY_URL:-https://artifactory.niis.org/api/gpg/key/public}"
-    XROAD_REPO_MAIN="${XROAD_REPO_MAIN:-xroad8-snapshot-rpm}"
-    ;;
-  *)
-    handle_os_not_supported "$OS_NAME" "$OS_VERSION_ID"
-    ;;
-esac
+set_v8_repo_defaults
 
 switch_v8_repository_ubuntu() {
   local sources_file="/etc/apt/sources.list.d/xroad.list"
@@ -64,7 +50,8 @@ switch_v8_repository_ubuntu() {
 
   local codename
   codename=$(lsb_release -sc)
-  local repo_url="${XROAD_REPO_URL_OVERRIDE:-${XROAD_REPO_BASE_URL}/${XROAD_REPO_MAIN} ${codename}-current main}"
+  local repo_url
+  repo_url=$(v8_repo_url "$codename")
   local repo_line="deb [signed-by=${xroad_keyring_path}] ${repo_url}"
 
   log_message "Writing V8 repository configuration"
@@ -126,7 +113,8 @@ switch_v8_repository_rhel() {
   fi
 
   # Step 2: Add the V8 repo via dnf config-manager --add-repo
-  local repo_url="${XROAD_REPO_URL_OVERRIDE:-${XROAD_REPO_BASE_URL}/${XROAD_REPO_MAIN}}"
+  local repo_url
+  repo_url=$(v8_repo_url)
   log_message "Adding V8 X-Road repository: $repo_url"
   if dnf config-manager --add-repo "$repo_url"; then
     log_info "V8 X-Road repository added successfully"

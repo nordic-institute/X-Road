@@ -26,14 +26,19 @@
  */
 package org.niis.xroad.securityserver.restapi.service;
 
+import lombok.RequiredArgsConstructor;
 import org.niis.xroad.common.core.exception.XrdRuntimeException;
+import org.niis.xroad.common.properties.config.ActiveCountryProfile;
 import org.niis.xroad.common.properties.config.Category;
+import org.niis.xroad.common.properties.config.ConfigKey;
 import org.niis.xroad.common.properties.config.ConfigKeyProvider;
+import org.niis.xroad.common.properties.config.DeploymentMode;
 import org.niis.xroad.common.properties.config.keys.AdminServiceConfigKeys;
 import org.niis.xroad.common.properties.config.keys.AuxiliaryServiceConfigKeys;
 import org.niis.xroad.common.properties.config.keys.CommonConfigKeys;
 import org.niis.xroad.common.properties.config.keys.CommonRpcConfigKeys;
 import org.niis.xroad.common.properties.config.keys.ConfClientConfigKeys;
+import org.niis.xroad.common.properties.config.keys.DspConfigKeys;
 import org.niis.xroad.common.properties.config.keys.GlobalConfConfigKeys;
 import org.niis.xroad.common.properties.config.keys.HealthCheckConfigKeys;
 import org.niis.xroad.common.properties.config.keys.MessageLogArchiverConfigKeys;
@@ -44,17 +49,21 @@ import org.niis.xroad.common.properties.config.keys.ProxyConfigKeys;
 import org.niis.xroad.common.properties.config.keys.ServerConfConfigKeys;
 import org.niis.xroad.messagelog.MessageLogEncryptionConfigKeys;
 import org.niis.xroad.restapi.service.ConfigurablePropertySource;
+import org.niis.xroad.restapi.service.RestartTarget;
 import org.niis.xroad.signer.common.config.SignerConfigKeys;
 import org.niis.xroad.signer.common.config.SignerKeyConfigKeys;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
+import java.util.stream.Stream;
 
 /**
  * Security Server's {@link ConfigurablePropertySource}: the providers whose exposed keys make up the
- * Security Server's system-parameters catalogue, and their category-to-scope mapping.
+ * Security Server's system-parameters catalogue, their category-to-scope mapping and the restart target of a
+ * category or key for the deployment mode.
  */
 @Component
+@RequiredArgsConstructor
 public class SsConfigurablePropertySource implements ConfigurablePropertySource {
 
     private static final List<ConfigKeyProvider> SS_PROVIDERS = List.of(
@@ -62,6 +71,7 @@ public class SsConfigurablePropertySource implements ConfigurablePropertySource 
             CommonRpcConfigKeys.instance(),
             ProxyConfigKeys.instance(),
             ConfClientConfigKeys.instance(),
+            DspConfigKeys.instance(),
             OpMonitorConfigKeys.instance(),
             AuxiliaryServiceConfigKeys.instance(),
             AdminServiceConfigKeys.instance(),
@@ -74,6 +84,19 @@ public class SsConfigurablePropertySource implements ConfigurablePropertySource 
             MonitorConfigKeys.instance(),
             MessageLogArchiverConfigKeys.instance(),
             MessageLogEncryptionConfigKeys.instance());
+
+    private final DeploymentMode deploymentMode;
+    private final ActiveCountryProfile countryProfile;
+
+    @Override
+    public DeploymentMode deploymentMode() {
+        return deploymentMode;
+    }
+
+    @Override
+    public ActiveCountryProfile countryProfile() {
+        return countryProfile;
+    }
 
     @Override
     public List<ConfigKeyProvider> getConfigKeyProviders() {
@@ -91,9 +114,43 @@ public class SsConfigurablePropertySource implements ConfigurablePropertySource 
             case CONFIGURATION_CLIENT -> "configuration-client";
             case AUXILIARY_SERVICE -> "auxiliary-service";
             case MESSAGE_LOG_ARCHIVER -> "message-log-archiver";
+            case DATASPACE -> "dataspace";
             case COMMON -> null;
             default -> throw XrdRuntimeException.systemInternalError(
                     "Unmapped category for configurable properties catalogue: " + category);
         };
+    }
+
+    @Override
+    public RestartTarget restartTarget(Category category) {
+        return switch (category) {
+            case PROXY -> RestartTarget.of(serviceName("xroad-proxy", "proxy"));
+            case SIGNER -> RestartTarget.of(serviceName("xroad-signer", "signer"));
+            case PROXY_UI_API -> RestartTarget.of(serviceName("xroad-proxy-ui-api", "proxy-ui-api"));
+            case OP_MONITOR_DAEMON -> RestartTarget.of(serviceName("xroad-opmonitor", "op-monitor"));
+            case MONITOR -> RestartTarget.of(serviceName("xroad-monitor", "monitor"));
+            case CONFIGURATION_CLIENT -> RestartTarget.of(serviceName("xroad-confclient", "configuration-client"));
+            case AUXILIARY_SERVICE -> RestartTarget.of(serviceName("xroad-auxiliary-service", "auxiliary-service"));
+            case MESSAGE_LOG_ARCHIVER -> RestartTarget.none();
+            case DATASPACE -> RestartTarget.of(serviceName("xroad-ds-control-plane", "ds-control-plane"),
+                    serviceName("xroad-ds-identity-hub", "ds-identity-hub"));
+            case COMMON -> RestartTarget.allServices();
+            default -> throw XrdRuntimeException.systemInternalError(
+                    "Unmapped category for configurable properties catalogue: " + category);
+        };
+    }
+
+    @Override
+    public RestartTarget restartTarget(ConfigKey<?> key) {
+        if (ProxyConfigKeys.CLIENT_PROXY_CLIENT_HTTPS_PORT.key().equals(key.key())) {
+            return RestartTarget.of(Stream.of(Category.PROXY, Category.PROXY_UI_API)
+                    .flatMap(category -> restartTarget(category).services().stream())
+                    .toArray(String[]::new));
+        }
+        return restartTarget(key.category());
+    }
+
+    private String serviceName(String nativeName, String containerizedName) {
+        return deploymentMode == DeploymentMode.CONTAINERIZED ? containerizedName : nativeName;
     }
 }

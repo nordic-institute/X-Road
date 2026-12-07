@@ -26,7 +26,6 @@
  */
 package org.niis.xroad.securityserver.restapi.openapi;
 
-import com.apicatalog.did.Did;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -35,19 +34,22 @@ import org.niis.xroad.common.core.exception.ErrorCode;
 import org.niis.xroad.common.core.exception.XrdRuntimeException;
 import org.niis.xroad.proxy.proto.dto.AgreementTokenKeyStatus;
 import org.niis.xroad.restapi.auth.GrantedAuthorityMapper;
+import org.niis.xroad.restapi.config.audit.AuditDataHelper;
 import org.niis.xroad.restapi.config.audit.AuditEventMethod;
 import org.niis.xroad.restapi.config.audit.RestApiAuditEvent;
+import org.niis.xroad.restapi.config.audit.RestApiAuditProperty;
 import org.niis.xroad.restapi.domain.Role;
 import org.niis.xroad.restapi.exceptions.ExceptionTranslator;
 import org.niis.xroad.securityserver.restapi.openapi.model.DataspacePublicationStateDto;
 import org.niis.xroad.securityserver.restapi.service.DataspaceProvisioningService.CredentialStatus;
 import org.niis.xroad.securityserver.restapi.service.DataspaceProvisioningService.IdentityStatus;
-import org.niis.xroad.securityserver.restapi.service.DataspaceProvisioningService.ParticipantContextStatus;
 import org.niis.xroad.securityserver.restapi.service.DataspaceProvisioningService.ParticipantKind;
+import org.niis.xroad.securityserver.restapi.service.DataspaceProvisioningService.ReportedContextStatus;
 import org.niis.xroad.securityserver.restapi.service.DataspaceProvisioningStatusService;
 import org.niis.xroad.securityserver.restapi.service.DataspaceProvisioningStatusService.DataspaceStatus;
 import org.niis.xroad.securityserver.restapi.service.DataspaceProvisioningStatusService.MemberPublication;
 import org.niis.xroad.securityserver.restapi.service.DataspaceProvisioningStatusService.ServerStatus;
+import org.niis.xroad.securityserver.restapi.service.DataspaceReIdentificationService;
 import org.niis.xroad.securityserver.restapi.service.HostStatus;
 import org.niis.xroad.serverconf.model.PublicationState;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -65,12 +67,13 @@ import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 class DataspaceApiControllerTest extends AbstractApiControllerTestContext {
 
     private static final Instant CREATED_AT = Instant.parse("2026-01-01T00:00:00Z");
-    private static final Did SYSTEM_DID = Did.parse("did:web:ss.example.test%3A7183:xrd-ss0");
 
     @Autowired
     private DataspaceApiController dataspaceApiController;
@@ -78,6 +81,10 @@ class DataspaceApiControllerTest extends AbstractApiControllerTestContext {
     private ExceptionTranslator exceptionTranslator;
     @MockitoBean
     private DataspaceProvisioningStatusService dataspaceProvisioningStatusService;
+    @MockitoBean
+    private DataspaceReIdentificationService reIdentificationService;
+    @MockitoBean
+    private AuditDataHelper auditDataHelper;
 
     @AfterEach
     void clearRole() {
@@ -89,7 +96,7 @@ class DataspaceApiControllerTest extends AbstractApiControllerTestContext {
     void provisioningStatusCarriesTheServerLevelObject() {
         when(dataspaceProvisioningStatusService.readStatus()).thenReturn(statusWith(
                 new ServerStatus(true, "https://ss.example.test:7181/dsp", PublicationState.REJECTED, "DID_TAKEN",
-                        true, false, HostStatus.OK)));
+                        true, false, HostStatus.OK, null)));
 
         var response = dataspaceApiController.getDataspaceProvisioningStatus();
 
@@ -108,7 +115,7 @@ class DataspaceApiControllerTest extends AbstractApiControllerTestContext {
     @WithMockUser(authorities = "VIEW_DATASPACE_STATUS")
     void provisioningStatusShowsNotSentWithoutAddressOrReason() {
         when(dataspaceProvisioningStatusService.readStatus()).thenReturn(statusWith(
-                new ServerStatus(false, null, PublicationState.NOT_SENT, null, false, false, HostStatus.OK)));
+                new ServerStatus(false, null, PublicationState.NOT_SENT, null, false, false, HostStatus.OK, null)));
 
         var server = dataspaceApiController.getDataspaceProvisioningStatus().getBody().getServer();
 
@@ -123,12 +130,24 @@ class DataspaceApiControllerTest extends AbstractApiControllerTestContext {
     void provisioningStatusShowsTheLastSendFailureCauseWhileTheValueIsNotSent() {
         when(dataspaceProvisioningStatusService.readStatus()).thenReturn(statusWith(
                 new ServerStatus(true, "https://ss.example.test:7181/dsp", PublicationState.NOT_SENT,
-                        "SEND_FAILURE: timeout", false, false, HostStatus.OK)));
+                        "SEND_FAILURE: timeout", false, false, HostStatus.OK, null)));
 
         var server = dataspaceApiController.getDataspaceProvisioningStatus().getBody().getServer();
 
         assertThat(server.getPublicationState()).isEqualTo(DataspacePublicationStateDto.NOT_SENT);
         assertThat(server.getPublicationReason()).isEqualTo("SEND_FAILURE: timeout");
+    }
+
+    @Test
+    @WithMockUser(authorities = "VIEW_DATASPACE_STATUS")
+    void provisioningStatusShowsWhyTheIdentityHubHostIsUnknown() {
+        when(dataspaceProvisioningStatusService.readStatus()).thenReturn(statusWith(
+                new ServerStatus(false, null, PublicationState.NOT_SENT, null, false, false, HostStatus.UNKNOWN,
+                        "identity hub host unknown")));
+
+        var server = dataspaceApiController.getDataspaceProvisioningStatus().getBody().getServer();
+
+        assertThat(server.getIdentityHubHostReason()).isEqualTo("identity hub host unknown");
     }
 
     @Test
@@ -141,12 +160,10 @@ class DataspaceApiControllerTest extends AbstractApiControllerTestContext {
     @Test
     @WithMockUser(authorities = "VIEW_DATASPACE_STATUS")
     void provisioningStatusShowsThePublicationOfEachMemberContextAndNoneForTheSystemContext() {
-        var system = new ParticipantContextStatus("xrd-ss0", ParticipantKind.SYSTEM, SYSTEM_DID, false, SYSTEM_DID,
-                CredentialStatus.ISSUED, IdentityStatus.OK);
-        var member = new ParticipantContextStatus("DEV-COM-222", ParticipantKind.MEMBER, null, false, null,
-                CredentialStatus.ISSUED, IdentityStatus.OK);
+        var system = reportedContext("xrd-ss0", ParticipantKind.SYSTEM, CredentialStatus.ISSUED);
+        var member = reportedContext("DEV-COM-222", ParticipantKind.MEMBER, CredentialStatus.ISSUED);
         when(dataspaceProvisioningStatusService.readStatus()).thenReturn(new DataspaceStatus(true, true,
-                new ServerStatus(true, null, PublicationState.SUBMITTED, null, false, false, HostStatus.OK),
+                new ServerStatus(true, null, PublicationState.SUBMITTED, null, false, false, HostStatus.OK, null),
                 List.of(system, member),
                 Map.of("DEV-COM-222", new MemberPublication(PublicationState.REJECTED, "DID_TAKEN", false))));
 
@@ -158,17 +175,30 @@ class DataspaceApiControllerTest extends AbstractApiControllerTestContext {
         assertThat(contexts.getLast().getPublicationReason()).isEqualTo("DID_TAKEN");
     }
 
+    @ParameterizedTest
+    @EnumSource(CredentialStatus.class)
+    @WithMockUser(authorities = "VIEW_DATASPACE_STATUS")
+    void provisioningStatusReportsEveryCredentialStatus(CredentialStatus credentialStatus) {
+        var member = reportedContext("DEV-COM-222", ParticipantKind.MEMBER, credentialStatus);
+        when(dataspaceProvisioningStatusService.readStatus()).thenReturn(new DataspaceStatus(true, true,
+                new ServerStatus(true, null, PublicationState.SUBMITTED, null, false, false, HostStatus.OK, null),
+                List.of(member), Map.of()));
+
+        var response = dataspaceApiController.getDataspaceProvisioningStatus();
+
+        assertThat(response.getStatusCode().value()).isEqualTo(200);
+        assertThat(response.getBody().getParticipantContexts().getFirst().getCredentialStatus().name())
+                .isEqualTo(credentialStatus.name());
+    }
+
     @Test
     @WithMockUser(authorities = "VIEW_DATASPACE_STATUS")
     void provisioningStatusShowsTheGlobalconfMismatchOfMemberContextsAndNoneForTheSystemContext() {
-        var system = new ParticipantContextStatus("xrd-ss0", ParticipantKind.SYSTEM, SYSTEM_DID, false, SYSTEM_DID,
-                CredentialStatus.ISSUED, IdentityStatus.OK);
-        var mismatching = new ParticipantContextStatus("DEV-COM-222", ParticipantKind.MEMBER, null, false, null,
-                CredentialStatus.ISSUED, IdentityStatus.OK);
-        var equal = new ParticipantContextStatus("DEV-COM-333", ParticipantKind.MEMBER, null, false, null,
-                CredentialStatus.ISSUED, IdentityStatus.OK);
+        var system = reportedContext("xrd-ss0", ParticipantKind.SYSTEM, CredentialStatus.ISSUED);
+        var mismatching = reportedContext("DEV-COM-222", ParticipantKind.MEMBER, CredentialStatus.ISSUED);
+        var equal = reportedContext("DEV-COM-333", ParticipantKind.MEMBER, CredentialStatus.ISSUED);
         when(dataspaceProvisioningStatusService.readStatus()).thenReturn(new DataspaceStatus(true, true,
-                new ServerStatus(true, null, PublicationState.PUBLISHED, null, false, false, HostStatus.OK),
+                new ServerStatus(true, null, PublicationState.PUBLISHED, null, false, false, HostStatus.OK, null),
                 List.of(system, mismatching, equal),
                 Map.of("DEV-COM-222", new MemberPublication(PublicationState.PUBLISHED, null, true),
                         "DEV-COM-333", new MemberPublication(PublicationState.PUBLISHED, null, false))));
@@ -185,7 +215,7 @@ class DataspaceApiControllerTest extends AbstractApiControllerTestContext {
     @WithMockUser(authorities = "VIEW_DATASPACE_STATUS")
     void provisioningStatusCarriesTheHostStatus(HostStatus hostStatus) {
         when(dataspaceProvisioningStatusService.readStatus()).thenReturn(statusWith(
-                new ServerStatus(true, null, PublicationState.PUBLISHED, null, false, false, hostStatus)));
+                new ServerStatus(true, null, PublicationState.PUBLISHED, null, false, false, hostStatus, null)));
 
         var server = dataspaceApiController.getDataspaceProvisioningStatus().getBody().getServer();
 
@@ -194,8 +224,12 @@ class DataspaceApiControllerTest extends AbstractApiControllerTestContext {
 
     private static DataspaceStatus statusWith(ServerStatus server) {
         return new DataspaceStatus(true, true, server,
-                List.of(new ParticipantContextStatus("xrd-ss0", ParticipantKind.SYSTEM, SYSTEM_DID, false, SYSTEM_DID,
-                        CredentialStatus.ISSUED, IdentityStatus.OK)), Map.of());
+                List.of(reportedContext("xrd-ss0", ParticipantKind.SYSTEM, CredentialStatus.ISSUED)), Map.of());
+    }
+
+    private static ReportedContextStatus reportedContext(String participantId, ParticipantKind kind,
+                                                         CredentialStatus credentialStatus) {
+        return new ReportedContextStatus(participantId, kind, true, credentialStatus, IdentityStatus.OK);
     }
 
     @Test
@@ -312,6 +346,35 @@ class DataspaceApiControllerTest extends AbstractApiControllerTestContext {
 
         assertThat(rotate.getAnnotation(AuditEventMethod.class).event())
                 .isEqualTo(RestApiAuditEvent.ROTATE_AGREEMENT_TOKEN_KEY);
+    }
+
+    @Test
+    @WithMockUser(authorities = "VIEW_DATASPACE_STATUS")
+    void reIdentifyIsRefusedWithoutTheChangeAddressPermission() {
+        assertThatThrownBy(() -> dataspaceApiController.reIdentifyDataspaceParticipants())
+                .isInstanceOf(AccessDeniedException.class);
+
+        verifyNoInteractions(reIdentificationService);
+    }
+
+    @Test
+    @WithMockUser(authorities = "CHANGE_SS_ADDRESS")
+    void reIdentifyWithTheChangeAddressPermissionRunsTheServiceAndReturnsNoContent() {
+        when(reIdentificationService.reIdentifyOnOperatorRequest()).thenReturn(3);
+
+        var response = dataspaceApiController.reIdentifyDataspaceParticipants();
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
+        verify(reIdentificationService).reIdentifyOnOperatorRequest();
+        verify(auditDataHelper).put(RestApiAuditProperty.RETIRED_BINDING_COUNT, 3);
+    }
+
+    @Test
+    void reIdentifyIsRecordedAsTheReIdentifyDataspaceParticipantsAuditEvent() throws NoSuchMethodException {
+        var reIdentify = DataspaceApiController.class.getMethod("reIdentifyDataspaceParticipants");
+
+        assertThat(reIdentify.getAnnotation(AuditEventMethod.class).event())
+                .isEqualTo(RestApiAuditEvent.RE_IDENTIFY_DATASPACE_PARTICIPANTS);
     }
 
     private static void actAs(Role role) {

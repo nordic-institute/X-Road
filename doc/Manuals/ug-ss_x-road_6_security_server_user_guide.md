@@ -2,7 +2,7 @@
 
 **X-ROAD 7**
 
-Version: 2.117
+Version: 2.122
 Doc. ID: UG-SS
 
 ---
@@ -41,8 +41,8 @@ Doc. ID: UG-SS
 | 29.11.2016 | 2.10    | User Management updated (Chapter [2](#2-user-management)). XTE-297: Internal Servers tab is displayed to Security Server owner (Chapter [9](#9-communication-with-the-client-information-systems)).                                                                                                                                                                                                         |                      |
 | 19.12.2016 | 2.11    | Added Chapter [15](#15-operational-monitoring) Operational Monitoring                                                                                                                                                                                                                                                                                                                                       |                      |
 | 20.12.2016 | 2.12    | Minor corrections in Chapter [15](#15-operational-monitoring)                                                                                                                                                                                                                                                                                                                                               |                      |
-| 22.12.2016 | 2.13    | Corrections in Chapter [15.2.5](#1525-configuring-an-external-operational-monitoring-daemon-and-the-corresponding-security-server)                                                                                                                                                                                                                                                                          |                      |
-| 04.01.2016 | 2.14    | Corrections in Chapter [15.2.5](#1525-configuring-an-external-operational-monitoring-daemon-and-the-corresponding-security-server)                                                                                                                                                                                                                                                                          |                      |
+| 22.12.2016 | 2.13    | Corrections in Chapter 15.2.5                                                                                                                                                                                                                                                                          |                      |
+| 04.01.2016 | 2.14    | Corrections in Chapter 15.2.5                                                                                                                                                                                                                                                                          |                      |
 | 20.02.2017 | 2.15    | Converted to Github flavoured Markdown, added license text, adjusted tables for better output in PDF                                                                                                                                                                                                                                                                                                        | Toomas Mölder        |
 | 16.03.2017 | 2.16    | Added observer role to Chapters [2.1](#21-user-roles) and [2.2](#22-managing-the-users)                                                                                                                                                                                                                                                                                                                     | Tatu Repo            |
 | 15.06.2017 | 2.17    | Added [Chapter 17](#18-federation) on federation                                                                                                                                                                                                                                                                                                                                                            | Olli Lindgren        |
@@ -140,12 +140,17 @@ Doc. ID: UG-SS
 | 22.05.2026 | 2.109   | Added ACME automatic certificate renewal clarification in a clustered setup                                                                                                                                                                                                                                                                                                                                 | Mikk-Erik Bachmann   |
 | 24.08.2026 | 2.110   | Removed the ACME account keystore password: the account key pair is now generated and stored in OpenBao automatically                                                                                                                                                                                                                                                                                      | Stefan Cvetkovski    |
 | 29.09.2026 | 2.111   | Message log archive upload example script demo-upload.pl is no longer included in the Security Server packages                                                                                                                                                                                                                                                                                             | Eneli Reimets        |
-| 13.10.2026 | 2.112   | Added the CA certificate exchange with an external operational monitoring daemon in section [15.2.6](#1526-exchanging-ca-certificates-with-an-external-operational-monitoring-daemon). Removed the outdated TLS certificate and gRPC keystore steps from section [15.2.5](#1525-configuring-an-external-operational-monitoring-daemon-and-the-corresponding-security-server)                               | Stefan Cvetkovski    |
+| 13.10.2026 | 2.112   | Added the CA certificate exchange with an external operational monitoring daemon in section [15.3.3](#1533-exchanging-ca-certificates-with-an-external-operational-monitoring-daemon). Removed the outdated TLS certificate and gRPC keystore steps from section [15.3.1](#1531-installing-and-configuring-an-external-operational-monitoring-daemon)                                                      | Stefan Cvetkovski    |
 | 19.10.2026 | 2.113   | Updated the Diagnostics traffic limits and the operational monitoring daemon endpoint parameters for gRPC                                                                                                                                                                                                                                                                                                  | Eneli Reimets        |
 | 19.10.2026 | 2.114   | Added chapter [26](#26-managing-the-agreement-token-signing-key) on viewing and rotating the agreement token signing key                                                                                                                                                                                                                                                                                   | Andres Rosenthal     |
 | 20.10.2026 | 2.115   | Added automatic rotation, key retention and the remote secret store requirements to chapter [26](#26-managing-the-agreement-token-signing-key)                                                                                                                                                                                                                                                             | Andres Rosenthal     |
 | 05.11.2026 | 2.116   | Added section [7.4](#74-access-rights-over-the-dataspace-protocol) on when local group membership changes take effect over the dataspace protocol                                                                                                                                                                                                                                                          | Andres Rosenthal     |
-| 06.11.2026 | 2.117   | Added section [15.2.7](#1527-trust-settings-of-the-operational-monitoring-connection) on the trust settings of the operational monitoring connection                                                                                                                                                                                                                                                       | Eneli Reimets        |
+| 06.11.2026 | 2.117   | Added section [15.2.3](#1523-connection-and-trust-between-the-security-server-and-the-operational-monitoring-daemon) on the trust settings of the operational monitoring connection                                                                                                                                                                                                                        | Eneli Reimets        |
+| 11.11.2026 | 2.118   | Added section [15.3.2](#1532-generating-the-tls-identity-of-an-external-operational-monitoring-daemon) on the file-based TLS identity of an external operational monitoring daemon.                                                                                                                                                                                                                        | Eneli Reimets        |
+| 23.11.2026 | 2.119   | Restructured chapter [15](#15-operational-monitoring)                                                                                                                                                                                                                                                                                                                                                      | Eneli Reimets        |
+| 30.11.2026 | 2.120   | Corrected the file name of the management UI and REST API log in [17 Logs and System Services](#17-logs-and-system-services)                                                                                                                                                                                                                                                                               | Justas Samuolis      |
+| 01.12.2026 | 2.121   | Added chapter [27](#27-dataspace-publication) on publication states, host and mismatch status and re-identification, and the effect of an address change on the published values in section [10.1](#101-managing-the-security-server-address)                                                                                                                                                              | Justas Samuolis      |
+| 07.12.2026 | 2.122   | Updated the access rights of chapter [14](#14-diagnostics) and described the view without the connection test right in section [14.3](#143-security-server-connection-testing)                                                                                                                                                                                                                             | Eneli Reimets        |
 ## Table of Contents <!-- omit in toc -->
 
 <!-- toc -->
@@ -274,14 +279,16 @@ Doc. ID: UG-SS
 - [15 Operational Monitoring](#15-operational-monitoring)
   - [15.1 Operational Monitoring Buffer](#151-operational-monitoring-buffer)
     - [15.1.1 Stopping the Collecting of Operational Data](#1511-stopping-the-collecting-of-operational-data)
+    - [15.1.2 Enabling Operational Monitoring on a Security Server](#1512-enabling-operational-monitoring-on-a-security-server)
   - [15.2 Operational Monitoring Daemon](#152-operational-monitoring-daemon)
     - [15.2.1 Configuring the Health Statistics Period](#1521-configuring-the-health-statistics-period)
     - [15.2.2 Configuring the Parameters Related to Database Cleanup](#1522-configuring-the-parameters-related-to-database-cleanup)
-    - [15.2.3 Configuring the Parameters related to the gRPC Endpoint of the Operational Monitoring Daemon](#1523-configuring-the-parameters-related-to-the-grpc-endpoint-of-the-operational-monitoring-daemon)
-    - [15.2.4 Installing an External Operational Monitoring Daemon](#1524-installing-an-external-operational-monitoring-daemon)
-    - [15.2.5 Configuring an External Operational Monitoring Daemon and the Corresponding Security Server](#1525-configuring-an-external-operational-monitoring-daemon-and-the-corresponding-security-server)
-    - [15.2.6 Exchanging CA Certificates with an External Operational Monitoring Daemon](#1526-exchanging-ca-certificates-with-an-external-operational-monitoring-daemon)
-    - [15.2.7 Trust Settings of the Operational Monitoring Connection](#1527-trust-settings-of-the-operational-monitoring-connection)
+    - [15.2.3 Connection and Trust Between the Security Server and the Operational Monitoring Daemon](#1523-connection-and-trust-between-the-security-server-and-the-operational-monitoring-daemon)
+  - [15.3 External Operational Monitoring Daemon](#153-external-operational-monitoring-daemon)
+    - [15.3.1 Installing and Configuring an External Operational Monitoring Daemon](#1531-installing-and-configuring-an-external-operational-monitoring-daemon)
+    - [15.3.2 Generating the TLS Identity of an External Operational Monitoring Daemon](#1532-generating-the-tls-identity-of-an-external-operational-monitoring-daemon)
+    - [15.3.3 Exchanging CA Certificates with an External Operational Monitoring Daemon](#1533-exchanging-ca-certificates-with-an-external-operational-monitoring-daemon)
+    - [15.3.4 Switching Back to a Local Operational Monitoring Daemon](#1534-switching-back-to-a-local-operational-monitoring-daemon)
 - [16 Environmental Monitoring](#16-environmental-monitoring)
   - [16.1 Usage via SOAP API](#161-usage-via-soap-api)
   - [16.2 Limiting environmental monitoring remote data set](#162-limiting-environmental-monitoring-remote-data-set)
@@ -316,6 +323,11 @@ Doc. ID: UG-SS
   - [26.3 Automatic Rotation](#263-automatic-rotation)
   - [26.4 Key Retention](#264-key-retention)
   - [26.5 Secret Store Requirements](#265-secret-store-requirements)
+- [27 Dataspace Publication](#27-dataspace-publication)
+  - [27.1 Publication States](#271-publication-states)
+  - [27.2 Host Status and Mismatch Signals](#272-host-status-and-mismatch-signals)
+  - [27.3 Viewing the Publication Status](#273-viewing-the-publication-status)
+  - [27.4 Re-identification](#274-re-identification)
 
 <!-- vim-markdown-toc -->
 <!-- tocstop -->
@@ -1826,6 +1838,8 @@ To change the Security Server address, follow these steps.
 
 *Note*: The updated Security Server address will come into effect after the global configuration refresh.
 
+The address change also affects the published values of the Security Server, that is, its DIDs and its DSP base URL (see chapter [27](#27-dataspace-publication)). After the global configuration carries the new address, the Security Server re-identifies and publishes new values; section [27.4](#274-re-identification) describes the steps and when the Security Server starts them by itself. Section [2.6](../Protocols/pr-mserv_x-road_protocol_for_management_services.md#26-addresschange---security-server-address-change) of the management services protocol describes how the Central Server replaces the old values.
+
 ### 10.2 Managing the Configuration Anchor
 
 **Access rights**
@@ -2588,7 +2602,7 @@ for backup archive consistency verification.
 
 ## 14 Diagnostics
 
-**Access rights:** [System Administrator](#xroad-system-administrator)
+**Access rights:** [System Administrator](#xroad-system-administrator), [Security Server Observer](#xroad-securityserver-observer) (view only)
 
 Click on **DIAGNOSTICS** in the **Navigation tabs**.
 
@@ -2706,7 +2720,7 @@ File is in JSON format and can be downloaded by clicking the **Download diagnost
 
 The "Traffic" tab in Diagnostics page displays a graph representation of number of requests passed through the Security Server. 
 
-**NOTE:** Security Server Traffic view depends on data collected by Operational Data Monitoring add-on (`xroad-addon-opmonitoring`), which must be installed to enable traffic view.
+**NOTE:** Security Server Traffic view depends on data collected by the operational monitoring add-on of the proxy. The add-on must be enabled by setting the system parameter `xroad.proxy.addon.op-monitor.enabled` to `true` (see section [15.1.2](#1512-enabling-operational-monitoring-on-a-security-server)).
 
 By default, the page displays all the requests handled during the last 7 days. The displayed data can be filtered using controls on top of the page:
 - **Period** - start and end date/time of the period to display.
@@ -2728,6 +2742,8 @@ The page is divided into three logical blocks:
 Each block contains predefined tests that validate communication with the corresponding service. Test results include a status indicator ("Green" or "Red") and a detailed message to assist troubleshooting.
 
 A **Test** button next to each row allows re-running the specific connection test.
+
+A [Security Server Observer](#xroad-securityserver-observer) sees only the Central Server block.
 
 ## 14.3.1 Testing the connection to the Central Server
 
@@ -2755,6 +2771,8 @@ Examples of error messages:
 
 ## 14.3.2 Testing the connection to other Security Servers
 
+**Access rights:** [System Administrator](#xroad-system-administrator)
+
 This block enables testing communication with any other Security Server in the same X-Road instance (or federated instances). The functionality uses the `listMethods` meta service to test communication with other Security Servers. Passing the test requires that the target Security Server allows incoming connections to ports `5500` and `5577` from the source Security Server.
 
 Field descriptions:
@@ -2770,6 +2788,8 @@ Examples of error messages:
 - `server.clientproxy.ssl_authentication_failed - Security server has no valid authentication certificate`.
 
 ## 14.3.3 Testing the connection to Management Security Server
+
+**Access rights:** [System Administrator](#xroad-system-administrator)
 
 This block tests communication with the Management Security Server, including capability to send management requests (such as client register, client disable, ...).
 
@@ -2796,25 +2816,24 @@ The owner of the Security Server and the central monitoring client are able to q
 
 **NOTE:** All the commands in the following sections must be carried out using root permissions.
 
+**NOTE:** The operational monitoring parameters are X-Road system parameters. Change them in the System Parameters view of the Security Server user interface or with the script `/usr/share/xroad/scripts/db_property.sh`. The services to restart after a change are listed in \[[UG-OPMONSYSPAR](#Ref_UG-OPMONSYSPAR)\].
+
 
 ### 15.1 Operational Monitoring Buffer
 
 In general, the operational monitoring buffer is an internal component of the Security Server and thus being not directly used by the end user.
 
-The configuration parameters available for configuring the operational monitoring buffer have been documented in \[[UG-OPMONSYSPAR](#Ref_UG-OPMONSYSPAR)\].
+The parameters of the operational monitoring buffer are X-Road system parameters. Their names start with `xroad.proxy.addon.op-monitor.`. They have been documented in \[[UG-OPMONSYSPAR](#Ref_UG-OPMONSYSPAR)\].
 
 The default values of the parameters have been chosen to be sufficient under expected average load using the minimum hardware recommended.
-
-All overrides to the default configuration values must be made in the file `/etc/xroad/conf.d/local.ini`, in the `[op-monitor-buffer]` section.
 
 
 #### 15.1.1 Stopping the Collecting of Operational Data
 
-If, for any reason, operational data should not be collected and forwarded to the operational monitoring daemon, the parameter size can be set to 0:
+If, for any reason, operational data should not be collected and forwarded to the operational monitoring daemon, the parameter `xroad.proxy.addon.op-monitor.buffer.size` can be set to 0:
 
-```ini
-[op-monitor-buffer]
-size = 0
+```bash
+/usr/share/xroad/scripts/db_property.sh set --yes -- xroad.proxy.addon.op-monitor.buffer.size 0
 ```
 
 After the configuration change, the xroad-proxy service must be restarted:
@@ -2823,50 +2842,84 @@ After the configuration change, the xroad-proxy service must be restarted:
 service xroad-proxy restart
 ```
 
-In addition, the operational monitoring daemon should be stopped:
+In addition, if the package `xroad-opmonitor` is installed, stop the operational monitoring daemon and keep it from starting again, also after a reboot:
 
 ```bash
-service xroad-opmonitor stop
+systemctl disable --now xroad-opmonitor
 ```
 
-For the service to stay stopped after reboot the following command should be run:
 
-```bash
-echo manual > /etc/init/xroad-opmonitor.override
-```
+#### 15.1.2 Enabling Operational Monitoring on a Security Server
+
+The Security Server sends operational data to the operational monitoring daemon only when the parameter `xroad.proxy.addon.op-monitor.enabled` is *true*. The default value is *false*. The country profiles EE, FI, IS and FO set it to *true*.
+
+1. Install the package `xroad-opmonitor`. On Ubuntu:
+
+   ```bash
+   apt install xroad-opmonitor
+   ```
+
+   On RHEL:
+
+   ```bash
+   dnf install xroad-opmonitor
+   ```
+
+2. Set the parameter `xroad.proxy.addon.op-monitor.enabled` to *true*. Use the System Parameters view of the Security Server user interface (the user must have the System Administrator role), or run the script:
+
+   ```bash
+   /usr/share/xroad/scripts/db_property.sh set --yes -- xroad.proxy.addon.op-monitor.enabled true
+   ```
+
+3. If the collecting of operational data was stopped as described in section [15.1.1](#1511-stopping-the-collecting-of-operational-data), undo it. Remove the buffer size row, so that the default value applies, and enable the daemon again:
+
+   ```bash
+   /usr/share/xroad/scripts/db_property.sh remove --yes -- xroad.proxy.addon.op-monitor.buffer.size
+   systemctl enable xroad-opmonitor
+   ```
+
+4. Restart the xroad-proxy service. The proxy reads the parameters only at startup. The restart also starts the xroad-opmonitor service:
+
+   ```bash
+   service xroad-proxy restart
+   ```
+
+5. Check that the daemon is active. The command must print `active`:
+
+   ```bash
+   systemctl is-active xroad-opmonitor
+   ```
+
+   Then open the "Traffic" tab of the Diagnostics page (see section [14.2](#142-security-server-traffic)). The tab shows the requests that the Security Server handles after the restart.
+
+Keep the default values of the parameters `xroad.common-rpc.channel.op-monitor.host` and `xroad.common-rpc.channel.op-monitor.port`.
 
 
 ### 15.2 Operational Monitoring Daemon
 
-The configuration parameters available for configuring the operational monitoring daemon have been documented in \[[UG-OPMONSYSPAR](#Ref_UG-OPMONSYSPAR)\].
+The parameters of the operational monitoring daemon are X-Road system parameters. Their names start with `xroad.op-monitor.`. They have been documented in \[[UG-OPMONSYSPAR](#Ref_UG-OPMONSYSPAR)\].
 
 Similarly to the operational monitoring buffer, the default values of the parameters have been chosen to be sufficient under expected average load using the minimum recommended hardware.
 
-All overrides to the default configuration values must be made in the file `/etc/xroad/conf.d/local.ini`, in the `[op-monitor]` section.
+An external operational monitoring daemon reads its parameters from a settings file on its own host. See section [15.3.1](#1531-installing-and-configuring-an-external-operational-monitoring-daemon).
 
 In the following sections, some parameters are described which may be required to be changed more likely.
-
 
 #### 15.2.1 Configuring the Health Statistics Period
 
 By default, health statistics are provided for a period of 600 seconds (10 minutes). This means that if no request exchange has taken place for 10 minutes, all the statistical metrics are reset. Please refer to \[[PR-OPMON](#Ref_PR-OPMON)\] for a detailed overview of the health metrics available.
 
-To change the health statistics period, the value of the parameter health-statistics-period-seconds should be set or edited in the `[op-monitor]`
-section of the file `/etc/xroad/conf.d/local.ini`.
-
+To change the health statistics period, set the parameter `xroad.op-monitor.health-statistics-period-seconds`.
 
 #### 15.2.2 Configuring the Parameters Related to Database Cleanup
 
 Depending on the load and resources of the system, it may be necessary to change the interval of the removal of old database records.
 
-The following parameters must be placed in the `[op-monitor]` section of the file `/etc/xroad/conf.d/local.ini`.
+The parameter `xroad.op-monitor.keep-records-for-days` should be edited, for instance if the disk fills up before cleanup occurs, or alternatively, if the default period of 7 days is too short. The parameter `xroad.op-monitor.clean-interval` (a Cron expression \[[CRON](#Ref_CRON)\]) defines how often the system checks whether cleanup should be done. If the default period of 12 hours is too long or short it should be edited according to your needs.
 
-The parameter `keep-records-for-days` should be edited, for instance if the disk fills up before cleanup occurs, or alternatively, if the default period of 7 days is too short. The parameter `clean-interval` (a Cron expression \[[CRON](#Ref_CRON)\]) defines how often the system checks whether cleanup should be done. If the default period of 12 hours is too long or short it should be edited according to your needs.
+#### 15.2.3 Connection and Trust Between the Security Server and the Operational Monitoring Daemon
 
-
-#### 15.2.3 Configuring the Parameters related to the gRPC Endpoint of the Operational Monitoring Daemon
-
-The Security Server communicates with the operational monitoring daemon over gRPC. For configuring the endpoint, the following parameters are available.
+The Security Server communicates with the operational monitoring daemon over gRPC. The connection is secured with TLS. For configuring the endpoint, the following parameters are available.
 
 In the configuration of the operational monitoring daemon (the listener):
 
@@ -2880,78 +2933,181 @@ In the configuration of the Security Server (the channel to the daemon):
 
 `xroad.common-rpc.channel.op-monitor.port` – port of the daemon (by default the value is set to *2081*).
 
-The connection is secured with TLS using the shared internal gRPC identity of the Security Server. The parameter `xroad.common-rpc.use-tls` (by default *true*) turns TLS on or off for all the internal gRPC connections of the Security Server, including this one. The parameter is for testing only; do not set it to *false* in production. When it is *false*, the connections are unencrypted and the trust settings described in section [15.2.7](#1527-trust-settings-of-the-operational-monitoring-connection) are not applied.
+**How the trust is chosen**
 
-The values are changed in the System Parameters view of the Security Server user interface or with the script `/usr/share/xroad/scripts/db_property.sh`. A changed value takes effect when the services that use it are restarted:
+The proxy and the admin-service connect to the operational monitoring daemon and present the shared internal gRPC certificate of the Security Server. What they trust depends on the Operational Monitoring CA (see section [15.3.3](#1533-exchanging-ca-certificates-with-an-external-operational-monitoring-daemon)):
 
-- after changing the listening address or the port of the daemon, restart the operational monitoring daemon:
+- When an Operational Monitoring CA is stored, the connections trust only this CA and verify the host name of the daemon against its certificate.
+- When no Operational Monitoring CA is stored, the connections trust the Security Server RPC CA.
+
+The trust is chosen when a connection is created, on its first use. Therefore, after the Operational Monitoring CA is uploaded, replaced or deleted, restart the proxy and the admin-service. If the Operational Monitoring CA cannot be read from the secret store (OpenBao) or is not a valid certificate, the call fails with the error code `op_monitor_trust_failure`. Check the secret store and the stored CA.
+
+
+### 15.3 External Operational Monitoring Daemon
+
+By default, the operational monitoring daemon runs on the Security Server host. It can run on a separate host instead. A daemon on a separate host is an external operational monitoring daemon.
+
+One operational monitoring daemon serves one Security Server. Do not connect several Security Servers to the same daemon.
+
+
+#### 15.3.1 Installing and Configuring an External Operational Monitoring Daemon
+
+Install the package `xroad-opmonitor` on the external host. On Ubuntu, follow section 2.9 of the [Security Server Installation Guide](ig-ss_x-road_v8_security_server_installation_guide.md#29-installing-an-external-operational-monitoring-daemon). On RHEL, follow section 2.12 of the [Security Server Installation Guide for RHEL](ig-ss_x-road_v6_security_server_installation_guide_for_rhel.md#212-installing-an-external-operational-monitoring-daemon).
+
+The external host and the Security Server must run the same X-Road version. The external host needs no configuration client and no configuration anchor.
+
+The daemon uses the clock of its own host for the time windows of the queries. Before you start, synchronise the clocks of the external host and the Security Server host, for example with NTP.
+
+To make a Security Server use an external operational monitoring daemon, follow these steps. Steps 2, 4 and 5 are on the external host, steps 6 to 8 on the Security Server host. Step 3 has parts on both hosts.
+
+1. Install the package `xroad-opmonitor` as described above.
+
+2. Generate the TLS identity of the daemon as described in section [15.3.2](#1532-generating-the-tls-identity-of-an-external-operational-monitoring-daemon). Give the host that the Security Server connects to as the DNS name or IP address, so that the certificate carries it as a subject alternative name.
+
+3. Exchange the CA certificates as described in section [15.3.3](#1533-exchanging-ca-certificates-with-an-external-operational-monitoring-daemon): install the Security Server RPC CA on the external host and upload the CA of the daemon to the Security Server. Restart the daemon and the Security Server services only as step 5 and step 7 say.
+
+4. Write the settings file of the daemon, as described in **The settings file** below.
+
+5. Open the firewall of the external host for the listening port of the daemon (by default *2081*) from the Security Server. Then start the daemon and check that it is active:
+
+   ```bash
+   service xroad-opmonitor restart
+   systemctl is-active xroad-opmonitor
+   ```
+
+   The second command must print `active`. The first start after the installation fails until the host is configured (see **Startup failures** below).
+
+6. On the Security Server, set the parameters `xroad.common-rpc.channel.op-monitor.host` and `xroad.common-rpc.channel.op-monitor.port` to the address and the listening port of the external daemon. Set the parameter `xroad.proxy.addon.op-monitor.enabled` to *true*. Use the System Parameters view of the Security Server user interface or the script `/usr/share/xroad/scripts/db_property.sh`.
+
+7. Restart the proxy and the admin-service on the Security Server. A change of the channel host, the channel port or the Operational Monitoring CA takes effect only after this restart:
+
+   ```bash
+   service xroad-proxy restart
+   service xroad-proxy-ui-api restart
+   ```
+
+   The proxy restart loses the operational monitoring records that are buffered in its memory and not yet stored (see the note in section [15.3.3](#1533-exchanging-ca-certificates-with-an-external-operational-monitoring-daemon)).
+
+8. If the package `xroad-opmonitor` is installed on the Security Server host, stop the local operational monitoring daemon and keep it from starting again, also after a reboot:
+
+   ```bash
+   systemctl disable --now xroad-opmonitor
+   ```
+
+**Settings that must agree on both hosts**
+
+- `xroad.common-rpc.channel.op-monitor.host` (Security Server) is an address on which the daemon listens (`xroad.op-monitor.rpc.listen-address`), and it is in the subject alternative names of the certificate of the daemon.
+- `xroad.common-rpc.channel.op-monitor.port` (Security Server) is the same as `xroad.op-monitor.rpc.port` (daemon).
+
+**The settings file**
+
+An external operational monitoring daemon reads its parameters from the file `/etc/xroad/conf.d/op-monitor-settings.yaml`. The system user `xroad` must be able to read the file. The daemon reads the file once, at startup. After a change, restart the daemon.
+
+The file has one YAML document. Each line has one parameter, written as a full parameter name, a colon and a value. The daemon reads every value as text. Example of a file for an external host that the Security Server reaches at 192.0.2.10:
+
+```yaml
+xroad.op-monitor.rpc.listen-address: 192.0.2.10
+xroad.op-monitor.rpc.port: 2081
+xroad.op-monitor.rpc.identity-source: file
+xroad.op-monitor.rpc.file-identity.private-key-path: /etc/xroad-opmonitor/ssl/server.key
+xroad.op-monitor.rpc.file-identity.certificate-path: /etc/xroad-opmonitor/ssl/server.crt
+xroad.op-monitor.rpc.file-identity.trusted-ca-path: /etc/xroad-opmonitor/external-rpc-ca.pem
+```
+
+Other `xroad.op-monitor.*` parameters (see [UG-OPMONSYSPAR](#Ref_UG-OPMONSYSPAR)) are set in the same way. The daemon uses the default value of a parameter that is not in the file.
+
+A file that is not valid or a value that cannot be parsed stops the daemon at startup, and the error names the file and the line, or the parameter. An unknown parameter name only produces a warning in the daemon log. An X-Road 7 `.ini` file is not valid.
+
+**Loading the identity**
+
+The daemon loads its identity from files when `xroad.op-monitor.rpc.identity-source` is `file`. The default value is `openbao`. In file mode, op-monitor does not use or connect to OpenBao for its TLS identity. The files are the private key and the certificate that the tool described in section [15.3.2](#1532-generating-the-tls-identity-of-an-external-operational-monitoring-daemon) creates, and the trusted CA file, which is the Security Server RPC CA file `external-rpc-ca.pem` downloaded as described in section [15.3.3](#1533-exchanging-ca-certificates-with-an-external-operational-monitoring-daemon). The system user `xroad` must have permission to read the three files.
+
+**Startup failures**
+
+With `xroad.op-monitor.rpc.identity-source` set to *file*, the daemon does not start, and does not fall back to OpenBao, when a path parameter is not set or a file of the identity is missing, not readable or not valid. The error in the daemon log names the parameter, or the file and the reason. When the identity source is `openbao` (the default) and the host has no OpenBao token, the daemon stops with an error that begins with `op-monitor is not configured:`. This is the expected result of the first start after the installation.
+
+**Backup**
+
+A standalone external host has no X-Road backup tool. Include in its backup process the settings file `/etc/xroad/conf.d/op-monitor-settings.yaml`, `/etc/xroad/db.properties`, the file with the database administrator credentials `/etc/xroad.properties` (or `/etc/xroad/xroad.properties` if that file exists), the directory `/etc/xroad-opmonitor/ssl`, the Security Server RPC CA file and the operational monitoring database. The backup holds private keys: protect it as carefully as the keys themselves.
+
+#### 15.3.2 Generating the TLS Identity of an External Operational Monitoring Daemon
+
+An external operational monitoring daemon takes its private key, certificate and trusted Security Server RPC CA from files (see section [15.3.1](#1531-installing-and-configuring-an-external-operational-monitoring-daemon)).
+
+The identity files are not part of the Security Server configuration. The administrator creates them with the tool described below, and installs the Security Server RPC CA downloaded as described in section [15.3.3](#1533-exchanging-ca-certificates-with-an-external-operational-monitoring-daemon).
+
+**Creating the identity files**
+
+The package `xroad-opmonitor` contains the tool `/usr/share/xroad/scripts/generate_opmonitor_rpc_identity.sh`. It needs `openssl`, does not need a secret store, and must be run as root on the external operational monitoring daemon host. The system user `xroad` must exist.
+
+```bash
+/usr/share/xroad/scripts/generate_opmonitor_rpc_identity.sh [--days <n>] [--ca-days <n>] [--force-new-ca] <dns-name|ip-address>...
+```
+
+| Option           | Description                                                                                                                                                               |
+|------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `--days <n>`     | Validity of the server certificate in days. Default *3650* (10 years).                                                                                                    |
+| `--ca-days <n>`  | Validity of the op-monitor CA in days. Default *7300* (20 years). Used only when a CA is created or replaced; on a rerun that keeps the CA, the tool ignores it and says so. |
+| `--force-new-ca` | Replaces the existing op-monitor CA. See **Rerunning the tool and replacing the CA** below.                                                                               |
+| `-h`, `--help`   | Shows the usage.                                                                                                                                                          |
+
+Each value of `--days` and `--ca-days` must be a positive whole number of at most six digits. A server certificate must be shorter-lived than its CA: when the tool creates a CA, it refuses `--days` that is not smaller than `--ca-days`, and when it keeps the CA, it refuses `--days` that reaches past the end of the CA validity.
+
+The tool needs at least one DNS name or IP address (IPv4 or IPv6) and refuses to run without one. The names become the subject alternative names (SAN) of the server certificate. The SAN must contain the exact host that the Security Server connects to, which is the value of `xroad.common-rpc.channel.op-monitor.host`: a DNS name needs a DNS SAN, and an IP address needs an IP SAN. Give all names on every run. The new certificate holds only the names given in that run.
+
+Example of creating the identity for an external operational monitoring daemon host that the Security Server reaches by a name and by an address:
+
+```bash
+sudo /usr/share/xroad/scripts/generate_opmonitor_rpc_identity.sh opmonitor.example.org 192.0.2.10
+```
+
+The tool writes the files into the directory `/etc/xroad-opmonitor/ssl`, which it creates when it is missing. The directory is outside `/etc/xroad`, so the shared package scripts’ ownership changes under `/etc/xroad/ssl` do not affect it. The directory is controlled by root, so the user `xroad` cannot replace it or add, remove, or rename files in it. Of the files, the user `xroad` owns only `server.key`. On every run the tool sets the owners and permissions shown in the table below. The tool refuses to run before changing any files if it is not run as root; if the output directory, `ca.crt` or `ca.key` is a symbolic link; if an existing directory on the path from `/` to the output directory is not owned by root or is writable by its group or others; or if only one of `ca.crt` and `ca.key` exists and `--force-new-ca` is not given (see **Rerunning the tool and replacing the CA** below).
+
+| File or directory          | Content                                                    | Public or private | Owner and permissions                           |
+|----------------------------|------------------------------------------------------------|-------------------|-------------------------------------------------|
+| `/etc/xroad-opmonitor`     | Parent directory                                           | -                 | `root:root`, `0755`                             |
+| `/etc/xroad-opmonitor/ssl` | Directory of the identity files                            | -                 | `root:root`, `0755`                             |
+| `ca.crt`                   | The op-monitor CA certificate, one PEM certificate         | Public            | `root:root`, `0644`                             |
+| `ca.key`                   | The private key of the op-monitor CA                       | Private           | `root:root`, `0400`; readable by root only      |
+| `server.key`               | The private key of the daemon, unencrypted PKCS#8          | Private           | `xroad:xroad`, `0400`; readable by `xroad` only |
+| `server.crt`               | The certificate of the daemon, signed by the op-monitor CA | Public            | `root:root`, `0644`                             |
+
+Both keys are RSA 2048 and the certificates are signed with SHA-256. The key algorithm is fixed; the tool has no option to change it. The op-monitor CA certificate has the basic constraint CA:TRUE and the key usages for signing certificates. The server certificate has the SAN given on the command line and the extended key usages for both server authentication and client authentication.
+
+Only `ca.crt` is sent to the Security Server: the administrator uploads it to the Security Server as the Operational Monitoring CA (see section [15.3.3](#1533-exchanging-ca-certificates-with-an-external-operational-monitoring-daemon)). It holds a single certificate and no private key, so the Security Server accepts it. Never copy `ca.key` or `server.key` to the Security Server.
+
+The daemon does not use `ca.key` while it runs. The tool needs it to issue a replacement server certificate under the existing CA. The tool stores it as `root:root` with mode `0400`. Protecting the CA private key, and any backup that contains it, is the administrator's responsibility.
+
+Removing the package `xroad-opmonitor` leaves `/etc/xroad-opmonitor` in place.
+
+**Rerunning the tool and replacing the CA**
+
+Run the tool again, with the SAN, to renew or change the server certificate. The result depends on the option `--force-new-ca`.
+
+*A rerun without `--force-new-ca`*:
+
+- keeps `ca.crt` and `ca.key` unchanged;
+- creates a new server private key and a new server certificate, signed by the same CA. The tool never reuses the current server key;
+- needs no new import of the CA into the Security Server.
+
+Restart the operational monitoring daemon to load the new key and certificate:
 
 ```bash
 service xroad-opmonitor restart
 ```
 
-- after changing the host or the port of the channel, restart the proxy and the user interface and API services:
+Renewing the server certificate under the existing CA requires `ca.key`. If only one of `ca.crt` and `ca.key` exists, the tool stops without changing anything. If `ca.key` is lost, the only way to issue a new server certificate is a new CA: run the tool with `--force-new-ca` and import the new CA into the Security Server (see below). If neither file exists, the tool creates a new CA, which also needs a new import.
 
-```bash
-service xroad-proxy restart
-service xroad-proxy-ui-api restart
-```
+*A run with `--force-new-ca`* replaces the op-monitor CA with a new one, together with the server key and certificate. After the run:
 
-- after changing the parameter `xroad.common-rpc.use-tls` (testing only), restart all the X-Road services of the Security Server.
+1. Upload the new `ca.crt` to the Security Server as the Operational Monitoring CA (see section [15.3.3](#1533-exchanging-ca-certificates-with-an-external-operational-monitoring-daemon)), and restart the proxy and admin-service as described there.
+2. Restart the operational monitoring daemon to load the replaced identity.
 
-
-#### 15.2.4 Installing an External Operational Monitoring Daemon
-
-Technically, the operational monitoring daemon can be installed on a separate host from the Security Server. It is possible to configure several Security Servers to use that external operational monitoring daemon, but this setup is correct *only* if the Security Servers are identical clones installed behind a load balancer.
-
-**NOTE:** The setup of clustered Security Servers is not officially supported yet and has been implemented for future compatibility.
-
-**NOTE:** It is **strongly advised** to use HTTPS for requests between a Security Server and the associated external operational monitoring daemon.
-
-For running a separate operational monitoring daemon, the xroad-opmonitor package must be installed. Please refer to \[[IG-SS](#Ref_IG-SS)\] for general instructions on obtaining X-Road packages.
-
-As a result of installation, the following services will be running:
-
-```bash
-xroad-confclient
-xroad-signer
-xroad-opmonitor
-```
-
-#### 15.2.5 Configuring an External Operational Monitoring Daemon and the Corresponding Security Server
-
-To make a Security Server communicate with an external operational monitoring daemon, it is necessary to configure both the daemon and the Security Server.
-
-By default, the operational monitoring daemon listens on localhost. To make the daemon available to Security Servers on other hosts, the listening address must be set to the IP address that is relevant in the particular network, as described in the previous section.
-
-As advised, the scheme parameter should be set to "https". For communication over HTTPS, the Security Server and the operational monitoring daemon must know each other's TLS certificates to enable the Security Server to authenticate to the monitoring daemon successfully.
-
-**NOTE:** If an external operational monitoring daemon is used, the host, scheme (and optionally, port) parameters must be changed at both hosts.
-
-The RPC connections between the Security Server and the external operational monitoring daemon are protected with TLS. Both sides must trust the certificate authority (CA) of the other side. The CA certificates are exchanged as described in section [15.2.6](#1526-exchanging-ca-certificates-with-an-external-operational-monitoring-daemon).
-
-For the external operational daemon to be used, the proxy service at the Security Server must be restarted:
-
-```bash
-service xroad-proxy restart
-```
-
-In addition, on the host running the corresponding Security Server, the operational monitoring daemon must be stopped:
-
-```bash
-service xroad-opmonitor stop
-```
-
-For the service to stay stopped after reboot the following command should be run:
-
-```bash
-echo manual > /etc/init/xroad-opmonitor.override
-```
-
-The configuration anchor (renamed as `configuration-anchor.xml`) file must be manually copied into the directory `/etc/xroad` of the external monitoring daemon in order for configuration client to be able to download the global configuration (by default configuration download interval is 60 seconds). The system user xroad must have permissions to read this file.
+Until the new CA has been imported into the Security Server and the proxy, admin-service and op-monitor have been restarted, the Security Server cannot connect to the operational monitoring daemon.
 
 
-#### 15.2.6 Exchanging CA Certificates with an External Operational Monitoring Daemon
+#### 15.3.3 Exchanging CA Certificates with an External Operational Monitoring Daemon
+
 
 The Security Server and an operational monitoring daemon on a separate host connect over TLS. Each side must trust the certificate authority (CA) that issued the other side's certificate. Two CA certificates are exchanged:
 
@@ -2968,11 +3124,11 @@ Both CAs are managed in the Security Server user interface and in the management
 - Download the Security Server RPC CA: [Security Officer](#xroad-security-officer), [Registration Officer](#xroad-registration-officer), [Service Administrator](#xroad-service-administrator), [System Administrator](#xroad-system-administrator)
 - Upload, replace and delete the Operational Monitoring CA: [Security Officer](#xroad-security-officer), [System Administrator](#xroad-system-administrator)
 
-**NOTE:** A change to the Operational Monitoring CA takes effect only after the proxy and admin-service are restarted. See **Applying the changes** below and section [15.2.7](#1527-trust-settings-of-the-operational-monitoring-connection).
+**NOTE:** A change to the Operational Monitoring CA takes effect only after the proxy and admin-service are restarted. See **Applying the changes** below and section [15.2.3](#1523-connection-and-trust-between-the-security-server-and-the-operational-monitoring-daemon).
 
 **NOTE:** The proxy keeps operational monitoring records in memory until it stores them in the operational monitoring daemon. When the proxy restarts, the records that are not yet stored are lost. This holds for a graceful restart too. By default the buffer holds 20000 records. When the buffer is full, the oldest records are dropped.
 
-**NOTE:** Each Security Server host has its own Security Server RPC CA, so one download covers one Security Server. If several Security Servers share one external operational monitoring daemon, upload the Operational Monitoring CA to every one of them. The operational monitoring daemon host then needs the Security Server RPC CA of every one of these Security Servers.
+**NOTE:** One download covers one Security Server RPC CA. An external operational monitoring daemon with the file-based identity (see section [15.3.1](#1531-installing-and-configuring-an-external-operational-monitoring-daemon)) trusts exactly one configured Security Server RPC CA.
 
 _To view the Security Server RPC CA and the Operational Monitoring CA_, follow these steps.
 
@@ -3049,7 +3205,7 @@ _To install the Security Server RPC CA on the operational monitoring daemon host
 
 3. Store the file in a directory of your choice. The system user `xroad` must have permission to read it.
 
-4. Configure the operational monitoring daemon to trust this file, as described in section [15.2.5](#1525-configuring-an-external-operational-monitoring-daemon-and-the-corresponding-security-server), and restart the operational monitoring daemon:
+4. Set the path of this file as `xroad.op-monitor.rpc.file-identity.trusted-ca-path` in the settings file (see **The settings file** in section [15.3.1](#1531-installing-and-configuring-an-external-operational-monitoring-daemon)). The daemon reads the file at startup. When the daemon is already running, restart it. During the setup in section 15.3.1, step 5 does this restart:
 
    ```bash
    service xroad-opmonitor restart
@@ -3057,7 +3213,7 @@ _To install the Security Server RPC CA on the operational monitoring daemon host
 
 **Applying the changes**
 
-The Security Server uses the Operational Monitoring CA when it creates its connections to the operational monitoring daemon. After the Operational Monitoring CA is uploaded, replaced or deleted, restart the proxy and admin-service on the Security Server:
+The Security Server uses the Operational Monitoring CA when it creates its connections to the operational monitoring daemon. After the Operational Monitoring CA is uploaded, replaced or deleted, restart the proxy and admin-service on the Security Server. During the setup in section 15.3.1, step 7 does this restart:
 
 ```bash
 service xroad-proxy restart
@@ -3097,51 +3253,28 @@ Both CAs are stored in the secret store (OpenBao).
 - When the secret store is installed on the Security Server host, the OpenBao data is included in the configuration backup described in chapter [13](#13-back-up-and-restore). The backup archive then contains both CAs.
 - When the secret store is remote, the configuration backup does not include it. Back up the remote secret store separately.
 
-#### 15.2.7 Trust Settings of the Operational Monitoring Connection
+#### 15.3.4 Switching Back to a Local Operational Monitoring Daemon
 
-This section explains how the Security Server decides whom to trust on the connection to the operational monitoring daemon, and how to configure the trust. For installing an external operational monitoring daemon, see section [15.2.4](#1524-installing-an-external-operational-monitoring-daemon).
+To make the Security Server use the operational monitoring daemon on its own host again, follow these steps on the Security Server host.
 
-**How the trust is chosen**
+1. Delete the Operational Monitoring CA, as described in section [15.3.3](#1533-exchanging-ca-certificates-with-an-external-operational-monitoring-daemon).
 
-The proxy and the admin-service connect to the operational monitoring daemon. Both present the shared internal gRPC certificate of the Security Server. What they trust depends on the Operational Monitoring CA (see section [15.2.6](#1526-exchanging-ca-certificates-with-an-external-operational-monitoring-daemon)):
+2. Set the parameters `xroad.common-rpc.channel.op-monitor.host` and `xroad.common-rpc.channel.op-monitor.port` to their default values, *127.0.0.1* and *2081*. Use the System Parameters view of the Security Server user interface or the script `/usr/share/xroad/scripts/db_property.sh`.
 
-- When an Operational Monitoring CA is stored, the connections trust only this CA. The host name of the daemon is verified against its certificate.
-- When no Operational Monitoring CA is stored, the connections trust the Security Server RPC CA.
+3. Restart the proxy and the admin-service. The proxy restart loses the operational monitoring records that are buffered in its memory and not yet stored (see the note in section [15.3.3](#1533-exchanging-ca-certificates-with-an-external-operational-monitoring-daemon)):
 
-The trust is chosen when the connection is created, on its first use. Therefore, after the Operational Monitoring CA is uploaded, replaced or deleted, restart the proxy and the admin-service.
+   ```bash
+   service xroad-proxy restart
+   service xroad-proxy-ui-api restart
+   ```
 
-There is no fallback. If the Operational Monitoring CA cannot be read from the secret store (OpenBao), or it is not a valid certificate, the connection is not created and the call fails with the error code `op_monitor_trust_failure` (*Could not establish a trusted connection to Operational Monitoring*). In the admin user interface only the traffic view of the Diagnostics fails. In the proxy the failure is not remembered, so the next call tries again.
+4. Make sure that the package `xroad-opmonitor` is installed (see section [15.1.2](#1512-enabling-operational-monitoring-on-a-security-server), step 1). Then enable and start the local service:
 
-The operational monitoring daemon trusts the Security Server RPC CA installed on its own host.
+   ```bash
+   systemctl enable --now xroad-opmonitor
+   ```
 
-**Certificate names**
-
-The certificate of the operational monitoring daemon must contain the exact host that the Security Server connects to, which is the value of `xroad.common-rpc.channel.op-monitor.host`.
-
-- If the host is a name, the certificate needs a DNS subject alternative name.
-- If the host is an IP address, the certificate needs an IP subject alternative name.
-
-By default the host and the IP subject alternative name are *127.0.0.1*.
-
-When the certificate of the daemon is issued by the secret store (OpenBao) of the Security Server, its names come from these parameters:
-
-- `xroad.common-rpc.certificate-provisioning.alt-names` – DNS subject alternative names, comma-separated (by default empty).
-- `xroad.common-rpc.certificate-provisioning.ip-subject-alt-names` – IP subject alternative names, comma-separated (by default *127.0.0.1*). A value you set replaces the default. In a package installation, keep *127.0.0.1* in the list; the other internal gRPC connections use it.
-- `xroad.common-rpc.certificate-provisioning.common-name` – common name of the certificate (by default the value of the environment variable `XROAD_HOST`, or *localhost* when it is not set).
-
-All internal gRPC components of the Security Server use these parameters, so a change applies to the certificates of all of them. The parameters are not shown in the System Parameters view. Set them with the script `/usr/share/xroad/scripts/db_property.sh`. The values are read when a component starts. After a change, restart the operational monitoring daemon so that it requests a certificate with the new names. Other components use the new names after their own next restart.
-
-**The allowed client names**
-
-The parameter `xroad.op-monitor.rpc.allowed-client-names` is a comma-separated list of the names of the components that may connect to the operational monitoring daemon. It is a parameter of the operational monitoring daemon. For details, see [UG-OPMONSYSPAR](#Ref_UG-OPMONSYSPAR).
-
-In package installations and the Security Server Sidecar, leave the list empty: every component presents the same name, `localhost`, so the list cannot distinguish them.
-
-**The RPC TLS switch**
-
-The parameter `xroad.common-rpc.use-tls` (by default *true*) is for testing only. Do not set it to *false* in production.
-
-When the parameter is *false*, every internal gRPC connection of the Security Server is unencrypted, including the connection to the operational monitoring daemon. The Operational Monitoring CA and the allowed client names are not applied. Traffic to an external operational monitoring daemon is then neither encrypted nor authenticated. A malformed list of allowed client names still stops the daemon at startup. A valid, non-empty list only causes one warning in the daemon log.
+The records stored in the database of the external daemon stay on the external host. They are not moved to the local daemon.
 
 ## 16 Environmental Monitoring
 
@@ -3173,7 +3306,7 @@ The most important system services of a Security Server are as follows.
 | `xroad-confclient`       | Client process for the global configuration distributor | `/var/log/xroad/configuration_client.log`                                           |
 | `xroad-proxy`            | Message exchanger                                       | `/var/log/xroad/proxy.log`                                                          |
 | `xroad-signer`           | Manager process for key settings                        | `/var/log/xroad/signer.log`                                                         |
-| `xroad-proxy-ui-api`     | Management UI and REST API                              | `/var/log/xroad/proxy_ui_api.log` and <br/>`/var/log/xroad/proxy_ui_api_access.log` |
+| `xroad-proxy-ui-api`     | Management UI and REST API                              | `/var/log/xroad/proxy-ui-api.log` and <br/>`/var/log/xroad/proxy_ui_api_access.log` |
 | `xroad-monitor`          | Environmental monitoring                                | `/var/log/xroad/monitor.log`                                                        |
 | `xroad-opmonitor`        | Operational monitoring                                  | `/var/log/xroad/op-monitor.log`                                                     |
 
@@ -3425,7 +3558,7 @@ be changed using System Parameters \[[UG-SYSPAR](#Ref_UG-SYSPAR)\].
 
 ### 19.3 Correlation ID HTTP header
 
-The REST API endpoints return an **x-road-ui-correlation-id** HTTP header. This header is also logged in `proxy_ui_api.log`, so it
+The REST API endpoints return an **x-road-ui-correlation-id** HTTP header. This header is also logged in `proxy-ui-api.log`, so it
 can be used to find the log messages related to a specific API call.
 
 The correlation ID header is returned for all requests, both successful and failed ones.
@@ -3647,21 +3780,23 @@ Since version `6.22.0` Security Server supports using remote databases. In case 
 8. Update `/etc/xroad/db.properties` contents with correct database host URLs and passwords.
 
     ```properties
-    serverconf.hibernate.connection.url = jdbc:postgresql://<database host>:<port>/serverconf
-    serverconf.hibernate.connection.username = serverconf
-    serverconf.hibernate.connection.password = <serverconf password>
-    serverconf.hibernate.hikari.dataSource.currentSchema = serverconf,public
+    xroad.db.serverconf.hibernate.connection.url = jdbc:postgresql://<database host>:<port>/serverconf
+    xroad.db.serverconf.hibernate.connection.username = serverconf
+    xroad.db.serverconf.hibernate.connection.password = <serverconf password>
+    xroad.db.serverconf.hibernate.hikari.dataSource.currentSchema = serverconf,public
 
-    messagelog.hibernate.connection.url = jdbc:postgresql://<database host>:<port>/messagelog
-    messagelog.hibernate.connection.username = messagelog
-    messagelog.hibernate.connection.password = <messagelog password>
-    messagelog.hibernate.hikari.dataSource.currentSchema = messagelog,public
+    xroad.db.messagelog.hibernate.connection.url = jdbc:postgresql://<database host>:<port>/messagelog
+    xroad.db.messagelog.hibernate.connection.username = messagelog
+    xroad.db.messagelog.hibernate.connection.password = <messagelog password>
+    xroad.db.messagelog.hibernate.hikari.dataSource.currentSchema = messagelog,public
 
-    op-monitor.hibernate.connection.url = jdbc:postgresql://<database host>:<port>/op-monitor
-    op-monitor.hibernate.connection.username = opmonitor
-    op-monitor.hibernate.connection.password = <opmonitor password>
-    op-monitor.hibernate.hikari.dataSource.currentSchema = opmonitor,public
+    xroad.db.op-monitor.hibernate.connection.url = jdbc:postgresql://<database host>:<port>/op-monitor
+    xroad.db.op-monitor.hibernate.connection.username = opmonitor
+    xroad.db.op-monitor.hibernate.connection.password = <opmonitor password>
+    xroad.db.op-monitor.hibernate.hikari.dataSource.currentSchema = opmonitor,public
     ```
+
+    The property names are listed in [Annex A of the Security Server Installation Guide](ig-ss_x-road_v8_security_server_installation_guide.md#annex-a-security-server-default-database-properties).
 
 9. Start again the X-Road services.
 
@@ -3985,3 +4120,147 @@ path "xrd-secret/agreement-token/signing-keys/*" {
 
 Without the `delete` capability the Security Server works normally but never deletes the old keys, and it writes the warning described in section [26.4](#264-key-retention).
 
+## 27 Dataspace Publication
+
+In X-Road 8, a Security Server sends its identities in the dataspace to the Central Server. These are the published values: the DIDs and the DSP base URL of the Security Server. They are one DID for each member that the Security Server serves, the SYSTEM DID of the Security Server, and one DSP base URL. The Security Server sends them with the management requests *systemDidReg* and *memberDidReg* (see sections [2.12](../Protocols/pr-mserv_x-road_protocol_for_management_services.md#212-systemdidreg---security-server-system-did-and-dsp-base-url-registration) and [2.13](../Protocols/pr-mserv_x-road_protocol_for_management_services.md#213-memberdidreg---security-server-member-did-registration) of the management services protocol). The Central Server stores the values and puts them in the global configuration, where the other Security Servers read them.
+
+In X-Road version 8.0.0, the publication status and the re-identification action are available only in the Management REST API (see chapter [19](#19-management-rest-api) and \[[REST_UI-API](#Ref_REST_UI-API)\]). The Security Server user interface has no page for them. The operations are:
+
+* `GET /api/v1/dataspace/provisioning-status` - shows the publication status (see section [27.3](#273-viewing-the-publication-status));
+* `POST /api/v1/dataspace/re-identify` - re-identifies the Security Server (see section [27.4](#274-re-identification)).
+
+Only the primary node or a standalone node sends the published values. A secondary node does not send them.
+
+### 27.1 Publication States
+
+The Security Server keeps a publication state for the SYSTEM values and a publication state for the DID of each member that it serves. The SYSTEM DID and the DSP base URL are sent and stored together, so they have one state. The state is one of the following:
+
+| State (REST value) | Meaning                                                                                                 |
+|--------------------|---------------------------------------------------------------------------------------------------------|
+| Not sent (`NOT_SENT`)   | The value is not sent yet, or the last attempt did not succeed and the Security Server will try again. |
+| Submitted (`SUBMITTED`) | The Central Server accepted and stored the value. The global configuration does not carry it yet.      |
+| Published (`PUBLISHED`) | The global configuration carries the value.                                                            |
+| Rejected (`REJECTED`)   | The Central Server refused the value with a final reason. The Security Server does not send it again.  |
+
+The following events move a value between the states:
+
+* A value is sent only when the dataspace is ready (a valid global configuration lists a credential issuer for the X-Road instance), the authentication certificate of the Security Server is registered and usable, the registered address is known, and the participant is bound and provisioned. The DIDs of the members are sent after the SYSTEM values are submitted or published, and only while the member context of the Security Server owner holds an issued credential.
+* Not sent to submitted: the Central Server accepts the value and answers that it is stored.
+* Not sent to rejected: the Central Server answers with a final conflict.
+* Not sent stays not sent: the Central Server answers with a fixable conflict or with "not resolved", or the request cannot be sent. The Security Server sends the value again after a pause. The pause grows after each failed attempt. The reason is in the field `publication_reason` (see section [27.3](#273-viewing-the-publication-status)). The reason codes of the Central Server are listed in sections [2.12](../Protocols/pr-mserv_x-road_protocol_for_management_services.md#212-systemdidreg---security-server-system-did-and-dsp-base-url-registration) and [2.13](../Protocols/pr-mserv_x-road_protocol_for_management_services.md#213-memberdidreg---security-server-member-did-registration) of the management services protocol.
+* Member DIDs are sent in batches. One send has at most the provisioning batch size of entries, 100 by default. When the Central Server refuses a request as too large, the Security Server sends the request again at once with half of its entries, until the Central Server accepts it or only one entry is left. Later sends start with no more entries than the smallest size that the Central Server accepted after a refusal. Only a single entry that the Central Server still refuses as too large stays not sent.
+* Submitted to published: the global configuration carries the same value.
+* Submitted to not sent: the global configuration still carries no value for it after a waiting time. The Security Server sends the value again.
+* Published to not sent: the global configuration carries no value for it any more. The Security Server sends the value again.
+* A different or stale value in the global configuration changes no state. The Security Server does not send the value again. A different value shows as a mismatch signal (see section [27.2](#272-host-status-and-mismatch-signals)). A stale value does not.
+* Rejected stays rejected. A new binding, made by re-identification (see section [27.4](#274-re-identification)), starts as not sent. Re-identification does not retire a binding whose DID host is the registered address, and nothing on the Security Server clears the rejected state. Contact the Central Server administrator about the conflict.
+
+### 27.2 Host Status and Mismatch Signals
+
+The Security Server shows two kinds of signals that tell if the published values are right. The signals only report. They do not change any value.
+
+**Host status** compares the bound DIDs with the registered address of the Security Server. A DID contains the host of the address. The host status is one of the following:
+
+| Host status | Meaning                                                                                                                                   |
+|-------------|-------------------------------------------------------------------------------------------------------------------------------------------|
+| `OK`        | The host of every bound DID, the SYSTEM DID and the member DIDs, is the registered address.                                              |
+| `DIFFERS`   | The host of at least one bound DID is not the registered address. Re-identification is due (see section [27.4](#274-re-identification)). |
+| `UNKNOWN`   | The registered address is not known or cannot be used. Nothing is compared.                                                               |
+
+**Mismatch signals** compare the bound values with the values that the global configuration announces for the Security Server. A mismatch is reported only for a value that is submitted or published. The signals are:
+
+* `system_did_mismatch` - the global configuration announces a SYSTEM DID that is not the bound SYSTEM DID;
+* `dsp_base_url_mismatch` - the global configuration announces a DSP base URL that is not the DSP base URL that the Security Server builds from its registered address and the stored DSP port;
+* `globalconf_mismatch` of a member context - the global configuration announces a DID for the member that is not the bound DID of the member. The field is absent for the SYSTEM context.
+
+A stale value does not count as a mismatch. A value is stale when the global configuration announces it for another host than the registered address, for example after an address change. The SYSTEM DID and the DSP base URL are stale together when either of them is announced for another host. All mismatch signals are false while the host status is `UNKNOWN`.
+
+A mismatch means that the Central Server holds another value than the Security Server has bound. For example, an administrator of the Central Server replaced the stored value. Contact the administrator of the Central Server to find out which value is correct.
+
+### 27.3 Viewing the Publication Status
+
+**Access rights:** [System Administrator](#xroad-system-administrator), [Security Server Observer](#xroad-securityserver-observer)
+
+To view the publication status, call `GET /api/v1/dataspace/provisioning-status`. For example:
+
+```bash
+curl --header "Authorization: X-Road-ApiKey token=<api key>" "https://localhost:4000/api/v1/dataspace/provisioning-status" -k
+{
+  "enabled": true,
+  "auth_cert_registered": true,
+  "server": {
+    "dataspace_ready": true,
+    "dsp_base_url": "https://ss1.example.org:8183/api/dsp",
+    "publication_state": "PUBLISHED",
+    "system_did_mismatch": false,
+    "dsp_base_url_mismatch": false,
+    "host_status": "OK"
+  },
+  "participant_contexts": [
+    {
+      "participant_id": "DEV:COM:222",
+      "kind": "MEMBER",
+      "context_created": true,
+      "credential_status": "ISSUED",
+      "identity_status": "OK",
+      "publication_state": "PUBLISHED",
+      "globalconf_mismatch": false
+    }
+  ]
+}
+```
+
+The status has the following fields for the publication:
+
+| Field                                                | Meaning                                                                                                                                                               |
+|------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `server.publication_state`                           | The publication state of the SYSTEM values (see section [27.1](#271-publication-states)).                                                                             |
+| `server.publication_reason`                          | The reason for the state, for example the reason of a conflict that the Central Server returned. The field is absent when there is no reason.                         |
+| `server.dsp_base_url`                                | The DSP base URL that the Security Server builds from its registered address and the stored DSP port. The field is absent while the address is not known.              |
+| `server.host_status`                                 | The host status (see section [27.2](#272-host-status-and-mismatch-signals)).                                                                                          |
+| `server.system_did_mismatch`, `server.dsp_base_url_mismatch` | The mismatch signals of the SYSTEM values (see section [27.2](#272-host-status-and-mismatch-signals)).                                                                |
+| `participant_contexts[].publication_state`           | The publication state of the DID of a member context. The field is absent for the SYSTEM context.                                                                     |
+| `participant_contexts[].publication_reason`          | The reason for the state of a member context. The field is absent for the SYSTEM context.                                                                             |
+| `participant_contexts[].globalconf_mismatch`         | The mismatch signal of a member context. The field is absent for the SYSTEM context.                                                                                  |
+
+### 27.4 Re-identification
+
+**Access rights:** [System Administrator](#xroad-system-administrator)
+
+Re-identification is needed when the host status is `DIFFERS`. This happens after the registered address of the Security Server changed. A DID contains the host of the address, so the old DIDs cannot be used for the new address. In re-identification, the Security Server:
+
+1. retires every active binding whose DID host is not the registered address. The Security Server stops serving the DID of a retired binding. The credentials of the old DID are not revoked. A binding whose DID cannot be decoded is left as it is;
+2. creates new DIDs for the registered address;
+3. binds the new DIDs;
+4. provisions the participants, that is, creates their contexts and requests their credentials;
+5. publishes the new values: it sends the *systemDidReg* and *memberDidReg* requests again. The Central Server replaces the stale stored values with the new values, and keeps the old values until then (see section [2.6](../Protocols/pr-mserv_x-road_protocol_for_management_services.md#26-addresschange---security-server-address-change) of the management services protocol).
+
+The re-identification action does the first step in one database transaction and starts steps 2 to 4 in the background. The Security Server carries out step 5 as described in section [27.1](#271-publication-states). The action sends no request to the Central Server. When the new DIDs are bound, the host status is `OK` and the new values start as not sent.
+
+The Security Server starts the re-identification by itself after its own address change (see section [10.1](#101-managing-the-security-server-address)). It does so only on the primary node or on a standalone node, and only when the global configuration carries the new address before the address change request expires. The request expires after the time set by the parameter `management-requests.address-change-expiry` (3 hours by default, see \[[UG-SYSPAR](#Ref_UG-SYSPAR)\]). After the request has expired, the Security Server drops it and does not start the re-identification. It does not repeat an automatic start that failed or was refused. Use the re-identification action when the host status is `DIFFERS` and the Security Server has not started it, for example because the address change request expired or because the address was changed in the Central Server.
+
+To start the re-identification, call `POST /api/v1/dataspace/re-identify` without a request body. The Security Server answers with the HTTP status 204 when it retired the bindings. The action is recorded in the audit log as the event **Re-identify data space participants** (see \[[SPEC-AL](#Ref_SPEC-AL)\]).
+
+The action runs only on the primary node or on a standalone node, because only these nodes run the provisioning of the participants. The Security Server refuses the action with the HTTP status 409 and an error code in the response body in the following cases:
+
+| Error code                                  | Meaning                                                                                                                                                                                                                                                          |
+|---------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `re_identification_provisioning_inactive`   | The node is a secondary node, or the provisioning of the participants is switched off. Call the action on the primary node.                                                                                                                                       |
+| `re_identification_address_unknown`         | The registered address of the Security Server is not known or cannot be used as a host.                                                                                                                                                                          |
+| `re_identification_cannot_bind`             | The Security Server could not bind new DIDs now. New DIDs can be bound only when the dataspace is ready and the authentication certificate is registered.                                                                                                         |
+| `re_identification_cannot_mint`             | A new DID cannot be created. The cause is one of the following: the registered address includes a port, the DID would be too long, the registered host is not ASCII or is not a valid host, or a member identifier cannot be encoded.                              |
+| `re_identification_not_needed`              | No bound DID has a host that differs from the registered address. A DID that cannot be decoded is not re-identified, even when the host status is `DIFFERS`.                                                                                                     |
+
+An example of a refused action:
+
+```
+POST https://localhost:4000/api/v1/dataspace/re-identify
+
+Response body:
+{
+  "error": {
+    "code": "re_identification_not_needed"
+  },
+  "status": 409
+}
+```

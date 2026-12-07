@@ -23,10 +23,13 @@ ubuntu_hsm_ss
 xrd-ss1 ansible_connection=lxd
 
 [rhel_ss]
-xrd-ss0 ansible_connection=lxd
+xrd-ss0 ansible_connection=lxd variant=fo
 
 [is_servers]
 xrd-is ansible_connection=lxd
+
+[opmon_servers]
+#xrd-opmon ansible_connection=lxd
 
 [lxd_servers]
 lima-xroad-lxd ansible_ssh_args="-F {{ lookup('env','HOME') }}/.lima/xroad-lxd/ssh.config"
@@ -44,6 +47,9 @@ xrd-repo ansible_connection=lxd
 #xrd-jaeger ansible_connection=lxd
 
 ### vars ###
+
+[cs_servers:vars]
+xroad_cs_issuer_provisioning_exposed=true
 
 [ss_servers:vars]
 variant=vanilla

@@ -20,6 +20,9 @@ dependencies {
   intTestImplementation(project(":service:op-monitor:op-monitor-core")) {
     exclude(group = "org.jboss.slf4j", module = "slf4j-jboss-logmanager")
   }
+  // Brings the issuer provisioning gRPC stub, and grpc-nettyShaded (the Netty gRPC transport) transitively
+  // through its own api(project(":lib:rpc-core")).
+  intTestImplementation(project(":service:ds-issuer-service:ds-issuer-service-provisioning-protocol"))
 }
 
 intTestComposeEnv {
@@ -34,6 +37,7 @@ intTestComposeEnv {
     "CONFIGURATION_CLIENT_IMG" to "ss-configuration-client",
     "MONITOR_IMG" to "ss-monitor",
     "SIGNER_IMG" to "ss-signer",
+    "SIGNER_HSM_IMG" to "ss-signer-with-hsm",
     "SOFTTOKEN_SIGNER_IMG" to "ss-softtoken-signer",
     "PROXY_IMG" to "ss-proxy",
     "PROXY_UI_IMG" to "ss-proxy-ui-api",
@@ -63,9 +67,6 @@ val copyComposeFiles by tasks.registering(Copy::class) {
   from("../../../development/hurl") {
     into("hurl")
   }
-  from("../../../development/docker/security-server/signer-with-hsm") {
-    into("signer-with-hsm")
-  }
   into("build/resources/intTest")
 }
 
@@ -89,9 +90,9 @@ tasks.register<Test>("e2eTest") {
       "stack shape ('default': today's per-service stack; 'sidecar': one full-sidecar " +
       "container in its place), ignored otherwise. -Pe2e.acl-mode runs the ACL parity scenarios with no fail-fast " +
       "and writes one verdict per row to build/test-results/e2eTest/acl-parity-<mode>-verdicts.tsv: 'legacy' " +
-      "sends ss1's outgoing calls unnegotiated, 'dsp' negotiates them through the data space protocol, " +
-      "'dsp-refusal' negotiates them and makes ss0 refuse X-Road 7 style calls once the subsystem pool is " +
-      "registered (needs the default ss0 stack); unset, the parity class is skipped. " +
+      "runs without the Issuer Service, so every call is unnegotiated, 'dsp' negotiates every call through " +
+      "the data space protocol, 'dsp-refusal' negotiates every call and makes ss0 refuse X-Road 7 style calls once the " +
+      "subsystem pool is registered (needs the default ss0 stack); unset, the parity class is skipped. " +
       "Pass --tests <pattern> to run a single class/method directly (IDE-friendly)."
   group = "verification"
 

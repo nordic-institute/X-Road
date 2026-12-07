@@ -1,4 +1,6 @@
+import org.siouan.frontendgradleplugin.infrastructure.gradle.AbstractRunCommandTask
 import org.siouan.frontendgradleplugin.infrastructure.gradle.RunPnpmTaskType
+import java.security.MessageDigest
 
 plugins {
   alias(libs.plugins.frontendJDK21)
@@ -6,6 +8,12 @@ plugins {
 
 fun getConfig(name: String): String? =
     System.getenv(name) ?: project.findProperty(name)?.toString()
+
+fun sha256Hex(value: String): String =
+    MessageDigest.getInstance("SHA-256").digest(value.toByteArray()).joinToString("") { "%02x".format(it) }
+
+val npmUrl = getConfig("XROAD_MIRROR_NPM_URL")
+val token = getConfig("XROAD_MIRROR_TOKEN")
 
 frontend {
   nodeVersion.set(project.property("frontendNodeVersion").toString())
@@ -24,13 +32,11 @@ frontend {
 // Generate .npmrc with mirror registry and auth token if configured
 val generateNpmrc by tasks.registering {
   val npmrcFile = file("${rootDir}/.npmrc")
-  val npmUrl = getConfig("XROAD_MIRROR_NPM_URL")
-  val token = getConfig("XROAD_MIRROR_TOKEN")
 
   outputs.file(npmrcFile)
   // Re-run if env vars change
   inputs.property("npmUrl", npmUrl ?: "")
-  inputs.property("token", token ?: "")
+  inputs.property("tokenSha256", if (token.isNullOrBlank()) "" else sha256Hex(token))
 
   doLast {
     if (!npmUrl.isNullOrBlank()) {
@@ -52,6 +58,13 @@ val generateNpmrc by tasks.registering {
 
 tasks.named("installFrontend") {
   dependsOn(generateNpmrc)
+}
+
+if (!npmUrl.isNullOrBlank() && !token.isNullOrBlank()) {
+  tasks.withType<AbstractRunCommandTask>().configureEach {
+    environmentVariables.put("COREPACK_NPM_REGISTRY", npmUrl.trimEnd('/'))
+    environmentVariables.put("COREPACK_NPM_TOKEN", token)
+  }
 }
 
 tasks.register<RunPnpmTaskType>("build-pnpm-workspace") {

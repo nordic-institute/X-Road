@@ -28,9 +28,11 @@ xroad_cs_cluster_dns_san: "{{ ',DNS:' + xroad_cs_cluster_name if xroad_cs_cluste
 # Central Server install play in xroad_cs_cluster.yml).
 xroad_cs_admin_password: secret123!
 
-# True on a node whose package install is expected to stop at OpenBao database creation
-# (a second node on a shared database). The stop is reported and the rest of the set-up is skipped.
-xroad_cs_openbao_db_stop_expected: false
+# Inventory host names of the Central Server nodes that share one OpenBao cluster; the first one
+# creates it. Fewer than two names leave OpenBao standalone.
+xroad_cs_openbao_cluster_nodes: []
+# Temporary cluster bundle archive; kept on tmpfs and removed after each use.
+xroad_cs_openbao_bundle_archive: /run/xroad-openbao-join.tar
 
 # DNS name for the Issuer Service TLS certificate. When set, a key is generated through
 # the admin API and a certificate signed by a throwaway CA is uploaded, unless one exists.
@@ -40,3 +42,11 @@ xroad_cs_ds_tls_san: ""
 # Hides the admin API tasks that carry the admin password, session cookie or XSRF token from
 # the Ansible output. Set to false to see retry diagnostics of the login.
 xroad_cs_admin_api_no_log: true
+
+# Exposes the Issuer Service's provisioning gRPC port (5460, product default: localhost-only,
+# mutual TLS, XRDADR-45) to the e2e test runner: seeds xroad.common-rpc.use-tls=false through the
+# centerui configuration_properties table and binds the shared gRPC server to every interface
+# (XROAD_DS_RPC_HOST). Off by default (the packaged loopback-bound, TLS listener stands); the LXD
+# e2e inventory turns it on, mirroring the Kubernetes e2e role's central_server_issuer_provisioning_exposed,
+# a role variable that feeds the chart values template.
+xroad_cs_issuer_provisioning_exposed: false

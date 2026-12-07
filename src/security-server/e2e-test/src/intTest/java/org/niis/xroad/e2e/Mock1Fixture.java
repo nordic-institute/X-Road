@@ -26,6 +26,7 @@
 package org.niis.xroad.e2e;
 
 import io.restassured.response.ValidatableResponse;
+import io.restassured.specification.RequestSpecification;
 import lombok.experimental.UtilityClass;
 import org.niis.xroad.e2e.container.SsStackSetup;
 import org.niis.xroad.test.apitest.core.restassured.RestAssuredFactory;
@@ -48,11 +49,22 @@ class Mock1Fixture {
 
     /** Sends a REST POST as {@code xRoadClient} to {@code servicePath} on {@code envName}'s mapped proxy. */
     static ValidatableResponse callService(E2eEnvironment env, String envName, String xRoadClient, String servicePath) {
+        return post(env, envName, servicePath, RestAssuredFactory.given().header("x-road-client", xRoadClient));
+    }
+
+    /** Like {@link #callService}, with the X-Road message id {@code queryId} that the operational data records carry. */
+    static ValidatableResponse callServiceWithQueryId(E2eEnvironment env, String envName, String xRoadClient,
+                                                      String servicePath, String queryId) {
+        return post(env, envName, servicePath,
+                RestAssuredFactory.given().header("x-road-client", xRoadClient).header("x-road-id", queryId));
+    }
+
+    private static ValidatableResponse post(E2eEnvironment env, String envName, String servicePath,
+                                            RequestSpecification request) {
         var mapping = env.getContainerMapping(envName, SsStackSetup.PROXY, SsStackSetup.Port.PROXY);
-        return RestAssuredFactory.given()
+        return request
                 .body(MOCK1_REQUEST_BODY)
                 .header("Content-Type", "application/json")
-                .header("x-road-client", xRoadClient)
                 .post("http://%s:%s%s".formatted(mapping.host(), mapping.port(), servicePath))
                 .then();
     }

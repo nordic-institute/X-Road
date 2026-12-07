@@ -191,17 +191,26 @@ class MemberDidRegistrationRowPostgresTest extends AbstractCentralServerPostgres
     }
 
     @Test
-    void systemDidRegistrationRowLeavesBothColumnsNull() {
+    void systemDidRegistrationRowStoresTheSubmittedPairAsSnakeCaseJson() {
         var server = seed.server(seed.member());
         when(authCertServerCheck.requireServer(any(), any())).thenReturn(new CheckedServer(server.id(), server.address()));
         var systemHandler = new SystemDidRegistrationRequestHandler(serverIds, systemRequests, servers, authCertServerCheck, store,
                 requestMapper);
+        var did = systemDid(server.address(), 7183);
+        var dspUrl = dspBaseUrl(server.address());
+        var expectedJson = "{\"system_did\":\"" + did + "\",\"dsp_base_url\":\"" + dspUrl + "\"}";
 
-        var added = transactions.execute(status -> systemHandler.add(new SystemDidRegistrationRequest(Origin.SECURITY_SERVER,
-                server.identifier(), systemDid(server.address(), 7183), dspBaseUrl(server.address()), new byte[] {1})));
+        var first = transactions.execute(status -> systemHandler.add(new SystemDidRegistrationRequest(Origin.SECURITY_SERVER,
+                server.identifier(), did, dspUrl, new byte[] {1})));
+        var resend = transactions.execute(status -> systemHandler.add(new SystemDidRegistrationRequest(Origin.SECURITY_SERVER,
+                server.identifier(), did, dspUrl, new byte[] {1})));
 
-        var columns = rawColumns(added.getId());
-        assertThat(columns).containsEntry("request_data", null).containsEntry("response_data", null);
+        assertThat(resend.getId()).isNotEqualTo(first.getId());
+        for (var id : List.of(first.getId(), resend.getId())) {
+            var columns = rawColumns(id);
+            assertThat((String) columns.get("request_data")).isEqualTo(expectedJson);
+            assertThat(columns).containsEntry("response_data", null);
+        }
     }
 
     @Test

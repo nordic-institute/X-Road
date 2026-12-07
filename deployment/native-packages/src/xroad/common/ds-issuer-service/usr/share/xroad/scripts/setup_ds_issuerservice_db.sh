@@ -6,6 +6,7 @@ if [[ -v XROAD_IGNORE_DATABASE_SETUP ]]; then
 fi
 
 source /usr/share/xroad/scripts/_read_cs_db_properties.sh
+source /usr/share/xroad/scripts/_setup_db.sh
 
 log() { echo >&2 "$@"; }
 die() {
@@ -49,6 +50,9 @@ psql_admin() {
   PGPASSWORD="$db_admin_password" psql -h "$db_host" -p "$db_port" -U "$db_admin_user" -d "$db_database" -v ON_ERROR_STOP=1 -qtA "$@"
 }
 
+check_pg_version psql_admin
+check_db_writable psql_admin "${db_host}:${db_port}"
+
 master_conn_user=$(get_prop "$ROOT_PROPS" postgres.connection.user 'postgres')
 master_pw=$(get_prop "$ROOT_PROPS" postgres.connection.password "")
 if [[ -n "$master_pw" ]]; then
@@ -90,12 +94,35 @@ crudini --set "$DB_PROPS" '' "xroad.db.${DB_NAME}.hibernate.connection.username"
 crudini --set "$DB_PROPS" '' "xroad.db.${DB_NAME}.hibernate.connection.password" "$runtime_pw"
 crudini --set "$DB_PROPS" '' "xroad.db.${DB_NAME}.hibernate.hikari.dataSource.currentSchema" "${SCHEMA_NAME},public"
 
+# Connection settings for the bound-identity reader: the same role, pointed at the Central Server's
+# own schema instead of this service's. Plain JDBC, not Hibernate, hence the plain key names.
+crudini --set "$DB_PROPS" '' "xroad.db.ds-issuer-service-identity.url" "$db_url"
+crudini --set "$DB_PROPS" '' "xroad.db.ds-issuer-service-identity.username" "$ROLE_NAME"
+crudini --set "$DB_PROPS" '' "xroad.db.ds-issuer-service-identity.password" "$runtime_pw"
+crudini --set "$DB_PROPS" '' "xroad.db.ds-issuer-service-identity.schema" "$db_schema"
+
 if [[ "$role_ready" == false ]]; then
-  psql_master -d postgres <<SQL || die "Failed to create role $ROLE_NAME"
+  # Also grants read access to the Central Server's own schema, as the same superuser connection,
+  # covering the order where this role is created after the Central Server already exists. The
+  # runAlways grant changeset in the centerui changelog covers the reverse order (a Central Server
+  # migration running after this role already exists) and re-applies the grant after a restore,
+  # which drops and recreates the schema without it. While the Central Server migrations are
+  # deferred, its tables do not exist yet; the grant is then left to that changeset.
+  psql_master -d postgres <<SQL || die "Failed to create role $ROLE_NAME or grant it read access to the $db_schema schema in $db_database"
 CREATE ROLE "$ROLE_NAME" LOGIN PASSWORD '$runtime_pw';
 GRANT TEMPORARY,CONNECT ON DATABASE "$db_database" TO "$ROLE_NAME";
 \c "$db_database"
 GRANT USAGE ON SCHEMA public TO "$ROLE_NAME";
+DO \$\$
+BEGIN
+  IF to_regclass('"$db_schema".issuer_dids') IS NOT NULL
+      AND to_regclass('"$db_schema".system_parameters') IS NOT NULL
+      AND to_regclass('"$db_schema".configuration_properties') IS NOT NULL THEN
+    GRANT USAGE ON SCHEMA "$db_schema" TO "$ROLE_NAME";
+    GRANT SELECT ON "$db_schema".issuer_dids, "$db_schema".system_parameters, "$db_schema".configuration_properties TO "$ROLE_NAME";
+  END IF;
+END
+\$\$;
 SQL
 fi
 
@@ -108,3 +135,11 @@ LIQUIBASE_COMMAND_PASSWORD="$db_admin_password" /usr/share/xroad/db/liquibase.sh
   --contexts=admin \
   update ||
   die "Running database migrations failed, please check database availability and configuration in ${DB_PROPS}"
+
+# Grants this Central Server's own database role read-only access to the key-pair table the migration
+# above just created. A failure here only loses the key-missing alert's direct table read, so it logs
+# a warning and lets the install continue rather than aborting it.
+psql_admin <<SQL || log "Failed to grant ${db_user%%@*} read access to $SCHEMA_NAME.keypair_resource in $db_database, continuing without it"
+GRANT USAGE ON SCHEMA "$SCHEMA_NAME" TO "${db_user%%@*}";
+GRANT SELECT ON "$SCHEMA_NAME".keypair_resource TO "${db_user%%@*}";
+SQL

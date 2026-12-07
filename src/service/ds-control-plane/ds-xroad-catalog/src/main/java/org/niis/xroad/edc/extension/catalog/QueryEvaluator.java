@@ -40,11 +40,11 @@ import static org.eclipse.edc.spi.constants.CoreConstants.EDC_NAMESPACE;
 import static org.eclipse.edc.spi.query.CriterionOperatorRegistry.IN;
 
 /**
- * Filters a stream by {@link QuerySpec}. Supports {@code id =} and {@code id in} (plain or under the
- * EDC namespace, which is how EDC itself names it) and {@code participantContextId =} criteria,
- * AND-combined. Sort is ignored. Any other criterion matches nothing: a filter this evaluator cannot
- * apply must narrow the result to empty, never widen it, because EDC uses these queries as
- * authorization checks (contract validation counts the assets a definition selects).
+ * Filters a stream by {@link QuerySpec} for the contract definition and policy definition stores.
+ * Supports {@code id =} and {@code id in} (plain or under the EDC namespace, which is how EDC itself
+ * names it) and {@code participantContextId =} criteria, AND-combined. Sort is ignored. Any other
+ * criterion matches nothing: a filter this evaluator cannot apply must narrow the result to empty,
+ * never widen it, because EDC uses these queries as authorization checks.
  */
 @Slf4j
 @RequiredArgsConstructor

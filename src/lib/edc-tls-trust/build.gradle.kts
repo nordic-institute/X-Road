@@ -5,7 +5,6 @@ plugins {
 dependencies {
   implementation(project(":lib:globalconf-core"))
   implementation(project(":lib:edc-tls-reload"))
-  testImplementation(project(":common:common-test"))
   testImplementation(libs.bouncyCastle.bcpkix)
   testImplementation(libs.mockito.jupiter)
   testImplementation(libs.assertj.core)

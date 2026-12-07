@@ -32,10 +32,12 @@ dependencies {
   implementation(libs.jetty.ee11.servlet)
 
   testImplementation(project(":common:common-test"))
+  testImplementation(testFixtures(project(":service:proxy:proxy-core")))
   testImplementation(libs.assertj.core)
   testImplementation(libs.junit.jupiter.params)
   testImplementation(libs.mockito.core)
   testImplementation(libs.wiremock.standalone)
+  testImplementation(libs.awaitility)
 
   testImplementation(project(":tool:liquibase-executor"))
   testImplementation(libs.liquibase.core)

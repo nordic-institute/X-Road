@@ -234,6 +234,7 @@ public enum ErrorCode implements DeviationBuilder.ErrorDeviationBuilder {
 
     // ===== DIAGNOSTICS ERRORS =====
     OPERATIONAL_DATA_INTERVALS_OUT_OF_RANGE("operational_data_intervals_out_of_range"),
+    SERVICE_RESPONSE_ERROR("service_response_error"),
 
     // ===== OPERATIONAL MONITORING ERRORS =====
     OPERATIONAL_DATA_RESPONSE_TOO_LARGE("operational_data_response_too_large"),
@@ -337,6 +338,7 @@ public enum ErrorCode implements DeviationBuilder.ErrorDeviationBuilder {
     DSP_NEGOTIATION_FAILED("dsp_negotiation_failed"),
     DSP_TRANSFER_FAILED("dsp_transfer_failed"),
     DSP_ACCESS_REFUSED("dsp_access_refused"),
+    DSP_IDENTITY_REJECTED("dsp_identity_rejected"),
     DSP_ACQUISITION_FAILED("dsp_acquisition_failed"),
     DSP_DATA_PLANE_UNREACHABLE("dsp_data_plane_unreachable"),
     DSP_PROVISIONING_FAILED("dsp_provisioning_failed"),

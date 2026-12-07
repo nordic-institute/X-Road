@@ -37,6 +37,7 @@
 - name: Configure OpenBao DNF repository
   script:
     cmd: "{{ role_path }}/../../../../deployment/.scripts/configure-mirror-openbao-rpm.sh"
+  when: xroad_base_openbao_repo | bool
 
 - name: Touch repo file
   file:

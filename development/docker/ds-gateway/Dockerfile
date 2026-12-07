@@ -1,4 +1,5 @@
-FROM nginxinc/nginx-unprivileged:stable-alpine
+ARG DOCKER_REGISTRY=""
+FROM ${DOCKER_REGISTRY}nginxinc/nginx-unprivileged:stable-alpine
 
 USER root
 COPY nginx.conf /etc/nginx/nginx.conf

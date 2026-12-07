@@ -15,9 +15,19 @@ quarkus:
     category:
       "EDC-MONITOR":
         level: TRACE
+  http:
+    host: ${xroad.dataspace.issuer.health-check-listen-address}
+    host-enabled: true
+    port: ${xroad.dataspace.issuer.health-check-port}
   arc:
     unremovable-types:
       - org.niis.xroad.globalconf.GlobalConfProvider
+
+"%containerized":
+  quarkus:
+    http:
+      host: 0.0.0.0
+      port: 4099
 
 "%native":
   quarkus:
@@ -39,14 +49,15 @@ quarkus:
 xroad:
   edc:
     boot:
-      # jetty-core is also excluded from the runtime classpath entirely (see
-      # xroad.edc-owned-jetty-conventions); this setting is defense in depth.
       # SqlSchemaBootstrapperExtension is excluded so that no EDC code can create tables;
       # XRoadNoOpSqlSchemaBootstrapperExtension provides the SqlSchemaBootstrapper the SQL stores inject.
+      # LocalStatusListCredentialPublisherExtension is excluded because its base URL is http:// or set once at boot,
+      # and the issuer host is bound after boot; XRoadStatusListCredentialPublisherExtension mounts the stock
+      # statuslist endpoint instead, reading the bound identity's https base URL on each request.
       excluded-service-extensions: >-
-        org.eclipse.edc.web.jetty.JettyExtension,
         org.eclipse.edc.iam.decentralizedclaims.sts.StsClientTokenGeneratorExtension,
-        org.eclipse.edc.sql.bootstrapper.SqlSchemaBootstrapperExtension
+        org.eclipse.edc.sql.bootstrapper.SqlSchemaBootstrapperExtension,
+        org.eclipse.edc.issuerservice.publisher.LocalStatusListCredentialPublisherExtension
 
 web:
   http:
@@ -66,7 +77,6 @@ web:
       host: ${xroad.dataspace.issuer.listen-address:}
 
 edc:
-  hostname: ${HOSTNAME}
   issuance:
     anonymous:
       allowed: true # Bypass mandatory creation of a holder as X-Road credential issuance trust model doesn't require it

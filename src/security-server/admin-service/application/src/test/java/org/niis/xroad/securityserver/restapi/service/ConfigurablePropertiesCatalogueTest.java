@@ -31,12 +31,20 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.niis.xroad.common.properties.config.ActiveCountryProfile;
+import org.niis.xroad.common.properties.config.DeploymentMode;
+import org.niis.xroad.common.properties.config.impl.CountryProfileLoader;
 import org.niis.xroad.restapi.config.audit.AuditDataHelper;
 import org.niis.xroad.restapi.entity.ConfigurationPropertyEntity;
 import org.niis.xroad.restapi.openapi.model.ConfigurablePropertyDto;
+import org.niis.xroad.restapi.openapi.model.ConfigurablePropertyRestartPolicy;
+import org.niis.xroad.restapi.openapi.model.ConfigurablePropertyValueSource;
 import org.niis.xroad.restapi.repository.ConfigurationPropertyRepository;
 import org.niis.xroad.restapi.service.ConfigurablePropertiesService;
+import org.niis.xroad.restapi.test.LocaleDescriptions;
 
+import java.io.IOException;
+import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
@@ -49,16 +57,18 @@ import static org.mockito.Mockito.when;
 
 /**
  * Guards the cross-module part of the system-parameters catalogue: the signer, environmental
- * monitoring, message log archiver and message log encryption keys reach the Security Server
- * catalogue from their own modules, with the scope names the {@code configuration_properties}
- * table and the UI expect.
+ * monitoring, message log archiver, message log encryption and dataspace issuer data keys reach the
+ * Security Server catalogue from their own modules, with the scope names the {@code configuration_properties}
+ * table and the UI expect. Also covers the effective value and source reported for the active country
+ * profile and the deployment mode, and that every exposed key has a description in every admin UI locale.
  */
 @ExtendWith(MockitoExtension.class)
 class ConfigurablePropertiesCatalogueTest {
 
     /**
-     * key | scope | default — the keys that were reachable only through {@code configurable-properties.yaml}
-     * before the registries moved into shared modules.
+     * key | scope | default — the keys that reach the catalogue from registries in shared modules: the signer,
+     * monitoring, archiver and message log encryption keys, which were once reachable only through
+     * {@code configurable-properties.yaml}, and the dataspace issuer data keys.
      * Duration defaults render in ISO-8601 form ({@code PT1M}), not the yaml's {@code 60s}.
      */
     private static final String CROSS_MODULE_KEYS = """
@@ -116,12 +126,58 @@ class ConfigurablePropertiesCatalogueTest {
             xroad.message-log-encryption.archive.grouping-strategy||NONE
             xroad.message-log-encryption.db.encryption-enabled||false
             xroad.message-log-encryption.db.key-id||default
+            xroad.dsp.issuer-data.download-wait|dataspace|PT2S
+            xroad.dsp.issuer-data.download-retry-seconds|dataspace|5,10,15,20,30,60
+            xroad.dsp.issuer-data.download-expire-after|dataspace|PT10M
+            xroad.dsp.issuer-data.download-timeout|dataspace|PT30S
+            xroad.dsp.issuer-data.cache.statuslist.size|dataspace|1000
+            xroad.dsp.issuer-data.cache.statuslist-download.size|dataspace|10000
+            xroad.dsp.issuer-data.cache.did-download.size|dataspace|10000
+            xroad.dsp.issuer-data.cleanup.interval|dataspace|PT10M
+            xroad.dsp.issuer-data.cleanup.enabled|dataspace|true
             """;
 
     /** {@code application.name} of every Security Server process whose keys the UI edits. */
     private static final Set<String> TARGET_SCOPES = Set.of(
             "proxy", "proxy-ui-api", "signer", "monitor", "op-monitor-daemon",
-            "configuration-client", "auxiliary-service", "message-log-archiver");
+            "configuration-client", "auxiliary-service", "message-log-archiver", "dataspace");
+
+    private static final List<String> ISSUER_DATA_KEYS = List.of(
+            "xroad.dsp.issuer-data.download-wait",
+            "xroad.dsp.issuer-data.download-retry-seconds",
+            "xroad.dsp.issuer-data.download-expire-after",
+            "xroad.dsp.issuer-data.download-timeout",
+            "xroad.dsp.issuer-data.cache.statuslist.size",
+            "xroad.dsp.issuer-data.cache.statuslist-download.size",
+            "xroad.dsp.issuer-data.cache.did-download.size",
+            "xroad.dsp.issuer-data.cleanup.interval",
+            "xroad.dsp.issuer-data.cleanup.enabled");
+
+    private static final List<String> COMMON_RPC_CHANNEL_KEYS = List.of(
+            "xroad.common-rpc.channel.proxy.host",
+            "xroad.common-rpc.channel.proxy.port",
+            "xroad.common-rpc.channel.proxy.deadline-after",
+            "xroad.common-rpc.channel.configuration-client.host",
+            "xroad.common-rpc.channel.configuration-client.port",
+            "xroad.common-rpc.channel.configuration-client.deadline-after",
+            "xroad.common-rpc.channel.env-monitor.host",
+            "xroad.common-rpc.channel.env-monitor.port",
+            "xroad.common-rpc.channel.env-monitor.deadline-after",
+            "xroad.common-rpc.channel.auxiliary-service.host",
+            "xroad.common-rpc.channel.auxiliary-service.port",
+            "xroad.common-rpc.channel.auxiliary-service.deadline-after",
+            "xroad.common-rpc.channel.op-monitor.host",
+            "xroad.common-rpc.channel.op-monitor.port",
+            "xroad.common-rpc.channel.op-monitor.deadline-after",
+            "xroad.common-rpc.channel.op-monitor.max-inbound-message-size");
+
+    private static final Path LOCALES_DIR = Path.of("../ui/src/locales");
+    private static final Set<String> EXPECTED_LOCALE_FILES =
+            Set.of("en.json", "es.json", "et.json", "pt-BR.json", "ru.json", "tk.json");
+
+    private static final String COMMON_SCOPE = "common";
+
+    private static final String CLIENT_HTTPS_PORT = "xroad.proxy.client-proxy.client-https-port";
 
     @Mock
     private ConfigurationPropertyRepository repository;
@@ -133,7 +189,8 @@ class ConfigurablePropertiesCatalogueTest {
 
     @BeforeEach
     void setup() {
-        service = new ConfigurablePropertiesService(auditDataHelper, repository, new SsConfigurablePropertySource());
+        service = new ConfigurablePropertiesService(auditDataHelper, repository,
+                new SsConfigurablePropertySource(DeploymentMode.NATIVE, ActiveCountryProfile.NONE));
         when(repository.findAll()).thenReturn(List.of());
     }
 
@@ -141,7 +198,7 @@ class ConfigurablePropertiesCatalogueTest {
     void catalogueIncludesCrossModuleKeysWithExpectedScopeAndDefault() {
         var actual = service.getConfigurationProperties().stream()
                 .collect(Collectors.toMap(ConfigurablePropertyDto::getPropertyName, dto -> dto,
-                        (first, second) -> first));
+                        (first, _) -> first));
 
         assertThat(expectedCrossModuleProperties())
                 .allSatisfy((key, expected) -> {
@@ -153,6 +210,16 @@ class ConfigurablePropertiesCatalogueTest {
     }
 
     @Test
+    void everyLocaleDescribesExactlyTheExposedProperties() throws IOException {
+        LocaleDescriptions.assertDescriptionsMatchCatalogue(LOCALES_DIR, EXPECTED_LOCALE_FILES, catalogueKeys());
+    }
+
+    @Test
+    void catalogueContainsAllCommonRpcChannelKeys() {
+        assertThat(catalogueKeys()).containsAll(COMMON_RPC_CHANNEL_KEYS);
+    }
+
+    @Test
     void catalogueScopesAreLimitedToSecurityServerProcessNames() {
         var scopes = service.getConfigurationProperties().stream()
                 .map(ConfigurablePropertyDto::getScope)
@@ -160,6 +227,62 @@ class ConfigurablePropertiesCatalogueTest {
                 .collect(Collectors.toSet());
 
         assertThat(scopes).isEqualTo(TARGET_SCOPES);
+    }
+
+    @Test
+    void everyExposedPropertyResolvesToItsNativeRestartTarget() {
+        assertRestartTargets(service, Map.of(
+                "proxy", services("xroad-proxy"),
+                "signer", services("xroad-signer"),
+                "proxy-ui-api", services("xroad-proxy-ui-api"),
+                "op-monitor-daemon", services("xroad-opmonitor"),
+                "monitor", services("xroad-monitor"),
+                "configuration-client", services("xroad-confclient"),
+                "auxiliary-service", services("xroad-auxiliary-service"),
+                "message-log-archiver", new Restart(ConfigurablePropertyRestartPolicy.NONE, List.of()),
+                "dataspace", services("xroad-ds-control-plane", "xroad-ds-identity-hub"),
+                COMMON_SCOPE, new Restart(ConfigurablePropertyRestartPolicy.ALL_SERVICES, List.of())),
+                services("xroad-proxy", "xroad-proxy-ui-api"));
+    }
+
+    @Test
+    void everyExposedPropertyResolvesToItsHelmDeploymentNameInContainerizedMode() {
+        var containerizedService = new ConfigurablePropertiesService(auditDataHelper, repository,
+                new SsConfigurablePropertySource(DeploymentMode.CONTAINERIZED, ActiveCountryProfile.NONE));
+
+        assertRestartTargets(containerizedService, Map.of(
+                "proxy", services("proxy"),
+                "signer", services("signer"),
+                "proxy-ui-api", services("proxy-ui-api"),
+                "op-monitor-daemon", services("op-monitor"),
+                "monitor", services("monitor"),
+                "configuration-client", services("configuration-client"),
+                "auxiliary-service", services("auxiliary-service"),
+                "message-log-archiver", new Restart(ConfigurablePropertyRestartPolicy.NONE, List.of()),
+                "dataspace", services("ds-control-plane", "ds-identity-hub"),
+                COMMON_SCOPE, new Restart(ConfigurablePropertyRestartPolicy.ALL_SERVICES, List.of())),
+                services("proxy", "proxy-ui-api"));
+    }
+
+    @Test
+    void dataspaceScopeHoldsExactlyTheIssuerDataKeysAndRestartsTheTwoDataspaceServices() {
+        var natives = service.getConfigurationProperties().stream()
+                .filter(dto -> "dataspace".equals(dto.getScope())).toList();
+        var containerized = new ConfigurablePropertiesService(auditDataHelper, repository,
+                new SsConfigurablePropertySource(DeploymentMode.CONTAINERIZED, ActiveCountryProfile.NONE))
+                .getConfigurationProperties().stream()
+                .filter(dto -> "dataspace".equals(dto.getScope())).toList();
+
+        assertThat(natives).extracting(ConfigurablePropertyDto::getPropertyName)
+                .containsExactlyInAnyOrderElementsOf(ISSUER_DATA_KEYS);
+        assertThat(natives).extracting(ConfigurablePropertyDto::getRestartServices)
+                .allSatisfy(names -> assertThat(names)
+                        .containsExactlyInAnyOrder("xroad-ds-control-plane", "xroad-ds-identity-hub"));
+        assertThat(containerized).extracting(ConfigurablePropertyDto::getPropertyName)
+                .containsExactlyInAnyOrderElementsOf(ISSUER_DATA_KEYS);
+        assertThat(containerized).extracting(ConfigurablePropertyDto::getRestartServices)
+                .allSatisfy(names -> assertThat(names)
+                        .containsExactlyInAnyOrder("ds-control-plane", "ds-identity-hub"));
     }
 
     @Test
@@ -227,10 +350,132 @@ class ConfigurablePropertiesCatalogueTest {
                 });
     }
 
+    @Test
+    void keyWithoutProfileValueReportsDefaultSourceWhileProfileIsActive() {
+        var dto = propertiesWithProfile("fi").get("xroad.signer.rpc.port");
+
+        assertThat(dto.getEffectiveValue()).isEqualTo("5560");
+        assertThat(dto.getValueSource()).isEqualTo(ConfigurablePropertyValueSource.DEFAULT);
+        assertThat(dto.getCountryProfile()).isNull();
+        assertThat(dto.getCurrentValue()).isNull();
+    }
+
+    @Test
+    void keyFromActiveProfileReportsCountryProfileSourceWithCode() {
+        var dto = propertiesWithProfile("fi").get("xroad.signer.key-length");
+
+        assertThat(dto.getEffectiveValue()).isEqualTo("3072");
+        assertThat(dto.getValueSource()).isEqualTo(ConfigurablePropertyValueSource.COUNTRY_PROFILE);
+        assertThat(dto.getCountryProfile()).isEqualTo("FI");
+        assertThat(dto.getDefaultValue()).isEqualTo("2048");
+        assertThat(dto.getCurrentValue()).isNull();
+    }
+
+    @Test
+    void databaseRowOverProfileKeyReportsDbSourceAndDatabaseValue() {
+        when(repository.findAll()).thenReturn(List.of(row("xroad.signer.key-length", "4096")));
+
+        var dto = propertiesWithProfile("FI").get("xroad.signer.key-length");
+
+        assertThat(dto.getEffectiveValue()).isEqualTo("4096");
+        assertThat(dto.getValueSource()).isEqualTo(ConfigurablePropertyValueSource.DB);
+        assertThat(dto.getCountryProfile()).isNull();
+        assertThat(dto.getCurrentValue()).isEqualTo("4096");
+    }
+
+    @Test
+    void withoutProfileEveryKeyReportsDefaultSource() {
+        var dto = service.getConfigurationProperties().stream()
+                .filter(property -> "xroad.signer.key-length".equals(property.getPropertyName()))
+                .findFirst().orElseThrow();
+
+        assertThat(dto.getEffectiveValue()).isEqualTo("2048");
+        assertThat(dto.getValueSource()).isEqualTo(ConfigurablePropertyValueSource.DEFAULT);
+        assertThat(dto.getCountryProfile()).isNull();
+    }
+
+    @Test
+    void sidecarVariantReportsSidecarProfileValues() {
+        var properties = propertiesWith(DeploymentMode.NATIVE, Map.of(
+                CountryProfileLoader.PROFILE_ENV_VARIABLE, "EE",
+                CountryProfileLoader.VARIANT_ENV_VARIABLE, CountryProfileLoader.SIDECAR_VARIANT));
+
+        var connectorHost = properties.get("xroad.proxy.client-proxy.connector-host");
+        assertThat(connectorHost.getEffectiveValue()).isEqualTo("0.0.0.0");
+        assertThat(connectorHost.getValueSource()).isEqualTo(ConfigurablePropertyValueSource.DEFAULT);
+        assertThat(connectorHost.getCountryProfile()).isNull();
+        var keyLength = properties.get("xroad.signer.key-length");
+        assertThat(keyLength.getEffectiveValue()).isEqualTo("3072");
+        assertThat(keyLength.getValueSource()).isEqualTo(ConfigurablePropertyValueSource.COUNTRY_PROFILE);
+        assertThat(keyLength.getCountryProfile()).isEqualTo("EE");
+    }
+
+    @Test
+    void containerizedModeReportsContainerDefaultForKeyThatDeclaresOne() {
+        var dto = propertiesWith(DeploymentMode.CONTAINERIZED, Map.of())
+                .get("xroad.proxy-ui-api.authentication-provider");
+
+        assertThat(dto.getEffectiveValue()).isEqualTo("DATABASE");
+        assertThat(dto.getValueSource()).isEqualTo(ConfigurablePropertyValueSource.DEFAULT);
+        assertThat(dto.getDefaultValue()).isEqualTo("DATABASE");
+    }
+
+    @Test
+    void nativeModeReportsNativeDefaultForKeyThatDeclaresContainerDefault() {
+        var dto = propertiesWith(DeploymentMode.NATIVE, Map.of())
+                .get("xroad.proxy-ui-api.authentication-provider");
+
+        assertThat(dto.getEffectiveValue()).isEqualTo("PAM");
+        assertThat(dto.getValueSource()).isEqualTo(ConfigurablePropertyValueSource.DEFAULT);
+    }
+
+    private Set<String> catalogueKeys() {
+        return service.getConfigurationProperties().stream()
+                .map(ConfigurablePropertyDto::getPropertyName)
+                .collect(Collectors.toSet());
+    }
+
+    private static void assertRestartTargets(ConfigurablePropertiesService propertiesService,
+                                             Map<String, Restart> restartByScope, Restart clientHttpsPortRestart) {
+        var properties = propertiesService.getConfigurationProperties();
+        assertThat(properties).extracting(ConfigurablePropertyDto::getPropertyName).contains(CLIENT_HTTPS_PORT);
+        assertThat(properties).allSatisfy(dto -> {
+            var expected = CLIENT_HTTPS_PORT.equals(dto.getPropertyName())
+                    ? clientHttpsPortRestart
+                    : restartByScope.get(dto.getScope() == null ? COMMON_SCOPE : dto.getScope());
+            assertThat(new Restart(dto.getRestartPolicy(), List.copyOf(dto.getRestartServices())))
+                    .as("restart target of %s", dto.getPropertyName())
+                    .isEqualTo(expected);
+        });
+    }
+
+    private static Restart services(String... names) {
+        return new Restart(ConfigurablePropertyRestartPolicy.SERVICES, List.of(names));
+    }
+
+    private Map<String, ConfigurablePropertyDto> propertiesWithProfile(String profileName) {
+        return propertiesWith(DeploymentMode.NATIVE,
+                Map.of(CountryProfileLoader.PROFILE_ENV_VARIABLE, profileName));
+    }
+
+    private Map<String, ConfigurablePropertyDto> propertiesWith(DeploymentMode mode, Map<String, String> env) {
+        var countryProfile = CountryProfileLoader.resolve(env)
+                .orElse(ActiveCountryProfile.NONE);
+        var profileService = new ConfigurablePropertiesService(auditDataHelper, repository,
+                new SsConfigurablePropertySource(mode, countryProfile));
+        return profileService.getConfigurationProperties().stream()
+                .collect(Collectors.toMap(ConfigurablePropertyDto::getPropertyName, dto -> dto,
+                        (first, _) -> first));
+    }
+
     private static ConfigurationPropertyEntity row() {
+        return row("xroad.op-monitor.rpc.port", "2091");
+    }
+
+    private static ConfigurationPropertyEntity row(String key, String value) {
         var entity = new ConfigurationPropertyEntity();
-        entity.setPropertyKey("xroad.op-monitor.rpc.port");
-        entity.setPropertyValue("2091");
+        entity.setPropertyKey(key);
+        entity.setPropertyValue(value);
         return entity;
     }
 
@@ -246,5 +491,8 @@ class ConfigurablePropertiesCatalogueTest {
     }
 
     private record ExpectedProperty(String scope, String defaultValue) {
+    }
+
+    private record Restart(ConfigurablePropertyRestartPolicy policy, List<String> services) {
     }
 }

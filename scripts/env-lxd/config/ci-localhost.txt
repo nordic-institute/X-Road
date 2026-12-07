@@ -26,10 +26,13 @@ ubuntu_hsm_ss
 xrd-ss1 ansible_connection=lxd
 
 [rhel_ss]
-xrd-ss0 ansible_connection=lxd
+xrd-ss0 ansible_connection=lxd variant=fo
 
 [is_servers]
 xrd-is ansible_connection=lxd
+
+[opmon_servers]
+xrd-opmon ansible_connection=lxd
 
 [lxd_servers]
 localhost ansible_connection=local
@@ -52,6 +55,9 @@ xrd-repo ansible_connection=lxd
 [ss_servers:vars]
 variant=vanilla
 xroad_install_opmonitoring=true
+
+[cs_servers:vars]
+xroad_cs_issuer_provisioning_exposed=true
 
 [all:vars]
 ansible_lxd_remote=local

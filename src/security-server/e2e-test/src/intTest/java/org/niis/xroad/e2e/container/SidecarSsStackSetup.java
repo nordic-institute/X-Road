@@ -57,7 +57,7 @@ import static org.testcontainers.containers.wait.strategy.Wait.forListeningPort;
 @SuppressWarnings("checkstyle:magicnumber")
 public class SidecarSsStackSetup extends AbstractSsStack {
 
-    private static final String SIDECAR = "sidecar";
+    static final String SIDECAR = "sidecar";
 
     private static final String COMPOSE_SIDECAR_FILE = "compose.ss0-sidecar.e2e.yaml";
 
@@ -98,6 +98,7 @@ public class SidecarSsStackSetup extends AbstractSsStack {
         return new ComposeContainer(composeProjectName(), composeFile(COMPOSE_SIDECAR_FILE))
                 .withEnv("XROAD_DSP_SERVERPROXY_HOSTNAME", "xrd-" + name)
                 .withEnv("SS_NAME", name)
+                .withEnv("COUNTRY_PROFILE", E2eEnvSetup.SS0_COUNTRY_PROFILE)
                 .withExposedService(SIDECAR, SsStackSetup.Port.PROXY,
                         forListeningPort().withStartupTimeout(PORT_WAIT_TIMEOUT))
                 .withExposedService(SIDECAR, SsStackSetup.Port.PROXY_HEALTHCHECK,

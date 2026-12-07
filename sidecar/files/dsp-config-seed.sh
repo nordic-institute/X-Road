@@ -6,21 +6,16 @@
 # The admin-service's own data space participant-context provisioning worker
 # (DataspaceParticipantProvisioningWorker) reads a set of
 # xroad.proxy-ui-api.dataspace.* rows - identity-hub-url has no built-in
-# default, and the worker dereferences it on every scheduled tick regardless
-# of whether data space credentials are ever requested, so leaving it unset
-# does not just disable a feature, it makes every tick fail. This script
-# seeds it, the same way every other deployment mode (compose, ansible, the
-# k8s chart) seeds its equivalent row at provisioning time.
+# default; its host is the identity hub host, used in preference to the
+# registered address. This script seeds it, the same way every other
+# deployment mode (compose, ansible, the k8s chart) seeds its equivalent
+# row at provisioning time.
 #
 # The same worker also calls the identity-hub and ds-control-plane
-# provisioning gRPC services to create/inspect participant contexts.
-# xroad.dataspace.{control-plane,identity-hub}-provisioning.rpc.host default
-# to the multi-container deployment's separate service names
-# ("ds-control-plane"/"ds-identity-hub"), which do not resolve to anything
-# inside a single sidecar container - both processes are always co-located
-# here, so this seeds both to 127.0.0.1 unconditionally (not
-# operator-configurable: there is no sidecar shape where they would run
-# anywhere else).
+# provisioning gRPC services to create/inspect participant contexts. Both
+# processes are always co-located in the sidecar container, so this seeds both
+# hosts to 127.0.0.1 (not operator-configurable: there is no sidecar shape
+# where they would run anywhere else).
 #
 # Contract:
 #   in  - XROAD_DATASPACE_IDENTITY_HUB_URL (optional, defaults to

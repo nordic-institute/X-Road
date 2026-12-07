@@ -5,6 +5,7 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 source "$SCRIPT_DIR/../../lib/common.sh"
+source "$SCRIPT_DIR/../../lib/acme_keystore.sh"
 
 # Source secret-store-local.conf to export XROAD_SECRET_STORE_{HOST,PORT,SCHEME,TOKEN}.
 # Guarded with [ -f ... ] so the wrapper continues on hosts without xroad-secret-store-local.
@@ -12,29 +13,6 @@ source "$SCRIPT_DIR/../../lib/common.sh"
 [ -f /etc/xroad/services/secret-store-local.conf ] && source /etc/xroad/services/secret-store-local.conf
 
 XROAD_MIGRATION_UNATTENDED="${XROAD_MIGRATION_UNATTENDED:-}"
-
-# This constant must match the destination set in download_migration_cli.sh.
-MIGRATION_CLI_JAR="/var/tmp/migration-cli.jar"
-
-# Sentinel directory for per-step completion tracking.
-SENTINEL_DIR="/var/lib/xroad-upgrade"
-
-ensure_sentinel_dir() {
-  if [[ ! -d "$SENTINEL_DIR" ]]; then
-    mkdir -p "$SENTINEL_DIR"
-    chmod 750 "$SENTINEL_DIR"
-    log_info "Created sentinel directory: $SENTINEL_DIR"
-  fi
-}
-
-is_step_done() {
-  [[ -f "$SENTINEL_DIR/step-${1}.done" ]]
-}
-
-mark_step_done() {
-  touch "$SENTINEL_DIR/step-${1}.done"
-  log_info "Sentinel written: $SENTINEL_DIR/step-${1}.done"
-}
 
 # Prompt the operator for the soft token PIN before the keyconf migration step.
 # The migration-CLI keyconf step reads the PIN from XROAD_MIGRATION_SOFTTOKEN_PIN
@@ -59,7 +37,10 @@ prompt_for_softtoken_pin() {
   local pin
   pin=$(whiptail --title "Migration Step: keyconf" --passwordbox \
     "Enter the soft token PIN.\n\nThe PIN is needed once to hash and store the existing soft token credential during the keyconf migration." \
-    12 60 3>&1 1>&2 2>&3) || log_warn_exit "Soft token PIN entry cancelled by operator"
+    12 60 3>&1 1>&2 2>&3) || {
+    log_warn "Soft token PIN entry cancelled by operator. Re-run the wizard to resume the upgrade."
+    exit "$EXIT_CANCELLED"
+  }
 
   if [[ -z "$pin" ]]; then
     log_die "Empty soft token PIN provided. Aborting keyconf migration."
@@ -86,6 +67,22 @@ confirm_step() {
     log_info "Operator declined step '$step' — skipping and continuing"
     return 1
   fi
+}
+
+# Write every migration-CLI output line that starts with "WARNING:" to the upgrade log.
+# log_warn adds its own "WARNING:" marker, so the prefix is stripped first. A bare grep
+# fails the script under set -e when no line matches, hence the "|| true".
+forward_migration_warnings() {
+  local output_file="$1"
+  local warnings line
+  warnings=$(grep '^WARNING:' "$output_file" || true)
+  if [[ -z "$warnings" ]]; then
+    return 0
+  fi
+  while IFS= read -r line; do
+    line="${line#WARNING:}"
+    log_warn "${line# }"
+  done <<< "$warnings"
 }
 
 # Run a single migration-CLI step with sentinel-based idempotency and
@@ -133,6 +130,7 @@ run_migration_step() {
 
   if [[ "$skip_confirm" != "true" ]]; then
     if ! confirm_step "$sentinel" "${description:-Run migration CLI step: $step}"; then
+      mark_step_declined "$sentinel"
       return 0
     fi
   fi
@@ -141,9 +139,11 @@ run_migration_step() {
   local tmpout
   tmpout=$(mktemp)
   if ! java -jar "$MIGRATION_CLI_JAR" "$step" "${args[@]}" 2>&1 | tee "$tmpout"; then
+    forward_migration_warnings "$tmpout"
     rm -f "$tmpout"
     log_die "Migration CLI step '$sentinel' failed (non-zero exit). Sentinel not written."
   fi
+  forward_migration_warnings "$tmpout"
   # Migration-CLI sometimes returns 0 even after an internal exception. Scan
   # output for stack traces / error markers and fail if we see any.
   if grep -qE '^(Error |Caused by:|Exception in |[[:alpha:].]+Exception:)' "$tmpout"; then
@@ -152,9 +152,18 @@ run_migration_step() {
     rm -f "$tmpout"
     log_die "Migration CLI step '$sentinel' reported an error: $firstline"
   fi
+  local pin_status=""
+  if [[ "$sentinel" == "signer-token-pins" ]]; then
+    pin_status=$(sed -n 's/^Token PIN migration status: *//p' "$tmpout" | tail -n 1 | tr -d '[:space:]')
+    pin_status="${pin_status:-UNKNOWN}"
+  fi
   rm -f "$tmpout"
 
   mark_step_done "$sentinel"
+  if [[ -n "$pin_status" ]]; then
+    printf '%s\n' "$pin_status" >"$TOKEN_PINS_SENTINEL"
+    token_pins_stored || log_warn "The migration CLI reported the token PIN status $pin_status: no PIN was stored in OpenBao, so the files that hold the PIN are kept."
+  fi
 }
 
 main() {
@@ -186,8 +195,7 @@ main() {
   # (proxy.configuration-anchor-file); fall back to the canonical default.
   # crudini is a guaranteed prerequisite (installed by setup_prerequisites.sh).
   local conf_anchor_file
-  conf_anchor_file=$(crudini --get /etc/xroad/conf.d/local.ini proxy configuration-anchor-file 2>/dev/null \
-    || echo "/etc/xroad/configuration-anchor.xml")
+  conf_anchor_file=$(v7_configured_path proxy configuration-anchor-file /etc/xroad/configuration-anchor.xml)
   if [[ -f "$conf_anchor_file" ]]; then
     run_migration_step "configuration-anchor" \
       --description "Import the X-Road configuration anchor XML\n  from: $conf_anchor_file\n  into: configuration database" \
@@ -201,8 +209,7 @@ main() {
   # configured in local.ini (signer.device-configuration-file); fall back to the
   # canonical default.
   local devices_ini_file
-  devices_ini_file=$(crudini --get /etc/xroad/conf.d/local.ini signer device-configuration-file 2>/dev/null \
-    || echo "/etc/xroad/devices.ini")
+  devices_ini_file=$(v7_configured_path signer device-configuration-file /etc/xroad/devices.ini)
   if [[ -f "$devices_ini_file" ]]; then
     run_migration_step "signer-devices" \
       --description "Migrate HSM/signer module declarations\n  from: $devices_ini_file\n  into: configuration database (signer scope)" \
@@ -227,6 +234,10 @@ main() {
       continue
     fi
     ini_basename=$(basename "$ini_file" .ini)
+    if [[ "$ini_basename" == override-securityserver-* ]]; then
+      log_warn "Skipping country package settings file $ini_file: country values come from the country profile. Edits made in this file are not migrated; re-enter them as system parameters"
+      continue
+    fi
     run_migration_step "ini-to-db" --id "ini-to-db-${ini_basename}" \
       --description "Migrate INI configuration\n  from: $ini_file\n  into: configuration database\n\nThis step runs once per INI file (override-*.ini and local.ini)." \
       "$ini_file" "/etc/xroad/db.properties"
@@ -260,23 +271,26 @@ main() {
     fi
   fi
 
-  # signer-token-pins migrates token PINs from xroad-autologin scripts to OpenBao.
-  # Only meaningful when xroad-autologin is installed — detect by script presence
-  # at the paths the migration-cli probes (works on both Ubuntu and RHEL).
-  local autologin_custom="/usr/share/xroad/autologin/custom-fetch-pin.sh"
-  local autologin_default="/usr/share/xroad/autologin/default-fetch-pin.sh"
-  if [[ -f "$autologin_custom" || -f "$autologin_default" ]]; then
+  # signer-token-pins migrates token PINs to OpenBao. The package upgrade
+  # removes the packaged default fetch-pin script before this runs, so the PIN
+  # file counts as a source too. The migration-cli probes the same three paths
+  # and sets xroad.signer.autologin.enabled itself. The Sidecar migration sets
+  # XROAD_MIGRATION_SKIP_TOKEN_PINS: it has no fetch-pin script and deletes the
+  # PIN file itself.
+  if [[ "${XROAD_MIGRATION_SKIP_TOKEN_PINS:-}" == "true" ]]; then
+    log_info "Skipping signer-token-pins migration: the Sidecar migration does not migrate token PINs"
+  elif [[ -f "$AUTOLOGIN_CUSTOM_SCRIPT" || -f "$AUTOLOGIN_DEFAULT_SCRIPT" || -f "$AUTOLOGIN_PIN_FILE" ]]; then
     run_migration_step "signer-token-pins" \
-      --description "Migrate signer token PINs\n  from: xroad-autologin fetch-pin scripts\n  into: OpenBao secret store"
+      --description "Migrate signer token PINs\n  from: fetch-pin scripts or the PIN file $AUTOLOGIN_PIN_FILE\n  into: OpenBao secret store"
   else
-    log_info "xroad-autologin not installed — skipping signer-token-pins migration"
+    log_info "No token PIN source found (checked $AUTOLOGIN_CUSTOM_SCRIPT, $AUTOLOGIN_DEFAULT_SCRIPT and $AUTOLOGIN_PIN_FILE) — skipping signer-token-pins migration"
   fi
 
   # file-to-db (acme): copies acme.yml into the database under xroad.acme,
   # with account-keystore-password stripped — X-Road 8 never reads that
   # field back out, so keeping it would just persist a dead secret. Distinct
   # sentinel id so it doesn't collide with the mail file-to-db sentinel below.
-  local acme_yml="/etc/xroad/conf.d/acme.yml"
+  local acme_yml="$ACME_CONFIG_FILE"
   if [[ -f "$acme_yml" ]]; then
     local acme_yml_for_db="$acme_yml"
     local acme_yml_scrubbed=""
@@ -297,32 +311,29 @@ main() {
 
   # acme-account-keys: migrates every alias in the X-Road 7 ACME account
   # keystore (X-Road 7 default path) into OpenBao, carrying each alias's
-  # certificate expiry forward as its rotation-due timestamp. Password comes
-  # from acme.yml, falling back to ACCOUNT_KEYSTORE_PASSWORD — same order
-  # X-Road 7 used. PKCS12 lowercases aliases at write time, so the CLI
-  # recovers the original case by matching client identifiers configured in
-  # the serverconf database — hence the trailing db.properties argument.
-  local acme_p12="/etc/xroad/ssl/acme.p12"
+  # certificate expiry forward as its rotation-due timestamp. The password
+  # comes from XROAD_MIGRATION_ACME_KEYSTORE_PASSWORD, then acme.yml, then
+  # ACCOUNT_KEYSTORE_PASSWORD (see lib/acme_keystore.sh). With no password
+  # the step is skipped and X-Road 8 registers new ACME accounts with the EAB
+  # credentials from xroad.acme. PKCS12 lowercases aliases at write time, so
+  # the CLI recovers the original case by matching client identifiers
+  # configured in the serverconf database — hence the trailing db.properties
+  # argument.
+  local acme_p12="$ACME_KEYSTORE_FILE"
   if [[ -f "$acme_p12" ]]; then
-    local acme_keystore_password=""
-    if [[ -f "$acme_yml" ]]; then
-      acme_keystore_password=$(grep -E '^account-keystore-password:' "$acme_yml" 2>/dev/null \
-        | sed -E 's/^account-keystore-password:[[:space:]]*//' \
-        | sed -E "s/^[\"']//; s/[\"']\$//") || acme_keystore_password=""
+    local acme_password
+    acme_password=$(acme_keystore_password)
+    if [[ -z "$acme_password" ]]; then
+      log_warn "No ACME account keystore password known — skipping acme-account-keys migration. X-Road 8 will register new ACME accounts with the EAB credentials from xroad.acme."
+    else
+      # Pass the password via env var, not a CLI argument, so it doesn't land
+      # in the log line or `ps` output. Unset immediately after the step.
+      export XROAD_MIGRATION_ACME_KEYSTORE_PASSWORD="$acme_password"
+      run_migration_step "acme-account-keys" \
+        --description "Migrate ACME account key pairs (all aliases)\n  from: $acme_p12\n  into: OpenBao secret store" \
+        "$acme_p12" "/etc/xroad/db.properties"
+      unset XROAD_MIGRATION_ACME_KEYSTORE_PASSWORD
     fi
-    if [[ -z "$acme_keystore_password" && -n "${ACCOUNT_KEYSTORE_PASSWORD:-}" ]]; then
-      acme_keystore_password="$ACCOUNT_KEYSTORE_PASSWORD"
-    fi
-    if [[ -z "$acme_keystore_password" ]]; then
-      log_die "No ACME account keystore password found in acme.yml's account-keystore-password field or in ACCOUNT_KEYSTORE_PASSWORD — export ACCOUNT_KEYSTORE_PASSWORD or restore the field in acme.yml, then re-run."
-    fi
-    # Pass the password via env var, not a CLI argument, so it doesn't land
-    # in the log line or `ps` output. Unset immediately after the step.
-    export XROAD_MIGRATION_ACME_KEYSTORE_PASSWORD="$acme_keystore_password"
-    run_migration_step "acme-account-keys" \
-      --description "Migrate ACME account key pairs (all aliases)\n  from: $acme_p12\n  into: OpenBao secret store" \
-      "$acme_p12" "/etc/xroad/db.properties"
-    unset XROAD_MIGRATION_ACME_KEYSTORE_PASSWORD
   else
     log_info "ACME account keystore not found at $acme_p12 — skipping acme-account-keys migration"
   fi
@@ -398,15 +409,19 @@ main() {
   fi
 
   # batch-signing: optional opt-in to preserve the X-Road 7 behavior of having
-  # batch signing enabled. X-Road 8 disables it by default. When the operator
-  # opts in we set xroad.proxy.batch-signing-enabled=true via set-property;
-  # otherwise the default (disabled) stands. The sentinel is written either
-  # way so reruns don't re-prompt.
+  # batch signing enabled. X-Road 8 disables it by default, except in the EE
+  # country profile, which keeps it enabled, so an EE server is not asked.
+  # When the operator opts in we set xroad.proxy.batch-signing-enabled=true via
+  # set-property; otherwise the default (disabled) stands. The sentinel is
+  # written either way so reruns don't re-prompt.
   local batch_sentinel="batch-signing-prompt"
   if is_step_done "$batch_sentinel"; then
     log_info "Step '$batch_sentinel' already completed (sentinel found) — skipping"
+  elif [[ "$(captured_country_package)" == "xroad-securityserver-ee" ]]; then
+    log_info "The EE profile keeps batch signing enabled — skipping the batch signing prompt"
+    mark_step_done "$batch_sentinel"
   elif [[ "${XROAD_MIGRATION_UNATTENDED:-}" == "true" ]]; then
-    log_info "Unattended mode: leaving batch signing at X-Road 8 default (disabled)"
+    log_info "Unattended mode: writing no batch signing property; batch signing follows the country profile, or the X-Road 8 default (disabled) without one"
     mark_step_done "$batch_sentinel"
   elif whiptail --title "Migration Step: batch-signing" --defaultno \
     --yesno "Keep batch signing enabled?\n\nBatch signing is disabled by default in X-Road 8. Select Yes to preserve the X-Road 7 behavior of batch signing being enabled." 12 60; then

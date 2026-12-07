@@ -26,27 +26,29 @@
 package org.niis.xroad.securityserver.restapi.connectortls;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.niis.xroad.common.acme.spring.connectortls.ConnectorTlsAcmeHostContext;
+import org.niis.xroad.common.core.exception.XrdRuntimeException;
 import org.niis.xroad.globalconf.GlobalConfProvider;
 import org.niis.xroad.globalconf.model.ApprovedConnectorTlsCAInfo;
 import org.niis.xroad.restapi.service.DsTlsCertificateService;
 import org.niis.xroad.securityserver.restapi.config.AdminServiceProperties;
+import org.niis.xroad.securityserver.restapi.service.IdentityHubHostResolver;
 import org.niis.xroad.securityserver.restapi.util.MailNotificationHelper;
 import org.springframework.stereotype.Component;
 
-import java.net.URI;
 import java.util.List;
 
 import static java.util.Objects.requireNonNullElse;
-import static org.apache.commons.lang3.StringUtils.isBlank;
 
 /**
- * The Security Server's own {@link ConnectorTlsAcmeHostContext}: the public hostname comes from the configured
- * DataSpace IdentityHub URL, the ACME account/EAB alias is the fixed {@value #DS_TLS_ACME_ALIAS}, and outcomes
- * are reported via email through {@link MailNotificationHelper}. Whether the renewal scheduler runs at all is a
- * separate, bean-wiring-time decision made by {@link ConnectorTlsAcmeCertificateRenewalSchedulingConfig}, not this
- * class.
+ * The Security Server's own {@link ConnectorTlsAcmeHostContext}: the public hostname comes from the
+ * {@link IdentityHubHostResolver} (the configured DataSpace IdentityHub URL, else the registered address), the
+ * ACME account/EAB alias is the fixed {@value #DS_TLS_ACME_ALIAS}, and outcomes are reported via email through
+ * {@link MailNotificationHelper}. Whether the renewal scheduler runs at all is a separate, bean-wiring-time
+ * decision made by {@link ConnectorTlsAcmeCertificateRenewalSchedulingConfig}, not this class.
  */
+@Slf4j
 @Component
 @RequiredArgsConstructor
 class SecurityServerConnectorTlsAcmeHostContext implements ConnectorTlsAcmeHostContext {
@@ -59,24 +61,26 @@ class SecurityServerConnectorTlsAcmeHostContext implements ConnectorTlsAcmeHostC
     private final MailNotificationHelper mailNotificationHelper;
     private final GlobalConfProvider globalConfProvider;
     private final DsTlsCertificateService connectorTlsCertificateService;
+    private final IdentityHubHostResolver identityHubHostResolver;
 
     /**
-     * @return the host component of the configured DataSpace IdentityHub URL, or {@code null} when no
-     *     identity-hub URL is configured (blank URL) — the same value {@code DataspaceProvisioningService}
-     *     already uses to construct this server's own {@code did:web} identifier.
+     * @return the host of the configured DataSpace IdentityHub URL, else the address this Security Server is
+     *     registered with in global configuration, or {@code null} when neither is known — the same value
+     *     {@code DataspaceProvisioningService} uses for the identity hub host.
+     * @throws IllegalArgumentException if the configured IdentityHub URL has no host or, with the URL unset, the
+     *     registered address is not ASCII
      */
     @Override
     public String getPublicHostname() {
-        String identityHubUrl = adminServiceProperties.getDataspace().getIdentityHubUrl();
-        if (isBlank(identityHubUrl)) {
-            return null;
+        try {
+            var host = identityHubHostResolver.resolve();
+            if (host.isEmpty()) {
+                log.debug("DS TLS ACME unavailable: {}", IdentityHubHostResolver.UNRESOLVED_REASON);
+            }
+            return host.orElse(null);
+        } catch (XrdRuntimeException e) {
+            throw new IllegalArgumentException(e.getMessage(), e);
         }
-
-        String host = URI.create(identityHubUrl).getHost();
-        if (isBlank(host)) {
-            throw new IllegalArgumentException("Configured DataSpace IdentityHub URL has no host: " + identityHubUrl);
-        }
-        return host;
     }
 
     @Override

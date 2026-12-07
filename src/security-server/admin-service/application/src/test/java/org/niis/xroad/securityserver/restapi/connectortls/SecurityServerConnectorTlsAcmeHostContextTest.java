@@ -36,7 +36,10 @@ import org.niis.xroad.globalconf.GlobalConfProvider;
 import org.niis.xroad.globalconf.model.ApprovedConnectorTlsCAInfo;
 import org.niis.xroad.restapi.service.DsTlsCertificateService;
 import org.niis.xroad.securityserver.restapi.config.AdminServiceProperties;
+import org.niis.xroad.securityserver.restapi.service.IdentityHubHostResolver;
 import org.niis.xroad.securityserver.restapi.util.MailNotificationHelper;
+import org.niis.xroad.serverconf.impl.ownserver.OwnAddress;
+import org.niis.xroad.serverconf.impl.ownserver.OwnSecurityServerResolver;
 
 import java.util.List;
 
@@ -44,6 +47,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -59,35 +63,49 @@ class SecurityServerConnectorTlsAcmeHostContextTest {
     private GlobalConfProvider globalConfProvider;
     @Mock
     private DsTlsCertificateService connectorTlsCertificateService;
+    @Mock
+    private OwnSecurityServerResolver ownSecurityServerResolver;
 
     private SecurityServerConnectorTlsAcmeHostContext hostContext;
 
     @BeforeEach
     void setUp() {
         lenient().when(adminServiceProperties.getDataspace()).thenReturn(dataspace);
-        hostContext = new SecurityServerConnectorTlsAcmeHostContext(adminServiceProperties, mailNotificationHelper, globalConfProvider,
-                connectorTlsCertificateService);
+        hostContext = new SecurityServerConnectorTlsAcmeHostContext(adminServiceProperties, mailNotificationHelper,
+                globalConfProvider, connectorTlsCertificateService,
+                new IdentityHubHostResolver(adminServiceProperties, ownSecurityServerResolver));
     }
 
     @Test
-    void getPublicHostnameShouldReturnNullWhenNoIdentityHubUrlIsConfigured() {
+    void getPublicHostnameShouldReturnNullWhenNeitherTheUrlNorARegisteredAddressIsKnown() {
         when(dataspace.getIdentityHubUrl()).thenReturn("");
+        when(ownSecurityServerResolver.address()).thenReturn(new OwnAddress.NotRegistered(null));
 
         assertThat(hostContext.getPublicHostname()).isNull();
     }
 
     @Test
-    void getPublicHostnameShouldReturnNullWhenIdentityHubUrlIsBlank() {
+    void getPublicHostnameShouldReturnNullWhenTheUrlIsBlankAndNoAddressIsRegistered() {
         when(dataspace.getIdentityHubUrl()).thenReturn("   ");
+        when(ownSecurityServerResolver.address()).thenReturn(new OwnAddress.NotRegistered(null));
 
         assertThat(hostContext.getPublicHostname()).isNull();
     }
 
     @Test
-    void getPublicHostnameShouldExtractTheHostFromTheConfiguredUrl() {
+    void getPublicHostnameShouldReturnTheRegisteredAddressWhenNoIdentityHubUrlIsConfigured() {
+        when(dataspace.getIdentityHubUrl()).thenReturn("");
+        when(ownSecurityServerResolver.address()).thenReturn(new OwnAddress.Registered(null, "ss.example.org"));
+
+        assertThat(hostContext.getPublicHostname()).isEqualTo("ss.example.org");
+    }
+
+    @Test
+    void getPublicHostnameShouldPreferTheConfiguredUrlOverTheRegisteredAddress() {
         when(dataspace.getIdentityHubUrl()).thenReturn("https://ds.example.org:7182");
 
         assertThat(hostContext.getPublicHostname()).isEqualTo("ds.example.org");
+        verifyNoInteractions(ownSecurityServerResolver);
     }
 
     @Test

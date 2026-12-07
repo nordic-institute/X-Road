@@ -30,6 +30,7 @@ import ee.ria.xroad.common.identifier.ClientId;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.niis.xroad.common.core.exception.ErrorCode;
 import org.niis.xroad.common.core.exception.XrdRuntimeException;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -155,18 +156,6 @@ class ParticipantIdentifierSchemeTest {
     }
 
     @Test
-    void shouldRoundTripBracketedIpv6HostWithPort() {
-        var member = ClientId.Conf.create("DEV", "COM", "222");
-        var hostWithPort = "[2001:db8::8]:7183";
-
-        var did = ParticipantIdentifierScheme.memberDid(member, hostWithPort);
-        assertThat(did).hasToString("did:web:%5B2001%3Adb8%3A%3A8%5D%3A7183:v1:DEV:COM:222");
-
-        var decoded = ParticipantIdentifierScheme.decodeDid(did);
-        assertThat(decoded.ssHost()).isEqualTo(hostWithPort);
-    }
-
-    @Test
     void shouldTryDecodeADidWithoutThrowing() {
         assertThat(ParticipantIdentifierScheme.tryDecodeDid("did:web:ss0.example.org:v1:system"))
                 .contains(new SystemParticipant(SS_HOST));
@@ -185,7 +174,6 @@ class ParticipantIdentifierSchemeTest {
     void shouldDeriveHostDids() {
         assertThat(ParticipantIdentifierScheme.hostDid(SS_HOST)).hasToString("did:web:ss0.example.org");
         assertThat(ParticipantIdentifierScheme.hostDid("ss0.example.org:7183")).hasToString("did:web:ss0.example.org%3A7183");
-        assertThat(ParticipantIdentifierScheme.hostDid("[2001:db8::8]:7183")).hasToString("did:web:%5B2001%3Adb8%3A%3A8%5D%3A7183");
     }
 
     @Test
@@ -280,10 +268,31 @@ class ParticipantIdentifierSchemeTest {
                 .isInstanceOf(XrdRuntimeException.class);
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "did:web:ss0.example.org:v2:DEV:COM:222",
+            "did:web:ss0.example.org:v2:system",
+            "did:web:ss0.example.org:V1:DEV:COM:222",
+    })
+    void decodeDidShouldRejectOtherSchemeVersionWithItsOwnErrorCode(String did) {
+        assertThatThrownBy(() -> ParticipantIdentifierScheme.decodeDid(did))
+                .isInstanceOfSatisfying(XrdRuntimeException.class, ex ->
+                        assertThat(ex.getCode()).isEqualTo(ErrorCode.DSP_PARTICIPANT_SCHEME_VERSION_UNSUPPORTED.code()))
+                .hasMessageContaining(did);
+    }
+
     @Test
-    void decodeDidShouldRejectWrongVersionPrefix() {
+    void decodeDidShouldReportFoundAndSupportedVersionInErrorMetadata() {
         assertThatThrownBy(() -> ParticipantIdentifierScheme.decodeDid("did:web:ss0.example.org:v2:DEV:COM:222"))
-                .isInstanceOf(XrdRuntimeException.class);
+                .isInstanceOfSatisfying(XrdRuntimeException.class, ex ->
+                        assertThat(ex.getErrorCodeMetadata()).containsExactly("v2", ParticipantIdentifierScheme.SCHEME_VERSION));
+    }
+
+    @Test
+    void decodeDidShouldKeepGenericErrorCodeForMalformedDidOfSupportedVersion() {
+        assertThatThrownBy(() -> ParticipantIdentifierScheme.decodeDid("did:web:ss0.example.org:v1:DEV:COM"))
+                .isInstanceOfSatisfying(XrdRuntimeException.class, ex ->
+                        assertThat(ex.getCode()).isEqualTo(ErrorCode.INVALID_ENCODED_ID.code()));
     }
 
     @ParameterizedTest
@@ -303,6 +312,22 @@ class ParticipantIdentifierSchemeTest {
                 .isInstanceOf(XrdRuntimeException.class);
         assertThatThrownBy(() -> ParticipantIdentifierScheme.decodeDid("did:web:ss0.example.org%3:v1:DEV:COM:222"))
                 .isInstanceOf(XrdRuntimeException.class);
+        assertThatThrownBy(() -> ParticipantIdentifierScheme.decodeDid("did:web:%5B2001%3Adb8%3A%3A8%5D%3A7183:v1:DEV:COM:222"))
+                .isInstanceOf(XrdRuntimeException.class);
+    }
+
+    @Test
+    void decodeDidShouldRejectBareIpv6HostAsInvalidEncodedId() {
+        assertThatThrownBy(() -> ParticipantIdentifierScheme.decodeDid("did:web:2001%3Adb8%3A%3A8%3A7183:v1:DEV:COM:222"))
+                .isInstanceOfSatisfying(XrdRuntimeException.class, ex ->
+                        assertThat(ex.getCode()).isEqualTo(ErrorCode.INVALID_ENCODED_ID.code()));
+    }
+
+    @Test
+    void decodeDidShouldRejectUnderscoreInHost() {
+        assertThatThrownBy(() -> ParticipantIdentifierScheme.decodeDid("did:web:ss_0.example.org%3A7183:v1:DEV:COM:222"))
+                .isInstanceOfSatisfying(XrdRuntimeException.class, ex ->
+                        assertThat(ex.getCode()).isEqualTo(ErrorCode.INVALID_ENCODED_ID.code()));
     }
 
     @Test
@@ -321,7 +346,7 @@ class ParticipantIdentifierSchemeTest {
 
     @Test
     void canonicalPercentEncodingShouldKeepCanonicalAndMalformedText() {
-        var canonical = "did:web:%5B2001%3Adb8%3A%3A1%5D%3A7183:v1:DEV:COM:A%2FB";
+        var canonical = "did:web:ss0.example.org%3A7183:v1:DEV:COM:A%2FB";
 
         assertThat(ParticipantIdentifierScheme.canonicalPercentEncoding(canonical)).isEqualTo(canonical);
         assertThat(ParticipantIdentifierScheme.canonicalPercentEncoding("did:web:ss0.example.org%ZZ:v1:DEV:COM:22%"))
@@ -365,7 +390,8 @@ class ParticipantIdentifierSchemeTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"   ", "ss0.example.org%3A7183", "ss0 example.org", "ss0.example.org/path"})
+    @ValueSource(strings = {"   ", "ss0.example.org%3A7183", "ss0 example.org", "ss0.example.org/path",
+            "[2001:db8::8]:7183", "ss_0.example.org", "ss_0.example.org:7183", "ss0.example.org:0"})
     void encodingShouldRejectInvalidHost(String invalidHost) {
         var member = ClientId.Conf.create("DEV", "COM", "222");
 

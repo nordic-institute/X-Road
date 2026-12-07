@@ -86,28 +86,28 @@ Description: X-Road monitoring service
  Monitoring service
 
 Package: xroad-securityserver-fi
-Conflicts: xroad-centralserver
+Conflicts: xroad-centralserver, xroad-securityserver-is, xroad-securityserver-ee, xroad-securityserver-fo
 Architecture: all
 Depends: xroad-securityserver (=${binary:Version}), xroad-opmonitor (=${binary:Version})
 Description: X-Road security server with Finnish settings
  This is meta-package of X-Road security server with Finnish settings.
 
 Package: xroad-securityserver-is
-Conflicts: xroad-centralserver
+Conflicts: xroad-centralserver, xroad-securityserver-fi, xroad-securityserver-ee, xroad-securityserver-fo
 Architecture: all
 Depends: xroad-securityserver (=${binary:Version}), xroad-opmonitor (=${binary:Version})
 Description: X-Road security server with Icelandic settings
  This is meta-package of X-Road security server with Icelandic settings.
 
 Package: xroad-securityserver-ee
-Conflicts: xroad-centralserver
+Conflicts: xroad-centralserver, xroad-securityserver-fi, xroad-securityserver-is, xroad-securityserver-fo
 Architecture: all
 Depends: xroad-securityserver (=${binary:Version}), xroad-opmonitor (=${binary:Version})
 Description: X-Road security server with Estonian settings
  This is meta-package of X-Road security server with Estonian settings.
 
 Package: xroad-securityserver-fo
-Conflicts: xroad-centralserver
+Conflicts: xroad-centralserver, xroad-securityserver-fi, xroad-securityserver-is, xroad-securityserver-ee
 Architecture: all
 Depends: xroad-securityserver (=${binary:Version}), xroad-opmonitor (=${binary:Version})
 Description: X-Road security server with the Faroe Islands' settings
@@ -116,7 +116,8 @@ Description: X-Road security server with the Faroe Islands' settings
 Package: xroad-opmonitor
 Conflicts: xroad-center
 Architecture: all
-Depends: ${misc:Depends}, xroad-base (=${binary:Version}), xroad-secret-store-local (=${binary:Version}) | xroad-secret-store-remote (=${binary:Version})
+Depends: ${misc:Depends}, xroad-base (=${binary:Version})
+Suggests: xroad-secret-store-local (=${binary:Version}) | xroad-secret-store-remote (=${binary:Version})
 Pre-Depends: xroad-database-local (=${binary:Version}) | xroad-database-remote (=${binary:Version})
 Description: X-Road operations monitoring daemon
  X-Road operations monitoring daemon
@@ -144,7 +145,7 @@ Description: Meta-package for X-Road remote database dependencies
 
 Package: xroad-center-registration-service
 Architecture: all
-Depends: ${misc:Depends}, xroad-confclient (=${binary:Version})
+Depends: ${misc:Depends}, xroad-confclient (=${binary:Version}), xroad-center-management-service (=${binary:Version})
 Pre-Depends: xroad-base (=${binary:Version}), xroad-center (=${binary:Version})
 Description: X-Road Central Server Registration Service
  X-Road Central Server registration service component
@@ -160,7 +161,7 @@ Package: xroad-secret-store-local
 Architecture: all
 Conflicts: xroad-secret-store-remote
 Pre-Depends: xroad-database-local (=${binary:Version}) | xroad-database-remote (=${binary:Version})
-Depends: jq, gpg, openbao (>= 2.6.0), xroad-base (=${binary:Version})
+Depends: jq, gpg, openbao (>= 2.7.0), xroad-base (=${binary:Version})
 Description: Meta-package for X-Road local secret store dependencies
 
 Package: xroad-secret-store-remote

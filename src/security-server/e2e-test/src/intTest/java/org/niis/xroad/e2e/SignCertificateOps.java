@@ -31,6 +31,8 @@ import org.niis.xroad.e2e.AdminApi.AdminSession;
 import org.niis.xroad.e2e.container.SsStackSetup;
 import org.niis.xroad.test.apitest.core.restassured.RestAssuredFactory;
 
+import java.util.Locale;
+
 import static java.net.HttpURLConnection.HTTP_CONFLICT;
 import static java.net.HttpURLConnection.HTTP_CREATED;
 import static java.net.HttpURLConnection.HTTP_NO_CONTENT;
@@ -40,8 +42,8 @@ import static org.niis.xroad.e2e.AdminApi.adminBaseUrl;
 import static org.niis.xroad.e2e.AdminApi.authed;
 
 /**
- * Provisions a CA-signed sign certificate for a member on ss0's own token through the admin API and the
- * environment's test CA. The member must already be a local client of ss0, and a rerun reuses the
+ * Provisions a CA-signed sign certificate for a member on a Security Server's own token through the admin API and
+ * the environment's test CA. The member must already be a local client of that server, and a rerun reuses the
  * certificate or pending CSR the member already has on the token.
  */
 @Slf4j
@@ -53,7 +55,7 @@ class SignCertificateOps {
     /** {@code Key.usage} of a signing key in the Security Server admin API. */
     private static final String SIGNING_KEY_USAGE = "SIGNING";
     private static final String SIGN_KEY_TOKEN_ID = "0";
-    private static final String SIGN_KEY_SERIAL_NUMBER = "DEV/SS0/COM";
+    private static final String SIGN_KEY_SERIAL_NUMBER = "DEV/%s/COM";
 
     private record GeneratedCsr(String keyId, String csrId) {
     }
@@ -67,25 +69,31 @@ class SignCertificateOps {
         }
     }
 
-    /**
-     * Provisions the sign certificate of the member {@code memberId} ({@code INSTANCE:CLASS:CODE}, not encoded).
-     * An import that left the certificate inactive is followed by an explicit activation, because an inactive
-     * sign certificate keeps the membership credential from being issued.
-     */
+    /** Provisions the sign certificate of {@code memberId} on ss0. */
     static void provisionSignCertificate(E2eEnvironment env, AdminSession ss0, String memberId) {
-        var baseUrl = adminBaseUrl(env, SS0_ENV);
-        var existing = findSignMaterial(baseUrl, ss0, memberId);
+        provisionSignCertificate(env, SS0_ENV, ss0, memberId);
+    }
+
+    /**
+     * Provisions the sign certificate of the member {@code memberId} ({@code INSTANCE:CLASS:CODE}, not encoded) on
+     * the Security Server {@code envName}. An import that left the certificate inactive is followed by an explicit
+     * activation, because an inactive sign certificate keeps the membership credential from being issued.
+     */
+    static void provisionSignCertificate(E2eEnvironment env, String envName, AdminSession session, String memberId) {
+        var baseUrl = adminBaseUrl(env, envName);
+        var existing = findSignMaterial(baseUrl, session, memberId);
         var certificate = existing.certificate();
         if (certificate == null) {
             var csr = existing.pendingCsr() != null
                     ? existing.pendingCsr()
-                    : generateSignCsr(baseUrl, ss0, env.securityServerAddress(SS0_ENV), memberId);
-            var csrBytes = fetchCsrBytes(baseUrl, ss0, csr, memberId);
+                    : generateSignCsr(baseUrl, session, env.securityServerAddress(envName), memberId,
+                    SIGN_KEY_SERIAL_NUMBER.formatted(envName.toUpperCase(Locale.ROOT)));
+            var csrBytes = fetchCsrBytes(baseUrl, session, csr, memberId);
             var certBytes = signWithTestCa(caBaseUrl(env), csrBytes, memberId);
-            certificate = importSignCertificate(baseUrl, ss0, certBytes, memberId);
+            certificate = importSignCertificate(baseUrl, session, certBytes, memberId);
         }
         if (!certificate.active()) {
-            activateSignCertificate(baseUrl, ss0, certificate.hash(), memberId);
+            activateSignCertificate(baseUrl, session, certificate.hash(), memberId);
         }
     }
 
@@ -117,7 +125,7 @@ class SignCertificateOps {
     }
 
     private static GeneratedCsr generateSignCsr(String baseUrl, AdminSession session, String securityServerAddress,
-                                                String memberId) {
+                                                String memberId, String serialNumber) {
         var memberCode = memberId.substring(memberId.lastIndexOf(':') + 1);
         var caResponse = authed(session).get(baseUrl + "/api/v1/certificate-authorities");
         assertThat(caResponse.getStatusCode()).as("look up the approved certificate authorities").isEqualTo(HTTP_OK);
@@ -139,7 +147,7 @@ class SignCertificateOps {
                   }
                 }
                 """.formatted(memberCode, caResponse.jsonPath().getString("[0].name"), memberId, memberCode,
-                securityServerAddress, SIGN_KEY_SERIAL_NUMBER);
+                securityServerAddress, serialNumber);
         var response = authed(session)
                 .header("Content-Type", "application/json")
                 .body(body)

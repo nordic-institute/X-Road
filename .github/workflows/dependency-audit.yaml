@@ -1,4 +1,4 @@
-name: Dependency Security Audit
+name: "Sched: Dependency Audit"
 
 on:
   schedule:
@@ -99,6 +99,9 @@ jobs:
         if: always()
         id: results
         working-directory: ./src
+        env:
+          FRONTEND_OUTCOME: ${{ steps.frontend.outcome }}
+          BACKEND_OUTCOME: ${{ steps.backend.outcome }}
         run: |
           BACKEND_CRITICAL=0
           BACKEND_HIGH=0
@@ -106,8 +109,8 @@ jobs:
           FRONTEND_HIGH=0
           ERRORS=""
 
-          FRONTEND_STATUS="${{ steps.frontend.outcome }}"
-          BACKEND_STATUS="${{ steps.backend.outcome }}"
+          FRONTEND_STATUS="${FRONTEND_OUTCOME}"
+          BACKEND_STATUS="${BACKEND_OUTCOME}"
 
           # Track job failures
           if [ "$FRONTEND_STATUS" = "failure" ]; then
@@ -176,7 +179,7 @@ jobs:
 
       - name: Notify Slack
         if: steps.results.outputs.should_notify == 'true'
-        uses: slackapi/slack-github-action@dcb1066f776dd043e64d0e8ba94ca15cc7e1875d # v4.0.0
+        uses: slackapi/slack-github-action@0bc3581177d9a0f8d555e07689384b376528e8fa # v4.1.0
         with:
           webhook: ${{ secrets.SLACK_AUDIT_WEBHOOK_URL }}
           webhook-type: incoming-webhook

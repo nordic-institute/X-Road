@@ -51,7 +51,7 @@ describe('Auth / session / error-nav patterns (Browser Mode)', () => {
   });
 
   it('Spec B: fetchSessionStatus returns { valid: false } → app shows session-expired dialog', async () => {
-    await renderRoute('/clients', {
+    const { pinia } = await renderRoute('/clients', {
       msw: [
         specHttp.untyped.get('/api/v1/notifications/session-status', () => {
           return HttpResponse.json({ valid: false });
@@ -59,7 +59,7 @@ describe('Auth / session / error-nav patterns (Browser Mode)', () => {
       ],
     });
 
-    const userStore = useUser();
+    const userStore = useUser(pinia);
     await userStore.fetchSessionStatus();
 
     // XrdLogoutDialog renders with title "Session expired" inside XrdConfirmDialog.
@@ -86,7 +86,14 @@ describe('Auth / session / error-nav patterns (Browser Mode)', () => {
   });
 
   it('Spec D (session boot): session:"expired" option renders session-expired dialog on mount', async () => {
-    await renderRoute('/clients', { session: 'expired' });
+    await renderRoute('/clients', {
+      session: 'expired',
+      msw: [
+        specHttp.untyped.get('/api/v1/notifications/session-status', () => {
+          return HttpResponse.json({ valid: false });
+        }),
+      ],
+    });
 
     await expect.element(page.getByTestId('dialog-title')).toBeVisible();
     await expect.element(page.getByText('Session expired')).toBeVisible();

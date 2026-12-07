@@ -26,9 +26,12 @@
  */
 package org.niis.xroad.cs.admin.core.service;
 
+import lombok.RequiredArgsConstructor;
 import org.niis.xroad.common.core.exception.XrdRuntimeException;
 import org.niis.xroad.common.properties.config.Category;
+import org.niis.xroad.common.properties.config.ConfigKey;
 import org.niis.xroad.common.properties.config.ConfigKeyProvider;
+import org.niis.xroad.common.properties.config.DeploymentMode;
 import org.niis.xroad.common.properties.config.keys.CommonRpcConfigKeys;
 import org.niis.xroad.common.properties.config.keys.CsAdminServiceConfigKeys;
 import org.niis.xroad.common.properties.config.keys.CsManagementServiceConfigKeys;
@@ -37,18 +40,34 @@ import org.niis.xroad.common.properties.config.keys.DataspaceConfigKeys;
 import org.niis.xroad.common.properties.config.keys.GlobalConfConfigKeys;
 import org.niis.xroad.common.properties.config.keys.OcspVerifierConfigKeys;
 import org.niis.xroad.restapi.service.ConfigurablePropertySource;
+import org.niis.xroad.restapi.service.RestartTarget;
 import org.niis.xroad.signer.common.config.SignerConfigKeys;
 import org.niis.xroad.signer.common.config.SignerKeyConfigKeys;
 import org.springframework.stereotype.Component;
 
+import java.util.Collections;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * Central Server's {@link ConfigurablePropertySource}: the providers whose exposed keys make up the
- * Central Server's system-parameters catalogue, and their category-to-scope mapping.
+ * Central Server's system-parameters catalogue, their category-to-scope mapping and the restart target of a category.
  */
 @Component
+@RequiredArgsConstructor
 public class CsConfigurablePropertySource implements ConfigurablePropertySource {
+
+    private static final Set<ConfigKey<?>> COMMON_RPC_KEYS_READ = Set.of(
+            CommonRpcConfigKeys.USE_TLS,
+            CommonRpcConfigKeys.CERT_PROVISIONING_REFRESH_INTERVAL,
+            CommonRpcConfigKeys.CERT_PROVISIONING_WAIT_DURATION,
+            CommonRpcConfigKeys.CERT_PROVISIONING_EXPONENTIAL_BACKOFF_MULTIPLIER,
+            CommonRpcConfigKeys.CERT_PROVISIONING_EXPONENTIAL_MAX_WAIT_DURATION,
+            CommonRpcConfigKeys.CHANNEL_CONF_CLIENT_HOST,
+            CommonRpcConfigKeys.CHANNEL_CONF_CLIENT_PORT,
+            CommonRpcConfigKeys.CHANNEL_CONF_CLIENT_DEADLINE_AFTER);
 
     private static final List<ConfigKeyProvider> CS_PROVIDERS = List.of(
             CsAdminServiceConfigKeys.instance(),
@@ -56,10 +75,24 @@ public class CsConfigurablePropertySource implements ConfigurablePropertySource 
             CsRegistrationServiceConfigKeys.instance(),
             GlobalConfConfigKeys.instance(),
             OcspVerifierConfigKeys.instance(),
-            CommonRpcConfigKeys.instance(),
+            only(CommonRpcConfigKeys.instance(), COMMON_RPC_KEYS_READ),
             DataspaceConfigKeys.instance(),
             SignerConfigKeys.instance(),
             SignerKeyConfigKeys.instance());
+
+    private final DeploymentMode deploymentMode;
+
+    private static ConfigKeyProvider only(ConfigKeyProvider provider, Set<ConfigKey<?>> kept) {
+        var keys = provider.keys().stream()
+                .filter(kept::contains)
+                .collect(Collectors.toCollection(LinkedHashSet::new));
+        return new OnlyKeys(provider.rootPath(), Collections.unmodifiableSet(keys));
+    }
+
+    @Override
+    public DeploymentMode deploymentMode() {
+        return deploymentMode;
+    }
 
     @Override
     public List<ConfigKeyProvider> getConfigKeyProviders() {
@@ -77,5 +110,21 @@ public class CsConfigurablePropertySource implements ConfigurablePropertySource 
             default -> throw XrdRuntimeException.systemInternalError(
                     "Unmapped category for configurable properties catalogue: " + category);
         };
+    }
+
+    @Override
+    public RestartTarget restartTarget(Category category) {
+        return switch (category) {
+            case ADMIN_SERVICE -> RestartTarget.of("xroad-center");
+            case MANAGEMENT_SERVICE -> RestartTarget.of("xroad-center-management-service");
+            case REGISTRATION_SERVICE -> RestartTarget.of("xroad-center-registration-service");
+            case SIGNER -> RestartTarget.of("xroad-signer");
+            case COMMON -> RestartTarget.allServices();
+            default -> throw XrdRuntimeException.systemInternalError(
+                    "Unmapped category for configurable properties catalogue: " + category);
+        };
+    }
+
+    private record OnlyKeys(String rootPath, Set<ConfigKey<?>> keys) implements ConfigKeyProvider {
     }
 }

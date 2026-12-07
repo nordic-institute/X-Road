@@ -115,7 +115,7 @@ services:
         reservations:
           memory: 96M
         limits:
-          memory: 512M
+          memory: 768M
     volumes:
       - ./signer-container-files/etc/xroad/globalconf:/etc/xroad/globalconf
 

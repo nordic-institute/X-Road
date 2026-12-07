@@ -26,7 +26,7 @@
  */
 package org.niis.xroad.edc.extension.bridge;
 
-import dev.failsafe.RetryPolicy;
+import okhttp3.Dispatcher;
 import okhttp3.OkHttpClient;
 import org.eclipse.edc.runtime.metamodel.annotation.Extension;
 import org.eclipse.edc.runtime.metamodel.annotation.Inject;
@@ -35,6 +35,8 @@ import org.eclipse.edc.spi.EdcException;
 import org.eclipse.edc.spi.monitor.Monitor;
 import org.eclipse.edc.spi.system.ServiceExtension;
 import org.eclipse.edc.spi.system.ServiceExtensionContext;
+import org.niis.xroad.common.properties.config.ConfigKey;
+import org.niis.xroad.common.properties.config.keys.DspConfigKeys;
 import org.niis.xroad.edc.reload.PeriodicMaterialReloader;
 import org.niis.xroad.edc.trust.ConnectorTlsCaTrustManagerLoader;
 import org.niis.xroad.edc.trust.DelegatingTrustManager;
@@ -57,9 +59,13 @@ import java.time.Duration;
  * is also the only place trust needs replacing. The JVM default trust store is never merged in, and the member
  * {@code approvedCA} list is never consulted.
  *
- * <p>The {@code @Inject RetryPolicy} field forces EDC's dependency resolver to run this extension after
- * {@code RuntimeDefaultCoreServicesExtension}, whose {@code @Provider OkHttpClient} would otherwise be the last
- * registered instance.
+ * <p>It is also the only place that sets the client's request limits and timeouts. They come from the
+ * {@code xroad.dsp.outbound-http.*} keys of {@link DspConfigKeys}: the {@link Dispatcher}'s {@code maxRequests}
+ * and {@code maxRequestsPerHost}, and the connect and read timeouts. Each value is applied as configured; a
+ * value below 1 is replaced by that key's default.
+ *
+ * <p>The {@code @Inject OkHttpClient} field makes EDC's dependency resolver run this extension after every other
+ * extension that provides an {@code OkHttpClient}, so that this client is the last one registered.
  */
 @Extension(XRoadTlsOkHttpClientExtension.NAME)
 public class XRoadTlsOkHttpClientExtension implements ServiceExtension {
@@ -74,15 +80,9 @@ public class XRoadTlsOkHttpClientExtension implements ServiceExtension {
     private static final int RELOAD_MAX_ATTEMPTS_PER_CYCLE = 3;
     private static final Duration RELOAD_RETRY_DELAY = Duration.ofSeconds(2);
 
-    /** EDC's own setting keys for its default client; X-Road defaults both to 10 s where EDC defaults to 30 s. */
-    private static final String CONNECT_TIMEOUT_SETTING = "edc.http.client.timeout.connect";
-    private static final String READ_TIMEOUT_SETTING = "edc.http.client.timeout.read";
-    private static final long DEFAULT_CONNECT_TIMEOUT_SECONDS = 10;
-    private static final long DEFAULT_READ_TIMEOUT_SECONDS = 10;
-
     @Inject
     @SuppressWarnings("unused")
-    private RetryPolicy<?> retryPolicy;
+    private OkHttpClient edcClient;
 
     private final Duration pendingPollInterval;
 
@@ -120,8 +120,10 @@ public class XRoadTlsOkHttpClientExtension implements ServiceExtension {
                         initial.failure());
 
         return buildClient(listTrustManager,
-                Duration.ofSeconds(context.getSetting(CONNECT_TIMEOUT_SETTING, DEFAULT_CONNECT_TIMEOUT_SECONDS)),
-                Duration.ofSeconds(context.getSetting(READ_TIMEOUT_SETTING, DEFAULT_READ_TIMEOUT_SECONDS)));
+                resolveTimeout(context, monitor, DspConfigKeys.OUTBOUND_HTTP_CONNECT_TIMEOUT_MS),
+                resolveTimeout(context, monitor, DspConfigKeys.OUTBOUND_HTTP_READ_TIMEOUT_MS),
+                resolveLimit(context, monitor, DspConfigKeys.OUTBOUND_HTTP_MAX_REQUESTS),
+                resolveLimit(context, monitor, DspConfigKeys.OUTBOUND_HTTP_MAX_REQUESTS_PER_HOST));
     }
 
     @Override
@@ -154,18 +156,45 @@ public class XRoadTlsOkHttpClientExtension implements ServiceExtension {
         }
     }
 
-    private static OkHttpClient buildClient(X509ExtendedTrustManager trustManager, Duration connectTimeout, Duration readTimeout) {
+    private static OkHttpClient buildClient(X509ExtendedTrustManager trustManager, Duration connectTimeout, Duration readTimeout,
+                                            int maxRequests, int maxRequestsPerHost) {
         try {
             var sslContext = SSLContext.getInstance("TLS");
             sslContext.init(null, new TrustManager[] {trustManager}, null);
+            var dispatcher = new Dispatcher();
+            dispatcher.setMaxRequests(maxRequests);
+            dispatcher.setMaxRequestsPerHost(maxRequestsPerHost);
             return new OkHttpClient.Builder()
                     .sslSocketFactory(sslContext.getSocketFactory(), trustManager)
                     .connectTimeout(connectTimeout)
                     .readTimeout(readTimeout)
+                    .dispatcher(dispatcher)
                     .build();
         } catch (GeneralSecurityException e) {
             throw new EdcException("Failed to initialize the DataSpace outbound TLS trust context", e);
         }
+    }
+
+    private static int resolveLimit(ServiceExtensionContext context, Monitor monitor, ConfigKey<Integer> key) {
+        int defaultValue = key.convertedDefaultValue();
+        int configuredValue = context.getSetting(key.key(), defaultValue);
+        if (configuredValue < 1) {
+            monitor.warning("%s: %s must be at least 1, got %d; using %d"
+                    .formatted(NAME, key.key(), configuredValue, defaultValue));
+            return defaultValue;
+        }
+        return configuredValue;
+    }
+
+    private static Duration resolveTimeout(ServiceExtensionContext context, Monitor monitor, ConfigKey<Long> key) {
+        long defaultMillis = key.convertedDefaultValue();
+        long configuredMillis = context.getSetting(key.key(), defaultMillis);
+        if (configuredMillis < 1) {
+            monitor.warning("%s: %s must be at least 1, got %d; using %d"
+                    .formatted(NAME, key.key(), configuredMillis, defaultMillis));
+            return Duration.ofMillis(defaultMillis);
+        }
+        return Duration.ofMillis(configuredMillis);
     }
 
     private record InitialLoad(PeriodicMaterialReloader.Loaded<X509ExtendedTrustManager> loaded, String failure) {

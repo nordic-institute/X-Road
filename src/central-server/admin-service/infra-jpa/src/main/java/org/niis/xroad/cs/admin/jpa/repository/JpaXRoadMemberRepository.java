@@ -29,13 +29,20 @@ package org.niis.xroad.cs.admin.jpa.repository;
 import ee.ria.xroad.common.identifier.ClientId;
 import ee.ria.xroad.common.identifier.XRoadObjectType;
 
+import jakarta.annotation.Nullable;
 import org.niis.xroad.common.identifiers.jpa.entity.MemberIdEntity;
 import org.niis.xroad.cs.admin.core.entity.MemberClassEntity;
 import org.niis.xroad.cs.admin.core.entity.XRoadMemberEntity;
 import org.niis.xroad.cs.admin.core.repository.XRoadMemberRepository;
+import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
 
+import java.util.Collection;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Repository
 public interface JpaXRoadMemberRepository extends JpaSecurityServerClientRepository<XRoadMemberEntity>, XRoadMemberRepository {
@@ -52,6 +59,28 @@ public interface JpaXRoadMemberRepository extends JpaSecurityServerClientReposit
         ClientId memberId = clientId.getObjectType().equals(XRoadObjectType.MEMBER) ? clientId
                 : MemberIdEntity.create(clientId);
         return findOneBy(memberId);
+    }
+
+    @Override
+    default Map<ClientId, String> findMemberNames(Collection<ClientId> memberIds) {
+        var idByEncodedId = memberIds.stream()
+                .collect(Collectors.toMap(ClientId::asEncodedId, Function.identity(), (first, second) -> first));
+        return findNamesByEncodedIds(List.copyOf(idByEncodedId.keySet())).stream()
+                .filter(row -> row.getName() != null)
+                .collect(Collectors.toMap(row -> idByEncodedId.get(row.getMemberId()), MemberName::getName,
+                        (first, second) -> first));
+    }
+
+    @Query("select concat(mi.xRoadInstance, ':', mi.memberClass, ':', mi.memberCode) as memberId, m.name as name "
+            + "from XRoadMemberEntity m join m.identifier mi "
+            + "where concat(mi.xRoadInstance, ':', mi.memberClass, ':', mi.memberCode) in :encodedIds")
+    List<MemberName> findNamesByEncodedIds(Collection<String> encodedIds);
+
+    interface MemberName {
+        String getMemberId();
+
+        @Nullable
+        String getName();
     }
 
 }

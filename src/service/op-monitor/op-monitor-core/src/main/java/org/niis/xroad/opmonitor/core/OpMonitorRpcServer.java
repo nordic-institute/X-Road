@@ -53,9 +53,17 @@ public class OpMonitorRpcServer extends ManagedRpcServer {
                               RpcCredentialsConfigurer rpcCredentialsConfigurer,
                               RpcProperties rpcProperties) {
         super(services, rpcServerProperties, rpcCredentialsConfigurer, rpcServerProperties.allowedClientNames());
-        if (!rpcServerProperties.allowedClientNames().isEmpty() && !rpcProperties.useTls()) {
-            log.warn("{} is set but {} is false: the op-monitor RPC server runs without TLS and does not enforce the list",
-                    OpMonitorConfigKeys.RPC_ALLOWED_CLIENT_NAMES.key(), CommonRpcConfigKeys.USE_TLS.key());
+        if (!rpcProperties.useTls()) {
+            warnTlsOff(rpcServerProperties.allowedClientNames().isEmpty());
+        }
+    }
+
+    private static void warnTlsOff(boolean noAllowedClientNames) {
+        if (noAllowedClientNames) {
+            log.warn("{} is false: op-monitor RPC traffic is not encrypted", CommonRpcConfigKeys.USE_TLS.key());
+        } else {
+            log.warn("{} is false: op-monitor RPC traffic is not encrypted and the allowed client names set in {} are not enforced",
+                    CommonRpcConfigKeys.USE_TLS.key(), OpMonitorConfigKeys.RPC_ALLOWED_CLIENT_NAMES.key());
         }
     }
 
