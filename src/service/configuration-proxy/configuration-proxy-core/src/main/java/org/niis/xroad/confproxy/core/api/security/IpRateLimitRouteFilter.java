@@ -51,8 +51,6 @@ import static org.niis.xroad.common.api.throttle.IpRateLimiter.TOO_MANY_REQUESTS
 public class IpRateLimitRouteFilter {
     static final int FILTER_PRIORITY = SecurityHandlerPriorities.AUTHENTICATION + 50;
 
-    private static final String API_PATH_PREFIX = "/api/";
-
     private final IpThrottlingFilterConfig config;
     private final IpRateLimiter rateLimiter;
 
@@ -62,7 +60,7 @@ public class IpRateLimitRouteFilter {
     }
 
     void register(@Observes Filters filters) {
-        if (isLimiting()) {
+        if (config.isRateLimitEnabled() && rateLimiter.hasLimits()) {
             filters.register(this::handle, FILTER_PRIORITY);
         } else {
             log.info("API request rate limiting is disabled");
@@ -77,17 +75,12 @@ public class IpRateLimitRouteFilter {
         }
     }
 
-    private boolean isLimiting() {
-        boolean anyLimitOn = config.getRateLimitRequestsPerSecond() > 0 || config.getRateLimitRequestsPerMinute() > 0;
-        return config.isRateLimitEnabled() && anyLimitOn;
-    }
-
     private boolean isAllowed(RoutingContext context) {
         String path = context.normalizedPath();
-        if (path == null || !path.startsWith(API_PATH_PREFIX)) {
+        if (!path.startsWith(ApiKeyAuthenticationMechanism.API_PATH_PREFIX)) {
             return true;
         }
-        SocketAddress remoteAddress = context.request().remoteAddress();
+        SocketAddress remoteAddress = context.request().connection().remoteAddress();
         String host = remoteAddress == null ? null : remoteAddress.hostAddress();
         return host == null || rateLimiter.tryAcquire(host);
     }

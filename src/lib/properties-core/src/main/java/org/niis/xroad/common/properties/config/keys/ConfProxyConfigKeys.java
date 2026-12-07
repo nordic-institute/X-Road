@@ -40,6 +40,7 @@ import java.util.Map;
 import java.util.Set;
 
 import static org.niis.xroad.common.properties.EnvProperties.xroadHost;
+import static org.niis.xroad.common.properties.config.Validator.positiveInt;
 import static org.niis.xroad.common.properties.config.Validator.range;
 
 /**
@@ -148,12 +149,14 @@ public final class ConfProxyConfigKeys implements ConfigKeyProvider {
     public static final ConfigKey<Integer> RATE_LIMIT_CACHE_SIZE = ROOT
             .integer("rate-limit-cache-size")
             .withDefaultValue(10000)
+            .withValidator(positiveInt())
             .build();
 
     /** {@code xroad.configuration-proxy.rate-limit-expire-after-access-minutes}. */
     public static final ConfigKey<Integer> RATE_LIMIT_EXPIRE_AFTER_ACCESS_MINUTES = ROOT
             .integer("rate-limit-expire-after-access-minutes")
             .withDefaultValue(5)
+            .withValidator(positiveInt())
             .build();
 
     /** {@code xroad.configuration-proxy.tls.certificate-provisioning.issuance-role-name}. */

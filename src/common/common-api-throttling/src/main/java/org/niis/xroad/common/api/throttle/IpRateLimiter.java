@@ -30,6 +30,7 @@ import com.google.common.cache.CacheLoader;
 import com.google.common.cache.LoadingCache;
 import io.github.bucket4j.Bandwidth;
 import io.github.bucket4j.Bucket;
+import io.github.bucket4j.TimeMeter;
 import lombok.extern.slf4j.Slf4j;
 
 import java.time.Duration;
@@ -46,14 +47,27 @@ public class IpRateLimiter {
     public static final String TOO_MANY_REQUESTS_BODY = "{\"status\":429}";
 
     private final IpThrottlingFilterConfig config;
+    private final TimeMeter timeMeter;
     private final LoadingCache<String, Bucket> bucketCache;
 
     public IpRateLimiter(IpThrottlingFilterConfig config) {
+        this(config, TimeMeter.SYSTEM_MILLISECONDS);
+    }
+
+    IpRateLimiter(IpThrottlingFilterConfig config, TimeMeter timeMeter) {
         this.config = config;
+        this.timeMeter = timeMeter;
         bucketCache = CacheBuilder.newBuilder()
                 .maximumSize(config.getRateLimitCacheSize())
                 .expireAfterAccess(config.getRateLimitExpireAfterAccessMinutes(), TimeUnit.MINUTES)
                 .build(CacheLoader.from(this::createStandardBucket));
+    }
+
+    /**
+     * @return {@code true} if at least one of the requests-per-second and requests-per-minute limits is above 0
+     */
+    public boolean hasLimits() {
+        return config.getRateLimitRequestsPerSecond() > 0 || config.getRateLimitRequestsPerMinute() > 0;
     }
 
     /**
@@ -71,7 +85,7 @@ public class IpRateLimiter {
     }
 
     private Bucket createStandardBucket() {
-        var builder = Bucket.builder();
+        var builder = Bucket.builder().withCustomTimePrecision(timeMeter);
         if (config.getRateLimitRequestsPerSecond() > 0) {
             builder.addLimit(createBandwidth(config.getRateLimitRequestsPerSecond(), Duration.ofSeconds(1)));
         }

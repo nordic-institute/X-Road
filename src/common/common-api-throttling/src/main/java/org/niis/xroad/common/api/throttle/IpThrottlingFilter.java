@@ -25,7 +25,6 @@
  */
 package org.niis.xroad.common.api.throttle;
 
-import com.google.common.util.concurrent.UncheckedExecutionException;
 import jakarta.servlet.Filter;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -63,14 +62,7 @@ public class IpThrottlingFilter implements Filter {
             return;
         }
 
-        final boolean allowed;
-        try {
-            allowed = rateLimiter.tryAcquire(servletRequest.getRemoteAddr());
-        } catch (UncheckedExecutionException e) {
-            throw new ServletException("Rate limit failure", e);
-        }
-
-        if (allowed) {
+        if (rateLimiter.tryAcquire(servletRequest.getRemoteAddr())) {
             filterChain.doFilter(servletRequest, servletResponse);
         } else if (servletResponse instanceof HttpServletResponse httpResponse) {
             httpResponse.setContentType(TOO_MANY_REQUESTS_CONTENT_TYPE);
