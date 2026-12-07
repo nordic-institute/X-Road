@@ -87,7 +87,7 @@ The Security Server is officially supported on the following platforms:
 
 The software can be installed both on physical and virtualized hardware.
 
-This guide installs a Security Server with a local PostgreSQL database and a local secret store (OpenBao). A remote database and a remote secret store (package `xroad-secret-store-remote`) are not covered by this guide.
+This guide installs a Security Server with a local PostgreSQL database and a local secret store (OpenBao).
 
 Hardware security tokens (smartcard, USB token, Hardware Security Module) have not been tested on RHEL.
 
@@ -637,7 +637,7 @@ A standalone operational monitoring daemon runs on a host that is not the Securi
    sudo dnf install xroad-opmonitor xroad-database-local
    ```
 
-The installation creates the database `op-monitor` and its database roles in the local PostgreSQL server on 127.0.0.1 and writes the connection properties to `/etc/xroad/db.properties` (see [Annex A](#annex-a-security-server-default-database-properties)). A remote database is not covered by this guide.
+The installation creates the database `op-monitor` and its database roles in the local PostgreSQL server on 127.0.0.1 and writes the connection properties to `/etc/xroad/db.properties` (see [Annex A](#annex-a-security-server-default-database-properties)).
 
 The Security Server connects to the daemon on TCP port 2081 (**reference data: 1.8**). Open this port in firewalld on the host of the daemon, only for the address of the Security Server (see [2.3.1](#231-firewalld-and-selinux)):
 
