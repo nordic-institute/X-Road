@@ -300,6 +300,11 @@ public class E2eEnvSetup extends BaseComposeSetup
     }
 
     @Override
+    public boolean issuerProvisioningExposed() {
+        return true;
+    }
+
+    @Override
     public String securityServerAddress(String envName) {
         return "xrd-" + envName;
     }

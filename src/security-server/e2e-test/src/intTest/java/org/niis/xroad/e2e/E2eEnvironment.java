@@ -59,4 +59,11 @@ public interface E2eEnvironment {
     default Duration serverConfCachePeriod() {
         return Duration.ofSeconds(ServerConfConfigKeys.CACHE_PERIOD.convertedDefaultValue());
     }
+
+    /**
+     * Returns true when the test runner reaches the Issuer Service provisioning gRPC port in plaintext.
+     */
+    default boolean issuerProvisioningExposed() {
+        return false;
+    }
 }

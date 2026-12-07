@@ -108,6 +108,13 @@ public abstract class NativeHostEnvSetup extends BaseComposeSetup
      */
     protected abstract int proxyPort();
 
+    /**
+     * Returns true when the Central Server database hosts are configured, which only a Central Server cluster does.
+     */
+    protected boolean csCluster() {
+        return csDbLeaderProbe != null;
+    }
+
     @Override
     public void start() {
         log.info("Using pre-provisioned {} environment (ss0={}, ss1={}); bring-up is externally managed",
