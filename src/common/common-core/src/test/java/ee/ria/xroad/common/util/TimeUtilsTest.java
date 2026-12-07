@@ -26,56 +26,49 @@
 
 package ee.ria.xroad.common.util;
 
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
+import org.niis.xroad.test.FixedTimeUtilsClock;
 
-import java.time.Clock;
-import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
 
-import static org.junit.Assert.assertEquals;
+import static org.assertj.core.api.Assertions.assertThat;
 
-public class TimeUtilsTest {
-    private static final int EPOCH_SECONDS = 1696572342; // 2023-10-06T06:05:42 UTC
-
-    @Before
-    public void setClock() {
-        TimeUtils.setClock(Clock.fixed(Instant.ofEpochSecond(EPOCH_SECONDS, 123456789), ZoneOffset.UTC));
-    }
+@FixedTimeUtilsClock("2023-10-06T06:05:42.123456789Z")
+class TimeUtilsTest {
 
     @Test
-    public void offsetDateTimeNow() {
+    void offsetDateTimeNow() {
         final OffsetDateTime now = TimeUtils.offsetDateTimeNow();
 
-        assertEquals(123456000, now.getNano());
+        assertThat(now.getNano()).isEqualTo(123456000);
     }
 
     @Test
-    public void offsetDateTimeNowAtZone() {
+    void offsetDateTimeNowAtZone() {
         final ZoneId zone = ZoneOffset.UTC;
 
         final OffsetDateTime now = TimeUtils.offsetDateTimeNow(zone);
 
-        assertEquals(123456000, now.getNano());
+        assertThat(now.getNano()).isEqualTo(123456000);
     }
 
     @Test
-    public void localDateTimeNow() {
+    void localDateTimeNow() {
         final LocalDateTime now = TimeUtils.localDateTimeNow();
 
-        assertEquals(123456000, now.getNano());
+        assertThat(now.getNano()).isEqualTo(123456000);
     }
 
     @Test
-    public void zonedDateTimeNow() {
+    void zonedDateTimeNow() {
         final ZoneId zone = ZoneOffset.UTC;
 
         final ZonedDateTime now = TimeUtils.zonedDateTimeNow(zone);
 
-        assertEquals(123456000, now.getNano());
+        assertThat(now.getNano()).isEqualTo(123456000);
     }
 }

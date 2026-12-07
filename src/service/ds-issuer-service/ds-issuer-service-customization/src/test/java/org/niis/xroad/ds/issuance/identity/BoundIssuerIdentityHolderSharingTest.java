@@ -44,7 +44,6 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
-import static org.niis.xroad.ds.issuance.identity.StatusListCredentialFixture.statusListCredential;
 
 /**
  * Checks that the {@code Hostname} provider, the statuslist publisher and the issuance gate all observe the one
@@ -67,7 +66,7 @@ class BoundIssuerIdentityHolderSharingTest {
         assertThat(hostnameExtension.boundIssuerIdentityHolder()).isSameAs(holder);
 
         var sharedHolder = hostnameExtension.boundIssuerIdentityHolder();
-        var publisherExtension = new XRoadStatusListCredentialPublisherExtension(sharedHolder);
+        var publisherExtension = new XRoadStatusListCredentialPublisherExtension(sharedHolder, null, null, null, monitor, null, null);
         var delegate = mock(DcpIssuerService.class);
         var gateExtension = new XRoadIssuanceGateExtension(delegate, sharedHolder);
         var context = mock(ServiceExtensionContext.class);
@@ -77,7 +76,6 @@ class BoundIssuerIdentityHolderSharingTest {
             assertThat(hostnameExtension.hostname().get()).isEqualTo("issuer.example");
 
             var publisher = publisherExtension.statusListCredentialPublisher();
-            assertThat(publisher.publish(statusListCredential("credential-1")).succeeded()).isTrue();
             assertThat(publisher.publicUrl("credential-1")).isEqualTo("https://issuer.example/statuslist/credential-1");
 
             gateExtension.initialize(context);

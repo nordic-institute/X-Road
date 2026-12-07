@@ -90,8 +90,8 @@ import static org.mockito.Mockito.when;
 /**
  * Drives a credential through the EDC chain that answers a protocol request: the protocol token validator, the DCP
  * identity service, the credential validation service with the JWT verifier and the stock revocation check. Only the
- * peer-facing inputs are stubbed: the presentation request and the self-issued token. The credential is verified as a
- * standalone credential JWT.
+ * peer-facing inputs are stubbed: the presentation request and the self-issued token. The credential travels inside a
+ * presentation JWT addressed to the verifier.
  */
 class RevocationOutageVerdictCanaryTest {
 
@@ -301,7 +301,8 @@ class RevocationOutageVerdictCanaryTest {
                 .holder(HOLDER_DID)
                 .credential(credential)
                 .build();
-        return new VerifiablePresentationContainer(credentialJwt, CredentialFormat.VC1_0_JWT, presentation);
+        var rawVp = issuer.issuePresentation(credentialJwt, OWN_DID);
+        return new VerifiablePresentationContainer(rawVp, CredentialFormat.VC1_0_JWT, presentation);
     }
 
     private ServiceResult<ParticipantAgent> verify(ProtocolTokenValidatorImpl validator,

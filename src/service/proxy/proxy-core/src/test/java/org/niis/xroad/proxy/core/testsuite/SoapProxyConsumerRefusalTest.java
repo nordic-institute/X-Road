@@ -29,7 +29,6 @@ package org.niis.xroad.proxy.core.testsuite;
 import ee.ria.xroad.common.identifier.ClientId;
 import ee.ria.xroad.common.identifier.ServiceId;
 import ee.ria.xroad.common.message.SoapFault;
-import ee.ria.xroad.common.util.TimeUtils;
 
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
@@ -45,10 +44,8 @@ import org.niis.xroad.proxy.core.test.MessageTestCase;
 import org.niis.xroad.proxy.core.test.ProxyTestSuiteHelper;
 import org.niis.xroad.proxy.core.test.TestContext;
 import org.niis.xroad.proxy.core.test.TestSuiteGlobalConf;
+import org.niis.xroad.test.FixedTimeUtilsClock;
 
-import java.time.Clock;
-import java.time.Instant;
-import java.time.ZoneOffset;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -68,6 +65,7 @@ import static org.niis.xroad.common.core.exception.ErrorCode.LEGACY_CALL_REFUSED
  * consumer's own instance, and that a change of the global configuration applies to the next call. Kept out of
  * {@code testsuite.testcases} so that {@link org.niis.xroad.proxy.core.test.TestcaseLoader} does not scan it.
  */
+@FixedTimeUtilsClock("2020-01-01T00:00:00Z")
 class SoapProxyConsumerRefusalTest {
 
     private static final String LEGACY_CALL_REFUSED_FAULT = CLIENT_X + "." + LEGACY_CALL_REFUSED.code();
@@ -81,7 +79,6 @@ class SoapProxyConsumerRefusalTest {
 
     @BeforeAll
     static void beforeAll() {
-        TimeUtils.setClock(Clock.fixed(Instant.parse("2020-01-01T00:00:00Z"), ZoneOffset.UTC));
         PROPS.put("xroad.proxy.server.jetty-configuration-file", "src/test/serverproxy.xml");
         PROPS.put("xroad.proxy.client-proxy.jetty-configuration-file", "src/test/clientproxy.xml");
         PROPS.put("xroad.proxy.ssl-enabled", "true");

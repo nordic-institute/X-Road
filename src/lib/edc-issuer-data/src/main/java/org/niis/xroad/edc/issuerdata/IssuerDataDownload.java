@@ -31,6 +31,8 @@ import jakarta.annotation.Nonnull;
 import lombok.RequiredArgsConstructor;
 import okhttp3.Request;
 import okhttp3.Response;
+import okhttp3.ResponseBody;
+import org.eclipse.edc.http.client.ResponseBodies;
 import org.eclipse.edc.http.spi.EdcHttpClient;
 import org.eclipse.edc.spi.result.Result;
 
@@ -63,14 +65,28 @@ final class IssuerDataDownload {
      */
     @Nonnull
     Result<IssuerDataFetcher.Download> get(Request request, String subject) {
+        return get(request, subject, body -> Result.success(body.string()));
+    }
+
+    /**
+     * As {@link #get(Request, String)}, and a body of more than {@code maxBytes} is a final failure.
+     *
+     * @param maxBytes the most bytes of response body to accept
+     */
+    @Nonnull
+    Result<IssuerDataFetcher.Download> get(Request request, String subject, long maxBytes) {
+        return get(request, subject, body -> ResponseBodies.readUtf8(body, maxBytes));
+    }
+
+    private Result<IssuerDataFetcher.Download> get(Request request, String subject, BodyReader reader) {
         try (var response = httpClient.execute(request)) {
-            return readBody(subject, response);
+            return readBody(subject, response, reader);
         } catch (IOException | RuntimeException e) {
             return Result.retryableFailure("Failed to download %s: %s".formatted(subject, e.getMessage()));
         }
     }
 
-    private static Result<IssuerDataFetcher.Download> readBody(String subject, Response response) {
+    private static Result<IssuerDataFetcher.Download> readBody(String subject, Response response, BodyReader reader) {
         if (!response.isSuccessful()) {
             var message = "Failed to download %s: HTTP %d".formatted(subject, response.code());
             return isRefusal(response.code())
@@ -78,8 +94,11 @@ final class IssuerDataDownload {
                     : Result.retryableFailure(message);
         }
         try {
-            var payload = response.body().string();
-            return Result.success(new IssuerDataFetcher.Download(payload,
+            var payload = reader.read(response.body());
+            if (payload.failed()) {
+                return Result.failure("Failed to download %s: %s".formatted(subject, payload.getFailureDetail()));
+            }
+            return Result.success(new IssuerDataFetcher.Download(payload.getContent(),
                     Instant.ofEpochMilli(response.sentRequestAtMillis())));
         } catch (IOException e) {
             return Result.retryableFailure("Failed to read the response while downloading %s: %s"
@@ -89,5 +108,10 @@ final class IssuerDataDownload {
 
     private static boolean isRefusal(int status) {
         return status >= HTTP_BAD_REQUEST && status < HTTP_INTERNAL_ERROR && !REFUSAL_STATUS_CODES_EXCEPTIONS.contains(status);
+    }
+
+    @FunctionalInterface
+    private interface BodyReader {
+        Result<String> read(ResponseBody body) throws IOException;
     }
 }

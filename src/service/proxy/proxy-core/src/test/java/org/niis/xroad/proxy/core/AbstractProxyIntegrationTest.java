@@ -27,7 +27,6 @@ package org.niis.xroad.proxy.core;
 
 import ee.ria.xroad.common.TestPortUtils;
 import ee.ria.xroad.common.identifier.ServiceId;
-import ee.ria.xroad.common.util.TimeUtils;
 
 import lombok.Getter;
 import lombok.SneakyThrows;
@@ -101,6 +100,7 @@ import org.niis.xroad.proxy.core.util.IdentifierValidationService;
 import org.niis.xroad.proxy.core.util.OpMonitoringDataHelper;
 import org.niis.xroad.serverconf.impl.ownserver.OwnSecurityServerResolver;
 import org.niis.xroad.serverconf.impl.ownserver.ServerConfProviderIdentitySource;
+import org.niis.xroad.test.FixedTimeUtilsClock;
 import org.niis.xroad.test.globalconf.TestGlobalConf;
 import org.niis.xroad.test.globalconf.TestGlobalConfWrapper;
 import org.niis.xroad.test.keyconf.TestKeyConf;
@@ -111,9 +111,6 @@ import javax.net.ssl.SSLSession;
 
 import java.net.URI;
 import java.security.cert.X509Certificate;
-import java.time.Clock;
-import java.time.Instant;
-import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -127,9 +124,8 @@ import static org.mockito.Mockito.reset;
 /**
  * Base class for proxy integration tests.
  */
+@FixedTimeUtilsClock("2020-01-01T00:00:00Z")
 public abstract class AbstractProxyIntegrationTest {
-    private static final Instant CLOCK_FIXED_INSTANT = Instant.parse("2020-01-01T00:00:00Z");
-
     protected static ClientProxy clientProxy;
     protected static ServerProxy serverProxy;
 
@@ -175,8 +171,6 @@ public abstract class AbstractProxyIntegrationTest {
 
     @BeforeAll
     public static void beforeAll() throws Exception {
-        TimeUtils.setClock(Clock.fixed(CLOCK_FIXED_INSTANT, ZoneOffset.UTC));
-
         org.apache.xml.security.Init.init();
 
         startProxies();

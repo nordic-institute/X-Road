@@ -59,7 +59,7 @@ import static org.niis.xroad.test.apitest.core.junit.Step.then;
 @SuppressWarnings("checkstyle:magicnumber")
 class SsProxyMessageFlowTest extends E2eTest {
 
-    private static final String GET_RANDOM_RESPONSE_PATTERN = "(?s).*<.*getRandomResponse.*>.+</.*getRandomResponse.*>.*";
+    static final String GET_RANDOM_RESPONSE_PATTERN = "(?s).*<.*getRandomResponse.*>.+</.*getRandomResponse.*>.*";
 
     private static final String SOAP_REQUEST_FROM_TEST_CLIENT = """
             <soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/"

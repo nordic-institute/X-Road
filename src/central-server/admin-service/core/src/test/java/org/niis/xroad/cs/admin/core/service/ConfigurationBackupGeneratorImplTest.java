@@ -26,7 +26,6 @@
 package org.niis.xroad.cs.admin.core.service;
 
 import ee.ria.xroad.common.util.EncoderUtils;
-import ee.ria.xroad.common.util.TimeUtils;
 import ee.ria.xroad.common.util.process.ExternalProcessRunner;
 
 import org.junit.jupiter.api.Test;
@@ -42,10 +41,9 @@ import org.niis.xroad.cs.admin.api.service.BackupService;
 import org.niis.xroad.cs.admin.api.service.SystemParameterService;
 import org.niis.xroad.cs.admin.core.repository.BackupRepository;
 import org.niis.xroad.restapi.config.audit.AuditDataHelper;
+import org.niis.xroad.test.FixedTimeUtilsClock;
 
 import java.nio.file.Path;
-import java.time.Clock;
-import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
@@ -59,13 +57,13 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
+@FixedTimeUtilsClock("2025-05-15T01:02:03Z")
 class ConfigurationBackupGeneratorImplTest {
 
     private static final String INSTANCE_ID = "DEV";
     private static final String HA_NODE_NAME = "node-1";
     private static final String BACKUP_SCRIPT_PATH = "/var/backup-script.sh";
     private static final String BACKUP_DIR = "/var/lib/xroad/backup/";
-    private static final Instant BACKUP_TIMESTAMP = Instant.parse("2025-05-15T01:02:03Z");
     private static final String BACKUP_FILE_NAME = "conf_backup_20250515-010203.gpg";
     private static final String BACKUP_FILE_PATH = BACKUP_DIR + BACKUP_FILE_NAME;
 
@@ -85,8 +83,6 @@ class ConfigurationBackupGeneratorImplTest {
 
     @Test
     void generateBackup() throws Exception {
-        TimeUtils.setClock(Clock.fixed(BACKUP_TIMESTAMP, ZoneOffset.UTC));
-
         var haConfigStatus = new HAConfigStatus(null, false);
         var generator = new ConfigurationBackupGeneratorImpl(
                 systemParameterService, haConfigStatus, BACKUP_SCRIPT_PATH,
@@ -118,8 +114,6 @@ class ConfigurationBackupGeneratorImplTest {
 
     @Test
     void generateBackupHaConfigured() throws Exception {
-        TimeUtils.setClock(Clock.fixed(BACKUP_TIMESTAMP, ZoneOffset.UTC));
-
         var haConfigStatus = new HAConfigStatus(HA_NODE_NAME, true);
         var generator = new ConfigurationBackupGeneratorImpl(
                 systemParameterService, haConfigStatus, BACKUP_SCRIPT_PATH,
@@ -148,8 +142,6 @@ class ConfigurationBackupGeneratorImplTest {
 
     @Test
     void generateBackupUsesVersionedFileName() throws Exception {
-        TimeUtils.setClock(Clock.fixed(BACKUP_TIMESTAMP, ZoneOffset.UTC));
-
         var haConfigStatus = new HAConfigStatus(null, false);
         var generator = new ConfigurationBackupGeneratorImpl(
                 systemParameterService, haConfigStatus, BACKUP_SCRIPT_PATH,
@@ -173,8 +165,6 @@ class ConfigurationBackupGeneratorImplTest {
 
     @Test
     void generateBackupThrowsWhenBackupFileMissing() throws Exception {
-        TimeUtils.setClock(Clock.fixed(BACKUP_TIMESTAMP, ZoneOffset.UTC));
-
         var haConfigStatus = new HAConfigStatus(null, false);
         var generator = new ConfigurationBackupGeneratorImpl(
                 systemParameterService, haConfigStatus, BACKUP_SCRIPT_PATH,

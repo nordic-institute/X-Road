@@ -39,6 +39,11 @@ central_server_chart_repo: ""
 central_server_chart: "{{ playbook_dir }}/../../../deployment/central-server/k8s/charts/central-server"
 central_server_chart_version: ""
 
+# The revocation e2e scenario (SsCredentialRevocationTest) revokes a credential through the Issuer
+# Service's gRPC provisioning port directly; the test runner needs that port reachable and the
+# listener bound to every interface.
+central_server_issuer_provisioning_exposed: true
+
 e2e_fixtures_chart_repo: ""
 e2e_fixtures_chart: "{{ playbook_dir }}/../charts/e2e-fixtures"
 e2e_fixtures_chart_version: ""
@@ -110,6 +115,11 @@ security_server_instances:
 # override (compose.ss-opmonitor.e2e.yaml).
 op_monitor_records_available_offset_seconds: "1"
 
+# SsCredentialRevocationTest revokes a credential and polls for the provider to refuse it; EDC's
+# own revocation-cache default (900000 ms) would make the test wait, matching compose.e2e.ds.yaml's
+# EDC_IAM_CREDENTIAL_REVOCATION_CACHE_VALIDITY=1 override on the same variable.
+ds_control_plane_revocation_cache_validity: "1"
+
 # Compose parity (compose.e2e.yaml, compose.ss-msglog.e2e.yaml):
 # the proxy batches timestamping on a ~60s cadence by default, and LogArchiver only picks up
 # records that already have a timestamp record — so triggering an archive right after the
@@ -169,3 +179,5 @@ port_forwards:
   # registration request against the CS and provisions its own sign certificate through the CA.
   - {name: cs-ui-api, namespace: cs, resource: svc/central-server, ports: "4002:4000"}
   - {name: cs-testca, namespace: cs, resource: svc/testca, ports: "8888:8888"}
+  # Issuer Service gRPC provisioning port — SsCredentialRevocationTest's direct revoke call.
+  - {name: cs-issuer-provisioning, namespace: cs, resource: svc/central-server, ports: "5460:5460"}
