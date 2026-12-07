@@ -38,6 +38,7 @@ import org.niis.xroad.securityserver.restapi.util.MailNotificationHelper;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
+import java.util.Set;
 
 import static java.util.Objects.requireNonNullElse;
 
@@ -81,6 +82,21 @@ class SecurityServerConnectorTlsAcmeHostContext implements ConnectorTlsAcmeHostC
         } catch (XrdRuntimeException e) {
             throw new IllegalArgumentException(e.getMessage(), e);
         }
+    }
+
+    /**
+     * @return the canonical address this Security Server is registered with in global configuration as the only
+     *     required name, or an empty set when it has none
+     * @throws XrdRuntimeException if the registered address is not valid as a host
+     */
+    @Override
+    public Set<String> getRequiredHostnames() {
+        return identityHubHostResolver.resolveRegisteredHost().map(Set::of).orElse(Set.of());
+    }
+
+    @Override
+    public boolean isCoverageReissueEnabled() {
+        return true;
     }
 
     @Override

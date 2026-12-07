@@ -41,6 +41,8 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.niis.xroad.common.acme.spring.scheduling.CertificateRenewalScheduler;
+import org.niis.xroad.common.vault.DsTlsEnrollmentMethod;
+import org.niis.xroad.common.vault.DsTlsEnrollmentStatus;
 import org.niis.xroad.globalconf.GlobalConfProvider;
 import org.niis.xroad.globalconf.model.ApprovedConnectorTlsCAInfo;
 import org.niis.xroad.restapi.dstls.DsTlsCertificateStatus;
@@ -57,6 +59,7 @@ import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.Date;
 import java.util.List;
+import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -205,14 +208,15 @@ class ConnectorTlsAcmeCertificateRenewalWorkerTest {
     }
 
     @Test
-    void executeShouldRenewFromTheIssuingCaCopyingSubjectAndFirstSan() throws Exception {
+    void executeShouldRenewFromTheIssuingCaCopyingSubjectAndRenewingForTheRequiredName() throws Exception {
         KeyPair caKeyPair = generateRsaKeyPair();
         X509Certificate caCert = selfSignedCertificate(caKeyPair, "CN=" + CA_NAME);
         ApprovedConnectorTlsCAInfo caInfo = connectorTlsCaInfo(caCert, CA_NAME, CA_URL);
 
         String subjectDn = "CN=" + HOSTNAME + ",OU=Dataspace,O=Example Org,C=US";
         X509Certificate currentCertificate = certificateSignedBy(caKeyPair, "CN=" + CA_NAME, subjectDn,
-                generateRsaKeyPair(), HOSTNAME, "extra.example.org");
+                generateRsaKeyPair(), "extra.example.org", HOSTNAME);
+        when(hostContext.getRequiredHostnames()).thenReturn(Set.of(HOSTNAME));
 
         when(connectorTlsCertificateService.getStatus()).thenReturn(new DsTlsCertificateStatus(true, currentCertificate));
         when(hostContext.getConnectorTlsCertificationAuthorities()).thenReturn(List.of(caInfo));
@@ -457,6 +461,96 @@ class ConnectorTlsAcmeCertificateRenewalWorkerTest {
         verify(connectorTlsCertificateService, never()).recordAcmeOutcome(any());
         verify(scheduler).success();
         verify(scheduler, never()).failure();
+    }
+
+    @Test
+    void executeShouldReissueAnUncoveredAcmeCertificateAtOnceWithoutReplacesAndThenOrderNothing() throws Exception {
+        String registeredHost = "new.example.org";
+        KeyPair caKeyPair = generateRsaKeyPair();
+        X509Certificate caCert = selfSignedCertificate(caKeyPair, "CN=" + CA_NAME);
+        ApprovedConnectorTlsCAInfo caInfo = connectorTlsCaInfo(caCert, CA_NAME, CA_URL);
+        X509Certificate uncoveredCertificate = certificateSignedBy(caKeyPair, "CN=" + CA_NAME, "CN=" + HOSTNAME,
+                generateRsaKeyPair(), HOSTNAME);
+        X509Certificate reissuedCertificate = certificateSignedBy(caKeyPair, "CN=" + CA_NAME, "CN=" + registeredHost,
+                generateRsaKeyPair(), registeredHost);
+
+        when(connectorTlsCertificateService.getStatus()).thenReturn(new DsTlsCertificateStatus(true, uncoveredCertificate),
+                new DsTlsCertificateStatus(true, reissuedCertificate));
+        when(connectorTlsCertificateService.getEnrollmentStatus())
+                .thenReturn(new DsTlsEnrollmentStatus(DsTlsEnrollmentMethod.ACME, null, null));
+        when(hostContext.isCoverageReissueEnabled()).thenReturn(true);
+        when(hostContext.getRequiredHostnames()).thenReturn(Set.of(registeredHost));
+        when(hostContext.getConnectorTlsCertificationAuthorities()).thenReturn(List.of(caInfo));
+        Instant nextRenewal = Instant.now().plus(60, ChronoUnit.DAYS);
+        when(connectorTlsAcmeService.getNextRenewalTime(eq(caInfo), eq(reissuedCertificate))).thenReturn(nextRenewal);
+        when(connectorTlsAcmeService.enroll(eq(caInfo), eq(registeredHost), any())).thenReturn(List.of(reissuedCertificate));
+
+        worker.execute(scheduler);
+
+        ArgumentCaptor<byte[]> certRequestCaptor = ArgumentCaptor.forClass(byte[].class);
+        verify(connectorTlsAcmeService).enroll(eq(caInfo), eq(registeredHost), certRequestCaptor.capture());
+        verify(connectorTlsAcmeService, never()).renew(any(), any(), any(), any());
+        verify(connectorTlsAcmeService, never()).getNextRenewalTime(eq(caInfo), eq(uncoveredCertificate));
+        PKCS10CertificationRequest csr = new PKCS10CertificationRequest(certRequestCaptor.getValue());
+        assertThat(csr.getSubject().toString()).isEqualTo("CN=" + registeredHost);
+        verify(connectorTlsCertificateService).storeRenewedCertificate(eq(uncoveredCertificate), any(),
+                eq(new X509Certificate[]{reissuedCertificate}), eq(nextRenewal));
+        verify(hostContext).notifyEnrollmentSuccess(registeredHost, true);
+        verify(scheduler).success();
+
+        worker.execute(scheduler);
+
+        verify(connectorTlsAcmeService, times(1)).enroll(any(), any(), any());
+        verify(connectorTlsAcmeService, never()).renew(any(), any(), any(), any());
+        verify(connectorTlsCertificateService, times(1)).storeRenewedCertificate(any(), any(), any(), any());
+        verify(scheduler, times(2)).success();
+        verify(scheduler, never()).failure();
+    }
+
+    @Test
+    void executeShouldNotReissueAnUncoveredManualCertificate() throws Exception {
+        KeyPair caKeyPair = generateRsaKeyPair();
+        X509Certificate caCert = selfSignedCertificate(caKeyPair, "CN=" + CA_NAME);
+        ApprovedConnectorTlsCAInfo caInfo = connectorTlsCaInfo(caCert, CA_NAME, CA_URL);
+        X509Certificate currentCertificate = certificateSignedBy(caKeyPair, "CN=" + CA_NAME, "CN=" + HOSTNAME,
+                generateRsaKeyPair(), HOSTNAME);
+
+        when(connectorTlsCertificateService.getStatus()).thenReturn(new DsTlsCertificateStatus(true, currentCertificate));
+        when(connectorTlsCertificateService.getEnrollmentStatus())
+                .thenReturn(new DsTlsEnrollmentStatus(DsTlsEnrollmentMethod.MANUAL, null, null));
+        when(hostContext.isCoverageReissueEnabled()).thenReturn(true);
+        when(hostContext.getRequiredHostnames()).thenReturn(Set.of("new.example.org"));
+        when(hostContext.getConnectorTlsCertificationAuthorities()).thenReturn(List.of(caInfo));
+        when(connectorTlsAcmeService.getNextRenewalTime(eq(caInfo), eq(currentCertificate)))
+                .thenReturn(Instant.now().plus(60, ChronoUnit.DAYS));
+
+        worker.execute(scheduler);
+
+        verify(connectorTlsAcmeService, never()).enroll(any(), any(), any());
+        verify(connectorTlsAcmeService, never()).renew(any(), any(), any(), any());
+        verify(connectorTlsCertificateService, never()).storeRenewedCertificate(any(), any(), any(), any());
+        verify(scheduler).success();
+    }
+
+    @Test
+    void executeShouldNotReissueAnUncoveredCertificateWhenTheHostContextDoesNotOptIn() throws Exception {
+        KeyPair caKeyPair = generateRsaKeyPair();
+        X509Certificate caCert = selfSignedCertificate(caKeyPair, "CN=" + CA_NAME);
+        ApprovedConnectorTlsCAInfo caInfo = connectorTlsCaInfo(caCert, CA_NAME, CA_URL);
+        X509Certificate currentCertificate = certificateSignedBy(caKeyPair, "CN=" + CA_NAME, "CN=" + HOSTNAME,
+                generateRsaKeyPair(), HOSTNAME);
+
+        when(connectorTlsCertificateService.getStatus()).thenReturn(new DsTlsCertificateStatus(true, currentCertificate));
+        when(hostContext.getConnectorTlsCertificationAuthorities()).thenReturn(List.of(caInfo));
+        when(connectorTlsAcmeService.getNextRenewalTime(eq(caInfo), eq(currentCertificate)))
+                .thenReturn(Instant.now().plus(60, ChronoUnit.DAYS));
+
+        worker.execute(scheduler);
+
+        verify(connectorTlsAcmeService, never()).enroll(any(), any(), any());
+        verify(connectorTlsAcmeService, never()).renew(any(), any(), any(), any());
+        verify(connectorTlsCertificateService, never()).getEnrollmentStatus();
+        verify(scheduler).success();
     }
 
     private static ApprovedConnectorTlsCAInfo connectorTlsCaInfo(X509Certificate caCert, String name, String acmeServerDirectoryUrl) {

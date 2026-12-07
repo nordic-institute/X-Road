@@ -28,6 +28,7 @@ package org.niis.xroad.common.acme.spring.connectortls;
 import org.niis.xroad.globalconf.model.ApprovedConnectorTlsCAInfo;
 
 import java.util.List;
+import java.util.Set;
 
 /**
  * Every product-specific concern the shared DS TLS ACME enrollment/renewal worker depends on, so that the
@@ -62,6 +63,22 @@ public interface ConnectorTlsAcmeHostContext {
      *     database table for the Central Server).
      */
     List<ApprovedConnectorTlsCAInfo> getConnectorTlsCertificationAuthorities();
+
+    /**
+     * @return the canonical host names the DS TLS certificate must cover; empty when the product does not
+     *     define any. May throw if the underlying configuration is present but malformed.
+     */
+    default Set<String> getRequiredHostnames() {
+        return Set.of();
+    }
+
+    /**
+     * @return whether the shared worker reissues an ACME-issued certificate at once when it does not cover
+     *     {@link #getRequiredHostnames()}, even when renewal is not due. Defaults to {@code false}.
+     */
+    default boolean isCoverageReissueEnabled() {
+        return false;
+    }
 
     /**
      * @return the raw, possibly-unparseable configuration value {@link #getPublicHostname()} resolves from,

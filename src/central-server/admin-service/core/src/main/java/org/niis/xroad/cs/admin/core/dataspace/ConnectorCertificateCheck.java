@@ -32,7 +32,6 @@ import lombok.RequiredArgsConstructor;
 import org.niis.xroad.restapi.service.DsTlsCertificateService;
 import org.springframework.stereotype.Component;
 
-import java.security.cert.CertificateParsingException;
 import java.security.cert.X509Certificate;
 
 /**
@@ -44,47 +43,10 @@ import java.security.cert.X509Certificate;
 @RequiredArgsConstructor
 public class ConnectorCertificateCheck {
 
-    /** Fewest labels a wildcard name may have: {@code *} plus at least two more, so {@code *.org} never matches. */
-    private static final int MIN_WILDCARD_LABELS = 3;
-
     private final DsTlsCertificateService dsTlsCertificateService;
 
     public boolean isReadyFor(String host) {
         X509Certificate certificate = dsTlsCertificateService.getStatus().certificate();
-        return certificate != null && CertUtils.isValid(certificate) && hasDnsSubjectAlternativeName(certificate, host);
-    }
-
-    private static boolean hasDnsSubjectAlternativeName(X509Certificate certificate, String host) {
-        try {
-            return CertUtils.getDnsSubjectAlternativeNames(certificate).stream()
-                    .anyMatch(san -> matchesHost(san, host));
-        } catch (CertificateParsingException _) {
-            return false;
-        }
-    }
-
-    /**
-     * Whether a DNS subject alternative name covers the given host: either an exact, case-insensitive match, or a
-     * wildcard name per RFC 6125, section 6.4.3, restricted to the common safe form — the whole leftmost label is
-     * {@code *}, and at least two labels follow it.
-     */
-    private static boolean matchesHost(String subjectAlternativeName, String host) {
-        if (subjectAlternativeName.equalsIgnoreCase(host)) {
-            return true;
-        }
-        String[] sanLabels = subjectAlternativeName.split("\\.", -1);
-        if (sanLabels.length < MIN_WILDCARD_LABELS || !"*".equals(sanLabels[0])) {
-            return false;
-        }
-        String[] hostLabels = host.split("\\.", -1);
-        if (hostLabels.length != sanLabels.length) {
-            return false;
-        }
-        for (int i = 1; i < sanLabels.length; i++) {
-            if (!sanLabels[i].equalsIgnoreCase(hostLabels[i])) {
-                return false;
-            }
-        }
-        return true;
+        return certificate != null && CertUtils.isValid(certificate) && CertUtils.coversHostName(certificate, host);
     }
 }

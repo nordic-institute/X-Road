@@ -33,6 +33,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.niis.xroad.common.acme.spring.scheduling.AcmeRenewalWorker;
 import org.niis.xroad.common.acme.spring.scheduling.CertificateRenewalScheduler;
 import org.niis.xroad.common.core.exception.XrdRuntimeException;
+import org.niis.xroad.common.vault.DsTlsEnrollmentMethod;
 import org.niis.xroad.globalconf.GlobalConfProvider;
 import org.niis.xroad.globalconf.model.ApprovedConnectorTlsCAInfo;
 import org.niis.xroad.restapi.dstls.DsTlsCsrBuilder;
@@ -62,9 +63,12 @@ import static org.apache.commons.lang3.StringUtils.isBlank;
  * <p>
  * Each cycle: read the stored certificate (none stored — skip, nothing to renew); resolve its issuing CA among
  * {@link ConnectorTlsAcmeHostContext#getConnectorTlsCertificationAuthorities()} by matching the certificate against each
- * candidate's chain (no match, or a match with no ACME server — skip); when due (ARI-aware, unchanged), renew
- * from that CA with a fresh key pair, the certificate's own subject and its first DNS Subject Alternative Name
- * (falling back to the product's public hostname when the certificate carries none). A skip never writes
+ * candidate's chain (no match, or a match with no ACME server — skip); when the host context opts in, the
+ * certificate's recorded enrolment method is ACME and it does not cover every required host name, order a new
+ * certificate at once for the required names, without ARI {@code replaces}; otherwise, when due (ARI-aware),
+ * renew from that CA with a fresh key pair, the certificate's own subject and the first required host name
+ * (falling back to its first DNS Subject Alternative Name, then to the product's public hostname, when the
+ * product defines no required names). A certificate recorded as manual is never replaced for coverage. A skip never writes
  * bookkeeping, so a last error recorded by a failed administrator-triggered order (see the shared DS TLS
  * certificate service) survives untouched until a real renewal outcome overwrites it.
  */
@@ -118,6 +122,10 @@ public class ConnectorTlsAcmeCertificateRenewalWorker implements AcmeRenewalWork
         }
 
         try {
+            if (requiresReissue(currentCertificate)) {
+                reissue(issuingCa, currentCertificate);
+                return true;
+            }
             if (Instant.now().isBefore(connectorTlsAcmeService.getNextRenewalTime(issuingCa, currentCertificate))) {
                 log.debug("DS TLS certificate is not yet due for renewal");
                 return true;
@@ -134,14 +142,32 @@ public class ConnectorTlsAcmeCertificateRenewalWorker implements AcmeRenewalWork
         }
     }
 
+    private boolean requiresReissue(X509Certificate currentCertificate) {
+        return hostContext.isCoverageReissueEnabled()
+                && hostContext.getRequiredHostnames().stream()
+                        .anyMatch(name -> !CertUtils.coversHostName(currentCertificate, name))
+                && connectorTlsCertificateService.getEnrollmentStatus().method() == DsTlsEnrollmentMethod.ACME;
+    }
+
     private void renew(ApprovedConnectorTlsCAInfo caInfo, X509Certificate currentCertificate) {
-        String subjectAltName = resolveSubjectAltName(currentCertificate);
-        String subject = currentCertificate.getSubjectX500Principal().getName();
+        String name = hostContext.getRequiredHostnames().stream().findFirst()
+                .orElseGet(() -> resolveSubjectAltName(currentCertificate));
+        orderAndStore(caInfo, currentCertificate, currentCertificate.getSubjectX500Principal().getName(), name, true);
+    }
 
+    private void reissue(ApprovedConnectorTlsCAInfo caInfo, X509Certificate currentCertificate) {
+        String name = hostContext.getRequiredHostnames().iterator().next();
+        orderAndStore(caInfo, currentCertificate, "CN=" + name, name, false);
+    }
+
+    private void orderAndStore(ApprovedConnectorTlsCAInfo caInfo, X509Certificate currentCertificate, String subject,
+                               String name, boolean replacesCurrent) {
         KeyPair keyPair = new RsaKeyManager(DS_TLS_KEY_LENGTH).generateKeyPair();
-        byte[] certRequest = DsTlsCsrBuilder.buildDer(keyPair.getPrivate(), keyPair.getPublic(), subject, subjectAltName);
+        byte[] certRequest = DsTlsCsrBuilder.buildDer(keyPair.getPrivate(), keyPair.getPublic(), subject, name);
 
-        List<X509Certificate> chain = connectorTlsAcmeService.renew(caInfo, subjectAltName, currentCertificate, certRequest);
+        List<X509Certificate> chain = replacesCurrent
+                ? connectorTlsAcmeService.renew(caInfo, name, currentCertificate, certRequest)
+                : connectorTlsAcmeService.enroll(caInfo, name, certRequest);
         if (chain == null || chain.isEmpty()) {
             throw new IllegalStateException("The ACME server returned no certificate");
         }
@@ -156,7 +182,7 @@ public class ConnectorTlsAcmeCertificateRenewalWorker implements AcmeRenewalWork
             return;
         }
 
-        hostContext.notifyEnrollmentSuccess(subjectAltName, true);
+        hostContext.notifyEnrollmentSuccess(name, true);
         log.info("DS TLS certificate successfully renewed via ACME from '{}'", caInfo.getName());
     }
 

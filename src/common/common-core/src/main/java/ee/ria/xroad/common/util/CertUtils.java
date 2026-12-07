@@ -31,6 +31,7 @@ import ee.ria.xroad.common.crypto.identifier.SignAlgorithm;
 
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ArrayUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.bouncycastle.asn1.ASN1Encodable;
 import org.bouncycastle.asn1.ASN1ObjectIdentifier;
 import org.bouncycastle.asn1.ASN1Primitive;
@@ -98,6 +99,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.Collection;
 import java.util.Date;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 
 import static ee.ria.xroad.common.crypto.identifier.SignAlgorithm.SHA256_WITH_RSA;
@@ -122,6 +124,9 @@ public final class CertUtils {
 
     /** {@code GeneralName} tag for a DNS subject alternative name entry (RFC 5280). */
     private static final int GENERAL_NAME_DNS = 2;
+
+    /** Fewest labels a wildcard name may have: {@code *} plus at least two more, so {@code *.org} never matches. */
+    private static final int MIN_WILDCARD_LABELS = 3;
 
     private static final List<String> FIELD_NAMES = List.of(
             "othername", "email", "DNS", "x400", "DirName", "ediPartyName",
@@ -229,6 +234,50 @@ public final class CertUtils {
                 .filter(String.class::isInstance)
                 .map(String.class::cast)
                 .toList();
+    }
+
+    /**
+     * Whether a DNS subject alternative name of the certificate covers the given host. Both sides are compared in
+     * canonical form (lower case, no trailing dot). A name covers the host on an exact match, or as a wildcard per
+     * RFC 6125, section 6.4.3, restricted to the common safe form: the whole leftmost label is {@code *}, and at
+     * least two labels follow it.
+     *
+     * @param cert certificate whose DNS subject alternative names are checked
+     * @param host host name that must be covered
+     * @return {@code true} if a name covers the host; {@code false} if none does or the names cannot be parsed
+     */
+    public static boolean coversHostName(X509Certificate cert, String host) {
+        String canonicalHost = canonicalHostName(host);
+        try {
+            return getDnsSubjectAlternativeNames(cert).stream()
+                    .anyMatch(san -> nameMatchesHost(canonicalHostName(san), canonicalHost));
+        } catch (CertificateParsingException _) {
+            return false;
+        }
+    }
+
+    private static String canonicalHostName(String name) {
+        return StringUtils.removeEnd(name.toLowerCase(Locale.ROOT), ".");
+    }
+
+    private static boolean nameMatchesHost(String name, String host) {
+        if (name.equals(host)) {
+            return true;
+        }
+        String[] nameLabels = name.split("\\.", -1);
+        if (nameLabels.length < MIN_WILDCARD_LABELS || !"*".equals(nameLabels[0])) {
+            return false;
+        }
+        String[] hostLabels = host.split("\\.", -1);
+        if (hostLabels.length != nameLabels.length) {
+            return false;
+        }
+        for (int i = 1; i < nameLabels.length; i++) {
+            if (!nameLabels[i].equals(hostLabels[i])) {
+                return false;
+            }
+        }
+        return true;
     }
 
     public static String getSubjectAlternativeNameFromCsr(byte[] certRequest) throws IOException {

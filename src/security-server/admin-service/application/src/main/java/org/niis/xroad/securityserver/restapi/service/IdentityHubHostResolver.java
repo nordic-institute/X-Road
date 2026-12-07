@@ -94,9 +94,23 @@ public class IdentityHubHostResolver {
     private Optional<String> resolve(Supplier<OwnAddress> ownAddress) {
         var url = adminServiceProperties.getDataspace().getIdentityHubUrl();
         if (isBlank(url)) {
-            return ownAddress.get().registeredAddress().map(IdentityHubHostResolver::canonicalRegisteredAddress);
+            return registeredHost(ownAddress.get());
         }
         return Optional.of(DidAuthority.canonicalHost(hostOf(url)));
+    }
+
+    /**
+     * @return the canonical form of the address this server is registered with in global configuration, or empty
+     *         when it has none, whatever the identity-hub URL setting is
+     * @throws XrdRuntimeException with {@code VALIDATION_ERROR} if the registered address is not valid as in
+     *         {@link DidAuthority#canonicalHost}, or contains a non-ASCII character
+     */
+    public Optional<String> resolveRegisteredHost() {
+        return registeredHost(ownSecurityServerResolver.address());
+    }
+
+    private static Optional<String> registeredHost(OwnAddress ownAddress) {
+        return ownAddress.registeredAddress().map(IdentityHubHostResolver::canonicalRegisteredAddress);
     }
 
     private static String canonicalRegisteredAddress(String address) {
