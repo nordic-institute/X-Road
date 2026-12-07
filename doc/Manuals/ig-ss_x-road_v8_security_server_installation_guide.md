@@ -22,7 +22,7 @@ Doc. ID: IG-SS-8
 | 27.11.2026 | 1.8     | One memory figure (5 GiB), dataspace units in the post-installation check, registered address rule | Andres Rosenthal  |
 | 01.12.2026 | 1.9     | Added the installer script port keys and the fixed-after-binding port rule                         | Justas Samuolis   |
 | 03.12.2026 | 1.10    | Add system DID registration request                                                                | Petteri Kivimäki  |
-| 07.12.2026 | 1.11    | Corrected requirements and installation steps, added the remote database installation              | Stefan Cvetkovski |
+| 07.12.2026 | 1.11    | Updated requirements and installation steps                                                        | Stefan Cvetkovski |
 
 ## License
 
@@ -449,7 +449,7 @@ Prerequisites:
 
 * The remote server runs PostgreSQL 15 or later. The installation stops with the message "PostgreSQL version N is not supported. Minimum required version is 15." for an older version.
 * The remote server accepts connections from the Security Server on the address and port that you give at the installation prompt, and the firewall of the database host allows them (default port 5432).
-* A database administrator role of the remote server, called the *master user* in this section. It is `postgres` by default. The installer uses it to create the databases and the database roles of the Security Server. The master user needs the attributes `CREATEDB` and `CREATEROLE`. The secret store (OpenBao) step also needs a role named `postgres`, and the master user must be `postgres` or a member of it that can use `SET ROLE postgres`. See [Annex B](#annex-b-default-database-users).
+* A database administrator role of the remote server, called the *master user* in this section. It is `postgres` by default. The installer uses it to create the databases and the database roles of the Security Server. The master user needs the attributes `CREATEDB` and `CREATEROLE`. On PostgreSQL 16 and later, it also needs `ADMIN OPTION` on a database role that already exists. The server needs no role named `postgres`. See [Annex B](#annex-b-default-database-users).
 
 Steps:
 
@@ -649,9 +649,7 @@ The file `/etc/xroad.properties` (or `/etc/xroad/xroad.properties`) holds the da
 
 If a database role already exists and its password differs from the one stored in `db.properties`, the installation stops with the message "Logging in as database role '<role>' failed". Set the stored password in `db.properties` to match the role and rerun the installation.
 
-The installer creates the databases and the database roles itself, using the master user (see [2.6.4](#264-remote-database)). The master user needs the attributes `CREATEDB` and `CREATEROLE`. It does not need to be a superuser. If `CREATEDB` is missing, the database creation step stops with a permission error.
-
-The installation step of the secret store (OpenBao) also grants its new role to a role named `postgres`. The step then creates a schema that the new role owns. For this, the role `postgres` must exist, and the master user must be `postgres` or a member of the role `postgres` that can use `SET ROLE postgres` (PostgreSQL 16 and later: a membership with the `SET` option, which is the default). The attributes `CREATEDB` and `CREATEROLE` are not enough for this step. Without the membership, the step stops with the message `must be able to SET ROLE "openbao"`.
+The installer creates the databases and the database roles itself, using the master user (see [2.6.4](#264-remote-database)). The master user needs the attributes `CREATEDB` and `CREATEROLE`. It does not need to be a superuser, and it can have any name. The server needs no role named `postgres`. The installation step of the secret store (OpenBao) uses the same master user and the same attributes. If `CREATEDB` is missing, the database creation step stops with a permission error.
 
 If the roles already exist, for example after a reinstallation, on PostgreSQL 16 and later the master user needs `ADMIN OPTION` on them. A superuser has it already.
 

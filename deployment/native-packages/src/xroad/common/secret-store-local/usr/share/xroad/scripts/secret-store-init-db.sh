@@ -10,9 +10,7 @@ fi
 
 . /usr/share/xroad/scripts/_openbao_env.sh
 # The helper has its own setup_database; the definition below replaces it, so the helper is sourced first.
-if [ "$central_server" = true ]; then
-  . /usr/share/xroad/scripts/_setup_db.sh
-fi
+. /usr/share/xroad/scripts/_setup_db.sh
 
 die() {
   echo >&2 "$@"
@@ -123,18 +121,10 @@ setup_psql_functions() {
   fi
 }
 
-psql_set_literal() {
-  local name="$1"
-  local value="$2"
-
-  value=${value//\\/\\\\}
-  value=${value//\'/\\\'}
-  printf '\\set %s '"'"'%s'"'"'\n' "$name" "$value"
-}
-
 create_database_if_needed() {
   local db_host="$1"
   local role_login="$2"
+  local db_master_user="$3"
 
   if [ "$role_login" != true ]; then
     role_login=false
@@ -148,31 +138,17 @@ create_database_if_needed() {
     return 0
   fi
 
-  if ! {
-    printf '%s\n' '\set ON_ERROR_STOP on'
-    psql_set_literal bao_password "${db_password}"
-    cat <<'EOF'
-CREATE DATABASE :"bao_db" ENCODING 'UTF8';
-REVOKE ALL ON DATABASE :"bao_db" FROM PUBLIC;
-SET xroad_init.role_name = :'bao_user';
-SET xroad_init.role_password = :'bao_password';
-DO $$
-BEGIN
-  EXECUTE format('CREATE ROLE %I LOGIN PASSWORD %L', current_setting('xroad_init.role_name'), current_setting('xroad_init.role_password'));
-  EXECUTE format('GRANT %I TO postgres', current_setting('xroad_init.role_name'));
-  EXCEPTION WHEN OTHERS THEN
-    RAISE NOTICE 'User % already exists', current_setting('xroad_init.role_name');
-END
-$$;
-GRANT CREATE,TEMPORARY,CONNECT ON DATABASE :"bao_db" TO :"bao_user";
-\c :"bao_db"
-CREATE SCHEMA :"bao_schema" AUTHORIZATION :"bao_user";
-REVOKE ALL ON SCHEMA public FROM PUBLIC;
-GRANT USAGE ON SCHEMA public to :"bao_user";
-EOF
-  } | psql_master -v "bao_db=${db_database}" -v "bao_user=${db_user}" -v "bao_schema=${db_schema}"; then
+  run_db_bootstrap \
+    db_name="$db_database" \
+    admin_role="$db_user" \
+    admin_password="$db_password" \
+    runtime_role="$db_user" \
+    runtime_password="$db_password" \
+    master_role="$db_master_user" \
+    schema_name="$db_schema" \
+    hstore=off \
+    single_role=on ||
     die "Creating database '${db_database}' on '${db_host}' failed, please check database availability and configuration"
-  fi
 }
 
 # Group xroad read is required, not incidental: the backup driver runs as the
@@ -255,7 +231,7 @@ setup_database() {
     check_pg_version "$check_psql"
     check_db_writable "$check_psql" "${db_addr}:${db_port}"
   fi
-  create_database_if_needed "$db_host" "$role_login"
+  create_database_if_needed "$db_host" "$role_login" "$db_master_user"
   create_env_file_if_needed
 }
 

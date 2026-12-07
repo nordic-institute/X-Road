@@ -26,6 +26,7 @@ POSTINST_FILE="${ROOT_DIR}/deployment/native-packages/src/xroad/ubuntu/generic/x
 POSTRM_FILE="${ROOT_DIR}/deployment/native-packages/src/xroad/ubuntu/generic/xroad-secret-store-local.postrm"
 SECRET_STORE_SCRIPTS_DIR="${PACKAGE_SOURCES}/secret-store-local/usr/share/xroad/scripts"
 BASE_SCRIPTS_DIR="${PACKAGE_SOURCES}/base/usr/share/xroad/scripts"
+BASE_DB_SQL_DIR="${PACKAGE_SOURCES}/base/usr/share/xroad/db"
 NODE1_CONTAINER="secret-store-init-test-$$"
 NODE2_CONTAINER="${NODE1_CONTAINER}-2"
 CONTAINER="${NODE1_CONTAINER}"
@@ -34,6 +35,7 @@ NETWORK="${NODE1_CONTAINER}-net"
 PG_IMAGE="${PG_IMAGE:-postgres:18-alpine}"
 PSQL_IMAGE="${PSQL_IMAGE:-postgres:18}"
 PSQL_CONTAINER="${NODE1_CONTAINER}-psql"
+ADMIN_PSQL_CONTAINER="${NODE1_CONTAINER}-psql-admin"
 PG_PASSWORD="test-pg-$(od -An -N8 -tx1 /dev/urandom | tr -d ' \n')"
 WORK_DIR="$(mktemp -d)"
 SCRIPTS_DIR="${WORK_DIR}/scripts"
@@ -104,7 +106,7 @@ dump_last_run() {
 cleanup() {
   local rc=$?
   if [[ ${rc} -ne 0 && ${FAILURES} -eq 0 ]]; then dump_last_run; fi
-  docker rm -f "${NODE1_CONTAINER}" "${NODE2_CONTAINER}" "${BASE_ONLY_CONTAINER}" "${ENV_PARSE_CONTAINER}" "${PSQL_CONTAINER}" "${PG_CONTAINER}" \
+  docker rm -f "${NODE1_CONTAINER}" "${NODE2_CONTAINER}" "${BASE_ONLY_CONTAINER}" "${ENV_PARSE_CONTAINER}" "${PSQL_CONTAINER}" "${ADMIN_PSQL_CONTAINER}" "${PG_CONTAINER}" \
     "${CS_PKG_CONTAINER}" "${HL_DB1_CONTAINER}" "${HL_DB2_CONTAINER}" >/dev/null 2>&1
   docker network rm "${NETWORK}" "${HL_NETWORK}" >/dev/null 2>&1
   rm -rf "${WORK_DIR}"
@@ -1466,6 +1468,7 @@ scenario_env_file_parsing() {
   docker rm -f "${CONTAINER}" >/dev/null 2>&1
   docker run -d --init --name "${CONTAINER}" \
     -v "${SCRIPTS_DIR}:/usr/share/xroad/scripts:ro" \
+    -v "${BASE_DB_SQL_DIR}:/usr/share/xroad/db:ro" \
     --entrypoint sh "${IMAGE}" -c 'exec tail -f /dev/null' >/dev/null || exit 1
   in_container mkdir -p /etc/openbao /etc/xroad /usr/share/debconf /usr/local/bin
   docker cp "${WORK_DIR}/pg-stub" "${CONTAINER}:/usr/local/bin/pg-stub" >/dev/null || exit 1
@@ -1611,7 +1614,7 @@ cmdlines_lack() { ! in_container grep -qF -- "$1" "${PSQL_CMDLINES_FILE}"; }
 # check_psql_password_not_in_arguments DESCRIPTION PASSWORD: the last init run sampled the argument lists of all
 # processes when psql started. The sample holds the psql arguments and never the password.
 check_psql_password_not_in_arguments() {
-  check "$1: the sampled argument lists include the psql run" cmdlines_contain "bao_db="
+  check "$1: the sampled argument lists include the psql run" cmdlines_contain "-qtA"
   check "$1: no process argument list holds the role password" cmdlines_lack "$2"
 }
 
@@ -1703,6 +1706,7 @@ start_central_server_container() {
   docker rm -f "${CONTAINER}" >/dev/null 2>&1
   docker run -d --init --name "${CONTAINER}" \
     -v "${SCRIPTS_DIR}:/usr/share/xroad/scripts:ro" \
+    -v "${BASE_DB_SQL_DIR}:/usr/share/xroad/db:ro" \
     --entrypoint sh "${IMAGE}" -c 'exec tail -f /dev/null' >/dev/null || exit 1
   in_container mkdir -p /etc/openbao /etc/xroad /usr/local/bin
   install_crudini_shim
@@ -1953,7 +1957,7 @@ scenario_psql_values_not_executed() {
   CONTAINER="${PSQL_CONTAINER}"
   docker rm -f "${CONTAINER}" >/dev/null 2>&1
   docker run -d --name "${CONTAINER}" -e "POSTGRES_PASSWORD=${PG_PASSWORD}" \
-    -v "${SCRIPTS_DIR}:/usr/share/xroad/scripts:ro" "${PSQL_IMAGE}" >/dev/null || exit 1
+    -v "${SCRIPTS_DIR}:/usr/share/xroad/scripts:ro" -v "${BASE_DB_SQL_DIR}:/usr/share/xroad/db:ro" "${PSQL_IMAGE}" >/dev/null || exit 1
   local i
   for i in $(seq 1 60); do
     if docker exec "${CONTAINER}" pg_isready -U postgres -h 127.0.0.1 >/dev/null 2>&1; then break; fi
@@ -2038,7 +2042,7 @@ scenario_psql_values_not_executed() {
   clear_psql_shim_logs
   run_in_container -- bash "${INIT_DB_SCRIPT}"
   check "local mode, port 5433: exit non-zero, nothing listens there" test "${RC}" -ne 0
-  check "local mode, port 5433: the database creation call gets the configured port" cmdlines_contain "-qtA -p 5433 -v bao_db="
+  check "local mode, port 5433: the database creation call gets the configured port" cmdlines_contain "-qtA -p 5433"
 
   stop_listener
 
@@ -2065,6 +2069,103 @@ scenario_psql_values_not_executed() {
   run_in_container -- bash "${RESTORE_DB_SCRIPT}" -F /tmp/restore-dump
   check "restore path: forced restore exit 0" test "${RC}" -eq 0
   check_eq "restore path: forced restore runs no command from the env file" "" "$(hostile_markers)"
+  CONTAINER="${NODE1_CONTAINER}"
+}
+
+ADMIN_SUPERUSER=xroadadmin
+ADMIN_LIMITED=limitedadmin
+ADMIN_LIMITED_PASSWORD="Limited-admin-pw-6b2d1"
+# psql_as_admin USER [psql arguments]: runs psql on the server that has no postgres role, as USER, over the local socket.
+psql_as_admin() {
+  local user="$1"
+  shift
+  docker exec -i -u postgres "${CONTAINER}" psql -U "${user}" -qtA "$@"
+}
+psql_admin_reset() {
+  psql_as_admin "${ADMIN_SUPERUSER}" -d postgres -v ON_ERROR_STOP=1 >/dev/null <<'SQL'
+SELECT format('DROP DATABASE %I WITH (FORCE)', datname) FROM pg_database WHERE datname NOT IN ('postgres', 'template0', 'template1') \gexec
+SELECT format('DROP ROLE %I', rolname) FROM pg_roles WHERE rolname NOT IN ('xroadadmin', 'limitedadmin') AND rolname NOT LIKE 'pg\_%' \gexec
+SQL
+}
+# admin_query SQL [DATABASE]: prints the result of SQL, run as the superuser, with :'role' and :'db' set to the OpenBao role and database.
+admin_query() {
+  printf '%s\n' "$1" | psql_as_admin "${ADMIN_SUPERUSER}" -d "${2:-postgres}" -v "role=${bao_role}" -v "db=openbao"
+}
+
+scenario_psql_admin_without_postgres_role() {
+  log_info "Scenario: the OpenBao database setup runs as the configured database admin user, on a server without a postgres role"
+  local admin admin_password description bao_role=""
+  CONTAINER="${ADMIN_PSQL_CONTAINER}"
+  docker rm -f "${CONTAINER}" >/dev/null 2>&1
+  docker run -d --name "${CONTAINER}" -e "POSTGRES_USER=${ADMIN_SUPERUSER}" -e "POSTGRES_PASSWORD=${PG_PASSWORD}" \
+    -v "${SCRIPTS_DIR}:/usr/share/xroad/scripts:ro" -v "${BASE_DB_SQL_DIR}:/usr/share/xroad/db:ro" "${PSQL_IMAGE}" >/dev/null || exit 1
+  local i
+  for i in $(seq 1 60); do
+    if docker exec "${CONTAINER}" pg_isready -U "${ADMIN_SUPERUSER}" -h 127.0.0.1 >/dev/null 2>&1; then break; fi
+    sleep 1
+  done
+  in_container mkdir -p /etc/openbao /etc/xroad
+  in_container sh -c 'getent group xroad >/dev/null || groupadd xroad; id openbao >/dev/null 2>&1 || useradd -g xroad openbao'
+  install_crudini_shim
+  psql_as_admin "${ADMIN_SUPERUSER}" -d postgres -v ON_ERROR_STOP=1 >/dev/null \
+    <<<"CREATE ROLE ${ADMIN_LIMITED} LOGIN PASSWORD '${ADMIN_LIMITED_PASSWORD}' CREATEDB CREATEROLE"
+  check_eq "server setup: the server has no postgres role" 0 "$(admin_query "SELECT count(*) FROM pg_roles WHERE rolname = 'postgres'")"
+  check_eq "server setup: the limited admin is no superuser" f "$(admin_query "SELECT rolsuper FROM pg_roles WHERE rolname = '${ADMIN_LIMITED}'")"
+
+  for admin in "${ADMIN_SUPERUSER}" "${ADMIN_LIMITED}"; do
+    description="admin ${admin}"
+    admin_password="${PG_PASSWORD}"
+    if [[ "${admin}" == "${ADMIN_LIMITED}" ]]; then admin_password="${ADMIN_LIMITED_PASSWORD}"; fi
+    printf 'postgres.connection.user=%s\npostgres.connection.password=%s\n' "${admin}" "${admin_password}" |
+      docker exec -i "${CONTAINER}" sh -c 'cat > /etc/xroad.properties'
+
+    psql_admin_reset
+    in_container rm -f "${ENV_FILE}"
+    run_in_container -- bash "${INIT_DB_SCRIPT}"
+    check_eq "${description}, fresh init: exit 0" 0 "${RC}"
+    bao_role="$(env_file_value BAO_PG_USER)"
+    check_eq "${description}, fresh init: the database exists" 1 "$(admin_query "SELECT count(*) FROM pg_database WHERE datname = :'db'")"
+    check_eq "${description}, fresh init: the role exists" 1 "$(admin_query "SELECT count(*) FROM pg_roles WHERE rolname = :'role'")"
+    check_eq "${description}, fresh init: the schema belongs to the role" "${bao_role}" \
+      "$(admin_query "SELECT schema_owner FROM information_schema.schemata WHERE schema_name = 'openbao'" openbao)"
+    check_eq "${description}, fresh init: the role has CONNECT, TEMPORARY and CREATE on the database" t \
+      "$(admin_query "SELECT has_database_privilege(:'role', :'db', 'CONNECT') AND has_database_privilege(:'role', :'db', 'TEMPORARY') AND has_database_privilege(:'role', :'db', 'CREATE')")"
+    check_eq "${description}, fresh init: the role has USAGE on public" t \
+      "$(admin_query "SELECT has_schema_privilege(:'role', 'public', 'USAGE')" openbao)"
+    check_eq "${description}, fresh init: public is revoked from PUBLIC" 0 \
+      "$(admin_query "SELECT count(*) FROM pg_namespace n, aclexplode(n.nspacl) a WHERE n.nspname = 'public' AND a.grantee = 0" openbao)"
+    check_eq "${description}, fresh init: the role logs in with the generated password" "${bao_role}" \
+      "$(psql_login "${bao_role}" "$(env_file_value BAO_PG_PASSWORD)" openbao)"
+    check_eq "${description}, fresh init: no postgres role is created" 0 "$(admin_query "SELECT count(*) FROM pg_roles WHERE rolname = 'postgres'")"
+
+    run_in_container -- bash "${INIT_DB_SCRIPT}"
+    check_eq "${description}, second run: exit 0" 0 "${RC}"
+    check "${description}, second run: the existing database and user are kept" grep -qF "Database and user exists" "${OUT_FILE}"
+    in_container rm -f "${ENV_FILE}"
+    run_in_container -- bash "${INIT_DB_SCRIPT}"
+    check_eq "${description}, rerun on a finished setup without the env file: exit 0" 0 "${RC}"
+    check_eq "${description}, rerun on a finished setup without the env file: the schema still belongs to the role" "${bao_role}" \
+      "$(admin_query "SELECT schema_owner FROM information_schema.schemata WHERE schema_name = 'openbao'" openbao)"
+
+    psql_admin_reset
+    in_container rm -f "${ENV_FILE}"
+    psql_as_admin "${admin}" -d postgres -v ON_ERROR_STOP=1 >/dev/null <<<"CREATE DATABASE openbao"
+    run_in_container -- bash "${INIT_DB_SCRIPT}"
+    check_eq "${description}, database left behind by a failed run: exit 0" 0 "${RC}"
+    bao_role="$(env_file_value BAO_PG_USER)"
+    check_eq "${description}, database left behind by a failed run: the role is created" 1 "$(admin_query "SELECT count(*) FROM pg_roles WHERE rolname = :'role'")"
+    check_eq "${description}, database left behind by a failed run: the schema belongs to the role" "${bao_role}" \
+      "$(admin_query "SELECT schema_owner FROM information_schema.schemata WHERE schema_name = 'openbao'" openbao)"
+
+    psql_admin_reset
+    in_container rm -f "${ENV_FILE}"
+    psql_as_admin "${admin}" -d postgres -v ON_ERROR_STOP=1 >/dev/null <<<"CREATE ROLE openbao LOGIN PASSWORD 'unrelated-pw-3e9'"
+    run_in_container -- bash "${INIT_DB_SCRIPT}"
+    check_eq "${description}, existing role: exit 0" 0 "${RC}"
+    check_eq "${description}, existing role: the schema belongs to the role" openbao \
+      "$(admin_query "SELECT schema_owner FROM information_schema.schemata WHERE schema_name = 'openbao'" openbao)"
+    check_eq "${description}, existing role: the role keeps its password" openbao "$(psql_login openbao unrelated-pw-3e9 openbao)"
+  done
   CONTAINER="${NODE1_CONTAINER}"
 }
 if ! command -v jq >/dev/null 2>&1; then
@@ -2097,6 +2198,7 @@ scenario_central_server_host_list
 scenario_central_server_check_role
 scenario_central_server_stored_hosts
 scenario_psql_values_not_executed
+scenario_psql_admin_without_postgres_role
 scenario_supervisor_listener
 
 if [[ "${FAILURES}" -ne 0 ]]; then

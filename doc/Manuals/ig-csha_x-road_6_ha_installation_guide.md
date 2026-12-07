@@ -41,6 +41,7 @@ Doc. ID: IG-CSHA
 | 18.11.2026 | 1.26    | Correct the steps for joining a node to the OpenBao cluster and state the limits of the Red Hat packages  | Ričardas Bučiūnas  |
 | 20.11.2026 | 1.27    | Rename the bundle script to secret-store-cluster-bundle.sh                                                | Ričardas Bučiūnas  |
 | 25.11.2026 | 1.28    | Document the database conditions of a cluster, the connection pools and the installer checks of the database address. Remove the text about secondary database hosts and the PostgreSQL versions below 15. State that the write address is set at the first installation, add the OpenBao and admin service connection pool defaults, preseed the database address and describe the upgrade with an existing host list | Ričardas Bučiūnas  |
+| 07.12.2026 | 1.29    | Updated database master user requirements                                                                 | Stefan Cvetkovski  |
 
 
 ## Table of Contents <!-- omit in toc -->
@@ -159,7 +160,7 @@ You set up and operate the database. X-Road does not choose or provide a Postgre
 - **One writer.** At any time, only one database server accepts writes. A database with more than one writer is not supported.
 - **Isolation level `READ COMMITTED`.** This is the default of PostgreSQL, and no X-Road component sets another level. Do not set another default transaction isolation level for the database or for the roles of X-Road.
 - **Tight clock synchronization.** Use a time synchronization service on every node. Keep the difference between the clocks of the nodes small.
-- **A database master user that can create roles and databases.** The user named by `postgres.connection.user` in `/etc/xroad.properties` (`postgres` by default) needs the attributes `CREATEROLE` and `CREATEDB` to create the databases and the roles of the Central Server. It does not need to be a superuser. The installation step of the secret store (OpenBao) also grants its new role to a role named `postgres`. The step then creates a schema that the new role owns. For this, the role `postgres` must exist, and the master user must be `postgres` or a member of the role `postgres` that can use `SET ROLE postgres` (PostgreSQL 16 and later: a membership with the `SET` option, which is the default). The attributes `CREATEROLE` and `CREATEDB` are not enough for this step. See [Annex D of the X-Road 8 Central Server Installation Guide](ig-cs_x-road_8_central_server_installation_guide.md#annex-d-remote-and-shared-database).
+- **A database master user that can create roles and databases.** The user named by `postgres.connection.user` in `/etc/xroad.properties` (`postgres` by default) needs the attributes `CREATEROLE` and `CREATEDB` to create the databases and the roles of the Central Server. It does not need to be a superuser. The installation step of the secret store (OpenBao) uses the same user and the same attributes. The user can have any name, and the server needs no role named `postgres`. See [Annex D of the X-Road 8 Central Server Installation Guide](ig-cs_x-road_8_central_server_installation_guide.md#annex-d-remote-and-shared-database).
 
 #### 3.1.2 Connection pools
 
