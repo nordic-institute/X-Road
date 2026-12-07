@@ -111,9 +111,13 @@ class AdminApi {
                 .header("X-XSRF-TOKEN", session.xsrfToken());
     }
 
-    /** Sends a JSON body with the session's credentials; the status is left to the caller. */
-    static Response sendJson(AdminSession session, Method method, String url, String body) {
-        return authed(session).header("Content-Type", "application/json").body(body).request(method, url);
+    /**
+     * Sends a JSON body with the session's credentials; the status is left to the caller. The values in
+     * {@code pathParams} replace the {@code {name}} placeholders of {@code url} in order, percent-encoded as path
+     * segments.
+     */
+    static Response sendJson(AdminSession session, Method method, String url, String body, Object... pathParams) {
+        return authed(session).header("Content-Type", "application/json").body(body).request(method, url, pathParams);
     }
 
     /** Sends a JSON body and asserts the status, naming the call and the reply body on a mismatch. */
@@ -127,7 +131,7 @@ class AdminApi {
 
     /** Finds the id of the service description backing {@code clientId}'s {@code serviceCode} service. */
     static String findServiceDescriptionId(String ss0BaseUrl, AdminSession ss0, String clientId, String serviceCode) {
-        var response = authed(ss0).get(ss0BaseUrl + "/api/v1/clients/" + clientId + "/service-descriptions");
+        var response = authed(ss0).get(ss0BaseUrl + "/api/v1/clients/{clientId}/service-descriptions", clientId);
         assertThat(response.getStatusCode()).as("list service descriptions for %s", clientId).isEqualTo(HTTP_OK);
 
         var id = response.jsonPath().getString(
@@ -199,8 +203,8 @@ class AdminApi {
                   "rest_service_code": "%s"
                 }
                 """.formatted(backendUrl, restServiceCode);
-        var response = sendJson(ss0, Method.POST, ss0BaseUrl + "/api/v1/clients/" + clientId + "/service-descriptions",
-                body);
+        var response = sendJson(ss0, Method.POST, ss0BaseUrl + "/api/v1/clients/{clientId}/service-descriptions",
+                body, clientId);
         if (response.getStatusCode() == HTTP_CONFLICT) {
             log.info("REST service description '{}' already exists for {}; looking up its id instead of adding it again",
                     restServiceCode, clientId);
@@ -226,7 +230,7 @@ class AdminApi {
     /** Looks up the id of the client's service description with the given backend URL, if there is one. */
     static Optional<String> findServiceDescriptionIdByUrl(String ss0BaseUrl, AdminSession ss0, String clientId,
                                                          String backendUrl) {
-        var response = authed(ss0).get(ss0BaseUrl + "/api/v1/clients/" + clientId + "/service-descriptions");
+        var response = authed(ss0).get(ss0BaseUrl + "/api/v1/clients/{clientId}/service-descriptions", clientId);
         assertThat(response.getStatusCode()).as("list service descriptions for %s", clientId).isEqualTo(HTTP_OK);
 
         return Optional.ofNullable(response.jsonPath().getString("find { it.url == '" + backendUrl + "' }.id"))
@@ -251,8 +255,9 @@ class AdminApi {
     static Response requestConsumerAccessGrant(String baseUrl, AdminSession session, String providerClientId,
                                                String subjectId, String serviceCode) {
         var body = accessRightsBody(serviceCode);
-        return sendJson(session, Method.POST, baseUrl + "/api/v1/clients/" + providerClientId + "/service-clients/"
-                + subjectId + "/access-rights", body);
+        return sendJson(session, Method.POST,
+                baseUrl + "/api/v1/clients/{providerClientId}/service-clients/{subjectId}/access-rights", body,
+                providerClientId, subjectId);
     }
 
     private static String accessRightsBody(String serviceCode) {
@@ -290,14 +295,15 @@ class AdminApi {
 
     private static Response requestConsumerAccessRevoke(String baseUrl, AdminSession session, String providerClientId,
                                                         String subjectId, String serviceCode) {
-        return sendJson(session, Method.POST, baseUrl + "/api/v1/clients/" + providerClientId + "/service-clients/"
-                + subjectId + "/access-rights/delete", accessRightsBody(serviceCode));
+        return sendJson(session, Method.POST,
+                baseUrl + "/api/v1/clients/{providerClientId}/service-clients/{subjectId}/access-rights/delete",
+                accessRightsBody(serviceCode), providerClientId, subjectId);
     }
 
     /** Lists the ids of the service clients that hold an access right to the provider client's service, sorted. */
     static List<String> serviceClientsWithAccess(String ss0BaseUrl, AdminSession ss0, String providerClientId,
                                                  String serviceCode) {
-        var clients = authed(ss0).get(ss0BaseUrl + "/api/v1/clients/" + providerClientId + "/service-clients");
+        var clients = authed(ss0).get(ss0BaseUrl + "/api/v1/clients/{providerClientId}/service-clients", providerClientId);
         assertThat(clients.getStatusCode()).as("list service clients of %s", providerClientId).isEqualTo(HTTP_OK);
         return clients.jsonPath().getList("id", String.class).stream()
                 .filter(consumerId -> holdsAccessRight(ss0BaseUrl, ss0, providerClientId, consumerId, serviceCode))
@@ -307,8 +313,9 @@ class AdminApi {
 
     private static boolean holdsAccessRight(String ss0BaseUrl, AdminSession ss0, String providerClientId,
                                             String consumerId, String serviceCode) {
-        var rights = authed(ss0).get(ss0BaseUrl + "/api/v1/clients/" + providerClientId + "/service-clients/"
-                + consumerId + "/access-rights");
+        var rights = authed(ss0).get(
+                ss0BaseUrl + "/api/v1/clients/{providerClientId}/service-clients/{consumerId}/access-rights",
+                providerClientId, consumerId);
         assertThat(rights.getStatusCode())
                 .as("list access rights of %s to %s", consumerId, providerClientId)
                 .isEqualTo(HTTP_OK);
@@ -346,14 +353,16 @@ class AdminApi {
 
     /** Sets the client's internal connection type ({@code HTTP}, {@code HTTPS} or {@code HTTPS_NO_AUTH}). */
     static void setConnectionType(String baseUrl, AdminSession session, String clientId, String connectionType) {
-        sendJson(session, Method.PATCH, baseUrl + "/api/v1/clients/" + clientId,
-                "{\"connection_type\": \"%s\"}".formatted(connectionType), HTTP_OK,
-                "set connection type of %s to %s".formatted(clientId, connectionType));
+        var response = sendJson(session, Method.PATCH, baseUrl + "/api/v1/clients/{clientId}",
+                "{\"connection_type\": \"%s\"}".formatted(connectionType), clientId);
+        assertThat(response.getStatusCode())
+                .as("set connection type of %s to %s: %s", clientId, connectionType, response.getBody().asString())
+                .isEqualTo(HTTP_OK);
     }
 
     /** Reads the client's internal connection type ({@code HTTP}, {@code HTTPS} or {@code HTTPS_NO_AUTH}). */
     static String getConnectionType(String baseUrl, AdminSession session, String clientId) {
-        var response = authed(session).get(baseUrl + "/api/v1/clients/" + clientId);
+        var response = authed(session).get(baseUrl + "/api/v1/clients/{clientId}", clientId);
         assertThat(response.getStatusCode()).as("GET /clients/%s", clientId).isEqualTo(HTTP_OK);
         return response.jsonPath().getString("connection_type");
     }
@@ -412,7 +421,7 @@ class AdminApi {
      * {@link #awaitClientRegistered} to confirm the actual outcome.
      */
     static void registerClient(String baseUrl, AdminSession session, String clientId) {
-        var response = authed(session).put(baseUrl + "/api/v1/clients/" + clientId + "/register");
+        var response = authed(session).put(baseUrl + "/api/v1/clients/{clientId}/register", clientId);
         assertThat(response.getStatusCode())
                 .as("submit client registration for %s (204 first run, 409 if it is no longer SAVED on a warm rerun)", clientId)
                 .isIn(HTTP_NO_CONTENT, HTTP_CONFLICT);
@@ -424,7 +433,7 @@ class AdminApi {
      * {@link #deleteClient} can follow immediately.
      */
     static void unregisterClient(String baseUrl, AdminSession session, String clientId) {
-        var response = authed(session).put(baseUrl + "/api/v1/clients/" + clientId + "/unregister");
+        var response = authed(session).put(baseUrl + "/api/v1/clients/{clientId}/unregister", clientId);
         assertThat(response.getStatusCode())
                 .as("unregister %s (204 first run, 409 if a prior run already unregistered it)", clientId)
                 .isIn(HTTP_NO_CONTENT, HTTP_CONFLICT);
@@ -432,7 +441,7 @@ class AdminApi {
 
     /** Deletes the unregistered client, tolerating a rerun where a prior attempt already removed it. */
     static void deleteClient(String baseUrl, AdminSession session, String clientId) {
-        var response = authed(session).delete(baseUrl + "/api/v1/clients/" + clientId);
+        var response = authed(session).delete(baseUrl + "/api/v1/clients/{clientId}", clientId);
         assertThat(response.getStatusCode())
                 .as("delete %s (204 first run, 404 if a prior run already deleted it)", clientId)
                 .isIn(HTTP_NO_CONTENT, HTTP_NOT_FOUND);
@@ -459,7 +468,7 @@ class AdminApi {
                 .untilAsserted(() -> {
                     CentralServerApi.approvePendingClientRegistrations(csBaseUrl, cs, clientIds);
                     for (var clientId : clientIds) {
-                        var response = authed(session).get(baseUrl + "/api/v1/clients/" + clientId);
+                        var response = authed(session).get(baseUrl + "/api/v1/clients/{clientId}", clientId);
                         assertThat(response.getStatusCode()).as("GET /clients/%s", clientId).isEqualTo(HTTP_OK);
                         assertThat(response.jsonPath().getString("status"))
                                 .as("status of client %s", clientId)

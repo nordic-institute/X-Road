@@ -47,9 +47,15 @@ class Mock1Fixture {
             {"data": 1.0, "service": "random"}
             """;
 
-    /** Sends a REST POST as {@code xRoadClient} to {@code servicePath} on {@code envName}'s mapped proxy. */
-    static ValidatableResponse callService(E2eEnvironment env, String envName, String xRoadClient, String servicePath) {
-        return post(env, envName, servicePath, RestAssuredFactory.given().header("x-road-client", xRoadClient));
+    /**
+     * Sends a REST POST as {@code xRoadClient} to {@code servicePath} on {@code envName}'s mapped proxy. The values
+     * in {@code pathParams} replace the {@code {name}} placeholders of {@code servicePath} in order, percent-encoded
+     * as path segments.
+     */
+    static ValidatableResponse callService(E2eEnvironment env, String envName, String xRoadClient, String servicePath,
+                                           Object... pathParams) {
+        return post(env, envName, servicePath, RestAssuredFactory.given().header("x-road-client", xRoadClient),
+                pathParams);
     }
 
     /** Like {@link #callService}, with the X-Road message id {@code queryId} that the operational data records carry. */
@@ -60,12 +66,12 @@ class Mock1Fixture {
     }
 
     private static ValidatableResponse post(E2eEnvironment env, String envName, String servicePath,
-                                            RequestSpecification request) {
+                                            RequestSpecification request, Object... pathParams) {
         var mapping = env.getContainerMapping(envName, SsStackSetup.PROXY, SsStackSetup.Port.PROXY);
         return request
                 .body(MOCK1_REQUEST_BODY)
                 .header("Content-Type", "application/json")
-                .post("http://%s:%s%s".formatted(mapping.host(), mapping.port(), servicePath))
+                .post("http://%s:%s%s".formatted(mapping.host(), mapping.port(), servicePath), pathParams)
                 .then();
     }
 

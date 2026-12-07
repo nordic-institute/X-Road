@@ -121,6 +121,14 @@ final class DspNegotiationDbAssertions {
         }
     }
 
+    /** One CONSUMER-side negotiation row: its state and the counterparty's id. */
+    record ConsumerNegotiation(int state, String counterpartyId) {
+
+        boolean isFinalized() {
+            return state == NEGOTIATION_STATE_FINALIZED;
+        }
+    }
+
     DspNegotiationDbAssertions(DsControlPlaneDbOps dbOps, String envName, String assetId,
                                String consumerMemberCtxId, String providerMemberCtxId) {
         this.dbOps = dbOps;
@@ -197,6 +205,27 @@ final class DspNegotiationDbAssertions {
                 .untilAsserted(() -> assertions.accept(parseRows(dbOps.execDsControlPlaneSql(envName, sql)).stream()
                         .map(row -> new ProviderNegotiation(
                                 Integer.parseInt(row[0].trim()), row[1].trim(), row[2].trim()))
+                        .toList()));
+    }
+
+    /**
+     * Polls until {@code assertions} holds for every CONSUMER negotiation on {@code consumerMemberCtxId} whose
+     * counterparty id matches the SQL {@code LIKE} pattern {@code counterpartyIdLike} and that was created after
+     * {@code createdAfter}, oldest first. The {@code assertions} run on each poll and signal a mismatch with an
+     * {@link AssertionError}.
+     */
+    void awaitConsumerNegotiations(String counterpartyIdLike, long createdAfter,
+                                   Consumer<List<ConsumerNegotiation>> assertions) {
+        var sql = ("SELECT n.state, n.counterparty_id FROM edc_contract_negotiation n "
+                + "WHERE n.type = '" + TYPE_CONSUMER + "' AND n.participant_context_id = '%s' "
+                + "AND n.counterparty_id LIKE '%s' AND n.created_at > %d ORDER BY n.id")
+                .formatted(consumerMemberCtxId, counterpartyIdLike, createdAfter);
+        Awaitility.await()
+                .pollInterval(POLL_INTERVAL)
+                .timeout(POLL_TIMEOUT)
+                .ignoreExceptions()
+                .untilAsserted(() -> assertions.accept(parseRows(dbOps.execDsControlPlaneSql(envName, sql)).stream()
+                        .map(row -> new ConsumerNegotiation(Integer.parseInt(row[0].trim()), row[1].trim()))
                         .toList()));
     }
 
