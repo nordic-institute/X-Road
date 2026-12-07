@@ -56,7 +56,6 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.niis.xroad.common.core.exception.ErrorCode.ACCESS_DENIED;
 import static org.niis.xroad.common.properties.NodeProperties.NODE_TYPE_ENV_VARIABLE;
-import static org.niis.xroad.signer.core.util.ExceptionHelper.writeNotAvailable;
 
 @ExtendWith(SystemStubsExtension.class)
 class HardwareTokenWorkerFactoryTest {
@@ -98,7 +97,7 @@ class HardwareTokenWorkerFactoryTest {
 
         assertWriteRefused(() -> tokenWorker.handleGenerateKey(request));
 
-        verifyNoInteractions(keyManager, certManager, tokenLookup, tokenDefinition);
+        verifyNoInteractions(keyManager, certManager, tokenLookup, tokenDefinition, keyPairHelpers, tokenManager);
     }
 
     @Test
@@ -107,7 +106,7 @@ class HardwareTokenWorkerFactoryTest {
 
         assertWriteRefused(() -> tokenWorker.handleDeleteKey(KEY_ID));
 
-        verifyNoInteractions(keyManager, certManager, tokenLookup, tokenDefinition);
+        verifyNoInteractions(keyManager, certManager, tokenLookup, tokenDefinition, keyPairHelpers, tokenManager);
     }
 
     @Test
@@ -116,7 +115,10 @@ class HardwareTokenWorkerFactoryTest {
         var request = generateKeyRequest();
 
         assertThatThrownBy(() -> tokenWorker.handleGenerateKey(request))
-                .isInstanceOfSatisfying(XrdRuntimeException.class, e -> assertThat(e.isCausedBy(ACCESS_DENIED)).isFalse());
+                .isInstanceOfSatisfying(XrdRuntimeException.class, e -> {
+                    assertThat(e.isCausedBy(ACCESS_DENIED)).isFalse();
+                    assertThat(e.getMessage()).contains("No active session");
+                });
 
         verify(tokenDefinition).readOnly();
     }
@@ -125,7 +127,7 @@ class HardwareTokenWorkerFactoryTest {
         assertThatThrownBy(callable)
                 .isExactlyInstanceOf(XrdRuntimeException.class)
                 .isInstanceOfSatisfying(XrdRuntimeException.class,
-                        e -> assertThat(e.getCode()).isEqualTo(writeNotAvailable().getCode()));
+                        e -> assertThat(e.getCode()).isEqualTo(ACCESS_DENIED.code()));
     }
 
     private static GenerateKeyReq generateKeyRequest() {

@@ -344,6 +344,7 @@ public class SoftwareTokenWorkerFactory {
 
         @Override
         public void initializeToken(char[] pin) {
+            assertNotSecondaryNode();
             verifyPinProvided(pin);
 
             log.info("Initializing software token with new pin...");
@@ -385,6 +386,7 @@ public class SoftwareTokenWorkerFactory {
 
         @Override
         public void handleUpdateTokenPin(char[] oldPin, char[] newPin) {
+            assertNotSecondaryNode();
             log.info("Updating the software token pin to a new one...");
 
             isTokenLoginAllowed = false; // Prevent token login for the time of pin update

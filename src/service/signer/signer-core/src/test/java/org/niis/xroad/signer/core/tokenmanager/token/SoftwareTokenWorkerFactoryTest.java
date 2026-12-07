@@ -78,9 +78,9 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
+import static org.niis.xroad.common.core.exception.ErrorCode.ACCESS_DENIED;
 import static org.niis.xroad.common.core.exception.ErrorCode.TOKEN_PIN_POLICY_FAILURE;
 import static org.niis.xroad.common.properties.NodeProperties.NODE_TYPE_ENV_VARIABLE;
-import static org.niis.xroad.signer.core.util.ExceptionHelper.writeNotAvailable;
 
 @ExtendWith(SystemStubsExtension.class)
 class SoftwareTokenWorkerFactoryTest {
@@ -303,6 +303,27 @@ class SoftwareTokenWorkerFactoryTest {
     }
 
     @Test
+    void testInitializeTokenOnSecondaryNodeIsRefused() {
+        variables.set(NODE_TYPE_ENV_VARIABLE, SECONDARY_NODE);
+        var pin = "Secret1234".toCharArray();
+
+        assertWriteRefused(() -> tokenWorker.initializeToken(pin));
+
+        verifyNoInteractions(pinManager, tokenManager);
+    }
+
+    @Test
+    void testHandleUpdateTokenPinOnSecondaryNodeIsRefused() {
+        variables.set(NODE_TYPE_ENV_VARIABLE, SECONDARY_NODE);
+        var wrongOldPin = "wrongPin".toCharArray();
+        var newPin = "newPin".toCharArray();
+
+        assertWriteRefused(() -> tokenWorker.handleUpdateTokenPin(wrongOldPin, newPin));
+
+        verifyNoInteractions(pinManager, tokenManager);
+    }
+
+    @Test
     void testHandleDeleteCertOnPrimaryNodeRemovesCert() {
         variables.set(NODE_TYPE_ENV_VARIABLE, "primary");
 
@@ -315,7 +336,7 @@ class SoftwareTokenWorkerFactoryTest {
         assertThatThrownBy(callable)
                 .isExactlyInstanceOf(XrdRuntimeException.class)
                 .isInstanceOfSatisfying(XrdRuntimeException.class,
-                        e -> assertEquals(writeNotAvailable().getCode(), e.getCode()));
+                        e -> assertEquals(ACCESS_DENIED.code(), e.getCode()));
     }
 
     @Test

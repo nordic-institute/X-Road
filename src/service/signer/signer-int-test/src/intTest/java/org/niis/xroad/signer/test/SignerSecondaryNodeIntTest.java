@@ -159,7 +159,7 @@ class SignerSecondaryNodeIntTest extends AbstractSignerIntTest {
                 assertThat(objectsBefore).isEqualTo(OBJECTS_OF_GENERATED_KEY);
             });
             Step.when("key is deleted from the device on secondary node",
-                    () -> assertAccessDeniedExactly(() -> client(SECONDARY).deleteKey(keyId, true)));
+                    () -> assertAccessDenied(() -> client(SECONDARY).deleteKey(keyId, true)));
             Step.then("objects of the key are still on the device",
                     () -> assertThat(countHsmObjectsWithId(keyId)).isEqualTo(objectsBefore));
             Step.and("primary node can still sign with the key",
@@ -186,7 +186,7 @@ class SignerSecondaryNodeIntTest extends AbstractSignerIntTest {
         });
         try {
             Step.when("new RSA key is generated for token '%s' on secondary node".formatted(TOKEN_HSM_0),
-                    () -> assertAccessDeniedExactly(() -> client(SECONDARY).generateKey(tokenIdByFriendlyName(TOKEN_HSM_0),
+                    () -> assertAccessDenied(() -> client(SECONDARY).generateKey(tokenIdByFriendlyName(TOKEN_HSM_0),
                             "key-test-secondary-hsm-generate", KeyAlgorithm.RSA)));
             Step.then("no object was added to the device", () -> assertThat(countHsmObjects()).isEqualTo(objectsBefore));
         } finally {
@@ -220,32 +220,36 @@ class SignerSecondaryNodeIntTest extends AbstractSignerIntTest {
         Step.and("all keys are deleted from token '%s'".formatted(TOKEN_HSM_0), this::deleteAllHsmKeys);
         Step.and("new RSA key 'key-test-secondary-hsm-cert' generated for token '%s' on primary node".formatted(TOKEN_HSM_0),
                 () -> keyId = generateKey(TOKEN_HSM_0, "key-test-secondary-hsm-cert", KeyAlgorithm.RSA));
-        Step.and("primary node is refreshed", () -> client(PRIMARY).refreshModules());
-        Step.and("secondary node sync is forced", () -> client(SECONDARY).refreshModules());
-        Step.and("token '%s' is logged in with pin '%s' on secondary node".formatted(TOKEN_HSM_0, HSM_PIN),
-                () -> client(SECONDARY).activateToken(tokenIdByFriendlyName(TOKEN_HSM_0), HSM_PIN.toCharArray()));
-        Step.when("certificate of the key magically appears on HSM", () -> certificateAppearsOnHsm(keyId));
-        Step.and("primary node is refreshed", () -> client(PRIMARY).refreshModules());
-        Step.and("secondary node sync is forced", () -> client(SECONDARY).refreshModules());
-        Step.then("certificate of the key is not saved to configuration on secondary node", () -> {
-            var cert = firstCertificate("key-test-secondary-hsm-cert", SECONDARY);
-            assertThat(cert.isSavedToConfiguration()).isFalse();
-            certId = cert.getId();
-        });
-        Step.and("objects of the key on the device are recorded", () -> {
-            objectsBefore = countHsmObjectsWithId(keyId);
-            assertThat(objectsBefore).isEqualTo(OBJECTS_OF_KEY_WITH_CERTIFICATE);
-        });
-        Step.when("certificate is deleted on secondary node",
-                () -> assertAccessDeniedExactly(() -> client(SECONDARY).deleteCert(certId)));
-        Step.then("certificate object is still on the device",
-                () -> assertThat(countHsmObjectsWithId(keyId)).isEqualTo(objectsBefore));
-        Step.when("primary node deletes the certificate",
-                () -> client(PRIMARY).deleteCert(firstCertificate("key-test-secondary-hsm-cert", PRIMARY).getId()));
-        Step.then("certificate object is gone from the device",
-                () -> assertThat(countHsmObjectsWithId(keyId)).isEqualTo(objectsBefore - 1));
-        Step.and("primary node deletes the key from the device", () -> client(PRIMARY).deleteKey(keyId, true));
-        Step.and("objects of the key are gone from the device", () -> assertThat(countHsmObjectsWithId(keyId)).isZero());
+        try {
+            Step.and("primary node is refreshed", () -> client(PRIMARY).refreshModules());
+            Step.and("secondary node sync is forced", () -> client(SECONDARY).refreshModules());
+            Step.and("token '%s' is logged in with pin '%s' on secondary node".formatted(TOKEN_HSM_0, HSM_PIN),
+                    () -> client(SECONDARY).activateToken(tokenIdByFriendlyName(TOKEN_HSM_0), HSM_PIN.toCharArray()));
+            Step.when("certificate of the key magically appears on HSM", () -> certificateAppearsOnHsm(keyId));
+            Step.and("primary node is refreshed", () -> client(PRIMARY).refreshModules());
+            Step.and("secondary node sync is forced", () -> client(SECONDARY).refreshModules());
+            Step.then("certificate of the key is not saved to configuration on secondary node", () -> {
+                var cert = firstCertificate("key-test-secondary-hsm-cert", SECONDARY);
+                assertThat(cert.isSavedToConfiguration()).isFalse();
+                certId = cert.getId();
+            });
+            Step.and("objects of the key on the device are recorded", () -> {
+                objectsBefore = countHsmObjectsWithId(keyId);
+                assertThat(objectsBefore).isEqualTo(OBJECTS_OF_KEY_WITH_CERTIFICATE);
+            });
+            Step.when("certificate is deleted on secondary node",
+                    () -> assertAccessDenied(() -> client(SECONDARY).deleteCert(certId)));
+            Step.then("certificate object is still on the device",
+                    () -> assertThat(countHsmObjectsWithId(keyId)).isEqualTo(objectsBefore));
+            Step.when("primary node deletes the certificate",
+                    () -> client(PRIMARY).deleteCert(firstCertificate("key-test-secondary-hsm-cert", PRIMARY).getId()));
+            Step.then("certificate object is gone from the device",
+                    () -> assertThat(countHsmObjectsWithId(keyId)).isEqualTo(objectsBefore - 1));
+            Step.and("primary node deletes the key from the device", () -> client(PRIMARY).deleteKey(keyId, true));
+            Step.and("objects of the key are gone from the device", () -> assertThat(countHsmObjectsWithId(keyId)).isZero());
+        } finally {
+            Step.and("all keys are deleted from token '%s' by primary node".formatted(TOKEN_HSM_0), this::deleteAllHsmKeys);
+        }
     }
 
     private String generateKey(String tokenFriendlyName, String keyLabel, KeyAlgorithm algorithm) {
