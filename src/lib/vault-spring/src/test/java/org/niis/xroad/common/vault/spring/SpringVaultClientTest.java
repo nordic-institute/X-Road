@@ -197,6 +197,16 @@ class SpringVaultClientTest {
     }
 
     @Test
+    void shouldStoreAndRetrieveDsTlsEnrollmentStatusBoundToACertificate() {
+        var stored = new DsTlsEnrollmentStatus(DsTlsEnrollmentMethod.MANUAL, null, "notice", "ab12cd", "notice");
+
+        vaultClient.createDsTlsEnrollmentStatus(stored);
+        var retrieved = vaultClient.getDsTlsEnrollmentStatus().orElseThrow();
+
+        assertThat(retrieved).isEqualTo(stored);
+    }
+
+    @Test
     void shouldStoreAndRetrieveDsTlsEnrollmentStatusWithNoRenewalTimeOrError() {
         var stored = new DsTlsEnrollmentStatus(DsTlsEnrollmentMethod.MANUAL, null, null);
 

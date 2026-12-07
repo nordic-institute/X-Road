@@ -31,6 +31,7 @@ import ee.ria.xroad.common.identifier.SecurityServerId;
 import lombok.AccessLevel;
 import lombok.Setter;
 import lombok.extern.slf4j.Slf4j;
+import org.niis.xroad.common.acme.spring.connectortls.ConnectorTlsAcmeCertificateRenewalWorker;
 import org.niis.xroad.common.acme.spring.scheduling.CertificateRenewalScheduler;
 import org.niis.xroad.common.exception.ConflictException;
 import org.niis.xroad.securityserver.restapi.config.AdminServiceProperties;
@@ -81,7 +82,7 @@ public class PendingAddressChangeGlobalConfCheck {
     public PendingAddressChangeGlobalConfCheck(PendingAddressChangeRepository pendingAddressChangeRepository,
             DataspaceReIdentificationService reIdentificationService,
             OwnSecurityServerResolver ownSecurityServerResolver, AdminServiceProperties adminServiceProperties,
-            @Qualifier("connectorTlsAcmeCertificateRenewalScheduler")
+            @Qualifier(ConnectorTlsAcmeCertificateRenewalWorker.SCHEDULER_BEAN_NAME)
             ObjectProvider<CertificateRenewalScheduler> connectorTlsRenewalScheduler,
             PlatformTransactionManager transactionManager) {
         this.pendingAddressChangeRepository = pendingAddressChangeRepository;

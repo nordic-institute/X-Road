@@ -38,8 +38,9 @@ import java.util.Set;
 public interface ConnectorTlsAcmeHostContext {
 
     /**
-     * @return this server's public DataSpace-facing hostname, used as both the CSR's subject CN and its DNS
-     *     SAN, or {@code null} when DS TLS ACME enrollment is not currently enabled for this product — not a
+     * @return this server's public DataSpace-facing hostname. It is the name an order falls back to when no
+     *     required host name is listed (and, in the worker, when a certificate carries no DNS name). It is
+     *     {@code null} when DS TLS ACME enrollment is not currently enabled for this product: not a
      *     failure, the caller should skip this cycle. May throw {@link IllegalArgumentException} if the
      *     underlying configuration is present but malformed.
      */

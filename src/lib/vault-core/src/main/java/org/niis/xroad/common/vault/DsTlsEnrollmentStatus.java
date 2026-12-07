@@ -34,12 +34,21 @@ import java.time.Instant;
  * itself ({@link VaultClient#DS_HTTPS_ENROLLMENT_STATUS_PATH}), so that recording a failed attempt can never
  * corrupt the certificate currently being served.
  *
- * @param method          how the currently stored credential was obtained, or {@code null} when no credential has
- *                         ever been successfully stored
- * @param nextRenewalTime when the credential is next due for ACME renewal, or {@code null} when not applicable
- * @param lastError       the last enrollment/renewal error, or {@code null} when the last attempt succeeded
+ * @param method                 how the currently stored credential was obtained, or {@code null} when no
+ *                               credential has ever been successfully stored
+ * @param nextRenewalTime        when the credential is next due for ACME renewal, or {@code null} when not applicable
+ * @param lastError              the last enrollment/renewal error, or {@code null} when the last attempt succeeded
+ * @param certificateFingerprint the SHA-256 fingerprint (hex) of the certificate a manual record belongs to, or
+ *                               {@code null} for a record that is not bound to one
+ * @param manualNotice           the notice text already sent for a manually uploaded certificate that misses
+ *                               required host names, or {@code null} when none is outstanding
  */
-public record DsTlsEnrollmentStatus(DsTlsEnrollmentMethod method, Instant nextRenewalTime, String lastError) {
+public record DsTlsEnrollmentStatus(DsTlsEnrollmentMethod method, Instant nextRenewalTime, String lastError,
+                                    String certificateFingerprint, String manualNotice) {
+
+    public DsTlsEnrollmentStatus(DsTlsEnrollmentMethod method, Instant nextRenewalTime, String lastError) {
+        this(method, nextRenewalTime, lastError, null, null);
+    }
 
     public boolean configured() {
         return method != null;

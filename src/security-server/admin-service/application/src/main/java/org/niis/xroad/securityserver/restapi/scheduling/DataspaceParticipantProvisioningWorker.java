@@ -124,6 +124,7 @@ public final class DataspaceParticipantProvisioningWorker implements DataspacePa
         return thread;
     });
     private final AtomicBoolean runQueued = new AtomicBoolean();
+    private final AtomicBoolean clearPausesRequested = new AtomicBoolean();
     private final AtomicBoolean bindingHeld = new AtomicBoolean();
     private final AtomicBoolean addressCannotCarryDid = new AtomicBoolean();
     private final Map<IdentityStatus, Set<String>> warnedSkippedIds = new EnumMap<>(IdentityStatus.class);
@@ -167,7 +168,7 @@ public final class DataspaceParticipantProvisioningWorker implements DataspacePa
 
     @Override
     public void retryPublicationAsync() {
-        publicationStage.clearBackoffPauses();
+        clearPausesRequested.set(true);
         provisionParticipantAsync();
     }
 
@@ -211,6 +212,9 @@ public final class DataspaceParticipantProvisioningWorker implements DataspacePa
      */
     public synchronized void provisionParticipantBestEffort() {
         try {
+            if (clearPausesRequested.getAndSet(false)) {
+                publicationStage.clearBackoffPauses();
+            }
             provisionParticipant();
         } catch (Exception e) {
             log.error("Dataspace participant provisioning failed; the scheduled worker will converge "

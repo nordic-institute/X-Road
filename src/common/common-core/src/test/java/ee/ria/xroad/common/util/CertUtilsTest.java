@@ -314,6 +314,17 @@ public class CertUtilsTest {
         assertEquals(new LinkedHashSet<>(ConnectorTlsCoverageFixture.UNSUPPORTED), coverage.unsupported());
     }
 
+    @Test
+    public void checkHostNameCoverageListsTheSupportedNamesInTheOrderGivenAndTheSupportedUncoveredOnes()
+            throws CertificateParsingException {
+        CertUtils.HostNameCoverage coverage = CertUtils.checkHostNameCoverage(
+                certWithDnsNames("b.example.org", "192.0.2.10"),
+                List.of("a.example.org", "192.0.2.10", "B.example.org", "*.example.org", "c.example.org"));
+
+        assertEquals(List.of("a.example.org", "b.example.org", "c.example.org"), List.copyOf(coverage.supported()));
+        assertEquals(List.of("a.example.org", "c.example.org"), List.copyOf(coverage.supportedUncovered()));
+    }
+
     private static X509Certificate certWithDnsNames(String... dnsNames) throws CertificateParsingException {
         X509Certificate cert = mock(X509Certificate.class);
         doReturn(Arrays.stream(dnsNames).map(name -> List.of(2, name)).toList()).when(cert).getSubjectAlternativeNames();

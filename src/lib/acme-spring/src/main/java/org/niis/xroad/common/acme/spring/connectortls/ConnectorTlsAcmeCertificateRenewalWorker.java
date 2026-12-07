@@ -33,7 +33,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.niis.xroad.common.acme.spring.scheduling.AcmeRenewalWorker;
 import org.niis.xroad.common.acme.spring.scheduling.CertificateRenewalScheduler;
 import org.niis.xroad.common.core.exception.XrdRuntimeException;
-import org.niis.xroad.common.vault.DsTlsEnrollmentMethod;
 import org.niis.xroad.globalconf.GlobalConfProvider;
 import org.niis.xroad.globalconf.model.ApprovedConnectorTlsCAInfo;
 import org.niis.xroad.restapi.dstls.DsTlsCsrBuilder;
@@ -46,45 +45,38 @@ import java.security.SignatureException;
 import java.security.cert.CertificateParsingException;
 import java.security.cert.X509Certificate;
 import java.time.Instant;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Stream;
 
 import static org.apache.commons.lang3.StringUtils.isBlank;
+import static org.niis.xroad.restapi.service.DsTlsCertificateService.describeError;
 
 /**
- * Renews a product's own DS TLS certificate via ACME, following the same rule the Security Server's own member
- * auth/sign renewal worker applies to member certificates: never enroll a first certificate, resolve the issuing
- * CA from the stored certificate itself, and renew only once that CA turns out to be both a designated DS TLS CA
- * and ACME-capable.
+ * Renews a product's own DS TLS certificate via ACME. It never orders a first certificate, and it never replaces a
+ * certificate that an administrator uploaded (see {@link DsTlsCertificateService#isManualCertificate}). Any other
+ * stored certificate is renewed when a designated DS TLS CA with an ACME server issued it and the renewal is due.
  * <p>
- * Entirely parallel to the member auth/sign {@code AcmeCertificateRenewalWorker}: signer-free, in-process key
- * generation, no {@code KeyUsageInfo}, no member id. Runs on its own {@link CertificateRenewalScheduler}
- * instance, wired by {@link ConnectorTlsAcmeCertificateRenewalSchedulingConfig}.
+ * Runs on its own {@link CertificateRenewalScheduler} instance, wired by
+ * {@link ConnectorTlsAcmeCertificateRenewalSchedulingConfig}. A failure of any kind in a cycle, a failed vault
+ * read included, makes the scheduler back off.
  * <p>
- * Each cycle: read the stored certificate (none stored — skip, nothing to renew); when its recorded enrolment
- * method is manual, never order anything, and when the host context opts in, report the required names the
- * certificate misses (see below); resolve its issuing CA among
- * {@link ConnectorTlsAcmeHostContext#getConnectorTlsCertificationAuthorities()} by matching the certificate against each
- * candidate's chain (no match, or a match with no ACME server — skip); when the host context opts in, the
- * certificate's recorded enrolment method is ACME and it does not cover every required host name, order a new
- * certificate at once for the required names, without ARI {@code replaces}; otherwise, when due (ARI-aware),
- * renew from that CA with a fresh key pair, the certificate's own subject and every required host name
- * (falling back to its first DNS Subject Alternative Name, then to the product's public hostname, when the
- * product defines no required names). A certificate recorded as manual is never replaced, neither for coverage nor
- * when due. When it misses required names, the missing names are recorded as the last error and reported once
- * through {@link ConnectorTlsAcmeHostContext#notifyManualCertificateNotCovering}; the notice repeats only when the
- * recorded error, and so the set of missing names, changes. A required
- * wildcard or IP address name is unsupported: it is left out of every order and never triggers a reissue, and the
- * last error names it, also after a successful order of the other names. A skip never writes
- * bookkeeping, so a last error recorded by a failed administrator-triggered order (see the shared DS TLS
- * certificate service) survives untouched until a real renewal outcome overwrites it.
+ * When the host context opts in with {@link ConnectorTlsAcmeHostContext#isCoverageReissueEnabled()}:
+ * <ul>
+ *     <li>an ordered certificate that misses a required host name is replaced at once, not only when due;</li>
+ *     <li>an uploaded certificate that misses a required host name is not replaced. The missing names are recorded
+ *     and reported once through {@link ConnectorTlsAcmeHostContext#notifyManualCertificateNotCovering}, and the
+ *     notice is cleared when the certificate covers the names again.</li>
+ * </ul>
+ * Required wildcard and IP address names are unsupported: they are left out of every order and never cause a
+ * reissue, and the last error names them.
  */
 @Slf4j
 @Component
 @RequiredArgsConstructor
 public class ConnectorTlsAcmeCertificateRenewalWorker implements AcmeRenewalWorker {
+
+    public static final String SCHEDULER_BEAN_NAME = "connectorTlsAcmeCertificateRenewalScheduler";
 
     private static final int DS_TLS_KEY_LENGTH = 2048;
 
@@ -105,22 +97,26 @@ public class ConnectorTlsAcmeCertificateRenewalWorker implements AcmeRenewalWork
             return;
         }
 
-        X509Certificate currentCertificate = connectorTlsCertificateService.getStatus().certificate();
-        if (currentCertificate == null) {
-            log.debug("No DS TLS certificate is stored, DS TLS ACME renewal skipped");
-            finishCycle(scheduler, false);
-            return;
+        boolean failed;
+        try {
+            failed = !runCycle();
+        } catch (Exception ex) {
+            log.error("DS TLS ACME renewal cycle failed", ex);
+            failed = true;
         }
-
-        boolean failed = !runCycle(currentCertificate);
         finishCycle(scheduler, failed);
     }
 
     /**
      * @return {@code true} on success (including a skipped or not-yet-due cycle), {@code false} on a real failure
      */
-    private boolean runCycle(X509Certificate currentCertificate) {
-        if (connectorTlsCertificateService.getEnrollmentStatus().method() == DsTlsEnrollmentMethod.MANUAL) {
+    private boolean runCycle() {
+        X509Certificate currentCertificate = connectorTlsCertificateService.getStatus().certificate();
+        if (currentCertificate == null) {
+            log.debug("No DS TLS certificate is stored, DS TLS ACME renewal skipped");
+            return true;
+        }
+        if (connectorTlsCertificateService.isManualCertificate(currentCertificate)) {
             return runManualCycle(currentCertificate);
         }
         ApprovedConnectorTlsCAInfo issuingCa = resolveIssuingCa(currentCertificate, hostContext.getConnectorTlsCertificationAuthorities());
@@ -133,12 +129,16 @@ public class ConnectorTlsAcmeCertificateRenewalWorker implements AcmeRenewalWork
             return true;
         }
 
+        Set<String> requiredNames;
         try {
-            Set<String> requiredNames = hostContext.getRequiredHostnames();
+            requiredNames = hostContext.getRequiredHostnames();
+        } catch (Exception ex) {
+            return runWithoutRequiredNames(issuingCa, currentCertificate, ex);
+        }
+        try {
             CertUtils.HostNameCoverage coverage = CertUtils.checkHostNameCoverage(currentCertificate, requiredNames);
-            Set<String> orderableNames = orderableNames(requiredNames);
-            orderIfNeeded(issuingCa, currentCertificate, coverage, requiredNames, orderableNames);
-            recordUnsupportedNames(currentCertificate, coverage);
+            boolean stored = orderIfNeeded(issuingCa, currentCertificate, coverage);
+            recordUnsupportedNames(currentCertificate, coverage, stored);
             return true;
         } catch (Exception ex) {
             log.error("DS TLS ACME renewal failed", ex);
@@ -149,15 +149,15 @@ public class ConnectorTlsAcmeCertificateRenewalWorker implements AcmeRenewalWork
 
     private boolean runManualCycle(X509Certificate currentCertificate) {
         if (!hostContext.isCoverageReissueEnabled()) {
-            log.debug("The DS TLS certificate is recorded as manual, it is never renewed");
+            log.debug("The DS TLS certificate was uploaded by an administrator, it is never renewed");
             return true;
         }
         try {
-            CertUtils.HostNameCoverage coverage = CertUtils.checkHostNameCoverage(currentCertificate, hostContext.getRequiredHostnames());
-            Set<String> missingNames = new LinkedHashSet<>(coverage.uncovered());
-            missingNames.removeAll(coverage.unsupported());
-            if (!missingNames.isEmpty()
-                    && connectorTlsCertificateService.recordManualCertificateNotice(
+            Set<String> missingNames = CertUtils.checkHostNameCoverage(currentCertificate, hostContext.getRequiredHostnames())
+                    .supportedUncovered();
+            if (missingNames.isEmpty()) {
+                connectorTlsCertificateService.clearManualCertificateNotice();
+            } else if (connectorTlsCertificateService.recordManualCertificateNotice(
                     "The manually uploaded DS TLS certificate does not cover the required host names " + missingNames
                             + " and is not replaced automatically")) {
                 hostContext.notifyManualCertificateNotCovering(missingNames);
@@ -169,43 +169,60 @@ public class ConnectorTlsAcmeCertificateRenewalWorker implements AcmeRenewalWork
         }
     }
 
-    private void orderIfNeeded(ApprovedConnectorTlsCAInfo issuingCa, X509Certificate currentCertificate,
-                               CertUtils.HostNameCoverage coverage, Set<String> requiredNames, Set<String> orderableNames) {
-        if (requiresReissue(coverage)) {
-            reissue(issuingCa, currentCertificate, orderableNames);
-            return;
-        }
-        if (Instant.now().isBefore(connectorTlsAcmeService.getNextRenewalTime(issuingCa, currentCertificate))) {
-            log.debug("DS TLS certificate is not yet due for renewal");
-            return;
-        }
-        if (!requiredNames.isEmpty() && orderableNames.isEmpty()) {
-            log.debug("No required host name is supported, DS TLS ACME renewal skipped");
-            return;
-        }
-        renew(issuingCa, currentCertificate, orderableNames);
-    }
-
-    private static Set<String> orderableNames(Set<String> requiredNames) {
-        Set<String> names = new LinkedHashSet<>();
-        for (String name : requiredNames) {
-            if (!CertUtils.isUnsupportedHostName(CertUtils.canonicalHostName(name))) {
-                names.add(name);
+    /**
+     * The cycle for a certificate whose required host names cannot be determined: a due renewal still runs, with
+     * the certificate's own names, and the lookup error is recorded. A coverage reissue needs the names, so it is
+     * skipped. The cycle counts as failed either way.
+     */
+    private boolean runWithoutRequiredNames(ApprovedConnectorTlsCAInfo issuingCa, X509Certificate currentCertificate,
+                                            Exception lookupError) {
+        log.error("The required host names of the DS TLS certificate cannot be determined", lookupError);
+        try {
+            if (isDue(issuingCa, currentCertificate)) {
+                renew(issuingCa, currentCertificate, Set.of());
             }
+        } catch (Exception ex) {
+            log.error("DS TLS ACME renewal failed", ex);
+            notifyAndRecord(currentCertificate, describeError(ex));
+            return false;
         }
-        return names;
+        notifyAndRecord(currentCertificate, "The required host names cannot be determined: " + describeError(lookupError));
+        return false;
     }
 
-    private boolean requiresReissue(CertUtils.HostNameCoverage coverage) {
-        return hostContext.isCoverageReissueEnabled()
-                && coverage.uncovered().stream().anyMatch(name -> !coverage.unsupported().contains(name))
-                && connectorTlsCertificateService.getEnrollmentStatus().method() == DsTlsEnrollmentMethod.ACME;
+    /**
+     * @return whether a certificate was stored
+     */
+    private boolean orderIfNeeded(ApprovedConnectorTlsCAInfo issuingCa, X509Certificate currentCertificate,
+                                  CertUtils.HostNameCoverage coverage) {
+        Set<String> orderableNames = coverage.supported();
+        if (hostContext.isCoverageReissueEnabled() && !coverage.supportedUncovered().isEmpty()) {
+            return reissue(issuingCa, currentCertificate, orderableNames);
+        }
+        if (!isDue(issuingCa, currentCertificate)) {
+            log.debug("DS TLS certificate is not yet due for renewal");
+            return false;
+        }
+        if (orderableNames.isEmpty() && !coverage.unsupported().isEmpty()) {
+            log.debug("No required host name is supported, DS TLS ACME renewal skipped");
+            return false;
+        }
+        return renew(issuingCa, currentCertificate, orderableNames);
     }
 
-    private void recordUnsupportedNames(X509Certificate currentCertificate, CertUtils.HostNameCoverage coverage) {
-        if (!coverage.unsupported().isEmpty()) {
-            notifyAndRecord(currentCertificate, "No DS TLS certificate is ordered for the required host names "
-                    + coverage.unsupported() + ": wildcard and IP address names are unsupported");
+    private boolean isDue(ApprovedConnectorTlsCAInfo issuingCa, X509Certificate currentCertificate) {
+        return !Instant.now().isBefore(connectorTlsAcmeService.getNextRenewalTime(issuingCa, currentCertificate));
+    }
+
+    private void recordUnsupportedNames(X509Certificate currentCertificate, CertUtils.HostNameCoverage coverage,
+                                        boolean storedThisCycle) {
+        if (coverage.unsupported().isEmpty()) {
+            return;
+        }
+        String error = "No DS TLS certificate is ordered for the required host names " + coverage.unsupported()
+                + ": wildcard and IP address names are unsupported";
+        if (connectorTlsCertificateService.recordAcmeOutcomeIfNoError(error) && !storedThisCycle) {
+            hostContext.notifyEnrollmentFailure(identifierForNotification(currentCertificate), error);
         }
     }
 
@@ -215,17 +232,17 @@ public class ConnectorTlsAcmeCertificateRenewalWorker implements AcmeRenewalWork
         }
     }
 
-    private void renew(ApprovedConnectorTlsCAInfo caInfo, X509Certificate currentCertificate, Set<String> orderableNames) {
+    private boolean renew(ApprovedConnectorTlsCAInfo caInfo, X509Certificate currentCertificate, Set<String> orderableNames) {
         Set<String> names = orderableNames.isEmpty() ? Set.of(resolveSubjectAltName(currentCertificate)) : orderableNames;
-        orderAndStore(caInfo, currentCertificate, currentCertificate.getSubjectX500Principal().getName(), names, true);
+        return orderAndStore(caInfo, currentCertificate, currentCertificate.getSubjectX500Principal().getName(), names, true);
     }
 
-    private void reissue(ApprovedConnectorTlsCAInfo caInfo, X509Certificate currentCertificate, Set<String> orderableNames) {
-        orderAndStore(caInfo, currentCertificate, "CN=" + orderableNames.iterator().next(), orderableNames, false);
+    private boolean reissue(ApprovedConnectorTlsCAInfo caInfo, X509Certificate currentCertificate, Set<String> orderableNames) {
+        return orderAndStore(caInfo, currentCertificate, "CN=" + orderableNames.iterator().next(), orderableNames, false);
     }
 
-    private void orderAndStore(ApprovedConnectorTlsCAInfo caInfo, X509Certificate currentCertificate, String subject,
-                               Set<String> names, boolean replacesCurrent) {
+    private boolean orderAndStore(ApprovedConnectorTlsCAInfo caInfo, X509Certificate currentCertificate, String subject,
+                                  Set<String> names, boolean replacesCurrent) {
         KeyPair keyPair = new RsaKeyManager(DS_TLS_KEY_LENGTH).generateKeyPair();
         byte[] certRequest = DsTlsCsrBuilder.buildDer(keyPair.getPrivate(), keyPair.getPublic(), subject, names);
 
@@ -237,17 +254,23 @@ public class ConnectorTlsAcmeCertificateRenewalWorker implements AcmeRenewalWork
         }
 
         X509Certificate[] chainArray = chain.toArray(X509Certificate[]::new);
+        Set<String> missing = CertUtils.checkHostNameCoverage(chainArray[0], names).uncovered();
+        if (!missing.isEmpty()) {
+            throw new IllegalStateException("The ACME server returned a certificate that does not cover the ordered host names "
+                    + missing);
+        }
         Instant nextRenewalTime = connectorTlsAcmeService.getNextRenewalTime(caInfo, chainArray[0]);
         boolean stored = connectorTlsCertificateService.storeRenewedCertificate(currentCertificate, keyPair.getPrivate(), chainArray,
                 nextRenewalTime);
         if (!stored) {
             log.info("The DS TLS certificate was replaced while renewing it via ACME from '{}', the renewed certificate is discarded",
                     caInfo.getName());
-            return;
+            return false;
         }
 
         hostContext.notifyEnrollmentSuccess(names.iterator().next(), true);
         log.info("DS TLS certificate successfully renewed via ACME from '{}'", caInfo.getName());
+        return true;
     }
 
     /**
@@ -329,9 +352,5 @@ public class ConnectorTlsAcmeCertificateRenewalWorker implements AcmeRenewalWork
                 scheduler.success();
             }
         }
-    }
-
-    private static String describeError(Exception ex) {
-        return ex.getMessage() != null ? ex.getMessage() : ex.getClass().getSimpleName();
     }
 }

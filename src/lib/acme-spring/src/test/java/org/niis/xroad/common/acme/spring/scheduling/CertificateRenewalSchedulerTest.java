@@ -171,6 +171,24 @@ class CertificateRenewalSchedulerTest {
     }
 
     @Test
+    void runNowRestartsTheBackoffFromTheRetryDelay() {
+        when(acmeConfig.getAcmeRenewalRetryDelay()).thenReturn(60);
+        when(acmeConfig.getAcmeRenewalInterval()).thenReturn(300);
+        var scheduler = schedulerWithInjectedClock(true);
+        onEveryRun(scheduler, scheduler::failure);
+        scheduler.init();
+        for (int i = 0; i < 4; i++) {
+            runLastScheduledJob();
+        }
+        assertThat(lastScheduledDelay()).isEqualTo(Duration.ofSeconds(300));
+
+        scheduler.runNow();
+        runLastScheduledJob();
+
+        assertThat(lastScheduledDelay()).isEqualTo(Duration.ofSeconds(60));
+    }
+
+    @Test
     void aSuccessResetsTheBackoffToTheRetryDelay() {
         when(acmeConfig.getAcmeRenewalRetryDelay()).thenReturn(60);
         when(acmeConfig.getAcmeRenewalInterval()).thenReturn(3600);

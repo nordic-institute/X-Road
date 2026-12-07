@@ -1110,8 +1110,30 @@ class DataspaceParticipantProvisioningWorkerTest {
 
         worker.retryPublicationAsync();
 
-        verify(publicationStage).clearBackoffPauses();
+        verify(publicationStage, timeout(1000)).clearBackoffPauses();
         verify(dataspaceProvisioningService, timeout(1000)).participantContexts();
+    }
+
+    @Test
+    void retryPublicationAsyncEndsThePausesOnlyWhenTheQueuedRunStartsNotWhileASendIsInFlight() throws InterruptedException {
+        var firstRunStarted = new CountDownLatch(1);
+        var release = new CountDownLatch(1);
+        when(dataspaceProvisioningService.participantContexts()).thenAnswer(invocation -> {
+            firstRunStarted.countDown();
+            release.await(5, TimeUnit.SECONDS);
+            return List.of(SYSTEM_CONTEXT);
+        });
+
+        worker.provisionParticipantAsync();
+        assertThat(firstRunStarted.await(5, TimeUnit.SECONDS)).isTrue();
+        worker.retryPublicationAsync();
+
+        verify(publicationStage, never()).clearBackoffPauses();
+
+        release.countDown();
+
+        verify(publicationStage, timeout(1000).times(1)).clearBackoffPauses();
+        verify(dataspaceProvisioningService, timeout(1000).times(2)).participantContexts();
     }
 
     @Test

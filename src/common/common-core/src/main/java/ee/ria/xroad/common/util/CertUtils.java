@@ -272,8 +272,19 @@ public final class CertUtils {
      * @param covered names the certificate covers
      * @param uncovered names the certificate does not cover
      * @param unsupported names that are wildcard or IP address names, which a certificate is never ordered for
+     * @param supported all other names, covered or not, in the order given
      */
-    public record HostNameCoverage(Set<String> covered, Set<String> uncovered, Set<String> unsupported) {
+    public record HostNameCoverage(Set<String> covered, Set<String> uncovered, Set<String> unsupported,
+                                   Set<String> supported) {
+
+        /**
+         * @return the supported names the certificate does not cover, in the order given
+         */
+        public Set<String> supportedUncovered() {
+            Set<String> names = new LinkedHashSet<>(supported);
+            names.retainAll(uncovered);
+            return names;
+        }
     }
 
     /**
@@ -285,10 +296,13 @@ public final class CertUtils {
         Set<String> covered = new LinkedHashSet<>();
         Set<String> uncovered = new LinkedHashSet<>();
         Set<String> unsupported = new LinkedHashSet<>();
+        Set<String> supported = new LinkedHashSet<>();
         for (String name : requiredNames) {
             String canonicalName = canonicalHostName(name);
             if (isUnsupportedHostName(canonicalName)) {
                 unsupported.add(canonicalName);
+            } else {
+                supported.add(canonicalName);
             }
             if (coversHostName(cert, canonicalName)) {
                 covered.add(canonicalName);
@@ -296,7 +310,7 @@ public final class CertUtils {
                 uncovered.add(canonicalName);
             }
         }
-        return new HostNameCoverage(covered, uncovered, unsupported);
+        return new HostNameCoverage(covered, uncovered, unsupported, supported);
     }
 
     /**

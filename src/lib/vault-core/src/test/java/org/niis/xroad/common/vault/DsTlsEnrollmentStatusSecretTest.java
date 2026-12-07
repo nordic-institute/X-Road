@@ -32,7 +32,9 @@ import java.time.Instant;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.niis.xroad.common.vault.VaultClient.CERTIFICATE_FINGERPRINT_KEY;
 import static org.niis.xroad.common.vault.VaultClient.LAST_ERROR_KEY;
+import static org.niis.xroad.common.vault.VaultClient.MANUAL_NOTICE_KEY;
 import static org.niis.xroad.common.vault.VaultClient.METHOD_KEY;
 import static org.niis.xroad.common.vault.VaultClient.NEXT_RENEWAL_TIME_KEY;
 
@@ -44,7 +46,8 @@ class DsTlsEnrollmentStatusSecretTest {
     void clearedRecordShouldSerializeToANonEmptySecretWithEveryKeyBlank() {
         var secret = vaultClient.toDsTlsEnrollmentStatusSecret(new DsTlsEnrollmentStatus(null, null, null));
 
-        assertThat(secret).containsOnlyKeys(METHOD_KEY, NEXT_RENEWAL_TIME_KEY, LAST_ERROR_KEY);
+        assertThat(secret).containsOnlyKeys(METHOD_KEY, NEXT_RENEWAL_TIME_KEY, LAST_ERROR_KEY,
+                CERTIFICATE_FINGERPRINT_KEY, MANUAL_NOTICE_KEY);
         assertThat(secret.values()).allMatch(String::isEmpty);
     }
 
@@ -65,6 +68,23 @@ class DsTlsEnrollmentStatusSecretTest {
         var parsed = vaultClient.toDsTlsEnrollmentStatus(vaultClient.toDsTlsEnrollmentStatusSecret(full));
 
         assertThat(parsed).isEqualTo(full);
+    }
+
+    @Test
+    void recordBoundToACertificateShouldRoundTrip() {
+        var bound = new DsTlsEnrollmentStatus(DsTlsEnrollmentMethod.MANUAL, null, "notice text", "ab12cd", "notice text");
+
+        var parsed = vaultClient.toDsTlsEnrollmentStatus(vaultClient.toDsTlsEnrollmentStatusSecret(bound));
+
+        assertThat(parsed).isEqualTo(bound);
+    }
+
+    @Test
+    void recordWrittenWithoutBindingKeysShouldParseAsUnbound() {
+        var parsed = vaultClient.toDsTlsEnrollmentStatus(Map.of(METHOD_KEY, "MANUAL", LAST_ERROR_KEY, "old"));
+
+        assertThat(parsed.certificateFingerprint()).isNull();
+        assertThat(parsed.manualNotice()).isNull();
     }
 
     @Test

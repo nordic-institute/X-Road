@@ -39,6 +39,7 @@ import org.junit.Before;
 import org.junit.Test;
 import org.mockito.MockedStatic;
 import org.niis.xroad.common.CostType;
+import org.niis.xroad.common.acme.spring.connectortls.ConnectorTlsAcmeCertificateRenewalWorker;
 import org.niis.xroad.common.acme.spring.scheduling.CertificateRenewalScheduler;
 import org.niis.xroad.common.core.exception.ErrorCode;
 import org.niis.xroad.common.core.exception.XrdRuntimeException;
@@ -152,7 +153,7 @@ public class GlobalConfCheckerTest extends AbstractFacadeMockingTestContext {
     private DataspaceDidAuthority dataspaceDidAuthority;
     @MockitoBean
     private DataspaceReIdentificationService reIdentificationService;
-    @MockitoBean(name = "connectorTlsAcmeCertificateRenewalScheduler")
+    @MockitoBean(name = ConnectorTlsAcmeCertificateRenewalWorker.SCHEDULER_BEAN_NAME)
     private CertificateRenewalScheduler connectorTlsRenewalScheduler;
     @Autowired
     private PendingAddressChangeGlobalConfCheck pendingAddressChangeGlobalConfCheck;

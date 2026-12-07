@@ -70,6 +70,8 @@ public interface VaultClient {
     String METHOD_KEY = "method";
     String NEXT_RENEWAL_TIME_KEY = "nextRenewalTime";
     String LAST_ERROR_KEY = "lastError";
+    String CERTIFICATE_FINGERPRINT_KEY = "certificateFingerprint";
+    String MANUAL_NOTICE_KEY = "manualNotice";
 
     String INTERNAL_TLS_CREDENTIALS_PATH = "tls/internal";
     String OPMONITOR_CA_PATH = "tls/opmonitor-ca";
@@ -347,7 +349,9 @@ public interface VaultClient {
         return new DsTlsEnrollmentStatus(
                 method == null ? null : DsTlsEnrollmentMethod.valueOf(method),
                 nextRenewalTime == null ? null : Instant.parse(nextRenewalTime),
-                presentValue(secret, LAST_ERROR_KEY));
+                presentValue(secret, LAST_ERROR_KEY),
+                presentValue(secret, CERTIFICATE_FINGERPRINT_KEY),
+                presentValue(secret, MANUAL_NOTICE_KEY));
     }
 
     /**
@@ -361,6 +365,8 @@ public interface VaultClient {
         secret.put(METHOD_KEY, status.method() == null ? "" : status.method().name());
         secret.put(NEXT_RENEWAL_TIME_KEY, status.nextRenewalTime() == null ? "" : status.nextRenewalTime().toString());
         secret.put(LAST_ERROR_KEY, status.lastError() == null ? "" : status.lastError());
+        secret.put(CERTIFICATE_FINGERPRINT_KEY, status.certificateFingerprint() == null ? "" : status.certificateFingerprint());
+        secret.put(MANUAL_NOTICE_KEY, status.manualNotice() == null ? "" : status.manualNotice());
         return secret;
     }
 

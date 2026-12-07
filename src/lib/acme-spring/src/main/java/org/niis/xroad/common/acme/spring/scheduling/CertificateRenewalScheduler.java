@@ -25,6 +25,8 @@
  */
 package org.niis.xroad.common.acme.spring.scheduling;
 
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.niis.xroad.common.acme.config.AcmeSchedulingProperties;
 import org.springframework.beans.factory.DisposableBean;
@@ -37,6 +39,7 @@ import java.util.concurrent.ScheduledFuture;
 import static java.time.temporal.ChronoUnit.SECONDS;
 
 @Slf4j
+@RequiredArgsConstructor(access = AccessLevel.PRIVATE)
 public class CertificateRenewalScheduler implements DisposableBean {
 
     private final AcmeRenewalWorker acmeRenewalWorker;
@@ -68,16 +71,6 @@ public class CertificateRenewalScheduler implements DisposableBean {
     public CertificateRenewalScheduler(AcmeRenewalWorker acmeRenewalWorker, AcmeSchedulingProperties acmeConfig,
                                        TaskScheduler taskScheduler, boolean backoffEnabled) {
         this(acmeRenewalWorker, acmeConfig, taskScheduler, false, backoffEnabled);
-    }
-
-    private CertificateRenewalScheduler(AcmeRenewalWorker acmeRenewalWorker, AcmeSchedulingProperties acmeConfig,
-                                        TaskScheduler taskScheduler, boolean ownsTaskScheduler,
-                                        boolean backoffEnabled) {
-        this.acmeRenewalWorker = acmeRenewalWorker;
-        this.acmeConfig = acmeConfig;
-        this.taskScheduler = taskScheduler;
-        this.ownsTaskScheduler = ownsTaskScheduler;
-        this.backoffEnabled = backoffEnabled;
     }
 
     /**
@@ -161,7 +154,8 @@ public class CertificateRenewalScheduler implements DisposableBean {
     }
 
     /**
-     * Starts a renewal cycle at once instead of waiting for the next scheduled one. Called while a cycle runs, it
+     * Starts a renewal cycle at once instead of waiting for the next scheduled one, and restarts the retry back-off
+     * from the retry delay. Called while a cycle runs, it
      * asks for exactly one more cycle after the running one ends, so two cycles never run in parallel and repeated
      * calls collapse into one extra cycle.
      */
@@ -169,6 +163,7 @@ public class CertificateRenewalScheduler implements DisposableBean {
         if (shuttingDown) {
             return;
         }
+        consecutiveFailures = 0;
         if (cycleRunning) {
             rerunRequested = true;
             return;

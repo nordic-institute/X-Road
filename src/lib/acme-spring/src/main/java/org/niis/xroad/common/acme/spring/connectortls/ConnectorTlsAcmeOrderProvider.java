@@ -47,6 +47,7 @@ import java.util.Set;
 import static java.util.stream.Collectors.toCollection;
 import static org.apache.commons.lang3.StringUtils.isNotBlank;
 import static org.niis.xroad.common.core.exception.ErrorCode.DS_TLS_CA_NOT_FOUND;
+import static org.niis.xroad.restapi.service.DsTlsCertificateService.describeError;
 
 /**
  * Implements {@link DsTlsCertificateAcmeProvider} on top of the existing DS TLS ACME engine ({@link
@@ -121,10 +122,6 @@ class ConnectorTlsAcmeOrderProvider implements DsTlsCertificateAcmeProvider {
             return List.of(CertUtils.canonicalHostName(publicHostname));
         }
         return List.copyOf(required);
-    }
-
-    private static String describeError(Exception e) {
-        return e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName();
     }
 
     private String resolvePublicHostnameOrNull() {

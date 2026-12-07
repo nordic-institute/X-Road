@@ -204,7 +204,7 @@ public class DsTlsCertificateService {
         } catch (BadRequestException e) {
             throw e;
         } catch (Exception e) {
-            String error = describeError(e);
+            String error = describeError(e.getCause() != null ? e.getCause() : e);
             recordAcmeOutcome(error);
             throw new InternalServerErrorException(e, DS_TLS_ACME_ORDER_FAILED.build(error));
         }
@@ -226,9 +226,11 @@ public class DsTlsCertificateService {
         }
     }
 
-    private static String describeError(Exception ex) {
-        Throwable cause = ex.getCause() != null ? ex.getCause() : ex;
-        return cause.getMessage() != null ? cause.getMessage() : cause.getClass().getSimpleName();
+    /**
+     * @return the message of {@code error}, or its simple class name when it carries none
+     */
+    public static String describeError(Throwable error) {
+        return Objects.requireNonNullElse(error.getMessage(), error.getClass().getSimpleName());
     }
 
     public X509Certificate uploadCertificate(byte[] certificateChainBytes) {
@@ -239,8 +241,9 @@ public class DsTlsCertificateService {
                     .orElseThrow(() -> new NotFoundException(DS_TLS_KEY_NOT_GENERATED.build()));
 
             X509Certificate[] chain = dsTlsCertificateValidator.validate(publicKeyOf(credentials.getKey()), certificateChainBytes);
-            writeCredentials(new InternalSSLKey(credentials.getKey(), chain), "Failed to store DataSpace TLS certificate");
-            writeEnrollmentStatus(new DsTlsEnrollmentStatus(DsTlsEnrollmentMethod.MANUAL, null, null));
+            writeStatusThenCredentials(
+                    new DsTlsEnrollmentStatus(DsTlsEnrollmentMethod.MANUAL, null, null, fingerprintOf(chain[0]), null),
+                    new InternalSSLKey(credentials.getKey(), chain), "Failed to store DataSpace TLS certificate");
             log.info("Successfully stored DataSpace TLS certificate");
             stored = chain[0];
         } finally {
@@ -303,8 +306,8 @@ public class DsTlsCertificateService {
     }
 
     private void writeAcmeCredentials(PrivateKey privateKey, X509Certificate[] certificateChain, Instant nextRenewalTime) {
-        writeCredentials(new InternalSSLKey(privateKey, certificateChain), "Failed to store ACME-enrolled DataSpace TLS certificate");
-        writeEnrollmentStatus(new DsTlsEnrollmentStatus(DsTlsEnrollmentMethod.ACME, nextRenewalTime, null));
+        writeStatusThenCredentials(new DsTlsEnrollmentStatus(DsTlsEnrollmentMethod.ACME, nextRenewalTime, null),
+                new InternalSSLKey(privateKey, certificateChain), "Failed to store ACME-enrolled DataSpace TLS certificate");
         log.info("Successfully stored ACME-enrolled DataSpace TLS certificate");
     }
 
@@ -325,37 +328,98 @@ public class DsTlsCertificateService {
      * @return {@code true} if the recorded error changed, {@code false} if it was already exactly this value
      */
     public boolean recordAcmeOutcome(String errorDescription) {
-        return recordOutcome(errorDescription, DsTlsEnrollmentMethod.ACME);
+        return recordOutcome(errorDescription, DsTlsEnrollmentMethod.ACME, false);
     }
 
     /**
-     * Records or clears the last error for a manually uploaded certificate, like {@link #recordAcmeOutcome}, but a
-     * missing or empty method record is stored as {@link DsTlsEnrollmentMethod#MANUAL}, so the certificate is not
-     * relabelled as ACME-enrolled.
+     * Records {@code errorDescription} like {@link #recordAcmeOutcome}, but only when no error is recorded yet, so
+     * an error that is already there (an administrator-triggered order that failed, for instance) is never
+     * overwritten.
      *
-     * @param errorDescription the error to record, or {@code null} to clear it
-     * @return {@code true} if the recorded error changed, {@code false} if it was already exactly this value
+     * @return {@code true} if the error was written, {@code false} if an error was already recorded
      */
-    public boolean recordManualCertificateNotice(String errorDescription) {
-        return recordOutcome(errorDescription, DsTlsEnrollmentMethod.MANUAL);
+    public boolean recordAcmeOutcomeIfNoError(String errorDescription) {
+        return recordOutcome(errorDescription, DsTlsEnrollmentMethod.ACME, true);
     }
 
-    private boolean recordOutcome(String errorDescription, DsTlsEnrollmentMethod defaultMethod) {
+    /**
+     * Records the notice for a manually uploaded certificate that misses required host names as the last error,
+     * and remembers it as sent. A no-op when the same notice was already sent, also when a later error replaced
+     * it as the last error, so the notice is not repeated.
+     *
+     * @return {@code true} if the notice is new and was recorded, {@code false} if it was already sent
+     */
+    public boolean recordManualCertificateNotice(String notice) {
         slotLock.lock();
         try {
             Optional<DsTlsEnrollmentStatus> existing = readEnrollmentStatus();
-            String currentError = existing.map(DsTlsEnrollmentStatus::lastError).orElse(null);
-            if (Objects.equals(currentError, errorDescription)) {
+            if (existing.map(DsTlsEnrollmentStatus::manualNotice).filter(notice::equals).isPresent()) {
                 return false;
             }
-
-            DsTlsEnrollmentMethod method = existing.map(DsTlsEnrollmentStatus::method).orElse(defaultMethod);
-            Instant nextRenewalTime = existing.map(DsTlsEnrollmentStatus::nextRenewalTime).orElse(null);
-            writeEnrollmentStatus(new DsTlsEnrollmentStatus(method, nextRenewalTime, errorDescription));
+            writeEnrollmentStatus(withError(existing, null, notice, notice));
             return true;
         } finally {
             slotLock.unlock();
         }
+    }
+
+    /**
+     * Forgets the notice sent for a manually uploaded certificate, so a later uncovered set is reported again. The
+     * last error is cleared only when it is that notice; any other error stays.
+     */
+    public void clearManualCertificateNotice() {
+        slotLock.lock();
+        try {
+            Optional<DsTlsEnrollmentStatus> existing = readEnrollmentStatus();
+            String notice = existing.map(DsTlsEnrollmentStatus::manualNotice).orElse(null);
+            if (notice == null) {
+                return;
+            }
+            DsTlsEnrollmentStatus current = existing.orElseThrow();
+            String lastError = notice.equals(current.lastError()) ? null : current.lastError();
+            writeEnrollmentStatus(new DsTlsEnrollmentStatus(current.method(), current.nextRenewalTime(), lastError,
+                    current.certificateFingerprint(), null));
+        } finally {
+            slotLock.unlock();
+        }
+    }
+
+    private boolean recordOutcome(String errorDescription, DsTlsEnrollmentMethod defaultMethod, boolean onlyWhenNoError) {
+        slotLock.lock();
+        try {
+            Optional<DsTlsEnrollmentStatus> existing = readEnrollmentStatus();
+            String currentError = existing.map(DsTlsEnrollmentStatus::lastError).orElse(null);
+            if (Objects.equals(currentError, errorDescription) || (onlyWhenNoError && !isBlank(currentError))) {
+                return false;
+            }
+            writeEnrollmentStatus(withError(existing, defaultMethod, errorDescription,
+                    existing.map(DsTlsEnrollmentStatus::manualNotice).orElse(null)));
+            return true;
+        } finally {
+            slotLock.unlock();
+        }
+    }
+
+    private static DsTlsEnrollmentStatus withError(Optional<DsTlsEnrollmentStatus> existing, DsTlsEnrollmentMethod defaultMethod,
+                                                   String errorDescription, String manualNotice) {
+        DsTlsEnrollmentMethod method = existing.map(DsTlsEnrollmentStatus::method).orElse(defaultMethod);
+        Instant nextRenewalTime = existing.map(DsTlsEnrollmentStatus::nextRenewalTime).orElse(null);
+        String fingerprint = existing.map(DsTlsEnrollmentStatus::certificateFingerprint).orElse(null);
+        return new DsTlsEnrollmentStatus(method, nextRenewalTime, errorDescription, fingerprint, manualNotice);
+    }
+
+    /**
+     * Whether the stored certificate {@code certificate} was uploaded by hand and so is never renewed
+     * automatically. True only for a manual record bound to this exact certificate, or for a manual record
+     * written before records were bound to a certificate. A missing record, an ACME record and a manual record
+     * of another certificate are not manual: the renewal then resolves the issuing CA from the certificate.
+     */
+    public boolean isManualCertificate(X509Certificate certificate) {
+        return readEnrollmentStatus()
+                .filter(status -> status.method() == DsTlsEnrollmentMethod.MANUAL)
+                .filter(status -> status.certificateFingerprint() == null
+                        || status.certificateFingerprint().equalsIgnoreCase(fingerprintOf(certificate)))
+                .isPresent();
     }
 
     /**
@@ -444,10 +508,30 @@ public class DsTlsCertificateService {
     }
 
     /**
-     * Best-effort write of the enrollment bookkeeping record. The credential slot is the source of truth and has
-     * already been written when this runs, so a failure here is logged but never fails the operation: the served
-     * credential is intact, the recorded method or error may lag behind until the next successful write, and the
-     * renewal worker resolves the issuing CA from the certificate itself rather than from this record.
+     * Writes the enrollment record before the credential, so a stored certificate never lacks the record that
+     * labels it. A failed record write fails the operation with nothing changed. When the credential write then
+     * fails, the previous record is restored on a best-effort basis.
+     */
+    private void writeStatusThenCredentials(DsTlsEnrollmentStatus status, InternalSSLKey credentials, String failureDescription) {
+        DsTlsEnrollmentStatus previous = readEnrollmentStatus().orElse(new DsTlsEnrollmentStatus(null, null, null));
+        try {
+            vaultClient.createDsTlsEnrollmentStatus(status);
+        } catch (Exception e) {
+            log.error("Failed to store DataSpace TLS enrollment status in vault, the certificate is not stored", e);
+            throw new InternalServerErrorException(e, INTERNAL_ERROR.build());
+        }
+        try {
+            writeCredentials(credentials, failureDescription);
+        } catch (RuntimeException e) {
+            writeEnrollmentStatus(previous);
+            throw e;
+        }
+    }
+
+    /**
+     * Best-effort write of the enrollment bookkeeping record, for writes that follow a credential write or that
+     * only record an outcome: a failure is logged but never fails the operation. The served credential is intact,
+     * and the recorded error may lag behind until the next successful write.
      */
     private void writeEnrollmentStatus(DsTlsEnrollmentStatus status) {
         try {
@@ -455,6 +539,10 @@ public class DsTlsCertificateService {
         } catch (Exception e) {
             log.warn("Failed to store DataSpace TLS enrollment status in vault, the stored credential is unaffected", e);
         }
+    }
+
+    private static String fingerprintOf(X509Certificate certificate) {
+        return CryptoUtils.calculateCertHexHashOrThrow(certificate);
     }
 
     private X509Certificate leafOrNull(InternalSSLKey credentials) {

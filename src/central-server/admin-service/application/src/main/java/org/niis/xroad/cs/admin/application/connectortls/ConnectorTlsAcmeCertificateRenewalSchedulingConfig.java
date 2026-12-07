@@ -62,7 +62,7 @@ import org.springframework.core.type.AnnotatedTypeMetadata;
 @Configuration
 public class ConnectorTlsAcmeCertificateRenewalSchedulingConfig {
 
-    @Bean
+    @Bean(ConnectorTlsAcmeCertificateRenewalWorker.SCHEDULER_BEAN_NAME)
     @Profile("!test")
     @Order(Ordered.LOWEST_PRECEDENCE - 98)
     @Conditional(IsConnectorTlsAcmeSchedulingActive.class)

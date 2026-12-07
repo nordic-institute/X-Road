@@ -27,6 +27,7 @@
 package org.niis.xroad.restapi.service;
 
 import ee.ria.xroad.common.conf.InternalSSLKey;
+import ee.ria.xroad.common.util.CryptoUtils;
 
 import org.bouncycastle.asn1.pkcs.PKCSObjectIdentifiers;
 import org.bouncycastle.asn1.x500.X500Name;
@@ -46,6 +47,7 @@ import org.bouncycastle.util.io.pem.PemWriter;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
+import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.niis.xroad.common.core.exception.XrdRuntimeException;
@@ -86,8 +88,10 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.niis.xroad.common.core.exception.ErrorCode.DS_TLS_ACME_ORDER_FAILED;
@@ -414,6 +418,23 @@ class DsTlsCertificateServiceTest {
     }
 
     @Test
+    void orderCertificateShouldRecordTheCauseOfAWrappedAcmeEngineFailure() throws Exception {
+        KeyPair keyPair = generateRsaKeyPair();
+        when(vaultClient.getDsHttpsTlsCredentials()).thenReturn(new InternalSSLKey(keyPair.getPrivate(), new X509Certificate[0]));
+        when(vaultClient.getDsTlsEnrollmentStatus()).thenReturn(Optional.empty());
+        when(acmeProvider.getIfAvailable()).thenReturn(dsTlsCertificateAcmeProvider);
+        when(dsTlsCertificateAcmeProvider.order(any(), any(), any(), any(), any(), any()))
+                .thenThrow(new RuntimeException("order failed", new IllegalStateException("CA unreachable")));
+
+        assertThatThrownBy(() -> service().orderCertificate("Test CA", "CN=ds.example.org", "ds.example.org"))
+                .isInstanceOf(InternalServerErrorException.class);
+
+        ArgumentCaptor<DsTlsEnrollmentStatus> captor = ArgumentCaptor.forClass(DsTlsEnrollmentStatus.class);
+        verify(vaultClient).createDsTlsEnrollmentStatus(captor.capture());
+        assertThat(captor.getValue().lastError()).isEqualTo("CA unreachable");
+    }
+
+    @Test
     void orderCertificateShouldStoreTheIssuedChainThroughTheAcmeStorePath() throws Exception {
         KeyPair keyPair = generateRsaKeyPair();
         when(vaultClient.getDsHttpsTlsCredentials()).thenReturn(new InternalSSLKey(keyPair.getPrivate(), new X509Certificate[0]));
@@ -511,6 +532,105 @@ class DsTlsCertificateServiceTest {
         assertThat(captor.getValue().method()).isEqualTo(DsTlsEnrollmentMethod.MANUAL);
         assertThat(captor.getValue().nextRenewalTime()).isNull();
         assertThat(captor.getValue().lastError()).isNull();
+        assertThat(captor.getValue().certificateFingerprint()).isEqualTo(CryptoUtils.calculateCertHexHashOrThrow(cert));
+    }
+
+    @Test
+    void uploadCertificateShouldWriteTheManualRecordBeforeTheCredential() throws Exception {
+        KeyPair keyPair = generateRsaKeyPair();
+        when(vaultClient.getDsHttpsTlsCredentials()).thenReturn(new InternalSSLKey(keyPair.getPrivate(), new X509Certificate[0]));
+
+        service().uploadCertificate(toPem(selfSignedCertificate(keyPair)));
+
+        InOrder order = inOrder(vaultClient);
+        order.verify(vaultClient).createDsTlsEnrollmentStatus(any());
+        order.verify(vaultClient).createDsHttpsTlsCredentials(any());
+    }
+
+    @Test
+    void uploadCertificateShouldRefuseAndStoreNothingWhenTheManualRecordCannotBeWritten() throws Exception {
+        KeyPair keyPair = generateRsaKeyPair();
+        when(vaultClient.getDsHttpsTlsCredentials()).thenReturn(new InternalSSLKey(keyPair.getPrivate(), new X509Certificate[0]));
+        X509Certificate cert = selfSignedCertificate(keyPair);
+        doThrow(new IllegalStateException("vault down")).when(vaultClient).createDsTlsEnrollmentStatus(any());
+
+        assertThatThrownBy(() -> service().uploadCertificate(toPem(cert)))
+                .isInstanceOf(InternalServerErrorException.class);
+
+        verify(vaultClient, never()).createDsHttpsTlsCredentials(any());
+        verify(eventPublisher, never()).publishEvent(any(DsTlsCertificateStoredEvent.class));
+    }
+
+    @Test
+    void uploadCertificateShouldRestoreThePreviousRecordWhenTheCredentialCannotBeWritten() throws Exception {
+        KeyPair keyPair = generateRsaKeyPair();
+        when(vaultClient.getDsHttpsTlsCredentials()).thenReturn(new InternalSSLKey(keyPair.getPrivate(), new X509Certificate[0]));
+        DsTlsEnrollmentStatus previous = new DsTlsEnrollmentStatus(DsTlsEnrollmentMethod.ACME, Instant.parse("2026-12-01T10:00:00Z"), null);
+        when(vaultClient.getDsTlsEnrollmentStatus()).thenReturn(Optional.of(previous));
+        doThrow(new IllegalStateException("vault down")).when(vaultClient).createDsHttpsTlsCredentials(any());
+        X509Certificate cert = selfSignedCertificate(keyPair);
+
+        assertThatThrownBy(() -> service().uploadCertificate(toPem(cert)))
+                .isInstanceOf(InternalServerErrorException.class);
+
+        ArgumentCaptor<DsTlsEnrollmentStatus> captor = ArgumentCaptor.forClass(DsTlsEnrollmentStatus.class);
+        verify(vaultClient, times(2)).createDsTlsEnrollmentStatus(captor.capture());
+        assertThat(captor.getAllValues().get(0).method()).isEqualTo(DsTlsEnrollmentMethod.MANUAL);
+        assertThat(captor.getAllValues().get(1)).isEqualTo(previous);
+    }
+
+    @Test
+    void storeRenewedCertificateShouldNotStoreTheCertificateWhenTheAcmeRecordCannotBeWritten() throws Exception {
+        KeyPair keyPair = generateRsaKeyPair();
+        X509Certificate replaced = selfSignedCertificate(keyPair);
+        X509Certificate renewed = selfSignedCertificate(keyPair);
+        when(vaultClient.getDsHttpsTlsCredentials()).thenReturn(new InternalSSLKey(keyPair.getPrivate(), new X509Certificate[]{replaced}));
+        doThrow(new IllegalStateException("vault down")).when(vaultClient).createDsTlsEnrollmentStatus(any());
+
+        assertThatThrownBy(() -> service().storeRenewedCertificate(replaced, keyPair.getPrivate(),
+                new X509Certificate[]{renewed}, Instant.now()))
+                .isInstanceOf(InternalServerErrorException.class);
+
+        verify(vaultClient, never()).createDsHttpsTlsCredentials(any());
+        verify(eventPublisher, never()).publishEvent(any(DsTlsCertificateStoredEvent.class));
+    }
+
+    @Test
+    void isManualCertificateShouldBeTrueForAManualRecordBoundToThatCertificate() throws Exception {
+        X509Certificate cert = selfSignedCertificate(generateRsaKeyPair());
+        when(vaultClient.getDsTlsEnrollmentStatus()).thenReturn(Optional.of(new DsTlsEnrollmentStatus(
+                DsTlsEnrollmentMethod.MANUAL, null, null, CryptoUtils.calculateCertHexHashOrThrow(cert), null)));
+
+        assertThat(service().isManualCertificate(cert)).isTrue();
+    }
+
+    @Test
+    void isManualCertificateShouldBeFalseForAManualRecordBoundToAnotherCertificate() throws Exception {
+        X509Certificate older = selfSignedCertificate(generateRsaKeyPair());
+        X509Certificate current = selfSignedCertificate(generateRsaKeyPair());
+        when(vaultClient.getDsTlsEnrollmentStatus()).thenReturn(Optional.of(new DsTlsEnrollmentStatus(
+                DsTlsEnrollmentMethod.MANUAL, null, null, CryptoUtils.calculateCertHexHashOrThrow(older), null)));
+
+        assertThat(service().isManualCertificate(current)).isFalse();
+    }
+
+    @Test
+    void isManualCertificateShouldBeTrueForAManualRecordWrittenBeforeRecordsWereBound() throws Exception {
+        when(vaultClient.getDsTlsEnrollmentStatus())
+                .thenReturn(Optional.of(new DsTlsEnrollmentStatus(DsTlsEnrollmentMethod.MANUAL, null, null)));
+
+        assertThat(service().isManualCertificate(selfSignedCertificate(generateRsaKeyPair()))).isTrue();
+    }
+
+    @Test
+    void isManualCertificateShouldBeFalseForAnAcmeRecordAndForNoRecord() throws Exception {
+        X509Certificate cert = selfSignedCertificate(generateRsaKeyPair());
+        when(vaultClient.getDsTlsEnrollmentStatus())
+                .thenReturn(Optional.of(new DsTlsEnrollmentStatus(DsTlsEnrollmentMethod.ACME, null, null)))
+                .thenReturn(Optional.empty());
+
+        assertThat(service().isManualCertificate(cert)).isFalse();
+        assertThat(service().isManualCertificate(cert)).isFalse();
     }
 
     @Test
@@ -622,16 +742,9 @@ class DsTlsCertificateServiceTest {
     }
 
     @Test
-    void uploadCertificateShouldSucceedWhenRecordingTheEnrollmentStatusFails() throws Exception {
-        KeyPair keyPair = generateRsaKeyPair();
-        when(vaultClient.getDsHttpsTlsCredentials()).thenReturn(new InternalSSLKey(keyPair.getPrivate(), new X509Certificate[0]));
-        X509Certificate cert = selfSignedCertificate(keyPair);
-        doThrow(new IllegalStateException("vault down")).when(vaultClient).createDsTlsEnrollmentStatus(any());
-
-        X509Certificate stored = service().uploadCertificate(toPem(cert));
-
-        assertThat(stored).isEqualTo(cert);
-        verify(vaultClient).createDsHttpsTlsCredentials(any());
+    void describeErrorShouldFallBackToTheClassNameWhenThereIsNoMessage() {
+        assertThat(DsTlsCertificateService.describeError(new IllegalStateException())).isEqualTo("IllegalStateException");
+        assertThat(DsTlsCertificateService.describeError(new IllegalStateException("boom"))).isEqualTo("boom");
     }
 
     @Test
@@ -691,7 +804,7 @@ class DsTlsCertificateServiceTest {
     }
 
     @Test
-    void recordManualCertificateNoticeShouldTagManualWhenNoStatusHasEverBeenRecorded() {
+    void recordManualCertificateNoticeShouldNeverCreateAnUnboundManualRecord() {
         when(vaultClient.getDsTlsEnrollmentStatus()).thenReturn(Optional.empty());
 
         boolean changed = service().recordManualCertificateNotice("does not cover");
@@ -699,9 +812,10 @@ class DsTlsCertificateServiceTest {
         assertThat(changed).isTrue();
         ArgumentCaptor<DsTlsEnrollmentStatus> captor = ArgumentCaptor.forClass(DsTlsEnrollmentStatus.class);
         verify(vaultClient).createDsTlsEnrollmentStatus(captor.capture());
-        assertThat(captor.getValue().method()).isEqualTo(DsTlsEnrollmentMethod.MANUAL);
+        assertThat(captor.getValue().method()).isNull();
         assertThat(captor.getValue().nextRenewalTime()).isNull();
         assertThat(captor.getValue().lastError()).isEqualTo("does not cover");
+        assertThat(captor.getValue().manualNotice()).isEqualTo("does not cover");
     }
 
     @Test
@@ -721,12 +835,98 @@ class DsTlsCertificateServiceTest {
     @Test
     void recordManualCertificateNoticeShouldBeANoOpWhenTheErrorIsUnchanged() {
         when(vaultClient.getDsTlsEnrollmentStatus())
-                .thenReturn(Optional.of(new DsTlsEnrollmentStatus(DsTlsEnrollmentMethod.MANUAL, null, "does not cover")));
+                .thenReturn(Optional.of(new DsTlsEnrollmentStatus(DsTlsEnrollmentMethod.MANUAL, null, "does not cover",
+                        "ab12", "does not cover")));
 
         boolean changed = service().recordManualCertificateNotice("does not cover");
 
         assertThat(changed).isFalse();
         verify(vaultClient, never()).createDsTlsEnrollmentStatus(any());
+    }
+
+    @Test
+    void recordManualCertificateNoticeShouldNotRepeatTheNoticeAfterAnotherErrorReplacedItAsTheLastError() {
+        when(vaultClient.getDsTlsEnrollmentStatus())
+                .thenReturn(Optional.of(new DsTlsEnrollmentStatus(DsTlsEnrollmentMethod.MANUAL, null, "order failed",
+                        "ab12", "does not cover")));
+
+        boolean changed = service().recordManualCertificateNotice("does not cover");
+
+        assertThat(changed).isFalse();
+        verify(vaultClient, never()).createDsTlsEnrollmentStatus(any());
+    }
+
+    @Test
+    void recordManualCertificateNoticeShouldKeepTheCertificateBinding() {
+        when(vaultClient.getDsTlsEnrollmentStatus())
+                .thenReturn(Optional.of(new DsTlsEnrollmentStatus(DsTlsEnrollmentMethod.MANUAL, null, null, "ab12", null)));
+
+        service().recordManualCertificateNotice("does not cover");
+
+        ArgumentCaptor<DsTlsEnrollmentStatus> captor = ArgumentCaptor.forClass(DsTlsEnrollmentStatus.class);
+        verify(vaultClient).createDsTlsEnrollmentStatus(captor.capture());
+        assertThat(captor.getValue().certificateFingerprint()).isEqualTo("ab12");
+    }
+
+    @Test
+    void clearManualCertificateNoticeShouldClearTheNoticeAndTheLastErrorItAlsoWas() {
+        when(vaultClient.getDsTlsEnrollmentStatus())
+                .thenReturn(Optional.of(new DsTlsEnrollmentStatus(DsTlsEnrollmentMethod.MANUAL, null, "does not cover",
+                        "ab12", "does not cover")));
+
+        service().clearManualCertificateNotice();
+
+        ArgumentCaptor<DsTlsEnrollmentStatus> captor = ArgumentCaptor.forClass(DsTlsEnrollmentStatus.class);
+        verify(vaultClient).createDsTlsEnrollmentStatus(captor.capture());
+        assertThat(captor.getValue()).isEqualTo(new DsTlsEnrollmentStatus(DsTlsEnrollmentMethod.MANUAL, null, null, "ab12", null));
+    }
+
+    @Test
+    void clearManualCertificateNoticeShouldKeepAnotherErrorAsTheLastError() {
+        when(vaultClient.getDsTlsEnrollmentStatus())
+                .thenReturn(Optional.of(new DsTlsEnrollmentStatus(DsTlsEnrollmentMethod.MANUAL, null, "order failed",
+                        "ab12", "does not cover")));
+
+        service().clearManualCertificateNotice();
+
+        ArgumentCaptor<DsTlsEnrollmentStatus> captor = ArgumentCaptor.forClass(DsTlsEnrollmentStatus.class);
+        verify(vaultClient).createDsTlsEnrollmentStatus(captor.capture());
+        assertThat(captor.getValue().lastError()).isEqualTo("order failed");
+        assertThat(captor.getValue().manualNotice()).isNull();
+    }
+
+    @Test
+    void clearManualCertificateNoticeShouldWriteNothingWhenNoNoticeWasSent() {
+        when(vaultClient.getDsTlsEnrollmentStatus())
+                .thenReturn(Optional.of(new DsTlsEnrollmentStatus(DsTlsEnrollmentMethod.MANUAL, null, "other error", "ab12", null)));
+
+        service().clearManualCertificateNotice();
+
+        verify(vaultClient, never()).createDsTlsEnrollmentStatus(any());
+    }
+
+    @Test
+    void recordAcmeOutcomeIfNoErrorShouldNotOverwriteARecordedError() {
+        when(vaultClient.getDsTlsEnrollmentStatus())
+                .thenReturn(Optional.of(new DsTlsEnrollmentStatus(DsTlsEnrollmentMethod.ACME, null, "order failed")));
+
+        boolean written = service().recordAcmeOutcomeIfNoError("unsupported names");
+
+        assertThat(written).isFalse();
+        verify(vaultClient, never()).createDsTlsEnrollmentStatus(any());
+    }
+
+    @Test
+    void recordAcmeOutcomeIfNoErrorShouldWriteWhenNoErrorIsRecorded() {
+        when(vaultClient.getDsTlsEnrollmentStatus())
+                .thenReturn(Optional.of(new DsTlsEnrollmentStatus(DsTlsEnrollmentMethod.ACME, null, null)));
+
+        boolean written = service().recordAcmeOutcomeIfNoError("unsupported names");
+
+        assertThat(written).isTrue();
+        ArgumentCaptor<DsTlsEnrollmentStatus> captor = ArgumentCaptor.forClass(DsTlsEnrollmentStatus.class);
+        verify(vaultClient).createDsTlsEnrollmentStatus(captor.capture());
+        assertThat(captor.getValue().lastError()).isEqualTo("unsupported names");
     }
 
     @Test
