@@ -668,18 +668,17 @@ class DataspaceParticipantLifecycleConvergenceTest {
     }
 
     @Test
-    void anIssuedRequestWhoseCredentialIsUnusableCausesNoNewRequestAndNoContextRecreation() {
+    void aHeldUnusableCredentialCausesNoNewRequestAndNoContextRecreation() {
         givenMemberHasRegisteredClient(MEMBER);
         worker.provisionParticipant();
         for (var ctxId : List.of(SYSTEM_CTX_ID, MEMBER_CTX_ID)) {
-            identityHubClient.markCredentialRequestsIssued(ctxId);
             identityHubClient.setCredentialState(ctxId, CredentialState.ERROR);
         }
         var contexts = provisioningService.participantContexts();
-        var requestStatuses = contexts.stream().map(provisioningService::readContextStatus).toList();
+        var readStatuses = contexts.stream().map(provisioningService::readContextStatus).toList();
         var reportedStatuses = contexts.stream().map(provisioningService::reportContextStatus).toList();
-        assertThat(requestStatuses).hasSize(2)
-                .allSatisfy(status -> assertThat(status.requestStatus()).isEqualTo(CredentialStatus.ISSUED));
+        assertThat(readStatuses).hasSize(2)
+                .allSatisfy(status -> assertThat(status.requestStatus()).isEqualTo(CredentialStatus.UNUSABLE));
         assertThat(reportedStatuses).hasSize(2)
                 .allSatisfy(status -> assertThat(status.credentialStatus()).isEqualTo(CredentialStatus.UNUSABLE));
         var systemGeneration = identityHubClient.contextGeneration(SYSTEM_CTX_ID).orElseThrow();
@@ -696,11 +695,10 @@ class DataspaceParticipantLifecycleConvergenceTest {
     }
 
     @Test
-    void theOwnersIssuedRequestWithAnUnusableCredentialStillTellsThePublicationStageToSendMemberDids() {
+    void theOwnersHeldUnusableCredentialStillTellsThePublicationStageToSendMemberDids() {
         givenMemberHasRegisteredClient(OWNER);
         worker.provisionParticipant();
         var ownerCtxId = ParticipantIdentifierScheme.memberCtxId(OWNER);
-        identityHubClient.markCredentialRequestsIssued(ownerCtxId);
         identityHubClient.setCredentialState(ownerCtxId, CredentialState.ERROR);
 
         worker.provisionParticipant();

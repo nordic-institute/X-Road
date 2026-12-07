@@ -88,7 +88,7 @@ import java.util.stream.Collectors;
  * in memory. Every send is cut off after {@link #SEND_TIMEOUT}.
  *
  * <p>Member DIDs are sent only after the SYSTEM values are submitted or published, and while the owner member
- * context's credential request is ISSUED. A member is hosted when it has a provisioned member context. A pass sends
+ * context holds a membership credential. A member is hosted when it has a provisioned member context. A pass sends
  * one request of at most the provisioning batch size, plus the resends after a too-large refusal. Values left
  * over join the next pass. A request the Central Server refuses as too large is resent in the same pass with the
  * first half of its entries, until it is accepted or one entry is left; later passes start no larger than the
@@ -121,7 +121,7 @@ public class DataspacePublicationStage {
      *
      * @param provisioned                  the contexts that were converged at the start of the pass or whose anchor the
      *                                     identity hub confirmed while ensuring them in this pass
-     * @param ownerCredentialRequestIssued whether the credential request of the owner member context was ISSUED at
+     * @param ownerCredentialRequestIssued whether the owner member context held a membership credential at
      *                                     the start of the pass
      */
     public void publish(Set<ParticipantContext> provisioned, boolean ownerCredentialRequestIssued) {
@@ -268,7 +268,7 @@ public class DataspacePublicationStage {
             return;
         }
         if (!ownerCredentialRequestIssued) {
-            log.debug("Dataspace publication: owner member credential request is not ISSUED, not sending member DIDs");
+            log.debug("Dataspace publication: owner member context holds no credential, not sending member DIDs");
             return;
         }
         if (!pass.systemValuesSent()) {

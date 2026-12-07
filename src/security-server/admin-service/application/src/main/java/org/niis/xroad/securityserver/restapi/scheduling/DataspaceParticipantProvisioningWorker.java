@@ -42,6 +42,7 @@ import org.niis.xroad.securityserver.restapi.config.AdminServiceProperties;
 import org.niis.xroad.securityserver.restapi.service.DataspaceParticipantBindingService;
 import org.niis.xroad.securityserver.restapi.service.DataspaceProvisioningService;
 import org.niis.xroad.securityserver.restapi.service.DataspaceProvisioningService.BindingHold;
+import org.niis.xroad.securityserver.restapi.service.DataspaceProvisioningService.CredentialStatus;
 import org.niis.xroad.securityserver.restapi.service.DataspaceProvisioningService.IdentityStatus;
 import org.niis.xroad.securityserver.restapi.service.DataspaceProvisioningService.ParticipantContext;
 import org.niis.xroad.securityserver.restapi.service.DataspaceProvisioningService.ParticipantContextStatus;
@@ -78,7 +79,10 @@ import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 
+import static org.niis.xroad.securityserver.restapi.service.DataspaceProvisioningService.CredentialStatus.EXPIRED;
 import static org.niis.xroad.securityserver.restapi.service.DataspaceProvisioningService.CredentialStatus.ISSUED;
+import static org.niis.xroad.securityserver.restapi.service.DataspaceProvisioningService.CredentialStatus.REVOKED;
+import static org.niis.xroad.securityserver.restapi.service.DataspaceProvisioningService.CredentialStatus.UNUSABLE;
 import static org.niis.xroad.securityserver.restapi.service.DataspaceProvisioningService.IdentityStatus.DRIFTED;
 import static org.niis.xroad.securityserver.restapi.service.DataspaceProvisioningService.IdentityStatus.OK;
 import static org.niis.xroad.securityserver.restapi.service.DataspaceProvisioningService.IdentityStatus.REJECTED;
@@ -106,6 +110,7 @@ public final class DataspaceParticipantProvisioningWorker implements DataspacePa
             .thenComparing(ParticipantContext::participantId);
 
     private static final List<IdentityStatus> SKIPPED_IDENTITY_STATUSES = List.of(REJECTED, DRIFTED, VERSION_UNSUPPORTED);
+    private static final Set<CredentialStatus> HELD_CREDENTIAL_STATUSES = Set.of(ISSUED, EXPIRED, REVOKED, UNUSABLE);
     private static final int MAX_LOGGED_SKIPPED_IDS = 10;
     private static final Duration SKIPPED_WARNING_REMINDER = Duration.ofHours(1);
 
@@ -241,8 +246,8 @@ public final class DataspaceParticipantProvisioningWorker implements DataspacePa
      * or whose SYSTEM member-id re-anchor the identity hub has not confirmed, is skipped in the
      * credential pass of the same tick — see {@link #ensureContexts}.
      *
-     * <p>A context already converged — served by the identity hub under its bound DID, membership
-     * credential request ISSUED and its identity OK — gets no identity hub
+     * <p>A context already converged — served by the identity hub under its bound DID, holding a membership
+     * credential (ISSUED, EXPIRED, REVOKED or UNUSABLE) and its identity OK — gets no identity hub
      * write, no bind and no credential request; only its Control Plane records are re-applied, because
      * the Control Plane has no status to read. A context of any kind whose hub DID differs from the
      * bound one is never converged: its identity is drifted, so it is dropped before the ensure pass and
@@ -281,8 +286,8 @@ public final class DataspaceParticipantProvisioningWorker implements DataspacePa
      * <p>The pass ends with {@link DataspacePublicationStage}, also when every context converged. It is
      * skipped while the owner is unknown, since the server has no identity to send under, and while the hold
      * above applies. The stage gets the contexts provisioned in this tick: those converged at its start and
-     * those whose ensure call reported the anchor confirmed, and whether the owner member's credential request
-     * was ISSUED at its start.
+     * those whose ensure call reported the anchor confirmed, and whether the owner member held a credential
+     * at its start.
      */
     private int ensure() {
         var contexts = dataspaceProvisioningService.participantContexts();
@@ -515,13 +520,17 @@ public final class DataspaceParticipantProvisioningWorker implements DataspacePa
         return owner.isPresent() && contexts.stream()
                 .anyMatch(context -> context.kind() == ParticipantKind.MEMBER
                         && owner.get().equals(context.memberId().asEncodedId())
-                        && statuses.get(context).requestStatus() == ISSUED);
+                        && holdsCredential(statuses.get(context).requestStatus()));
     }
 
     private static boolean converged(ParticipantContextStatus status) {
         return status.contextDidMatchesIntended()
-                && status.requestStatus() == ISSUED
+                && holdsCredential(status.requestStatus())
                 && status.identityStatus() == OK;
+    }
+
+    private static boolean holdsCredential(CredentialStatus status) {
+        return HELD_CREDENTIAL_STATUSES.contains(status);
     }
 
     private static boolean ownerUnknown(List<ParticipantContext> contexts) {
