@@ -188,6 +188,14 @@ public class E2eEnvSetup extends BaseComposeSetup
     }
 
     @Override
+    public long countSs0IdentityHubLogLines(Pattern pattern) {
+        if (!(ss0 instanceof SsStackSetup stack)) {
+            throw new IllegalStateException("the sidecar stack has no separate Identity Hub container");
+        }
+        return stack.containerLogLines(SsStackSetup.DS_IDENTITY_HUB).filter(line -> pattern.matcher(line).find()).count();
+    }
+
+    @Override
     public void setIssuerDataFreshnessSeconds(int seconds) {
         runCentralServerSql("""
                 SET ROLE centerui;

@@ -64,6 +64,12 @@ public interface IssuerOutageOps {
      */
     long countSs0ControlPlaneLogLines(Pattern pattern);
 
+    /**
+     * Counts the lines of ss0's Identity Hub container log, from the start of the container's life and across
+     * restarts, in which the pattern is found.
+     */
+    long countSs0IdentityHubLogLines(Pattern pattern);
+
     /** Stores the maximum age in the Central Server and returns at once, before any Security Server has it. */
     void setIssuerDataFreshnessSeconds(int seconds);
 
