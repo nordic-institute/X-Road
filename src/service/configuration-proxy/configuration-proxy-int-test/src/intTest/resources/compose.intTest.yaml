@@ -37,10 +37,9 @@ services:
       - DB_CONFIG_SOURCE_USERNAME=confproxy
       - DB_CONFIG_SOURCE_PASSWORD=secret
     healthcheck:
-      test: [ "CMD", "curl", "-f", "-k", "http://localhost:4099/q/health/live" ]
+      test: [ "CMD", "curl", "-f", "-k", "https://localhost:4000/q/health" ]
     ports:
       - "0:4000"
-      - "0:4099"
     volumes:
       - ./cp-container-files/anchors:/home/xroad/anchors:ro
     depends_on:

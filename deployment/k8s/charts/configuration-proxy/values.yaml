@@ -96,8 +96,6 @@ services:
       limits:
         memory: 512Mi
     ports:
-      - port: 4099
-        name: http
       - port: 4000
         name: https
       # Served by nginx sidecar; skipContainerPort avoids duplicate containerPort on the main container.
@@ -106,12 +104,12 @@ services:
         skipContainerPort: true
     readinessProbe:
       path: "/q/health/ready"
-      port: 4099
-      scheme: "HTTP"
+      port: 4000
+      scheme: "HTTPS"
     livenessProbe:
       path: "/q/health/live"
-      port: 4099
-      scheme: "HTTP"
+      port: 4000
+      scheme: "HTTPS"
     serviceAccount:
       annotations: { }
     skipDefaultMounts:

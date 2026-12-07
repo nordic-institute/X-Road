@@ -127,7 +127,7 @@ services:
     healthcheck:
       interval: 5s
       retries: 40
-      test: [ "CMD", "curl", "-f", "-k", "http://localhost:4099/q/health" ]
+      test: [ "CMD", "curl", "-f", "-k", "https://localhost:4000/q/health" ]
     networks:
       - xroad-network
     deploy:
