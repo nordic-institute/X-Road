@@ -26,6 +26,8 @@
  */
 package org.niis.xroad.restapi.openapi;
 
+import ee.ria.xroad.common.util.CertUtils;
+
 import lombok.RequiredArgsConstructor;
 import org.niis.xroad.common.vault.DsTlsEnrollmentStatus;
 import org.niis.xroad.restapi.config.audit.AuditDataHelper;
@@ -99,11 +101,12 @@ public class DsTlsCertificateController implements DsTlsCertificateApi {
                 status.configured() ? EnrollmentMethodEnum.valueOf(status.method().name()) : EnrollmentMethodEnum.NONE,
                 availability.available(),
                 availability.requiredHostnames(),
-                dsTlsCertificateService.getUncoveredHostnames(availability.requiredHostnames()));
+                dsTlsCertificateService.getUncoveredHostnames(availability.requiredHostnames()),
+                availability.requiredHostnames().stream().filter(CertUtils::isUnsupportedHostName).toList());
         if (status.nextRenewalTime() != null) {
             dto.setNextRenewalTime(status.nextRenewalTime().atOffset(ZoneOffset.UTC));
         }
-        dto.setLastError(status.lastError());
+        dto.setLastError(status.lastError() != null ? status.lastError() : availability.requiredHostnamesError());
         dto.setAcmeCas(availability.caNames().stream().map(DsTlsAcmeCertificationAuthority::new).toList());
         dto.setPublicHostname(availability.publicHostname());
         return dto;

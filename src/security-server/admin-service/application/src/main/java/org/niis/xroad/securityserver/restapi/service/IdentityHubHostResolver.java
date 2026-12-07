@@ -112,10 +112,10 @@ public class IdentityHubHostResolver {
     }
 
     /**
-     * @return the canonical form of the address this server is registered with in global configuration, or empty
-     *         when it has none, whatever the identity-hub URL setting is. A wildcard or IP address literal is
-     *         returned in lower case without further checks, so the certificate coverage rule can report it as
-     *         unsupported.
+     * @return the address this server is registered with in global configuration as a certificate name (lower
+     *         case, no trailing dot), or empty when it has none, whatever the identity-hub URL setting is. A
+     *         wildcard or IP address literal is returned without further checks, so the certificate coverage
+     *         rule can report it as unsupported.
      * @throws XrdRuntimeException with {@code VALIDATION_ERROR} if the registered address is not valid as in
      *         {@link DidAuthority#canonicalHost}, or contains a non-ASCII character
      */
@@ -126,7 +126,7 @@ public class IdentityHubHostResolver {
 
     private static String requiredCertificateName(String address) {
         String name = CertUtils.canonicalHostName(address);
-        return CertUtils.isUnsupportedHostName(name) ? name : canonicalRegisteredAddress(address);
+        return CertUtils.isUnsupportedHostName(name) ? name : CertUtils.canonicalHostName(canonicalRegisteredAddress(address));
     }
 
     private static Optional<String> registeredHost(OwnAddress ownAddress) {

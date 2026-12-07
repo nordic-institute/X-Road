@@ -146,6 +146,22 @@ class SecurityServerConnectorTlsAcmeHostContextTest {
     }
 
     @Test
+    void getRequiredHostnamesShouldGiveOneCanonicalNameWhenTheRegisteredAddressAndTheOverrideDifferInCaseAndTrailingDot() {
+        when(dataspace.getIdentityHubUrl()).thenReturn("https://SS.Example.org.:7183");
+        when(ownSecurityServerResolver.address()).thenReturn(new OwnAddress.Registered(null, "ss.example.org"));
+
+        assertThat(hostContext.getRequiredHostnames()).containsExactly("ss.example.org");
+    }
+
+    @Test
+    void getRequiredHostnamesShouldDropTheTrailingDotOfTheRegisteredAddressAndTheOverride() {
+        when(dataspace.getIdentityHubUrl()).thenReturn("https://Ds.Example.org.:7183");
+        when(ownSecurityServerResolver.address()).thenReturn(new OwnAddress.Registered(null, "SS.Example.org."));
+
+        assertThat(hostContext.getRequiredHostnames()).containsExactly("ss.example.org", "ds.example.org");
+    }
+
+    @Test
     void getRequiredHostnamesShouldBeEmptyWhileTheServerIsNotRegisteredEvenWithAnOverride() {
         lenient().when(dataspace.getIdentityHubUrl()).thenReturn("https://ds.example.org:7183");
         when(ownSecurityServerResolver.address()).thenReturn(new OwnAddress.NotRegistered(null));

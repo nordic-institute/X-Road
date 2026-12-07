@@ -499,8 +499,9 @@ components:
         subject_alt_name:
           type: string
           format: text
-          description: single DNS subject alternative name; when present the CSR carries it as its only
-            dNSName, when absent the CSR carries the distinguished name only
+          description: DNS subject alternative name; when present the CSR carries it, and on a Security Server
+            also the other host names the certificate must cover, when absent the CSR carries the distinguished
+            name only
           example: ds.example.org
           minLength: 1
           maxLength: 255
@@ -528,8 +529,8 @@ components:
         subject_alt_name:
           type: string
           format: text
-          description: single DNS subject alternative name; becomes both the ACME order's identifier and the
-            CSR's only dNSName. No minLength - blank/whitespace-only input must reach
+          description: DNS subject alternative name; becomes an identifier of the ACME order and a dNSName of the
+            CSR, together with the other host names the certificate must cover on a Security Server. No minLength - blank/whitespace-only input must reach
             DsTlsCertificateService.validateSubjectAltName() so its specific ds_tls_invalid_subject_alt_name
             error wins over a generic bean-validation failure.
           example: ds.example.org
@@ -569,6 +570,7 @@ components:
         - acme_available
         - required_hostnames
         - uncovered_hostnames
+        - unsupported_hostnames
       properties:
         enrollment_method:
           type: string
@@ -605,8 +607,15 @@ components:
           readOnly: true
           items:
             type: string
-          description: the required host names the stored certificate does not cover; empty when it covers all of
-            them or no certificate is stored
+          description: the required host names the stored certificate does not cover, unsupported names included;
+            empty when it covers all of them or no certificate is stored
+        unsupported_hostnames:
+          type: array
+          readOnly: true
+          items:
+            type: string
+          description: the required host names no certificate is ordered for, because they are wildcard or IP
+            address names; a certificate never covers them, so only a different address can resolve them
         acme_cas:
           type: array
           readOnly: true

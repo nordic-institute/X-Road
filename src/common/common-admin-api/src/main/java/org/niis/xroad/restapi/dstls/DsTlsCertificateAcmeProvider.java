@@ -29,6 +29,7 @@ package org.niis.xroad.restapi.dstls;
 import java.security.PrivateKey;
 import java.security.PublicKey;
 import java.security.cert.X509Certificate;
+import java.util.Set;
 
 /**
  * {@link org.niis.xroad.restapi.service.DsTlsCertificateService}'s seam into ACME ordering. Implemented by the
@@ -53,13 +54,22 @@ public interface DsTlsCertificateAcmeProvider {
     DsTlsAcmeAvailability getAvailability();
 
     /**
+     * @return the canonical host names every certificate request and order must name besides the typed name,
+     *     without names no certificate is ordered for (wildcard and IP address names); empty when the product
+     *     names only the typed name
+     * @throws RuntimeException if the required host names cannot be determined
+     */
+    Set<String> getAdditionalSubjectAltNames();
+
+    /**
      * Orders a DataSpace TLS certificate from {@code caName}'s ACME server for {@code distinguishedName} and
      * {@code subjectAltName}, reusing the given key. Orders a fresh certificate when {@code currentCertificate}
      * is {@code null}; otherwise references it so the CA's ACME Renewal Information can track the replacement.
      *
      * @param caName             name of a designated, ACME-capable DS TLS certification authority
      * @param distinguishedName  the CSR's subject, exactly as entered
-     * @param subjectAltName     the CSR's single DNS subject alternative name, also the ACME order's identifier
+     * @param subjectAltName     the DNS name the operator typed; the CSR and the ACME order carry it and
+     *                           {@link #getAdditionalSubjectAltNames()}
      * @param privateKey         the stored DS TLS private key the CSR and resulting certificate are built for
      * @param publicKey          the public key matching {@code privateKey}
      * @param currentCertificate the currently stored DS TLS certificate, or {@code null} if none exists yet

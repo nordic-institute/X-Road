@@ -183,6 +183,13 @@ class IdentityHubHostResolverTest {
     }
 
     @Test
+    void theRegisteredHostIsACertificateNameWithoutATrailingDot() {
+        var resolver = resolver(null, new OwnAddress.Registered(SERVER_ID, "SS1.Example.ORG."));
+
+        assertThat(resolver.resolveRegisteredHost()).contains("ss1.example.org");
+    }
+
+    @Test
     void refusesARegisteredAddressWithAPort() {
         var resolver = resolver(null, new OwnAddress.Registered(SERVER_ID, "ss1.example.org:7183"));
 

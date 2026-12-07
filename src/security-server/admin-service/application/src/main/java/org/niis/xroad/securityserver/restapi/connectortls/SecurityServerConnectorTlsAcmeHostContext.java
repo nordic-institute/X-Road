@@ -25,6 +25,8 @@
  */
 package org.niis.xroad.securityserver.restapi.connectortls;
 
+import ee.ria.xroad.common.util.CertUtils;
+
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.niis.xroad.common.acme.spring.connectortls.ConnectorTlsAcmeHostContext;
@@ -91,9 +93,10 @@ class SecurityServerConnectorTlsAcmeHostContext implements ConnectorTlsAcmeHostC
     }
 
     /**
-     * @return the canonical address this Security Server is registered with in global configuration, followed by
-     *     the host of the configured identity hub URL when that differs; an empty set while it has no registered
-     *     address. The iteration order is stable: the registered address is always first.
+     * @return the address this Security Server is registered with in global configuration, followed by the host
+     *     of the configured identity hub URL when that differs, both lower case without a trailing dot; an empty
+     *     set while it has no registered address. The iteration order is stable: the registered address is always
+     *     first.
      * @throws XrdRuntimeException if the registered address or the configured identity hub URL is not valid as a
      *     host
      */
@@ -104,8 +107,8 @@ class SecurityServerConnectorTlsAcmeHostContext implements ConnectorTlsAcmeHostC
             return Set.of();
         }
         Set<String> names = new LinkedHashSet<>();
-        names.add(registered.get());
-        identityHubHostResolver.resolveOverrideHost().ifPresent(names::add);
+        names.add(CertUtils.canonicalHostName(registered.get()));
+        identityHubHostResolver.resolveOverrideHost().map(CertUtils::canonicalHostName).ifPresent(names::add);
         return Collections.unmodifiableSet(names);
     }
 

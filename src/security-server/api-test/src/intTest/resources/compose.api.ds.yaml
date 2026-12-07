@@ -260,12 +260,14 @@ services:
 
   # Owns this Security Server's GlobalConf-registered address (ss0) and fans its ports
   # out per backend: 5500/5577 to the proxy, 7183 to the identity hub (DID resolution),
-  # 8183 to the control plane (DSP). Counterparties dial the DID and DSP base URL this server
-  # publishes, which name this address, so they must be served there.
+  # 8183 to the control plane (DSP), 80 to the admin service's ACME challenge listener. Counterparties
+  # dial the DID and DSP base URL this server publishes, which name this address, so they must be served
+  # there. The connector TLS certificate order names this address, so the test CA validates HTTP-01 on it.
   ds-gateway:
     image: ${DS_GATEWAY_IMG}
     environment:
       - DS_GATEWAY_PROXY_HOST=proxy
+      - DS_GATEWAY_ACME_CHALLENGE_UPSTREAM=ui:80
       - DS_GATEWAY_RESOLVER=127.0.0.11
     healthcheck:
       test: ["CMD", "nc", "-z", "127.0.0.1", "5500"]

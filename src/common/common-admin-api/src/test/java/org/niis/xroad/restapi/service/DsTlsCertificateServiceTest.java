@@ -31,6 +31,7 @@ import ee.ria.xroad.common.conf.InternalSSLKey;
 import org.bouncycastle.asn1.pkcs.PKCSObjectIdentifiers;
 import org.bouncycastle.asn1.x500.X500Name;
 import org.bouncycastle.asn1.x509.Extension;
+import org.bouncycastle.asn1.x509.Extensions;
 import org.bouncycastle.asn1.x509.GeneralName;
 import org.bouncycastle.asn1.x509.GeneralNames;
 import org.bouncycastle.cert.jcajce.JcaX509CertificateConverter;
@@ -77,6 +78,7 @@ import java.util.Arrays;
 import java.util.Date;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -84,6 +86,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -248,6 +251,30 @@ class DsTlsCertificateServiceTest {
     }
 
     @Test
+    void generateCsrShouldCarryTheTypedNameAndTheAdditionalNamesOfTheAcmeProvider() throws Exception {
+        KeyPair keyPair = generateRsaKeyPair();
+        when(vaultClient.getDsHttpsTlsCredentials()).thenReturn(new InternalSSLKey(keyPair.getPrivate(), new X509Certificate[0]));
+        when(acmeProvider.getIfAvailable()).thenReturn(dsTlsCertificateAcmeProvider);
+        when(dsTlsCertificateAcmeProvider.getAdditionalSubjectAltNames()).thenReturn(Set.of("ss.example.org", "ih.example.org"));
+
+        byte[] csrBytes = service().generateCsr("CN=ih.example.org", "ih.example.org");
+
+        assertThat(csrDnsNames(parseCsr(csrBytes))).containsExactlyInAnyOrder("ih.example.org", "ss.example.org");
+    }
+
+    @Test
+    void generateCsrShouldBuildADistinguishedNameOnlyRequestWhenNoSanGivenEvenIfTheAcmeProviderHasNames() throws Exception {
+        KeyPair keyPair = generateRsaKeyPair();
+        when(vaultClient.getDsHttpsTlsCredentials()).thenReturn(new InternalSSLKey(keyPair.getPrivate(), new X509Certificate[0]));
+        lenient().when(acmeProvider.getIfAvailable()).thenReturn(dsTlsCertificateAcmeProvider);
+        lenient().when(dsTlsCertificateAcmeProvider.getAdditionalSubjectAltNames()).thenReturn(Set.of("ss.example.org"));
+
+        byte[] csrBytes = service().generateCsr("CN=ds.example.org", null);
+
+        assertThat(parseCsr(csrBytes).getAttributes(PKCSObjectIdentifiers.pkcs_9_at_extensionRequest)).isEmpty();
+    }
+
+    @Test
     void getUncoveredHostnamesShouldListTheRequiredNamesTheStoredCertificateMisses() throws Exception {
         KeyPair keyPair = generateRsaKeyPair();
         X509Certificate cert = certificateWithDnsNames(keyPair, "ss.example.org");
@@ -289,7 +316,7 @@ class DsTlsCertificateServiceTest {
     @Test
     void getAcmeAvailabilityShouldDelegateToTheWiredProvider() {
         DsTlsAcmeAvailability delegated = new DsTlsAcmeAvailability(true, List.of("Test CA"), "ss.example.org",
-                List.of("ss.example.org"));
+                List.of("ss.example.org"), null);
         when(acmeProvider.getIfAvailable()).thenReturn(dsTlsCertificateAcmeProvider);
         when(dsTlsCertificateAcmeProvider.getAvailability()).thenReturn(delegated);
 
@@ -844,5 +871,13 @@ class DsTlsCertificateServiceTest {
                 new InputStreamReader(new ByteArrayInputStream(csrBytes), StandardCharsets.UTF_8))) {
             return (PKCS10CertificationRequest) pemParser.readObject();
         }
+    }
+
+    private static List<String> csrDnsNames(PKCS10CertificationRequest csr) {
+        var attributes = csr.getAttributes(PKCSObjectIdentifiers.pkcs_9_at_extensionRequest);
+        Extensions extensions = Extensions.getInstance(attributes[0].getAttrValues().toArray()[0]);
+        return Arrays.stream(GeneralNames.fromExtensions(extensions, Extension.subjectAlternativeName).getNames())
+                .map(name -> name.getName().toString())
+                .toList();
     }
 }

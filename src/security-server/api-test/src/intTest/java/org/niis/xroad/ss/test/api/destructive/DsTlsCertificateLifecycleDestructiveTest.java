@@ -58,9 +58,11 @@ import java.util.Map;
 import java.util.zip.GZIPInputStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.empty;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasItem;
-import static org.hamcrest.Matchers.not;
+import static org.hamcrest.Matchers.hasItems;
 import static org.hamcrest.Matchers.notNullValue;
 import static org.hamcrest.Matchers.nullValue;
 import static org.niis.xroad.test.apitest.core.junit.Step.and;
@@ -167,7 +169,8 @@ class DsTlsCertificateLifecycleDestructiveTest extends SsSharedStackDestructiveT
     }
 
     @Test
-    @DisplayName("Ordering the DS TLS certificate synchronously stores a chain whose subject and SAN equal the input")
+    @DisplayName("Ordering the DS TLS certificate synchronously stores a chain whose subject equals the input and "
+            + "whose SANs are the input and the registered address")
     // See ServiceRestartSmokeTest for why this ACME order against testca holds a READ lock on "testca-acme-server".
     @ResourceLock(value = "testca-acme-server", mode = ResourceAccessMode.READ)
     void orderStoresACertificateFromTheNamedAcmeCapableCa(SsApiTestContainerSetup stack) {
@@ -178,6 +181,8 @@ class DsTlsCertificateLifecycleDestructiveTest extends SsSharedStackDestructiveT
         // DsTlsAcmeEnrollmentTest's own ACME order already relies on.
         var multiAttributeDn = "C=FI, O=X-Road Test, OU=X-Road Test CA OU, CN=ui";
         var subjectAltName = "ui";
+        // The server adds this Security Server's registered address to every order, so one certificate covers both.
+        var registeredAddress = "ss0";
 
         given("a fresh DS TLS key is generated", () ->
                 client.generateKey().statusCode(201));
@@ -189,10 +194,12 @@ class DsTlsCertificateLifecycleDestructiveTest extends SsSharedStackDestructiveT
                         .body("subject_distinguished_name", equalTo(multiAttributeDn))
                         .body("hash", notNullValue()));
 
-        and("the DS TLS certificate status reports the stored certificate's SAN equal to the input", () ->
+        and("the DS TLS certificate status reports the stored certificate's SANs as the typed name and the "
+                + "registered address", () ->
                 client.getStatus()
                         .statusCode(200)
-                        .body("certificate.subject_alternative_names", equalTo("DNS:" + subjectAltName)));
+                        .body("certificate.subject_alternative_names", containsString("DNS:" + subjectAltName))
+                        .body("certificate.subject_alternative_names", containsString("DNS:" + registeredAddress)));
 
         and("the enrollment status reports ACME availability with the ordering CA listed, a scheduled next "
                 + "renewal and no error", () ->
@@ -203,8 +210,8 @@ class DsTlsCertificateLifecycleDestructiveTest extends SsSharedStackDestructiveT
                         .body("last_error", nullValue())
                         .body("acme_available", equalTo(true))
                         .body("acme_cas.name", hasItem(caName))
-                        .body("required_hostnames", hasItem(subjectAltName))
-                        .body("uncovered_hostnames", not(hasItem(subjectAltName))));
+                        .body("required_hostnames", hasItems(registeredAddress, subjectAltName))
+                        .body("uncovered_hostnames", empty()));
     }
 
     @Test

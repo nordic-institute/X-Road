@@ -124,6 +124,12 @@ class CentralServerConnectorTlsAcmeHostContextTest {
     }
 
     @Test
+    void shouldRequireNoAdditionalNamesAndNotReissueForCoverage() {
+        assertThat(hostContext.getRequiredHostnames()).isEmpty();
+        assertThat(hostContext.isCoverageReissueEnabled()).isFalse();
+    }
+
+    @Test
     void requiresValidGlobalConfShouldBeFalse() {
         assertThat(hostContext.requiresValidGlobalConf()).isFalse();
     }

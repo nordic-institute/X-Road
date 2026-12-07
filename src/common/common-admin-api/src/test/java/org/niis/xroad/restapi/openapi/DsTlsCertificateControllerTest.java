@@ -71,7 +71,7 @@ class DsTlsCertificateControllerTest extends AbstractSpringMvcTest {
     private static final String ENROLLMENT_STATUS_PATH = ControllerUtil.API_V1_PREFIX + "/ds-tls-certificate/enrollment-status";
     private static final String ACME_ORDER_PATH = ControllerUtil.API_V1_PREFIX + "/ds-tls-certificate/acme-order";
     private static final DsTlsAcmeAvailability NOT_AVAILABLE = new DsTlsAcmeAvailability(false, List.of(), null,
-            List.of());
+            List.of(), null);
     private static final int RSA_KEY_LENGTH = 2048;
 
     @MockitoBean
@@ -148,7 +148,7 @@ class DsTlsCertificateControllerTest extends AbstractSpringMvcTest {
                 .thenReturn(new DsTlsEnrollmentStatus(null, null, null));
         when(dsTlsCertificateService.getAcmeAvailability())
                 .thenReturn(new DsTlsAcmeAvailability(true, List.of("Test CA", "Other CA"), "ss.example.org",
-                        List.of("ss.example.org")));
+                        List.of("ss.example.org"), null));
 
         mockMvc.perform(get(ENROLLMENT_STATUS_PATH))
                 .andExpect(status().isOk())
@@ -165,7 +165,7 @@ class DsTlsCertificateControllerTest extends AbstractSpringMvcTest {
         when(dsTlsCertificateService.getEnrollmentStatus())
                 .thenReturn(new DsTlsEnrollmentStatus(DsTlsEnrollmentMethod.MANUAL, null, null));
         when(dsTlsCertificateService.getAcmeAvailability())
-                .thenReturn(new DsTlsAcmeAvailability(true, List.of("Test CA"), "ss.example.org", required));
+                .thenReturn(new DsTlsAcmeAvailability(true, List.of("Test CA"), "ss.example.org", required, null));
         when(dsTlsCertificateService.getUncoveredHostnames(required)).thenReturn(List.of("ss2.example.org"));
 
         mockMvc.perform(get(ENROLLMENT_STATUS_PATH))
@@ -183,13 +183,76 @@ class DsTlsCertificateControllerTest extends AbstractSpringMvcTest {
         when(dsTlsCertificateService.getEnrollmentStatus())
                 .thenReturn(new DsTlsEnrollmentStatus(DsTlsEnrollmentMethod.ACME, null, null));
         when(dsTlsCertificateService.getAcmeAvailability())
-                .thenReturn(new DsTlsAcmeAvailability(true, List.of("Test CA"), "ss.example.org", required));
+                .thenReturn(new DsTlsAcmeAvailability(true, List.of("Test CA"), "ss.example.org", required, null));
         when(dsTlsCertificateService.getUncoveredHostnames(required)).thenReturn(List.of());
 
         mockMvc.perform(get(ENROLLMENT_STATUS_PATH))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.required_hostnames[0]").value("ss.example.org"))
                 .andExpect(jsonPath("$.uncovered_hostnames").isEmpty());
+    }
+
+    @Test
+    @WithMockUser(authorities = "VIEW_DS_TLS_CERT")
+    void getDsTlsCertificateEnrollmentStatusListsTheUnsupportedRequiredHostnamesApartFromTheUncoveredOnes() throws Exception {
+        List<String> required = List.of("ss.example.org", "10.0.0.1", "*.example.org", "ss2.example.org");
+        when(dsTlsCertificateService.getEnrollmentStatus())
+                .thenReturn(new DsTlsEnrollmentStatus(DsTlsEnrollmentMethod.ACME, null, null));
+        when(dsTlsCertificateService.getAcmeAvailability())
+                .thenReturn(new DsTlsAcmeAvailability(true, List.of("Test CA"), "ss.example.org", required, null));
+        when(dsTlsCertificateService.getUncoveredHostnames(required))
+                .thenReturn(List.of("10.0.0.1", "*.example.org", "ss2.example.org"));
+
+        mockMvc.perform(get(ENROLLMENT_STATUS_PATH))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.uncovered_hostnames.length()").value(3))
+                .andExpect(jsonPath("$.unsupported_hostnames.length()").value(2))
+                .andExpect(jsonPath("$.unsupported_hostnames[0]").value("10.0.0.1"))
+                .andExpect(jsonPath("$.unsupported_hostnames[1]").value("*.example.org"));
+    }
+
+    @Test
+    @WithMockUser(authorities = "VIEW_DS_TLS_CERT")
+    void getDsTlsCertificateEnrollmentStatusReportsNoUnsupportedHostnamesWhenEveryRequiredNameIsSupported() throws Exception {
+        List<String> required = List.of("ss.example.org");
+        when(dsTlsCertificateService.getEnrollmentStatus())
+                .thenReturn(new DsTlsEnrollmentStatus(DsTlsEnrollmentMethod.ACME, null, null));
+        when(dsTlsCertificateService.getAcmeAvailability())
+                .thenReturn(new DsTlsAcmeAvailability(true, List.of("Test CA"), "ss.example.org", required, null));
+        when(dsTlsCertificateService.getUncoveredHostnames(required)).thenReturn(List.of("ss.example.org"));
+
+        mockMvc.perform(get(ENROLLMENT_STATUS_PATH))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.unsupported_hostnames").isEmpty());
+    }
+
+    @Test
+    @WithMockUser(authorities = "VIEW_DS_TLS_CERT")
+    void getDsTlsCertificateEnrollmentStatusReportsTheRequiredHostnamesFailureAsTheLastError() throws Exception {
+        when(dsTlsCertificateService.getEnrollmentStatus())
+                .thenReturn(new DsTlsEnrollmentStatus(null, null, null));
+        when(dsTlsCertificateService.getAcmeAvailability())
+                .thenReturn(new DsTlsAcmeAvailability(true, List.of("Test CA"), "ss.example.org", List.of(),
+                        "The required host names cannot be determined: malformed"));
+
+        mockMvc.perform(get(ENROLLMENT_STATUS_PATH))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.last_error").value("The required host names cannot be determined: malformed"))
+                .andExpect(jsonPath("$.required_hostnames").isEmpty());
+    }
+
+    @Test
+    @WithMockUser(authorities = "VIEW_DS_TLS_CERT")
+    void getDsTlsCertificateEnrollmentStatusKeepsTheStoredErrorOverTheRequiredHostnamesFailure() throws Exception {
+        when(dsTlsCertificateService.getEnrollmentStatus())
+                .thenReturn(new DsTlsEnrollmentStatus(DsTlsEnrollmentMethod.ACME, null, "order failed"));
+        when(dsTlsCertificateService.getAcmeAvailability())
+                .thenReturn(new DsTlsAcmeAvailability(true, List.of("Test CA"), "ss.example.org", List.of(),
+                        "The required host names cannot be determined: malformed"));
+
+        mockMvc.perform(get(ENROLLMENT_STATUS_PATH))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.last_error").value("order failed"));
     }
 
     @Test

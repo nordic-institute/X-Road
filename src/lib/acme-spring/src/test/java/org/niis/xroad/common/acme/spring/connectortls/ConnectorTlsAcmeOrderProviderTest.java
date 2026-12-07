@@ -25,9 +25,15 @@
  */
 package org.niis.xroad.common.acme.spring.connectortls;
 
+import org.bouncycastle.asn1.pkcs.PKCSObjectIdentifiers;
+import org.bouncycastle.asn1.x509.Extension;
+import org.bouncycastle.asn1.x509.Extensions;
+import org.bouncycastle.asn1.x509.GeneralNames;
+import org.bouncycastle.pkcs.PKCS10CertificationRequest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.niis.xroad.common.acme.config.AcmeChallengeProperties;
@@ -40,6 +46,7 @@ import java.security.KeyPair;
 import java.security.KeyPairGenerator;
 import java.security.cert.X509Certificate;
 import java.time.Instant;
+import java.util.Arrays;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
@@ -163,12 +170,15 @@ class ConnectorTlsAcmeOrderProviderTest {
     }
 
     @Test
-    void availabilityShouldReportNoRequiredHostnamesWhenTheHostContextThrows() {
+    void availabilityShouldReportTheFailureWhenTheHostContextThrows() {
         when(hostContext.getConnectorTlsCertificationAuthorities()).thenReturn(List.of(acmeCa("Test CA")));
         when(hostContext.getPublicHostname()).thenReturn(HOSTNAME);
         when(hostContext.getRequiredHostnames()).thenThrow(new IllegalArgumentException("malformed"));
 
-        assertThat(provider().getAvailability().requiredHostnames()).isEmpty();
+        DsTlsAcmeAvailability availability = provider().getAvailability();
+
+        assertThat(availability.requiredHostnames()).isEmpty();
+        assertThat(availability.requiredHostnamesError()).contains("malformed");
     }
 
     @Test
@@ -266,12 +276,151 @@ class ConnectorTlsAcmeOrderProviderTest {
         verify(connectorTlsAcmeService, never()).enroll(any(), any(), any());
     }
 
+    @Test
+    void availabilityShouldNotFallBackToThePublicHostnameWhenTheHostContextReissuesForCoverage() {
+        when(hostContext.getConnectorTlsCertificationAuthorities()).thenReturn(List.of(acmeCa("Test CA")));
+        when(hostContext.getPublicHostname()).thenReturn(HOSTNAME);
+        when(hostContext.getRequiredHostnames()).thenReturn(Set.of());
+        when(hostContext.isCoverageReissueEnabled()).thenReturn(true);
+
+        assertThat(provider().getAvailability().requiredHostnames()).isEmpty();
+    }
+
+    @Test
+    void additionalNamesShouldBeEmptyWhenTheHostContextDoesNotReissueForCoverage() {
+        lenient().when(hostContext.getRequiredHostnames()).thenReturn(Set.of("ss.example.org"));
+
+        assertThat(provider().getAdditionalSubjectAltNames()).isEmpty();
+    }
+
+    @Test
+    void additionalNamesShouldBeTheCanonicalSupportedRequiredNames() {
+        when(hostContext.isCoverageReissueEnabled()).thenReturn(true);
+        when(hostContext.getRequiredHostnames()).thenReturn(
+                new LinkedHashSet<>(List.of("SS.Example.org.", "10.0.0.1", "*.example.org", "ih.example.org")));
+
+        assertThat(provider().getAdditionalSubjectAltNames()).containsExactly("ss.example.org", "ih.example.org");
+    }
+
+    @Test
+    void orderShouldNameTheTypedNameAndTheRequiredNamesInOneEnrollment() throws Exception {
+        ApprovedConnectorTlsCAInfo caInfo = acmeCa("Test CA");
+        when(hostContext.getConnectorTlsCertificationAuthorities()).thenReturn(List.of(caInfo));
+        when(hostContext.isCoverageReissueEnabled()).thenReturn(true);
+        when(hostContext.getRequiredHostnames()).thenReturn(new LinkedHashSet<>(List.of("ss.example.org", "ih.example.org")));
+        KeyPair keyPair = generateRsaKeyPair();
+        X509Certificate issued = mock(X509Certificate.class);
+        ArgumentCaptor<byte[]> csr = ArgumentCaptor.forClass(byte[].class);
+        when(connectorTlsAcmeService.enroll(eq(caInfo), eq(Set.of("ih.example.org", "ss.example.org")), csr.capture()))
+                .thenReturn(List.of(issued));
+        when(connectorTlsAcmeService.getNextRenewalTime(caInfo, issued)).thenReturn(Instant.now());
+
+        provider().order("Test CA", "CN=ih.example.org", "ih.example.org", keyPair.getPrivate(), keyPair.getPublic(), null);
+
+        assertThat(csrDnsNames(csr.getValue())).containsExactlyInAnyOrder("ih.example.org", "ss.example.org");
+    }
+
+    @Test
+    void orderShouldNameTheTypedNameAndTheRequiredNamesInOneRenewal() throws Exception {
+        ApprovedConnectorTlsCAInfo caInfo = acmeCa("Test CA");
+        when(hostContext.getConnectorTlsCertificationAuthorities()).thenReturn(List.of(caInfo));
+        when(hostContext.isCoverageReissueEnabled()).thenReturn(true);
+        when(hostContext.getRequiredHostnames()).thenReturn(new LinkedHashSet<>(List.of("ss.example.org", "ih.example.org")));
+        KeyPair keyPair = generateRsaKeyPair();
+        X509Certificate currentCertificate = mock(X509Certificate.class);
+        X509Certificate issued = mock(X509Certificate.class);
+        when(connectorTlsAcmeService.renew(eq(caInfo), eq(Set.of("ih.example.org", "ss.example.org")), eq(currentCertificate), any()))
+                .thenReturn(List.of(issued));
+        when(connectorTlsAcmeService.getNextRenewalTime(caInfo, issued)).thenReturn(Instant.now());
+
+        provider().order("Test CA", "CN=ih.example.org", "ih.example.org", keyPair.getPrivate(), keyPair.getPublic(),
+                currentCertificate);
+
+        verify(connectorTlsAcmeService, never()).enroll(any(), any(), any());
+    }
+
+    @Test
+    void orderShouldNotNameATypedNameTwiceWhenItIsAlsoRequired() throws Exception {
+        ApprovedConnectorTlsCAInfo caInfo = acmeCa("Test CA");
+        when(hostContext.getConnectorTlsCertificationAuthorities()).thenReturn(List.of(caInfo));
+        when(hostContext.isCoverageReissueEnabled()).thenReturn(true);
+        when(hostContext.getRequiredHostnames()).thenReturn(new LinkedHashSet<>(List.of("ss.example.org", "ih.example.org")));
+        KeyPair keyPair = generateRsaKeyPair();
+        X509Certificate issued = mock(X509Certificate.class);
+        ArgumentCaptor<byte[]> csr = ArgumentCaptor.forClass(byte[].class);
+        when(connectorTlsAcmeService.enroll(eq(caInfo), eq(Set.of("ss.example.org", "ih.example.org")), csr.capture()))
+                .thenReturn(List.of(issued));
+        when(connectorTlsAcmeService.getNextRenewalTime(caInfo, issued)).thenReturn(Instant.now());
+
+        provider().order("Test CA", "CN=ss.example.org", "ss.example.org", keyPair.getPrivate(), keyPair.getPublic(), null);
+
+        assertThat(csrDnsNames(csr.getValue())).containsExactlyInAnyOrder("ss.example.org", "ih.example.org");
+    }
+
+    @Test
+    void orderShouldNeverNameAnUnsupportedRequiredName() throws Exception {
+        ApprovedConnectorTlsCAInfo caInfo = acmeCa("Test CA");
+        when(hostContext.getConnectorTlsCertificationAuthorities()).thenReturn(List.of(caInfo));
+        when(hostContext.isCoverageReissueEnabled()).thenReturn(true);
+        when(hostContext.getRequiredHostnames())
+                .thenReturn(new LinkedHashSet<>(List.of("ss.example.org", "10.0.0.1", "*.example.org")));
+        KeyPair keyPair = generateRsaKeyPair();
+        X509Certificate issued = mock(X509Certificate.class);
+        ArgumentCaptor<byte[]> csr = ArgumentCaptor.forClass(byte[].class);
+        when(connectorTlsAcmeService.enroll(eq(caInfo), eq(Set.of("ih.example.org", "ss.example.org")), csr.capture()))
+                .thenReturn(List.of(issued));
+        when(connectorTlsAcmeService.getNextRenewalTime(caInfo, issued)).thenReturn(Instant.now());
+
+        provider().order("Test CA", "CN=ih.example.org", "ih.example.org", keyPair.getPrivate(), keyPair.getPublic(), null);
+
+        assertThat(csrDnsNames(csr.getValue())).containsExactlyInAnyOrder("ih.example.org", "ss.example.org");
+    }
+
+    @Test
+    void orderShouldNameOnlyTheTypedWildcardWhenTheHostContextDoesNotReissueForCoverage() throws Exception {
+        ApprovedConnectorTlsCAInfo caInfo = acmeCa("Test CA");
+        when(hostContext.getConnectorTlsCertificationAuthorities()).thenReturn(List.of(caInfo));
+        lenient().when(hostContext.getRequiredHostnames()).thenReturn(Set.of("ss.example.org"));
+        KeyPair keyPair = generateRsaKeyPair();
+        X509Certificate issued = mock(X509Certificate.class);
+        ArgumentCaptor<byte[]> csr = ArgumentCaptor.forClass(byte[].class);
+        when(connectorTlsAcmeService.enroll(eq(caInfo), eq(Set.of("*.example.org")), csr.capture())).thenReturn(List.of(issued));
+        when(connectorTlsAcmeService.getNextRenewalTime(caInfo, issued)).thenReturn(Instant.now());
+
+        provider().order("Test CA", "CN=example.org", "*.example.org", keyPair.getPrivate(), keyPair.getPublic(), null);
+
+        assertThat(csrDnsNames(csr.getValue())).containsExactly("*.example.org");
+    }
+
+    @Test
+    void orderShouldFailWithoutOrderingWhenTheRequiredNamesCannotBeDetermined() throws Exception {
+        when(hostContext.getConnectorTlsCertificationAuthorities()).thenReturn(List.of(acmeCa("Test CA")));
+        when(hostContext.isCoverageReissueEnabled()).thenReturn(true);
+        when(hostContext.getRequiredHostnames()).thenThrow(new IllegalArgumentException("malformed"));
+        KeyPair keyPair = generateRsaKeyPair();
+
+        assertThatThrownBy(() -> provider().order("Test CA", "CN=ih.example.org", "ih.example.org",
+                keyPair.getPrivate(), keyPair.getPublic(), null))
+                .isInstanceOf(IllegalArgumentException.class);
+        verify(connectorTlsAcmeService, never()).enroll(any(), any(), any());
+    }
+
     private static ApprovedConnectorTlsCAInfo acmeCa(String name) {
         return new ApprovedConnectorTlsCAInfo(name, null, List.of(), "http://testca:8887", null, null);
     }
 
     private static ApprovedConnectorTlsCAInfo nonAcmeCa(String name) {
         return new ApprovedConnectorTlsCAInfo(name, null, List.of(), null, null, null);
+    }
+
+    private static List<String> csrDnsNames(byte[] derCsr) throws Exception {
+        PKCS10CertificationRequest csr = new PKCS10CertificationRequest(derCsr);
+        var attributes = csr.getAttributes(PKCSObjectIdentifiers.pkcs_9_at_extensionRequest);
+        assertThat(attributes).hasSize(1);
+        Extensions extensions = Extensions.getInstance(attributes[0].getAttrValues().toArray()[0]);
+        return Arrays.stream(GeneralNames.fromExtensions(extensions, Extension.subjectAlternativeName).getNames())
+                .map(name -> name.getName().toString())
+                .toList();
     }
 
     private static KeyPair generateRsaKeyPair() throws Exception {

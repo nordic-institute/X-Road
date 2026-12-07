@@ -74,6 +74,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.locks.ReentrantLock;
 import java.util.regex.Pattern;
 
@@ -103,7 +104,7 @@ public class DsTlsCertificateService {
     private static final String CERT_PEM_FILENAME = "./ds-https.pem";
     private static final String CERT_CER_FILENAME = "./ds-https.cer";
     private static final DsTlsAcmeAvailability ACME_NOT_AVAILABLE = new DsTlsAcmeAvailability(false, List.of(), null,
-            List.of());
+            List.of(), null);
     private static final Pattern WHITESPACE = Pattern.compile("\\s");
 
     private final VaultClient vaultClient;
@@ -132,7 +133,8 @@ public class DsTlsCertificateService {
     }
 
     /**
-     * @param subjectAltName single DNS subject alternative name, or {@code null} for a distinguished-name-only CSR
+     * @param subjectAltName the DNS name the operator typed, or {@code null} for a distinguished-name-only CSR;
+     *     the CSR also names the additional host names of the ACME provider, when one is wired
      */
     public byte[] generateCsr(String distinguishedName, String subjectAltName) {
         InternalSSLKey credentials = readCredentials()
@@ -140,8 +142,11 @@ public class DsTlsCertificateService {
         if (subjectAltName != null) {
             validateSubjectAltName(subjectAltName);
         }
+        Collection<String> subjectAltNames = subjectAltName == null ? List.of()
+                : DsTlsCsrBuilder.withRequiredNames(subjectAltName, additionalSubjectAltNames());
         try {
-            return DsTlsCsrBuilder.buildPem(credentials.getKey(), publicKeyOf(credentials.getKey()), distinguishedName, subjectAltName);
+            return DsTlsCsrBuilder.buildPem(credentials.getKey(), publicKeyOf(credentials.getKey()), distinguishedName,
+                    subjectAltNames);
         } catch (IllegalArgumentException e) {
             throw new BadRequestException(e, INVALID_DISTINGUISHED_NAME.build());
         } catch (Exception e) {
@@ -208,6 +213,11 @@ public class DsTlsCertificateService {
         storeOrderedCertificate(privateKey, chainArray, result.nextRenewalTime());
         eventPublisher.publishEvent(new DsTlsCertificateStoredEvent());
         return chainArray[0];
+    }
+
+    private Set<String> additionalSubjectAltNames() {
+        DsTlsCertificateAcmeProvider provider = dsTlsCertificateAcmeProvider.getIfAvailable();
+        return provider != null ? provider.getAdditionalSubjectAltNames() : Set.of();
     }
 
     private void validateSubjectAltName(String subjectAltName) {

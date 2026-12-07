@@ -36,8 +36,11 @@ import java.util.List;
  *                       public DataSpace hostname resolves and the HTTP-01 challenge port is enabled
  * @param caNames       names of the ACME-capable designated DS TLS certification authorities an order may name
  * @param publicHostname this server's public DataSpace-facing hostname, or {@code null} when it cannot be resolved
- * @param requiredHostnames canonical host names the DS TLS certificate must cover; empty when none can be determined
+ * @param requiredHostnames canonical host names the DS TLS certificate must cover; empty when none exist or the
+ *                       lookup failed
+ * @param requiredHostnamesError why the required host names cannot be determined, or {@code null} when the lookup
+ *                       succeeded
  */
 public record DsTlsAcmeAvailability(boolean available, List<String> caNames, String publicHostname,
-                                    List<String> requiredHostnames) {
+                                    List<String> requiredHostnames, String requiredHostnamesError) {
 }

@@ -40,9 +40,11 @@ import org.springframework.stereotype.Component;
 import java.security.PrivateKey;
 import java.security.PublicKey;
 import java.security.cert.X509Certificate;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 
+import static java.util.stream.Collectors.toCollection;
 import static org.apache.commons.lang3.StringUtils.isNotBlank;
 import static org.niis.xroad.common.core.exception.ErrorCode.DS_TLS_CA_NOT_FOUND;
 
@@ -66,7 +68,23 @@ class ConnectorTlsAcmeOrderProvider implements DsTlsCertificateAcmeProvider {
         List<String> caNames = acmeCapableCas().stream().map(ApprovedConnectorTlsCAInfo::getName).toList();
         String hostname = resolvePublicHostnameOrNull();
         boolean available = !caNames.isEmpty() && hostname != null && acmeChallengeProperties.isAcmeChallengePortEnabled();
-        return new DsTlsAcmeAvailability(available, caNames, hostname, requiredHostnames(hostname));
+        try {
+            return new DsTlsAcmeAvailability(available, caNames, hostname, requiredHostnames(hostname), null);
+        } catch (Exception e) {
+            return new DsTlsAcmeAvailability(available, caNames, hostname, List.of(),
+                    "The required host names cannot be determined: " + describeError(e));
+        }
+    }
+
+    @Override
+    public Set<String> getAdditionalSubjectAltNames() {
+        if (!hostContext.isCoverageReissueEnabled()) {
+            return Set.of();
+        }
+        return hostContext.getRequiredHostnames().stream()
+                .map(CertUtils::canonicalHostName)
+                .filter(name -> !CertUtils.isUnsupportedHostName(name))
+                .collect(toCollection(LinkedHashSet::new));
     }
 
     @Override
@@ -77,9 +95,9 @@ class ConnectorTlsAcmeOrderProvider implements DsTlsCertificateAcmeProvider {
                 .findFirst()
                 .orElseThrow(() -> new BadRequestException(DS_TLS_CA_NOT_FOUND.build(caName)));
 
-        byte[] certRequest = DsTlsCsrBuilder.buildDer(privateKey, publicKey, distinguishedName, subjectAltName);
+        Set<String> hostnames = DsTlsCsrBuilder.withRequiredNames(subjectAltName, getAdditionalSubjectAltNames());
+        byte[] certRequest = DsTlsCsrBuilder.buildDer(privateKey, publicKey, distinguishedName, hostnames);
 
-        Set<String> hostnames = Set.of(subjectAltName);
         List<X509Certificate> chain = currentCertificate == null
                 ? connectorTlsAcmeService.enroll(caInfo, hostnames, certRequest)
                 : connectorTlsAcmeService.renew(caInfo, hostnames, currentCertificate, certRequest);
@@ -98,16 +116,15 @@ class ConnectorTlsAcmeOrderProvider implements DsTlsCertificateAcmeProvider {
     }
 
     private List<String> requiredHostnames(String publicHostname) {
-        Set<String> required;
-        try {
-            required = hostContext.getRequiredHostnames();
-        } catch (Exception _) {
-            return List.of();
-        }
-        if (required.isEmpty() && publicHostname != null) {
+        Set<String> required = hostContext.getRequiredHostnames();
+        if (required.isEmpty() && publicHostname != null && !hostContext.isCoverageReissueEnabled()) {
             return List.of(CertUtils.canonicalHostName(publicHostname));
         }
         return List.copyOf(required);
+    }
+
+    private static String describeError(Exception e) {
+        return e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName();
     }
 
     private String resolvePublicHostnameOrNull() {

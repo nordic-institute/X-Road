@@ -133,6 +133,19 @@ class DsTlsCsrBuilderTest {
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
+    @Test
+    void withRequiredNamesShouldKeepTheTypedNameFirstAndAddEachRequiredNameOnce() {
+        assertThat(DsTlsCsrBuilder.withRequiredNames("ih.example.org",
+                List.of("ss.example.org", "ih.example.org", "ss.example.org")))
+                .containsExactly("ih.example.org", "ss.example.org");
+    }
+
+    @Test
+    void withRequiredNamesShouldCompareInCanonicalFormAndKeepTheTypedNameAsGiven() {
+        assertThat(DsTlsCsrBuilder.withRequiredNames("IH.Example.org.", List.of("ih.example.org", "SS.example.org.")))
+                .containsExactly("IH.Example.org.", "ss.example.org");
+    }
+
     private static GeneralNames extractSans(PKCS10CertificationRequest csr) {
         var attributes = csr.getAttributes(PKCSObjectIdentifiers.pkcs_9_at_extensionRequest);
         assertThat(attributes).hasSize(1);

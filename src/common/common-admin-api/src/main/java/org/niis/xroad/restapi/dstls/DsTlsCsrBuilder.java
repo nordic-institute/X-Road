@@ -27,6 +27,7 @@
 package org.niis.xroad.restapi.dstls;
 
 import ee.ria.xroad.common.crypto.identifier.SignAlgorithm;
+import ee.ria.xroad.common.util.CertUtils;
 
 import lombok.experimental.UtilityClass;
 import org.bouncycastle.asn1.pkcs.PKCSObjectIdentifiers;
@@ -50,7 +51,9 @@ import java.nio.charset.StandardCharsets;
 import java.security.PrivateKey;
 import java.security.PublicKey;
 import java.util.Collection;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 
 /**
  * Builds the PKCS#10 CSR for a DataSpace TLS certificate: the entered distinguished name as the subject and,
@@ -108,6 +111,26 @@ public class DsTlsCsrBuilder {
         } catch (IOException e) {
             throw XrdRuntimeException.systemException(e);
         }
+    }
+
+    /**
+     * @param subjectAltName the DNS name the operator typed, kept as given
+     * @param requiredNames  host names the certificate must also cover
+     * @return {@code subjectAltName}, then each required name in canonical form that does not repeat it or an
+     *     earlier name, so no name appears twice
+     */
+    public Set<String> withRequiredNames(String subjectAltName, Collection<String> requiredNames) {
+        Set<String> names = new LinkedHashSet<>();
+        names.add(subjectAltName);
+        Set<String> canonicalNames = new LinkedHashSet<>();
+        canonicalNames.add(CertUtils.canonicalHostName(subjectAltName));
+        for (String requiredName : requiredNames) {
+            String canonicalName = CertUtils.canonicalHostName(requiredName);
+            if (canonicalNames.add(canonicalName)) {
+                names.add(canonicalName);
+            }
+        }
+        return names;
     }
 
     private Collection<String> singleName(String subjectAltName) {
