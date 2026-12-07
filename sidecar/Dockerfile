@@ -1,5 +1,3 @@
-# syntax=docker/dockerfile:1
-
 # internal or external
 ARG PACKAGE_SOURCE=external
 
@@ -125,6 +123,8 @@ RUN chmod 0755 /usr/share/xroad/scripts/sidecar/*.sh
 COPY --chown=root:root files/migration/ /usr/share/xroad/scripts/sidecar/migration/
 COPY --from=migration-tasks --chown=root:root lib/common.sh \
   /usr/share/xroad/scripts/sidecar/migration-tasks/lib/common.sh
+COPY --from=migration-tasks --chown=root:root lib/acme_keystore.sh \
+  /usr/share/xroad/scripts/sidecar/migration-tasks/lib/acme_keystore.sh
 COPY --from=migration-tasks --chown=root:root \
   tasks/migration/migrate_db_properties.sh \
   tasks/migration/cleanup_obsolete_files.sh \

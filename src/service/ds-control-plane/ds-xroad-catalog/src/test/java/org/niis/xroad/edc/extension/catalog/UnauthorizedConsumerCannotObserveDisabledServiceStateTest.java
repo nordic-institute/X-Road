@@ -123,7 +123,7 @@ class UnauthorizedConsumerCannotObserveDisabledServiceStateTest {
         policyStore = new PolicyDefinitionServerConfStore(
                 serverConfProvider, new PolicyMapper(), noBuiltins,
                 new StoreEnumerationCache<>(false, 60, 1000, "test"), serviceContextResolver);
-        assetIndex = new AssetIndexServerConfStore(
+        assetIndex = AssetStoreTestSupport.newStore(
                 serverConfProvider, noBuiltins,
                 new StoreEnumerationCache<>(false, 60, 1000, "test"), serviceContextResolver);
     }

@@ -27,11 +27,13 @@
 package org.niis.xroad.e2e;
 
 import io.restassured.http.Method;
+import io.restassured.path.json.JsonPath;
 import io.restassured.response.Response;
 import io.restassured.specification.RequestSpecification;
 import lombok.experimental.UtilityClass;
 import lombok.extern.slf4j.Slf4j;
 import org.awaitility.Awaitility;
+import org.awaitility.core.ConditionTimeoutException;
 import org.niis.xroad.e2e.container.SsStackSetup;
 import org.niis.xroad.test.apitest.core.restassured.RestAssuredFactory;
 
@@ -42,7 +44,9 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Function;
 import java.util.function.Predicate;
 
 import static java.net.HttpURLConnection.HTTP_CONFLICT;
@@ -70,10 +74,19 @@ class AdminApi {
     private static final String REGISTERED_STATUS = "REGISTERED";
     private static final Duration REGISTRATION_POLL_TIMEOUT = Duration.ofMinutes(3);
     private static final Duration REGISTRATION_POLL_INTERVAL = Duration.ofSeconds(3);
+    static final String KIND_KEY = "kind";
+    static final String SYSTEM_KIND = "SYSTEM";
+    static final String MEMBER_KIND = "MEMBER";
+    private static final String CREDENTIAL_STATUS_KEY = "credential_status";
+    private static final String CONTEXT_CREATED_KEY = "context_created";
     /** The {@code credential_status} of a participant context whose membership credential has been issued. */
-    private static final String ISSUED_CREDENTIAL_STATUS = "ISSUED";
-    private static final Duration CREDENTIAL_ISSUED_POLL_TIMEOUT = Duration.ofMinutes(5);
-    private static final Duration CREDENTIAL_ISSUED_POLL_INTERVAL = Duration.ofSeconds(5);
+    static final String ISSUED_CREDENTIAL_STATUS = "ISSUED";
+    private static final Duration CREDENTIAL_STATUS_POLL_TIMEOUT = Duration.ofMinutes(5);
+    private static final Duration CREDENTIAL_STATUS_POLL_INTERVAL = Duration.ofSeconds(5);
+    static final String REJECTED_STATE = "REJECTED";
+    static final String PUBLISHED_STATE = "PUBLISHED";
+    static final Duration PUBLICATION_POLL_TIMEOUT = Duration.ofMinutes(8);
+    static final Duration PUBLICATION_POLL_INTERVAL = Duration.ofSeconds(5);
 
     /** The mapped {@code https://host:port} of one environment's admin UI container. */
     static String adminBaseUrl(E2eEnvironment env, String envName) {
@@ -224,28 +237,61 @@ class AdminApi {
      * Grants a consumer access to a provider client's service. Tolerates 409 so this stays safe to run
      * against a substrate where the grant already exists. Returns whether the grant was created.
      */
-    static boolean grantConsumerAccessRights(String ss0BaseUrl, AdminSession ss0, String providerClientId,
-                                             String consumerClientId, String serviceCode) {
-        var status = requestConsumerAccessGrant(ss0BaseUrl, ss0, providerClientId, consumerClientId, serviceCode)
+    static boolean grantConsumerAccessRights(String baseUrl, AdminSession session, String providerClientId,
+                                             String subjectId, String serviceCode) {
+        var status = requestConsumerAccessGrant(baseUrl, session, providerClientId, subjectId, serviceCode)
                 .getStatusCode();
         assertThat(status)
-                .as("grant %s access to %s's %s service", consumerClientId, providerClientId, serviceCode)
+                .as("grant %s access to %s's %s service", subjectId, providerClientId, serviceCode)
                 .isIn(HTTP_CREATED, HTTP_CONFLICT);
         return status == HTTP_CREATED;
     }
 
     /** Asks for the subject to be granted access to a provider client's service and returns the answer. */
-    static Response requestConsumerAccessGrant(String ss0BaseUrl, AdminSession ss0, String providerClientId,
-                                          String subjectId, String serviceCode) {
-        var body = """
+    static Response requestConsumerAccessGrant(String baseUrl, AdminSession session, String providerClientId,
+                                               String subjectId, String serviceCode) {
+        var body = accessRightsBody(serviceCode);
+        return sendJson(session, Method.POST, baseUrl + "/api/v1/clients/" + providerClientId + "/service-clients/"
+                + subjectId + "/access-rights", body);
+    }
+
+    private static String accessRightsBody(String serviceCode) {
+        return """
                 {
                   "items": [
                     { "service_code": "%s" }
                   ]
                 }
                 """.formatted(serviceCode);
-        return sendJson(ss0, Method.POST, ss0BaseUrl + "/api/v1/clients/" + providerClientId + "/service-clients/"
-                + subjectId + "/access-rights", body);
+    }
+
+    /** Removes the subject's access right to one service of a provider client; the subject may be a global group. */
+    static void revokeConsumerAccessRights(String baseUrl, AdminSession session, String providerClientId,
+                                           String subjectId, String serviceCode) {
+        var response = requestConsumerAccessRevoke(baseUrl, session, providerClientId, subjectId, serviceCode);
+        assertThat(response.getStatusCode())
+                .as("revoke %s access to %s's %s service: %s", subjectId, providerClientId, serviceCode,
+                        response.getBody().asString())
+                .isEqualTo(HTTP_NO_CONTENT);
+    }
+
+    /**
+     * Removes the access right like {@link #revokeConsumerAccessRights}, but also accepts 409, the reply of the
+     * Security Server for a right that is already absent.
+     */
+    static void revokeConsumerAccessRightsIfPresent(String baseUrl, AdminSession session, String providerClientId,
+                                                    String subjectId, String serviceCode) {
+        var response = requestConsumerAccessRevoke(baseUrl, session, providerClientId, subjectId, serviceCode);
+        assertThat(response.getStatusCode())
+                .as("revoke %s access to %s's %s service (204, or 409 when absent): %s", subjectId, providerClientId,
+                        serviceCode, response.getBody().asString())
+                .isIn(HTTP_NO_CONTENT, HTTP_CONFLICT);
+    }
+
+    private static Response requestConsumerAccessRevoke(String baseUrl, AdminSession session, String providerClientId,
+                                                        String subjectId, String serviceCode) {
+        return sendJson(session, Method.POST, baseUrl + "/api/v1/clients/" + providerClientId + "/service-clients/"
+                + subjectId + "/access-rights/delete", accessRightsBody(serviceCode));
     }
 
     /** Lists the ids of the service clients that hold an access right to the provider client's service, sorted. */
@@ -428,7 +474,17 @@ class AdminApi {
      */
     static void awaitMemberCredentialIssued(String baseUrl, AdminSession session, String memberCtxId) {
         awaitMemberContext(baseUrl, session, memberCtxId, "membership credential of %s is ISSUED".formatted(memberCtxId),
-                context -> ISSUED_CREDENTIAL_STATUS.equals(context.get("credential_status")));
+                hasCredentialStatus(ISSUED_CREDENTIAL_STATUS));
+    }
+
+    /** Matches a provisioning status entry whose {@code credential_status} is {@code status}. */
+    static Predicate<Map<String, Object>> hasCredentialStatus(String status) {
+        return context -> status.equals(context.get(CREDENTIAL_STATUS_KEY));
+    }
+
+    /** Matches a provisioning status entry whose participant context exists. */
+    static Predicate<Map<String, Object>> isContextCreated() {
+        return context -> Boolean.TRUE.equals(context.get(CONTEXT_CREATED_KEY));
     }
 
     /**
@@ -439,31 +495,174 @@ class AdminApi {
      */
     static Map<String, Object> awaitMemberContext(String baseUrl, AdminSession session, String memberCtxId,
                                                   String alias, Predicate<Map<String, Object>> done) {
-        var observed = new AtomicReference<Map<String, Object>>();
+        return awaitMemberContext(baseUrl, session, memberCtxId, alias, CREDENTIAL_STATUS_POLL_TIMEOUT, done);
+    }
+    /**
+     * As {@link #awaitMemberContext(String, AdminSession, String, String, Predicate)}, with the poll bound given.
+     */
+    static Map<String, Object> awaitMemberContext(String baseUrl, AdminSession session, String memberCtxId,
+                                                  String alias, Duration timeout,
+                                                  Predicate<Map<String, Object>> done) {
+        return awaitParticipantContext(baseUrl, session,
+                "participant_contexts.find { it." + KIND_KEY + " == '" + MEMBER_KIND + "' && it.participant_id == '" + memberCtxId + "' }",
+                alias, timeout, done);
+    }
+    /**
+     * Waits until the publication of the MEMBER participant context {@code memberCtxId} satisfies {@code done}, and
+     * returns its provisioning status entry. Fails at once, naming the state and reason, when the member is REJECTED.
+     */
+    static Map<String, Object> awaitMemberPublication(String baseUrl, AdminSession session, String memberCtxId,
+                                                      String alias, Predicate<Map<String, Object>> done) {
+        var context = awaitMemberContext(baseUrl, session, memberCtxId, alias, PUBLICATION_POLL_TIMEOUT,
+                candidate -> REJECTED_STATE.equals(candidate.get("publication_state")) || done.test(candidate));
+        assertThat(context.get("publication_state"))
+                .as("publication state of member %s, reason: %s", memberCtxId, context.get("publication_reason"))
+                .isNotEqualTo(REJECTED_STATE);
+        return context;
+    }
+
+    /**
+     * Waits until the Security Server's provisioning status lists the MEMBER participant contexts and none is
+     * {@code memberCtxId} ({@code INSTANCE:CLASS:CODE}). A reply without the list does not end the wait.
+     */
+    static void awaitMemberContextAbsent(String baseUrl, AdminSession session, String memberCtxId, Duration timeout) {
         Awaitility.await()
-                .alias(alias)
-                .pollInterval(CREDENTIAL_ISSUED_POLL_INTERVAL)
-                .timeout(CREDENTIAL_ISSUED_POLL_TIMEOUT)
+                .alias("member %s is gone from the provisioning status".formatted(memberCtxId))
+                .pollInterval(PUBLICATION_POLL_INTERVAL)
+                .timeout(timeout)
                 .ignoreExceptions()
                 .until(() -> {
-                    var response = authed(session).get(baseUrl + "/api/v1/dataspace/provisioning-status");
-                    if (response.getStatusCode() != HTTP_OK) {
-                        return false;
-                    }
-                    Map<String, Object> context = response.jsonPath().getMap(
-                            "participant_contexts.find { it.kind == 'MEMBER' && it.participant_id == '"
-                                    + memberCtxId + "' }");
-                    observed.set(context);
-                    return context != null && done.test(context);
+                    var lookup = memberContext(baseUrl, session, memberCtxId);
+                    return lookup.listed() && lookup.context() == null;
                 });
+    }
+
+    /**
+     * The provisioning status entry of a MEMBER context. {@code listed} tells whether the reply carried the list;
+     * {@code outcome} describes the poll for a failure message.
+     */
+    private record MemberLookup(boolean listed, Map<String, Object> context, String outcome) {
+    }
+
+    private static MemberLookup memberContext(String baseUrl, AdminSession session, String memberCtxId) {
+        var response = authed(session).get(baseUrl + "/api/v1/dataspace/provisioning-status");
+        if (response.getStatusCode() != HTTP_OK) {
+            return new MemberLookup(false, null, "HTTP status " + response.getStatusCode());
+        }
+        if (response.jsonPath().getList("participant_contexts") == null) {
+            return new MemberLookup(false, null, "reply without participant_contexts list");
+        }
+        Map<String, Object> context = response.jsonPath().getMap(
+                "participant_contexts.find { it.kind == 'MEMBER' && it.participant_id == '" + memberCtxId + "' }");
+        return new MemberLookup(true, context, context == null ? "member not listed" : "entry " + context);
+    }
+
+    /**
+     * Waits until the Security Server's provisioning status reports the server-level SYSTEM values (SYSTEM DID and
+     * DSP base URL) as PUBLISHED. {@code serverName} only labels the timeout message, which carries the last
+     * server entry observed.
+     */
+    static void awaitSystemValuesPublished(String baseUrl, AdminSession session, String serverName) {
+        var lastSeen = new AtomicReference<Map<String, ?>>(null);
+        try {
+            Awaitility.await()
+                    .pollInterval(PUBLICATION_POLL_INTERVAL)
+                    .timeout(PUBLICATION_POLL_TIMEOUT)
+                    .ignoreExceptions()
+                    .until(() -> {
+                        Map<String, ?> server = provisioningStatus(baseUrl, session).getMap("server");
+                        lastSeen.set(server);
+                        return server != null && PUBLISHED_STATE.equals(server.get("publication_state"));
+                    });
+        } catch (ConditionTimeoutException e) {
+            throw new ConditionTimeoutException(
+                    ("Timed out waiting for %s's SYSTEM values to reach publication_state=%s; last observed "
+                            + "provisioning status server entry: %s").formatted(serverName, PUBLISHED_STATE, lastSeen.get()), e);
+        }
+    }
+
+    /**
+     * Waits until the provisioning status entry of the SYSTEM participant context satisfies {@code done}, and
+     * returns that entry, with the same fields as {@link #awaitMemberContext}.
+     */
+    static Map<String, Object> awaitSystemContext(String baseUrl, AdminSession session, String alias,
+                                                  Predicate<Map<String, Object>> done) {
+        return awaitParticipantContext(baseUrl, session,
+                "participant_contexts.find { it." + KIND_KEY + " == '" + SYSTEM_KIND + "' }", alias,
+                CREDENTIAL_STATUS_POLL_TIMEOUT, done);
+    }
+
+    /**
+     * Waits until every participant context of the provisioning status, the SYSTEM one and each member's, satisfies
+     * {@code done}, and returns the entries.
+     */
+    static List<Map<String, Object>> awaitAllParticipantContexts(String baseUrl, AdminSession session, String alias,
+                                                                 Predicate<Map<String, Object>> done) {
+        return awaitProvisioningStatus(baseUrl, session, alias,
+                CREDENTIAL_STATUS_POLL_TIMEOUT, status -> status.<Map<String, Object>>getList("participant_contexts"),
+                contexts -> contexts != null && !contexts.isEmpty() && contexts.stream().allMatch(done));
+    }
+
+    private static Map<String, Object> awaitParticipantContext(String baseUrl, AdminSession session, String selector,
+                                                               String alias, Duration timeout,
+                                                               Predicate<Map<String, Object>> done) {
+        return awaitProvisioningStatus(baseUrl, session, alias, timeout, status -> status.<String, Object>getMap(selector),
+                context -> context != null && done.test(context));
+    }
+
+    private static <T> T awaitProvisioningStatus(String baseUrl, AdminSession session, String alias, Duration timeout,
+                                                 Function<JsonPath, T> select, Predicate<T> done) {
+        var observed = new AtomicReference<T>();
+        var lastHttpStatus = new AtomicInteger();
+        try {
+            Awaitility.await()
+                    .alias(alias)
+                    .pollDelay(Duration.ZERO)
+                    .pollInterval(CREDENTIAL_STATUS_POLL_INTERVAL)
+                    .timeout(timeout)
+                    .ignoreExceptions()
+                    .until(() -> {
+                        var response = authed(session).get(baseUrl + "/api/v1/dataspace/provisioning-status");
+                        lastHttpStatus.set(response.getStatusCode());
+                        if (response.getStatusCode() != HTTP_OK) {
+                            return false;
+                        }
+                        var selected = select.apply(response.jsonPath());
+                        observed.set(selected);
+                        return done.test(selected);
+                    });
+        } catch (ConditionTimeoutException e) {
+            throw new ConditionTimeoutException("%s; %s".formatted(e.getMessage(),
+                    describeLastPoll(lastHttpStatus.get(), observed.get())), e);
+        }
         return observed.get();
+    }
+
+    private static String describeLastPoll(int lastHttpStatus, Object observed) {
+        if (lastHttpStatus != HTTP_OK) {
+            return lastHttpStatus == 0
+                    ? "the status endpoint never answered"
+                    : "the status endpoint last answered HTTP %d, last observed: %s".formatted(lastHttpStatus, observed);
+        }
+        return observed == null ? "no participant context found (status endpoint answered HTTP 200)"
+                : "last observed: " + observed;
+    }
+
+    /** Reads the Security Server's data space provisioning status, which must answer HTTP 200, and returns its body. */
+    static JsonPath provisioningStatus(String baseUrl, AdminSession session) {
+        var response = authed(session).get(baseUrl + "/api/v1/dataspace/provisioning-status");
+        assertThat(response.getStatusCode()).as("GET /dataspace/provisioning-status of %s", baseUrl).isEqualTo(HTTP_OK);
+        return response.jsonPath();
+    }
+
+    /** Whether the Security Server's provisioning status reports {@code server.dataspace_ready}. */
+    static boolean dataspaceReady(String baseUrl, AdminSession session) {
+        return provisioningStatus(baseUrl, session).getBoolean("server.dataspace_ready");
     }
 
     /** The DSP base URL the Security Server's provisioning status reports for the server itself. */
     static String dspBaseUrl(String baseUrl, AdminSession session) {
-        var response = authed(session).get(baseUrl + "/api/v1/dataspace/provisioning-status");
-        assertThat(response.getStatusCode()).as("GET /dataspace/provisioning-status of %s", baseUrl).isEqualTo(HTTP_OK);
-        var dspBaseUrl = response.jsonPath().getString("server.dsp_base_url");
+        var dspBaseUrl = provisioningStatus(baseUrl, session).getString("server.dsp_base_url");
         assertThat(dspBaseUrl).as("server.dsp_base_url of %s", baseUrl).isNotBlank();
         return dspBaseUrl;
     }

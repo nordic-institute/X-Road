@@ -35,6 +35,7 @@ import org.testcontainers.containers.wait.strategy.Wait;
 
 import java.io.File;
 import java.time.Duration;
+import java.util.Set;
 
 import static org.awaitility.Awaitility.await;
 import static org.testcontainers.containers.wait.strategy.Wait.forListeningPort;
@@ -62,15 +63,22 @@ public class AuxStackSetup extends BaseComposeSetup {
     }
 
     @Override
+    protected Set<String> servicesWithoutJvm() {
+        return Set.of(HURL);
+    }
+
+    @Override
     protected ComposeContainer initEnv() {
         var compose = new ComposeContainer(composeProjectName(), new File(coreProperties.resourceDir() + COMPOSE_AUX_FILE))
                 .withExposedService(CS, Port.UI, forListeningPort())
+                .withExposedService(CS, Port.ISSUER_PROVISIONING, forListeningPort())
                 .withExposedService(TESTCA, Port.TESTCA, forListeningPort())
                 .withEnv("PROXY_UI_0", "ss0-ui")
                 .withEnv("PROXY_0", "xrd-ss0")
                 .withEnv("PROXY_UI_1", "ss1-ui")
                 .withEnv("PROXY_1", "xrd-ss1")
                 .withEnv("COUNTRY_PROFILE", E2eEnvSetup.SS0_COUNTRY_PROFILE)
+                .withEnv("SKIP_ISSUER_SERVICE", Boolean.toString(AclParityProperties.isLegacyRun()))
                 .withLogConsumer(HURL, createLogConsumer(HURL))
                 .withLogConsumer(CS, createLogConsumer(CS))
                 .waitingFor(CS, Wait.forLogMessage("^.*xroad-center entered RUNNING state.*$", 1));
@@ -124,6 +132,7 @@ public class AuxStackSetup extends BaseComposeSetup {
         public static final int UI = 4000;
         public static final int ISREST = 8080;
         public static final int TESTCA = 8888;
+        public static final int ISSUER_PROVISIONING = 5460;
 
         private Port() {
         }

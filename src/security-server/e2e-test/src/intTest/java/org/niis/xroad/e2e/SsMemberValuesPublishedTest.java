@@ -32,7 +32,6 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
 
-import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
@@ -41,6 +40,11 @@ import java.util.stream.Collectors;
 
 import static java.net.HttpURLConnection.HTTP_OK;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assumptions.assumeFalse;
+import static org.niis.xroad.e2e.AdminApi.PUBLICATION_POLL_INTERVAL;
+import static org.niis.xroad.e2e.AdminApi.PUBLICATION_POLL_TIMEOUT;
+import static org.niis.xroad.e2e.AdminApi.PUBLISHED_STATE;
+import static org.niis.xroad.e2e.AdminApi.REJECTED_STATE;
 import static org.niis.xroad.e2e.AdminApi.adminBaseUrl;
 import static org.niis.xroad.e2e.AdminApi.authed;
 import static org.niis.xroad.e2e.AdminApi.login;
@@ -66,8 +70,6 @@ import static org.niis.xroad.test.apitest.core.junit.Step.then;
 class SsMemberValuesPublishedTest extends E2eTest {
 
     private static final String MEMBER_KIND = "MEMBER";
-    private static final String PUBLISHED_STATE = "PUBLISHED";
-    private static final String REJECTED_STATE = "REJECTED";
 
     private static final String SS0_OWNER_MEMBER = "DEV:COM:1234";
     private static final String SS1_OWNER_MEMBER = "DEV:COM:4321";
@@ -76,12 +78,10 @@ class SsMemberValuesPublishedTest extends E2eTest {
             "ss0", List.of(SS0_OWNER_MEMBER),
             "ss1", List.of(SS1_OWNER_MEMBER, SS0_OWNER_MEMBER));
 
-    private static final Duration PUBLICATION_POLL_TIMEOUT = Duration.ofMinutes(8);
-    private static final Duration PUBLICATION_POLL_INTERVAL = Duration.ofSeconds(5);
-
     @Test
     @DisplayName("ss1 and ss0 report every hosted member DID as PUBLISHED")
     void memberDidsReachPublishedOnEveryServer(E2eEnvironment env) {
+        assumeFalse(AclParityProperties.isLegacyRun(), "a legacy run has no Issuer Service, so nothing is published");
         given("the environment is initialized", () -> assertThat(env.isInitialized()).isTrue());
 
         for (var envName : List.of("ss1", "ss0")) {

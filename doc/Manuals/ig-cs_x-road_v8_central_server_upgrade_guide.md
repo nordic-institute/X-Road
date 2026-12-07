@@ -2,7 +2,7 @@
 
 **X-ROAD 8**
 
-Version: 1.5
+Version: 1.6
 Doc. ID: IG-CS-8-UPGRADE
 
 ---
@@ -17,6 +17,7 @@ Doc. ID: IG-CS-8-UPGRADE
 | 24.11.2026 | 1.3     | Close the gaps found on a test upgrade         | Andres Rosenthal   |
 | 27.11.2026 | 1.4     | Update supported Ubuntu versions               | Petteri Kivimäki   |
 | 27.11.2026 | 1.5     | Fix steps 11 and 13 and checks 2, 5 and 8; add step 14, a troubleshooting row and the autologin purge; move the cleanup after the verification | Andres Rosenthal   |
+| 30.11.2026 | 1.6     | Added the memberDidReg step                    | Justas Samuolis    |
 
 ## License
 
@@ -32,6 +33,7 @@ This document is licensed under the Creative Commons Attribution-ShareAlike 3.0 
 - [Prerequisites](#prerequisites)
 - [Before you start](#before-you-start)
 - [Manual upgrade procedure](#manual-upgrade-procedure)
+- [Enable memberDidReg on the management Security Server](#enable-memberdidreg-on-the-management-security-server)
 - [Post-upgrade verification](#post-upgrade-verification)
 - [Clean up after verification](#clean-up-after-verification)
 - [Rollback](#rollback)
@@ -46,6 +48,7 @@ This guide walks you through upgrading an existing X-Road 7.8 Central Server to 
 
 - Single-node Central Server instances installed from native packages (DEB on Ubuntu)
 - Step-by-step manual procedure
+- Enabling the `memberDidReg` management service on the management Security Server
 - Post-upgrade verification
 - Rollback options
 
@@ -311,6 +314,21 @@ done
 ```
 
 Next, run the Post-upgrade verification. Steps 13 and 14 follow it, under [Clean up after verification](#clean-up-after-verification).
+
+## Enable memberDidReg on the management Security Server
+
+After the upgrade, the upgraded Central Server serves the new management service `memberDidReg`. A Security Server sends the Decentralised Identifiers (DIDs) of its members to the Central Server with this service, through the management Security Server. The management Security Server offers `memberDidReg` only after you do the following three actions on it. The Service Administrator of the management Security Server does them in its admin UI (see "Access rights" in section 4.2.3 of the [Central Server User Guide](ug-cs_x-road_6_central_server_user_guide.md#423-configuring-the-management-services-in-the-management-services-security-server)). Do them once, after the Central Server services start (step 12 of the [Manual upgrade procedure](#manual-upgrade-procedure)). Each change takes effect within about one minute, the cache period of the Security Server configuration.
+
+1. Refresh the management services WSDL service description. The upgraded Central Server serves it with `memberDidReg`. See section 6.2 "Refreshing a service description" of the [Security Server User Guide](ug-ss_x-road_6_security_server_user_guide.md#62-refreshing-a-service-description). A refresh keeps the address, the timeout and the TLS setting of the existing management services. The new service gets the placeholder address `INSERT_MANAGEMENT_SERVICE_ADDRESS_HERE`, the timeout of 60 seconds, **Verify TLS certificate** on, and no access rights.
+2. Set the address of the `memberDidReg` service. Replace the placeholder address with the address that the other management services use. Give `memberDidReg` the same timeout and **Verify TLS certificate** setting as the other management services, or select **Apply to All in WSDL** for these parameters as in step 4 of section 4.2.3 of the [Central Server User Guide](ug-cs_x-road_6_central_server_user_guide.md#423-configuring-the-management-services-in-the-management-services-security-server).
+3. Grant the global group `security-server-owners` access to `memberDidReg`. The group is already a service client of the management service provider subsystem. In the **Service Clients** tab of that subsystem, select the row of `security-server-owners`, click **Add service**, select only `memberDidReg` and save.
+
+Note the following:
+
+- **Symptom.** The symptom appears only after the Issuer Service is set up and the Security Servers have their credentials. Until then, the member DIDs stay unsent and show no reason. After that, and until you do the actions, the upgraded Security Servers show their member DIDs as not sent (`NOT_SENT`) with a `SEND_FAILURE` reason. The reason is `server.clientproxy.access_denied` before the refresh. After the refresh, it is `server.serverproxy.access_denied` until the access right is granted. The state is visible in the Security Server REST API (`GET /api/v1/dataspace/provisioning-status`) and in the admin service log `/var/log/xroad/proxy-ui-api.log`. The Security Servers try again on their own, with a longer pause after each failure, up to 5 minutes. No action on them is needed. This is expected until the actions are done, not a fault. The member DIDs are published when the access right is in place and the next try succeeds.
+- **SYSTEM values.** The SYSTEM DID and the Dataspace Protocol (DSP) base URL of each Security Server are published without this step.
+- **Rate limit.** Member DIDs are published gradually. All `memberDidReg` requests of the instance come from the IP address of the management Security Server, so they share one limit with each other and with the other management requests, for example `clientReg`. The management service accepts 10 requests per minute per IP address by default. For N Security Servers, publishing takes about N/10 minutes plus the retry pauses. To raise the limit, change the database property `xroad.management-service.rate-limit-requests-per-minute`. In the Central Server admin UI, open the **System Parameters** view (Settings), search for the property and change its value. Or run `sudo /usr/share/xroad/scripts/db_property.sh set --yes -- xroad.management-service.rate-limit-requests-per-minute <value>`. The management service reads the value once at startup, so restart it with `sudo systemctl restart xroad-center-management-service`. For the meaning of the value, see the parameter `rate-limit-requests-per-minute` in section 4.1.6 "Center parameters: `[management-service]`" of the [System Parameters](ug-syspar_x-road_v6_system_parameters.md#416-center-parameters-management-service) guide.
+- **Legacy calls.** Keep legacy (unnegotiated) calls allowed during the upgrade window. Do not set `legacyProtocolDisabled` on the Central Server, or `xroad.proxy.legacy-protocol-disabled` on a Security Server, until every upgraded Security Server has published its SYSTEM values and its member DIDs. While legacy calls are refused, a call to a server or member that has no published DID fails with `legacy_call_refused`.
 
 ## Post-upgrade verification
 

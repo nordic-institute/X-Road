@@ -32,18 +32,38 @@ import io.grpc.stub.StreamObserver;
 import org.eclipse.edc.iam.did.spi.document.DidDocument;
 import org.eclipse.edc.iam.did.spi.document.Service;
 import org.eclipse.edc.iam.did.spi.resolution.DidResolverRegistry;
+import org.eclipse.edc.iam.verifiablecredentials.spi.model.CredentialFormat;
+import org.eclipse.edc.iam.verifiablecredentials.spi.model.VerifiableCredential;
+import org.eclipse.edc.iam.verifiablecredentials.spi.model.VerifiableCredentialContainer;
 import org.eclipse.edc.identityhub.spi.credential.request.model.HolderCredentialRequest;
+import org.eclipse.edc.identityhub.spi.credential.request.model.HolderRequestState;
+import org.eclipse.edc.identityhub.spi.credential.request.model.RequestedCredential;
+import org.eclipse.edc.identityhub.spi.credential.request.store.HolderCredentialRequestStore;
 import org.eclipse.edc.identityhub.spi.participantcontext.IdentityHubParticipantContextService;
 import org.eclipse.edc.identityhub.spi.participantcontext.model.IdentityHubParticipantContext;
 import org.eclipse.edc.identityhub.spi.verifiablecredentials.CredentialRequestManager;
+import org.eclipse.edc.identityhub.spi.verifiablecredentials.model.CredentialOffer;
+import org.eclipse.edc.identityhub.spi.verifiablecredentials.model.CredentialUsage;
+import org.eclipse.edc.identityhub.spi.verifiablecredentials.model.VcStatus;
+import org.eclipse.edc.identityhub.spi.verifiablecredentials.model.VerifiableCredentialResource;
+import org.eclipse.edc.identityhub.spi.verifiablecredentials.store.CredentialOfferStore;
+import org.eclipse.edc.identityhub.spi.verifiablecredentials.store.CredentialStore;
+import org.eclipse.edc.spi.EdcException;
 import org.eclipse.edc.spi.monitor.Monitor;
+import org.eclipse.edc.spi.persistence.EdcPersistenceException;
+import org.eclipse.edc.spi.query.Criterion;
+import org.eclipse.edc.spi.query.QuerySpec;
 import org.eclipse.edc.spi.result.Result;
 import org.eclipse.edc.spi.result.ServiceResult;
+import org.eclipse.edc.spi.result.StoreResult;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
@@ -53,24 +73,32 @@ import org.niis.xroad.common.rpc.server.RpcResponseHandler;
 import org.niis.xroad.ds.identityhub.memberid.ParticipantMemberIdConfig;
 import org.niis.xroad.edc.identityhub.provisioning.proto.CreateParticipantContextReq;
 import org.niis.xroad.edc.identityhub.provisioning.proto.CreateParticipantContextResp;
+import org.niis.xroad.edc.identityhub.provisioning.proto.CredentialState;
 import org.niis.xroad.edc.identityhub.provisioning.proto.DeleteParticipantContextReq;
 import org.niis.xroad.edc.identityhub.provisioning.proto.DeleteParticipantContextResp;
 import org.niis.xroad.edc.identityhub.provisioning.proto.GetCredentialRequestStateReq;
 import org.niis.xroad.edc.identityhub.provisioning.proto.GetCredentialRequestStateResp;
+import org.niis.xroad.edc.identityhub.provisioning.proto.GetCredentialStateReq;
+import org.niis.xroad.edc.identityhub.provisioning.proto.GetCredentialStateResp;
 import org.niis.xroad.edc.identityhub.provisioning.proto.GetParticipantContextDidReq;
 import org.niis.xroad.edc.identityhub.provisioning.proto.GetParticipantContextDidResp;
 import org.niis.xroad.edc.identityhub.provisioning.proto.RequestCredentialReq;
 import org.niis.xroad.edc.identityhub.provisioning.proto.RequestCredentialResp;
 
 import java.time.Duration;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.CountDownLatch;
+import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
+import static org.mockito.AdditionalMatchers.and;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.lenient;
@@ -78,6 +106,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.niis.xroad.common.core.exception.ErrorCode.DSP_PARTICIPANT_CONTEXT_FAILED;
 
@@ -85,6 +114,13 @@ import static org.niis.xroad.common.core.exception.ErrorCode.DSP_PARTICIPANT_CON
 class IdentityHubProvisioningGrpcServiceTest {
 
     private static final String REACHABLE_ISSUER_DID = "did:web:issuer.example.com";
+    private static final String PARTICIPANT_CONTEXT_ID = "ctx-1";
+    private static final String HOLDER_PID = "holder-pid-1";
+    private static final String DEFINITION_ID = "definition-1";
+    private static final String CREDENTIAL_TYPE = "MembershipCredential";
+    private static final String JWT_FORMAT = "vc11-sl2021/jwt";
+    private static final String JWT_FORMAT_NAME = "VC1_0_JWT";
+    private static final String STORE_UNAVAILABLE = "store unavailable";
     private static final String UNREACHABLE_ISSUER_DID = "did:web:unreachable.example.com";
     private static final String OTHER_UNREACHABLE_ISSUER_DID = "did:web:also-unreachable.example.com";
 
@@ -95,7 +131,11 @@ class IdentityHubProvisioningGrpcServiceTest {
     @Mock
     private CredentialRequestManager credentialRequestManager;
     @Mock
-    private ParticipantCredentialRecordsPurger recordsPurger;
+    private CredentialStore credentialStore;
+    @Mock
+    private HolderCredentialRequestStore holderCredentialRequestStore;
+    @Mock
+    private CredentialOfferStore credentialOfferStore;
     @Mock
     private DidResolverRegistry didResolverRegistry;
     @Mock
@@ -110,7 +150,9 @@ class IdentityHubProvisioningGrpcServiceTest {
         lenient().when(memberIdConfig.save(anyString(), anyString())).thenReturn(ServiceResult.success());
         lenient().when(memberIdConfig.remove(anyString())).thenReturn(ServiceResult.success());
         service = new IdentityHubProvisioningGrpcService(participantContextService, memberIdConfig,
-                credentialRequestManager, recordsPurger, didResolverRegistry, new RpcResponseHandler(), monitor);
+                credentialRequestManager, new CredentialStateLookup(credentialStore, monitor),
+                new HolderDataLeftovers(holderCredentialRequestStore, credentialOfferStore), didResolverRegistry,
+                new RpcResponseHandler(), monitor);
     }
 
     @AfterEach
@@ -222,7 +264,7 @@ class IdentityHubProvisioningGrpcServiceTest {
         when(participantContextService.getParticipantContext("ctx-1"))
                 .thenReturn(ServiceResult.success(existingContext()));
         when(memberIdConfig.find("ctx-1")).thenThrow(XrdRuntimeException.systemException(DSP_PARTICIPANT_CONTEXT_FAILED)
-                .details("store unavailable")
+                .details(STORE_UNAVAILABLE)
                 .build());
         var request = CreateParticipantContextReq.newBuilder()
                 .setParticipantContextId("ctx-1")
@@ -375,7 +417,7 @@ class IdentityHubProvisioningGrpcServiceTest {
         when(participantContextService.createParticipantContext(any())).thenReturn(ServiceResult.conflict("exists"));
         when(participantContextService.getParticipantContext("ctx-1"))
                 .thenReturn(ServiceResult.success(existingContext()));
-        when(memberIdConfig.find("ctx-1")).thenThrow(new IllegalStateException("store unavailable"));
+        when(memberIdConfig.find("ctx-1")).thenThrow(new IllegalStateException(STORE_UNAVAILABLE));
         var request = CreateParticipantContextReq.newBuilder()
                 .setParticipantContextId("ctx-1")
                 .setDid("did:web:example.com")
@@ -392,9 +434,8 @@ class IdentityHubProvisioningGrpcServiceTest {
 
     @Test
     @SuppressWarnings("unchecked")
-    void deleteParticipantContextPurgesRecordsOnSuccess() {
+    void deleteParticipantContextCompletesOnSuccess() {
         when(participantContextService.deleteParticipantContext("ctx-1")).thenReturn(ServiceResult.success());
-        when(recordsPurger.purge("ctx-1")).thenReturn(new ParticipantCredentialRecordsPurger.PurgeCounts(2, 1));
 
         StreamObserver<DeleteParticipantContextResp> observer = mock(StreamObserver.class);
         var request = DeleteParticipantContextReq.newBuilder().setParticipantContextId("ctx-1").build();
@@ -406,14 +447,12 @@ class IdentityHubProvisioningGrpcServiceTest {
         verify(observer, never()).onError(any());
         verify(memberIdConfig).remove("ctx-1");
         verify(participantContextService).deleteParticipantContext("ctx-1");
-        verify(recordsPurger).purge("ctx-1");
     }
 
     @Test
     @SuppressWarnings("unchecked")
     void deleteParticipantContextIsIdempotentForAlreadyAbsentContext() {
         when(participantContextService.deleteParticipantContext("ctx-1")).thenReturn(ServiceResult.notFound("gone already"));
-        when(recordsPurger.purge("ctx-1")).thenReturn(new ParticipantCredentialRecordsPurger.PurgeCounts(0, 0));
 
         StreamObserver<DeleteParticipantContextResp> observer = mock(StreamObserver.class);
         var request = DeleteParticipantContextReq.newBuilder().setParticipantContextId("ctx-1").build();
@@ -423,13 +462,71 @@ class IdentityHubProvisioningGrpcServiceTest {
         verify(observer).onNext(DeleteParticipantContextResp.getDefaultInstance());
         verify(observer).onCompleted();
         verify(observer, never()).onError(any());
-        verify(recordsPurger).purge("ctx-1");
         verify(memberIdConfig).remove("ctx-1");
     }
 
     @Test
     @SuppressWarnings("unchecked")
-    void deleteParticipantContextSurfacesErrorForNonNotFoundFailureAndSkipsPurge() {
+    void deleteParticipantContextFailsWhenCredentialRequestRowSurvivesTheStockCleanup() {
+        var leased = holderRequestRow("request-1");
+        when(participantContextService.deleteParticipantContext("ctx-1")).thenReturn(ServiceResult.success());
+        when(holderCredentialRequestStore.query(any(QuerySpec.class))).thenReturn(List.of(leased));
+        when(holderCredentialRequestStore.deleteById("request-1")).thenReturn(StoreResult.alreadyLeased("leased"));
+        StreamObserver<DeleteParticipantContextResp> observer = mock(StreamObserver.class);
+        service.deleteParticipantContext(deleteRequest("ctx-1"), observer);
+        verify(observer).onError(any(StatusRuntimeException.class));
+        verify(observer, never()).onCompleted();
+    }
+    @Test
+    @SuppressWarnings("unchecked")
+    void deleteParticipantContextFailsWhenCredentialOfferRowSurvivesTheStockCleanup() {
+        var leased = mock(CredentialOffer.class);
+        when(leased.getId()).thenReturn("offer-1");
+        when(participantContextService.deleteParticipantContext("ctx-1")).thenReturn(ServiceResult.success());
+        when(credentialOfferStore.query(any(QuerySpec.class))).thenReturn(List.of(leased));
+        when(credentialOfferStore.deleteById("offer-1")).thenReturn(StoreResult.alreadyLeased("leased"));
+        StreamObserver<DeleteParticipantContextResp> observer = mock(StreamObserver.class);
+        service.deleteParticipantContext(deleteRequest("ctx-1"), observer);
+        verify(observer).onError(any(StatusRuntimeException.class));
+        verify(observer, never()).onCompleted();
+    }
+    @Test
+    @SuppressWarnings("unchecked")
+    void deleteRetryForAlreadyAbsentContextRemovesLeftoverRowsAndSucceeds() {
+        var leftover = holderRequestRow("request-1");
+        when(participantContextService.deleteParticipantContext("ctx-1")).thenReturn(ServiceResult.notFound("gone already"));
+        when(holderCredentialRequestStore.query(any(QuerySpec.class))).thenReturn(List.of(leftover), List.of());
+        when(holderCredentialRequestStore.deleteById("request-1")).thenReturn(StoreResult.success());
+        StreamObserver<DeleteParticipantContextResp> observer = mock(StreamObserver.class);
+        service.deleteParticipantContext(deleteRequest("ctx-1"), observer);
+        verify(holderCredentialRequestStore).deleteById("request-1");
+        verify(observer).onNext(DeleteParticipantContextResp.getDefaultInstance());
+        verify(observer).onCompleted();
+        verify(observer, never()).onError(any());
+    }
+    @Test
+    @SuppressWarnings("unchecked")
+    void deleteRetryForAlreadyAbsentContextFailsWhileLeftoverRowIsStillLeased() {
+        var leased = holderRequestRow("request-1");
+        when(participantContextService.deleteParticipantContext("ctx-1")).thenReturn(ServiceResult.notFound("gone already"));
+        when(holderCredentialRequestStore.query(any(QuerySpec.class))).thenReturn(List.of(leased));
+        when(holderCredentialRequestStore.deleteById("request-1")).thenReturn(StoreResult.alreadyLeased("leased"));
+        StreamObserver<DeleteParticipantContextResp> observer = mock(StreamObserver.class);
+        service.deleteParticipantContext(deleteRequest("ctx-1"), observer);
+        verify(observer).onError(any(StatusRuntimeException.class));
+        verify(observer, never()).onCompleted();
+    }
+    private static HolderCredentialRequest holderRequestRow(String id) {
+        var row = mock(HolderCredentialRequest.class);
+        when(row.getId()).thenReturn(id);
+        return row;
+    }
+    private static DeleteParticipantContextReq deleteRequest(String participantContextId) {
+        return DeleteParticipantContextReq.newBuilder().setParticipantContextId(participantContextId).build();
+    }
+    @Test
+    @SuppressWarnings("unchecked")
+    void deleteParticipantContextSurfacesErrorForNonNotFoundFailure() {
         when(participantContextService.deleteParticipantContext("ctx-1")).thenReturn(ServiceResult.unexpected("db unreachable"));
 
         StreamObserver<DeleteParticipantContextResp> observer = mock(StreamObserver.class);
@@ -439,7 +536,6 @@ class IdentityHubProvisioningGrpcServiceTest {
 
         verify(observer).onError(any(StatusRuntimeException.class));
         verify(observer, never()).onCompleted();
-        verify(recordsPurger, never()).purge(anyString());
         verify(memberIdConfig).remove("ctx-1");
     }
 
@@ -456,7 +552,6 @@ class IdentityHubProvisioningGrpcServiceTest {
         verify(observer).onError(any(StatusRuntimeException.class));
         verify(observer, never()).onCompleted();
         verify(participantContextService, never()).deleteParticipantContext(anyString());
-        verify(recordsPurger, never()).purge(anyString());
     }
 
     @Test
@@ -814,7 +909,6 @@ class IdentityHubProvisioningGrpcServiceTest {
 
         StreamObserver<GetCredentialRequestStateResp> observer = mock(StreamObserver.class);
         var request = GetCredentialRequestStateReq.newBuilder()
-                .setParticipantContextId("ctx-1")
                 .setHolderPid("holder-pid-1")
                 .build();
 
@@ -824,23 +918,291 @@ class IdentityHubProvisioningGrpcServiceTest {
         verify(observer).onCompleted();
     }
 
-    @Test
+    @ParameterizedTest
+    @ValueSource(strings = {"ISSUED", "REQUESTED"})
     @SuppressWarnings("unchecked")
-    void getCredentialRequestStateReturnsStatusWhenFound() {
-        var holderRequest = mock(HolderCredentialRequest.class);
-        when(holderRequest.stateAsString()).thenReturn("REQUESTED");
-        when(credentialRequestManager.findById("holder-pid-1")).thenReturn(holderRequest);
-
+    void getCredentialRequestStateReturnsStatusWithoutReadingTheCredentialStore(String state) {
+        var holderRequest = givenHolderRequest(List.of(requestedCredential(JWT_FORMAT)));
+        when(holderRequest.stateAsString()).thenReturn(state);
+        lenient().when(holderRequest.stateAsEnum()).thenReturn(HolderRequestState.valueOf(state));
         StreamObserver<GetCredentialRequestStateResp> observer = mock(StreamObserver.class);
         var request = GetCredentialRequestStateReq.newBuilder()
-                .setParticipantContextId("ctx-1")
-                .setHolderPid("holder-pid-1")
+                .setHolderPid(HOLDER_PID)
                 .build();
 
         service.getCredentialRequestState(request, observer);
 
-        verify(observer).onNext(GetCredentialRequestStateResp.newBuilder().setFound(true).setStatus("REQUESTED").build());
+        verify(observer).onNext(GetCredentialRequestStateResp.newBuilder().setFound(true).setStatus(state).build());
         verify(observer).onCompleted();
+        verifyNoInteractions(credentialStore);
+    }
+
+    @Test
+    void getCredentialStateReportsStateOfNewestNonSupersededCredential() {
+        var older = credential(1L, VcStatus.ISSUED, false);
+        var newest = credential(2L, VcStatus.ERROR, false);
+        var superseded = credential(3L, VcStatus.EXPIRED, true);
+        when(credentialStore.query(any())).thenReturn(StoreResult.success(List.of(older, superseded, newest)));
+        givenIssuedHolderRequest();
+
+        var state = reportedCredentialState();
+
+        assertThat(state).isEqualTo(CredentialState.ERROR);
+        verify(monitor, never()).debug(anyString());
+    }
+
+    @Test
+    void getCredentialStatePrefersNewerCredentialOverRevokedNonSupersededPredecessor() {
+        var revoked = credential(1L, VcStatus.REVOKED, false);
+        var newer = credential(2L, VcStatus.ISSUED, false);
+        when(credentialStore.query(any())).thenReturn(StoreResult.success(List.of(revoked, newer)));
+        givenIssuedHolderRequest();
+
+        var state = reportedCredentialState();
+
+        assertThat(state).isEqualTo(CredentialState.ISSUED);
+    }
+
+    @ParameterizedTest
+    @EnumSource(VcStatus.class)
+    void getCredentialStateHasProtoCounterpartForEveryEdcCredentialStatus(VcStatus status) {
+        var current = credential(1L, status, false, Instant.now().plus(1, ChronoUnit.DAYS));
+        when(credentialStore.query(any())).thenReturn(StoreResult.success(List.of(current)));
+        givenIssuedHolderRequest();
+
+        var state = reportedCredentialState();
+
+        assertThat(state).isEqualTo(CredentialState.valueOf(status.name()));
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "ISSUED, -48, -1, EXPIRED",
+            "REQUESTED, -48, -1, EXPIRED",
+            "ISSUED, -48, 1, ISSUED",
+            "REQUESTED, -48, 1, REQUESTED",
+            "REVOKED, -48, -1, REVOKED",
+            "ERROR, -48, -1, ERROR",
+            "ISSUED, 1, 48, NOT_YET_VALID",
+            "REQUESTED, 1, 48, NOT_YET_VALID",
+            "REVOKED, 1, 48, REVOKED",
+            "ERROR, 1, 48, ERROR"})
+    void getCredentialStateDerivesExpiredAndNotYetValidOnlyForIssuedOrRequestedCredentials(
+            VcStatus status, long issuanceOffsetHours, long expiryOffsetHours, CredentialState expected) {
+        var issuanceDate = Instant.now().plus(issuanceOffsetHours, ChronoUnit.HOURS);
+        var expirationDate = Instant.now().plus(expiryOffsetHours, ChronoUnit.HOURS);
+        var current = credential(1L, status, false, issuanceDate, expirationDate);
+        when(credentialStore.query(any())).thenReturn(StoreResult.success(List.of(current)));
+        givenIssuedHolderRequest();
+
+        var state = reportedCredentialState();
+
+        assertThat(state).isEqualTo(expected);
+    }
+
+    @Test
+    void getCredentialStateKeepsStateOfCredentialWithoutExpiryDate() {
+        var current = credential(1L, VcStatus.ISSUED, false, null);
+        when(credentialStore.query(any())).thenReturn(StoreResult.success(List.of(current)));
+        givenIssuedHolderRequest();
+
+        var state = reportedCredentialState();
+
+        assertThat(state).isEqualTo(CredentialState.ISSUED);
+    }
+
+    @Test
+    void getCredentialStateKeepsStoredStateWhenCredentialRecordHasNoCredentialContent() {
+        var current = credential(1L, VcStatus.ISSUED, false);
+        when(current.getVerifiableCredential()).thenReturn(null);
+        when(credentialStore.query(any())).thenReturn(StoreResult.success(List.of(current)));
+        givenIssuedHolderRequest();
+
+        var state = reportedCredentialState();
+
+        assertThat(state).isEqualTo(CredentialState.ISSUED);
+    }
+
+    @Test
+    void getCredentialStateKeepsStoredStateWhenContainerHasNoCredential() {
+        var current = credential(1L, VcStatus.REQUESTED, false);
+        var container = new VerifiableCredentialContainer("raw", CredentialFormat.VC1_0_JWT, null);
+        when(current.getVerifiableCredential()).thenReturn(container);
+        when(credentialStore.query(any())).thenReturn(StoreResult.success(List.of(current)));
+        givenIssuedHolderRequest();
+
+        var state = reportedCredentialState();
+
+        assertThat(state).isEqualTo(CredentialState.REQUESTED);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {JWT_FORMAT, JWT_FORMAT_NAME})
+    void getCredentialStateLooksUpCredentialsOfTheRequestsParticipantIssuerDefinitionAndFormat(String format) {
+        when(credentialStore.query(any())).thenReturn(StoreResult.success(List.of()));
+        givenHolderRequest(List.of(requestedCredential(format)));
+
+        reportedCredentialState();
+
+        var query = ArgumentCaptor.forClass(QuerySpec.class);
+        verify(credentialStore).query(query.capture());
+        assertThat(query.getValue().getFilterExpression()).containsExactlyInAnyOrder(
+                new Criterion("participantContextId", "=", PARTICIPANT_CONTEXT_ID),
+                new Criterion("usage", "=", CredentialUsage.Holder.toString()),
+                new Criterion("issuerId", "=", REACHABLE_ISSUER_DID),
+                new Criterion("metadata.credentialObjectId", "=", DEFINITION_ID),
+                new Criterion("verifiableCredential.format", "=", CredentialFormat.VC1_0_JWT.ordinal()));
+        assertThat(query.getValue().getLimit()).isEqualTo(Integer.MAX_VALUE);
+    }
+
+    static Stream<List<VerifiableCredentialResource>> storedCredentialsWithoutACurrentOne() {
+        return Stream.of(List.of(), List.of(credential(5L, VcStatus.EXPIRED, true)));
+    }
+
+    @ParameterizedTest
+    @MethodSource("storedCredentialsWithoutACurrentOne")
+    void getCredentialStateIsUnspecifiedAndLogsWhenNoCurrentCredentialExists(List<VerifiableCredentialResource> stored) {
+        when(credentialStore.query(any())).thenReturn(StoreResult.success(stored));
+        givenIssuedHolderRequest();
+
+        var state = reportedCredentialState();
+
+        assertThat(state).isEqualTo(CredentialState.CREDENTIAL_STATE_UNSPECIFIED);
+        verify(monitor).debug(contains(PARTICIPANT_CONTEXT_ID));
+    }
+
+    @Test
+    void getCredentialStateIsUnspecifiedWithoutReadingTheCredentialStoreWhenHolderRequestIsAbsent() {
+        when(credentialRequestManager.findById(HOLDER_PID)).thenReturn(null);
+
+        var state = reportedCredentialState();
+
+        assertThat(state).isEqualTo(CredentialState.CREDENTIAL_STATE_UNSPECIFIED);
+        verifyNoInteractions(credentialStore);
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = HolderRequestState.class, mode = EnumSource.Mode.EXCLUDE, names = "ISSUED")
+    void getCredentialStateIsUnspecifiedWithoutReadingTheCredentialStoreWhenHolderRequestIsNotIssued(
+            HolderRequestState requestState) {
+        givenHolderRequest(List.of(requestedCredential(JWT_FORMAT)), requestState);
+
+        var state = reportedCredentialState();
+
+        assertThat(state).isEqualTo(CredentialState.CREDENTIAL_STATE_UNSPECIFIED);
+        verify(credentialStore, never()).query(any());
+    }
+
+    static Stream<List<RequestedCredential>> requestedCredentialsWithoutAFormat() {
+        return Stream.of(null, List.of(), List.of(new RequestedCredential(DEFINITION_ID, CREDENTIAL_TYPE, null)));
+    }
+
+    @ParameterizedTest
+    @MethodSource("requestedCredentialsWithoutAFormat")
+    void getCredentialStateIsUnspecifiedWithoutReadingTheCredentialStoreWhenRequestHasNoFormat(
+            List<RequestedCredential> requested) {
+        givenHolderRequest(requested);
+
+        var state = reportedCredentialState();
+
+        assertThat(state).isEqualTo(CredentialState.CREDENTIAL_STATE_UNSPECIFIED);
+        verifyNoInteractions(credentialStore);
+    }
+
+    @Test
+    void getCredentialStateIsUnspecifiedAndLogsWhenFormatIsUnsupported() {
+        givenHolderRequest(List.of(requestedCredential("not-a-format")));
+
+        var state = reportedCredentialState();
+
+        assertThat(state).isEqualTo(CredentialState.CREDENTIAL_STATE_UNSPECIFIED);
+        verify(monitor).warning(contains("not-a-format"));
+        verifyNoInteractions(credentialStore);
+    }
+
+    @Test
+    void getCredentialStateIsUnspecifiedAndLogsWhenStoreQueryFails() {
+        when(credentialStore.query(any())).thenReturn(StoreResult.generalError(STORE_UNAVAILABLE));
+        givenIssuedHolderRequest();
+
+        var state = reportedCredentialState();
+
+        assertThat(state).isEqualTo(CredentialState.CREDENTIAL_STATE_UNSPECIFIED);
+        verify(monitor).warning(and(contains(PARTICIPANT_CONTEXT_ID), contains(STORE_UNAVAILABLE)));
+    }
+
+    static Stream<EdcException> credentialLookupFailures() {
+        return Stream.of(
+                new EdcPersistenceException(STORE_UNAVAILABLE),
+                new EdcException("connection unavailable"));
+    }
+
+    @ParameterizedTest
+    @MethodSource("credentialLookupFailures")
+    void getCredentialStateIsUnspecifiedAndLogsWithoutStackTraceWhenStoreThrows(EdcException failure) {
+        when(credentialStore.query(any())).thenThrow(failure);
+        givenIssuedHolderRequest();
+
+        var state = reportedCredentialState();
+
+        assertThat(state).isEqualTo(CredentialState.CREDENTIAL_STATE_UNSPECIFIED);
+        verify(monitor).warning(and(contains(PARTICIPANT_CONTEXT_ID), contains(failure.getMessage())));
+    }
+
+    private static RequestedCredential requestedCredential(String format) {
+        return new RequestedCredential(DEFINITION_ID, CREDENTIAL_TYPE, format);
+    }
+
+    private HolderCredentialRequest givenHolderRequest(List<RequestedCredential> requested) {
+        return givenHolderRequest(requested, HolderRequestState.ISSUED);
+    }
+
+    private HolderCredentialRequest givenHolderRequest(List<RequestedCredential> requested, HolderRequestState requestState) {
+        var holderRequest = mock(HolderCredentialRequest.class);
+        lenient().when(holderRequest.stateAsEnum()).thenReturn(requestState);
+        lenient().when(holderRequest.getParticipantContextId()).thenReturn(PARTICIPANT_CONTEXT_ID);
+        lenient().when(holderRequest.getIssuerDid()).thenReturn(REACHABLE_ISSUER_DID);
+        lenient().when(holderRequest.getIdsAndFormats()).thenReturn(requested);
+        when(credentialRequestManager.findById(HOLDER_PID)).thenReturn(holderRequest);
+        return holderRequest;
+    }
+
+    private void givenIssuedHolderRequest() {
+        givenHolderRequest(List.of(requestedCredential(JWT_FORMAT)));
+    }
+
+    @SuppressWarnings("unchecked")
+    private CredentialState reportedCredentialState() {
+        StreamObserver<GetCredentialStateResp> observer = mock(StreamObserver.class);
+        service.getCredentialState(GetCredentialStateReq.newBuilder().setHolderPid(HOLDER_PID).build(), observer);
+        var response = ArgumentCaptor.forClass(GetCredentialStateResp.class);
+        verify(observer).onNext(response.capture());
+        verify(observer).onCompleted();
+        verify(observer, never()).onError(any());
+        return response.getValue().getState();
+    }
+
+    private static VerifiableCredentialResource credential(long timestamp, VcStatus state, boolean superseded) {
+        return credential(timestamp, state, superseded, null);
+    }
+
+    private static VerifiableCredentialResource credential(long timestamp, VcStatus state, boolean superseded,
+                                                           Instant expirationDate) {
+        return credential(timestamp, state, superseded, null, expirationDate);
+    }
+
+    private static VerifiableCredentialResource credential(long timestamp, VcStatus state, boolean superseded,
+                                                           Instant issuanceDate, Instant expirationDate) {
+        var verifiableCredential = mock(VerifiableCredential.class);
+        lenient().when(verifiableCredential.getIssuanceDate()).thenReturn(issuanceDate);
+        lenient().when(verifiableCredential.getExpirationDate()).thenReturn(expirationDate);
+        var container = new VerifiableCredentialContainer("raw", CredentialFormat.VC1_0_JWT, verifiableCredential);
+        var credential = mock(VerifiableCredentialResource.class);
+        lenient().when(credential.getTimestamp()).thenReturn(timestamp);
+        lenient().when(credential.getStateAsEnum()).thenReturn(state);
+        lenient().when(credential.isSuperseded()).thenReturn(superseded);
+        lenient().when(credential.getVerifiableCredential()).thenReturn(container);
+        return credential;
     }
 
     @Test

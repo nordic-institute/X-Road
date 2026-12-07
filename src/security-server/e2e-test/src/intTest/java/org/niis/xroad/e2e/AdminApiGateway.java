@@ -132,8 +132,8 @@ final class AdminApiGateway implements AdminGateway {
     }
 
     @Override
-    public boolean grantAccess(String providerClientId, String consumerClientId, String serviceCode) {
-        return AdminApi.grantConsumerAccessRights(baseUrl, session, providerClientId, consumerClientId, serviceCode);
+    public boolean grantAccess(String providerClientId, String subjectId, String serviceCode) {
+        return AdminApi.grantConsumerAccessRights(baseUrl, session, providerClientId, subjectId, serviceCode);
     }
 
     @Override
@@ -143,17 +143,8 @@ final class AdminApiGateway implements AdminGateway {
     }
 
     @Override
-    public void revokeAccess(String providerClientId, String consumerClientId, String serviceCode) {
-        var body = """
-                {
-                  "items": [
-                    { "service_code": "%s" }
-                  ]
-                }
-                """.formatted(serviceCode);
-        sendJson(session, Method.POST, baseUrl + "/api/v1/clients/" + providerClientId + "/service-clients/"
-                + consumerClientId + "/access-rights/delete", body, HTTP_NO_CONTENT,
-                "revoke %s access to %s's %s service".formatted(consumerClientId, providerClientId, serviceCode));
+    public void revokeAccess(String providerClientId, String subjectId, String serviceCode) {
+        AdminApi.revokeConsumerAccessRights(baseUrl, session, providerClientId, subjectId, serviceCode);
     }
 
     @Override

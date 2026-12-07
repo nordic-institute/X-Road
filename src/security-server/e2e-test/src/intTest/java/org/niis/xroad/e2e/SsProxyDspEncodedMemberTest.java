@@ -41,7 +41,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.niis.xroad.e2e.AdminApi.addLocalClient;
 import static org.niis.xroad.e2e.AdminApi.adminBaseUrl;
 import static org.niis.xroad.e2e.AdminApi.awaitClientRegistered;
-import static org.niis.xroad.e2e.AdminApi.awaitMemberContext;
+import static org.niis.xroad.e2e.AdminApi.awaitMemberPublication;
 import static org.niis.xroad.e2e.AdminApi.grantConsumerAccessRights;
 import static org.niis.xroad.e2e.AdminApi.login;
 import static org.niis.xroad.e2e.AdminApi.registerClient;
@@ -93,9 +93,7 @@ class SsProxyDspEncodedMemberTest extends E2eTest {
     private static final String PROVIDER_COUNTERPARTY_ID_LIKE = "%:v1:DEV:COM:222%";
 
     private static final String CREDENTIAL_STATUS_ISSUED = "ISSUED";
-    private static final String CREDENTIAL_STATUS_ERROR = "ERROR";
     private static final String PUBLICATION_STATE_PUBLISHED = "PUBLISHED";
-    private static final String PUBLICATION_STATE_REJECTED = "REJECTED";
 
     private static final Duration GRANT_TIMEOUT = Duration.ofSeconds(120);
     private static final Duration GRANT_POLL_INTERVAL = Duration.ofSeconds(5);
@@ -164,24 +162,13 @@ class SsProxyDspEncodedMemberTest extends E2eTest {
 
     /**
      * Waits for the member context's membership credential to be ISSUED and its member DID to be PUBLISHED
-     * (the context's {@code publication_state}; the DSP base URL is the server-level state). Stops at once
-     * on a credential {@code ERROR} or a {@code REJECTED} publication, reporting the context's
-     * {@code publication_reason}.
+     * (the context's {@code publication_state}; the DSP base URL is the server-level state). Only a
+     * {@code REJECTED} publication is final: the provisioning worker retries a credential {@code ERROR}.
      */
     private void awaitMemberCredentialIssuedAndDidPublished(String ss0BaseUrl, AdminSession ss0) {
-        var context = awaitMemberContext(ss0BaseUrl, ss0, MEMBER_CTX_ID,
+        awaitMemberPublication(ss0BaseUrl, ss0, MEMBER_CTX_ID,
                 "credential of %s is ISSUED and its DID is PUBLISHED".formatted(MEMBER_CTX_ID),
-                member -> isFailed(member) || isIssuedAndPublished(member));
-        assertThat(isFailed(context))
-                .as("member context %s reached a terminal failure state: credential_status=%s, publication_state=%s, "
-                                + "publication_reason=%s", MEMBER_CTX_ID, context.get("credential_status"),
-                        context.get("publication_state"), context.get("publication_reason"))
-                .isFalse();
-    }
-
-    private static boolean isFailed(Map<String, Object> member) {
-        return CREDENTIAL_STATUS_ERROR.equals(member.get("credential_status"))
-                || PUBLICATION_STATE_REJECTED.equals(member.get("publication_state"));
+                SsProxyDspEncodedMemberTest::isIssuedAndPublished);
     }
 
     private static boolean isIssuedAndPublished(Map<String, Object> member) {

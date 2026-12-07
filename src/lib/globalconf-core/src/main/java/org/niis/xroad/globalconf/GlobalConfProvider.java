@@ -43,6 +43,7 @@ import org.niis.xroad.globalconf.model.GlobalGroupInfo;
 import org.niis.xroad.globalconf.model.MemberInfo;
 import org.niis.xroad.globalconf.model.ServerSystemValues;
 import org.niis.xroad.globalconf.model.SharedParameters;
+import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
 import java.security.cert.CertificateEncodingException;
@@ -301,12 +302,30 @@ public interface GlobalConfProvider {
 
     /**
      * @param instanceIdentifier the instance identifier
-     * @return the distributed credential issuer trust anchor: every issuer DID published by any Central Server
-     * node of this instance. Empty when no node has provisioned a credential issuer.
+     * @return the distributed credential issuer trust anchor: one DID for each credential issuer of the Central
+     * Server that has not been removed. Empty when no credential issuer is trusted.
      */
     default Collection<String> getCredentialIssuerDids(
             String instanceIdentifier) {
         return Collections.emptyList();
+    }
+
+    /**
+     * The dataspace readiness rule: the own instance lists at least one credential issuer in its global
+     * configuration and that global configuration is valid now. Components that gate dataspace behaviour use it.
+     * Read on every call so the answer follows globalconf additions and removals.
+     *
+     * @return true when ready. False when not ready or when any globalconf read fails (no anchor yet, no shared
+     * parameters yet).
+     */
+    default boolean isDataspaceReady() {
+        try {
+            return !getCredentialIssuerDids(getInstanceIdentifier()).isEmpty() && isValid();
+        } catch (RuntimeException e) {
+            LoggerFactory.getLogger(GlobalConfProvider.class).debug(
+                    "Data space: readiness check failed, treating the instance as not ready: {}", e.getMessage());
+            return false;
+        }
     }
 
     /**

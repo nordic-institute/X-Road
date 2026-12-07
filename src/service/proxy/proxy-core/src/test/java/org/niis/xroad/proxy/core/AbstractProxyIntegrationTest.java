@@ -27,7 +27,6 @@ package org.niis.xroad.proxy.core;
 
 import ee.ria.xroad.common.TestPortUtils;
 import ee.ria.xroad.common.identifier.ServiceId;
-import ee.ria.xroad.common.util.TimeUtils;
 
 import lombok.Getter;
 import lombok.SneakyThrows;
@@ -70,6 +69,7 @@ import org.niis.xroad.proxy.core.configuration.AgreementTokenKeyMaterial;
 import org.niis.xroad.proxy.core.configuration.ProxyAgreementTokenProperties;
 import org.niis.xroad.proxy.core.configuration.ProxyClientConfig;
 import org.niis.xroad.proxy.core.configuration.ProxyProperties;
+import org.niis.xroad.proxy.core.dsp.CallModeSelector;
 import org.niis.xroad.proxy.core.dsp.DspRequestProcessor;
 import org.niis.xroad.proxy.core.messagelog.MessageLog;
 import org.niis.xroad.proxy.core.messagelog.NullLogManager;
@@ -90,6 +90,7 @@ import org.niis.xroad.proxy.core.service.LegacyCallRefusalPolicy;
 import org.niis.xroad.proxy.core.service.MessageSigningService;
 import org.niis.xroad.proxy.core.service.ProviderSecurityServerResolver;
 import org.niis.xroad.proxy.core.service.ServiceAddressResolver;
+import org.niis.xroad.proxy.core.test.StubbableDspRequestProcessor;
 import org.niis.xroad.proxy.core.test.TestService;
 import org.niis.xroad.proxy.core.test.TestSigningCtxProvider;
 import org.niis.xroad.proxy.core.test.util.ListInstanceWrapper;
@@ -99,6 +100,7 @@ import org.niis.xroad.proxy.core.util.IdentifierValidationService;
 import org.niis.xroad.proxy.core.util.OpMonitoringDataHelper;
 import org.niis.xroad.serverconf.impl.ownserver.OwnSecurityServerResolver;
 import org.niis.xroad.serverconf.impl.ownserver.ServerConfProviderIdentitySource;
+import org.niis.xroad.test.FixedTimeUtilsClock;
 import org.niis.xroad.test.globalconf.TestGlobalConf;
 import org.niis.xroad.test.globalconf.TestGlobalConfWrapper;
 import org.niis.xroad.test.keyconf.TestKeyConf;
@@ -109,27 +111,21 @@ import javax.net.ssl.SSLSession;
 
 import java.net.URI;
 import java.security.cert.X509Certificate;
-import java.time.Clock;
-import java.time.Instant;
-import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 import static java.lang.String.valueOf;
+import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.reset;
 
 /**
  * Base class for proxy integration tests.
  */
+@FixedTimeUtilsClock("2020-01-01T00:00:00Z")
 public abstract class AbstractProxyIntegrationTest {
-    private static final Set<Integer> RESERVED_PORTS = new HashSet<>();
-    private static final Instant CLOCK_FIXED_INSTANT = Instant.parse("2020-01-01T00:00:00Z");
-
     protected static ClientProxy clientProxy;
     protected static ServerProxy serverProxy;
 
@@ -161,7 +157,7 @@ public abstract class AbstractProxyIntegrationTest {
     protected static final TestGlobalConfWrapper TEST_GLOBAL_CONF = new TestGlobalConfWrapper(new TestGlobalConf());
     protected static final OcspVerifierFactory OCSP_VERIFIER_FACTORY = new OcspVerifierFactory();
     /** The consumer-side DSP dependency of the client proxy; reset after each test. */
-    protected static final DspRequestProcessor CONSUMER_SIDE_DSP_PROCESSOR = mock(DspRequestProcessor.class);
+    protected static final DspRequestProcessor CONSUMER_SIDE_DSP_PROCESSOR = mock(StubbableDspRequestProcessor.class, CALLS_REAL_METHODS);
     /** The key material of the server-side agreement token check; reset after each test. */
     protected static final AgreementTokenKeyMaterial AGREEMENT_TOKEN_KEY_MATERIAL = mock(AgreementTokenKeyMaterial.class);
     /** The agreement token properties of the server-side agreement token check; reset after each test. */
@@ -175,8 +171,6 @@ public abstract class AbstractProxyIntegrationTest {
 
     @BeforeAll
     public static void beforeAll() throws Exception {
-        TimeUtils.setClock(Clock.fixed(CLOCK_FIXED_INSTANT, ZoneOffset.UTC));
-
         org.apache.xml.security.Init.init();
 
         startProxies();
@@ -207,8 +201,7 @@ public abstract class AbstractProxyIntegrationTest {
                 "xroad.proxy.client-proxy.jetty-configuration-file", "src/test/clientproxy.xml",
                 "xroad.proxy.client-proxy.connector-host", "127.0.0.1",
                 "xroad.proxy.client-proxy.client-http-port", valueOf(proxyClientPort),
-                "xroad.proxy.client-proxy.client-https-port", valueOf(getFreePort()),
-                "xroad.proxy.dsp-enabled", "false"
+                "xroad.proxy.client-proxy.client-https-port", valueOf(getFreePort())
         ));
         properties.putAll(ADDITIONAL_PROPERTIES);
 
@@ -246,10 +239,11 @@ public abstract class AbstractProxyIntegrationTest {
                 new OwnSecurityServerResolver(new ServerConfProviderIdentitySource(TEST_SERVER_CONF), TEST_GLOBAL_CONF));
         var httpSenderProviderClient = new HttpSenderProvider(httpClient, httpClient, proxyProperties);
         var messageSigningServiceClient = new MessageSigningService(clientKeyConf, signingCtxProvider);
+        var defaultServiceAddressResolver = new DefaultServiceAddressResolver(TEST_GLOBAL_CONF, proxyProperties,
+                new ProviderSecurityServerResolver(TEST_GLOBAL_CONF));
         var serviceAddressResolverClient = serviceAddressResolverOverride != null
                 ? serviceAddressResolverOverride
-                : new DefaultServiceAddressResolver(TEST_GLOBAL_CONF, proxyProperties,
-                        new ProviderSecurityServerResolver(TEST_GLOBAL_CONF));
+                : defaultServiceAddressResolver;
         var clientVerificationServiceClient = new ClientVerificationService(TEST_SERVER_CONF, clientAuthenticationService,
                 TEST_GLOBAL_CONF, proxyProperties, certHelper);
 
@@ -258,15 +252,17 @@ public abstract class AbstractProxyIntegrationTest {
         var clientRequestPreparationServiceClient = new ClientRequestPreparationService(
                 serviceAddressResolverClient, proxyProperties, opMonitoringDataHelperClient, unusableAddressTracker);
         clientRequestPreparationServiceClient.init();
+        var legacyCallRefusalPolicy = new LegacyCallRefusalPolicy(proxyProperties, TEST_GLOBAL_CONF);
         var clientRestMessageProcessor = new ClientRestMessageProcessor(
                 messageSigningServiceClient, httpSenderProviderClient,
                 clientVerificationServiceClient, opMonitoringDataHelperClient,
                 TEST_GLOBAL_CONF, proxyProperties, commonProperties,
                 OCSP_VERIFIER_FACTORY, clientRequestPreparationServiceClient,
                 CONSUMER_SIDE_DSP_PROCESSOR, identifierValidationService,
-                new LegacyCallRefusalPolicy(proxyProperties, TEST_GLOBAL_CONF),
                 new DspFailover(CONSUMER_SIDE_DSP_PROCESSOR, httpSenderProviderClient,
-                        new DspSendFailureHandler(CONSUMER_SIDE_DSP_PROCESSOR)));
+                        new DspSendFailureHandler(CONSUMER_SIDE_DSP_PROCESSOR)),
+                new CallModeSelector(TEST_GLOBAL_CONF, defaultServiceAddressResolver,
+                        CONSUMER_SIDE_DSP_PROCESSOR, legacyCallRefusalPolicy));
 
         ClientRestMessageHandler restMessageHandler = new ClientRestMessageHandler(clientRestMessageProcessor,
                 proxyProperties, TEST_GLOBAL_CONF, clientKeyConf, new NoOpMonitoringBuffer(),
@@ -328,7 +324,6 @@ public abstract class AbstractProxyIntegrationTest {
 
     @AfterAll
     public static void afterAll() throws Exception {
-        RESERVED_PORTS.clear();
         ADDITIONAL_PROPERTIES.clear();
         serviceAddressResolverOverride = null;
         authTrustVerifiedListener = null;
@@ -349,12 +344,7 @@ public abstract class AbstractProxyIntegrationTest {
     }
 
     static int getFreePort() {
-        while (true) {
-            final int port = TestPortUtils.findRandomPort();
-            if (RESERVED_PORTS.add(port)) {
-                return port;
-            }
-        }
+        return TestPortUtils.findRandomPort();
     }
 
     @Getter

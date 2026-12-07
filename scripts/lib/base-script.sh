@@ -124,6 +124,7 @@ read_gradle_property() {
 
 # Ensure the local Docker registry container (xrd-registry / registry:2 on port 5555) is running.
 # States: running → no-op; stopped → start; absent → create.
+# The registry image is pulled through XROAD_MIRROR_DOCKER_URL when it is set.
 ensure_local_registry() {
   local container_name="xrd-registry"
 
@@ -137,7 +138,29 @@ ensure_local_registry() {
     docker start "${container_name}"
   else
     log_info "Creating and starting new container ${container_name}"
-    docker run -d -p 5555:5000 --name "${container_name}" registry:2
+    docker run -d -p 5555:5000 --name "${container_name}" "${XROAD_MIRROR_DOCKER_URL:-}registry:2"
+  fi
+}
+
+# Create the docker-container buildx builder xroad-builder and select it; an existing builder of that
+# name is only selected, so its BuildKit image stays the one it was created with.
+# The BuildKit image is pulled through XROAD_MIRROR_DOCKER_URL when it is set.
+#
+# Usage: ensure_buildx_builder [no_mirror]
+#   no_mirror  — "true" to use the default BuildKit image (default: "false")
+ensure_buildx_builder() {
+  local no_mirror="${1:-false}"
+  local builder_name="xroad-builder"
+  local driver_opts=(--driver-opt network=host)
+
+  if [[ "${no_mirror}" != "true" ]] && [[ -n "${XROAD_MIRROR_DOCKER_URL:-}" ]]; then
+    driver_opts+=(--driver-opt "image=${XROAD_MIRROR_DOCKER_URL}moby/buildkit:buildx-stable-1")
+  fi
+
+  if docker buildx inspect "${builder_name}" &>/dev/null; then
+    docker buildx use "${builder_name}"
+  else
+    docker buildx create --name "${builder_name}" --driver docker-container "${driver_opts[@]}" --bootstrap --use >/dev/null
   fi
 }
 

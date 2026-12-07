@@ -17,6 +17,14 @@
     "invalidUrl": "URL inválida. Exemplos de formatos válidos: 'http://www.exemplo.com', 'https://www.exemplo.com'",
     "description": "Use apenas caracteres válidos na descrição"
   },
+  "didResolution": {
+    "reason": {
+      "FETCH_FAILURE": "Não foi possível obter o documento DID.",
+      "ID_MISMATCH": "O documento DID pertence a outro DID.",
+      "MALFORMED_DID": "O DID está malformado.",
+      "NO_DOCUMENT": "Nenhum documento DID foi encontrado."
+    }
+  },
   "error_code": {
     "backup_deletion_failed": "Falha ao excluir o backup",
     "cannot_add_member_to_owners_group": "Não é possível adicionar membros ao grupo de proprietários do servidor",
@@ -362,6 +370,25 @@
     "clientRenameInformation": "Cliente renomeado",
     "comments": "Comentários",
     "expires": "Expira em",
+    "memberDid": "DID",
+    "memberDidIdentifier": "Identificador do membro",
+    "memberDidInformation": "DIDs de membros enviados para registro",
+    "memberDidName": "Nome do membro",
+    "memberDidReason": "Motivo",
+    "memberDidReasons": {
+      "CONFLICTING_DUPLICATE": "A solicitação lista este membro com mais de um DID.",
+      "OWNER_CHANGED": "O servidor seguro não está mais registrado sob este proprietário.",
+      "RESOLVER_UNAVAILABLE": "Não foi possível resolver o DID porque o Issuer Service está inacessível.",
+      "SYSTEM_VALUES_NOT_STORED": "O SYSTEM DID do servidor seguro deve ser registrado primeiro.",
+      "VALUE_DIFFERS": "O membro tem um DID diferente registrado."
+    },
+    "memberDidResult": "Resultado",
+    "memberDidStatus": {
+      "FINAL_CONFLICT": "Conflito final",
+      "FIXABLE_CONFLICT": "Conflito corrigível",
+      "NOT_RESOLVED": "Não resolvido",
+      "STORED": "Armazenado"
+    },
     "ownerChangeInformation": "Novo proprietário enviado para registro",
     "ownerClass": "Classe do proprietário",
     "ownerCode": "Código do proprietário",
@@ -376,7 +403,8 @@
     "status": "Status",
     "subject": "Titular",
     "subsystemCode": "Código do subsistema",
-    "subsystemName": "Nome do subsistema"
+    "subsystemName": "Nome do subsistema",
+    "systemValuesInformation": "Valores SYSTEM enviados para registro"
   },
   "managementRequests": {
     "addCertificate": "Adicionar certificado",
@@ -425,10 +453,7 @@
         "deleteMember": "Excluir membro",
         "editDid": {
           "check": {
-            "not_resolved_fetch_failure": "O DID do membro não é resolvido: não foi possível obter o documento DID. Você ainda pode salvar.",
-            "not_resolved_id_mismatch": "O DID do membro não é resolvido: o documento DID pertence a outro DID. Você ainda pode salvar.",
-            "not_resolved_malformed_did": "O DID do membro não é resolvido: o documento DID está malformado. Você ainda pode salvar.",
-            "not_resolved_no_document": "O DID do membro não é resolvido: nenhum documento DID foi encontrado. Você ainda pode salvar.",
+            "not_resolved": "O DID do membro não é resolvido. {reason} Você ainda pode salvar.",
             "resolved": "O DID do membro é resolvido.",
             "resolver_unavailable": "Não foi possível verificar o DID do membro porque o Issuer Service está inacessível. Você ainda pode salvar."
           },
@@ -497,10 +522,7 @@
       "editAddress": {
         "addressField": "Endereço do servidor seguro",
         "check": {
-          "not_resolved_fetch_failure": "O SYSTEM DID não é resolvido: não foi possível obter o documento DID. Você ainda pode salvar.",
-          "not_resolved_id_mismatch": "O SYSTEM DID não é resolvido: o documento DID pertence a outro DID. Você ainda pode salvar.",
-          "not_resolved_malformed_did": "O SYSTEM DID não é resolvido: o documento DID está malformado. Você ainda pode salvar.",
-          "not_resolved_no_document": "O SYSTEM DID não é resolvido: nenhum documento DID foi encontrado. Você ainda pode salvar.",
+          "not_resolved": "O SYSTEM DID não é resolvido. {reason} Você ainda pode salvar.",
           "resolved": "O SYSTEM DID é resolvido.",
           "resolver_unavailable": "Não foi possível verificar o SYSTEM DID porque o Issuer Service está inacessível. Você ainda pode salvar."
         },
@@ -582,9 +604,6 @@
       "descriptions": {
         "xroad": {
           "admin-service": {
-            "auto-approve-auth-cert-reg-requests": "Se ativado, as solicitações de registro de certificado de autenticação são aprovadas automaticamente sem esperar a aprovação do administrador.",
-            "auto-approve-client-reg-requests": "Se ativado, as solicitações de registro de cliente são aprovadas automaticamente sem esperar a aprovação do administrador.",
-            "auto-approve-owner-change-requests": "Se ativado, as solicitações de mudança de proprietário são aprovadas automaticamente sem esperar a aprovação do administrador.",
             "authentication-provider": "Provedor de autenticação usado para login na interface. Os valores possíveis são PAM ou DATABASE.",
             "cache-api-key-ttl": "Configura a expiração do cache de chaves de API em segundos. Definir o valor como -1 desativa o cache.",
             "cache-default-ttl": "Configura a expiração padrão do cache em segundos. O cache é utilizado durante as solicitações de autenticação. Definir o valor como -1 desativa o cache.",
@@ -598,7 +617,12 @@
             "request-size-limit-binary-upload": "Tamanho máximo das solicitações da API de administração para envio de arquivos.",
             "request-size-limit-regular": "Tamanho máximo das solicitações da API de administração.",
             "strict-identifier-checks": "Configura a validação de entrada dos identificadores (código do membro, código do subsistema etc.). Valores: true - os identificadores devem corresponder ao padrão ^[a-zA-Z0-9'()+,-.=?]*. false - os identificadores não podem conter dois pontos (:), ponto e vírgula (;), barras (/\\), porcentagem (%) ou caracteres de controle.",
-            "trusted-anchors-allowed": "Se ativado, permite o envio de âncoras de configuração confiáveis adicionais além da própria do Servidor Central."
+            "trusted-anchors-allowed": "Se ativado, permite o envio de âncoras de configuração confiáveis adicionais além da própria do Servidor Central.",
+            "management-requests": {
+              "auto-approve-auth-cert-reg-requests": "Se ativado, as solicitações de registro de certificado de autenticação são aprovadas automaticamente sem esperar a aprovação do administrador. Somente para membros existentes e somente para solicitações de um servidor seguro.",
+              "auto-approve-client-reg-requests": "Se ativado, as solicitações de registro de cliente são aprovadas automaticamente sem esperar a aprovação do administrador. Somente para membros existentes e somente para solicitações de um servidor seguro.",
+              "auto-approve-owner-change-requests": "Se ativado, as solicitações de mudança de proprietário são aprovadas automaticamente sem esperar a aprovação do administrador. Somente para membros existentes."
+            }
           },
           "management-service": {
             "rate-limit-cache-size": "Controla quantos endereços IP podem ser lembrados no cache de limite de taxa. Compromisso entre uso de memória e proteção contra um ataque em grande escala.",
@@ -650,30 +674,10 @@
               "exponential-max-wait-duration": "Limite superior do atraso de nova tentativa após falhas ao carregar o certificado TLS gRPC (ex.: 5M)."
             },
             "channel": {
-              "op-monitor": {
-                "host": "Hostname utilizado para conectar ao servidor gRPC do daemon de monitoramento operacional.",
-                "port": "Porta utilizada para conectar ao servidor gRPC do daemon de monitoramento operacional.",
-                "deadline-after": "Milissegundos antes de uma chamada gRPC ao daemon de monitoramento operacional expirar."
-              },
-              "env-monitor": {
-                "host": "Hostname utilizado para conectar ao servidor gRPC do env-monitor.",
-                "port": "Porta utilizada para conectar ao servidor gRPC do env-monitor.",
-                "deadline-after": "Milissegundos antes de uma chamada gRPC ao env-monitor expirar."
-              },
               "configuration-client": {
                 "host": "Hostname utilizado para conectar ao servidor gRPC do cliente de configuração.",
                 "port": "Porta utilizada para conectar ao servidor gRPC do cliente de configuração.",
                 "deadline-after": "Milissegundos antes de uma chamada gRPC ao cliente de configuração expirar."
-              },
-              "proxy": {
-                "host": "Hostname utilizado para conectar ao servidor gRPC do proxy.",
-                "port": "Porta utilizada para conectar ao servidor gRPC do proxy.",
-                "deadline-after": "Milissegundos antes de uma chamada gRPC ao proxy expirar."
-              },
-              "auxiliary-service": {
-                "host": "Hostname utilizado para conectar ao servidor gRPC do serviço auxiliar.",
-                "port": "Porta utilizada para conectar ao servidor gRPC do serviço auxiliar.",
-                "deadline-after": "Milissegundos antes de uma chamada gRPC ao serviço auxiliar expirar."
               }
             }
           },

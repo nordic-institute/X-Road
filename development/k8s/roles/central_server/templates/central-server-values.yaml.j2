@@ -14,3 +14,39 @@ global:
 imagePullSecrets:
   - {{ xroad_image_pull_secret }}
 {% endif %}
+
+{% if central_server_issuer_provisioning_exposed | default(false) | bool %}
+services:
+  central-server:
+    # Helm replaces a list override wholesale, so the chart's own ports (values.yaml) must be
+    # repeated here alongside the e2e-only Issuer Service provisioning port. Kubernetes caps
+    # a container port name at 15 characters.
+    ports:
+      - port: 80
+        name: gconf-http
+      - port: 443
+        name: gconf-https
+      - port: 4000
+        name: https
+      - port: 4001
+        name: reg-service
+      - port: 4002
+        name: mgmt-service
+      - port: 5432
+        name: postgres
+      - port: 6183
+        name: issuer-did
+      - port: 6185
+        name: issuer-issuance
+      - port: 6187
+        name: issuer-status
+      - port: 9955
+        name: signer-debug
+      - port: 5460
+        name: issuer-prov
+    env:
+      # xroad.ds.rpc.host binds 127.0.0.1 by default; the e2e lane binds it to every interface so the
+      # Service port reaches the listener however the test runner connects, mirroring Compose's
+      # XROAD_DS_RPC_HOST=0.0.0.0 on the cs service.
+      XROAD_DS_RPC_HOST: "0.0.0.0"
+{% endif %}

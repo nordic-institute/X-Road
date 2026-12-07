@@ -17,6 +17,14 @@
     "invalidUrl": "URL is invalid, examples of valid URL formats: 'http://www.example.com', 'https://www.example.com'",
     "description": "Use valid description characters only"
   },
+  "didResolution": {
+    "reason": {
+      "FETCH_FAILURE": "The DID document could not be fetched.",
+      "ID_MISMATCH": "The DID document belongs to another DID.",
+      "MALFORMED_DID": "The DID is malformed.",
+      "NO_DOCUMENT": "No DID document was found."
+    }
+  },
   "dsTlsCertificates": {
     "downloadSuccess": "Dataspace TLS certificate successfully downloaded",
     "generateCsr": {
@@ -439,6 +447,25 @@
     "clientRenameInformation": "Renamed client",
     "comments": "Comments",
     "expires": "Expires",
+    "memberDid": "DID",
+    "memberDidIdentifier": "Member Identifier",
+    "memberDidInformation": "Member DIDs Submitted for Registration",
+    "memberDidName": "Member Name",
+    "memberDidReason": "Reason",
+    "memberDidReasons": {
+      "CONFLICTING_DUPLICATE": "The request lists this member with more than one DID.",
+      "OWNER_CHANGED": "The security server is no longer registered under this owner.",
+      "RESOLVER_UNAVAILABLE": "The DID could not be resolved because the Issuer Service is unreachable.",
+      "SYSTEM_VALUES_NOT_STORED": "The SYSTEM DID of the security server must be registered first.",
+      "VALUE_DIFFERS": "The member has a different DID registered."
+    },
+    "memberDidResult": "Result",
+    "memberDidStatus": {
+      "FINAL_CONFLICT": "Final conflict",
+      "FIXABLE_CONFLICT": "Fixable conflict",
+      "NOT_RESOLVED": "Not resolved",
+      "STORED": "Stored"
+    },
     "ownerChangeInformation": "New Owner Submitted for Registration",
     "ownerClass": "Owner Class",
     "ownerCode": "Owner Code",
@@ -453,7 +480,8 @@
     "status": "Status",
     "subject": "Subject",
     "subsystemCode": "Subsystem Code",
-    "subsystemName": "Subsystem Name"
+    "subsystemName": "Subsystem Name",
+    "systemValuesInformation": "SYSTEM Values Submitted for Registration"
   },
   "managementRequests": {
     "addCertificate": "Add Certificate",
@@ -504,10 +532,7 @@
         "deleteMember": "Delete member",
         "editDid": {
           "check": {
-            "not_resolved_fetch_failure": "The member DID does not resolve: its DID document could not be fetched. You can still save.",
-            "not_resolved_id_mismatch": "The member DID does not resolve: the DID document belongs to another DID. You can still save.",
-            "not_resolved_malformed_did": "The member DID does not resolve: its DID document is malformed. You can still save.",
-            "not_resolved_no_document": "The member DID does not resolve: no DID document was found. You can still save.",
+            "not_resolved": "The member DID does not resolve. {reason} You can still save.",
             "resolved": "The member DID resolves.",
             "resolver_unavailable": "The member DID could not be checked because the Issuer Service is unreachable. You can still save."
           },
@@ -576,10 +601,7 @@
       "editAddress": {
         "addressField": "Security server address",
         "check": {
-          "not_resolved_fetch_failure": "The SYSTEM DID does not resolve: its DID document could not be fetched. You can still save.",
-          "not_resolved_id_mismatch": "The SYSTEM DID does not resolve: the DID document belongs to another DID. You can still save.",
-          "not_resolved_malformed_did": "The SYSTEM DID does not resolve: its DID document is malformed. You can still save.",
-          "not_resolved_no_document": "The SYSTEM DID does not resolve: no DID document was found. You can still save.",
+          "not_resolved": "The SYSTEM DID does not resolve. {reason} You can still save.",
           "resolved": "The SYSTEM DID resolves.",
           "resolver_unavailable": "The SYSTEM DID could not be checked because the Issuer Service is unreachable. You can still save."
         },
@@ -668,9 +690,6 @@
       "descriptions": {
         "xroad": {
           "admin-service": {
-            "auto-approve-auth-cert-reg-requests": "If enabled, authentication certificate registration requests are approved automatically instead of waiting for administrator approval.",
-            "auto-approve-client-reg-requests": "If enabled, client registration requests are approved automatically instead of waiting for administrator approval.",
-            "auto-approve-owner-change-requests": "If enabled, owner change requests are approved automatically instead of waiting for administrator approval.",
             "authentication-provider": "Authentication provider used for UI login. Possible values are PAM or DATABASE.",
             "cache-api-key-ttl": "Configures API key cache expiration in seconds. Setting the value to -1 disables the cache.",
             "cache-default-ttl": "Configures default cache expiration in seconds. Cache is hit during authentication requests. Setting the value to -1 disables the cache.",
@@ -684,7 +703,12 @@
             "request-size-limit-binary-upload": "Maximum size of Admin API requests for file uploads.",
             "request-size-limit-regular": "Maximum size of Admin API requests.",
             "strict-identifier-checks": "Configures identifier input validation (member code, subsystem code etc). Values: true - identifiers must match pattern ^[a-zA-Z0-9'()+,-.=?]*. false - identifiers must not contain colon (:), semicolon (;), slashes (/\\), percent (%) or control characters.",
-            "trusted-anchors-allowed": "If enabled, allows uploading additional trusted configuration anchors besides the Central Server's own."
+            "trusted-anchors-allowed": "If enabled, allows uploading additional trusted configuration anchors besides the Central Server's own.",
+            "management-requests": {
+              "auto-approve-auth-cert-reg-requests": "If enabled, authentication certificate registration requests are approved automatically instead of waiting for administrator approval. Only for existing members and only for requests from a Security Server.",
+              "auto-approve-client-reg-requests": "If enabled, client registration requests are approved automatically instead of waiting for administrator approval. Only for existing members and only for requests from a Security Server.",
+              "auto-approve-owner-change-requests": "If enabled, owner change requests are approved automatically instead of waiting for administrator approval. Only for existing members."
+            }
           },
           "management-service": {
             "rate-limit-cache-size": "Controls how many IP addresses can be remembered in the rate-limit cache. Tradeoff between memory usage and protection from a large attack.",
@@ -736,31 +760,10 @@
               "exponential-max-wait-duration": "Upper limit for the retry delay after failed loads of the gRPC TLS certificate (e.g. 5M)."
             },
             "channel": {
-              "op-monitor": {
-                "host": "Hostname used to connect to the operational monitoring daemon gRPC server.",
-                "port": "Port used to connect to the operational monitoring daemon gRPC server.",
-                "deadline-after": "Milliseconds before a gRPC call to the operational monitoring daemon times out.",
-                "max-inbound-message-size": "Maximum size in bytes of a response the operational monitoring daemon channel accepts. The minimum is 4194304 (4 MiB)."
-              },
-              "env-monitor": {
-                "host": "Hostname used to connect to the env-monitor gRPC server.",
-                "port": "Port used to connect to the env-monitor gRPC server.",
-                "deadline-after": "Milliseconds before a gRPC call to the env-monitor times out."
-              },
               "configuration-client": {
                 "host": "Hostname used to connect to the configuration client gRPC server.",
                 "port": "Port used to connect to the configuration client gRPC server.",
                 "deadline-after": "Milliseconds before a gRPC call to the configuration client times out."
-              },
-              "proxy": {
-                "host": "Hostname used to connect to the proxy gRPC server.",
-                "port": "Port used to connect to the proxy gRPC server.",
-                "deadline-after": "Milliseconds before a gRPC call to the proxy times out."
-              },
-              "auxiliary-service": {
-                "host": "Hostname used to connect to the auxiliary service gRPC server.",
-                "port": "Port used to connect to the auxiliary service gRPC server.",
-                "deadline-after": "Milliseconds before a gRPC call to the auxiliary service times out."
               }
             }
           },

@@ -98,6 +98,7 @@ migration_state_copy_tls() {
 
 migration_state_run_migration_cli() {
   export XROAD_MIGRATION_UNATTENDED=true
+  export XROAD_MIGRATION_SKIP_TOKEN_PINS=true
 
   if ! bash "$MIGRATION_TASKS_DIR/tasks/migration/run_migration_cli.sh"; then
     STEP_REASON="migration CLI steps failed"

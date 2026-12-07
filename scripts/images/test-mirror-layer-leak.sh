@@ -3,8 +3,10 @@
 #
 # Runs the negative control (test-mirror-layer-leak-control.sh) first. Then saves each image and
 # checks that every layer of every manifest entry and the image configuration hold no copy of the
-# mirror token. Then checks the final filesystem for the apt TLS-verification override that the mirror
-# script writes and the cleanup script removes.
+# mirror token. Then checks the final filesystem. It must hold no apt TLS-verification override, no
+# mirror source file and no set-aside directory, which the mirror scripts write and the cleanup script
+# removes. An image with apt must also hold its original Ubuntu sources, which the cleanup script
+# restores.
 #
 # Usage: XROAD_MIRROR_TOKEN=<token> ./test-mirror-layer-leak.sh <image> [<image>...]
 #
@@ -20,6 +22,9 @@ source "${ROOT_DIR}/scripts/lib/base-script.sh"
 source "${ROOT_DIR}/scripts/lib/test-helpers.sh"
 
 TLS_OVERRIDE_PATH="etc/apt/apt.conf.d/99mirror-no-verify"
+MIRROR_SOURCE_PATH="etc/apt/sources.list.d/00-mirror.sources"
+SET_ASIDE_PATH="etc/apt/mirror-sources-original"
+UBUNTU_SOURCES_PATH="etc/apt/sources.list.d/ubuntu.sources"
 
 if [[ $# -lt 1 ]]; then
   log_error "Usage: XROAD_MIRROR_TOKEN=<token> $0 <image> [<image>...]"
@@ -66,18 +71,35 @@ stream_has_no_token() {
   [[ "${count}" =~ ^[0-9]+$ ]] && ((count == 0))
 }
 
-no_tls_override_in_final_filesystem() {
+container_has_path() {
+  docker cp "${CONTAINER}:/$1" - >/dev/null 2>&1
+}
+
+container_lacks_path() {
+  ! container_has_path "$1"
+}
+
+ubuntu_sources_are_public() {
+  docker cp "${CONTAINER}:/${UBUNTU_SOURCES_PATH}" - 2>/dev/null | tar -xOf - 2>/dev/null |
+    grep -Eq '^URIs:[[:space:]]+https?://[A-Za-z0-9.-]*ubuntu\.com/'
+}
+
+check_final_filesystem() {
   local image="$1"
   CONTAINER="mirror-layer-leak-$$"
   docker create --name "${CONTAINER}" --entrypoint true "${image}" >/dev/null 2>&1 || {
-    log_error "Cannot create a container from ${image}"
-    return 1
+    fail "${image}: cannot create a container for the final filesystem checks"
+    CONTAINER=""
+    return
   }
-  local present=1
-  if docker cp "${CONTAINER}:/${TLS_OVERRIDE_PATH}" - >/dev/null 2>&1; then present=0; fi
+  check "${image}: final filesystem has no ${TLS_OVERRIDE_PATH}" container_lacks_path "${TLS_OVERRIDE_PATH}"
+  check "${image}: final filesystem has no ${MIRROR_SOURCE_PATH}" container_lacks_path "${MIRROR_SOURCE_PATH}"
+  check "${image}: final filesystem has no ${SET_ASIDE_PATH}" container_lacks_path "${SET_ASIDE_PATH}"
+  if container_has_path "etc/apt"; then
+    check "${image}: final filesystem has the original ${UBUNTU_SOURCES_PATH}" ubuntu_sources_are_public
+  fi
   docker rm -f -v "${CONTAINER}" >/dev/null 2>&1
   CONTAINER=""
-  [[ ${present} -ne 0 ]]
 }
 
 scan_image() {
@@ -115,7 +137,7 @@ scan_image() {
     done < <(jq -r ".[${entry}].Layers[]" "${dir}/manifest.json")
   done
 
-  check "${image}: final filesystem has no ${TLS_OVERRIDE_PATH}" no_tls_override_in_final_filesystem "${image}"
+  check_final_filesystem "${image}"
   rm -rf "${dir}"
 }
 

@@ -40,9 +40,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * The verdict a call ends in once its credential's issuer has been removed from the Central Server and the
- * consumer Security Server has picked that up through a globalconf refresh: the issuer is no longer in the
- * trusted set, so the consumer's data space control plane can no longer establish the connection the call
- * needs, which surfaces to the caller as {@link Verdict#CONSUMER_FAILED}.
+ * Security Server has picked that up through a globalconf refresh: the issuer is no longer in the trusted set,
+ * so the provider rejects the consumer's identity, which surfaces to the caller as
+ * {@link Verdict#ACCESS_DENIED}.
  *
  * <p>Globalconf distributes on its own cycle, so the wait shares its bound with {@code SsSystemValuesPublishedTest}
  * rather than the shorter serverconf-cache waits in {@link DisabledServiceFault}.
@@ -53,11 +53,14 @@ class IssuerRemovedFault {
     private static final Duration GLOBALCONF_REFRESH_TIMEOUT = Duration.ofMinutes(8);
     private static final Duration GLOBALCONF_REFRESH_POLL_INTERVAL = Duration.ofSeconds(5);
 
-    /** Polls {@code call} until it fails because the consumer no longer trusts the credential's issuer. */
-    static void awaitCallFailsAsConsumerFailed(Supplier<ValidatableResponse> call) {
+    /**
+     * Polls {@code call} until it is denied because the provider no longer trusts the credential's issuer.
+     * Other verdicts seen on the way, such as a timeout during the switch-over, are not accepted as the end state.
+     */
+    static void awaitCallFailsAsAccessDenied(Supplier<ValidatableResponse> call) {
         var result = new VerdictPoller().await(() -> observe(call.get().extract().response()),
-                Verdict.CONSUMER_FAILED, GLOBALCONF_REFRESH_TIMEOUT, GLOBALCONF_REFRESH_POLL_INTERVAL);
-        assertThat(result.matched()).as(() -> result.failureMessage("service call", Verdict.CONSUMER_FAILED))
+                Verdict.ACCESS_DENIED, GLOBALCONF_REFRESH_TIMEOUT, GLOBALCONF_REFRESH_POLL_INTERVAL);
+        assertThat(result.matched()).as(() -> result.failureMessage("service call", Verdict.ACCESS_DENIED))
                 .isTrue();
     }
 

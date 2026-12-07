@@ -15,6 +15,14 @@
     "invalidUrl": "URL nädogry, dogry URL formatlarynyň nusgalary: 'http://www.example.com', 'https://www.example.com'",
     "description": "Beýany meýdançasynda diňe dogry nyşanlary ulanyň"
   },
+  "didResolution": {
+    "reason": {
+      "FETCH_FAILURE": "DID resminamasyny almak başartmady.",
+      "ID_MISMATCH": "DID resminamasy başga DID-e degişli.",
+      "MALFORMED_DID": "DID nädogry görnüşde.",
+      "NO_DOCUMENT": "DID resminamasy tapylmady."
+    }
+  },
   "error_code": {
     "backup_deletion_failed": "Ätiýaçlyk nusgasyny pozup bolmady",
     "cannot_add_member_to_owners_group": "Serweriň eýesi toparyna agzalary goşup bolmaýar",
@@ -358,6 +366,25 @@
     "clientInformation": "Müşderi hasaba alynmaga ugradyldy",
     "comments": "Teswirler",
     "expires": "Möhleti tamamlanýar",
+    "memberDid": "DID",
+    "memberDidIdentifier": "Agzanyň identifikatory",
+    "memberDidInformation": "Hasaba alynmaga iberilen agzalaryň DID-leri",
+    "memberDidName": "Agzanyň ady",
+    "memberDidReason": "Sebäp",
+    "memberDidReasons": {
+      "CONFLICTING_DUPLICATE": "Haýyşda bu agza birnäçe DID bilen görkezilen.",
+      "OWNER_CHANGED": "Howpsuzlyk serweri indi bu eýäniň adyna hasaba alynmaýar.",
+      "RESOLVER_UNAVAILABLE": "DID çözülip bilinmedi, sebäbi Issuer Service elýeterli däl.",
+      "SYSTEM_VALUES_NOT_STORED": "Ilki bilen howpsuzlyk serweriniň SYSTEM DID-i hasaba alynmaly.",
+      "VALUE_DIFFERS": "Agzanyň başga DID-i hasaba alnan."
+    },
+    "memberDidResult": "Netije",
+    "memberDidStatus": {
+      "FINAL_CONFLICT": "Soňky gapma-garşylyk",
+      "FIXABLE_CONFLICT": "Düzedilip bolýan gapma-garşylyk",
+      "NOT_RESOLVED": "Çözülmedi",
+      "STORED": "Saklandy"
+    },
     "ownerChangeInformation": "Täze eýesi hasaba alynmaga ugradyldy",
     "ownerClass": "Eýesiniň klassy",
     "ownerCode": "Eýesiniň kody",
@@ -371,7 +398,8 @@
     "source": "Çeşme",
     "status": "Status",
     "subject": "Subject",
-    "subsystemCode": "Kiçi ulgamyň kody"
+    "subsystemCode": "Kiçi ulgamyň kody",
+    "systemValuesInformation": "Hasaba alynmaga iberilen SYSTEM bahalary"
   },
   "managementRequests": {
     "addCertificate": "Şahadatnamany goş",
@@ -416,10 +444,7 @@
         "deleteMember": "Agzany poz",
         "editDid": {
           "check": {
-            "not_resolved_fetch_failure": "Agzanyň DID-i çözülmeýär: onuň DID resminamasyny almak başartmady. Ýöne ýatda saklap bilersiňiz.",
-            "not_resolved_id_mismatch": "Agzanyň DID-i çözülmeýär: DID resminamasy başga DID-e degişli. Ýöne ýatda saklap bilersiňiz.",
-            "not_resolved_malformed_did": "Agzanyň DID-i çözülmeýär: onuň DID resminamasy nädogry görnüşde. Ýöne ýatda saklap bilersiňiz.",
-            "not_resolved_no_document": "Agzanyň DID-i çözülmeýär: DID resminamasy tapylmady. Ýöne ýatda saklap bilersiňiz.",
+            "not_resolved": "Agzanyň DID-i çözülmeýär. {reason} Ýöne ýatda saklap bilersiňiz.",
             "resolved": "Agzanyň DID-i çözülýär.",
             "resolver_unavailable": "Agzanyň DID-i barlanyp bilinmedi, sebäbi Issuer Service elýeterli däl. Ýöne ýatda saklap bilersiňiz."
           },
@@ -482,10 +507,7 @@
       "editAddress": {
         "addressField": "Howpsuzlyk serweriň salgysy",
         "check": {
-          "not_resolved_fetch_failure": "SYSTEM DID çözülmeýär: onuň DID resminamasyny almak başartmady. Ýöne ýatda saklap bilersiňiz.",
-          "not_resolved_id_mismatch": "SYSTEM DID çözülmeýär: DID resminamasy başga DID-e degişli. Ýöne ýatda saklap bilersiňiz.",
-          "not_resolved_malformed_did": "SYSTEM DID çözülmeýär: onuň DID resminamasy nädogry görnüşde. Ýöne ýatda saklap bilersiňiz.",
-          "not_resolved_no_document": "SYSTEM DID çözülmeýär: DID resminamasy tapylmady. Ýöne ýatda saklap bilersiňiz.",
+          "not_resolved": "SYSTEM DID çözülmeýär. {reason} Ýöne ýatda saklap bilersiňiz.",
           "resolved": "SYSTEM DID çözülýär.",
           "resolver_unavailable": "SYSTEM DID barlanyp bilinmedi, sebäbi Issuer Service elýeterli däl. Ýöne ýatda saklap bilersiňiz."
         },
@@ -566,9 +588,6 @@
       "descriptions": {
         "xroad": {
           "admin-service": {
-            "auto-approve-auth-cert-reg-requests": "Işjeňleşdirilse, administratoryň tassyklamagyna garaşmazdan, autentifikasiýa şahadatnamasyny bellige almak haýyşlary awtomatiki tassyklanýar.",
-            "auto-approve-client-reg-requests": "Işjeňleşdirilse, müşderini bellige almak haýyşlary awtomatiki tassyklanýar, administratoryň tassyklamagyna garaşylmaýar.",
-            "auto-approve-owner-change-requests": "Işjeňleşdirilse, eýeçiligi üýtgetmek haýyşlary awtomatiki tassyklanýar, administratoryň tassyklamagyna garaşylmaýar.",
             "authentication-provider": "Interfeýse girmek üçin ulanylýan autentifikasiýa üpjün edijisi. Mümkin bolan bahalar: PAM ýa-da DATABASE.",
             "cache-api-key-ttl": "API açar keşiniň sekuntda möhletini kesgitleýär. Bahasy -1 bolsa, keş öçürilýär.",
             "cache-default-ttl": "Sanlyk keşiň sekuntda möhletini kesgitleýär. Keş autentifikasiýa haýyşlarynda ulanylýar. Bahasy -1 bolsa, keş öçürilýär.",
@@ -582,7 +601,12 @@
             "request-size-limit-binary-upload": "Faýl ýüklemek üçin Administrator API haýyşlarynyň iň uly ölçegi.",
             "request-size-limit-regular": "Administrator API haýyşlarynyň iň uly ölçegi.",
             "strict-identifier-checks": "Girizilen identifikatorlaryň barlagyny sazlaýar (agza kody, kiçi ulgam kody we ş.m.). Bahalar: true - identifikatorlar ^[a-zA-Z0-9'()+,-.=?]* nusgasyna laýyk gelmeli. false - identifikatorlarda iki nokat (:), nokatly otur (;), çyzyklar (/\\), göterim belgisi (%) ýa-da dolandyryş simwollary bolmaly däl.",
-            "trusted-anchors-allowed": "Işjeňleşdirilse, Merkezi serweriň öz labyryndan başga-da goşmaça ynamly konfigurasiýa labyrlaryny ýüklemäge rugsat berýär."
+            "trusted-anchors-allowed": "Işjeňleşdirilse, Merkezi serweriň öz labyryndan başga-da goşmaça ynamly konfigurasiýa labyrlaryny ýüklemäge rugsat berýär.",
+            "management-requests": {
+              "auto-approve-auth-cert-reg-requests": "Işjeňleşdirilse, administratoryň tassyklamagyna garaşmazdan, autentifikasiýa şahadatnamasyny bellige almak haýyşlary awtomatiki tassyklanýar. Diňe bar bolan agzalar üçin we diňe howpsuzlyk serwerinden gelen haýyşlar üçin.",
+              "auto-approve-client-reg-requests": "Işjeňleşdirilse, müşderini bellige almak haýyşlary awtomatiki tassyklanýar, administratoryň tassyklamagyna garaşylmaýar. Diňe bar bolan agzalar üçin we diňe howpsuzlyk serwerinden gelen haýyşlar üçin.",
+              "auto-approve-owner-change-requests": "Işjeňleşdirilse, eýeçiligi üýtgetmek haýyşlary awtomatiki tassyklanýar, administratoryň tassyklamagyna garaşylmaýar. Diňe bar bolan agzalar üçin."
+            }
           },
           "management-service": {
             "rate-limit-cache-size": "Talap çäklendirme keşinde ýatda saklanyp bilinjek IP salgylarynyň sanyny kesgitleýär. Ýady ulanmak bilen uly hüjümden goramagyň arasyndaky deňagramlylyk.",
@@ -634,30 +658,10 @@
               "exponential-max-wait-duration": "gRPC TLS sertifikatyny şowsuz ýüklemelerden soň gaýtadan synanyşyk gijikdirmesiniň ýokarky çägi (meselem, 5M)."
             },
             "channel": {
-              "op-monitor": {
-                "host": "Operasion gözegçilik demony gRPC serwere birikme üçin ulanylýan hosta ady.",
-                "port": "Operasion gözegçilik demony gRPC serwere birikme üçin ulanylýan port.",
-                "deadline-after": "Operasion gözegçilik demonyna gRPC çagyryşynyň möhleti dolmazdan öňki millisekuntlar."
-              },
-              "env-monitor": {
-                "host": "Env-monitor gRPC serwere birikme üçin ulanylýan hosta ady.",
-                "port": "Env-monitor gRPC serwere birikme üçin ulanylýan port.",
-                "deadline-after": "Env-monitora gRPC çagyryşynyň möhleti dolmazdan öňki millisekuntlar."
-              },
               "configuration-client": {
                 "host": "Konfigurasiýa müşderi gRPC serwere birikme üçin ulanylýan hosta ady.",
                 "port": "Konfigurasiýa müşderi gRPC serwere birikme üçin ulanylýan port.",
                 "deadline-after": "Konfigurasiýa müşderisine gRPC çagyryşynyň möhleti dolmazdan öňki millisekuntlar."
-              },
-              "proxy": {
-                "host": "Proksi gRPC serwere birikme üçin ulanylýan hosta ady.",
-                "port": "Proksi gRPC serwere birikme üçin ulanylýan port.",
-                "deadline-after": "Proksä gRPC çagyryşynyň möhleti dolmazdan öňki millisekuntlar."
-              },
-              "auxiliary-service": {
-                "host": "Kömekçi hyzmat gRPC serwere birikme üçin ulanylýan hosta ady.",
-                "port": "Kömekçi hyzmat gRPC serwere birikme üçin ulanylýan port.",
-                "deadline-after": "Kömekçi hyzmate gRPC çagyryşynyň möhleti dolmazdan öňki millisekuntlar."
               }
             }
           },

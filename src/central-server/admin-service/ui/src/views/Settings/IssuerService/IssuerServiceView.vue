@@ -126,6 +126,7 @@ import { computed, onMounted, ref, useTemplateRef } from 'vue';
 import { useRouter } from 'vue-router';
 import {
   useNotifications,
+  usePolling,
   XrdBtn,
   XrdCard,
   XrdCardTable,
@@ -144,7 +145,6 @@ import { useIssuerService } from '@/store/modules/issuer-service';
 import { useAlerts } from '@/store/modules/alerts';
 import { IssuerServiceState } from '@/openapi-types';
 import { CAN_SIGN_CAUSE_TEXT } from '@/util/can-sign-cause-text';
-import { usePolling } from '@/composables/use-polling';
 
 const POLL_INTERVAL_MS = 5_000;
 

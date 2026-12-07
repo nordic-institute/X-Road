@@ -6,7 +6,7 @@
     "dev-cs": "pnpm run --filter xroad-centralserver-admin-ui dev",
     "dev-ss": "pnpm run --filter xroad-securityserver-admin-ui dev",
     "test-ss": "pnpm run --filter xroad-securityserver-admin-ui test",
-    "test-cs": "pnpm run --filter xroad-centralserver-admin-ui test",
+    "test-cs": "pnpm run --filter xroad-centralserver-admin-ui test && pnpm --filter @niis/shared-ui test:unit",
     "build-workspace": "pnpm -r run build",
     "prepReportDirs": "mkdirp ./build && mkdirp ./build/reports",
     "npx-check-audit": "pnpm run prepReportDirs && pnpm dlx audit-ci@^7 --config shared-ui/audit-ci-shared.json --registry https://registry.npmjs.org >build/reports/ui-audit-ci.json"
@@ -59,7 +59,7 @@
     "vite-plugin-vuetify": "^2.1.3",
     "vitest": "5.1.0",
     "vue-eslint-parser": "^10.4.2",
-    "vue-i18n": "^11.4.21",
+    "vue-i18n": "^11.4.22",
     "vue-tsc": "^3.3.14"
   },
   "packageManager": "pnpm@10.33.2+sha512.a90faf6feeab71ad6c6e57f94e0fe1a12f5dcc22cd754db40ae9593eb6a3e0b6b12e3540218bb37ae083404b1f2ce6db2a4121e979829b4aff94b99f49da1cf8",

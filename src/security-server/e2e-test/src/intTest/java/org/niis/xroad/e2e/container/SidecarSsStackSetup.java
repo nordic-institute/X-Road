@@ -58,7 +58,7 @@ import static org.testcontainers.containers.wait.strategy.Wait.forListeningPort;
 @SuppressWarnings("checkstyle:magicnumber")
 public class SidecarSsStackSetup extends AbstractSsStack {
 
-    private static final String SIDECAR = "sidecar";
+    static final String SIDECAR = "sidecar";
 
     private static final String COMPOSE_SIDECAR_FILE = "compose.ss0-sidecar.e2e.yaml";
 

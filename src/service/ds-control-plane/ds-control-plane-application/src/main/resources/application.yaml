@@ -50,9 +50,6 @@ xroad:
       # XRoadDataPlaneSignalingApiExtension replaces it with the transfer API only. The
       # DataPlaneInstanceStore (XRoadDataPlaneStoreExtension) is computed from the xroad.cp.dataplane
       # configuration and has no write path, so a registration endpoint would have nothing to write to.
-      # JettyExtension is also excluded: its jetty-core artifact is excluded from the runtime classpath
-      # entirely (see xroad.edc-owned-jetty-conventions), so this setting is defense in depth, not the
-      # only thing standing between it and boot.
       # SqlContractNegotiationStoreExtension is excluded so XRoadContractNegotiationStoreExtension is the
       # sole ContractNegotiationStore provider; its jar stays on the classpath (via ds-control-plane-db) so
       # the delegate store class and dialect statements remain usable.
@@ -64,7 +61,6 @@ xroad:
       # registry, which resolves own credential issuer DIDs without its cache.
       excluded-service-extensions: >-
         org.eclipse.edc.signaling.DataPlaneSignalingApiExtension,
-        org.eclipse.edc.web.jetty.JettyExtension,
         org.eclipse.edc.connector.controlplane.store.sql.contractnegotiation.SqlContractNegotiationStoreExtension,
         org.eclipse.edc.sql.bootstrapper.SqlSchemaBootstrapperExtension,
         org.eclipse.edc.iam.did.web.WebDidExtension,
@@ -106,8 +102,6 @@ edc:
     send:
       retry:
         limit: 1
-  component:
-    id: DSP-compatibility-test
   datasource:
     default:
       url: ${xroad.db.ds-control-plane.hibernate.connection.url}

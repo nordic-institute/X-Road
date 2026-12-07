@@ -160,8 +160,6 @@ class SubmittedDidResolverTest {
         "did:web:xrd-ss1%3A7183:v1:TEST:GOV:1234, https://xrd-ss1:7183/v1/TEST/GOV/1234/did.json",
         "did:web:xrd-ss1%3A7183:v1:system, https://xrd-ss1:7183/v1/system/did.json",
         "did:web:xrd-ss1:v1:TEST:GOV:1234, https://xrd-ss1/v1/TEST/GOV/1234/did.json",
-        "did:web:%5B2001%3Adb8%3A%3A8%5D%3A7183:v1:DEV:COM:222, https://[2001:db8::8]:7183/v1/DEV/COM/222/did.json",
-        "did:web:%5B2001%3A0db8%3A%3A0008%5D%3A7183:v1:DEV:COM:222, https://[2001:db8::8]:7183/v1/DEV/COM/222/did.json",
         "did:web:xrd-ss1%3A7183:v1:DEV%20X:COM:222, https://xrd-ss1:7183/v1/DEV%20X/COM/222/did.json",
         "did:web:xrd-ss1%3A7183:v1:DEV%C3%A9:COM:222, https://xrd-ss1:7183/v1/DEV%C3%A9/COM/222/did.json"})
     void anXRoadDidIsFetchedFromItsHostPortAndPath(String did, String expectedUrl) throws Exception {
@@ -204,6 +202,7 @@ class SubmittedDidResolverTest {
         "did:web:xrd-ss1%252Eexample%3A7183:v1:DEV:COM:222",
         "did:web:%2541%3A7183:v1:DEV:COM:222",
         "did:web:b\u00fccher.example:v1:DEV:COM:222",
+        "did:web:%5B2001%3Adb8%3A%3A8%5D%3A7183:v1:DEV:COM:222",
         "did:web:xrd-cs%3A6183:issuer",
         "did:web:xrd-ss1%3A7183",
         "did:web:xrd-ss1%3A7183:v2:TEST:GOV:1234",
@@ -237,11 +236,13 @@ class SubmittedDidResolverTest {
         assertThat(resolution.reason()).isEqualTo(Reason.NO_DOCUMENT);
     }
 
-    @Test
-    void aDocumentNamingAnotherDidIsAnIdMismatch() throws Exception {
+    @ParameterizedTest
+    @ValueSource(strings = {
+        "{\"@context\":[\"https://www.w3.org/ns/did/v1\"],\"id\":\"did:web:other.example.org:v1:DEV:COM:222\"}",
+        "{\"@context\":[\"https://www.w3.org/ns/did/v1\"]}"})
+    void aDocumentNamingAnotherDidIsAnIdMismatch(String document) throws Exception {
         var stub = start(sharedCa);
-        stub.route(DidStubServer.DID_PATH,
-                DidStubServer.respond(200, DidStubServer.minimalDocument("did:web:other.example.org:v1:DEV:COM:222")));
+        stub.route(DidStubServer.DID_PATH, DidStubServer.respond(200, document));
         trust(sharedCa);
 
         var resolution = resolver().resolve(stub.did());
@@ -490,9 +491,10 @@ class SubmittedDidResolverTest {
     }
 
     private SubmittedDidResolver resolverOver(EdcHttpClient delegate) {
-        var recordingClient = new RecordingEdcHttpClient(delegate);
         var mapper = new JacksonTypeManager().getMapper();
-        return new SubmittedDidResolver(new WebDidResolver(recordingClient, true, mapper, resolverMonitor),
+        var recordingClient = new RecordingEdcHttpClient(delegate, mapper, SubmittedDidResolver.MAX_DOCUMENT_BYTES);
+        return new SubmittedDidResolver(
+                new WebDidResolver(recordingClient, true, mapper, resolverMonitor, SubmittedDidResolver.MAX_DOCUMENT_BYTES),
                 recordingClient, resolverMonitor);
     }
 

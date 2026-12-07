@@ -172,7 +172,11 @@ class AssetAccessCache {
      * the {@link CompletionException} thrown by {@link CompletableFuture#join}.
      */
     CachedEntry get(CacheKey key, Function<CacheKey, CachedEntry> loader) {
-        var future = cache.get(key, (k, _) -> CompletableFuture.supplyAsync(() -> loader.apply(k), loadExecutor));
+        // The loader starts only after Caffeine has registered the future, so a load that has started is
+        // always visible to invalidate().
+        var registered = new CompletableFuture<Void>();
+        var future = cache.get(key, (k, _) -> registered.thenApplyAsync(_ -> loader.apply(k), loadExecutor));
+        registered.complete(null);
         try {
             return future.join();
         } catch (CompletionException e) {

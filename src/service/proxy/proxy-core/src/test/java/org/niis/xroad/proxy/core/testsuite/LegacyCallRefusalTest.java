@@ -29,7 +29,6 @@ import ee.ria.xroad.common.identifier.ClientId;
 import ee.ria.xroad.common.identifier.SecurityServerId;
 import ee.ria.xroad.common.identifier.ServiceId;
 import ee.ria.xroad.common.message.SoapFault;
-import ee.ria.xroad.common.util.TimeUtils;
 
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
@@ -54,10 +53,8 @@ import org.niis.xroad.proxy.core.test.MessageTestCase;
 import org.niis.xroad.proxy.core.test.ProxyTestSuiteHelper;
 import org.niis.xroad.proxy.core.test.TestContext;
 import org.niis.xroad.proxy.core.test.TestSuiteServerConf;
+import org.niis.xroad.test.FixedTimeUtilsClock;
 
-import java.time.Clock;
-import java.time.Instant;
-import java.time.ZoneOffset;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -71,6 +68,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -80,11 +78,14 @@ import static org.niis.xroad.common.core.exception.ErrorCode.AGREEMENT_TOKEN_REJ
 /**
  * Proves, through a real client proxy and server proxy, that a provider which refuses legacy calls rejects every
  * access-checked request without an agreement token and still serves requests that carry a valid one. Handlers
- * that skip the access check, such as metaservices and monitoring, are served without a token. A request is tokenless
- * because the consumer-side DSP dependency of the client proxy is left unstubbed and so hands out no token. The
- * instance value is published through {@link ProxyTestSuiteHelper#legacyProtocolDisabledByInstance}. Kept out of
+ * that skip the access check, such as metaservices and monitoring, are served without a token. Call mode selection
+ * runs by default. A request is tokenless because no DSP values are published for the provider, or because the test
+ * opts out of selection with {@code bypassCallModeSelection()}; requests that carry a token get it from a stubbed
+ * consumer-side DSP response. The instance value is published through
+ * {@link ProxyTestSuiteHelper#legacyProtocolDisabledByInstance}. Kept out of
  * {@code testsuite.testcases} so that {@link org.niis.xroad.proxy.core.test.TestcaseLoader} does not scan it.
  */
+@FixedTimeUtilsClock("2020-01-01T00:00:00Z")
 class LegacyCallRefusalTest {
 
     private static final AcquisitionCandidate WINNER = new AcquisitionCandidate(
@@ -104,12 +105,9 @@ class LegacyCallRefusalTest {
 
     @BeforeAll
     static void beforeAll() throws Exception {
-        TimeUtils.setClock(Clock.fixed(Instant.parse("2020-01-01T00:00:00Z"), ZoneOffset.UTC));
-
         PROPS.put("xroad.proxy.server.jetty-configuration-file", "src/test/serverproxy.xml");
         PROPS.put("xroad.proxy.client-proxy.jetty-configuration-file", "src/test/clientproxy.xml");
         PROPS.put("xroad.proxy.ssl-enabled", "false");
-        PROPS.put("xroad.proxy.dsp-enabled", "true");
 
         PROXY_TEST_SUITE_HELPER.setPropsIfNotSet(PROPS);
         PROPS.put("xroad.proxy.server-port", valueOf(PROXY_TEST_SUITE_HELPER.proxyPort));
@@ -134,6 +132,7 @@ class LegacyCallRefusalTest {
     @AfterEach
     void tearDown() {
         PROXY_TEST_SUITE_HELPER.legacyProtocolDisabledByInstance.clear();
+        PROXY_TEST_SUITE_HELPER.dspValuesPublished = false;
         if (ctx != null) {
             ctx.destroy();
         }
@@ -142,6 +141,7 @@ class LegacyCallRefusalTest {
     @Test
     void shouldRefuseTokenlessRequestWithoutConsultingTheAclWhenTheInstanceRefuses() throws Exception {
         startContext();
+        ctx.bypassCallModeSelection();
         PROXY_TEST_SUITE_HELPER.legacyProtocolDisabledByInstance.put(OWN_INSTANCE, true);
 
         var request = new Probe("getstate.query", "getstate.answer");
@@ -178,6 +178,7 @@ class LegacyCallRefusalTest {
     @Test
     void shouldRestoreTheAclCheckWithoutRestartWhenTheInstanceValueIsRemoved() throws Exception {
         startContext();
+        ctx.bypassCallModeSelection();
         PROXY_TEST_SUITE_HELPER.legacyProtocolDisabledByInstance.put(OWN_INSTANCE, true);
 
         var refused = new Probe("getstate.query", "getstate.answer");
@@ -196,6 +197,7 @@ class LegacyCallRefusalTest {
 
     @Test
     void shouldServeRequestWithAValidTokenWhenTheInstanceRefuses() throws Exception {
+        PROXY_TEST_SUITE_HELPER.dspValuesPublished = true;
         startContext();
         PROXY_TEST_SUITE_HELPER.legacyProtocolDisabledByInstance.put(OWN_INSTANCE, true);
         stubAssetAccess(CONSUMER, GET_STATE);
@@ -212,7 +214,6 @@ class LegacyCallRefusalTest {
     void shouldServeTokenlessMetaserviceRequestWhenTheInstanceRefuses() throws Exception {
         startContext();
         PROXY_TEST_SUITE_HELPER.legacyProtocolDisabledByInstance.put(OWN_INSTANCE, true);
-        stubMetaserviceBypass();
         var request = new Probe("listMethods.query", null);
         request.execute(ctx);
         assertThat(request.faultCode).isNull();
@@ -225,7 +226,6 @@ class LegacyCallRefusalTest {
     void shouldServeTokenlessSubsystemAddressedAllowedMethodsRequestWhenTheInstanceRefuses() throws Exception {
         startContext();
         PROXY_TEST_SUITE_HELPER.legacyProtocolDisabledByInstance.put(OWN_INSTANCE, true);
-        stubMetaserviceBypass();
         var request = new Probe("allowedMethods-subsystem.query", null);
         request.execute(ctx);
         assertThat(request.faultCode).isNull();
@@ -238,7 +238,6 @@ class LegacyCallRefusalTest {
     void shouldServeTokenlessSubsystemAddressedGetWsdlRequestWhenTheInstanceRefuses() throws Exception {
         startContext();
         PROXY_TEST_SUITE_HELPER.legacyProtocolDisabledByInstance.put(OWN_INSTANCE, true);
-        stubMetaserviceBypass();
         var request = new CountingGetWsdl("getWsdl-subsystem.query");
         request.execute(ctx);
         assertThat(request.aclChecks).hasValue(0);
@@ -249,7 +248,6 @@ class LegacyCallRefusalTest {
     void shouldServeTokenlessMemberAddressedListMethodsRequestWhenTheInstanceRefuses() throws Exception {
         startContext();
         PROXY_TEST_SUITE_HELPER.legacyProtocolDisabledByInstance.put(OWN_INSTANCE, true);
-        stubMetaserviceBypass();
         var request = new Probe("listMethods-member.query", null);
         request.execute(ctx);
         assertThat(request.faultCode).isNull();
@@ -262,7 +260,6 @@ class LegacyCallRefusalTest {
     void shouldServeTokenlessMemberAddressedAllowedMethodsRequestWhenTheInstanceRefuses() throws Exception {
         startContext();
         PROXY_TEST_SUITE_HELPER.legacyProtocolDisabledByInstance.put(OWN_INSTANCE, true);
-        stubMetaserviceBypass();
         var request = new Probe("allowedMethods.query", null);
         request.execute(ctx);
         assertThat(request.faultCode).isNull();
@@ -275,7 +272,6 @@ class LegacyCallRefusalTest {
     void shouldServeTokenlessMemberAddressedGetWsdlRequestWhenTheInstanceRefuses() throws Exception {
         startContext();
         PROXY_TEST_SUITE_HELPER.legacyProtocolDisabledByInstance.put(OWN_INSTANCE, true);
-        stubMetaserviceBypass();
         var request = new CountingGetWsdl("getWsdl.query");
         request.execute(ctx);
         assertThat(request.aclChecks).hasValue(0);
@@ -285,6 +281,7 @@ class LegacyCallRefusalTest {
     @Test
     void shouldServeTokenlessProxyMonitoringRequestWhenTheInstanceRefuses() throws Exception {
         startContext(monitorReturningMetrics());
+        ctx.bypassCallModeSelection();
         PROXY_TEST_SUITE_HELPER.legacyProtocolDisabledByInstance.put(OWN_INSTANCE, true);
         var request = new Probe("getMetrics.query", null).ownedBy(PRODUCER);
         request.execute(ctx);
@@ -310,16 +307,11 @@ class LegacyCallRefusalTest {
                 .mint(new AgreementTokenGrant("agreement-1", client, service, List.of(new AgreementTokenScope("*", "**"))));
     }
 
-    private void stubMetaserviceBypass() {
-        when(ctx.getConsumerSideDspProcessor().bypassesDsp(any())).thenReturn(true);
-    }
-
     private void stubAssetAccess(ClientId client, ServiceId service) {
         var endpoint = "http://127.0.0.1:" + PROXY_TEST_SUITE_HELPER.proxyProperties.serverProxyPort() + "/";
         var response = new AssetAccessResponse(endpoint, mintToken(client, service), WINNER);
-        when(ctx.getConsumerSideDspProcessor().bypassesDsp(any())).thenReturn(false);
-        when(ctx.getConsumerSideDspProcessor().execute(argThat(req -> service.equals(req.serviceId()))))
-                .thenReturn(new DspAcquisition(response, 1));
+        doReturn(new DspAcquisition(response, 1))
+                .when(ctx.getConsumerSideDspProcessor()).execute(argThat(req -> service.equals(req.serviceId())));
     }
 
     private static Map<String, String> withLocalRefusal() {

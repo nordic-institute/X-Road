@@ -1,4 +1,4 @@
-name: Service Integration Tests
+name: "Job: Service Integration Tests"
 
 on:
   workflow_call:
@@ -447,7 +447,8 @@ jobs:
       - name: Run secret-store-init-test
         env:
           CS_IMAGE: ${{ inputs.image_registry }}/central-server-dev:${{ inputs.service_image_tag }}
-        run: ./scripts/images/test-secret-store-init.sh "${{ inputs.image_registry }}/openbao-dev:${{ inputs.service_image_tag }}"
+          OPENBAO_IMAGE: ${{ inputs.image_registry }}/openbao-dev:${{ inputs.service_image_tag }}
+        run: ./scripts/images/test-secret-store-init.sh "${OPENBAO_IMAGE}"
 
   test-opmonitor-env:
     name: opmonitor-env-test

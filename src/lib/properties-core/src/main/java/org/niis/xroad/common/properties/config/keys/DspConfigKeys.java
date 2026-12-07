@@ -47,14 +47,13 @@ import static org.niis.xroad.common.properties.config.Validator.range;
  *
  * <p>A key is consumed in one of three ways. An EDC extension reads a key through
  * {@code ServiceExtensionContext.getSetting}: the control-plane extensions read the catalog cache keys, the
- * built-in services keys, the issuer-trust refresh interval, the task-poll worker count, the datasource pool
- * size and the outbound per-host request limit, and the Issuer Service's DID resolution extension reads the
- * DID resolution fetch timeout. An X-Road process reads a key
- * through {@code XRoadConfig}: the admin
- * service reads both port keys through {@code AdminServiceProperties.Dataspace.getDidPort()} and
- * {@code getDspPort()}, and the issuer data extensions of the control plane and the Identity Hub read the
- * {@code issuer-data} keys. An application configuration interpolates a
- * key with {@code ${...}}: the identity hub's DID web context port uses {@code ${xroad.dsp.did-port}}.
+ * built-in services keys, the issuer-trust refresh interval, the task-poll worker count and the datasource pool
+ * size, the outbound HTTP client extension shared by every DSP runtime reads the outbound HTTP request limits and
+ * timeouts, and the Issuer Service's DID resolution extension reads the DID resolution fetch timeout. An X-Road
+ * process reads a key through {@code XRoadConfig}: the admin service reads both port keys through
+ * {@code AdminServiceProperties.Dataspace.getDidPort()} and {@code getDspPort()}, and the issuer data extensions
+ * of the control plane and the Identity Hub read the {@code issuer-data} keys. An application configuration
+ * interpolates a key with {@code ${...}}: the identity hub's DID web context port uses {@code ${xroad.dsp.did-port}}.
  *
  * <p>{@code publishedToFramework()} is set on every key so that the packaged default and a stored row both
  * reach the framework configuration, which serves the first and the third way.
@@ -171,11 +170,35 @@ public final class DspConfigKeys implements ConfigKeyProvider {
             .publishedToFramework()
             .build();
 
-    /** {@code xroad.dsp.outbound-http.max-requests-per-host}. */
+    /** {@code xroad.dsp.outbound-http.max-requests}: the most requests the outbound HTTP client runs at once. */
+    public static final ConfigKey<Integer> OUTBOUND_HTTP_MAX_REQUESTS = OUTBOUND_HTTP
+            .integer("max-requests")
+            .withDefaultValue(64)
+            .withValidator(range(1, Integer.MAX_VALUE))
+            .publishedToFramework()
+            .build();
+
+    /** {@code xroad.dsp.outbound-http.max-requests-per-host}: the most requests the outbound HTTP client runs at once to one host. */
     public static final ConfigKey<Integer> OUTBOUND_HTTP_MAX_REQUESTS_PER_HOST = OUTBOUND_HTTP
             .integer("max-requests-per-host")
             .withDefaultValue(8)
             .withValidator(range(1, Integer.MAX_VALUE))
+            .publishedToFramework()
+            .build();
+
+    /** {@code xroad.dsp.outbound-http.connect-timeout-ms}: the connect timeout of the outbound HTTP client. */
+    public static final ConfigKey<Long> OUTBOUND_HTTP_CONNECT_TIMEOUT_MS = OUTBOUND_HTTP
+            .longValue("connect-timeout-ms")
+            .withDefaultValue(10000L)
+            .withValidator(positiveLong())
+            .publishedToFramework()
+            .build();
+
+    /** {@code xroad.dsp.outbound-http.read-timeout-ms}: the read timeout of the outbound HTTP client. */
+    public static final ConfigKey<Long> OUTBOUND_HTTP_READ_TIMEOUT_MS = OUTBOUND_HTTP
+            .longValue("read-timeout-ms")
+            .withDefaultValue(10000L)
+            .withValidator(positiveLong())
             .publishedToFramework()
             .build();
 
