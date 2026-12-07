@@ -40,7 +40,7 @@ public class ApiKeyDao extends AbstractDAOImpl<ApiKeyEntity> {
         var root = query.from(ApiKeyEntity.class);
         query.select(root).where(criteriaBuilder.equal(root.get("encodedKey"), encodedKey));
 
-        return session.createQuery(query).setMaxResults(1).uniqueResultOptional();
+        return session.createQuery(query).uniqueResultOptional();
     }
 
 }
