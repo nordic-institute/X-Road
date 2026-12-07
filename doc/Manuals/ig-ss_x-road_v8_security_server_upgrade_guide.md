@@ -20,6 +20,7 @@ Doc. ID: IG-SS-8-UPGRADE
 | 23.11.2026 | 1.6     | Added the chapter [Upgrading External Operational Monitoring Daemon Host](#upgrading-external-operational-monitoring-daemon-host) | Eneli Reimets      |
 | 30.11.2026 | 1.7     | Added the note on member DID publication                                   | Justas Samuolis    |
 | 02.12.2026 | 1.8     | Preflight, resume, PIN migration and cleanup behaviour, memory, disk and port prerequisites, dataspace post-upgrade steps, identity hub host, dataspace TLS certificate and ACME challenge port, rollback, log files, release-neutral wording, identity hub host and PostgreSQL host rules, migration-CLI jar download and check on every resume | Andres Rosenthal   |
+| 07.12.2026 | 1.9     | Dataspace TLS certificate names the registered address, coverage status, ACME availability follows the challenge port | Andres Rosenthal   |
 
 ## License
 
@@ -894,7 +895,7 @@ On Ubuntu, the filter hides only the lines with the status `rc` (removed, config
 
 X-Road 8 adds the dataspace services `xroad-ds-identity-hub` and `xroad-ds-control-plane`. After the upgrade, the server creates its dataspace participant contexts, gets its membership credentials from the Central Server and publishes its identity. Check this after the services are up.
 
-**1. ACME challenges on port 80.** The admin service listens on port 80 for ACME challenge requests only when `xroad.proxy-ui-api.acme-challenge-port-enabled` is `true`. The default is `false`; the FI country profile sets it to `true`. Enable it if you use ACME and the challenge must arrive on port 80. Set it to `true` before you order the dataspace TLS certificate from an ACME authority in step 3. Set it as a system parameter in the admin UI (**Settings > System Parameters**) or from the command line, then restart `xroad-proxy-ui-api`:
+**1. ACME challenges on port 80.** The admin service listens on port 80 for ACME challenge requests only when `xroad.proxy-ui-api.acme-challenge-port-enabled` is `true`. The default is `false`; the FI country profile sets it to `true`. Enable it if you use ACME and the challenge must arrive on port 80. Set it to `true` before you order the dataspace TLS certificate from an ACME authority in step 3. While it is `false`, `acme_available` in the enrollment status is `false`. Set it as a system parameter in the admin UI (**Settings > System Parameters**) or from the command line, then restart `xroad-proxy-ui-api`:
 
 ```bash
 /usr/share/xroad/scripts/db_property.sh set xroad.proxy-ui-api.acme-challenge-port-enabled true
@@ -903,7 +904,7 @@ systemctl restart xroad-proxy-ui-api
 
 Port 80 must also be open, see [Prerequisites](#prerequisites).
 
-**2. Identity hub host.** The decentralised identifiers (DIDs) of the server always use the registered address and the DID port. The identity hub host is the host in two URLs: the credential service URL, which the server publishes in its DID document, and the Security Token Service URL. It is also the default subject alternative name (SAN) of the dataspace TLS certificate. The server takes the host from `xroad.proxy-ui-api.dataspace.identity-hub-url` when that setting has a value. Otherwise it takes the registered address from global configuration. It normalises the host to lower case. It refuses an IPv6 address, because the host of a DID must be a DNS name. A host name in `identity-hub-url` must contain only ASCII characters: write an international name in its ASCII (Punycode) form. The registered address must also contain only ASCII characters, because the DIDs carry it as registered. The server refuses a non-ASCII registered address. While the setting is empty, `server.identity_hub_host_reason` gives the reason. While the setting has a value, the participant contexts show `participant_contexts[].identity_status` `REJECTED`.
+**2. Identity hub host.** The decentralised identifiers (DIDs) of the server always use the registered address and the DID port. The identity hub host is the host in two URLs: the credential service URL, which the server publishes in its DID document, and the Security Token Service URL. The dataspace TLS certificate must name the registered address. When you set `identity-hub-url`, the certificate must also name the host of that URL. The server takes the host from `xroad.proxy-ui-api.dataspace.identity-hub-url` when that setting has a value. Otherwise it takes the registered address from global configuration. It normalises the host to lower case. It refuses an IPv6 address, because the host of a DID must be a DNS name. A host name in `identity-hub-url` must contain only ASCII characters: write an international name in its ASCII (Punycode) form. The registered address must also contain only ASCII characters, because the DIDs carry it as registered. The server refuses a non-ASCII registered address. While the setting is empty, `server.identity_hub_host_reason` gives the reason. While the setting has a value, the participant contexts show `participant_contexts[].identity_status` `REJECTED`.
 
 The setting is empty on an upgraded server. Set it only when other parties must reach the credential service and the Security Token Service on another name. That name must be the one that these parties connect to. Set a full URL, as a system parameter in the admin UI (**Settings > System Parameters**) or from the command line, then restart `xroad-proxy-ui-api`. The service reads its configuration only at start, so a change needs the restart.
 
@@ -925,20 +926,20 @@ On an upgraded server the answer is `"key_generated": false` and has no `certifi
 - UI: **Re-create key**.
 - API: `POST /api/v1/ds-tls-certificate/key`. The answer is 201.
 
-Then get the certificate in one of two ways. Both use the identity hub host from step 2 as the host name `<public_hostname>`. Read it from the enrollment status, in the field `public_hostname`:
+Then get the certificate in one of two ways. Both use the identity hub host from step 2 as the host name `<public_hostname>`. Read it from the enrollment status, in the field `public_hostname`. The same answer lists the names that the certificate must carry in `required_hostnames`. The field `uncovered_hostnames` lists the required names that the stored certificate does not carry. An empty list means that the certificate covers every required name. The admin UI shows a warning with the uncovered names on **Keys and certificates > Dataspace TLS Certificate**.
 
 ```
 GET /api/v1/ds-tls-certificate/enrollment-status
 ```
 
-The host must be a DNS name. The certificate must carry `<public_hostname>` as a DNS name, and the server does not support IP addresses as SANs.
+The host must be a DNS name. The certificate must carry `<public_hostname>` as a DNS name, and the server does not support IP addresses as SANs. Order or upload a new certificate when `uncovered_hostnames` is not empty.
 
 **Order from an ACME certification authority.** This works when global configuration lists a dataspace TLS certification authority with an ACME server. Check `acme_available` and the names in `acme_cas` in the same answer. When `acme_available` is `true`, order the certificate:
 
 - UI: **Order certificate**. The button shows only when the key exists and `acme_available` is `true`. Pick the certification authority and keep the filled-in names.
 - API: `POST /api/v1/ds-tls-certificate/acme-order` with the body `{"ca_name": "<name from acme_cas>", "distinguished_name": "CN=<public_hostname>", "subject_alt_name": "<public_hostname>"}`. The call waits for the ACME server and answers 200 with the certificate details.
 
-The ACME order uses the HTTP-01 challenge on port 80. It needs `xroad.proxy-ui-api.acme-challenge-port-enabled` set to `true` and a restart of `xroad-proxy-ui-api`, both done before the order, see step 1. Port 80 must also be reachable. `acme_available` does not check this setting, so without it the order fails at the challenge. The server then renews the certificate by itself.
+The ACME order uses the HTTP-01 challenge on port 80. It needs `xroad.proxy-ui-api.acme-challenge-port-enabled` set to `true` and a restart of `xroad-proxy-ui-api`, both done before the order, see step 1. Port 80 must also be reachable. When the setting is `false`, `acme_available` is `false` and the order is not offered. After the first ACME order, the server renews the certificate by itself.
 
 **Sign a request with an approved certification authority.** Use this when no ACME authority is available, or when a specific authority must sign the certificate.
 

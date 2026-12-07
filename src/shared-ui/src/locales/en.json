@@ -318,6 +318,9 @@
       "nextRenewal": "Next planned renewal on"
     },
     "status": "Status",
+    "uncoveredHostnames": {
+      "warning": "The Dataspace TLS certificate does not cover these required addresses. Order or upload a new certificate that covers them:"
+    },
     "uploadCertificate": {
       "button": "Upload certificate",
       "label": "Upload the certificate file from your computer"

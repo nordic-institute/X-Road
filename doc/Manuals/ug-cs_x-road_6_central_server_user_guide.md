@@ -87,6 +87,7 @@ Doc. ID: UG-CS
 | 20.11.2026 | 2.59    | Added the Trusted Issuers section: the list, removal, the last-entry warning and the restore behaviour                                                                                                                                                                                                                                                                                                                                 | Ovidijus Narkevicius |
 | 01.12.2026 | 2.60    | Added memberDidReg and the missing management services to the list in Section 4.2.3; described the SYSTEM DID and member DID sections of the management request details and corrected the DID check reason wording (Sections 6.5 and 7.2.1)                                                                                                                                                                                            | Justas Samuolis      |
 | 01.12.2026 | 2.61    | Added the published values in the Security Server address dialog (Section 8.2) and the effect of an address change on them (Section 6.3) | Justas Samuolis      |
+| 07.12.2026 | 2.62    | Described when the ACME order is offered for the connector TLS certificate (Section 4.5.3)                                                  | Andres Rosenthal     |
 
 ## Table of Contents <!-- omit in toc -->
 
@@ -552,7 +553,7 @@ Only a valid DNS name is accepted: not an IP address, not `localhost` or a name 
 
 #### 4.5.3 Getting a Connector TLS Certificate
 
-Once the host is set, click View certificate on the Connector TLS certificate row to open the Dataspace TLS certificate page, and request a certificate there by CSR or ACME for that host (wildcards included). The Connector TLS certificate row turns green once a matching, unexpired certificate is in place.
+Once the host is set, click View certificate on the Connector TLS certificate row to open the Dataspace TLS certificate page, and request a certificate there by CSR or ACME for that host (wildcards included). The Connector TLS certificate row turns green once a matching, unexpired certificate is in place. The ACME order is offered only while `xroad.admin-service.acme-challenge-port-enabled` is `true`, because the ACME HTTP-01 challenge needs that listener and port 80 reachable on the host.
 
 #### 4.5.4 Initializing the Issuer Service
 

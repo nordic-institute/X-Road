@@ -77,7 +77,13 @@ function statusHandler(body: object) {
 
 function enrollmentStatusHandler(body: object) {
   return specHttp.untyped.get('/api/v1/ds-tls-certificate/enrollment-status', () =>
-    HttpResponse.json({ enrollment_method: 'NONE', acme_available: false, ...body }),
+    HttpResponse.json({
+      enrollment_method: 'NONE',
+      acme_available: false,
+      required_hostnames: [],
+      uncovered_hostnames: [],
+      ...body,
+    }),
   );
 }
 
@@ -176,6 +182,42 @@ describe('SS DS TLS Certificate card — manual certificate (Browser Mode)', () 
     await expect.element(page.getByTestId('ds-tls-enrollment-method')).toBeVisible();
     await expect.element(page.getByTestId('ds-tls-enrollment-method').getByText('Manual')).toBeVisible();
     await expect.element(page.getByTestId('ds-tls-renewal-na')).toBeVisible();
+  });
+});
+
+describe('SS DS TLS Certificate card — uncovered required addresses (Browser Mode)', () => {
+  it('shows a warning naming the uncovered addresses', async () => {
+    await renderRoute(DS_TLS_CERTIFICATE_PATH, {
+      permissions: allPermissions,
+      msw: [
+        statusHandler({ key_generated: true, certificate: sampleCertificate }),
+        enrollmentStatusHandler({
+          enrollment_method: 'MANUAL',
+          required_hostnames: ['ss.example.org', 'ss2.example.org'],
+          uncovered_hostnames: ['ss2.example.org'],
+        }),
+      ],
+    });
+
+    await expect.element(page.getByTestId('ds-tls-uncovered-hostnames')).toBeVisible();
+    await expect.element(page.getByTestId('ds-tls-uncovered-hostnames').getByText('ss2.example.org')).toBeVisible();
+  });
+
+  it('shows no warning when the certificate covers every required address', async () => {
+    await renderRoute(DS_TLS_CERTIFICATE_PATH, {
+      permissions: allPermissions,
+      msw: [
+        statusHandler({ key_generated: true, certificate: sampleCertificate }),
+        enrollmentStatusHandler({
+          enrollment_method: 'MANUAL',
+          required_hostnames: ['ss.example.org'],
+          uncovered_hostnames: [],
+        }),
+      ],
+    });
+
+    await expect.element(page.getByTestId('ds-tls-certificate-hash')).toBeVisible();
+    await expect.poll(() => page.getByTestId('ds-tls-uncovered-hostnames').query()).toBeNull();
   });
 });
 

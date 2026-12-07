@@ -56,7 +56,9 @@ import java.util.List;
 import static org.apache.commons.lang3.StringUtils.isNotBlank;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
+import static org.hamcrest.Matchers.empty;
 import static org.hamcrest.Matchers.equalTo;
+import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.notNullValue;
 import static org.hamcrest.Matchers.nullValue;
 import static org.niis.xroad.test.apitest.core.junit.Step.and;
@@ -150,11 +152,14 @@ class DsTlsAcmeEnrollmentTest extends CsApiTest {
                 assertThat(exitCode).isNotZero();
             });
 
-            and("the enrollment status still reports no method configured and no error", () ->
+            and("the enrollment status still reports no method configured and no error, with the public hostname "
+                    + "required and nothing uncovered", () ->
                     dsTlsClient.getEnrollmentStatus()
                             .statusCode(200)
                             .body("enrollment_method", equalTo("NONE"))
-                            .body("last_error", nullValue()));
+                            .body("last_error", nullValue())
+                            .body("required_hostnames", hasItem(PUBLIC_HOSTNAME))
+                            .body("uncovered_hostnames", empty()));
         } finally {
             MOCKED_VAULT_PATHS.forEach(seeder::clearMockExpectations);
         }

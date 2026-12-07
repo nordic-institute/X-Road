@@ -28,6 +28,7 @@ package org.niis.xroad.restapi.service;
 
 import ee.ria.xroad.common.conf.InternalSSLKey;
 import ee.ria.xroad.common.crypto.RsaKeyManager;
+import ee.ria.xroad.common.util.CertUtils;
 import ee.ria.xroad.common.util.CryptoUtils;
 
 import lombok.RequiredArgsConstructor;
@@ -67,6 +68,7 @@ import java.security.spec.InvalidKeySpecException;
 import java.security.spec.RSAPublicKeySpec;
 import java.time.Instant;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -98,7 +100,8 @@ public class DsTlsCertificateService {
     private static final int RSA_KEY_LENGTH = 2048;
     private static final String CERT_PEM_FILENAME = "./ds-https.pem";
     private static final String CERT_CER_FILENAME = "./ds-https.cer";
-    private static final DsTlsAcmeAvailability ACME_NOT_AVAILABLE = new DsTlsAcmeAvailability(false, List.of(), null);
+    private static final DsTlsAcmeAvailability ACME_NOT_AVAILABLE = new DsTlsAcmeAvailability(false, List.of(), null,
+            List.of());
     private static final Pattern WHITESPACE = Pattern.compile("\\s");
 
     private final VaultClient vaultClient;
@@ -144,8 +147,19 @@ public class DsTlsCertificateService {
     }
 
     /**
+     * @param requiredHostnames host names the stored certificate must cover
+     * @return the canonical names among {@code requiredHostnames} the stored certificate does not cover; empty
+     *     when no certificate is stored
+     */
+    public List<String> getUncoveredHostnames(Collection<String> requiredHostnames) {
+        return readCredentials().flatMap(this::leafOptional)
+                .map(leaf -> List.copyOf(CertUtils.checkHostNameCoverage(leaf, requiredHostnames).uncovered()))
+                .orElse(List.of());
+    }
+
+    /**
      * @return whether ACME ordering is currently available, and if so, from which designated certification
-     *     authorities and under which public hostname
+     *     authorities, under which public hostname and for which required host names
      */
     public DsTlsAcmeAvailability getAcmeAvailability() {
         DsTlsCertificateAcmeProvider provider = dsTlsCertificateAcmeProvider.getIfAvailable();

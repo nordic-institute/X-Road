@@ -70,7 +70,8 @@ class DsTlsCertificateControllerTest extends AbstractSpringMvcTest {
 
     private static final String ENROLLMENT_STATUS_PATH = ControllerUtil.API_V1_PREFIX + "/ds-tls-certificate/enrollment-status";
     private static final String ACME_ORDER_PATH = ControllerUtil.API_V1_PREFIX + "/ds-tls-certificate/acme-order";
-    private static final DsTlsAcmeAvailability NOT_AVAILABLE = new DsTlsAcmeAvailability(false, List.of(), null);
+    private static final DsTlsAcmeAvailability NOT_AVAILABLE = new DsTlsAcmeAvailability(false, List.of(), null,
+            List.of());
     private static final int RSA_KEY_LENGTH = 2048;
 
     @MockitoBean
@@ -94,7 +95,9 @@ class DsTlsCertificateControllerTest extends AbstractSpringMvcTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.enrollment_method").value("MANUAL"))
                 .andExpect(jsonPath("$.last_error").doesNotExist())
-                .andExpect(jsonPath("$.acme_available").value(false));
+                .andExpect(jsonPath("$.acme_available").value(false))
+                .andExpect(jsonPath("$.required_hostnames").isEmpty())
+                .andExpect(jsonPath("$.uncovered_hostnames").isEmpty());
     }
 
     @Test
@@ -144,7 +147,8 @@ class DsTlsCertificateControllerTest extends AbstractSpringMvcTest {
         when(dsTlsCertificateService.getEnrollmentStatus())
                 .thenReturn(new DsTlsEnrollmentStatus(null, null, null));
         when(dsTlsCertificateService.getAcmeAvailability())
-                .thenReturn(new DsTlsAcmeAvailability(true, List.of("Test CA", "Other CA"), "ss.example.org"));
+                .thenReturn(new DsTlsAcmeAvailability(true, List.of("Test CA", "Other CA"), "ss.example.org",
+                        List.of("ss.example.org")));
 
         mockMvc.perform(get(ENROLLMENT_STATUS_PATH))
                 .andExpect(status().isOk())
@@ -152,6 +156,40 @@ class DsTlsCertificateControllerTest extends AbstractSpringMvcTest {
                 .andExpect(jsonPath("$.acme_cas[0].name").value("Test CA"))
                 .andExpect(jsonPath("$.acme_cas[1].name").value("Other CA"))
                 .andExpect(jsonPath("$.public_hostname").value("ss.example.org"));
+    }
+
+    @Test
+    @WithMockUser(authorities = "VIEW_DS_TLS_CERT")
+    void getDsTlsCertificateEnrollmentStatusReportsRequiredAndUncoveredHostnames() throws Exception {
+        List<String> required = List.of("ss.example.org", "ss2.example.org");
+        when(dsTlsCertificateService.getEnrollmentStatus())
+                .thenReturn(new DsTlsEnrollmentStatus(DsTlsEnrollmentMethod.MANUAL, null, null));
+        when(dsTlsCertificateService.getAcmeAvailability())
+                .thenReturn(new DsTlsAcmeAvailability(true, List.of("Test CA"), "ss.example.org", required));
+        when(dsTlsCertificateService.getUncoveredHostnames(required)).thenReturn(List.of("ss2.example.org"));
+
+        mockMvc.perform(get(ENROLLMENT_STATUS_PATH))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.required_hostnames[0]").value("ss.example.org"))
+                .andExpect(jsonPath("$.required_hostnames[1]").value("ss2.example.org"))
+                .andExpect(jsonPath("$.uncovered_hostnames.length()").value(1))
+                .andExpect(jsonPath("$.uncovered_hostnames[0]").value("ss2.example.org"));
+    }
+
+    @Test
+    @WithMockUser(authorities = "VIEW_DS_TLS_CERT")
+    void getDsTlsCertificateEnrollmentStatusReportsNoUncoveredHostnamesWhenCovered() throws Exception {
+        List<String> required = List.of("ss.example.org");
+        when(dsTlsCertificateService.getEnrollmentStatus())
+                .thenReturn(new DsTlsEnrollmentStatus(DsTlsEnrollmentMethod.ACME, null, null));
+        when(dsTlsCertificateService.getAcmeAvailability())
+                .thenReturn(new DsTlsAcmeAvailability(true, List.of("Test CA"), "ss.example.org", required));
+        when(dsTlsCertificateService.getUncoveredHostnames(required)).thenReturn(List.of());
+
+        mockMvc.perform(get(ENROLLMENT_STATUS_PATH))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.required_hostnames[0]").value("ss.example.org"))
+                .andExpect(jsonPath("$.uncovered_hostnames").isEmpty());
     }
 
     @Test

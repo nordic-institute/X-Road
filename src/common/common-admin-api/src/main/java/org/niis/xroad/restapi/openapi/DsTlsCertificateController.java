@@ -97,7 +97,9 @@ public class DsTlsCertificateController implements DsTlsCertificateApi {
         DsTlsAcmeAvailability availability = dsTlsCertificateService.getAcmeAvailability();
         var dto = new DsTlsCertificateEnrollmentStatus(
                 status.configured() ? EnrollmentMethodEnum.valueOf(status.method().name()) : EnrollmentMethodEnum.NONE,
-                availability.available());
+                availability.available(),
+                availability.requiredHostnames(),
+                dsTlsCertificateService.getUncoveredHostnames(availability.requiredHostnames()));
         if (status.nextRenewalTime() != null) {
             dto.setNextRenewalTime(status.nextRenewalTime().atOffset(ZoneOffset.UTC));
         }

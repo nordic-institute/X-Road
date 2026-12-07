@@ -62,6 +62,19 @@
         />
       </template>
 
+      <v-alert
+        v-if="uncoveredHostnames.length > 0"
+        type="warning"
+        variant="outlined"
+        border="start"
+        density="compact"
+        class="mb-4"
+        data-test="ds-tls-uncovered-hostnames"
+      >
+        <div>{{ $t(`${translationsPrefix}.uncoveredHostnames.warning`) }}</div>
+        <div class="font-weight-medium">{{ uncoveredHostnames.join(', ') }}</div>
+      </v-alert>
+
       <XrdCard>
         <v-table class="xrd bg-surface-container">
           <thead>
@@ -279,6 +292,7 @@ const keyGenerated = computed(() => status.value?.key_generated === true);
 const certificateHash = computed(() => status.value?.certificate?.hash);
 
 const acmeCas = computed<DsTlsAcmeCertificationAuthority[]>(() => enrollmentStatus.value?.acme_cas ?? []);
+const uncoveredHostnames = computed<string[]>(() => enrollmentStatus.value?.uncovered_hostnames ?? []);
 const publicHostname = computed(() => enrollmentStatus.value?.public_hostname);
 const defaultDistinguishedName = computed(() => (publicHostname.value ? `CN=${publicHostname.value}` : ''));
 const defaultSubjectAltName = computed(() => publicHostname.value ?? '');

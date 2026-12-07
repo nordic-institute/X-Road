@@ -30,6 +30,9 @@ import ee.ria.xroad.common.conf.InternalSSLKey;
 
 import org.bouncycastle.asn1.pkcs.PKCSObjectIdentifiers;
 import org.bouncycastle.asn1.x500.X500Name;
+import org.bouncycastle.asn1.x509.Extension;
+import org.bouncycastle.asn1.x509.GeneralName;
+import org.bouncycastle.asn1.x509.GeneralNames;
 import org.bouncycastle.cert.jcajce.JcaX509CertificateConverter;
 import org.bouncycastle.cert.jcajce.JcaX509v3CertificateBuilder;
 import org.bouncycastle.openssl.PEMParser;
@@ -68,6 +71,7 @@ import java.security.KeyPairGenerator;
 import java.security.cert.X509Certificate;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.Arrays;
 import java.util.Date;
 import java.util.List;
 import java.util.Optional;
@@ -240,6 +244,33 @@ class DsTlsCertificateServiceTest {
     }
 
     @Test
+    void getUncoveredHostnamesShouldListTheRequiredNamesTheStoredCertificateMisses() throws Exception {
+        KeyPair keyPair = generateRsaKeyPair();
+        X509Certificate cert = certificateWithDnsNames(keyPair, "ss.example.org");
+        when(vaultClient.getDsHttpsTlsCredentials()).thenReturn(new InternalSSLKey(keyPair.getPrivate(), new X509Certificate[]{cert}));
+
+        assertThat(service().getUncoveredHostnames(List.of("ss.example.org", "SS2.Example.org.")))
+                .containsExactly("ss2.example.org");
+    }
+
+    @Test
+    void getUncoveredHostnamesShouldBeEmptyWhenTheCertificateCoversEveryRequiredName() throws Exception {
+        KeyPair keyPair = generateRsaKeyPair();
+        X509Certificate cert = certificateWithDnsNames(keyPair, "ss.example.org", "ss2.example.org");
+        when(vaultClient.getDsHttpsTlsCredentials()).thenReturn(new InternalSSLKey(keyPair.getPrivate(), new X509Certificate[]{cert}));
+
+        assertThat(service().getUncoveredHostnames(List.of("ss.example.org", "ss2.example.org"))).isEmpty();
+    }
+
+    @Test
+    void getUncoveredHostnamesShouldBeEmptyWhenNoCertificateIsStored() throws Exception {
+        KeyPair keyPair = generateRsaKeyPair();
+        when(vaultClient.getDsHttpsTlsCredentials()).thenReturn(new InternalSSLKey(keyPair.getPrivate(), new X509Certificate[0]));
+
+        assertThat(service().getUncoveredHostnames(List.of("ss.example.org"))).isEmpty();
+    }
+
+    @Test
     void getAcmeAvailabilityShouldReportUnavailableWhenNoProviderIsWired() {
         when(acmeProvider.getIfAvailable()).thenReturn(null);
 
@@ -248,11 +279,13 @@ class DsTlsCertificateServiceTest {
         assertThat(availability.available()).isFalse();
         assertThat(availability.caNames()).isEmpty();
         assertThat(availability.publicHostname()).isNull();
+        assertThat(availability.requiredHostnames()).isEmpty();
     }
 
     @Test
     void getAcmeAvailabilityShouldDelegateToTheWiredProvider() {
-        DsTlsAcmeAvailability delegated = new DsTlsAcmeAvailability(true, List.of("Test CA"), "ss.example.org");
+        DsTlsAcmeAvailability delegated = new DsTlsAcmeAvailability(true, List.of("Test CA"), "ss.example.org",
+                List.of("ss.example.org"));
         when(acmeProvider.getIfAvailable()).thenReturn(dsTlsCertificateAcmeProvider);
         when(dsTlsCertificateAcmeProvider.getAvailability()).thenReturn(delegated);
 
@@ -768,6 +801,23 @@ class DsTlsCertificateServiceTest {
                 Date.from(Instant.now().plus(365, ChronoUnit.DAYS)),
                 subject,
                 keyPair.getPublic());
+        ContentSigner signer = new JcaContentSignerBuilder("SHA256withRSA").build(keyPair.getPrivate());
+        return new JcaX509CertificateConverter().getCertificate(certBuilder.build(signer));
+    }
+
+    private static X509Certificate certificateWithDnsNames(KeyPair keyPair, String... dnsNames) throws Exception {
+        X500Name subject = new X500Name("CN=ds-tls-test");
+        var certBuilder = new JcaX509v3CertificateBuilder(
+                subject,
+                BigInteger.valueOf(System.nanoTime()),
+                Date.from(Instant.now().minus(1, ChronoUnit.DAYS)),
+                Date.from(Instant.now().plus(365, ChronoUnit.DAYS)),
+                subject,
+                keyPair.getPublic());
+        GeneralName[] names = Arrays.stream(dnsNames)
+                .map(name -> new GeneralName(GeneralName.dNSName, name))
+                .toArray(GeneralName[]::new);
+        certBuilder.addExtension(Extension.subjectAlternativeName, false, new GeneralNames(names));
         ContentSigner signer = new JcaContentSignerBuilder("SHA256withRSA").build(keyPair.getPrivate());
         return new JcaX509CertificateConverter().getCertificate(certBuilder.build(signer));
     }

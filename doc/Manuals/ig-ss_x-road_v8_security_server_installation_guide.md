@@ -22,6 +22,7 @@ Doc. ID: IG-SS-8
 | 27.11.2026 | 1.8     | One memory figure (5 GiB), dataspace units in the post-installation check, registered address rule | Andres Rosenthal  |
 | 01.12.2026 | 1.9     | Added the installer script port keys and the fixed-after-binding port rule                         | Justas Samuolis   |
 | 03.12.2026 | 1.10    | Add system DID registration request                                                                | Petteri Kivimäki  |
+| 07.12.2026 | 1.11    | Added the dataspace TLS certificate section: ACME challenge port 80, coverage status, manual first certificate | Andres Rosenthal  |
 
 ## License
 
@@ -48,6 +49,7 @@ This document is licensed under the Creative Commons Attribution-ShareAlike 3.0 
     - [2.6.1 Provisioning TLS certificates](#261-provisioning-tls-certificates) 
     - [2.6.2 Country profile](#262-country-profile)
     - [2.6.3 DID and DSP ports](#263-did-and-dsp-ports)
+    - [2.6.4 Dataspace TLS certificate](#264-dataspace-tls-certificate)
   - [2.7 Post-Installation Checks](#27-post-installation-checks)
   - [2.8 Installing the Support for Environmental Monitoring](#28-installing-the-support-for-environmental-monitoring)
   - [2.9 Installing an External Operational Monitoring Daemon](#29-installing-an-external-operational-monitoring-daemon)
@@ -428,6 +430,14 @@ A node that was installed first and made a secondary later, as described in the 
 **Firewall**
 
 The DID port must accept inbound connections from the Central Server and from other Security Servers, which fetch DID documents from it. Other Security Servers send Dataspace Protocol messages to the DSP port. When a port differs from its default, change the firewall rules to match.
+
+#### 2.6.4 Dataspace TLS certificate
+
+The identity hub and the control plane serve HTTPS with one dataspace TLS certificate. The Security Server does not order the first certificate by itself. The operator orders it, or uploads one, after the installation. Until the server has a certificate, the DID port and the DSP port stay closed.
+
+The certificate must name every address that other parties use to reach the server. These are the address under which the Security Server is registered and, when the operator sets `xroad.proxy-ui-api.dataspace.identity-hub-url`, the host of that URL. The certificate status in the admin UI (**Keys and certificates > Dataspace TLS Certificate**) shows a warning that lists each required address that the certificate does not cover. The REST API gives the same lists in the fields `required_hostnames` and `uncovered_hostnames` of `GET /api/v1/ds-tls-certificate/enrollment-status`. An empty `uncovered_hostnames` list means that the certificate covers every required address.
+
+To order the first certificate from an ACME certification authority, the ACME HTTP-01 challenge must reach the admin service on TCP port 80. Set `xroad.proxy-ui-api.acme-challenge-port-enabled` to `true` and open port 80 on the firewall. The field `acme_available` of the enrollment status is `false` while this setting is `false`. The steps to order or upload the certificate are in step 3 of [Post-upgrade Dataspace](ig-ss_x-road_v8_security_server_upgrade_guide.md#post-upgrade-dataspace) in the Security Server Upgrade Guide. They apply to a new installation too.
 
 ### 2.7 Post-Installation Checks
 

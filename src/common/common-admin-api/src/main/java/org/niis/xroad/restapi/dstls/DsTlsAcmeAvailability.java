@@ -32,10 +32,12 @@ import java.util.List;
  * Whether the DataSpace TLS certificate can currently be ordered via ACME, and if so, from which designated
  * certification authorities and under which public hostname.
  *
- * @param available     whether at least one designated DS TLS certification authority carries an ACME server and
- *                       the public DataSpace hostname resolves
+ * @param available     whether at least one designated DS TLS certification authority carries an ACME server, the
+ *                       public DataSpace hostname resolves and the HTTP-01 challenge port is enabled
  * @param caNames       names of the ACME-capable designated DS TLS certification authorities an order may name
  * @param publicHostname this server's public DataSpace-facing hostname, or {@code null} when it cannot be resolved
+ * @param requiredHostnames canonical host names the DS TLS certificate must cover; empty when none can be determined
  */
-public record DsTlsAcmeAvailability(boolean available, List<String> caNames, String publicHostname) {
+public record DsTlsAcmeAvailability(boolean available, List<String> caNames, String publicHostname,
+                                    List<String> requiredHostnames) {
 }

@@ -25,10 +25,12 @@
  */
 package org.niis.xroad.common.acme.spring.connectortls;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.niis.xroad.common.acme.config.AcmeChallengeProperties;
 import org.niis.xroad.common.exception.BadRequestException;
 import org.niis.xroad.globalconf.model.ApprovedConnectorTlsCAInfo;
 import org.niis.xroad.restapi.dstls.DsTlsAcmeAvailability;
@@ -38,6 +40,7 @@ import java.security.KeyPair;
 import java.security.KeyPairGenerator;
 import java.security.cert.X509Certificate;
 import java.time.Instant;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 
@@ -45,6 +48,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -60,9 +64,16 @@ class ConnectorTlsAcmeOrderProviderTest {
     private ConnectorTlsAcmeHostContext hostContext;
     @Mock
     private ConnectorTlsAcmeService connectorTlsAcmeService;
+    @Mock
+    private AcmeChallengeProperties acmeChallengeProperties;
+
+    @BeforeEach
+    void enableAcmeChallengePort() {
+        lenient().when(acmeChallengeProperties.isAcmeChallengePortEnabled()).thenReturn(true);
+    }
 
     private ConnectorTlsAcmeOrderProvider provider() {
-        return new ConnectorTlsAcmeOrderProvider(hostContext, connectorTlsAcmeService);
+        return new ConnectorTlsAcmeOrderProvider(hostContext, connectorTlsAcmeService, acmeChallengeProperties);
     }
 
     @Test
@@ -109,6 +120,55 @@ class ConnectorTlsAcmeOrderProviderTest {
 
         assertThat(availability.available()).isTrue();
         assertThat(availability.caNames()).containsExactly("Test CA");
+    }
+
+    @Test
+    void availabilityShouldBeFalseWhenTheAcmeChallengePortIsDisabled() {
+        when(hostContext.getConnectorTlsCertificationAuthorities()).thenReturn(List.of(acmeCa("Test CA")));
+        when(hostContext.getPublicHostname()).thenReturn(HOSTNAME);
+        when(acmeChallengeProperties.isAcmeChallengePortEnabled()).thenReturn(false);
+
+        DsTlsAcmeAvailability availability = provider().getAvailability();
+
+        assertThat(availability.available()).isFalse();
+        assertThat(availability.caNames()).containsExactly("Test CA");
+        assertThat(availability.publicHostname()).isEqualTo(HOSTNAME);
+    }
+
+    @Test
+    void availabilityShouldReportTheRequiredHostnamesOfTheHostContext() {
+        when(hostContext.getConnectorTlsCertificationAuthorities()).thenReturn(List.of(acmeCa("Test CA")));
+        when(hostContext.getPublicHostname()).thenReturn(HOSTNAME);
+        when(hostContext.getRequiredHostnames()).thenReturn(new LinkedHashSet<>(List.of("ss.example.org", "ih.example.org")));
+
+        assertThat(provider().getAvailability().requiredHostnames()).containsExactly("ss.example.org", "ih.example.org");
+    }
+
+    @Test
+    void availabilityShouldFallBackToTheCanonicalPublicHostnameWhenTheHostContextRequiresNoNames() {
+        when(hostContext.getConnectorTlsCertificationAuthorities()).thenReturn(List.of(acmeCa("Test CA")));
+        when(hostContext.getPublicHostname()).thenReturn("SS.Example.org.");
+        when(hostContext.getRequiredHostnames()).thenReturn(Set.of());
+
+        assertThat(provider().getAvailability().requiredHostnames()).containsExactly("ss.example.org");
+    }
+
+    @Test
+    void availabilityShouldReportNoRequiredHostnamesWhenTheHostnameDoesNotResolve() {
+        when(hostContext.getConnectorTlsCertificationAuthorities()).thenReturn(List.of(acmeCa("Test CA")));
+        when(hostContext.getPublicHostname()).thenReturn(null);
+        when(hostContext.getRequiredHostnames()).thenReturn(Set.of());
+
+        assertThat(provider().getAvailability().requiredHostnames()).isEmpty();
+    }
+
+    @Test
+    void availabilityShouldReportNoRequiredHostnamesWhenTheHostContextThrows() {
+        when(hostContext.getConnectorTlsCertificationAuthorities()).thenReturn(List.of(acmeCa("Test CA")));
+        when(hostContext.getPublicHostname()).thenReturn(HOSTNAME);
+        when(hostContext.getRequiredHostnames()).thenThrow(new IllegalArgumentException("malformed"));
+
+        assertThat(provider().getAvailability().requiredHostnames()).isEmpty();
     }
 
     @Test

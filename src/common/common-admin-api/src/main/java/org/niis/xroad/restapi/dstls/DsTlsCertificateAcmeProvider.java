@@ -48,7 +48,7 @@ public interface DsTlsCertificateAcmeProvider {
 
     /**
      * @return whether ACME ordering is currently available, and if so, from which designated certification
-     *     authorities and under which public hostname
+     *     authorities, under which public hostname and for which required host names
      */
     DsTlsAcmeAvailability getAvailability();
 

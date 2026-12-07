@@ -567,6 +567,8 @@ components:
       required:
         - enrollment_method
         - acme_available
+        - required_hostnames
+        - uncovered_hostnames
       properties:
         enrollment_method:
           type: string
@@ -590,7 +592,21 @@ components:
           type: boolean
           readOnly: true
           description: whether ACME ordering is currently available for the DataSpace TLS certificate — at
-            least one designated certification authority carries an ACME server and the public hostname resolves
+            least one designated certification authority carries an ACME server, the public hostname resolves
+            and the HTTP-01 challenge port is enabled
+        required_hostnames:
+          type: array
+          readOnly: true
+          items:
+            type: string
+          description: the host names the DataSpace TLS certificate must cover; empty when none can be determined
+        uncovered_hostnames:
+          type: array
+          readOnly: true
+          items:
+            type: string
+          description: the required host names the stored certificate does not cover; empty when it covers all of
+            them or no certificate is stored
         acme_cas:
           type: array
           readOnly: true

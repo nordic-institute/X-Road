@@ -60,6 +60,7 @@ import java.util.zip.GZIPInputStream;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasItem;
+import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.notNullValue;
 import static org.hamcrest.Matchers.nullValue;
 import static org.niis.xroad.test.apitest.core.junit.Step.and;
@@ -201,7 +202,9 @@ class DsTlsCertificateLifecycleDestructiveTest extends SsSharedStackDestructiveT
                         .body("next_renewal_time", notNullValue())
                         .body("last_error", nullValue())
                         .body("acme_available", equalTo(true))
-                        .body("acme_cas.name", hasItem(caName)));
+                        .body("acme_cas.name", hasItem(caName))
+                        .body("required_hostnames", hasItem(subjectAltName))
+                        .body("uncovered_hostnames", not(hasItem(subjectAltName))));
     }
 
     @Test
@@ -255,6 +258,35 @@ class DsTlsCertificateLifecycleDestructiveTest extends SsSharedStackDestructiveT
                         .body("enrollment_method", equalTo("NONE"))
                         .body("next_renewal_time", nullValue())
                         .body("last_error", nullValue()));
+    }
+
+    @Test
+    @DisplayName("An uploaded certificate without the required host name is reported as not covering it")
+    @SneakyThrows
+    void uploadedCertificateMissingARequiredNameIsReportedAsUncovered(SsApiTestContainerSetup stack) {
+        var client = new DsTlsCertificateAdminClient(adminSession(stack));
+        var testCaMapping = stack.getContainerMapping(SsApiTestContainerSetup.TESTCA, Port.TEST_CA);
+        var testCaBaseUrl = "http://%s:%d/testca".formatted(testCaMapping.host(), testCaMapping.port());
+        // "ui" is the identity hub host the stack configures, so it is always one of the required names.
+        var requiredHostname = "ui";
+
+        given("a DS TLS key is generated", () ->
+                client.generateKey().statusCode(201));
+
+        var csrBytes = given("a CSR with no subject alternative name is generated", () ->
+                client.generateCsr("CN=ds-no-san.example.org"));
+
+        var signedCert = given("the CSR is signed by the test CA", () ->
+                signCsrAtTestCa(testCaBaseUrl, csrBytes));
+
+        when("the certificate is uploaded", () ->
+                client.uploadCertificate(signedCert).statusCode(200));
+
+        then("the enrollment status lists the required host name as uncovered", () ->
+                client.getEnrollmentStatus()
+                        .statusCode(200)
+                        .body("required_hostnames", hasItem(requiredHostname))
+                        .body("uncovered_hostnames", hasItem(requiredHostname)));
     }
 
     @Test

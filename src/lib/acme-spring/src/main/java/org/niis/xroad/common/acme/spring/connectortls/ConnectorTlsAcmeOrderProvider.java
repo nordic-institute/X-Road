@@ -25,7 +25,10 @@
  */
 package org.niis.xroad.common.acme.spring.connectortls;
 
+import ee.ria.xroad.common.util.CertUtils;
+
 import lombok.RequiredArgsConstructor;
+import org.niis.xroad.common.acme.config.AcmeChallengeProperties;
 import org.niis.xroad.common.exception.BadRequestException;
 import org.niis.xroad.globalconf.model.ApprovedConnectorTlsCAInfo;
 import org.niis.xroad.restapi.dstls.DsTlsAcmeAvailability;
@@ -56,12 +59,14 @@ class ConnectorTlsAcmeOrderProvider implements DsTlsCertificateAcmeProvider {
 
     private final ConnectorTlsAcmeHostContext hostContext;
     private final ConnectorTlsAcmeService connectorTlsAcmeService;
+    private final AcmeChallengeProperties acmeChallengeProperties;
 
     @Override
     public DsTlsAcmeAvailability getAvailability() {
         List<String> caNames = acmeCapableCas().stream().map(ApprovedConnectorTlsCAInfo::getName).toList();
         String hostname = resolvePublicHostnameOrNull();
-        return new DsTlsAcmeAvailability(!caNames.isEmpty() && hostname != null, caNames, hostname);
+        boolean available = !caNames.isEmpty() && hostname != null && acmeChallengeProperties.isAcmeChallengePortEnabled();
+        return new DsTlsAcmeAvailability(available, caNames, hostname, requiredHostnames(hostname));
     }
 
     @Override
@@ -90,6 +95,19 @@ class ConnectorTlsAcmeOrderProvider implements DsTlsCertificateAcmeProvider {
         return hostContext.getConnectorTlsCertificationAuthorities().stream()
                 .filter(ca -> isNotBlank(ca.getAcmeServerDirectoryUrl()))
                 .toList();
+    }
+
+    private List<String> requiredHostnames(String publicHostname) {
+        Set<String> required;
+        try {
+            required = hostContext.getRequiredHostnames();
+        } catch (Exception _) {
+            return List.of();
+        }
+        if (required.isEmpty() && publicHostname != null) {
+            return List.of(CertUtils.canonicalHostName(publicHostname));
+        }
+        return List.copyOf(required);
     }
 
     private String resolvePublicHostnameOrNull() {
