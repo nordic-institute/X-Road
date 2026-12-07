@@ -665,7 +665,7 @@ The installation enables the service `xroad-opmonitor` but does not start it. Th
 
 ## 3 Security Server Initial Configuration
 
-Refer to X-Road 7. Security Server Installation Guide for RHEL [IG-SS-RHEL](#Ref_IG-SS-RHEL), section "Security Server Initial Configuration".
+Refer to X-Road 7. Security Server Installation Guide for RHEL [IG-SS-RHEL](#Ref_IG-SS-RHEL), section "Security Server Initial Configuration". Configure backup encryption as described in section [13.4](ug-ss_x-road_6_security_server_user_guide.md#134-backup-encryption-configuration) of the Security Server User Guide \[[UG-SS](#Ref_UG-SS)\].
 
 ## 4 Installation Error handling
 
