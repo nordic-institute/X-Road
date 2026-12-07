@@ -39,6 +39,7 @@ import org.junit.Before;
 import org.junit.Test;
 import org.mockito.MockedStatic;
 import org.niis.xroad.common.CostType;
+import org.niis.xroad.common.acme.spring.scheduling.CertificateRenewalScheduler;
 import org.niis.xroad.common.core.exception.ErrorCode;
 import org.niis.xroad.common.core.exception.XrdRuntimeException;
 import org.niis.xroad.common.exception.ConflictException;
@@ -113,6 +114,7 @@ import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -150,6 +152,8 @@ public class GlobalConfCheckerTest extends AbstractFacadeMockingTestContext {
     private DataspaceDidAuthority dataspaceDidAuthority;
     @MockitoBean
     private DataspaceReIdentificationService reIdentificationService;
+    @MockitoBean(name = "connectorTlsAcmeCertificateRenewalScheduler")
+    private CertificateRenewalScheduler connectorTlsRenewalScheduler;
     @Autowired
     private PendingAddressChangeGlobalConfCheck pendingAddressChangeGlobalConfCheck;
     @Autowired
@@ -514,6 +518,42 @@ public class GlobalConfCheckerTest extends AbstractFacadeMockingTestContext {
 
     @Test
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    public void registeredWithMatchingAddressStartsTheCertificateRenewalAfterTheReIdentification() {
+        when(globalConfProvider.getSecurityServerAddress(SS_ID)).thenReturn(NEW_ADDRESS);
+        when(reIdentificationService.reIdentify()).thenReturn(3);
+        pendingAddressChangeRepository.save(NEW_ADDRESS, clock.instant());
+
+        globalConfChecker.checkGlobalConf();
+
+        var order = inOrder(reIdentificationService, connectorTlsRenewalScheduler);
+        order.verify(reIdentificationService).reIdentify();
+        order.verify(connectorTlsRenewalScheduler).runNow();
+    }
+
+    @Test
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    public void certificateRenewalIsNotStartedWhileTheRequestedAddressIsNotRegistered() {
+        when(globalConfProvider.getSecurityServerAddress(SS_ID)).thenReturn("old.example.org");
+        pendingAddressChangeRepository.save(NEW_ADDRESS, clock.instant());
+
+        globalConfChecker.checkGlobalConf();
+
+        verify(connectorTlsRenewalScheduler, never()).runNow();
+    }
+
+    @Test
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    public void certificateRenewalIsNotStartedWhenTheRequestExpired() {
+        when(globalConfProvider.getSecurityServerAddress(SS_ID)).thenReturn("old.example.org");
+        pendingAddressChangeRepository.save(NEW_ADDRESS, requestedAgo(EXPIRY.plusSeconds(1)));
+
+        globalConfChecker.checkGlobalConf();
+
+        verify(connectorTlsRenewalScheduler, never()).runNow();
+    }
+
+    @Test
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public void registeredWithMatchingAddressAfterTheExpiryStillReIdentifies() {
         when(globalConfProvider.getSecurityServerAddress(SS_ID)).thenReturn(NEW_ADDRESS);
         pendingAddressChangeRepository.save(NEW_ADDRESS, requestedAgo(EXPIRY.plusSeconds(1)));
@@ -625,6 +665,7 @@ public class GlobalConfCheckerTest extends AbstractFacadeMockingTestContext {
         globalConfChecker.checkGlobalConf();
 
         verify(reIdentificationService, times(1)).reIdentify();
+        verify(connectorTlsRenewalScheduler).runNow();
         assertFalse(pendingAddress().isPresent());
         verifySyncRan();
     }
@@ -645,6 +686,7 @@ public class GlobalConfCheckerTest extends AbstractFacadeMockingTestContext {
         globalConfChecker.checkGlobalConf();
 
         verify(reIdentificationService, times(1)).reIdentify();
+        verify(connectorTlsRenewalScheduler, times(1)).runNow();
     }
 
     @Test

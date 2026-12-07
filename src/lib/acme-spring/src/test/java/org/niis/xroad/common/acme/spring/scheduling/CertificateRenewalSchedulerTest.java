@@ -39,12 +39,19 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -129,6 +136,138 @@ class CertificateRenewalSchedulerTest {
         assertThat(lastScheduledDelay()).isEqualTo(Duration.ofSeconds(RENEWAL_INTERVAL));
     }
 
+    @Test
+    void repeatedFailuresBackOffFromTheRetryDelayUpToTheRenewalInterval() {
+        when(acmeConfig.getAcmeRenewalRetryDelay()).thenReturn(60);
+        when(acmeConfig.getAcmeRenewalInterval()).thenReturn(300);
+        var scheduler = schedulerWithInjectedClock(true);
+        onEveryRun(scheduler, scheduler::failure);
+        scheduler.init();
+
+        var delays = new ArrayList<Long>();
+        for (int i = 0; i < 5; i++) {
+            runLastScheduledJob();
+            delays.add(lastScheduledDelay().toSeconds());
+        }
+
+        assertThat(delays).containsExactly(60L, 120L, 240L, 300L, 300L);
+    }
+
+    @Test
+    void repeatedFailuresKeepTheFixedRetryDelayByDefault() {
+        when(acmeConfig.getAcmeRenewalRetryDelay()).thenReturn(60);
+        when(acmeConfig.getAcmeRenewalInterval()).thenReturn(300);
+        var scheduler = schedulerWithInjectedClock();
+        onEveryRun(scheduler, scheduler::failure);
+        scheduler.init();
+
+        var delays = new ArrayList<Long>();
+        for (int i = 0; i < 5; i++) {
+            runLastScheduledJob();
+            delays.add(lastScheduledDelay().toSeconds());
+        }
+
+        assertThat(delays).containsExactly(60L, 60L, 60L, 60L, 60L);
+    }
+
+    @Test
+    void aSuccessResetsTheBackoffToTheRetryDelay() {
+        when(acmeConfig.getAcmeRenewalRetryDelay()).thenReturn(60);
+        when(acmeConfig.getAcmeRenewalInterval()).thenReturn(3600);
+        var scheduler = schedulerWithInjectedClock(true);
+        var outcomes = new ArrayDeque<Runnable>(List.of(scheduler::failure, scheduler::failure, scheduler::success,
+                scheduler::failure));
+        onEveryRun(scheduler, () -> outcomes.poll().run());
+        scheduler.init();
+
+        var delays = new ArrayList<Long>();
+        for (int i = 0; i < 4; i++) {
+            runLastScheduledJob();
+            delays.add(lastScheduledDelay().toSeconds());
+        }
+
+        assertThat(delays).containsExactly(60L, 120L, 3600L, 60L);
+    }
+
+    @Test
+    void runNowOutsideACycleSchedulesACycleAtOnce() {
+        var scheduler = schedulerWithInjectedClock();
+        scheduler.init();
+
+        scheduler.runNow();
+
+        assertThat(lastScheduledDelay()).isEqualTo(Duration.ZERO);
+    }
+
+    @Test
+    void runNowTwiceOutsideACycleCancelsTheEarlierPendingCycle() {
+        var scheduler = schedulerWithInjectedClock();
+        var scheduled = new ArrayList<ScheduledFuture<?>>();
+        doAnswer(_ -> {
+            ScheduledFuture<?> future = mock(ScheduledFuture.class);
+            scheduled.add(future);
+            return future;
+        }).when(injectedTaskScheduler).schedule(any(Runnable.class), any(Instant.class));
+        scheduler.init();
+
+        scheduler.runNow();
+        scheduler.runNow();
+
+        verify(scheduled.get(0)).cancel(false);
+        verify(scheduled.get(1)).cancel(false);
+        verify(scheduled.get(2), never()).cancel(false);
+    }
+
+    @Test
+    void runNowDuringACycleGivesExactlyOneExtraCycleAfterIt() {
+        when(acmeConfig.getAcmeRenewalInterval()).thenReturn(RENEWAL_INTERVAL);
+        var scheduler = schedulerWithInjectedClock();
+        onFirstRun(scheduler, () -> {
+            scheduler.runNow();
+            scheduler.runNow();
+        });
+        scheduler.init();
+
+        runLastScheduledJob();
+
+        assertThat(lastScheduledDelay()).isEqualTo(Duration.ZERO);
+        verify(acmeRenewalWorker, times(1)).execute(scheduler);
+
+        runLastScheduledJob();
+
+        verify(acmeRenewalWorker, times(2)).execute(scheduler);
+        assertThat(lastScheduledDelay()).isEqualTo(Duration.ofSeconds(RENEWAL_INTERVAL));
+    }
+
+    @Test
+    void aJobFiringDuringACycleDoesNotRunTheWorkerInParallel() {
+        var scheduler = schedulerWithInjectedClock();
+        var jobs = new ArrayList<Runnable>();
+        doAnswer(invocation -> {
+            jobs.add(invocation.getArgument(0));
+            return null;
+        }).when(injectedTaskScheduler).schedule(any(Runnable.class), any(Instant.class));
+        var nestedRuns = new AtomicInteger();
+        onFirstRun(scheduler, () -> {
+            jobs.getFirst().run();
+            nestedRuns.incrementAndGet();
+        });
+        scheduler.init();
+
+        jobs.getFirst().run();
+
+        assertThat(nestedRuns).hasValue(1);
+        verify(acmeRenewalWorker, times(1)).execute(scheduler);
+        assertThat(lastScheduledDelay()).isEqualTo(Duration.ZERO);
+    }
+
+    private void onEveryRun(CertificateRenewalScheduler scheduler, Runnable action) {
+        doAnswer(_ -> {
+            action.run();
+            return null;
+        }).when(acmeRenewalWorker).execute(scheduler);
+    }
+
     private void onFirstRun(CertificateRenewalScheduler scheduler, Runnable action) {
         doAnswer(_ -> {
             action.run();
@@ -147,6 +286,11 @@ class CertificateRenewalSchedulerTest {
     private CertificateRenewalScheduler schedulerWithInjectedClock() {
         when(injectedTaskScheduler.getClock()).thenReturn(Clock.fixed(NOW, ZoneOffset.UTC));
         return new CertificateRenewalScheduler(acmeRenewalWorker, acmeConfig, injectedTaskScheduler);
+    }
+
+    private CertificateRenewalScheduler schedulerWithInjectedClock(boolean backoffEnabled) {
+        when(injectedTaskScheduler.getClock()).thenReturn(Clock.fixed(NOW, ZoneOffset.UTC));
+        return new CertificateRenewalScheduler(acmeRenewalWorker, acmeConfig, injectedTaskScheduler, backoffEnabled);
     }
 
     private void runLastScheduledJob() {

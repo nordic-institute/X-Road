@@ -31,6 +31,7 @@ import ee.ria.xroad.common.identifier.SecurityServerId;
 import lombok.AccessLevel;
 import lombok.Setter;
 import lombok.extern.slf4j.Slf4j;
+import org.niis.xroad.common.acme.spring.scheduling.CertificateRenewalScheduler;
 import org.niis.xroad.common.exception.ConflictException;
 import org.niis.xroad.securityserver.restapi.config.AdminServiceProperties;
 import org.niis.xroad.securityserver.restapi.exceptions.ErrorMessage;
@@ -39,6 +40,8 @@ import org.niis.xroad.securityserver.restapi.service.DataspaceReIdentificationSe
 import org.niis.xroad.securityserver.restapi.service.PendingAddressChangeAction;
 import org.niis.xroad.securityserver.restapi.service.PendingAddressChangeCheck;
 import org.niis.xroad.serverconf.impl.ownserver.OwnSecurityServerResolver;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
@@ -50,9 +53,10 @@ import java.time.Duration;
 
 /**
  * Step of the globalconf check that acts on the pending address change. When the reloaded globalconf shows the
- * requested address it drops the request and then re-identifies the participants of this Security Server; when the
- * request has waited longer than the configured expiry it drops the request. {@link PendingAddressChangeCheck}
- * decides.
+ * requested address it drops the request, re-identifies the participants of this Security Server and starts a
+ * renewal cycle of the connector TLS certificate at once, so the certificate is reissued for the new address
+ * without waiting for the next scheduled cycle. When the request has waited longer than the configured expiry it
+ * drops the request. {@link PendingAddressChangeCheck} decides.
  *
  * <p>Runs after the transaction of the globalconf check has ended, which skips secondary nodes and backup
  * restores. The request is read and dropped in one transaction that commits before the re-identification starts in
@@ -68,6 +72,7 @@ public class PendingAddressChangeGlobalConfCheck {
     private final DataspaceReIdentificationService reIdentificationService;
     private final OwnSecurityServerResolver ownSecurityServerResolver;
     private final AdminServiceProperties adminServiceProperties;
+    private final ObjectProvider<CertificateRenewalScheduler> connectorTlsRenewalScheduler;
     private final TransactionTemplate newTransaction;
 
     @Setter(AccessLevel.PACKAGE)
@@ -76,11 +81,14 @@ public class PendingAddressChangeGlobalConfCheck {
     public PendingAddressChangeGlobalConfCheck(PendingAddressChangeRepository pendingAddressChangeRepository,
             DataspaceReIdentificationService reIdentificationService,
             OwnSecurityServerResolver ownSecurityServerResolver, AdminServiceProperties adminServiceProperties,
+            @Qualifier("connectorTlsAcmeCertificateRenewalScheduler")
+            ObjectProvider<CertificateRenewalScheduler> connectorTlsRenewalScheduler,
             PlatformTransactionManager transactionManager) {
         this.pendingAddressChangeRepository = pendingAddressChangeRepository;
         this.reIdentificationService = reIdentificationService;
         this.ownSecurityServerResolver = ownSecurityServerResolver;
         this.adminServiceProperties = adminServiceProperties;
+        this.connectorTlsRenewalScheduler = connectorTlsRenewalScheduler;
         this.newTransaction = new TransactionTemplate(transactionManager,
                 new DefaultTransactionDefinition(TransactionDefinition.PROPAGATION_REQUIRES_NEW));
     }
@@ -95,6 +103,7 @@ public class PendingAddressChangeGlobalConfCheck {
             var action = newTransaction.execute(_ -> readAndApply(securityServerId));
             if (action == PendingAddressChangeAction.RE_IDENTIFY) {
                 reIdentify();
+                connectorTlsRenewalScheduler.ifAvailable(CertificateRenewalScheduler::runNow);
             }
         } catch (Exception e) {
             log.error("Address change: globalconf check failed, the next check retries", e);

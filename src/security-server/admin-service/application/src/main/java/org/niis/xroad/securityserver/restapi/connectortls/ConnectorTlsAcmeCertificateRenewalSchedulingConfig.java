@@ -62,7 +62,7 @@ public class ConnectorTlsAcmeCertificateRenewalSchedulingConfig {
             DataspaceReadinessPredicates dataspaceReadinessPredicates,
             AcmeSchedulingProperties acmeConfig) {
         var worker = new DataspaceReadinessRenewalWorker(dataspaceReadinessPredicates, connectorTlsAcmeCertificateRenewalWorker);
-        var scheduler = CertificateRenewalScheduler.withDedicatedScheduler(worker, acmeConfig, "acme-renewal-ds-tls-");
+        var scheduler = CertificateRenewalScheduler.withDedicatedScheduler(worker, acmeConfig, "acme-renewal-ds-tls-", true);
         scheduler.init();
         return scheduler;
     }
