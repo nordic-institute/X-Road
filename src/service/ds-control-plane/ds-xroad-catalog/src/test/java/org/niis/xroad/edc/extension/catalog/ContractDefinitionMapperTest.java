@@ -78,12 +78,12 @@ class ContractDefinitionMapperTest {
     }
 
     @Test
-    void assetsSelectorContainsCriterionWithEdcNamespaceId() {
+    void assetsSelectorContainsCriterionWithPlainId() {
         var result = ContractDefinitionMapper.toContractDefinition(SERVICE_1, SUBJECT_CLIENT, PARTICIPANT_CTX);
 
         assertThat(result.getAssetsSelector()).hasSize(1);
         var criterion = result.getAssetsSelector().getFirst();
-        assertThat(criterion.getOperandLeft()).isEqualTo("https://w3id.org/edc/v0.0.1/ns/id");
+        assertThat(criterion.getOperandLeft()).isEqualTo("id");
         assertThat(criterion.getOperator()).isEqualTo("=");
         assertThat(criterion.getOperandRight()).isEqualTo("DEV:GOV:1234:SubSys:svc1:v1");
     }

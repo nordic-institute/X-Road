@@ -31,15 +31,19 @@ import jakarta.annotation.Nonnull;
 import okhttp3.Request;
 import org.eclipse.edc.http.spi.EdcHttpClient;
 import org.eclipse.edc.iam.did.spi.document.DidDocument;
+import org.eclipse.edc.iam.did.spi.document.Service;
+import org.eclipse.edc.iam.did.web.resolution.WebDidResolver;
 import org.eclipse.edc.spi.result.Result;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.ObjectMapper;
 
+import java.util.Objects;
 import java.util.function.UnaryOperator;
 
 /**
  * DID documents, downloaded from their did:web URL and stored as received. A document is read the way
- * the stock resolver reads a response.
+ * the stock resolver reads a response: at most {@link WebDidResolver#DEFAULT_MAX_RESPONSE_BYTES} of body, an
+ * {@code id} equal to the requested DID, and no two service entries with the same id.
  */
 public class DidDocumentFetcher implements IssuerDataFetcher<DidDocument> {
 
@@ -63,7 +67,7 @@ public class DidDocumentFetcher implements IssuerDataFetcher<DidDocument> {
     public Result<Download> download(String did) {
         try {
             var request = new Request.Builder().url(didUrlResolver.apply(did)).get().build();
-            return download.get(request, "the DID document of " + did);
+            return download.get(request, "the DID document of " + did, WebDidResolver.DEFAULT_MAX_RESPONSE_BYTES);
         } catch (IllegalArgumentException e) {
             return Result.failure("Invalid DID key: " + e.getMessage());
         }
@@ -72,10 +76,27 @@ public class DidDocumentFetcher implements IssuerDataFetcher<DidDocument> {
     @Override
     @Nonnull
     public Result<DidDocument> parse(String did, String payload) {
+        DidDocument document;
         try {
-            return Result.success(mapper.readValue(payload, DidDocument.class));
+            document = mapper.readValue(payload, DidDocument.class);
         } catch (JacksonException e) {
             return Result.failure("DID document of %s is malformed: %s".formatted(did, e.getOriginalMessage()));
         }
+        if (!did.equals(document.getId())) {
+            return Result.failure("DID document id '%s' does not match the requested DID %s".formatted(document.getId(), did));
+        }
+        if (hasDuplicateServiceIds(did, document)) {
+            return Result.failure("DID document of %s contains multiple service entries with the same id".formatted(did));
+        }
+        return Result.success(document);
+    }
+
+    private static boolean hasDuplicateServiceIds(String did, DidDocument document) {
+        var serviceIds = document.getService().stream()
+                .map(Service::getId)
+                .filter(Objects::nonNull)
+                .map(id -> id.startsWith(did) ? id : did + id)
+                .toList();
+        return serviceIds.stream().distinct().count() != serviceIds.size();
     }
 }
