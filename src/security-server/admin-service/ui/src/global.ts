@@ -196,6 +196,7 @@ export enum Permissions {
   DOWNLOAD_DIAGNOSTICS_REPORT = 'DOWNLOAD_DIAGNOSTICS_REPORT', // diagnostics > download diagnostics report
   TOGGLE_MAINTENANCE_MODE = 'TOGGLE_MAINTENANCE_MODE', // diagnostics > enable / disable maintenance mode button
   SEND_TEST_MAIL = 'SEND_TEST_MAIL', // diagnostics > send test mail button
+  DIAGNOSTICS_CONNECTION_TEST = 'DIAGNOSTICS_CONNECTION_TEST', // diagnostics > connection > Security Server and management service test cards
 }
 
 export enum UsageTypes {

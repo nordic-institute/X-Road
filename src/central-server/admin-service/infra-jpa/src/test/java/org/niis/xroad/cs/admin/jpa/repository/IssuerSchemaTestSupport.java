@@ -23,7 +23,7 @@
  * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
  * THE SOFTWARE.
  */
-package org.niis.xroad.cs.admin.core.dataspace;
+package org.niis.xroad.cs.admin.jpa.repository;
 
 import liquibase.Scope;
 import liquibase.changelog.ChangeLogParameters;
@@ -32,8 +32,8 @@ import liquibase.resource.ClassLoaderResourceAccessor;
 import lombok.experimental.UtilityClass;
 
 /**
- * Applies the Issuer Service database changelog to a test schema, shared by the admin-service {@code core} and
- * {@code infra-jpa} integration tests that each migrate a real {@code ds-issuer-service} schema.
+ * Applies the Issuer Service database changelog to a test schema, for integration tests that migrate a
+ * real {@code ds-issuer-service} schema.
  */
 @UtilityClass
 public class IssuerSchemaTestSupport {
