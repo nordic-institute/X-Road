@@ -112,7 +112,7 @@ check_requirements_rhel() {
   if command -v java >/dev/null 2>&1; then
     local java_version
     java_version=$(java -version 2>&1 | head -n 1)
-    if [[ "$java_version" == *"\"25."* ]]; then
+    if [[ "$java_version" == *"\"25\""* || "$java_version" == *"\"25."* ]]; then
       log_info "Java 25 is the default version."
     else
       log_die "Java 25 is NOT the default version (Found: $java_version). Please use 'alternatives --config java' to set it."
