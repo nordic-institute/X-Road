@@ -256,7 +256,11 @@ public final class CertUtils {
         }
     }
 
-    private static String canonicalHostName(String name) {
+    /**
+     * @param name host name
+     * @return {@code name} in canonical form: lower case, no trailing dot
+     */
+    public static String canonicalHostName(String name) {
         return StringUtils.removeEnd(name.toLowerCase(Locale.ROOT), ".");
     }
 

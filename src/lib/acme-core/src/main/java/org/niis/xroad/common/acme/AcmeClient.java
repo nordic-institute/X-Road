@@ -27,6 +27,7 @@
 package org.niis.xroad.common.acme;
 
 import ee.ria.xroad.common.util.AtomicSave;
+import ee.ria.xroad.common.util.CertUtils;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -63,13 +64,17 @@ import java.security.KeyPair;
 import java.security.KeyPairGenerator;
 import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
+import java.security.cert.CertificateParsingException;
 import java.security.cert.X509Certificate;
 import java.time.Instant;
 import java.time.Period;
 import java.time.temporal.ChronoUnit;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Supplier;
+import java.util.stream.Collectors;
 
 /**
  * The acme4j machinery behind ACME certificate enrollment and renewal: account/session handling, order placement,
@@ -96,9 +101,16 @@ public final class AcmeClient {
 
     public List<X509Certificate> orderCertificate(String commonName, String subjectAltName, AcmeAccountContext account,
                                                   byte[] certRequest) {
+        return orderCertificate(List.of(subjectAltName != null ? subjectAltName : commonName), account, certRequest);
+    }
+
+    /**
+     * Orders one certificate for all {@code names}: every name is authorized first, then the order is finalized once.
+     */
+    public List<X509Certificate> orderCertificate(Collection<String> names, AcmeAccountContext account, byte[] certRequest) {
         KeyPair keyPair = getAccountKeyPair(account);
         Account acmeAccount = startSession(account, keyPair);
-        Order order = createOrder(commonName, subjectAltName, acmeAccount);
+        Order order = createOrder(names, acmeAccount);
         doAuthorizationAndFinalizeOrder(account.certificateProfileId(), certRequest, order);
 
         Certificate cert = getCertificate(order);
@@ -238,11 +250,11 @@ public final class AcmeClient {
         }
     }
 
-    private Order createOrder(String commonName, String subjectAltName, Account account) {
+    private Order createOrder(Collection<String> names, Account account) {
         try {
             log.debug("Creating new order");
             return account.newOrder()
-                    .domains(subjectAltName != null ? subjectAltName : commonName)
+                    .domains(names)
                     .notAfter(Instant.now().plus(Period.ofDays(ORDER_NOT_AFTER_DAYS)))
                     .create();
         } catch (AcmeException e) {
@@ -254,12 +266,13 @@ public final class AcmeClient {
         log.debug("Starting authorization");
         for (Authorization auth : order.getAuthorizations()) {
             if (auth.getStatus() == Status.PENDING) {
-                authorizeAndFinalizeOrder(certificateProfileId, auth, certRequest, order);
+                authorize(auth);
             }
         }
+        finalizeOrder(certificateProfileId, order, certRequest);
     }
 
-    private void authorizeAndFinalizeOrder(String certificateProfileId, Authorization auth, byte[] certRequest, Order order) {
+    private void authorize(Authorization auth) {
         Http01Challenge httpChallenge = auth.findChallenge(Http01Challenge.class)
                 .orElseThrow(() -> new AcmeServiceException(AcmeDeviationMessage.HTTP_CHALLENGE_MISSING.build()));
         String token = httpChallenge.getToken();
@@ -271,7 +284,6 @@ public final class AcmeClient {
         triggerChallenge(httpChallenge);
         waitForTheChallengeToBeCompleted(httpChallenge);
         deleteChallengeFile(acmeChallenge);
-        finalizeOrder(certificateProfileId, order, certRequest);
     }
 
     private void writeChallengeFile(Path acmeChallenge, String content) {
@@ -420,14 +432,42 @@ public final class AcmeClient {
 
     public List<X509Certificate> renew(AcmeAccountContext account, String subjectAltName,
                                        X509Certificate oldCertificate, byte[] newCsr) {
+        return placeRenewalOrder(account, List.of(subjectAltName), true, oldCertificate, newCsr);
+    }
+
+    /**
+     * Orders one certificate for all {@code names} in place of {@code oldCertificate}. The order refers to the old
+     * certificate through ARI {@code replaces} only when the names equal the old certificate's DNS subject
+     * alternative names; otherwise it is a fresh order.
+     */
+    public List<X509Certificate> renewCertificate(AcmeAccountContext account, Collection<String> names,
+                                                  X509Certificate oldCertificate, byte[] newCsr) {
+        return placeRenewalOrder(account, names, hasSameNames(oldCertificate, names), oldCertificate, newCsr);
+    }
+
+    private static boolean hasSameNames(X509Certificate certificate, Collection<String> names) {
+        try {
+            Set<String> certificateNames = CertUtils.getDnsSubjectAlternativeNames(certificate).stream()
+                    .map(CertUtils::canonicalHostName)
+                    .collect(Collectors.toSet());
+            return certificateNames.equals(names.stream().map(CertUtils::canonicalHostName).collect(Collectors.toSet()));
+        } catch (CertificateParsingException _) {
+            return false;
+        }
+    }
+
+    private List<X509Certificate> placeRenewalOrder(AcmeAccountContext account, Collection<String> names, boolean replaces,
+                                                    X509Certificate oldCertificate, byte[] newCsr) {
         Login login = getLogin(account);
         Order order;
         try {
-            order = login.newOrder()
-                    .domains(subjectAltName)
-                    .notAfter(Instant.now().plus(Period.ofDays(ORDER_NOT_AFTER_DAYS)))
-                    .replaces(oldCertificate)
-                    .create();
+            var orderBuilder = login.newOrder()
+                    .domains(names)
+                    .notAfter(Instant.now().plus(Period.ofDays(ORDER_NOT_AFTER_DAYS)));
+            if (replaces) {
+                orderBuilder.replaces(oldCertificate);
+            }
+            order = orderBuilder.create();
         } catch (AcmeException e) {
             throw new AcmeServiceException(e, AcmeDeviationMessage.ORDER_CREATION_FAILURE.build());
         }

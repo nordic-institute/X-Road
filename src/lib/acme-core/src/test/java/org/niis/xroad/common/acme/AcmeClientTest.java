@@ -27,8 +27,11 @@
 package org.niis.xroad.common.acme;
 
 import com.github.tomakehurst.wiremock.junit5.WireMockExtension;
+import com.github.tomakehurst.wiremock.verification.LoggedRequest;
 import org.bouncycastle.asn1.x500.X500Name;
 import org.bouncycastle.asn1.x509.Extension;
+import org.bouncycastle.asn1.x509.GeneralName;
+import org.bouncycastle.asn1.x509.GeneralNames;
 import org.bouncycastle.cert.jcajce.JcaX509CertificateConverter;
 import org.bouncycastle.cert.jcajce.JcaX509ExtensionUtils;
 import org.bouncycastle.cert.jcajce.JcaX509v3CertificateBuilder;
@@ -45,6 +48,7 @@ import org.niis.xroad.common.vault.AcmeAccountKey;
 import org.niis.xroad.common.vault.VaultClient;
 
 import java.math.BigInteger;
+import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.security.KeyPair;
@@ -52,12 +56,17 @@ import java.security.KeyPairGenerator;
 import java.security.cert.X509Certificate;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.Arrays;
 import java.util.Base64;
+import java.util.Comparator;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
 import static com.github.tomakehurst.wiremock.client.WireMock.get;
@@ -91,6 +100,9 @@ class AcmeClientTest {
     private static final String MEMBER_ID = "MEMBER1";
     private static final String DS_TLS_ALIAS = "dataspace-tls";
     private static final String CHALLENGE_TOKEN = "test-challenge-token";
+    private static final String FIRST_NAME = "ds.example.org";
+    private static final String SECOND_NAME = "credentials.example.org";
+    private static final Pattern JWS_PAYLOAD = Pattern.compile("\"payload\"\\s*:\\s*\"([^\"]*)\"");
 
     @RegisterExtension
     static WireMockExtension wm = WireMockExtension.newInstance()
@@ -343,6 +355,113 @@ class AcmeClientTest {
         assertThat(chain.getFirst().getEncoded()).isEqualTo(certificate.getEncoded());
     }
 
+    @Test
+    void multiNameOrderAuthorizesEveryNameThenFinalizesOnce() throws Exception {
+        stubDirectory(true);
+        stubNewAccount();
+        stubOrderLifecycleForNames(FIRST_NAME, SECOND_NAME);
+        AcmeAccountContext account = accountContext(DS_TLS_ALIAS, AcmeKeyPurpose.AUTHENTICATION, null, List.of());
+
+        List<X509Certificate> chain = acmeClient.orderCertificate(List.of(FIRST_NAME, SECOND_NAME), account,
+                "csr-bytes".getBytes(StandardCharsets.UTF_8));
+
+        assertThat(chain).hasSize(1);
+        wm.verify(1, postRequestedFor(urlEqualTo("/chall/1")));
+        wm.verify(1, postRequestedFor(urlEqualTo("/chall/2")));
+        wm.verify(1, postRequestedFor(urlEqualTo("/order/1/finalize")));
+        assertThat(requestedPaths().lastIndexOf("/chall/2")).isLessThan(requestedPaths().indexOf("/order/1/finalize"));
+        assertThat(lastOrderPayload()).contains(FIRST_NAME, SECOND_NAME);
+    }
+
+    @Test
+    void memberSingleNameOrderThenConnectorTwoNameOrderBothSucceedOnTheSameClient() throws Exception {
+        stubDirectory(true);
+        stubNewAccount();
+        stubOrderLifecycle();
+
+        List<X509Certificate> memberChain = acmeClient.orderCertificate("ss1.example.org", "ss1.example.org",
+                accountContext(MEMBER_ID, AcmeKeyPurpose.SIGNING, null, List.of()), "csr-bytes".getBytes(StandardCharsets.UTF_8));
+
+        stubOrderLifecycleForNames(FIRST_NAME, SECOND_NAME);
+        List<X509Certificate> connectorChain = acmeClient.orderCertificate(List.of(FIRST_NAME, SECOND_NAME),
+                accountContext(DS_TLS_ALIAS, AcmeKeyPurpose.AUTHENTICATION, null, List.of()),
+                "csr-bytes".getBytes(StandardCharsets.UTF_8));
+
+        assertThat(memberChain).hasSize(1);
+        assertThat(connectorChain).hasSize(1);
+        wm.verify(2, postRequestedFor(urlEqualTo("/order/1/finalize")));
+        wm.verify(1, postRequestedFor(urlEqualTo("/chall/2")));
+    }
+
+    @Test
+    void renewCertificateSendsReplacesWhenTheNameSetIsUnchanged() throws Exception {
+        stubDirectory(true);
+        stubNewAccount();
+        stubOrderLifecycleForNames(FIRST_NAME, SECOND_NAME);
+        X509Certificate current = selfSignedCertificateWithDnsNames(generateKeyPair(), FIRST_NAME, SECOND_NAME);
+
+        acmeClient.renewCertificate(accountContext(DS_TLS_ALIAS, AcmeKeyPurpose.AUTHENTICATION, null, List.of()),
+                List.of(SECOND_NAME.toUpperCase(Locale.ROOT) + ".", FIRST_NAME), current,
+                "csr-bytes".getBytes(StandardCharsets.UTF_8));
+
+        assertThat(lastOrderPayload()).contains("\"replaces\"");
+    }
+
+    @Test
+    void renewCertificateSendsNoReplacesWhenTheNameSetChanged() throws Exception {
+        stubDirectory(true);
+        stubNewAccount();
+        stubOrderLifecycleForNames(FIRST_NAME, SECOND_NAME);
+        X509Certificate current = selfSignedCertificateWithDnsNames(generateKeyPair(), FIRST_NAME);
+
+        acmeClient.renewCertificate(accountContext(DS_TLS_ALIAS, AcmeKeyPurpose.AUTHENTICATION, null, List.of()),
+                List.of(FIRST_NAME, SECOND_NAME), current, "csr-bytes".getBytes(StandardCharsets.UTF_8));
+
+        assertThat(lastOrderPayload()).doesNotContain("replaces").contains(FIRST_NAME, SECOND_NAME);
+    }
+
+    @Test
+    void replacesFollowsTheNameSetForConnectorRenewalsWhileMemberRenewalAlwaysSendsIt() throws Exception {
+        stubDirectory(true);
+        stubNewAccount();
+        stubOrderLifecycleForNames(FIRST_NAME, SECOND_NAME);
+        X509Certificate current = selfSignedCertificateWithDnsNames(generateKeyPair(), FIRST_NAME, SECOND_NAME);
+        byte[] csr = "csr-bytes".getBytes(StandardCharsets.UTF_8);
+        AcmeAccountContext memberAccount = accountContext(MEMBER_ID, AcmeKeyPurpose.SIGNING, null, List.of());
+        AcmeAccountContext connectorAccount = accountContext(DS_TLS_ALIAS, AcmeKeyPurpose.AUTHENTICATION, null, List.of());
+
+        acmeClient.renew(memberAccount, "other.example.org", current, csr);
+        acmeClient.renewCertificate(connectorAccount, List.of(FIRST_NAME, SECOND_NAME), current, csr);
+        acmeClient.renewCertificate(connectorAccount, List.of(FIRST_NAME), current, csr);
+
+        List<String> payloads = orderPayloads();
+        assertThat(payloads).hasSize(3);
+        assertThat(payloads.get(0)).contains("\"replaces\"");
+        assertThat(payloads.get(1)).contains("\"replaces\"");
+        assertThat(payloads.get(2)).doesNotContain("replaces");
+    }
+
+    private List<String> requestedPaths() {
+        return wm.getAllServeEvents().reversed().stream()
+                .map(event -> URI.create(event.getRequest().getUrl()).getPath())
+                .toList();
+    }
+
+    private List<String> orderPayloads() {
+        return wm.findAll(postRequestedFor(urlEqualTo("/new-order"))).stream()
+                .sorted(Comparator.comparing(LoggedRequest::getLoggedDate))
+                .map(request -> {
+                    Matcher matcher = JWS_PAYLOAD.matcher(request.getBodyAsString());
+                    assertThat(matcher.find()).isTrue();
+                    return new String(Base64.getUrlDecoder().decode(matcher.group(1)), StandardCharsets.UTF_8);
+                })
+                .toList();
+    }
+
+    private String lastOrderPayload() {
+        return orderPayloads().getLast();
+    }
+
     private void stubDirectory(boolean advertiseRenewalInfo) {
         String base = wm.getRuntimeInfo().getHttpBaseUrl();
         String renewalInfo = advertiseRenewalInfo ? ("\"renewalInfo\":\"" + base + "/renewal-info/\",") : "";
@@ -409,6 +528,50 @@ class AcmeClientTest {
                 .withBody(toPem(certificate))));
     }
 
+    private void stubOrderLifecycleForNames(String... names) {
+        String base = wm.getRuntimeInfo().getHttpBaseUrl();
+        StringBuilder identifiers = new StringBuilder();
+        StringBuilder authorizations = new StringBuilder();
+        for (int i = 0; i < names.length; i++) {
+            int index = i + 1;
+            String token = CHALLENGE_TOKEN + "-" + index;
+            identifiers.append(i > 0 ? "," : "").append("{\"type\":\"dns\",\"value\":\"").append(names[i]).append("\"}");
+            authorizations.append(i > 0 ? "," : "").append("\"").append(base).append("/authz/").append(index).append("\"");
+
+            wm.stubFor(post(urlEqualTo("/authz/" + index)).willReturn(okJson(
+                    "{\"status\":\"pending\",\"identifier\":{\"type\":\"dns\",\"value\":\"" + names[i] + "\"},"
+                            + "\"challenges\":[{\"type\":\"http-01\",\"url\":\"" + base + "/chall/" + index + "\",\"token\":\""
+                            + token + "\",\"status\":\"pending\"}]}"
+            ).withHeader("Replay-Nonce", "authz-nonce")));
+
+            wm.stubFor(post(urlEqualTo("/chall/" + index)).willReturn(okJson(
+                    "{\"type\":\"http-01\",\"url\":\"" + base + "/chall/" + index + "\",\"token\":\"" + token
+                            + "\",\"status\":\"valid\"}"
+            ).withHeader("Replay-Nonce", "chall-nonce")));
+        }
+
+        wm.stubFor(post(urlEqualTo("/new-order")).willReturn(aResponse()
+                .withStatus(201)
+                .withHeader("Content-Type", "application/json")
+                .withHeader("Location", base + "/order/1")
+                .withHeader("Replay-Nonce", "order-nonce")
+                .withBody("{\"status\":\"pending\",\"identifiers\":[" + identifiers + "],\"authorizations\":[" + authorizations
+                        + "],\"finalize\":\"" + base + "/order/1/finalize\"}")));
+
+        wm.stubFor(post(urlEqualTo("/order/1/finalize")).willReturn(okJson("{}")
+                .withHeader("Replay-Nonce", "finalize-nonce")));
+
+        wm.stubFor(post(urlEqualTo("/order/1")).willReturn(okJson(
+                "{\"status\":\"valid\",\"certificate\":\"" + base + "/cert/1\"}"
+        ).withHeader("Replay-Nonce", "order-fetch-nonce")));
+
+        wm.stubFor(post(urlEqualTo("/cert/1")).willReturn(aResponse()
+                .withStatus(200)
+                .withHeader("Content-Type", "application/pem-certificate-chain")
+                .withHeader("Replay-Nonce", "cert-nonce")
+                .withBody(toPemUnchecked(certificate))));
+    }
+
     private void stubRenewalInfo(Instant windowStart, Instant windowEnd) {
         wm.stubFor(get(urlPathMatching("/renewal-info/.*")).willReturn(okJson(
                 "{\"suggestedWindow\":{\"start\":\"" + windowStart + "\",\"end\":\"" + windowEnd + "\"}}"
@@ -463,6 +626,10 @@ class AcmeClientTest {
     }
 
     private static X509Certificate selfSignedCertificateWithAuthorityKeyIdentifier(KeyPair keyPair) throws Exception {
+        return selfSignedCertificateWithDnsNames(keyPair);
+    }
+
+    private static X509Certificate selfSignedCertificateWithDnsNames(KeyPair keyPair, String... dnsNames) throws Exception {
         Instant now = Instant.now();
         X500Name subject = new X500Name("CN=acme-client-test");
         JcaX509v3CertificateBuilder builder = new JcaX509v3CertificateBuilder(
@@ -475,8 +642,21 @@ class AcmeClientTest {
         JcaX509ExtensionUtils extensionUtils = new JcaX509ExtensionUtils();
         builder.addExtension(Extension.subjectKeyIdentifier, false, extensionUtils.createSubjectKeyIdentifier(keyPair.getPublic()));
         builder.addExtension(Extension.authorityKeyIdentifier, false, extensionUtils.createAuthorityKeyIdentifier(keyPair.getPublic()));
+        if (dnsNames.length > 0) {
+            builder.addExtension(Extension.subjectAlternativeName, false, new GeneralNames(Arrays.stream(dnsNames)
+                    .map(name -> new GeneralName(GeneralName.dNSName, name))
+                    .toArray(GeneralName[]::new)));
+        }
         ContentSigner signer = new JcaContentSignerBuilder("SHA256withRSA").build(keyPair.getPrivate());
         return new JcaX509CertificateConverter().getCertificate(builder.build(signer));
+    }
+
+    private static String toPemUnchecked(X509Certificate certificate) {
+        try {
+            return toPem(certificate);
+        } catch (Exception e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     private static String toPem(X509Certificate certificate) throws Exception {

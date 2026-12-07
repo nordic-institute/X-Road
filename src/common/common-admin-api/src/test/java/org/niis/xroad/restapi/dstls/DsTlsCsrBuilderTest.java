@@ -44,6 +44,7 @@ import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.security.KeyPair;
 import java.security.KeyPairGenerator;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -57,7 +58,7 @@ class DsTlsCsrBuilderTest {
         KeyPair keyPair = generateRsaKeyPair();
 
         PKCS10CertificationRequest csr = new PKCS10CertificationRequest(
-                DsTlsCsrBuilder.buildDer(keyPair.getPrivate(), keyPair.getPublic(), MULTI_ATTRIBUTE_DN, null));
+                DsTlsCsrBuilder.buildDer(keyPair.getPrivate(), keyPair.getPublic(), MULTI_ATTRIBUTE_DN, (String) null));
 
         assertThat(csr.getSubject()).isEqualTo(new X500Name(MULTI_ATTRIBUTE_DN));
         assertThat(csr.getAttributes(PKCSObjectIdentifiers.pkcs_9_at_extensionRequest)).isEmpty();
@@ -75,6 +76,21 @@ class DsTlsCsrBuilderTest {
         assertThat(sans.getNames()).hasSize(1);
         assertThat(sans.getNames()[0].getTagNo()).isEqualTo(GeneralName.dNSName);
         assertThat(sans.getNames()[0].getName().toString()).isEqualTo("ds.example.org");
+    }
+
+    @Test
+    void buildDerShouldCarryEveryGivenNameAsItsOwnDnsSan() throws Exception {
+        KeyPair keyPair = generateRsaKeyPair();
+
+        PKCS10CertificationRequest csr = new PKCS10CertificationRequest(
+                DsTlsCsrBuilder.buildDer(keyPair.getPrivate(), keyPair.getPublic(), "CN=ds.example.org",
+                        List.of("ds.example.org", "credentials.example.org")));
+
+        GeneralNames sans = extractSans(csr);
+        assertThat(sans.getNames()).hasSize(2);
+        assertThat(sans.getNames()).allSatisfy(name -> assertThat(name.getTagNo()).isEqualTo(GeneralName.dNSName));
+        assertThat(sans.getNames()).extracting(name -> name.getName().toString())
+                .containsExactlyInAnyOrder("ds.example.org", "credentials.example.org");
     }
 
     @Test
@@ -113,7 +129,7 @@ class DsTlsCsrBuilderTest {
     void buildPemShouldRejectAMalformedDistinguishedName() throws Exception {
         KeyPair keyPair = generateRsaKeyPair();
 
-        assertThatThrownBy(() -> DsTlsCsrBuilder.buildPem(keyPair.getPrivate(), keyPair.getPublic(), "not a dn", null))
+        assertThatThrownBy(() -> DsTlsCsrBuilder.buildPem(keyPair.getPrivate(), keyPair.getPublic(), "not a dn", (String) null))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 

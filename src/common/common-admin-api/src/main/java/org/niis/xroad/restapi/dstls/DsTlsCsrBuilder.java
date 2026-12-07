@@ -49,10 +49,12 @@ import java.io.OutputStreamWriter;
 import java.nio.charset.StandardCharsets;
 import java.security.PrivateKey;
 import java.security.PublicKey;
+import java.util.Collection;
+import java.util.List;
 
 /**
  * Builds the PKCS#10 CSR for a DataSpace TLS certificate: the entered distinguished name as the subject and,
- * when given, exactly one DNS Subject Alternative Name. Shared between the manual CSR download and an ACME
+ * when given, one DNS Subject Alternative Name per name. Shared between the manual CSR download and an ACME
  * order, so both paths produce identical CSR shapes for the same input.
  */
 @UtilityClass
@@ -64,7 +66,17 @@ public class DsTlsCsrBuilder {
      * @throws IllegalArgumentException if {@code distinguishedName} cannot be parsed as an X.500 name
      */
     public byte[] buildPem(PrivateKey privateKey, PublicKey publicKey, String distinguishedName, String subjectAltName) {
-        PKCS10CertificationRequest request = buildRequest(privateKey, publicKey, distinguishedName, subjectAltName);
+        return buildPem(privateKey, publicKey, distinguishedName, singleName(subjectAltName));
+    }
+
+    /**
+     * @param subjectAltNames DNS subject alternative names, or empty for a distinguished-name-only CSR
+     * @return a PEM-encoded PKCS#10 CSR
+     * @throws IllegalArgumentException if {@code distinguishedName} cannot be parsed as an X.500 name
+     */
+    public byte[] buildPem(PrivateKey privateKey, PublicKey publicKey, String distinguishedName,
+                           Collection<String> subjectAltNames) {
+        PKCS10CertificationRequest request = buildRequest(privateKey, publicKey, distinguishedName, subjectAltNames);
         try (ByteArrayOutputStream output = new ByteArrayOutputStream();
                 JcaPEMWriter pemWriter = new JcaPEMWriter(new OutputStreamWriter(output, StandardCharsets.UTF_8))) {
             pemWriter.writeObject(request);
@@ -81,22 +93,38 @@ public class DsTlsCsrBuilder {
      * @throws IllegalArgumentException if {@code distinguishedName} cannot be parsed as an X.500 name
      */
     public byte[] buildDer(PrivateKey privateKey, PublicKey publicKey, String distinguishedName, String subjectAltName) {
+        return buildDer(privateKey, publicKey, distinguishedName, singleName(subjectAltName));
+    }
+
+    /**
+     * @param subjectAltNames DNS subject alternative names, or empty for a distinguished-name-only CSR
+     * @return a DER-encoded PKCS#10 CSR
+     * @throws IllegalArgumentException if {@code distinguishedName} cannot be parsed as an X.500 name
+     */
+    public byte[] buildDer(PrivateKey privateKey, PublicKey publicKey, String distinguishedName,
+                           Collection<String> subjectAltNames) {
         try {
-            return buildRequest(privateKey, publicKey, distinguishedName, subjectAltName).getEncoded();
+            return buildRequest(privateKey, publicKey, distinguishedName, subjectAltNames).getEncoded();
         } catch (IOException e) {
             throw XrdRuntimeException.systemException(e);
         }
     }
 
+    private Collection<String> singleName(String subjectAltName) {
+        return subjectAltName != null ? List.of(subjectAltName) : List.of();
+    }
+
     private PKCS10CertificationRequest buildRequest(PrivateKey privateKey, PublicKey publicKey, String distinguishedName,
-                                                     String subjectAltName) {
+                                                     Collection<String> subjectAltNames) {
         X500Principal subject = new X500Principal(distinguishedName);
 
         try {
             var requestBuilder = new JcaPKCS10CertificationRequestBuilder(subject, publicKey);
-            if (subjectAltName != null) {
+            if (!subjectAltNames.isEmpty()) {
                 ExtensionsGenerator extensionsGenerator = new ExtensionsGenerator();
-                GeneralNames sans = new GeneralNames(new GeneralName(GeneralName.dNSName, subjectAltName));
+                GeneralNames sans = new GeneralNames(subjectAltNames.stream()
+                        .map(name -> new GeneralName(GeneralName.dNSName, name))
+                        .toArray(GeneralName[]::new));
                 extensionsGenerator.addExtension(Extension.subjectAlternativeName, false, sans);
                 requestBuilder.addAttribute(PKCSObjectIdentifiers.pkcs_9_at_extensionRequest, extensionsGenerator.generate());
             }

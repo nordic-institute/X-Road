@@ -39,6 +39,7 @@ import java.security.KeyPairGenerator;
 import java.security.cert.X509Certificate;
 import java.time.Instant;
 import java.util.List;
+import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -152,7 +153,7 @@ class ConnectorTlsAcmeOrderProviderTest {
         KeyPair keyPair = generateRsaKeyPair();
         X509Certificate issued = mock(X509Certificate.class);
         Instant nextRenewalTime = Instant.now().plusSeconds(3600);
-        when(connectorTlsAcmeService.enroll(eq(caInfo), eq("ds.example.org"), any())).thenReturn(List.of(issued));
+        when(connectorTlsAcmeService.enroll(eq(caInfo), eq(Set.of("ds.example.org")), any())).thenReturn(List.of(issued));
         when(connectorTlsAcmeService.getNextRenewalTime(caInfo, issued)).thenReturn(nextRenewalTime);
 
         DsTlsAcmeOrderResult result = provider().order("Test CA", "CN=ds.example.org", "ds.example.org",
@@ -170,7 +171,7 @@ class ConnectorTlsAcmeOrderProviderTest {
         KeyPair keyPair = generateRsaKeyPair();
         X509Certificate currentCertificate = mock(X509Certificate.class);
         X509Certificate issued = mock(X509Certificate.class);
-        when(connectorTlsAcmeService.renew(eq(caInfo), eq("ds.example.org"), eq(currentCertificate), any()))
+        when(connectorTlsAcmeService.renew(eq(caInfo), eq(Set.of("ds.example.org")), eq(currentCertificate), any()))
                 .thenReturn(List.of(issued));
         when(connectorTlsAcmeService.getNextRenewalTime(caInfo, issued)).thenReturn(Instant.now());
 
@@ -186,7 +187,7 @@ class ConnectorTlsAcmeOrderProviderTest {
         ApprovedConnectorTlsCAInfo caInfo = acmeCa("Test CA");
         when(hostContext.getConnectorTlsCertificationAuthorities()).thenReturn(List.of(caInfo));
         KeyPair keyPair = generateRsaKeyPair();
-        when(connectorTlsAcmeService.enroll(eq(caInfo), eq("ds.example.org"), any())).thenReturn(List.of());
+        when(connectorTlsAcmeService.enroll(eq(caInfo), eq(Set.of("ds.example.org")), any())).thenReturn(List.of());
 
         assertThatThrownBy(() -> provider().order("Test CA", "CN=ds.example.org", "ds.example.org",
                 keyPair.getPrivate(), keyPair.getPublic(), null))

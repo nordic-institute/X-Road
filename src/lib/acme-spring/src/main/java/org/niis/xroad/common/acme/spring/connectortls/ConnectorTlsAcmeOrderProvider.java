@@ -38,6 +38,7 @@ import java.security.PrivateKey;
 import java.security.PublicKey;
 import java.security.cert.X509Certificate;
 import java.util.List;
+import java.util.Set;
 
 import static org.apache.commons.lang3.StringUtils.isNotBlank;
 import static org.niis.xroad.common.core.exception.ErrorCode.DS_TLS_CA_NOT_FOUND;
@@ -73,9 +74,10 @@ class ConnectorTlsAcmeOrderProvider implements DsTlsCertificateAcmeProvider {
 
         byte[] certRequest = DsTlsCsrBuilder.buildDer(privateKey, publicKey, distinguishedName, subjectAltName);
 
+        Set<String> hostnames = Set.of(subjectAltName);
         List<X509Certificate> chain = currentCertificate == null
-                ? connectorTlsAcmeService.enroll(caInfo, subjectAltName, certRequest)
-                : connectorTlsAcmeService.renew(caInfo, subjectAltName, currentCertificate, certRequest);
+                ? connectorTlsAcmeService.enroll(caInfo, hostnames, certRequest)
+                : connectorTlsAcmeService.renew(caInfo, hostnames, currentCertificate, certRequest);
         if (chain == null || chain.isEmpty()) {
             throw new IllegalStateException("The ACME server returned no certificate");
         }

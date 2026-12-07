@@ -25,8 +25,10 @@
  */
 package org.niis.xroad.common.acme.spring.connectortls;
 
+import org.bouncycastle.asn1.pkcs.PKCSObjectIdentifiers;
 import org.bouncycastle.asn1.x500.X500Name;
 import org.bouncycastle.asn1.x509.Extension;
+import org.bouncycastle.asn1.x509.Extensions;
 import org.bouncycastle.asn1.x509.GeneralName;
 import org.bouncycastle.asn1.x509.GeneralNames;
 import org.bouncycastle.cert.jcajce.JcaX509CertificateConverter;
@@ -57,7 +59,9 @@ import java.security.PrivateKey;
 import java.security.cert.X509Certificate;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.Arrays;
 import java.util.Date;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 
@@ -223,14 +227,14 @@ class ConnectorTlsAcmeCertificateRenewalWorkerTest {
         when(connectorTlsAcmeService.getNextRenewalTime(eq(caInfo), eq(currentCertificate))).thenReturn(Instant.now().minusSeconds(1));
 
         X509Certificate newCert = selfSignedCertificate(generateRsaKeyPair(), "CN=" + HOSTNAME);
-        when(connectorTlsAcmeService.renew(eq(caInfo), eq(HOSTNAME), eq(currentCertificate), any())).thenReturn(List.of(newCert));
+        when(connectorTlsAcmeService.renew(eq(caInfo), eq(Set.of(HOSTNAME)), eq(currentCertificate), any())).thenReturn(List.of(newCert));
         Instant nextRenewal = Instant.now().plus(60, ChronoUnit.DAYS);
         when(connectorTlsAcmeService.getNextRenewalTime(eq(caInfo), eq(newCert))).thenReturn(nextRenewal);
 
         worker.execute(scheduler);
 
         ArgumentCaptor<byte[]> certRequestCaptor = ArgumentCaptor.forClass(byte[].class);
-        verify(connectorTlsAcmeService).renew(eq(caInfo), eq(HOSTNAME), eq(currentCertificate), certRequestCaptor.capture());
+        verify(connectorTlsAcmeService).renew(eq(caInfo), eq(Set.of(HOSTNAME)), eq(currentCertificate), certRequestCaptor.capture());
 
         PKCS10CertificationRequest csr = new PKCS10CertificationRequest(certRequestCaptor.getValue());
         X500Principal csrSubject = new X500Principal(csr.getSubject().getEncoded());
@@ -257,12 +261,12 @@ class ConnectorTlsAcmeCertificateRenewalWorkerTest {
         when(hostContext.getPublicHostname()).thenReturn(HOSTNAME);
 
         X509Certificate newCert = selfSignedCertificate(generateRsaKeyPair(), "CN=" + HOSTNAME);
-        when(connectorTlsAcmeService.renew(eq(caInfo), eq(HOSTNAME), eq(currentCertificate), any())).thenReturn(List.of(newCert));
+        when(connectorTlsAcmeService.renew(eq(caInfo), eq(Set.of(HOSTNAME)), eq(currentCertificate), any())).thenReturn(List.of(newCert));
         when(connectorTlsAcmeService.getNextRenewalTime(eq(caInfo), eq(newCert))).thenReturn(Instant.now().plus(60, ChronoUnit.DAYS));
 
         worker.execute(scheduler);
 
-        verify(connectorTlsAcmeService).renew(eq(caInfo), eq(HOSTNAME), eq(currentCertificate), any());
+        verify(connectorTlsAcmeService).renew(eq(caInfo), eq(Set.of(HOSTNAME)), eq(currentCertificate), any());
         verify(hostContext).notifyEnrollmentSuccess(HOSTNAME, true);
         verify(scheduler).success();
     }
@@ -284,12 +288,13 @@ class ConnectorTlsAcmeCertificateRenewalWorkerTest {
         when(connectorTlsAcmeService.getNextRenewalTime(eq(matchingCa), eq(currentCertificate))).thenReturn(Instant.now().minusSeconds(1));
 
         X509Certificate newCert = selfSignedCertificate(generateRsaKeyPair(), "CN=" + HOSTNAME);
-        when(connectorTlsAcmeService.renew(eq(matchingCa), eq(HOSTNAME), eq(currentCertificate), any())).thenReturn(List.of(newCert));
+        when(connectorTlsAcmeService.renew(eq(matchingCa), eq(Set.of(HOSTNAME)), eq(currentCertificate), any()))
+                .thenReturn(List.of(newCert));
         when(connectorTlsAcmeService.getNextRenewalTime(eq(matchingCa), eq(newCert))).thenReturn(Instant.now().plus(60, ChronoUnit.DAYS));
 
         worker.execute(scheduler);
 
-        verify(connectorTlsAcmeService).renew(eq(matchingCa), eq(HOSTNAME), eq(currentCertificate), any());
+        verify(connectorTlsAcmeService).renew(eq(matchingCa), eq(Set.of(HOSTNAME)), eq(currentCertificate), any());
         verify(connectorTlsAcmeService, never()).renew(eq(otherCa), any(), any(), any());
         verify(connectorTlsCertificateService, never()).recordAcmeOutcome(anyString());
         verify(scheduler).success();
@@ -308,7 +313,7 @@ class ConnectorTlsAcmeCertificateRenewalWorkerTest {
         when(connectorTlsAcmeService.getNextRenewalTime(eq(caInfo), eq(currentCertificate))).thenReturn(Instant.now().minusSeconds(1));
 
         X509Certificate newCert = selfSignedCertificate(generateRsaKeyPair(), "CN=" + HOSTNAME);
-        when(connectorTlsAcmeService.renew(eq(caInfo), eq(HOSTNAME), eq(currentCertificate), any())).thenReturn(List.of(newCert));
+        when(connectorTlsAcmeService.renew(eq(caInfo), eq(Set.of(HOSTNAME)), eq(currentCertificate), any())).thenReturn(List.of(newCert));
         when(connectorTlsAcmeService.getNextRenewalTime(eq(caInfo), eq(newCert))).thenReturn(Instant.now().plus(60, ChronoUnit.DAYS));
 
         worker.execute(scheduler);
@@ -331,7 +336,7 @@ class ConnectorTlsAcmeCertificateRenewalWorkerTest {
         when(connectorTlsCertificateService.getStatus()).thenReturn(new DsTlsCertificateStatus(true, currentCertificate));
         when(hostContext.getConnectorTlsCertificationAuthorities()).thenReturn(List.of(caInfo));
         when(connectorTlsAcmeService.getNextRenewalTime(eq(caInfo), eq(currentCertificate))).thenReturn(Instant.now().minusSeconds(1));
-        when(connectorTlsAcmeService.renew(eq(caInfo), eq(HOSTNAME), eq(currentCertificate), any()))
+        when(connectorTlsAcmeService.renew(eq(caInfo), eq(Set.of(HOSTNAME)), eq(currentCertificate), any()))
                 .thenThrow(new IllegalStateException("CA unreachable"));
 
         worker.execute(scheduler);
@@ -354,7 +359,7 @@ class ConnectorTlsAcmeCertificateRenewalWorkerTest {
         when(connectorTlsCertificateService.getStatus()).thenReturn(new DsTlsCertificateStatus(true, currentCertificate));
         when(hostContext.getConnectorTlsCertificationAuthorities()).thenReturn(List.of(caInfo));
         when(connectorTlsAcmeService.getNextRenewalTime(eq(caInfo), eq(currentCertificate))).thenReturn(Instant.now().minusSeconds(1));
-        when(connectorTlsAcmeService.renew(eq(caInfo), eq(HOSTNAME), eq(currentCertificate), any()))
+        when(connectorTlsAcmeService.renew(eq(caInfo), eq(Set.of(HOSTNAME)), eq(currentCertificate), any()))
                 .thenThrow(new IllegalStateException("CA unreachable"));
         when(connectorTlsCertificateService.recordAcmeOutcome("CA unreachable")).thenReturn(false);
 
@@ -403,12 +408,12 @@ class ConnectorTlsAcmeCertificateRenewalWorkerTest {
         when(connectorTlsAcmeService.getNextRenewalTime(eq(caInfo), eq(currentCertificate))).thenReturn(Instant.now().minusSeconds(1));
 
         X509Certificate newCert = selfSignedCertificate(generateRsaKeyPair(), "CN=" + HOSTNAME);
-        when(connectorTlsAcmeService.renew(eq(caInfo), eq(HOSTNAME), eq(currentCertificate), any())).thenReturn(List.of(newCert));
+        when(connectorTlsAcmeService.renew(eq(caInfo), eq(Set.of(HOSTNAME)), eq(currentCertificate), any())).thenReturn(List.of(newCert));
         when(connectorTlsAcmeService.getNextRenewalTime(eq(caInfo), eq(newCert))).thenReturn(Instant.now().plus(60, ChronoUnit.DAYS));
 
         worker.execute(scheduler);
 
-        verify(connectorTlsAcmeService).renew(eq(caInfo), eq(HOSTNAME), eq(currentCertificate), any());
+        verify(connectorTlsAcmeService).renew(eq(caInfo), eq(Set.of(HOSTNAME)), eq(currentCertificate), any());
         verify(hostContext, never()).getPublicHostname();
         verify(hostContext).notifyEnrollmentSuccess(HOSTNAME, true);
         verify(scheduler).success();
@@ -428,12 +433,12 @@ class ConnectorTlsAcmeCertificateRenewalWorkerTest {
         when(hostContext.getPublicHostname()).thenReturn(HOSTNAME);
 
         X509Certificate newCert = selfSignedCertificate(generateRsaKeyPair(), "CN=" + HOSTNAME);
-        when(connectorTlsAcmeService.renew(eq(caInfo), eq(HOSTNAME), eq(currentCertificate), any())).thenReturn(List.of(newCert));
+        when(connectorTlsAcmeService.renew(eq(caInfo), eq(Set.of(HOSTNAME)), eq(currentCertificate), any())).thenReturn(List.of(newCert));
         when(connectorTlsAcmeService.getNextRenewalTime(eq(caInfo), eq(newCert))).thenReturn(Instant.now().plus(60, ChronoUnit.DAYS));
 
         worker.execute(scheduler);
 
-        verify(connectorTlsAcmeService).renew(eq(caInfo), eq(HOSTNAME), eq(currentCertificate), any());
+        verify(connectorTlsAcmeService).renew(eq(caInfo), eq(Set.of(HOSTNAME)), eq(currentCertificate), any());
         verify(hostContext).notifyEnrollmentSuccess(HOSTNAME, true);
         verify(scheduler).success();
     }
@@ -451,7 +456,7 @@ class ConnectorTlsAcmeCertificateRenewalWorkerTest {
         when(connectorTlsAcmeService.getNextRenewalTime(eq(caInfo), eq(currentCertificate))).thenReturn(Instant.now().minusSeconds(1));
 
         X509Certificate newCert = selfSignedCertificate(generateRsaKeyPair(), "CN=" + HOSTNAME);
-        when(connectorTlsAcmeService.renew(eq(caInfo), eq(HOSTNAME), eq(currentCertificate), any())).thenReturn(List.of(newCert));
+        when(connectorTlsAcmeService.renew(eq(caInfo), eq(Set.of(HOSTNAME)), eq(currentCertificate), any())).thenReturn(List.of(newCert));
         when(connectorTlsAcmeService.getNextRenewalTime(eq(caInfo), eq(newCert))).thenReturn(Instant.now().plus(60, ChronoUnit.DAYS));
         when(connectorTlsCertificateService.storeRenewedCertificate(eq(currentCertificate), any(), any(), any())).thenReturn(false);
 
@@ -483,12 +488,12 @@ class ConnectorTlsAcmeCertificateRenewalWorkerTest {
         when(hostContext.getConnectorTlsCertificationAuthorities()).thenReturn(List.of(caInfo));
         Instant nextRenewal = Instant.now().plus(60, ChronoUnit.DAYS);
         when(connectorTlsAcmeService.getNextRenewalTime(eq(caInfo), eq(reissuedCertificate))).thenReturn(nextRenewal);
-        when(connectorTlsAcmeService.enroll(eq(caInfo), eq(registeredHost), any())).thenReturn(List.of(reissuedCertificate));
+        when(connectorTlsAcmeService.enroll(eq(caInfo), eq(Set.of(registeredHost)), any())).thenReturn(List.of(reissuedCertificate));
 
         worker.execute(scheduler);
 
         ArgumentCaptor<byte[]> certRequestCaptor = ArgumentCaptor.forClass(byte[].class);
-        verify(connectorTlsAcmeService).enroll(eq(caInfo), eq(registeredHost), certRequestCaptor.capture());
+        verify(connectorTlsAcmeService).enroll(eq(caInfo), eq(Set.of(registeredHost)), certRequestCaptor.capture());
         verify(connectorTlsAcmeService, never()).renew(any(), any(), any(), any());
         verify(connectorTlsAcmeService, never()).getNextRenewalTime(eq(caInfo), eq(uncoveredCertificate));
         PKCS10CertificationRequest csr = new PKCS10CertificationRequest(certRequestCaptor.getValue());
@@ -505,6 +510,70 @@ class ConnectorTlsAcmeCertificateRenewalWorkerTest {
         verify(connectorTlsCertificateService, times(1)).storeRenewedCertificate(any(), any(), any(), any());
         verify(scheduler, times(2)).success();
         verify(scheduler, never()).failure();
+    }
+
+    @Test
+    void executeShouldReissueAnUncoveredAcmeCertificateForExactlyTheRequiredNames() throws Exception {
+        String first = "new.example.org";
+        String second = "credentials.example.org";
+        KeyPair caKeyPair = generateRsaKeyPair();
+        X509Certificate caCert = selfSignedCertificate(caKeyPair, "CN=" + CA_NAME);
+        ApprovedConnectorTlsCAInfo caInfo = connectorTlsCaInfo(caCert, CA_NAME, CA_URL);
+        X509Certificate uncoveredCertificate = certificateSignedBy(caKeyPair, "CN=" + CA_NAME, "CN=" + HOSTNAME,
+                generateRsaKeyPair(), HOSTNAME, first);
+        X509Certificate reissuedCertificate = certificateSignedBy(caKeyPair, "CN=" + CA_NAME, "CN=" + first,
+                generateRsaKeyPair(), first, second);
+        Set<String> requiredNames = new LinkedHashSet<>(List.of(first, second));
+
+        when(connectorTlsCertificateService.getStatus()).thenReturn(new DsTlsCertificateStatus(true, uncoveredCertificate));
+        when(connectorTlsCertificateService.getEnrollmentStatus())
+                .thenReturn(new DsTlsEnrollmentStatus(DsTlsEnrollmentMethod.ACME, null, null));
+        when(hostContext.isCoverageReissueEnabled()).thenReturn(true);
+        when(hostContext.getRequiredHostnames()).thenReturn(requiredNames);
+        when(hostContext.getConnectorTlsCertificationAuthorities()).thenReturn(List.of(caInfo));
+        when(connectorTlsAcmeService.getNextRenewalTime(eq(caInfo), eq(reissuedCertificate)))
+                .thenReturn(Instant.now().plus(60, ChronoUnit.DAYS));
+        when(connectorTlsAcmeService.enroll(eq(caInfo), eq(requiredNames), any())).thenReturn(List.of(reissuedCertificate));
+
+        worker.execute(scheduler);
+
+        ArgumentCaptor<byte[]> certRequestCaptor = ArgumentCaptor.forClass(byte[].class);
+        verify(connectorTlsAcmeService).enroll(eq(caInfo), eq(requiredNames), certRequestCaptor.capture());
+        PKCS10CertificationRequest csr = new PKCS10CertificationRequest(certRequestCaptor.getValue());
+        assertThat(csr.getSubject().toString()).isEqualTo("CN=" + first);
+        assertThat(requestedDnsNames(csr)).containsExactlyInAnyOrder(first, second);
+        verify(scheduler).success();
+    }
+
+    @Test
+    void executeShouldRenewADueCertificateForEveryRequiredName() throws Exception {
+        String second = "credentials.example.org";
+        KeyPair caKeyPair = generateRsaKeyPair();
+        X509Certificate caCert = selfSignedCertificate(caKeyPair, "CN=" + CA_NAME);
+        ApprovedConnectorTlsCAInfo caInfo = connectorTlsCaInfo(caCert, CA_NAME, CA_URL);
+        X509Certificate currentCertificate = certificateSignedBy(caKeyPair, "CN=" + CA_NAME, "CN=" + HOSTNAME,
+                generateRsaKeyPair(), HOSTNAME, second);
+        X509Certificate newCert = certificateSignedBy(caKeyPair, "CN=" + CA_NAME, "CN=" + HOSTNAME,
+                generateRsaKeyPair(), HOSTNAME, second);
+        Set<String> requiredNames = new LinkedHashSet<>(List.of(HOSTNAME, second));
+
+        when(connectorTlsCertificateService.getStatus()).thenReturn(new DsTlsCertificateStatus(true, currentCertificate));
+        when(hostContext.getRequiredHostnames()).thenReturn(requiredNames);
+        when(hostContext.getConnectorTlsCertificationAuthorities()).thenReturn(List.of(caInfo));
+        when(connectorTlsAcmeService.getNextRenewalTime(eq(caInfo), eq(currentCertificate)))
+                .thenReturn(Instant.now().minus(1, ChronoUnit.DAYS));
+        when(connectorTlsAcmeService.getNextRenewalTime(eq(caInfo), eq(newCert)))
+                .thenReturn(Instant.now().plus(60, ChronoUnit.DAYS));
+        when(connectorTlsAcmeService.renew(eq(caInfo), eq(requiredNames), eq(currentCertificate), any()))
+                .thenReturn(List.of(newCert));
+
+        worker.execute(scheduler);
+
+        ArgumentCaptor<byte[]> certRequestCaptor = ArgumentCaptor.forClass(byte[].class);
+        verify(connectorTlsAcmeService).renew(eq(caInfo), eq(requiredNames), eq(currentCertificate), certRequestCaptor.capture());
+        assertThat(requestedDnsNames(new PKCS10CertificationRequest(certRequestCaptor.getValue())))
+                .containsExactlyInAnyOrder(HOSTNAME, second);
+        verify(scheduler).success();
     }
 
     @Test
@@ -551,6 +620,16 @@ class ConnectorTlsAcmeCertificateRenewalWorkerTest {
         verify(connectorTlsAcmeService, never()).renew(any(), any(), any(), any());
         verify(connectorTlsCertificateService, never()).getEnrollmentStatus();
         verify(scheduler).success();
+    }
+
+    private static List<String> requestedDnsNames(PKCS10CertificationRequest csr) {
+        var attributes = csr.getAttributes(PKCSObjectIdentifiers.pkcs_9_at_extensionRequest);
+        assertThat(attributes).hasSize(1);
+        Extensions extensions = Extensions.getInstance(attributes[0].getAttrValues().toArray()[0]);
+        return Arrays.stream(GeneralNames.fromExtensions(extensions, Extension.subjectAlternativeName).getNames())
+                .filter(name -> name.getTagNo() == GeneralName.dNSName)
+                .map(name -> name.getName().toString())
+                .toList();
     }
 
     private static ApprovedConnectorTlsCAInfo connectorTlsCaInfo(X509Certificate caCert, String name, String acmeServerDirectoryUrl) {

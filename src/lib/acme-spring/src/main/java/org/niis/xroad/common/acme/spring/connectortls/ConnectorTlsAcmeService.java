@@ -36,6 +36,7 @@ import org.springframework.stereotype.Component;
 import java.security.cert.X509Certificate;
 import java.time.Instant;
 import java.util.List;
+import java.util.Set;
 
 /**
  * Thin DS TLS-specific wrapper around the shared {@link AcmeClient} engine (order, renew, ARI-aware renewal
@@ -59,19 +60,20 @@ class ConnectorTlsAcmeService {
     private final ConnectorTlsAcmeHostContext hostContext;
 
     /**
-     * Orders a brand-new DS TLS certificate: no certificate exists yet for this CSR's key.
+     * Orders a brand-new DS TLS certificate for all {@code hostnames} in one order: no certificate is referenced for
+     * replacement.
      */
-    List<X509Certificate> enroll(ApprovedConnectorTlsCAInfo caInfo, String hostname, byte[] certRequest) {
-        return acmeClient.orderCertificate(hostname, hostname, toAccountContext(caInfo), certRequest);
+    List<X509Certificate> enroll(ApprovedConnectorTlsCAInfo caInfo, Set<String> hostnames, byte[] certRequest) {
+        return acmeClient.orderCertificate(hostnames, toAccountContext(caInfo), certRequest);
     }
 
     /**
-     * Renews the currently stored DS TLS certificate, referencing it via ACME Renewal Information where the CA
-     * supports it.
+     * Renews the currently stored DS TLS certificate for all {@code hostnames} in one order, referencing the
+     * current certificate via ACME Renewal Information where the CA supports it and the names are unchanged.
      */
-    List<X509Certificate> renew(ApprovedConnectorTlsCAInfo caInfo, String hostname, X509Certificate currentCertificate,
+    List<X509Certificate> renew(ApprovedConnectorTlsCAInfo caInfo, Set<String> hostnames, X509Certificate currentCertificate,
                                 byte[] certRequest) {
-        return acmeClient.renew(toAccountContext(caInfo), hostname, currentCertificate, certRequest);
+        return acmeClient.renewCertificate(toAccountContext(caInfo), hostnames, currentCertificate, certRequest);
     }
 
     /**

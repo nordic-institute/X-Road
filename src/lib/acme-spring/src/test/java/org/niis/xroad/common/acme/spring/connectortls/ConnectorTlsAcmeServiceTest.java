@@ -36,10 +36,13 @@ import org.niis.xroad.globalconf.model.ApprovedConnectorTlsCAInfo;
 
 import java.security.cert.X509Certificate;
 import java.time.Instant;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
@@ -49,7 +52,7 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class ConnectorTlsAcmeServiceTest {
 
-    private static final String HOSTNAME = "ss.example.org";
+    private static final Set<String> HOSTNAMES = new LinkedHashSet<>(List.of("ss.example.org", "credentials.example.org"));
     private static final String EAB_ALIAS = "dataspace-tls";
 
     @Mock
@@ -72,14 +75,14 @@ class ConnectorTlsAcmeServiceTest {
         ApprovedConnectorTlsCAInfo caInfo = connectorTlsCaInfo("Test CA", "http://testca:8887");
         byte[] certRequest = {1, 2, 3};
         X509Certificate cert = mock(X509Certificate.class);
-        when(acmeClient.orderCertificate(any(), any(), any(AcmeAccountContext.class), any()))
+        when(acmeClient.orderCertificate(anyCollection(), any(AcmeAccountContext.class), any()))
                 .thenReturn(List.of(cert));
 
-        List<X509Certificate> result = service().enroll(caInfo, HOSTNAME, certRequest);
+        List<X509Certificate> result = service().enroll(caInfo, HOSTNAMES, certRequest);
 
         assertThat(result).containsExactly(cert);
         ArgumentCaptor<AcmeAccountContext> accountCaptor = ArgumentCaptor.forClass(AcmeAccountContext.class);
-        verify(acmeClient).orderCertificate(eq(HOSTNAME), eq(HOSTNAME), accountCaptor.capture(), eq(certRequest));
+        verify(acmeClient).orderCertificate(eq(HOSTNAMES), accountCaptor.capture(), eq(certRequest));
 
         AcmeAccountContext account = accountCaptor.getValue();
         assertThat(account.accountAlias()).isEqualTo(EAB_ALIAS);
@@ -93,13 +96,13 @@ class ConnectorTlsAcmeServiceTest {
     void enrollShouldCarryTheConfiguredConnectorTlsCertificateProfileIdThrough() {
         ApprovedConnectorTlsCAInfo caInfo = new ApprovedConnectorTlsCAInfo("Test CA", null, List.of(), "http://testca:8887",
                 null, "ds-tls-profile-id");
-        when(acmeClient.orderCertificate(any(), any(), any(AcmeAccountContext.class), any()))
+        when(acmeClient.orderCertificate(anyCollection(), any(AcmeAccountContext.class), any()))
                 .thenReturn(List.of(mock(X509Certificate.class)));
 
-        service().enroll(caInfo, HOSTNAME, new byte[]{1, 2, 3});
+        service().enroll(caInfo, HOSTNAMES, new byte[]{1, 2, 3});
 
         ArgumentCaptor<AcmeAccountContext> accountCaptor = ArgumentCaptor.forClass(AcmeAccountContext.class);
-        verify(acmeClient).orderCertificate(any(), any(), accountCaptor.capture(), any());
+        verify(acmeClient).orderCertificate(anyCollection(), accountCaptor.capture(), any());
         assertThat(accountCaptor.getValue().certificateProfileId()).isEqualTo("ds-tls-profile-id");
     }
 
@@ -107,13 +110,13 @@ class ConnectorTlsAcmeServiceTest {
     void enrollShouldPassTheConfiguredAccountContacts() {
         ApprovedConnectorTlsCAInfo caInfo = connectorTlsCaInfo("Test CA", "http://testca:8887");
         when(hostContext.getAccountContacts()).thenReturn(List.of("dstls@example.org"));
-        when(acmeClient.orderCertificate(any(), any(), any(AcmeAccountContext.class), any()))
+        when(acmeClient.orderCertificate(anyCollection(), any(AcmeAccountContext.class), any()))
                 .thenReturn(List.of(mock(X509Certificate.class)));
 
-        service().enroll(caInfo, HOSTNAME, new byte[]{1, 2, 3});
+        service().enroll(caInfo, HOSTNAMES, new byte[]{1, 2, 3});
 
         ArgumentCaptor<AcmeAccountContext> accountCaptor = ArgumentCaptor.forClass(AcmeAccountContext.class);
-        verify(acmeClient).orderCertificate(eq(HOSTNAME), eq(HOSTNAME), accountCaptor.capture(), any());
+        verify(acmeClient).orderCertificate(eq(HOSTNAMES), accountCaptor.capture(), any());
         assertThat(accountCaptor.getValue().contacts()).containsExactly("dstls@example.org");
     }
 
@@ -123,13 +126,13 @@ class ConnectorTlsAcmeServiceTest {
         X509Certificate currentCertificate = mock(X509Certificate.class);
         byte[] certRequest = {4, 5, 6};
         X509Certificate newCert = mock(X509Certificate.class);
-        when(acmeClient.renew(any(AcmeAccountContext.class), any(), any(), any())).thenReturn(List.of(newCert));
+        when(acmeClient.renewCertificate(any(AcmeAccountContext.class), anyCollection(), any(), any())).thenReturn(List.of(newCert));
 
-        List<X509Certificate> result = service().renew(caInfo, HOSTNAME, currentCertificate, certRequest);
+        List<X509Certificate> result = service().renew(caInfo, HOSTNAMES, currentCertificate, certRequest);
 
         assertThat(result).containsExactly(newCert);
         ArgumentCaptor<AcmeAccountContext> accountCaptor = ArgumentCaptor.forClass(AcmeAccountContext.class);
-        verify(acmeClient).renew(accountCaptor.capture(), eq(HOSTNAME), eq(currentCertificate), eq(certRequest));
+        verify(acmeClient).renewCertificate(accountCaptor.capture(), eq(HOSTNAMES), eq(currentCertificate), eq(certRequest));
         assertThat(accountCaptor.getValue().accountAlias()).isEqualTo(EAB_ALIAS);
     }
 
@@ -137,13 +140,13 @@ class ConnectorTlsAcmeServiceTest {
     void renewShouldPassTheConfiguredAccountContacts() {
         ApprovedConnectorTlsCAInfo caInfo = connectorTlsCaInfo("Test CA", "http://testca:8887");
         when(hostContext.getAccountContacts()).thenReturn(List.of("dstls@example.org"));
-        when(acmeClient.renew(any(AcmeAccountContext.class), any(), any(), any()))
+        when(acmeClient.renewCertificate(any(AcmeAccountContext.class), anyCollection(), any(), any()))
                 .thenReturn(List.of(mock(X509Certificate.class)));
 
-        service().renew(caInfo, HOSTNAME, mock(X509Certificate.class), new byte[]{4, 5, 6});
+        service().renew(caInfo, HOSTNAMES, mock(X509Certificate.class), new byte[]{4, 5, 6});
 
         ArgumentCaptor<AcmeAccountContext> accountCaptor = ArgumentCaptor.forClass(AcmeAccountContext.class);
-        verify(acmeClient).renew(accountCaptor.capture(), eq(HOSTNAME), any(), any());
+        verify(acmeClient).renewCertificate(accountCaptor.capture(), eq(HOSTNAMES), any(), any());
         assertThat(accountCaptor.getValue().contacts()).containsExactly("dstls@example.org");
     }
 
