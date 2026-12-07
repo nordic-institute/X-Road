@@ -45,6 +45,9 @@ jobs:
           ref: ${{ inputs.ref }}
           fetch-depth: 0  # SonarCloud: Shallow clones should be disabled for a better relevancy of analysis
 
+      - name: Use the classic Docker image store
+        uses: ./.github/actions/use-classic-image-store
+
       - name: Setup mirrors
         id: mirrors
         uses: ./.github/actions/setup-mirrors

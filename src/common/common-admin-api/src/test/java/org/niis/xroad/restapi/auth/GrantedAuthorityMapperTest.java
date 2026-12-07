@@ -42,6 +42,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mockStatic;
 import static org.niis.xroad.restapi.auth.GrantedAuthorityMapper.PERMISSION_ACTIVATE_DEACTIVATE_TOKEN;
+import static org.niis.xroad.restapi.auth.GrantedAuthorityMapper.PERMISSION_DIAGNOSTICS_CONNECTION_TEST;
 
 /**
  * Test GrantedAuthorityMapper
@@ -88,13 +89,14 @@ public class GrantedAuthorityMapperTest {
                     .thenReturn(NodeProperties.NodeType.SECONDARY);
             final Set<GrantedAuthority> result = mapper.getAuthorities(ADMIN_ROLES);
 
-            assertEquals(6, result.size());
+            assertEquals(7, result.size());
             assertTrue(containsPermission(result, Role.XROAD_SECURITY_OFFICER.getGrantedAuthorityName()));
             assertTrue(containsPermission(result, Role.XROAD_REGISTRATION_OFFICER.getGrantedAuthorityName()));
             assertTrue(containsPermission(result, Role.XROAD_SERVICE_ADMINISTRATOR.getGrantedAuthorityName()));
             assertTrue(containsPermission(result, Role.XROAD_SYSTEM_ADMINISTRATOR.getGrantedAuthorityName()));
             assertTrue(containsPermission(result, Role.XROAD_SECURITYSERVER_OBSERVER.getGrantedAuthorityName()));
             assertTrue(containsPermission(result, PERMISSION_ACTIVATE_DEACTIVATE_TOKEN));
+            assertTrue(containsPermission(result, PERMISSION_DIAGNOSTICS_CONNECTION_TEST));
         }
 
     }
@@ -103,7 +105,7 @@ public class GrantedAuthorityMapperTest {
     public void shouldAllowAllPermissionsOnMasterNode() {
         final Set<GrantedAuthority> result = mapper.getAuthorities(ADMIN_ROLES);
 
-        assertEquals(9, result.size());
+        assertEquals(10, result.size());
         assertTrue(containsPermission(result, Role.XROAD_SECURITY_OFFICER.getGrantedAuthorityName()));
         assertTrue(containsPermission(result, Role.XROAD_REGISTRATION_OFFICER.getGrantedAuthorityName()));
         assertTrue(containsPermission(result, Role.XROAD_SERVICE_ADMINISTRATOR.getGrantedAuthorityName()));
@@ -114,6 +116,7 @@ public class GrantedAuthorityMapperTest {
         assertTrue(containsPermission(result, "ADD_CLIENT"));
         assertTrue(containsPermission(result, "INIT_CONFIG"));
         assertTrue(containsPermission(result, "GENERATE_KEY"));
+        assertTrue(containsPermission(result, PERMISSION_DIAGNOSTICS_CONNECTION_TEST));
     }
 
     private boolean containsPermission(final Set<GrantedAuthority> grantedAuthorities, final String permission) {
