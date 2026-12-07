@@ -28,25 +28,21 @@ package org.niis.xroad.e2e;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
-import org.niis.xroad.e2e.AdminApi.AdminSession;
+import org.niis.xroad.e2e.DspNegotiationDbAssertions.Negotiation;
 
 import java.time.Duration;
-import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.niis.xroad.e2e.AdminApi.addLocalClient;
 import static org.niis.xroad.e2e.AdminApi.addRestServiceDescription;
 import static org.niis.xroad.e2e.AdminApi.adminBaseUrl;
-import static org.niis.xroad.e2e.AdminApi.awaitClientRegistered;
-import static org.niis.xroad.e2e.AdminApi.awaitMemberPublication;
+import static org.niis.xroad.e2e.AdminApi.awaitMemberCredentialIssuedAndDidPublished;
 import static org.niis.xroad.e2e.AdminApi.discoverBackendUrl;
 import static org.niis.xroad.e2e.AdminApi.enableServiceDescription;
 import static org.niis.xroad.e2e.AdminApi.grantConsumerAccessRights;
 import static org.niis.xroad.e2e.AdminApi.login;
-import static org.niis.xroad.e2e.AdminApi.registerClient;
 import static org.niis.xroad.e2e.DisabledServiceFault.awaitCallSucceeds;
-import static org.niis.xroad.e2e.DspNegotiationDbAssertions.NO_BASELINE;
-import static org.niis.xroad.e2e.SignCertificateOps.provisionSignCertificate;
+import static org.niis.xroad.e2e.DspNegotiationDbAssertions.TYPE_CONSUMER;
+import static org.niis.xroad.e2e.DspNegotiationDbAssertions.TYPE_PROVIDER;
 import static org.niis.xroad.test.apitest.core.junit.Step.and;
 import static org.niis.xroad.test.apitest.core.junit.Step.given;
 import static org.niis.xroad.test.apitest.core.junit.Step.then;
@@ -59,8 +55,9 @@ import static org.niis.xroad.test.apitest.core.junit.Step.when;
  * Its context id is {@code DEV:COM:222%3FB}. The consumer {@code DEV:COM:4321:TestClient} on ss1 calls the service
  * with the member code percent-encoded in the REST proxy path, so the negotiation runs between two Security Servers.
  *
- * <p>The question mark is the hardest character: left unescaped, it ends the path and starts the query. The test
- * helpers therefore encode every client id they put in an admin API or proxy path.
+ * <p>The question mark is the hardest character: left unescaped, it ends the path and starts the query. The
+ * {@link AdminApi} helpers this test calls therefore pass client and service ids as encoded path parameters, and the
+ * proxy call takes the member code as a path parameter too.
  *
  * <p>The member's certificate subject carries {@code ?} safely.
  */
@@ -76,8 +73,7 @@ class SsProxyDspEncodedProviderMemberTest extends E2eTest {
     private static final String PROVIDER_CLIENT_ID = PROVIDER_MEMBER_ID + ":RuntimeProvider";
     private static final String PROVIDER_CTX_ID = "DEV:COM:222%3FB";
     private static final String PROVIDER_DID_SUFFIX = ":v1:" + PROVIDER_CTX_ID;
-    private static final String PROVIDER_SERVICE_CODE = "mock1";
-    private static final String PROVIDER_ASSET_ID = PROVIDER_CLIENT_ID + ":" + PROVIDER_SERVICE_CODE;
+    private static final String PROVIDER_ASSET_ID = PROVIDER_CLIENT_ID + ":" + Mock1Fixture.MOCK1_SERVICE_CODE;
     private static final String PROVIDER_SERVICE_PATH = "/r1/DEV/COM/{memberCode}/RuntimeProvider/mock1";
     private static final String PROVIDER_COUNTERPARTY_ID_LIKE = "%:v1:DEV:COM:222%";
 
@@ -105,39 +101,36 @@ class SsProxyDspEncodedProviderMemberTest extends E2eTest {
 
         given("the environment is initialized", () -> assertThat(env.isInitialized()).isTrue());
 
+        var consumerNegotiationsBefore = given("the ss1 consumer negotiations that exist before this run are noted", () ->
+                ss1Assertions.latestNegotiationCreatedAt(TYPE_CONSUMER, PROVIDER_COUNTERPARTY_ID_LIKE));
+        var providerNegotiationsBefore = given("the ss0 provider negotiations that exist before this run are noted", () ->
+                ss0Assertions.latestNegotiationCreatedAt(TYPE_PROVIDER, CONSUMER_COUNTERPARTY_ID_LIKE));
+
         var ss0BaseUrl = adminBaseUrl(env, SS0_ENV);
         var csBaseUrl = CentralServerApi.baseUrl(env);
 
         var ss0Session = given("an admin session is established on ss0", () -> login(ss0BaseUrl));
-
-        var clientId = when("the RuntimeProvider subsystem of member DEV:COM:222?B is added to ss0 as a local client", () ->
-                addLocalClient(ss0BaseUrl, ss0Session, PROVIDER_CLIENT_ID));
-
-        and("a CA-signed sign certificate for the member is provisioned on ss0's token", () ->
-                provisionSignCertificate(env, ss0Session, PROVIDER_MEMBER_ID));
-
-        and("its registration is submitted from ss0 to the Central Server", () ->
-                registerClient(ss0BaseUrl, ss0Session, clientId));
-
         var csSession = given("an admin session is established on the Central Server", () -> login(csBaseUrl));
 
-        then("the Central Server approves the pending request and ss0 reports the client as REGISTERED", () ->
-                awaitClientRegistered(ss0BaseUrl, ss0Session, csBaseUrl, csSession, clientId));
+        var clientId = DedicatedMemberFixture.registerDedicatedMember(env, ss0BaseUrl, ss0Session, csBaseUrl, csSession,
+                PROVIDER_CLIENT_ID, PROVIDER_MEMBER_ID);
 
         var backendUrl = and("the backend URL of ss0's existing TestService mock1 service is discovered", () ->
                 discoverBackendUrl(ss0BaseUrl, ss0Session, Mock1Fixture.MOCK1_SERVICE_ID));
 
         var serviceDescriptionId = and("a REST service description reusing that backend is added for the new client", () ->
-                addRestServiceDescription(ss0BaseUrl, ss0Session, clientId, backendUrl, PROVIDER_SERVICE_CODE));
+                addRestServiceDescription(ss0BaseUrl, ss0Session, clientId, backendUrl,
+                        Mock1Fixture.MOCK1_SERVICE_CODE));
 
         and("the new service description is enabled", () ->
                 enableServiceDescription(ss0BaseUrl, ss0Session, serviceDescriptionId));
 
         and("the consumer on ss1 is granted access to the new client's service", () ->
-                grantConsumerAccessRights(ss0BaseUrl, ss0Session, clientId, CONSUMER_CLIENT_ID, PROVIDER_SERVICE_CODE));
+                grantConsumerAccessRights(ss0BaseUrl, ss0Session, clientId, CONSUMER_CLIENT_ID,
+                        Mock1Fixture.MOCK1_SERVICE_CODE));
 
         and("ss0 shows the member context's credential issued and its member DID published", () ->
-                awaitMemberCredentialIssuedAndDidPublished(ss0BaseUrl, ss0Session));
+                awaitMemberCredentialIssuedAndDidPublished(ss0BaseUrl, ss0Session, PROVIDER_CTX_ID));
 
         when("a REST request from the consumer to the new client's service succeeds via the ss1 proxy "
                         + "with the expected POST service message",
@@ -147,36 +140,25 @@ class SsProxyDspEncodedProviderMemberTest extends E2eTest {
                         CALL_TIMEOUT, CALL_POLL_INTERVAL));
 
         then("ss0 recorded a finalized provider negotiation on the escaped context id with the consumer", () ->
-                awaitProviderNegotiation(ss0Assertions));
+                awaitProviderNegotiation(ss0Assertions, providerNegotiationsBefore));
 
         and("ss1 recorded a finalized consumer negotiation with the escaped provider DID", () ->
-                awaitConsumerNegotiation(ss1Assertions));
+                awaitConsumerNegotiation(ss1Assertions, consumerNegotiationsBefore));
     }
 
-    private void awaitMemberCredentialIssuedAndDidPublished(String ss0BaseUrl, AdminSession ss0) {
-        awaitMemberPublication(ss0BaseUrl, ss0, PROVIDER_CTX_ID,
-                "credential of %s is ISSUED and its DID is PUBLISHED".formatted(PROVIDER_CTX_ID),
-                SsProxyDspEncodedProviderMemberTest::isIssuedAndPublished);
-    }
-
-    private static boolean isIssuedAndPublished(Map<String, Object> member) {
-        return AdminApi.ISSUED_CREDENTIAL_STATUS.equals(member.get("credential_status"))
-                && AdminApi.PUBLISHED_STATE.equals(member.get("publication_state"));
-    }
-
-    private void awaitProviderNegotiation(DspNegotiationDbAssertions ss0Assertions) {
-        ss0Assertions.awaitProviderNegotiations(CONSUMER_COUNTERPARTY_ID_LIKE, NO_BASELINE, negotiations ->
+    private void awaitProviderNegotiation(DspNegotiationDbAssertions ss0Assertions, long createdAfter) {
+        ss0Assertions.awaitNegotiations(TYPE_PROVIDER, CONSUMER_COUNTERPARTY_ID_LIKE, createdAfter, negotiations ->
                 assertThat(negotiations)
-                        .as("ss0 PROVIDER negotiations on context %s with the consumer", PROVIDER_CTX_ID)
+                        .as("ss0 PROVIDER negotiations of this run on context %s with the consumer", PROVIDER_CTX_ID)
                         .isNotEmpty()
-                        .allMatch(negotiation -> negotiation.counterpartyId().endsWith(CONSUMER_DID_SUFFIX))
-                        .anyMatch(DspNegotiationDbAssertions.ProviderNegotiation::isFinalized));
+                        .anyMatch(Negotiation::isFinalized));
     }
 
-    private void awaitConsumerNegotiation(DspNegotiationDbAssertions ss1Assertions) {
-        ss1Assertions.awaitConsumerNegotiations(PROVIDER_COUNTERPARTY_ID_LIKE, NO_BASELINE, negotiations ->
+    private void awaitConsumerNegotiation(DspNegotiationDbAssertions ss1Assertions, long createdAfter) {
+        ss1Assertions.awaitNegotiations(TYPE_CONSUMER, PROVIDER_COUNTERPARTY_ID_LIKE, createdAfter, negotiations ->
                 assertThat(negotiations)
-                        .as("ss1 CONSUMER negotiations on context %s with a DEV:COM:222* counterparty", CONSUMER_CTX_ID)
+                        .as("ss1 CONSUMER negotiations of this run on context %s with a DEV:COM:222* counterparty",
+                                CONSUMER_CTX_ID)
                         .anyMatch(negotiation -> negotiation.isFinalized()
                                 && negotiation.counterpartyId().endsWith(PROVIDER_DID_SUFFIX)));
     }

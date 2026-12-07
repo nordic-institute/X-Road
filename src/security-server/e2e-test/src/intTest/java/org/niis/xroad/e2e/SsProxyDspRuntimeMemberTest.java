@@ -36,14 +36,13 @@ import org.niis.xroad.ds.identity.DspConventions;
 import org.niis.xroad.ds.identity.ParticipantIdentifierScheme;
 import org.niis.xroad.e2e.AdminApi.AdminSession;
 import org.niis.xroad.e2e.DidResolutionOps.DidDocumentResponse;
-import org.niis.xroad.e2e.DspNegotiationDbAssertions.ProviderNegotiation;
+import org.niis.xroad.e2e.DspNegotiationDbAssertions.Negotiation;
 
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.Arrays;
 import java.util.List;
-import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static java.net.HttpURLConnection.HTTP_OK;
@@ -52,7 +51,7 @@ import static org.niis.xroad.e2e.AdminApi.addLocalClient;
 import static org.niis.xroad.e2e.AdminApi.addRestServiceDescription;
 import static org.niis.xroad.e2e.AdminApi.adminBaseUrl;
 import static org.niis.xroad.e2e.AdminApi.awaitClientRegistered;
-import static org.niis.xroad.e2e.AdminApi.awaitMemberPublication;
+import static org.niis.xroad.e2e.AdminApi.awaitMemberCredentialIssuedAndDidPublished;
 import static org.niis.xroad.e2e.AdminApi.discoverBackendUrl;
 import static org.niis.xroad.e2e.AdminApi.dspBaseUrl;
 import static org.niis.xroad.e2e.AdminApi.enableServiceDescription;
@@ -61,6 +60,7 @@ import static org.niis.xroad.e2e.AdminApi.login;
 import static org.niis.xroad.e2e.AdminApi.registerClient;
 import static org.niis.xroad.e2e.DisabledServiceFault.awaitCallSucceeds;
 import static org.niis.xroad.e2e.DspNegotiationDbAssertions.NO_BASELINE;
+import static org.niis.xroad.e2e.DspNegotiationDbAssertions.TYPE_PROVIDER;
 import static org.niis.xroad.e2e.SignCertificateOps.provisionSignCertificate;
 import static org.niis.xroad.test.apitest.core.junit.Step.and;
 import static org.niis.xroad.test.apitest.core.junit.Step.given;
@@ -92,8 +92,8 @@ import static org.niis.xroad.test.apitest.core.junit.Step.when;
  * owning member has no provisioned context yet is not published anywhere at all (XRDADR-41's full
  * pre-provisioning discoverability remains a deferred follow-up). The consumer proxy reads the provider
  * member's published DID from global configuration, so it dials {@code DEV:COM:4321} directly;
- * {@link AdminApi#awaitMemberPublication} confirms that context's membership credential is ISSUED and its DID
- * PUBLISHED before any traffic flows. Without a published DID the call would go out unnegotiated, so this
+ * {@link AdminApi#awaitMemberCredentialIssuedAndDidPublished} confirms that context's membership credential is
+ * ISSUED and its DID PUBLISHED before any traffic flows. Without a published DID the call would go out unnegotiated, so this
  * scenario never exercises the pre-provisioning gap. The
  * exchange rides two member contexts: the consumer side negotiates on the sender member's context
  * ({@code DEV:COM:1234}), the provider side serves the offer on the new member's <b>own</b> context
@@ -145,9 +145,6 @@ class SsProxyDspRuntimeMemberTest extends E2eTest {
 
     /** The ctx-id {@code ParticipantIdentifierScheme.memberCtxId} derives for {@code DEV:COM:4321}. */
     private static final String NEW_MEMBER_CTX_ID = "DEV:COM:4321";
-
-    private static final String CREDENTIAL_STATUS_ISSUED = "ISSUED";
-    private static final String PUBLICATION_STATE_PUBLISHED = "PUBLISHED";
 
     private static final String DID_WEB_PREFIX = "did:web:";
     private static final ClientId.Conf NEW_MEMBER = ClientId.Conf.create(X_ROAD_INSTANCE, NEW_MEMBER_CLASS, NEW_MEMBER_CODE);
@@ -227,7 +224,7 @@ class SsProxyDspRuntimeMemberTest extends E2eTest {
 
         then("the new member's own participant context has its membership credential ISSUED and its DID PUBLISHED, "
                 + "independent of which context the transfer below ends up riding, with no restart", () ->
-                awaitMemberCredentialIssuedAndDidPublished(ss0BaseUrl, ss0Session));
+                awaitMemberCredentialIssuedAndDidPublished(ss0BaseUrl, ss0Session, NEW_MEMBER_CTX_ID));
 
         and("the new member's DID now resolves with verification keys", () ->
                 awaitKeyedDidDocument(env, didResolution));
@@ -252,24 +249,6 @@ class SsProxyDspRuntimeMemberTest extends E2eTest {
 
         and("the transfer over that agreement succeeds", () ->
                 dspAssertions.awaitTransferSucceeded(wireAgreementId));
-    }
-
-    /**
-     * Waits for the new member context's membership credential to be ISSUED and its member DID to be PUBLISHED
-     * (the context's {@code publication_state}), as ss0's provisioning status reports them. The consumer and the
-     * provider are both on ss0, so this is the server whose global configuration the call mode is chosen from.
-     * Only a {@code REJECTED} publication is final and stops the wait at once. A credential {@code ERROR} is not
-     * final: the provisioning worker submits a new request on its next tick.
-     */
-    private void awaitMemberCredentialIssuedAndDidPublished(String ss0BaseUrl, AdminSession ss0) {
-        awaitMemberPublication(ss0BaseUrl, ss0, NEW_MEMBER_CTX_ID,
-                "credential of %s is ISSUED and its DID is PUBLISHED".formatted(NEW_MEMBER_CTX_ID),
-                SsProxyDspRuntimeMemberTest::isIssuedAndPublished);
-    }
-
-    private static boolean isIssuedAndPublished(Map<String, Object> member) {
-        return CREDENTIAL_STATUS_ISSUED.equals(member.get("credential_status"))
-                && PUBLICATION_STATE_PUBLISHED.equals(member.get("publication_state"));
     }
 
     private String newMemberDid(E2eEnvironment env) {
@@ -312,11 +291,11 @@ class SsProxyDspRuntimeMemberTest extends E2eTest {
     private void assertProviderNegotiationCallbackAddress(String ss0BaseUrl, AdminSession ss0,
                                                           DspNegotiationDbAssertions dspAssertions) {
         var expectedPrefix = dspBaseUrl(ss0BaseUrl, ss0) + "/" + CONSUMER_MEMBER_CTX_ID + "/";
-        dspAssertions.awaitProviderNegotiations("%:v1:" + CONSUMER_MEMBER_CTX_ID, NO_BASELINE, negotiations -> {
+        dspAssertions.awaitNegotiations(TYPE_PROVIDER, "%:v1:" + CONSUMER_MEMBER_CTX_ID, NO_BASELINE, negotiations -> {
             assertThat(negotiations).as("PROVIDER negotiations with the consumer member's context").isNotEmpty();
             assertThat(negotiations)
                     .as("a FINALIZED negotiation whose callback address starts with %s; observed addresses: %s",
-                            expectedPrefix, negotiations.stream().map(ProviderNegotiation::counterpartyAddress).toList())
+                            expectedPrefix, negotiations.stream().map(Negotiation::counterpartyAddress).toList())
                     .anyMatch(negotiation -> negotiation.isFinalized()
                             && negotiation.counterpartyAddress().startsWith(expectedPrefix));
         });

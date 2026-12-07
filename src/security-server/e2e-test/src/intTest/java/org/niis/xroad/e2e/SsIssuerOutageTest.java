@@ -56,8 +56,10 @@ import static org.niis.xroad.test.apitest.core.junit.Step.when;
  * the deadlines is covered by unit tests; the maximum age keeps its default during the outage and is set to 0 only
  * to end it.
  *
- * <p>Once the maximum age reaches 0, the provider's control plane cannot verify the consumer's request token and
- * answers the same way it would for a rejected one, so the scenario expects the client to see {@code access_denied}.
+ * <p>Once the maximum age reaches 0, no stale copy of the issuer data is usable any more. Either the provider's
+ * control plane cannot verify the consumer's request token (it answers 503, the same way as for a rejected token) or
+ * the consumer's Identity Hub drops its own credential. Both come from the maximum age 0, and the scenario expects
+ * the client to see {@code access_denied}.
  * It reads the actual cause from ss0's logs: ss0 is its own provider, so its control plane warns once for each 503
  * caused by unusable issuer data, unless ss0's Identity Hub has already dropped its own credential because its status
  * list copy expired, which it logs. Either line proves the stale copies were refused. The restart empties every
@@ -154,8 +156,9 @@ class SsIssuerOutageTest extends E2eTest {
 
             var unavailableAnswersBefore = ops.countSs0ControlPlaneLogLines(ISSUER_DATA_UNAVAILABLE);
             var hubRefusalsBefore = ops.countSs0IdentityHubLogLines(HUB_STATUS_LIST_REFUSED);
-            then("the call fails with access_denied because the provider cannot verify the token and answers like a "
-                            + "rejection",
+            then("the call fails with access_denied because no usable issuer data remains: either the provider "
+                            + "cannot verify the token and answers like a rejection, or the consumer's Identity Hub "
+                            + "dropped its own credential",
                     () -> awaitVerdict(env, outageStart, "call after the maximum age 0", Verdict.ACCESS_DENIED,
                             FAILURE_TIMEOUT, FAILURE_POLL_INTERVAL));
             timeline(outageStart, "first consumer failure seen");

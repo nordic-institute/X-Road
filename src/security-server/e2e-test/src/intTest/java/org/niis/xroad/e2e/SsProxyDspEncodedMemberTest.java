@@ -30,19 +30,20 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
 import org.niis.xroad.e2e.AdminApi.AdminSession;
+import org.niis.xroad.e2e.DspNegotiationDbAssertions.Negotiation;
 
 import java.time.Duration;
-import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.niis.xroad.e2e.AdminApi.addLocalClient;
 import static org.niis.xroad.e2e.AdminApi.adminBaseUrl;
 import static org.niis.xroad.e2e.AdminApi.awaitClientRegistered;
-import static org.niis.xroad.e2e.AdminApi.awaitMemberPublication;
+import static org.niis.xroad.e2e.AdminApi.awaitMemberCredentialIssuedAndDidPublished;
 import static org.niis.xroad.e2e.AdminApi.grantConsumerAccessRights;
 import static org.niis.xroad.e2e.AdminApi.login;
 import static org.niis.xroad.e2e.AdminApi.registerClient;
 import static org.niis.xroad.e2e.DisabledServiceFault.awaitCallSucceeds;
+import static org.niis.xroad.e2e.DspNegotiationDbAssertions.TYPE_PROVIDER;
 import static org.niis.xroad.e2e.SignCertificateOps.provisionSignCertificate;
 import static org.niis.xroad.test.apitest.core.junit.Step.and;
 import static org.niis.xroad.test.apitest.core.junit.Step.given;
@@ -55,8 +56,9 @@ import static org.niis.xroad.test.apitest.core.junit.Step.when;
  * <p>The member's code is percent-encoded by the context-id scheme. It acts as the <b>consumer</b> of a negotiation
  * with ss1. Only the consumer's callback address is stored and used (the provider reads it from the DSP
  * message), so a provider-side encoded member would pass without the callback path encoding and prove
- * nothing. Member {@code DEV:COM:222(A)} has the context id {@code DEV:COM:222%28A%29}, so its callback
- * segment travels as {@code 222%2528A%2529}.
+ * nothing about that segment ({@link SsProxyDspEncodedProviderMemberTest} covers the provider side). Member
+ * {@code DEV:COM:222(A)} has the context id {@code DEV:COM:222%28A%29}, so its callback segment travels as
+ * {@code 222%2528A%2529}.
  *
  * <p>Parentheses are used because they are DN-safe in the sign certificate CSR, unlike {@code +}.
  *
@@ -84,9 +86,6 @@ class SsProxyDspEncodedMemberTest extends E2eTest {
     private static final String PROVIDER_SERVICE_PATH = "/r1/DEV/COM/4321/TestClient/mock1";
     private static final String PROVIDER_COUNTERPARTY_ID_LIKE = "%:v1:DEV:COM:222%";
 
-    private static final String CREDENTIAL_STATUS_ISSUED = "ISSUED";
-    private static final String PUBLICATION_STATE_PUBLISHED = "PUBLISHED";
-
     private static final Duration GRANT_TIMEOUT = Duration.ofSeconds(120);
     private static final Duration GRANT_POLL_INTERVAL = Duration.ofSeconds(5);
     private static final Duration CALL_TIMEOUT = Duration.ofSeconds(150);
@@ -101,7 +100,7 @@ class SsProxyDspEncodedMemberTest extends E2eTest {
 
         given("the environment is initialized", () -> assertThat(env.isInitialized()).isTrue());
         var negotiationsBefore = given("the provider negotiations that exist before this run are noted", () ->
-                ss1Assertions.latestProviderNegotiationCreatedAt(PROVIDER_COUNTERPARTY_ID_LIKE));
+                ss1Assertions.latestNegotiationCreatedAt(TYPE_PROVIDER, PROVIDER_COUNTERPARTY_ID_LIKE));
 
         var ss0BaseUrl = adminBaseUrl(env, SS0_ENV);
         var ss1BaseUrl = adminBaseUrl(env, SS1_ENV);
@@ -125,7 +124,7 @@ class SsProxyDspEncodedMemberTest extends E2eTest {
                 awaitClientRegistered(ss0BaseUrl, ss0Session, csBaseUrl, csSession, clientId));
 
         and("ss0 shows the member context's credential issued and its member DID published", () ->
-                awaitMemberCredentialIssuedAndDidPublished(ss0BaseUrl, ss0Session));
+                awaitMemberCredentialIssuedAndDidPublished(ss0BaseUrl, ss0Session, MEMBER_CTX_ID));
 
         and("ss1 grants the new subsystem access to TestClient's mock1 service", () ->
                 awaitGrant(ss1BaseUrl, ss1Session));
@@ -138,22 +137,6 @@ class SsProxyDspEncodedMemberTest extends E2eTest {
 
         and("ss1 recorded a finalized negotiation whose counterparty id carries the context id decoded exactly once", () ->
                 awaitProviderNegotiationWithDecodedCounterparty(ss1Assertions, negotiationsBefore));
-    }
-
-    /**
-     * Waits for the member context's membership credential to be ISSUED and its member DID to be PUBLISHED
-     * (the context's {@code publication_state}; the DSP base URL is the server-level state). Only a
-     * {@code REJECTED} publication is final: the provisioning worker retries a credential {@code ERROR}.
-     */
-    private void awaitMemberCredentialIssuedAndDidPublished(String ss0BaseUrl, AdminSession ss0) {
-        awaitMemberPublication(ss0BaseUrl, ss0, MEMBER_CTX_ID,
-                "credential of %s is ISSUED and its DID is PUBLISHED".formatted(MEMBER_CTX_ID),
-                SsProxyDspEncodedMemberTest::isIssuedAndPublished);
-    }
-
-    private static boolean isIssuedAndPublished(Map<String, Object> member) {
-        return CREDENTIAL_STATUS_ISSUED.equals(member.get("credential_status"))
-                && PUBLICATION_STATE_PUBLISHED.equals(member.get("publication_state"));
     }
 
     /** Retried because ss1 can grant access only once its global configuration lists the new subsystem. */
@@ -172,7 +155,7 @@ class SsProxyDspEncodedMemberTest extends E2eTest {
      */
     private void awaitProviderNegotiationWithDecodedCounterparty(DspNegotiationDbAssertions ss1Assertions,
                                                                   long createdAfter) {
-        ss1Assertions.awaitProviderNegotiations(PROVIDER_COUNTERPARTY_ID_LIKE, createdAfter, negotiations -> {
+        ss1Assertions.awaitNegotiations(TYPE_PROVIDER, PROVIDER_COUNTERPARTY_ID_LIKE, createdAfter, negotiations -> {
             assertThat(negotiations).as("ss1 PROVIDER negotiations of this run with a DEV:COM:222* counterparty").isNotEmpty();
             assertThat(negotiations)
                     .as("counterparty ids must all end with %s", CONSUMER_DID_SUFFIX)
@@ -182,7 +165,7 @@ class SsProxyDspEncodedMemberTest extends E2eTest {
                     .allMatch(negotiation -> negotiation.counterpartyAddress().contains(CONSUMER_CALLBACK_SEGMENT));
             assertThat(negotiations)
                     .as("a FINALIZED negotiation with the consumer")
-                    .anyMatch(DspNegotiationDbAssertions.ProviderNegotiation::isFinalized);
+                    .anyMatch(Negotiation::isFinalized);
         });
     }
 }
