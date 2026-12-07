@@ -38,8 +38,10 @@ import org.niis.xroad.edc.identityhub.provisioning.proto.CredentialState;
 import org.niis.xroad.edc.identityhub.provisioning.proto.DeleteParticipantContextReq;
 import org.niis.xroad.edc.identityhub.provisioning.proto.GetCredentialRequestStateReq;
 import org.niis.xroad.edc.identityhub.provisioning.proto.GetCredentialStateReq;
+import org.niis.xroad.edc.identityhub.provisioning.proto.GetMembershipCredentialStatusReq;
 import org.niis.xroad.edc.identityhub.provisioning.proto.GetParticipantContextDidReq;
 import org.niis.xroad.edc.identityhub.provisioning.proto.IdentityHubProvisioningServiceGrpc;
+import org.niis.xroad.edc.identityhub.provisioning.proto.MembershipCredentialStatus;
 import org.niis.xroad.edc.identityhub.provisioning.proto.RequestCredentialReq;
 import org.niis.xroad.securityserver.restapi.service.IdentityHubProvisioningClient;
 import org.niis.xroad.securityserver.restapi.service.IdentityHubProvisioningClient.CreateParticipantContextRequest;
@@ -143,6 +145,21 @@ public class IdentityHubProvisioningRpcClient extends AbstractRpcClient implemen
         return exec(() -> stub.getCredentialState(GetCredentialStateReq.newBuilder()
                 .setHolderPid(holderPid)
                 .build())).getState();
+    }
+
+    public MembershipCredentialStatus getMembershipCredentialStatus(String participantContextId, String memberId,
+                                                                    String credentialDefinitionId, String format) {
+        var status = exec(() -> stub.getMembershipCredentialStatus(GetMembershipCredentialStatusReq.newBuilder()
+                .setParticipantContextId(participantContextId)
+                .setMemberId(memberId)
+                .setCredentialDefinitionId(credentialDefinitionId)
+                .setFormat(format)
+                .build())).getStatus();
+        return switch (status) {
+            case MEMBERSHIP_CREDENTIAL_STATUS_UNSPECIFIED, UNRECOGNIZED ->
+                    MembershipCredentialStatus.MEMBERSHIP_CREDENTIAL_STATUS_UNKNOWN;
+            default -> status;
+        };
     }
 
     public Optional<String> getParticipantContextDid(String participantContextId) {

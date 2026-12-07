@@ -33,6 +33,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.niis.xroad.edc.identityhub.provisioning.proto.CredentialState;
+import org.niis.xroad.edc.identityhub.provisioning.proto.MembershipCredentialStatus;
 import org.niis.xroad.securityserver.restapi.config.IdentityHubProvisioningRpcClient;
 import org.niis.xroad.securityserver.restapi.service.IdentityHubProvisioningClient.CreateParticipantContextRequest;
 
@@ -134,6 +135,17 @@ class GrpcIdentityHubProvisioningClientTest {
 
         assertThat(result).isEqualTo(CredentialState.EXPIRED);
         verify(rpcClient).getCredentialState(HOLDER_PID);
+    }
+
+    @Test
+    void getMembershipCredentialStatusDelegatesToRpcClientAndReturnsStatus() {
+        when(rpcClient.getMembershipCredentialStatus(CTX_ID, MEMBER_ID, CRED_DEF_ID, FORMAT))
+                .thenReturn(MembershipCredentialStatus.MEMBERSHIP_CREDENTIAL_STATUS_EXPIRED);
+
+        var result = client.getMembershipCredentialStatus(CTX_ID, MEMBER_ID, CRED_DEF_ID, FORMAT);
+
+        assertThat(result).isEqualTo(MembershipCredentialStatus.MEMBERSHIP_CREDENTIAL_STATUS_EXPIRED);
+        verify(rpcClient).getMembershipCredentialStatus(CTX_ID, MEMBER_ID, CRED_DEF_ID, FORMAT);
     }
 
     @Test

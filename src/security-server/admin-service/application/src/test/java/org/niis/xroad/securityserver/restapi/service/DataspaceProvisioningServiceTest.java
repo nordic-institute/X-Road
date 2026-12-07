@@ -49,7 +49,7 @@ import org.niis.xroad.common.core.exception.ErrorCode;
 import org.niis.xroad.common.core.exception.XrdRuntimeException;
 import org.niis.xroad.common.identifiers.jpa.ClientIdEntityFactory;
 import org.niis.xroad.ds.identity.ParticipantIdentifierScheme;
-import org.niis.xroad.edc.identityhub.provisioning.proto.CredentialState;
+import org.niis.xroad.edc.identityhub.provisioning.proto.MembershipCredentialStatus;
 import org.niis.xroad.globalconf.GlobalConfProvider;
 import org.niis.xroad.securityserver.restapi.config.AdminServiceProperties;
 import org.niis.xroad.securityserver.restapi.config.AdminServiceProperties.Dataspace;
@@ -896,43 +896,44 @@ class DataspaceProvisioningServiceTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"ISSUED, ISSUED", "REQUESTED, ISSUED", "EXPIRED, EXPIRED", "REVOKED, REVOKED", "ERROR, UNUSABLE",
-            "SUSPENDED, UNUSABLE", "NOT_YET_VALID, UNUSABLE", "INITIAL, UNKNOWN", "REQUESTING, UNKNOWN",
-            "ISSUING, UNKNOWN", "CREDENTIAL_STATE_UNSPECIFIED, UNKNOWN", "UNRECOGNIZED, UNKNOWN"})
-    void reportContextStatusMapsTheHubCredentialStateOfAnIssuedRequest(CredentialState hubCredentialState,
-                                                                       CredentialStatus expected) {
+    @CsvSource({"MEMBERSHIP_CREDENTIAL_STATUS_ISSUED, ISSUED", "MEMBERSHIP_CREDENTIAL_STATUS_EXPIRED, EXPIRED",
+            "MEMBERSHIP_CREDENTIAL_STATUS_REVOKED, REVOKED", "MEMBERSHIP_CREDENTIAL_STATUS_UNUSABLE, UNUSABLE",
+            "MEMBERSHIP_CREDENTIAL_STATUS_PENDING, PENDING", "MEMBERSHIP_CREDENTIAL_STATUS_ERROR, ERROR",
+            "MEMBERSHIP_CREDENTIAL_STATUS_ABSENT, ABSENT", "MEMBERSHIP_CREDENTIAL_STATUS_UNKNOWN, UNKNOWN",
+            "MEMBERSHIP_CREDENTIAL_STATUS_UNSPECIFIED, UNKNOWN", "UNRECOGNIZED, UNKNOWN"})
+    void reportContextStatusReportsTheStatusTheHubGivesForTheMemberContext(MembershipCredentialStatus hubStatus,
+                                                                           CredentialStatus expected) {
         givenContextCreated(MEMBER_CONTEXT);
-        when(identityHubClient.getCredentialRequestState(anyString()))
-                .thenReturn(CredentialStatus.ISSUED.name());
-        when(identityHubClient.getCredentialState(anyString())).thenReturn(hubCredentialState);
+        when(identityHubClient.getMembershipCredentialStatus(anyString(), anyString(), anyString(), anyString()))
+                .thenReturn(hubStatus);
 
         var status = service.reportContextStatus(MEMBER_CONTEXT);
 
         assertThat(status.credentialStatus()).isEqualTo(expected);
-        verify(identityHubClient).getCredentialState(holderPidBase(MEMBER_CONTEXT.participantId(), OWNER, "SS0"));
-    }
-
-    @ParameterizedTest
-    @CsvSource({"CREATED, PENDING", "REQUESTING, PENDING", "REQUESTED, PENDING", "ERROR, ERROR", "APPROVED, UNKNOWN"})
-    void reportContextStatusDoesNotReadTheHubCredentialWhileTheRequestIsNotIssued(String hubRequestState,
-                                                                                  CredentialStatus expected) {
-        givenContextCreated(MEMBER_CONTEXT);
-        when(identityHubClient.getCredentialRequestState(anyString()))
-                .thenReturn(hubRequestState);
-        lenient().when(identityHubClient.getCredentialState(anyString())).thenReturn(CredentialState.ISSUED);
-
-        var status = service.reportContextStatus(MEMBER_CONTEXT);
-
-        assertThat(status.credentialStatus()).isEqualTo(expected);
-        verify(identityHubClient, never()).getCredentialState(anyString());
+        verify(identityHubClient).getMembershipCredentialStatus(MEMBER_CONTEXT.participantId(), "TEST/ORG/MEMBER",
+                "xroad-membership-credential-definition", "VC1_0_JWT");
+        verify(identityHubClient, never()).getCredentialRequestState(any());
+        verify(identityHubClient, never()).getCredentialState(any());
     }
 
     @Test
-    void reportContextStatusReportsUnknownWhenTheCredentialStateReadFails() {
+    void reportContextStatusReportsTheStatusTheHubGivesForTheSystemContextWithTheOwnerAsMember() {
+        givenContextCreated(SYSTEM_CONTEXT);
+        when(identityHubClient.getMembershipCredentialStatus(anyString(), anyString(), anyString(), anyString()))
+                .thenReturn(MembershipCredentialStatus.MEMBERSHIP_CREDENTIAL_STATUS_EXPIRED);
+
+        var status = service.reportContextStatus(SYSTEM_CONTEXT);
+
+        assertThat(status.credentialStatus()).isEqualTo(CredentialStatus.EXPIRED);
+        verify(identityHubClient).getMembershipCredentialStatus(SYSTEM_CONTEXT.participantId(), "TEST/ORG/OWNER",
+                "xroad-membership-credential-definition", "VC1_0_JWT");
+    }
+
+    @Test
+    void reportContextStatusReportsUnknownWhenTheStatusCallFails() {
         givenContextCreated(MEMBER_CONTEXT);
-        when(identityHubClient.getCredentialRequestState(anyString()))
-                .thenReturn(CredentialStatus.ISSUED.name());
-        when(identityHubClient.getCredentialState(anyString())).thenThrow(Status.UNAVAILABLE.asRuntimeException());
+        when(identityHubClient.getMembershipCredentialStatus(anyString(), anyString(), anyString(), anyString()))
+                .thenThrow(Status.UNAVAILABLE.asRuntimeException());
 
         var status = service.reportContextStatus(MEMBER_CONTEXT);
 
@@ -943,48 +944,13 @@ class DataspaceProvisioningServiceTest {
     }
 
     @Test
-    void reportContextStatusReadsTheCredentialOfTheIssuedSlotWithThatSlotsHolderPid() {
-        givenContextCreated(GENERIC_CONTEXT);
-        when(identityHubClient.getCredentialRequestState(HOLDER_PID_SLOT0))
-                .thenReturn(CredentialStatus.ERROR.name());
-        when(identityHubClient.getCredentialRequestState(HOLDER_PID_SLOT1))
-                .thenReturn(CredentialStatus.ISSUED.name());
-        when(identityHubClient.getCredentialState(HOLDER_PID_SLOT1)).thenReturn(CredentialState.EXPIRED);
+    void reportContextStatusForSystemWithUnknownOwnerReportsUnknownWithoutCallingTheHubForStatus() {
+        givenContextCreated(SYSTEM_CONTEXT_NO_OWNER);
 
-        var status = service.reportContextStatus(GENERIC_CONTEXT);
+        var status = service.reportContextStatus(SYSTEM_CONTEXT_NO_OWNER);
 
-        assertThat(status.credentialStatus()).isEqualTo(CredentialStatus.EXPIRED);
-        verify(identityHubClient).getCredentialState(HOLDER_PID_SLOT1);
-    }
-
-    @Test
-    void reportContextStatusReadsEachSlotsRequestStateOnceForAnIssuedContext() {
-        givenContextCreated(GENERIC_CONTEXT);
-        when(identityHubClient.getCredentialRequestState(HOLDER_PID_SLOT0))
-                .thenReturn(CredentialStatus.ERROR.name());
-        when(identityHubClient.getCredentialRequestState(HOLDER_PID_SLOT1))
-                .thenReturn(CredentialStatus.ISSUED.name());
-        when(identityHubClient.getCredentialState(HOLDER_PID_SLOT1)).thenReturn(CredentialState.ISSUED);
-
-        var status = service.reportContextStatus(GENERIC_CONTEXT);
-
-        assertThat(status.credentialStatus()).isEqualTo(CredentialStatus.ISSUED);
-        verify(identityHubClient, times(1)).getCredentialRequestState(HOLDER_PID_SLOT0);
-        verify(identityHubClient, times(1)).getCredentialRequestState(HOLDER_PID_SLOT1);
-        verify(identityHubClient, times(1)).getCredentialState(HOLDER_PID_SLOT1);
-    }
-
-    @Test
-    void reportContextStatusIgnoresTheCredentialOfARequestThatIsNotIssuedAfterASystemOwnerChange() {
-        givenContextCreated(SYSTEM_CONTEXT_OTHER_OWNER);
-        lenient().when(identityHubClient.getCredentialRequestState(ownerHolderPidSlot0(OWNER))).thenReturn(CredentialStatus.ISSUED.name());
-        when(identityHubClient.getCredentialRequestState(ownerHolderPidSlot0(OTHER_MEMBER))).thenReturn(HUB_REQUESTED);
-        lenient().when(identityHubClient.getCredentialState(anyString())).thenReturn(CredentialState.ISSUED);
-
-        var status = service.reportContextStatus(SYSTEM_CONTEXT_OTHER_OWNER);
-
-        assertThat(status.credentialStatus()).isEqualTo(CredentialStatus.PENDING);
-        verify(identityHubClient, never()).getCredentialState(anyString());
+        assertThat(status.credentialStatus()).isEqualTo(CredentialStatus.UNKNOWN);
+        verify(identityHubClient, never()).getMembershipCredentialStatus(any(), any(), any(), any());
     }
 
     @Test

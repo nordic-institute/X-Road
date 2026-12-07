@@ -40,7 +40,7 @@ import org.niis.xroad.common.core.exception.ErrorCode;
 import org.niis.xroad.common.core.exception.XrdRuntimeException;
 import org.niis.xroad.common.identifiers.jpa.ClientIdEntityFactory;
 import org.niis.xroad.ds.identity.ParticipantIdentifierScheme;
-import org.niis.xroad.edc.identityhub.provisioning.proto.CredentialState;
+import org.niis.xroad.edc.identityhub.provisioning.proto.MembershipCredentialStatus;
 import org.niis.xroad.globalconf.GlobalConfProvider;
 import org.niis.xroad.securityserver.restapi.config.AdminServiceProperties;
 import org.niis.xroad.securityserver.restapi.config.AdminServiceProperties.Dataspace;
@@ -66,6 +66,7 @@ import java.util.Optional;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -84,10 +85,6 @@ class DataspaceProvisioningStatusServiceTest {
 
     private static final ClientId OWNER = ClientId.Conf.create("TEST", "GOV", "1234");
     private static final String OWNER_CTX_ID = ParticipantIdentifierScheme.memberCtxId(OWNER);
-    private static final String SYSTEM_HOLDER_PID_SLOT0 =
-            SYSTEM_PARTICIPANT_ID + "-" + OWNER_CTX_ID + ":SS0-xroad-membership-credential-request";
-    private static final String MEMBER_HOLDER_PID_SLOT0 =
-            OWNER_CTX_ID + "-" + OWNER_CTX_ID + ":SS0-xroad-membership-credential-request";
 
     @Mock
     private AdminServiceProperties adminServiceProperties;
@@ -296,17 +293,16 @@ class DataspaceProvisioningStatusServiceTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"ISSUED, ISSUED", "EXPIRED, EXPIRED"})
-    void readStatusReportsSystemAndMemberContextsWithCredentialStatus(CredentialState hubState,
+    @CsvSource({"MEMBERSHIP_CREDENTIAL_STATUS_ISSUED, ISSUED", "MEMBERSHIP_CREDENTIAL_STATUS_EXPIRED, EXPIRED"})
+    void readStatusReportsSystemAndMemberContextsWithCredentialStatus(MembershipCredentialStatus hubStatus,
                                                                       CredentialStatus expected) {
         when(readinessPredicates.hasRegisteredAuthCert()).thenReturn(false);
         when(identityHubClient.contextDid(SYSTEM_PARTICIPANT_ID)).thenReturn(Optional.of(Did.parse("did:web:host:v1:system")));
         when(identityHubClient.contextDid(OWNER_CTX_ID)).thenReturn(Optional.of(Did.parse("did:web:host:v1:TEST:GOV:1234")));
-        when(identityHubClient.getCredentialRequestState(SYSTEM_HOLDER_PID_SLOT0))
-                .thenReturn(CredentialStatus.ISSUED.name());
-        when(identityHubClient.getCredentialRequestState(MEMBER_HOLDER_PID_SLOT0)).thenReturn(CredentialStatus.ISSUED.name());
-        when(identityHubClient.getCredentialState(SYSTEM_HOLDER_PID_SLOT0)).thenReturn(hubState);
-        when(identityHubClient.getCredentialState(MEMBER_HOLDER_PID_SLOT0)).thenReturn(hubState);
+        when(identityHubClient.getMembershipCredentialStatus(eq(SYSTEM_PARTICIPANT_ID), anyString(), anyString(), anyString()))
+                .thenReturn(hubStatus);
+        when(identityHubClient.getMembershipCredentialStatus(eq(OWNER_CTX_ID), anyString(), anyString(), anyString()))
+                .thenReturn(hubStatus);
 
         DataspaceStatus status = statusService.readStatus();
 
@@ -329,9 +325,8 @@ class DataspaceProvisioningStatusServiceTest {
         when(readinessPredicates.hasRegisteredAuthCert()).thenReturn(false);
         when(identityHubClient.contextDid(SYSTEM_PARTICIPANT_ID)).thenReturn(Optional.of(Did.parse("did:web:host:v1:system")));
         when(identityHubClient.contextDid(OWNER_CTX_ID)).thenReturn(Optional.empty());
-        when(identityHubClient.getCredentialRequestState(SYSTEM_HOLDER_PID_SLOT0))
-                .thenReturn(CredentialStatus.ISSUED.name());
-        when(identityHubClient.getCredentialState(SYSTEM_HOLDER_PID_SLOT0)).thenReturn(CredentialState.ISSUED);
+        when(identityHubClient.getMembershipCredentialStatus(eq(SYSTEM_PARTICIPANT_ID), anyString(), anyString(), anyString()))
+                .thenReturn(MembershipCredentialStatus.MEMBERSHIP_CREDENTIAL_STATUS_ISSUED);
 
         DataspaceStatus status = statusService.readStatus();
 
@@ -445,6 +440,8 @@ class DataspaceProvisioningStatusServiceTest {
         when(identityHubClient.contextDid(anyString())).thenReturn(Optional.empty());
         when(identityHubClient.contextDid(SYSTEM_PARTICIPANT_ID))
                 .thenReturn(Optional.of(ParticipantIdentifierScheme.systemDid("ih.other.test:7183")));
+        when(identityHubClient.getMembershipCredentialStatus(eq(SYSTEM_PARTICIPANT_ID), anyString(), anyString(), anyString()))
+                .thenReturn(MembershipCredentialStatus.MEMBERSHIP_CREDENTIAL_STATUS_ABSENT);
         when(dsParticipantRepository.findSystemParticipant())
                 .thenReturn(Optional.of(systemRow(ParticipantIdentifierScheme.systemDid("ss.example.test:7183"))));
 
@@ -508,6 +505,8 @@ class DataspaceProvisioningStatusServiceTest {
         when(identityHubClient.contextDid(anyString())).thenReturn(Optional.empty());
         when(identityHubClient.contextDid(OWNER_CTX_ID))
                 .thenReturn(Optional.of(ParticipantIdentifierScheme.memberDid(OWNER, "ih.other.test:7183")));
+        when(identityHubClient.getMembershipCredentialStatus(eq(OWNER_CTX_ID), anyString(), anyString(), anyString()))
+                .thenReturn(MembershipCredentialStatus.MEMBERSHIP_CREDENTIAL_STATUS_ABSENT);
 
         DataspaceStatus status = statusService.readStatus();
 

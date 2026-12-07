@@ -30,6 +30,7 @@ import com.apicatalog.did.Did;
 import jakarta.annotation.Nullable;
 import lombok.Builder;
 import org.niis.xroad.edc.identityhub.provisioning.proto.CredentialState;
+import org.niis.xroad.edc.identityhub.provisioning.proto.MembershipCredentialStatus;
 
 import java.util.Collection;
 import java.util.Optional;
@@ -95,6 +96,18 @@ public interface IdentityHubProvisioningClient {
      *         holds no credential for the request or the request is not ISSUED
      */
     CredentialState getCredentialState(String holderPid);
+
+    /**
+     * Reads, without submitting anything, the status of the membership credential of one participant context for
+     * a member. The hub answers with the state of the credential the context holds for the member, or else with
+     * the phase of the context's newest request.
+     *
+     * @param memberId the member the status is asked for, in the form {@code DEV/COM/222}
+     * @return the status the hub reports; {@code MEMBERSHIP_CREDENTIAL_STATUS_UNKNOWN} when the hub cannot read its
+     *         stores and for an unspecified or unrecognized value
+     */
+    MembershipCredentialStatus getMembershipCredentialStatus(String participantContextId, String memberId,
+                                                             String credentialDefinitionId, String format);
 
     /**
      * Returns the DID of the participant context with the given id, or empty if no such context

@@ -48,9 +48,12 @@ import org.niis.xroad.edc.identityhub.provisioning.proto.GetCredentialRequestSta
 import org.niis.xroad.edc.identityhub.provisioning.proto.GetCredentialRequestStateResp;
 import org.niis.xroad.edc.identityhub.provisioning.proto.GetCredentialStateReq;
 import org.niis.xroad.edc.identityhub.provisioning.proto.GetCredentialStateResp;
+import org.niis.xroad.edc.identityhub.provisioning.proto.GetMembershipCredentialStatusReq;
+import org.niis.xroad.edc.identityhub.provisioning.proto.GetMembershipCredentialStatusResp;
 import org.niis.xroad.edc.identityhub.provisioning.proto.GetParticipantContextDidReq;
 import org.niis.xroad.edc.identityhub.provisioning.proto.GetParticipantContextDidResp;
 import org.niis.xroad.edc.identityhub.provisioning.proto.IdentityHubProvisioningServiceGrpc;
+import org.niis.xroad.edc.identityhub.provisioning.proto.MembershipCredentialStatus;
 import org.niis.xroad.edc.identityhub.provisioning.proto.RequestCredentialReq;
 import org.niis.xroad.edc.identityhub.provisioning.proto.RequestCredentialResp;
 import org.niis.xroad.securityserver.restapi.service.IdentityHubProvisioningClient.CreateParticipantContextRequest;
@@ -64,6 +67,11 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class IdentityHubProvisioningRpcClientTest {
 
+    private static final String CONTEXT_ID = "ctx-id";
+    private static final String MEMBER_ID = "DEV/COM/222";
+    private static final String CREDENTIAL_DEFINITION_ID = "cred-def-id";
+    private static final String CREDENTIAL_FORMAT = "VC1_0_JWT";
+
     @Mock
     private RpcChannelFactory rpcChannelFactory;
     @Mock
@@ -75,6 +83,7 @@ class IdentityHubProvisioningRpcClientTest {
 
     private GetCredentialRequestStateResp configuredStateResp;
     private GetCredentialStateResp configuredCredentialStateResp;
+    private GetMembershipCredentialStatusResp configuredMembershipStatusResp;
     private GetParticipantContextDidResp configuredDidResp;
     private CreateParticipantContextResp configuredCreateResp =
             CreateParticipantContextResp.newBuilder().setMemberIdReanchored(true).build();
@@ -83,6 +92,7 @@ class IdentityHubProvisioningRpcClientTest {
     private final AtomicReference<RequestCredentialReq> capturedRequestCredReq = new AtomicReference<>();
     private final AtomicReference<GetCredentialRequestStateReq> capturedRequestStateReq = new AtomicReference<>();
     private final AtomicReference<GetCredentialStateReq> capturedCredentialStateReq = new AtomicReference<>();
+    private final AtomicReference<GetMembershipCredentialStatusReq> capturedMembershipStatusReq = new AtomicReference<>();
 
     @BeforeEach
     void setUp() throws Exception {
@@ -124,6 +134,14 @@ class IdentityHubProvisioningRpcClientTest {
                                            StreamObserver<GetCredentialStateResp> responseObserver) {
                 capturedCredentialStateReq.set(request);
                 responseObserver.onNext(configuredCredentialStateResp);
+                responseObserver.onCompleted();
+            }
+
+            @Override
+            public void getMembershipCredentialStatus(GetMembershipCredentialStatusReq request,
+                                                      StreamObserver<GetMembershipCredentialStatusResp> responseObserver) {
+                capturedMembershipStatusReq.set(request);
+                responseObserver.onNext(configuredMembershipStatusResp);
                 responseObserver.onCompleted();
             }
 
@@ -186,6 +204,40 @@ class IdentityHubProvisioningRpcClientTest {
 
         assertThat(result).isEqualTo(CredentialState.EXPIRED);
         assertThat(capturedCredentialStateReq.get().getHolderPid()).isEqualTo("holder-pid");
+    }
+
+    @Test
+    void getMembershipCredentialStatusForwardsAllFieldsAndReturnsTheStatusTheHubSent() {
+        configuredMembershipStatusResp = GetMembershipCredentialStatusResp.newBuilder()
+                .setStatus(MembershipCredentialStatus.MEMBERSHIP_CREDENTIAL_STATUS_EXPIRED)
+                .build();
+
+        var result = client.getMembershipCredentialStatus(CONTEXT_ID, MEMBER_ID, CREDENTIAL_DEFINITION_ID, CREDENTIAL_FORMAT);
+
+        assertThat(result).isEqualTo(MembershipCredentialStatus.MEMBERSHIP_CREDENTIAL_STATUS_EXPIRED);
+        var req = capturedMembershipStatusReq.get();
+        assertThat(req.getParticipantContextId()).isEqualTo(CONTEXT_ID);
+        assertThat(req.getMemberId()).isEqualTo(MEMBER_ID);
+        assertThat(req.getCredentialDefinitionId()).isEqualTo(CREDENTIAL_DEFINITION_ID);
+        assertThat(req.getFormat()).isEqualTo(CREDENTIAL_FORMAT);
+    }
+
+    @Test
+    void getMembershipCredentialStatusMapsAnUnspecifiedStatusToUnknown() {
+        configuredMembershipStatusResp = GetMembershipCredentialStatusResp.getDefaultInstance();
+
+        var result = client.getMembershipCredentialStatus(CONTEXT_ID, MEMBER_ID, CREDENTIAL_DEFINITION_ID, CREDENTIAL_FORMAT);
+
+        assertThat(result).isEqualTo(MembershipCredentialStatus.MEMBERSHIP_CREDENTIAL_STATUS_UNKNOWN);
+    }
+
+    @Test
+    void getMembershipCredentialStatusMapsAnUnrecognizedStatusToUnknown() {
+        configuredMembershipStatusResp = GetMembershipCredentialStatusResp.newBuilder().setStatusValue(99).build();
+
+        var result = client.getMembershipCredentialStatus(CONTEXT_ID, MEMBER_ID, CREDENTIAL_DEFINITION_ID, CREDENTIAL_FORMAT);
+
+        assertThat(result).isEqualTo(MembershipCredentialStatus.MEMBERSHIP_CREDENTIAL_STATUS_UNKNOWN);
     }
 
     @Test
