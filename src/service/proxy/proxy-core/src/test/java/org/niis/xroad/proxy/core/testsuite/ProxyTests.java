@@ -27,8 +27,6 @@
 
 package org.niis.xroad.proxy.core.testsuite;
 
-import ee.ria.xroad.common.util.TimeUtils;
-
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
@@ -44,11 +42,9 @@ import org.niis.xroad.proxy.core.test.MessageTestCase;
 import org.niis.xroad.proxy.core.test.ProxyTestSuiteHelper;
 import org.niis.xroad.proxy.core.test.TestContext;
 import org.niis.xroad.proxy.core.test.TestcaseLoader;
+import org.niis.xroad.test.FixedTimeUtilsClock;
 
-import java.time.Clock;
 import java.time.Duration;
-import java.time.Instant;
-import java.time.ZoneOffset;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -63,6 +59,7 @@ import static org.junit.jupiter.api.DynamicTest.dynamicTest;
 import static org.mockito.Mockito.spy;
 import static org.niis.xroad.common.core.exception.ErrorCode.NETWORK_ERROR;
 
+@FixedTimeUtilsClock("2020-01-01T00:00:00Z")
 class ProxyTests {
 
     private static final Map<String, String> PROPS = new HashMap<>();
@@ -78,8 +75,6 @@ class ProxyTests {
 
     @BeforeAll
     static void beforeAll() throws Exception {
-        TimeUtils.setClock(Clock.fixed(Instant.parse("2020-01-01T00:00:00Z"), ZoneOffset.UTC));
-
         PROPS.put("xroad.proxy.server.jetty-configuration-file", "src/test/serverproxy.xml");
         PROPS.put("xroad.proxy.client-proxy.jetty-configuration-file", "src/test/clientproxy.xml");
 

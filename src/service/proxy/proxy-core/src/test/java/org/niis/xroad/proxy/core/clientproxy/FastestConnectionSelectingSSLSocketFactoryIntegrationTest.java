@@ -28,7 +28,6 @@ package org.niis.xroad.proxy.core.clientproxy;
 import ee.ria.xroad.common.TestCertUtil;
 import ee.ria.xroad.common.identifier.ServiceId;
 import ee.ria.xroad.common.util.HttpSender;
-import ee.ria.xroad.common.util.TimeUtils;
 
 import lombok.extern.slf4j.Slf4j;
 import org.apache.http.client.config.RequestConfig;
@@ -53,6 +52,7 @@ import org.niis.xroad.keyconf.impl.AuthKeyManager;
 import org.niis.xroad.proxy.core.configuration.ProxyProperties;
 import org.niis.xroad.proxy.core.test.DummySslServerProxy;
 import org.niis.xroad.proxy.core.util.CertHashBasedOcspResponderClient;
+import org.niis.xroad.test.FixedTimeUtilsClock;
 import org.niis.xroad.test.globalconf.TestGlobalConf;
 import org.niis.xroad.test.keyconf.TestKeyConf;
 
@@ -65,9 +65,6 @@ import java.net.URI;
 import java.security.PrivateKey;
 import java.security.SecureRandom;
 import java.security.cert.X509Certificate;
-import java.time.Clock;
-import java.time.Instant;
-import java.time.ZoneOffset;
 import java.util.Map;
 
 import static ee.ria.xroad.common.TestPortUtils.findRandomPort;
@@ -78,6 +75,7 @@ import static org.niis.xroad.proxy.core.clientproxy.FastestConnectionSelectingSS
  * Fastest connection selecting SSL socket factory test program.
  */
 @Slf4j
+@FixedTimeUtilsClock("2020-01-01T00:00:00Z")
 class FastestConnectionSelectingSSLSocketFactoryIntegrationTest {
 
     private static final int CLIENT_MAX_TOTAL_CONNECTIONS = 10000;
@@ -110,8 +108,6 @@ class FastestConnectionSelectingSSLSocketFactoryIntegrationTest {
                         .build()));
         authTrustVerifier = new AuthTrustVerifier(ocspResponderClient, globalConfProvider, keyConfProvider,
                 new CertHelper(globalConfProvider, new OcspVerifierFactory()));
-
-        TimeUtils.setClock(Clock.fixed(Instant.parse("2020-01-01T00:00:00Z"), ZoneOffset.UTC));
     }
 
     @Test
