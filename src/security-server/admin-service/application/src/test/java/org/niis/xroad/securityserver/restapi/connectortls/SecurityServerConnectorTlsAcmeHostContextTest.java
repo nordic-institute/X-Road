@@ -34,8 +34,10 @@ import org.niis.xroad.common.vault.DsTlsEnrollmentMethod;
 import org.niis.xroad.common.vault.DsTlsEnrollmentStatus;
 import org.niis.xroad.globalconf.GlobalConfProvider;
 import org.niis.xroad.globalconf.model.ApprovedConnectorTlsCAInfo;
+import org.niis.xroad.restapi.dstls.DsTlsCertificateStoredEvent;
 import org.niis.xroad.restapi.service.DsTlsCertificateService;
 import org.niis.xroad.securityserver.restapi.config.AdminServiceProperties;
+import org.niis.xroad.securityserver.restapi.scheduling.DataspaceParticipantProvisioningWorker;
 import org.niis.xroad.securityserver.restapi.service.IdentityHubHostResolver;
 import org.niis.xroad.securityserver.restapi.util.MailNotificationHelper;
 import org.niis.xroad.serverconf.impl.ownserver.OwnAddress;
@@ -47,6 +49,7 @@ import java.util.Set;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -66,6 +69,8 @@ class SecurityServerConnectorTlsAcmeHostContextTest {
     private DsTlsCertificateService connectorTlsCertificateService;
     @Mock
     private OwnSecurityServerResolver ownSecurityServerResolver;
+    @Mock
+    private DataspaceParticipantProvisioningWorker provisioningTrigger;
 
     private SecurityServerConnectorTlsAcmeHostContext hostContext;
 
@@ -74,7 +79,7 @@ class SecurityServerConnectorTlsAcmeHostContextTest {
         lenient().when(adminServiceProperties.getDataspace()).thenReturn(dataspace);
         hostContext = new SecurityServerConnectorTlsAcmeHostContext(adminServiceProperties, mailNotificationHelper,
                 globalConfProvider, connectorTlsCertificateService,
-                new IdentityHubHostResolver(adminServiceProperties, ownSecurityServerResolver));
+                new IdentityHubHostResolver(adminServiceProperties, ownSecurityServerResolver), provisioningTrigger);
     }
 
     @Test
@@ -146,6 +151,52 @@ class SecurityServerConnectorTlsAcmeHostContextTest {
         when(ownSecurityServerResolver.address()).thenReturn(new OwnAddress.NotRegistered(null));
 
         assertThat(hostContext.getRequiredHostnames()).isEmpty();
+    }
+
+    @Test
+    void storingACertificateThatCoversEveryRequiredNameShouldRetryThePublicationAtOnce() {
+        when(dataspace.getIdentityHubUrl()).thenReturn("https://ds.example.org:7183");
+        when(ownSecurityServerResolver.address()).thenReturn(new OwnAddress.Registered(null, "ss.example.org"));
+        when(connectorTlsCertificateService.getUncoveredHostnames(Set.of("ss.example.org", "ds.example.org")))
+                .thenReturn(List.of());
+
+        hostContext.onCertificateStored(new DsTlsCertificateStoredEvent());
+
+        verify(provisioningTrigger).retryPublicationAsync();
+    }
+
+    @Test
+    void storingACertificateThatLeavesARequiredNameUncoveredShouldNotRetryThePublication() {
+        when(dataspace.getIdentityHubUrl()).thenReturn("");
+        when(ownSecurityServerResolver.address()).thenReturn(new OwnAddress.Registered(null, "ss.example.org"));
+        when(connectorTlsCertificateService.getUncoveredHostnames(Set.of("ss.example.org")))
+                .thenReturn(List.of("ss.example.org"));
+
+        hostContext.onCertificateStored(new DsTlsCertificateStoredEvent());
+
+        verify(provisioningTrigger, never()).retryPublicationAsync();
+    }
+
+    @Test
+    void storingACertificateShouldNotRetryThePublicationWhileTheServerIsNotRegistered() {
+        lenient().when(dataspace.getIdentityHubUrl()).thenReturn("");
+        when(ownSecurityServerResolver.address()).thenReturn(new OwnAddress.NotRegistered(null));
+
+        hostContext.onCertificateStored(new DsTlsCertificateStoredEvent());
+
+        verify(provisioningTrigger, never()).retryPublicationAsync();
+    }
+
+    @Test
+    void storingACertificateShouldNotFailWhenTheCoverageCheckFails() {
+        when(dataspace.getIdentityHubUrl()).thenReturn("");
+        when(ownSecurityServerResolver.address()).thenReturn(new OwnAddress.Registered(null, "ss.example.org"));
+        when(connectorTlsCertificateService.getUncoveredHostnames(Set.of("ss.example.org")))
+                .thenThrow(new IllegalStateException("vault down"));
+
+        hostContext.onCertificateStored(new DsTlsCertificateStoredEvent());
+
+        verify(provisioningTrigger, never()).retryPublicationAsync();
     }
 
     @Test

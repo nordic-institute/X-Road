@@ -126,6 +126,13 @@ public final class PublicationBackoff {
     }
 
     /**
+     * Ends every pause and resets its growth. The probes, the probed members and the accepted sizes stay.
+     */
+    public synchronized void clearPauses() {
+        entries.clear();
+    }
+
+    /**
      * Makes the next request of the kind a one-entry probe.
      */
     public synchronized void requireProbe(RequestKind kind) {

@@ -48,9 +48,11 @@ import org.niis.xroad.restapi.dstls.DsTlsAcmeAvailability;
 import org.niis.xroad.restapi.dstls.DsTlsAcmeOrderResult;
 import org.niis.xroad.restapi.dstls.DsTlsCertificateAcmeProvider;
 import org.niis.xroad.restapi.dstls.DsTlsCertificateStatus;
+import org.niis.xroad.restapi.dstls.DsTlsCertificateStoredEvent;
 import org.niis.xroad.restapi.dstls.DsTlsCertificateValidator;
 import org.niis.xroad.restapi.dstls.DsTlsCsrBuilder;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 
 import java.io.BufferedOutputStream;
@@ -107,6 +109,7 @@ public class DsTlsCertificateService {
     private final VaultClient vaultClient;
     private final DsTlsCertificateValidator dsTlsCertificateValidator;
     private final ObjectProvider<DsTlsCertificateAcmeProvider> dsTlsCertificateAcmeProvider;
+    private final ApplicationEventPublisher eventPublisher;
 
     private final ReentrantLock slotLock = new ReentrantLock();
 
@@ -203,6 +206,7 @@ public class DsTlsCertificateService {
 
         X509Certificate[] chainArray = result.certificateChain().toArray(X509Certificate[]::new);
         storeOrderedCertificate(privateKey, chainArray, result.nextRenewalTime());
+        eventPublisher.publishEvent(new DsTlsCertificateStoredEvent());
         return chainArray[0];
     }
 
@@ -218,6 +222,7 @@ public class DsTlsCertificateService {
     }
 
     public X509Certificate uploadCertificate(byte[] certificateChainBytes) {
+        X509Certificate stored;
         slotLock.lock();
         try {
             InternalSSLKey credentials = readCredentials()
@@ -227,10 +232,12 @@ public class DsTlsCertificateService {
             writeCredentials(new InternalSSLKey(credentials.getKey(), chain), "Failed to store DataSpace TLS certificate");
             writeEnrollmentStatus(new DsTlsEnrollmentStatus(DsTlsEnrollmentMethod.MANUAL, null, null));
             log.info("Successfully stored DataSpace TLS certificate");
-            return chain[0];
+            stored = chain[0];
         } finally {
             slotLock.unlock();
         }
+        eventPublisher.publishEvent(new DsTlsCertificateStoredEvent());
+        return stored;
     }
 
     /**
@@ -261,10 +268,11 @@ public class DsTlsCertificateService {
                 return false;
             }
             writeAcmeCredentials(privateKey, certificateChain, nextRenewalTime);
-            return true;
         } finally {
             slotLock.unlock();
         }
+        eventPublisher.publishEvent(new DsTlsCertificateStoredEvent());
+        return true;
     }
 
     private void storeOrderedCertificate(PrivateKey orderedKey, X509Certificate[] certificateChain, Instant nextRenewalTime) {

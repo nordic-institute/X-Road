@@ -59,6 +59,20 @@ class PublicationBackoffTest {
     }
 
     @Test
+    void clearingThePausesLetsEveryKeyAttemptAndRestartsTheGrowth() {
+        backoff.recordFailure(SYSTEM);
+        backoff.recordMaximumFailure(MEMBER);
+        backoff.requireProbe(RequestKind.MEMBER);
+
+        backoff.clearPauses();
+
+        assertThat(backoff.mayAttempt(SYSTEM)).isTrue();
+        assertThat(backoff.mayAttempt(MEMBER)).isTrue();
+        assertThat(backoff.isProbing(RequestKind.MEMBER)).isTrue();
+        assertThat(failAndMeasurePause(SYSTEM)).isEqualTo(Duration.ofSeconds(30));
+    }
+
+    @Test
     void aKeyWithoutFailuresMayAttempt() {
         assertThat(backoff.mayAttempt(SYSTEM)).isTrue();
     }

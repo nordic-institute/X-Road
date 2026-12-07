@@ -38,4 +38,9 @@ class NoopDataspaceParticipantProvisioningTriggerTest {
     void provisionParticipantAsyncReturnsWithoutThrowing() {
         assertThatCode(worker::provisionParticipantAsync).doesNotThrowAnyException();
     }
+
+    @Test
+    void retryPublicationAsyncReturnsWithoutThrowing() {
+        assertThatCode(worker::retryPublicationAsync).doesNotThrowAnyException();
+    }
 }

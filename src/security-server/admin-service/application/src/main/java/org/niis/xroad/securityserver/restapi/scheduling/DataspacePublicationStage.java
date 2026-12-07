@@ -138,6 +138,13 @@ public class DataspacePublicationStage {
         }
     }
 
+    /**
+     * Ends every backoff pause, so the next pass sends again without waiting.
+     */
+    public void clearBackoffPauses() {
+        backoff.clearPauses();
+    }
+
     private void publishSystemValues(Set<ParticipantContext> provisioned, Pass pass) {
         if (provisioned.stream().noneMatch(context -> context.kind() == ParticipantKind.SYSTEM)) {
             log.debug("Dataspace publication: SYSTEM context not provisioned, nothing to send");

@@ -31,10 +31,13 @@ import org.niis.xroad.common.acme.spring.connectortls.ConnectorTlsAcmeHostContex
 import org.niis.xroad.common.core.exception.XrdRuntimeException;
 import org.niis.xroad.globalconf.GlobalConfProvider;
 import org.niis.xroad.globalconf.model.ApprovedConnectorTlsCAInfo;
+import org.niis.xroad.restapi.dstls.DsTlsCertificateStoredEvent;
 import org.niis.xroad.restapi.service.DsTlsCertificateService;
 import org.niis.xroad.securityserver.restapi.config.AdminServiceProperties;
+import org.niis.xroad.securityserver.restapi.scheduling.DataspaceParticipantProvisioningTrigger;
 import org.niis.xroad.securityserver.restapi.service.IdentityHubHostResolver;
 import org.niis.xroad.securityserver.restapi.util.MailNotificationHelper;
+import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 
 import java.util.Collections;
@@ -65,6 +68,7 @@ class SecurityServerConnectorTlsAcmeHostContext implements ConnectorTlsAcmeHostC
     private final GlobalConfProvider globalConfProvider;
     private final DsTlsCertificateService connectorTlsCertificateService;
     private final IdentityHubHostResolver identityHubHostResolver;
+    private final DataspaceParticipantProvisioningTrigger provisioningTrigger;
 
     /**
      * @return the host of the configured DataSpace IdentityHub URL, else the address this Security Server is
@@ -103,6 +107,25 @@ class SecurityServerConnectorTlsAcmeHostContext implements ConnectorTlsAcmeHostC
         names.add(registered.get());
         identityHubHostResolver.resolveOverrideHost().ifPresent(names::add);
         return Collections.unmodifiableSet(names);
+    }
+
+    /**
+     * Retries the publication at once when the stored certificate covers every required name. A certificate that
+     * leaves a name uncovered changes nothing, since the Central Server still cannot resolve the DID. Never
+     * throws: the certificate is already stored.
+     */
+    @EventListener
+    public void onCertificateStored(DsTlsCertificateStoredEvent event) {
+        try {
+            var required = getRequiredHostnames();
+            if (!required.isEmpty() && connectorTlsCertificateService.getUncoveredHostnames(required).isEmpty()) {
+                log.info("The stored DS TLS certificate covers {}, retrying the dataspace publication", required);
+                provisioningTrigger.retryPublicationAsync();
+            }
+        } catch (RuntimeException e) {
+            log.warn("Could not check whether the stored DS TLS certificate covers the required names, "
+                    + "the publication retries on its own schedule", e);
+        }
     }
 
     @Override

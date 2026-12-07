@@ -51,6 +51,11 @@ public final class NoopDataspaceParticipantProvisioningTrigger implements Datasp
     }
 
     @Override
+    public void retryPublicationAsync() {
+        log.debug("Dataspace publication retry requested while provisioning is disabled, ignoring");
+    }
+
+    @Override
     public boolean isActive() {
         return false;
     }

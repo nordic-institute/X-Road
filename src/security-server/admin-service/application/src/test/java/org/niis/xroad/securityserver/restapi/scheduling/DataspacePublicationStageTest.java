@@ -416,6 +416,20 @@ class DataspacePublicationStageTest {
     }
 
     @Test
+    void endingTheBackoffPausesLetsTheNextPassSendInsideThePause() {
+        when(didRegistrationSender.sendSystemDidRegisterRequest(any(), any(), any()))
+                .thenReturn(SystemDidRegistrationSendOutcome.notResolved("DID_UNRESOLVABLE"));
+
+        runPass();
+        runPass();
+        verifySends(1);
+
+        stage.clearBackoffPauses();
+        runPass();
+        verifySends(2);
+    }
+
+    @Test
     void aStoredResultEndsThePause() {
         failSendsWith(new IllegalStateException("connection refused"));
         runPass();

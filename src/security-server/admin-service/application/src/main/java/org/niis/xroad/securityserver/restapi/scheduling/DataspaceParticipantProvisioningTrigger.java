@@ -42,6 +42,12 @@ public sealed interface DataspaceParticipantProvisioningTrigger
     void provisionParticipantAsync();
 
     /**
+     * Ends the publication backoff pauses and runs one best-effort provisioning step on a background thread, so
+     * that publication is retried at once.
+     */
+    void retryPublicationAsync();
+
+    /**
      * @return whether this implementation provisions participants: {@code true} for
      *         {@link DataspaceParticipantProvisioningWorker}, {@code false} for
      *         {@link NoopDataspaceParticipantProvisioningTrigger}

@@ -166,6 +166,12 @@ public final class DataspaceParticipantProvisioningWorker implements DataspacePa
     }
 
     @Override
+    public void retryPublicationAsync() {
+        publicationStage.clearBackoffPauses();
+        provisionParticipantAsync();
+    }
+
+    @Override
     public boolean isActive() {
         return true;
     }

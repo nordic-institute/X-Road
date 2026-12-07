@@ -58,8 +58,10 @@ import org.niis.xroad.common.vault.VaultClient;
 import org.niis.xroad.restapi.dstls.DsTlsAcmeAvailability;
 import org.niis.xroad.restapi.dstls.DsTlsAcmeOrderResult;
 import org.niis.xroad.restapi.dstls.DsTlsCertificateAcmeProvider;
+import org.niis.xroad.restapi.dstls.DsTlsCertificateStoredEvent;
 import org.niis.xroad.restapi.dstls.DsTlsCertificateValidator;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.context.ApplicationEventPublisher;
 
 import java.io.ByteArrayInputStream;
 import java.io.InputStreamReader;
@@ -102,6 +104,8 @@ class DsTlsCertificateServiceTest {
     private ObjectProvider<DsTlsCertificateAcmeProvider> acmeProvider;
     @Mock
     private DsTlsCertificateAcmeProvider dsTlsCertificateAcmeProvider;
+    @Mock
+    private ApplicationEventPublisher eventPublisher;
 
     private final DsTlsCertificateValidator validator = new DsTlsCertificateValidator();
 
@@ -109,7 +113,7 @@ class DsTlsCertificateServiceTest {
 
     private DsTlsCertificateService service() {
         if (service == null) {
-            service = new DsTlsCertificateService(vaultClient, validator, acmeProvider);
+            service = new DsTlsCertificateService(vaultClient, validator, acmeProvider, eventPublisher);
         }
         return service;
     }
@@ -403,6 +407,7 @@ class DsTlsCertificateServiceTest {
         verify(vaultClient).createDsTlsEnrollmentStatus(statusCaptor.capture());
         assertThat(statusCaptor.getValue().method()).isEqualTo(DsTlsEnrollmentMethod.ACME);
         assertThat(statusCaptor.getValue().nextRenewalTime()).isEqualTo(nextRenewalTime);
+        verify(eventPublisher).publishEvent(new DsTlsCertificateStoredEvent());
     }
 
     @Test
@@ -463,6 +468,7 @@ class DsTlsCertificateServiceTest {
         verify(vaultClient).createDsHttpsTlsCredentials(captor.capture());
         assertThat(captor.getValue().getKey()).isEqualTo(keyPair.getPrivate());
         assertThat(captor.getValue().getCertChain()).containsExactly(cert);
+        verify(eventPublisher).publishEvent(new DsTlsCertificateStoredEvent());
     }
 
     @Test
@@ -504,6 +510,7 @@ class DsTlsCertificateServiceTest {
         assertThat(statusCaptor.getValue().method()).isEqualTo(DsTlsEnrollmentMethod.ACME);
         assertThat(statusCaptor.getValue().nextRenewalTime()).isEqualTo(nextRenewalTime);
         assertThat(statusCaptor.getValue().lastError()).isNull();
+        verify(eventPublisher).publishEvent(new DsTlsCertificateStoredEvent());
     }
 
     @Test
@@ -537,6 +544,7 @@ class DsTlsCertificateServiceTest {
 
         assertThat(stored).isFalse();
         verify(vaultClient, never()).createDsHttpsTlsCredentials(any());
+        verify(eventPublisher, never()).publishEvent(any(Object.class));
         verify(vaultClient, never()).createDsTlsEnrollmentStatus(any());
     }
 
@@ -554,6 +562,7 @@ class DsTlsCertificateServiceTest {
 
         assertThat(stored).isFalse();
         verify(vaultClient, never()).createDsHttpsTlsCredentials(any());
+        verify(eventPublisher, never()).publishEvent(any(Object.class));
     }
 
     @Test

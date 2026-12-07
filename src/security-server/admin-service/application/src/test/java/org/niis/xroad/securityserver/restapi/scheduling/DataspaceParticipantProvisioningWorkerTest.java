@@ -1105,6 +1105,16 @@ class DataspaceParticipantProvisioningWorkerTest {
     }
 
     @Test
+    void retryPublicationAsyncEndsThePublicationPausesAndProvisionsAtOnce() {
+        when(dataspaceProvisioningService.participantContexts()).thenReturn(List.of(SYSTEM_CONTEXT));
+
+        worker.retryPublicationAsync();
+
+        verify(publicationStage).clearBackoffPauses();
+        verify(dataspaceProvisioningService, timeout(1000)).participantContexts();
+    }
+
+    @Test
     void provisionParticipantAsyncCoalescesTriggersArrivingWhileARunIsQueued() throws InterruptedException {
         var firstRunStarted = new CountDownLatch(1);
         var release = new CountDownLatch(1);
