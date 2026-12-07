@@ -43,15 +43,10 @@ import org.niis.xroad.test.apitest.core.restassured.RestAssuredFactory;
 import java.time.Duration;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.niis.xroad.e2e.AdminApi.addLocalClient;
 import static org.niis.xroad.e2e.AdminApi.adminBaseUrl;
-import static org.niis.xroad.e2e.AdminApi.awaitClientRegistered;
-import static org.niis.xroad.e2e.AdminApi.awaitMemberCredentialIssued;
 import static org.niis.xroad.e2e.AdminApi.deleteClient;
 import static org.niis.xroad.e2e.AdminApi.login;
-import static org.niis.xroad.e2e.AdminApi.registerClient;
 import static org.niis.xroad.e2e.AdminApi.unregisterClient;
-import static org.niis.xroad.e2e.SignCertificateOps.provisionSignCertificate;
 import static org.niis.xroad.test.apitest.core.junit.Step.and;
 import static org.niis.xroad.test.apitest.core.junit.Step.given;
 import static org.niis.xroad.test.apitest.core.junit.Step.then;
@@ -168,24 +163,12 @@ class SsMemberDeprovisioningTest extends E2eTest {
         var csBaseUrl = CentralServerApi.baseUrl(env);
 
         var ss0Session = given("an admin session is established on ss0", () -> login(ss0BaseUrl));
-
-        var clientId = when("a dedicated member's only client is added to ss0 as a local client", () ->
-                addLocalClient(ss0BaseUrl, ss0Session, CLIENT_ID));
-
-        and("a CA-signed sign certificate for the member is provisioned on ss0's token", () ->
-                provisionSignCertificate(env, ss0Session, MEMBER_ID));
-
-        and("its registration is submitted from ss0 to the Central Server", () ->
-                registerClient(ss0BaseUrl, ss0Session, clientId));
-
         var csSession = given("an admin session is established on the Central Server", () -> login(csBaseUrl));
 
-        then("the Central Server approves the pending request and ss0 reports the client as REGISTERED", () ->
-                awaitClientRegistered(ss0BaseUrl, ss0Session, csBaseUrl, csSession, clientId));
-
-        then("the member's participant context and membership credential are provisioned, so the later "
-                + "absence assertions prove a real removal", () ->
-                awaitMemberCredentialIssued(ss0BaseUrl, ss0Session, MEMBER_CTX_ID));
+        var clientId = when("the dedicated member is registered on ss0, so the later absence assertions "
+                + "prove a real removal", () ->
+                DedicatedMemberFixture.registerDedicatedMember(
+                        env, ss0BaseUrl, ss0Session, csBaseUrl, csSession, CLIENT_ID, MEMBER_ID));
 
         when("the member's only client on ss0 is unregistered", () ->
                 unregisterClient(ss0BaseUrl, ss0Session, clientId));
