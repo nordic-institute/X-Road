@@ -32,15 +32,17 @@ import org.junit.platform.suite.api.Suite;
 
 /**
  * Entry point of the {@code intTest} task and {@link ConsoleIntTestRunner}: runs every scenario class as
- * one serial suite in ascending class {@code @Order}. All classes drive the same proxy instance
- * ({@code TEST}) on the same long-lived configuration-proxy stack with no state reset between classes -
- * the instance's signing-key count and configuration state built up in one class is asserted on in the
- * next, exactly as the legacy Cucumber suite's file-ordered scenario execution did (0100 API keys, then
- * 0200 CLI instance management, then 0300 REST instance management on the instance 0200 created, then
- * 0400 REST API rate limit, last because its burst exhausts the per-IP bucket of the test client).
+ * one serial suite in ascending class {@code @Order}. The 0050 listener check is stateless. The 0100, 0200
+ * and 0300 classes drive the same proxy instance ({@code TEST}) on the same long-lived configuration-proxy
+ * stack with no state reset between classes - the instance's signing-key count and configuration state
+ * built up in one class is asserted on in the next, exactly as the legacy Cucumber suite's file-ordered
+ * scenario execution did (0100 API keys, then 0200 CLI instance management, then 0300 REST instance
+ * management on the instance 0200 created). The 0400 REST API rate limit runs last because its burst
+ * exhausts the per-IP bucket of the test client.
  */
 @Suite(failIfNoTests = false)
 @SelectClasses({
+        ConfProxyListenerIntTest.class,
         ConfProxyApiKeyManagementIntTest.class,
         ConfProxyInstanceConfigurationIntTest.class,
         ConfProxyRestApiIntTest.class,

@@ -45,8 +45,8 @@ import static org.niis.xroad.confproxy.test.container.ConfProxyIntTestContainerS
  * 0100 - Configuration Proxy: API key management via CLI and REST authentication. Generates and revokes
  * API keys via the confproxy CLI, checks that the REST API rejects unknown, missing, malformed and
  * revoked credentials, and checks the unique API key lookup index in the database. The resulting key ids
- * are asserted in ascending order, so scenarios run in this exact order. Runs first in the suite because
- * every later class needs an API key to authenticate its REST calls.
+ * are asserted in ascending order, so scenarios run in this exact order. Runs before every class that
+ * needs an API key to authenticate its REST calls.
  */
 @Order(100)
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
@@ -54,9 +54,6 @@ class ConfProxyApiKeyManagementIntTest extends AbstractConfProxyIntTest {
 
     private static final String API_KEY_INDEX = "idx_apikey_encodedkey";
     private static final Pattern ROLES_PATTERN = Pattern.compile("Roles:\\s+(\\S+)");
-    private static final String PLAIN_HTTP_API_URL = "http://127.0.0.1:4099/api/v1/instances";
-    private static final int CURL_EXIT_CONNECTION_REFUSED = 7;
-    private static final String NO_HTTP_RESPONSE = "000";
 
     @Test
     @Order(1)
@@ -128,19 +125,6 @@ class ConfProxyApiKeyManagementIntTest extends AbstractConfProxyIntTest {
         var indexDefinition = Step.when("the API key index is read from the database", this::queryApiKeyIndexDefinition);
         Step.then("the index exists on the apikey table and is unique",
                 () -> assertThat(indexDefinition).contains("UNIQUE").contains(API_KEY_INDEX));
-    }
-
-    @Test
-    @Order(7)
-    @DisplayName("REST API is not served over plain HTTP")
-    void restApiIsNotServedOverPlainHttp() {
-        var result = Step.when("the API is requested over plain HTTP inside the container",
-                () -> containerSetup.execInContainer(CONFIGURATION_PROXY, "curl", "-s", "-o", "/dev/null", "-w", "%{http_code}",
-                        PLAIN_HTTP_API_URL));
-        Step.then("the connection is refused", () -> {
-            assertThat(result.getExitCode()).isEqualTo(CURL_EXIT_CONNECTION_REFUSED);
-            assertThat(result.getStdout().trim()).isIn("", NO_HTTP_RESPONSE);
-        });
     }
 
     private String queryApiKeyIndexDefinition() {
