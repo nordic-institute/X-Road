@@ -94,7 +94,7 @@
     "malformed_anchor": "Archivo Ancla (anchor file) malformado",
     "management_request_cannot_register_owner": "No se puede registrar al propietario como cliente",
     "management_request_client_already_owner": "El cliente ya es propietario del Connector",
-    "management_request_client_already_registered": "El cliente ya se encuentra registrado en el servidor de seguridad",
+    "management_request_client_already_registered": "El cliente ya se encuentra registrado en un servidor",
     "management_request_client_registration_not_found": "El registro del cliente no existe",
     "management_request_exists": "Ya existe una solicitud de administración pendiente.",
     "management_request_invalid_auth_certificate": "Certificado de autenticación no válido",
@@ -111,9 +111,9 @@
     "management_request_server_owner_not_found": "El propietario del Connector no se encuentra",
     "management_request_unknown_type": "Tipo de solicitud desconocido",
     "management_service_provider_not_set": "Proveedor de servicios de administración no establecido",
-    "member_class_exists": "Ya existe una clase de participante con ese mismo código",
-    "member_class_is_in_use": "No se puede eliminar la clase de participante: Se encontraron participantes pertenecientes a la clase. Solo se pueden eliminar clases sin participantes registrados.",
-    "member_class_not_found": "No se encontró ninguna clase de participante con el código especificado.",
+    "member_class_exists": "Ya existe una clase del participante con ese mismo código",
+    "member_class_is_in_use": "No se puede eliminar la clase del participante: Se encontraron participantes pertenecientes a la clase. Solo se pueden eliminar clases sin participantes registrados.",
+    "member_class_not_found": "No se encontró ninguna clase del participante con el código especificado.",
     "member_exists": "Ya existe un participante con ese mismo código.",
     "member_not_found": "No se encontró ningún participante con el código/ID especificado.",
     "no_configuration_signing_keys_configured": "No se han configurado claves de firma para la configuración.",
@@ -163,11 +163,11 @@
       "instanceIdentifier": "Identificador del Dataspace"
     },
     "keyLabel": "Nombre amigable para la llave",
-    "memberCode": "Código de participante",
-    "memberName": "Nombre de participante",
+    "memberCode": "Código del participante",
+    "memberName": "Nombre del participante",
     "name": "Nombre",
     "securityServerAddress": "Dirección del Connector",
-    "serverCode": "Código de Connector",
+    "serverCode": "Código del Connector",
     "serviceAddress": "Dirección del Registry",
     "signingCertificateProfileId": "ID del perfil de certificado de firma",
     "subsystemCode": "Código de subsistema",
@@ -229,7 +229,7 @@
       "created": "Creado",
       "download": "Descargar",
       "recreate": "Recrear",
-      "recreateSuccess": "{ConfigurationType} Ancla de configuración generada correctamente",
+      "recreateSuccess": "{configurationType} Ancla de configuración generada correctamente",
       "title": "Ancla"
     },
     "cfgParts": {
@@ -256,7 +256,7 @@
     "trustedAnchor": {
       "dialog": {
         "delete": {
-          "confirmation": "Eliminar {identificador} Ancla con hash (sha-224) {hash}?",
+          "confirmation": "Eliminar {identifier} Ancla con hash (sha-224) {hash}?",
           "success": "Eliminada con éxito el Ancla de confianza",
           "title": "Eliminar el Ancla"
         },
@@ -277,7 +277,7 @@
   "globalGroup": {
     "addMembers": "Agregar miembros",
     "added": "Agregado",
-    "areYouSure": "¿Estás seguro de que quieres eliminar el grupo global {grupo}?",
+    "areYouSure": "¿Estás seguro de que quieres eliminar el grupo global {group}?",
     "class": "Clase",
     "code": "Código",
     "deleteGroup": "Eliminar grupo",
@@ -285,21 +285,21 @@
     "descriptionSaved": "Descripción guardada con éxito.",
     "dialog": {
       "addMembers": {
-        "success": "Miembros con identificadores: {identificadores} se agregan a este grupo global",
+        "success": "Miembros con identificadores: {identifiers} se agregan a este grupo global",
         "title": "Agregar miembros"
       },
       "deleteMember": {
-        "confirmation": "¿Estás seguro de que quieres eliminar al miembro del grupo con el identificador \"{identifier}\" de este grupo global? Ingrese el código de participante para confirmar.",
-        "placeholder": "Ingrese el código de participante",
+        "confirmation": "¿Estás seguro de que quieres eliminar al miembro del grupo con el identificador \"{identifier}\" de este grupo global? Ingrese el código del participante para confirmar.",
+        "placeholder": "Ingrese el código del participante",
         "success": "Miembro con identificador \"{identifier}\" se elimina de este grupo global",
         "title": "Eliminar miembro"
       }
     },
     "editDescription": "Editar descripción",
     "groupDeletedSuccessfully": "El grupo global se eliminó con éxito.",
-    "groupMembers": "Miembros del grupo ({MemberCount})",
+    "groupMembers": "Miembros del grupo ({memberCount})",
     "instance": "Dataspace",
-    "memberName": "Nombre de participante",
+    "memberName": "Nombre del participante",
     "subsystem": "Subsistema",
     "type": "Tipo"
   },
@@ -413,13 +413,13 @@
     "dialog": {
       "approve": {
         "addressChangedNotify": "La dirección del Connector {serverId} cambió a {address}. Informe al administrador, por ejemplo por correo electrónico, para que pueda volver a identificar el servidor.",
-        "bodyMessage": "¿Está seguro de que desea aprobar la solicitud de administración ID {ID} del Server {ServerId}?",
+        "bodyMessage": "¿Está seguro de que desea aprobar la solicitud de administración ID {id} del Server {serverId}?",
         "newMemberWarning": "El participante especificado no existe actualmente. Se creará automáticamente cuando se apruebe esta solicitud.",
         "successMessage": "ID de solicitud de administración {id} del {serverId} aprobada",
         "title": "Aprobar la solicitud de administración"
       },
       "decline": {
-        "bodyMessage": "¿Está seguro de que desea rechazar la solicitud de administración ID {ID} del servidor {ServerId}?",
+        "bodyMessage": "¿Está seguro de que desea rechazar la solicitud de administración ID {id} del servidor {serverId}?",
         "successMessage": "ID de solicitud de administración {id} desde {serverId} declinado",
         "title": "Declinación de solicitud de administración"
       }
@@ -429,7 +429,7 @@
     "removeCertificate": "Eliminar certificado",
     "removeClient": "Eliminar el cliente",
     "revoked": "Revocado",
-    "securityServerId": "Identificador de Connector",
+    "securityServerId": "Identificador del Connector",
     "securityServerOwnerName": "Nombre del propietario del Connector",
     "showOnlyPending": "Mostrar solo las solicitudes pendientes",
     "submitted": "Enviado para su aprobación",
@@ -442,7 +442,7 @@
       "details": {
         "addedToGroup": "Agregado al grupo",
         "areYouSureUnregister": "¿Está seguro de que desea anular el registro del participante {memberCode} del servidor {serverCode} de la configuración del sistema?",
-        "confirmDelete": "¿Está seguro de que desea eliminar al participante {member} de la configuración del sistema? Ingrese el código de participante para confirmar.",
+        "confirmDelete": "¿Está seguro de que desea eliminar al participante {member} de la configuración del sistema? Ingrese el código del participante para confirmar.",
         "deleteMember": "Eliminar participante",
         "editDid": {
           "check": {
@@ -455,7 +455,7 @@
           "title": "Editar DID del participante en {server}"
         },
         "editMemberName": "Editar el nombre del participante",
-        "enterCode": "Ingrese el código de participante",
+        "enterCode": "Ingrese el código del participante",
         "globalGroups": "Grupos globales",
         "group": "Grupo",
         "memberDeleted": "Participante eliminado con éxito",
@@ -483,14 +483,14 @@
       "subsystems": {
         "addClient": "Agregar subsistema",
         "areYouSureDelete": "¿Está seguro de que desea eliminar el subsistema {subsystemCode} del participante {memberId} de la configuración del sistema?",
-        "areYouSureUnregister": "¿Está seguro de que desea eliminar el subsistema {subsystemcode} del servidor {servercode} de la configuración del sistema?",
+        "areYouSureUnregister": "¿Está seguro de que desea eliminar el subsistema {subsystemCode} del servidor {serverCode} de la configuración del sistema?",
         "deleteSubsystem": "Eliminar subsistema",
         "serverOwner": "Propietario del Connector",
-        "servercode": "Código de Connector",
+        "servercode": "Código del Connector",
         "status": "Estado",
-        "subsystemSuccessfullyAdded": "Subsistema {Subsystemcode} se agrega a la configuración del sistema",
-        "subsystemSuccessfullyDeleted": "Subsistema {Subsystemcode} se ha eliminado de la configuración del sistema",
-        "subsystemSuccessfullyUnregistered": "Subsistema {subsystemcode} del servidor {servercode} se ha eliminado",
+        "subsystemSuccessfullyAdded": "Subsistema {subsystemCode} se agrega a la configuración del sistema",
+        "subsystemSuccessfullyDeleted": "Subsistema {subsystemCode} se ha eliminado de la configuración del sistema",
+        "subsystemSuccessfullyUnregistered": "Subsistema {subsystemCode} del servidor {serverCode} se ha eliminado",
         "subsystemcode": "Código de subsistema"
       }
     },
@@ -556,7 +556,7 @@
         "managementRequests": "Solicitudes de administración"
       }
     },
-    "serverCode": "Código de Connector",
+    "serverCode": "Código del Connector",
     "staleValuesWarning": "El SYSTEM DID o la URL base de DSP no coincide con la dirección del Connector. Otros servidores usan los valores antiguos para llegar a este servidor. Edite los valores o pida al administrador que vuelva a identificar el servidor.",
     "systemDid": "SYSTEM DID",
     "unregistered": "No registrado"
@@ -605,7 +605,7 @@
             "rate-limit-requests-per-second": "Límite de solicitudes por segundo para la API de administración. Los límites se aplican por cada IP solicitante.",
             "request-size-limit-binary-upload": "Tamaño máximo de las solicitudes a la API de administración para la carga de archivos.",
             "request-size-limit-regular": "Tamaño máximo de las solicitudes a la API de administración.",
-            "strict-identifier-checks": "Configura la validación de los identificadores de entrada (código de participante, código de subsistema, etc.). Valores: true - los identificadores deben coincidir con el patrón ^[a-zA-Z0-9'()+,-.=?]*. false - los identificadores no deben contener dos puntos (:), punto y coma (;), barras (/\\), porcentaje (%) ni caracteres de control.",
+            "strict-identifier-checks": "Configura la validación de los identificadores de entrada (código del participante, código de subsistema, etc.). Valores: true - los identificadores deben coincidir con el patrón ^[a-zA-Z0-9'()+,-.=?]*. false - los identificadores no deben contener dos puntos (:), punto y coma (;), barras (/\\), porcentaje (%) ni caracteres de control.",
             "trusted-anchors-allowed": "Si está habilitado, permite cargar anclas de configuración de confianza adicionales además de la propia del Registry.",
             "management-requests": {
               "auto-approve-auth-cert-reg-requests": "Si está habilitado, las solicitudes de registro de certificados de autenticación se aprueban automáticamente sin esperar la aprobación del administrador. Solo para participantes existentes y solo para solicitudes de un Connector.",
@@ -735,8 +735,8 @@
       "title": "Servicios de administración"
     },
     "managementServicesAddress": "Dirección de servicios de administración",
-    "memberClassDeleted": "Clase de participante eliminada.",
-    "memberClassSaved": "Clase de participante guardada.",
+    "memberClassDeleted": "Clase del participante eliminada.",
+    "memberClassSaved": "Clase del participante guardada.",
     "memberClasses": "Clases de participantes",
     "securityServerOwnerGroupCode": "Código de grupo de propietarios de Connectors",
     "selectSecurityServer": {
@@ -881,7 +881,7 @@
       "delete": {
         "action": "Eliminar el servicio de confianza",
         "confirmationDialog": {
-          "message": "¿Estás seguro de que quieres eliminar el servicio de confianza \"{nombre}\"?",
+          "message": "¿Estás seguro de que quieres eliminar el servicio de confianza \"{name}\"?",
           "title": "¿Estás seguro?"
         },
         "success": "Servicio de confianza eliminado con éxito"
@@ -915,7 +915,7 @@
         },
         "delete": {
           "confirmationDialog": {
-            "message": "¿Estás seguro de que quieres eliminar el servicio de OCSP Responder con la URL {URL}?",
+            "message": "¿Estás seguro de que quieres eliminar el servicio de OCSP Responder con la URL {url}?",
             "title": "¿Estás seguro?"
           },
           "success": "OCSP Responder eliminado con éxito"
@@ -946,7 +946,7 @@
       "timestampingService": {
         "delete": {
           "dialog": {
-            "message": "¿Estás seguro de que quieres eliminar el servicio de marca de tiempo con la URL {URL}?",
+            "message": "¿Estás seguro de que quieres eliminar el servicio de marca de tiempo con la URL {url}?",
             "title": "¿Estás seguro?"
           },
           "success": "Servicio de marca de tiempo eliminado con éxito"

@@ -677,7 +677,7 @@ describe('0900 — CS Management Requests — DID registration rows show their o
     await expect.element(table.getByText('Register system DID').first()).toBeVisible();
   });
 
-  it('a MEMBER_DID_REGISTRATION_REQUEST row is labelled Register member DIDs', async () => {
+  it('a MEMBER_DID_REGISTRATION_REQUEST row is labelled Register Participant DIDs', async () => {
     const memberDidRequest: ManagementRequestListView = {
       ...waitingRequest,
       id: 304,

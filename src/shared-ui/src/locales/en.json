@@ -305,7 +305,7 @@
     "keyText": "Dataspace TLS Key",
     "orderCertificate": {
       "button": "Order certificate",
-      "certificationAuthority": "Certification authority",
+      "certificationAuthority": "Certification Authority",
       "distinguishedName": "Distinguished name",
       "hint": "The prefilled names work as they are with public Certification Authorities. For a private Certification Authority you may add organisation attributes to the distinguished name.",
       "subjectAltName": "Subject alternative name",

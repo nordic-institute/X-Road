@@ -73,11 +73,11 @@
     "COUNTRY_CODE": "Código do País (C)",
     "INSTANCE_IDENTIFIER": "Identificador do Dataspace (C)",
     "INSTANCE_IDENTIFIER_O": "Identificador do Dataspace (O)",
-    "MEMBER_CLASS": "Classe do Participante (O)",
-    "MEMBER_CLASS_BC": "Classe do Participante (BC)",
-    "MEMBER_CLASS_OU": "Classe do Participante (OU)",
-    "MEMBER_CODE": "Código do Participante (CN)",
-    "MEMBER_CODE_SN": "Código do Participante (SN)",
+    "MEMBER_CLASS": "Classe de Participante (O)",
+    "MEMBER_CLASS_BC": "Classe de Participante (BC)",
+    "MEMBER_CLASS_OU": "Classe de Participante (OU)",
+    "MEMBER_CODE": "Código de Participante (CN)",
+    "MEMBER_CODE_SN": "Código de Participante (SN)",
     "ORGANIZATION_NAME": "Nome da Organização (O)",
     "ORGANIZATION_NAME_CN": "Nome da Organização (CN)",
     "SERIAL_NUMBER": "Número de Série",
@@ -131,8 +131,8 @@
     "forbiddenDisable": "O provedor de serviços de gerenciamento não pode ser desativado.",
     "id": "ID",
     "member": "Participante",
-    "memberClass": "Classe do Participante",
-    "memberCode": "Código do Participante",
+    "memberClass": "Classe de Participante",
+    "memberCode": "Código de Participante",
     "memberInParenthesis": "(@:client.member)",
     "memberName": "Nome do Participante",
     "name": "Nome",
@@ -169,14 +169,14 @@
   },
   "csr": {
     "addKey": "Adicionar chave",
-    "certificationService": "Autoridade Certificadora",
+    "certificationService": "Autoridade de Certificação",
     "client": "Cliente",
     "csrDetails": "Detalhes do CSR",
     "csrFormat": "Formato do CSR",
-    "eabCredRequired": "A Autoridade Certificadora selecionada requer vinculação de conta externa (ACME), mas as credenciais estão ausentes na configuração.",
-    "failedFetchAcmeMetadata": "Falha ao buscar os metadados ACME da Autoridade Certificadora selecionada. Isso pode causar erros nos próximos passos.",
+    "eabCredRequired": "A Autoridade de Certificação selecionada requer vinculação de conta externa (ACME), mas as credenciais estão ausentes na configuração.",
+    "failedFetchAcmeMetadata": "Falha ao buscar os metadados ACME da Autoridade de Certificação selecionada. Isso pode causar erros nos próximos passos.",
     "generateCsr": "Gerar CSR",
-    "helpCertificationService": "Autoridade Certificadora (CA) que emitirá o certificado.",
+    "helpCertificationService": "Autoridade de Certificação (CA) que emitirá o certificado.",
     "helpClient": "Participante para o qual o certificado será emitido.",
     "helpCsrFormat": "Formato do CSR conforme os requisitos da CA.",
     "helpUsage": "Política de uso do certificado: assinatura de mensagens ou autenticação do Connector.",
@@ -311,7 +311,7 @@
     "message": "Mensagem",
     "nextUpdate": "Próxima atualização",
     "ocspResponders": {
-      "certificationService": "Autoridade Certificadora:",
+      "certificationService": "Autoridade de Certificação:",
       "ocspStatus": {
         "ERROR_CODE_OCSP_CONNECTION_ERROR": "Não foi possível conectar ao respondedor OCSP",
         "ERROR_CODE_OCSP_FAILED": "Não foi possível obter resposta do respondedor OCSP",
@@ -528,8 +528,8 @@
     "re_identification_not_needed": "Nenhum participante tem um DID em um endereço diferente do endereço registrado",
     "re_identification_provisioning_inactive": "O provisionamento de participantes não está ativo neste nó, portanto novos DIDs não podem ser vinculados: ele está desativado ou este é um nó secundário",
     "server_already_fully_initialized": "Connector já está completamente inicializado",
-    "server_code_exists": "Código de Connector já existe",
-    "server_code_not_provided": "Código de Connector não informado",
+    "server_code_exists": "Código do Connector já existe",
+    "server_code_not_provided": "Código do Connector não informado",
     "service_already_exists": "Serviço já existe",
     "service_client_not_found": "Cliente de serviço não encontrado",
     "service_code_already_exists": "Código de serviço já existe",
@@ -566,22 +566,22 @@
     "CN": "Nome Comum (CN)",
     "O": "Nome da Organização (O)",
     "addClient": {
-      "memberClass": "Classe do Participante",
-      "memberCode": "Código do Participante",
+      "memberClass": "Classe de Participante",
+      "memberCode": "Código de Participante",
       "subsystemCode": "Código do Subsistema",
       "subsystemName": "Nome do Subsistema"
     },
-    "certificationService": "Autoridade Certificadora",
+    "certificationService": "Autoridade de Certificação",
     "clientAdd": {
       "client": {
-        "memberCode": "Código do Participante",
+        "memberCode": "Código de Participante",
         "subsystemCode": "Código do Subsistema"
       }
     },
     "confirmPin": "Confirmar PIN",
     "csr": {
-      "certService": "Autoridade Certificadora",
-      "certificationService": "Autoridade Certificadora",
+      "certService": "Autoridade de Certificação",
+      "certificationService": "Autoridade de Certificação",
       "client": "Cliente",
       "csrFormat": "Formato do CSR",
       "usage": "Uso"
@@ -591,7 +591,7 @@
       "name": "Nome"
     },
     "maintenanceModeMessage": "Mensagem do modo de manutenção",
-    "memberCode": "Código do Participante",
+    "memberCode": "Código de Participante",
     "path": "Caminho",
     "pin": "PIN",
     "securityServerAddress": "Endereço do Connector",
@@ -619,8 +619,8 @@
   },
   "general": {
     "instance": "Dataspace",
-    "memberClass": "Classe do Participante",
-    "memberCode": "Código do Participante",
+    "memberClass": "Classe de Participante",
+    "memberCode": "Código de Participante",
     "name": "Nome",
     "subsystem": "Subsistema",
     "subsystemCode": "Código do Subsistema",
@@ -679,7 +679,7 @@
     "connTypeUpdated": "Tipo de conexão atualizado",
     "connectionInfo": "O tipo de conexão de servidores no papel de provedor de serviço é definido na aba Serviços pela URL do serviço (http/https).",
     "connectionType": "Tipo de Conexão",
-    "ssCertTitle": "Certificado do Connector",
+    "ssCertTitle": "Certificado TLS interno",
     "tlsTitle": "Certificado TLS do Sistema de Informação"
   },
   "keys": {
@@ -714,7 +714,7 @@
     "globalErrors": "Erros globais",
     "gotIt": "Entendi",
     "helpTextApi": "Chaves de API são usadas para autenticar chamadas na API REST de gerenciamento do Connector.",
-    "helpTextKeys": "As chaves de autenticação e assinatura certificam a autenticidade do Connector e das mensagens trocadas.",
+    "helpTextKeys": "A chave e o certificado de autenticação certificam a autenticidade de um Connector. São usados para autenticação nas conexões entre Connectors. A chave e o certificado de assinatura certificam a autenticidade de um participante. São usados para assinar e verificar a integridade das mensagens intermediadas.",
     "helpTextSS": "O certificado TLS interno é utilizado nas conexões entre o Connector e os sistemas de informação.",
     "helpTitleApi": "Chaves de API",
     "helpTitleKeys": "Chaves AUTH e SIGN",
@@ -851,7 +851,7 @@
     "addServiceClientAccessRightSuccess": "Direitos de acesso adicionados com sucesso",
     "addServiceClientTitle": "Adicionar um cliente",
     "id": "ID",
-    "memberGroupCodeLabel": "Código do Participante / Grupo",
+    "memberGroupCodeLabel": "Código de Participante / Grupo",
     "memberGroupStep": "Participante / Grupo",
     "name": "Nome do subsistema / Descrição do grupo",
     "noAccessRights": "Sem direitos de acesso a este cliente",
@@ -1078,7 +1078,7 @@
             "acme-challenge-path": "Caminho no sistema de arquivos onde os tokens de desafio ACME HTTP-01 são servidos.",
             "allow-csr-for-key-with-certificate": "Controla se a geração de um novo CSR é permitida para uma chave que já possui um certificado existente.",
             "auth-cert-reg-signature-digest-algorithm-id": "Algoritmo de resumo de assinatura utilizado para gerar a solicitação de registro de certificado de autenticação. Os valores possíveis são - SHA-256, SHA-384, SHA-512.",
-            "proxy-server-url": "URL do proxy do Connector utilizado pela API de administração. Quando não definido: https://localhost:<client HTTPS port>.",
+            "proxy-server-url": "URL do proxy do Connector utilizado pela API de administração. Quando não definido: https://localhost:<porta HTTPS do cliente>.",
             "proxy-server-connect-timeout": "Milissegundos para aguardar ao estabelecer uma conexão com o servidor proxy.",
             "proxy-server-socket-timeout": "Milissegundos para aguardar dados do socket do servidor proxy (0 = sem timeout).",
             "proxy-server-enable-connection-reuse": "Quando habilitado, as conexões HTTP com o servidor proxy são reutilizadas entre requisições.",
@@ -1112,7 +1112,7 @@
             "server-port": "Porta TCP de destino para consultas de saída no Connector do cliente de serviço.",
             "xroad-tls-ciphers": "Cifras TLS (lista separada por vírgulas em ordem de preferência) aceitas nas requisições entre Connectors e entre o daemon de monitoramento operacional e o cliente. (desde a versão 6.20)",
             "batch-signing-enabled": "Quando habilitado, múltiplas mensagens são assinadas em uma única operação em lote.",
-            "strict-identifier-checks": "Configura a validação de entrada de identificadores (código do participante, código do subsistema, etc). Valores: true - os identificadores devem corresponder ao padrão ^[a-zA-Z0-9'()+,-.=?]* e valores que não correspondem são rejeitados. false - os identificadores são validados contra o padrão, valores que não correspondem não são rejeitados, mas um aviso é registrado.",
+            "strict-identifier-checks": "Configura a validação de entrada de identificadores (código de participante, código do subsistema, etc). Valores: true - os identificadores devem corresponder ao padrão ^[a-zA-Z0-9'()+,-.=?]* e valores que não correspondem são rejeitados. false - os identificadores são validados contra o padrão, valores que não correspondem não são rejeitados, mas um aviso é registrado.",
             "client-proxy": {
               "connector-host": "Endereço IP no qual o Connector do cliente de serviço escuta conexões de aplicações clientes. O valor 0.0.0.0 permite escutar em todas as interfaces IPv4. O valor 127.0.0.1 permite escutar apenas no localhost. Atenção: Alterar este valor pode tornar seu Connector acessível externamente; portanto, regras de firewall devem ser implementadas para limitar o acesso a hosts confiáveis.",
               "client-http-port": "Porta TCP na qual o Connector do cliente de serviço escuta requisições HTTP de aplicações clientes.",
@@ -1305,7 +1305,7 @@
             "use-tls": "Somente para testes; nunca o desative em produção. Quando habilitado, o TLS mútuo é usado para toda a comunicação gRPC entre os serviços internos do Connector. Quando desabilitado, toda a comunicação gRPC interna é em texto simples, incluindo a conexão com o daemon de monitoramento operacional, e a AC de Monitoramento Operacional importada e os nomes de cliente permitidos não são aplicados.",
             "certificate-provisioning": {
               "refresh-interval": "Com que frequência os serviços verificam se seu certificado TLS gRPC precisa ser renovado (ex.: 5H).",
-              "wait-duration": "Atraso antes da primeira nova tentativa após uma falha ao carregar o certificado TLS gRPC do repositório de segredos (ex.: 5S).",
+              "wait-duration": "Atraso antes da primeira nova tentativa após uma falha ao carregar o certificado TLS gRPC do armazenamento de segredos (ex.: 5S).",
               "exponential-backoff-multiplier": "Multiplicador aplicado ao atraso de nova tentativa após cada falha consecutiva ao carregar o certificado TLS gRPC.",
               "exponential-max-wait-duration": "Limite superior do atraso de nova tentativa após falhas ao carregar o certificado TLS gRPC (ex.: 5M)."
             },
@@ -1527,18 +1527,18 @@
     },
     "wizard": {
       "addClientTitle": "Adicionar cliente",
-      "addMemberTitle": "Adicionar membro",
+      "addMemberTitle": "Adicionar participante",
       "addSubsystemTitle": "Adicionar subsistema",
       "client": {
         "addClient": "Adicionar Cliente",
         "clientExists": "Cliente já existe",
-        "memberClassTooltip": "Código que identifica a classe do membro (ex: órgão governamental, empresa privada etc.).",
-        "memberCodeTooltip": "Código do membro que o identifica de forma única dentro da sua classe (ex: CNPJ).",
-        "memberNameTooltip": "Nome da organização do membro.",
+        "memberClassTooltip": "Código que identifica a classe de participante (ex: órgão governamental, empresa privada etc.).",
+        "memberCodeTooltip": "Código de participante que o identifica de forma única dentro da sua classe (ex: CNPJ).",
+        "memberNameTooltip": "Nome da organização do participante.",
         "register": "Registrar cliente",
         "searchLabel": "Cliente",
-        "subsystemCodeTooltip": "Código do subsistema que identifica um sistema de informação pertencente ao membro.",
-        "subsystemNameTooltip": "Nome do sistema de informação pertencente ao membro."
+        "subsystemCodeTooltip": "Código do subsistema que identifica um sistema de informação pertencente ao participante.",
+        "subsystemNameTooltip": "Nome do sistema de informação pertencente ao participante."
       },
       "clientDetails": "Detalhes do cliente",
       "clientInfo1": "Informe os dados do cliente que deseja adicionar.",
@@ -1551,24 +1551,24 @@
         "infoLine2": "Para registrar o novo cliente, siga os passos abaixo:",
         "note": "OBS: se clicar em Cancelar, todos os dados serão perdidos",
         "title": "Finalizar",
-        "todo1": "1) Envie o CSR para uma Autoridade Certificadora",
+        "todo1": "1) Envie o CSR para uma Autoridade de Certificação",
         "todo2": "2) Após o recebimento, importe o certificado resultante para a chave correspondente",
         "todo3": "3) Agora você pode registrar o novo cliente"
       },
       "member": {
-        "info1": "Informe os dados do membro que deseja adicionar.",
-        "info2": "Se o membro já existir, você pode selecioná-lo na lista global.",
-        "memberExists": "Membro já existe",
-        "register": "Registrar membro",
-        "searchLabel": "Membro",
-        "select": "Selecionar membro",
-        "title": "Detalhes do membro"
+        "info1": "Informe os dados do participante que deseja adicionar.",
+        "info2": "Se o participante já existir, você pode selecioná-lo na lista global.",
+        "memberExists": "Participante já existe",
+        "register": "Registrar participante",
+        "searchLabel": "Participante",
+        "select": "Selecionar participante",
+        "title": "Detalhes do participante"
       },
-      "memberClass": "Classe do Membro",
-      "memberCode": "Código do Membro",
-      "memberName": "Nome do Membro",
+      "memberClass": "Classe de Participante",
+      "memberCode": "Código de Participante",
+      "memberName": "Nome do Participante",
       "selectClient": "Selecionar Cliente",
-      "selectMemberClass": "Selecionar Classe do Membro",
+      "selectMemberClass": "Selecionar Classe de Participante",
       "signKey": {
         "info": "Você pode definir um rótulo para a nova chave SIGN (opcional)",
         "keyLabel": "Rótulo da Chave",
@@ -1592,7 +1592,7 @@
         "tokenName": "Nome do Token"
       },
       "warning": {
-        "unregistered_member": "Membro não registrado"
+        "unregistered_member": "Participante não registrado"
       }
     }
   }

@@ -821,7 +821,7 @@
   },
   "trustServices": {
     "acmeServerAuthProfileIdExplanation": "ID профиля, используемый некоторыми серверами ACME для указания типа использования сертификата при заказе сертификата аутентификации.",
-    "acmeServerDirectoryUrlExplanation": "Используется Connector для выполнения операций, связанных с сертификатами, через API сервера ACME.",
+    "acmeServerDirectoryUrlExplanation": "Используется компонентами Connector для выполнения операций, связанных с сертификатами, через API сервера ACME.",
     "acmeServerIpAddressExplanation": "Список IP-адресов сервера ACME, используемых для завершения HTTP-вызова ACME с Connector. Несколько адресов разделяются запятой. Эта информация отображается в UI Connector.",
     "acmeServerSignProfileIdExplanation": "ID профиля, используемый некоторыми серверами ACME для указания типа использования сертификата при заказе сертификата подписи.",
     "addCASettingsCheckbox": "Этот CA может использоваться только для TLS-аутентификации (отметьте, если это верно)",
@@ -834,18 +834,18 @@
     "certificationServices": "Сервисы сертификации",
     "defaultCsrFormat": "Формат CSR по умолчанию",
     "dsTls": {
-      "addDsTlsCertificationAuthority": "Добавить удостоверяющий центр Dataspace TLS",
+      "addDsTlsCertificationAuthority": "Добавить центр сертификации Dataspace TLS",
       "delete": {
         "confirmationDialog": {
-          "message": "Вы уверены, что хотите удалить удостоверяющий центр Dataspace TLS \"{name}\"?",
+          "message": "Вы уверены, что хотите удалить центр сертификации Dataspace TLS \"{name}\"?",
           "title": "Вы уверены?"
         },
-        "success": "Удостоверяющий центр Dataspace TLS успешно удален"
+        "success": "Центр сертификации Dataspace TLS успешно удален"
       },
       "dsTlsCertificateProfileIdExplanation": "Идентификатор профиля, используемый некоторыми серверами ACME, чтобы узнать тип использования сертификата при заказе сертификата Dataspace TLS.",
-      "dsTlsCertificationAuthorities": "Удостоверяющие центры Dataspace TLS",
-      "dsTlsCertificationAuthority": "Удостоверяющий центр Dataspace TLS",
-      "nameExplanation": "Произвольное имя, идентифицирующее этот удостоверяющий центр, например \"Let's Encrypt\".",
+      "dsTlsCertificationAuthorities": "Центры сертификации Dataspace TLS",
+      "dsTlsCertificationAuthority": "Центр сертификации Dataspace TLS",
+      "nameExplanation": "Произвольное имя, идентифицирующее этот центр сертификации, например \"Let's Encrypt\".",
       "settings": {
         "title": "Настройки УЦ Dataspace TLS"
       }

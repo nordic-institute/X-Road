@@ -615,8 +615,8 @@
     "process_not_executable": "Process is not executable",
     "re_identification_address_unknown": "The registered address of the Connector is not known, re-identification is not possible",
     "re_identification_cannot_bind": "Participants cannot be bound again now: the dataspace is not ready, the authentication certificate is not registered or the global configuration is not usable",
-    "re_identification_cannot_mint": "A participant DID cannot be created at the registered address: the address includes a port or makes a DID too long",
-    "re_identification_not_needed": "No participant has a DID at an address other than the registered address",
+    "re_identification_cannot_mint": "A Participant DID cannot be created at the registered address: the address includes a port or makes a DID too long",
+    "re_identification_not_needed": "No Participant has a DID at an address other than the registered address",
     "re_identification_provisioning_inactive": "Participant provisioning is not active on this node, so new DIDs cannot be bound: it is switched off or this is a secondary node",
     "same_address_change_request": "The new address is the same as the current address",
     "server_already_fully_initialized": "Connector is already fully initialised",
@@ -782,7 +782,7 @@
     "connTypeUpdated": "Connection type updated",
     "connectionInfo": "Connection type for servers in service provider role is set in the Services tab by the service URL (http/https).",
     "connectionType": "Connection type",
-    "ssCertTitle": "Connector certificate",
+    "ssCertTitle": "Internal TLS certificate",
     "tlsTitle": "Information System TLS certificate"
   },
   "keys": {

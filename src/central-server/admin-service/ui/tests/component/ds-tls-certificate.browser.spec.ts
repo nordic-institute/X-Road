@@ -417,7 +417,7 @@ describe('CS DS TLS Certificate card — order error path (Browser Mode)', () =>
     await page.getByTestId('dialog-save-button').click();
 
     await expect
-      .element(page.getByText('The named certification authority is not a designated, ACME-capable Dataspace TLS CA', { exact: false }))
+      .element(page.getByText('The named Certification Authority is not a designated, ACME-capable Dataspace TLS CA', { exact: false }))
       .toBeVisible();
   });
 });

@@ -156,10 +156,10 @@
     "client": "Müşderi",
     "csrDetails": "CSR jikme-jikleri",
     "csrFormat": "CSR formaty",
-    "eabCredRequired": "Saýlanan Şahdatnama edarasy ACME üçin daşky hasaby talap edýär, ýöne konfigursiýada ulanyjy ady we açar sözi ýok.",
-    "failedFetchAcmeMetadata": "Saýlanan Şahadatnama edarasy üçin ACME metamaglumatlary alyp bolmady.Bu ýagdaý indiki ädimlerde ýalňyşlyga eltip biler.",
+    "eabCredRequired": "Saýlanan Şahadatnama beriş edarasy ACME üçin daşky hasaby talap edýär, ýöne konfigursiýada ulanyjy ady we açar sözi ýok.",
+    "failedFetchAcmeMetadata": "Saýlanan Şahadatnama beriş edarasy üçin ACME metamaglumatlary alyp bolmady.Bu ýagdaý indiki ädimlerde ýalňyşlyga eltip biler.",
     "generateCsr": "CSR döret",
-    "helpCertificationService": "Şahadatnamany berjek Şahadtnama edarasy (CA).",
+    "helpCertificationService": "Şahadatnamany berjek Şahadatnama beriş edarasy (CA).",
     "helpClient": "Şahadatnama beriljek gatnaşyjy.",
     "helpCsrFormat": "CA-nyň talaplaryna laýyklykda şahadtanma gol çekmek talabyň formaty.",
     "helpUsage": "Şahadtnamyň ulanyş syýasaty: habarlara gol çekmek ýa-da Connector-y tassyklamak.",
@@ -389,7 +389,7 @@
       },
       "agreement_token_key_generation_failed": "Ylalaşyk tokeniniň gol çekiş açaryny döretmek başa barmady",
       "agreement_token_key_not_available": "Ylalaşyk tokeniniň gol çekiş açary elýeterli däl. Proksi entek hiç bir gol çekiş açaryny ýüklemedi",
-      "agreement_token_key_store_failed": "Ylalaşyk tokeniniň gol çekiş açaryny gizlin maglumatlar ammaryna ýazdyryp bolmady. Soňrak gaýtadan synanyşyň",
+      "agreement_token_key_store_failed": "Ylalaşyk tokeniniň gol çekiş açaryny syrlar ammaryna ýazdyryp bolmady. Soňrak gaýtadan synanyşyň",
       "agreement_token_rejected": "Ylalaşyk tokeni ret edildi",
       "agreement_token_signing_failed": "Ylalaşyk tokenine gol çekmek başa barmady",
       "Signer": {
@@ -397,7 +397,7 @@
         "KeyNotFound": "Açar tapylmady",
         "TokenNotAvailable": "Token elýeterli däl",
         "TokenNotFound": "Token tapylmady",
-        "UnknownMember": "X-Road ýadrody - gol çekiji: Näbelli agza"
+        "UnknownMember": "X-Road ýadrody - gol çekiji: Näbelli gatnaşyjy"
       },
       "op_monitor_trust_failure": "Operasion maglumatlaryň gözegçiligi bilen ynamly baglanyşyk guralmady"
     },
@@ -471,7 +471,7 @@
     "service_description_not_found": "Gullugyň beýany tapylmady",
     "service_not_found": "gulluk tapylmady",
     "service_response_error": "Gulluk ýalňyşlyk jogabyny gaýtardy, HTTP status",
-    "sign_cert_not_supported": "Gol çekme şagadatnamasy goldanmaýar",
+    "sign_cert_not_supported": "Gol çekiş şahadatnamasy goldanmaýar",
     "signer_not_reachable": "Gol çekiji şu wagt elýeterli däl. Has giňişleýin maglumat üçin gol çekijileriň loglaryna serediň.",
     "software_token_init_failed": "Programma tokeniň işe taýýar däl.",
     "ssl_authentication_failed": "SSL hakykyyga barlap bolmady",
@@ -485,7 +485,7 @@
       "op_monitor": {
         "network_error": "Tor ýalňyşlygy: operasion maglumatlaryň gözegçiligi elýeterli däl"
       },
-      "op_monitor_trust_failure": "“Operasion gözegçilik ynamy” goýumynda import edilen operasion gözegçilik CA-syny we gizlin maglumatlar ammarynyň (OpenBao) elýeterlidigini barlaň, soň täzeden synanyşyň."
+      "op_monitor_trust_failure": "“Operasion gözegçilik ynamy” goýumynda import edilen operasion gözegçilik CA-syny we syrlar ammarynyň (OpenBao) elýeterlidigini barlaň, soň täzeden synanyşyň."
     },
     "unsupported_openapi_version": "Goldanmaýan OpenAPI wersiýasy. Diňe 3.0.x and 3.1.0 wersiýalary häzirki wagtda goldanýar.",
     "url_already_exists": "URL eýýäm bar",
@@ -607,7 +607,7 @@
     "connTypeUpdated": "Birikmäniň görnüşi täzelendi",
     "connectionInfo": "Hyzmat üpjünçisiniň rolundaky serwerler üçin birikme görnüşi Hyzmat URL-de (http / https) Hyzmatlar bölüminde goýulýar.",
     "connectionType": "Birikmäniň görnüşi",
-    "ssCertTitle": "Connector-yň şahdatnamasy",
+    "ssCertTitle": "Içki TLS şahadatnamasy",
     "tlsTitle": "Maglumat ulgamynyň TLS şahadatnamasy"
   },
   "keys": {
@@ -971,7 +971,7 @@
             "request-size-limit-regular": "Dolandyryş REST API soraglarynyň iň uly ölçegi.",
             "request-size-limit-binary-upload": "Faýl ýüklemeleri üçin dolandyryş REST API soraglarynyň iň uly ölçegi.",
             "authentication-key-algorithm": "Tassyklama şahadatnamasy talabyny döretmek üçin ulanylýan açar algoritmi. Mümkin bähalar: RSA we EC. (7.6 wersiýasyndan bäri)",
-            "signing-key-algorithm": "Gol çekme şahadatnamasy talabyny döretmek üçin ulanylýan açar algoritmi. Mümkin bahalar: RSA we EC. (7.6 wersiýasyndan bäri)",
+            "signing-key-algorithm": "Gol çekiş şahadatnamasy talabyny döretmek üçin ulanylýan açar algoritmi. Mümkin bahalar: RSA we EC. (7.6 wersiýasyndan bäri)",
             "authentication-provider": "UI giriş üçin ulanylýan tassyklama üpjünçisi. Mümkin bahalar: PAM ýa-da DATABASE.",
             "enforce-user-password-policy": "Işe girizilende, ulanyjynyň açar sözleri bellenilen açar söz syýasatyna laýyk gelmelidir.",
             "auto-update-timestamp-service-url": "Işe girizilende, Registryde üýtgedilende Connector wagty belleýiş gullugynyň URL-lerini täzeleýär. Şol bir adly birnäçe wagty belleýiş gullugy bar bolsa, täzelenme amala aşyrylmaýar we duýduryş ýazylýar.",
@@ -987,7 +987,7 @@
             "acme-renewal-interval": "ACME täzeleme barlag aýlawlarynyň arasynda sekuntlar.",
             "acme-renewal-time-before-expiration-date": "Indiki awtomatiki täzelemegiň haçan başlajakdygyny kesgitleýär. Şahadatnamanyň möhletiniň gutarma senesinden gün hökmünde aýyrylýar. ACME serwerinden täzeleme maglumatyny almak mümkin bolmadyk ýagdaýynda ulanylýar.",
             "acme-keypair-renewal-time-before-expiration-date": "ACME hasap açar jübüti awtomatiki täzelegini haçan başlatjakdygyny kesgitleýär, şahadatnamanyň möhletiniň gutarma senesinden gün hökmünde aýyrylýar.",
-            "automatic-activate-acme-sign-certificate": "Işe girizilende, gol çekme şahadatnamalary ACME arkaly sargyt edilenden soň awtomatiki işe girizilýär (täze ýa-da täzeleme).",
+            "automatic-activate-acme-sign-certificate": "Işe girizilende, gol çekiş şahadatnamalary ACME arkaly sargyt edilenden soň awtomatiki işe girizilýär (täze ýa-da täzeleme).",
             "acme-authorization-wait-attempts": "Vazgeçmezden öň ACME ygtyýarlandyrmalarynyň tamamlanmagyny barlamak üçin synanyşyk sany.",
             "acme-authorization-wait-interval": "ACME ygtyýarlandyrma tamamlanma barlag synanyşyklarynyň arasynda millisekuntlarda garaşma wagty.",
             "acme-certificate-wait-attempts": "ACME şahadatnamasy beriliş üçin soralmak synanyşyk sany.",
@@ -999,7 +999,7 @@
             "acme-challenge-path": "ACME HTTP-01 challenge tokenleriniň hödürlenýän faýl ulgamy ýoly.",
             "allow-csr-for-key-with-certificate": "Bar bolan şahadatnamasy bolan açar üçin täze CSR döredilmegine rugsat edilip edilmeýändigini dolandyrýar.",
             "auth-cert-reg-signature-digest-algorithm-id": "Tassyklama şahadatnamasy hasaba alyş talaby döretmek üçin ulanylýan gol şifrlemesi algoritmi. Mümkin bahalar: SHA-256, SHA-384, SHA-512.",
-            "proxy-server-url": "Admin API tarapyndan ulanylýan Connector proksi URL-i. Kesgitlenmedik bolsa: https://localhost:<client HTTPS port>.",
+            "proxy-server-url": "Admin API tarapyndan ulanylýan Connector proksi URL-i. Kesgitlenmedik bolsa: https://localhost:<müşderiniň HTTPS porty>.",
             "proxy-server-connect-timeout": "Proksi serwere birikme gurulýarka garaşmak üçin millisekuntlar.",
             "proxy-server-socket-timeout": "Proksi serwer soketinden maglumat üçin garaşmak üçin millisekuntlar (0 = möhletsiz).",
             "proxy-server-enable-connection-reuse": "Işe girizilende, proksi serwere HTTP birikmeleri soraglar boýunça täzeden ulanylýar.",
@@ -1134,7 +1134,7 @@
               "issuer": "Connector-yň berýän ylalaşyk tokenlerindäki iss meýdanynyň bahasy. Tokeni barlaýan serwer proksisi şol bir bahany talap edýär.",
               "audience": "Connector-yň berýän ylalaşyk tokenlerindäki aud meýdanynyň bahasy. Tokeni barlaýan serwer proksisi şol bir bahany talap edýär.",
               "token-ttl": "Ylalaşyk tokeni çykarylandan soň näçe wagtlap güýçde bolýar. Dowamlylyk, mysal üçin 60s. Baha 0-dan uly bolmaly.",
-              "key-refresh-interval": "Proksiniň ylalaşyk tokenleriniň gol çekiş açarlaryny gizlin maglumatlar ammaryndan näçe ýygylykda täzeden ýükleýändigi. Täze gol çekiş açary iki täzeleme aralygynyň dowamynda gol çekip başlaýar. Dowamlylyk, mysal üçin 30s. Baha 0-dan uly bolmaly.",
+              "key-refresh-interval": "Proksiniň ylalaşyk tokenleriniň gol çekiş açarlaryny syrlar ammaryndan näçe ýygylykda täzeden ýükleýändigi. Täze gol çekiş açary iki täzeleme aralygynyň dowamynda gol çekip başlaýar. Dowamlylyk, mysal üçin 30s. Baha 0-dan uly bolmaly.",
               "max-key-age": "Proksiniň ylalaşyk tokenleriniň iň täze gol çekiş açaryny awtomatiki çalyşmazdan öň ol açar näçe könelip biler. Dowamlylyk, mysal üçin P30D. 0 bahasy awtomatiki çalyşmagy öçürýär. Noldan tapawutly baha key-refresh-interval bahasyndan uly bolmaly, bolmasa proksi işe başlamaýar.",
               "key-retention": "Proksiniň ylalaşyk tokenleriniň gol çekiş açaryny gol çekmegi bes edeninden soň, ony pozmazdan öň näçe wagtlap saklaýandygy. Dowamlylyk, mysal üçin P1D. 0 bahasy ähli açarlary saklaýar. Noldan tapawutly baha iň azyndan token-ttl bahasynyň 10 essesi, hem-de iň azyndan 3 × key-refresh-interval + token-ttl + expiry-leeway bolmaly. Aksi halda proksi başlamaýar.",
               "expiry-leeway": "Sagat tapawudy üçin rugsat berilýän aralyk: ylalaşyk tokeniniň möhleti gutarandan soň barlaýjynyň ony ýene näçe wagtlap kabul edýändigi. Dowamlylyk, mysal üçin 5s. Baha 0-dan kiçi bolmaly däl.",
@@ -1226,7 +1226,7 @@
             "use-tls": "Diňe synag üçin; önümçilikde hiç wagt öçürmäň. Işledilen halatynda, Connector-yň içki hyzmatlary arasynda ähli gRPC aragatnaşygy üçin özara TLS ulanylýar. Öçürilen halatynda, ähli içki gRPC aragatnaşygy şifrlenmeýär, operasion gözegçilik demony bilen baglanyşyk hem şoňa girýär, we import edilen operasion gözegçilik CA-sy bilen rugsat berilen müşderi atlary ulanylmaýar.",
             "certificate-provisioning": {
               "refresh-interval": "Hyzmatlaryň gRPC TLS sertifikatyny täzelemek gerekdigi barlaýan ýygylygy (meselem, 5H).",
-              "wait-duration": "Gizlin ammardan gRPC TLS sertifikatyny ýüklemek şowsuz bolandan soň ilkinji gaýtadan synanyşykdan öňki gijikdirme (meselem, 5S).",
+              "wait-duration": "Syrlar ammaryndan gRPC TLS sertifikatyny ýüklemek şowsuz bolandan soň ilkinji gaýtadan synanyşykdan öňki gijikdirme (meselem, 5S).",
               "exponential-backoff-multiplier": "gRPC TLS sertifikatyny yzygiderli her şowsuz ýüklemeden soň gaýtadan synanyşyk gijikdirmesine ulanylýan köpeldiji.",
               "exponential-max-wait-duration": "gRPC TLS sertifikatyny şowsuz ýüklemelerden soň gaýtadan synanyşyk gijikdirmesiniň ýokarky çägi (meselem, 5M)."
             },

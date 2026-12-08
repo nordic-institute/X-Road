@@ -624,7 +624,7 @@
     "connTypeUpdated": "Tipo de conexión actualizado",
     "connectionInfo": "El tipo de conexión para servidores en el rol del proveedor de servicios se establece en la pestaña Servicios por la URL del servicio (HTTP/HTTPS).",
     "connectionType": "Tipo de conexión",
-    "ssCertTitle": "Certificado de Connector",
+    "ssCertTitle": "Certificado TLS interno",
     "tlsTitle": "Certificado de TLS del sistema de información"
   },
   "keys": {
@@ -1021,7 +1021,7 @@
             "acme-challenge-path": "Ruta del sistema de archivos donde se sirven los tokens de desafío ACME HTTP-01.",
             "allow-csr-for-key-with-certificate": "Controla si se permite generar una nueva CSR para una clave que ya tiene un certificado existente.",
             "auth-cert-reg-signature-digest-algorithm-id": "Algoritmo de resumen de firma utilizado para generar la solicitud de registro de certificado de autenticación. Los valores posibles son - SHA-256, SHA-384, SHA-512.",
-            "proxy-server-url": "URL del proxy del Connector utilizado por la API de administración. Si no se define: https://localhost:<client HTTPS port>.",
+            "proxy-server-url": "URL del proxy del Connector utilizado por la API de administración. Si no se define: https://localhost:<puerto HTTPS del cliente>.",
             "proxy-server-connect-timeout": "Milisegundos a esperar al establecer una conexión con el servidor proxy.",
             "proxy-server-socket-timeout": "Milisegundos a esperar datos del socket del servidor proxy (0 = sin tiempo de espera).",
             "proxy-server-enable-connection-reuse": "Cuando está habilitado, las conexiones HTTP al servidor proxy se reutilizan entre solicitudes.",

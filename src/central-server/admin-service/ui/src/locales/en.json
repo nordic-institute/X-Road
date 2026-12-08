@@ -77,7 +77,7 @@
     "did_wrong_scheme": "The DID must be a did:web DID of version v1",
     "double_file_extension": "Double file extension is not allowed",
     "ds_tls_acme_order_failed": "Ordering the Dataspace TLS certificate failed",
-    "ds_tls_ca_not_found": "The named certification authority is not a designated, ACME-capable Dataspace TLS CA",
+    "ds_tls_ca_not_found": "The named Certification Authority is not a designated, ACME-capable Dataspace TLS CA",
     "ds_tls_certificate_expired": "The Dataspace TLS certificate has expired",
     "ds_tls_certificate_not_configured": "No Dataspace TLS certificate has been provisioned yet",
     "ds_tls_certificate_not_yet_valid": "The Dataspace TLS certificate is not yet valid",
@@ -938,18 +938,18 @@
     "certificationServices": "Certification Services",
     "defaultCsrFormat": "Default CSR format",
     "dsTls": {
-      "addDsTlsCertificationAuthority": "Add Dataspace TLS certification authority",
+      "addDsTlsCertificationAuthority": "Add Dataspace TLS Certification Authority",
       "delete": {
         "confirmationDialog": {
-          "message": "Are you sure you want to delete the Dataspace TLS certification authority \"{name}\"?",
+          "message": "Are you sure you want to delete the Dataspace TLS Certification Authority \"{name}\"?",
           "title": "Are you sure?"
         },
-        "success": "Dataspace TLS certification authority deleted successfully"
+        "success": "Dataspace TLS Certification Authority deleted successfully"
       },
       "dsTlsCertificateProfileIdExplanation": "Profile ID used for some ACME servers to let them know the certificate usage type when ordering a Dataspace TLS certificate.",
       "dsTlsCertificationAuthorities": "Dataspace TLS Certification Authorities",
       "dsTlsCertificationAuthority": "Dataspace TLS Certification Authority",
-      "nameExplanation": "A free-form name identifying this certification authority, for example \"Let's Encrypt\".",
+      "nameExplanation": "A free-form name identifying this Certification Authority, for example \"Let's Encrypt\".",
       "settings": {
         "title": "Dataspace TLS CA Settings"
       }

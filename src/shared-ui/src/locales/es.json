@@ -97,7 +97,7 @@
         "revoke": {
           "button": "Revocar la clave",
           "confirmationDialog": {
-            "message": "¿Estás seguro de que quieres revocar la clave API con ID {ID}?",
+            "message": "¿Estás seguro de que quieres revocar la clave API con ID {id}?",
             "title": "¿Estás seguro?"
           },
           "success": "Clave API con id {id} revocada con éxito"
@@ -114,23 +114,23 @@
       "button": "Refiguración de copia de seguridad.",
       "messages": {
         "localConfWarning": "¡Advertencia! El archivo o fichero \"/etc/xroad/services/local.conf\" utilizado para las anulaciones de configuración está en desuso y ya no se incluye en las copias de seguridad. El archivo \"/etc/xroad/services/local.properties\" debe usarse en su lugar.",
-        "success": "Copia de seguridad {archivo} creada correctamente"
+        "success": "Copia de seguridad {file} creada correctamente"
       }
     },
     "deleteBackup": {
       "dialog": {
-        "confirmation": "¿Estás seguro de que quieres eliminar la copia de seguridad {archivo}?",
+        "confirmation": "¿Estás seguro de que quieres eliminar la copia de seguridad {file}?",
         "title": "¿Estás seguro?"
       },
       "success": "Archivo o fichero de copia de seguridad {file} eliminado"
     },
     "restoreFromBackup": {
       "dialog": {
-        "confirmation": "¿Estás seguro de que quieres restaurar desde el archivo o fichero {archivo}?",
+        "confirmation": "¿Estás seguro de que quieres restaurar desde el archivo o fichero {file}?",
         "title": "¿Estás seguro?"
       },
       "incompatibleTooltip": "El formato de esta copia de seguridad no es compatible con el formato de copia de seguridad de este servidor",
-      "success": "Configuración restaurada desde {archivo}"
+      "success": "Configuración restaurada desde {file}"
     },
     "uploadBackup": {
       "button": "Subir copia de seguridad",
@@ -138,7 +138,7 @@
         "confirmation": "El archivo o fichero {name} ya existe, ¿estás seguro de que quieres sobrescribirlo?",
         "title": "El archivo o fichero ya existe"
       },
-      "success": "Copia de seguridad {archivo} cargada correctamente"
+      "success": "Copia de seguridad {file} cargada correctamente"
     }
   },
   "cert": {
@@ -230,7 +230,7 @@
     "distinguishedName": "Nombre distinguido (DN)",
     "memberClass": "Clase del participante",
     "password": "Contraseña",
-    "securityServerCode": "Código de Connector",
+    "securityServerCode": "Código del Connector",
     "shared": "sharedlib",
     "username": "LIB-Username"
   },
@@ -300,7 +300,7 @@
   "type": "Tipo",
   "validation": {
     "messages": {
-      "address": "El campo {campo} contiene caracteres no válidos"
+      "address": "El campo {field} contiene caracteres no válidos"
     }
   },
   "validationError": {

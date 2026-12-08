@@ -165,7 +165,7 @@
       "instanceIdentifier": "Identificador do Dataspace"
     },
     "keyLabel": "Nome amigável da chave",
-    "memberCode": "Código do Participante",
+    "memberCode": "Código de Participante",
     "memberName": "Nome do Participante",
     "name": "Nome",
     "securityServerAddress": "Endereço do Connector",
@@ -212,8 +212,8 @@
     "delete": "Excluir",
     "id": "ID",
     "instance": "Dataspace",
-    "memberClass": "Classe do Participante",
-    "memberCode": "Código do Participante",
+    "memberClass": "Classe de Participante",
+    "memberCode": "Código de Participante",
     "memberName": "Nome do Participante",
     "navigation": {
       "back": "Voltar"
@@ -291,8 +291,8 @@
         "title": "Adicionar membros"
       },
       "deleteMember": {
-        "confirmation": "Deseja excluir o membro com identificador \"{identifier}\" deste grupo global? Digite o código do participante para confirmar.",
-        "placeholder": "Digite o código do participante",
+        "confirmation": "Deseja excluir o membro com identificador \"{identifier}\" deste grupo global? Digite o código de participante para confirmar.",
+        "placeholder": "Digite o código de participante",
         "success": "Membro \"{identifier}\" excluído com sucesso deste grupo global",
         "title": "Excluir membro"
       }
@@ -362,7 +362,7 @@
   },
   "managementRequestDetails": {
     "address": "Endereço",
-    "ca": "AC (Autoridade Certificadora)",
+    "ca": "AC (autoridade de certificação)",
     "certificateformation": "Certificado de Autenticação enviado para registro",
     "clientDisableInformation": "Cliente desativado",
     "clientEnableInformation": "Cliente ativado",
@@ -449,7 +449,7 @@
       "details": {
         "addedToGroup": "Adicionado ao grupo",
         "areYouSureUnregister": "Deseja realmente remover o Participante {memberCode} do servidor {serverCode} da configuração do sistema?",
-        "confirmDelete": "Tem certeza de que deseja excluir o Participante {member} da configuração do sistema? Digite o código do participante para confirmar.",
+        "confirmDelete": "Tem certeza de que deseja excluir o Participante {member} da configuração do sistema? Digite o código de participante para confirmar.",
         "deleteMember": "Excluir participante",
         "editDid": {
           "check": {
@@ -462,7 +462,7 @@
           "title": "Editar DID do participante em {server}"
         },
         "editMemberName": "Editar nome do Participante",
-        "enterCode": "Digite o Código do Participante",
+        "enterCode": "Digite o Código de Participante",
         "globalGroups": "Grupos Globais",
         "group": "Grupo",
         "memberDeleted": "Participante excluído com sucesso",
@@ -546,7 +546,7 @@
     "pending": "Aguardando aprovação",
     "registered": "Registrado",
     "securityServer": {
-      "certificationAuthority": "Autoridade Certificadora",
+      "certificationAuthority": "Autoridade de Certificação",
       "deleteSecurityServer": "Excluir Connector",
       "deleteServer": "Excluir Connector",
       "dialog": {
@@ -616,7 +616,7 @@
             "rate-limit-requests-per-second": "Limite de taxa de solicitações por segundo para a API de administração. Os limites se aplicam a cada IP solicitante.",
             "request-size-limit-binary-upload": "Tamanho máximo das solicitações da API de administração para envio de arquivos.",
             "request-size-limit-regular": "Tamanho máximo das solicitações da API de administração.",
-            "strict-identifier-checks": "Configura a validação de entrada dos identificadores (código do participante, código do subsistema etc.). Valores: true - os identificadores devem corresponder ao padrão ^[a-zA-Z0-9'()+,-.=?]*. false - os identificadores não podem conter dois pontos (:), ponto e vírgula (;), barras (/\\), porcentagem (%) ou caracteres de controle.",
+            "strict-identifier-checks": "Configura a validação de entrada dos identificadores (código de participante, código do subsistema etc.). Valores: true - os identificadores devem corresponder ao padrão ^[a-zA-Z0-9'()+,-.=?]*. false - os identificadores não podem conter dois pontos (:), ponto e vírgula (;), barras (/\\), porcentagem (%) ou caracteres de controle.",
             "trusted-anchors-allowed": "Se ativado, permite o envio de âncoras de configuração confiáveis adicionais além da própria do Registry.",
             "management-requests": {
               "auto-approve-auth-cert-reg-requests": "Se ativado, as solicitações de registro de certificado de autenticação são aprovadas automaticamente sem esperar a aprovação do administrador. Somente para participantes existentes e somente para solicitações de um Connector.",
@@ -669,7 +669,7 @@
             "use-tls": "Somente para testes; nunca o desative em produção. Quando habilitado, o TLS mútuo é usado para a comunicação gRPC entre os serviços colocalizados do Registry. Quando desabilitado, essa comunicação gRPC é em texto simples.",
             "certificate-provisioning": {
               "refresh-interval": "Com que frequência os serviços verificam se seu certificado TLS gRPC precisa ser renovado (ex.: 5H).",
-              "wait-duration": "Atraso antes da primeira nova tentativa após uma falha ao carregar o certificado TLS gRPC do repositório de segredos (ex.: 5S).",
+              "wait-duration": "Atraso antes da primeira nova tentativa após uma falha ao carregar o certificado TLS gRPC do armazenamento de segredos (ex.: 5S).",
               "exponential-backoff-multiplier": "Multiplicador aplicado ao atraso de nova tentativa após cada falha consecutiva ao carregar o certificado TLS gRPC.",
               "exponential-max-wait-duration": "Limite superior do atraso de nova tentativa após falhas ao carregar o certificado TLS gRPC (ex.: 5M)."
             },
@@ -898,7 +898,7 @@
            "success":"Serviço de confiança excluído com sucesso"
         },
         "details":{
-           "issuerDistinguishedName":"Autoridade Certificadora",
+           "issuerDistinguishedName":"Nome distinto do emissor",
            "subjectDistinguishedName":"Titular do Certificado (DN)"
         },
         "intermediateCas":{

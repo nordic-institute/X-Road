@@ -70,13 +70,13 @@ const cardTitles = () => Array.from(document.querySelectorAll('[data-test="view-
 
 const detailsHandler = specHttp.get('/system/external-rpc-ca', ({ response }) => response(200).json(externalRpcCa));
 
-describe('SS Operational Monitoring Trust tab — Security Server RPC CA (Browser Mode)', () => {
+describe('SS Operational Monitoring Trust tab — Connector RPC CA (Browser Mode)', () => {
   it('titles the tab and the page Operational Monitoring Trust', async () => {
     await renderRoute(OP_MONITOR_TRUST_PATH, { permissions: viewAndDownload, msw: [detailsHandler] });
     await expect.poll(() => page.getByTestId('op-monitor-trust-tab-button').element().textContent).toContain('Operational Monitoring Trust');
     await expect.poll(() => document.querySelector('header.view-header .title-view')?.textContent?.trim()).toBe('Operational Monitoring Trust');
   });
-  it('titles the Security Server RPC CA card', async () => {
+  it('titles the Connector RPC CA card', async () => {
     await renderRoute(OP_MONITOR_TRUST_PATH, { permissions: viewAndDownload, msw: [detailsHandler] });
     await expect.poll(() => cardTitles()).toEqual(['Connector RPC CA']);
   });
@@ -93,7 +93,7 @@ describe('SS Operational Monitoring Trust tab — Security Server RPC CA (Browse
     await expect.poll(() => page.getByTestId('xrd-certificate').element().textContent).toContain('CN=External RPC CA, O=X-Road');
     await expect.poll(() => page.getByTestId('xrd-certificate').element().textContent).toContain(FINGERPRINT);
   });
-  it('returns to the tab without an error when the Security Server RPC CA details are opened and the CA is not available', async () => {
+  it('returns to the tab without an error when the Connector RPC CA details are opened and the CA is not available', async () => {
     const { router } = await renderRoute('/external-rpc-ca-details', {
       permissions: viewAndDownload,
       msw: [
@@ -107,11 +107,11 @@ describe('SS Operational Monitoring Trust tab — Security Server RPC CA (Browse
     await expect.poll(() => page.getByTestId('xrd-certificate').query()).toBeNull();
     await expect.poll(() => page.getByTestId('contextual-alert').query()).toBeNull();
   });
-  it('describes installing the Security Server RPC CA on the operational monitoring daemon host', async () => {
+  it('describes installing the Connector RPC CA on the operational monitoring daemon host', async () => {
     await renderRoute(OP_MONITOR_TRUST_PATH, { permissions: viewAndDownload, msw: [detailsHandler] });
     await expect.element(page.getByText('install it on the operational monitoring daemon host', { exact: false })).toBeVisible();
   });
-  it('downloads the Security Server RPC CA', async () => {
+  it('downloads the Connector RPC CA', async () => {
     const downloadSpy = vi.fn();
     const savedFileNames: string[] = [];
     const anchorClick = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
@@ -148,7 +148,7 @@ describe('SS Operational Monitoring Trust tab — Security Server RPC CA (Browse
     await expect.poll(() => page.getByTestId('download-external-rpc-ca-button').query()).toBeNull();
   });
 
-  it('shows a not-available state and disables the download when the Security Server RPC CA is not available', async () => {
+  it('shows a not-available state and disables the download when the Connector RPC CA is not available', async () => {
     await renderRoute(OP_MONITOR_TRUST_PATH, {
       permissions: viewAndDownload,
       msw: [
@@ -163,7 +163,7 @@ describe('SS Operational Monitoring Trust tab — Security Server RPC CA (Browse
     await expect.poll(() => page.getByTestId('external-rpc-ca-hash').query()).toBeNull();
   });
 
-  it('shows the not-available state when loading the Security Server RPC CA fails', async () => {
+  it('shows the not-available state when loading the Connector RPC CA fails', async () => {
     await renderRoute(OP_MONITOR_TRUST_PATH, {
       permissions: viewAndDownload,
       msw: [

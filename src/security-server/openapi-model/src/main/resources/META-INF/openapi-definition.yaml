@@ -8850,7 +8850,7 @@ components:
         dataspace_ready:
           type: boolean
           readOnly: true
-          description: whether the Dataspace is ready, that is a valid (unexpired) globalconf lists a credential issuer for this instance
+          description: whether the dataspace is ready, that is a valid (unexpired) globalconf lists a credential issuer for this instance
         dsp_base_url:
           type: string
           readOnly: true

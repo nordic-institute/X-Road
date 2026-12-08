@@ -169,7 +169,7 @@
     "securityServerAddress": "Connector-yň salgysy",
     "serverCode": "Connector-yň kody",
     "serviceAddress": "Registry-niň salgysy",
-    "signingCertificateProfileId": "Gol şahadatnamasynyň profil id-si",
+    "signingCertificateProfileId": "Gol çekiş şahadatnamasynyň profil id-si",
     "subsystemCode": "Kiçi ulgamyň kody",
     "tokenPin": "PIN tokeny",
     "url": "URL",
@@ -530,7 +530,7 @@
     "pending": "Tassyklanmaga garaşýar",
     "registered": "Hasaba alnan",
     "securityServer": {
-      "certificationAuthority": "Şahadatnama berýän merkez",
+      "certificationAuthority": "Şahadatnama beriş edarasy",
       "deleteSecurityServer": "Connector-y poz",
       "deleteServer": "Connector-y poz",
       "dialog": {
@@ -653,7 +653,7 @@
             "use-tls": "Diňe synag üçin; önümçilikde hiç wagt öçürmäň. Işledilen halatynda, Registry-niň bilelikde ýerleşdirilen hyzmatlary arasyndaky gRPC aragatnaşygy üçin özara TLS ulanylýar. Öçürilen halatynda, bu gRPC aragatnaşygy şifrlenmeýär.",
             "certificate-provisioning": {
               "refresh-interval": "Hyzmatlaryň gRPC TLS sertifikatyny täzelemek gerekdigi barlaýan ýygylygy (meselem, 5H).",
-              "wait-duration": "Gizlin ammardan gRPC TLS sertifikatyny ýüklemek şowsuz bolandan soň ilkinji gaýtadan synanyşykdan öňki gijikdirme (meselem, 5S).",
+              "wait-duration": "Syrlar ammaryndan gRPC TLS sertifikatyny ýüklemek şowsuz bolandan soň ilkinji gaýtadan synanyşykdan öňki gijikdirme (meselem, 5S).",
               "exponential-backoff-multiplier": "gRPC TLS sertifikatyny yzygiderli her şowsuz ýüklemeden soň gaýtadan synanyşyk gijikdirmesine ulanylýan köpeldiji.",
               "exponential-max-wait-duration": "gRPC TLS sertifikatyny şowsuz ýüklemelerden soň gaýtadan synanyşyk gijikdirmesiniň ýokarky çägi (meselem, 5M)."
             },
@@ -726,7 +726,7 @@
     "editMemberClassTitle": "Gatnaşyjynyň klassyny redaktirle",
     "instanceIdentifier": "Dataspace identifikatory",
     "managementServices": {
-      "securityServer": "Connector-yň dolandyryş gulluklary",
+      "securityServer": "Dolandyryş gulluklarynyň Connector-y",
       "title": "Dolandyryş gulluklary"
     },
     "managementServicesAddress": "Dolandyryş gullugynyň salgysy",
@@ -823,7 +823,7 @@
     "acmeServerAuthProfileIdExplanation": "Käbir ACME serwerlerinde hakykylyk şahadatnamasy sargyt edilende şahadatnamanyň ulanylyş görnüşini habar bermek üçin ulanylýan profil ID.",
     "acmeServerDirectoryUrlExplanation": "Connector-lar tarapyndan ACME Serwer API arkaly şahadatnama bilen baglanyşykly amallary ýerine ýetirmek üçin ulanylýar.",
     "acmeServerIpAddressExplanation": "Connector bilen ACME HTTP meselesini tamamlamak üçin ulanylýan ACME Serwer çeşmesiniň IP-leriniň sanawy. Birnäçe salgylar otur bilen bölünýär. Bu maglumatlar Connector-yň UI-da görkezilýär.",
-    "acmeServerSignProfileIdExplanation": "Käbir ACME serwerlerinde gol çekme şahadatnamasy sargyt edilende şahadatnamanyň ulanylyş görnüşini habar bermek üçin ulanylýan profil ID.",
+    "acmeServerSignProfileIdExplanation": "Käbir ACME serwerlerinde gol çekiş şahadatnamasy sargyt edilende şahadatnamanyň ulanylyş görnüşini habar bermek üçin ulanylýan profil ID.",
     "addCASettingsCheckbox": "Bu CA diňe TLS hakykylygyny barlamak üçin ulanylyp bilner (dogry bolsa belläň)",
     "addCertificationService": "Şahadatnama hyzmatyny goş",
     "approvedCertificationService": "Tassyklanan şahadatnama hyzmaty",
@@ -845,7 +845,7 @@
       "dsTlsCertificateProfileIdExplanation": "Dataspace TLS şahadatnamasyny sargyt edilende, käbir ACME serwerleriniň şahadatnamanyň ulanyş görnüşini bilmegi üçin ulanylýan profil ID.",
       "dsTlsCertificationAuthorities": "Dataspace TLS CA-lar",
       "dsTlsCertificationAuthority": "Dataspace TLS CA",
-      "nameExplanation": "Bu şahadatnama edarasyny kesgitleýän erkin ady, mysal üçin \"Let's Encrypt\".",
+      "nameExplanation": "Bu şahadatnama beriş edarasyny kesgitleýän erkin ady, mysal üçin \"Let's Encrypt\".",
       "settings": {
         "title": "Dataspace TLS CA sazlamalary"
       }
@@ -958,7 +958,7 @@
   },
   "validation": {
     "messages": {
-      "is": "{Meýdança} meýdançanyň \"{beýleki}\" belgileri bolmaly"
+      "is": "{field} meýdançanyň \"{other}\" belgileri bolmaly"
     }
   },
   "validationError": {
