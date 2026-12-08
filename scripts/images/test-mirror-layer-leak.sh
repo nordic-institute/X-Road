@@ -3,7 +3,8 @@
 #
 # Runs the negative control (test-mirror-layer-leak-control.sh) first. Then saves each image and
 # checks that every layer of every manifest entry and the image configuration hold no copy of the
-# mirror token. Then checks the final filesystem. It must hold no apt TLS-verification override, no
+# mirror token. An image whose saved archive lacks the configuration file or a layer file, or holds
+# one with no content, is a finding: nothing could be scanned. Then checks the final filesystem. It must hold no apt TLS-verification override, no
 # mirror source file and no set-aside directory, which the mirror scripts write and the cleanup script
 # removes. An image with apt must also hold its original Ubuntu sources, which the cleanup script
 # restores.
@@ -102,8 +103,19 @@ check_final_filesystem() {
   CONTAINER=""
 }
 
+first_missing_file() {
+  local dir="$1" config="$2" entry="$3" path
+  while IFS= read -r path; do
+    if [[ ! -s "${dir}/${path}" ]]; then
+      printf '%s\n' "${path}"
+      return 0
+    fi
+  done < <(printf '%s\n' "${config}"; jq -r ".[${entry}].Layers[]" "${dir}/manifest.json")
+  return 1
+}
+
 scan_image() {
-  local image="$1" dir config layer entry entries index total
+  local image="$1" dir config layer entry entries index total missing
   dir="$(mktemp -d "${WORK_DIR}/image-XXXXXX")"
 
   log_info "Scanning ${image}"
@@ -125,6 +137,11 @@ scan_image() {
     fi
     if ((total == 0)); then
       fail "${image}: manifest entry ${entry} lists no layers"
+      continue
+    fi
+
+    if missing="$(first_missing_file "${dir}" "${config#"${dir}/"}" "${entry}")"; then
+      fail "${image}: entry ${entry} saved archive lacks ${missing}"
       continue
     fi
 

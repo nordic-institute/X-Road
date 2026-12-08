@@ -536,6 +536,7 @@
     "service_code_reserved": "O código informado é reservado para uso interno e não pode ser atribuído",
     "service_description_not_found": "Descrição de serviço não encontrada",
     "service_not_found": "Serviço não encontrado",
+    "service_response_error": "O serviço retornou uma resposta de erro, status HTTP",
     "sign_cert_not_supported": "Certificado de assinatura não suportado",
     "software_token_init_failed": "Falha ao inicializar o token de software",
     "ssl_authentication_failed": "Falha na autenticação SSL",

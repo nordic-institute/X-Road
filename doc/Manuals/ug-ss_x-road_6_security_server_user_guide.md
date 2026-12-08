@@ -2,7 +2,7 @@
 
 **X-ROAD 7**
 
-Version: 2.121
+Version: 2.122
 Doc. ID: UG-SS
 
 ---
@@ -147,9 +147,10 @@ Doc. ID: UG-SS
 | 05.11.2026 | 2.116   | Added section [7.4](#74-access-rights-over-the-dataspace-protocol) on when local group membership changes take effect over the dataspace protocol                                                                                                                                                                                                                                                          | Andres Rosenthal     |
 | 06.11.2026 | 2.117   | Added section [15.2.3](#1523-connection-and-trust-between-the-security-server-and-the-operational-monitoring-daemon) on the trust settings of the operational monitoring connection                                                                                                                                                                                                                        | Eneli Reimets        |
 | 11.11.2026 | 2.118   | Added section [15.3.2](#1532-generating-the-tls-identity-of-an-external-operational-monitoring-daemon) on the file-based TLS identity of an external operational monitoring daemon.                                                                                                                                                                                                                        | Eneli Reimets        |
-| 23.11.2026 | 2.119   | Restructured chapter [15](#15-operational-monitoring) | Eneli Reimets        |
+| 23.11.2026 | 2.119   | Restructured chapter [15](#15-operational-monitoring)                                                                                                                                                                                                                                                                                                                                                      | Eneli Reimets        |
 | 30.11.2026 | 2.120   | Corrected the file name of the management UI and REST API log in [17 Logs and System Services](#17-logs-and-system-services)                                                                                                                                                                                                                                                                               | Justas Samuolis      |
 | 01.12.2026 | 2.121   | Added chapter [27](#27-dataspace-publication) on publication states, host and mismatch status and re-identification, and the effect of an address change on the published values in section [10.1](#101-managing-the-security-server-address)                                                                                                                                                              | Justas Samuolis      |
+| 07.12.2026 | 2.122   | Updated the access rights of chapter [14](#14-diagnostics) and described the view without the connection test right in section [14.3](#143-security-server-connection-testing)                                                                                                                                                                                                                             | Eneli Reimets        |
 ## Table of Contents <!-- omit in toc -->
 
 <!-- toc -->
@@ -2601,7 +2602,7 @@ for backup archive consistency verification.
 
 ## 14 Diagnostics
 
-**Access rights:** [System Administrator](#xroad-system-administrator)
+**Access rights:** [System Administrator](#xroad-system-administrator), [Security Server Observer](#xroad-securityserver-observer) (view only)
 
 Click on **DIAGNOSTICS** in the **Navigation tabs**.
 
@@ -2742,6 +2743,8 @@ Each block contains predefined tests that validate communication with the corres
 
 A **Test** button next to each row allows re-running the specific connection test.
 
+A [Security Server Observer](#xroad-securityserver-observer) sees only the Central Server block.
+
 ## 14.3.1 Testing the connection to the Central Server
 
 This block allows verifying that the Security Server can reach the Central Server and download the configuration necessary for normal operation.
@@ -2768,6 +2771,8 @@ Examples of error messages:
 
 ## 14.3.2 Testing the connection to other Security Servers
 
+**Access rights:** [System Administrator](#xroad-system-administrator)
+
 This block enables testing communication with any other Security Server in the same X-Road instance (or federated instances). The functionality uses the `listMethods` meta service to test communication with other Security Servers. Passing the test requires that the target Security Server allows incoming connections to ports `5500` and `5577` from the source Security Server.
 
 Field descriptions:
@@ -2783,6 +2788,8 @@ Examples of error messages:
 - `server.clientproxy.ssl_authentication_failed - Security server has no valid authentication certificate`.
 
 ## 14.3.3 Testing the connection to Management Security Server
+
+**Access rights:** [System Administrator](#xroad-system-administrator)
 
 This block tests communication with the Management Security Server, including capability to send management requests (such as client register, client disable, ...).
 
