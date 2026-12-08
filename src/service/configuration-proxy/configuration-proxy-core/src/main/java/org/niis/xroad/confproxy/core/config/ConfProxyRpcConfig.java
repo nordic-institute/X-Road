@@ -85,6 +85,11 @@ class ConfProxyRpcConfig {
     }
 
     @ApplicationScoped
+    ConfProxyRateLimitProperties confProxyRateLimitProperties(XRoadConfig xRoadConfig) {
+        return new ConfProxyRateLimitProperties(xRoadConfig);
+    }
+
+    @ApplicationScoped
     SignerRpcChannelProperties signerRpcChannelProperties(XRoadConfig xRoadConfig) {
         return new SignerRpcChannelProperties(xRoadConfig);
     }

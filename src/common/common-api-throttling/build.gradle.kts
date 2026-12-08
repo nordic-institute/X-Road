@@ -11,6 +11,9 @@ dependencies {
 
     implementation(libs.slf4j.api)
 
+    testImplementation(libs.assertj.core)
+    testImplementation(libs.junit.jupiter.params)
+
     testFixturesImplementation(libs.springBoot.starterTest)
     testFixturesCompileOnly(libs.lombok)
     testFixturesAnnotationProcessor(libs.lombok)

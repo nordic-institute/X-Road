@@ -213,9 +213,8 @@ class SsProxyMessageFlowTest extends E2eTest {
     @Order(5)
     @DisplayName("The two SOAP exchanges negotiated as their sender members' own participant identities")
     void soapExchangesNegotiatedAsSenderMemberIdentities(E2eEnvironment env) {
-        Assumptions.assumeTrue(env instanceof DsControlPlaneDbOps,
-                () -> "%s does not wire up ds-control-plane database access; negotiated-identity verification "
-                        + "is only available on k8s and LXD".formatted(env.getClass().getSimpleName()));
+        Assumptions.assumeFalse(AclParityProperties.isLegacyRun(),
+                "a legacy run starts the stack with SKIP_ISSUER_SERVICE, so no DSP negotiation happens");
         var dbOps = (DsControlPlaneDbOps) env;
 
         then("ss0's control plane holds getRandom negotiations from two distinct sender-member identities", () ->

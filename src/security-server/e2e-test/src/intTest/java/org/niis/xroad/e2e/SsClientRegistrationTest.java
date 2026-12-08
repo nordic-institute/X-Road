@@ -26,7 +26,6 @@
 package org.niis.xroad.e2e;
 
 import org.awaitility.Awaitility;
-import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
@@ -52,9 +51,6 @@ import static org.niis.xroad.test.apitest.core.junit.Step.then;
  * warm cluster. It asserts the externally observable outcome (registered status) only, never which
  * participant context carried the registration request, so it holds unchanged across the later
  * {@code -mgmt}-to-SYSTEM cutover.
- *
- * <p>Only k8s and LXD run the dataspace protocol stack that case-5 self-calls travel through; the
- * Compose facade does not, so this scenario self-skips there via {@link Assumptions}.
  */
 @DisplayName("SS clients - management Security Server self-registration")
 @Order(50)
@@ -66,10 +62,6 @@ class SsClientRegistrationTest extends E2eTest {
     @Test
     @DisplayName("ss0's own TestService and TestSaved clients reach REGISTERED state through ss0 itself")
     void managementSecurityServerSelfRegistersItsOwnClients(E2eEnvironment env) {
-        Assumptions.assumeTrue(env instanceof DsControlPlaneDbOps,
-                () -> "%s does not run the dataspace protocol stack; case-5 self-registration is only wired for k8s and LXD"
-                        .formatted(env.getClass().getSimpleName()));
-
         given("the environment is initialized", () -> assertThat(env.isInitialized()).isTrue());
 
         then("DEV:COM:1234:TestService is REGISTERED on ss0", () ->

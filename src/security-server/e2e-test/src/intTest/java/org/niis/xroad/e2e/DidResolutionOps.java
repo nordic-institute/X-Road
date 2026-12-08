@@ -31,10 +31,13 @@ package org.niis.xroad.e2e;
  * address at the identity hub's DID port, and the hub serves a document only for the exact
  * authority a request arrives on (EDC's controller and the registered-member fallback both derive
  * the DID from the request URL), so the document cannot be fetched through a port-forward or any
- * other host the test JVM happens to reach the server by. Implemented only by the k8s and
- * native-host (LXD and remote) adapters, the ones that run the dataspace protocol stack with database-ops glue.
+ * other host the test JVM happens to reach the server by. Implemented by the Compose, k8s and
+ * native-host (LXD and remote) adapters, each fetching from a host inside the environment.
  */
 public interface DidResolutionOps {
+
+    /** The identity hub's HTTPS DID-serving port ({@code web.http.did.port} in its {@code application.yaml}). */
+    int IDENTITY_HUB_DID_PORT = 7183;
 
     /**
      * Fetches {@code url} over HTTPS from a host inside the given environment, skipping
@@ -50,8 +53,13 @@ public interface DidResolutionOps {
      */
     record DidDocumentResponse(int status, String body) {
 
-        /** Parses the output of {@code curl -o - -w '\n%{http_code}'}: the body, then the status code on the last line. */
-        static DidDocumentResponse fromCurlOutput(String output) {
+        /** The {@code curl} command whose output {@link #fromCurlOutput} parses: the body, then the status code on the last line. */
+        public static String[] curlCommand(String url) {
+            return new String[] {"curl", "-sS", "-k", "-o", "-", "-w", "\n%{http_code}", url};
+        }
+
+        /** Parses the output of {@link #curlCommand}. */
+        public static DidDocumentResponse fromCurlOutput(String output) {
             var statusStart = output.lastIndexOf('\n') + 1;
             return new DidDocumentResponse(Integer.parseInt(output.substring(statusStart)), output.substring(0, statusStart).trim());
         }
