@@ -226,7 +226,7 @@
     "distinguishedName": "Отличительное имя",
     "memberClass": "Класс участника",
     "password": "Пароль",
-    "securityServerCode": "Код сервера безопасности",
+    "securityServerCode": "Код Connector",
     "shared": "sharedlib",
     "username": "LIB-Имя пользователя"
   },

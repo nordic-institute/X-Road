@@ -14,7 +14,7 @@
     "activate": "Işe giriz",
     "add": "Goş",
     "addClient": "Müşderi goş",
-    "addMember": "Agzany goş",
+    "addMember": "Gatnaşyjyny goş",
     "addSubsystem": "kiçi ulgamy goş",
     "cancel": "Ýatyr",
     "close": "Ýap",
@@ -199,7 +199,7 @@
         "pin_incorrect": "Nädogry PIN",
         "token_not_available": "Token elýeterli däl",
         "token_not_found": "Token tapylmady",
-        "unknown_member": "X-Road ýadrody - gol çekiji: Näbelli agza"
+        "unknown_member": "X-Road ýadrody - gol çekiji: Näbelli gatnaşyjy"
       }
     },
     "generate_backup_interrupted": "Ätiýaçlyk nusgasynyň döredilmegi bölündi",
@@ -224,9 +224,9 @@
     "code": "Kod",
     "description": "Beýany",
     "distinguishedName": "Tapawutly at",
-    "memberClass": "Agaznyň klassy",
+    "memberClass": "Gatnaşyjynyň klassy",
     "password": "Açar sözi",
-    "securityServerCode": "Howpsuzlyk serweriň kody",
+    "securityServerCode": "Connector kody",
     "shared": "sharedlib",
     "username": "LIB-ulanyjy ady"
   },

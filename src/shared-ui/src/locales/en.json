@@ -17,7 +17,7 @@
     "activate": "Activate",
     "add": "Add",
     "addClient": "Add client",
-    "addMember": "Add member",
+    "addMember": "Add Participant",
     "addSubsystem": "Add subsystem",
     "cancel": "Cancel",
     "close": "Close",
@@ -307,7 +307,7 @@
       "button": "Order certificate",
       "certificationAuthority": "Certification authority",
       "distinguishedName": "Distinguished name",
-      "hint": "The prefilled names work as they are with public certificate authorities. For a private certificate authority you may add organisation attributes to the distinguished name.",
+      "hint": "The prefilled names work as they are with public Certification Authorities. For a private Certification Authority you may add organisation attributes to the distinguished name.",
       "subjectAltName": "Subject alternative name",
       "success": "Dataspace TLS certificate ordered successfully",
       "title": "Order Dataspace TLS Certificate"
@@ -339,7 +339,7 @@
         "pin_incorrect": "Invalid PIN",
         "token_not_available": "Token is not available",
         "token_not_found": "Token is not found",
-        "unknown_member": "X-Road core - signer: Unknown member"
+        "unknown_member": "X-Road core - signer: Unknown Participant"
       }
     },
     "generate_backup_interrupted": "Backup generation has been interrupted",
@@ -368,13 +368,13 @@
     "code": "Code",
     "description": "Description",
     "distinguishedName": "Distinguished Name",
-    "memberClass": "Member Class",
+    "memberClass": "Participant Class",
     "newPassword": "New Password",
     "newPasswordConfirmation": "Confirm New Password",
     "oldPassword": "Old Password",
     "password": "Password",
     "passwordConfirm": "Confirm Password",
-    "securityServerCode": "Security Server Code",
+    "securityServerCode": "Connector Code",
     "shared": "sharedlib",
     "subsystemName": "Subsystem Name",
     "username": "LIB-Username"

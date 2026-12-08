@@ -14,7 +14,7 @@
     "activate": "Ativar",
     "add": "Adicionar",
     "addClient": "Adicionar cliente",
-    "addMember": "Adicionar membro",
+    "addMember": "Adicionar participante",
     "addSubsystem": "Adicionar subsistema",
     "cancel": "Cancelar",
     "close": "Fechar",
@@ -202,7 +202,7 @@
         "pin_incorrect": "PIN inválido",
         "token_not_available": "Token não disponível",
         "token_not_found": "Token não encontrado",
-        "unknown_member": "Signer do X-Road: Membro desconhecido"
+        "unknown_member": "Signer do X-Road: Participante desconhecido"
       }
     },
     "generate_backup_interrupted": "Geração de backup interrompida",
@@ -228,9 +228,9 @@
     "code": "Código",
     "description": "Descrição",
     "distinguishedName": "Nome distinto (DN)",
-    "memberClass": "Classe de Membro",
+    "memberClass": "Classe de Participante",
     "password": "Senha",
-    "securityServerCode": "Código do Servidor de Segurança",
+    "securityServerCode": "Código do Connector",
     "shared": "biblioteca compartilhada",
     "subsystemName": "Nome do Subsistema",
     "username": "Usuário"

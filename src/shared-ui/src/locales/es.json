@@ -14,7 +14,7 @@
     "activate": "Activar",
     "add": "Agregar",
     "addClient": "Agregar cliente",
-    "addMember": "Agregar miembro",
+    "addMember": "Agregar participante",
     "addSubsystem": "Agregar subsistema",
     "cancel": "Cancelar",
     "close": "Cerrar",
@@ -202,7 +202,7 @@
         "pin_incorrect": "PIN no válido",
         "token_not_available": "El token no está disponible",
         "token_not_found": "No se encuentra el token",
-        "unknown_member": "X -Road Core - Signer: miembro desconocido"
+        "unknown_member": "X -Road Core - Signer: participante desconocido"
       }
     },
     "generate_backup_interrupted": "La generación de la copia de seguridad ha sido interrumpida",
@@ -228,9 +228,9 @@
     "code": "Código",
     "description": "Descripción",
     "distinguishedName": "Nombre distinguido (DN)",
-    "memberClass": "Clase del miembro",
+    "memberClass": "Clase del participante",
     "password": "Contraseña",
-    "securityServerCode": "Código de servidor de seguridad",
+    "securityServerCode": "Código de Connector",
     "shared": "sharedlib",
     "username": "LIB-Username"
   },
