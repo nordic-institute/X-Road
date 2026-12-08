@@ -90,12 +90,13 @@ public class InitializationApiControllerTest extends AbstractApiControllerTestCo
     @WithMockUser(authorities = {"INIT_CONFIG"})
     public void initSecurityServerPassesAutologinFlagToService() throws Exception {
         InitialServerConfDto initialServerConf = createInitConfWithPin(SOFTWARE_TOKEN_PIN)
+                .ignoreWarnings(false)
                 .enableSoftwareTokenAutologin(true);
 
         initializationApiController.initSecurityServer(initialServerConf);
 
         verify(initializationService).initialize(eq(SECURITY_SERVER_CODE), eq(OWNER_MEMBER_CLASS),
-                eq(OWNER_MEMBER_CODE), eq(SOFTWARE_TOKEN_PIN), eq(true), eq(true));
+                eq(OWNER_MEMBER_CODE), eq(SOFTWARE_TOKEN_PIN), eq(false), eq(true));
     }
 
     @Test
