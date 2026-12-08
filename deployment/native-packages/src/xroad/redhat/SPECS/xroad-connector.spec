@@ -19,7 +19,7 @@ Requires:           xroad-auxiliary-service = %version-%release
 Requires:           xroad-message-log-archiver = %version-%release
 Requires:           xroad-ds-control-plane = %version-%release
 Requires:           xroad-ds-identity-hub = %version-%release
-Conflicts:          xroad-centralserver
+Conflicts:          xroad-registry
 
 %description
 This is meta package of X-Road Connector

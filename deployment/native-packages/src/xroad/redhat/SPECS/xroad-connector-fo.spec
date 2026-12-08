@@ -13,7 +13,7 @@ License:            MIT
 Obsoletes:          xroad-securityserver-fo < %{version}-%{release}
 Provides:           xroad-securityserver-fo = %{version}-%{release}
 Requires:           xroad-connector = %version-%release, xroad-opmonitor = %version-%release
-Conflicts:          xroad-centralserver
+Conflicts:          xroad-registry
 Conflicts:          xroad-connector-fi
 Conflicts:          xroad-connector-is
 
