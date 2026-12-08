@@ -61,6 +61,8 @@ public final class IdentityHubHolderClient implements AutoCloseable {
     private static final String STATE_ERROR = "ERROR";
     private static final Duration REQUEST_STATE_POLL_INTERVAL = Duration.ofSeconds(2);
     private static final Duration REQUEST_STATE_POLL_TIMEOUT = Duration.ofSeconds(90);
+    private static final Duration DELETE_PARTICIPANT_CONTEXT_POLL_INTERVAL = Duration.ofSeconds(1);
+    private static final Duration DELETE_PARTICIPANT_CONTEXT_TIMEOUT = Duration.ofSeconds(90);
 
     private final ManagedChannel channel;
 
@@ -104,12 +106,18 @@ public final class IdentityHubHolderClient implements AutoCloseable {
     }
 
     /**
-     * Deletes the given participant context, idempotently.
+     * Deletes the given participant context, idempotently, retrying within a bounded wait until the server
+     * accepts the call.
      */
     public void deleteParticipantContext(String participantContextId) {
-        stub().deleteParticipantContext(DeleteParticipantContextReq.newBuilder()
-                .setParticipantContextId(participantContextId)
-                .build());
+        Awaitility.await()
+                .pollDelay(Duration.ZERO)
+                .pollInterval(DELETE_PARTICIPANT_CONTEXT_POLL_INTERVAL)
+                .atMost(DELETE_PARTICIPANT_CONTEXT_TIMEOUT)
+                .ignoreExceptions()
+                .untilAsserted(() -> stub().deleteParticipantContext(DeleteParticipantContextReq.newBuilder()
+                        .setParticipantContextId(participantContextId)
+                        .build()));
     }
 
     /**
