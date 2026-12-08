@@ -76,6 +76,7 @@ import static org.mockito.Mockito.when;
 class ConnectorTlsAcmeCertificateRenewalWorkerTest {
 
     private static final String HOSTNAME = "ds.example.org";
+    private static final String NEW_HOST = "new.example.org";
     private static final String CA_NAME = "Test CA";
     private static final String CA_URL = "http://testca:8887";
 
@@ -462,7 +463,6 @@ class ConnectorTlsAcmeCertificateRenewalWorkerTest {
 
     @Test
     void executeShouldReissueForTheCurrentHostWhenTheCertificateDoesNotNameItAndIsNotDue() throws Exception {
-        String newHost = "new.example.org";
         KeyPair caKeyPair = generateRsaKeyPair();
         X509Certificate caCert = selfSignedCertificate(caKeyPair, "CN=" + CA_NAME);
         ApprovedConnectorTlsCAInfo caInfo = connectorTlsCaInfo(caCert, CA_NAME, CA_URL);
@@ -472,28 +472,28 @@ class ConnectorTlsAcmeCertificateRenewalWorkerTest {
         when(connectorTlsCertificateService.getStatus()).thenReturn(new DsTlsCertificateStatus(true, currentCertificate));
         when(hostContext.getConnectorTlsCertificationAuthorities()).thenReturn(List.of(caInfo));
         when(hostContext.reissueOnHostChange()).thenReturn(true);
-        when(hostContext.getPublicHostname()).thenReturn(newHost);
+        when(hostContext.getPublicHostname()).thenReturn(NEW_HOST);
         lenient().when(connectorTlsAcmeService.getNextRenewalTime(eq(caInfo), eq(currentCertificate)))
                 .thenReturn(Instant.now().plus(60, ChronoUnit.DAYS));
 
-        X509Certificate newCert = selfSignedCertificate(generateRsaKeyPair(), "CN=" + newHost);
-        when(connectorTlsAcmeService.enroll(eq(caInfo), eq(newHost), any())).thenReturn(List.of(newCert));
+        X509Certificate newCert = certificateSignedBy(caKeyPair, "CN=" + CA_NAME, "CN=" + NEW_HOST, generateRsaKeyPair(), NEW_HOST);
+        when(connectorTlsAcmeService.enroll(eq(caInfo), eq(NEW_HOST), any())).thenReturn(List.of(newCert));
         Instant nextRenewal = Instant.now().plus(60, ChronoUnit.DAYS);
         when(connectorTlsAcmeService.getNextRenewalTime(eq(caInfo), eq(newCert))).thenReturn(nextRenewal);
 
         worker.execute(scheduler);
 
         ArgumentCaptor<byte[]> certRequestCaptor = ArgumentCaptor.forClass(byte[].class);
-        verify(connectorTlsAcmeService).enroll(eq(caInfo), eq(newHost), certRequestCaptor.capture());
+        verify(connectorTlsAcmeService).enroll(eq(caInfo), eq(NEW_HOST), certRequestCaptor.capture());
         verify(connectorTlsAcmeService, never()).renew(any(), any(), any(), any());
 
         PKCS10CertificationRequest csr = new PKCS10CertificationRequest(certRequestCaptor.getValue());
-        assertThat(new X500Principal(csr.getSubject().getEncoded()).getName()).isEqualTo("CN=" + newHost);
-        assertThat(csrGeneralNames(csr)).containsExactly(GeneralName.dNSName + ":" + newHost);
+        assertThat(new X500Principal(csr.getSubject().getEncoded()).getName()).isEqualTo("CN=" + NEW_HOST);
+        assertThat(csrGeneralNames(csr)).containsExactly(GeneralName.dNSName + ":" + NEW_HOST);
 
         verify(connectorTlsCertificateService).storeRenewedCertificate(eq(currentCertificate), any(), eq(new X509Certificate[]{newCert}),
                 eq(nextRenewal));
-        verify(hostContext).notifyEnrollmentSuccess(newHost, true);
+        verify(hostContext).notifyEnrollmentSuccess(NEW_HOST, true);
         verify(scheduler).success();
         verify(scheduler, never()).failure();
     }
@@ -510,48 +510,43 @@ class ConnectorTlsAcmeCertificateRenewalWorkerTest {
 
     @Test
     void executeShouldIgnoreAHostMismatchWhenTheHostContextDoesNotOptIn() throws Exception {
-        KeyPair caKeyPair = generateRsaKeyPair();
-        X509Certificate caCert = selfSignedCertificate(caKeyPair, "CN=" + CA_NAME);
-        ApprovedConnectorTlsCAInfo caInfo = connectorTlsCaInfo(caCert, CA_NAME, CA_URL);
-        X509Certificate currentCertificate = certificateSignedBy(caKeyPair, "CN=" + CA_NAME, "CN=" + HOSTNAME,
-                generateRsaKeyPair(), HOSTNAME);
-
-        when(connectorTlsCertificateService.getStatus()).thenReturn(new DsTlsCertificateStatus(true, currentCertificate));
-        when(hostContext.getConnectorTlsCertificationAuthorities()).thenReturn(List.of(caInfo));
-        lenient().when(hostContext.getPublicHostname()).thenReturn("new.example.org");
-        when(connectorTlsAcmeService.getNextRenewalTime(eq(caInfo), eq(currentCertificate)))
-                .thenReturn(Instant.now().plus(60, ChronoUnit.DAYS));
-
-        worker.execute(scheduler);
-
-        verify(connectorTlsAcmeService, never()).enroll(any(), any(), any());
-        verify(connectorTlsAcmeService, never()).renew(any(), any(), any(), any());
-        verify(connectorTlsCertificateService, never()).storeRenewedCertificate(any(), any(), any(), any());
-        verify(scheduler).success();
+        assertNoReissueWhenNotDue(false, NEW_HOST, HOSTNAME);
     }
 
     @Test
     void executeShouldSkipTheHostCheckWithoutErrorWhenTheHostIsUnknown() throws Exception {
-        KeyPair caKeyPair = generateRsaKeyPair();
-        X509Certificate caCert = selfSignedCertificate(caKeyPair, "CN=" + CA_NAME);
-        ApprovedConnectorTlsCAInfo caInfo = connectorTlsCaInfo(caCert, CA_NAME, CA_URL);
-        X509Certificate currentCertificate = certificateSignedBy(caKeyPair, "CN=" + CA_NAME, "CN=" + HOSTNAME,
-                generateRsaKeyPair(), HOSTNAME);
+        assertNoReissueWhenNotDue(true, null, HOSTNAME);
+    }
 
-        when(connectorTlsCertificateService.getStatus()).thenReturn(new DsTlsCertificateStatus(true, currentCertificate));
-        when(hostContext.getConnectorTlsCertificationAuthorities()).thenReturn(List.of(caInfo));
-        when(hostContext.reissueOnHostChange()).thenReturn(true);
-        when(hostContext.getPublicHostname()).thenReturn(null);
-        when(connectorTlsAcmeService.getNextRenewalTime(eq(caInfo), eq(currentCertificate)))
-                .thenReturn(Instant.now().plus(60, ChronoUnit.DAYS));
+    @Test
+    void executeShouldNotifyTheHostBeingOrderedWhenTheReissueOrderFails() throws Exception {
+        ApprovedConnectorTlsCAInfo caInfo = givenStoredCertificateNotNamingTheNewHost();
+        when(connectorTlsAcmeService.enroll(eq(caInfo), eq(NEW_HOST), any())).thenThrow(new IllegalStateException("order failed"));
 
         worker.execute(scheduler);
 
-        verify(connectorTlsAcmeService, never()).enroll(any(), any(), any());
-        verify(connectorTlsCertificateService, never()).recordAcmeOutcome(any());
-        verify(hostContext, never()).notifyEnrollmentFailure(any(), any());
-        verify(scheduler).success();
-        verify(scheduler, never()).failure();
+        verify(connectorTlsCertificateService).recordAcmeOutcome(any());
+        verify(hostContext).notifyEnrollmentFailure(eq(NEW_HOST), any());
+        verify(connectorTlsCertificateService, never()).storeRenewedCertificate(any(), any(), any(), any());
+        verify(scheduler).failure();
+        verify(scheduler, never()).success();
+    }
+
+    @Test
+    void executeShouldStoreNothingWhenTheIssuedCertificateDoesNotNameTheNewHost() throws Exception {
+        ApprovedConnectorTlsCAInfo caInfo = givenStoredCertificateNotNamingTheNewHost();
+        X509Certificate otherCert = certificateSignedBy(generateRsaKeyPair(), "CN=" + CA_NAME, "CN=other.example.org",
+                generateRsaKeyPair(), "other.example.org");
+        when(connectorTlsAcmeService.enroll(eq(caInfo), eq(NEW_HOST), any())).thenReturn(List.of(otherCert));
+
+        worker.execute(scheduler);
+
+        verify(connectorTlsCertificateService, never()).storeRenewedCertificate(any(), any(), any(), any());
+        verify(connectorTlsCertificateService).recordAcmeOutcome(any());
+        verify(hostContext).notifyEnrollmentFailure(eq(NEW_HOST), any());
+        verify(hostContext, never()).notifyEnrollmentSuccess(any(), anyBoolean());
+        verify(scheduler).failure();
+        verify(scheduler, never()).success();
     }
 
     @Test
@@ -564,7 +559,7 @@ class ConnectorTlsAcmeCertificateRenewalWorkerTest {
         when(connectorTlsCertificateService.getStatus()).thenReturn(new DsTlsCertificateStatus(true, currentCertificate));
         when(hostContext.getConnectorTlsCertificationAuthorities()).thenReturn(List.of(connectorTlsCaInfo(caCert, CA_NAME, CA_URL)));
         lenient().when(hostContext.reissueOnHostChange()).thenReturn(true);
-        lenient().when(hostContext.getPublicHostname()).thenReturn("new.example.org");
+        lenient().when(hostContext.getPublicHostname()).thenReturn(NEW_HOST);
 
         worker.execute(scheduler);
 
@@ -584,7 +579,7 @@ class ConnectorTlsAcmeCertificateRenewalWorkerTest {
         when(connectorTlsCertificateService.getStatus()).thenReturn(new DsTlsCertificateStatus(true, currentCertificate));
         when(hostContext.getConnectorTlsCertificationAuthorities()).thenReturn(List.of(connectorTlsCaInfo(caCert, CA_NAME, null)));
         lenient().when(hostContext.reissueOnHostChange()).thenReturn(true);
-        lenient().when(hostContext.getPublicHostname()).thenReturn("new.example.org");
+        lenient().when(hostContext.getPublicHostname()).thenReturn(NEW_HOST);
 
         worker.execute(scheduler);
 
@@ -595,6 +590,26 @@ class ConnectorTlsAcmeCertificateRenewalWorkerTest {
     }
 
     private void assertNoReissueWhenNotDue(String host, String... certificateSans) throws Exception {
+        assertNoReissueWhenNotDue(true, host, certificateSans);
+    }
+
+    private ApprovedConnectorTlsCAInfo givenStoredCertificateNotNamingTheNewHost() throws Exception {
+        KeyPair caKeyPair = generateRsaKeyPair();
+        X509Certificate caCert = selfSignedCertificate(caKeyPair, "CN=" + CA_NAME);
+        ApprovedConnectorTlsCAInfo caInfo = connectorTlsCaInfo(caCert, CA_NAME, CA_URL);
+        X509Certificate currentCertificate = certificateSignedBy(caKeyPair, "CN=" + CA_NAME, "CN=" + HOSTNAME,
+                generateRsaKeyPair(), HOSTNAME);
+
+        when(connectorTlsCertificateService.getStatus()).thenReturn(new DsTlsCertificateStatus(true, currentCertificate));
+        when(hostContext.getConnectorTlsCertificationAuthorities()).thenReturn(List.of(caInfo));
+        when(hostContext.reissueOnHostChange()).thenReturn(true);
+        when(hostContext.getPublicHostname()).thenReturn(NEW_HOST);
+        lenient().when(connectorTlsAcmeService.getNextRenewalTime(eq(caInfo), eq(currentCertificate)))
+                .thenReturn(Instant.now().plus(60, ChronoUnit.DAYS));
+        return caInfo;
+    }
+
+    private void assertNoReissueWhenNotDue(boolean optedIn, String host, String... certificateSans) throws Exception {
         KeyPair caKeyPair = generateRsaKeyPair();
         X509Certificate caCert = selfSignedCertificate(caKeyPair, "CN=" + CA_NAME);
         ApprovedConnectorTlsCAInfo caInfo = connectorTlsCaInfo(caCert, CA_NAME, CA_URL);
@@ -603,8 +618,12 @@ class ConnectorTlsAcmeCertificateRenewalWorkerTest {
 
         when(connectorTlsCertificateService.getStatus()).thenReturn(new DsTlsCertificateStatus(true, currentCertificate));
         when(hostContext.getConnectorTlsCertificationAuthorities()).thenReturn(List.of(caInfo));
-        when(hostContext.reissueOnHostChange()).thenReturn(true);
-        when(hostContext.getPublicHostname()).thenReturn(host);
+        when(hostContext.reissueOnHostChange()).thenReturn(optedIn);
+        if (optedIn) {
+            when(hostContext.getPublicHostname()).thenReturn(host);
+        } else {
+            lenient().when(hostContext.getPublicHostname()).thenReturn(host);
+        }
         when(connectorTlsAcmeService.getNextRenewalTime(eq(caInfo), eq(currentCertificate)))
                 .thenReturn(Instant.now().plus(60, ChronoUnit.DAYS));
 
@@ -613,7 +632,10 @@ class ConnectorTlsAcmeCertificateRenewalWorkerTest {
         verify(connectorTlsAcmeService, never()).enroll(any(), any(), any());
         verify(connectorTlsAcmeService, never()).renew(any(), any(), any(), any());
         verify(connectorTlsCertificateService, never()).storeRenewedCertificate(any(), any(), any(), any());
+        verify(connectorTlsCertificateService, never()).recordAcmeOutcome(any());
+        verify(hostContext, never()).notifyEnrollmentFailure(any(), any());
         verify(scheduler).success();
+        verify(scheduler, never()).failure();
     }
 
     private static List<String> csrGeneralNames(PKCS10CertificationRequest csr) {

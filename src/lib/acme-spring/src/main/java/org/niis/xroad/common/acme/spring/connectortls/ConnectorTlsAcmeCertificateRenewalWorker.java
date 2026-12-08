@@ -121,8 +121,9 @@ public class ConnectorTlsAcmeCertificateRenewalWorker implements AcmeRenewalWork
             return true;
         }
 
+        String hostToReissueFor = null;
         try {
-            String hostToReissueFor = findUncoveredHost(currentCertificate);
+            hostToReissueFor = findUncoveredHost(currentCertificate);
             if (hostToReissueFor != null) {
                 reissueForHost(issuingCa, currentCertificate, hostToReissueFor);
                 return true;
@@ -137,7 +138,8 @@ public class ConnectorTlsAcmeCertificateRenewalWorker implements AcmeRenewalWork
             log.error("DS TLS ACME renewal failed", ex);
             String error = describeError(ex);
             if (connectorTlsCertificateService.recordAcmeOutcome(error)) {
-                hostContext.notifyEnrollmentFailure(identifierForNotification(currentCertificate), error);
+                String identifier = hostToReissueFor != null ? hostToReissueFor : identifierForNotification(currentCertificate);
+                hostContext.notifyEnrollmentFailure(identifier, error);
             }
             return false;
         }
@@ -157,7 +159,7 @@ public class ConnectorTlsAcmeCertificateRenewalWorker implements AcmeRenewalWork
     /**
      * @return the public hostname when the host context opts in and the stored certificate carries no DNS
      *     Subject Alternative Name equal to it (ignoring case); {@code null} when the check does not apply: no opt-in,
-     *     no hostname, a failing hostname lookup or an IPv4 literal
+     *     no hostname, a failing hostname lookup, an IPv4 literal or a certificate whose SANs cannot be parsed
      */
     private String findUncoveredHost(X509Certificate currentCertificate) {
         if (!hostContext.reissueOnHostChange()) {
@@ -166,14 +168,23 @@ public class ConnectorTlsAcmeCertificateRenewalWorker implements AcmeRenewalWork
         String host;
         try {
             host = hostContext.getPublicHostname();
-        } catch (RuntimeException e) {
-            log.debug("The public hostname cannot be resolved, DS TLS host check skipped", e);
+        } catch (RuntimeException _) {
+            log.debug("The public hostname cannot be resolved, DS TLS host check skipped");
             return null;
         }
         if (host == null || IPV4_LITERAL.matcher(host).matches()) {
             return null;
         }
-        return dnsSans(currentCertificate).stream().anyMatch(host::equalsIgnoreCase) ? null : host;
+        try {
+            return namesHost(currentCertificate, host) ? null : host;
+        } catch (XrdRuntimeException _) {
+            log.debug("The DS TLS certificate's Subject Alternative Names cannot be parsed, DS TLS host check skipped");
+            return null;
+        }
+    }
+
+    private static boolean namesHost(X509Certificate certificate, String host) {
+        return dnsSans(certificate).stream().anyMatch(host::equalsIgnoreCase);
     }
 
     private void reissueForHost(ApprovedConnectorTlsCAInfo caInfo, X509Certificate currentCertificate, String host) {
@@ -182,6 +193,9 @@ public class ConnectorTlsAcmeCertificateRenewalWorker implements AcmeRenewalWork
         byte[] certRequest = DsTlsCsrBuilder.buildDer(keyPair.getPrivate(), keyPair.getPublic(), "CN=" + host, host);
 
         List<X509Certificate> chain = connectorTlsAcmeService.enroll(caInfo, host, certRequest);
+        if (chain != null && !chain.isEmpty() && !namesHost(chain.get(0), host)) {
+            throw new IllegalStateException("The ACME server issued a certificate that does not name host '" + host + "'");
+        }
         storeAndAnnounce(caInfo, currentCertificate, keyPair, chain, host);
     }
 

@@ -180,13 +180,10 @@ class DsTlsAcmeEnrollmentTest extends SsSharedStackDestructiveTest {
 
         then("within a worker cycle the certificate is replaced by an ACME certificate naming the public host", () ->
                 await().pollInterval(POLL_INTERVAL).atMost(POLL_TIMEOUT).untilAsserted(() -> {
-                    // The admin session's servlet timeout (1m, compose.api.yaml) is shorter than POLL_TIMEOUT (100s):
-                    // each poll authenticates anew.
-                    var client = new DsTlsCertificateAdminClient(adminSession(stack));
-                    client.getStatus()
+                    dsTlsCertificate.getStatus()
                             .statusCode(200)
                             .body("certificate.subject_alternative_names", equalTo("DNS:" + PUBLIC_HOSTNAME));
-                    client.getEnrollmentStatus()
+                    dsTlsCertificate.getEnrollmentStatus()
                             .statusCode(200)
                             .body("enrollment_method", equalTo("ACME"))
                             .body("last_error", nullValue());
