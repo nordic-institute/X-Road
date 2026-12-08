@@ -1,19 +1,24 @@
 #!/usr/bin/env bash
 # Container test for packages that replace an older package of another name.
 #
-# For each (old package, new package) row in RENAMES it installs a stub of the old package at the last
-# supported 7.x version, then upgrades through the built transitional package to the built new package, and
-# checks the previous-version helper and the preinst of the new package. The new package and the transitional
-# package are the real debs; the old package, the dependencies of the new package and the postinst of the new
-# package are stubs, so the run needs no network and no database.
+# For each row in RENAMES it installs a stub of the old package at the last supported 7.x version, then upgrades
+# through the built transitional package to the built new package, and checks the previous-version helper, the
+# preinst of the new package and the conffile removal of the transitional package. The new package and the
+# transitional package are the real debs; the old package, the dependencies of the new package and the postinst
+# of the new package are stubs, so the run needs no network and no database. The postinst and the debconf
+# config script of the new package, and its upgrade branches, are not run.
 #
 # Cases per row:
 #   - upgrade from each version in UPGRADE_SOURCES (the last supported version and a snapshot of the old package
 #     from before the rename): the preinst records that version, the old name is gone or only the 8.x
 #     transitional package, and the conffiles of the old package belong to the new package. The old package
-#     stub owns every file of the new package, so the new package has to take over shared files.
+#     stub owns every file of the new package, so the new package has to take over shared files. When the row
+#     names a nginx restart, the preinst asks for `nginx try-restart` on an upgrade (an invoke-rc.d shim logs the
+#     calls).
+#   - the same upgrade with a locally modified old conffile: a conffile that the transitional package removes
+#     is kept as <file>.dpkg-bak, an unmodified one is deleted
 #   - upgrade from a version below the last supported version: the upgrade aborts
-#   - fresh install: no version is recorded and the install succeeds
+#   - fresh install: no version is recorded, the install succeeds and nginx is not restarted
 #
 # Usage: ./test-upgrade-branches.sh <deb-dir> [image]
 #   deb-dir   directory with the built debs, for example deployment/native-packages/build/ubuntu24.04
@@ -26,9 +31,16 @@ ROOT_DIR="$(cd "${SCRIPT_DIR}/../../" && pwd)"
 source "${ROOT_DIR}/scripts/lib/base-script.sh"
 source "${ROOT_DIR}/scripts/lib/test-helpers.sh"
 
-# Each row is <old package>:<new package>. Add a row for every package that is renamed.
+# Each row is <old package>:<new package>:<old launcher>:<old conffiles>:<removed conffiles>:<nginx restart>
+#   old launcher       file name under /usr/share/xroad/bin that only the old package ships
+#   old conffiles      comma-separated conffiles that only the old package ships
+#   removed conffiles  comma-separated subset of the old conffiles that the transitional package removes with
+#                      dpkg-maintscript-helper rm_conffile; empty when it removes none
+#   nginx restart      yes when the preinst of the new package restarts nginx on an upgrade, else no
+# Add a row for every package that is renamed.
 RENAMES=(
-  "xroad-confproxy:xroad-registry-proxy"
+  "xroad-confproxy:xroad-registry-proxy:confproxy:/etc/cron.d/xroad-confproxy::no"
+  "xroad-center:xroad-registry-core:xroad-centralserver-admin-service:/etc/cron.d/xroad-center,/etc/logrotate.d/xroad-center:/etc/cron.d/xroad-center,/etc/logrotate.d/xroad-center:yes"
 )
 
 # Each entry is the version of the old package to upgrade from, besides the last supported version. Use a version
@@ -90,13 +102,18 @@ find_deb() {
 write_driver() {
   cat >"${WORK_DIR}/driver.sh" <<'DRIVER'
 #!/bin/bash
-# Runs inside the container: driver.sh <case> <old> <new> <old deb> <new deb> <old version>
+# Runs inside the container:
+#   driver.sh <case> <old> <new> <old deb> <new deb> <old version> <old launcher> <old conffiles> <removed conffiles>
 set -u
 export DEBIAN_FRONTEND=noninteractive
 CASE="$1" OLD="$2" NEW="$3" OLD_DEB="/debs/$4" NEW_DEB="/debs/$5" OLD_VERSION="$6"
+OLD_LAUNCHER="$7" OLD_CONFFILES="${8//,/ }" REMOVED_CONFFILES="${9//,/ }"
 W=/work
 STATE_FILE="/var/lib/xroad/previous-version/${NEW}"
-mkdir -p "${W}/r1" "${W}/r2" "${W}/new"
+mkdir -p "${W}/r1" "${W}/r2" "${W}/new" /etc/xroad/ssl
+touch /etc/xroad/ssl/global-conf.crt /etc/xroad/ssl/global-conf.key /etc/xroad/ssl/global-conf.p12
+printf '#!/bin/sh\necho "$*" >>/var/log/invoke-rc.d.log\nexit 0\n' >/usr/sbin/invoke-rc.d
+chmod 755 /usr/sbin/invoke-rc.d
 
 emit() { echo "$1=$2"; }
 
@@ -140,17 +157,20 @@ stub_package() {
       [[ -n "${conffile}" ]] || continue
       echo "${conffile}" >>"${root}/DEBIAN/conffiles"
     done <"${W}/new/DEBIAN/conffiles"
-    mkdir -p "${root}/usr/share/xroad/bin" "${root}/etc/cron.d"
-    echo old >"${root}/usr/share/xroad/bin/confproxy"
-    echo "# old cron" >"${root}/etc/cron.d/xroad-confproxy"
-    echo /etc/cron.d/xroad-confproxy >>"${root}/DEBIAN/conffiles"
+    mkdir -p "${root}/usr/share/xroad/bin"
+    echo old >"${root}/usr/share/xroad/bin/${OLD_LAUNCHER}"
+    for conffile in ${OLD_CONFFILES}; do
+      mkdir -p "${root}/$(dirname "${conffile}")"
+      echo "# old ${conffile}" >"${root}/${conffile}"
+      echo "${conffile}" >>"${root}/DEBIAN/conffiles"
+    done
   fi
   dpkg-deb -b -Zgzip "${root}" "${dir}/${name}.deb" >/dev/null
 }
 
 dpkg-deb -R "${NEW_DEB}" "${W}/new"
 NEW_VERSION="$(dpkg-deb -f "${NEW_DEB}" Version)"
-rm -rf "${W}/new/usr/share/xroad/jlib" "${W}/new/DEBIAN/md5sums"
+rm -rf "${W}/new/usr/share/xroad/jlib" "${W}/new/DEBIAN/md5sums" "${W}/new/DEBIAN/config"
 printf '#!/bin/sh\necho "postinst $*" >>/var/log/stub-postinst.log\nexit 0\n' >"${W}/new/DEBIAN/postinst"
 chmod 755 "${W}/new/DEBIAN/postinst"
 dpkg-deb -b -Zgzip "${W}/new" "${W}/r2/${NEW}.deb" >/dev/null
@@ -184,6 +204,29 @@ conffile_owners() {
   done <"${W}/new/DEBIAN/conffiles" | tr ', ' '\n\n' | sed '/^$/d' | sort -u | tr '\n' '|'
 }
 postinst_calls() { sed 's/ *$//' "/var/log/stub-postinst.log" 2>/dev/null | tr '\n' ';'; }
+nginx_restarts() {
+  local count
+  count="$(grep -c 'nginx try-restart' /var/log/invoke-rc.d.log 2>/dev/null)"
+  echo "${count:-0}"
+}
+removed_still_present() {
+  local conffile
+  for conffile in ${REMOVED_CONFFILES}; do
+    if [[ -e "${conffile}" ]]; then echo -n "${conffile}|"; fi
+  done
+}
+removed_kept_as_backup() {
+  local conffile
+  for conffile in ${REMOVED_CONFFILES}; do
+    if [[ -e "${conffile}.dpkg-bak" ]]; then echo -n "${conffile}.dpkg-bak|"; fi
+  done
+}
+modify_removed_conffiles() {
+  local conffile
+  for conffile in ${REMOVED_CONFFILES}; do
+    echo "# local edit" >>"${conffile}"
+  done
+}
 
 install_old() {
   stub_package "${OLD}" "${OLD_VERSION}" "${W}/r1"
@@ -196,8 +239,9 @@ install_old() {
 build_index "${W}/r2"
 
 case "${CASE}" in
-  upgrade | below-supported)
+  upgrade | upgrade-modified | below-supported)
     install_old
+    if [[ "${CASE}" == "upgrade-modified" ]]; then modify_removed_conffiles; fi
     use_repo r2
     apt-get -y --with-new-pkgs upgrade >"${W}/upgrade.log" 2>&1
     emit upgrade-rc "$?"
@@ -207,6 +251,9 @@ case "${CASE}" in
     emit recorded "$(recorded)"
     emit postinst-calls "$(postinst_calls)"
     emit conffile-owners "$(conffile_owners)"
+    emit nginx-restarts "$(nginx_restarts)"
+    emit removed-present "$(removed_still_present)"
+    emit removed-backups "$(removed_kept_as_backup)"
     if [[ "${CASE}" == "below-supported" ]]; then
       apt-get install -y -qq "${DEPENDENCIES[@]}" >>"${W}/apt.log" 2>&1
       dpkg --force-breaks -i "${W}/r2/${NEW}.deb" >"${W}/direct.log" 2>&1
@@ -225,6 +272,7 @@ case "${CASE}" in
     emit new-status "$(new_status)"
     emit recorded "$(recorded)"
     emit postinst-calls "$(postinst_calls)"
+    emit nginx-restarts "$(nginx_restarts)"
     ;;
 esac
 
@@ -244,6 +292,7 @@ run_case() {
     -v "${BASE_SCRIPTS_DIR}:/scripts:ro" \
     -v "${WORK_DIR}/driver.sh:/driver.sh:ro" \
     --entrypoint bash "${IMAGE}" /driver.sh "${case_name}" "${old}" "${new}" "${OLD_DEB}" "${NEW_DEB}" "${old_version}" \
+    "${OLD_LAUNCHER}" "${OLD_CONFFILES}" "${REMOVED_CONFFILES}" \
     >"${OUT_FILE}" 2>"${ERR_FILE}"
 }
 
@@ -269,6 +318,27 @@ scenario_upgrade() {
   fi
   check_eq "conffiles of the old package belong to the new package" "${new}|" "$(field conffile-owners)"
   check_eq "postinst runs as a first configure, without a previous version argument" "postinst configure;" "$(field postinst-calls)"
+  if [[ "${NGINX_RESTART}" == yes ]]; then
+    check_eq "preinst restarts nginx once" 1 "$(field nginx-restarts)"
+  else
+    check_eq "preinst does not restart nginx" 0 "$(field nginx-restarts)"
+  fi
+  if [[ -n "${REMOVED_CONFFILES}" ]]; then
+    check_eq "unmodified obsolete conffiles are removed" "" "$(field removed-present)"
+    check_eq "no backup of unmodified obsolete conffiles" "" "$(field removed-backups)"
+  fi
+}
+
+scenario_upgrade_modified_conffiles() {
+  local old="$1" new="$2" old_version="$3" expected_backups="" conffile
+  log_info "Scenario: ${old} ${old_version} with locally modified conffiles upgraded to ${new}"
+  run_case upgrade-modified "${old}" "${new}" "${old_version}"
+  check "container run completed" test "$?" -eq 0
+  check_eq "upgrade exit code" 0 "$(field upgrade-rc)"
+  check "new package is installed" test "$(field new-status | cut -d- -f1)" = installed
+  for conffile in ${REMOVED_CONFFILES//,/ }; do expected_backups+="${conffile}.dpkg-bak|"; done
+  check_eq "obsolete conffiles are removed from their path" "" "$(field removed-present)"
+  check_eq "modified obsolete conffiles are kept as .dpkg-bak" "${expected_backups}" "$(field removed-backups)"
 }
 
 scenario_below_supported() {
@@ -297,6 +367,7 @@ scenario_fresh_install() {
   check "new package is installed" test "$(field new-status | cut -d- -f1)" = installed
   check_eq "old package is not installed" absent "$(field old-status)"
   check_eq "postinst runs as a first configure" "postinst configure;" "$(field postinst-calls)"
+  check_eq "nginx is not restarted" 0 "$(field nginx-restarts)"
 }
 
 if [[ -z "${DEB_DIR}" || ! -d "${DEB_DIR}" ]]; then
@@ -313,12 +384,14 @@ write_driver
 log_info "Image: ${IMAGE}, debs: ${DEB_DIR}, last supported version: ${LAST_SUPPORTED_VERSION}"
 
 for row in "${RENAMES[@]}"; do
-  OLD_PACKAGE="${row%%:*}"
-  NEW_PACKAGE="${row##*:}"
+  IFS=: read -r OLD_PACKAGE NEW_PACKAGE OLD_LAUNCHER OLD_CONFFILES REMOVED_CONFFILES NGINX_RESTART <<<"${row}"
   OLD_DEB="$(find_deb "${OLD_PACKAGE}")"
   NEW_DEB="$(find_deb "${NEW_PACKAGE}")"
   for old_version in "${LAST_SUPPORTED_VERSION}" "${SNAPSHOT_VERSIONS[@]}"; do
     scenario_upgrade "${OLD_PACKAGE}" "${NEW_PACKAGE}" "${old_version}"
+    if [[ -n "${REMOVED_CONFFILES}" ]]; then
+      scenario_upgrade_modified_conffiles "${OLD_PACKAGE}" "${NEW_PACKAGE}" "${old_version}"
+    fi
   done
   scenario_below_supported "${OLD_PACKAGE}" "${NEW_PACKAGE}"
   scenario_fresh_install "${OLD_PACKAGE}" "${NEW_PACKAGE}"

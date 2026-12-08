@@ -4,13 +4,13 @@
 # Runs the real scripts (mounted read-only from this checkout) against a real OpenBao started from the
 # dev OpenBao image, once per scenario, and checks the resulting OpenBao state. It also runs the supervisor
 # unseal listener of the Central Server container and compares the policy in the HA guide with the one
-# the init script writes. One scenario runs the real maintainer scripts of xroad-center and
+# the init script writes. One scenario runs the real maintainer scripts of xroad-registry-core and
 # xroad-secret-store-local under dpkg and debconf in a Central Server container, and checks which database
 # address the Central Server step probes.
 #
 # Usage: ./test-secret-store-init.sh [image]
 #   image defaults to ${IMAGE_REGISTRY:-localhost:5555}/openbao-dev:${IMAGE_TAG:-latest}
-#   CS_IMAGE (Central Server image with xroad-center installed) defaults to
+#   CS_IMAGE (Central Server image with xroad-registry-core installed) defaults to
 #   ${IMAGE_REGISTRY:-localhost:5555}/central-server-dev:${IMAGE_TAG:-latest}
 
 set -uo pipefail
@@ -1808,7 +1808,7 @@ SHIM
   check "fresh install, read-only for the master user: the message says the database does not accept writes" grep -qF "The database at '${address}' does not accept writes" "${ERR_FILE}"
 }
 
-# start_host_list_database CONTAINER ALIAS: a PostgreSQL with the xroad-center role and database, reachable as ALIAS.
+# start_host_list_database CONTAINER ALIAS: a PostgreSQL with the xroad-registry-core role and database, reachable as ALIAS.
 start_host_list_database() {
   docker run -d --name "$1" --network "${HL_NETWORK}" --network-alias "$2" \
     -e "POSTGRES_PASSWORD=${PG_PASSWORD}" "${PG_IMAGE}" >/dev/null || exit 1
@@ -1827,7 +1827,7 @@ SQL
 # container with the ones of this checkout, so that dpkg runs the code under test.
 overlay_maintainer_scripts() {
   local name dir file
-  for name in xroad-secret-store-local.config xroad-secret-store-local.postinst xroad-center.config xroad-center.postinst; do
+  for name in xroad-secret-store-local.config xroad-secret-store-local.postinst xroad-registry-core.config xroad-registry-core.postinst; do
     docker cp "${MAINTAINER_SCRIPTS_DIR}/${name}" "${CS_PKG_CONTAINER}:/var/lib/dpkg/info/${name}" >/dev/null || exit 1
   done
   for dir in base center secret-store-local; do
@@ -1863,7 +1863,7 @@ scenario_central_server_stored_hosts() {
   docker run -d --init --name "${CS_PKG_CONTAINER}" --network "${HL_NETWORK}" \
     --entrypoint sh "${CS_IMAGE}" -c 'exec tail -f /dev/null' >/dev/null || exit 1
   overlay_maintainer_scripts
-  CS_OLD_VERSION="$(in_container dpkg-query -W -f='${Version}' xroad-center)"
+  CS_OLD_VERSION="$(in_container dpkg-query -W -f='${Version}' xroad-registry-core)"
   cat >"${WORK_DIR}/case-lib.sh" <<'LIB'
 answer() { echo "get xroad-common/database-host" | debconf-communicate | cut -d' ' -f2-; }
 set_answer() { echo "set xroad-common/database-host $1" | debconf-communicate >/dev/null; }
@@ -1914,30 +1914,30 @@ LIB
     echo "set xroad-common/skip-cs-db-migrations true" | debconf-communicate >/dev/null'
   check_eq "the Central Server container is ready for the dpkg cases" 0 "${RC}"
 
-  run_cs_case "restore_case ${list}; set_answer ${list}; prefill_answer configure; mark_unpacked xroad-center yes; configure_pkg xroad-center"
+  run_cs_case "restore_case ${list}; set_answer ${list}; prefill_answer configure; mark_unpacked xroad-registry-core yes; configure_pkg xroad-registry-core"
   check_eq "joining node, read-only first host: dpkg exit 0" 0 "${RC}"
   check "joining node: the secret store config sets the answer to the first host" case_output_has "answer after the secret store config: db1:5432"
   check "joining node: the step warns about the read-only first host" case_output_has "Warning: the first host 'db1:5432' of the database address '${list}' does not accept writes"
   check "joining node: the step does not stop" test "$(grep -cF 'does not accept writes. Use the write address' "${OUT_FILE}")" -eq 0
 
-  run_cs_case "restore_case ${reversed_list}; prefill_answer configure; mark_unpacked xroad-center yes; configure_pkg xroad-center"
+  run_cs_case "restore_case ${reversed_list}; prefill_answer configure; mark_unpacked xroad-registry-core yes; configure_pkg xroad-registry-core"
   check_eq "joining node, writable first host: dpkg exit 0" 0 "${RC}"
   check "joining node, writable first host: the stored list is probed, not the answer" case_output_has "Database at '${reversed_list}' accepts writes"
 
-  run_cs_case "restore_case ${list}; set_answer ${list}; prefill_answer configure \"\$OLD_VERSION\"; mark_unpacked xroad-secret-store-local no; mark_unpacked xroad-center no; configure_pkg xroad-secret-store-local xroad-center"
+  run_cs_case "restore_case ${list}; set_answer ${list}; prefill_answer configure \"\$OLD_VERSION\"; mark_unpacked xroad-secret-store-local no; mark_unpacked xroad-registry-core no; configure_pkg xroad-secret-store-local xroad-registry-core"
   check_eq "later upgrade, read-only first host: dpkg exit 0" 0 "${RC}"
   check "later upgrade: the secret store config sets the answer to the first host" case_output_has "answer after the secret store config: db1:5432"
   check "later upgrade: the step warns about the read-only first host" case_output_has "Warning: the first host 'db1:5432' of the database address '${list}' does not accept writes"
 
-  run_cs_case "restore_case db1:5432; prefill_answer configure \"\$OLD_VERSION\"; mark_unpacked xroad-secret-store-local no; mark_unpacked xroad-center no; configure_pkg xroad-secret-store-local xroad-center"
+  run_cs_case "restore_case db1:5432; prefill_answer configure \"\$OLD_VERSION\"; mark_unpacked xroad-secret-store-local no; mark_unpacked xroad-registry-core no; configure_pkg xroad-secret-store-local xroad-registry-core"
   check_eq "later upgrade, stored single read-only host: dpkg exit 1" 1 "${RC}"
   check "later upgrade, stored single read-only host: the message says the database does not accept writes" case_output_has "The database at 'db1:5432' does not accept writes"
 
-  run_cs_case "restore_case ''; master_credentials; set_answer db1:5432; mark_unpacked xroad-center yes; configure_pkg xroad-center"
+  run_cs_case "restore_case ''; master_credentials; set_answer db1:5432; mark_unpacked xroad-registry-core yes; configure_pkg xroad-registry-core"
   check_eq "new installation, read-only answer: dpkg exit 1" 1 "${RC}"
   check "new installation, read-only answer: the answer is probed" case_output_has "The database at 'db1:5432' does not accept writes"
 
-  run_cs_case "restore_case ''; master_credentials; set_answer db2:5432; mark_unpacked xroad-center yes; configure_pkg xroad-center"
+  run_cs_case "restore_case ''; master_credentials; set_answer db2:5432; mark_unpacked xroad-registry-core yes; configure_pkg xroad-registry-core"
   check "new installation, writable answer: the answer is probed" case_output_has "Database at 'db2:5432' accepts writes"
 
   docker rm -f "${CS_PKG_CONTAINER}" "${HL_DB1_CONTAINER}" "${HL_DB2_CONTAINER}" >/dev/null 2>&1

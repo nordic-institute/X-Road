@@ -5,16 +5,16 @@ cs_modules:
     build: build
     lib: centralserver-admin-service-1.0.jar
     target: /usr/share/xroad/jlib
-    service: xroad-center
+    service: xroad-registry-core
   cs-management-service:
     dir: central-server/management-service/application
     build: build
     lib: centralserver-management-service-1.0.jar
     target: /usr/share/xroad/jlib
-    service: xroad-center-management-service
+    service: xroad-registry-management-service
   cs-registration-service:
     dir: central-server/registration-service
     build: build
     lib: centralserver-registration-service-1.0.jar
     target: /usr/share/xroad/jlib
-    service: xroad-center-registration-service
+    service: xroad-registry-registration-service

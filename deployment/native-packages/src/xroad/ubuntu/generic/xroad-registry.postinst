@@ -14,10 +14,10 @@ fi
 
 abort() {
     local rc=$?
-    echo -e "xroad-centralserver: FATAL: $*" >&2
+    echo -e "xroad-registry: FATAL: $*" >&2
     exit $((rc == 0 ? 1 : rc))
 }
-log() { echo "xroad-centralserver: $*" >&2; }
+log() { echo "xroad-registry: $*" >&2; }
 
 configure_api_key() {
   local service="$1"
@@ -29,7 +29,7 @@ configure_api_key() {
   if [ "$skip_migrations" = true ] || [[ -v XROAD_IGNORE_DATABASE_SETUP ]]; then
     log "WARNING: API key setup for ${service} failed. Database setup or migrations were skipped, so the schema may not exist yet. Once the schema exists, run:"
     log "  /usr/share/xroad/scripts/configure_management_api_key.sh ${service}"
-    log "then restart xroad-center-management-service and xroad-center-registration-service, which read the key only at startup."
+    log "then restart xroad-registry-management-service and xroad-registry-registration-service, which read the key only at startup."
     return 0
   fi
   abort "API key setup for ${service} failed. ABORTING."
@@ -39,8 +39,8 @@ configure_api_key() {
 configure_api_key management-service
 configure_api_key registration-service
 
-invoke-rc.d --quiet xroad-center-management-service try-restart || true
-invoke-rc.d --quiet xroad-center-registration-service try-restart || true
+invoke-rc.d --quiet xroad-registry-management-service try-restart || true
+invoke-rc.d --quiet xroad-registry-registration-service try-restart || true
 
 
 #DEBHELPER#

@@ -28,7 +28,7 @@
   when: cs_openbao_bundle_check.rc != 0
 - name: debconf OpenBao join answers
   debconf:
-    name: xroad-center
+    name: xroad-registry-core
     question: "{{ item.question }}"
     vtype: "{{ item.vtype }}"
     value: "{{ item.value }}"

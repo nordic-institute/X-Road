@@ -1,13 +1,14 @@
 #!/bin/bash
 
 . /usr/share/debconf/confmodule
+. /usr/share/xroad/scripts/_previous_version.sh
 
-if [ "$1" = "upgrade" ]; then
-  if dpkg --compare-versions "#LAST_SUPPORTED_VERSION#" gt "$2"; then
-    echo "ERROR: Upgrade supported from #LAST_SUPPORTED_VERSION# or newer" >&2
-    exit 1
-  fi
+record_previous_version xroad-center xroad-registry-core "$1" "${2:-}"
+previous=$(previous_version xroad-registry-core "${2:-}")
 
+if [[ -n "$previous" ]] && dpkg --compare-versions "#LAST_SUPPORTED_VERSION#" gt "$previous"; then
+  echo "ERROR: Upgrade supported from #LAST_SUPPORTED_VERSION# or newer" >&2
+  exit 1
 fi
 
 handle_error() {
@@ -89,6 +90,6 @@ create_global_configuration_certificate
 db_stop
 
 # Free potentially occupied ports when upgrading from legacy installation
-if [[ "$1" = "upgrade" ]]; then
+if [[ -n "$previous" ]]; then
   invoke-rc.d --quiet nginx try-restart &>/dev/null || true
 fi

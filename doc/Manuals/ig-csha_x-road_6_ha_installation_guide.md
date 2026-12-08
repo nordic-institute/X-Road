@@ -41,6 +41,7 @@ Doc. ID: IG-CSHA
 | 18.11.2026 | 1.26    | Correct the steps for joining a node to the OpenBao cluster and state the limits of the Red Hat packages  | Ričardas Bučiūnas  |
 | 20.11.2026 | 1.27    | Rename the bundle script to secret-store-cluster-bundle.sh                                                | Ričardas Bučiūnas  |
 | 25.11.2026 | 1.28    | Document the database conditions of a cluster, the connection pools and the installer checks of the database address. Remove the text about secondary database hosts and the PostgreSQL versions below 15. State that the write address is set at the first installation, add the OpenBao and admin service connection pool defaults, preseed the database address and describe the upgrade with an existing host list | Ričardas Bučiūnas  |
+| 08.12.2026 | 1.29    | Use the Registry package and unit names                                                                                                                                                                                                                                                                                                                                                                                | Egidijus Milierius |
 
 
 ## Table of Contents <!-- omit in toc -->
@@ -199,7 +200,7 @@ An existing configuration can already have a host list in `spring.datasource.url
 
 Use one write address instead of a host list. You set the address at the first installation of the Central Server. As section [3.1.1](#311-database-requirements) says, the installation does not change the stored addresses later, and this guide has no procedure to change them.
 
-The checks run in the packages in this order: the secret store (`xroad-secret-store-local`), the Central Server (`xroad-center`) and the Issuer Service (`xroad-ds-issuer-service`). On the first installation of node 1 and on the upgrade from X-Road 7, a read-only address therefore shows first in the secret store step. The steps log in with these credentials:
+The checks run in the packages in this order: the secret store (`xroad-secret-store-local`), the Central Server (`xroad-registry-core`) and the Issuer Service (`xroad-ds-issuer-service`). On the first installation of node 1 and on the upgrade from X-Road 7, a read-only address therefore shows first in the secret store step. The steps log in with these credentials:
 
 - The secret store step runs the three checks on the first installation of a Central Server, as the database master user (`postgres.connection.user` and `postgres.connection.password` in `/etc/xroad.properties`). It does not run on a node that joins the OpenBao cluster, because that node creates no OpenBao database.
 - The Central Server step runs the version check and the write check as the Central Server database role from `/etc/xroad/db.properties` when that role can log in. This is the case on a node that you prepared as in step 4 of section [4](#4-general-installation-of-ha-support). Otherwise it uses the database master user. It runs the host list check before it uses any credentials.
@@ -210,8 +211,8 @@ The checks run in the packages in this order: the secret store (`xroad-secret-st
 - Install the package `apt-utils`. It is installed by default on Ubuntu Server. Then apt preconfigures all packages first, so the questions of the Central Server package exist before the secret store package is configured.
 - Preseed two questions of the Central Server package before the installation: the question that decides on the database migrations (use `false` for automatic migrations) and the database address (the write address, as `<host>:<port>`):
   ```bash
-  sudo debconf-set-selections <<< 'xroad-center xroad-common/skip-cs-db-migrations boolean false'
-  sudo debconf-set-selections <<< 'xroad-center xroad-common/database-host string <write_address_host>:<write_address_port>'
+  sudo debconf-set-selections <<< 'xroad-registry-core xroad-common/skip-cs-db-migrations boolean false'
+  sudo debconf-set-selections <<< 'xroad-registry-core xroad-common/database-host string <write_address_host>:<write_address_port>'
   ```
   Preseeding only the migrations question is not enough. The question for the database address does not exist before the Central Server package is preconfigured, so the secret store step reads an empty answer. It then uses `127.0.0.1:5432`: it runs the checks against the local database and creates the OpenBao database there, not on the write address.
 
@@ -458,7 +459,7 @@ sudo cat /run/xroad-openbao-join.tar | ssh <admin>@<new-node> \
     ```
 2.  Set a unique node name. Use `node.ini` as in items 1 and 2 of the list in section [4](#4-general-installation-of-ha-support), or preseed the answer:
     ```bash
-    sudo debconf-set-selections <<< 'xroad-center xroad-common/node-name string <node_name>'
+    sudo debconf-set-selections <<< 'xroad-registry-core xroad-common/node-name string <node_name>'
     ```
     Do not use `node_0`: node 1 uses it. A node without a name gets `node_0`, and then the node-specific secrets of the two nodes collide.
 3.  Provide the database settings of the first node, as in item 4 of the list in section [4](#4-general-installation-of-ha-support). The cluster bundle does not hold them.
@@ -478,18 +479,18 @@ sudo cat /run/xroad-openbao-join.tar | ssh <admin>@<new-node> \
     ```
 7.  Answer the join questions before the installation. Replace `<node_address>` with the IPv4 address of the new node:
     ```bash
-    sudo debconf-set-selections <<< 'xroad-center xroad-common/secret-store-join boolean true'
-    sudo debconf-set-selections <<< 'xroad-center xroad-common/secret-store-node-address string <node_address>'
+    sudo debconf-set-selections <<< 'xroad-registry-core xroad-common/secret-store-join boolean true'
+    sudo debconf-set-selections <<< 'xroad-registry-core xroad-common/secret-store-node-address string <node_address>'
     ```
     Both answers are required. If the node address is empty, the installation fails with the message `Joining the OpenBao cluster requires a node address`. The next two answers are optional, and the installation uses them only together with the node address. Replace `<node_host>` with the DNS name of the new node. Set the standby reads answer to turn off standby reads on this node:
     ```bash
-    sudo debconf-set-selections <<< 'xroad-center xroad-common/secret-store-node-host string <node_host>'
-    sudo debconf-set-selections <<< 'xroad-center xroad-common/secret-store-disable-standby-reads boolean true'
+    sudo debconf-set-selections <<< 'xroad-registry-core xroad-common/secret-store-node-host string <node_host>'
+    sudo debconf-set-selections <<< 'xroad-registry-core xroad-common/secret-store-disable-standby-reads boolean true'
     ```
     The questions are asked at the first installation only.
 8.  Install the Central Server:
     ```bash
-    sudo apt install xroad-centralserver
+    sudo apt install xroad-registry
     ```
     The installation asks for the database host: enter the write address of the shared database, the same as on node 1. On a node with a join answer, the installation uses the imported OpenBao settings and creates no OpenBao database. It writes the OpenBao configuration with the answers, starts OpenBao and joins the existing cluster. It never initializes a new OpenBao. The installation of the Central Server then continues as in the Central Server installation guide \[[IG-CS](#Ref_IG-CS)\].
 

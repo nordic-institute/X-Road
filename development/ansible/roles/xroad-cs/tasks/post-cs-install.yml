@@ -2,7 +2,7 @@
 # The XRoadConfig DSL resolves DB overrides and packaged defaults only — env vars
 # and conf.d yaml are ignored — so these are seeded straight into the centerui
 # configuration_properties table. A row is written only when its value differs, and
-# xroad-center is restarted only when a row changed, because it resolved the DSL
+# xroad-registry-core is restarted only when a row changed, because it resolved the DSL
 # config before the rows existed.
 - name: read the dev-cadence configuration rows
   become: true
@@ -41,9 +41,9 @@
   when: item.rc == 1 or (item.stdout | trim) != item.item.value
   register: cs_property_seeded
 
-- name: restart xroad-center to resolve the seeded configuration
+- name: restart xroad-registry-core to resolve the seeded configuration
   systemd:
-    name: xroad-center
+    name: xroad-registry-core
     state: restarted
   when: cs_property_seeded is changed
 
@@ -259,9 +259,9 @@
     state: restarted
   loop:
     - xroad-signer
-    - xroad-center
-    - xroad-center-management-service
-    - xroad-center-registration-service
+    - xroad-registry-core
+    - xroad-registry-management-service
+    - xroad-registry-registration-service
     - xroad-ds-issuer-service
   when: (cs_common_rpc_use_tls_seeded is changed) or (cs_issuer_rpc_listen_dropin is changed)
 

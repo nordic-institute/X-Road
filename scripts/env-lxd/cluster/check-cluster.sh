@@ -86,13 +86,13 @@ call "$api" | grep -Eq "\"description\" *: *\"$2\"" || { echo "the new descripti
 EOF
 
 # Prints "<name> <value>" lines for the OpenBao of the node. Arguments: the node's HA node name and the HA node name
-# of the first node. Whether the openbao and xroad-center units are active is printed as "openbao <state>" and
-# "xroad-center <state>". While openbao is active: HA state of the node from the leader endpoint (ha-enabled, is-self),
+# of the first node. Whether the openbao and xroad-registry-core units are active is printed as "openbao <state>" and
+# "xroad-registry-core <state>". While openbao is active: HA state of the node from the leader endpoint (ha-enabled, is-self),
 # SHA-256 hashes of the root token, unseal keys and client token files, the size and md5 of the upstream OpenBao
 # environment file with its packaged md5, the number of dpkg leftovers in /etc/openbao, the drop-in files of the
 # openbao unit, the environment files of the unit, whether /etc/systemd/system/openbao.service.d exists, the owner,
 # group and mode of the X-Road OpenBao environment file, and HTTP status codes of reads made with the
-# node's own client token. While xroad-center is active: the HTTP status of the node's own and the shared TLS secret
+# node's own client token. While xroad-registry-core is active: the HTTP status of the node's own and the shared TLS secret
 # of each service as "<secret path> <HTTP status>". The services' client token is sent from standard input to curl,
 # so it appears in no argument list, and no response body is printed.
 IFS= read -r -d '' OPENBAO_STATUS_SCRIPT <<'EOF' || true
@@ -132,14 +132,14 @@ if systemctl is-active --quiet openbao; then
 else
   echo "openbao inactive"
 fi
-if systemctl is-active --quiet xroad-center; then
-  echo "xroad-center active"
+if systemctl is-active --quiet xroad-registry-core; then
+  echo "xroad-registry-core active"
   for service in admin-service management-service; do
     echo "tls/$service/$1 $(status_of "xrd-secret/tls/$service/$1")"
     echo "tls/$service $(status_of "xrd-secret/tls/$service")"
   done
 else
-  echo "xroad-center inactive"
+  echo "xroad-registry-core inactive"
 fi
 EOF
 
@@ -676,7 +676,7 @@ for node in $nodes; do
     echo "INFO: skipping the OpenBao cluster checks on $node: its OpenBao is not running"
   fi
 
-  if [[ "$(status_field "$node_status" xroad-center)" == "active" ]]; then
+  if [[ "$(status_field "$node_status" xroad-registry-core)" == "active" ]]; then
     for service in admin-service management-service; do
       node_secret="tls/$service/$expected_name"
       node_secret_status=$(awk -v key="$node_secret" '$1 == key {print $2}' <<<"$node_status")
