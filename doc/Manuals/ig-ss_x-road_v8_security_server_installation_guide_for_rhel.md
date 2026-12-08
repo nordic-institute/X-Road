@@ -495,9 +495,31 @@ Do these steps before you run the installer. The installer does not do them.
 
         sudo dnf install tar /usr/bin/curl
 
-**Configuration file**
+**Run the installer**
 
-A configuration file makes the installation repeatable. The installer then asks only one question, at the end (see below). This is the main route.
+The installer needs one setting that it cannot ask for: the address of the X-Road package repository, in the key `XROAD_REPO_URL_OVERRIDE`. Write this key to a configuration file. Then download the bootstrap script `get-xroad.sh` and run it with the full path of the configuration file. A relative path does not work. The script downloads the installer, changes to the directory of the installer and runs `xroad-installer.sh` with `sudo`. The installer asks for every other setting in the terminal.
+
+```bash
+echo "XROAD_REPO_URL_OVERRIDE='https://artifactory.niis.org/xroad8-snapshot-rpm/rhel/<major>/current'" > xroad-installer.conf
+curl -fsSL -O https://artifactory.niis.org/xroad-scripts/0.0.1-beta/get-xroad.sh
+bash get-xroad.sh --config-file "$PWD/xroad-installer.conf"
+```
+
+Replace `<major>` with the RHEL major version of the host, 9 or 10 (**reference data: 1.1**). It is the same repository as in section [2.5](#25-setup-package-repositories). The installer imports the signing key of the X-Road repository from its default address, so the file needs no key setting.
+
+The installer writes a log file `xroad-installer-<timestamp>.log` to the directory that you ran the command in.
+
+At the end, the installer asks if it must start the Security Server. This question does not have a configuration key. When you answer yes, it starts `xroad-proxy`. The installer does not start the dataspace services `xroad-ds-control-plane` and `xroad-ds-identity-hub`.
+
+Remove the configuration file when the installer is done:
+
+```bash
+rm xroad-installer.conf
+```
+
+**Unattended installation**
+
+To make the installation repeatable, put the other settings in the configuration file too. The installer then asks only the question at the end about the start of the Security Server.
 
 The installer reads the file as a shell script. Write a value that contains a space or a special character in single quotes. A value in single quotes cannot contain a single quote, so do not use a password that contains `'`. A key that you do not set is asked for in the terminal.
 
@@ -536,38 +558,13 @@ EOF
 | `XROAD_MESSAGELOG_ENABLED` | Turns the message log on (`true`) or off (`false`). The message log records the exchanged messages for non-repudiation.                                                                                                                                                                                                                | `true` when asked in the terminal |
 | `XROAD_REPO_URL_OVERRIDE`  | The address of the X-Road package repository. Set it to the same repository as in section [2.5](#25-setup-package-repositories), with `<major>` replaced by the RHEL major version of the host, 9 or 10 (**reference data: 1.1**). The installer default is the repository root, which does not hold the packages for RHEL.            | none                              |
 
-The installer imports the signing key of the X-Road repository from its default address, so the file needs no key setting.
-
-**Run the installer**
-
-Download the bootstrap script `get-xroad.sh`. Then run it with the full path of the configuration file. The script downloads the installer, changes to the directory of the installer and runs `xroad-installer.sh` with `sudo`. A relative path to the configuration file does not work.
+Run the installer with this file, then remove the file, because it holds the password of the administrator user:
 
 ```bash
 curl -fsSL -O https://artifactory.niis.org/xroad-scripts/0.0.1-beta/get-xroad.sh
 bash get-xroad.sh --config-file /root/xroad-installer.conf
-```
-
-The installer writes a log file `xroad-installer-<timestamp>.log` to the directory that you ran the command in.
-
-At the end, the installer asks if it must start the Security Server. This question does not have a configuration key. When you answer yes, it starts `xroad-proxy`. The installer does not start the dataspace services `xroad-ds-control-plane` and `xroad-ds-identity-hub`.
-
-Remove the configuration file when the installer is done, because it holds the password of the administrator user:
-
-```bash
 sudo rm /root/xroad-installer.conf
 ```
-
-**Interactive installation**
-
-To answer the questions in the terminal, use a configuration file that holds only the key `XROAD_REPO_URL_OVERRIDE`. The installer asks for every other setting in a dialog. The installer cannot ask for the repository address, so this key is always needed. The file holds no password, so the default file mode is enough. Remove the file when the installer is done:
-
-```bash
-echo "XROAD_REPO_URL_OVERRIDE='https://artifactory.niis.org/xroad8-snapshot-rpm/rhel/<major>/current'" > xroad-installer.conf
-bash get-xroad.sh --config-file "$PWD/xroad-installer.conf"
-rm xroad-installer.conf
-```
-
-Replace `<major>` with the RHEL major version of the host, as in the table above.
 
 **After the installation**
 
@@ -576,6 +573,12 @@ Start the dataspace services. When you did not let the installer start `xroad-pr
 ### 2.8 Post-Installation Checks
 
 #### 2.8.1 Starting the services
+
+Only on RHEL 10: the installation can show the warning that the unit file of `rsyslog.service` changed on disk. Reload the systemd units before you start the services:
+
+```bash
+sudo systemctl daemon-reload
+```
 
 The packages for RHEL enable the X-Road services but do not start them. The installation starts only the services of the database and of the secret store: `postgresql`, `openbao` and `xroad-secret-store-local`. The dataspace services `xroad-ds-control-plane` and `xroad-ds-identity-hub` do not start together with `xroad-proxy`. Start the three services with one command:
 
