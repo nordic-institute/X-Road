@@ -3852,9 +3852,9 @@ components:
       type: object
     ApprovedDsTlsCertificationAuthority:
       description: >-
-        approved Dataspace TLS certification authority (globalconf approvedConnectorTlsCA entry). Only the ACME directory
-        URL and the Dataspace TLS certificate profile id are exposed for the ACME server - the shared ACME type's
-        auth/sign profile ids are meaningless for these entries and are never surfaced here.
+        approved Dataspace TLS certification authority (globalconf approvedDataspaceTlsCA entry). Only the ACME directory URL and
+        the Dataspace TLS certificate profile id are exposed for the ACME server - the shared ACME type's auth/sign
+        profile ids are meaningless for these entries and are never surfaced here.
       properties:
         id:
           description: unique identifier
