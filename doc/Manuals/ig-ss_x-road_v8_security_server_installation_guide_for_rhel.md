@@ -230,15 +230,12 @@ Requirements to software and settings:
 
 #### 2.3.1 Firewalld and SELinux
 
-A default RHEL installation starts with firewalld and SELinux turned on. Keep both turned on.
+It is recommended to keep firewalld and SELinux turned on.
 
 **Firewalld**
 
 Firewalld protects the Security Server from unwanted access. Allow incoming traffic only to the ports that the Security Server needs (**reference data: 1.5; 1.7**), and only from the sources in the tables of section [2.2.1](#221-network-diagram). Firewalld allows outbound connections by default. Port 4000 (user interface) must not be accessible from the internet. Port 7184 is called only by the Security Server itself, through its public hostname: behind NAT (**reference data: 1.10**), allow it only from the public address of the Security Server. **Configure the firewall with care: an incorrect configuration can leave the Security Server open to attacks.**
 
-**SELinux**
-
-*To be confirmed by the manual test: this guide is tested with SELinux in enforcing mode.*
 
 ### 2.4 Preparing OS
 
