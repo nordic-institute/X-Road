@@ -26,23 +26,38 @@
  */
 package org.niis.xroad.edc.identityhub.provisioning;
 
+import io.grpc.stub.StreamObserver;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
+import org.eclipse.edc.iam.did.spi.resolution.DidResolverRegistry;
 import org.eclipse.edc.iam.verifiablecredentials.spi.model.CredentialFormat;
 import org.eclipse.edc.iam.verifiablecredentials.spi.model.CredentialSubject;
 import org.eclipse.edc.iam.verifiablecredentials.spi.model.VerifiableCredential;
 import org.eclipse.edc.iam.verifiablecredentials.spi.model.VerifiableCredentialContainer;
 import org.eclipse.edc.identityhub.spi.credential.request.model.HolderCredentialRequest;
 import org.eclipse.edc.identityhub.spi.credential.request.model.HolderRequestState;
+import org.eclipse.edc.identityhub.spi.credential.request.store.HolderCredentialRequestStore;
+import org.eclipse.edc.identityhub.spi.participantcontext.IdentityHubParticipantContextService;
+import org.eclipse.edc.identityhub.spi.verifiablecredentials.CredentialRequestManager;
 import org.eclipse.edc.identityhub.spi.verifiablecredentials.model.VcStatus;
 import org.eclipse.edc.identityhub.spi.verifiablecredentials.model.VerifiableCredentialResource;
+import org.eclipse.edc.identityhub.spi.verifiablecredentials.store.CredentialStore;
+import org.eclipse.edc.spi.monitor.Monitor;
+import org.mockito.ArgumentCaptor;
+import org.niis.xroad.common.rpc.server.RpcResponseHandler;
+import org.niis.xroad.ds.identityhub.memberid.ParticipantMemberIdConfig;
 import org.niis.xroad.edc.identityhub.provisioning.proto.EnsureMembershipCredentialReq;
+import org.niis.xroad.edc.identityhub.provisioning.proto.EnsureMembershipCredentialResp;
+import org.niis.xroad.edc.identityhub.provisioning.proto.GetMembershipCredentialStatusReq;
+import org.niis.xroad.edc.identityhub.provisioning.proto.MembershipCredentialStatus;
 
+import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
 
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 final class MembershipCredentialTestFixtures {
@@ -65,6 +80,47 @@ final class MembershipCredentialTestFixtures {
                 .setCredentialType(CREDENTIAL_TYPE)
                 .setFormat(JWT_FORMAT)
                 .build();
+    }
+
+    static GetMembershipCredentialStatusReq statusRequest() {
+        return statusRequest(MEMBER_ID, JWT_FORMAT);
+    }
+
+    static GetMembershipCredentialStatusReq statusRequest(String memberId, String format) {
+        return GetMembershipCredentialStatusReq.newBuilder()
+                .setParticipantContextId(PARTICIPANT_CONTEXT_ID)
+                .setMemberId(memberId)
+                .setCredentialDefinitionId(DEFINITION_ID)
+                .setFormat(format)
+                .build();
+    }
+
+    @SuppressWarnings("unchecked")
+    static MembershipCredentialStatus ensureStatus(IdentityHubProvisioningGrpcService service,
+                                                   EnsureMembershipCredentialReq request) {
+        StreamObserver<EnsureMembershipCredentialResp> observer = mock(StreamObserver.class);
+        service.ensureMembershipCredential(request, observer);
+        var response = ArgumentCaptor.forClass(EnsureMembershipCredentialResp.class);
+        verify(observer).onNext(response.capture());
+        return response.getValue().getStatus();
+    }
+
+    static IdentityHubProvisioningGrpcService provisioningService(
+            IdentityHubParticipantContextService participantContextService,
+            ParticipantMemberIdConfig memberIdConfig,
+            CredentialRequestManager credentialRequestManager,
+            HolderCredentialRequestStore requestStore,
+            CredentialStore credentialStore,
+            Clock clock,
+            HolderDataLeftovers holderDataLeftovers,
+            DidResolverRegistry didResolverRegistry,
+            Monitor monitor) {
+        var backoff = new MembershipCredentialBackoff(requestStore, clock);
+        return new IdentityHubProvisioningGrpcService(participantContextService, memberIdConfig,
+                credentialRequestManager,
+                new MembershipCredentialStatusLookup(requestStore, new CredentialStateLookup(credentialStore),
+                        backoff, monitor),
+                backoff, holderDataLeftovers, didResolverRegistry, new RpcResponseHandler(), monitor);
     }
 
     static HolderCredentialRequest holderRequestFor(String issuerDid, String id, HolderRequestState state,

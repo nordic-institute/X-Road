@@ -44,7 +44,6 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.niis.xroad.edc.extension.rpc.GrpcServiceRegistry;
-import org.niis.xroad.edc.identityhub.provisioning.proto.GetMembershipCredentialStatusReq;
 import org.niis.xroad.edc.identityhub.provisioning.proto.GetMembershipCredentialStatusResp;
 import org.niis.xroad.edc.identityhub.provisioning.proto.MembershipCredentialStatus;
 
@@ -56,14 +55,11 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
-import static org.niis.xroad.edc.identityhub.provisioning.MembershipCredentialTestFixtures.DEFINITION_ID;
-import static org.niis.xroad.edc.identityhub.provisioning.MembershipCredentialTestFixtures.JWT_FORMAT;
 import static org.niis.xroad.edc.identityhub.provisioning.MembershipCredentialTestFixtures.MEMBER_CLASS;
 import static org.niis.xroad.edc.identityhub.provisioning.MembershipCredentialTestFixtures.MEMBER_CODE;
-import static org.niis.xroad.edc.identityhub.provisioning.MembershipCredentialTestFixtures.MEMBER_ID;
 import static org.niis.xroad.edc.identityhub.provisioning.MembershipCredentialTestFixtures.MEMBER_INSTANCE;
-import static org.niis.xroad.edc.identityhub.provisioning.MembershipCredentialTestFixtures.PARTICIPANT_CONTEXT_ID;
 import static org.niis.xroad.edc.identityhub.provisioning.MembershipCredentialTestFixtures.memberCredential;
+import static org.niis.xroad.edc.identityhub.provisioning.MembershipCredentialTestFixtures.statusRequest;
 
 @ExtendWith(MockitoExtension.class)
 class IdentityHubProvisioningExtensionTest {
@@ -118,14 +114,8 @@ class IdentityHubProvisioningExtensionTest {
         extension.initialize(context);
         var registered = ArgumentCaptor.forClass(IdentityHubProvisioningGrpcService.class);
         verify(grpcServiceRegistry).register(registered.capture());
-        var request = GetMembershipCredentialStatusReq.newBuilder()
-                .setParticipantContextId(PARTICIPANT_CONTEXT_ID)
-                .setMemberId(MEMBER_ID)
-                .setCredentialDefinitionId(DEFINITION_ID)
-                .setFormat(JWT_FORMAT)
-                .build();
 
-        registered.getValue().getMembershipCredentialStatus(request, observer);
+        registered.getValue().getMembershipCredentialStatus(statusRequest(), observer);
 
         verify(observer).onNext(GetMembershipCredentialStatusResp.newBuilder()
                 .setStatus(MembershipCredentialStatus.MEMBERSHIP_CREDENTIAL_STATUS_ISSUED)

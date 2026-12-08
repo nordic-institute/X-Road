@@ -26,7 +26,6 @@
  */
 package org.niis.xroad.edc.identityhub.provisioning;
 
-import io.grpc.stub.StreamObserver;
 import org.eclipse.edc.iam.did.spi.document.DidDocument;
 import org.eclipse.edc.iam.did.spi.document.Service;
 import org.eclipse.edc.iam.did.spi.resolution.DidResolverRegistry;
@@ -46,12 +45,9 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.niis.xroad.common.rpc.server.RpcResponseHandler;
 import org.niis.xroad.ds.identityhub.memberid.ParticipantMemberIdConfig;
-import org.niis.xroad.edc.identityhub.provisioning.proto.EnsureMembershipCredentialResp;
 import org.niis.xroad.edc.identityhub.provisioning.proto.MembershipCredentialStatus;
 import org.niis.xroad.test.MutableClock;
 
@@ -67,8 +63,6 @@ import static org.awaitility.Awaitility.await;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.lenient;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.verify;
 import static org.niis.xroad.edc.identityhub.provisioning.MembershipCredentialTestFixtures.CREDENTIAL_TYPE;
 import static org.niis.xroad.edc.identityhub.provisioning.MembershipCredentialTestFixtures.DEFINITION_ID;
 import static org.niis.xroad.edc.identityhub.provisioning.MembershipCredentialTestFixtures.JWT_FORMAT;
@@ -78,6 +72,7 @@ import static org.niis.xroad.edc.identityhub.provisioning.MembershipCredentialTe
 import static org.niis.xroad.edc.identityhub.provisioning.MembershipCredentialTestFixtures.ensureRequest;
 import static org.niis.xroad.edc.identityhub.provisioning.MembershipCredentialTestFixtures.holderRequestFor;
 import static org.niis.xroad.edc.identityhub.provisioning.MembershipCredentialTestFixtures.membershipCredential;
+import static org.niis.xroad.edc.identityhub.provisioning.MembershipCredentialTestFixtures.provisioningService;
 import static org.niis.xroad.edc.identityhub.provisioning.proto.MembershipCredentialStatus.MEMBERSHIP_CREDENTIAL_STATUS_ABSENT;
 import static org.niis.xroad.edc.identityhub.provisioning.proto.MembershipCredentialStatus.MEMBERSHIP_CREDENTIAL_STATUS_ERROR;
 import static org.niis.xroad.edc.identityhub.provisioning.proto.MembershipCredentialStatus.MEMBERSHIP_CREDENTIAL_STATUS_ISSUED;
@@ -131,12 +126,8 @@ class MembershipCredentialBackoffTest {
         lenient().when(credentialRequestManager.initiateRequest(anyString(), anyString(), anyString(), any()))
                 .thenAnswer(invocation -> finishRequest(invocation.getArgument(0), invocation.getArgument(1),
                         invocation.getArgument(2)));
-        var credentialStateLookup = new CredentialStateLookup(credentialStore);
-        var backoff = new MembershipCredentialBackoff(requestStore, clock);
-        service = new IdentityHubProvisioningGrpcService(participantContextService, memberIdConfig,
-                credentialRequestManager,
-                new MembershipCredentialStatusLookup(requestStore, credentialStateLookup, backoff, monitor), backoff,
-                holderDataLeftovers, didResolverRegistry, new RpcResponseHandler(), monitor);
+        service = provisioningService(participantContextService, memberIdConfig, credentialRequestManager,
+                requestStore, credentialStore, clock, holderDataLeftovers, didResolverRegistry, monitor);
     }
 
     @AfterEach
@@ -275,13 +266,9 @@ class MembershipCredentialBackoffTest {
                 .build()).size();
     }
 
-    @SuppressWarnings("unchecked")
     private MembershipCredentialStatus ensureStatus() {
-        StreamObserver<EnsureMembershipCredentialResp> observer = mock(StreamObserver.class);
-        service.ensureMembershipCredential(ensureRequest(FIRST_ISSUER_DID, SECOND_ISSUER_DID), observer);
-        var response = ArgumentCaptor.forClass(EnsureMembershipCredentialResp.class);
-        verify(observer).onNext(response.capture());
-        return response.getValue().getStatus();
+        return MembershipCredentialTestFixtures.ensureStatus(service,
+                ensureRequest(FIRST_ISSUER_DID, SECOND_ISSUER_DID));
     }
 
     private static HolderCredentialRequest request(String id, HolderRequestState state, long stateTimestamp) {
