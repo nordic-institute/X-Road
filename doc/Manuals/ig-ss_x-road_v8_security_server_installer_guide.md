@@ -2,7 +2,7 @@
 
 **X-ROAD 8**
 
-Version: 1.1
+Version: 1.0
 Doc. ID: IG-SS-8-INSTALLER
 
 ---
@@ -11,8 +11,7 @@ Doc. ID: IG-SS-8-INSTALLER
 
 | Date       | Version | Description                                                                              | Author               |
 |------------|---------|------------------------------------------------------------------------------------------|----------------------|
-| 07.12.2026 | 1.0     | Initial version                                                                          | Ovidijus Narkevicius |
-| 08.12.2026 | 1.1     | Added unattended installation, migration, troubleshooting and high availability chapters | Ovidijus Narkevicius |
+| 08.12.2026 | 1.0     | Initial version                                                                          | Ovidijus Narkevicius |
 
 ## License
 
