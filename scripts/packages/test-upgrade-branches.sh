@@ -1,0 +1,331 @@
+#!/usr/bin/env bash
+# Container test for packages that replace an older package of another name.
+#
+# For each (old package, new package) row in RENAMES it installs a stub of the old package at the last
+# supported 7.x version, then upgrades through the built transitional package to the built new package, and
+# checks the previous-version helper and the preinst of the new package. The new package and the transitional
+# package are the real debs; the old package, the dependencies of the new package and the postinst of the new
+# package are stubs, so the run needs no network and no database.
+#
+# Cases per row:
+#   - upgrade from each version in UPGRADE_SOURCES (the last supported version and a snapshot of the old package
+#     from before the rename): the preinst records that version, the old name is gone or only the 8.x
+#     transitional package, and the conffiles of the old package belong to the new package. The old package
+#     stub owns every file of the new package, so the new package has to take over shared files.
+#   - upgrade from a version below the last supported version: the upgrade aborts
+#   - fresh install: no version is recorded and the install succeeds
+#
+# Usage: ./test-upgrade-branches.sh <deb-dir> [image]
+#   deb-dir   directory with the built debs, for example deployment/native-packages/build/ubuntu24.04
+#   image     defaults to ubuntu:24.04
+
+set -uo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ROOT_DIR="$(cd "${SCRIPT_DIR}/../../" && pwd)"
+source "${ROOT_DIR}/scripts/lib/base-script.sh"
+source "${ROOT_DIR}/scripts/lib/test-helpers.sh"
+
+# Each row is <old package>:<new package>. Add a row for every package that is renamed.
+RENAMES=(
+  "xroad-confproxy:xroad-registry-proxy"
+)
+
+# Each entry is the version of the old package to upgrade from, besides the last supported version. Use a version
+# of the old name that was published before the rename, so its Version sorts below the built transitional package.
+SNAPSHOT_VERSIONS=("8.0.0~beta1-0.1")
+
+DEB_DIR="${1:-}"
+IMAGE="${2:-ubuntu:24.04}"
+BASE_SCRIPTS_DIR="${ROOT_DIR}/deployment/native-packages/src/xroad/common/base/usr/share/xroad/scripts"
+LAST_SUPPORTED_VERSION="$(sed -n 's/^LAST_SUPPORTED_VERSION=//p' "${ROOT_DIR}/scripts/packages/build-deb.sh")"
+UNSUPPORTED_VERSION="1.0.0"
+STATE_FILE_DIR="/var/lib/xroad/previous-version"
+WORK_DIR="$(mktemp -d)"
+OUT_FILE="${WORK_DIR}/case.out"
+ERR_FILE="${WORK_DIR}/case.err"
+FAILURES=0
+
+cleanup() { rm -rf "${WORK_DIR}"; }
+trap cleanup EXIT
+
+dump_last_run() {
+  local file
+  for file in "${OUT_FILE}" "${ERR_FILE}"; do
+    if [[ -s "${file}" ]]; then
+      log_error "Last case, ${file##*.}:"
+      sed 's/^/    /' "${file}" >&2
+    fi
+  done
+}
+on_check_failure() { dump_last_run; }
+
+check_eq() {
+  local description="$1" expected="$2" actual="$3"
+  if [[ "${expected}" == "${actual}" ]]; then pass "${description}"; else fail "${description} (expected '${expected}', got '${actual}')"; fi
+}
+
+check_one_of() {
+  local description="$1" actual="$2"
+  shift 2
+  local expected
+  for expected in "$@"; do
+    if [[ "${actual}" == "${expected}" ]]; then pass "${description}"; return; fi
+  done
+  fail "${description} (got '${actual}')"
+}
+
+field() { sed -n "s/^$1=//p" "${OUT_FILE}"; }
+
+find_deb() {
+  local package="$1" matches
+  matches=("${DEB_DIR}/${package}"_*_all.deb)
+  if [[ ${#matches[@]} -ne 1 || ! -f "${matches[0]}" ]]; then
+    log_error "Expected exactly one ${package}_*_all.deb in ${DEB_DIR}"
+    exit 1
+  fi
+  basename "${matches[0]}"
+}
+
+write_driver() {
+  cat >"${WORK_DIR}/driver.sh" <<'DRIVER'
+#!/bin/bash
+# Runs inside the container: driver.sh <case> <old> <new> <old deb> <new deb> <old version>
+set -u
+export DEBIAN_FRONTEND=noninteractive
+CASE="$1" OLD="$2" NEW="$3" OLD_DEB="/debs/$4" NEW_DEB="/debs/$5" OLD_VERSION="$6"
+W=/work
+STATE_FILE="/var/lib/xroad/previous-version/${NEW}"
+mkdir -p "${W}/r1" "${W}/r2" "${W}/new"
+
+emit() { echo "$1=$2"; }
+
+build_index() {
+  local dir="$1" deb
+  : >"${dir}/Packages"
+  for deb in "${dir}"/*.deb; do
+    {
+      dpkg-deb -f "${deb}"
+      echo "Filename: ./$(basename "${deb}")"
+      echo "Size: $(stat -c %s "${deb}")"
+      echo "SHA256: $(sha256sum "${deb}" | cut -d' ' -f1)"
+      echo
+    } >>"${dir}/Packages"
+  done
+}
+
+use_repo() {
+  rm -f /etc/apt/sources.list /etc/apt/sources.list.d/*
+  echo "deb [trusted=yes] file:${W}/$1 ./" >/etc/apt/sources.list.d/test.list
+  apt-get update -qq >>"${W}/apt.log" 2>&1
+}
+
+stub_package() {
+  local name="$1" version="$2" dir="$3" root="${W}/stub-$1"
+  rm -rf "${root}"
+  mkdir -p "${root}/DEBIAN"
+  printf 'Package: %s\nVersion: %s\nArchitecture: all\nMaintainer: test <test@example.org>\nDescription: stub\n' \
+    "${name}" "${version}" >"${root}/DEBIAN/control"
+  if [[ "${name}" == "xroad-base" ]]; then
+    mkdir -p "${root}/usr/share/xroad/scripts"
+    cp /scripts/_previous_version.sh "${root}/usr/share/xroad/scripts/"
+  fi
+  if [[ "${name}" == "${OLD}" ]]; then
+    local path conffile
+    while read -r path; do
+      mkdir -p "${root}/$(dirname "${path}")"
+      echo "old ${path}" >"${root}/${path}"
+    done < <(cd "${W}/new" && find . -type f -not -path './DEBIAN/*' | sed 's|^\./||')
+    while read -r conffile; do
+      [[ -n "${conffile}" ]] || continue
+      echo "${conffile}" >>"${root}/DEBIAN/conffiles"
+    done <"${W}/new/DEBIAN/conffiles"
+    mkdir -p "${root}/usr/share/xroad/bin" "${root}/etc/cron.d"
+    echo old >"${root}/usr/share/xroad/bin/confproxy"
+    echo "# old cron" >"${root}/etc/cron.d/xroad-confproxy"
+    echo /etc/cron.d/xroad-confproxy >>"${root}/DEBIAN/conffiles"
+  fi
+  dpkg-deb -b -Zgzip "${root}" "${dir}/${name}.deb" >/dev/null
+}
+
+dpkg-deb -R "${NEW_DEB}" "${W}/new"
+NEW_VERSION="$(dpkg-deb -f "${NEW_DEB}" Version)"
+rm -rf "${W}/new/usr/share/xroad/jlib" "${W}/new/DEBIAN/md5sums"
+printf '#!/bin/sh\necho "postinst $*" >>/var/log/stub-postinst.log\nexit 0\n' >"${W}/new/DEBIAN/postinst"
+chmod 755 "${W}/new/DEBIAN/postinst"
+dpkg-deb -b -Zgzip "${W}/new" "${W}/r2/${NEW}.deb" >/dev/null
+cp "${OLD_DEB}" "${W}/r2/${OLD}.deb"
+
+DEPENDENCIES=()
+for name in $(dpkg-deb -f "${NEW_DEB}" Depends Pre-Depends | tr ',|' '\n\n' | sed 's/([^)]*)//g; s/^[A-Za-z-]*: *//' | tr -d ' ' | sort -u); do
+  case "${name}" in
+    '' | debconf*) continue ;;
+  esac
+  stub_package "${name}" "${NEW_VERSION}" "${W}/r2"
+  DEPENDENCIES+=("${name}")
+done
+
+package_status() {
+  local status
+  status="$(dpkg-query -W -f='${db:Status-Status}-${Version}' "$1" 2>/dev/null)"
+  case "${status}" in
+    '' | not-installed-*) echo absent ;;
+    *) echo "${status}" ;;
+  esac
+}
+old_status() { package_status "${OLD}"; }
+new_status() { package_status "${NEW}"; }
+recorded() { cat "${STATE_FILE}" 2>/dev/null; }
+conffile_owners() {
+  local conffile
+  while read -r conffile; do
+    [[ -n "${conffile}" ]] || continue
+    dpkg -S "${conffile}" 2>/dev/null | sed 's/: .*//'
+  done <"${W}/new/DEBIAN/conffiles" | tr ', ' '\n\n' | sed '/^$/d' | sort -u | tr '\n' '|'
+}
+postinst_calls() { sed 's/ *$//' "/var/log/stub-postinst.log" 2>/dev/null | tr '\n' ';'; }
+
+install_old() {
+  stub_package "${OLD}" "${OLD_VERSION}" "${W}/r1"
+  build_index "${W}/r1"
+  use_repo r1
+  apt-get install -y -qq "${OLD}" >>"${W}/apt.log" 2>&1
+  emit installed-old "$(old_status)"
+}
+
+build_index "${W}/r2"
+
+case "${CASE}" in
+  upgrade | below-supported)
+    install_old
+    use_repo r2
+    apt-get -y --with-new-pkgs upgrade >"${W}/upgrade.log" 2>&1
+    emit upgrade-rc "$?"
+    emit upgrade-aborted "$(grep -c 'Upgrade supported from' "${W}/upgrade.log")"
+    emit old-status "$(old_status)"
+    emit new-status "$(new_status)"
+    emit recorded "$(recorded)"
+    emit postinst-calls "$(postinst_calls)"
+    emit conffile-owners "$(conffile_owners)"
+    if [[ "${CASE}" == "below-supported" ]]; then
+      apt-get install -y -qq "${DEPENDENCIES[@]}" >>"${W}/apt.log" 2>&1
+      dpkg --force-breaks -i "${W}/r2/${NEW}.deb" >"${W}/direct.log" 2>&1
+      emit direct-rc "$?"
+      emit direct-aborted "$(grep -c 'Upgrade supported from' "${W}/direct.log")"
+      emit direct-old-status "$(old_status)"
+      emit direct-new-status "$(new_status)"
+      emit direct-recorded "$(recorded)"
+    fi
+    ;;
+  fresh)
+    use_repo r2
+    apt-get install -y -qq "${NEW}" >"${W}/install.log" 2>&1
+    emit install-rc "$?"
+    emit old-status "$(old_status)"
+    emit new-status "$(new_status)"
+    emit recorded "$(recorded)"
+    emit postinst-calls "$(postinst_calls)"
+    ;;
+esac
+
+for log in apt upgrade direct install; do
+  if [[ -s "${W}/${log}.log" ]]; then
+    echo "--- ${log}.log (tail)" >&2
+    tail -n 15 "${W}/${log}.log" >&2
+  fi
+done
+DRIVER
+}
+
+run_case() {
+  local case_name="$1" old="$2" new="$3" old_version="$4"
+  docker run --rm \
+    -v "${DEB_DIR}:/debs:ro" \
+    -v "${BASE_SCRIPTS_DIR}:/scripts:ro" \
+    -v "${WORK_DIR}/driver.sh:/driver.sh:ro" \
+    --entrypoint bash "${IMAGE}" /driver.sh "${case_name}" "${old}" "${new}" "${OLD_DEB}" "${NEW_DEB}" "${old_version}" \
+    >"${OUT_FILE}" 2>"${ERR_FILE}"
+}
+
+is_transitional_or_absent() {
+  local status="$1"
+  [[ "${status}" == "absent" || "${status}" == installed-8.* || "${status}" == unpacked-8.* ]]
+}
+
+scenario_upgrade() {
+  local old="$1" new="$2" old_version="$3"
+  log_info "Scenario: ${old} ${old_version} upgraded to ${new} through the transitional package"
+  run_case upgrade "${old}" "${new}" "${old_version}"
+  check "container run completed" test "$?" -eq 0
+  check_eq "old package installed before the upgrade" "installed-${old_version}" "$(field installed-old)"
+  check_eq "upgrade exit code" 0 "$(field upgrade-rc)"
+  check_eq "preinst recorded the previous version" "${old_version}" "$(field recorded)"
+  check_eq "upgrade was not refused by the version gate" 0 "$(field upgrade-aborted)"
+  check "new package is installed" test "$(field new-status | cut -d- -f1)" = installed
+  if is_transitional_or_absent "$(field old-status)"; then
+    pass "old package is absent or only the 8.x transitional package ($(field old-status))"
+  else
+    fail "old package is absent or only the 8.x transitional package (got '$(field old-status)')"
+  fi
+  check_eq "conffiles of the old package belong to the new package" "${new}|" "$(field conffile-owners)"
+  check_eq "postinst runs as a first configure, without a previous version argument" "postinst configure;" "$(field postinst-calls)"
+}
+
+scenario_below_supported() {
+  local old="$1" new="$2"
+  log_info "Scenario: ${old} ${UNSUPPORTED_VERSION} is below ${LAST_SUPPORTED_VERSION}"
+  run_case below-supported "${old}" "${new}" "${UNSUPPORTED_VERSION}"
+  check "container run completed" test "$?" -eq 0
+  check_eq "old package installed before the upgrade" "installed-${UNSUPPORTED_VERSION}" "$(field installed-old)"
+  check "upgrade through the transitional package fails" test "$(field upgrade-rc)" -ne 0
+  check_eq "upgrade was refused by the version gate" 1 "$(field upgrade-aborted)"
+  check_eq "old package stays at the old version after the failed upgrade" "installed-${UNSUPPORTED_VERSION}" "$(field old-status)"
+  check_eq "new package is not installed after the failed upgrade" absent "$(field new-status)"
+  check "direct install of the new package fails" test "$(field direct-rc)" -ne 0
+  check_eq "preinst of the new package states the supported version" 1 "$(field direct-aborted)"
+  check_eq "preinst recorded the version it refused" "${UNSUPPORTED_VERSION}" "$(field direct-recorded)"
+  check_eq "new package is not installed after the refused install" absent "$(field direct-new-status)"
+}
+
+scenario_fresh_install() {
+  local old="$1" new="$2"
+  log_info "Scenario: fresh install of ${new}"
+  run_case fresh "${old}" "${new}" "${LAST_SUPPORTED_VERSION}"
+  check "container run completed" test "$?" -eq 0
+  check_eq "install exit code" 0 "$(field install-rc)"
+  check_eq "no previous version is recorded" "" "$(field recorded)"
+  check "new package is installed" test "$(field new-status | cut -d- -f1)" = installed
+  check_eq "old package is not installed" absent "$(field old-status)"
+  check_eq "postinst runs as a first configure" "postinst configure;" "$(field postinst-calls)"
+}
+
+if [[ -z "${DEB_DIR}" || ! -d "${DEB_DIR}" ]]; then
+  log_error "Usage: $0 <deb-dir> [image]"
+  exit 2
+fi
+DEB_DIR="$(cd "${DEB_DIR}" && pwd)"
+if [[ -z "${LAST_SUPPORTED_VERSION}" ]]; then
+  log_error "LAST_SUPPORTED_VERSION not found in scripts/packages/build-deb.sh"
+  exit 2
+fi
+
+write_driver
+log_info "Image: ${IMAGE}, debs: ${DEB_DIR}, last supported version: ${LAST_SUPPORTED_VERSION}"
+
+for row in "${RENAMES[@]}"; do
+  OLD_PACKAGE="${row%%:*}"
+  NEW_PACKAGE="${row##*:}"
+  OLD_DEB="$(find_deb "${OLD_PACKAGE}")"
+  NEW_DEB="$(find_deb "${NEW_PACKAGE}")"
+  for old_version in "${LAST_SUPPORTED_VERSION}" "${SNAPSHOT_VERSIONS[@]}"; do
+    scenario_upgrade "${OLD_PACKAGE}" "${NEW_PACKAGE}" "${old_version}"
+  done
+  scenario_below_supported "${OLD_PACKAGE}" "${NEW_PACKAGE}"
+  scenario_fresh_install "${OLD_PACKAGE}" "${NEW_PACKAGE}"
+done
+
+if [[ "${FAILURES}" -ne 0 ]]; then
+  log_error "${FAILURES} check(s) failed"
+  exit 1
+fi
+log_success "All checks passed"

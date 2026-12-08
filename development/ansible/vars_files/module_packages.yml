@@ -13,7 +13,7 @@ cs_packages:
 
 # Configuration Proxy specific
 cp_packages:
-  configuration-proxy: xroad-confproxy
+  configuration-proxy: xroad-registry-proxy
 
 # Security Server specific
 ss_packages:

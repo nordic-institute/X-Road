@@ -4,9 +4,9 @@
     update_cache: true
   when: ansible_facts['os_family'] == "Debian"
 
-- name: "install xroad-confproxy via apt"
+- name: "install xroad-registry-proxy via apt"
   apt:
-    name: xroad-confproxy
+    name: xroad-registry-proxy
     state: latest
     force: true
 - include_tasks: ubuntu.yml
@@ -36,5 +36,5 @@
 
 - name: restart configuration-proxy to resolve the seeded configuration
   systemd:
-    name: xroad-confproxy
+    name: xroad-registry-proxy
     state: restarted

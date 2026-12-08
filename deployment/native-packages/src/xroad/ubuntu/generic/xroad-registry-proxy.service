@@ -1,5 +1,5 @@
 [Unit]
-Description=X-Road Configuration Proxy
+Description=X-Road Registry Proxy
 After=network.target xroad-base.service xroad-secret-store-local.service xroad-secret-store-remote.service
 Requires=xroad-base.service
 Wants=xroad-signer.service
@@ -8,10 +8,10 @@ Wants=xroad-signer.service
 User=xroad
 Group=xroad
 Type=simple
-ExecStart=/usr/share/xroad/bin/xroad-confproxy
+ExecStart=/usr/share/xroad/bin/xroad-registry-proxy
 Restart=on-failure
 SuccessExitStatus=143
 
 [Install]
 WantedBy=multi-user.target
-
+Alias=xroad-confproxy.service

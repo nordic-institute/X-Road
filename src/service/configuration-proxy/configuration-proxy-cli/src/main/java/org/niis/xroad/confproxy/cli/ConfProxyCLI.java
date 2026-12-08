@@ -48,7 +48,7 @@ import static ee.ria.xroad.common.Version.XROAD_VERSION;
 @Slf4j
 @RequiredArgsConstructor
 public final class ConfProxyCLI implements QuarkusApplication {
-    private static final String APP_NAME = "xroad-confproxy";
+    private static final String APP_NAME = "xroad-registry-proxy";
     private final Instance<AbstractAction> actions;
     private final CommandLineParser cmdLineParser = new DefaultParser();
 

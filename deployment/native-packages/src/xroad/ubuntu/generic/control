@@ -20,7 +20,7 @@ Description: X-Road central server
  This is meta-package of X-Road central server.
 
 Package: xroad-center
-Conflicts: xroad-proxy, xroad-confproxy
+Conflicts: xroad-proxy, xroad-registry-proxy
 Architecture: all
 Depends: ${misc:Depends}, rsyslog, curl, unzip, libmhash2, xroad-nginx (=${binary:Version}), xroad-signer (=${binary:Version}), xroad-confclient (=${binary:Version})
 Pre-Depends: xroad-database-local (=${binary:Version}) | xroad-database-remote (=${binary:Version}), xroad-base (=${binary:Version})
@@ -63,7 +63,7 @@ Description: X-Road security server
  This is meta-package of X-Road security server.
 
 Package: xroad-proxy
-Conflicts: xroad-center, xroad-confproxy, xroad-addon-messagelog, xroad-addon-metaservices, xroad-addon-proxymonitor, xroad-addon-wsdlvalidator, xroad-addon-opmonitoring
+Conflicts: xroad-center, xroad-registry-proxy, xroad-addon-messagelog, xroad-addon-metaservices, xroad-addon-proxymonitor, xroad-addon-wsdlvalidator, xroad-addon-opmonitoring
 Architecture: all
 Depends: ${misc:Depends}, rsyslog, curl, systemd, xroad-confclient (=${binary:Version}), xroad-signer (=${binary:Version}), openjdk-25-jre-headless | java25-runtime-headless | java25-runtime
 Pre-Depends: xroad-database-local (=${binary:Version}) | xroad-database-remote (=${binary:Version}), xroad-base (=${binary:Version})
@@ -71,13 +71,24 @@ Replaces: xroad-addon-messagelog, xroad-addon-metaservices, xroad-addon-proxymon
 Description: X-Road security server
  X-Road security server programs and utilities
 
-Package: xroad-confproxy
+Package: xroad-registry-proxy
 Conflicts: xroad-center, xroad-proxy
 Architecture: all
 Depends: ${misc:Depends}, rsyslog, xroad-nginx (=${binary:Version}), xroad-signer (=${binary:Version})
 Pre-Depends: xroad-database-local (=${binary:Version}) | xroad-database-remote (=${binary:Version}), xroad-base (=${binary:Version})
-Description: X-Road configuration proxy
- X-Road configuration proxy
+Replaces: xroad-confproxy (<< ${binary:Version})
+Breaks: xroad-confproxy (<< ${binary:Version})
+Description: X-Road registry proxy
+ X-Road registry proxy
+
+Package: xroad-confproxy
+Section: oldlibs
+Architecture: all
+Depends: ${misc:Depends}, xroad-registry-proxy (=${binary:Version})
+Description: transitional package for xroad-registry-proxy
+ This is an empty transitional package. The X-Road configuration proxy is now
+ called X-Road registry proxy and is provided by the xroad-registry-proxy
+ package. This package can be removed after the upgrade.
 
 Package: xroad-monitor
 Architecture: all

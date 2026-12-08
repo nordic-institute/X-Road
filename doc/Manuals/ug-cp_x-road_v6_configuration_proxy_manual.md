@@ -163,12 +163,14 @@ To install the X-Road Configuration Proxy software, follow these steps.
 
     ```bash
     sudo apt-get update
-    sudo apt-get install xroad-confproxy
+    sudo apt-get install xroad-registry-proxy
     ```
+
+    The package `xroad-confproxy` of earlier X-Road versions is now called `xroad-registry-proxy`. A host that has `xroad-confproxy` installed gets the new package in a normal upgrade. See the appendix [X-Road 8 artifact names](ig-cs_x-road_v8_central_server_upgrade_guide.md#x-road-8-artifact-names) of the Central Server upgrade guide.
 
 ### 2.6 Post-Installation Checks
 
-The installation is successful if the 'xroad-signer' service is started, the 'xroad-confproxy' cron job is added, and the Configuration Proxy management utilities are available from the command line.
+The installation is successful if the 'xroad-signer' service is started, the 'xroad-registry-proxy' cron job is added, and the Configuration Proxy management utilities are available from the command line.
 
 * Check from the command line that the 'xroad-signer' service is in the running state (example output follows). Notice that it is normal for the xroad-confclient to be in `stopped` state on the Configuration Proxy since it operates in one-shot mode.
   
@@ -179,12 +181,12 @@ The installation is successful if the 'xroad-signer' service is started, the 'xr
   xroad-signer.service     loaded active running X-Road signer
   ```
 
-* Check from the command line that the 'xroad-confproxy' cron job is present (example output follows):
+* Check from the command line that the 'xroad-registry-proxy' cron job is present (example output follows):
 
   ```bash
   sudo ls /etc/cron.d/ | grep "^xroad-"
  
-  xroad-confproxy
+  xroad-registry-proxy
   ```
 
 * Make sure that the following commands are available from the command line:

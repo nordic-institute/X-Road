@@ -8,7 +8,7 @@ log () { echo >&2 "$@"; }
 
 abort() {
   local rc=$?
-  echo "xroad-confproxy: FATAL: $*" >&2
+  echo "xroad-registry-proxy: FATAL: $*" >&2
   exit $((rc == 0 ? 1 : rc))
 }
 

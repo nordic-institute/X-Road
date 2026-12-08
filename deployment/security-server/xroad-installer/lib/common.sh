@@ -586,7 +586,7 @@ XROAD_MASK_UNITS=(
   xroad-base.service
   xroad-signer.service
   xroad-confclient.service
-  xroad-confproxy.service
+  xroad-registry-proxy.service
   xroad-proxy.service
   xroad-proxy-ui-api.service
   xroad-monitor.service

@@ -661,7 +661,7 @@ sudo /usr/share/xroad/scripts/db_property.sh set --yes -- xroad.common.vault-ret
 The services read the values once when they start. After a change of the retry time limit restart these services:
 
 * Security Server: `xroad-signer`, `xroad-proxy`, `xroad-monitor`, `xroad-proxy-ui-api`, `xroad-ds-control-plane` and `xroad-ds-identity-hub`.
-* Central Server: `xroad-center`, `xroad-signer`, `xroad-ds-issuer-service`, `xroad-center-management-service`, `xroad-center-registration-service` and `xroad-confproxy` if installed.
+* Central Server: `xroad-center`, `xroad-signer`, `xroad-ds-issuer-service`, `xroad-center-management-service`, `xroad-center-registration-service` and `xroad-registry-proxy` if installed.
 
 The other X-Road services do not call the secret store key-value API, so they do not need a restart.
 

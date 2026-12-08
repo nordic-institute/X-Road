@@ -8,7 +8,7 @@ cp_modules:
     dir: service/configuration-proxy/configuration-proxy-application
     build: build
     target: /usr/share/xroad/jlib/configuration-proxy-application
-    service: xroad-confproxy
+    service: xroad-registry-proxy
   configuration-client:
     dir: service/configuration-client/configuration-client-application
     build: build

@@ -2,7 +2,7 @@
 
 **X-ROAD 8**
 
-Version: 1.8
+Version: 1.9
 Doc. ID: IG-SS-8-UPGRADE
 
 ---
@@ -20,6 +20,7 @@ Doc. ID: IG-SS-8-UPGRADE
 | 23.11.2026 | 1.6     | Added the chapter [Upgrading External Operational Monitoring Daemon Host](#upgrading-external-operational-monitoring-daemon-host) | Eneli Reimets      |
 | 30.11.2026 | 1.7     | Added the note on member DID publication                                   | Justas Samuolis    |
 | 02.12.2026 | 1.8     | Preflight, resume, PIN migration and cleanup behaviour, memory, disk and port prerequisites, dataspace post-upgrade steps, identity hub host, dataspace TLS certificate and ACME challenge port, rollback, log files, release-neutral wording, identity hub host and PostgreSQL host rules, migration-CLI jar download and check on every resume | Andres Rosenthal   |
+| 08.12.2026 | 1.9     | Added the appendix [X-Road 8 artifact names](#x-road-8-artifact-names); the Registry Proxy unit name in the unit lists | Egidijus Milierius |
 
 ## License
 
@@ -54,6 +55,7 @@ This document is licensed under the Creative Commons Attribution-ShareAlike 3.0 
 - [Rollback](#rollback)
 - [Upgrading External Operational Monitoring Daemon Host](#upgrading-external-operational-monitoring-daemon-host)
 - [Troubleshooting](#troubleshooting)
+- [X-Road 8 artifact names](#x-road-8-artifact-names)
 - [References](#references)
 
 ## Overview
@@ -664,7 +666,7 @@ sed -E -i '/^[[:space:]]*([#!]|xroad\.db\.|$)/b; s/^([[:space:]]*)([^=[:space:]]
 **10. Mask the X-Road units and upgrade the Security Server package.** Mask the units on both Ubuntu and RHEL, so that the package scripts do not start them before the migration. `xroad-secret-store-local` is not masked, because the TLS migration in step 11 needs OpenBao. Masking a unit that is not installed is harmless.
 
 ```bash
-UNITS=(xroad-base xroad-signer xroad-confclient xroad-confproxy xroad-proxy xroad-proxy-ui-api
+UNITS=(xroad-base xroad-signer xroad-confclient xroad-registry-proxy xroad-proxy xroad-proxy-ui-api
        xroad-monitor xroad-opmonitor xroad-auxiliary-service xroad-ds-identity-hub xroad-ds-control-plane)
 systemctl mask "${UNITS[@]/%/.service}"
 ```
@@ -812,7 +814,7 @@ Write the ports before `xroad-ds-identity-hub`, `xroad-ds-control-plane` and `xr
 **13. Start X-Road services.** First unmask the units masked in step 10. Then reload systemd and apply the vendor presets.
 
 ```bash
-UNITS=(xroad-base xroad-signer xroad-confclient xroad-confproxy xroad-proxy xroad-proxy-ui-api
+UNITS=(xroad-base xroad-signer xroad-confclient xroad-registry-proxy xroad-proxy xroad-proxy-ui-api
        xroad-monitor xroad-opmonitor xroad-auxiliary-service xroad-ds-identity-hub xroad-ds-control-plane)
 systemctl unmask "${UNITS[@]/%/.service}"
 systemctl daemon-reload
@@ -1146,6 +1148,36 @@ Each `step-<id>.done` represents a completed migration-CLI sub-step, and each `p
 **Getting help:**
 
 X-Road is an open source project. Open a GitHub issue at <https://github.com/nordic-institute/X-Road/issues> with the wizard log attached and the contents of `/var/lib/xroad-upgrade/`.
+
+## X-Road 8 artifact names
+
+X-Road 8 renames the Security Server, the Central Server and the Configuration Proxy. The `xroad-` package prefix stays, so repository filters and `xroad-*` patterns keep working. Country suffixes stay ISO codes.
+
+On an upgrade from X-Road 7.x, each old package name is shipped once more in X-Road 8.0 as an empty transitional package. It depends on the renamed package at the same version, so a plain upgrade installs the renamed package. Remove the transitional package after the upgrade. The renamed systemd units keep their old names as aliases through X-Road 8.x, so `systemctl restart xroad-center` and similar commands still work. Use the new names in your own scripts and documentation.
+
+| Kind | Old name | New name |
+|---|---|---|
+| Package | `xroad-securityserver` | `xroad-connector` |
+| Package | `xroad-securityserver-{ee,fi,fo,is}` | `xroad-connector-{ee,fi,fo,is}` |
+| Package | `xroad-centralserver` | `xroad-registry` |
+| Package | `xroad-centralserver-monitoring` | `xroad-registry-monitoring` |
+| Package | `xroad-center` | `xroad-registry-core` |
+| Package | `xroad-center-management-service` | `xroad-registry-management-service` |
+| Package | `xroad-center-registration-service` | `xroad-registry-registration-service` |
+| Package | `xroad-confproxy` | `xroad-registry-proxy` |
+| systemd unit | `xroad-center.service` | `xroad-registry-core.service` |
+| systemd unit | `xroad-center-management-service.service` | `xroad-registry-management-service.service` |
+| systemd unit | `xroad-center-registration-service.service` | `xroad-registry-registration-service.service` |
+| systemd unit | `xroad-confproxy.service` | `xroad-registry-proxy.service` |
+| Container image | `ss-<component>` | `connector-<component>` |
+| Container image | `ss-baseline-*` | `connector-baseline-*` |
+| Container image | `configuration-proxy` | `registry-proxy` |
+| Container image | `baseline-configuration-proxy` | `baseline-registry-proxy` |
+| Container image | `central-server-dev` | `registry-dev` |
+| Container image | Sidecar image `xroad-security-server-sidecar`, published as `xroad8-security-server-sidecar` | `xroad-connector-sidecar` |
+| Helm chart | `security-server` | `connector` |
+| Helm chart | `configuration-proxy` | `registry-proxy` |
+| Helm chart | `central-server` (development only) | `registry` |
 
 ## References
 

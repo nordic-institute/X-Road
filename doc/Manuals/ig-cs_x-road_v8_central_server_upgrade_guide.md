@@ -2,7 +2,7 @@
 
 **X-ROAD 8**
 
-Version: 1.6
+Version: 1.7
 Doc. ID: IG-CS-8-UPGRADE
 
 ---
@@ -18,6 +18,7 @@ Doc. ID: IG-CS-8-UPGRADE
 | 27.11.2026 | 1.4     | Update supported Ubuntu versions               | Petteri Kivimäki   |
 | 27.11.2026 | 1.5     | Fix steps 11 and 13 and checks 2, 5 and 8; add step 14, a troubleshooting row and the autologin purge; move the cleanup after the verification | Andres Rosenthal   |
 | 30.11.2026 | 1.6     | Added the memberDidReg step                    | Justas Samuolis    |
+| 08.12.2026 | 1.7     | Added the appendix [X-Road 8 artifact names](#x-road-8-artifact-names) | Egidijus Milierius |
 
 ## License
 
@@ -38,6 +39,7 @@ This document is licensed under the Creative Commons Attribution-ShareAlike 3.0 
 - [Clean up after verification](#clean-up-after-verification)
 - [Rollback](#rollback)
 - [Troubleshooting](#troubleshooting)
+- [X-Road 8 artifact names](#x-road-8-artifact-names)
 - [References](#references)
 
 ## Overview
@@ -468,6 +470,36 @@ The upgrade is destructive once steps 7 (repo switch) and 9 (package install) ha
 **Getting help:**
 
 X-Road is an open source project. Open a GitHub issue at <https://github.com/nordic-institute/X-Road/issues> with the migration-CLI output attached. If a `db.properties` file is needed, remove the database password from it first.
+
+## X-Road 8 artifact names
+
+X-Road 8 renames the Security Server, the Central Server and the Configuration Proxy. The `xroad-` package prefix stays, so repository filters and `xroad-*` patterns keep working. Country suffixes stay ISO codes.
+
+On an upgrade from X-Road 7.x, each old package name is shipped once more in X-Road 8.0 as an empty transitional package. It depends on the renamed package at the same version, so a plain upgrade installs the renamed package. Remove the transitional package after the upgrade. The renamed systemd units keep their old names as aliases through X-Road 8.x, so `systemctl restart xroad-center` and similar commands still work. Use the new names in your own scripts and documentation.
+
+| Kind | Old name | New name |
+|---|---|---|
+| Package | `xroad-securityserver` | `xroad-connector` |
+| Package | `xroad-securityserver-{ee,fi,fo,is}` | `xroad-connector-{ee,fi,fo,is}` |
+| Package | `xroad-centralserver` | `xroad-registry` |
+| Package | `xroad-centralserver-monitoring` | `xroad-registry-monitoring` |
+| Package | `xroad-center` | `xroad-registry-core` |
+| Package | `xroad-center-management-service` | `xroad-registry-management-service` |
+| Package | `xroad-center-registration-service` | `xroad-registry-registration-service` |
+| Package | `xroad-confproxy` | `xroad-registry-proxy` |
+| systemd unit | `xroad-center.service` | `xroad-registry-core.service` |
+| systemd unit | `xroad-center-management-service.service` | `xroad-registry-management-service.service` |
+| systemd unit | `xroad-center-registration-service.service` | `xroad-registry-registration-service.service` |
+| systemd unit | `xroad-confproxy.service` | `xroad-registry-proxy.service` |
+| Container image | `ss-<component>` | `connector-<component>` |
+| Container image | `ss-baseline-*` | `connector-baseline-*` |
+| Container image | `configuration-proxy` | `registry-proxy` |
+| Container image | `baseline-configuration-proxy` | `baseline-registry-proxy` |
+| Container image | `central-server-dev` | `registry-dev` |
+| Container image | Sidecar image `xroad-security-server-sidecar`, published as `xroad8-security-server-sidecar` | `xroad-connector-sidecar` |
+| Helm chart | `security-server` | `connector` |
+| Helm chart | `configuration-proxy` | `registry-proxy` |
+| Helm chart | `central-server` (development only) | `registry` |
 
 ## References
 

@@ -12,4 +12,4 @@ usr/share/xroad/bin/confproxy-download-conf usr/bin/confproxy-download-conf
 usr/share/xroad/bin/confproxy-generate-api-key usr/bin/confproxy-generate-api-key
 usr/share/xroad/bin/confproxy-list-api-keys usr/bin/confproxy-list-api-keys
 usr/share/xroad/bin/confproxy-revoke-api-key usr/bin/confproxy-revoke-api-key
-usr/share/xroad/bin/xroad-confproxy usr/bin/xroad-confproxy
+usr/share/xroad/bin/xroad-registry-proxy usr/bin/xroad-registry-proxy
