@@ -28,6 +28,7 @@ package org.niis.xroad.e2e;
 import ee.ria.xroad.common.util.MimeUtils;
 
 import io.restassured.response.ValidatableResponse;
+import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
@@ -104,6 +105,8 @@ class SsProxyDspSelfCallTest extends E2eTest {
     @Test
     @DisplayName("Self-call converges its consumer and provider negotiation onto one agreement, and the transfer succeeds")
     void selfCallConvergesOntoOneAgreementAndTransfers(E2eEnvironment env) {
+        Assumptions.assumeFalse(AclParityProperties.isLegacyRun(),
+                "a legacy run starts the stack with SKIP_ISSUER_SERVICE, so no DSP negotiation happens");
         var dspAssertions = new DspNegotiationDbAssertions((DsControlPlaneDbOps) env,
                 SELF_CALL_ENV, ASSET_ID, CONSUMER_MEMBER_CTX_ID, CONSUMER_MEMBER_CTX_ID);
 

@@ -212,6 +212,18 @@ final class DspNegotiationDbAssertions {
         return Long.parseLong(dbOps.execDsControlPlaneSql(envName, sql).trim());
     }
 
+    /**
+     * Whether a FINALIZED negotiation of {@code type} exists on that side's member context whose counterparty
+     * id matches the SQL {@code LIKE} pattern {@code counterpartyIdLike}.
+     */
+    boolean hasFinalizedNegotiation(String type, String counterpartyIdLike) {
+        var sql = ("SELECT COUNT(*) FROM edc_contract_negotiation n "
+                + "WHERE n.type = '%s' AND n.participant_context_id = '%s' "
+                + "AND n.counterparty_id LIKE '%s' AND n.state = %d")
+                .formatted(type, memberCtxId(type), counterpartyIdLike, NEGOTIATION_STATE_FINALIZED);
+        return Long.parseLong(dbOps.execDsControlPlaneSql(envName, sql).trim()) > 0;
+    }
+
     private String memberCtxId(String type) {
         return TYPE_PROVIDER.equals(type) ? providerMemberCtxId : consumerMemberCtxId;
     }

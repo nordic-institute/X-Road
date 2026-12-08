@@ -29,6 +29,7 @@ import ee.ria.xroad.common.identifier.ClientId;
 
 import io.restassured.path.json.JsonPath;
 import org.awaitility.Awaitility;
+import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
@@ -185,6 +186,9 @@ class SsProxyDspRuntimeMemberTest extends E2eTest {
     @Test
     @DisplayName("A member onboarded to ss0 at runtime serves an established member-context consumer, no restart")
     void memberOnboardedAtRuntimeServesAMemberContextConsumer(E2eEnvironment env) {
+        Assumptions.assumeFalse(AclParityProperties.isLegacyRun(),
+                "a legacy run starts the stack with SKIP_ISSUER_SERVICE, so no membership credential is "
+                        + "ever issued and no DSP negotiation happens");
         var didResolution = (DidResolutionOps) env;
         var dspAssertions = new DspNegotiationDbAssertions((DsControlPlaneDbOps) env,
                 SS0_ENV, ASSET_ID, CONSUMER_MEMBER_CTX_ID, NEW_MEMBER_CTX_ID);

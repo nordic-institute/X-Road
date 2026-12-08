@@ -25,6 +25,7 @@
  */
 package org.niis.xroad.e2e;
 
+import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
@@ -60,6 +61,9 @@ import static org.niis.xroad.test.apitest.core.junit.Step.when;
  * proxy call takes the member code as a path parameter too.
  *
  * <p>The member's certificate subject carries {@code ?} safely.
+ *
+ * <p>The test is skipped when a finalized negotiation for the member context already exists, because the
+ * consumer then reuses the stored agreement and no negotiation takes place.
  */
 @DisplayName("SS proxy - provider member with a percent-encoded context id serves a negotiation to ss1")
 @Order(365)
@@ -94,6 +98,9 @@ class SsProxyDspEncodedProviderMemberTest extends E2eTest {
     @DisplayName("A runtime-registered provider member with a percent-encoded context id completes a "
             + "negotiation with ss1")
     void encodedProviderMemberCompletesNegotiation(E2eEnvironment env) {
+        Assumptions.assumeFalse(AclParityProperties.isLegacyRun(),
+                "a legacy run starts the stack with SKIP_ISSUER_SERVICE, so no membership credential is "
+                        + "ever issued and no DSP negotiation happens");
         var ss0Assertions = new DspNegotiationDbAssertions((DsControlPlaneDbOps) env,
                 SS0_ENV, PROVIDER_ASSET_ID, CONSUMER_CTX_ID, PROVIDER_CTX_ID);
         var ss1Assertions = new DspNegotiationDbAssertions((DsControlPlaneDbOps) env,
@@ -101,6 +108,11 @@ class SsProxyDspEncodedProviderMemberTest extends E2eTest {
 
         given("the environment is initialized", () -> assertThat(env.isInitialized()).isTrue());
 
+        Assumptions.assumeFalse(
+                ss1Assertions.hasFinalizedNegotiation(TYPE_CONSUMER, PROVIDER_COUNTERPARTY_ID_LIKE)
+                        || ss0Assertions.hasFinalizedNegotiation(TYPE_PROVIDER, CONSUMER_COUNTERPARTY_ID_LIKE),
+                "a finalized negotiation for this member context already exists, so the consumer reuses its stored "
+                        + "agreement and the negotiation is not exercised");
         var consumerNegotiationsBefore = given("the ss1 consumer negotiations that exist before this run are noted", () ->
                 ss1Assertions.latestNegotiationCreatedAt(TYPE_CONSUMER, PROVIDER_COUNTERPARTY_ID_LIKE));
         var providerNegotiationsBefore = given("the ss0 provider negotiations that exist before this run are noted", () ->

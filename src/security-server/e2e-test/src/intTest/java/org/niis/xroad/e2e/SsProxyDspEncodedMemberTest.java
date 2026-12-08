@@ -26,6 +26,7 @@
 package org.niis.xroad.e2e;
 
 import org.awaitility.Awaitility;
+import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
@@ -64,6 +65,9 @@ import static org.niis.xroad.test.apitest.core.junit.Step.when;
  *
  * <p>The member's DID keeps the escape in its path segment, and every component that resolves or serves it
  * must keep it too.
+ *
+ * <p>The test is skipped when a finalized negotiation for the member context already exists, because the
+ * consumer then reuses the stored agreement and no negotiation takes place.
  */
 @DisplayName("SS proxy - consumer member with a percent-encoded context id negotiates with ss1")
 @Order(360)
@@ -95,10 +99,16 @@ class SsProxyDspEncodedMemberTest extends E2eTest {
     @DisplayName("A runtime-registered consumer member with a percent-encoded context id completes a "
             + "negotiation with ss1")
     void encodedConsumerMemberCompletesNegotiation(E2eEnvironment env) {
+        Assumptions.assumeFalse(AclParityProperties.isLegacyRun(),
+                "a legacy run starts the stack with SKIP_ISSUER_SERVICE, so no membership credential is "
+                        + "ever issued and no DSP negotiation happens");
         var ss1Assertions = new DspNegotiationDbAssertions((DsControlPlaneDbOps) env,
                 SS1_ENV, PROVIDER_ASSET_ID, MEMBER_CTX_ID, PROVIDER_CTX_ID);
 
         given("the environment is initialized", () -> assertThat(env.isInitialized()).isTrue());
+        Assumptions.assumeFalse(ss1Assertions.hasFinalizedNegotiation(TYPE_PROVIDER, PROVIDER_COUNTERPARTY_ID_LIKE),
+                "a finalized negotiation for this member context already exists, so the consumer reuses its stored "
+                        + "agreement and the negotiation is not exercised");
         var negotiationsBefore = given("the provider negotiations that exist before this run are noted", () ->
                 ss1Assertions.latestNegotiationCreatedAt(TYPE_PROVIDER, PROVIDER_COUNTERPARTY_ID_LIKE));
 

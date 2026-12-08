@@ -136,6 +136,9 @@ class SsMemberDeprovisioningTest extends E2eTest {
     @Order(1)
     @DisplayName("Deleting a member's last client removes its DID document and control-plane context")
     void deletingLastClientTearsDownTheMembersDataspacePresence(E2eEnvironment env) {
+        Assumptions.assumeFalse(AclParityProperties.isLegacyRun(),
+                "a legacy run starts the stack with SKIP_ISSUER_SERVICE, so no member DID is ever "
+                        + "published and no control-plane context is created");
         var dbOps = (DsControlPlaneDbOps) env;
 
         given("the environment is initialized", () -> assertThat(env.isInitialized()).isTrue());
