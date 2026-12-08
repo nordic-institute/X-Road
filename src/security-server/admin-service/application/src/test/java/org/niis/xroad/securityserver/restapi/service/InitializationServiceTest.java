@@ -30,6 +30,10 @@ import ee.ria.xroad.common.identifier.SecurityServerId;
 import ee.ria.xroad.common.util.process.ProcessFailedException;
 import ee.ria.xroad.common.util.process.ProcessNotExecutableException;
 
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -50,11 +54,13 @@ import org.niis.xroad.securityserver.restapi.util.DeviationTestUtils;
 import org.niis.xroad.serverconf.impl.entity.ServerConfEntity;
 import org.niis.xroad.signer.client.SignerRpcClient;
 import org.niis.xroad.signer.common.config.SignerConfigKeys;
+import org.slf4j.LoggerFactory;
 
 import java.util.Optional;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
@@ -261,7 +267,7 @@ public class InitializationServiceTest {
         when(serverConfService.isServerOwnerInitialized()).thenReturn(false);
 
         initializationService.initialize(SECURITY_SERVER_CODE, OWNER_MEMBER_CLASS, OWNER_MEMBER_CODE,
-                null, true, true);
+                "", true, true);
 
         verify(signerRpcClient, never()).activateToken(any(), any());
     }
@@ -274,10 +280,25 @@ public class InitializationServiceTest {
         doThrow(XrdRuntimeException.systemException(INTERNAL_ERROR).build())
                 .when(signerRpcClient).activateToken(any(), any());
 
-        initializationService.initialize(SECURITY_SERVER_CODE, OWNER_MEMBER_CLASS, OWNER_MEMBER_CODE,
-                SOFTWARE_TOKEN_PIN, true, true);
+        var logger = (Logger) LoggerFactory.getLogger(InitializationService.class);
+        var appender = new ListAppender<ILoggingEvent>();
+        appender.start();
+        var previousLevel = logger.getLevel();
+        logger.addAppender(appender);
+        logger.setLevel(Level.WARN);
+        try {
+            initializationService.initialize(SECURITY_SERVER_CODE, OWNER_MEMBER_CLASS, OWNER_MEMBER_CODE,
+                    SOFTWARE_TOKEN_PIN, true, true);
+        } finally {
+            logger.detachAppender(appender);
+            logger.setLevel(previousLevel);
+        }
 
+        verify(signerRpcClient).activateToken(eq("0"), any());
         verify(encryptionInitializationService).initializeMessageLogDatabaseEncryption();
+        assertEquals(1, appender.list.size());
+        assertEquals(Level.WARN, appender.list.getFirst().getLevel());
+        assertNotNull(appender.list.getFirst().getThrowableProxy());
     }
 
     @Test

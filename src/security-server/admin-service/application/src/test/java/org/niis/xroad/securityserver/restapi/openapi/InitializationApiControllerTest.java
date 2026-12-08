@@ -88,6 +88,18 @@ public class InitializationApiControllerTest extends AbstractApiControllerTestCo
 
     @Test
     @WithMockUser(authorities = {"INIT_CONFIG"})
+    public void initSecurityServerPassesAutologinFlagToService() throws Exception {
+        InitialServerConfDto initialServerConf = createInitConfWithPin(SOFTWARE_TOKEN_PIN)
+                .enableSoftwareTokenAutologin(true);
+
+        initializationApiController.initSecurityServer(initialServerConf);
+
+        verify(initializationService).initialize(eq(SECURITY_SERVER_CODE), eq(OWNER_MEMBER_CLASS),
+                eq(OWNER_MEMBER_CODE), eq(SOFTWARE_TOKEN_PIN), eq(true), eq(true));
+    }
+
+    @Test
+    @WithMockUser(authorities = {"INIT_CONFIG"})
     public void initSecurityServerFail() throws Exception {
         InitialServerConfDto initialServerConf = createInitConfWithPin(SOFTWARE_TOKEN_PIN);
         Mockito.doThrow(new InitializationService.AnchorNotFoundException("err"))

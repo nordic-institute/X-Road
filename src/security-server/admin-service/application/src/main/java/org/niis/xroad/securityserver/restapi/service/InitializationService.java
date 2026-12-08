@@ -88,8 +88,6 @@ import static org.niis.xroad.securityserver.restapi.exceptions.ErrorMessage.SOFT
 @PreAuthorize("isAuthenticated()")
 @RequiredArgsConstructor
 public class InitializationService {
-    private static final String SOFTWARE_TOKEN_ID = "0";
-
     private final SystemService systemService;
     private final ServerConfService serverConfService;
     private final TokenService tokenService;
@@ -154,7 +152,8 @@ public class InitializationService {
      * @param softwareTokenPin   pin code for the initial software token (softToken-0)
      * @param ignoreWarnings     whether to skip initialization warnings all in all
      * @param enableSoftwareTokenAutologin whether to enable software token autologin. {@code null} leaves the
-     *                           current autologin setting unchanged (skip)
+     *                           current autologin setting unchanged (skip). {@code true} also logs in to a
+     *                           software token that was initialized in the same call
      * @throws AnchorFileNotFoundException            if an anchor has not been imported
      * @throws UnhandledWarningsException             if a server code already initialized
      *                                                OR server owner already initialized
@@ -330,13 +329,12 @@ public class InitializationService {
 
     /**
      * Logs in to the software token so that the signer stores the pin for autologin. A failure is logged and does
-     * not fail the initialization, the token can be logged in manually.
-     *
-     * @param softwareTokenPin pin of the software token
+     * not fail the initialization. The token can be logged in manually.
      */
     private void loginToSoftwareToken(String softwareTokenPin) {
+        char[] pin = softwareTokenPin.toCharArray();
         try {
-            signerRpcClient.activateToken(SOFTWARE_TOKEN_ID, softwareTokenPin.toCharArray());
+            signerRpcClient.activateToken(PossibleActionsRuleEngine.SOFTWARE_TOKEN_ID, pin);
         } catch (Exception e) {
             log.warn("Software token autologin was enabled, but logging in to the token failed", e);
         }
