@@ -248,7 +248,7 @@ configure_secondary_auxiliary_service_node_name() {
   if ! crudini --set --existing=section /etc/supervisor/conf.d/xroad.conf program:xroad-auxiliary-service \
       environment 'HOME="/var/lib/xroad",XROAD_NODE_NAME="secondary"'; then
     warn "Could not set node name for xroad-auxiliary-service"
-    return 1
+    exit 1
   fi
 }
 
@@ -261,7 +261,7 @@ disable_secondary_message_log_archival() {
   if ! /usr/share/xroad/scripts/db_property.sh set xroad.auxiliary-service.message-log.archive-cron off \
       --node secondary -y 2>&1 | sed 's/^/    /'; then
     warn "Could not turn off message log archival for node \"secondary\""
-    return 1
+    exit 1
   fi
 }
 

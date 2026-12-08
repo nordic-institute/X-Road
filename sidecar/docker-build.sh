@@ -138,18 +138,8 @@ build() {
   docker build --progress=plain -f "$dir/Dockerfile" "${build_args[@]}" "${PACKAGE_BUILD_ARGS[@]+"${PACKAGE_BUILD_ARGS[@]}"}" "${MIRROR_BUILD_ARGS[@]}" "${SHARED_SCRIPT_BUILD_ARGS[@]}" -t "$tag:$version" "$dir"
 }
 
-copy_variant_conf() {
-  local variant=$1
-  local build_conf_dir="$dir/build/etc/xroad/conf.d"
-  rm -rf build
-  mkdir -p "$build_conf_dir"
-  cp "$dir/../deployment/native-packages/src/xroad/default-configuration/override-securityserver-$variant.ini" "$build_conf_dir"
-}
-
-
 build_variant() {
   echo "BUILDING variant $tag:$version-$1"
-  copy_variant_conf "$1"
   docker build --progress=plain -f "$dir/Dockerfile-variant" \
     --build-arg "VERSION=$version" \
     --build-arg "FROM=$tag:$version" \
