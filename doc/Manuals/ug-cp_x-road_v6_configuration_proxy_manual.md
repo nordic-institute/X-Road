@@ -1,6 +1,6 @@
 # X-Road: Configuration Proxy Manual
 
-Version: 2.17  
+Version: 2.18  
 Doc. ID: UG-CP
 
 ## Version History
@@ -31,6 +31,7 @@ Doc. ID: UG-CP
 | 20.05.2025 | 2.15    | Minor updates                                                                                                                                                                                 | Eneli Reimets        |
 | 30.06.2025 | 2.16    | Update the method of adding X-Road apt repository                                                                                                                                             | Mikk-Erik Bachmann   |
 | 10.09.2026 | 2.17    | Document hardware token configuration via the `xroad.signer.modules` database property                                                                                                       | Ričardas Bučiūnas    |
+| 07.12.2026 | 2.18    | Document TCP 4000 for the HTTPS-only administration REST API in section [2.2 Reference Data](#22-reference-data)                                                                             | Ričardas Bučiūnas    |
 
 ## Table of Contents
 
@@ -117,6 +118,7 @@ The software can be installed both on physical and virtualized hardware (of the 
 | 1.3 | TCP 80, 443                                                           | Global configuration distribution.<br>Ports for inbound connections (from the external network to the Configuration Proxy).                                                                                                                                                                |
 | 1.4 | TCP 80, 443                                                           | Global configuration download.<br>Ports for outbound connections (from the Configuration Proxy to the external network).                                                                                                                                                                   |
 | 1.5 |                                                                       | Configuration proxy’s public IP address, NAT address.                                                                                                                                                                                                                                      |
+| 1.6 | TCP 4000                                                              | HTTPS administration REST API, API key authentication.<br>Port for inbound connections (from the internal network to the Configuration Proxy only). **Must not be accessible from the internet!**                                                                                          |
 
 
 ### 2.3 Requirements for the Configuration Proxy
@@ -133,6 +135,7 @@ Requirements to software and settings:
 
 * an installed and configured supported version of Ubuntu x86-64 operating system;
 * if the Configuration Proxy is separated from other networks by a firewall and/or NAT, the necessary connections to and from the Security Server must be allowed (reference data: 1.3; 1.4). The enabling of auxiliary services which are necessary for the functioning and management of the operating system (such as DNS, NTP, and SSH) is outside the scope of this guide;
+* if the Configuration Proxy is separated from other networks by a firewall, administration REST API connections from the internal network must be allowed (reference data: 1.6);
 * if the Configuration Proxy has a private IP address, a corresponding NAT record must be created in the firewall (reference data: 1.5).
 
 

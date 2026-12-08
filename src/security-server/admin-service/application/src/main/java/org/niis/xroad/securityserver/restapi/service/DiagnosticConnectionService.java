@@ -29,7 +29,6 @@ import ee.ria.xroad.common.identifier.ClientId;
 import ee.ria.xroad.common.identifier.SecurityServerId;
 import ee.ria.xroad.common.identifier.ServiceId;
 import ee.ria.xroad.common.message.ProtocolVersion;
-import ee.ria.xroad.common.message.RestMessage;
 import ee.ria.xroad.common.message.Soap;
 import ee.ria.xroad.common.message.SoapBuilder;
 import ee.ria.xroad.common.message.SoapFault;
@@ -45,6 +44,7 @@ import jakarta.xml.soap.SOAPException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
+import org.apache.http.Header;
 import org.apache.http.client.config.RequestConfig;
 import org.apache.http.client.methods.CloseableHttpResponse;
 import org.apache.http.client.methods.HttpGet;
@@ -70,9 +70,6 @@ import org.niis.xroad.signer.protocol.dto.KeyUsageInfo;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import tools.jackson.databind.JsonNode;
-import tools.jackson.databind.ObjectMapper;
-import tools.jackson.databind.json.JsonMapper;
 
 import javax.net.ssl.KeyManager;
 import javax.net.ssl.SSLContext;
@@ -82,6 +79,7 @@ import javax.net.ssl.X509TrustManager;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.net.URI;
+import java.net.URISyntaxException;
 import java.security.KeyManagementException;
 import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
@@ -95,6 +93,7 @@ import java.util.stream.Stream;
 import static ee.ria.xroad.common.util.AbstractHttpSender.CHUNKED_LENGTH;
 import static ee.ria.xroad.common.util.MimeTypes.TEXT_XML_UTF8;
 import static ee.ria.xroad.common.util.MimeUtils.HEADER_CLIENT_ID;
+import static ee.ria.xroad.common.util.MimeUtils.HEADER_ERROR;
 import static ee.ria.xroad.common.util.MimeUtils.HEADER_SECURITY_SERVER;
 import static ee.ria.xroad.common.util.MimeUtils.getBaseContentType;
 import static org.niis.xroad.common.core.exception.ErrorCode.INTERNAL_ERROR;
@@ -107,7 +106,6 @@ import static org.niis.xroad.securityserver.restapi.service.PossibleActionsRuleE
 @PreAuthorize("isAuthenticated()")
 @RequiredArgsConstructor
 public class DiagnosticConnectionService {
-    private static final Integer HTTP_200 = 200;
     private static final String INTERNAL_CONF = "internalconf";
 
     private final GlobalConfProvider globalConfProvider;
@@ -225,42 +223,48 @@ public class DiagnosticConnectionService {
             throw new IllegalStateException("Unsupported protocol type: " + protocolType);
         }
 
-        try (CloseableHttpClient proxyHttpClient = createProxyHttpClient()) {
-            switch (protocolType) {
-                case REST -> {
-                    HttpGet request = getRestHttpGet(clientId, targetClientId, securityServerId);
-
-                    try (CloseableHttpResponse response = proxyHttpClient.execute(request)) {
-                        if (response.getStatusLine().getStatusCode() != HTTP_200) {
-                            ObjectMapper mapper = JsonMapper.builder().build();
-                            String body = EntityUtils.toString(response.getEntity());
-                            JsonNode json = mapper.readTree(body);
-
-                            String errorCode = json.has("type") ? json.get("type").asString() : "Error";
-                            String details = json.has("message") ? json.get("message").asString() : body;
-
-                            return ConnectionStatus.error(errorCode, List.of(details));
-                        }
-                    }
-
-                }
-                case SOAP -> {
-                    try (HttpSender sender = createSender(proxyHttpClient)) {
-                        SoapMessageImpl soapMessage = buildListMethodsSoapMessage(
-                                clientId, targetClientId, securityServerId);
-
-                        send(sender, new URI(adminServiceProperties.getProxyServerUrl()), soapMessage);
-                    }
-                }
-                default -> throw new IllegalStateException("should not get here");
-            }
-
+        try {
+            return ServiceProtocolType.REST.equals(protocolType)
+                    ? getRestStatus(clientId, targetClientId, securityServerId)
+                    : getSoapStatus(clientId, targetClientId, securityServerId);
         } catch (Exception e) {
             XrdRuntimeException result = XrdRuntimeException.systemException(e);
             return ConnectionStatus.error(result.getErrorCode(), List.of(result.getDetails()));
         }
+    }
 
-        return ConnectionStatus.ok();
+    private ConnectionStatus getRestStatus(ClientId clientId, ClientId targetClientId, SecurityServerId securityServerId)
+            throws IOException {
+        HttpGet request = getRestHttpGet(clientId, targetClientId, securityServerId);
+
+        try (CloseableHttpClient proxyHttpClient = createProxyHttpClient();
+             CloseableHttpResponse response = proxyHttpClient.execute(request)) {
+            Header xRoadError = response.getFirstHeader(HEADER_ERROR);
+            return DiagnosticRestReplyMapper.toConnectionStatus(response.getStatusLine().getStatusCode(),
+                    xRoadError == null ? null : xRoadError.getValue(), () -> readBody(response));
+        }
+    }
+
+    private ConnectionStatus getSoapStatus(ClientId clientId, ClientId targetClientId, SecurityServerId securityServerId)
+            throws IOException, URISyntaxException {
+        try (CloseableHttpClient proxyHttpClient = createProxyHttpClient();
+             HttpSender sender = createSender(proxyHttpClient)) {
+            SoapMessageImpl soapMessage = buildListMethodsSoapMessage(clientId, targetClientId, securityServerId);
+
+            send(sender, new URI(adminServiceProperties.getProxyServerUrl()), soapMessage);
+            return ConnectionStatus.ok();
+        }
+    }
+
+    private static String readBody(CloseableHttpResponse response) {
+        if (response.getEntity() == null) {
+            return "";
+        }
+        try {
+            return EntityUtils.toString(response.getEntity());
+        } catch (IOException | RuntimeException _) {
+            return "";
+        }
     }
 
     private CloseableHttpClient createProxyHttpClient() {
@@ -319,6 +323,7 @@ public class DiagnosticConnectionService {
                 .setSSLSocketFactory(sslSocketFactory)
                 .setDefaultRequestConfig(requestConfig)
                 .disableAutomaticRetries()
+                .disableRedirectHandling()
                 .build();
     }
 
@@ -344,24 +349,12 @@ public class DiagnosticConnectionService {
     }
 
     private HttpGet getRestHttpGet(ClientId clientId, ClientId targetClientId, SecurityServerId securityServerId) {
-        HttpGet request = new HttpGet(URI.create(adminServiceProperties.getProxyServerUrl() + getRestPath(targetClientId)));
+        HttpGet request = new HttpGet(URI.create(adminServiceProperties.getProxyServerUrl()
+                + DiagnosticRestRequestEncoder.listMethodsPath(targetClientId)));
         request.setProtocolVersion(org.apache.http.HttpVersion.HTTP_1_1);
         request.addHeader("accept", "application/json");
-        request.addHeader(HEADER_SECURITY_SERVER, String.format("%s/%s/%s/%s",
-                securityServerId.getXRoadInstance(),
-                securityServerId.getMemberClass(),
-                securityServerId.getMemberCode(),
-                securityServerId.getServerCode()));
-        request.addHeader(HEADER_CLIENT_ID, clientId.getSubsystemCode() != null
-                ? String.format("%s/%s/%s/%s",
-                clientId.getXRoadInstance(),
-                clientId.getMemberClass(),
-                clientId.getMemberCode(),
-                clientId.getSubsystemCode())
-                : String.format("%s/%s/%s",
-                clientId.getXRoadInstance(),
-                clientId.getMemberClass(),
-                clientId.getMemberCode()));
+        request.addHeader(HEADER_SECURITY_SERVER, DiagnosticRestRequestEncoder.encodeId(securityServerId));
+        request.addHeader(HEADER_CLIENT_ID, DiagnosticRestRequestEncoder.encodeId(clientId));
         return request;
     }
 
@@ -388,15 +381,6 @@ public class DiagnosticConnectionService {
         } catch (IllegalAccessException | SOAPException | JAXBException | IOException e) {
             throw XrdRuntimeException.systemException(e);
         }
-    }
-
-    private static String getRestPath(ClientId clientId) {
-        return String.format("/r%d/%s/%s/%s/%s/listMethods",
-                RestMessage.PROTOCOL_VERSION,
-                clientId.getXRoadInstance(),
-                clientId.getMemberClass(),
-                clientId.getMemberCode(),
-                clientId.getSubsystemCode());
     }
 
     private CertValidation validateAuthCert() {

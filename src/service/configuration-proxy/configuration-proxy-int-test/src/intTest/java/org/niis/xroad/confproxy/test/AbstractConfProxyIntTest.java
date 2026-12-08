@@ -52,7 +52,7 @@ import static org.niis.xroad.confproxy.test.container.ConfProxyIntTestContainerS
 @ExtendWith(ApiStackExtension.class)
 abstract class AbstractConfProxyIntTest {
 
-    private static final int HTTP_OK = 200;
+    protected static final int HTTP_OK = 200;
     protected static final Pattern API_KEY_PATTERN = Pattern.compile("API key:\\s+(\\S+)");
     protected static final Pattern API_KEY_ID_PATTERN = Pattern.compile("ID:\\s+(\\d+)");
 

@@ -71,6 +71,7 @@ public class AuxStackSetup extends BaseComposeSetup {
     protected ComposeContainer initEnv() {
         var compose = new ComposeContainer(composeProjectName(), new File(coreProperties.resourceDir() + COMPOSE_AUX_FILE))
                 .withExposedService(CS, Port.UI, forListeningPort())
+                .withExposedService(CS, Port.ISSUER_PROVISIONING, forListeningPort())
                 .withExposedService(TESTCA, Port.TESTCA, forListeningPort())
                 .withEnv("PROXY_UI_0", "ss0-ui")
                 .withEnv("PROXY_0", "xrd-ss0")
@@ -131,6 +132,7 @@ public class AuxStackSetup extends BaseComposeSetup {
         public static final int UI = 4000;
         public static final int ISREST = 8080;
         public static final int TESTCA = 8888;
+        public static final int ISSUER_PROVISIONING = 5460;
 
         private Port() {
         }

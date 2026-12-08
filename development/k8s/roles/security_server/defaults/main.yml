@@ -40,6 +40,11 @@ proxy_timestamp_immediately: false
 # members/services without waiting out the full default interval.
 common_global_conf_refresh_rate: ""
 
+# How long a Security Server keeps serverconf values cached, in seconds
+# (xroad.common-server-conf.cache-period, chart/image default 60). Empty by default; e2e shortens it
+# so a serverconf change made through the admin API reaches the proxy without waiting out the default.
+server_conf_cache_period: ""
+
 # xroad.proxy.batch-signing-enabled, off by default. e2e turns it on for parity with the compose
 # lane's e2e fixture; message flow scenarios are indifferent to which signing mode produced the
 # signature.
@@ -59,6 +64,12 @@ messagelog_archiver_clean_keep_records_for: ""
 # "disabled") where a test owns the triggering.
 messagelog_archive_cron: ""
 messagelog_clean_cron: ""
+
+# ds-control-plane's EDC_IAM_CREDENTIAL_REVOCATION_CACHE_VALIDITY (ms) — EDC's own process env, not
+# an XRoadConfig DSL key. Empty by default (EDC's own default stands); e2e shortens it so a
+# credential revocation takes effect inside the test's poll window, matching Compose's
+# compose.e2e.ds.yaml override on the same variable.
+ds_control_plane_revocation_cache_validity: ""
 
 # Messagelog DB + archive encryption, mirroring compose's msglog_encryption_config/
 # application.yaml mount and the LXD role's msglog-encryption.yml — the raw
