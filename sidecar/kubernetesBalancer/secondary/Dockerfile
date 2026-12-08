@@ -1,5 +1,5 @@
 ARG VERSION
-ARG TAG=niis/xroad-security-server-sidecar
+ARG TAG=niis/xroad-connector-sidecar
 FROM $TAG:$VERSION
 
 # Configure package mirror for APT

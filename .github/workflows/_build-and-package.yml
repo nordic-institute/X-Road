@@ -359,11 +359,11 @@ jobs:
         working-directory: ./scripts/images
         run: |
           images=(
-            "${IMAGE_REGISTRY}/base-images/ss-baseline-runtime:${SERVICE_IMAGE_TAG}"
-            "${IMAGE_REGISTRY}/base-images/ss-baseline-auxiliary-service-runtime:${SERVICE_IMAGE_TAG}"
-            "${IMAGE_REGISTRY}/base-images/ss-baseline-message-log-archiver-runtime:${SERVICE_IMAGE_TAG}"
+            "${IMAGE_REGISTRY}/base-images/connector-baseline-runtime:${SERVICE_IMAGE_TAG}"
+            "${IMAGE_REGISTRY}/base-images/connector-baseline-auxiliary-service-runtime:${SERVICE_IMAGE_TAG}"
+            "${IMAGE_REGISTRY}/base-images/connector-baseline-message-log-archiver-runtime:${SERVICE_IMAGE_TAG}"
             "${IMAGE_REGISTRY}/ss-signer-with-hsm:${SERVICE_IMAGE_TAG}"
-            "${IMAGE_REGISTRY}/central-server-dev:${SERVICE_IMAGE_TAG}"
+            "${IMAGE_REGISTRY}/registry-dev:${SERVICE_IMAGE_TAG}"
             "${IMAGE_REGISTRY}/testca-dev:${SERVICE_IMAGE_TAG}"
           )
           for image in "${images[@]}"; do

@@ -30,7 +30,7 @@ services:
   # and the readiness path verified against compose.aux.yaml's `testca`
   # service. Private dev-infra image, built by
   # core/scripts/images/build-dev-infra.sh (same GHCR path/pull-secret
-  # mechanism as the central-server-dev image).
+  # mechanism as the registry-dev image).
   testca:
     imageName: testca-dev
     resources:

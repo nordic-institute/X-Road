@@ -1,7 +1,7 @@
 # central-server Helm chart
 
 > **NOT production-ready.** This chart deploys the single all-in-one
-> `central-server-dev` image — the same image docker-compose uses for
+> `registry-dev` image — the same image docker-compose uses for
 > local/e2e development — as one Kubernetes Deployment. It does not deploy a
 > decomposed Central Server (separate admin-service, management-service,
 > registration-service workloads). Every rendered resource carries the label
@@ -23,7 +23,7 @@ templates rewrite.
 
 ## 2. What the dev image is
 
-`central-server-dev` (built by `core/scripts/images/build-central-server.sh`)
+`registry-dev` (built by `core/scripts/images/build-central-server.sh`)
 packages the real `xroad-centralserver` Debian install plus an embedded
 PostgreSQL cluster and a co-located Issuer Service, all managed by
 `supervisord` under a single root-running container — see
@@ -61,7 +61,7 @@ Image ref is `{{ .Values.global.image.registry }}/{{ .Values.services.central-se
 same composition rule as the Security Server chart. Default registry points
 at the GHCR path the CI build uses (`ghcr.io/nordic-institute/x-road`).
 
-The `central-server-dev` GHCR package is **private** — anonymous pulls are
+The `registry-dev` GHCR package is **private** — anonymous pulls are
 denied. Set `imagePullSecrets` to the name of a `kubernetes.io/dockerconfigjson`
 Secret holding a token with `packages:read` scope:
 

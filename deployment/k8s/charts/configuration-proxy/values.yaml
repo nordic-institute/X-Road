@@ -5,7 +5,7 @@ global:
     pullPolicy: IfNotPresent
 
 init:
-  imageName: ss-db-init
+  imageName: connector-db-init
   securityContext:
     runAsUser: 1001
   confproxy:
@@ -40,7 +40,7 @@ writablePaths:
 
 services:
   signer:
-    imageName: ss-signer
+    imageName: connector-signer
     replicas: 1
     resources:
       requests:
@@ -86,7 +86,7 @@ services:
         key: "pin"
 
   configuration-proxy:
-    imageName: configuration-proxy
+    imageName: registry-proxy
     replicas: 1
     strategy:
       type: Recreate

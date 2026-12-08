@@ -67,7 +67,7 @@ build_all=true
 
 dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" >&/dev/null && pwd)"
 version="${1:-8.0.0}"
-tag="${2:-xroad-security-server-sidecar}"
+tag="${2:-xroad-connector-sidecar}"
 repo="${3-}"
 dist="${4-}"
 repo_key="${5-}"

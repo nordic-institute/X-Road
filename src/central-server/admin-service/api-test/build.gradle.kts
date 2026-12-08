@@ -13,7 +13,7 @@ dependencies {
 
 intTestComposeEnv {
     images(
-        "CS_IMG" to "central-server-dev",
+        "CS_IMG" to "registry-dev",
         "CA_IMG" to "testca-dev"
     )
 }

@@ -167,7 +167,7 @@ Then we can consume the Secrets as environment variables by modifying the deploy
 [...]
 containers:
   - name: security-server-sidecar
-    image: niis/xroad-security-server-sidecar:<image tag>
+    image: niis/xroad-connector-sidecar:<image tag>
     imagePullPolicy: "Always"
     envFrom:
     - secretRef:
@@ -181,7 +181,7 @@ Alternatively, if we don't want to include all the environment variables in a si
 [...]
 containers:
   - name: security-server-sidecar
-    image: niis/xroad-security-server-sidecar:<image tag>
+    image: niis/xroad-connector-sidecar:<image tag>
     imagePullPolicy: "Always"
     env:
     - name: XROAD_SIGNER_AUTOLOGIN_ENABLED
@@ -466,7 +466,7 @@ To specify a CPU request for a container, include the `resources:requests` field
 [...]
 containers:
   - name: security-server-sidecar
-    image: niis/xroad-security-server-sidecar:<image tag>
+    image: niis/xroad-connector-sidecar:<image tag>
     imagePullPolicy: "Always"
     resources:
       limits:

@@ -11,7 +11,7 @@
 # Usage: ./test-secret-store-init.sh [image]
 #   image defaults to ${IMAGE_REGISTRY:-localhost:5555}/openbao-dev:${IMAGE_TAG:-latest}
 #   CS_IMAGE (Central Server image with xroad-center installed) defaults to
-#   ${IMAGE_REGISTRY:-localhost:5555}/central-server-dev:${IMAGE_TAG:-latest}
+#   ${IMAGE_REGISTRY:-localhost:5555}/registry-dev:${IMAGE_TAG:-latest}
 
 set -uo pipefail
 
@@ -39,7 +39,7 @@ WORK_DIR="$(mktemp -d)"
 SCRIPTS_DIR="${WORK_DIR}/scripts"
 BASE_ONLY_CONTAINER="${NODE1_CONTAINER}-base-only"
 ENV_PARSE_CONTAINER="${NODE1_CONTAINER}-env-parse"
-CS_IMAGE="${CS_IMAGE:-${IMAGE_REGISTRY:-localhost:5555}/central-server-dev:${IMAGE_TAG:-latest}}"
+CS_IMAGE="${CS_IMAGE:-${IMAGE_REGISTRY:-localhost:5555}/registry-dev:${IMAGE_TAG:-latest}}"
 CS_PKG_CONTAINER="${NODE1_CONTAINER}-cs-pkg"
 HL_DB1_CONTAINER="${NODE1_CONTAINER}-hl-db1"
 HL_DB2_CONTAINER="${NODE1_CONTAINER}-hl-db2"
