@@ -32,7 +32,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.niis.xroad.edc.identityhub.provisioning.proto.CredentialState;
 import org.niis.xroad.edc.identityhub.provisioning.proto.MembershipCredentialStatus;
 import org.niis.xroad.securityserver.restapi.config.IdentityHubProvisioningRpcClient;
 import org.niis.xroad.securityserver.restapi.service.IdentityHubProvisioningClient.CreateParticipantContextRequest;
@@ -52,7 +51,6 @@ class GrpcIdentityHubProvisioningClientTest {
     private static final String CRED_SERVICE_URL = "https://cred.example/v1";
     private static final String KEY_ID = DID + "#key-1";
     private static final String KEY_ALIAS = CTX_ID + "-key";
-    private static final String HOLDER_PID = "holder-pid-0";
     private static final String CRED_DEF_ID = "xroad-membership-credential-definition";
     private static final String FORMAT = "VC1_0_JWT";
 
@@ -91,26 +89,6 @@ class GrpcIdentityHubProvisioningClientTest {
     }
 
     @Test
-    void getCredentialRequestStateDelegatesToRpcClientAndReturnsStatus() {
-        when(rpcClient.getCredentialRequestState(HOLDER_PID)).thenReturn("REQUESTED");
-
-        var result = client.getCredentialRequestState(HOLDER_PID);
-
-        assertThat(result).isEqualTo("REQUESTED");
-        verify(rpcClient).getCredentialRequestState(HOLDER_PID);
-    }
-
-    @Test
-    void getCredentialStateDelegatesToRpcClientAndReturnsState() {
-        when(rpcClient.getCredentialState(HOLDER_PID)).thenReturn(CredentialState.EXPIRED);
-
-        var result = client.getCredentialState(HOLDER_PID);
-
-        assertThat(result).isEqualTo(CredentialState.EXPIRED);
-        verify(rpcClient).getCredentialState(HOLDER_PID);
-    }
-
-    @Test
     void getMembershipCredentialStatusDelegatesToRpcClientAndReturnsStatus() {
         when(rpcClient.getMembershipCredentialStatus(CTX_ID, MEMBER_ID, CRED_DEF_ID, FORMAT))
                 .thenReturn(MembershipCredentialStatus.MEMBERSHIP_CREDENTIAL_STATUS_EXPIRED);
@@ -119,15 +97,6 @@ class GrpcIdentityHubProvisioningClientTest {
 
         assertThat(result).isEqualTo(MembershipCredentialStatus.MEMBERSHIP_CREDENTIAL_STATUS_EXPIRED);
         verify(rpcClient).getMembershipCredentialStatus(CTX_ID, MEMBER_ID, CRED_DEF_ID, FORMAT);
-    }
-
-    @Test
-    void getCredentialRequestStateReturnsNullWhenRpcClientReturnsNull() {
-        when(rpcClient.getCredentialRequestState(HOLDER_PID)).thenReturn(null);
-
-        var result = client.getCredentialRequestState(HOLDER_PID);
-
-        assertThat(result).isNull();
     }
 
     @Test

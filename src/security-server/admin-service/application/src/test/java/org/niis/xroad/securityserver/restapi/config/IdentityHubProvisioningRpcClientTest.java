@@ -41,15 +41,10 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.niis.xroad.common.rpc.client.RpcChannelFactory;
 import org.niis.xroad.edc.identityhub.provisioning.proto.CreateParticipantContextReq;
 import org.niis.xroad.edc.identityhub.provisioning.proto.CreateParticipantContextResp;
-import org.niis.xroad.edc.identityhub.provisioning.proto.CredentialState;
 import org.niis.xroad.edc.identityhub.provisioning.proto.DeleteParticipantContextReq;
 import org.niis.xroad.edc.identityhub.provisioning.proto.DeleteParticipantContextResp;
 import org.niis.xroad.edc.identityhub.provisioning.proto.EnsureMembershipCredentialReq;
 import org.niis.xroad.edc.identityhub.provisioning.proto.EnsureMembershipCredentialResp;
-import org.niis.xroad.edc.identityhub.provisioning.proto.GetCredentialRequestStateReq;
-import org.niis.xroad.edc.identityhub.provisioning.proto.GetCredentialRequestStateResp;
-import org.niis.xroad.edc.identityhub.provisioning.proto.GetCredentialStateReq;
-import org.niis.xroad.edc.identityhub.provisioning.proto.GetCredentialStateResp;
 import org.niis.xroad.edc.identityhub.provisioning.proto.GetMembershipCredentialStatusReq;
 import org.niis.xroad.edc.identityhub.provisioning.proto.GetMembershipCredentialStatusResp;
 import org.niis.xroad.edc.identityhub.provisioning.proto.GetParticipantContextDidReq;
@@ -82,15 +77,11 @@ class IdentityHubProvisioningRpcClientTest {
     private ManagedChannel channel;
     private IdentityHubProvisioningRpcClient client;
 
-    private GetCredentialRequestStateResp configuredStateResp;
-    private GetCredentialStateResp configuredCredentialStateResp;
     private GetMembershipCredentialStatusResp configuredMembershipStatusResp;
     private EnsureMembershipCredentialResp configuredEnsureResp;
     private GetParticipantContextDidResp configuredDidResp;
     private final AtomicReference<CreateParticipantContextReq> capturedCreateReq = new AtomicReference<>();
     private final AtomicReference<DeleteParticipantContextReq> capturedDeleteReq = new AtomicReference<>();
-    private final AtomicReference<GetCredentialRequestStateReq> capturedRequestStateReq = new AtomicReference<>();
-    private final AtomicReference<GetCredentialStateReq> capturedCredentialStateReq = new AtomicReference<>();
     private final AtomicReference<GetMembershipCredentialStatusReq> capturedMembershipStatusReq = new AtomicReference<>();
     private final AtomicReference<EnsureMembershipCredentialReq> capturedEnsureReq = new AtomicReference<>();
 
@@ -110,22 +101,6 @@ class IdentityHubProvisioningRpcClientTest {
                                                  StreamObserver<DeleteParticipantContextResp> responseObserver) {
                 capturedDeleteReq.set(request);
                 responseObserver.onNext(DeleteParticipantContextResp.newBuilder().build());
-                responseObserver.onCompleted();
-            }
-
-            @Override
-            public void getCredentialRequestState(GetCredentialRequestStateReq request,
-                                                  StreamObserver<GetCredentialRequestStateResp> responseObserver) {
-                capturedRequestStateReq.set(request);
-                responseObserver.onNext(configuredStateResp);
-                responseObserver.onCompleted();
-            }
-
-            @Override
-            public void getCredentialState(GetCredentialStateReq request,
-                                           StreamObserver<GetCredentialStateResp> responseObserver) {
-                capturedCredentialStateReq.set(request);
-                responseObserver.onNext(configuredCredentialStateResp);
                 responseObserver.onCompleted();
             }
 
@@ -170,40 +145,6 @@ class IdentityHubProvisioningRpcClientTest {
         if (server != null) {
             server.shutdownNow();
         }
-    }
-
-    @Test
-    void getCredentialRequestStateReturnsStatusWhenFound() {
-        configuredStateResp = GetCredentialRequestStateResp.newBuilder()
-                .setFound(true)
-                .setStatus("ISSUED")
-                .build();
-
-        var result = client.getCredentialRequestState("holder-pid");
-
-        assertThat(result).isEqualTo("ISSUED");
-        assertThat(capturedRequestStateReq.get().getHolderPid()).isEqualTo("holder-pid");
-    }
-
-    @Test
-    void getCredentialRequestStateReturnsNullWhenNotFound() {
-        configuredStateResp = GetCredentialRequestStateResp.newBuilder()
-                .setFound(false)
-                .build();
-
-        var result = client.getCredentialRequestState("holder-pid");
-
-        assertThat(result).isNull();
-    }
-
-    @Test
-    void getCredentialStateReturnsTheStateTheHubSent() {
-        configuredCredentialStateResp = GetCredentialStateResp.newBuilder().setState(CredentialState.EXPIRED).build();
-
-        var result = client.getCredentialState("holder-pid");
-
-        assertThat(result).isEqualTo(CredentialState.EXPIRED);
-        assertThat(capturedCredentialStateReq.get().getHolderPid()).isEqualTo("holder-pid");
     }
 
     @Test

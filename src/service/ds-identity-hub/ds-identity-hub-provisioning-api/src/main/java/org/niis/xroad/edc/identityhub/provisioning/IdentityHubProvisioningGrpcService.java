@@ -31,13 +31,11 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.eclipse.edc.iam.did.spi.document.Service;
 import org.eclipse.edc.iam.did.spi.resolution.DidResolverRegistry;
-import org.eclipse.edc.identityhub.spi.credential.request.model.HolderRequestState;
 import org.eclipse.edc.identityhub.spi.credential.request.model.RequestedCredential;
 import org.eclipse.edc.identityhub.spi.participantcontext.IdentityHubParticipantContextService;
 import org.eclipse.edc.identityhub.spi.participantcontext.model.KeyDescriptor;
 import org.eclipse.edc.identityhub.spi.participantcontext.model.ParticipantManifest;
 import org.eclipse.edc.identityhub.spi.verifiablecredentials.CredentialRequestManager;
-import org.eclipse.edc.identityhub.spi.verifiablecredentials.model.VcStatus;
 import org.eclipse.edc.spi.monitor.Monitor;
 import org.eclipse.edc.spi.result.ServiceFailure;
 import org.niis.xroad.common.rpc.server.RpcResponseHandler;
@@ -45,15 +43,10 @@ import org.niis.xroad.ds.identity.DspConventions;
 import org.niis.xroad.ds.identityhub.memberid.ParticipantMemberIdConfig;
 import org.niis.xroad.edc.identityhub.provisioning.proto.CreateParticipantContextReq;
 import org.niis.xroad.edc.identityhub.provisioning.proto.CreateParticipantContextResp;
-import org.niis.xroad.edc.identityhub.provisioning.proto.CredentialState;
 import org.niis.xroad.edc.identityhub.provisioning.proto.DeleteParticipantContextReq;
 import org.niis.xroad.edc.identityhub.provisioning.proto.DeleteParticipantContextResp;
 import org.niis.xroad.edc.identityhub.provisioning.proto.EnsureMembershipCredentialReq;
 import org.niis.xroad.edc.identityhub.provisioning.proto.EnsureMembershipCredentialResp;
-import org.niis.xroad.edc.identityhub.provisioning.proto.GetCredentialRequestStateReq;
-import org.niis.xroad.edc.identityhub.provisioning.proto.GetCredentialRequestStateResp;
-import org.niis.xroad.edc.identityhub.provisioning.proto.GetCredentialStateReq;
-import org.niis.xroad.edc.identityhub.provisioning.proto.GetCredentialStateResp;
 import org.niis.xroad.edc.identityhub.provisioning.proto.GetMembershipCredentialStatusReq;
 import org.niis.xroad.edc.identityhub.provisioning.proto.GetMembershipCredentialStatusResp;
 import org.niis.xroad.edc.identityhub.provisioning.proto.GetParticipantContextDidReq;
@@ -99,7 +92,6 @@ class IdentityHubProvisioningGrpcService extends IdentityHubProvisioningServiceG
     private final IdentityHubParticipantContextService participantContextService;
     private final ParticipantMemberIdConfig memberIdConfig;
     private final CredentialRequestManager credentialRequestManager;
-    private final CredentialStateLookup credentialStateLookup;
     private final MembershipCredentialStatusLookup membershipCredentialStatusLookup;
     private final MembershipCredentialBackoff membershipCredentialBackoff;
     private final HolderDataLeftovers holderDataLeftovers;
@@ -125,17 +117,6 @@ class IdentityHubProvisioningGrpcService extends IdentityHubProvisioningServiceG
     public void deleteParticipantContext(DeleteParticipantContextReq request,
                                          StreamObserver<DeleteParticipantContextResp> responseObserver) {
         responseHandler.handleRequest(responseObserver, () -> deleteParticipantContextInternal(request));
-    }
-
-    @Override
-    public void getCredentialRequestState(GetCredentialRequestStateReq request,
-                                          StreamObserver<GetCredentialRequestStateResp> responseObserver) {
-        responseHandler.handleRequest(responseObserver, () -> getCredentialRequestStateInternal(request));
-    }
-
-    @Override
-    public void getCredentialState(GetCredentialStateReq request, StreamObserver<GetCredentialStateResp> responseObserver) {
-        responseHandler.handleRequest(responseObserver, () -> getCredentialStateInternal(request));
     }
 
     @Override
@@ -398,41 +379,6 @@ class IdentityHubProvisioningGrpcService extends IdentityHubProvisioningServiceG
         return resolved.succeeded() && resolved.getContent().getService().stream()
                 .anyMatch(service -> service.getType().equalsIgnoreCase(
                         CredentialRequestManager.ISSUER_SERVICE_ENDPOINT_TYPE));
-    }
-
-    private GetCredentialRequestStateResp getCredentialRequestStateInternal(GetCredentialRequestStateReq request) {
-        var holderRequest = credentialRequestManager.findById(request.getHolderPid());
-        if (holderRequest == null) {
-            return GetCredentialRequestStateResp.newBuilder().setFound(false).build();
-        }
-        return GetCredentialRequestStateResp.newBuilder()
-                .setFound(true)
-                .setStatus(holderRequest.stateAsString())
-                .build();
-    }
-
-    private GetCredentialStateResp getCredentialStateInternal(GetCredentialStateReq request) {
-        var state = Optional.ofNullable(credentialRequestManager.findById(request.getHolderPid()))
-                .filter(holderRequest -> holderRequest.stateAsEnum() == HolderRequestState.ISSUED)
-                .flatMap(credentialStateLookup::currentCredentialState)
-                .map(IdentityHubProvisioningGrpcService::toCredentialState)
-                .orElse(CredentialState.CREDENTIAL_STATE_UNSPECIFIED);
-        return GetCredentialStateResp.newBuilder().setState(state).build();
-    }
-
-    private static CredentialState toCredentialState(VcStatus status) {
-        return switch (status) {
-            case INITIAL -> CredentialState.INITIAL;
-            case REQUESTING -> CredentialState.REQUESTING;
-            case REQUESTED -> CredentialState.REQUESTED;
-            case ISSUING -> CredentialState.ISSUING;
-            case ISSUED -> CredentialState.ISSUED;
-            case REVOKED -> CredentialState.REVOKED;
-            case SUSPENDED -> CredentialState.SUSPENDED;
-            case EXPIRED -> CredentialState.EXPIRED;
-            case NOT_YET_VALID -> CredentialState.NOT_YET_VALID;
-            case ERROR -> CredentialState.ERROR;
-        };
     }
 
     private GetParticipantContextDidResp getParticipantContextDidInternal(GetParticipantContextDidReq request) {

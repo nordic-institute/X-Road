@@ -31,14 +31,12 @@ import org.eclipse.edc.iam.verifiablecredentials.spi.model.CredentialFormat;
 import org.eclipse.edc.iam.verifiablecredentials.spi.model.CredentialSubject;
 import org.eclipse.edc.iam.verifiablecredentials.spi.model.VerifiableCredential;
 import org.eclipse.edc.iam.verifiablecredentials.spi.model.VerifiableCredentialContainer;
-import org.eclipse.edc.identityhub.spi.credential.request.model.HolderCredentialRequest;
 import org.eclipse.edc.identityhub.spi.verifiablecredentials.model.CredentialProfile;
 import org.eclipse.edc.identityhub.spi.verifiablecredentials.model.CredentialUsage;
 import org.eclipse.edc.identityhub.spi.verifiablecredentials.model.VcStatus;
 import org.eclipse.edc.identityhub.spi.verifiablecredentials.model.VerifiableCredentialResource;
 import org.eclipse.edc.identityhub.spi.verifiablecredentials.store.CredentialStore;
 import org.eclipse.edc.spi.EdcException;
-import org.eclipse.edc.spi.monitor.Monitor;
 import org.eclipse.edc.spi.persistence.EdcPersistenceException;
 import org.eclipse.edc.spi.query.Criterion;
 import org.eclipse.edc.spi.query.QuerySpec;
@@ -51,17 +49,13 @@ import java.util.Optional;
 import java.util.stream.Stream;
 
 /**
- * Reports the state of stored credentials: the credential a holder credential request produced, and the credential
- * a participant context holds for a member. Both lookups ignore credentials replaced by a newer one.
+ * Reports the state of the credential that a participant context holds for a member. A credential replaced by a
+ * newer one is ignored.
  *
- * <p>No id links a request to its credential. The credential of a request is matched on the keys the identity hub
- * itself uses to match a re-issued credential to the one it replaces: participant context, issuer, credential
- * object id (the requested credential definition id) and format. That query uses the same keys as EDC
- * {@code CredentialWriterImpl#expireSupersededCredentials}, so a developer who upgrades EDC finds this code by that
- * name.
- *
- * <p>The credential held for a member is matched on the same keys without the issuer, and on the member that its
- * subject claims name.
+ * <p>The credential is matched on participant context, credential object id (the credential definition id) and
+ * format, and on the member that its subject claims name. A credential of any issuer counts. The query uses the keys
+ * of EDC {@code CredentialWriterImpl#expireSupersededCredentials} without the issuer, so a developer who upgrades EDC
+ * finds this code by that name.
  */
 @RequiredArgsConstructor
 class CredentialStateLookup {
@@ -69,33 +63,6 @@ class CredentialStateLookup {
     private static final String PARTICIPANT_CONTEXT_ID_PROPERTY = "participantContextId";
     private static final List<String> MEMBER_ID_CLAIMS = List.of("xroadInstance", "memberClass", "memberCode");
     private final CredentialStore credentialStore;
-    private final Monitor monitor;
-
-    /**
-     * Returns the state of the newest credential that is not superseded and matches the request, or empty when
-     * there is none or the store cannot be read. An ISSUED or REQUESTED credential past its expiry date is
-     * reported as EXPIRED, and one whose issuance date is still in the future as NOT_YET_VALID.
-     *
-     * <p>The holder requests this reads ask for exactly one credential, so the first entry of the ids-and-formats
-     * list is used.
-     */
-    Optional<VcStatus> currentCredentialState(HolderCredentialRequest request) {
-        var requestedCredentials = request.getIdsAndFormats();
-        if (requestedCredentials == null || requestedCredentials.isEmpty()) {
-            return Optional.empty();
-        }
-        var requested = requestedCredentials.getFirst();
-        if (requested.format() == null) {
-            return Optional.empty();
-        }
-        try {
-            return findCurrent(request, requested.id(), requested.format()).map(CredentialStateLookup::effectiveState);
-        } catch (EdcException e) {
-            monitor.warning("Credential state lookup failed for participant context '%s': %s"
-                    .formatted(request.getParticipantContextId(), e.getMessage()));
-            return Optional.empty();
-        }
-    }
 
     private static VcStatus effectiveState(VerifiableCredentialResource credential) {
         var state = credential.getStateAsEnum();
@@ -115,27 +82,6 @@ class CredentialStateLookup {
                 .filter(issuanceDate -> issuanceDate.isAfter(now))
                 .isPresent();
         return notYetValid ? VcStatus.NOT_YET_VALID : state;
-    }
-
-    private Optional<VerifiableCredentialResource> findCurrent(HolderCredentialRequest request, String credentialObjectId,
-                                                               String requestedFormat) {
-        var format = CredentialProfile.formatForProfile(requestedFormat);
-        if (format.failed()) {
-            monitor.warning("Unsupported credential format '%s' in holder request for participant context '%s'"
-                    .formatted(requestedFormat, request.getParticipantContextId()));
-            return Optional.empty();
-        }
-        var query = holderQuery(request.getParticipantContextId(), credentialObjectId, format.getContent())
-                .filter(new Criterion("issuerId", "=", request.getIssuerDid()))
-                .build();
-        var current = storedCredentials(request.getParticipantContextId(), query)
-                .filter(credential -> !credential.isSuperseded())
-                .max(Comparator.comparingLong(VerifiableCredentialResource::getTimestamp));
-        if (current.isEmpty()) {
-            monitor.debug("No current credential found for the ISSUED holder request of participant context '%s'"
-                    .formatted(request.getParticipantContextId()));
-        }
-        return current;
     }
 
     /**

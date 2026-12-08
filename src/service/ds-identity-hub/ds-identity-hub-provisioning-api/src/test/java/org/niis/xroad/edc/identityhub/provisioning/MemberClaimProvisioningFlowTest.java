@@ -167,12 +167,11 @@ class MemberClaimProvisioningFlowTest {
 
         memberIdConfig = spy(new ParticipantMemberIdConfig(configService));
         spiedParticipantContextService = spy(participantContextService);
-        var credentialStateLookup = mock(CredentialStateLookup.class);
         var membershipCredentialStatusLookup = mock(MembershipCredentialStatusLookup.class);
         var membershipCredentialBackoff = mock(MembershipCredentialBackoff.class);
         service = new IdentityHubProvisioningGrpcService(spiedParticipantContextService, memberIdConfig,
                 mock(CredentialRequestManager.class),
-                credentialStateLookup, membershipCredentialStatusLookup, membershipCredentialBackoff,
+                membershipCredentialStatusLookup, membershipCredentialBackoff,
                 mock(HolderDataLeftovers.class), mock(DidResolverRegistry.class), new RpcResponseHandler(), monitor);
 
         when(delegate.createToken(anyString(), anyMap(), any()))

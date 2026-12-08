@@ -27,10 +27,8 @@
 package org.niis.xroad.securityserver.restapi.service;
 
 import com.apicatalog.did.Did;
-import jakarta.annotation.Nullable;
 import lombok.RequiredArgsConstructor;
 import org.niis.xroad.ds.identity.ParticipantIdentifierScheme;
-import org.niis.xroad.edc.identityhub.provisioning.proto.CredentialState;
 import org.niis.xroad.edc.identityhub.provisioning.proto.MembershipCredentialStatus;
 import org.niis.xroad.securityserver.restapi.config.IdentityHubProvisioningRpcClient;
 import org.springframework.stereotype.Component;
@@ -55,17 +53,6 @@ public class GrpcIdentityHubProvisioningClient implements IdentityHubProvisionin
     @Override
     public void deleteParticipantContext(String participantContextId) {
         rpcClient.deleteIdentityHubParticipantContext(participantContextId);
-    }
-
-    @Override
-    @Nullable
-    public String getCredentialRequestState(String holderPid) {
-        return rpcClient.getCredentialRequestState(holderPid);
-    }
-
-    @Override
-    public CredentialState getCredentialState(String holderPid) {
-        return rpcClient.getCredentialState(holderPid);
     }
 
     @Override

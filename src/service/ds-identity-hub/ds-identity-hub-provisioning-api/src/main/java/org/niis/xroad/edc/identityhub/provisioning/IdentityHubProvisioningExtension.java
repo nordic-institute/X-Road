@@ -91,11 +91,11 @@ public class IdentityHubProvisioningExtension implements ServiceExtension {
 
     @Override
     public void initialize(ServiceExtensionContext context) {
-        var credentialStateLookup = new CredentialStateLookup(credentialStore, monitor);
+        var credentialStateLookup = new CredentialStateLookup(credentialStore);
         var membershipCredentialBackoff = new MembershipCredentialBackoff(holderCredentialRequestStore, clock);
         grpcService = new IdentityHubProvisioningGrpcService(
                 participantContextService, new ParticipantMemberIdConfig(participantContextConfigService),
-                credentialRequestManager, credentialStateLookup,
+                credentialRequestManager,
                 new MembershipCredentialStatusLookup(holderCredentialRequestStore, credentialStateLookup,
                         membershipCredentialBackoff, monitor),
                 membershipCredentialBackoff,

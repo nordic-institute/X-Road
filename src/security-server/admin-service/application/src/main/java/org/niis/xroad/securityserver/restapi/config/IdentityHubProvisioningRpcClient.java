@@ -27,18 +27,14 @@
 package org.niis.xroad.securityserver.restapi.config;
 
 import io.grpc.ManagedChannel;
-import jakarta.annotation.Nullable;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.niis.xroad.common.core.exception.ErrorOrigin;
 import org.niis.xroad.common.rpc.client.AbstractRpcClient;
 import org.niis.xroad.common.rpc.client.RpcChannelFactory;
 import org.niis.xroad.edc.identityhub.provisioning.proto.CreateParticipantContextReq;
-import org.niis.xroad.edc.identityhub.provisioning.proto.CredentialState;
 import org.niis.xroad.edc.identityhub.provisioning.proto.DeleteParticipantContextReq;
 import org.niis.xroad.edc.identityhub.provisioning.proto.EnsureMembershipCredentialReq;
-import org.niis.xroad.edc.identityhub.provisioning.proto.GetCredentialRequestStateReq;
-import org.niis.xroad.edc.identityhub.provisioning.proto.GetCredentialStateReq;
 import org.niis.xroad.edc.identityhub.provisioning.proto.GetMembershipCredentialStatusReq;
 import org.niis.xroad.edc.identityhub.provisioning.proto.GetParticipantContextDidReq;
 import org.niis.xroad.edc.identityhub.provisioning.proto.IdentityHubProvisioningServiceGrpc;
@@ -115,20 +111,6 @@ public class IdentityHubProvisioningRpcClient extends AbstractRpcClient implemen
         exec(() -> stub.deleteParticipantContext(DeleteParticipantContextReq.newBuilder()
                 .setParticipantContextId(participantContextId)
                 .build()));
-    }
-
-    @Nullable
-    public String getCredentialRequestState(String holderPid) {
-        var response = exec(() -> stub.getCredentialRequestState(GetCredentialRequestStateReq.newBuilder()
-                .setHolderPid(holderPid)
-                .build()));
-        return response.getFound() ? response.getStatus() : null;
-    }
-
-    public CredentialState getCredentialState(String holderPid) {
-        return exec(() -> stub.getCredentialState(GetCredentialStateReq.newBuilder()
-                .setHolderPid(holderPid)
-                .build())).getState();
     }
 
     public MembershipCredentialStatus getMembershipCredentialStatus(String participantContextId, String memberId,

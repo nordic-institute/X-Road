@@ -44,7 +44,6 @@ import org.niis.xroad.common.exception.ConflictException;
 import org.niis.xroad.common.identifiers.jpa.ClientIdEntityFactory;
 import org.niis.xroad.ds.identity.ParticipantIdentifierScheme;
 import org.niis.xroad.ds.identity.RegisteredHostMatcher;
-import org.niis.xroad.edc.identityhub.provisioning.proto.CredentialState;
 import org.niis.xroad.edc.identityhub.provisioning.proto.MembershipCredentialStatus;
 import org.niis.xroad.globalconf.GlobalConfProvider;
 import org.niis.xroad.securityserver.restapi.config.AdminServiceProperties;
@@ -670,7 +669,7 @@ class DataspaceParticipantLifecycleConvergenceTest {
         givenMemberHasRegisteredClient(MEMBER);
         worker.provisionParticipant();
         for (var ctxId : List.of(SYSTEM_CTX_ID, MEMBER_CTX_ID)) {
-            identityHubClient.setCredentialState(ctxId, CredentialState.ERROR);
+            identityHubClient.holdCredential(ctxId, MembershipCredentialStatus.MEMBERSHIP_CREDENTIAL_STATUS_UNUSABLE);
         }
         var contexts = provisioningService.participantContexts();
         var readStatuses = contexts.stream().map(provisioningService::readContextStatus).toList();
@@ -697,7 +696,7 @@ class DataspaceParticipantLifecycleConvergenceTest {
         givenMemberHasRegisteredClient(OWNER);
         worker.provisionParticipant();
         var ownerCtxId = ParticipantIdentifierScheme.memberCtxId(OWNER);
-        identityHubClient.setCredentialState(ownerCtxId, CredentialState.ERROR);
+        identityHubClient.holdCredential(ownerCtxId, MembershipCredentialStatus.MEMBERSHIP_CREDENTIAL_STATUS_UNUSABLE);
 
         worker.provisionParticipant();
 

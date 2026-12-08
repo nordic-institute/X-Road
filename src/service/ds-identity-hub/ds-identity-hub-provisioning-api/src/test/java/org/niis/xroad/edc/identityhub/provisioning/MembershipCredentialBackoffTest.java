@@ -30,15 +30,10 @@ import io.grpc.stub.StreamObserver;
 import org.eclipse.edc.iam.did.spi.document.DidDocument;
 import org.eclipse.edc.iam.did.spi.document.Service;
 import org.eclipse.edc.iam.did.spi.resolution.DidResolverRegistry;
-import org.eclipse.edc.iam.verifiablecredentials.spi.model.CredentialFormat;
-import org.eclipse.edc.iam.verifiablecredentials.spi.model.CredentialSubject;
-import org.eclipse.edc.iam.verifiablecredentials.spi.model.VerifiableCredential;
-import org.eclipse.edc.iam.verifiablecredentials.spi.model.VerifiableCredentialContainer;
 import org.eclipse.edc.identityhub.spi.credential.request.model.HolderCredentialRequest;
 import org.eclipse.edc.identityhub.spi.credential.request.model.HolderRequestState;
 import org.eclipse.edc.identityhub.spi.participantcontext.IdentityHubParticipantContextService;
 import org.eclipse.edc.identityhub.spi.verifiablecredentials.CredentialRequestManager;
-import org.eclipse.edc.identityhub.spi.verifiablecredentials.model.VcStatus;
 import org.eclipse.edc.identityhub.spi.verifiablecredentials.model.VerifiableCredentialResource;
 import org.eclipse.edc.identityhub.spi.verifiablecredentials.store.CredentialStore;
 import org.eclipse.edc.spi.monitor.Monitor;
@@ -56,7 +51,6 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.niis.xroad.common.rpc.server.RpcResponseHandler;
 import org.niis.xroad.ds.identityhub.memberid.ParticipantMemberIdConfig;
-import org.niis.xroad.edc.identityhub.provisioning.proto.EnsureMembershipCredentialReq;
 import org.niis.xroad.edc.identityhub.provisioning.proto.EnsureMembershipCredentialResp;
 import org.niis.xroad.edc.identityhub.provisioning.proto.MembershipCredentialStatus;
 import org.niis.xroad.test.MutableClock;
@@ -75,6 +69,15 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
+import static org.niis.xroad.edc.identityhub.provisioning.MembershipCredentialTestFixtures.CREDENTIAL_TYPE;
+import static org.niis.xroad.edc.identityhub.provisioning.MembershipCredentialTestFixtures.DEFINITION_ID;
+import static org.niis.xroad.edc.identityhub.provisioning.MembershipCredentialTestFixtures.JWT_FORMAT;
+import static org.niis.xroad.edc.identityhub.provisioning.MembershipCredentialTestFixtures.MEMBER_CODE;
+import static org.niis.xroad.edc.identityhub.provisioning.MembershipCredentialTestFixtures.MEMBER_ID;
+import static org.niis.xroad.edc.identityhub.provisioning.MembershipCredentialTestFixtures.PARTICIPANT_CONTEXT_ID;
+import static org.niis.xroad.edc.identityhub.provisioning.MembershipCredentialTestFixtures.ensureRequest;
+import static org.niis.xroad.edc.identityhub.provisioning.MembershipCredentialTestFixtures.holderRequestFor;
+import static org.niis.xroad.edc.identityhub.provisioning.MembershipCredentialTestFixtures.membershipCredential;
 import static org.niis.xroad.edc.identityhub.provisioning.proto.MembershipCredentialStatus.MEMBERSHIP_CREDENTIAL_STATUS_ABSENT;
 import static org.niis.xroad.edc.identityhub.provisioning.proto.MembershipCredentialStatus.MEMBERSHIP_CREDENTIAL_STATUS_ERROR;
 import static org.niis.xroad.edc.identityhub.provisioning.proto.MembershipCredentialStatus.MEMBERSHIP_CREDENTIAL_STATUS_ISSUED;
@@ -82,14 +85,6 @@ import static org.niis.xroad.edc.identityhub.provisioning.proto.MembershipCreden
 @ExtendWith(MockitoExtension.class)
 class MembershipCredentialBackoffTest {
 
-    private static final String PARTICIPANT_CONTEXT_ID = "ctx-1";
-    private static final String DEFINITION_ID = "definition-1";
-    private static final String CREDENTIAL_TYPE = "MembershipCredential";
-    private static final String JWT_FORMAT = "vc11-sl2021/jwt";
-    private static final String MEMBER_INSTANCE = "DEV";
-    private static final String MEMBER_CLASS = "COM";
-    private static final String MEMBER_CODE = "222";
-    private static final String MEMBER_ID = MEMBER_INSTANCE + "/" + MEMBER_CLASS + "/" + MEMBER_CODE;
     private static final String FIRST_ISSUER_DID = "did:web:issuer-1.example.com";
     private static final String SECOND_ISSUER_DID = "did:web:issuer-2.example.com";
     private static final int PROBES_PER_SUBMIT = 2;
@@ -136,10 +131,10 @@ class MembershipCredentialBackoffTest {
         lenient().when(credentialRequestManager.initiateRequest(anyString(), anyString(), anyString(), any()))
                 .thenAnswer(invocation -> finishRequest(invocation.getArgument(0), invocation.getArgument(1),
                         invocation.getArgument(2)));
-        var credentialStateLookup = new CredentialStateLookup(credentialStore, monitor);
+        var credentialStateLookup = new CredentialStateLookup(credentialStore);
         var backoff = new MembershipCredentialBackoff(requestStore, clock);
         service = new IdentityHubProvisioningGrpcService(participantContextService, memberIdConfig,
-                credentialRequestManager, credentialStateLookup,
+                credentialRequestManager,
                 new MembershipCredentialStatusLookup(requestStore, credentialStateLookup, backoff, monitor), backoff,
                 holderDataLeftovers, didResolverRegistry, new RpcResponseHandler(), monitor);
     }
@@ -283,46 +278,13 @@ class MembershipCredentialBackoffTest {
     @SuppressWarnings("unchecked")
     private MembershipCredentialStatus ensureStatus() {
         StreamObserver<EnsureMembershipCredentialResp> observer = mock(StreamObserver.class);
-        service.ensureMembershipCredential(EnsureMembershipCredentialReq.newBuilder()
-                .setParticipantContextId(PARTICIPANT_CONTEXT_ID)
-                .setMemberId(MEMBER_ID)
-                .addIssuerDids(FIRST_ISSUER_DID)
-                .addIssuerDids(SECOND_ISSUER_DID)
-                .setCredentialDefinitionId(DEFINITION_ID)
-                .setCredentialType(CREDENTIAL_TYPE)
-                .setFormat(JWT_FORMAT)
-                .build(), observer);
+        service.ensureMembershipCredential(ensureRequest(FIRST_ISSUER_DID, SECOND_ISSUER_DID), observer);
         var response = ArgumentCaptor.forClass(EnsureMembershipCredentialResp.class);
         verify(observer).onNext(response.capture());
         return response.getValue().getStatus();
     }
 
     private static HolderCredentialRequest request(String id, HolderRequestState state, long stateTimestamp) {
-        return HolderCredentialRequest.Builder.newInstance()
-                .id(id)
-                .issuerDid(FIRST_ISSUER_DID)
-                .participantContextId(PARTICIPANT_CONTEXT_ID)
-                .requestedCredential(DEFINITION_ID, CREDENTIAL_TYPE, JWT_FORMAT)
-                .state(state.code())
-                .stateTimestamp(stateTimestamp)
-                .build();
-    }
-
-    private static VerifiableCredentialResource membershipCredential(String memberCode) {
-        var subject = CredentialSubject.Builder.newInstance()
-                .id("did:web:holder.example.com")
-                .claim("membershipType", "MEMBER")
-                .claim("xroadInstance", MEMBER_INSTANCE)
-                .claim("memberClass", MEMBER_CLASS)
-                .claim("memberCode", memberCode)
-                .build();
-        var verifiableCredential = mock(VerifiableCredential.class);
-        lenient().when(verifiableCredential.getCredentialSubject()).thenReturn(List.of(subject));
-        var credential = mock(VerifiableCredentialResource.class);
-        lenient().when(credential.getTimestamp()).thenReturn(1L);
-        lenient().when(credential.getStateAsEnum()).thenReturn(VcStatus.ISSUED);
-        lenient().when(credential.getVerifiableCredential())
-                .thenReturn(new VerifiableCredentialContainer("raw", CredentialFormat.VC1_0_JWT, verifiableCredential));
-        return credential;
+        return holderRequestFor(FIRST_ISSUER_DID, id, state, stateTimestamp);
     }
 }
