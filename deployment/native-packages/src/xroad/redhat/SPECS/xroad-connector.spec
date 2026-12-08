@@ -2,14 +2,16 @@
 # produce .elX dist tag on both centos and redhat
 %define dist %(/usr/lib/rpm/redhat/dist.sh)
 
-Name:               xroad-securityserver
+Name:               xroad-connector
 Version:            %{xroad_version}
 # release tag, e.g. 0.201508070816.el7 for snapshots and 1.el7 (for final releases)
 Release:            %{rel}%{?snapshot}%{?dist}
-Summary:            X-Road security server
+Summary:            X-Road Connector
 BuildArch:          noarch
 Group:              Applications/Internet
 License:            MIT
+Obsoletes:          xroad-securityserver < %{version}-%{release}
+Provides:           xroad-securityserver = %{version}-%{release}
 Requires:           xroad-proxy = %version-%release
 Requires:           xroad-proxy-ui-api = %version-%release
 Requires:           xroad-monitor = %version-%release
@@ -20,7 +22,7 @@ Requires:           xroad-ds-identity-hub = %version-%release
 Conflicts:          xroad-centralserver
 
 %description
-This is meta package of X-Road security server
+This is meta package of X-Road Connector
 
 %clean
 

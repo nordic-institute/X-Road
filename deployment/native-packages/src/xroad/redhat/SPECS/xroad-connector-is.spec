@@ -2,23 +2,25 @@
 # produce .elX dist tag on both centos and redhat
 %define dist %(/usr/lib/rpm/redhat/dist.sh)
 
-Name:               xroad-securityserver-fi
+Name:               xroad-connector-is
 Version:            %{xroad_version}
 # release tag, e.g. 0.201508070816.el7 for snapshots and 1.el7 (for final releases)
 Release:            %{rel}%{?snapshot}%{?dist}
-Summary:            X-Road security server with Finnish settings
+Summary:            X-Road Connector with Icelandic settings
 BuildArch:          noarch
 Group:              Applications/Internet
 License:            MIT
-Requires:           xroad-securityserver = %version-%release, xroad-opmonitor = %version-%release
+Obsoletes:          xroad-securityserver-is < %{version}-%{release}
+Provides:           xroad-securityserver-is = %{version}-%{release}
+Requires:           xroad-connector = %version-%release, xroad-opmonitor = %version-%release
 Conflicts:          xroad-centralserver
-Conflicts:          xroad-securityserver-is
-Conflicts:          xroad-securityserver-fo
+Conflicts:          xroad-connector-fi
+Conflicts:          xroad-connector-fo
 
 %define src %{_topdir}/..
 
 %description
-This is meta package of X-Road security server with Finnish settings
+This is meta package of X-Road Connector with Icelandic settings
 
 %clean
 
@@ -28,7 +30,7 @@ This is meta package of X-Road security server with Finnish settings
 
 %install
 mkdir -p %{buildroot}/usr/share/xroad
-cp -p %{srcdir}/common/securityserver-fi/usr/share/xroad/country-profile %{buildroot}/usr/share/xroad/
+cp -p %{srcdir}/common/connector-is/usr/share/xroad/country-profile %{buildroot}/usr/share/xroad/
 
 %files
 %attr(0644,root,root) /usr/share/xroad/country-profile

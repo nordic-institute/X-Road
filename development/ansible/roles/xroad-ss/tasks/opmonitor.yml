@@ -1,7 +1,7 @@
 ---
 # Operational-monitoring enablement for dev stacks (gated on
 # xroad_install_opmonitoring at the include site). xroad-opmonitor is not part
-# of the xroad-securityserver meta-package or the product installer's package
+# of the xroad-connector meta-package or the product installer's package
 # set, and the proxy-side addon defaults to disabled
 # (xroad.proxy.addon.op-monitor.enabled=false in ProxyProperties) — compose
 # enables the equivalent via XROAD_PROXY_ADDON_OP_MONITOR_ENABLED=true plus

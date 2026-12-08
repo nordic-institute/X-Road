@@ -417,7 +417,7 @@ main() {
   local batch_sentinel="batch-signing-prompt"
   if is_step_done "$batch_sentinel"; then
     log_info "Step '$batch_sentinel' already completed (sentinel found) — skipping"
-  elif [[ "$(captured_country_package)" == "xroad-securityserver-ee" ]]; then
+  elif [[ "$(captured_country_package)" == "xroad-connector-ee" ]]; then
     log_info "The EE profile keeps batch signing enabled — skipping the batch signing prompt"
     mark_step_done "$batch_sentinel"
   elif [[ "${XROAD_MIGRATION_UNATTENDED:-}" == "true" ]]; then

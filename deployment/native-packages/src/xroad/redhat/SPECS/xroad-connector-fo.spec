@@ -2,23 +2,25 @@
 # produce .elX dist tag on both centos and redhat
 %define dist %(/usr/lib/rpm/redhat/dist.sh)
 
-Name:               xroad-securityserver-fo
+Name:               xroad-connector-fo
 Version:            %{xroad_version}
 # release tag, e.g. 0.201508070816.el7 for snapshots and 1.el7 (for final releases)
 Release:            %{rel}%{?snapshot}%{?dist}
-Summary:            X-Road security server with the Faroe Islands' settings
+Summary:            X-Road Connector with the Faroe Islands' settings
 BuildArch:          noarch
 Group:              Applications/Internet
 License:            MIT
-Requires:           xroad-securityserver = %version-%release, xroad-opmonitor = %version-%release
+Obsoletes:          xroad-securityserver-fo < %{version}-%{release}
+Provides:           xroad-securityserver-fo = %{version}-%{release}
+Requires:           xroad-connector = %version-%release, xroad-opmonitor = %version-%release
 Conflicts:          xroad-centralserver
-Conflicts:          xroad-securityserver-fi
-Conflicts:          xroad-securityserver-is
+Conflicts:          xroad-connector-fi
+Conflicts:          xroad-connector-is
 
 %define src %{_topdir}/..
 
 %description
-This is meta package of X-Road security server with the Faroe Islands' settings
+This is meta package of X-Road Connector with the Faroe Islands' settings
 
 %clean
 
@@ -28,7 +30,7 @@ This is meta package of X-Road security server with the Faroe Islands' settings
 
 %install
 mkdir -p %{buildroot}/usr/share/xroad
-cp -p %{srcdir}/common/securityserver-fo/usr/share/xroad/country-profile %{buildroot}/usr/share/xroad/
+cp -p %{srcdir}/common/connector-fo/usr/share/xroad/country-profile %{buildroot}/usr/share/xroad/
 
 %files
 %attr(0644,root,root) /usr/share/xroad/country-profile

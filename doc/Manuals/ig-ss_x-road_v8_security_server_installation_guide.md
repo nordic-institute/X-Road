@@ -275,7 +275,7 @@ sudo apt update
 Issue the following command to install the Security Server packages:
 
 ```bash
-sudo apt install xroad-securityserver
+sudo apt install xroad-connector
 ```
 
 To use a country profile, install a country package instead. See [2.6.2 Country profile](#262-country-profile).
@@ -328,19 +328,19 @@ A country profile is a set of default values for system parameters that fit the 
 
 The profile files are in the X-Road source code, in the directory `src/lib/properties-core/src/main/resources/xroad-config/country-profile/`. There is one YAML file for each profile, named `<CC>.yaml`, where `<CC>` is the upper case country code. The files define the values of the profiles.
 
-To use a country profile, install the country package `xroad-securityserver-<cc>` in place of the base package `xroad-securityserver`. Here `<cc>` is the lower case country code. To list the available country packages, run:
+To use a country profile, install the country package `xroad-connector-<cc>` in place of the base package `xroad-connector`. Here `<cc>` is the lower case country code. To list the available country packages, run:
 
 ```bash
-apt-cache search xroad-securityserver-
+apt-cache search xroad-connector-
 ```
 
 Then install the package of your country. For example:
 
 ```bash
-sudo apt install xroad-securityserver-<cc>
+sudo apt install xroad-connector-<cc>
 ```
 
-A country package installs `xroad-securityserver` and `xroad-opmonitor`, so no other package is needed. The country profile switches operational monitoring on. The same command adds a country profile to a server that has only the base package. Only one country package can be installed on a server. On the first installation of a country package, the X-Road services are restarted so that they load the profile.
+A country package installs `xroad-connector` and `xroad-opmonitor`, so no other package is needed. The country profile switches operational monitoring on. The same command adds a country profile to a server that has only the base package. Only one country package can be installed on a server. On the first installation of a country package, the X-Road services are restarted so that they load the profile.
 
 If you remove a country package, the X-Road services keep the profile until their next restart.
 

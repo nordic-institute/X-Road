@@ -7,7 +7,8 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$SCRIPT_DIR/../../lib/common.sh"
 source "$SCRIPT_DIR/../../lib/acme_keystore.sh"
 
-XROAD_SS_PACKAGE="${XROAD_SS_PACKAGE:-xroad-securityserver}"
+XROAD_SS_PACKAGE="${XROAD_SS_PACKAGE:-xroad-connector}"
+XROAD_SS_PACKAGE=$(current_package_name "$XROAD_SS_PACKAGE")
 XROAD_REPO_URL_OVERRIDE="${XROAD_REPO_URL_OVERRIDE:-}"
 XROAD_MIGRATION_UNATTENDED="${XROAD_MIGRATION_UNATTENDED:-}"
 XROAD_SKIP_RAM_CHECK="${XROAD_SKIP_RAM_CHECK:-}"
@@ -138,8 +139,11 @@ debian_index_versions() {
 repository_packages() {
   local pkg
   echo "$XROAD_SS_PACKAGE"
-  for pkg in xroad-opmonitor "${COUNTRY_PACKAGES[@]}"; do
-    if [[ "$pkg" != "$XROAD_SS_PACKAGE" ]] && package_installed "$pkg"; then
+  if package_installed xroad-opmonitor; then
+    echo xroad-opmonitor
+  fi
+  for pkg in $(installed_country_packages); do
+    if [[ "$pkg" != "$XROAD_SS_PACKAGE" ]]; then
       echo "$pkg"
     fi
   done
