@@ -2,7 +2,7 @@
 
 **X-ROAD 8**
 
-Version: 1.10
+Version: 1.11
 Doc. ID: IG-SS-8
 
 ---
@@ -22,6 +22,7 @@ Doc. ID: IG-SS-8
 | 27.11.2026 | 1.8     | One memory figure (5 GiB), dataspace units in the post-installation check, registered address rule | Andres Rosenthal  |
 | 01.12.2026 | 1.9     | Added the installer script port keys and the fixed-after-binding port rule                         | Justas Samuolis   |
 | 03.12.2026 | 1.10    | Add system DID registration request                                                                | Petteri Kivimäki  |
+| 07.12.2026 | 1.11    | Point to the installer script as an alternative to the manual package installation                 | X-Road team       |
 
 ## License
 
@@ -271,6 +272,8 @@ sudo apt update
 ```
 
 ### 2.6 Security Server Installation
+
+As an alternative to the manual package installation below, the installer script downloads and configures the Security Server in one interactive run. See the [Security Server Installer Guide](ig-ss_x-road_v8_security_server_installer_guide.md).
 
 Issue the following command to install the Security Server packages:
 
