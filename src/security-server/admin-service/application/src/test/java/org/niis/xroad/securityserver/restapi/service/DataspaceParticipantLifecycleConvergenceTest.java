@@ -675,7 +675,7 @@ class DataspaceParticipantLifecycleConvergenceTest {
         var readStatuses = contexts.stream().map(provisioningService::readContextStatus).toList();
         var reportedStatuses = contexts.stream().map(provisioningService::reportContextStatus).toList();
         assertThat(readStatuses).hasSize(2)
-                .allSatisfy(status -> assertThat(status.requestStatus()).isEqualTo(CredentialStatus.UNUSABLE));
+                .allSatisfy(status -> assertThat(status.credentialStatus()).isEqualTo(CredentialStatus.UNUSABLE));
         assertThat(reportedStatuses).hasSize(2)
                 .allSatisfy(status -> assertThat(status.credentialStatus()).isEqualTo(CredentialStatus.UNUSABLE));
         var systemGeneration = identityHubClient.contextGeneration(SYSTEM_CTX_ID).orElseThrow();
@@ -700,9 +700,9 @@ class DataspaceParticipantLifecycleConvergenceTest {
 
         worker.provisionParticipant();
 
-        var ownerRequestIssued = ArgumentCaptor.forClass(Boolean.class);
-        verify(publicationStage, atLeastOnce()).publish(any(), ownerRequestIssued.capture());
-        assertThat(ownerRequestIssued.getAllValues()).last().isEqualTo(true);
+        var ownerHoldsCredential = ArgumentCaptor.forClass(Boolean.class);
+        verify(publicationStage, atLeastOnce()).publish(any(), ownerHoldsCredential.capture());
+        assertThat(ownerHoldsCredential.getAllValues()).last().isEqualTo(true);
     }
 
     @Test

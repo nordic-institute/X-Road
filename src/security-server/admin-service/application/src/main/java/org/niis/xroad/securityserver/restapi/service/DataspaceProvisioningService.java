@@ -168,7 +168,7 @@ public class DataspaceProvisioningService {
      *                         when a binding exists, otherwise the DID it would mint now;
      *                         {@code null} when none can be stated (DID authority unknown and no binding,
      *                         or an unreadable or broken member or SYSTEM binding)
-     * @param requestStatus    the status of the membership credential as the identity hub reports it; the
+     * @param credentialStatus the status of the membership credential as the identity hub reports it; the
      *                         provisioning reconciler decides from this value
      * @param identityStatus   the bound-identity state of the context, reported for MEMBER and SYSTEM alike
      */
@@ -178,7 +178,7 @@ public class DataspaceProvisioningService {
             @Nullable Did contextDid,
             boolean contextDidUnreadable,
             @Nullable Did intendedDid,
-            CredentialStatus requestStatus,
+            CredentialStatus credentialStatus,
             IdentityStatus identityStatus
     ) {
         public boolean contextCreated() {
@@ -196,8 +196,8 @@ public class DataspaceProvisioningService {
 
     /**
      * One participant context as the administrator sees it: {@code credentialStatus} is the status of the
-     * membership credential as the identity hub reports it, the value that {@link ParticipantContextStatus}
-     * carries as {@code requestStatus}.
+     * membership credential as the identity hub reports it, the same value that
+     * {@link ParticipantContextStatus} carries.
      */
     public record ReportedContextStatus(
             String participantId,
@@ -471,7 +471,7 @@ public class DataspaceProvisioningService {
     public ReportedContextStatus reportContextStatus(ParticipantContext context) {
         var status = readContextStatus(context);
         return new ReportedContextStatus(status.participantId(), status.kind(), status.contextCreated(),
-                status.requestStatus(), status.identityStatus());
+                status.credentialStatus(), status.identityStatus());
     }
 
     private <T> T readOrFallback(String participantId, String what, Supplier<T> read, T fallback) {

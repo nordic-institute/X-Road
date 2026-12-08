@@ -121,10 +121,10 @@ public class DataspacePublicationStage {
      *
      * @param provisioned                  the contexts that were converged at the start of the pass or whose ensure
      *                                     call reported the identity hub host known in this pass
-     * @param ownerCredentialRequestIssued whether the owner member context held a membership credential at
+     * @param ownerHoldsCredential         whether the owner member context held a membership credential at
      *                                     the start of the pass
      */
-    public void publish(Set<ParticipantContext> provisioned, boolean ownerCredentialRequestIssued) {
+    public void publish(Set<ParticipantContext> provisioned, boolean ownerHoldsCredential) {
         var pass = new Pass();
         try {
             publishSystemValues(provisioned, pass);
@@ -132,7 +132,7 @@ public class DataspacePublicationStage {
             log.error("Dataspace publication: SYSTEM values step failed, the next pass retries", e);
         }
         try {
-            publishMemberValues(provisioned, ownerCredentialRequestIssued, pass);
+            publishMemberValues(provisioned, ownerHoldsCredential, pass);
         } catch (Exception e) {
             log.error("Dataspace publication: member DIDs step failed, the next pass retries", e);
         }
@@ -260,14 +260,14 @@ public class DataspacePublicationStage {
         return applied;
     }
 
-    private void publishMemberValues(Set<ParticipantContext> provisioned, boolean ownerCredentialRequestIssued, Pass pass) {
+    private void publishMemberValues(Set<ParticipantContext> provisioned, boolean ownerHoldsCredential, Pass pass) {
         var hostedMembers = provisionedMemberIds(provisioned);
         var kindKey = Key.ofKind(RequestKind.MEMBER);
         if (hostedMembers.isEmpty() || !backoff.mayAttempt(kindKey)) {
             log.debug("Dataspace publication: no hosted member or member DIDs are in a backoff pause, not sending");
             return;
         }
-        if (!ownerCredentialRequestIssued) {
+        if (!ownerHoldsCredential) {
             log.debug("Dataspace publication: owner member context holds no credential, not sending member DIDs");
             return;
         }

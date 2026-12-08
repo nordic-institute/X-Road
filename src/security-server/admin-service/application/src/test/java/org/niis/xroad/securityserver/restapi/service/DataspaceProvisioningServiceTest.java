@@ -245,7 +245,7 @@ class DataspaceProvisioningServiceTest {
 
         var status = service.readContextStatus(MEMBER_CONTEXT);
 
-        assertThat(status.requestStatus()).isEqualTo(CredentialStatus.UNUSABLE);
+        assertThat(status.credentialStatus()).isEqualTo(CredentialStatus.UNUSABLE);
         verify(identityHubClient).getMembershipCredentialStatus(MEMBER_CONTEXT.participantId(), MEMBER_MEMBER_ID,
                 CREDENTIAL_DEFINITION_ID, CREDENTIAL_FORMAT);
     }
@@ -738,7 +738,7 @@ class DataspaceProvisioningServiceTest {
 
         assertThat(status.contextCreated()).isFalse();
         assertThat(status.contextDidUnreadable()).isFalse();
-        assertThat(status.requestStatus()).isEqualTo(CredentialStatus.ABSENT);
+        assertThat(status.credentialStatus()).isEqualTo(CredentialStatus.ABSENT);
         assertThat(status.identityStatus()).isEqualTo(IdentityStatus.UNKNOWN);
     }
 
@@ -759,7 +759,7 @@ class DataspaceProvisioningServiceTest {
         var status = service.readContextStatus(MEMBER_CONTEXT);
 
         assertThat(status.contextCreated()).isTrue();
-        assertThat(status.requestStatus()).isEqualTo(CredentialStatus.UNKNOWN);
+        assertThat(status.credentialStatus()).isEqualTo(CredentialStatus.UNKNOWN);
         assertThat(status.identityStatus()).isEqualTo(IdentityStatus.UNBOUND);
     }
 
@@ -828,7 +828,7 @@ class DataspaceProvisioningServiceTest {
 
         assertThat(status.contextCreated()).isFalse();
         assertThat(status.contextDidUnreadable()).isTrue();
-        assertThat(status.requestStatus()).isEqualTo(CredentialStatus.UNKNOWN);
+        assertThat(status.credentialStatus()).isEqualTo(CredentialStatus.UNKNOWN);
         assertThat(status.identityStatus()).isEqualTo(IdentityStatus.UNBOUND);
         verify(identityHubClient, never()).getMembershipCredentialStatus(any(), any(), any(), any());
     }
@@ -1055,7 +1055,7 @@ class DataspaceProvisioningServiceTest {
         when(identityHubClient.getMembershipCredentialStatus(any(), any(), any(), any()))
                 .thenReturn(MembershipCredentialStatus.MEMBERSHIP_CREDENTIAL_STATUS_ISSUED);
 
-        assertThat(service.readContextStatus(SYSTEM_CONTEXT).requestStatus()).isEqualTo(CredentialStatus.ISSUED);
+        assertThat(service.readContextStatus(SYSTEM_CONTEXT).credentialStatus()).isEqualTo(CredentialStatus.ISSUED);
 
         verify(identityHubClient).getMembershipCredentialStatus(SYSTEM_CONTEXT.participantId(), OWNER_MEMBER_ID,
                 CREDENTIAL_DEFINITION_ID, CREDENTIAL_FORMAT);
@@ -1089,7 +1089,7 @@ class DataspaceProvisioningServiceTest {
 
         var status = service.readContextStatus(SYSTEM_CONTEXT_NO_OWNER);
 
-        assertThat(status.requestStatus()).isEqualTo(CredentialStatus.UNKNOWN);
+        assertThat(status.credentialStatus()).isEqualTo(CredentialStatus.UNKNOWN);
         verify(identityHubClient, never()).getMembershipCredentialStatus(any(), any(), any(), any());
     }
 
@@ -1111,7 +1111,7 @@ class DataspaceProvisioningServiceTest {
 
         var status = service.readContextStatus(GENERIC_CONTEXT);
 
-        assertThat(status.requestStatus()).isEqualTo(CredentialStatus.UNKNOWN);
+        assertThat(status.credentialStatus()).isEqualTo(CredentialStatus.UNKNOWN);
         verify(identityHubClient, never()).getMembershipCredentialStatus(any(), any(), any(), any());
     }
 

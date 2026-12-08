@@ -323,7 +323,7 @@ public final class DataspaceParticipantProvisioningWorker implements DataspacePa
             provisioned.addAll(provisionNonConverged(nonConverged, statuses, hold));
         }
         if (!hold) {
-            publicationStage.publish(provisioned, ownerCredentialRequestIssued(contexts, statuses));
+            publicationStage.publish(provisioned, ownerHoldsCredential(contexts, statuses));
         }
         return contextCount;
     }
@@ -511,7 +511,7 @@ public final class DataspaceParticipantProvisioningWorker implements DataspacePa
         }
     }
 
-    private static boolean ownerCredentialRequestIssued(List<ParticipantContext> contexts,
+    private static boolean ownerHoldsCredential(List<ParticipantContext> contexts,
             Map<ParticipantContext, ParticipantContextStatus> statuses) {
         var owner = contexts.stream()
                 .filter(context -> context.kind() == ParticipantKind.SYSTEM)
@@ -520,12 +520,12 @@ public final class DataspaceParticipantProvisioningWorker implements DataspacePa
         return owner.isPresent() && contexts.stream()
                 .anyMatch(context -> context.kind() == ParticipantKind.MEMBER
                         && owner.get().equals(context.memberId().asEncodedId())
-                        && holdsCredential(statuses.get(context).requestStatus()));
+                        && holdsCredential(statuses.get(context).credentialStatus()));
     }
 
     private static boolean converged(ParticipantContextStatus status) {
         return status.contextDidMatchesIntended()
-                && holdsCredential(status.requestStatus())
+                && holdsCredential(status.credentialStatus())
                 && status.identityStatus() == OK;
     }
 
@@ -565,7 +565,7 @@ public final class DataspaceParticipantProvisioningWorker implements DataspacePa
         for (var context : contexts) {
             try {
                 var newStatus = dataspaceProvisioningService.ensureMembershipCredential(context);
-                var previousStatus = statuses.get(context).requestStatus();
+                var previousStatus = statuses.get(context).credentialStatus();
                 if (newStatus != previousStatus) {
                     log.info("Dataspace provisioning: participant {} credential status {} -> {}",
                             context.participantId(), previousStatus, newStatus);
