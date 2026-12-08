@@ -45,6 +45,7 @@ import org.niis.xroad.common.identifiers.jpa.ClientIdEntityFactory;
 import org.niis.xroad.ds.identity.ParticipantIdentifierScheme;
 import org.niis.xroad.ds.identity.RegisteredHostMatcher;
 import org.niis.xroad.edc.identityhub.provisioning.proto.CredentialState;
+import org.niis.xroad.edc.identityhub.provisioning.proto.MembershipCredentialStatus;
 import org.niis.xroad.globalconf.GlobalConfProvider;
 import org.niis.xroad.securityserver.restapi.config.AdminServiceProperties;
 import org.niis.xroad.securityserver.restapi.config.AdminServiceProperties.Dataspace;
@@ -703,6 +704,51 @@ class DataspaceParticipantLifecycleConvergenceTest {
         var ownerRequestIssued = ArgumentCaptor.forClass(Boolean.class);
         verify(publicationStage, atLeastOnce()).publish(any(), ownerRequestIssued.capture());
         assertThat(ownerRequestIssued.getAllValues()).last().isEqualTo(true);
+    }
+
+    @Test
+    void theFakeHubSubmitsOnlyWhenTheStoredMemberIdEqualsTheMemberIdOfTheEnsureCall() {
+        var absent = MembershipCredentialStatus.MEMBERSHIP_CREDENTIAL_STATUS_ABSENT;
+        var pending = MembershipCredentialStatus.MEMBERSHIP_CREDENTIAL_STATUS_PENDING;
+        var member = "DEV/COM/222";
+        var ownedContext = "ctx-owned";
+        var contextWithoutMember = "ctx-no-member";
+
+        assertThat(ensureCredential("ctx-new", member)).isEqualTo(absent);
+
+        createHubContext(contextWithoutMember, null, false);
+        assertThat(ensureCredential(contextWithoutMember, member)).isEqualTo(absent);
+
+        createHubContext(ownedContext, "DEV/COM/333", false);
+        assertThat(ensureCredential(ownedContext, member)).isEqualTo(absent);
+
+        createHubContext(ownedContext, member, false);
+        assertThat(ensureCredential(ownedContext, member)).isEqualTo(absent);
+        assertThat(identityHubClient.credentialRequestsSubmitted()).isZero();
+
+        createHubContext(ownedContext, member, true);
+        assertThat(ensureCredential(ownedContext, member)).isEqualTo(pending);
+        assertThat(identityHubClient.credentialRequestsSubmitted()).isOne();
+
+        createHubContext(contextWithoutMember, member, false);
+        assertThat(ensureCredential(contextWithoutMember, member)).isEqualTo(absent);
+        assertThat(identityHubClient.credentialRequestsSubmitted()).isOne();
+    }
+
+    private void createHubContext(String participantContextId, String memberId, boolean reanchor) {
+        identityHubClient.createParticipantContext(IdentityHubProvisioningClient.CreateParticipantContextRequest.builder()
+                .participantContextId(participantContextId)
+                .did(Did.parse("did:web:host:v1:" + participantContextId))
+                .memberId(memberId)
+                .privateKeyAlias(participantContextId + "-key")
+                .reanchorMemberIdOnConflict(reanchor)
+                .build());
+    }
+
+    private MembershipCredentialStatus ensureCredential(String participantContextId, String memberId) {
+        return identityHubClient.ensureMembershipCredential(participantContextId, memberId,
+                List.of("did:web:issuer.example.test"), "xroad-membership-credential-definition", "MembershipCredential",
+                "VC1_0_JWT");
     }
 
     private void failProvisioningStep(int step) {

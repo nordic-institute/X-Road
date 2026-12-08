@@ -239,7 +239,7 @@ class IdentityHubProvisioningGrpcServiceTest {
 
         service.createParticipantContext(request, createObserver);
 
-        verify(createObserver).onNext(CreateParticipantContextResp.newBuilder().setMemberIdReanchored(true).build());
+        verify(createObserver).onNext(CreateParticipantContextResp.getDefaultInstance());
         verify(createObserver).onCompleted();
         verify(memberIdConfig, never()).save(anyString(), anyString());
     }
@@ -258,7 +258,7 @@ class IdentityHubProvisioningGrpcServiceTest {
 
         service.createParticipantContext(request, createObserver);
 
-        verify(createObserver).onNext(CreateParticipantContextResp.newBuilder().setMemberIdReanchored(true).build());
+        verify(createObserver).onNext(CreateParticipantContextResp.getDefaultInstance());
         verify(createObserver).onCompleted();
         verify(memberIdConfig).save("ctx-1", "TEST/GOV/1234");
     }
@@ -371,7 +371,7 @@ class IdentityHubProvisioningGrpcServiceTest {
 
         service.createParticipantContext(request, createObserver);
 
-        verify(createObserver).onNext(CreateParticipantContextResp.newBuilder().setMemberIdReanchored(true).build());
+        verify(createObserver).onNext(CreateParticipantContextResp.getDefaultInstance());
         verify(createObserver).onCompleted();
         verify(memberIdConfig).save("ctx-1", "TEST/GOV/5678");
     }
@@ -391,9 +391,10 @@ class IdentityHubProvisioningGrpcServiceTest {
 
         service.createParticipantContext(request, createObserver);
 
-        verify(createObserver).onNext(CreateParticipantContextResp.newBuilder().setMemberIdReanchored(true).build());
+        verify(createObserver).onNext(CreateParticipantContextResp.getDefaultInstance());
         verify(createObserver).onCompleted();
         verify(participantContextService, never()).updateParticipant(anyString(), any());
+        verify(memberIdConfig, never()).save(anyString(), anyString());
     }
 
     @Test
@@ -416,7 +417,7 @@ class IdentityHubProvisioningGrpcServiceTest {
     }
 
     @Test
-    void createParticipantContextSwallowsReanchorUpdateFailureAndReportsNotReanchored() {
+    void createParticipantContextSwallowsReanchorUpdateFailure() {
         when(participantContextService.createParticipantContext(any())).thenReturn(ServiceResult.conflict("exists"));
         when(participantContextService.getParticipantContext("ctx-1"))
                 .thenReturn(ServiceResult.success(existingContext()));
@@ -431,13 +432,13 @@ class IdentityHubProvisioningGrpcServiceTest {
 
         service.createParticipantContext(request, createObserver);
 
-        verify(createObserver).onNext(CreateParticipantContextResp.newBuilder().setMemberIdReanchored(false).build());
+        verify(createObserver).onNext(CreateParticipantContextResp.getDefaultInstance());
         verify(createObserver).onCompleted();
         verify(createObserver, never()).onError(any());
     }
 
     @Test
-    void createParticipantContextSwallowsThrownReanchorFailureAndReportsNotReanchored() {
+    void createParticipantContextSwallowsThrownReanchorFailure() {
         when(participantContextService.createParticipantContext(any())).thenReturn(ServiceResult.conflict("exists"));
         when(participantContextService.getParticipantContext("ctx-1"))
                 .thenReturn(ServiceResult.success(existingContext()));
@@ -451,7 +452,7 @@ class IdentityHubProvisioningGrpcServiceTest {
 
         service.createParticipantContext(request, createObserver);
 
-        verify(createObserver).onNext(CreateParticipantContextResp.newBuilder().setMemberIdReanchored(false).build());
+        verify(createObserver).onNext(CreateParticipantContextResp.getDefaultInstance());
         verify(createObserver).onCompleted();
         verify(createObserver, never()).onError(any());
     }

@@ -96,14 +96,12 @@ public class IdentityHubProvisioningRpcClient extends AbstractRpcClient implemen
     }
 
     /**
-     * When no re-anchor is requested the hub is asked to confirm nothing, so its ack carries no
-     * information and the anchor counts as confirmed regardless — including against a hub that
-     * predates the ack field and leaves it at the proto3 default on every response.
+     * Sends the participant context creation to the identity hub.
      *
      * @see IdentityHubProvisioningClient#createParticipantContext
      */
-    public boolean createIdentityHubParticipantContext(CreateParticipantContextRequest request) {
-        var response = exec(() -> stub.createParticipantContext(CreateParticipantContextReq.newBuilder()
+    public void createIdentityHubParticipantContext(CreateParticipantContextRequest request) {
+        exec(() -> stub.createParticipantContext(CreateParticipantContextReq.newBuilder()
                 .setParticipantContextId(request.participantContextId())
                 .setDid(request.did().toString())
                 .setMemberId(request.memberId() == null ? "" : request.memberId())
@@ -112,7 +110,6 @@ public class IdentityHubProvisioningRpcClient extends AbstractRpcClient implemen
                 .setPrivateKeyAlias(request.privateKeyAlias())
                 .setReanchorMemberIdOnConflict(request.reanchorMemberIdOnConflict())
                 .build()));
-        return !request.reanchorMemberIdOnConflict() || response.getMemberIdReanchored();
     }
 
     public void deleteIdentityHubParticipantContext(String participantContextId) {

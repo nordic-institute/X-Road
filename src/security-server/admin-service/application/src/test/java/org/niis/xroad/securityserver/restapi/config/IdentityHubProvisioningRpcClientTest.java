@@ -89,8 +89,6 @@ class IdentityHubProvisioningRpcClientTest {
     private GetMembershipCredentialStatusResp configuredMembershipStatusResp;
     private EnsureMembershipCredentialResp configuredEnsureResp;
     private GetParticipantContextDidResp configuredDidResp;
-    private CreateParticipantContextResp configuredCreateResp =
-            CreateParticipantContextResp.newBuilder().setMemberIdReanchored(true).build();
     private final AtomicReference<CreateParticipantContextReq> capturedCreateReq = new AtomicReference<>();
     private final AtomicReference<DeleteParticipantContextReq> capturedDeleteReq = new AtomicReference<>();
     private final AtomicReference<RequestCredentialReq> capturedRequestCredReq = new AtomicReference<>();
@@ -106,7 +104,7 @@ class IdentityHubProvisioningRpcClientTest {
             public void createParticipantContext(CreateParticipantContextReq request,
                                                  StreamObserver<CreateParticipantContextResp> responseObserver) {
                 capturedCreateReq.set(request);
-                responseObserver.onNext(configuredCreateResp);
+                responseObserver.onNext(CreateParticipantContextResp.getDefaultInstance());
                 responseObserver.onCompleted();
             }
 
@@ -271,7 +269,7 @@ class IdentityHubProvisioningRpcClientTest {
 
     @Test
     void createIdentityHubParticipantContextForwardsAllFields() {
-        var anchor = client.createIdentityHubParticipantContext(createRequest("member-id", true));
+        client.createIdentityHubParticipantContext(createRequest("member-id", true));
 
         var req = capturedCreateReq.get();
         assertThat(req.getParticipantContextId()).isEqualTo("ctx-id");
@@ -281,16 +279,6 @@ class IdentityHubProvisioningRpcClientTest {
         assertThat(req.getKeyId()).isEqualTo("did:web:example#key-1");
         assertThat(req.getPrivateKeyAlias()).isEqualTo("ctx-id-key");
         assertThat(req.getReanchorMemberIdOnConflict()).isTrue();
-        assertThat(anchor).isTrue();
-    }
-
-    @Test
-    void createIdentityHubParticipantContextReportsConfirmedUnderKeepEvenWhenHubSendsNoAck() {
-        configuredCreateResp = CreateParticipantContextResp.getDefaultInstance();
-
-        var anchor = client.createIdentityHubParticipantContext(createRequest("member-id", false));
-
-        assertThat(anchor).isTrue();
     }
 
     @Test
@@ -300,15 +288,6 @@ class IdentityHubProvisioningRpcClientTest {
         var req = capturedCreateReq.get();
         assertThat(req.getMemberId()).isEmpty();
         assertThat(req.getReanchorMemberIdOnConflict()).isFalse();
-    }
-
-    @Test
-    void createIdentityHubParticipantContextReportsUnconfirmedWhenHubDoesNotConfirmReanchor() {
-        configuredCreateResp = CreateParticipantContextResp.getDefaultInstance();
-
-        var anchor = client.createIdentityHubParticipantContext(createRequest("member-id", true));
-
-        assertThat(anchor).isFalse();
     }
 
     private static CreateParticipantContextRequest createRequest(String memberId, boolean reanchorMemberIdOnConflict) {

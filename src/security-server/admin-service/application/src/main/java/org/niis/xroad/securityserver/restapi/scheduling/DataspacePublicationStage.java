@@ -119,8 +119,8 @@ public class DataspacePublicationStage {
     /**
      * Runs one publication step. Never throws: a failure is logged and the next pass retries.
      *
-     * @param provisioned                  the contexts that were converged at the start of the pass or whose anchor the
-     *                                     identity hub confirmed while ensuring them in this pass
+     * @param provisioned                  the contexts that were converged at the start of the pass or whose ensure
+     *                                     call reported the identity hub host known in this pass
      * @param ownerCredentialRequestIssued whether the owner member context held a membership credential at
      *                                     the start of the pass
      */

@@ -68,22 +68,9 @@ class GrpcIdentityHubProvisioningClientTest {
     @Test
     void createParticipantContextDelegatesToRpcClient() {
         var request = createRequest(false);
-        when(rpcClient.createIdentityHubParticipantContext(request)).thenReturn(true);
 
-        var result = client.createParticipantContext(request);
+        client.createParticipantContext(request);
 
-        assertThat(result).isTrue();
-        verify(rpcClient).createIdentityHubParticipantContext(request);
-    }
-
-    @Test
-    void createParticipantContextForwardsReanchorFlagAndReturnedAnchor() {
-        var request = createRequest(true);
-        when(rpcClient.createIdentityHubParticipantContext(request)).thenReturn(false);
-
-        var result = client.createParticipantContext(request);
-
-        assertThat(result).isFalse();
         verify(rpcClient).createIdentityHubParticipantContext(request);
     }
 

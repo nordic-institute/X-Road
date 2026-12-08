@@ -55,7 +55,7 @@ final class FakeIdentityHubProvisioningClient implements IdentityHubProvisioning
                       String credentialDefinitionId, String credentialType, String format) {
     }
 
-    private record Context(Did did, String privateKeyAlias, int generation) {
+    private record Context(Did did, String privateKeyAlias, int generation, @Nullable String memberId) {
     }
 
     private record HeldCredential(String memberId, MembershipCredentialStatus status) {
@@ -75,14 +75,16 @@ final class FakeIdentityHubProvisioningClient implements IdentityHubProvisioning
     private final Set<String> failRequestCredentialFor = new HashSet<>();
 
     @Override
-    public boolean createParticipantContext(CreateParticipantContextRequest request) {
+    public void createParticipantContext(CreateParticipantContextRequest request) {
         var participantContextId = request.participantContextId();
         if (failCreateContextFor.remove(participantContextId)) {
             throw new FakeProvisioningException("identity hub: createParticipantContext " + participantContextId);
         }
+        var existing = contexts.get(participantContextId);
+        var keepStoredMemberId = existing != null && !request.reanchorMemberIdOnConflict();
+        var storedMemberId = keepStoredMemberId ? existing.memberId() : request.memberId();
         contexts.put(participantContextId,
-                new Context(request.did(), request.privateKeyAlias(), generationSeq.incrementAndGet()));
-        return true;
+                new Context(request.did(), request.privateKeyAlias(), generationSeq.incrementAndGet(), storedMemberId));
     }
 
     @Override
@@ -147,6 +149,10 @@ final class FakeIdentityHubProvisioningClient implements IdentityHubProvisioning
             throw new FakeProvisioningException("identity hub: ensureMembershipCredential " + participantContextId);
         }
         var status = statusOf(participantContextId, memberId);
+        var context = contexts.get(participantContextId);
+        if (context == null || !memberId.equals(context.memberId())) {
+            return status;
+        }
         var due = status == MembershipCredentialStatus.MEMBERSHIP_CREDENTIAL_STATUS_ABSENT
                 || status == MembershipCredentialStatus.MEMBERSHIP_CREDENTIAL_STATUS_ERROR;
         if (due) {

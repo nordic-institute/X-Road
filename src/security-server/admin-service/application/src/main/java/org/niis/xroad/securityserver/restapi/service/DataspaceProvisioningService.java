@@ -82,8 +82,8 @@ import static org.niis.xroad.common.core.exception.ErrorCode.VALIDATION_ERROR;
  *       is used as stored; a decommissioned row counts as no row, and without an active row the context
  *       is refused before any IH or CP write. The worker provisions only contexts that hold an active
  *       binding row, so SYSTEM provisioning waits for its binding too. This service
- *       never writes rows — {@link DataspaceParticipantBindingService} is the only writer. Reports whether it is safe to issue a membership
- *       credential for this context in the same tick — see the method's own Javadoc for the SYSTEM re-anchor case.</li>
+ *       never writes rows — {@link DataspaceParticipantBindingService} is the only writer. Returns {@code false}
+ *       only while the identity hub host is unknown.</li>
  *   <li>{@link #ensureMembershipCredential(ParticipantContext)} — asks the identity hub to ensure the credential
  *       of the context's own member. While the hosting Security Server identity is not known (for SYSTEM, no
  *       owner yet), returns {@code UNKNOWN} without calling the hub.
@@ -233,16 +233,9 @@ public class DataspaceProvisioningService {
      * {@link DataspaceParticipantBindingService}'s job.
      *
      * @param context the participant context to create
-     * @return whether it is safe to issue a membership credential for this context in the same tick.
-     *         {@code false}, for MEMBER and SYSTEM alike, without touching the identity hub or the Control Plane
-     *         while the identity hub host is unknown, see {@link IdentityHubHostResolver}. Otherwise
-     *         {@code true} for MEMBER. For SYSTEM, {@code false} then means
-     *         an owner change is in progress and the hub has not yet confirmed the stored member id
-     *         was re-anchored to the new owner — issuing now would request a credential for the new
-     *         owner while the hub still builds the membership claim from the old member id.
-     *         The caller must skip the credential pass for this context and retry on the next tick;
-     *         an older hub that never sets the re-anchor ack always reports {@code false} here, so
-     *         SYSTEM credential issuance stays deferred until the hub is upgraded.
+     * @return {@code false} without touching the identity hub or the Control Plane while the identity hub
+     *         host is unknown, see {@link IdentityHubHostResolver}; the caller must skip the credential pass
+     *         for this context. Otherwise {@code true}.
      * @throws XrdRuntimeException with {@code VALIDATION_ERROR} when the configured identity-hub URL has no
      *         resolvable host or, with the URL unset, the registered address is not ASCII, or with
      *         {@code DSP_PROVISIONING_FAILED} when the identity hub host is known and the context has no active
@@ -261,12 +254,12 @@ public class DataspaceProvisioningService {
         var existingDid = identityHubClient.contextDid(participantId);
         requireNoHubDidDrift(participantId, existingDid, did);
 
-        var anchorConfirmed = createIdentityHubContext(context, did, identityHubHost.get());
+        createIdentityHubContext(context, did, identityHubHost.get());
         ensureControlPlaneContext(participantId, did, identityHubHost.get());
         if (existingDid.isEmpty()) {
             log.info("Data space provisioning: participant context {} created", participantId);
         }
-        return anchorConfirmed;
+        return true;
     }
 
     /**
@@ -660,28 +653,21 @@ public class DataspaceProvisioningService {
                 .orElseGet(() -> new ParticipantIdentity(IdentityStatus.REJECTED, null));
     }
 
-    private boolean createIdentityHubContext(ParticipantContext context, Did did, String identityHubHost) {
+    private void createIdentityHubContext(ParticipantContext context, Did did, String identityHubHost) {
         var participantId = context.participantId();
         var credentialServiceUrl = DspConventions.credentialServiceUrl(identityHubHost,
                 adminServiceProperties.getDataspace().getIdentityHubCredentialsPort(), participantId);
         var keyId = did + "#key-1";
         var privateKeyAlias = participantId + "-key";
-        var reanchor = context.kind() == ParticipantKind.SYSTEM;
-        var anchorConfirmed = identityHubClient.createParticipantContext(CreateParticipantContextRequest.builder()
+        identityHubClient.createParticipantContext(CreateParticipantContextRequest.builder()
                 .participantContextId(participantId)
                 .did(did)
                 .memberId(context.memberId() == null ? null : slashForm(context.memberId()))
                 .credentialServiceUrl(credentialServiceUrl)
                 .keyId(keyId)
                 .privateKeyAlias(privateKeyAlias)
-                .reanchorMemberIdOnConflict(reanchor)
+                .reanchorMemberIdOnConflict(context.kind() == ParticipantKind.SYSTEM)
                 .build());
-        if (reanchor && !anchorConfirmed) {
-            log.warn("Data space: identity hub could not confirm the SYSTEM credential re-anchor for participant '{}' "
-                    + "— older hub, or the re-anchor read/update failed; deferring SYSTEM credential issuance to next tick",
-                    participantId);
-        }
-        return anchorConfirmed;
     }
 
     private String stsTokenUrl(String identityHubHost) {

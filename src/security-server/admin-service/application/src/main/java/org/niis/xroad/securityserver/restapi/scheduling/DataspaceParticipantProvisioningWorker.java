@@ -243,8 +243,8 @@ public final class DataspaceParticipantProvisioningWorker implements DataspacePa
     /**
      * Drives every participant context towards its converged state. A failure in one participant
      * context is logged and does not block the remaining contexts; a context whose creation failed,
-     * or whose SYSTEM member-id re-anchor the identity hub has not confirmed, is skipped in the
-     * credential pass of the same tick — see {@link #ensureContexts}.
+     * or whose identity hub host is unknown, is skipped in the credential pass of the same tick —
+     * see {@link #ensureContexts}.
      *
      * <p>A context already converged — served by the identity hub under its bound DID, holding a membership
      * credential (ISSUED, EXPIRED, REVOKED or UNUSABLE) and its identity OK — gets no identity hub
@@ -286,7 +286,7 @@ public final class DataspaceParticipantProvisioningWorker implements DataspacePa
      * <p>The pass ends with {@link DataspacePublicationStage}, also when every context converged. It is
      * skipped while the owner is unknown, since the server has no identity to send under, and while the hold
      * above applies. The stage gets the contexts provisioned in this tick: those converged at its start and
-     * those whose ensure call reported the anchor confirmed, and whether the owner member held a credential
+     * those whose ensure call reported the identity hub host known, and whether the owner member held a credential
      * at its start.
      */
     private int ensure() {
@@ -540,23 +540,18 @@ public final class DataspaceParticipantProvisioningWorker implements DataspacePa
     /**
      * Ensures every context, then returns only those eligible for the credential pass in this tick:
      * the ensure call must not have thrown, and {@link DataspaceProvisioningService#ensureParticipantContext}
-     * must report it safe to issue a credential. That is not the case while the identity hub host is
-     * unknown, when nothing is provisioned for the context. For a SYSTEM context it also requires that the
-     * identity hub has confirmed the member-id re-anchor to the current owner; while unconfirmed, the context
-     * itself is still created/updated as usual, only its credential request is deferred to a later tick. A
-     * context deferred for either cause is not returned.
+     * must report the identity hub host known. While the host is unknown nothing is provisioned for the
+     * context, and it is not returned.
      */
     private List<ParticipantContext> ensureContexts(List<ParticipantContext> contexts) {
         List<ParticipantContext> ensured = new ArrayList<>();
         for (var context : contexts) {
             try {
-                boolean anchorConfirmed = dataspaceProvisioningService.ensureParticipantContext(context);
-                if (anchorConfirmed) {
+                if (dataspaceProvisioningService.ensureParticipantContext(context)) {
                     ensured.add(context);
                 } else {
                     log.debug("Dataspace provisioning: deferring credential issuance for participant {} until the "
-                            + "identity hub host is known and, for the SYSTEM context, the member-id re-anchor is "
-                            + "confirmed", context.participantId());
+                            + "identity hub host is known", context.participantId());
                 }
             } catch (Exception e) {
                 log.error("Dataspace provisioning: failed to ensure participant context {}, continuing with the rest",

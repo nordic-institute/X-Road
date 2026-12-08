@@ -217,22 +217,9 @@ class DataspaceParticipantProvisioningWorkerTest {
     }
 
     @Test
-    void publicationStageDoesNotSeeAContextWhoseAnchorIsUnconfirmed() {
+    void publicationStageDoesNotSeeAContextWhoseIdentityHubHostIsUnknown() {
         when(readinessPredicates.hasRegisteredAuthCert()).thenReturn(true);
         when(dataspaceProvisioningService.participantContexts()).thenReturn(List.of(SYSTEM_CONTEXT));
-        when(dataspaceProvisioningService.ensureParticipantContext(SYSTEM_CONTEXT)).thenReturn(false);
-
-        worker.provisionParticipant();
-
-        verify(publicationStage).publish(eq(Set.of()), anyBoolean());
-    }
-
-    @Test
-    void publicationStageDoesNotSeeAServedContextWhoseCredentialIsMissingAndAnchorUnconfirmed() {
-        var servedWithoutCredential = statusOf(true, CredentialStatus.ABSENT, IdentityStatus.OK);
-        when(readinessPredicates.hasRegisteredAuthCert()).thenReturn(true);
-        when(dataspaceProvisioningService.participantContexts()).thenReturn(List.of(SYSTEM_CONTEXT));
-        when(dataspaceProvisioningService.readContextStatus(SYSTEM_CONTEXT)).thenReturn(servedWithoutCredential);
         when(dataspaceProvisioningService.ensureParticipantContext(SYSTEM_CONTEXT)).thenReturn(false);
 
         worker.provisionParticipant();
@@ -840,7 +827,7 @@ class DataspaceParticipantProvisioningWorkerTest {
     }
 
     @Test
-    void provisionParticipantSkipsCredentialForSystemContextWhenReanchorUnconfirmed() {
+    void provisionParticipantSkipsCredentialForAContextWhoseIdentityHubHostIsUnknown() {
         when(readinessPredicates.hasRegisteredAuthCert()).thenReturn(true);
         when(dataspaceProvisioningService.participantContexts())
                 .thenReturn(List.of(SYSTEM_CONTEXT, MEMBER_CONTEXT));
@@ -850,17 +837,6 @@ class DataspaceParticipantProvisioningWorkerTest {
 
         verify(dataspaceProvisioningService, never()).ensureMembershipCredential(SYSTEM_CONTEXT);
         verify(dataspaceProvisioningService).ensureMembershipCredential(MEMBER_CONTEXT);
-    }
-
-    @Test
-    void provisionParticipantIssuesCredentialForSystemContextOnceReanchorConfirmed() {
-        when(readinessPredicates.hasRegisteredAuthCert()).thenReturn(true);
-        when(dataspaceProvisioningService.participantContexts()).thenReturn(List.of(SYSTEM_CONTEXT));
-        when(dataspaceProvisioningService.ensureParticipantContext(SYSTEM_CONTEXT)).thenReturn(true);
-
-        worker.provisionParticipant();
-
-        verify(dataspaceProvisioningService).ensureMembershipCredential(SYSTEM_CONTEXT);
     }
 
     @Test

@@ -185,18 +185,15 @@ class IdentityHubProvisioningGrpcService extends IdentityHubProvisioningServiceG
         requireSuccessOrConflict(result, DSP_PARTICIPANT_CONTEXT_FAILED, participantContextId);
         if (result.succeeded()) {
             saveMemberId(participantContextId, request.getMemberId());
-            return CreateParticipantContextResp.newBuilder().setMemberIdReanchored(true).build();
+            return CreateParticipantContextResp.getDefaultInstance();
         }
         requireExistingContext(participantContextId, result.getFailureDetail());
         if (request.getReanchorMemberIdOnConflict()) {
-            return CreateParticipantContextResp.newBuilder()
-                    .setMemberIdReanchored(tryReanchorMemberId(participantContextId, request.getMemberId()))
-                    .build();
-        }
-        if (memberIdConfig.find(participantContextId).isEmpty()) {
+            tryReanchorMemberId(participantContextId, request.getMemberId());
+        } else if (memberIdConfig.find(participantContextId).isEmpty()) {
             saveMemberId(participantContextId, request.getMemberId());
         }
-        return CreateParticipantContextResp.newBuilder().setMemberIdReanchored(true).build();
+        return CreateParticipantContextResp.getDefaultInstance();
     }
 
     /**
@@ -222,23 +219,19 @@ class IdentityHubProvisioningGrpcService extends IdentityHubProvisioningServiceG
      * matches, so repeated calls with the same member id do not write on every tick.
      *
      * <p>Every read or write failure, reported or thrown, is logged and absorbed: the caller's
-     * provisioning loop retries on its next tick. Returns whether the stored member id is confirmed
-     * to match.
+     * provisioning loop retries on its next tick.
      */
-    private boolean tryReanchorMemberId(String participantContextId, String memberId) {
+    private void tryReanchorMemberId(String participantContextId, String memberId) {
         try {
             if (memberId.equals(memberIdConfig.find(participantContextId).orElse(null))) {
-                return true;
+                return;
             }
             var result = memberIdConfig.save(participantContextId, memberId);
             if (result.failed()) {
                 logReanchorFailure(participantContextId, result.getFailureDetail());
-                return false;
             }
-            return true;
         } catch (RuntimeException e) {
             logReanchorFailure(participantContextId, e.getMessage());
-            return false;
         }
     }
 

@@ -48,8 +48,8 @@ public class GrpcIdentityHubProvisioningClient implements IdentityHubProvisionin
     private final IdentityHubProvisioningRpcClient rpcClient;
 
     @Override
-    public boolean createParticipantContext(CreateParticipantContextRequest request) {
-        return rpcClient.createIdentityHubParticipantContext(request);
+    public void createParticipantContext(CreateParticipantContextRequest request) {
+        rpcClient.createIdentityHubParticipantContext(request);
     }
 
     @Override

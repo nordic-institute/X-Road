@@ -1034,47 +1034,6 @@ class DataspaceProvisioningServiceTest {
         verify(dsParticipantRepository, never()).findByMemberIdentifier(any());
     }
 
-    // --- ensureParticipantContext credential-issuance-safe signal ---
-
-    @Test
-    void ensureParticipantContextReportsConfirmedForMemberWhenNoReanchorRequested() {
-        when(dsParticipantRepository.findByMemberIdentifier(OWNER))
-                .thenReturn(Optional.of(boundParticipant(OWNER, SS_HOST)));
-        when(identityHubClient.createParticipantContext(argThat(request ->
-                PARTICIPANT_ID.equals(request.participantContextId()) && !request.reanchorMemberIdOnConflict())))
-                .thenReturn(true);
-
-        var anchor = service.ensureParticipantContext(GENERIC_CONTEXT);
-
-        assertThat(anchor).isTrue();
-    }
-
-    @Test
-    void ensureParticipantContextReportsUnconfirmedForSystemWhenReanchorUnconfirmed() {
-        when(dsParticipantRepository.findSystemParticipant()).thenReturn(Optional.of(boundSystemParticipant(SS_HOST)));
-        when(identityHubClient.createParticipantContext(argThat(request ->
-                ParticipantIdentifierScheme.SYSTEM_SEGMENT.equals(request.participantContextId())
-                        && request.reanchorMemberIdOnConflict())))
-                .thenReturn(false);
-
-        var anchor = service.ensureParticipantContext(SYSTEM_CONTEXT);
-
-        assertThat(anchor).isFalse();
-    }
-
-    @Test
-    void ensureParticipantContextReportsConfirmedForSystemWhenReanchorConfirmed() {
-        when(dsParticipantRepository.findSystemParticipant()).thenReturn(Optional.of(boundSystemParticipant(SS_HOST)));
-        when(identityHubClient.createParticipantContext(argThat(request ->
-                ParticipantIdentifierScheme.SYSTEM_SEGMENT.equals(request.participantContextId())
-                        && request.reanchorMemberIdOnConflict())))
-                .thenReturn(true);
-
-        var anchor = service.ensureParticipantContext(SYSTEM_CONTEXT);
-
-        assertThat(anchor).isTrue();
-    }
-
     // --- ensureMembershipCredential / readContextStatus (SYSTEM re-anchor) ---
 
     @Test

@@ -53,16 +53,10 @@ public interface IdentityHubProvisioningClient {
     }
 
     /**
-     * Creates (idempotently) the IdentityHub participant context for the given participant.
-     *
-     * @return whether the stored member id is known to match the requested member id. Without
-     *         {@code reanchorMemberIdOnConflict} that is always the case — nothing was asked of the
-     *         hub, so nothing can be left unconfirmed, and the caller must not defer on this result.
-     *         With it, {@code true} once the re-anchor is applied or the stored value is found already
-     *         matching; {@code false} when it could not be confirmed (older hub, or the re-anchor
-     *         update failed). Fails when the hub reports a conflict but the context does not exist.
+     * Creates (idempotently) the IdentityHub participant context for the given participant. Fails when
+     * the hub reports a conflict but the context does not exist.
      */
-    boolean createParticipantContext(CreateParticipantContextRequest request);
+    void createParticipantContext(CreateParticipantContextRequest request);
 
     /**
      * Deletes (idempotently) the IdentityHub participant context for the given participant, along with
