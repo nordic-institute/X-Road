@@ -38,7 +38,7 @@ import java.util.concurrent.TimeUnit;
 
 /**
  * Framework-neutral per-IP request rate limiter. Keeps one token bucket per client address.
- * A requests-per-second or requests-per-minute limit of -1 or 0 switches that bandwidth off.
+ * A requests-per-second or requests-per-minute limit of 0 or less switches that bandwidth off.
  */
 @Slf4j
 public class IpRateLimiter {
