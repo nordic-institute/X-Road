@@ -18,7 +18,7 @@ tags:
   - name: user
     description: user endpoints
   - name: ds-tls-certificate
-    description: resources related to the manually or automatically provisioned DataSpace TLS certificate
+    description: resources related to the manually or automatically provisioned Dataspace TLS certificate
   - name: configurable-properties
     description: server-wide configurable system parameters
 paths:
@@ -26,12 +26,12 @@ paths:
     get:
       tags:
         - ds-tls-certificate
-      summary: view the DataSpace TLS certificate's status and details
+      summary: view the Dataspace TLS certificate's status and details
       operationId: getDsTlsCertificateStatus
-      description: <h3>Administrator views the DataSpace TLS certificate's status and, once acquired, its details.</h3>
+      description: <h3>Administrator views the Dataspace TLS certificate's status and, once acquired, its details.</h3>
       responses:
         '200':
-          description: DataSpace TLS certificate status
+          description: Dataspace TLS certificate status
           content:
             application/json:
               schema:
@@ -50,9 +50,9 @@ paths:
     post:
       tags:
         - ds-tls-certificate
-      summary: generate a new DataSpace TLS key
+      summary: generate a new Dataspace TLS key
       operationId: generateDsTlsKey
-      description: <h3>Administrator generates a new DataSpace TLS private key, kept server-side. Replaces any
+      description: <h3>Administrator generates a new Dataspace TLS private key, kept server-side. Replaces any
         previously generated key and, since the previous certificate no longer matches, its certificate.</h3>
       responses:
         '201':
@@ -71,9 +71,9 @@ paths:
     post:
       tags:
         - ds-tls-certificate
-      summary: generate a certificate signing request for the DataSpace TLS key
+      summary: generate a certificate signing request for the Dataspace TLS key
       operationId: generateDsTlsCsr
-      description: <h3>Administrator generates a certificate signing request built from the stored DataSpace TLS
+      description: <h3>Administrator generates a certificate signing request built from the stored Dataspace TLS
         key, to be signed out-of-band.</h3>
       requestBody:
         content:
@@ -96,7 +96,7 @@ paths:
         '403':
           description: request has been refused
         '404':
-          description: no DataSpace TLS key has been generated yet
+          description: no Dataspace TLS key has been generated yet
         '406':
           description: request specified an invalid format
         '500':
@@ -105,11 +105,11 @@ paths:
     post:
       tags:
         - ds-tls-certificate
-      summary: order the DataSpace TLS certificate via ACME
+      summary: order the Dataspace TLS certificate via ACME
       operationId: orderDsTlsCertificate
-      description: <h3>Administrator orders the DataSpace TLS certificate from a named, ACME-capable designated
+      description: <h3>Administrator orders the Dataspace TLS certificate from a named, ACME-capable designated
         certification authority for an entered distinguished name and one DNS subject alternative name, reusing
-        the stored DataSpace TLS key. Runs synchronously against the CA's ACME server; on success the certificate
+        the stored Dataspace TLS key. Runs synchronously against the CA's ACME server; on success the certificate
         replaces any existing one and is stored as ACME-enrolled.</h3>
       requestBody:
         content:
@@ -119,7 +119,7 @@ paths:
         required: true
       responses:
         '200':
-          description: DataSpace TLS certificate ordered
+          description: Dataspace TLS certificate ordered
           content:
             application/json:
               schema:
@@ -131,7 +131,7 @@ paths:
         '403':
           description: request has been refused
         '404':
-          description: no DataSpace TLS key has been generated yet
+          description: no Dataspace TLS key has been generated yet
         '406':
           description: request specified an invalid format
         '500':
@@ -140,9 +140,9 @@ paths:
     get:
       tags:
         - ds-tls-certificate
-      summary: download the DataSpace TLS certificate as a gzip compressed tar archive
+      summary: download the Dataspace TLS certificate as a gzip compressed tar archive
       operationId: downloadDsTlsCertificate
-      description: <h3>Administrator downloads the DataSpace TLS certificate.</h3>
+      description: <h3>Administrator downloads the Dataspace TLS certificate.</h3>
       responses:
         '200':
           description: certificate file
@@ -158,7 +158,7 @@ paths:
         '403':
           description: request has been refused
         '404':
-          description: no DataSpace TLS certificate has been acquired yet
+          description: no Dataspace TLS certificate has been acquired yet
         '406':
           description: request specified an invalid format
         '500':
@@ -166,9 +166,9 @@ paths:
     post:
       tags:
         - ds-tls-certificate
-      summary: upload a certificate chain obtained for the DataSpace TLS key
+      summary: upload a certificate chain obtained for the Dataspace TLS key
       operationId: uploadDsTlsCertificate
-      description: <h3>Administrator uploads a certificate chain signed out-of-band for the stored DataSpace TLS
+      description: <h3>Administrator uploads a certificate chain signed out-of-band for the stored Dataspace TLS
         key. The leaf certificate's public key must match the stored key.</h3>
       requestBody:
         description: certificate chain, leaf certificate first
@@ -178,7 +178,7 @@ paths:
               $ref: '#/components/schemas/DsTlsCertificateFile'
       responses:
         '200':
-          description: DataSpace TLS certificate stored
+          description: Dataspace TLS certificate stored
           content:
             application/json:
               schema:
@@ -190,7 +190,7 @@ paths:
         '403':
           description: request has been refused
         '404':
-          description: no DataSpace TLS key has been generated yet
+          description: no Dataspace TLS key has been generated yet
         '406':
           description: request specified an invalid format
         '500':
@@ -199,13 +199,13 @@ paths:
     get:
       tags:
         - ds-tls-certificate
-      summary: view the DataSpace TLS certificate's enrollment status
+      summary: view the Dataspace TLS certificate's enrollment status
       operationId: getDsTlsCertificateEnrollmentStatus
-      description: <h3>Administrator views how the DataSpace TLS certificate was obtained (manually or via ACME),
+      description: <h3>Administrator views how the Dataspace TLS certificate was obtained (manually or via ACME),
         when it is next due for ACME renewal, and its last enrollment/renewal error.</h3>
       responses:
         '200':
-          description: DataSpace TLS certificate enrollment status
+          description: Dataspace TLS certificate enrollment status
           content:
             application/json:
               schema:
@@ -463,11 +463,11 @@ components:
         - new_password
     DsTlsCertificateStatus:
       type: object
-      description: current state of the DataSpace TLS vault slot
+      description: current state of the Dataspace TLS vault slot
       properties:
         key_generated:
           type: boolean
-          description: whether a DataSpace TLS private key has been generated
+          description: whether a Dataspace TLS private key has been generated
         certificate:
           $ref: '#/components/schemas/CertificateDetails'
       required:
@@ -486,7 +486,7 @@ components:
         - name
     DsTlsCertificateSigningRequest:
       type: object
-      description: distinguished name and optional single DNS subject alternative name for a DataSpace TLS
+      description: distinguished name and optional single DNS subject alternative name for a Dataspace TLS
         certificate signing request
       properties:
         name:
@@ -508,13 +508,13 @@ components:
         - name
     DsTlsCertificateOrder:
       type: object
-      description: names to order the DataSpace TLS certificate under, from a named ACME-capable designated
+      description: names to order the Dataspace TLS certificate under, from a named ACME-capable designated
         certification authority
       properties:
         ca_name:
           type: string
           format: text
-          description: name of the ACME-capable designated DataSpace TLS certification authority to order from
+          description: name of the ACME-capable designated Dataspace TLS certification authority to order from
           example: X-Road Test DS TLS CA
           minLength: 1
           maxLength: 255
@@ -540,7 +540,7 @@ components:
         - subject_alt_name
     DsTlsAcmeCertificationAuthority:
       type: object
-      description: an ACME-capable designated DataSpace TLS certification authority
+      description: an ACME-capable designated Dataspace TLS certification authority
       properties:
         name:
           type: string
@@ -563,7 +563,7 @@ components:
         - certificate
     DsTlsCertificateEnrollmentStatus:
       type: object
-      description: how the DataSpace TLS certificate was enrolled, and its renewal bookkeeping
+      description: how the Dataspace TLS certificate was enrolled, and its renewal bookkeeping
       required:
         - enrollment_method
         - acme_available
@@ -571,7 +571,7 @@ components:
         enrollment_method:
           type: string
           readOnly: true
-          description: how the currently stored DataSpace TLS certificate was obtained, or NONE if none has
+          description: how the currently stored Dataspace TLS certificate was obtained, or NONE if none has
             been configured yet
           enum:
             - NONE
@@ -589,22 +589,22 @@ components:
         acme_available:
           type: boolean
           readOnly: true
-          description: whether ACME ordering is currently available for the DataSpace TLS certificate — at
+          description: whether ACME ordering is currently available for the Dataspace TLS certificate — at
             least one designated certification authority carries an ACME server and the public hostname resolves
         acme_cas:
           type: array
           readOnly: true
           items:
             $ref: '#/components/schemas/DsTlsAcmeCertificationAuthority'
-          description: the ACME-capable designated DataSpace TLS certification authorities an order may name
+          description: the ACME-capable designated Dataspace TLS certification authorities an order may name
         public_hostname:
           type: string
           readOnly: true
           format: text
-          description: this server's public DataSpace-facing hostname, absent when it cannot be resolved
+          description: this server's public dataspace-facing hostname, absent when it cannot be resolved
     CertificateDetails:
       type: object
-      description: certificate details for the DataSpace TLS certificate
+      description: certificate details for the Dataspace TLS certificate
       properties:
         hash:
           description: certificate SHA-256 hash
