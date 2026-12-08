@@ -22,7 +22,7 @@ e2e_fixtures_enabled: true
 
 xroad_image_registry: "localhost:5555"
 xroad_image_tag: "latest"
-serverconf_init_image: "localhost:5555/ss-db-init:latest"
+serverconf_init_image: "localhost:5555/connector-db-init:latest"
 jvm_metrics_enabled: false
 
 charts_root: "{{ playbook_dir }}/../../../deployment/security-server/k8s/charts"

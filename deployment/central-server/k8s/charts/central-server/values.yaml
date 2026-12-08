@@ -1,4 +1,4 @@
-# NOT production-ready — wraps the all-in-one `central-server-dev` image. See README.md.
+# NOT production-ready — wraps the all-in-one `registry-dev` image. See README.md.
 # The `services` map follows the Security Server chart's shape so a later
 # decomposition only adds map entries, not a templates rewrite.
 
@@ -20,7 +20,7 @@ securityContext:
 
 services:
   central-server:
-    imageName: central-server-dev
+    imageName: registry-dev
     resources:
       requests:
         memory: 512Mi
@@ -60,7 +60,7 @@ services:
       XROAD_HOST: "central-server"
       # Every Quarkus vault client in the central-server pod (Issuer Service included) trusts the in-pod
       # OpenBao's self-signed cert through this variable.
-      # The path is already baked into the central-server-dev image by
+      # The path is already baked into the registry-dev image by
       # xroad-secret-store-local's postinst (install /opt/openbao/tls/tls.crt →
       # /usr/local/share/ca-certificates/openbao.crt), so no extra mount is needed.
       # The security-server chart covers its services via secretStore.tls instead.

@@ -9,7 +9,7 @@ global:
   extraPodAnnotations: {}
 
 init:
-  imageName: ss-db-init
+  imageName: connector-db-init
   securityContext:
     runAsUser: 1001
   serverconf:
@@ -123,7 +123,7 @@ services:
       - type: serverconfProperty
         key: xroad.configuration-client.update-interval
     otelServiceName: xroad-confclient
-    imageName: ss-configuration-client
+    imageName: connector-configuration-client
     resources:
       requests:
         memory: 128Mi
@@ -166,7 +166,7 @@ services:
       - type: serverconfProperty
         key: xroad.signer.ocsp-response-retrieval-active
     otelServiceName: xroad-signer
-    imageName: ss-signer
+    imageName: connector-signer
     resources:
       requests:
         memory: 256Mi
@@ -205,7 +205,7 @@ services:
         secretName: "db-serverconf"
         key: "password"
     # /var/lib/softhsm/tokens is SoftHSM2's PKCS#11 token store — used only when the
-    # dev/e2e overlay swaps this image to ss-signer-with-hsm. The plain ss-signer image
+    # dev/e2e overlay swaps this image to ss-signer-with-hsm. The plain connector-signer image
     # has no softhsm2 and keeps software-token keys in the serverconf DB, not on disk.
     # The mount and PVC stay unconditional only so the chart itself is HSM-agnostic.
     # RWO claim + singleton service -> Recreate, so a RollingUpdate can't have both
@@ -226,7 +226,7 @@ services:
       - type: serverconfProperty
         key: xroad.proxy.server.listen-port
     otelServiceName: xroad-proxy
-    imageName: ss-proxy
+    imageName: connector-proxy
     resources:
       requests:
         memory: 256Mi
@@ -286,7 +286,7 @@ services:
       - type: serverconfProperty
         key: xroad.proxy-ui-api.proxy-server-url
     otelServiceName: xroad-ss-admin-service
-    imageName: ss-proxy-ui-api
+    imageName: connector-proxy-ui-api
     resources:
       requests:
         memory: 312Mi
@@ -329,7 +329,7 @@ services:
         key: "password"
   monitor:
     otelServiceName: xroad-monitor
-    imageName: ss-monitor
+    imageName: connector-monitor
     resources:
       requests:
         memory: 256Mi
@@ -372,7 +372,7 @@ services:
   op-monitor:
     enabled: false
     otelServiceName: xroad-opmonitor
-    imageName: ss-op-monitor
+    imageName: connector-op-monitor
     resources:
       requests:
         memory: 312Mi
@@ -414,7 +414,7 @@ services:
         key: "password"
   auxiliary-service:
     otelServiceName: xroad-auxiliary
-    imageName: ss-auxiliary-service
+    imageName: connector-auxiliary-service
     resources:
       requests:
         memory: 256Mi
@@ -461,7 +461,7 @@ services:
       XROAD_OPENBAO_DB_DATABASE: "openbao"
       XROAD_OPENBAO_DB_SCHEMA: "public"
       XROAD_OPENBAO_DB_USER: "openbao"
-      SERVERCONF_INIT_IMAGE: "artifactory.niis.org/xroad8-snapshot-image/ss-db-init:8.0.0-beta2"
+      SERVERCONF_INIT_IMAGE: "artifactory.niis.org/xroad8-snapshot-image/connector-db-init:8.0.0-beta2"
       DB_CONFIG_SOURCE_URL: "jdbc:postgresql://db-serverconf:5432/serverconf"
       DB_CONFIG_SOURCE_USERNAME: "serverconf"
     envFromSecrets:
@@ -514,7 +514,7 @@ services:
   # belongs in the chart's default values at all, or should move to the dev/e2e values overlay.
   softtoken-signer:
     otelServiceName: xroad-softtoken-signer
-    imageName: ss-softtoken-signer
+    imageName: connector-softtoken-signer
     replicas: 0
     resources:
       requests:
@@ -788,7 +788,7 @@ services:
 messageLogArchiver:
   ttlSecondsAfterFinished: 172800 # 48 hours
   activeDeadlineSeconds: 21600 # 6 hours
-  imageName: ss-message-log-archiver
+  imageName: connector-message-log-archiver
   env:
     JAVA_OPTS: "-XX:MaxMetaspaceSize=160m -XX:+ExitOnOutOfMemoryError"
     XROAD_DB_MESSAGELOG_HIBERNATE_CONNECTION_URL: "jdbc:postgresql://db-messagelog:5432/messagelog"

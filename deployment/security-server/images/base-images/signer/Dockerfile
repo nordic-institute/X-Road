@@ -1,6 +1,6 @@
 ARG REGISTRY=localhost:5555
 ARG IMAGE_TAG=latest
-ARG BASE_IMAGE=base-images/ss-baseline-runtime
+ARG BASE_IMAGE=base-images/connector-baseline-runtime
 
 FROM ${REGISTRY}/${BASE_IMAGE}:${IMAGE_TAG}
 

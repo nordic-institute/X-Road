@@ -133,7 +133,7 @@ fi
 sed -i "s/^xroadVersion.*$/xroadVersion=$VERSION/" ../../src/gradle.properties
 sed -i "s/^VERSION=$CURRENT_VERSION.*$/VERSION=$VERSION/" ../../scripts/packages/build-rpm.sh
 sed -i "s/{1:-$CURRENT_VERSION}/{1:-$VERSION}/" ../../sidecar/docker-build.sh
-sed -i "s/xroad-security-server-sidecar:$CURRENT_VERSION/xroad-security-server-sidecar:$VERSION/" ../../sidecar/kubernetes/security-server-sidecar.yaml
+sed -i "s/xroad-connector-sidecar:$CURRENT_VERSION/xroad-connector-sidecar:$VERSION/" ../../sidecar/kubernetes/security-server-sidecar.yaml
 
 echo "Version updated to $VERSION"
 

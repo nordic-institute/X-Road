@@ -57,8 +57,8 @@ the default in the Dockerfile is the development repository.
 See the [User guide](../doc/Sidecar/security_server_sidecar_user_guide.md) for information about how to install and
 configure Sidecar.
 
-The Security Server Sidecar Docker image (`niis/xroad-security-server-sidecar`) has been published on
-[Docker Hub](https://hub.docker.com/r/niis/xroad-security-server-sidecar).
+The Security Server Sidecar Docker image (`niis/xroad-connector-sidecar`) has been published on
+[Docker Hub](https://hub.docker.com/r/niis/xroad-connector-sidecar).
 
 ## Key Points and Limitations for X-Road Security Server Sidecar Deployment
 

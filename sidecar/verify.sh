@@ -25,7 +25,7 @@ still failing when --timeout was reached.
 Options:
   --version=X                  Image version to build/run (default: 8.0.0)
   --tag=NAME                   Image repository name
-                                (default: xroad-security-server-sidecar)
+                                (default: xroad-connector-sidecar)
   --timeout=SECONDS            Overall probe timeout (default: 600)
   --stability-window=SECONDS   How long a supervisord program must stay
                                RUNNING with an unchanged pid before it
@@ -50,7 +50,7 @@ USAGE
 dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" >&/dev/null && pwd)"
 
 version="8.0.0"
-tag="xroad-security-server-sidecar"
+tag="xroad-connector-sidecar"
 timeout=600
 stability_window=60
 stability_interval=10

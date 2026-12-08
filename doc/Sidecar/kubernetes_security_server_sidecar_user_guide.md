@@ -116,10 +116,10 @@ All of the X-Road Security Server Sidecar images described in the [Security Serv
 
 | **Image**                                                          | **Description**                                                                                                   |
 |----------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------|
-| niis/xroad-security-server-sidecar:\<version>-primary                   | Image for the Primary Pod deployment                                                                          |
-| niis/xroad-security-server-sidecar:\<version>-secondary                 | Image for the Secondary Pod deployment.                                                                       |
-| niis/xroad-security-server-sidecar:\<version>-primary-\<variant>        | Image for the Primary Pod deployment with NIIS member settings                                                |
-| niis/xroad-security-server-sidecar:\<version>-secondary-\<variant>      | Image for the Secondary Pod deployment with NIIS member settings                                              |
+| niis/xroad-connector-sidecar:\<version>-primary                   | Image for the Primary Pod deployment                                                                          |
+| niis/xroad-connector-sidecar:\<version>-secondary                 | Image for the Secondary Pod deployment.                                                                       |
+| niis/xroad-connector-sidecar:\<version>-primary-\<variant>        | Image for the Primary Pod deployment with NIIS member settings                                                |
+| niis/xroad-connector-sidecar:\<version>-secondary-\<variant>      | Image for the Secondary Pod deployment with NIIS member settings                                              |
 
 ## 4 Installation
 
@@ -198,7 +198,7 @@ metadata:
 spec:
   containers:
   - name: <container name>
-    image: niis/xroad-security-server-sidecar:<image tag>
+    image: niis/xroad-connector-sidecar:<image tag>
     imagePullPolicy: "Always"
     env:
     - name: XROAD_SIGNER_AUTOLOGIN_ENABLED
@@ -366,7 +366,7 @@ For consuming the Secrets for environmental variables, modify the deployment Pod
 [...]
 containers:
 - name: security-server-sidecar
-  image: niis/xroad-security-server-sidecar:<image tag>
+  image: niis/xroad-connector-sidecar:<image tag>
   imagePullPolicy: "Always"
   envFrom:
   - secretRef:
@@ -456,7 +456,7 @@ spec:
         mode: 0644
   containers:
   - name: <container name>
-    image: niis/xroad-security-server-sidecar:<image tag>
+    image: niis/xroad-connector-sidecar:<image tag>
     imagePullPolicy: "Always"
     volumeMounts:
     - name: <manifest volume name>
@@ -584,7 +584,7 @@ spec:
             mode: 0644
       containers:
       - name: <container name>
-        image: niis/xroad-security-server-sidecar:<image tag>
+        image: niis/xroad-connector-sidecar:<image tag>
         imagePullPolicy: "Always"
         volumeMounts:
         - name: <manifest volume name>
@@ -664,7 +664,7 @@ An example of how to set up the volume for backups in the manifest:
         claimName: <pvc name>
   containers:
     - name: <container name>
-      image: niis/xroad-security-server-sidecar:<image tag>
+      image: niis/xroad-connector-sidecar:<image tag>
       imagePullPolicy: "Always"
       volumeMounts:
         - name: <backup volume name>

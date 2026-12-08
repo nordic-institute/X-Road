@@ -18,8 +18,8 @@ intTestComposeEnv {
 
   images(
     "OPENBAO_DEV_IMG" to "openbao-dev",
-    "DB_INIT_IMG" to "ss-db-init",
-    "SIGNER_IMG" to "ss-signer",
+    "DB_INIT_IMG" to "connector-db-init",
+    "SIGNER_IMG" to "connector-signer",
     "CA_IMG" to "testca-dev",
     "POSTGRES_DEV_IMG" to "postgres-dev"
   )

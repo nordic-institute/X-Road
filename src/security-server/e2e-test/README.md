@@ -22,7 +22,7 @@ bootstrap, executes the suite, then tears the stack down.
 
 The stack pulls every image, the signer-with-hsm image (`SIGNER_HSM_IMG`) included, from the local
 registry. The harness never builds it. `core/scripts/build-images.sh` pushes it, after it builds
-`ss-signer`.
+`connector-signer`.
 
 ```bash
 cd core/src
@@ -44,7 +44,7 @@ Server stack and hurl are unaffected) from today's per-service stack to one full
 | `-Pe2e.ss0-stack` | ss0 shape |
 |--------------------|-----------|
 | `default` | Today's ~17-container per-service stack |
-| `sidecar` | One `xroad-security-server-sidecar` container |
+| `sidecar` | One `xroad-connector-sidecar` container |
 
 The sidecar image is built from tree-built Ubuntu DEBs, not published packages. From
 `core/sidecar/`, after `core/scripts/packages/build-deb.sh` (or an equivalent tree build) has
@@ -55,17 +55,17 @@ cd core/sidecar
 ./docker-build.sh --target=full --packages-path=../deployment/native-packages/build/ubuntu26.04
 ```
 
-This produces the local image `xroad-security-server-sidecar:8.0.0`. The harness resolves the
+This produces the local image `xroad-connector-sidecar:8.0.0`. The harness resolves the
 sidecar image the same way it
 resolves every other service image — through the generated `.env` (`SIDECAR_IMG`, tagged
-`<registry>/xroad-security-server-sidecar:<tag>`) — so tag the locally built image under that
+`<registry>/xroad-connector-sidecar:<tag>`) — so tag the locally built image under that
 reference before running the suite:
 
 ```bash
 # <registry> = core/src/gradle.properties' xroadImageRegistry (localhost:5555)
 # <tag>      = its xroadVersion and xroadBuildType joined with a dash (just xroadVersion when
 #              xroadBuildType is RELEASE), unless -PxroadImageTag overrides it
-docker tag xroad-security-server-sidecar:8.0.0 <registry>/xroad-security-server-sidecar:<tag>
+docker tag xroad-connector-sidecar:8.0.0 <registry>/xroad-connector-sidecar:<tag>
 ```
 
 Unlike the other e2e services, the sidecar service declares no `pull_policy`, so Compose never

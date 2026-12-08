@@ -25,7 +25,7 @@ envFrom/ConfigMap volumes — so they run with no ServiceAccount and
 
 | Fixture | Image | Source |
 |---|---|---|
-| `testca` | `testca-dev` | Private dev-infra image, `core/scripts/images/build-dev-infra.sh` → same GHCR path/pull-secret mechanism as `central-server-dev` (`global.image.registry` + `imagePullSecrets`). |
+| `testca` | `testca-dev` | Private dev-infra image, `core/scripts/images/build-dev-infra.sh` → same GHCR path/pull-secret mechanism as `registry-dev` (`global.image.registry` + `imagePullSecrets`). |
 | `isopenapi` | `ghcr.io/nordic-institute/xrddev-example-restapi:latest` | Public — full image ref, bypasses `global.image.registry`. |
 | `issoap` | `niis/example-adapter:latest` | Public (Docker Hub) — full image ref; command override runs the WAR directly, matching compose's entrypoint. |
 | `isrest` | `wiremock/wiremock:latest` | Public (Docker Hub) — full image ref. |

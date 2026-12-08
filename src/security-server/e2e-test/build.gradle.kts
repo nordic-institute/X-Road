@@ -30,24 +30,24 @@ intTestComposeEnv {
   env("XROAD_SECRET_STORE_TOKEN", "system-test-xroad-token")
 
   images(
-    "CS_IMG" to "central-server-dev",
+    "CS_IMG" to "registry-dev",
     "POSTGRES_DEV_IMG" to "postgres-dev",
     "OPENBAO_DEV_IMG" to "openbao-dev",
-    "DB_INIT_IMG" to "ss-db-init",
-    "CONFIGURATION_CLIENT_IMG" to "ss-configuration-client",
-    "MONITOR_IMG" to "ss-monitor",
-    "SIGNER_IMG" to "ss-signer",
+    "DB_INIT_IMG" to "connector-db-init",
+    "CONFIGURATION_CLIENT_IMG" to "connector-configuration-client",
+    "MONITOR_IMG" to "connector-monitor",
+    "SIGNER_IMG" to "connector-signer",
     "SIGNER_HSM_IMG" to "ss-signer-with-hsm",
-    "SOFTTOKEN_SIGNER_IMG" to "ss-softtoken-signer",
-    "PROXY_IMG" to "ss-proxy",
-    "PROXY_UI_IMG" to "ss-proxy-ui-api",
-    "AUXILIARY_SERVICE_IMG" to "ss-auxiliary-service",
-    "OP_MONITOR_IMG" to "ss-op-monitor",
+    "SOFTTOKEN_SIGNER_IMG" to "connector-softtoken-signer",
+    "PROXY_IMG" to "connector-proxy",
+    "PROXY_UI_IMG" to "connector-proxy-ui-api",
+    "AUXILIARY_SERVICE_IMG" to "connector-auxiliary-service",
+    "OP_MONITOR_IMG" to "connector-op-monitor",
     "CA_IMG" to "testca-dev",
-    "MESSAGE_LOG_ARCHIVER_IMG" to "ss-message-log-archiver",
+    "MESSAGE_LOG_ARCHIVER_IMG" to "connector-message-log-archiver",
     "DS_CONTROL_PLANE_IMG" to "ds-control-plane",
     "DS_IDENTITY_HUB_IMG" to "ds-identity-hub",
-    "SIDECAR_IMG" to "xroad-security-server-sidecar",
+    "SIDECAR_IMG" to "xroad-connector-sidecar",
     "DS_GATEWAY_IMG" to "ds-gateway-dev"
   )
 }
