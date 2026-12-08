@@ -981,6 +981,80 @@ class IdentityHubProvisioningGrpcServiceTest {
     }
 
     @Test
+    void ensureLogsOneInfoLineWithContextRequestIdAndIssuerForASubmittedRequest() {
+        givenNoCredentialHeld();
+        givenStoredMemberId(MEMBER_ID);
+        when(credentialRequestManager.initiateRequest(anyString(), eq(REACHABLE_ISSUER_DID), anyString(), any()))
+                .thenReturn(ServiceResult.success("issuer-pid-1"));
+
+        ensureStatus(ensureRequest(REACHABLE_ISSUER_DID));
+
+        var holderPid = ArgumentCaptor.forClass(String.class);
+        verify(credentialRequestManager).initiateRequest(
+                eq(PARTICIPANT_CONTEXT_ID), eq(REACHABLE_ISSUER_DID), holderPid.capture(), any());
+        verify(monitor).info(and(and(contains(PARTICIPANT_CONTEXT_ID), contains(holderPid.getValue())),
+                contains(REACHABLE_ISSUER_DID)));
+    }
+
+    @Test
+    void ensureLogsWarningOnceAndSubmitsOnceWhenTheNewestRequestWasIssuedButNoCredentialIsHeld() {
+        givenNoCredentialHeld();
+        givenStoredMemberId(MEMBER_ID);
+        requestStore.save(holderRequest("issued-request", HolderRequestState.ISSUED, 1_000L));
+        when(credentialRequestManager.initiateRequest(anyString(), eq(REACHABLE_ISSUER_DID), anyString(), any()))
+                .thenReturn(ServiceResult.success("issuer-pid-1"));
+
+        ensureStatus(ensureRequest(REACHABLE_ISSUER_DID));
+
+        verify(monitor).warning(contains(PARTICIPANT_CONTEXT_ID));
+        verify(credentialRequestManager).initiateRequest(
+                eq(PARTICIPANT_CONTEXT_ID), eq(REACHABLE_ISSUER_DID), anyString(), any());
+    }
+
+    @Test
+    void ensureOfAFirstRequestLogsNoWarning() {
+        givenNoCredentialHeld();
+        givenStoredMemberId(MEMBER_ID);
+        when(credentialRequestManager.initiateRequest(anyString(), eq(REACHABLE_ISSUER_DID), anyString(), any()))
+                .thenReturn(ServiceResult.success("issuer-pid-1"));
+
+        ensureStatus(ensureRequest(REACHABLE_ISSUER_DID));
+
+        verify(credentialRequestManager).initiateRequest(
+                eq(PARTICIPANT_CONTEXT_ID), eq(REACHABLE_ISSUER_DID), anyString(), any());
+        verify(monitor, never()).warning(anyString());
+    }
+
+    @Test
+    void ensureAfterAFailedRequestLogsNoWarning() {
+        givenNoCredentialHeld();
+        givenStoredMemberId(MEMBER_ID);
+        givenFailedRequest();
+        when(credentialRequestManager.initiateRequest(anyString(), eq(REACHABLE_ISSUER_DID), anyString(), any()))
+                .thenReturn(ServiceResult.success("issuer-pid-1"));
+
+        ensureStatus(ensureRequest(REACHABLE_ISSUER_DID));
+
+        verify(credentialRequestManager).initiateRequest(
+                eq(PARTICIPANT_CONTEXT_ID), eq(REACHABLE_ISSUER_DID), anyString(), any());
+        verify(monitor, never()).warning(anyString());
+    }
+
+    @Test
+    void ensureAndStatusReadLogNothingWhenThePauseAfterAnIssuedRequestIsRunning() {
+        givenNoCredentialHeld();
+        givenStoredMemberId(MEMBER_ID);
+        requestStore.save(holderRequest("issued-request", HolderRequestState.ISSUED, clock.millis()));
+
+        ensureStatus(ensureRequest(REACHABLE_ISSUER_DID));
+        reportedStatus();
+
+        verify(credentialRequestManager, never()).initiateRequest(any(), any(), any(), any());
+        verify(monitor, never()).info(anyString());
+        verify(monitor, never()).warning(anyString());
+    }
+
+    @Test
     @SuppressWarnings("unchecked")
     void ensureFailsWhenTheRequestSubmissionFails() {
         givenNoCredentialHeld();
@@ -994,6 +1068,7 @@ class IdentityHubProvisioningGrpcServiceTest {
 
         verify(observer).onError(any(StatusRuntimeException.class));
         verify(observer, never()).onCompleted();
+        verify(monitor, never()).info(anyString());
     }
 
     @Test

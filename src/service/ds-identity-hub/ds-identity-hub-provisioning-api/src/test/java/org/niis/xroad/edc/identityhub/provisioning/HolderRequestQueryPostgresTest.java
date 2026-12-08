@@ -28,24 +28,34 @@ package org.niis.xroad.edc.identityhub.provisioning;
 
 import org.eclipse.edc.identityhub.spi.credential.request.model.HolderCredentialRequest;
 import org.eclipse.edc.identityhub.spi.credential.request.model.HolderRequestState;
+import org.eclipse.edc.identityhub.spi.verifiablecredentials.store.CredentialStore;
 import org.eclipse.edc.identityhub.store.sql.credentialrequest.schema.SqlHolderCredentialRequestStore;
 import org.eclipse.edc.identityhub.store.sql.credentialrequest.schema.schema.postgres.PostgresDialectStatements;
 import org.eclipse.edc.junit.testfixtures.TestUtils;
+import org.eclipse.edc.spi.monitor.Monitor;
+import org.eclipse.edc.spi.result.StoreResult;
 import org.eclipse.edc.sql.QueryExecutor;
 import org.eclipse.edc.sql.testfixtures.PostgresqlStoreSetupExtension;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
+import org.niis.xroad.edc.identityhub.provisioning.proto.MembershipCredentialStatus;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.time.Clock;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 /**
- * Runs the newest-requests query of the membership credential backoff against the real SQL holder credential
- * request store and a Postgres schema.
+ * Runs the newest-requests query of the membership credential backoff and the in-flight query of the membership
+ * credential status lookup against the real SQL holder credential request store and a Postgres schema.
  */
 @ExtendWith(PostgresqlStoreSetupExtension.class)
 class HolderRequestQueryPostgresTest {
@@ -53,9 +63,13 @@ class HolderRequestQueryPostgresTest {
     private static final String TABLE = "edc_holder_credentialrequest";
     private static final String PARTICIPANT_CONTEXT_ID = "ctx-1";
     private static final String OTHER_PARTICIPANT_CONTEXT_ID = "ctx-2";
+    private static final String MEMBER_ID = "DEV/COM/222";
+    private static final String DEFINITION_ID = "definition-1";
+    private static final String FORMAT = "vc11-sl2021/jwt";
 
     private SqlHolderCredentialRequestStore store;
     private MembershipCredentialBackoff backoff;
+    private MembershipCredentialStatusLookup statusLookup;
 
     @BeforeEach
     void setUp(PostgresqlStoreSetupExtension extension, QueryExecutor queryExecutor) {
@@ -64,6 +78,11 @@ class HolderRequestQueryPostgresTest {
                 extension.getTransactionContext(), () -> JsonMapper.builder().build(), queryExecutor,
                 new PostgresDialectStatements(clock), "test-runtime", clock);
         backoff = new MembershipCredentialBackoff(store, clock);
+        var credentialStore = mock(CredentialStore.class);
+        when(credentialStore.query(any())).thenReturn(StoreResult.success(List.of()));
+        var monitor = mock(Monitor.class);
+        statusLookup = new MembershipCredentialStatusLookup(store, new CredentialStateLookup(credentialStore), backoff,
+                monitor);
 
         extension.runQuery(TestUtils.getResourceFileContentAsString("holder-credential-request-schema.sql"));
     }
@@ -120,13 +139,38 @@ class HolderRequestQueryPostgresTest {
         assertThat(allRequests).extracting(HolderCredentialRequest::getId).containsExactly("newer", "older");
     }
 
+    @ParameterizedTest
+    @EnumSource(value = HolderRequestState.class, names = {"CREATED", "REQUESTING", "REQUESTED"})
+    void requestInFlightOlderThanAFinishedRequestReportsPending(HolderRequestState inFlightState) {
+        saveRequest("in-flight", PARTICIPANT_CONTEXT_ID, inFlightState, 1_000L);
+        saveRequest("finished", PARTICIPANT_CONTEXT_ID, HolderRequestState.ERROR, 2_000L);
+
+        var status = statusLookup.statusOf(PARTICIPANT_CONTEXT_ID, MEMBER_ID, DEFINITION_ID, FORMAT);
+
+        assertThat(status).isEqualTo(MembershipCredentialStatus.MEMBERSHIP_CREDENTIAL_STATUS_PENDING);
+    }
+
+    @Test
+    void finishedRequestsOnlyDoNotReportPending() {
+        saveRequest("failed", PARTICIPANT_CONTEXT_ID, HolderRequestState.ERROR, 1_000L);
+        saveRequest("issued", PARTICIPANT_CONTEXT_ID, HolderRequestState.ISSUED, 2_000L);
+
+        var status = statusLookup.statusOf(PARTICIPANT_CONTEXT_ID, MEMBER_ID, DEFINITION_ID, FORMAT);
+
+        assertThat(status).isEqualTo(MembershipCredentialStatus.MEMBERSHIP_CREDENTIAL_STATUS_ABSENT);
+    }
+
     private void saveRequest(String id, String participantContextId, long stateTimestamp) {
+        saveRequest(id, participantContextId, HolderRequestState.ERROR, stateTimestamp);
+    }
+
+    private void saveRequest(String id, String participantContextId, HolderRequestState state, long stateTimestamp) {
         var saved = store.save(HolderCredentialRequest.Builder.newInstance()
                 .id(id)
                 .issuerDid("did:web:issuer.example.com")
                 .participantContextId(participantContextId)
-                .requestedCredential("definition-1", "MembershipCredential", "vc11-sl2021/jwt")
-                .state(HolderRequestState.ERROR.code())
+                .requestedCredential(DEFINITION_ID, "MembershipCredential", FORMAT)
+                .state(state.code())
                 .stateTimestamp(stateTimestamp)
                 .build());
         assertThat(saved.succeeded()).isTrue();

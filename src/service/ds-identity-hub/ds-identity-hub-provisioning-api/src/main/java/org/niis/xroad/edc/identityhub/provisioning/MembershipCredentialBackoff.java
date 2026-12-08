@@ -29,8 +29,8 @@ package org.niis.xroad.edc.identityhub.provisioning;
 import lombok.RequiredArgsConstructor;
 import org.eclipse.edc.identityhub.spi.credential.request.model.HolderCredentialRequest;
 import org.eclipse.edc.identityhub.spi.credential.request.store.HolderCredentialRequestStore;
+import org.eclipse.edc.participantcontext.spi.types.ParticipantResource;
 import org.eclipse.edc.spi.query.Criterion;
-import org.eclipse.edc.spi.query.QuerySpec;
 import org.eclipse.edc.spi.query.SortOrder;
 
 import java.time.Clock;
@@ -51,7 +51,6 @@ class MembershipCredentialBackoff {
     private static final Duration BASE_PAUSE = Duration.ofSeconds(20);
     private static final Duration MAX_PAUSE = Duration.ofMinutes(15);
     private static final int MAX_REQUESTS_READ = 10;
-    private static final String PARTICIPANT_CONTEXT_ID_PROPERTY = "participantContextId";
     private static final String STATE_TIMESTAMP_PROPERTY = "stateTimestamp";
 
     private final HolderCredentialRequestStore requestStore;
@@ -72,8 +71,7 @@ class MembershipCredentialBackoff {
      * other request in a descending order, where it would take the place of the newest one.
      */
     List<HolderCredentialRequest> newestRequests(String participantContextId, int limit) {
-        var query = QuerySpec.Builder.newInstance()
-                .filter(new Criterion(PARTICIPANT_CONTEXT_ID_PROPERTY, "=", participantContextId))
+        var query = ParticipantResource.queryByParticipantContextId(participantContextId)
                 .filter(new Criterion(STATE_TIMESTAMP_PROPERTY, ">", 0L))
                 .sortField(STATE_TIMESTAMP_PROPERTY)
                 .sortOrder(SortOrder.DESC)

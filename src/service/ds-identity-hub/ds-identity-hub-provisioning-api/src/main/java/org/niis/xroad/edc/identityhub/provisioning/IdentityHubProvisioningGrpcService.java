@@ -31,6 +31,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.eclipse.edc.iam.did.spi.document.Service;
 import org.eclipse.edc.iam.did.spi.resolution.DidResolverRegistry;
+import org.eclipse.edc.identityhub.spi.credential.request.model.HolderRequestState;
 import org.eclipse.edc.identityhub.spi.credential.request.model.RequestedCredential;
 import org.eclipse.edc.identityhub.spi.participantcontext.IdentityHubParticipantContextService;
 import org.eclipse.edc.identityhub.spi.participantcontext.model.KeyDescriptor;
@@ -242,11 +243,11 @@ class IdentityHubProvisioningGrpcService extends IdentityHubProvisioningServiceG
 
     private EnsureMembershipCredentialResp ensureMembershipCredentialInternal(EnsureMembershipCredentialReq request) {
         var participantContextId = request.getParticipantContextId();
-        var status = membershipCredentialStatus(participantContextId, request.getMemberId(),
+        var status = membershipCredentialStatusLookup.statusOf(participantContextId, request.getMemberId(),
                 request.getCredentialDefinitionId(), request.getFormat());
         if (isSubmitAllowed(status, request) && membershipCredentialBackoff.isRequestDue(participantContextId)) {
             submitMembershipCredentialRequest(request);
-            status = membershipCredentialStatus(participantContextId, request.getMemberId(),
+            status = membershipCredentialStatusLookup.statusOf(participantContextId, request.getMemberId(),
                     request.getCredentialDefinitionId(), request.getFormat());
         }
         return EnsureMembershipCredentialResp.newBuilder().setStatus(status).build();
@@ -262,14 +263,9 @@ class IdentityHubProvisioningGrpcService extends IdentityHubProvisioningServiceG
 
     private GetMembershipCredentialStatusResp getMembershipCredentialStatusInternal(
             GetMembershipCredentialStatusReq request) {
-        var status = membershipCredentialStatus(request.getParticipantContextId(), request.getMemberId(),
+        var status = membershipCredentialStatusLookup.statusOf(request.getParticipantContextId(), request.getMemberId(),
                 request.getCredentialDefinitionId(), request.getFormat());
         return GetMembershipCredentialStatusResp.newBuilder().setStatus(status).build();
-    }
-
-    private MembershipCredentialStatus membershipCredentialStatus(String participantContextId, String memberId,
-                                                                  String credentialDefinitionId, String format) {
-        return membershipCredentialStatusLookup.statusOf(participantContextId, memberId, credentialDefinitionId, format);
     }
 
     private void submitMembershipCredentialRequest(EnsureMembershipCredentialReq request) {
@@ -281,12 +277,25 @@ class IdentityHubProvisioningGrpcService extends IdentityHubProvisioningServiceG
                         "none of the %d candidate issuer DID(s) resolved to a reachable IssuerService endpoint"
                                 .formatted(request.getIssuerDidsCount())));
 
+        var lastRequestWasIssued = lastRequestWasIssued(request.getParticipantContextId());
         var holderPid = UUID.randomUUID().toString();
         var result = credentialRequestManager.initiateRequest(
                 request.getParticipantContextId(), issuerDid, holderPid, requested);
         if (result.failed()) {
             throw failure(DSP_PROVISIONING_FAILED, request.getParticipantContextId(), result.getFailureDetail());
         }
+        monitor.info("Identity hub: created credential request %s of participant context %s for issuer %s"
+                .formatted(holderPid, request.getParticipantContextId(), issuerDid));
+        if (lastRequestWasIssued) {
+            monitor.warning(("Identity hub: participant context %s holds no credential for the member although its "
+                    + "last credential request was issued; a new credential request was created")
+                    .formatted(request.getParticipantContextId()));
+        }
+    }
+
+    private boolean lastRequestWasIssued(String participantContextId) {
+        var newest = membershipCredentialBackoff.newestRequests(participantContextId, 1);
+        return !newest.isEmpty() && newest.getFirst().stateAsEnum() == HolderRequestState.ISSUED;
     }
 
     /**

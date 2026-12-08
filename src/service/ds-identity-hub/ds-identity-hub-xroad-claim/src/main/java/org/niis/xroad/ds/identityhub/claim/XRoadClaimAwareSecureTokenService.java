@@ -101,10 +101,7 @@ public class XRoadClaimAwareSecureTokenService implements ParticipantSecureToken
             return Result.failure("Failed to read the member id of participant context '"
                     + participantContextId + "': " + e.getMessage());
         }
-        if (enrichedClaims.failed()) {
-            return Result.failure(enrichedClaims.getFailureDetail());
-        }
-        return delegate.createToken(participantContextId, enrichedClaims.getContent(), audience);
+        return enrichedClaims.compose(enriched -> delegate.createToken(participantContextId, enriched, audience));
     }
 
     private Result<Map<String, String>> withXRoadClaim(String participantContextId, Map<String, String> claims) {

@@ -31,10 +31,10 @@ import org.eclipse.edc.identityhub.spi.credential.request.model.HolderCredential
 import org.eclipse.edc.identityhub.spi.credential.request.model.HolderRequestState;
 import org.eclipse.edc.identityhub.spi.credential.request.store.HolderCredentialRequestStore;
 import org.eclipse.edc.identityhub.spi.verifiablecredentials.model.VcStatus;
+import org.eclipse.edc.participantcontext.spi.types.ParticipantResource;
 import org.eclipse.edc.spi.EdcException;
 import org.eclipse.edc.spi.monitor.Monitor;
 import org.eclipse.edc.spi.query.Criterion;
-import org.eclipse.edc.spi.query.QuerySpec;
 import org.niis.xroad.edc.identityhub.provisioning.proto.MembershipCredentialStatus;
 
 import java.util.List;
@@ -46,7 +46,6 @@ import java.util.Optional;
 @RequiredArgsConstructor
 class MembershipCredentialStatusLookup {
 
-    private static final String PARTICIPANT_CONTEXT_ID_PROPERTY = "participantContextId";
     private static final String STATE_PROPERTY = "state";
     private static final List<Integer> IN_FLIGHT_STATE_CODES = List.of(
             HolderRequestState.CREATED.code(), HolderRequestState.REQUESTING.code(), HolderRequestState.REQUESTED.code());
@@ -91,6 +90,7 @@ class MembershipCredentialStatusLookup {
 
     private static MembershipCredentialStatus heldCredentialStatus(VcStatus state) {
         return switch (state) {
+            // A REQUESTED credential is a renewal in flight, and the held credential is still presented.
             case ISSUED, REQUESTED -> MembershipCredentialStatus.MEMBERSHIP_CREDENTIAL_STATUS_ISSUED;
             case EXPIRED -> MembershipCredentialStatus.MEMBERSHIP_CREDENTIAL_STATUS_EXPIRED;
             case REVOKED -> MembershipCredentialStatus.MEMBERSHIP_CREDENTIAL_STATUS_REVOKED;
@@ -100,8 +100,7 @@ class MembershipCredentialStatusLookup {
     }
 
     private boolean hasRequestInFlight(String participantContextId) {
-        var query = QuerySpec.Builder.newInstance()
-                .filter(new Criterion(PARTICIPANT_CONTEXT_ID_PROPERTY, "=", participantContextId))
+        var query = ParticipantResource.queryByParticipantContextId(participantContextId)
                 .filter(new Criterion(STATE_PROPERTY, "in", IN_FLIGHT_STATE_CODES))
                 .limit(1)
                 .build();

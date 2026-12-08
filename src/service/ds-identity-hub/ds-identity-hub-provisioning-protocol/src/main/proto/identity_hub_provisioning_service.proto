@@ -95,6 +95,9 @@ message GetMembershipCredentialStatusResp {
 }
 
 // Status of the membership credential of a participant context for a member.
+// ISSUED, EXPIRED, REVOKED and UNUSABLE mean that the participant context holds a credential for the member; the
+// value is the state of that credential. PENDING, ERROR and ABSENT give the request phase when no credential is
+// held. UNKNOWN means that the identity hub cannot tell.
 enum MembershipCredentialStatus {
   MEMBERSHIP_CREDENTIAL_STATUS_UNSPECIFIED = 0;
   MEMBERSHIP_CREDENTIAL_STATUS_ISSUED = 1;

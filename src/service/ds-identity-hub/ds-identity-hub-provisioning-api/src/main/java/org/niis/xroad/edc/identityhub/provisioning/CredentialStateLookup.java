@@ -36,6 +36,7 @@ import org.eclipse.edc.identityhub.spi.verifiablecredentials.model.CredentialUsa
 import org.eclipse.edc.identityhub.spi.verifiablecredentials.model.VcStatus;
 import org.eclipse.edc.identityhub.spi.verifiablecredentials.model.VerifiableCredentialResource;
 import org.eclipse.edc.identityhub.spi.verifiablecredentials.store.CredentialStore;
+import org.eclipse.edc.participantcontext.spi.types.ParticipantResource;
 import org.eclipse.edc.spi.EdcException;
 import org.eclipse.edc.spi.persistence.EdcPersistenceException;
 import org.eclipse.edc.spi.query.Criterion;
@@ -60,7 +61,6 @@ import java.util.stream.Stream;
 @RequiredArgsConstructor
 class CredentialStateLookup {
 
-    private static final String PARTICIPANT_CONTEXT_ID_PROPERTY = "participantContextId";
     private static final List<String> MEMBER_ID_CLAIMS = List.of("xroadInstance", "memberClass", "memberCode");
     private final CredentialStore credentialStore;
 
@@ -135,8 +135,7 @@ class CredentialStateLookup {
 
     private static QuerySpec.Builder holderQuery(String participantContextId, String credentialObjectId,
                                                  CredentialFormat format) {
-        return QuerySpec.Builder.newInstance()
-                .filter(new Criterion(PARTICIPANT_CONTEXT_ID_PROPERTY, "=", participantContextId))
+        return ParticipantResource.queryByParticipantContextId(participantContextId)
                 .filter(new Criterion("usage", "=", CredentialUsage.Holder.toString()))
                 .filter(new Criterion("metadata." + VerifiableCredentialResource.METADATA_CREDENTIAL_OBJECT_ID, "=",
                         credentialObjectId))
