@@ -411,7 +411,7 @@
     "clientEnable": "Müşderini işe giriz",
     "dialog": {
       "approve": {
-        "addressChangedNotify": "{serverId} Connector-yň salgysy üýtgedildi: {address}. Administrator serweri täzeden kesgitläp bilmegi üçin, administratora, meselem, e-poçta arkaly habar beriň.",
+        "addressChangedNotify": "{serverId} Connector-yň salgysy üýtgedildi: {address}. Connector administratory serweri täzeden kesgitläp bilmegi üçin, Connector administratoryna, meselem, e-poçta arkaly habar beriň.",
         "bodyMessage": "Siz dogurdanam {serverId} serwerden gelen {id} ID-li dolandyryş talaby tassyklamak isleýärsiňizmi?",
         "newMemberWarning": "Görkezilen gatnaşyjy häzirki wagtda ýok. Bu talap tassyklananda gatnaşyjy awtomatiki usulda dörediler.",
         "successMessage": "{serverId} -dan {id} ID-li dolandyryş talap tassyklandy",
@@ -513,8 +513,8 @@
         },
         "checkDid": "DID-i barla",
         "dspBaseUrlField": "DSP esasy URL-i",
-        "notify": "Administratora bu üýtgeşme barada, meselem, e-poçta arkaly habar beriň. Administrator ony täzeden kesgitleýänçä, Connector öz bahalaryny saklaýar.",
-        "oldHostWarning": "SYSTEM DID we DSP esasy URL-i henizem köne hosty ulanyp bilerler. Olary hem üýtgediň ýa-da serweri täzeden kesgitlemek üçin administratora goýuň.",
+        "notify": "Connector administratoryna bu üýtgeşme barada, meselem, e-poçta arkaly habar beriň. Connector administratory ony täzeden kesgitleýänçä, Connector öz bahalaryny saklaýar.",
+        "oldHostWarning": "SYSTEM DID we DSP esasy URL-i henizem köne hosty ulanyp bilerler. Olary hem üýtgediň ýa-da serweri täzeden kesgitlemek üçin Connector administratoryna goýuň.",
         "publishedValues": "Neşir edilen bahalar",
         "publishedValuesHint": "Global konfigurasiýa bu bahalary beýleki serwerlere habar berýär.",
         "success": "Connector-yň salgysy üstünlikli täzelendi",
@@ -552,7 +552,7 @@
       }
     },
     "serverCode": "Connector-yň kody",
-    "staleValuesWarning": "SYSTEM DID ýa-da DSP esasy URL-i Connector-yň salgysy bilen gabat gelmeýär. Beýleki serwerler bu serwere ýetmek üçin köne bahalary ulanýar. Bahalary üýtgediň ýa-da administratordan serweri täzeden kesgitlemegi soraň.",
+    "staleValuesWarning": "SYSTEM DID ýa-da DSP esasy URL-i Connector-yň salgysy bilen gabat gelmeýär. Beýleki serwerler bu serwere ýetmek üçin köne bahalary ulanýar. Bahalary üýtgediň ýa-da Connector administratoryndan serweri täzeden kesgitlemegi soraň.",
     "systemDid": "SYSTEM DID",
     "unregistered": "Hasaba alynmadyk"
   },

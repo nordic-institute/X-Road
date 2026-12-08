@@ -412,7 +412,7 @@
     "clientEnable": "Habilitar el cliente",
     "dialog": {
       "approve": {
-        "addressChangedNotify": "La dirección del Connector {serverId} cambió a {address}. Informe al administrador, por ejemplo por correo electrónico, para que pueda volver a identificar el servidor.",
+        "addressChangedNotify": "La dirección del Connector {serverId} cambió a {address}. Informe al administrador del Connector, por ejemplo por correo electrónico, para que pueda volver a identificar el servidor.",
         "bodyMessage": "¿Está seguro de que desea aprobar la solicitud de administración ID {id} del Server {serverId}?",
         "newMemberWarning": "El participante especificado no existe actualmente. Se creará automáticamente cuando se apruebe esta solicitud.",
         "successMessage": "ID de solicitud de administración {id} del {serverId} aprobada",
@@ -518,8 +518,8 @@
         },
         "checkDid": "Comprobar DID",
         "dspBaseUrlField": "URL base de DSP",
-        "notify": "Informe de este cambio al administrador, por ejemplo por correo electrónico. El Connector conserva sus propios valores hasta que el administrador lo vuelva a identificar.",
-        "oldHostWarning": "El SYSTEM DID y la URL base de DSP pueden seguir usando el host antiguo. Cámbielos también, o déjelos para que el administrador vuelva a identificar el servidor.",
+        "notify": "Informe de este cambio al administrador del Connector, por ejemplo por correo electrónico. El Connector conserva sus propios valores hasta que el administrador del Connector lo vuelva a identificar.",
+        "oldHostWarning": "El SYSTEM DID y la URL base de DSP pueden seguir usando el host antiguo. Cámbielos también, o déjelos para que el administrador del Connector vuelva a identificar el servidor.",
         "publishedValues": "Valores publicados",
         "publishedValuesHint": "La configuración global anuncia estos valores a otros servidores.",
         "success": "Dirección del Connector actualizada correctamente",
@@ -557,7 +557,7 @@
       }
     },
     "serverCode": "Código del Connector",
-    "staleValuesWarning": "El SYSTEM DID o la URL base de DSP no coincide con la dirección del Connector. Otros servidores usan los valores antiguos para llegar a este servidor. Edite los valores o pida al administrador que vuelva a identificar el servidor.",
+    "staleValuesWarning": "El SYSTEM DID o la URL base de DSP no coincide con la dirección del Connector. Otros servidores usan los valores antiguos para llegar a este servidor. Edite los valores o pida al administrador del Connector que vuelva a identificar el servidor.",
     "systemDid": "SYSTEM DID",
     "unregistered": "No registrado"
   },

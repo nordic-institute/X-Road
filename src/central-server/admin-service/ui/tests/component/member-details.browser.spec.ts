@@ -233,7 +233,7 @@ describe('CS Member Details — edit member DID (Browser Mode)', () => {
   const CURRENT_DID = 'did:web:security-server-address-E2E-SS1%3A7183:v1:E2E-TC1:e2e-tc1-member-subsystem';
   const NEW_DID = 'did:web:new-address%3A7183:v1:E2E-TC1:e2e-tc1-member-subsystem';
   const NOTIFY_TEXT =
-    'Inform the administrator about this change, for example by email. The Connector keeps its own values until the administrator re-identifies it.';
+    'Inform the Connector administrator about this change, for example by email. The Connector keeps its own values until the Connector administrator re-identifies it.';
   const editPermissions = [...navPermissions, Permissions.EDIT_MEMBER_DID];
   const withDid = { ...serverFixture, member_did: CURRENT_DID, member_did_stale: false };
   const withoutDid = {

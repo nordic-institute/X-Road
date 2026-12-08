@@ -702,7 +702,7 @@ describe('0900 — CS Management Requests — DID registration rows show their o
 describe('0900 — CS Management Requests — notify after an address-changing approval (Browser Mode)', () => {
   const OLD_ADDRESS = 'old-address.example.org';
   const NEW_ADDRESS = 'new-address.example.org';
-  const NOTIFY_TEXT = `The address of Connector ${serverId.encoded_id} changed to ${NEW_ADDRESS}. Inform the administrator, for example by email, so that they can re-identify the server.`;
+  const NOTIFY_TEXT = `The address of Connector ${serverId.encoded_id} changed to ${NEW_ADDRESS}. Inform the Connector administrator, for example by email, so that they can re-identify the server.`;
 
   const authCertRequest: ManagementRequestListView = { ...waitingRequest, address: NEW_ADDRESS };
 
@@ -864,7 +864,7 @@ describe('0900 — CS Management Requests — notify after an address-changing a
       const banner = page.getByTestId('contextual-alert');
       await expect.element(banner).toBeVisible();
       expect(banner.element().classList).toContain('border-error');
-      await expect.element(page.getByText('Inform the administrator')).not.toBeInTheDocument();
+      await expect.element(page.getByText('Inform the Connector administrator')).not.toBeInTheDocument();
       await expect.element(page.getByTestId('success-snackbar')).not.toBeInTheDocument();
       expect(approvals).toBe(1);
     });

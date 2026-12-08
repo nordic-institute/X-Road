@@ -416,7 +416,7 @@
     "clientEnable": "Ativar cliente",
     "dialog": {
       "approve": {
-        "addressChangedNotify": "O endereço do Connector {serverId} foi alterado para {address}. Informe o administrador, por exemplo por e-mail, para que ele possa identificar o servidor novamente.",
+        "addressChangedNotify": "O endereço do Connector {serverId} foi alterado para {address}. Informe o administrador do Connector, por exemplo por e-mail, para que ele possa identificar o servidor novamente.",
         "bodyMessage": "Deseja realmente aprovar a solicitação de gerenciamento ID {id} do servidor {serverId}?",
         "newMemberWarning": "O participante especificado ainda não existe. Ele será criado automaticamente ao aprovar esta solicitação.",
         "successMessage": "Solicitação de gerenciamento ID {id} do servidor {serverId} aprovada",
@@ -528,8 +528,8 @@
         },
         "checkDid": "Verificar DID",
         "dspBaseUrlField": "URL base do DSP",
-        "notify": "Informe o administrador sobre esta alteração, por exemplo por e-mail. O Connector mantém seus próprios valores até que o administrador o identifique novamente.",
-        "oldHostWarning": "O SYSTEM DID e a URL base do DSP ainda podem usar o host antigo. Altere-os também, ou deixe-os para o administrador identificar o servidor novamente.",
+        "notify": "Informe o administrador do Connector sobre esta alteração, por exemplo por e-mail. O Connector mantém seus próprios valores até que o administrador do Connector o identifique novamente.",
+        "oldHostWarning": "O SYSTEM DID e a URL base do DSP ainda podem usar o host antigo. Altere-os também, ou deixe-os para o administrador do Connector identificar o servidor novamente.",
         "publishedValues": "Valores publicados",
         "publishedValuesHint": "A configuração global anuncia esses valores a outros servidores.",
         "success": "Endereço do Connector atualizado com sucesso",
@@ -568,7 +568,7 @@
       }
     },
     "serverCode": "Código do Connector",
-    "staleValuesWarning": "O SYSTEM DID ou a URL base do DSP não corresponde ao endereço do Connector. Outros servidores usam os valores antigos para alcançar este servidor. Edite os valores ou peça ao administrador que identifique o servidor novamente.",
+    "staleValuesWarning": "O SYSTEM DID ou a URL base do DSP não corresponde ao endereço do Connector. Outros servidores usam os valores antigos para alcançar este servidor. Edite os valores ou peça ao administrador do Connector que identifique o servidor novamente.",
     "systemDid": "SYSTEM DID",
     "unregistered": "Não registrado"
   },
