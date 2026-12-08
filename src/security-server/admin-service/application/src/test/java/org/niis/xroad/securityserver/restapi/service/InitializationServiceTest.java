@@ -33,6 +33,7 @@ import ee.ria.xroad.common.util.process.ProcessNotExecutableException;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.junit.MockitoJUnitRunner;
 import org.niis.xroad.common.core.exception.XrdRuntimeException;
@@ -58,9 +59,11 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.AdditionalMatchers.aryEq;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -237,6 +240,47 @@ public class InitializationServiceTest {
     }
 
     @Test
+    public void initializeLogsInToTokenAfterAutologinEnabled() throws Exception {
+        when(tokenService.isSoftwareTokenInitialized()).thenReturn(false);
+        when(serverConfService.isServerCodeInitialized()).thenReturn(false);
+        when(serverConfService.isServerOwnerInitialized()).thenReturn(false);
+
+        initializationService.initialize(SECURITY_SERVER_CODE, OWNER_MEMBER_CLASS, OWNER_MEMBER_CODE,
+                SOFTWARE_TOKEN_PIN, true, true);
+
+        InOrder inOrder = inOrder(configurablePropertiesService, signerRpcClient);
+        inOrder.verify(configurablePropertiesService).updateConfigurableProperty(
+                eq(SignerConfigKeys.AUTOLOGIN_ENABLED.key()), eq("true"));
+        inOrder.verify(signerRpcClient).activateToken(eq("0"), aryEq(SOFTWARE_TOKEN_PIN.toCharArray()));
+    }
+
+    @Test
+    public void initializeDoesNotLogInToTokenWhenTokenAlreadyInitialized() throws Exception {
+        when(tokenService.isSoftwareTokenInitialized()).thenReturn(true);
+        when(serverConfService.isServerCodeInitialized()).thenReturn(false);
+        when(serverConfService.isServerOwnerInitialized()).thenReturn(false);
+
+        initializationService.initialize(SECURITY_SERVER_CODE, OWNER_MEMBER_CLASS, OWNER_MEMBER_CODE,
+                null, true, true);
+
+        verify(signerRpcClient, never()).activateToken(any(), any());
+    }
+
+    @Test
+    public void initializeCompletesWhenTokenLoginFails() throws Exception {
+        when(tokenService.isSoftwareTokenInitialized()).thenReturn(false);
+        when(serverConfService.isServerCodeInitialized()).thenReturn(false);
+        when(serverConfService.isServerOwnerInitialized()).thenReturn(false);
+        doThrow(XrdRuntimeException.systemException(INTERNAL_ERROR).build())
+                .when(signerRpcClient).activateToken(any(), any());
+
+        initializationService.initialize(SECURITY_SERVER_CODE, OWNER_MEMBER_CLASS, OWNER_MEMBER_CODE,
+                SOFTWARE_TOKEN_PIN, true, true);
+
+        verify(encryptionInitializationService).initializeMessageLogDatabaseEncryption();
+    }
+
+    @Test
     public void initializeDisablesAutologin() throws Exception {
         when(tokenService.isSoftwareTokenInitialized()).thenReturn(false);
         when(serverConfService.isServerCodeInitialized()).thenReturn(false);
@@ -247,6 +291,7 @@ public class InitializationServiceTest {
 
         verify(configurablePropertiesService).updateConfigurableProperty(
                 eq(SignerConfigKeys.AUTOLOGIN_ENABLED.key()), eq("false"));
+        verify(signerRpcClient, never()).activateToken(any(), any());
     }
 
     @Test
@@ -260,6 +305,7 @@ public class InitializationServiceTest {
 
         verify(configurablePropertiesService, never())
                 .updateConfigurableProperty(eq(SignerConfigKeys.AUTOLOGIN_ENABLED.key()), any());
+        verify(signerRpcClient, never()).activateToken(any(), any());
     }
 
     @Test

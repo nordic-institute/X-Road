@@ -88,6 +88,8 @@ import static org.niis.xroad.securityserver.restapi.exceptions.ErrorMessage.SOFT
 @PreAuthorize("isAuthenticated()")
 @RequiredArgsConstructor
 public class InitializationService {
+    private static final String SOFTWARE_TOKEN_ID = "0";
+
     private final SystemService systemService;
     private final ServerConfService serverConfService;
     private final TokenService tokenService;
@@ -205,6 +207,9 @@ public class InitializationService {
         }
         if (enableSoftwareTokenAutologin != null) {
             updateSoftwareTokenAutologin(enableSoftwareTokenAutologin);
+            if (enableSoftwareTokenAutologin && !isSoftwareTokenInitialized) {
+                loginToSoftwareToken(softwareTokenPin);
+            }
         }
 
         // the same algorithm is used in get_security_server_id.sh script
@@ -321,6 +326,20 @@ public class InitializationService {
         String autologinKey = SignerConfigKeys.AUTOLOGIN_ENABLED.key();
         configurablePropertiesService.updateConfigurableProperty(
                 autologinKey, String.valueOf(enableSoftwareTokenAutologin));
+    }
+
+    /**
+     * Logs in to the software token so that the signer stores the pin for autologin. A failure is logged and does
+     * not fail the initialization, the token can be logged in manually.
+     *
+     * @param softwareTokenPin pin of the software token
+     */
+    private void loginToSoftwareToken(String softwareTokenPin) {
+        try {
+            signerRpcClient.activateToken(SOFTWARE_TOKEN_ID, softwareTokenPin.toCharArray());
+        } catch (Exception e) {
+            log.warn("Software token autologin was enabled, but logging in to the token failed", e);
+        }
     }
 
     /**
