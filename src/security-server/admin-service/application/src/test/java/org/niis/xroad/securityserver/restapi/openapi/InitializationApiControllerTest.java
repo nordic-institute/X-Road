@@ -95,8 +95,8 @@ public class InitializationApiControllerTest extends AbstractApiControllerTestCo
 
         initializationApiController.initSecurityServer(initialServerConf);
 
-        verify(initializationService).initialize(eq(SECURITY_SERVER_CODE), eq(OWNER_MEMBER_CLASS),
-                eq(OWNER_MEMBER_CODE), eq(SOFTWARE_TOKEN_PIN), eq(false), eq(true));
+        verify(initializationService).initialize(SECURITY_SERVER_CODE, OWNER_MEMBER_CLASS,
+                OWNER_MEMBER_CODE, SOFTWARE_TOKEN_PIN, false, true);
     }
 
     @Test

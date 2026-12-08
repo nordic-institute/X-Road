@@ -256,7 +256,7 @@ public class InitializationServiceTest {
 
         InOrder inOrder = inOrder(configurablePropertiesService, signerRpcClient);
         inOrder.verify(configurablePropertiesService).updateConfigurableProperty(
-                eq(SignerConfigKeys.AUTOLOGIN_ENABLED.key()), eq("true"));
+                SignerConfigKeys.AUTOLOGIN_ENABLED.key(), "true");
         inOrder.verify(signerRpcClient).activateToken(eq("0"), aryEq(SOFTWARE_TOKEN_PIN.toCharArray()));
     }
 
