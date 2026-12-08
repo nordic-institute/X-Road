@@ -60,6 +60,10 @@ configSeed:
       value: "true"
     - key: xroad.configuration-client.update-interval
       value: "{{ configuration_client_update_interval }}"
+{% if (server_conf_cache_period | default('')) | length > 0 %}
+    - key: xroad.common-server-conf.cache-period
+      value: "{{ server_conf_cache_period }}"
+{% endif %}
     - key: xroad.signer.ocsp-response-retrieval-active
       value: "true"
     # proxy gates its startup on this row (waits) so it never boots against the
