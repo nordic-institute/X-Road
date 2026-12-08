@@ -130,8 +130,8 @@ class DsTlsCertificateLifecycleDestructiveTest extends SsSharedStackDestructiveT
         given("a DS TLS key is generated", () ->
                 client.generateKey().statusCode(201));
 
-        var csrBytes = given("a CSR is generated for CN=ds.example.org", () ->
-                client.generateCsr("CN=ds.example.org"));
+        var csrBytes = given("a CSR is generated for CN=ds.example.org with SAN ui", () ->
+                client.generateCsr("CN=ds.example.org", "ui"));
 
         var signedCert = when("the CSR is signed by the test CA", () ->
                 signCsrAtTestCa(testCaBaseUrl, csrBytes));
@@ -231,7 +231,7 @@ class DsTlsCertificateLifecycleDestructiveTest extends SsSharedStackDestructiveT
                         .body("next_renewal_time", notNullValue()));
 
         var csrBytes = given("a CSR is generated for the same key", () ->
-                client.generateCsr("CN=ds-bookkeeping.example.org"));
+                client.generateCsr("CN=ds-bookkeeping.example.org", "ui"));
 
         var signedCert = given("the CSR is signed out of band by the test CA", () ->
                 signCsrAtTestCa(testCaBaseUrl, csrBytes));
