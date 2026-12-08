@@ -761,6 +761,20 @@ xroad.db.messagelog.hibernate.connection.driver_class = org.postgresql.Driver
 xroad.db.messagelog.hibernate.hikari.dataSource.currentSchema = messagelog,public
 xroad.db.messagelog.hibernate.jdbc.use_streams_for_binary = true
 
+xroad.db.ds-control-plane.hibernate.connection.url = jdbc:postgresql://127.0.0.1:5432/ds-control-plane?currentSchema=ds-control-plane
+xroad.db.ds-control-plane.hibernate.connection.username = ds-control-plane
+xroad.db.ds-control-plane.hibernate.connection.password = <randomly generated password>
+xroad.db.ds-control-plane.hibernate.connection.driver_class = org.postgresql.Driver
+xroad.db.ds-control-plane.hibernate.hikari.dataSource.currentSchema = ds-control-plane,public
+xroad.db.ds-control-plane.hibernate.jdbc.use_streams_for_binary = true
+
+xroad.db.ds-identity-hub.hibernate.connection.url = jdbc:postgresql://127.0.0.1:5432/ds-identity-hub?currentSchema=ds-identity-hub
+xroad.db.ds-identity-hub.hibernate.connection.username = ds-identity-hub
+xroad.db.ds-identity-hub.hibernate.connection.password = <randomly generated password>
+xroad.db.ds-identity-hub.hibernate.connection.driver_class = org.postgresql.Driver
+xroad.db.ds-identity-hub.hibernate.hikari.dataSource.currentSchema = ds-identity-hub,public
+xroad.db.ds-identity-hub.hibernate.jdbc.use_streams_for_binary = true
+
 xroad.db.op-monitor.hibernate.connection.url = jdbc:postgresql://127.0.0.1:5432/op-monitor
 xroad.db.op-monitor.hibernate.connection.username = opmonitor
 xroad.db.op-monitor.hibernate.connection.password = <randomly generated password>
@@ -782,10 +796,16 @@ The installation of the package `xroad-opmonitor` writes the operational monitor
 | messagelog_admin | messagelog | CREATE,TEMPORARY,CONNECT | The database user used to create/update the messagelog schema.                           |
 | opmonitor        | op-monitor | TEMPORARY,CONNECT        | The database user used to read/write the op-monitor database during application runtime. |
 | opmonitor_admin  | op-monitor | CREATE,TEMPORARY,CONNECT | The database user used to create/update the op-monitor schema.                           |
+| ds-control-plane | ds-control-plane | TEMPORARY,CONNECT | The database user used to read/write the dataspace control plane database during application runtime. |
+| ds-control-plane_admin | ds-control-plane | CREATE,TEMPORARY,CONNECT | The database user used to create/update the dataspace control plane schema. |
+| ds-identity-hub  | ds-identity-hub | TEMPORARY,CONNECT | The database user used to read/write the dataspace identity hub database during application runtime. |
+| ds-identity-hub_admin | ds-identity-hub | CREATE,TEMPORARY,CONNECT | The database user used to create/update the dataspace identity hub schema. |
 | openbao          | openbao    | CREATE,TEMPORARY,CONNECT | The database user for local OpenBao (package `xroad-secret-store-local`)                 |
 | postgres         | ALL        | ALL                      | PostgreSQL database default superuser.                                                   |
 
 If a database role already exists and its password differs from the one stored in `db.properties`, the installation stops with the message "Logging in as database role '<role>' failed". Set the stored password in `db.properties` to match the role and rerun the installation.
+
+For the role `openbao`, the stored password is not in `db.properties`. It is in `/etc/openbao/xroad-openbao.env` (see [Annex C](#annex-c-xroad-secret-store-local-default-configuration)).
 
 The package setup scripts create the database roles. If they already exist, on PostgreSQL 16 and later the master user needs ADMIN OPTION on them.
 
