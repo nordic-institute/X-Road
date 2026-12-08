@@ -38,7 +38,6 @@ import org.niis.xroad.securityserver.restapi.config.IdentityHubProvisioningRpcCl
 import org.niis.xroad.securityserver.restapi.service.IdentityHubProvisioningClient.CreateParticipantContextRequest;
 
 import java.util.Optional;
-import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.verify;
@@ -53,10 +52,8 @@ class GrpcIdentityHubProvisioningClientTest {
     private static final String CRED_SERVICE_URL = "https://cred.example/v1";
     private static final String KEY_ID = DID + "#key-1";
     private static final String KEY_ALIAS = CTX_ID + "-key";
-    private static final Set<String> ISSUER_DIDS = Set.of("did:web:issuer.example");
     private static final String HOLDER_PID = "holder-pid-0";
     private static final String CRED_DEF_ID = "xroad-membership-credential-definition";
-    private static final String CRED_TYPE = "XRoadMembershipCredential";
     private static final String FORMAT = "VC1_0_JWT";
 
     @Mock
@@ -91,17 +88,6 @@ class GrpcIdentityHubProvisioningClientTest {
         client.deleteParticipantContext(CTX_ID);
 
         verify(rpcClient).deleteIdentityHubParticipantContext(CTX_ID);
-    }
-
-    @Test
-    void requestMembershipCredentialDelegatesToRpcClientAndReturnsRequestId() {
-        when(rpcClient.requestMembershipCredential(CTX_ID, ISSUER_DIDS, HOLDER_PID, CRED_DEF_ID, CRED_TYPE, FORMAT))
-                .thenReturn("req-id-1");
-
-        var result = client.requestMembershipCredential(CTX_ID, ISSUER_DIDS, HOLDER_PID, CRED_DEF_ID, CRED_TYPE, FORMAT);
-
-        assertThat(result).isEqualTo("req-id-1");
-        verify(rpcClient).requestMembershipCredential(CTX_ID, ISSUER_DIDS, HOLDER_PID, CRED_DEF_ID, CRED_TYPE, FORMAT);
     }
 
     @Test

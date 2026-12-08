@@ -72,7 +72,7 @@ final class FakeIdentityHubProvisioningClient implements IdentityHubProvisioning
 
     private final Set<String> failCreateContextFor = new HashSet<>();
     private final Set<String> failDeleteContextFor = new HashSet<>();
-    private final Set<String> failRequestCredentialFor = new HashSet<>();
+    private final Set<String> failEnsureMembershipCredentialFor = new HashSet<>();
 
     @Override
     public void createParticipantContext(CreateParticipantContextRequest request) {
@@ -99,16 +99,6 @@ final class FakeIdentityHubProvisioningClient implements IdentityHubProvisioning
         if (removed != null) {
             credentialStates.keySet().removeAll(removed.keySet());
         }
-    }
-
-    @Override
-    public String requestMembershipCredential(String participantContextId, Collection<String> issuerDids, String holderPid,
-                                              String credentialDefinitionId, String credentialType, String format) {
-        if (failRequestCredentialFor.remove(participantContextId)) {
-            throw new FakeProvisioningException("identity hub: requestMembershipCredential " + participantContextId);
-        }
-        submit(participantContextId, holderPid);
-        return holderPid;
     }
 
     private void submit(String participantContextId, String requestId) {
@@ -145,7 +135,7 @@ final class FakeIdentityHubProvisioningClient implements IdentityHubProvisioning
                                                                  String format) {
         ensureCalls.add(new EnsureCall(participantContextId, memberId, List.copyOf(issuerDids),
                 credentialDefinitionId, credentialType, format));
-        if (failRequestCredentialFor.remove(participantContextId)) {
+        if (failEnsureMembershipCredentialFor.remove(participantContextId)) {
             throw new FakeProvisioningException("identity hub: ensureMembershipCredential " + participantContextId);
         }
         var status = statusOf(participantContextId, memberId);
@@ -235,7 +225,7 @@ final class FakeIdentityHubProvisioningClient implements IdentityHubProvisioning
         failDeleteContextFor.add(participantContextId);
     }
 
-    void failNextRequestCredential(String participantContextId) {
-        failRequestCredentialFor.add(participantContextId);
+    void failNextEnsureMembershipCredential(String participantContextId) {
+        failEnsureMembershipCredentialFor.add(participantContextId);
     }
 }

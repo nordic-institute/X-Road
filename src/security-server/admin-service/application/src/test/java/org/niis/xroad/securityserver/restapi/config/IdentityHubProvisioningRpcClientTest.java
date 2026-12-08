@@ -56,8 +56,6 @@ import org.niis.xroad.edc.identityhub.provisioning.proto.GetParticipantContextDi
 import org.niis.xroad.edc.identityhub.provisioning.proto.GetParticipantContextDidResp;
 import org.niis.xroad.edc.identityhub.provisioning.proto.IdentityHubProvisioningServiceGrpc;
 import org.niis.xroad.edc.identityhub.provisioning.proto.MembershipCredentialStatus;
-import org.niis.xroad.edc.identityhub.provisioning.proto.RequestCredentialReq;
-import org.niis.xroad.edc.identityhub.provisioning.proto.RequestCredentialResp;
 import org.niis.xroad.securityserver.restapi.service.IdentityHubProvisioningClient.CreateParticipantContextRequest;
 
 import java.util.List;
@@ -91,7 +89,6 @@ class IdentityHubProvisioningRpcClientTest {
     private GetParticipantContextDidResp configuredDidResp;
     private final AtomicReference<CreateParticipantContextReq> capturedCreateReq = new AtomicReference<>();
     private final AtomicReference<DeleteParticipantContextReq> capturedDeleteReq = new AtomicReference<>();
-    private final AtomicReference<RequestCredentialReq> capturedRequestCredReq = new AtomicReference<>();
     private final AtomicReference<GetCredentialRequestStateReq> capturedRequestStateReq = new AtomicReference<>();
     private final AtomicReference<GetCredentialStateReq> capturedCredentialStateReq = new AtomicReference<>();
     private final AtomicReference<GetMembershipCredentialStatusReq> capturedMembershipStatusReq = new AtomicReference<>();
@@ -105,14 +102,6 @@ class IdentityHubProvisioningRpcClientTest {
                                                  StreamObserver<CreateParticipantContextResp> responseObserver) {
                 capturedCreateReq.set(request);
                 responseObserver.onNext(CreateParticipantContextResp.getDefaultInstance());
-                responseObserver.onCompleted();
-            }
-
-            @Override
-            public void requestCredential(RequestCredentialReq request,
-                                          StreamObserver<RequestCredentialResp> responseObserver) {
-                capturedRequestCredReq.set(request);
-                responseObserver.onNext(RequestCredentialResp.newBuilder().setRequestId("req-42").build());
                 responseObserver.onCompleted();
             }
 
@@ -307,21 +296,6 @@ class IdentityHubProvisioningRpcClientTest {
         client.deleteIdentityHubParticipantContext("ctx-id");
 
         assertThat(capturedDeleteReq.get().getParticipantContextId()).isEqualTo("ctx-id");
-    }
-
-    @Test
-    void requestMembershipCredentialReturnsRequestId() {
-        var requestId = client.requestMembershipCredential("ctx-id", List.of("did:web:issuer1", "did:web:issuer2"), "holder-pid",
-                "cred-def-id", CREDENTIAL_TYPE, "VC1_0_JWT");
-
-        assertThat(requestId).isEqualTo("req-42");
-        var req = capturedRequestCredReq.get();
-        assertThat(req.getParticipantContextId()).isEqualTo("ctx-id");
-        assertThat(req.getIssuerDidsList()).containsExactly("did:web:issuer1", "did:web:issuer2");
-        assertThat(req.getHolderPid()).isEqualTo("holder-pid");
-        assertThat(req.getCredentialDefinitionId()).isEqualTo("cred-def-id");
-        assertThat(req.getCredentialType()).isEqualTo(CREDENTIAL_TYPE);
-        assertThat(req.getFormat()).isEqualTo("VC1_0_JWT");
     }
 
     @Test

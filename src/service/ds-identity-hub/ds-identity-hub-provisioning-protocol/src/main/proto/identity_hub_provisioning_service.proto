@@ -33,7 +33,6 @@ option java_multiple_files = true;
 service IdentityHubProvisioningService {
   rpc CreateParticipantContext(CreateParticipantContextReq) returns (CreateParticipantContextResp);
   rpc DeleteParticipantContext(DeleteParticipantContextReq) returns (DeleteParticipantContextResp);
-  rpc RequestCredential(RequestCredentialReq) returns (RequestCredentialResp);
   rpc GetCredentialRequestState(GetCredentialRequestStateReq) returns (GetCredentialRequestStateResp);
   rpc GetCredentialState(GetCredentialStateReq) returns (GetCredentialStateResp);
   rpc GetParticipantContextDid(GetParticipantContextDidReq) returns (GetParticipantContextDidResp);
@@ -61,19 +60,6 @@ message DeleteParticipantContextReq {
 }
 
 message DeleteParticipantContextResp {
-}
-
-message RequestCredentialReq {
-  string participant_context_id = 1;
-  repeated string issuer_dids = 2;
-  string holder_pid = 3;
-  string credential_definition_id = 4;
-  string credential_type = 5;
-  string format = 6;
-}
-
-message RequestCredentialResp {
-  string request_id = 1;
 }
 
 message GetCredentialRequestStateReq {

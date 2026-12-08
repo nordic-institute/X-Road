@@ -58,13 +58,6 @@ public class GrpcIdentityHubProvisioningClient implements IdentityHubProvisionin
     }
 
     @Override
-    public String requestMembershipCredential(String participantContextId, Collection<String> issuerDids, String holderPid,
-                                              String credentialDefinitionId, String credentialType, String format) {
-        return rpcClient.requestMembershipCredential(participantContextId, issuerDids, holderPid,
-                credentialDefinitionId, credentialType, format);
-    }
-
-    @Override
     @Nullable
     public String getCredentialRequestState(String holderPid) {
         return rpcClient.getCredentialRequestState(holderPid);

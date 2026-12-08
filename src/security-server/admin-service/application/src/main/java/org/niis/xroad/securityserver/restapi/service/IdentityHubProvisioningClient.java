@@ -66,15 +66,6 @@ public interface IdentityHubProvisioningClient {
     void deleteParticipantContext(String participantContextId);
 
     /**
-     * Submits a membership credential request for the given participant and holder request id, targeting
-     * whichever DID in {@code issuerDids} the identity hub resolves to a reachable issuer at request time.
-     *
-     * @return the created request id
-     */
-    String requestMembershipCredential(String participantContextId, Collection<String> issuerDids, String holderPid,
-                                       String credentialDefinitionId, String credentialType, String format);
-
-    /**
      * Fetches the state of a holder credential request.
      *
      * @return the request status string, or {@code null} if no such request exists

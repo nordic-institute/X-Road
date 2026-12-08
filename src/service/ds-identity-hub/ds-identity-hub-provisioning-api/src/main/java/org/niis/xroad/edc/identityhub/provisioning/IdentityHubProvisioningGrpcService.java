@@ -60,8 +60,6 @@ import org.niis.xroad.edc.identityhub.provisioning.proto.GetParticipantContextDi
 import org.niis.xroad.edc.identityhub.provisioning.proto.GetParticipantContextDidResp;
 import org.niis.xroad.edc.identityhub.provisioning.proto.IdentityHubProvisioningServiceGrpc;
 import org.niis.xroad.edc.identityhub.provisioning.proto.MembershipCredentialStatus;
-import org.niis.xroad.edc.identityhub.provisioning.proto.RequestCredentialReq;
-import org.niis.xroad.edc.identityhub.provisioning.proto.RequestCredentialResp;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -127,11 +125,6 @@ class IdentityHubProvisioningGrpcService extends IdentityHubProvisioningServiceG
     public void deleteParticipantContext(DeleteParticipantContextReq request,
                                          StreamObserver<DeleteParticipantContextResp> responseObserver) {
         responseHandler.handleRequest(responseObserver, () -> deleteParticipantContextInternal(request));
-    }
-
-    @Override
-    public void requestCredential(RequestCredentialReq request, StreamObserver<RequestCredentialResp> responseObserver) {
-        responseHandler.handleRequest(responseObserver, () -> requestCredentialInternal(request));
     }
 
     @Override
@@ -264,29 +257,6 @@ class IdentityHubProvisioningGrpcService extends IdentityHubProvisioningServiceG
             throw failure(DSP_PARTICIPANT_CONTEXT_FAILED, participantContextId,
                     "%d holder credential request or offer row(s) could not be deleted yet".formatted(remaining));
         }
-    }
-
-    private RequestCredentialResp requestCredentialInternal(RequestCredentialReq request) {
-        var requested = List.of(new RequestedCredential(
-                request.getCredentialDefinitionId(), request.getCredentialType(), request.getFormat()));
-
-        var issuerDid = selectReachableIssuer(request.getIssuerDidsList())
-                .orElseThrow(() -> failure(DSP_PROVISIONING_FAILED, request.getHolderPid(),
-                        "none of the %d candidate issuer DID(s) resolved to a reachable IssuerService endpoint"
-                                .formatted(request.getIssuerDidsCount())));
-
-        var result = credentialRequestManager.initiateRequest(
-                request.getParticipantContextId(), issuerDid, request.getHolderPid(), requested);
-
-        if (result.failed() && result.reason() != ServiceFailure.Reason.CONFLICT) {
-            throw failure(DSP_PROVISIONING_FAILED, request.getHolderPid(), result.getFailureDetail());
-        }
-
-        var builder = RequestCredentialResp.newBuilder();
-        if (result.succeeded() && result.getContent() != null) {
-            builder.setRequestId(result.getContent());
-        }
-        return builder.build();
     }
 
     private EnsureMembershipCredentialResp ensureMembershipCredentialInternal(EnsureMembershipCredentialReq request) {

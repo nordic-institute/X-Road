@@ -756,7 +756,7 @@ class DataspaceParticipantLifecycleConvergenceTest {
             case 1 -> identityHubClient.failNextCreateContext(MEMBER_CTX_ID);
             case 2 -> controlPlaneClient.failNextCreateContext(MEMBER_CTX_ID);
             case 3 -> controlPlaneClient.failNextPutConfig(MEMBER_CTX_ID);
-            case 4 -> identityHubClient.failNextRequestCredential(MEMBER_CTX_ID);
+            case 4 -> identityHubClient.failNextEnsureMembershipCredential(MEMBER_CTX_ID);
             default -> throw new IllegalArgumentException("unknown provisioning step " + step);
         }
     }

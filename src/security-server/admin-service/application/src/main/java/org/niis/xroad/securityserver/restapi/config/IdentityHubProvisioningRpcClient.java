@@ -43,7 +43,6 @@ import org.niis.xroad.edc.identityhub.provisioning.proto.GetMembershipCredential
 import org.niis.xroad.edc.identityhub.provisioning.proto.GetParticipantContextDidReq;
 import org.niis.xroad.edc.identityhub.provisioning.proto.IdentityHubProvisioningServiceGrpc;
 import org.niis.xroad.edc.identityhub.provisioning.proto.MembershipCredentialStatus;
-import org.niis.xroad.edc.identityhub.provisioning.proto.RequestCredentialReq;
 import org.niis.xroad.securityserver.restapi.service.IdentityHubProvisioningClient;
 import org.niis.xroad.securityserver.restapi.service.IdentityHubProvisioningClient.CreateParticipantContextRequest;
 import org.springframework.beans.factory.DisposableBean;
@@ -116,19 +115,6 @@ public class IdentityHubProvisioningRpcClient extends AbstractRpcClient implemen
         exec(() -> stub.deleteParticipantContext(DeleteParticipantContextReq.newBuilder()
                 .setParticipantContextId(participantContextId)
                 .build()));
-    }
-
-    public String requestMembershipCredential(String participantContextId, Collection<String> issuerDids, String holderPid,
-                                              String credentialDefinitionId, String credentialType, String format) {
-        var response = exec(() -> stub.requestCredential(RequestCredentialReq.newBuilder()
-                .setParticipantContextId(participantContextId)
-                .addAllIssuerDids(issuerDids)
-                .setHolderPid(holderPid)
-                .setCredentialDefinitionId(credentialDefinitionId)
-                .setCredentialType(credentialType)
-                .setFormat(format)
-                .build()));
-        return response.getRequestId();
     }
 
     @Nullable
