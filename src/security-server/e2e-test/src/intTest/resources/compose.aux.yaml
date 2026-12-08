@@ -1,6 +1,7 @@
 services:
   cs:
     image: ${CS_IMG}
+    pull_policy: always
     environment:
       - XROAD_HOST=cs
       # The image's postinst already installs OpenBao's self-signed cert in the system trust store,

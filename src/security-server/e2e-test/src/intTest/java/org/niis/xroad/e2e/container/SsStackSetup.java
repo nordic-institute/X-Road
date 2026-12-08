@@ -73,6 +73,7 @@ public class SsStackSetup extends AbstractSsStack {
     public static final String OP_MONITOR_SERVICE = "op-monitor";
     public static final String DB_MESSAGELOG = "db-messagelog";
     public static final String DB_SERVERCONF = "db-serverconf";
+    public static final String DB_DS_CONTROL_PLANE = "db-ds-control-plane";
     public static final String DS_CONTROL_PLANE = "ds-control-plane";
     public static final String DS_IDENTITY_HUB = "ds-identity-hub";
     /** Not a compose service of this stack: a service-key token for {@code E2eEnvironment}'s test CA env. */
