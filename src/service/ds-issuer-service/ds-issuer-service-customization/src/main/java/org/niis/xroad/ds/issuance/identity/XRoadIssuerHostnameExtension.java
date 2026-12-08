@@ -30,7 +30,6 @@ import org.eclipse.edc.runtime.metamodel.annotation.Extension;
 import org.eclipse.edc.runtime.metamodel.annotation.Inject;
 import org.eclipse.edc.runtime.metamodel.annotation.Provider;
 import org.eclipse.edc.spi.EdcException;
-import org.eclipse.edc.spi.query.CriterionOperatorRegistry;
 import org.eclipse.edc.spi.system.Hostname;
 import org.eclipse.edc.spi.system.ServiceExtension;
 import org.eclipse.edc.spi.system.ServiceExtensionContext;
@@ -44,9 +43,8 @@ import static org.niis.xroad.ds.issuance.identity.XRoadIssuerHostnameExtension.N
  * replacement {@link Hostname} here is the only way a binding that lands after boot takes effect without a
  * restart. While unbound, every caller of {@link Hostname#get()} gets a refusal instead of a wrong host.
  *
- * <p>The {@code @Inject CriterionOperatorRegistry} field forces EDC's dependency resolver to run this
- * extension after {@code RuntimeCoreServicesExtension}, whose {@code @Provider Hostname} would otherwise be
- * the last registered instance.
+ * <p>The {@code @Inject Hostname} field makes EDC's dependency resolver run this extension after every other
+ * extension that provides a {@link Hostname}, so that this one is the last registered.
  *
  * <p>This extension also provides the {@link BoundIssuerIdentityHolder} it builds, so every other EDC override
  * that needs the bound identity reads it from the one holder this extension owns, instead of building a second
@@ -64,7 +62,7 @@ public class XRoadIssuerHostnameExtension implements ServiceExtension {
 
     @Inject
     @SuppressWarnings("unused")
-    private CriterionOperatorRegistry criterionOperatorRegistry;
+    private Hostname edcHostname;
 
     private BoundIssuerIdentityHolder holder;
 

@@ -119,11 +119,7 @@ fi
 # Set up Docker Buildx if building for multiple platforms
 if [[ -n "$BUILD_PLATFORMS" ]] && [[ "$BUILD_PLATFORMS" == *","* ]]; then
   log_info "Setting up Docker Buildx for multi-platform build..."
-  if ! docker buildx inspect xroad-builder &>/dev/null; then
-    docker buildx create --name xroad-builder --driver docker-container --driver-opt network=host --bootstrap --use >/dev/null
-  else
-    docker buildx use xroad-builder
-  fi
+  ensure_buildx_builder
 fi
 
 # Process each release

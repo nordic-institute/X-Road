@@ -27,6 +27,7 @@ package org.niis.xroad.e2e.container;
 
 import org.niis.xroad.test.apitest.core.config.ApiTestCoreProperties;
 import org.niis.xroad.test.apitest.core.container.BaseComposeSetup;
+import org.testcontainers.DockerClientFactory;
 import org.testcontainers.containers.output.FrameConsumerResultCallback;
 import org.testcontainers.containers.output.OutputFrame;
 import org.testcontainers.containers.output.Slf4jLogConsumer;
@@ -65,22 +66,24 @@ public abstract class AbstractSsStack extends BaseComposeSetup {
     @Override
     public void restartService(String containerName) {
         super.restartService(containerName);
-        var consumer = logConsumers.get(containerName);
-        if (consumer != null) {
-            followLogs(containerName, consumer);
-        }
-    }
-
-    private void followLogs(String containerName, Slf4jLogConsumer consumer) {
         var container = env.getContainerByServiceName(containerName).orElseThrow(
                 () -> new IllegalStateException("Container not found: " + containerName));
-        var dockerClient = container.getDockerClient();
-        var startedAt = Instant.parse(dockerClient.inspectContainerCmd(container.getContainerId()).exec()
+        followLogs(containerName, container.getContainerId());
+    }
+
+    /** Streams the output of the container to the log consumer the service had before. */
+    protected void followLogs(String serviceName, String containerId) {
+        var consumer = logConsumers.get(serviceName);
+        if (consumer == null) {
+            return;
+        }
+        var dockerClient = DockerClientFactory.lazyClient();
+        var startedAt = Instant.parse(dockerClient.inspectContainerCmd(containerId).exec()
                 .getState().getStartedAt());
         var callback = new FrameConsumerResultCallback();
         callback.addConsumer(OutputFrame.OutputType.STDOUT, consumer);
         callback.addConsumer(OutputFrame.OutputType.STDERR, consumer);
-        dockerClient.logContainerCmd(container.getContainerId())
+        dockerClient.logContainerCmd(containerId)
                 .withFollowStream(true)
                 .withStdOut(true)
                 .withStdErr(true)

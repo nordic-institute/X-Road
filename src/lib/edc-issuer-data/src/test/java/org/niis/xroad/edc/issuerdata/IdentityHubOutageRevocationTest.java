@@ -82,10 +82,12 @@ class IdentityHubOutageRevocationTest {
     private static final Duration AFTER_DEADLINE = CACHE_TIME.plusSeconds(120);
     private static final int CLEAR_INDEX = 15;
     private static final Duration CHECK_TIMEOUT = Duration.ofSeconds(2);
+    private static final Duration STORED_COPY_WAIT = Duration.ofSeconds(5);
     private static final int REPEATED_CHECKS = 3;
 
     private final MutableClock clock = new MutableClock(START);
     private final ExecutorService refreshPool = Executors.newCachedThreadPool();
+    private final InMemoryIssuerDataStore store = new InMemoryIssuerDataStore();
     private final CredentialStore credentialStore = mock(CredentialStore.class);
     private final ScopeToCriterionTransformer scopeTransformer = mock(ScopeToCriterionTransformer.class);
     private FakeIssuer issuer;
@@ -99,7 +101,6 @@ class IdentityHubOutageRevocationTest {
         issuer.publishStatusList(Set.of(), null);
         var stack = EdcTestStack.create();
         var contentTypes = List.of("*/*");
-        var store = new InMemoryIssuerDataStore();
         var fetcher = new BitstringStatusListFetcher(stack.mapper(), contentTypes, stack.httpClient(),
                 stack.tokenValidationService(), stack.didPublicKeyResolver());
         var source = TestSources.source(fetcher, clock, refreshPool, CACHE_TIME, Duration.ofSeconds(10),
@@ -126,6 +127,7 @@ class IdentityHubOutageRevocationTest {
     @Test
     void shouldKeepCredentialIssuedUntilDeadlineAndFailAfterWhenIssuerIsDown() {
         assertThat(statusCheck.checkStatus(membershipCredential).getContent()).isEqualTo(VcStatus.ISSUED);
+        awaitStoredCopy();
         issuer.down(true);
 
         clock.set(START.plus(WITHIN_DEADLINE));
@@ -140,6 +142,7 @@ class IdentityHubOutageRevocationTest {
     @Test
     void shouldPresentCredentialUntilDeadlineAndLeaveItOutAfterWhenIssuerIsDown() {
         assertThat(presentedCredentials()).hasSize(1);
+        awaitStoredCopy();
         issuer.down(true);
 
         clock.set(START.plus(WITHIN_DEADLINE));
@@ -152,6 +155,7 @@ class IdentityHubOutageRevocationTest {
     @Test
     void shouldStartOneDownloadForRepeatedChecksDuringOutageWhenCopyIsPastItsCacheTime() {
         assertThat(statusCheck.checkStatus(membershipCredential).getContent()).isEqualTo(VcStatus.ISSUED);
+        awaitStoredCopy();
         var requestsBeforeOutage = issuer.statusListRequests();
         issuer.down(true);
         clock.set(START.plus(CACHE_TIME).plusSeconds(1));
@@ -162,6 +166,11 @@ class IdentityHubOutageRevocationTest {
             assertThat(assertTimeoutPreemptively(CHECK_TIMEOUT, this::presentedCredentials)).hasSize(1);
         }
         assertThat(issuer.statusListRequests()).isEqualTo(requestsBeforeOutage + 1);
+    }
+
+    private void awaitStoredCopy() {
+        await().pollDelay(Duration.ZERO).atMost(STORED_COPY_WAIT)
+                .until(() -> store.row(IssuerDataKind.STATUSLIST, issuer.statusListUrl()) != null);
     }
 
     private Result<VcStatus> checkPromptly() {

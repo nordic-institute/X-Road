@@ -29,7 +29,6 @@ import ee.ria.xroad.common.identifier.ClientId;
 import ee.ria.xroad.common.identifier.SecurityServerId;
 import ee.ria.xroad.common.identifier.ServiceId;
 import ee.ria.xroad.common.message.SoapFault;
-import ee.ria.xroad.common.util.TimeUtils;
 
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
@@ -54,10 +53,8 @@ import org.niis.xroad.proxy.core.test.MessageTestCase;
 import org.niis.xroad.proxy.core.test.ProxyTestSuiteHelper;
 import org.niis.xroad.proxy.core.test.TestContext;
 import org.niis.xroad.proxy.core.test.TestSuiteServerConf;
+import org.niis.xroad.test.FixedTimeUtilsClock;
 
-import java.time.Clock;
-import java.time.Instant;
-import java.time.ZoneOffset;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -88,6 +85,7 @@ import static org.niis.xroad.common.core.exception.ErrorCode.AGREEMENT_TOKEN_REJ
  * {@link ProxyTestSuiteHelper#legacyProtocolDisabledByInstance}. Kept out of
  * {@code testsuite.testcases} so that {@link org.niis.xroad.proxy.core.test.TestcaseLoader} does not scan it.
  */
+@FixedTimeUtilsClock("2020-01-01T00:00:00Z")
 class LegacyCallRefusalTest {
 
     private static final AcquisitionCandidate WINNER = new AcquisitionCandidate(
@@ -107,8 +105,6 @@ class LegacyCallRefusalTest {
 
     @BeforeAll
     static void beforeAll() throws Exception {
-        TimeUtils.setClock(Clock.fixed(Instant.parse("2020-01-01T00:00:00Z"), ZoneOffset.UTC));
-
         PROPS.put("xroad.proxy.server.jetty-configuration-file", "src/test/serverproxy.xml");
         PROPS.put("xroad.proxy.client-proxy.jetty-configuration-file", "src/test/clientproxy.xml");
         PROPS.put("xroad.proxy.ssl-enabled", "false");

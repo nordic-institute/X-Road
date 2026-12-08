@@ -606,6 +606,7 @@ class LastGoodSourceTest {
         maximumAge.set(Result.success(Duration.ofSeconds(3600)));
         var concurrent = newSource(pool, TIMEOUT.multipliedBy(6));
         concurrent.lookup(KEY);
+        awaitStoredCopy();
         fetcher.down = true;
         clock.advance(CACHE_TIME);
         concurrent.lookup(KEY);
@@ -626,6 +627,7 @@ class LastGoodSourceTest {
         maximumAge.set(Result.success(Duration.ofSeconds(3600)));
         var concurrent = newSource(pool, SHORT_WAIT);
         concurrent.lookup(KEY);
+        awaitStoredCopy();
         clock.advance(CACHE_TIME);
         fetcher.gates.put(KEY, new CountDownLatch(1));
 
@@ -1125,6 +1127,11 @@ class LastGoodSourceTest {
 
     private static boolean isBlocked(Thread thread) {
         return Set.of(Thread.State.BLOCKED, Thread.State.WAITING, Thread.State.TIMED_WAITING).contains(thread.getState());
+    }
+
+    private void awaitStoredCopy() {
+        await().pollDelay(Duration.ZERO).atMost(TIMEOUT)
+                .until(() -> store.row(IssuerDataKind.STATUSLIST, KEY) != null);
     }
 
     private void storedRow(String payload, Instant fetchedAt, Instant validUntil) {

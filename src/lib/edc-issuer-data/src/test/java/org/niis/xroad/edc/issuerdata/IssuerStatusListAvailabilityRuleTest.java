@@ -46,6 +46,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
 import static org.eclipse.edc.iam.verifiablecredentials.spi.model.revocation.bitstringstatuslist.BitstringStatusListStatus.BITSTRING_STATUS_LIST_CREDENTIAL_LITERAL;
 import static org.eclipse.edc.iam.verifiablecredentials.spi.model.revocation.bitstringstatuslist.BitstringStatusListStatus.STATUS_LIST_CREDENTIAL;
 import static org.mockito.ArgumentMatchers.any;
@@ -62,10 +63,12 @@ class IssuerStatusListAvailabilityRuleTest {
     private static final Instant START = Instant.parse("2026-11-18T10:00:00Z");
     private static final Duration CACHE_TIME = Duration.ofSeconds(60);
     private static final Duration DOWNLOAD_WAIT = Duration.ofSeconds(10);
+    private static final Duration STORED_COPY_WAIT = Duration.ofSeconds(5);
 
     private final MutableClock clock = new MutableClock(START);
     private final GlobalConfProvider globalConf = mock(GlobalConfProvider.class);
     private final ExecutorService refreshPool = Executors.newCachedThreadPool();
+    private final InMemoryIssuerDataStore store = new InMemoryIssuerDataStore();
     private FakeIssuer issuer;
     private IssuerStatusListAvailabilityRule rule;
 
@@ -76,7 +79,6 @@ class IssuerStatusListAvailabilityRuleTest {
         when(globalConf.getInstanceIdentifier()).thenReturn(INSTANCE);
         when(globalConf.getCredentialIssuerDids(INSTANCE)).thenReturn(Set.of(issuer.did()));
         var stack = EdcTestStack.create();
-        var store = new InMemoryIssuerDataStore();
         var fetcher = new BitstringStatusListFetcher(stack.mapper(), List.of("*/*"), stack.httpClient(),
                 stack.tokenValidationService(), stack.didPublicKeyResolver());
         var source = TestSources.source(fetcher, clock, refreshPool, CACHE_TIME, DOWNLOAD_WAIT,
@@ -120,6 +122,7 @@ class IssuerStatusListAvailabilityRuleTest {
     @Test
     void shouldSucceedWhileLastGoodCopyIsServedDuringOutage() {
         assertThat(rule.checkRule(credentialToken(issuer.did(), issuer.statusListUrl()), Map.of()).succeeded()).isTrue();
+        awaitStoredCopy();
         issuer.statusListDown(true);
         clock.set(START.plus(CACHE_TIME).plusSeconds(30));
 
@@ -232,6 +235,11 @@ class IssuerStatusListAvailabilityRuleTest {
 
         assertThat(result.failed()).isTrue();
         assertThat(result.isRetryable()).isTrue();
+    }
+
+    private void awaitStoredCopy() {
+        await().pollDelay(Duration.ZERO).atMost(STORED_COPY_WAIT)
+                .until(() -> store.row(IssuerDataKind.STATUSLIST, issuer.statusListUrl()) != null);
     }
 
     @SuppressWarnings("unchecked")

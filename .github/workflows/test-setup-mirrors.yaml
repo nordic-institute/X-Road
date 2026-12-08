@@ -1,4 +1,4 @@
-name: Test setup-mirrors action
+name: "CI: Mirror Action Test"
 
 on:
   pull_request:

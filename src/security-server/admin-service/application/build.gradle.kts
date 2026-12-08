@@ -94,6 +94,7 @@ dependencies {
   testImplementation(libs.hsqldb)
   testImplementation(libs.jsonUnit.assertj)
   testImplementation(libs.springCloud.contractWiremock)
+  testImplementation(testFixtures(project(":common:common-admin-api")))
   testImplementation(testFixtures(project(":common:common-api-throttling")))
   testImplementation(testFixtures(project(":lib:rpc-core")))
   testImplementation(libs.systemStubs)
@@ -140,4 +141,5 @@ tasks.bootJar {
 tasks.test {
   useJUnitPlatform()
   maxHeapSize = "1g"
+  inputs.dir("../ui/src/locales")
 }

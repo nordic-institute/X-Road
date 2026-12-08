@@ -76,7 +76,7 @@ class FakeIssuer implements AutoCloseable {
     }
     private static final Duration TRICKLE_INTERVAL = Duration.ofMillis(100);
 
-    private static final int LIST_SIZE = 16 * 1024;
+    private static final int LIST_SIZE = 128 * 1024;
 
     private final HttpServer server;
     private final ECKey signingKey;
@@ -118,7 +118,7 @@ class FakeIssuer implements AutoCloseable {
         server.createContext("/issuer/statuslist/", exchange -> answer(exchange, statusListJwt.get(), true));
         server.createContext("/issuer-", exchange -> {
             didDocumentRequests.incrementAndGet();
-            answer(exchange, didDocument.get(), false);
+            answer(exchange, didDocumentOf(exchange.getRequestURI().getPath()), false);
         });
         server.start();
     }
@@ -166,6 +166,20 @@ class FakeIssuer implements AutoCloseable {
      */
     void didDocumentRefused(boolean value) {
         didDocumentRefused.set(value);
+    }
+
+    /**
+     * Replaces the published DID document with this exact text.
+     */
+    void publishDidDocument(String json) {
+        didDocument.set(json);
+    }
+
+    /**
+     * Replaces the published DID document with one that lists the signing key under {@code authentication} only.
+     */
+    void publishDidDocumentWithSigningKeyOnlyForAuthentication() {
+        didDocument.set(didDocumentWithKey("key-1", signingKey, false));
     }
 
     /**
@@ -236,6 +250,25 @@ class FakeIssuer implements AutoCloseable {
     }
 
     /**
+     * Wraps a credential JWT in a presentation JWT for the given audience, signed with the key of this issuer.
+     */
+    String issuePresentation(String credentialJwt, String audience) {
+        var presentation = Map.of(
+                "@context", List.of("https://www.w3.org/2018/credentials/v1"),
+                "type", List.of("VerifiablePresentation"),
+                "verifiableCredential", List.of(credentialJwt));
+        try {
+            var claims = new JWTClaimsSet.Builder().issuer(did).subject(did).audience(audience)
+                    .issueTime(new Date()).claim("vp", presentation).build();
+            var jwt = new SignedJWT(new JWSHeader.Builder(JWSAlgorithm.ES256).keyID(did + "#key-1").build(), claims);
+            jwt.sign(new ECDSASigner(signingKey));
+            return jwt.serialize();
+        } catch (JOSEException e) {
+            throw new IllegalStateException("Presentation could not be signed", e);
+        }
+    }
+
+    /**
      * Publishes a signed statuslist with the given positions set, optionally stating when it stops being valid.
      */
     void publishStatusList(Set<Integer> revokedIndexes, Instant validUntil) {
@@ -263,7 +296,23 @@ class FakeIssuer implements AutoCloseable {
         statusListJwt.set(sign(JsonMapper.builder().build().readValue(credential, Map.class), null));
     }
 
+    /**
+     * The published document, with the DID of this issuer replaced by the DID the numbered path
+     * {@code /issuer-<n>/did.json} stands for.
+     */
+    private String didDocumentOf(String path) {
+        var published = didDocument.get();
+        var numbered = path.substring(1, path.indexOf('/', 1));
+        var requestedDid = did.substring(0, did.lastIndexOf(':') + 1) + numbered;
+        return published == null ? null : published.replace(did, requestedDid);
+    }
+
     private String didDocumentWithKey(String keyId, ECKey key) {
+        return didDocumentWithKey(keyId, key, true);
+    }
+
+    private String didDocumentWithKey(String keyId, ECKey key, boolean assertionMethod) {
+        var assertionMethodIds = assertionMethod ? "\"%s#%s\"".formatted(did, keyId) : "";
         return """
                 {
                   "@context": ["https://www.w3.org/ns/did/v1"],
@@ -274,9 +323,10 @@ class FakeIssuer implements AutoCloseable {
                     "controller": "%s",
                     "publicKeyJwk": %s
                   }],
-                  "authentication": ["%s#%s"]
+                  "authentication": ["%s#%s"],
+                  "assertionMethod": [%s]
                 }
-                """.formatted(did, did, keyId, did, key.toPublicJWK().toJSONString(), did, keyId);
+                """.formatted(did, did, keyId, did, key.toPublicJWK().toJSONString(), did, keyId, assertionMethodIds);
     }
 
     private String sign(Map<?, ?> credential, String subject) {

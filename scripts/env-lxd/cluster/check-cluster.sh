@@ -21,6 +21,9 @@
 #    signer/token-pins/<node>/ (file contents are never printed: only hashes and HTTP status codes);
 #  - on every node whose signer and admin service run and whose software token is initialised, the admin API
 #    reports the software token logged in;
+#  - a node whose software token is not initialised, whose signer or admin API does not answer, or that holds no
+#    signer/token-pins/<node>/ fails these checks, and every node reports the instance identifier of the inventory
+#    (xroad_cs_instance_identifier, default DEV);
 #  - on every node whose admin service runs, OpenBao (read with the services' client token) holds
 #    tls/admin-service/<node> and tls/management-service/<node> and no shared tls/admin-service or
 #    tls/management-service secret;
@@ -31,7 +34,7 @@
 #  - the cluster name resolves to the load balancer and, through it, the Issuer Service ports serve the
 #    first node's certificate carrying the cluster name, and port 80 answers HTTP.
 # CHECK_PATRONI_WAIT and CHECK_CS_WRITE_WAIT (seconds) bound the Patroni wait and the admin API retries.
-# Exits non-zero when any check fails, 2 when the backend is unknown.
+# Exits non-zero when any check fails, 2 when the backend is unknown or the instance identifier cannot be read.
 # Each run leaves a row in the cluster_probe table of the postgres database and sets the description of the
 # member class CLUSTERPROBE of the Central Server; neither is removed.
 #
@@ -49,8 +52,6 @@ if ! declare -F "${BACKEND}_host_command" >/dev/null; then
   exit 2
 fi
 
-DEFAULT_ADMIN_PASSWORD="secret123!"
-ADMIN_USER="${XROAD_ADMIN_USER:-xrd}"
 CENTRAL_SERVER_DATABASES=(centerui_production openbao)
 ETCD_CLIENT_PORT=2379
 PATRONI_WAIT="${CHECK_PATRONI_WAIT:-$DEFAULT_CHECK_WAIT}"
@@ -62,17 +63,8 @@ fail() { echo "FAIL: $*" >&2; FAILURES=$((FAILURES + 1)); }
 
 PROBE_MEMBER_CLASS=CLUSTERPROBE
 
-# The remote scripts read the admin password from the first line of their standard input, so it appears in no
+# The remote script reads the admin password from the first line of its standard input, so it appears in no
 # process argument list.
-IFS= read -r -d '' ADMIN_API_STATUS_SCRIPT <<'EOF' || true
-IFS= read -r password
-jar=$(mktemp)
-trap 'rm -f "$jar"' EXIT
-printf '%s' "$password" | curl -sk -m 20 -c "$jar" -o /dev/null --data-urlencode "username=$XROAD_ADMIN_USER" --data-urlencode "password@-" https://localhost:4000/login
-token=$(awk '$6 == "XSRF-TOKEN" {print $7}' "$jar")
-curl -sk -m 20 -b "$jar" -H "X-XSRF-TOKEN: $token" "https://localhost:4000/api/v1/${1:-system/status}"
-EOF
-
 IFS= read -r -d '' ADMIN_API_CHANGE_SCRIPT <<'EOF' || true
 IFS= read -r password
 jar=$(mktemp)
@@ -150,11 +142,6 @@ else
   echo "xroad-center inactive"
 fi
 EOF
-
-# Prints the response of GET /api/v1/<path> of the node's admin API; the path ($2) defaults to system/status.
-admin_api_status() {
-  printf '%s\n' "$ADMIN_PASSWORD" | host_exec_env "$1" "XROAD_ADMIN_USER=$ADMIN_USER" -- bash -c "$ADMIN_API_STATUS_SCRIPT" bash ${2:+"$2"}
-}
 
 admin_api_change_member_class() {
   printf '%s\n' "$ADMIN_PASSWORD" | host_exec_env "$1" "XROAD_ADMIN_USER=$ADMIN_USER" -- bash -c "$ADMIN_API_CHANGE_SCRIPT" bash "$PROBE_MEMBER_CLASS" "$2"
@@ -362,7 +349,7 @@ check_openbao_node() {
     404)
       reason=$(software_token_skip_reason "$node")
       if [[ -n "$reason" ]]; then
-        echo "INFO: no PINs under signer/token-pins/$node_name/ expected on $node: $reason"
+        fail "$node holds no PINs under signer/token-pins/$node_name/: $reason"
       else
         fail "$node signer runs but holds no PINs under signer/token-pins/$node_name/"
       fi
@@ -414,13 +401,28 @@ software_token_skip_reason() {
   [[ "$state" == "INITIALIZED" ]] || echo "its software token is not initialised"
 }
 
+# Prints the instance identifier NODE ($1) reports through the admin API; nothing when it reports none.
+instance_identifier_of() {
+  jq -r '.instance_identifier // empty' <<<"$(admin_api_status "$1" initialization/status)" 2>/dev/null
+}
+
+# True when exactly COUNT ($2) identifiers follow the expected identifier ($1) and each of them is non-empty and equal to it.
+all_report_identifier() {
+  local expected=$1 count=$2 identifier
+  shift 2
+  [[ -n "$expected" && $# -eq $count ]] || return 1
+  for identifier in "$@"; do
+    [[ -n "$identifier" && "$identifier" == "$expected" ]] || return 1
+  done
+}
+
 # Checks that the software token of NODE ($1) is logged in, read through the admin API of the node (retried until a
 # deadline, because autologin runs a few seconds after the signer starts).
 check_token_login() {
   local node=$1 deadline logged_in
   deadline=$((SECONDS + CS_WRITE_WAIT))
   while :; do
-    logged_in=$(jq -r '[.[]? | select(.id == "0") | .logged_in] | first | tostring' <<<"$(admin_api_status "$node" tokens)" 2>/dev/null)
+    logged_in=$(software_token_login_state "$node")
     [[ "$logged_in" == "true" ]] && break
     ((SECONDS >= deadline)) && break
     sleep 5
@@ -444,8 +446,7 @@ db_host=$(inventory_value lb database_host)
 write_port=$(inventory_value lb db_write_port)
 read_port=$(inventory_value lb db_read_port)
 admin_database_password=$(inventory_value lb database_admin_password)
-ADMIN_PASSWORD="${XROAD_ADMIN_PASSWORD:-$(inventory_value "$(group_hosts cs_nodes | head -n 1)" "xroad_cs_admin_password | default('')")}"
-ADMIN_PASSWORD="${ADMIN_PASSWORD:-$DEFAULT_ADMIN_PASSWORD}"
+load_admin_password
 db_nodes=$(group_hosts db_nodes)
 etcd_nodes=$(group_hosts etcd_nodes)
 lb_node=$(group_hosts lb | head -n 1)
@@ -455,6 +456,11 @@ first_node=$(head -n 1 <<<"$nodes")
 if [[ -z "$db_host" || -z "$db_nodes" || -z "$etcd_nodes" || -z "$write_port" || -z "$read_port" || -z "$lb_node" || -z "$cluster_name" || -z "$first_node" ]]; then
   echo "FAIL: cannot read the database, etcd, load balancer, cluster name and nodes from $INVENTORY" >&2
   exit 1
+fi
+EXPECTED_INSTANCE_IDENTIFIER=$(inventory_value "$first_node" "xroad_cs_instance_identifier | default('DEV')")
+if [[ -z "$EXPECTED_INSTANCE_IDENTIFIER" ]]; then
+  echo "ERROR: cannot read xroad_cs_instance_identifier from $INVENTORY" >&2
+  exit 2
 fi
 
 running_db=$(running_of "$db_nodes")
@@ -610,6 +616,7 @@ else
 fi
 
 node_names=()
+instance_identifiers=()
 first_name=$(inventory_value "$first_node" xroad_cs_ha_node_name)
 openbao_nodes=0
 for node in $nodes; do
@@ -689,10 +696,11 @@ for node in $nodes; do
     check_tls_certificate_names "$node"
     reason=$(software_token_skip_reason "$node")
     if [[ -n "$reason" ]]; then
-      echo "INFO: skipping the software token check on $node: $reason"
+      fail "$node software token is not usable: $reason"
     else
       check_token_login "$node"
     fi
+    instance_identifiers+=("$(instance_identifier_of "$node")")
   else
     echo "INFO: skipping the OpenBao and TLS name checks on $node: its admin service is not running"
   fi
@@ -711,6 +719,12 @@ if [[ $openbao_nodes -gt 0 ]]; then
   check_hashes "$ROOT_TOKEN_HASHES" "root token" "$openbao_nodes" equal
   check_hashes "$UNSEAL_KEYS_HASHES" "unseal keys" "$openbao_nodes" equal
   check_hashes "$CLIENT_TOKEN_HASHES" "client token" "$openbao_nodes" different
+fi
+
+if all_report_identifier "$EXPECTED_INSTANCE_IDENTIFIER" "$node_count" ${instance_identifiers[@]+"${instance_identifiers[@]}"}; then
+  pass "all $node_count nodes report the instance identifier $EXPECTED_INSTANCE_IDENTIFIER"
+else
+  fail "the $node_count nodes do not all report the instance identifier '$EXPECTED_INSTANCE_IDENTIFIER' of the inventory: '${instance_identifiers[*]+"${instance_identifiers[*]}"}'"
 fi
 
 proof_description=""

@@ -20,6 +20,9 @@ dependencies {
   intTestImplementation(project(":service:op-monitor:op-monitor-core")) {
     exclude(group = "org.jboss.slf4j", module = "slf4j-jboss-logmanager")
   }
+  // Brings the issuer provisioning gRPC stub, and grpc-nettyShaded (the Netty gRPC transport) transitively
+  // through its own api(project(":lib:rpc-core")).
+  intTestImplementation(project(":service:ds-issuer-service:ds-issuer-service-provisioning-protocol"))
 }
 
 intTestComposeEnv {
@@ -34,6 +37,7 @@ intTestComposeEnv {
     "CONFIGURATION_CLIENT_IMG" to "ss-configuration-client",
     "MONITOR_IMG" to "ss-monitor",
     "SIGNER_IMG" to "ss-signer",
+    "SIGNER_HSM_IMG" to "ss-signer-with-hsm",
     "SOFTTOKEN_SIGNER_IMG" to "ss-softtoken-signer",
     "PROXY_IMG" to "ss-proxy",
     "PROXY_UI_IMG" to "ss-proxy-ui-api",
@@ -62,9 +66,6 @@ val copyComposeFiles by tasks.registering(Copy::class) {
   }
   from("../../../development/hurl") {
     into("hurl")
-  }
-  from("../../../development/docker/security-server/signer-with-hsm") {
-    into("signer-with-hsm")
   }
   into("build/resources/intTest")
 }

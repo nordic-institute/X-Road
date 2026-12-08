@@ -33,4 +33,4 @@ runs:
         MIRROR_URL: ${{ inputs.base-url }}
         MIRROR_USERNAME: ${{ inputs.username }}
         MIRRORS_DISABLED: ${{ inputs.disabled }}
-      run: bash "${{ github.action_path }}/setup-mirrors.sh"
+      run: bash "${GITHUB_ACTION_PATH}/setup-mirrors.sh"

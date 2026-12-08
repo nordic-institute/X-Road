@@ -25,15 +25,26 @@
  */
 package org.niis.xroad.e2e;
 
+import java.time.Duration;
 import java.util.regex.Pattern;
 
+import static org.awaitility.Awaitility.await;
+
 /**
- * Operations a scenario needs to take the Issuer Service away from a running environment and to shorten the
- * Central Server's maximum age for issuer data. Implemented only by the compose adapter: the Issuer Service
- * runs as a supervisord program inside the Central Server container there, and only compose can restart
- * ss0's dataspace containers one by one.
+ * Operations a scenario needs to take the Issuer Service away from a running environment, to shorten the
+ * Central Server's maximum age for issuer data and to recreate a Security Server's identity hub with other status
+ * timings. Implemented only by the compose adapter: the Issuer Service runs as a supervisord program inside the
+ * Central Server container there, and only compose can restart or recreate a dataspace container on its own.
  */
 public interface IssuerOutageOps {
+
+    /** The maximum age the Central Server applies when none is stored. */
+    int DEFAULT_ISSUER_DATA_FRESHNESS_SECONDS = 600;
+
+    /** The time the global configuration needs to reach a Security Server's configuration client. */
+    Duration ISSUER_DATA_FRESHNESS_DELIVERY_TIMEOUT = Duration.ofSeconds(90);
+
+    Duration ISSUER_DATA_FRESHNESS_POLL_INTERVAL = Duration.ofSeconds(5);
 
     /** Whether ss0 runs its control plane and Identity Hub as containers of their own that can be restarted. */
     boolean ss0RunsSeparateDataspaceServices();
@@ -56,9 +67,40 @@ public interface IssuerOutageOps {
     /** Stores the maximum age in the Central Server and returns at once, before any Security Server has it. */
     void setIssuerDataFreshnessSeconds(int seconds);
 
-    /** Whether the configuration client of ss0 has downloaded the global configuration that carries the maximum age. */
-    boolean ss0HasDownloadedIssuerDataFreshnessSeconds(int seconds);
+    /** Whether the configuration client of the named Security Server has downloaded the maximum age in the global configuration. */
+    boolean hasDownloadedIssuerDataFreshnessSeconds(String envName, int seconds);
 
     /** Removes the stored maximum age, so the Central Server's default applies again. */
     void resetIssuerDataFreshnessSeconds();
+
+    /**
+     * Recreates the named Security Server's identity hub with a short status list cache and a short credential
+     * check period, so an outage of the status list shows within seconds. The change lasts until
+     * {@link #recreateIdentityHubWithDefaultStatusTimings(String)}.
+     */
+    void recreateIdentityHubWithShortStatusTimings(String envName);
+
+    /** Recreates the named Security Server's identity hub with the default status list cache and credential check period. */
+    void recreateIdentityHubWithDefaultStatusTimings(String envName);
+
+    /**
+     * Blocks until the named Security Server's configuration client has downloaded the maximum age, within
+     * {@link #ISSUER_DATA_FRESHNESS_DELIVERY_TIMEOUT}.
+     */
+    default void awaitIssuerDataFreshnessDelivered(String envName, int seconds) {
+        await().alias("global configuration carrying a maximum age of %d s reached %s".formatted(seconds, envName))
+                .pollDelay(Duration.ZERO).atMost(ISSUER_DATA_FRESHNESS_DELIVERY_TIMEOUT)
+                .pollInterval(ISSUER_DATA_FRESHNESS_POLL_INTERVAL)
+                .ignoreExceptions()
+                .until(() -> hasDownloadedIssuerDataFreshnessSeconds(envName, seconds));
+    }
+
+    /** Starts the Issuer Service and removes the stored maximum age, also when starting the Issuer Service fails. */
+    default void restoreIssuerServiceAndMaximumAge() {
+        try {
+            startIssuerService();
+        } finally {
+            resetIssuerDataFreshnessSeconds();
+        }
+    }
 }

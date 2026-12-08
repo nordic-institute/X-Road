@@ -29,41 +29,64 @@ package org.niis.xroad.edc.extension.catalog;
 import ee.ria.xroad.common.identifier.ServiceId;
 
 import jakarta.annotation.Nullable;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.eclipse.edc.connector.controlplane.asset.spi.domain.Asset;
 import org.eclipse.edc.connector.controlplane.asset.spi.index.AssetIndex;
 import org.eclipse.edc.controlplane.DataAddress;
 import org.eclipse.edc.spi.query.Criterion;
+import org.eclipse.edc.spi.query.CriterionOperatorRegistry;
+import org.eclipse.edc.spi.query.QueryResolver;
 import org.eclipse.edc.spi.query.QuerySpec;
 import org.eclipse.edc.spi.result.StoreResult;
+import org.eclipse.edc.store.ReflectionBasedQueryResolver;
 import org.niis.xroad.ds.identity.ParticipantIdentifierScheme;
 import org.niis.xroad.serverconf.ServerConfProvider;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.stream.Stream;
 
 import static org.eclipse.edc.spi.constants.CoreConstants.EDC_NAMESPACE;
+import static org.eclipse.edc.spi.query.CriterionOperatorRegistry.EQUAL;
+import static org.eclipse.edc.spi.query.CriterionOperatorRegistry.GREATER_THAN;
+import static org.eclipse.edc.spi.query.CriterionOperatorRegistry.IN;
+import static org.eclipse.edc.spi.query.CriterionOperatorRegistry.NOT_EQUAL;
+import static org.eclipse.edc.spi.query.CriterionOperatorRegistry.NOT_IN;
 
 /**
  * Read-only {@link AssetIndex} backed by live {@link ServerConfProvider} reads. Also serves
  * as {@code DataAddressResolver}, which the {@code AssetIndex} contract folds in. Lookups and deletes
- * are scoped to the participant context EDC passes; a null context resolves nothing.
+ * are scoped to the participant context EDC passes; a null context resolves nothing. Queries run on
+ * EDC's own query engine, so sort, offset and limit behave as in any other EDC asset store. Filters
+ * accept only {@link #ALLOWED_OPERATORS}: a consumer catalog filter reaches this store, and the pattern
+ * operators ({@code like}, {@code ilike}) cost a regular expression per asset per request.
  */
 @Slf4j
-@RequiredArgsConstructor
 class AssetIndexServerConfStore implements AssetIndex {
 
     private static final String READ_ONLY_MESSAGE = "Read-only: managed by ServerConf";
     private static final String HTTP_DATA_TYPE = "HttpData";
     private static final String BASE_URL_PROPERTY = EDC_NAMESPACE + "baseUrl";
+    static final Set<String> ALLOWED_OPERATORS = Set.of(EQUAL, NOT_EQUAL, IN, NOT_IN, GREATER_THAN);
 
     private final ServerConfProvider serverConfProvider;
     private final BuiltinServiceCatalog builtinServiceCatalog;
     private final StoreEnumerationCache<Asset> cache;
     private final ServiceContextResolver serviceContextResolver;
-    private final QueryEvaluator<Asset> queryEvaluator = new QueryEvaluator<>(Asset::getId, Asset::getParticipantContextId);
+    private final QueryResolver<Asset> queryResolver;
+
+    AssetIndexServerConfStore(ServerConfProvider serverConfProvider,
+                              BuiltinServiceCatalog builtinServiceCatalog,
+                              StoreEnumerationCache<Asset> cache,
+                              ServiceContextResolver serviceContextResolver,
+                              CriterionOperatorRegistry criterionOperatorRegistry) {
+        this.serverConfProvider = serverConfProvider;
+        this.builtinServiceCatalog = builtinServiceCatalog;
+        this.cache = cache;
+        this.serviceContextResolver = serviceContextResolver;
+        this.queryResolver = new ReflectionBasedQueryResolver<>(Asset.class, criterionOperatorRegistry);
+    }
 
     @Override
     public Stream<Asset> queryAssets(QuerySpec querySpec) {
@@ -71,11 +94,20 @@ class AssetIndexServerConfStore implements AssetIndex {
             log.trace("queryAssets criteria={} offset={} limit={}",
                     querySpec.getFilterExpression(), querySpec.getOffset(), querySpec.getLimit());
         }
+        requireAllowedOperators(querySpec);
         var snapshot = cache.getEnumeration(this::buildAssetList);
         if (log.isTraceEnabled()) {
             log.trace("queryAssets collected={} assets before filtering", snapshot.size());
         }
-        return queryEvaluator.evaluate(snapshot.stream(), querySpec);
+        return queryResolver.query(snapshot.stream(), querySpec);
+    }
+
+    private static void requireAllowedOperators(QuerySpec querySpec) {
+        for (var criterion : querySpec.getFilterExpression()) {
+            if (!ALLOWED_OPERATORS.contains(criterion.getOperator())) {
+                throw new IllegalArgumentException("Unsupported asset query operator '" + criterion.getOperator() + "'");
+            }
+        }
     }
 
     private List<Asset> buildAssetList() {

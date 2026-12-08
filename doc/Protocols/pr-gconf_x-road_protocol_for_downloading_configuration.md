@@ -2,7 +2,7 @@
 
 **Technical Specification**
 
-Version: 2.14
+Version: 2.15
 Doc. ID: PR-GCONF
 
 | Date       | Version | Description                                           | Author               |
@@ -21,8 +21,9 @@ Doc. ID: PR-GCONF
 | 08.11.2018 | 2.10    | Introduction of V3                                    | Andres Rosenthal     |
 | 07.03.2025 | 2.11    | Introduction of V5                                    | Ovidijus Narkevičius |
 | 29.04.2025 | 2.12    | Update of V5 with additional elements                 | Ovidijus Narkevičius |
-| 23.11.2026 | 2.13    | Added V6 and V7 to Annex B, V7 is the current version | Egidijus Milierius   |
-| 24.11.2026 | 2.14    | Annex B V7: empty enabledVersions, configuration proxy upgrade order, schema locations, groupMember identifier | Egidijus Milierius   |
+| 01.12.2026 | 2.13    | Added V6 and V7 to the shared-parameters annex        | Justas Samuolis      |
+| 08.12.2026 | 2.14    | V7 is the current version                             | Egidijus Milierius   |
+| 08.12.2026 | 2.15    | Annex B V7: empty enabledVersions, configuration proxy upgrade order, schema locations, groupMember identifier | Egidijus Milierius   |
 
 ## Table of Contents
 
@@ -558,7 +559,8 @@ D1XfU3UXTFxS8s8iVW9+ePJhcuYTgpN4+Ze4oZgjbt...=
                 <annotation>
                     <documentation>
                         If present and true, every connector of this X-Road instance refuses legacy
-                        calls, that is, calls that made an unnegotiated call.
+                        calls, that is, unnegotiated calls made without Dataspace Protocol (DSP) negotiation
+                        first. Absent means false.
                     </documentation>
                 </annotation>
             </element>
@@ -758,19 +760,19 @@ D1XfU3UXTFxS8s8iVW9+ePJhcuYTgpN4+Ze4oZgjbt...=
             <element name="credentialIssuer" type="tns:CredentialIssuerType" minOccurs="0" maxOccurs="unbounded">
                 <annotation>
                     <documentation>
-                        Credential issuer published by one Central Server node of this X-Road instance. Under a
-                        high-availability Central Server, each node publishes its own; the full set is the distributed
-                        credential issuer trust anchor that Security Servers use to trust issued credentials. Absent
-                        when no Central Server node of this instance has provisioned a credential issuer.
+                        Credential issuer of this X-Road instance: one entry for each credential issuer of the
+                        Central Server that has not been removed. The full set is the credential issuer trust anchor
+                        that Security Servers use to trust issued credentials. Absent while the Central Server has no
+                        trusted credential issuer.
                     </documentation>
                 </annotation>
             </element>
             <element name="issuerDataFreshnessSeconds" type="integer">
                 <annotation>
                     <documentation>
-                        How long, in seconds, Security Servers keep using the last good Issuer Service data after it
-                        should have been refreshed, when the Issuer Service cannot be reached.
-                        0 means the data is not used once a refresh fails.
+                        How long, in seconds, Security Servers keep using the last good Issuer Service data after the
+                        normal cache time of the data has ended, when the Issuer Service cannot be reached.
+                        0 means the data is not used once its cache time ends.
                     </documentation>
                 </annotation>
             </element>

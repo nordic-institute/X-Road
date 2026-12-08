@@ -6,11 +6,10 @@
 # The admin-service's own data space participant-context provisioning worker
 # (DataspaceParticipantProvisioningWorker) reads a set of
 # xroad.proxy-ui-api.dataspace.* rows - identity-hub-url has no built-in
-# default, and the worker dereferences it on every scheduled tick regardless
-# of whether data space credentials are ever requested, so leaving it unset
-# does not just disable a feature, it makes every tick fail. This script
-# seeds it, the same way every other deployment mode (compose, ansible, the
-# k8s chart) seeds its equivalent row at provisioning time.
+# default; its host is the identity hub host, used in preference to the
+# registered address. This script seeds it, the same way every other
+# deployment mode (compose, ansible, the k8s chart) seeds its equivalent
+# row at provisioning time.
 #
 # The same worker also calls the identity-hub and ds-control-plane
 # provisioning gRPC services to create/inspect participant contexts. Both

@@ -42,8 +42,6 @@ class RegisteredHostMatcherTest {
     private static final String ADDRESS = "ss0.example.org";
     private static final String DSP_BASE_URL = "https://ss0.example.org:7181/dsp";
     private static final String SYSTEM_DID = ParticipantIdentifierScheme.systemDid("ss0.example.org:7183").toString();
-    private static final String IPV6_SYSTEM_DID =
-            ParticipantIdentifierScheme.systemDid("[2001:db8::1]:7183").toString();
 
     private final RegisteredHostMatcher matcher = RegisteredHostMatcher.of(ADDRESS);
 
@@ -58,7 +56,6 @@ class RegisteredHostMatcherTest {
         assertThat(matcher.didHostMatches(memberDid("SS0.EXAMPLE.ORG:7183"))).isTrue();
         assertThat(RegisteredHostMatcher.of("xn--bcher-kva.example").didHostMatches(memberDid("XN--BCHER-KVA.example")))
                 .isTrue();
-        assertThat(RegisteredHostMatcher.of("[::1]").didHostMatches(memberDid("[::1]"))).isTrue();
     }
 
     @ParameterizedTest
@@ -69,18 +66,6 @@ class RegisteredHostMatcherTest {
         assertThat(normalised.isRegisteredAddressUsable()).isTrue();
         assertThat(normalised.didHostMatches(memberDid("ss0.example.org:7183"))).isTrue();
         assertThat(normalised.isSystemPairStale(SYSTEM_DID, DSP_BASE_URL)).isFalse();
-    }
-
-    @ParameterizedTest
-    @ValueSource(strings = {"2001:db8::1", "[2001:db8::1]", "2001:DB8::1", "[2001:db8::1]:443"})
-    void shouldUseAnIpv6RegisteredAddressInAnyNormalisation(String registered) {
-        var ipv6 = RegisteredHostMatcher.of(registered);
-
-        assertThat(ipv6.isRegisteredAddressUsable()).isTrue();
-        assertThat(ipv6.didHostMatches(memberDid("[2001:db8::1]:7183"))).isTrue();
-        assertThat(ipv6.isSystemPairStale(IPV6_SYSTEM_DID, "https://[2001:db8::1]:443/api/dsp")).isFalse();
-        assertThat(ipv6.isSystemPairStale(IPV6_SYSTEM_DID, "https://[2001:DB8::1]/api/dsp")).isFalse();
-        assertThat(ipv6.isSystemPairStale(IPV6_SYSTEM_DID, DSP_BASE_URL)).isTrue();
     }
 
     @Test
@@ -129,14 +114,6 @@ class RegisteredHostMatcherTest {
     }
 
     @Test
-    void shouldNotMatchAnotherIpv6Host() {
-        var ipv6 = RegisteredHostMatcher.of("2001:db8::1");
-
-        assertThat(ipv6.didHostMatches(memberDid("[2001:db8::2]:7183"))).isFalse();
-        assertThat(ipv6.isSystemPairStale(IPV6_SYSTEM_DID, "https://[2001:db8::2]:7181/dsp")).isTrue();
-    }
-
-    @Test
     void shouldMatchAnAuthorityByItsHost() {
         assertThat(matcher.authorityHostMatches("ss0.example.org")).isTrue();
         assertThat(matcher.authorityHostMatches("SS0.Example.org:8443")).isTrue();
@@ -160,7 +137,7 @@ class RegisteredHostMatcherTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"bücher.example", "ss0.example.org:notaport"})
+    @ValueSource(strings = {"bücher.example", "ss0.example.org:notaport", "2001:db8::1", "[2001:db8::1]"})
     @NullSource
     void shouldCallEveryValueStaleWhenTheRegisteredAddressCannotBeUsed(String registeredAddress) {
         var unusable = RegisteredHostMatcher.of(registeredAddress);

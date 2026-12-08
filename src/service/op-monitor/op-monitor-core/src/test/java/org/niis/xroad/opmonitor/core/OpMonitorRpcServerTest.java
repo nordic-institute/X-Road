@@ -24,6 +24,8 @@
  */
 package org.niis.xroad.opmonitor.core;
 
+import ee.ria.xroad.common.TestPortUtils;
+
 import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
@@ -46,7 +48,6 @@ import java.net.Inet4Address;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.net.NetworkInterface;
-import java.net.ServerSocket;
 import java.net.Socket;
 import java.net.SocketException;
 import java.util.List;
@@ -150,7 +151,7 @@ class OpMonitorRpcServerTest {
     void serverListensOnTheConfiguredNonLoopbackAddressOnly() throws IOException {
         var address = nonLoopbackAddress();
         assumeThat(address).as("a non-loopback IPv4 address of this host").isPresent();
-        var port = freePort();
+        var port = TestPortUtils.findRandomPort();
         when(rpcProperties.useTls()).thenReturn(true);
         server = newServer(Map.of(
                 LISTEN_ADDRESS, address.orElseThrow().getHostAddress(),
@@ -203,11 +204,6 @@ class OpMonitorRpcServerTest {
         }
     }
 
-    private static int freePort() throws IOException {
-        try (var socket = new ServerSocket(0)) {
-            return socket.getLocalPort();
-        }
-    }
 
     private static boolean canConnect(InetAddress address, int port) {
         try (var socket = new Socket()) {

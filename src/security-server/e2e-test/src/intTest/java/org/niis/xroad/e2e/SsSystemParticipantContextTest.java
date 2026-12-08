@@ -25,22 +25,20 @@
  */
 package org.niis.xroad.e2e;
 
-import org.awaitility.Awaitility;
-import org.awaitility.core.ConditionTimeoutException;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
 
-import java.time.Duration;
 import java.util.List;
-import java.util.Map;
-import java.util.concurrent.atomic.AtomicReference;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.niis.xroad.e2e.AdminApi.ISSUED_CREDENTIAL_STATUS;
 import static org.niis.xroad.e2e.AdminApi.adminBaseUrl;
+import static org.niis.xroad.e2e.AdminApi.awaitSystemContext;
+import static org.niis.xroad.e2e.AdminApi.hasCredentialStatus;
+import static org.niis.xroad.e2e.AdminApi.isContextCreated;
 import static org.niis.xroad.e2e.AdminApi.login;
-import static org.niis.xroad.e2e.AdminApi.provisioningStatus;
 import static org.niis.xroad.test.apitest.core.junit.Step.given;
 import static org.niis.xroad.test.apitest.core.junit.Step.then;
 
@@ -75,14 +73,7 @@ import static org.niis.xroad.test.apitest.core.junit.Step.then;
  */
 @DisplayName("SS dataspace - SYSTEM participant context provisioning")
 @Order(60)
-@SuppressWarnings("checkstyle:magicnumber")
 class SsSystemParticipantContextTest extends E2eTest {
-
-    private static final String SYSTEM_KIND = "SYSTEM";
-    private static final String ISSUED_CREDENTIAL_STATUS = "ISSUED";
-
-    private static final Duration PROVISIONING_POLL_TIMEOUT = Duration.ofMinutes(5);
-    private static final Duration PROVISIONING_POLL_INTERVAL = Duration.ofSeconds(5);
 
     @Test
     @DisplayName("ss0 and ss1 each provision their own SYSTEM context with an issued membership credential")
@@ -102,27 +93,10 @@ class SsSystemParticipantContextTest extends E2eTest {
     private void awaitSystemContextIssued(E2eEnvironment env, String envName) {
         var baseUrl = adminBaseUrl(env, envName);
         var session = login(baseUrl);
-        var lastSeen = new AtomicReference<Map<String, ?>>(null);
 
-        try {
-            Awaitility.await()
-                    .pollInterval(PROVISIONING_POLL_INTERVAL)
-                    .timeout(PROVISIONING_POLL_TIMEOUT)
-                    .ignoreExceptions()
-                    .until(() -> {
-                        Map<String, ?> systemContext = provisioningStatus(baseUrl, session).getMap(
-                                "participant_contexts.find { it.kind == '" + SYSTEM_KIND + "' }");
-                        lastSeen.set(systemContext);
-                        return systemContext != null
-                                && Boolean.TRUE.equals(systemContext.get("context_created"))
-                                && ISSUED_CREDENTIAL_STATUS.equals(systemContext.get("credential_status"));
-                    });
-        } catch (ConditionTimeoutException e) {
-            throw new ConditionTimeoutException(
-                    ("Timed out waiting for %s's SYSTEM participant context to report context_created=true and "
-                            + "credential_status=%s; last observed SYSTEM context entry (participant_contexts.find "
-                            + "{ it.kind == '%s' }): %s")
-                            .formatted(envName, ISSUED_CREDENTIAL_STATUS, SYSTEM_KIND, lastSeen.get()), e);
-        }
+        awaitSystemContext(baseUrl, session,
+                "%s's SYSTEM participant context reports context_created=true and credential_status=%s"
+                        .formatted(envName, ISSUED_CREDENTIAL_STATUS),
+                isContextCreated().and(hasCredentialStatus(ISSUED_CREDENTIAL_STATUS)));
     }
 }

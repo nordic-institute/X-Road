@@ -117,6 +117,7 @@ main() {
 
   load_secret_store_env
   migrate_certificates
+  mark_phase_done tls
 
   log_message ""
   log_info "TLS-to-secret-store migration completed."

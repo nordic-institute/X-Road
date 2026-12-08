@@ -66,7 +66,10 @@ class DspConfigKeysTest {
             "xroad.dsp.issuer-trust.refresh-interval-seconds",
             "xroad.dsp.did-resolution.fetch-timeout-ms",
             "xroad.dsp.task-poll.workers",
+            "xroad.dsp.outbound-http.max-requests",
             "xroad.dsp.outbound-http.max-requests-per-host",
+            "xroad.dsp.outbound-http.connect-timeout-ms",
+            "xroad.dsp.outbound-http.read-timeout-ms",
             "xroad.dsp.control-plane.pool.max-total",
             "xroad.dsp.control-plane.pool.max-idle");
 
@@ -134,11 +137,23 @@ class DspConfigKeysTest {
     }
 
     @Test
-    void outboundHttpMaxRequestsPerHostRejectsLessThanOneAndAcceptsDefault() {
-        assertThat(DspConfigKeys.OUTBOUND_HTTP_MAX_REQUESTS_PER_HOST.validate(0).valid()).isFalse();
+    void outboundHttpLimitsRejectLessThanOneAndHaveTheirDefaults() {
+        assertThat(DspConfigKeys.OUTBOUND_HTTP_MAX_REQUESTS.validate(0).valid()).isFalse();
+        assertThat(DspConfigKeys.OUTBOUND_HTTP_MAX_REQUESTS.validate(1).valid()).isTrue();
+        assertThat(DspConfigKeys.OUTBOUND_HTTP_MAX_REQUESTS.convertedDefaultValue()).isEqualTo(64);
         assertThat(DspConfigKeys.OUTBOUND_HTTP_MAX_REQUESTS_PER_HOST.validate(-1).valid()).isFalse();
         assertThat(DspConfigKeys.OUTBOUND_HTTP_MAX_REQUESTS_PER_HOST.validate(1).valid()).isTrue();
         assertThat(DspConfigKeys.OUTBOUND_HTTP_MAX_REQUESTS_PER_HOST.convertedDefaultValue()).isEqualTo(8);
+    }
+
+    @Test
+    void outboundHttpTimeoutsRejectLessThanOneAndDefaultToTenSeconds() {
+        assertThat(DspConfigKeys.OUTBOUND_HTTP_CONNECT_TIMEOUT_MS.validate(0L).valid()).isFalse();
+        assertThat(DspConfigKeys.OUTBOUND_HTTP_CONNECT_TIMEOUT_MS.validate(1L).valid()).isTrue();
+        assertThat(DspConfigKeys.OUTBOUND_HTTP_CONNECT_TIMEOUT_MS.convertedDefaultValue()).isEqualTo(10_000L);
+        assertThat(DspConfigKeys.OUTBOUND_HTTP_READ_TIMEOUT_MS.validate(-1L).valid()).isFalse();
+        assertThat(DspConfigKeys.OUTBOUND_HTTP_READ_TIMEOUT_MS.validate(1L).valid()).isTrue();
+        assertThat(DspConfigKeys.OUTBOUND_HTTP_READ_TIMEOUT_MS.convertedDefaultValue()).isEqualTo(10_000L);
     }
 
     @Test

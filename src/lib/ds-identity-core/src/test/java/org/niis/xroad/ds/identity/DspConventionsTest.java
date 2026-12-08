@@ -60,18 +60,8 @@ class DspConventionsTest {
     }
 
     @Test
-    void shouldBracketIpv6CredentialServiceHost() {
-        assertThat(DspConventions.credentialServiceUrl("2001:db8::8", 7185, "system"))
-                .isEqualTo("https://[2001:db8::8]:7185/api/credentials/v1/participants/system");
-        assertThat(DspConventions.credentialServiceUrl("[2001:db8::8]", 7185, "system"))
-                .isEqualTo("https://[2001:db8::8]:7185/api/credentials/v1/participants/system");
-    }
-
-    @Test
     void shouldDeriveDidAuthorityUnderConfiguredDidPort() {
         assertThat(DspConventions.didAuthority("ss0.example.org", 9183)).isEqualTo("ss0.example.org:9183");
-        assertThat(DspConventions.didAuthority("2001:db8::8", 9183)).isEqualTo("[2001:db8::8]:9183");
-        assertThat(DspConventions.didAuthority("[2001:db8::8]", DID_PORT)).isEqualTo("[2001:db8::8]:7183");
     }
 
     @Test
@@ -96,8 +86,6 @@ class DspConventionsTest {
             "ss0.example.org,    9183, https://ss0.example.org:9183/api/dsp",
             "ss0.example.org,    443,  https://ss0.example.org:443/api/dsp",
             "SS0.Example.ORG,    8183, https://ss0.example.org:8183/api/dsp",
-            "2001:db8::1,        8183, https://[2001:db8::1]:8183/api/dsp",
-            "[2001:db8::1],      8183, https://[2001:db8::1]:8183/api/dsp",
             "xrd-ss0.lxd,        8183, https://xrd-ss0.lxd:8183/api/dsp",
             "127.0.0.1,          8183, https://127.0.0.1:8183/api/dsp",
             "ss0.example.org,    1,    https://ss0.example.org:1/api/dsp",

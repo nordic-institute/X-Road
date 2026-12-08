@@ -27,8 +27,14 @@ runs:
   steps:
     - name: Log storage utilization
       shell: bash
+      env:
+        LABEL: ${{ inputs.label }}
+        SHOW_DOCKER_IMAGES: ${{ inputs.show-docker-images }}
+        SHOW_BUILD_DIRS: ${{ inputs.show-build-dirs }}
+        SHOW_PACKAGES: ${{ inputs.show-packages }}
+        SHOW_TOP_DIRS: ${{ inputs.show-top-dirs }}
       run: |
-        echo "📊 ${{ inputs.label }}"
+        echo "📊 ${LABEL}"
         echo "$(printf '=%.0s' {1..50})"
         echo ""
         echo "💾 Disk Space:"
@@ -37,25 +43,25 @@ runs:
         echo "📦 Docker Storage:"
         docker system df || true
         
-        if [[ "${{ inputs.show-docker-images }}" == "true" ]]; then
+        if [[ "${SHOW_DOCKER_IMAGES}" == "true" ]]; then
           echo ""
           echo "🐳 Docker Images:"
           docker images --format "table {{.Repository}}\t{{.Tag}}\t{{.Size}}" || true
         fi
         
-        if [[ "${{ inputs.show-build-dirs }}" == "true" ]]; then
+        if [[ "${SHOW_BUILD_DIRS}" == "true" ]]; then
           echo ""
           echo "🏗️ Build Directory Sizes:"
           du -sh src/*/build 2>/dev/null | sort -hr | head -20 || true
         fi
         
-        if [[ "${{ inputs.show-packages }}" == "true" ]]; then
+        if [[ "${SHOW_PACKAGES}" == "true" ]]; then
           echo ""
           echo "📦 Package Sizes:"
           du -sh deployment/native-packages/build/* 2>/dev/null | sort -hr || true
         fi
         
-        if [[ "${{ inputs.show-top-dirs }}" == "true" ]]; then
+        if [[ "${SHOW_TOP_DIRS}" == "true" ]]; then
           echo ""
           echo "📁 Top Directories:"
           du -sh /home/runner/* 2>/dev/null | sort -hr | head -10 || true

@@ -8888,6 +8888,12 @@ components:
             - OK
             - DIFFERS
             - UNKNOWN
+        identity_hub_host_reason:
+          type: string
+          readOnly: true
+          description: >-
+            why the identity hub host cannot be determined, so participant contexts are not provisioned; absent when
+            it can. The host comes from the identity-hub URL setting, else from the registered address
     DataspacePublicationState:
       type: string
       readOnly: true
@@ -8929,12 +8935,23 @@ components:
         credential_status:
           type: string
           readOnly: true
-          description: status of the X-Road membership credential
+          description: >-
+            status of the X-Road membership credential of the participant context. ISSUED: the credential is
+            issued and usable; it stays ISSUED while the credential is being renewed. PENDING: a credential
+            request is in progress. ABSENT: no credential request has been made, or the participant context is
+            not created yet. ERROR: every credential request attempt failed. UNUSABLE: the credential exists but
+            the identity hub does not present it now; the status returns to ISSUED by itself once the cause is
+            gone. EXPIRED and REVOKED: the credential exists but peers refuse it. UNKNOWN: the state cannot be
+            read; the request is ISSUED but the identity hub holds no matching usable record, or the credential
+            is still being issued; or the Security Server identity or the SYSTEM owner is not known yet.
           enum:
             - ISSUED
             - PENDING
             - ABSENT
             - ERROR
+            - UNUSABLE
+            - EXPIRED
+            - REVOKED
             - UNKNOWN
         identity_status:
           type: string

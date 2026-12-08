@@ -27,7 +27,6 @@ package org.niis.xroad.proxy.core.testsuite;
 
 import ee.ria.xroad.common.identifier.ClientId;
 import ee.ria.xroad.common.identifier.ServiceId;
-import ee.ria.xroad.common.util.TimeUtils;
 
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
@@ -48,6 +47,7 @@ import org.niis.xroad.proxy.core.test.Message;
 import org.niis.xroad.proxy.core.test.MessageTestCase;
 import org.niis.xroad.proxy.core.test.ProxyTestSuiteHelper;
 import org.niis.xroad.proxy.core.test.TestContext;
+import org.niis.xroad.test.FixedTimeUtilsClock;
 
 import java.time.Clock;
 import java.time.Instant;
@@ -73,6 +73,7 @@ import static org.niis.xroad.common.core.exception.ErrorCode.AGREEMENT_TOKEN_REJ
  * {@code testsuite.testcases} (and so out of {@link org.niis.xroad.proxy.core.test.TestcaseLoader}'s scan) and out
  * of {@link ProxyTests}' shared context, since it needs per-test DSP stubbing.
  */
+@FixedTimeUtilsClock("2020-01-01T00:00:00Z")
 class AgreementTokenAclSkipTest {
 
     private static final AcquisitionCandidate WINNER = new AcquisitionCandidate(
@@ -90,8 +91,6 @@ class AgreementTokenAclSkipTest {
 
     @BeforeAll
     static void beforeAll() throws Exception {
-        TimeUtils.setClock(Clock.fixed(Instant.parse("2020-01-01T00:00:00Z"), ZoneOffset.UTC));
-
         PROPS.put("xroad.proxy.server.jetty-configuration-file", "src/test/serverproxy.xml");
         PROPS.put("xroad.proxy.client-proxy.jetty-configuration-file", "src/test/clientproxy.xml");
         PROPS.put("xroad.proxy.ssl-enabled", "false");
