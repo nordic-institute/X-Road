@@ -24,7 +24,7 @@ templates rewrite.
 ## 2. What the dev image is
 
 `central-server-dev` (built by `core/scripts/images/build-central-server.sh`)
-packages the real `xroad-centralserver` Debian install plus an embedded
+packages the real `xroad-registry` Debian install plus an embedded
 PostgreSQL cluster and a co-located Issuer Service, all managed by
 `supervisord` under a single root-running container — see
 `development/docker/central-server/Dockerfile` and

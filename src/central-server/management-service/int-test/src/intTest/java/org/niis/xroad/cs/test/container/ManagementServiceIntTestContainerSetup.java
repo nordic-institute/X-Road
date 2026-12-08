@@ -92,7 +92,7 @@ public class ManagementServiceIntTestContainerSetup extends BaseComposeSetup {
      */
     private void restartManagementService() {
         log.info("Restarting management service to pick up the re-initialized configuration...");
-        execInContainer(CS, "supervisorctl", "restart", "xroad-center-management-service");
+        execInContainer(CS, "supervisorctl", "restart", "xroad-registry-management-service");
         await().atMost(CS_STARTUP_TIMEOUT)
                 .pollInterval(Duration.ofSeconds(1))
                 .ignoreExceptions()

@@ -5,7 +5,7 @@
 ../../../../src/xroad/default-configuration/rsyslog.d/* etc/rsyslog.d/
 ../../../../src/xroad/default-configuration/ocsp-nextupdate.ini /etc/xroad/configuration-parts/
 ../../../../src/xroad/default-configuration/ocsp-fetchinterval.ini /etc/xroad/configuration-parts/
-../../../../../../src/3RD-PARTY-NOTICES.txt usr/share/doc/xroad-center
-../../../../../../CHANGELOG.md usr/share/doc/xroad-center
+../../../../../../src/3RD-PARTY-NOTICES.txt usr/share/doc/xroad-registry-core
+../../../../../../CHANGELOG.md usr/share/doc/xroad-registry-core
 ../../../../../../src/central-server/admin-service/application/build/libs/centralserver-admin-service-1.0.jar /usr/share/xroad/jlib/
 

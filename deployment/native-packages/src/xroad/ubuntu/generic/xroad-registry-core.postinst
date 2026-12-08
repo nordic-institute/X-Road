@@ -1,24 +1,26 @@
 #!/bin/bash
-# postinst script for xroad-center
+# postinst script for xroad-registry-core
 
 . /usr/share/debconf/confmodule
 trap db_stop EXIT
 
 . /usr/share/xroad/scripts/write_tls_config.sh
 . /usr/share/xroad/scripts/_setup_db.sh
+. /usr/share/xroad/scripts/_previous_version.sh
 
 readonly NODE_INI=/etc/xroad/conf.d/node.ini
 readonly NODE_NAME_PATTERN='^[A-Za-z0-9][A-Za-z0-9_-]{0,62}$'
 NODE_NAME=""
+PREVIOUS_VERSION=""
 ROWS_IN_USE=false
 STORED_ROW=""
 
 abort() {
     local rc=$?
-    echo -e "xroad-center: FATAL: $*" >&2
+    echo -e "xroad-registry-core: FATAL: $*" >&2
     exit $((rc == 0 ? 1 : rc))
 }
-log() { echo "xroad-center: $*" >&2; }
+log() { echo "xroad-registry-core: $*" >&2; }
 get_prop() { crudini --get "$1" '' "$2" 2>/dev/null || echo -n "$3"; }
 
 gen_pw() {
@@ -208,7 +210,7 @@ check_node_name() {
 # Writes the node name answer to node.ini on a first install of a node that has no name yet.
 # An empty answer keeps the Central Server standalone (node_0). Nothing is written for a name
 # that breaks the node name rule.
-# Arguments: $1 - the postinst action, $2 - the previously configured version, empty on a first install
+# Arguments: $1 - the postinst action, $2 - the previously installed version, empty on a first install
 store_node_name() {
   [[ "$1" == "configure" && -z "$2" ]] || return 0
   [[ -z "$NODE_NAME" ]] || return 0
@@ -337,7 +339,7 @@ store_certificates_settings() {
     log "Database migrations were skipped, TLS identity rows not stored. Once the schema is migrated, store the answers with:"
     log "  /usr/share/xroad/scripts/write_tls_config.sh set admin-service ${admin_subject@Q} ${admin_altn@Q}${node_arg} --yes"
     log "  /usr/share/xroad/scripts/write_tls_config.sh set management-service ${service_subject@Q} ${service_altn@Q}${node_arg} --yes"
-    log "or run 'dpkg-reconfigure xroad-center' and answer No to skipping migrations"
+    log "or run 'dpkg-reconfigure xroad-registry-core' and answer No to skipping migrations"
     return
   fi
 
@@ -371,8 +373,9 @@ remove_legacy_service_nginx_sites() {
 
 case "$1" in
 configure | reconfigure)
+    PREVIOUS_VERSION=$(previous_version xroad-registry-core "${2:-}")
     load_node_name
-    store_node_name "$1" "$2"
+    store_node_name "$1" "$PREVIOUS_VERSION"
     setup_database
     prepare_certificates_settings
     store_certificates_settings "$1"
@@ -410,7 +413,7 @@ configure | reconfigure)
     chown xroad:xroad /var/lib/xroad/backup
 
     # generate gpg keypair when needed - directory does not exist and server is initialised
-    if [[ -n "$2" ]]; then
+    if [[ -n "$PREVIOUS_VERSION" ]]; then
       if [ ! -d /etc/xroad/gpghome ] ; then
         ID=$(/usr/share/xroad/scripts/get_central_server_instance_id.sh)
         if [[ -n "${ID}" ]] ; then
@@ -431,6 +434,8 @@ configure | reconfigure)
     invoke-rc.d --quiet rsyslog try-restart || true
     invoke-rc.d --quiet nginx try-restart || true
     invoke-rc.d --quiet xroad-signer try-restart || true
+
+    forget_previous_version xroad-registry-core
     ;;
 
 abort-upgrade | abort-remove | abort-deconfigure)

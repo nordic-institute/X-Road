@@ -85,8 +85,8 @@ final class IssuerRevokeClient implements AutoCloseable {
      * on the Compose and Kubernetes lanes; the LXD e2e inventory seeds the same key through ansible
      * ({@code xroad_cs_issuer_provisioning_exposed}), as a {@code configuration_properties} row that
      * applies to the whole Central Server, not only the Issuer Service, and restarts every one of its
-     * gRPC peers ({@code xroad-signer}, {@code xroad-center}, {@code xroad-center-management-service},
-     * {@code xroad-center-registration-service}, {@code xroad-ds-issuer-service}) so none is left resolving
+     * gRPC peers ({@code xroad-signer}, {@code xroad-registry-core}, {@code xroad-registry-management-service},
+     * {@code xroad-registry-registration-service}, {@code xroad-ds-issuer-service}) so none is left resolving
      * TLS against a now-plaintext listener. Either way the Issuer Service's internal gRPC server runs
      * without TLS, and the client connects in plaintext, the same way the Central Server's own admin
      * service connects to the Issuer Service.

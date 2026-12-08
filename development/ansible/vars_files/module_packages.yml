@@ -7,9 +7,9 @@ common_packages:
 
 # Central Server specific
 cs_packages:
-  cs-admin-service: xroad-center
-  cs-management-service: xroad-center-management-service
-  cs-registration-service: xroad-center-registration-service
+  cs-admin-service: xroad-registry-core
+  cs-management-service: xroad-registry-management-service
+  cs-registration-service: xroad-registry-registration-service
 
 # Configuration Proxy specific
 cp_packages:

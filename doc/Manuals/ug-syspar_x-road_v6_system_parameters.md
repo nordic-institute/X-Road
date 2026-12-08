@@ -644,7 +644,7 @@ For instructions on how to change the parameter values, see section [Changing th
 
 The parameter in this section is an X-Road 8 configuration property, not an INI file parameter. On the Central Server, change it in the System Parameters view of the user interface or with the script `/usr/share/xroad/scripts/db_property.sh`. All services of the server read the same value, once when they start. Services with different values cannot connect to each other, so after a change restart these services together:
 
-* Central Server: `xroad-center`, `xroad-signer`, `xroad-confclient` and `xroad-ds-issuer-service`. The services `xroad-center-management-service` and `xroad-center-registration-service` do not use gRPC.
+* Central Server: `xroad-registry-core`, `xroad-signer`, `xroad-confclient` and `xroad-ds-issuer-service`. The services `xroad-registry-management-service` and `xroad-registry-registration-service` do not use gRPC.
 
 | **Parameter**              | **Default value** | **Description** |
 |----------------------------|-------------------|-----------------|
@@ -661,7 +661,7 @@ sudo /usr/share/xroad/scripts/db_property.sh set --yes -- xroad.common.vault-ret
 The services read the values once when they start. After a change of the retry time limit restart these services:
 
 * Security Server: `xroad-signer`, `xroad-proxy`, `xroad-monitor`, `xroad-proxy-ui-api`, `xroad-ds-control-plane` and `xroad-ds-identity-hub`.
-* Central Server: `xroad-center`, `xroad-signer`, `xroad-ds-issuer-service`, `xroad-center-management-service`, `xroad-center-registration-service` and `xroad-registry-proxy` if installed.
+* Central Server: `xroad-registry-core`, `xroad-signer`, `xroad-ds-issuer-service`, `xroad-registry-management-service`, `xroad-registry-registration-service` and `xroad-registry-proxy` if installed.
 
 The other X-Road services do not call the secret store key-value API, so they do not need a restart.
 

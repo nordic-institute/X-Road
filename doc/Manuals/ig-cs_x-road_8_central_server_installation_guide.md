@@ -18,6 +18,7 @@ Doc. ID: IG-CS-8
 | 26.11.2026 | 1.7     | Update network diagram and port listings, add the table of network interface ports                                                                                                                                           | Petteri Kivimäki  |
 | 27.11.2026 | 1.8     | Add the annex on the remote and shared database: write address, PostgreSQL 15 or newer, database master user attributes, the role ds-issuer-service and the preconfiguration of the packages, including the database address | Ričardas Bučiūnas |
 | 03.12.2026 | 1.9     | Add system DID registration request                                                                                                                                                                                          | Petteri Kivimäki  |
+| 08.12.2026 | 1.10    | Use the Registry package and unit names                                                                                                                                                                                      | Egidijus Milierius |
 
 ## Table of Contents <!-- omit in toc -->
 
@@ -328,7 +329,7 @@ sudo apt update
 
 Issue the following command to install the Central Server packages:
 ```bash
-sudo apt install xroad-centralserver
+sudo apt install xroad-registry
 ```
 
 Upon the first installation of the Central Server software, the system asks for the following information.
@@ -385,7 +386,7 @@ The answers are stored as rows of the node when `node.ini` has a node name, and 
 
 Each node resolves every key in this order: the row of the node, the shared row, the default.
 
-Running `sudo dpkg-reconfigure xroad-center` asks the names again. The suggested value is the value the node uses now, except on a server without a node name that has a row set with `--node node_0`; see the next paragraph. A key is stored only when the answer differs from that value, in the scope of the node: as a node row when `node.ini` has a node name, as a shared row otherwise. A key that already exists keeps its names; delete it and restart the services as described below.
+Running `sudo dpkg-reconfigure xroad-registry-core` asks the names again. The suggested value is the value the node uses now, except on a server without a node name that has a row set with `--node node_0`; see the next paragraph. A key is stored only when the answer differs from that value, in the scope of the node: as a node row when `node.ini` has a node name, as a shared row otherwise. A key that already exists keeps its names; delete it and restart the services as described below.
 
 A server without a node name uses the node name `node_0`, so a row set with `db_property.sh --node node_0` wins over the shared row. On such a server the installation reads and writes shared rows only. It neither shows nor changes `node_0` rows. Set shared rows on a standalone server, without `--node`.
 
@@ -432,14 +433,14 @@ Change the names when Security Servers or users reach the node by another name o
 
 3. Restart the services that use the key. The first service in each list creates the new key, so start it first:
 
-   - Management services certificate: `xroad-center-management-service`, then `xroad-center-registration-service`. The user interface service `xroad-center` reads this key whenever it needs it, so it uses the new key without a restart. It reads the management services names once, when it starts. If you create the key with "Re-create key" in the user interface after a row change, restart `xroad-center` first. Otherwise the new key gets the old names.
-   - User interface certificate: `xroad-center`, then `xroad-center-management-service` and `xroad-center-registration-service`. The two services connect to `xroad-center` and trust its certificate from the key.
+   - Management services certificate: `xroad-registry-management-service`, then `xroad-registry-registration-service`. The user interface service `xroad-registry-core` reads this key whenever it needs it, so it uses the new key without a restart. It reads the management services names once, when it starts. If you create the key with "Re-create key" in the user interface after a row change, restart `xroad-registry-core` first. Otherwise the new key gets the old names.
+   - User interface certificate: `xroad-registry-core`, then `xroad-registry-management-service` and `xroad-registry-registration-service`. The two services connect to `xroad-registry-core` and trust its certificate from the key.
 
    Example for the management services certificate:
 
    ```bash
-   sudo systemctl restart xroad-center-management-service
-   sudo systemctl restart xroad-center-registration-service
+   sudo systemctl restart xroad-registry-management-service
+   sudo systemctl restart xroad-registry-registration-service
    ```
 
 4. Check the new certificate. For the user interface certificate, open the user interface in a Web browser and view the certificate. For the management services certificate, see [UG-CS](#Ref_UG-CS) section "Registration and Management Service TLS certificate".
@@ -482,14 +483,14 @@ A standalone Central Server does not need a node name. Set one on every node of 
 
 ### 2.7 Pre-configuration for Registration Web Service
 
-The registration web service is installed by package `xroad-center-registration-service`. The package is included in the Central Server installation by default.
+The registration web service is installed by package `xroad-registry-registration-service`. The package is included in the Central Server installation by default.
 
 Configuration parameters for registration web service are specified in the [UG-SYSPAR](#Ref_UG-SYSPAR) section "Registration service parameters".
 
 **Note:** With new registration service, a maximum size limit (MAX_REQUEST_SIZE = 100 KB) is set for the authentication certificate SOAP message.
 
 ### 2.8 Pre-configuration for Management Web Service
-The management web service is installed by package `xroad-center-management-service`. The package is included in the Central Server installation by default.
+The management web service is installed by package `xroad-registry-management-service`. The package is included in the Central Server installation by default.
 
 Configuration parameters for management web service are specified in the [UG-SYSPAR](#Ref_UG-SYSPAR) section "Management service parameters".
 
@@ -503,9 +504,9 @@ The installation is successful if the system services are started and the user i
 
     UNIT                                      LOAD   ACTIVE SUB     DESCRIPTION
     xroad-base.service                        loaded active exited  X-Road initialization
-    xroad-center-management-service.service   loaded active running X-Road Central Server Management Service
-    xroad-center-registration-service.service loaded active running X-Road Central Server Registration Service
-    xroad-center.service                      loaded active running X-Road Central Server
+    xroad-registry-management-service.service   loaded active running X-Road Registry Management Service
+    xroad-registry-registration-service.service loaded active running X-Road Registry Registration Service
+    xroad-registry-core.service                 loaded active running X-Road Registry
     xroad-secret-store-local.service          loaded active exited  X-Road OpenBao Auto Init Service
     xroad-signer.service                      loaded active running X-Road signer
     ```
@@ -592,8 +593,8 @@ The installation step of the secret store (OpenBao) also grants its new role to 
 - Preseed the answers for the database migrations and for the database address before the installation:
 
   ```bash
-  sudo debconf-set-selections <<< 'xroad-center xroad-common/skip-cs-db-migrations boolean false'
-  sudo debconf-set-selections <<< 'xroad-center xroad-common/database-host string <write_address_host>:<write_address_port>'
+  sudo debconf-set-selections <<< 'xroad-registry-core xroad-common/skip-cs-db-migrations boolean false'
+  sudo debconf-set-selections <<< 'xroad-registry-core xroad-common/database-host string <write_address_host>:<write_address_port>'
   ```
 
   Use `false` for automatic migrations, or `true` to run the migrations manually. Preseeding only the migrations answer is not enough. The question for the database address does not exist before the Central Server package is preconfigured, so the secret store step reads an empty answer. It then uses `127.0.0.1:5432`: it runs the checks against the local database and creates the OpenBao database there, not on the write address.

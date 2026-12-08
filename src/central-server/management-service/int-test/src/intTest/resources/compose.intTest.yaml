@@ -11,7 +11,7 @@ services:
     healthcheck:
       interval: 5s
       retries: 40
-      test: [ "CMD", "bash", "-c", "supervisorctl status xroad-center-management-service | grep RUNNING" ]
+      test: [ "CMD", "bash", "-c", "supervisorctl status xroad-registry-management-service | grep RUNNING" ]
     deploy:
       resources:
         reservations:

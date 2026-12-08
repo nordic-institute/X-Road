@@ -2,6 +2,7 @@
 
 ## 8.0.0 - UNRELEASED
 - Renamed the Configuration Proxy package `xroad-confproxy` to `xroad-registry-proxy`; the full list of renamed packages, units, images and charts is in the appendix [X-Road 8 artifact names](doc/Manuals/ig-cs_x-road_v8_central_server_upgrade_guide.md#x-road-8-artifact-names).
+- Renamed the Central Server packages to `xroad-registry`, `xroad-registry-monitoring`, `xroad-registry-core`, `xroad-registry-management-service` and `xroad-registry-registration-service`; the old names stay as empty transitional packages and the units keep their old names as aliases.
 
 ## 7.8.3 - 2026-09-07
 - XRDDEV-3262: Fix an issue with signature MIME part remaining unbounded.

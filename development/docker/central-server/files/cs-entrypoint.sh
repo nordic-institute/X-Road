@@ -1,6 +1,6 @@
 #!/bin/bash
 PACKAGED_VERSION="$(cat /root/VERSION)"
-INSTALLED_VERSION=$(dpkg-query --showformat='${Version}' --show xroad-center)
+INSTALLED_VERSION=$(dpkg-query --showformat='${Version}' --show xroad-registry-core)
 
 log() { echo "$(date --utc -Iseconds) INFO [entrypoint] $*"; }
 warn() { echo "$(date --utc -Iseconds) WARN [entrypoint] $*" >&2; }
@@ -62,7 +62,7 @@ if [ "$INSTALLED_VERSION" == "$PACKAGED_VERSION" ]; then
         cp -a /root/etc/xroad/* /etc/xroad/
         pg_ctlcluster 18 main start
         wait_db
-        dpkg-reconfigure xroad-center
+        dpkg-reconfigure xroad-registry-core
         pg_ctlcluster 18 main stop
         nginx -s stop
         sleep 1

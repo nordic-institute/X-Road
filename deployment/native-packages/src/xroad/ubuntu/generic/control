@@ -5,27 +5,61 @@ Maintainer: NIIS <info@niis.org>
 Build-Depends: debhelper (>= ${debhelper-version})
 Standards-Version: 3.8.3
 
-Package: xroad-centralserver-monitoring
+Package: xroad-registry-monitoring
 Conflicts: xroad-securityserver
 Architecture: all
-Depends: xroad-center (=${binary:Version})
-Description: Monitoring client configuration for X-Road central
+Depends: xroad-registry-core (=${binary:Version})
+Replaces: xroad-centralserver-monitoring (<< ${binary:Version})
+Breaks: xroad-centralserver-monitoring (<< ${binary:Version})
+Description: Monitoring client configuration for X-Road registry
  X-Road global monitoring configuration file.
 
-Package: xroad-centralserver
+Package: xroad-centralserver-monitoring
+Section: oldlibs
+Architecture: all
+Depends: ${misc:Depends}, xroad-registry-monitoring (=${binary:Version})
+Description: transitional package for xroad-registry-monitoring
+ This is an empty transitional package. The X-Road central server is now
+ called X-Road registry and its monitoring client configuration is provided by
+ the xroad-registry-monitoring package. This package can be removed after the
+ upgrade.
+
+Package: xroad-registry
 Conflicts: xroad-securityserver
 Architecture: all
-Depends: xroad-center (=${binary:Version}), xroad-centralserver-monitoring (=${binary:Version}), xroad-center-registration-service (=${binary:Version}), xroad-center-management-service (=${binary:Version}), xroad-ds-issuer-service (=${binary:Version})
-Description: X-Road central server
- This is meta-package of X-Road central server.
+Depends: xroad-registry-core (=${binary:Version}), xroad-registry-monitoring (=${binary:Version}), xroad-registry-registration-service (=${binary:Version}), xroad-registry-management-service (=${binary:Version}), xroad-ds-issuer-service (=${binary:Version})
+Replaces: xroad-centralserver (<< ${binary:Version})
+Breaks: xroad-centralserver (<< ${binary:Version})
+Description: X-Road registry
+ This is meta-package of X-Road registry.
 
-Package: xroad-center
+Package: xroad-centralserver
+Section: oldlibs
+Architecture: all
+Depends: ${misc:Depends}, xroad-registry (=${binary:Version})
+Description: transitional package for xroad-registry
+ This is an empty transitional package. The X-Road central server is now
+ called X-Road registry and is provided by the xroad-registry package. This
+ package can be removed after the upgrade.
+
+Package: xroad-registry-core
 Conflicts: xroad-proxy, xroad-registry-proxy
 Architecture: all
 Depends: ${misc:Depends}, rsyslog, curl, unzip, libmhash2, xroad-nginx (=${binary:Version}), xroad-signer (=${binary:Version}), xroad-confclient (=${binary:Version})
 Pre-Depends: xroad-database-local (=${binary:Version}) | xroad-database-remote (=${binary:Version}), xroad-base (=${binary:Version})
-Description: X-Road central server
- X-Road central server programs and utilities
+Replaces: xroad-center (<< ${binary:Version})
+Breaks: xroad-center (<< ${binary:Version})
+Description: X-Road registry
+ X-Road registry programs and utilities
+
+Package: xroad-center
+Section: oldlibs
+Architecture: all
+Depends: ${misc:Depends}, xroad-registry-core (=${binary:Version})
+Description: transitional package for xroad-registry-core
+ This is an empty transitional package. The X-Road central server is now
+ called X-Road registry and its core is provided by the xroad-registry-core
+ package. This package can be removed after the upgrade.
 
 Package: xroad-base
 Architecture: all
@@ -56,14 +90,14 @@ Description: X-Road signer component
  X-Road signer components and utilities
 
 Package: xroad-securityserver
-Conflicts: xroad-centralserver
+Conflicts: xroad-registry
 Architecture: all
 Depends: xroad-proxy (=${binary:Version}), xroad-monitor (=${binary:Version}), xroad-proxy-ui-api (=${binary:Version}), xroad-auxiliary-service (=${binary:Version}), xroad-message-log-archiver (=${binary:Version}), xroad-ds-control-plane (=${binary:Version}), xroad-ds-identity-hub (=${binary:Version})
 Description: X-Road security server
  This is meta-package of X-Road security server.
 
 Package: xroad-proxy
-Conflicts: xroad-center, xroad-registry-proxy, xroad-addon-messagelog, xroad-addon-metaservices, xroad-addon-proxymonitor, xroad-addon-wsdlvalidator, xroad-addon-opmonitoring
+Conflicts: xroad-registry-core, xroad-registry-proxy, xroad-addon-messagelog, xroad-addon-metaservices, xroad-addon-proxymonitor, xroad-addon-wsdlvalidator, xroad-addon-opmonitoring
 Architecture: all
 Depends: ${misc:Depends}, rsyslog, curl, systemd, xroad-confclient (=${binary:Version}), xroad-signer (=${binary:Version}), openjdk-25-jre-headless | java25-runtime-headless | java25-runtime
 Pre-Depends: xroad-database-local (=${binary:Version}) | xroad-database-remote (=${binary:Version}), xroad-base (=${binary:Version})
@@ -72,7 +106,7 @@ Description: X-Road security server
  X-Road security server programs and utilities
 
 Package: xroad-registry-proxy
-Conflicts: xroad-center, xroad-proxy
+Conflicts: xroad-registry-core, xroad-proxy
 Architecture: all
 Depends: ${misc:Depends}, rsyslog, xroad-nginx (=${binary:Version}), xroad-signer (=${binary:Version})
 Pre-Depends: xroad-database-local (=${binary:Version}) | xroad-database-remote (=${binary:Version}), xroad-base (=${binary:Version})
@@ -97,35 +131,35 @@ Description: X-Road monitoring service
  Monitoring service
 
 Package: xroad-securityserver-fi
-Conflicts: xroad-centralserver, xroad-securityserver-is, xroad-securityserver-ee, xroad-securityserver-fo
+Conflicts: xroad-registry, xroad-securityserver-is, xroad-securityserver-ee, xroad-securityserver-fo
 Architecture: all
 Depends: xroad-securityserver (=${binary:Version}), xroad-opmonitor (=${binary:Version})
 Description: X-Road security server with Finnish settings
  This is meta-package of X-Road security server with Finnish settings.
 
 Package: xroad-securityserver-is
-Conflicts: xroad-centralserver, xroad-securityserver-fi, xroad-securityserver-ee, xroad-securityserver-fo
+Conflicts: xroad-registry, xroad-securityserver-fi, xroad-securityserver-ee, xroad-securityserver-fo
 Architecture: all
 Depends: xroad-securityserver (=${binary:Version}), xroad-opmonitor (=${binary:Version})
 Description: X-Road security server with Icelandic settings
  This is meta-package of X-Road security server with Icelandic settings.
 
 Package: xroad-securityserver-ee
-Conflicts: xroad-centralserver, xroad-securityserver-fi, xroad-securityserver-is, xroad-securityserver-fo
+Conflicts: xroad-registry, xroad-securityserver-fi, xroad-securityserver-is, xroad-securityserver-fo
 Architecture: all
 Depends: xroad-securityserver (=${binary:Version}), xroad-opmonitor (=${binary:Version})
 Description: X-Road security server with Estonian settings
  This is meta-package of X-Road security server with Estonian settings.
 
 Package: xroad-securityserver-fo
-Conflicts: xroad-centralserver, xroad-securityserver-fi, xroad-securityserver-is, xroad-securityserver-ee
+Conflicts: xroad-registry, xroad-securityserver-fi, xroad-securityserver-is, xroad-securityserver-ee
 Architecture: all
 Depends: xroad-securityserver (=${binary:Version}), xroad-opmonitor (=${binary:Version})
 Description: X-Road security server with the Faroe Islands' settings
  This is meta-package of X-Road security server with the Faroe Islands' settings.
 
 Package: xroad-opmonitor
-Conflicts: xroad-center
+Conflicts: xroad-registry-core
 Architecture: all
 Depends: ${misc:Depends}, xroad-base (=${binary:Version})
 Suggests: xroad-secret-store-local (=${binary:Version}) | xroad-secret-store-remote (=${binary:Version})
@@ -154,19 +188,43 @@ Conflicts: xroad-database-local
 Depends: xroad-base (=${binary:Version}), postgresql-client (>= 15)
 Description: Meta-package for X-Road remote database dependencies
 
-Package: xroad-center-registration-service
+Package: xroad-registry-registration-service
 Architecture: all
-Depends: ${misc:Depends}, xroad-confclient (=${binary:Version}), xroad-center-management-service (=${binary:Version})
-Pre-Depends: xroad-base (=${binary:Version}), xroad-center (=${binary:Version})
-Description: X-Road Central Server Registration Service
- X-Road Central Server registration service component
+Depends: ${misc:Depends}, xroad-confclient (=${binary:Version}), xroad-registry-management-service (=${binary:Version})
+Pre-Depends: xroad-base (=${binary:Version}), xroad-registry-core (=${binary:Version})
+Replaces: xroad-center-registration-service (<< ${binary:Version})
+Breaks: xroad-center-registration-service (<< ${binary:Version})
+Description: X-Road Registry Registration Service
+ X-Road Registry registration service component
 
-Package: xroad-center-management-service
+Package: xroad-center-registration-service
+Section: oldlibs
+Architecture: all
+Depends: ${misc:Depends}, xroad-registry-registration-service (=${binary:Version})
+Description: transitional package for xroad-registry-registration-service
+ This is an empty transitional package. The X-Road central server is now
+ called X-Road registry and its registration service is provided by the
+ xroad-registry-registration-service package. This package can be removed after
+ the upgrade.
+
+Package: xroad-registry-management-service
 Architecture: all
 Depends: ${misc:Depends}, xroad-confclient (=${binary:Version})
-Pre-Depends: xroad-base (=${binary:Version}), xroad-center (=${binary:Version})
-Description: X-Road Central Server Management Service
- X-Road Central Server management service component
+Pre-Depends: xroad-base (=${binary:Version}), xroad-registry-core (=${binary:Version})
+Replaces: xroad-center-management-service (<< ${binary:Version})
+Breaks: xroad-center-management-service (<< ${binary:Version})
+Description: X-Road Registry Management Service
+ X-Road Registry management service component
+
+Package: xroad-center-management-service
+Section: oldlibs
+Architecture: all
+Depends: ${misc:Depends}, xroad-registry-management-service (=${binary:Version})
+Description: transitional package for xroad-registry-management-service
+ This is an empty transitional package. The X-Road central server is now
+ called X-Road registry and its management service is provided by the
+ xroad-registry-management-service package. This package can be removed after
+ the upgrade.
 
 Package: xroad-secret-store-local
 Architecture: all
@@ -208,7 +266,7 @@ Description: X-Road DS Identity Hub
 
 Package: xroad-ds-issuer-service
 Architecture: all
-Depends: ${misc:Depends}, xroad-base (=${binary:Version}), xroad-center (=${binary:Version}), xroad-confclient (=${binary:Version}), xroad-secret-store-local (=${binary:Version}) | xroad-secret-store-remote (=${binary:Version})
+Depends: ${misc:Depends}, xroad-base (=${binary:Version}), xroad-registry-core (=${binary:Version}), xroad-confclient (=${binary:Version}), xroad-secret-store-local (=${binary:Version}) | xroad-secret-store-remote (=${binary:Version})
 Pre-Depends: xroad-database-local (=${binary:Version}) | xroad-database-remote (=${binary:Version})
 Description: X-Road DS Issuer Service
  X-Road Data Space Issuer Service component for the Central Server.

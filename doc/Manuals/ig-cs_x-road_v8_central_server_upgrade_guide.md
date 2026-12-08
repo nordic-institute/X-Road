@@ -19,6 +19,7 @@ Doc. ID: IG-CS-8-UPGRADE
 | 27.11.2026 | 1.5     | Fix steps 11 and 13 and checks 2, 5 and 8; add step 14, a troubleshooting row and the autologin purge; move the cleanup after the verification | Andres Rosenthal   |
 | 30.11.2026 | 1.6     | Added the memberDidReg step                    | Justas Samuolis    |
 | 08.12.2026 | 1.7     | Added the appendix [X-Road 8 artifact names](#x-road-8-artifact-names) | Egidijus Milierius |
+| 08.12.2026 | 1.8     | Used the Registry package and unit names after the package upgrade | Egidijus Milierius |
 
 ## License
 
@@ -196,7 +197,7 @@ Run the `node-name` sub-command before the package upgrade in step 9, so that th
 **9. Upgrade the Central Server packages.** The package scripts may start the X-Road services. A service that starts now uses the node name from step 8. Stop these services again after the installation.
 
 ```bash
-DEBIAN_FRONTEND=noninteractive apt-get install -y xroad-centralserver xroad-secret-store-local
+DEBIAN_FRONTEND=noninteractive apt-get install -y xroad-registry xroad-secret-store-local
 ```
 
 Both packages go in one command, so that a missing OpenBao repository (step 5) makes the installation fail with an error instead of quietly installing the remote secret store.
@@ -204,7 +205,7 @@ Both packages go in one command, so that a missing OpenBao repository (step 5) m
 Verify the version actually changed:
 
 ```bash
-dpkg-query -W -f='${Version}\n' xroad-center
+dpkg-query -W -f='${Version}\n' xroad-registry-core
 ```
 
 The output must now begin with `8.`.
@@ -309,7 +310,7 @@ The script stops when a sub-command exits with a non-zero status. A failed sub-c
 **12. Start Central Server services.** The loop starts only the Central Server units.
 
 ```bash
-for s in xroad-signer xroad-center xroad-center-management-service xroad-center-registration-service xroad-ds-issuer-service; do
+for s in xroad-signer xroad-registry-core xroad-registry-management-service xroad-registry-registration-service xroad-ds-issuer-service; do
   systemctl start "$s"
   for _ in {1..30}; do systemctl is-active --quiet "$s" && break; sleep 2; done
 done
@@ -329,7 +330,7 @@ Note the following:
 
 - **Symptom.** The symptom appears only after the Issuer Service is set up and the Security Servers have their credentials. Until then, the member DIDs stay unsent and show no reason. After that, and until you do the actions, the upgraded Security Servers show their member DIDs as not sent (`NOT_SENT`) with a `SEND_FAILURE` reason. The reason is `server.clientproxy.access_denied` before the refresh. After the refresh, it is `server.serverproxy.access_denied` until the access right is granted. The state is visible in the Security Server REST API (`GET /api/v1/dataspace/provisioning-status`) and in the admin service log `/var/log/xroad/proxy-ui-api.log`. The Security Servers try again on their own, with a longer pause after each failure, up to 5 minutes. No action on them is needed. This is expected until the actions are done, not a fault. The member DIDs are published when the access right is in place and the next try succeeds.
 - **SYSTEM values.** The SYSTEM DID and the Dataspace Protocol (DSP) base URL of each Security Server are published without this step.
-- **Rate limit.** Member DIDs are published gradually. All `memberDidReg` requests of the instance come from the IP address of the management Security Server, so they share one limit with each other and with the other management requests, for example `clientReg`. The management service accepts 10 requests per minute per IP address by default. For N Security Servers, publishing takes about N/10 minutes plus the retry pauses. To raise the limit, change the database property `xroad.management-service.rate-limit-requests-per-minute`. In the Central Server admin UI, open the **System Parameters** view (Settings), search for the property and change its value. Or run `sudo /usr/share/xroad/scripts/db_property.sh set --yes -- xroad.management-service.rate-limit-requests-per-minute <value>`. The management service reads the value once at startup, so restart it with `sudo systemctl restart xroad-center-management-service`. For the meaning of the value, see the parameter `rate-limit-requests-per-minute` in section 4.1.6 "Center parameters: `[management-service]`" of the [System Parameters](ug-syspar_x-road_v6_system_parameters.md#416-center-parameters-management-service) guide.
+- **Rate limit.** Member DIDs are published gradually. All `memberDidReg` requests of the instance come from the IP address of the management Security Server, so they share one limit with each other and with the other management requests, for example `clientReg`. The management service accepts 10 requests per minute per IP address by default. For N Security Servers, publishing takes about N/10 minutes plus the retry pauses. To raise the limit, change the database property `xroad.management-service.rate-limit-requests-per-minute`. In the Central Server admin UI, open the **System Parameters** view (Settings), search for the property and change its value. Or run `sudo /usr/share/xroad/scripts/db_property.sh set --yes -- xroad.management-service.rate-limit-requests-per-minute <value>`. The management service reads the value once at startup, so restart it with `sudo systemctl restart xroad-registry-management-service`. For the meaning of the value, see the parameter `rate-limit-requests-per-minute` in section 4.1.6 "Center parameters: `[management-service]`" of the [System Parameters](ug-syspar_x-road_v6_system_parameters.md#416-center-parameters-management-service) guide.
 - **Legacy calls.** Keep legacy (unnegotiated) calls allowed during the upgrade window. Do not set `legacyProtocolDisabled` on the Central Server, or `xroad.proxy.legacy-protocol-disabled` on a Security Server, until every upgraded Security Server has published its SYSTEM values and its member DIDs. While legacy calls are refused, a call to a server or member that has no published DID fails with `legacy_call_refused`.
 
 ## Post-upgrade verification
@@ -340,7 +341,7 @@ Note the following:
 systemctl list-units --type=service --state=active 'xroad-*'
 ```
 
-Expect: `xroad-signer`, `xroad-center`, `xroad-center-management-service`, `xroad-center-registration-service` and `xroad-ds-issuer-service`, all running. `xroad-secret-store-local` and `xroad-base` are active (exited). It is normal for `xroad-confclient` to be stopped, because it runs once and exits.
+Expect: `xroad-signer`, `xroad-registry-core`, `xroad-registry-management-service`, `xroad-registry-registration-service` and `xroad-ds-issuer-service`, all running. `xroad-secret-store-local` and `xroad-base` are active (exited). It is normal for `xroad-confclient` to be stopped, because it runs once and exits.
 
 **2. Confirm the package version:**
 
@@ -374,7 +375,7 @@ The process of each listening socket must be `java`. If it is `nginx`, an X-Road
 **7. Verify that the management and registration services did not restart.**
 
 ```bash
-systemctl show -p NRestarts xroad-center-management-service xroad-center-registration-service
+systemctl show -p NRestarts xroad-registry-management-service xroad-registry-registration-service
 ```
 
 Both lines must show `NRestarts=0`.
@@ -421,13 +422,13 @@ dpkg --purge xroad-autologin
 **14. Restart the Central Server services and check them.** Run this after step 13. The restart makes every service read its configuration files again, so a file that step 13 deleted by mistake shows up now and not at the next reboot.
 
 ```bash
-for s in xroad-signer xroad-center xroad-center-management-service xroad-center-registration-service xroad-ds-issuer-service; do
+for s in xroad-signer xroad-registry-core xroad-registry-management-service xroad-registry-registration-service xroad-ds-issuer-service; do
   systemctl restart "$s"
   for _ in {1..30}; do systemctl is-active --quiet "$s" && break; sleep 2; done
 done
 sleep 30
 systemctl list-units --type=service --state=failed 'xroad-*' --no-legend --plain
-systemctl show -p Id -p NRestarts xroad-signer xroad-center xroad-center-management-service xroad-center-registration-service xroad-ds-issuer-service
+systemctl show -p Id -p NRestarts xroad-signer xroad-registry-core xroad-registry-management-service xroad-registry-registration-service xroad-ds-issuer-service
 ```
 
 The `sleep 30` gives a service that crashes soon after its start time to reach `failed` or to raise `NRestarts` before the two commands read them.
@@ -465,7 +466,7 @@ The upgrade is destructive once steps 7 (repo switch) and 9 (package install) ha
 | `Connection to <secret-store> failed` (TLS migration step) | OpenBao is not running or not reachable | Verify `systemctl status` for the OpenBao service and the host/port in `/etc/xroad/services/secret-store-local.conf` |
 | `Migration CLI step '<step>' reported an error: …` | The migration-CLI printed a stack trace | Inspect the log; fix the underlying issue; re-run the step 11 script. A lone sub-command lacks the auto-confirm setting, the node name and the PIN |
 | Services fail after the step 13 cleanup, with a logback `FileNotFoundException` in `journalctl -u <unit>` | Step 13 deleted one of the `centralserver-*-service-logback.xml` files, which the X-Road 8 services need | Restore the three files from the step 2 snapshot of `/etc/xroad`, then restart the services: `tar -xzpf /var/lib/xroad/xroad-pre-v8-backup-<timestamp>.tar.gz -C /etc xroad/conf.d/centralserver-admin-service-logback.xml xroad/conf.d/centralserver-management-service-logback.xml xroad/conf.d/centralserver-registration-service-logback.xml`, then `systemctl reset-failed` and repeat step 14 |
-| `Package manager reported success but xroad-center version did not change` | V8 repository has no package for your architecture, or wrong repo URL | Verify the repo configuration and confirm packages exist for your architecture |
+| `Package manager reported success but xroad-registry-core version did not change` | V8 repository has no package for your architecture, or wrong repo URL | Verify the repo configuration and confirm packages exist for your architecture |
 
 **Getting help:**
 
