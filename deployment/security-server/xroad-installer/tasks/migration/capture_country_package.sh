@@ -8,13 +8,8 @@ source "$SCRIPT_DIR/../../lib/common.sh"
 
 # Prints the installed country package name, or "none". Stops when more than one is installed.
 detect_country_package() {
-  local package
-  local -a installed=()
-  for package in "${COUNTRY_PACKAGES[@]}"; do
-    if package_installed "$package"; then
-      installed+=("$package")
-    fi
-  done
+  local -a installed
+  mapfile -t installed < <(installed_country_packages)
 
   if (( ${#installed[@]} > 1 )); then
     log_die "More than one country package is installed: ${installed[*]}. Remove all but one, then run the upgrade again."

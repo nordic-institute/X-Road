@@ -6,7 +6,7 @@ Build-Depends: debhelper (>= ${debhelper-version})
 Standards-Version: 3.8.3
 
 Package: xroad-registry-monitoring
-Conflicts: xroad-securityserver
+Conflicts: xroad-connector
 Architecture: all
 Depends: xroad-registry-core (=${binary:Version})
 Replaces: xroad-centralserver-monitoring (<< ${binary:Version})
@@ -25,7 +25,7 @@ Description: transitional package for xroad-registry-monitoring
  upgrade.
 
 Package: xroad-registry
-Conflicts: xroad-securityserver
+Conflicts: xroad-connector
 Architecture: all
 Depends: xroad-registry-core (=${binary:Version}), xroad-registry-monitoring (=${binary:Version}), xroad-registry-registration-service (=${binary:Version}), xroad-registry-management-service (=${binary:Version}), xroad-ds-issuer-service (=${binary:Version})
 Replaces: xroad-centralserver (<< ${binary:Version})
@@ -89,12 +89,23 @@ Breaks: xroad-autologin (<< 8.0.0)
 Description: X-Road signer component
  X-Road signer components and utilities
 
-Package: xroad-securityserver
+Package: xroad-connector
 Conflicts: xroad-registry
 Architecture: all
 Depends: xroad-proxy (=${binary:Version}), xroad-monitor (=${binary:Version}), xroad-proxy-ui-api (=${binary:Version}), xroad-auxiliary-service (=${binary:Version}), xroad-message-log-archiver (=${binary:Version}), xroad-ds-control-plane (=${binary:Version}), xroad-ds-identity-hub (=${binary:Version})
-Description: X-Road security server
- This is meta-package of X-Road security server.
+Replaces: xroad-securityserver (<< ${binary:Version})
+Breaks: xroad-securityserver (<< ${binary:Version})
+Description: X-Road Connector
+ This is meta-package of X-Road Connector.
+
+Package: xroad-securityserver
+Section: oldlibs
+Architecture: all
+Depends: ${misc:Depends}, xroad-connector (=${binary:Version})
+Description: transitional package for xroad-connector
+ This is an empty transitional package. The X-Road Security Server is now
+ called X-Road Connector and is provided by the xroad-connector
+ package. This package can be removed after the upgrade.
 
 Package: xroad-proxy
 Conflicts: xroad-registry-core, xroad-registry-proxy, xroad-addon-messagelog, xroad-addon-metaservices, xroad-addon-proxymonitor, xroad-addon-wsdlvalidator, xroad-addon-opmonitoring
@@ -130,33 +141,77 @@ Depends: ${misc:Depends}, xroad-base (=${binary:Version}), xroad-secret-store-lo
 Description: X-Road monitoring service
  Monitoring service
 
-Package: xroad-securityserver-fi
-Conflicts: xroad-registry, xroad-securityserver-is, xroad-securityserver-ee, xroad-securityserver-fo
+Package: xroad-connector-fi
+Conflicts: xroad-registry, xroad-connector-is, xroad-connector-ee, xroad-connector-fo
 Architecture: all
-Depends: xroad-securityserver (=${binary:Version}), xroad-opmonitor (=${binary:Version})
-Description: X-Road security server with Finnish settings
- This is meta-package of X-Road security server with Finnish settings.
+Depends: xroad-connector (=${binary:Version}), xroad-opmonitor (=${binary:Version})
+Replaces: xroad-securityserver-fi (<< ${binary:Version})
+Breaks: xroad-securityserver-fi (<< ${binary:Version})
+Description: X-Road Connector with Finnish settings
+ This is meta-package of X-Road Connector with Finnish settings.
+
+Package: xroad-securityserver-fi
+Section: oldlibs
+Architecture: all
+Depends: ${misc:Depends}, xroad-connector-fi (=${binary:Version})
+Description: transitional package for xroad-connector-fi
+ This is an empty transitional package. The X-Road Security Server variant is now
+ called X-Road Connector and is provided by the xroad-connector-fi
+ package. This package can be removed after the upgrade.
+
+Package: xroad-connector-is
+Conflicts: xroad-registry, xroad-connector-fi, xroad-connector-ee, xroad-connector-fo
+Architecture: all
+Depends: xroad-connector (=${binary:Version}), xroad-opmonitor (=${binary:Version})
+Replaces: xroad-securityserver-is (<< ${binary:Version})
+Breaks: xroad-securityserver-is (<< ${binary:Version})
+Description: X-Road Connector with Icelandic settings
+ This is meta-package of X-Road Connector with Icelandic settings.
 
 Package: xroad-securityserver-is
-Conflicts: xroad-registry, xroad-securityserver-fi, xroad-securityserver-ee, xroad-securityserver-fo
+Section: oldlibs
 Architecture: all
-Depends: xroad-securityserver (=${binary:Version}), xroad-opmonitor (=${binary:Version})
-Description: X-Road security server with Icelandic settings
- This is meta-package of X-Road security server with Icelandic settings.
+Depends: ${misc:Depends}, xroad-connector-is (=${binary:Version})
+Description: transitional package for xroad-connector-is
+ This is an empty transitional package. The X-Road Security Server variant is now
+ called X-Road Connector and is provided by the xroad-connector-is
+ package. This package can be removed after the upgrade.
+
+Package: xroad-connector-ee
+Conflicts: xroad-registry, xroad-connector-fi, xroad-connector-is, xroad-connector-fo
+Architecture: all
+Depends: xroad-connector (=${binary:Version}), xroad-opmonitor (=${binary:Version})
+Replaces: xroad-securityserver-ee (<< ${binary:Version})
+Breaks: xroad-securityserver-ee (<< ${binary:Version})
+Description: X-Road Connector with Estonian settings
+ This is meta-package of X-Road Connector with Estonian settings.
 
 Package: xroad-securityserver-ee
-Conflicts: xroad-registry, xroad-securityserver-fi, xroad-securityserver-is, xroad-securityserver-fo
+Section: oldlibs
 Architecture: all
-Depends: xroad-securityserver (=${binary:Version}), xroad-opmonitor (=${binary:Version})
-Description: X-Road security server with Estonian settings
- This is meta-package of X-Road security server with Estonian settings.
+Depends: ${misc:Depends}, xroad-connector-ee (=${binary:Version})
+Description: transitional package for xroad-connector-ee
+ This is an empty transitional package. The X-Road Security Server variant is now
+ called X-Road Connector and is provided by the xroad-connector-ee
+ package. This package can be removed after the upgrade.
+
+Package: xroad-connector-fo
+Conflicts: xroad-registry, xroad-connector-fi, xroad-connector-is, xroad-connector-ee
+Architecture: all
+Depends: xroad-connector (=${binary:Version}), xroad-opmonitor (=${binary:Version})
+Replaces: xroad-securityserver-fo (<< ${binary:Version})
+Breaks: xroad-securityserver-fo (<< ${binary:Version})
+Description: X-Road Connector with the Faroe Islands' settings
+ This is meta-package of X-Road Connector with the Faroe Islands' settings.
 
 Package: xroad-securityserver-fo
-Conflicts: xroad-registry, xroad-securityserver-fi, xroad-securityserver-is, xroad-securityserver-ee
+Section: oldlibs
 Architecture: all
-Depends: xroad-securityserver (=${binary:Version}), xroad-opmonitor (=${binary:Version})
-Description: X-Road security server with the Faroe Islands' settings
- This is meta-package of X-Road security server with the Faroe Islands' settings.
+Depends: ${misc:Depends}, xroad-connector-fo (=${binary:Version})
+Description: transitional package for xroad-connector-fo
+ This is an empty transitional package. The X-Road Security Server variant is now
+ called X-Road Connector and is provided by the xroad-connector-fo
+ package. This package can be removed after the upgrade.
 
 Package: xroad-opmonitor
 Conflicts: xroad-registry-core

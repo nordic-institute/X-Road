@@ -6,7 +6,8 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 source "$SCRIPT_DIR/../../lib/common.sh"
 
-XROAD_SS_PACKAGE="${XROAD_SS_PACKAGE:-xroad-securityserver}"
+XROAD_SS_PACKAGE="${XROAD_SS_PACKAGE:-xroad-connector}"
+XROAD_SS_PACKAGE=$(current_package_name "$XROAD_SS_PACKAGE")
 
 # Declared for consistency with other upgrade task files (e.g. run_migration_cli.sh).
 XROAD_MIGRATION_UNATTENDED="${XROAD_MIGRATION_UNATTENDED:-}"
@@ -44,7 +45,7 @@ select_country_package() {
     return 0
   fi
   if ! printf '%s\n' "${COUNTRY_PACKAGES[@]}" | grep -qxF -- "$country_pkg"; then
-    log_die "Invalid country_pkg value '$country_pkg' in $COUNTRY_PACKAGE_STATE_FILE (expected none or a xroad-securityserver-<cc> package)"
+    log_die "Invalid country_pkg value '$country_pkg' in $COUNTRY_PACKAGE_STATE_FILE (expected none or a xroad-connector-<cc> package)"
   fi
   PACKAGES+=("$country_pkg")
 }
@@ -71,8 +72,11 @@ installed_version_ubuntu() {
   dpkg-query -W -f='${Version}' "$1" 2>/dev/null || echo ""
 }
 
+# Matches by Provides, so a package name that a renamed package took over reports the renamed package's version.
 installed_version_rhel() {
-  rpm -q --queryformat '%{VERSION}' "$1" 2>/dev/null || echo ""
+  local version
+  version=$(rpm -q --whatprovides --queryformat '%{VERSION}\n' "$1" 2>/dev/null) || version=""
+  echo "${version%%$'\n'*}"
 }
 
 install_packages_ubuntu() {

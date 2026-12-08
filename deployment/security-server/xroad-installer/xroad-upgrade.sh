@@ -382,7 +382,7 @@ main() {
     "serverconf.identifier deduplication finished" \
     "serverconf.identifier deduplication failed. X-Road services are stopped, the V8 repository is active and db.properties is in the V8 format. Fix the problematic rows manually and re-run the upgrade wizard."
 
-  # Step 10: Upgrade packages — apt-get install / yum update -y for xroad-securityserver, plus xroad-opmonitor and the country package when they were installed in 7.8.
+  # Step 10: Upgrade packages — apt-get install / yum update -y for xroad-connector, plus xroad-opmonitor and the country package when they were installed in 7.8.
   run_phase packages "upgrade_packages.sh" \
     "Security Server packages upgraded to 8.0" \
     package_failure_hint

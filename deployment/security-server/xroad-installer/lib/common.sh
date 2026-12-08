@@ -385,8 +385,26 @@ total_memory_kib() {
   awk '/^MemTotal:/ { print $2 }' /proc/meminfo 2>/dev/null || true
 }
 
-# Security Server country packages. Mirrors the country profile files shipped in the product.
-COUNTRY_PACKAGES=(xroad-securityserver-ee xroad-securityserver-fi xroad-securityserver-is xroad-securityserver-fo)
+# Connector country packages. Mirrors the country profile files shipped in the product.
+COUNTRY_PACKAGES=(xroad-connector-ee xroad-connector-fi xroad-connector-is xroad-connector-fo)
+# The X-Road 7 names of COUNTRY_PACKAGES, in the same order.
+LEGACY_COUNTRY_PACKAGES=(xroad-securityserver-ee xroad-securityserver-fi xroad-securityserver-is xroad-securityserver-fo)
+
+# Prints the current name of a Security Server package given by its current or its X-Road 7 name.
+current_package_name() {
+  local name="$1" i
+  if [[ "$name" == xroad-securityserver ]]; then
+    echo xroad-connector
+    return 0
+  fi
+  for i in "${!LEGACY_COUNTRY_PACKAGES[@]}"; do
+    if [[ "$name" == "${LEGACY_COUNTRY_PACKAGES[$i]}" ]]; then
+      echo "${COUNTRY_PACKAGES[$i]}"
+      return 0
+    fi
+  done
+  echo "$name"
+}
 
 UPGRADE_STATE_DIR="/var/lib/xroad-upgrade"
 COUNTRY_PACKAGE_STATE_FILE="$UPGRADE_STATE_DIR/country-package.state"
@@ -414,6 +432,16 @@ package_installed_rhel() {
 
 package_installed() {
   execute_by_os package_installed_ubuntu package_installed_rhel "$1"
+}
+
+# Prints the COUNTRY_PACKAGES name of each country package installed under its current or its X-Road 7 name.
+installed_country_packages() {
+  local i
+  for i in "${!COUNTRY_PACKAGES[@]}"; do
+    if package_installed "${COUNTRY_PACKAGES[$i]}" || package_installed "${LEGACY_COUNTRY_PACKAGES[$i]}"; then
+      echo "${COUNTRY_PACKAGES[$i]}"
+    fi
+  done
 }
 
 # Writes the key=value arguments atomically to the state file, creating its directory if needed.
