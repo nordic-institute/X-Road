@@ -9,20 +9,20 @@ Doc. ID: IG-SS-8
 
 ## Version history <!-- omit in toc -->
 
-| Date       | Version | Description                                                                                        | Author            |
-|------------|---------|----------------------------------------------------------------------------------------------------|-------------------|
-| 20.10.2025 | 1.0     | Initial version                                                                                    | Justas Samuolis   |
-| 15.09.2026 | 1.1     | Updated component name and port for auxiliary service (7665 -> 5666)                               | Eneli Reimets     |
-| 19.10.2026 | 1.2     | Updated port for operational monitoring daemon (2080 -> 2081)                                      | Eneli Reimets     |
-| 17.11.2026 | 1.3     | Documented country profile selection and precedence                                                | Ričardas Bučiūnas |
-| 18.11.2026 | 1.4     | Added the DID and DSP port choice at installation                                                  | Justas Samuolis   |
-| 18.11.2026 | 1.5     | Name the OpenBao configuration files in Annex C                                                    | Ričardas Bučiūnas |
-| 26.11.2026 | 1.6     | Update network diagram and port listings, add the table of network interface ports                 | Petteri Kivimäki  |
-| 23.11.2026 | 1.7     | Added section 2.9 about installing an external operational monitoring                              | Eneli Reimets     |
-| 27.11.2026 | 1.8     | One memory figure (5 GiB), dataspace units in the post-installation check, registered address rule | Andres Rosenthal  |
-| 01.12.2026 | 1.9     | Added the installer script port keys and the fixed-after-binding port rule                         | Justas Samuolis   |
-| 03.12.2026 | 1.10    | Add system DID registration request                                                                | Petteri Kivimäki  |
-| 07.12.2026 | 1.11    | Point to the installer script as an alternative to the manual package installation                 | X-Road team       |
+| Date       | Version | Description                                                                                        | Author               |
+|------------|---------|----------------------------------------------------------------------------------------------------|----------------------|
+| 20.10.2025 | 1.0     | Initial version                                                                                    | Justas Samuolis      |
+| 15.09.2026 | 1.1     | Updated component name and port for auxiliary service (7665 -> 5666)                               | Eneli Reimets        |
+| 19.10.2026 | 1.2     | Updated port for operational monitoring daemon (2080 -> 2081)                                      | Eneli Reimets        |
+| 17.11.2026 | 1.3     | Documented country profile selection and precedence                                                | Ričardas Bučiūnas    |
+| 18.11.2026 | 1.4     | Added the DID and DSP port choice at installation                                                  | Justas Samuolis      |
+| 18.11.2026 | 1.5     | Name the OpenBao configuration files in Annex C                                                    | Ričardas Bučiūnas    |
+| 26.11.2026 | 1.6     | Update network diagram and port listings, add the table of network interface ports                 | Petteri Kivimäki     |
+| 23.11.2026 | 1.7     | Added section 2.9 about installing an external operational monitoring                              | Eneli Reimets        |
+| 27.11.2026 | 1.8     | One memory figure (5 GiB), dataspace units in the post-installation check, registered address rule | Andres Rosenthal     |
+| 01.12.2026 | 1.9     | Added the installer script port keys and the fixed-after-binding port rule                         | Justas Samuolis      |
+| 03.12.2026 | 1.10    | Add system DID registration request                                                                | Petteri Kivimäki     |
+| 07.12.2026 | 1.11    | Point to the installer script as an alternative to the manual package installation                 | Ovidijus Narkevicius |
 
 ## License
 

@@ -9,10 +9,10 @@ Doc. ID: IG-SS-8-INSTALLER
 
 ## Version history <!-- omit in toc -->
 
-| Date       | Version | Description     | Author      |
-|------------|---------|-----------------|-------------|
-| 07.12.2026 | 1.0     | Initial version | X-Road team |
-| 08.12.2026 | 1.1     | Added unattended installation, migration, troubleshooting and high availability chapters | X-Road team |
+| Date       | Version | Description                                                                              | Author               |
+|------------|---------|------------------------------------------------------------------------------------------|----------------------|
+| 07.12.2026 | 1.0     | Initial version                                                                          | Ovidijus Narkevicius |
+| 08.12.2026 | 1.1     | Added unattended installation, migration, troubleshooting and high availability chapters | Ovidijus Narkevicius |
 
 ## License
 
@@ -36,11 +36,11 @@ This document is licensed under the Creative Commons Attribution-ShareAlike 3.0 
 
 ### Target audience
 
-This guide is for Security Server system administrators who install X-Road software with the installer script. It assumes a moderate knowledge of Linux server management, computer networks, and the X-Road working principles. For the manual package installation steps, see the Security Server Installation Guide, under [References](#references).
+This guide is for Security Server system administrators who install X-Road software with the installer script. It assumes a moderate knowledge of Linux server management, computer networks, and the X-Road working principles. For the manual package installation steps, see the [Security Server Installation Guide](ig-ss_x-road_v8_security_server_installation_guide.md).
 
 ### Terms and abbreviations
 
-See X-Road terms and abbreviations documentation ([TA-TERMS](../terms_x-road_docs.md)).
+See the [X-Road Terms and Abbreviations](../terms_x-road_docs.md).
 
 ## References
 
@@ -65,7 +65,7 @@ sudo bash -c "$(curl -sSfL https://artifactory.niis.org/xroad-scripts/0.0.1-beta
 
 The bootstrap script downloads the installer archive `xroad-installer.tar.gz` from the NIIS Artifactory, extracts it to a temporary directory, and runs `xroad-installer.sh` from there. Command-line arguments added after the quoted script pass through to the installer, for example `-- --skip-requirements-check`.
 
-The archive also holds the library and task scripts the installer uses (`lib/`, `tasks/`), a sample configuration file (`xroad-installer.conf.sample`), and the upgrade wizard `xroad-upgrade.sh` with its own sample configuration file. The upgrade wizard upgrades an existing X-Road 7.8 installation; it is covered by the Security Server Upgrade Guide, under [References](#references), not by this guide.
+The archive also holds the library and task scripts the installer uses (`lib/`, `tasks/`), a sample configuration file (`xroad-installer.conf.sample`), and the upgrade wizard `xroad-upgrade.sh` with its own sample configuration file. The upgrade wizard upgrades an existing X-Road 7.8 installation; it is covered by the [Security Server Upgrade Guide](ig-ss_x-road_v8_security_server_upgrade_guide.md), not by this guide.
 
 Command-line options, as printed by `--help`:
 
@@ -262,11 +262,13 @@ XROAD_MESSAGELOG_ENABLED=true
 XROAD_SKIP_REQUIREMENTS_CHECK=false
 ```
 
+With no terminal attached, this sample currently stops right after the database connection test succeeds, because the test's confirmation uses a message box that needs a terminal. This is a limitation of the installer script, not a configuration error.
+
 The remote secret store is a stub in this installer version: setting `XROAD_SECRET_STORE_TYPE=remote` only prints a warning. There is no connection test and no further configuration key for it.
 
 ## Migrating from the manual method
 
-This section maps every step of the manual flow in the Security Server Installation Guide for Ubuntu, under [References](#references), to what the installer script does for you and what still needs your own action.
+This section maps every step of the manual flow in the [Security Server Installation Guide for Ubuntu](ig-ss_x-road_v8_security_server_installation_guide.md) to what the installer script does for you and what still needs your own action.
 
 | Section | Automated by the installer | Stays manual |
 |---|---|---|
@@ -286,13 +288,13 @@ This section maps every step of the manual flow in the Security Server Installat
 **Describing an existing server as a configuration file.** To capture a server's current choices, for an unattended installation of a replacement host or for documentation, read them back from the host:
 
 - `XROAD_ADMIN_USERNAME`: the administrator account, from `getent passwd`.
-- `XROAD_DB_TYPE` and `XROAD_DB_CONNECTION_HOST_PORT`: the host and port in the `xroad.db.serverconf.hibernate.connection.url` row of `/etc/xroad/db.properties`. `127.0.0.1:5432` means a local database. A remote database also has `postgres.connection.password` in `/etc/xroad.properties`, or in `/etc/xroad/xroad.properties` when that file exists.
+- `XROAD_DB_TYPE` and `XROAD_DB_CONNECTION_HOST_PORT`: the host and port in the `xroad.db.serverconf.hibernate.connection.url` row of `/etc/xroad/db.properties`. The deciding rule is whether `postgres.connection.password` is set in `/etc/xroad.properties`, or in `/etc/xroad/xroad.properties` when that file exists: set means remote, unset means local. `127.0.0.1:5432` in the connection URL is the usual sign of a local database, not the rule — a remote database reached through a local tunnel also shows it.
 - `XROAD_TLS_HOSTNAME` and `XROAD_TLS_ALT_NAMES`: from the installed TLS certificate.
 - `XROAD_PROXY_MEM_SETTING`: the `-Xms` and `-Xmx` values in `/etc/xroad/services/local.properties`, as a `"<min> <max>"` pair.
 - `XROAD_MESSAGELOG_ENABLED`: `/usr/share/xroad/scripts/db_property.sh get xroad.proxy.message-log.enabled`; no row means the message log is on.
 - `XROAD_DID_PORT` and `XROAD_DSP_PORT`: the same script with the keys `xroad.dsp.did-port` and `xroad.dsp.dsp-port`; no row means the default, see [DID and DSP ports](ig-ss_x-road_v8_security_server_installation_guide.md#263-did-and-dsp-ports). The installer reads the port keys on a first installation only; on a host where the Security Server is already installed it ignores them.
 
-**Upgrading instead of migrating.** Moving an X-Road 7.8 installation to X-Road 8 is not a migration from the manual method: it is a version upgrade, run by a different script, `xroad-upgrade.sh`. See the [Security Server Upgrade Guide](ig-ss_x-road_v8_security_server_upgrade_guide.md), under [References](#references).
+**Upgrading instead of migrating.** Moving an X-Road 7.8 installation to X-Road 8 is not a migration from the manual method: it is a version upgrade, run by a different script, `xroad-upgrade.sh`. See the [Security Server Upgrade Guide](ig-ss_x-road_v8_security_server_upgrade_guide.md).
 
 ## Logs and troubleshooting
 
@@ -303,7 +305,7 @@ This section maps every step of the manual flow in the Security Server Installat
 | Not run as root | "This script must be run as root". | Run the installer with `sudo`, as in [Get the installer](#get-the-installer). |
 | Command line or configuration file error | An unknown option, "Configuration file not found" for a missing `--config-file` path, or a file the installer cannot read. | Fix the command line or the configuration file; give the file as an absolute path, then re-run. |
 | Invalid configuration value | "Invalid DID port" or "Invalid DSP port" for a port outside 1024-65535, "The DID port and the DSP port must be different", or "Invalid value for XROAD_MESSAGELOG_ENABLED". | Correct the value in the configuration file, then re-run. |
-| Unset key without a terminal | An unset key opens its interactive question, which fails with no terminal. For a text question the installer stops with "Installation cancelled by user." or "User selection cancelled." and exits with status 0, so a configuration management tool reports success; check the log for the success summary. For a choice question it stops with a non-zero status and no message of its own, and the log ends at that question. | Set the key, see [Unattended installation](#unattended-installation), then re-run. |
+| Unset key without a terminal | An unset key opens its interactive question, which fails with no terminal. For a text question the installer stops with "Installation cancelled by user." or "User selection cancelled." and exits with status 0, so a configuration management tool reports success; check the log for the success summary. For a choice question it stops with a non-zero status and no message of its own, and the log ends at that question. For a yes/no question it resolves to No with no error, and the log shows only the chosen value; for example, an unset `XROAD_MESSAGELOG_ENABLED` disables the message log without an error. | Set the key, see [Unattended installation](#unattended-installation), then re-run. |
 | Unsupported operating system, version or architecture | The installer reports that the host is not a supported platform and stops before changing anything. | Run on a platform and version listed in [Get the installer](#get-the-installer), or pass `--skip-requirements-check` to continue without support. |
 | RHEL family missing the required Java version | The installer reports that Java 25 is not the default `java` and stops. | Install and select Java 25 as described in [Get the installer](#get-the-installer), then re-run. |
 | Repository setup failed | The installer reports that it could not add or refresh the X-Road or OpenBao package repository, or "XROAD_TRUSTED_LOCAL_REPO=true requires XROAD_REPO_URL_OVERRIDE to be set". | Check network access to the configured repository and GPG key URLs, correct `XROAD_REPO_BASE_URL`, `XROAD_REPO_MAIN`, `XROAD_REPO_GPG_KEY_URL` or `XROAD_REPO_URL_OVERRIDE` if set, then re-run. |
