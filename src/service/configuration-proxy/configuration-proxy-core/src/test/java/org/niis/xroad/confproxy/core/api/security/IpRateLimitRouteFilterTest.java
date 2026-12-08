@@ -29,6 +29,7 @@ package org.niis.xroad.confproxy.core.api.security;
 
 import io.quarkus.vertx.http.runtime.filters.Filters;
 import io.quarkus.vertx.http.runtime.security.SecurityHandlerPriorities;
+import io.vertx.core.Future;
 import io.vertx.core.Handler;
 import io.vertx.core.http.HttpConnection;
 import io.vertx.core.http.HttpHeaders;
@@ -111,7 +112,7 @@ class IpRateLimitRouteFilterTest {
 
         verify(context, times(LIMIT)).next();
         verify(response).setStatusCode(429);
-        verify(response).putHeader(HttpHeaders.CONTENT_TYPE, "application/json");
+        verify(response).putHeader(HttpHeaders.CONTENT_TYPE, "application/json;charset=utf-8");
         verify(response).end(BODY);
     }
 
@@ -203,6 +204,7 @@ class IpRateLimitRouteFilterTest {
         filter.handle(context);
 
         verify(response).putHeader(HttpHeaders.CONNECTION, HttpHeaders.CLOSE);
+        verify(response).close();
     }
 
     @Test
@@ -216,6 +218,7 @@ class IpRateLimitRouteFilterTest {
 
         verify(response).setStatusCode(429);
         verify(response, never()).putHeader(eq(HttpHeaders.CONNECTION), any(CharSequence.class));
+        verify(response, never()).close();
     }
 
     @Test
@@ -277,6 +280,7 @@ class IpRateLimitRouteFilterTest {
     private void expectRejectionOver(HttpVersion version) {
         when(context.response()).thenReturn(response);
         when(request.version()).thenReturn(version);
+        when(response.end(BODY)).thenReturn(Future.succeededFuture());
     }
 
     private void exhaust(IpRateLimitRouteFilter filter, String host, int port) {

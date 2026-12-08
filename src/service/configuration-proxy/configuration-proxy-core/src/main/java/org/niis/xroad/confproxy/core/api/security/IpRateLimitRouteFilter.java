@@ -50,6 +50,7 @@ import static org.niis.xroad.common.api.throttle.IpRateLimiter.TOO_MANY_REQUESTS
 @Singleton
 public class IpRateLimitRouteFilter {
     static final int FILTER_PRIORITY = SecurityHandlerPriorities.AUTHENTICATION + 50;
+    private static final String CHARSET_UTF_8 = ";charset=utf-8";
 
     private final IpThrottlingFilterConfig config;
     private final IpRateLimiter rateLimiter;
@@ -88,11 +89,13 @@ public class IpRateLimitRouteFilter {
     private static void reject(RoutingContext context) {
         var response = context.response();
         response.setStatusCode(HTTP_STATUS_TOO_MANY_REQUESTS);
-        response.putHeader(HttpHeaders.CONTENT_TYPE, TOO_MANY_REQUESTS_CONTENT_TYPE);
+        response.putHeader(HttpHeaders.CONTENT_TYPE, TOO_MANY_REQUESTS_CONTENT_TYPE + CHARSET_UTF_8);
         if (isHttp1(context.request().version())) {
             response.putHeader(HttpHeaders.CONNECTION, HttpHeaders.CLOSE);
+            response.end(TOO_MANY_REQUESTS_BODY).onComplete(_ -> response.close());
+        } else {
+            response.end(TOO_MANY_REQUESTS_BODY);
         }
-        response.end(TOO_MANY_REQUESTS_BODY);
     }
 
     private static boolean isHttp1(HttpVersion version) {
