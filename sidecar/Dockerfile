@@ -37,9 +37,8 @@ RUN --mount=type=secret,id=mirror_netrc,target=/etc/apt/auth.conf.d/mirror.conf 
   && adduser --system --shell /bin/bash --home /home/xroad-sync --ingroup xroad xroad-sync \
   && mkdir -m 550 -p /home/xroad-sync/.ssh \
   && chown xroad-sync /home/xroad-sync/.ssh \
-  && echo "StrictModes no" >>/etc/ssh/sshd_config \
-  && echo "PasswordAuthentication no" >>/etc/ssh/sshd_config \
-  && echo "X11Forwarding no" >>/etc/ssh/sshd_config \
+  && printf '%s\n' 'StrictModes no' 'PasswordAuthentication no' 'X11Forwarding no' \
+    >/etc/ssh/sshd_config.d/10-xroad-sidecar.conf \
   && rm -f /etc/ssh/ssh_host*key*
 
 # Add OpenBao repo

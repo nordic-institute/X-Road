@@ -239,6 +239,32 @@ write_node_ini() {
   chown xroad:xroad "$NODE_INI"
 }
 
+# The auxiliary service applies the node-scoped database property overrides
+# only for the node named in XROAD_NODE_NAME. Without this name, the
+# "secondary" node row that disable_secondary_message_log_archival writes has
+# no effect on this node.
+configure_secondary_auxiliary_service_node_name() {
+  log "Setting node name \"secondary\" for xroad-auxiliary-service"
+  if ! crudini --set --existing=section /etc/supervisor/conf.d/xroad.conf program:xroad-auxiliary-service \
+      environment 'HOME="/var/lib/xroad",XROAD_NODE_NAME="secondary"'; then
+    warn "Could not set node name for xroad-auxiliary-service"
+    return 1
+  fi
+}
+
+# Keeps the 7.8 Sidecar cluster behaviour: secondary nodes do not archive the
+# message log. The primary and the secondaries share one database, so the
+# setting goes to the "secondary" node row; a shared row would also turn off
+# archival on the primary.
+disable_secondary_message_log_archival() {
+  log "Turning off message log archival for node \"secondary\""
+  if ! /usr/share/xroad/scripts/db_property.sh set xroad.auxiliary-service.message-log.archive-cron off \
+      --node secondary -y 2>&1 | sed 's/^/    /'; then
+    warn "Could not turn off message log archival for node \"secondary\""
+    return 1
+  fi
+}
+
 XROAD_SCRIPT_LOCATION=/usr/share/xroad/scripts
 DB_PROPERTIES=/etc/xroad/db.properties
 
@@ -298,6 +324,8 @@ if [[ "$NODE_TYPE" == "secondary" ]]; then
     warn "Copying db.properties from $XROAD_PRIMARY_DNS failed"
     exit 1
   fi
+  configure_secondary_auxiliary_service_node_name
+  disable_secondary_message_log_archival
 fi
 
 if [[ -n "$XROAD_ADMIN_USER" ]] && ! getent passwd "$XROAD_ADMIN_USER" &>/dev/null; then
@@ -410,6 +438,7 @@ if [[ "$RECONFIG_REQUIRED" == "true" ]]; then
     fi
     if [[ -n "$db_host" && "$db_host" != 127.* ]]; then
       LOCAL_DB=false
+      echo "xroad-proxy xroad-common/database-host string ${db_host}" | debconf-set-selections
     else
       LOCAL_DB=true
     fi
@@ -482,8 +511,13 @@ secondary)
   ;;
 esac
 
-if [[ "${XROAD_MIGRATION_MODE:-}" == "true" && "$RECONFIG_REQUIRED" == "true" && "$RECONFIGURED" != "true" ]]; then
-  warn "Package reconfiguration failed, migration not finished"
+if [[ "$RECONFIG_REQUIRED" == "true" && "$RECONFIGURED" != "true" ]]; then
+  [[ "$LOCAL_DB" == "true" ]] && pg_ctlcluster 18 main stop
+  if [[ "${XROAD_MIGRATION_MODE:-}" == "true" ]]; then
+    warn "Package reconfiguration failed, migration not finished"
+  else
+    warn "Package reconfiguration failed, not starting services"
+  fi
   exit 1
 fi
 run_migration_phase finish
