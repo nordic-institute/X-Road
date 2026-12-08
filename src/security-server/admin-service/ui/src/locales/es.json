@@ -22,7 +22,7 @@
   "agreementTokenKey": {
     "createdAt": "Creada",
     "createdAtUnknown": "Desconocida",
-    "description": "La clave de firma de tokens de acuerdo firma los tokens que este Servidor de Seguridad emite para el intercambio de datos en un espacio de datos. Rotar la clave genera una nueva clave. Las claves anteriores se conservan para que los tokens firmados con ellas sigan siendo válidos hasta que caduquen.",
+    "description": "La clave de firma de tokens de acuerdo firma los tokens que este Connector emite para el intercambio de datos en un Dataspace. Rotar la clave genera una nueva clave. Las claves anteriores se conservan para que los tokens firmados con ellas sigan siendo válidos hasta que caduquen.",
     "keyId": "ID de la clave de firma",
     "pending": "Una nueva clave ({keyId}) está esperando para empezar a firmar.",
     "previousKeys": "Claves anteriores conservadas",
@@ -38,7 +38,7 @@
   },
   "apiKey": {
     "role": {
-      "XROAD_SECURITYSERVER_OBSERVER": "Observador del servidor de seguridad",
+      "XROAD_SECURITYSERVER_OBSERVER": "Observador del Connector",
       "XROAD_SERVICE_ADMINISTRATOR": "Administrador del servicio"
     }
   },
@@ -59,7 +59,7 @@
     "expires": "Expira",
     "inUse": "En uso",
     "serialNumber": "Número de serie",
-    "signCertificate": "Firmar certificado",
+    "signCertificate": "Certificado de firma",
     "state": "Estado"
   },
   "certificate": {
@@ -71,18 +71,18 @@
   "certificateProfile": {
     "COMMON_NAME": "Nombre común (CN)",
     "COUNTRY_CODE": "Código de país (C)",
-    "INSTANCE_IDENTIFIER": "Identificador de instancia (C)",
-    "INSTANCE_IDENTIFIER_O": "Identificador de instancia (O)",
-    "MEMBER_CLASS": "Clase de miembros (O)",
-    "MEMBER_CLASS_BC": "Clase miembro (BC)",
-    "MEMBER_CLASS_OU": "Clase miembro (OU)",
-    "MEMBER_CODE": "Código de miembros (CN)",
-    "MEMBER_CODE_SN": "Código de miembros (SN)",
+    "INSTANCE_IDENTIFIER": "Identificador del Dataspace (C)",
+    "INSTANCE_IDENTIFIER_O": "Identificador del Dataspace (O)",
+    "MEMBER_CLASS": "Clase del participante (O)",
+    "MEMBER_CLASS_BC": "Clase del participante (BC)",
+    "MEMBER_CLASS_OU": "Clase del participante (OU)",
+    "MEMBER_CODE": "Código del participante (CN)",
+    "MEMBER_CODE_SN": "Código del participante (SN)",
     "ORGANIZATION_NAME": "Nombre de la organización (O)",
     "ORGANIZATION_NAME_CN": "Nombre de la organización (CN)",
     "SERIAL_NUMBER": "Número de serie",
     "SERIAL_NUMBER_SN": "Número de serie (SN)",
-    "SERVER_CODE": "Código de servidor (CN)",
+    "SERVER_CODE": "Código del Connector (CN)",
     "SERVER_DNS_NAME": "Nombre DNS del servidor (CN)",
     "SUBJECT_ALTERNATIVE_NAME": "Nombre alternativo del sujeto (SAN)"
   },
@@ -105,9 +105,9 @@
       },
       "makeOwner": {
         "button": "Convertir en propietario",
-        "confirmText1": "¿Desea convertir al miembro que se indica a continuación en el nuevo miembro propietario de este servidor de seguridad?",
-        "confirmText2": "Al presionar el botón \"Convertir en propietario\" a continuación, se enviará una solicitud para cambiar el propietario a la autoridad rectora de X-Road.",
-        "confirmTitle": "Convertir al miembro en propietario",
+        "confirmText1": "¿Desea convertir al participante que se indica a continuación en el nuevo participante propietario de este Connector?",
+        "confirmText2": "Al presionar el botón \"Convertir en propietario\" a continuación, se enviará una solicitud para cambiar el propietario a la autoridad de gobernanza del Dataspace.",
+        "confirmTitle": "Convertir al participante en propietario",
         "success": "Se ha cambiado el Propietario"
       },
       "removeOrphans": {
@@ -123,11 +123,11 @@
       }
     },
     "id": "ID",
-    "member": "Miembro",
-    "memberClass": "Clase del miembro",
-    "memberCode": "Código del miembro",
+    "member": "Participante",
+    "memberClass": "Clase del participante",
+    "memberCode": "Código del participante",
     "memberInParenthesis": "(@:client.member)",
-    "memberName": "Nombre del miembro",
+    "memberName": "Nombre del participante",
     "name": "Nombre",
     "owner": "Propietario",
     "status": "Estado",
@@ -142,7 +142,7 @@
       "saved": "Guardado"
     },
     "subsystemCode": "Código de subsistema",
-    "unknownMember": "Miembro desconocido"
+    "unknownMember": "Participante desconocido"
   },
   "clients": {
     "action": {
@@ -165,9 +165,9 @@
     "failedFetchAcmeMetadata": "No se logró obtener metadatos de ACME para la autoridad de certificación seleccionada, esto puede causar errores en los próximos pasos.",
     "generateCsr": "Generar CSR",
     "helpCertificationService": "Autoridad de Certificación (CA) que emitirá el certificado.",
-    "helpClient": "Miembro de X-Road para el cual se emitirá el certificado.",
+    "helpClient": "Participante para el cual se emitirá el certificado.",
     "helpCsrFormat": "Formato de la solicitud de firma de certificado según los requisitos de la CA.",
-    "helpUsage": "Política de uso del certificado: firmar mensajes o autenticar el servidor de seguridad.",
+    "helpUsage": "Política de uso del certificado: firmar mensajes o autenticar el Connector.",
     "orderAcmeCertificate": "Solicita el certificado al servidor ACME con el CSR generado e importa el certificado devuelto al token.",
     "saveInfo": "Genera un nuevo CSR y guárdalo en un lugar seguro.",
     "usage": "Uso"
@@ -191,18 +191,18 @@
         "globalConf": "Descarga de configuración global",
         "globalConfHttp": "http",
         "globalConfHttps": "https",
-        "title": "Servidor Central"
+        "title": "Registry"
       },
       "management": {
-        "title": "Servidor de Seguridad de Gestión"
+        "title": "Connector de gestión"
       },
       "securityServer": {
         "client": "Cliente",
         "sourceClient": "Cliente de origen",
         "rest": "REST",
-        "securityServer": "Servidor de Seguridad",
+        "securityServer": "Connector",
         "soap": "SOAP",
-        "title": "Otro Servidor de Seguridad",
+        "title": "Otro Connector",
         "target": "Destino",
         "targetClient": "Cliente destino"
       }
@@ -215,10 +215,10 @@
       },
       "messageLog": {
         "archive": {
-          "defaultKeyNote": "Este miembro está configurado para usar la clave de cifrado predeterminada de los servidores. Para una seguridad adicional, considera definir una clave específica para ser utilizada.",
+          "defaultKeyNote": "Este participante está configurado para usar la clave de cifrado predeterminada del servidor. Para una seguridad adicional, considera definir una clave específica para ser utilizada.",
           "groupingTitle": "Regla de agrupación:",
           "keyId": "Clave de ID",
-          "memberIdentifier": "Identificador de miembro",
+          "memberIdentifier": "Identificador del participante",
           "title": "Cifrado de archivo de registro de mensajes"
         },
         "database": {
@@ -264,7 +264,7 @@
       },
       "failureEnabled": "Notificaciones de falla",
       "help": {
-        "description": "Las notificaciones por correo se envían automáticamente a los destinatarios configurados para los siguientes eventos, dependiendo de la configuración: renovación del certificado de autenticación a través de ACME exitosa / fallida, renovación del certificado de firma a través de ACME exitosa / fallida, registro del certificado de autenticación exitoso. Habilitar las notificaciones por correo electrónico requiere cambios en la configuración del Servidor de Seguridad. Consulta la Guía de Usuario del Servidor de Seguridad para más detalles.",
+        "description": "Las notificaciones por correo se envían automáticamente a los destinatarios configurados para los siguientes eventos, dependiendo de la configuración: renovación del certificado de autenticación a través de ACME exitosa / fallida, renovación del certificado de firma a través de ACME exitosa / fallida, registro del certificado de autenticación exitoso. Habilitar las notificaciones por correo electrónico requiere cambios en la configuración del Connector. Consulta la Guía de Usuario del Servidor de Seguridad para más detalles.",
         "title": "Notificación de correo disponibles"
       },
       "recipientsEmails": "Correos electrónicos de los destinatarios",
@@ -303,14 +303,14 @@
     "traffic": {
       "client": "Cliente",
       "date": "Fecha",
-      "disabledMessage": "La monitorización de datos operativos está deshabilitada para este Servidor de Seguridad. Para habilitarla, habilite la monitorización de datos operativos en la configuración del Servidor de Seguridad.",
+      "disabledMessage": "La monitorización de datos operativos está deshabilitada para este Connector. Para habilitarla, habilite la monitorización de datos operativos en la configuración del Connector.",
       "disabledTitle": "La monitorización de datos operativos está deshabilitada",
       "exchangeRole": "Rol de intercambio",
       "exchangeRoleInfo": "Productor o Consumidor",
       "failedRequests": "Solicitudes fallidas",
       "failure": "Fallo",
       "party": "Parte",
-      "partyInfo": "Servicio, subsistema, miembro",
+      "partyInfo": "Servicio, subsistema, participante",
       "period": "Período",
       "periodInfo": "Selecciona inicio y fin",
       "producer": "Productor",
@@ -359,7 +359,7 @@
       "order_finalization_failure": "Error al finalizar el pedido en el servidor ACME"
     },
     "action_not_possible": "La acción no es posible",
-    "additional_member_already_exists": "Ya existe un miembro adicional",
+    "additional_member_already_exists": "Ya existe un participante adicional",
     "anchor_already_exists": "El Ancla ya existe",
     "anchor_file_not_found": "Archivo Ancla no encontrado",
     "anchor_not_found": "Ancla no encontrado",
@@ -419,7 +419,7 @@
     "duplicate_accessright": "Permiso de acceso duplicado",
     "endpoint_already_exists": "El enpoint ya existe",
     "endpoint_not_found": "El endpoint no se ha encontrado",
-    "external_rpc_ca_not_available": "La CA RPC del Servidor de Seguridad no está disponible",
+    "external_rpc_ca_not_available": "La CA RPC del Connector no está disponible",
     "global_conf_download_request_failed": "La solicitud de descarga de la configuración global falló",
     "global_conf_outdated": "La configuración global está desactualizada",
     "gpg_key_generation_failed": "Falló en la generación del GPG KeyPair",
@@ -429,14 +429,14 @@
     "illegal_generated_endpoint_remove": "No está permitido eliminar el endpoint generado",
     "illegal_generated_endpoint_update": "No está permitido actualizar el endpoint generado",
     "import_internal_cert_failed": "Error al importar el certificado interno",
-    "internal_anchor_upload_invalid_instance_id": "El Ancla tiene una identificación de instancia inválida",
+    "internal_anchor_upload_invalid_instance_id": "El Ancla tiene un identificador del Dataspace no válido",
     "internal_key_cert_interrupted": "Clave de certificado interna interrumpida",
     "invalid_characters_pin": "El PIN tiene caracteres no permitidos",
     "invalid_dn_parameter": "Parámetro DN no es válido",
     "invalid_https_url": "La URL no utiliza HTTPS",
     "invalid_init_params": "Los Parámetros de inicialización no son válidos",
-    "invalid_instance_identifier": "El identificador de instancia no es válido",
-    "invalid_member_class": "La clase de miembro no es válida",
+    "invalid_instance_identifier": "El identificador del Dataspace no es válido",
+    "invalid_member_class": "La clase del participante no es válida",
     "invalid_pem_csr": "El CSR PEM no es válido",
     "invalid_service_client_id": "El ID de cliente del servicio no es válido",
     "invalid_service_url": "La URL del servicio no es válida",
@@ -452,11 +452,11 @@
     "malformed_anchor": "Ancla malformada",
     "malformed_url": "URL malformada",
     "management_request_sending_failed": "Error en la solicitud de administración enviada",
-    "member_already_owner": "El miembro ya es el propietario",
-    "member_class_exists": "La clase miembro ya existe",
-    "member_class_not_provided": "No has proporcionado la clase de miembros",
-    "member_code_exists": "El código de miembro ya existe",
-    "member_code_not_provided": "No has proporcionado el código de miembro",
+    "member_already_owner": "El participante ya es el propietario",
+    "member_class_exists": "La clase del participante ya existe",
+    "member_class_not_provided": "No has proporcionado la clase del participante",
+    "member_code_exists": "El código del participante ya existe",
+    "member_code_not_provided": "No has proporcionado el código del participante",
     "missing_parameter": "Parámetro faltante",
     "network_error": "Error de red",
     "ocsp_connection_error": "Incapaz de conectarse al servicio OCSP Responder",
@@ -470,14 +470,14 @@
     "pin_incorrect": "PIN incorrecto. Por favor intente de nuevo.",
     "process_failed": "Falló el proceso",
     "process_not_executable": "El proceso no es ejecutable",
-    "re_identification_address_unknown": "La dirección registrada del servidor de seguridad no es conocida; no es posible volver a identificar a los participantes",
-    "re_identification_cannot_bind": "Los participantes no pueden vincularse de nuevo ahora: el espacio de datos no está listo, el certificado de autenticación no está registrado o la configuración global no es utilizable",
+    "re_identification_address_unknown": "La dirección registrada del Connector no es conocida; no es posible volver a identificar a los participantes",
+    "re_identification_cannot_bind": "Los participantes no pueden vincularse de nuevo ahora: el Dataspace no está listo, el certificado de autenticación no está registrado o la configuración global no es utilizable",
     "re_identification_cannot_mint": "No se puede crear un DID de participante en la dirección registrada: la dirección incluye un puerto o genera un DID demasiado largo",
     "re_identification_not_needed": "Ningún participante tiene un DID en una dirección distinta de la dirección registrada",
     "re_identification_provisioning_inactive": "El aprovisionamiento de participantes no está activo en este nodo, por lo que no se pueden vincular nuevos DID: está desactivado o este es un nodo secundario",
-    "server_already_fully_initialized": "El servidor ya está completamente inicializado",
-    "server_code_exists": "El código del servidor ya existe",
-    "server_code_not_provided": "No se ha proporcionado el código del servidor",
+    "server_already_fully_initialized": "El Connector ya está completamente inicializado",
+    "server_code_exists": "El código del Connector ya existe",
+    "server_code_not_provided": "No se ha proporcionado el código del Connector",
     "service_already_exists": "El servicio ya existe",
     "service_client_not_found": "No se ha encontrado el Cliente de servicio",
     "service_code_already_exists": "El código de servicio ya existe",
@@ -514,14 +514,14 @@
     "CN": "Nombre de DNS del servidor",
     "O": "Nombre de la organización",
     "addClient": {
-      "memberClass": "Clase del miembro",
-      "memberCode": "Código del miembro",
+      "memberClass": "Clase del participante",
+      "memberCode": "Código del participante",
       "subsystemCode": "Código de subsistema"
     },
     "certificationService": "Servicio de certificación",
     "clientAdd": {
       "client": {
-        "memberCode": "Código miembro",
+        "memberCode": "Código del participante",
         "subsystemCode": "Código de subsistema"
       }
     },
@@ -537,10 +537,10 @@
     "keys": {
       "name": "Nombre"
     },
-    "memberCode": "Código miembro",
+    "memberCode": "Código del participante",
     "path": "Ruta",
     "pin": "PIN",
-    "securityServerAddress": "Dirección del servidor de seguridad",
+    "securityServerAddress": "Dirección del Connector",
     "serialNumber": "Número de serie",
     "serviceCode": "Código de servicio",
     "serviceDescriptionAdd": {
@@ -564,59 +564,59 @@
     "username": "Nombre de usuario"
   },
   "general": {
-    "instance": "Instancia",
-    "memberClass": "Clase del miembro",
-    "memberCode": "Código del miembro",
+    "instance": "Dataspace",
+    "memberClass": "Clase del participante",
+    "memberCode": "Código del participante",
     "name": "Nombre",
     "subsystem": "subsistema",
     "subsystemCode": "Código de subsistema",
     "type": "Tipo"
   },
   "global": {
-    "appTitle": "Servidor de seguridad X-road"
+    "appTitle": "X-Road Connector"
   },
   "globalAlert": {
-    "backupRestoreInProgress": "La configuración del servidor de seguridad se está restaurando desde una copia de seguridad. El proceso se inició a las {starttime}",
+    "backupRestoreInProgress": "La configuración del Connector se está restaurando desde una copia de seguridad. El proceso se inició a las {startTime}",
     "certificateRenewalJobFailure": "Se produjo un error en la última tarea de renovación del certificado.",
     "certificateRenewalJobFailureAuth": "Certificado de autenticación fallido (s):",
     "certificateRenewalJobFailureSign": "Certificado de firma fallido (s):",
     "globalConfigurationInvalid": "La configuración global ha expirado",
     "navigateToKeysPage": "Consulte la página de claves y certificados para obtener más detalles",
-    "secondaryNode": "Está en un nodo secundario en un clúster de servidor de seguridad. La modificación de la configuración está deshabilitada.",
+    "secondaryNode": "Está en un nodo secundario en un clúster de Connectors. La modificación de la configuración está deshabilitada.",
     "softTokenPinNotEntered": "Ingrese el PIN del soft token"
   },
   "initialConfiguration": {
     "anchor": {
       "generated": "Generado",
       "hash": "Hash (SHA-224)",
-      "info": "Importe el Ancla de configuración proporcionado por el administrador del servidor central.",
+      "info": "Importe el Ancla de configuración proporcionado por el administrador de Registry.",
       "title": "Ancla de configuración"
     },
     "member": {
-      "info": "Defina el miembro que actuará como propietario del servidor de seguridad:",
-      "serverCodeHelp": "Código del servidor de seguridad que identifica de manera única a este servidor de seguridad dentro de todos los servidores de seguridad del mismo propietario.",
-      "title": "Miembro del propietario"
+      "info": "Defina el participante que actuará como propietario del Connector:",
+      "serverCodeHelp": "Código del Connector que identifica de manera única a este Connector dentro de todos los Connectors del mismo propietario.",
+      "title": "Participante propietario"
     },
     "noInitializationStatus": "No hay estado de inicialización disponible",
-    "noPermission": "Este servidor de seguridad no está inicializado actualmente, comunícate con un administrador para hacer la configuración inicial",
+    "noPermission": "Este Connector no está inicializado actualmente, comunícate con un administrador para hacer la configuración inicial",
     "pin": {
       "confirmPin": "Confirmar PIN",
       "enableAutologin": "Habilitar inicio de sesión automático del token",
-      "info1": "El token de software es el lugar donde se almacenan las claves de autenticación del servidor de seguridad. Define un PIN para iniciar sesión en el token de software.",
-      "info2": "Se recopila toda la información requerida, presiona el botón Enviar para inicializar el servidor de seguridad.",
-      "info3": "Una vez que se realiza la inicialización, debes completar la configuración del servidor de seguridad; simplemente haz clic en el botón Configurar en la notificación que aparecerá en unos momentos.",
+      "info1": "El token de software es el lugar donde se almacenan las claves de autenticación del Connector. Define un PIN para iniciar sesión en el token de software.",
+      "info2": "Se recopila toda la información requerida, presiona el botón Enviar para inicializar el Connector.",
+      "info3": "Una vez que se realiza la inicialización, debes completar la configuración del Connector; simplemente haz clic en el botón Configurar en la notificación que aparecerá en unos momentos.",
       "pin": "PIN",
       "pinMatchError": "La confirmación de PIN no coincide",
       "title": "PIN"
     },
-    "success": "Servidor inicializado",
+    "success": "Connector inicializado",
     "title": "Configuración inicial",
     "warning": {
-      "init_server_id_exists": "El ID del servidor ya existe",
-      "init_server_owner_exists": "El propietario del servidor ya existe",
-      "init_servercode_exists": "El ServidorCode ya existe",
+      "init_server_id_exists": "El ID del Connector ya existe",
+      "init_server_owner_exists": "El propietario del Connector ya existe",
+      "init_servercode_exists": "El código del Connector ya existe",
       "init_software_token_initialized": "El token de software se está inicializando",
-      "init_unregistered_member": "El miembro no se encuentra registrado"
+      "init_unregistered_member": "El participante no se encuentra registrado"
     }
   },
   "internalServers": {
@@ -624,7 +624,7 @@
     "connTypeUpdated": "Tipo de conexión actualizado",
     "connectionInfo": "El tipo de conexión para servidores en el rol del proveedor de servicios se establece en la pestaña Servicios por la URL del servicio (HTTP/HTTPS).",
     "connectionType": "Tipo de conexión",
-    "ssCertTitle": "Certificado de servidor de seguridad",
+    "ssCertTitle": "Certificado de Connector",
     "tlsTitle": "Certificado de TLS del sistema de información"
   },
   "keys": {
@@ -635,7 +635,7 @@
     "authNotSupported": "La clave de autenticación no es compatible",
     "auth_key_with_registered_cert_warning": "La clave tiene certificados que deben ser desregistrados antes de su eliminación. ¿Desea continuar con el desregistro y la eliminación de los certificados asociados y la clave de la configuración del servidor? ID de la clave:",
     "certMarkedForDeletion": "Certificado marcado para la eliminación",
-    "certRegistrationInfo": "Nombre DNS del servidor de seguridad o dirección IP",
+    "certRegistrationInfo": "Nombre DNS del Connector o dirección IP",
     "certStatus": {
       "deletion": "Eliminación en progreso",
       "globalError": "Error global",
@@ -658,12 +658,12 @@
     "generateCsr": "Generar CSR",
     "globalErrors": "Errores globales",
     "gotIt": "Entiendo",
-    "helpTextApi": "Las claves API se utilizan para autenticar las llamadas de API a la API REST de administración del servidor de seguridad. Las claves API están asociadas con roles que definen los permisos otorgados a la clave API.",
-    "helpTextKeys": "La clave de autenticación y el certificado certifican la autenticidad de un servidor de seguridad. Se utilizan para la autenticación en conexiones entre servidores de seguridad. La clave de firma y el certificado certifican la autenticidad de un miembro de X-Road. Se utilizan para firmar y verificar la integridad de los mensajes mediados.",
-    "helpTextSS": "El certificado TLS del servidor de seguridad se utiliza en conexiones entre el servidor de seguridad y un sistema de información. El certificado TLS interno se utiliza como certificado de cliente y servidor dependiendo de los roles del servidor de seguridad y el sistema de información.",
+    "helpTextApi": "Las claves API se utilizan para autenticar las llamadas de API a la API REST de administración del Connector. Las claves API están asociadas con roles que definen los permisos otorgados a la clave API.",
+    "helpTextKeys": "La clave de autenticación y el certificado certifican la autenticidad de un Connector. Se utilizan para la autenticación en conexiones entre Connectors. La clave de firma y el certificado certifican la autenticidad de un participante. Se utilizan para firmar y verificar la integridad de los mensajes mediados.",
+    "helpTextSS": "El certificado TLS interno se utiliza en conexiones entre el Connector y un sistema de información. Se utiliza como certificado de cliente y servidor dependiendo de los roles del Connector y el sistema de información.",
     "helpTitleApi": "Claves de API",
     "helpTitleKeys": "Claves de autenticación y firma",
-    "helpTitleSS": "Certificado TLS del servidor de seguridad",
+    "helpTitleSS": "Certificado TLS interno",
     "id": "ID",
     "importCert": "Importar certificado.",
     "importCertSuccess": "Certificado importado con éxito",
@@ -761,17 +761,17 @@
   },
   "opMonitorTrust": {
     "externalRpcCa": {
-      "description": "La CA RPC del Servidor de Seguridad firma los certificados de las conexiones RPC de este Servidor de Seguridad. Descárguela e instálela en el host del daemon de monitorización de datos operativos, para que el host confíe en este Servidor de Seguridad.",
+      "description": "La CA RPC del Connector firma los certificados de las conexiones RPC de este Connector. Descárguela e instálela en el host del daemon de monitorización de datos operativos, para que el host confíe en este Connector.",
       "download": "Descargar",
-      "title": "CA RPC del Servidor de Seguridad",
-      "unavailable": "La CA RPC del Servidor de Seguridad no está disponible"
+      "title": "CA RPC del Connector",
+      "unavailable": "La CA RPC del Connector no está disponible"
     },
     "opMonitorCa": {
       "delete": "Borrar",
-      "deleteConfirmText": "¿Borrar la CA de monitoreo operacional? Este Servidor de Seguridad confiará entonces solo en la CA RPC del Servidor de Seguridad, como en el caso de un daemon de monitorización de datos operativos en el mismo host.",
+      "deleteConfirmText": "¿Borrar la CA de monitoreo operacional? Este Connector confiará entonces solo en la CA RPC del Connector, como en el caso de un daemon de monitorización de datos operativos en el mismo host.",
       "deleteConfirmTitle": "¿Borrar la CA de monitoreo operacional?",
       "deleted": "La CA de monitoreo operacional se ha borrado",
-      "description": "La CA de un daemon de monitorización de datos operativos que se ejecuta en otro host. Suba la CA para que este Servidor de Seguridad confíe en ese daemon de monitorización de datos operativos. El archivo debe contener exactamente un certificado de CA codificado en PEM o DER y ninguna clave privada.",
+      "description": "La CA de un daemon de monitorización de datos operativos que se ejecuta en otro host. Suba la CA para que este Connector confíe en ese daemon de monitorización de datos operativos. El archivo debe contener exactamente un certificado de CA codificado en PEM o DER y ninguna clave privada.",
       "empty": "No hay ninguna CA de monitoreo operacional almacenada",
       "replace": "Reemplazar",
       "restartHint": "Reinicie los servicios proxy y admin-service para aplicar los cambios.",
@@ -794,8 +794,8 @@
     "addServiceClientAccessRightSuccess": "Derechos de acceso otorgados con éxito",
     "addServiceClientTitle": "Agregar un sujeto",
     "id": "ID",
-    "memberGroupCodeLabel": "Miembro/código de grupo",
-    "memberGroupStep": "Miembro / grupo",
+    "memberGroupCodeLabel": "Participante/código de grupo",
+    "memberGroupStep": "Participante / grupo",
     "name": "Nombre del subsistema / Descripción del grupo",
     "noAccessRights": "Sin permisos de acceso a este cliente",
     "noAvailableServices": "No hay servicios disponibles",
@@ -840,7 +840,7 @@
     "serviceType": "Tipo de URL",
     "serviceUrl": "URL de servicio",
     "service_parameters_ssl_test_warnings": {
-      "internal_server_ssl_error": "La verificación de los certificados del servidor interno falló. ¿Es correcta y accesible la URL del servidor de origen desde el Servidor de Seguridad?",
+      "internal_server_ssl_error": "La verificación de los certificados del servidor interno falló. ¿Es correcta y accesible la URL del servidor de origen desde el Connector?",
       "internal_server_ssl_handshake_error": "El TLS handshake con el servidor de origen falló. Falta el certificado del servidor en la configuración:"
     },
     "subsystemNameGroupDesc": "Nombre del subsistema / Descripción del grupo",
@@ -867,7 +867,7 @@
   },
   "stores": {
     "user": {
-      "currentSecurityServerNotFound": "No se pudo determinar la información actual del servidor de seguridad. La respuesta de la API no es válida."
+      "currentSecurityServerNotFound": "No se pudo determinar la información actual del Connector. La respuesta de la API no es válida."
     }
   },
   "systemParameters": {
@@ -924,11 +924,11 @@
     "securityServer": {
       "addressChangeInProgress": "Cambio en proceso",
       "editDialog": {
-        "title": "Editar dirección del servidor de seguridad"
+        "title": "Editar dirección del Connector"
       },
-      "securityServer": "Servidor de seguridad",
-      "serverAddress": "Dirección del servidor",
-      "updateSubmitted": "Cambio de dirección del servidor de seguridad enviado correctamente"
+      "securityServer": "Connector",
+      "serverAddress": "Dirección del Connector",
+      "updateSubmitted": "Cambio de dirección del Connector enviado correctamente"
     },
     "servicePrioritizationStrategy": {
       "timestamping": {
@@ -989,20 +989,20 @@
             "rate-limit-expire-after-access-minutes": "Controla durante cuánto tiempo son válidas las entradas de la caché de límite de velocidad.",
             "cache-default-ttl": "Configura la expiración predeterminada de la caché en segundos. La caché se consulta durante las solicitudes de autenticación. Establecer el valor en -1 deshabilita la caché.",
             "cache-api-key-ttl": "Configura la expiración de la caché de claves de API en segundos. Puede ser utilizado por varios servicios de API. Establecer el valor en -1 deshabilita la caché.",
-            "strict-identifier-checks": "Configura la validación de entrada de identificadores (código de miembro, código de subsistema, etc.). Valores: true - los identificadores deben coincidir con el patrón ^[a-zA-Z0-9'()+,-.=?]*. false - los identificadores no deben contener dos puntos (:), punto y coma (;), barras (/\\), porcentaje (%) ni caracteres de control.",
+            "strict-identifier-checks": "Configura la validación de entrada de identificadores (código del participante, código de subsistema, etc.). Valores: true - los identificadores deben coincidir con el patrón ^[a-zA-Z0-9'()+,-.=?]*. false - los identificadores no deben contener dos puntos (:), punto y coma (;), barras (/\\), porcentaje (%) ni caracteres de control.",
             "request-size-limit-regular": "Tamaño máximo de las solicitudes de la API REST de administración.",
             "request-size-limit-binary-upload": "Tamaño máximo de las solicitudes de la API REST de administración para cargas de archivos.",
             "authentication-key-algorithm": "Algoritmo de clave utilizado para crear la solicitud de certificado de autenticación. Los valores posibles son RSA y EC. (desde la versión 7.6)",
             "signing-key-algorithm": "Algoritmo de clave utilizado para crear la solicitud de certificado de firma. Los valores posibles son RSA y EC. (desde la versión 7.6)",
             "authentication-provider": "Proveedor de autenticación utilizado para el inicio de sesión en la interfaz de usuario. Los valores posibles son PAM o DATABASE.",
             "enforce-user-password-policy": "Cuando está habilitado, las contraseñas de usuario deben cumplir con la política de contraseñas configurada.",
-            "auto-update-timestamp-service-url": "Si está habilitado, hace que el servidor de seguridad actualice las URLs del servicio de sellado de tiempo cuando se cambian en el servidor central. En caso de que haya varios servicios de sellado de tiempo con el mismo nombre, la actualización no se realizará y en su lugar se registrará una advertencia.",
-            "automatic-activate-auth-certificate": "Si está habilitado, los certificados de autenticación se activan automáticamente después de haber sido registrados en el Servidor Central.",
-            "acme-renewal-success-notification-enabled": "Si está habilitado, se envía un correo electrónico de notificación al miembro cuando la renovación automática de certificados ha renovado correctamente un certificado.",
-            "acme-renewal-failure-notification-enabled": "Si está habilitado, se envía un correo electrónico de notificación al miembro cuando la renovación automática de certificados no ha podido renovar un certificado.",
-            "auth-cert-registered-notification-enabled": "Si está habilitado, se envía un correo electrónico de notificación al miembro cuando el certificado de autenticación ha sido registrado en la configuración global.",
-            "cert-auto-activation-notification-enabled": "Si está habilitado, se envía un correo electrónico de notificación al miembro cuando la activación automática del certificado fue exitosa.",
-            "cert-auto-activation-failure-notification-enabled": "Si está habilitado, se envía un correo electrónico de notificación al miembro cuando la activación automática del certificado ha fallado.",
+            "auto-update-timestamp-service-url": "Si está habilitado, hace que el Connector actualice las URLs del servicio de sellado de tiempo cuando se cambian en el Registry. En caso de que haya varios servicios de sellado de tiempo con el mismo nombre, la actualización no se realizará y en su lugar se registrará una advertencia.",
+            "automatic-activate-auth-certificate": "Si está habilitado, los certificados de autenticación se activan automáticamente después de haber sido registrados en el Registry.",
+            "acme-renewal-success-notification-enabled": "Si está habilitado, se envía un correo electrónico de notificación al participante cuando la renovación automática de certificados ha renovado correctamente un certificado.",
+            "acme-renewal-failure-notification-enabled": "Si está habilitado, se envía un correo electrónico de notificación al participante cuando la renovación automática de certificados no ha podido renovar un certificado.",
+            "auth-cert-registered-notification-enabled": "Si está habilitado, se envía un correo electrónico de notificación al participante cuando el certificado de autenticación ha sido registrado en la configuración global.",
+            "cert-auto-activation-notification-enabled": "Si está habilitado, se envía un correo electrónico de notificación al participante cuando la activación automática del certificado fue exitosa.",
+            "cert-auto-activation-failure-notification-enabled": "Si está habilitado, se envía un correo electrónico de notificación al participante cuando la activación automática del certificado ha fallado.",
             "mail-notification-locale": "Configuración regional para las notificaciones por correo, que determina el idioma de las notificaciones.",
             "acme-renewal-active": "Si está habilitado, el trabajo de renovación automática de certificados ACME se ejecutará periódicamente.",
             "acme-renewal-retry-delay": "Cantidad de segundos entre ejecuciones de renovación automática de certificados ACME cuando la última ejecución fue un error.",
@@ -1016,12 +1016,12 @@
             "acme-certificate-wait-interval": "Segundos entre intentos de consulta de emisión de certificados ACME.",
             "acme-certificate-account-key-pair-expiration": "Cantidad de días que es válido el certificado autofirmado de la cuenta del servidor ACME.",
             "acme-challenge-port-enabled": "Si está habilitado, la API escuchará en el puerto de desafío ACME (predeterminado 80) para las solicitudes de desafío ACME entrantes.",
-            "acme-challenge-port": "Número de puerto personalizado para los desafíos ACME. Cuando se establece, el puerto 80 del host del Servidor de Seguridad debe redirigir a este puerto, ya que los Servidores ACME siempre utilizan el puerto 80 para el desafío.",
+            "acme-challenge-port": "Número de puerto personalizado para los desafíos ACME. Cuando se establece, el puerto 80 del host del Connector debe redirigir a este puerto, ya que los Servidores ACME siempre utilizan el puerto 80 para el desafío.",
             "acme-key-length": "Longitud de clave RSA en bits utilizada para las solicitudes de certificados ACME.",
             "acme-challenge-path": "Ruta del sistema de archivos donde se sirven los tokens de desafío ACME HTTP-01.",
             "allow-csr-for-key-with-certificate": "Controla si se permite generar una nueva CSR para una clave que ya tiene un certificado existente.",
             "auth-cert-reg-signature-digest-algorithm-id": "Algoritmo de resumen de firma utilizado para generar la solicitud de registro de certificado de autenticación. Los valores posibles son - SHA-256, SHA-384, SHA-512.",
-            "proxy-server-url": "URL del proxy del Servidor de Seguridad utilizado por la API de administración. Si no se define: https://localhost:<puerto HTTPS del cliente>.",
+            "proxy-server-url": "URL del proxy del Connector utilizado por la API de administración. Si no se define: https://localhost:<client HTTPS port>.",
             "proxy-server-connect-timeout": "Milisegundos a esperar al establecer una conexión con el servidor proxy.",
             "proxy-server-socket-timeout": "Milisegundos a esperar datos del socket del servidor proxy (0 = sin tiempo de espera).",
             "proxy-server-enable-connection-reuse": "Cuando está habilitado, las conexiones HTTP al servidor proxy se reutilizan entre solicitudes.",
@@ -1031,19 +1031,19 @@
             "regular-api-whitelist": "Lista separada por comas de direcciones IP simples o rangos de direcciones en notación CIDR, que pueden llamar a los endpoints regulares mediante autenticación con clave de API.",
             "tls": {
               "certificate-provisioning": {
-                "issuance-role-name": "Nombre del rol PKI de Vault utilizado al aprovisionar el certificado TLS de la API de administración.",
+                "issuance-role-name": "Nombre del rol PKI del almacén de secretos utilizado al aprovisionar el certificado TLS de la API de administración.",
                 "common-name": "Nombre común establecido en el certificado TLS de la API de administración aprovisionado.",
                 "alt-names": "Nombres alternativos de sujeto DNS incluidos en el certificado TLS de la API de administración aprovisionado.",
                 "ip-subject-alt-names": "Nombres alternativos de sujeto IP incluidos en el certificado TLS de la API de administración aprovisionado.",
                 "ttl": "Tiempo de vida del certificado TLS de la API de administración aprovisionado (p. ej. 3650D).",
-                "secret-store-pki-path": "Ruta de montaje del motor de secretos PKI de Vault para el aprovisionamiento del certificado TLS de la API de administración."
+                "secret-store-pki-path": "Ruta de montaje del motor de secretos PKI del almacén de secretos para el aprovisionamiento del certificado TLS de la API de administración."
               }
             }
           },
           "proxy": {
             "admin-port": "Puerto en el que el proxy expone su interfaz de administración.",
-            "ssl-enabled": "Si es verdadero, se usa TLS para las conexiones entre los servidores de seguridad del cliente de servicio y del proveedor de servicio.",
-            "legacy-protocol-disabled": "Si es true, este servidor de seguridad rechaza las llamadas heredadas de X-Road 7: como proveedor de servicios, rechaza las solicitudes con control de acceso que no llevan un token de acuerdo válido. Como consumidor de servicios, también fallan las llamadas salientes de este servidor de seguridad que no se han negociado. El valor de la instancia publicado en la configuración global también puede activar el rechazo; esta configuración nunca lo desactiva.",
+            "ssl-enabled": "Si es verdadero, se usa TLS para las conexiones entre los Connectors del cliente de servicio y del proveedor de servicio.",
+            "legacy-protocol-disabled": "Si es true, este Connector rechaza las llamadas heredadas de X-Road 7: como proveedor de servicios, rechaza las solicitudes con control de acceso que no llevan un token de acuerdo válido. Como consumidor de servicios, también fallan las llamadas salientes de este Connector que no se han negociado. El valor del Dataspace publicado en la configuración global también puede activar el rechazo; esta configuración nunca lo desactiva.",
             "health-check-enabled": "Si se inicia el servicio de verificación de estado. El valor predeterminado es true en los despliegues en contenedores (Docker/Kubernetes/Sidecar) y false en las instalaciones nativas.",
             "health-check-port": "El puerto TCP donde el servicio de verificación de estado escucha solicitudes cuando health-check-enabled es true.",
             "health-check-interface": "La interfaz de red donde el servicio de verificación de estado escucha solicitudes. El valor predeterminado es todas las interfaces disponibles.",
@@ -1052,48 +1052,48 @@
             "verify-client-cert": "Cuando está habilitado, el proxy del servidor verifica el certificado TLS del proxy del cliente.",
             "log-client-cert": "Si se debe registrar la información del sujeto del certificado del cliente.",
             "enforce-client-is-cert-validity-period-check": "Si se debe rechazar una solicitud cuando el certificado del sistema de información del cliente ha expirado o aún no es válido.",
-            "server-port": "Puerto TCP de destino para las consultas salientes en el servidor de seguridad del cliente de servicio.",
-            "xroad-tls-ciphers": "Cifrados TLS (lista separada por comas en orden de preferencia) aceptados en las solicitudes entre servidores de seguridad y entre el daemon de monitoreo operacional y el cliente. (desde la versión 6.20)",
+            "server-port": "Puerto TCP de destino para las consultas salientes en el Connector del cliente de servicio.",
+            "xroad-tls-ciphers": "Cifrados TLS (lista separada por comas en orden de preferencia) aceptados en las solicitudes entre Connectors y entre el daemon de monitoreo operacional y el cliente. (desde la versión 6.20)",
             "batch-signing-enabled": "Cuando está habilitado, se firman múltiples mensajes en una sola operación por lotes.",
-            "strict-identifier-checks": "Configura la validación de entrada de identificadores (código de miembro, código de subsistema, etc). Valores: true - los identificadores deben coincidir con el patrón ^[a-zA-Z0-9'()+,-.=?]* y los valores no coincidentes se rechazan. false - los identificadores se validan contra el patrón, los valores no coincidentes no se rechazan, pero se registra una advertencia.",
+            "strict-identifier-checks": "Configura la validación de entrada de identificadores (código del participante, código de subsistema, etc). Valores: true - los identificadores deben coincidir con el patrón ^[a-zA-Z0-9'()+,-.=?]* y los valores no coincidentes se rechazan. false - los identificadores se validan contra el patrón, los valores no coincidentes no se rechazan, pero se registra una advertencia.",
             "client-proxy": {
-              "connector-host": "Dirección IP en la que el servidor de seguridad del cliente de servicio escucha conexiones de las aplicaciones cliente. El valor 0.0.0.0 permite escuchar en todas las interfaces IPv4. El valor 127.0.0.1 permite escuchar solo en localhost. ¡Atención! Cambiar este valor podría hacer que su Servidor de Seguridad sea accesible externamente y, por lo tanto, primero se deben implementar reglas de cortafuegos para limitar el acceso a los hosts de confianza.",
-              "client-http-port": "Puerto TCP en el que el servidor de seguridad del cliente de servicio escucha solicitudes HTTP de las aplicaciones cliente.",
-              "client-https-port": "Puerto TCP en el que el servidor de seguridad del cliente de servicio escucha solicitudes HTTPS de las aplicaciones cliente.",
-              "jetty-configuration-file": "Nombre de archivo absoluto del archivo de configuración de Jetty para el servidor de seguridad del cliente de servicio. Para más información sobre la configuración del servidor Jetty, consulte https://www.eclipse.org/jetty/documentation/jetty-9/index.html.",
-              "client-connector-initial-idle-time": "El tiempo de inactividad inicial (en milisegundos) que se permite que las conexiones del cliente estén inactivas antes de que el servidor de seguridad comience a cerrarlas. Un valor de 0 significa que se permite un tiempo de inactividad infinito.",
-              "client-connector-max-idle-time": "Tiempo máximo (en milisegundos) que una solicitud en procesamiento puede permanecer inactiva antes de que el servidor de seguridad la haga fallar; cada lectura o escritura reinicia este tiempo. El límite solo se comprueba cuando vence client-connector-initial-idle-time, por lo que se redondea hacia arriba a un múltiplo de ese valor y no tiene efecto si ese valor es 0. Un valor de 0 significa que no hay límite, pero una lectura o escritura detenida sigue fallando después de client-connector-initial-idle-time.",
+              "connector-host": "Dirección IP en la que el Connector del cliente de servicio escucha conexiones de las aplicaciones cliente. El valor 0.0.0.0 permite escuchar en todas las interfaces IPv4. El valor 127.0.0.1 permite escuchar solo en localhost. ¡Atención! Cambiar este valor podría hacer que su Connector sea accesible externamente y, por lo tanto, primero se deben implementar reglas de cortafuegos para limitar el acceso a los hosts de confianza.",
+              "client-http-port": "Puerto TCP en el que el Connector del cliente de servicio escucha solicitudes HTTP de las aplicaciones cliente.",
+              "client-https-port": "Puerto TCP en el que el Connector del cliente de servicio escucha solicitudes HTTPS de las aplicaciones cliente.",
+              "jetty-configuration-file": "Nombre de archivo absoluto del archivo de configuración de Jetty para el Connector del cliente de servicio. Para más información sobre la configuración del servidor Jetty, consulte https://www.eclipse.org/jetty/documentation/jetty-9/index.html.",
+              "client-connector-initial-idle-time": "El tiempo de inactividad inicial (en milisegundos) que se permite que las conexiones del cliente estén inactivas antes de que el Connector comience a cerrarlas. Un valor de 0 significa que se permite un tiempo de inactividad infinito.",
+              "client-connector-max-idle-time": "Tiempo máximo (en milisegundos) que una solicitud en procesamiento puede permanecer inactiva antes de que el Connector la haga fallar; cada lectura o escritura reinicia este tiempo. El límite solo se comprueba cuando vence client-connector-initial-idle-time, por lo que se redondea hacia arriba a un múltiplo de ese valor y no tiene efecto si ese valor es 0. Un valor de 0 significa que no hay límite, pero una lectura o escritura detenida sigue fallando después de client-connector-initial-idle-time.",
               "client-timeout": "Tiempo de espera de firma en milisegundos.",
-              "client-httpclient-so-linger": "El tiempo SO_LINGER (en segundos) en el extremo del servidor de seguridad consumidor de servicios para las conexiones entre servidores de seguridad. Un valor mayor que 0 significa que al cerrar una conexión, el sistema permitirá SO_LINGER segundos para la transmisión y el reconocimiento de todos los datos escritos al par, tras lo cual el socket se cierra correctamente. Al alcanzar el tiempo de espera de linger, el socket se cierra forzosamente con un TCP RST. Habilitar la opción con un tiempo de espera de cero realiza un cierre forzoso inmediatamente. Un valor de -1 deshabilita el cierre forzoso.",
-              "client-httpclient-timeout": "El tiempo máximo (SO_TIMEOUT, en milisegundos) que las conexiones de un servidor de seguridad consumidor de servicios a un servidor de seguridad proveedor de servicios pueden esperar una respuesta antes de que el cliente HTTP del extremo consumidor se rinda. Un valor de 0 significa que se permite un tiempo de espera infinito. Esto no afecta a las conexiones inactivas.",
+              "client-httpclient-so-linger": "El tiempo SO_LINGER (en segundos) en el extremo del Connector consumidor de servicios para las conexiones entre Connectors. Un valor mayor que 0 significa que al cerrar una conexión, el sistema permitirá SO_LINGER segundos para la transmisión y el reconocimiento de todos los datos escritos al par, tras lo cual el socket se cierra correctamente. Al alcanzar el tiempo de espera de linger, el socket se cierra forzosamente con un TCP RST. Habilitar la opción con un tiempo de espera de cero realiza un cierre forzoso inmediatamente. Un valor de -1 deshabilita el cierre forzoso.",
+              "client-httpclient-timeout": "El tiempo máximo (SO_TIMEOUT, en milisegundos) que las conexiones de un Connector consumidor de servicios a un Connector proveedor de servicios pueden esperar una respuesta antes de que el cliente HTTP del extremo consumidor se rinda. Un valor de 0 significa que se permite un tiempo de espera infinito. Esto no afecta a las conexiones inactivas.",
               "pool-total-max-connections": "El número máximo total de conexiones permitidas en el pool.",
               "pool-total-default-max-connections-per-route": "El máximo de conexiones predeterminado específico de ruta que se establece a menos que se configure un límite de conexiones específico de ruta. Debido a la implementación actual, este es en realidad el límite máximo total de conexiones, independientemente de cuál sea la configuración anterior.",
-              "pool-validate-connections-after-inactivity-of-millis": "Al reutilizar una conexión del pool a un servidor de seguridad proveedor de servicios, verificar que la conexión (el socket) no esté semiabierta si ha estado inactiva durante al menos este número de milisegundos. Este método no puede detectar conexiones semiabiertas. Un valor de -1 deshabilita la verificación.",
+              "pool-validate-connections-after-inactivity-of-millis": "Al reutilizar una conexión del pool a un Connector proveedor de servicios, verificar que la conexión (el socket) no esté semiabierta si ha estado inactiva durante al menos este número de milisegundos. Este método no puede detectar conexiones semiabiertas. Un valor de -1 deshabilita la verificación.",
               "client-idle-connection-monitor-interval": "Con qué frecuencia (en milisegundos) el monitor de conexiones debe revisar las conexiones del pool para ver si puede limpiar conexiones inactivas o expiradas. Esta opción requiere que el monitor de conexiones esté habilitado para tener algún efecto.",
               "client-idle-connection-monitor-timeout": "El tiempo mínimo (en milisegundos) que una conexión del pool debe estar sin uso (inactiva) antes de poder ser eliminada del pool. Tenga en cuenta que la eliminación del pool también depende de la frecuencia con que se ejecuta el monitor de conexiones. Esta opción requiere que el monitor de conexiones esté habilitado para tener algún efecto.",
               "client-use-idle-connection-monitor": "Si se debe usar el monitor de conexiones inactivas para limpiar conexiones inactivas y expiradas del pool de conexiones.",
-              "fastest-connecting-ssl-uri-cache-period": "Cuando el servidor de seguridad de un consumidor de servicios encuentra el servidor de seguridad proveedor de servicios que responde más rápido, ¿cuánto tiempo se debe mantener el resultado en la caché de sesiones TLS? 0 para deshabilitar.",
+              "fastest-connecting-ssl-uri-cache-period": "Cuando el Connector de un consumidor de servicios encuentra el Connector proveedor de servicios que responde más rápido, ¿cuánto tiempo se debe mantener el resultado en la caché de sesiones TLS? 0 para deshabilitar.",
               "fastest-connecting-ssl-uri-unusable-period": "Durante cuánto tiempo queda excluida de la selección de direcciones una dirección del proxy del servidor cuyo TLS handshake falló. Duración, por ejemplo 180s; un número sin unidad se interpreta como segundos. Un valor inferior a 1 segundo deshabilita la exclusión.",
-              "use-fastest-connecting-ssl-socket-autoclose": "En las conexiones TLS entre servidores de seguridad, si la conexión de la capa TCP subyacente (socket) debe cerrarse en el extremo del consumidor de servicios cuando se termina la conexión de la capa TLS.",
+              "use-fastest-connecting-ssl-socket-autoclose": "En las conexiones TLS entre Connectors, si la conexión de la capa TCP subyacente (socket) debe cerrarse en el extremo del consumidor de servicios cuando se termina la conexión de la capa TLS.",
               "client-tls-protocols": "Protocolos TLS (lista separada por comas) habilitados en las interfaces del lado del cliente (tanto para solicitudes entrantes como salientes). Por compatibilidad con versiones anteriores, TLSv1.1 aún es compatible en las interfaces del lado del cliente para solicitudes salientes. (desde la versión 6.7)",
               "client-tls-ciphers": "Cifrados TLS (lista separada por comas) habilitados en las interfaces del lado del cliente (tanto para solicitudes entrantes como salientes). (desde la versión 6.7)",
-              "pool-enable-connection-reuse": "Permitir que las conexiones del pool entre servidores de seguridad se usen más de una vez en el lado del cliente. El extremo proveedor de servicios de las conexiones debe tener la configuración server-support-clients-pooled-connections=true para que el pool funcione entre servidores de seguridad proveedor y consumidor.",
-              "enable-request-retry": "Si es true, el proxy del cliente reintenta una solicitud fallida: tras un fallo del TLS handshake prueba otra dirección del proxy del servidor y, en las solicitudes del espacio de datos, otro servidor de seguridad si todavía no se ha enviado nada. Si es false, la solicitud falla con el primer error."
+              "pool-enable-connection-reuse": "Permitir que las conexiones del pool entre Connectors se usen más de una vez en el lado del cliente. El extremo proveedor de servicios de las conexiones debe tener la configuración server-support-clients-pooled-connections=true para que el pool funcione entre Connectors proveedor y consumidor.",
+              "enable-request-retry": "Si es true, el proxy del cliente reintenta una solicitud fallida: tras un fallo del TLS handshake prueba otra dirección del proxy del servidor y, en las solicitudes del Dataspace, otro Connector si todavía no se ha enviado nada. Si es false, la solicitud falla con el primer error."
             },
             "server": {
-              "listen-address": "Dirección IP en la que el servidor de seguridad del proveedor de servicios escucha conexiones de los servidores de seguridad del cliente de servicio. El valor 0.0.0.0 permite escuchar en todas las interfaces IPv4.",
-              "listen-port": "Puerto TCP en el que el servidor de seguridad del proveedor de servicios escucha conexiones del servidor de seguridad del cliente de servicio.",
-              "connector-initial-idle-time": "El tiempo de inactividad inicial (en milisegundos) que se permite que las conexiones no autenticadas estén inactivas antes de que el servidor de seguridad proveedor comience a cerrarlas. Un valor de 0 significa que se permite un tiempo de inactividad infinito.",
-              "jetty-configuration-file": "Nombre de archivo absoluto del archivo de configuración de Jetty para el servidor de seguridad del proveedor de servicios. Para más información sobre la configuración del servidor Jetty, consulte https://www.eclipse.org/jetty/documentation/jetty-9/index.html.",
-              "support-clients-pooled-connections": "Si este servidor de seguridad proveedor de servicios admite conexiones en pool desde el lado del consumidor de servicios. Si se establece en false, las conexiones deben cerrarse inmediatamente después de cada mensaje. Este puede ser un enfoque deseado para servidores de seguridad detrás de balanceadores de carga.",
-              "min-supported-client-version": "Versión mínima del servidor de seguridad cliente autorizada para llamar a servicios en este proveedor. Las solicitudes de versiones anteriores son rechazadas. Dejar vacío para permitir todas las versiones."
+              "listen-address": "Dirección IP en la que el Connector del proveedor de servicios escucha conexiones de los Connectors del cliente de servicio. El valor 0.0.0.0 permite escuchar en todas las interfaces IPv4.",
+              "listen-port": "Puerto TCP en el que el Connector del proveedor de servicios escucha conexiones del Connector del cliente de servicio.",
+              "connector-initial-idle-time": "El tiempo de inactividad inicial (en milisegundos) que se permite que las conexiones no autenticadas estén inactivas antes de que el Connector proveedor comience a cerrarlas. Un valor de 0 significa que se permite un tiempo de inactividad infinito.",
+              "jetty-configuration-file": "Nombre de archivo absoluto del archivo de configuración de Jetty para el Connector del proveedor de servicios. Para más información sobre la configuración del servidor Jetty, consulte https://www.eclipse.org/jetty/documentation/jetty-9/index.html.",
+              "support-clients-pooled-connections": "Si este Connector proveedor de servicios admite conexiones en pool desde el lado del consumidor de servicios. Si se establece en false, las conexiones deben cerrarse inmediatamente después de cada mensaje. Este puede ser un enfoque deseado para Connectors detrás de balanceadores de carga.",
+              "min-supported-client-version": "Versión mínima del Connector cliente autorizada para llamar a servicios en este proveedor. Las solicitudes de versiones anteriores son rechazadas. Dejar vacío para permitir todas las versiones."
             },
             "ocsp-responder": {
-              "listen-address": "Dirección IP en la que el servidor de seguridad del proveedor de servicios escucha solicitudes de respuestas OCSP del servidor de seguridad del cliente de servicio. El servidor de seguridad del cliente descarga respuestas OCSP del servidor de seguridad del proveedor mientras establece una conexión segura entre los servidores de seguridad. El valor 0.0.0.0 permite escuchar en todas las interfaces IPv4. Debe coincidir con el valor de proxy.server-listen-address.",
-              "port": "Puerto TCP en el que el servidor de seguridad del proveedor de servicios escucha solicitudes de respuestas OCSP del servidor de seguridad del cliente de servicio. El servidor de seguridad del cliente descarga respuestas OCSP del servidor de seguridad del proveedor mientras establece una conexión segura entre los servidores de seguridad.",
-              "client-connect-timeout": "Tiempo de espera de conexión (en milisegundos) del cliente del respondedor OCSP. El servidor de seguridad del cliente descarga respuestas OCSP del servidor de seguridad del proveedor mientras establece una conexión segura entre los servidores de seguridad.",
-              "client-read-timeout": "Tiempo de espera de lectura (en milisegundos) del cliente del respondedor OCSP. El servidor de seguridad del cliente descarga respuestas OCSP del servidor de seguridad del proveedor mientras establece una conexión segura entre los servidores de seguridad.",
-              "jetty-configuration-file": "Nombre de archivo absoluto del archivo de configuración de Jetty para el respondedor OCSP del servidor de seguridad del proveedor de servicios. Para más información sobre la configuración del servidor Jetty, consulte https://www.eclipse.org/jetty/documentation/jetty-9/index.html."
+              "listen-address": "Dirección IP en la que el Connector del proveedor de servicios escucha solicitudes de respuestas OCSP del Connector del cliente de servicio. El Connector del cliente descarga respuestas OCSP del Connector del proveedor mientras establece una conexión segura entre los Connectors. El valor 0.0.0.0 permite escuchar en todas las interfaces IPv4. Debe coincidir con el valor de proxy.server-listen-address.",
+              "port": "Puerto TCP en el que el Connector del proveedor de servicios escucha solicitudes de respuestas OCSP del Connector del cliente de servicio. El Connector del cliente descarga respuestas OCSP del Connector del proveedor mientras establece una conexión segura entre los Connectors.",
+              "client-connect-timeout": "Tiempo de espera de conexión (en milisegundos) del cliente del respondedor OCSP. El Connector del cliente descarga respuestas OCSP del Connector del proveedor mientras establece una conexión segura entre los Connectors.",
+              "client-read-timeout": "Tiempo de espera de lectura (en milisegundos) del cliente del respondedor OCSP. El Connector del cliente descarga respuestas OCSP del Connector del proveedor mientras establece una conexión segura entre los Connectors.",
+              "jetty-configuration-file": "Nombre de archivo absoluto del archivo de configuración de Jetty para el respondedor OCSP del Connector del proveedor de servicios. Para más información sobre la configuración del servidor Jetty, consulte https://www.eclipse.org/jetty/documentation/jetty-9/index.html."
             },
             "addon": {
               "proxy-monitor": {
@@ -1119,7 +1119,7 @@
               "truncated-body-allowed": "Si el cuerpo del mensaje REST supera el tamaño máximo registrable, truncar el cuerpo en el registro (true) o rechazar el mensaje (false).",
               "hash-algo-id": "El identificador de algoritmo utilizado para el hash en el registro de mensajes. Los valores posibles son - SHA-224, SHA-256, SHA-384, SHA-512.",
               "timestamping-prioritization-strategy": "Estrategia de priorización del sellado de tiempo, que determina qué servicios de sellado de tiempo se utilizan y en qué orden. Los valores posibles son: ONLY_FREE - Solo se usan servicios de sellado de tiempo gratuitos. ONLY_PAID - Solo se usan servicios de sellado de tiempo de pago. FREE_FIRST - Se usan primero los servicios gratuitos; si no hay respuestas exitosas, se usan los de pago, y finalmente los servicios cuyo tipo de costo no está definido. PAID_FIRST - Se usan primero los servicios de pago; si no hay respuestas exitosas, se usan los gratuitos, y finalmente los servicios cuyo tipo de costo no está definido. NONE - No se agrega ningún orden ni filtro nuevo (igual que antes de agregar el tipo de costo a los servicios de sellado de tiempo.)",
-              "enabled-body-logging-local-producer-subsystems": "Anulaciones específicas de subsistema para el registro del cuerpo del mensaje cuando message-body-logging = false. Este parámetro define el registro para los subsistemas productores locales, es decir, nuestros subsistemas que producen algún servicio que usan clientes externos. Lista separada por comas de identificadores de clientes para los que el registro del cuerpo del mensaje está habilitado. Por ejemplo FI/ORG/1710128-9/SUBSYSTEM_A1, FI/ORG/1710128-9/SUBSYSTEM_A2, donde - FI = instancia x-road, ORG = clase de miembro, 1710128-9 = código de miembro, SUBSYSTEM_A1 = código de subsistema. Este parámetro solo se puede usar a nivel de subsistema, no es posible configurar el registro del cuerpo del mensaje por miembro. Si un subsistema tiene barras diagonales \"/\" en, por ejemplo, el código del subsistema, esos subsistemas no se pueden configurar con este parámetro.",
+              "enabled-body-logging-local-producer-subsystems": "Anulaciones específicas de subsistema para el registro del cuerpo del mensaje cuando message-body-logging = false. Este parámetro define el registro para los subsistemas productores locales, es decir, nuestros subsistemas que producen algún servicio que usan clientes externos. Lista separada por comas de identificadores de clientes para los que el registro del cuerpo del mensaje está habilitado. Por ejemplo FI/ORG/1710128-9/SUBSYSTEM_A1, FI/ORG/1710128-9/SUBSYSTEM_A2, donde - FI = Dataspace, ORG = clase del participante, 1710128-9 = código del participante, SUBSYSTEM_A1 = código de subsistema. Este parámetro solo se puede usar a nivel de subsistema, no es posible configurar el registro del cuerpo del mensaje por participante. Si un subsistema tiene barras diagonales \"/\" en, por ejemplo, el código del subsistema, esos subsistemas no se pueden configurar con este parámetro.",
               "enabled-body-logging-remote-producer-subsystems": "Anulaciones específicas de subsistema para los subsistemas productores remotos, es decir, subsistemas remotos que producen servicios que nosotros usamos. El parámetro se usa cuando message-body-logging = false.",
               "disabled-body-logging-local-producer-subsystems": "Igual que enabled-body-logging-local-producer-subsystems, pero este parámetro se usa cuando message-body-logging = true.",
               "disabled-body-logging-remote-producer-subsystems": "Igual que enabled-body-logging-remote-producer-subsystems, pero este parámetro se usa cuando message-body-logging = true.",
@@ -1128,18 +1128,18 @@
                 "client-read-timeout": "El tiempo de espera de lectura del cliente timestamper en milisegundos. Un tiempo de espera de cero se interpreta como tiempo de espera infinito.",
                 "timestamp-immediately": "Si es true, el sello de tiempo se crea de forma síncrona para cada mensaje de solicitud. Este es un requisito de política de seguridad para garantizar el sello de tiempo en el momento del registro del mensaje.",
                 "records-limit": "Número máximo de registros de mensajes para sellar el tiempo en un lote. Si el número de registros de mensajes en un solo lote supera el 70% del valor de timestamp-records-limit, se registra una advertencia en proxy.log.",
-                "retry-delay": "Retardo de reintento del sello de tiempo en segundos cuando falla el sellado de tiempo por lotes. Después de fallar en el sellado de tiempo por lotes, el timestamper espera el período de tiempo definido por \"timestamp-retry-delay\" antes de volver a intentarlo. Esto se repite hasta que el sellado de tiempo tiene éxito. Después de obtener exitosamente un sello de tiempo, el timestamper vuelve al programa normal de sellado de tiempo. Si el valor de \"timestamp-retry-delay\" es mayor que el valor del parámetro del sistema del servidor central \"timeStampingIntervalSeconds\", se usa el valor de \"timeStampingIntervalSeconds\". Si el valor de \"timestamp-retry-delay\" es cero, se usa el valor de \"timeStampingIntervalSeconds\".",
-                "acceptable-timestamp-failure-period": "Define el período de tiempo (en segundos) durante el cual se permite que el sellado de tiempo falle (por cualquier razón) antes de que el registro de mensajes deje de aceptar más mensajes (y consecuentemente el servidor de seguridad deje de aceptar solicitudes). Establecer en 0 para deshabilitar esta verificación. El valor de este parámetro no debe ser inferior al valor del parámetro del sistema del servidor central timeStampingIntervalSeconds."
+                "retry-delay": "Retardo de reintento del sello de tiempo en segundos cuando falla el sellado de tiempo por lotes. Después de fallar en el sellado de tiempo por lotes, el timestamper espera el período de tiempo definido por \"timestamp-retry-delay\" antes de volver a intentarlo. Esto se repite hasta que el sellado de tiempo tiene éxito. Después de obtener exitosamente un sello de tiempo, el timestamper vuelve al programa normal de sellado de tiempo. Si el valor de \"timestamp-retry-delay\" es mayor que el valor del parámetro del sistema del Registry \"timeStampingIntervalSeconds\", se usa el valor de \"timeStampingIntervalSeconds\". Si el valor de \"timestamp-retry-delay\" es cero, se usa el valor de \"timeStampingIntervalSeconds\".",
+                "acceptable-timestamp-failure-period": "Define el período de tiempo (en segundos) durante el cual se permite que el sellado de tiempo falle (por cualquier razón) antes de que el registro de mensajes deje de aceptar más mensajes (y consecuentemente el Connector deje de aceptar solicitudes). Establecer en 0 para deshabilitar esta verificación. El valor de este parámetro no debe ser inferior al valor del parámetro del sistema del Registry timeStampingIntervalSeconds."
               }
             },
             "tls": {
               "certificate-provisioning": {
-                "issuance-role-name": "Nombre del rol PKI de Vault utilizado al aprovisionar el certificado TLS del proxy.",
+                "issuance-role-name": "Nombre del rol PKI del almacén de secretos utilizado al aprovisionar el certificado TLS del proxy.",
                 "common-name": "Nombre común establecido en el certificado TLS del proxy aprovisionado.",
                 "alt-names": "Nombres alternativos de sujeto DNS incluidos en el certificado TLS del proxy aprovisionado.",
                 "ip-subject-alt-names": "Nombres alternativos de sujeto IP incluidos en el certificado TLS del proxy aprovisionado.",
                 "ttl": "Tiempo de vida del certificado TLS del proxy aprovisionado (p. ej. 3650D).",
-                "secret-store-pki-path": "Ruta de montaje del motor de secretos PKI de Vault para el aprovisionamiento del certificado TLS del proxy."
+                "secret-store-pki-path": "Ruta de montaje del motor de secretos PKI del almacén de secretos para el aprovisionamiento del certificado TLS del proxy."
               }
             },
             "rpc": {
@@ -1153,8 +1153,8 @@
               }
             },
             "agreement-token": {
-              "issuer": "Valor de la notificación iss que el servidor de seguridad incluye en los tokens de acuerdo que emite. El proxy del servidor que verifica el token exige el mismo valor.",
-              "audience": "Valor de la notificación aud que el servidor de seguridad incluye en los tokens de acuerdo que emite. El proxy del servidor que verifica el token exige el mismo valor.",
+              "issuer": "Valor de la notificación iss que el Connector incluye en los tokens de acuerdo que emite. El proxy del servidor que verifica el token exige el mismo valor.",
+              "audience": "Valor de la notificación aud que el Connector incluye en los tokens de acuerdo que emite. El proxy del servidor que verifica el token exige el mismo valor.",
               "token-ttl": "Durante cuánto tiempo es válido un token de acuerdo después de emitirse. Duración, por ejemplo 60s. El valor debe ser mayor que 0.",
               "key-refresh-interval": "Con qué frecuencia el proxy vuelve a cargar las claves de firma de los tokens de acuerdo desde el almacén de secretos. Una nueva clave de firma empieza a firmar en un plazo de dos intervalos de actualización. Duración, por ejemplo 30s. El valor debe ser mayor que 0.",
               "max-key-age": "Qué antigüedad puede alcanzar la clave de firma más reciente de los tokens de acuerdo antes de que el proxy la rote automáticamente. Duración, por ejemplo P30D. El valor 0 deshabilita la rotación automática. Un valor distinto de cero debe ser mayor que key-refresh-interval; de lo contrario, el proxy no se inicia.",
@@ -1210,8 +1210,8 @@
             }
           },
           "configuration-client": {
-            "allowed-federations": "Una lista separada por comas de instancias X-Road sin distinción entre mayúsculas y minúsculas para las que se permite la obtención de anclajes de configuración. Esto habilita la federación con las instancias listadas si la instancia X-Road ya está federada en el nivel del servidor central. El valor especial none, si está presente, deshabilita toda la federación (el valor predeterminado), mientras que all permite todas las federaciones si none no está presente. Ejemplo: allowed-federations=ee,sv permite la federación con las instancias de ejemplo EE y Sv, mientras que allowed-federations=all,none deshabilita la federación. Los servicios X-Road xroad-confclient y xroad-proxy deben reiniciarse (en ese orden) para que el cambio de configuración tenga efecto.",
-            "global-conf-hostname-verification": "Es posible deshabilitar la verificación del nombre de host. Determina si el nombre de host especificado en la URL coincide con el nombre de host especificado en el Nombre Común (CN) del certificado TLS del Servidor Central. Debe ser true en el entorno de producción.",
+            "allowed-federations": "Una lista separada por comas de identificadores de Dataspace sin distinción entre mayúsculas y minúsculas para los que se permite la obtención de anclajes de configuración. Esto habilita la federación con los Dataspaces listados si el Dataspace ya está federado en el nivel de Registry. El valor especial none, si está presente, deshabilita toda la federación (el valor predeterminado), mientras que all permite todas las federaciones si none no está presente. Ejemplo: allowed-federations=ee,sv permite la federación con los Dataspaces de ejemplo EE y Sv, mientras que allowed-federations=all,none deshabilita la federación. Los servicios X-Road xroad-confclient y xroad-proxy deben reiniciarse (en ese orden) para que el cambio de configuración tenga efecto.",
+            "global-conf-hostname-verification": "Es posible deshabilitar la verificación del nombre de host. Determina si el nombre de host especificado en la URL coincide con el nombre de host especificado en el Nombre Común (CN) del certificado TLS del Registry. Debe ser true en el entorno de producción.",
             "global-conf-tls-cert-verification": "Es posible deshabilitar la verificación del certificado TLS de descarga de configuración global. Debe ser true en el entorno de producción.",
             "downloader-connect-timeout": "Tiempo máximo en milisegundos que el descargador de configuración global espera para conectarse al servidor remoto.",
             "downloader-read-timeout": "Tiempo máximo en milisegundos que el descargador de configuración global espera para leer datos del servidor remoto después de establecer la conexión.",
@@ -1230,7 +1230,7 @@
             "disk-space-sensor-interval": "Intervalo del sensor de espacio en disco en segundos. Con qué frecuencia se recopilan los datos de espacio en disco.",
             "exec-listing-sensor-interval": "Intervalo del sensor de listado de ejecución en segundos. Con qué frecuencia se recopilan los datos del sensor mediante comandos externos.",
             "system-metrics-sensor-interval": "Intervalo del sensor de métricas del sistema en segundos. Con qué frecuencia se recopilan los datos de métricas del sistema.",
-            "limit-remote-data-set": "Interruptor de activación/desactivación para filtrar los datos de monitoreo opcionales. Con el indicador establecido en true, solo el propietario del servidor de seguridad puede solicitar y obtener el conjunto de datos completo.",
+            "limit-remote-data-set": "Interruptor de activación/desactivación para filtrar los datos de monitoreo opcionales. Con el indicador establecido en true, solo el propietario del Connector puede solicitar y obtener el conjunto de datos completo.",
             "rpc": {
               "enabled": "Habilitar el servidor gRPC de env-monitor.",
               "listen-address": "Dirección IP en la que escucha el servidor gRPC de env-monitor.",
@@ -1245,7 +1245,7 @@
             "enabled": "Indicador para habilitar o deshabilitar el sistema AntiDOS."
           },
           "common-rpc": {
-            "use-tls": "Solo para pruebas; nunca lo desactive en producción. Cuando está habilitado, se utiliza TLS mutuo para toda la comunicación gRPC entre los servicios internos del servidor de seguridad. Cuando está deshabilitado, toda la comunicación gRPC interna va en texto plano, incluida la conexión con el daemon de monitoreo operacional, y no se aplican la CA de monitoreo operacional importada ni los nombres de cliente permitidos.",
+            "use-tls": "Solo para pruebas; nunca lo desactive en producción. Cuando está habilitado, se utiliza TLS mutuo para toda la comunicación gRPC entre los servicios internos del Connector. Cuando está deshabilitado, toda la comunicación gRPC interna va en texto plano, incluida la conexión con el daemon de monitoreo operacional, y no se aplican la CA de monitoreo operacional importada ni los nombres de cliente permitidos.",
             "certificate-provisioning": {
               "refresh-interval": "Con qué frecuencia los servicios verifican si su certificado TLS de gRPC necesita renovarse (p. ej. 5H).",
               "wait-duration": "Retraso antes del primer reintento tras una carga fallida del certificado TLS de gRPC desde el almacén de secretos (p. ej. 5S).",
@@ -1344,7 +1344,7 @@
               "listen-address": "Dirección IP en la que escucha el servidor gRPC del daemon de monitoreo operacional.",
               "port": "Puerto en el que escucha el servidor gRPC del daemon de monitoreo operacional.",
               "max-inbound-message-size": "Tamaño máximo en bytes de una solicitud que acepta el servidor gRPC del daemon de monitoreo operacional, por ejemplo un lote de registros de datos operacionales almacenados. El mínimo es 65536. Si no se establece, se aplica el valor predeterminado de gRPC de 4 MiB. Manténgalo por encima de xroad.proxy.addon.op-monitor.buffer.max-message-size.",
-              "allowed-client-names": "Nombres de cliente separados por comas que acepta el servidor gRPC del daemon de monitoreo operacional cuando RPC TLS está activado. Se acepta un cliente si el CN o un SAN DNS de su certificado coincide con una entrada (sin distinguir mayúsculas, sin SAN IP, sin comodines). Vacío (predeterminado) acepta cualquier cliente con un certificado de la CA del servidor de seguridad. Un comodín o una entrada vacía detiene el daemon al iniciar. Reinicie el daemon tras un cambio."
+              "allowed-client-names": "Nombres de cliente separados por comas que acepta el servidor gRPC del daemon de monitoreo operacional cuando RPC TLS está activado. Se acepta un cliente si el CN o un SAN DNS de su certificado coincide con una entrada (sin distinguir mayúsculas, sin SAN IP, sin comodines). Vacío (predeterminado) acepta cualquier cliente con un certificado de la CA del Connector. Un comodín o una entrada vacía detiene el daemon al iniciar. Reinicie el daemon tras un cambio."
             }
           },
           "message-log-archiver": {
@@ -1359,8 +1359,8 @@
           "message-log-encryption": {
             "archive": {
               "encryption-enabled": "Cuando está habilitado, los archivos de archivo del registro de mensajes se cifran con OpenPGP (GnuPG).",
-              "default-key-id": "ID de clave OpenPGP predeterminado utilizado para cifrar los archivos de archivo del registro de mensajes cuando no hay una clave específica de miembro configurada.",
-              "grouping-strategy": "Estrategia para agrupar registros en archivos de archivo. Valores posibles: NONE (sin agrupación), MEMBER (agrupar por miembro), SUBSYSTEM (agrupar por subsistema)."
+              "default-key-id": "ID de clave OpenPGP predeterminado utilizado para cifrar los archivos de archivo del registro de mensajes cuando no hay una clave específica de participante configurada.",
+              "grouping-strategy": "Estrategia para agrupar registros en archivos de archivo. Valores posibles: NONE (sin agrupación), MEMBER (agrupar por participante), SUBSYSTEM (agrupar por subsistema)."
             },
             "db": {
               "encryption-enabled": "Cuando está habilitado, los cuerpos de los mensajes se almacenan en la base de datos en forma cifrada.",
@@ -1419,7 +1419,7 @@
       "apiKey": "Clave de API",
       "opMonitorTrust": "Confianza del monitoreo operacional",
       "signAndAuthKeys": "Clave de firma y autenticación",
-      "ssTlsCertificate": "Clave TLS del servidor de seguridad",
+      "ssTlsCertificate": "Clave TLS interna",
       "agreementTokenKey": "Clave de tokens de acuerdo"
     },
     "main": {
@@ -1442,13 +1442,13 @@
       "example": "CN = miservidorseguridad.ejemplo.com, O = Mi organización, C = ee"
     },
     "generateKey": {
-      "confirmation": "¿Generar una nueva clave y certificado TLS para el servidor de seguridad?",
-      "explanation": "El sistema generará una nueva clave TLS para el servidor de seguridad y un certificado autofirmado, reemplazando la clave y el certificado existentes.",
-      "success": "Nueva clave y certificado TLS generados correctamente",
-      "title": "Clave TLS del servidor de seguridad"
+      "confirmation": "¿Generar una nueva clave y certificado TLS internos?",
+      "explanation": "El sistema generará una nueva clave TLS interna y un certificado autofirmado, reemplazando la clave y el certificado existentes.",
+      "success": "Nueva clave y certificado TLS internos generados correctamente",
+      "title": "Clave TLS interna"
     },
     "key": "Clave y certificado TLS",
-    "title": "Clave TLS del servidor de seguridad",
+    "title": "Clave TLS interna",
     "uploadCertificate": {
       "success": "Certificado importado"
     }
@@ -1471,17 +1471,17 @@
   },
   "wizard": {
     "addClientTitle": "Agregar cliente",
-    "addMemberTitle": "Agregar miembro",
+    "addMemberTitle": "Agregar participante",
     "addSubsystemTitle": "Agregar subsistema",
     "client": {
       "addClient": "Agregar cliente",
       "clientExists": "El cliente ya existe",
-      "memberClassTooltip": "Código que identifica la clase de miembro (por ejemplo, agencia gubernamental, empresa privada, etc.).",
-      "memberCodeTooltip": "Código de miembro que identifica de forma única a este miembro de X-Road dentro de su clase de miembro (por ejemplo, ID de negocio).",
-      "memberNameTooltip": "Nombre de la organización miembro.",
+      "memberClassTooltip": "Código que identifica la clase del participante (por ejemplo, agencia gubernamental, empresa privada, etc.).",
+      "memberCodeTooltip": "Código del participante que identifica de forma única a este participante dentro de su clase del participante (por ejemplo, ID de negocio).",
+      "memberNameTooltip": "Nombre de la organización participante.",
       "register": "Registre al cliente",
       "searchLabel": "Cliente",
-      "subsystemCodeTooltip": "Código del subsistema que identifica un sistema de información propiedad del miembro."
+      "subsystemCodeTooltip": "Código del subsistema que identifica un sistema de información propiedad del participante."
     },
     "clientDetails": "Detalles del cliente",
     "clientInfo1": "Especifique los detalles del cliente que desea agregar.",
@@ -1499,19 +1499,19 @@
       "todo3": "3) En este punto puedes registrar al nuevo cliente"
     },
     "member": {
-      "info1": "Especifica los detalles del miembro que deseas agregar.",
-      "info2": "Si el miembro ya existe, puedes seleccionarlo de la lista global.",
-      "memberExists": "Miembro ya existe",
-      "register": "Registrar miembro",
-      "searchLabel": "Miembro",
-      "select": "Seleccionar miembro",
-      "title": "Detalles del miembro"
+      "info1": "Especifica los detalles del participante que deseas agregar.",
+      "info2": "Si el participante ya existe, puedes seleccionarlo de la lista global.",
+      "memberExists": "El participante ya existe",
+      "register": "Registrar participante",
+      "searchLabel": "Participante",
+      "select": "Seleccionar participante",
+      "title": "Detalles del participante"
     },
-    "memberClass": "Clase del miembro",
-    "memberCode": "Código del miembro",
-    "memberName": "Nombre del miembro",
+    "memberClass": "Clase del participante",
+    "memberCode": "Código del participante",
+    "memberName": "Nombre del participante",
     "selectClient": "Seleccionar cliente",
-    "selectMemberClass": "Seleccionar clase de miembro",
+    "selectMemberClass": "Seleccionar clase del participante",
     "signKey": {
       "info": "Puedes definir una etiqueta para la clave de firma recién creada (no obligatorio)",
       "keyLabel": "Etiqueta de la clave",
@@ -1534,7 +1534,7 @@
       "tokenName": "Nombre de token"
     },
     "warning": {
-      "unregistered_member": "Miembro no registrado"
+      "unregistered_member": "Participante no registrado"
     }
   }
 }

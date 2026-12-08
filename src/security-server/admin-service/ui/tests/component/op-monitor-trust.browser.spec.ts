@@ -78,7 +78,7 @@ describe('SS Operational Monitoring Trust tab — Security Server RPC CA (Browse
   });
   it('titles the Security Server RPC CA card', async () => {
     await renderRoute(OP_MONITOR_TRUST_PATH, { permissions: viewAndDownload, msw: [detailsHandler] });
-    await expect.poll(() => cardTitles()).toEqual(['Security Server RPC CA']);
+    await expect.poll(() => cardTitles()).toEqual(['Connector RPC CA']);
   });
   it('shows the SHA-256 fingerprint as a hash row and no inline subject, issuer or validity', async () => {
     await renderRoute(OP_MONITOR_TRUST_PATH, { permissions: viewAndDownload, msw: [detailsHandler] });
@@ -224,7 +224,7 @@ describe('SS Operational Monitoring Trust tab — op-monitor CA (Browser Mode)',
       permissions: opMonitorCaViewAndUpload,
       msw: [detailsHandler, storedOpMonitorCaHandler],
     });
-    await expect.poll(() => cardTitles()).toEqual(['Security Server RPC CA', 'Operational Monitoring CA']);
+    await expect.poll(() => cardTitles()).toEqual(['Connector RPC CA', 'Operational Monitoring CA']);
   });
   it('shows the SHA-256 fingerprint of the stored op-monitor CA as a hash row, with no inline details and a replace action', async () => {
     await renderRoute(OP_MONITOR_TRUST_PATH, {

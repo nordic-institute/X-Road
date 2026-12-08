@@ -22,7 +22,7 @@
   "agreementTokenKey": {
     "createdAt": "Loodud",
     "createdAtUnknown": "Teadmata",
-    "description": "Kokkuleppe tõendi allkirjastamisvõti allkirjastab tõendid, mida see turvaserver väljastab andmevahetuseks andmeruumis. Võtme vahetamine genereerib uue võtme. Varasemad võtmed säilitatakse, et nendega allkirjastatud tõendid kehtiksid kuni aegumiseni.",
+    "description": "Kokkuleppe tõendi allkirjastamisvõti allkirjastab tõendid, mida see Connector väljastab andmevahetuseks Dataspace'is. Võtme vahetamine genereerib uue võtme. Varasemad võtmed säilitatakse, et nendega allkirjastatud tõendid kehtiksid kuni aegumiseni.",
     "keyId": "Allkirjastamisvõtme ID",
     "pending": "Uus võti ({keyId}) ootab allkirjastamise alustamist.",
     "previousKeys": "Säilitatud varasemad võtmed",
@@ -38,7 +38,7 @@
   },
   "apiKey": {
     "role": {
-      "XROAD_SECURITYSERVER_OBSERVER": "Serveri vaatleja roll",
+      "XROAD_SECURITYSERVER_OBSERVER": "Connectori vaatleja roll",
       "XROAD_SERVICE_ADMINISTRATOR": "Hooldusadministraator"
     }
   },
@@ -59,7 +59,7 @@
     "expires": "Aegub",
     "inUse": "kasutusel",
     "serialNumber": "Seerianumber",
-    "signCertificate": "Allkirjasertifikaat",
+    "signCertificate": "Allkirjastamissertifikaat",
     "state": "Olek"
   },
   "certificate": {
@@ -71,18 +71,18 @@
   "certificateProfile": {
     "COMMON_NAME": "Üldnimi (CN)",
     "COUNTRY_CODE": "Maakood (C)",
-    "INSTANCE_IDENTIFIER": "Keskkonna identifikaator (C)",
-    "INSTANCE_IDENTIFIER_O": "Keskkonna identifikaator (O)",
-    "MEMBER_CLASS": "Liikmeklass (O)",
-    "MEMBER_CLASS_BC": "Liikmeklass (BC)",
-    "MEMBER_CLASS_OU": "Liikmeklass (OU)",
-    "MEMBER_CODE": "Liikmekood (CN)",
-    "MEMBER_CODE_SN": "Liikmekood (SN)",
+    "INSTANCE_IDENTIFIER": "Dataspace'i identifikaator (C)",
+    "INSTANCE_IDENTIFIER_O": "Dataspace'i identifikaator (O)",
+    "MEMBER_CLASS": "Osalejaklass (O)",
+    "MEMBER_CLASS_BC": "Osalejaklass (BC)",
+    "MEMBER_CLASS_OU": "Osalejaklass (OU)",
+    "MEMBER_CODE": "Osalejakood (CN)",
+    "MEMBER_CODE_SN": "Osalejakood (SN)",
     "ORGANIZATION_NAME": "Organisatsiooni nimi (O)",
     "ORGANIZATION_NAME_CN": "Organisatsiooni nimi (CN)",
     "SERIAL_NUMBER": "Seerianumber",
     "SERIAL_NUMBER_SN": "Seerianumber (SN)",
-    "SERVER_CODE": "Serveri kood (CN)",
+    "SERVER_CODE": "Connectori kood (CN)",
     "SERVER_DNS_NAME": "Serveri DNS nimi (CN)",
     "SUBJECT_ALTERNATIVE_NAME": "Subjekti alternatiivne nimi (SAN)"
   },
@@ -105,8 +105,8 @@
       },
       "makeOwner": {
         "button": "Muuda omanikuks",
-        "confirmText1": "Kas soovite muuta alloleva liikme selle turvaserveri uueks omanikuks?",
-        "confirmText2": "Alloleva nupu \"Muutke omanikuks\" vajutamisel edastatakse omaniku muutmise taotlus keskusesse.",
+        "confirmText1": "Kas soovite muuta alloleva osaleja selle Connectori uueks omanikuks?",
+        "confirmText2": "Alloleva nupu \"Muutke omanikuks\" vajutamisel edastatakse omaniku muutmise taotlus Dataspace'i valitsemisasutusele.",
         "confirmTitle": "Muuda omanikuks",
         "success": "Omanik muudetud"
       },
@@ -130,11 +130,11 @@
     "defaultSubsystemNameTooltip": "Alamsüsteemi nimi ei ole määratud",
     "forbiddenDisable": "Haldusteenuse pakkujat ei saa välja lülitada",
     "id": "ID",
-    "member": "Liige",
-    "memberClass": "Liikmeklass",
-    "memberCode": "Liikmekood",
+    "member": "Osaleja",
+    "memberClass": "Osalejaklass",
+    "memberCode": "Osalejakood",
     "memberInParenthesis": "(@:client.member)",
-    "memberName": "Liikme nimi",
+    "memberName": "Osaleja nimi",
     "name": "Nimi",
     "owner": "Omanik",
     "ownerInParenthesis": "(@:client.owner)",
@@ -154,7 +154,7 @@
     "subsystemCode": "Alamsüsteemi kood",
     "subsystemName": "Alamsüsteemi nimi",
     "subsystemTitleSuffix": " (@:general.subsystem)",
-    "unknownMember": "tundmatu liige"
+    "unknownMember": "tundmatu osaleja"
   },
   "clients": {
     "action": {
@@ -177,9 +177,9 @@
     "failedFetchAcmeMetadata": "Valitud sertifitseerimiskeskuse jaoks ACME metaandmete võtmine ebaõnnestus, see võib põhjustada vigu järgmistes etappides.",
     "generateCsr": "Loo CSR",
     "helpCertificationService": "Sertifitseerimiskeskus (CA), mis väljastab sertifikaadi.",
-    "helpClient": "Liige, kellele sertifikaat väljastatakse.",
+    "helpClient": "Osaleja, kellele sertifikaat väljastatakse.",
     "helpCsrFormat": "Sertifikaadi allkirjastamise taotluse vorm lähtudes CA nõuetest.",
-    "helpUsage": "Sertifikaadi kasutuspoliitika: sõnumite allkirjastamine või turvaserveri autentimine.",
+    "helpUsage": "Sertifikaadi kasutuspoliitika: sõnumite allkirjastamine või Connectori autentimine.",
     "orderAcmeCertificate": "Telli sertifikaat ACME serverilt koos loodud CSR-iga ja impordi tagastatud sertifikaat krüptomoodulile.",
     "saveInfo": "Loo uus CSR ja salvesta see turvalisse kohta.",
     "usage": "Kasutus"
@@ -203,18 +203,18 @@
         "globalConf": "Globaalse konfiguratsiooni allalaadimine",
         "globalConfHttp": "http",
         "globalConfHttps": "https",
-        "title": "Keskserver"
+        "title": "Registry"
       },
       "management": {
-        "title": "Haldusteenuse pakkuja"
+        "title": "Haldus-Connector"
       },
       "securityServer": {
         "client": "Klient",
         "sourceClient": "Lähteklient",
         "rest": "REST",
-        "securityServer": "Turvaserver",
+        "securityServer": "Connector",
         "soap": "SOAP",
-        "title": "Teine turvaserver",
+        "title": "Teine Connector",
         "target": "Teine klient",
         "targetClient": "Klient"
       }
@@ -228,10 +228,10 @@
       },
       "messageLog": {
         "archive": {
-          "defaultKeyNote": "See liige on konfigureeritud kasutama serveri vaikimisi krüpteerimisvõtit. Lisaturbe tagamiseks kaaluge kasutamiseks konkreetse võtme määramist.",
+          "defaultKeyNote": "See osaleja on konfigureeritud kasutama serveri vaikimisi krüpteerimisvõtit. Lisaturbe tagamiseks kaaluge kasutamiseks konkreetse võtme määramist.",
           "groupingTitle": "Rühmitamise reegel:",
           "keyId": "Võtme ID",
-          "memberIdentifier": "Liikme identifikaator",
+          "memberIdentifier": "Osaleja identifikaator",
           "title": "Krüpteeri sõnumilogi arhiiv"
         },
         "database": {
@@ -279,7 +279,7 @@
         "true": "Aktiveeritud"
       },
       "help": {
-        "description": "Sõltuvalt konfiguratsioonist saadetakse konfigureeritud adressaatidele automaatselt emaili teavitused järgmiste sündmuste kohta: autentimissertifikaadi uuendamine ACME kaudu õnnestus / ebaõnnestus, allkirjastamise sertifikaadi uuendamine ACME kaudu õnnestus / ebaõnnestus, autentimissertifikaadi registreerimine õnnestus. Meiliteatiste lubamine nõuab turvaserveri konfiguratsiooni muutmist. Lisateavet leiate turvaserveri User Guide dokumentatsioonist.",
+        "description": "Sõltuvalt konfiguratsioonist saadetakse konfigureeritud adressaatidele automaatselt emaili teavitused järgmiste sündmuste kohta: autentimissertifikaadi uuendamine ACME kaudu õnnestus / ebaõnnestus, allkirjastamise sertifikaadi uuendamine ACME kaudu õnnestus / ebaõnnestus, autentimissertifikaadi registreerimine õnnestus. Meiliteatiste lubamine nõuab Connectori konfiguratsiooni muutmist. Lisateavet leiate turvaserveri User Guide dokumentatsioonist.",
         "title": "Erinevad emaili teavituste staatused"
       },
       "recipientsEmails": "Saajate e-post aadressid",
@@ -358,14 +358,14 @@
     "traffic": {
       "client": "Klient",
       "date": "Kuupäev",
-      "disabledMessage": "Operatiivandmete kogumine ei ole lubatud selle turvaserveri jaoks. Selle lubamiseks lubage operatiivandmete jälgimine turvaserveri konfiguratsioonis.",
+      "disabledMessage": "Operatiivandmete kogumine ei ole lubatud selle Connectori jaoks. Selle lubamiseks lubage operatiivandmete jälgimine Connectori konfiguratsioonis.",
       "disabledTitle": "Operatiivandmete kogumine ei ole lubatud",
       "exchangeRole": "Roll",
       "exchangeRoleInfo": "Teenusepakkuja või Klient",
       "failedRequests": "Ebaõnnestunud päringud",
       "failure": "Ebaõnnestunud",
       "party": "Osapool",
-      "partyInfo": "Teenus, alamsüsteem, liige",
+      "partyInfo": "Teenus, alamsüsteem, osaleja",
       "period": "Periood",
       "periodInfo": "Vali algus ja lõpp",
       "producer": "Teenusepakkuja",
@@ -414,7 +414,7 @@
       "order_finalization_failure": "Tellimuse lõpule viimine ACME serveris ebaõnnestus"
     },
     "action_not_possible": "Toiming pole võimalik",
-    "additional_member_already_exists": "Täiendav liige on juba olemas",
+    "additional_member_already_exists": "Täiendav osaleja on juba olemas",
     "already_disabled_maintenance_mode": "Hooldusrežiim on juba välja lülitatud",
     "already_enabled_maintenance_mode": "Hooldusrežiim on juba sisse lülitatud",
     "anchor_already_exists": "Ankur on juba olemas",
@@ -477,8 +477,8 @@
     "duplicate_accessright": "Dubleeri pääsuõigus",
     "endpoint_already_exists": "Otspunkt on juba olemas",
     "endpoint_not_found": "Otspunkti ei leitud",
-    "external_rpc_ca_not_available": "Turvaserveri RPC CA ei ole saadaval",
-    "failed_to_save_instance_identifier": "Keskkonna identifikaatorit ei õnnestunud faili salvestada",
+    "external_rpc_ca_not_available": "Connectori RPC CA ei ole saadaval",
+    "failed_to_save_instance_identifier": "Dataspace'i identifikaatorit ei õnnestunud faili salvestada",
     "forbidden_disable_management_service_client": "Haldusteenuste pakkujat ei saa välja lülitada",
     "forbidden_enable_maintenance_mode_for_management_service": "Haldusteenuste pakkujat ei saa välja lülitada",
     "global_conf_download_request_failed": "Globaalse konfiguratsiooni allalaadimise päring ebaõnnestus",
@@ -492,7 +492,7 @@
     "global_conf_missing_verification_cert": "Ei õnnestu leida sertifikaati (sertifikaadi räsi {0}) millega globaalse konfiguratsiooni allkirja valideerida",
     "global_conf_outdated": "Globaalne konfiguratsioon on aegunud",
     "global_conf_parsing_downloaded_conf_directory_failure": "Ebaõnnestus globaalse konfiguratsiooni lugemine kaustast {0}",
-    "global_conf_part_invalid_instance_identifier": "Globaalse konfiguratsiooni osa failil {0} on ebavaliidne keskkonna identifikaator",
+    "global_conf_part_invalid_instance_identifier": "Globaalse konfiguratsiooni osa failil {0} on ebavaliidne Dataspace'i identifikaator",
     "global_conf_part_download_failure": "Globaalse konfiguratsiooni osa alla laadimine ebaõnnestus",
     "global_conf_part_downloaded_file_integrity_failure": "Ebaõnnestus globaalse konfiguratsiooni osa {0} terviklikkuse valideerimine",
     "global_conf_part_downloaded_hash_failure": "Alla laetud globaalse konfiguratsiooni osa räsi saamine ebaõnnestus",
@@ -510,14 +510,14 @@
     "illegal_generated_endpoint_remove": "Loodud otspunkti eemaldamine pole lubatud",
     "illegal_generated_endpoint_update": "Loodud otspunkti värskendamine pole lubatud",
     "import_internal_cert_failed": "Sisemise sertifikaadi import ebaõnnestus",
-    "internal_anchor_upload_invalid_instance_id": "Ankrul on kehtetu juhtumi ID",
+    "internal_anchor_upload_invalid_instance_id": "Ankrul on kehtetu Dataspace'i ID",
     "internal_key_cert_interrupted": "Sisemise võtme sertifikaat katkestatud",
     "invalid_characters_pin": "PIN-kood sisaldab kehtetuid märke",
     "invalid_dn_parameter": "Kehtetu DN parameeter",
     "invalid_https_url": "URL ei kasuta HTTPS-i",
     "invalid_init_params": "Kehtetud lähtestamisparameetrid",
-    "invalid_instance_identifier": "Kehtetu juhtumi identifikaator",
-    "invalid_member_class": "Kehtetu liikmeklass",
+    "invalid_instance_identifier": "Kehtetu Dataspace'i identifikaator",
+    "invalid_member_class": "Kehtetu osalejaklass",
     "invalid_pem_csr": "Kehtetu PEM CSR",
     "invalid_service_client_id": "Kehtetu teenuse kliendi ID",
     "invalid_service_url": "Kehtetu teenuse URL",
@@ -535,11 +535,11 @@
     "malformed_global_conf": "Katkine globaalne konfiguratsioon",
     "malformed_url": "Vale vorminguga URL",
     "management_request_sending_failed": "Halduspäringu saatmine ebaõnnestus",
-    "member_already_owner": "Liige on juba omanik",
-    "member_class_exists": "Liikmeklass on olemas",
-    "member_class_not_provided": "Liikmeklass puudub",
-    "member_code_exists": "Liikmekood on olemas",
-    "member_code_not_provided": "Liikmekood puudub",
+    "member_already_owner": "Osaleja on juba omanik",
+    "member_class_exists": "Osalejaklass on olemas",
+    "member_class_not_provided": "Osalejaklass puudub",
+    "member_code_exists": "Osalejakood on olemas",
+    "member_code_not_provided": "Osalejakood puudub",
     "missing_parameter": "Parameeter puudub",
     "mlog": {
       "adding_signature_to_ts_token_failed": "Ajatemplile allkirja lisamine ebaõnnestus",
@@ -578,14 +578,14 @@
     "pin_incorrect": "Vale PIN-kood. Proovige uuesti.",
     "process_failed": "Protsess ebaõnnestus",
     "process_not_executable": "Protsess pole teostatav",
-    "re_identification_address_unknown": "Turvaserveri registreeritud aadress pole teada, osalejate uuesti tuvastamine pole võimalik",
-    "re_identification_cannot_bind": "Osalejaid ei saa praegu uuesti siduda: andmeruum pole valmis, autentimissertifikaat pole registreeritud või globaalne konfiguratsioon pole kasutatav",
+    "re_identification_address_unknown": "Connectori registreeritud aadress pole teada, osalejate uuesti tuvastamine pole võimalik",
+    "re_identification_cannot_bind": "Osalejaid ei saa praegu uuesti siduda: Dataspace pole valmis, autentimissertifikaat pole registreeritud või globaalne konfiguratsioon pole kasutatav",
     "re_identification_cannot_mint": "Registreeritud aadressil ei saa osaleja DID-i luua: aadress sisaldab porti või DID tuleb liiga pikk",
     "re_identification_not_needed": "Ühelgi osalejal pole DID-i aadressil, mis erineb registreeritud aadressist",
     "re_identification_provisioning_inactive": "Osalejate ettevalmistamine pole selles sõlmes aktiivne, seega ei saa uusi DID-e siduda: see on välja lülitatud või see on sekundaarne sõlm",
-    "server_already_fully_initialized": "Server on juba täielikult lähtestatud",
-    "server_code_exists": "Serveri kood on juba olemas",
-    "server_code_not_provided": "Serveri kood puudub",
+    "server_already_fully_initialized": "Connector on juba täielikult lähtestatud",
+    "server_code_exists": "Connectori kood on juba olemas",
+    "server_code_not_provided": "Connectori kood puudub",
     "service_already_exists": "Teenus on juba olemas",
     "service_client_not_found": "Teenuse klienti ei leitud",
     "service_code_already_exists": "Teenuse kood on juba olemas",
@@ -623,15 +623,15 @@
     "CN": "Serveri DNS nimi",
     "O": "Organisatsiooni nimi",
     "addClient": {
-      "memberClass": "Liikmeklass",
-      "memberCode": "Liikmekood",
+      "memberClass": "Osalejaklass",
+      "memberCode": "Osalejakood",
       "subsystemCode": "Alamsüsteemi kood",
       "subsystemName": "Alamsüsteemi nimi"
     },
     "certificationService": "Sertifitseerimisteenus",
     "clientAdd": {
       "client": {
-        "memberCode": "Liikmekood",
+        "memberCode": "Osalejakood",
         "subsystemCode": "Alamsüsteemi kood"
       }
     },
@@ -648,10 +648,10 @@
       "name": "Nimi"
     },
     "maintenanceModeMessage": "Hooldusrežiimi teade",
-    "memberCode": "Liikmekood",
+    "memberCode": "Osalejakood",
     "path": "asukoht",
     "pin": "PIN",
-    "securityServerAddress": "Turvaserveri aadress",
+    "securityServerAddress": "Connectori aadress",
     "serialNumber": "Seerianumber",
     "serviceCode": "Teenuse kood",
     "serviceDescriptionAdd": {
@@ -675,9 +675,9 @@
     "username": "Kasutajanimi"
   },
   "general": {
-    "instance": "Instants",
-    "memberClass": "Liikmeklass",
-    "memberCode": "Liikmekood",
+    "instance": "Dataspace",
+    "memberClass": "Osalejaklass",
+    "memberCode": "Osalejakood",
     "name": "Nimi",
     "subsystem": "alamsüsteem",
     "subsystemCode": "Alamsüsteemi kood",
@@ -685,50 +685,50 @@
     "undefinedSubsystemName": "määramata"
   },
   "global": {
-    "appTitle": "X-Road turvaserver"
+    "appTitle": "X-Road Connector"
   },
   "globalAlert": {
-    "backupRestoreInProgress": "Toimub turvaserveri konfiguratsiooni taastamine varukoopiast. Protsess algas kell {startTime}",
+    "backupRestoreInProgress": "Toimub Connectori konfiguratsiooni taastamine varukoopiast. Protsess algas kell {startTime}",
     "certificateRenewalJobFailure": "Viimase sertifikaadi uuendamine ebaõnnestus.",
     "certificateRenewalJobFailureAuth": "Ebaõnnestunud autentimise sertifikaadi genereerimine:",
     "certificateRenewalJobFailureSign": "Ebaõnnestunud signeerimise sertifikaadi genereerimine:",
     "globalConfigurationInvalid": "Globaalne konfiguratsioon on aegunud",
     "navigateToKeysPage": "Vt täpsemalt võtmete ja sertifikaatide lehekülge",
-    "secondaryNode": "Olete turvaserveri klastri sekundaarses õlas. Konfiguratsiooni muutmine on blokeeritud.",
+    "secondaryNode": "Olete Connectori klastri sekundaarses õlas. Konfiguratsiooni muutmine on blokeeritud.",
     "softTokenPinNotEntered": "Palun sisestage tarkvaralise krüptomooduli PIN"
   },
   "initialConfiguration": {
     "anchor": {
       "generated": "Loodud",
       "hash": "Räsi (SHA-224)",
-      "info": "Importige keskserveri administraatori edastatud konfigureerimisankur.",
+      "info": "Importige Registry administraatori edastatud konfigureerimisankur.",
       "title": "Konfigureerimisankur"
     },
     "member": {
-      "info": "Määrake liige, kellest saab turvaserveri omanik:",
-      "serverCodeHelp": "Turvaserveri kood, millega identifitseeritakse kordumatult see turvaserver kõikide sama omaniku turvaserverite hulgas.",
-      "title": "Omanik"
+      "info": "Määrake osaleja, kellest saab Connectori omanik:",
+      "serverCodeHelp": "Connectori kood, millega identifitseeritakse kordumatult see Connector kõikide sama omaniku Connectorite hulgas.",
+      "title": "Osaleja-omanik"
     },
     "noInitializationStatus": "Lähtestamisolekut pole saadaval",
-    "noPermission": "See turvaserver pole hetkel lähtestatud, algkonfigureerimiseks võtke ühendust administraatoriga",
+    "noPermission": "See Connector pole hetkel lähtestatud, algkonfigureerimiseks võtke ühendust administraatoriga",
     "pin": {
       "confirmPin": "Kinnita PIN",
       "enableAutologin": "Luba krüptomooduli automaatne sisselogimine",
-      "info1": "Tarkvaraline krüptomoodul on koht, kuhu on salvestatud turvaserveri AUTH võtmed. Tarkvaralisse krüptomoodulisse sisselogimiseks määrake PIN.",
-      "info2": "Kõik vajalik teave on kogutud, turvaserveri lähtestamiseks vajutage esitamise nuppu.",
-      "info3": "Pärast lähtestamist tuleb turvaserveri konfigureerimine lõpule viia – klõpsake lihtsalt konfigureerimise nuppu hüpikteates, mis ilmub mõne hetke jooksul.",
+      "info1": "Tarkvaraline krüptomoodul on koht, kuhu on salvestatud Connectori AUTH võtmed. Tarkvaralisse krüptomoodulisse sisselogimiseks määrake PIN.",
+      "info2": "Kõik vajalik teave on kogutud, Connectori lähtestamiseks vajutage esitamise nuppu.",
+      "info3": "Pärast lähtestamist tuleb Connectori konfigureerimine lõpule viia – klõpsake lihtsalt konfigureerimise nuppu hüpikteates, mis ilmub mõne hetke jooksul.",
       "pin": "PIN",
       "pinMatchError": "PIN-koodi kinnitus ei sobi",
       "title": "Krüptomooduli PIN"
     },
-    "success": "Server on lähtestatud",
+    "success": "Connector on lähtestatud",
     "title": "Algkonfiguratsioon",
     "warning": {
-      "init_server_id_exists": "Serveri ID on olemas",
-      "init_server_owner_exists": "Serveri omanik on olemas",
-      "init_servercode_exists": "Serverikood on olemas",
+      "init_server_id_exists": "Connectori ID on olemas",
+      "init_server_owner_exists": "Connectori omanik on olemas",
+      "init_servercode_exists": "Connectori kood on olemas",
       "init_software_token_initialized": "Tarkvaraline krüptomoodul on lähtestatud",
-      "init_unregistered_member": "Liige on registrist kustutatud"
+      "init_unregistered_member": "Osaleja on registrist kustutatud"
     }
   },
   "internalServers": {
@@ -736,7 +736,7 @@
     "connTypeUpdated": "Ühenduse tüüp värskendatud",
     "connectionInfo": "Serverite ühenduse tüüp teenuse osutaja rollis seadistatakse teenuste vahekaardil teenuse URL-is (http/https).",
     "connectionType": "Ühenduse tüüp",
-    "ssCertTitle": "Turvaserveri sertifikaat",
+    "ssCertTitle": "Connectori sertifikaat",
     "tlsTitle": "Infosüsteemi TLS sertifikaat"
   },
   "keys": {
@@ -747,7 +747,7 @@
     "authNotSupported": "Autentimisvõtit ei toetata",
     "auth_key_with_registered_cert_warning": "Võtmel on sertifikaadid, mis tuleb enne kustutamist registrist kustutada. Kas soovite jätkata seotud sertifikaatide ja võtme kustutamist serveri konfiguratsioonist ja registrist? Võtme ID:",
     "certMarkedForDeletion": "Sertifikaat märgitud kustutamiseks",
-    "certRegistrationInfo": "Turvaserveri DNS nimi või IP aadress",
+    "certRegistrationInfo": "Connectori DNS nimi või IP aadress",
     "certStatus": {
       "deletion": "Toimub kustutamine",
       "globalError": "Globaalne viga",
@@ -770,12 +770,12 @@
     "generateCsr": "Loo CSR",
     "globalErrors": "Globaalsed vead",
     "gotIt": "Selge",
-    "helpTextApi": "API võtmeid kasutatakse turvaserveri halduse REST API API kõnede autentimiseks. API võtmed on seotud rollidega, mis määravad API võtmega antud load.",
-    "helpTextKeys": "Autentimisvõti ja -sertifikaat tõendavad turvaserveri autentsust. Neid kasutatakse autentimiseks turvaserverite vahelistes ühendustes. Signeerimisvõti ja -sertifikaat tõendavad X-tee liikme autentsust. Neid kasutatakse signeerimiseks ja edastatud sõnumite puutumatuse tõendamiseks.",
-    "helpTextSS": "Turvaserveri TLS sertifikaati kasutatakse turvaserveri ja infosüsteemi vahelistes ühendustes. Sisemist TLS sertifikaati kasutatakse nii kliendi kui ka serveri sertifikaadina, olenevalt turvaserveri ja infosüsteemi rollidest.",
+    "helpTextApi": "API võtmeid kasutatakse Connectori halduse REST API API kõnede autentimiseks. API võtmed on seotud rollidega, mis määravad API võtmega antud load.",
+    "helpTextKeys": "Autentimisvõti ja -sertifikaat tõendavad Connectori autentsust. Neid kasutatakse autentimiseks Connectorite vahelistes ühendustes. Signeerimisvõti ja -sertifikaat tõendavad osaleja autentsust. Neid kasutatakse signeerimiseks ja edastatud sõnumite puutumatuse tõendamiseks.",
+    "helpTextSS": "Sisemist TLS sertifikaati kasutatakse Connectori ja infosüsteemi vahelistes ühendustes. Seda kasutatakse nii kliendi kui ka serveri sertifikaadina, olenevalt Connectori ja infosüsteemi rollidest.",
     "helpTitleApi": "API võtmed",
     "helpTitleKeys": "AUTH- ja SIGN-võtmed",
-    "helpTitleSS": "Turvaserveri TLS sertifikaat",
+    "helpTitleSS": "Sisemine TLS sertifikaat",
     "id": "ID",
     "importCert": "Impordi sert.",
     "importCertOcspVerifyWarning": "Sertifikaati ei õnnestunud aktiveerida, sest OCSP vastust ei saanud valideerida. Veateade: {errorMessage}",
@@ -875,17 +875,17 @@
   },
   "opMonitorTrust": {
     "externalRpcCa": {
-      "description": "Turvaserveri RPC CA allkirjastab selle turvaserveri RPC-ühenduste sertifikaadid. Laadige see alla ja paigaldage operatiivandmete jälgimise deemoni hostile, et host usaldaks seda turvaserverit.",
+      "description": "Connectori RPC CA allkirjastab selle Connectori RPC-ühenduste sertifikaadid. Laadige see alla ja paigaldage operatiivandmete jälgimise deemoni hostile, et host usaldaks seda Connectorit.",
       "download": "Lae alla",
-      "title": "Turvaserveri RPC CA",
-      "unavailable": "Turvaserveri RPC CA ei ole saadaval"
+      "title": "Connectori RPC CA",
+      "unavailable": "Connectori RPC CA ei ole saadaval"
     },
     "opMonitorCa": {
       "delete": "Kustuta",
-      "deleteConfirmText": "Kas kustutada operatsioonide monitooringu CA? Siis usaldab see turvaserver ainult turvaserveri RPC CA-d, nagu sama hosti operatiivandmete jälgimise deemoni puhul.",
+      "deleteConfirmText": "Kas kustutada operatsioonide monitooringu CA? Siis usaldab see Connector ainult Connectori RPC CA-d, nagu sama hosti operatiivandmete jälgimise deemoni puhul.",
       "deleteConfirmTitle": "Kas kustutada operatsioonide monitooringu CA?",
       "deleted": "Operatsioonide monitooringu CA on kustutatud",
-      "description": "Teisel hostil töötava operatiivandmete jälgimise deemoni CA. Laadige see üles, et see turvaserver usaldaks seda operatiivandmete jälgimise deemonit. Fail peab sisaldama täpselt ühte PEM- või DER-kodeeringus CA sertifikaati ja mitte ühtegi privaatvõtit.",
+      "description": "Teisel hostil töötava operatiivandmete jälgimise deemoni CA. Laadige see üles, et see Connector usaldaks seda operatiivandmete jälgimise deemonit. Fail peab sisaldama täpselt ühte PEM- või DER-kodeeringus CA sertifikaati ja mitte ühtegi privaatvõtit.",
       "empty": "Operatsioonide monitooringu CA-d pole salvestatud",
       "replace": "Asenda",
       "restartHint": "Muudatuste rakendamiseks taaskäivitage proxy ja admin-service.",
@@ -908,8 +908,8 @@
     "addServiceClientAccessRightSuccess": "Ligipääs edukalt antud",
     "addServiceClientTitle": "Lisa teenuse kasutaja",
     "id": "ID",
-    "memberGroupCodeLabel": "Liikme/Grupi kood",
-    "memberGroupStep": "Liige/Grupp",
+    "memberGroupCodeLabel": "Osaleja/Grupi kood",
+    "memberGroupStep": "Osaleja/Grupp",
     "name": "Liikme nimi / Grupi kirjeldus",
     "noAccessRights": "Sellel kliendil pääsuõigused puuduvad",
     "noAvailableServices": "Teenuseid pole saadaval",
@@ -954,7 +954,7 @@
     "serviceType": "Teenuse tüüp",
     "serviceUrl": "Teenuse URL",
     "service_parameters_ssl_test_warnings": {
-      "internal_server_ssl_error": "Serveri sertifikaatide kontroll ebaõnnestus. Kas serveri URL on õige ja turvaserverile ligipääsetav?",
+      "internal_server_ssl_error": "Serveri sertifikaatide kontroll ebaõnnestus. Kas serveri URL on õige ja Connectorile ligipääsetav?",
       "internal_server_ssl_handshake_error": "TLS-i kätlus serveriga ebaõnnestus, serveri sertifikaat puudub konfiguratsioonist:"
     },
     "subsystemNameGroupDesc": "Alamsüsteemi nimi / Grupi kirjeldus",
@@ -981,7 +981,7 @@
   },
   "stores": {
     "user": {
-      "currentSecurityServerNotFound": "Kehtiva turvaserveri teabe määramine ebaõnnestus. API vastus on kehtetu."
+      "currentSecurityServerNotFound": "Kehtiva Connectori teabe määramine ebaõnnestus. API vastus on kehtetu."
     }
   },
   "systemParameters": {
@@ -1039,11 +1039,11 @@
     "securityServer": {
       "addressChangeInProgress": "MUUTUS ON POOLELI",
       "editDialog": {
-        "title": "Redigeerida turvaserveri aadressi"
+        "title": "Redigeerida Connectori aadressi"
       },
-      "securityServer": "Turvaserver",
-      "serverAddress": "Serveri aadress",
-      "updateSubmitted": "Turvaserveri aadressi muutus edukalt esitatud"
+      "securityServer": "Connector",
+      "serverAddress": "Connectori aadress",
+      "updateSubmitted": "Connectori aadressi muutus edukalt esitatud"
     },
     "servicePrioritizationStrategy": {
       "timestamping": {
@@ -1104,20 +1104,20 @@
             "rate-limit-expire-after-access-minutes": "Määrab, kui kaua sageduse piirangu vahemälu kirjed kehtivad.",
             "cache-default-ttl": "Seadistab vahemälu vaikimisi aegumise sekundites. Vahemälu kasutatakse autentimispäringute ajal. Väärtuse -1 seadistamine keelab vahemälu.",
             "cache-api-key-ttl": "Seadistab API võtme vahemälu aegumise sekundites. Seda saavad kasutada erinevad API teenused. Väärtuse -1 seadistamine keelab vahemälu.",
-            "strict-identifier-checks": "Seadistab identifikaatori sisendi valideerimise (liikme kood, alasüsteemi kood jne). Väärtused: true – identifikaatorid peavad vastama mustrile ^[a-zA-Z0-9'()+,-.=?]*. false – identifikaatorid ei tohi sisaldada koolonit (:), semikoolonit (;), kaldkriipse (/\\), protsenti (%) ega juhtmärke.",
+            "strict-identifier-checks": "Seadistab identifikaatori sisendi valideerimise (osaleja kood, alasüsteemi kood jne). Väärtused: true – identifikaatorid peavad vastama mustrile ^[a-zA-Z0-9'()+,-.=?]*. false – identifikaatorid ei tohi sisaldada koolonit (:), semikoolonit (;), kaldkriipse (/\\), protsenti (%) ega juhtmärke.",
             "request-size-limit-regular": "Halduse REST API päringute maksimaalne suurus.",
             "request-size-limit-binary-upload": "Halduse REST API failide üleslaadimispäringute maksimaalne suurus.",
             "authentication-key-algorithm": "Võtmealgoritm, mida kasutatakse autentimissertifikaadi taotluse loomisel. Võimalikud väärtused on RSA ja EC. (alates versioonist 7.6)",
             "signing-key-algorithm": "Võtmealgoritm, mida kasutatakse allkirjastamissertifikaadi taotluse loomisel. Võimalikud väärtused on RSA ja EC. (alates versioonist 7.6)",
             "authentication-provider": "Kasutajaliidese sisselogimiseks kasutatav autentimisteenuse pakkuja. Võimalikud väärtused on PAM või DATABASE.",
             "enforce-user-password-policy": "Kui lubatud, peavad kasutaja paroolid vastama seadistatud paroolipoliitikale.",
-            "auto-update-timestamp-service-url": "Kui lubatud, uuendab turvaserver ajatempli teenuse URL-e automaatselt, kui need muutuvad kesksemas serveris. Juhul kui sama nimega ajatempli teenuseid on mitu, uuendamist ei toimu ja selle asemel logitakse hoiatus.",
-            "automatic-activate-auth-certificate": "Kui lubatud, aktiveeritakse autentimissertifikaadid automaatselt pärast nende registreerimist Kesksemas Serveris.",
-            "acme-renewal-success-notification-enabled": "Kui lubatud, saadetakse liikmele e-posti teel teatis, kui automaatne sertifikaadi uuendamine on edukalt lõpule viidud.",
-            "acme-renewal-failure-notification-enabled": "Kui lubatud, saadetakse liikmele e-posti teel teatis, kui automaatne sertifikaadi uuendamine on ebaõnnestunud.",
-            "auth-cert-registered-notification-enabled": "Kui lubatud, saadetakse liikmele e-posti teel teatis, kui autentimissertifikaat on registreeritud globaalses konfiguratsioonis.",
-            "cert-auto-activation-notification-enabled": "Kui lubatud, saadetakse liikmele e-posti teel teatis, kui sertifikaadi automaatne aktiveerimine õnnestus.",
-            "cert-auto-activation-failure-notification-enabled": "Kui lubatud, saadetakse liikmele e-posti teel teatis, kui sertifikaadi automaatne aktiveerimine on ebaõnnestunud.",
+            "auto-update-timestamp-service-url": "Kui lubatud, uuendab Connector ajatempli teenuse URL-e automaatselt, kui need muutuvad Registry's. Juhul kui sama nimega ajatempli teenuseid on mitu, uuendamist ei toimu ja selle asemel logitakse hoiatus.",
+            "automatic-activate-auth-certificate": "Kui lubatud, aktiveeritakse autentimissertifikaadid automaatselt pärast nende registreerimist Registry's.",
+            "acme-renewal-success-notification-enabled": "Kui lubatud, saadetakse osalejale e-posti teel teatis, kui automaatne sertifikaadi uuendamine on edukalt lõpule viidud.",
+            "acme-renewal-failure-notification-enabled": "Kui lubatud, saadetakse osalejale e-posti teel teatis, kui automaatne sertifikaadi uuendamine on ebaõnnestunud.",
+            "auth-cert-registered-notification-enabled": "Kui lubatud, saadetakse osalejale e-posti teel teatis, kui autentimissertifikaat on registreeritud globaalses konfiguratsioonis.",
+            "cert-auto-activation-notification-enabled": "Kui lubatud, saadetakse osalejale e-posti teel teatis, kui sertifikaadi automaatne aktiveerimine õnnestus.",
+            "cert-auto-activation-failure-notification-enabled": "Kui lubatud, saadetakse osalejale e-posti teel teatis, kui sertifikaadi automaatne aktiveerimine on ebaõnnestunud.",
             "mail-notification-locale": "Meiliteadete lokaat, mis määrab teadete keele.",
             "acme-renewal-active": "Kui lubatud, käivitatakse ACME automaatse sertifikaadi uuendamise töö perioodiliselt.",
             "acme-renewal-retry-delay": "Sekundite arv automaatsete ACME sertifikaadi uuendamiskatsete vahel, kui viimane katse ebaõnnestus.",
@@ -1131,12 +1131,12 @@
             "acme-certificate-wait-interval": "Sekundid ACME sertifikaadi väljastamise küsitlemiskatsete vahel.",
             "acme-certificate-account-key-pair-expiration": "Päevade arv, mille jooksul ACME serveri konto iseallkirjastatud sertifikaat kehtib.",
             "acme-challenge-port-enabled": "Kui lubatud, kuulab API ACME väljakutse pordil (vaikimisi 80) sissetulevaid ACME väljakutse päringuid.",
-            "acme-challenge-port": "Kohandatud pordi number ACME väljakutsetele. Kui seadistatud, peab turvaserveri hosti port 80 suunama sellele pordile, kuna ACME serverid kasutavad alati port 80 väljakutse jaoks.",
+            "acme-challenge-port": "Kohandatud pordi number ACME väljakutsetele. Kui seadistatud, peab Connectori hosti port 80 suunama sellele pordile, kuna ACME serverid kasutavad alati port 80 väljakutse jaoks.",
             "acme-key-length": "RSA võtme pikkus bittides, mida kasutatakse ACME sertifikaadi taotlustes.",
             "acme-challenge-path": "Faili süsteemi tee, kust ACME HTTP-01 väljakutse tokeneid teenindatakse.",
             "allow-csr-for-key-with-certificate": "Määrab, kas uue CSR genereerimine on lubatud võtme jaoks, millel on olemasolev sertifikaat.",
             "auth-cert-reg-signature-digest-algorithm-id": "Allkirja räsialgoritm, mida kasutatakse autentimissertifikaadi registreerimistaotluse genereerimisel. Võimalikud väärtused on – SHA-256, SHA-384, SHA-512.",
-            "proxy-server-url": "Admin API poolt kasutatava turvaserveri puhverserveri URL. Kui määramata: https://localhost:<kliendi HTTPS-port>.",
+            "proxy-server-url": "Admin API poolt kasutatava Connectori puhverserveri URL. Kui määramata: https://localhost:<client HTTPS port>.",
             "proxy-server-connect-timeout": "Millisekundid ootamiseks puhverserveriga ühenduse loomisel.",
             "proxy-server-socket-timeout": "Millisekundid puhverserveri soklist andmete ootamiseks (0 = aegumine puudub).",
             "proxy-server-enable-connection-reuse": "Kui lubatud, kasutatakse HTTP ühendusi puhverserveriga päringute vahel uuesti.",
@@ -1146,19 +1146,19 @@
             "regular-api-whitelist": "Komaga eraldatud loend lihtsatest IP-aadressidest või aadressivahemikest CIDR tähistuses, millel on lubatud kutsuda tavalisi lõpp-punkte API võtme autentimisega.",
             "tls": {
               "certificate-provisioning": {
-                "issuance-role-name": "Vault PKI rolli nimi, mida kasutatakse Admin API TLS sertifikaadi ettevalmistamisel.",
+                "issuance-role-name": "Saladuste hoidla PKI rolli nimi, mida kasutatakse Admin API TLS sertifikaadi ettevalmistamisel.",
                 "common-name": "Ettevalmistatud Admin API TLS sertifikaadile seatud üldnimi.",
                 "alt-names": "DNS-i teema alternatiivsed nimed, mis on lisatud ettevalmistatud Admin API TLS sertifikaati.",
                 "ip-subject-alt-names": "IP teema alternatiivsed nimed, mis on lisatud ettevalmistatud Admin API TLS sertifikaati.",
                 "ttl": "Ettevalmistatud Admin API TLS sertifikaadi eluiga (nt 3650D).",
-                "secret-store-pki-path": "Vault PKI saladuste mootori ühenduspunkt Admin API TLS sertifikaadi ettevalmistamiseks."
+                "secret-store-pki-path": "Saladuste hoidla PKI saladuste mootori ühenduspunkt Admin API TLS sertifikaadi ettevalmistamiseks."
               }
             }
           },
           "proxy": {
             "admin-port": "Port, millel puhverserver paljastab oma administreerimisliidese.",
-            "ssl-enabled": "Kui tõene, kasutatakse TLS-i teenuse kliendi ja teenusepakkuja turvaserverite vaheliste ühenduste jaoks.",
-            "legacy-protocol-disabled": "Kui true, keeldub see turvaserver vanadest X-Road 7 päringutest: teenusepakkujana keeldub ta juurdepääsukontrolliga päringutest, millel pole kehtivat kokkuleppe tõendit. Teenusetarbijana ebaõnnestuvad ka selle turvaserveri enda väljaminevad päringud, mille puhul läbirääkimist ei toimunud. Globaalses konfiguratsioonis avaldatud instantsi seadistus võib keeldumise samuti sisse lülitada; see seadistus ei tühista seda kunagi.",
+            "ssl-enabled": "Kui tõene, kasutatakse TLS-i teenuse kliendi ja teenusepakkuja Connectorite vaheliste ühenduste jaoks.",
+            "legacy-protocol-disabled": "Kui true, keeldub see Connector vanadest X-Road 7 päringutest: teenusepakkujana keeldub ta juurdepääsukontrolliga päringutest, millel pole kehtivat kokkuleppe tõendit. Teenusetarbijana ebaõnnestuvad ka selle Connectori enda väljaminevad päringud, mille puhul läbirääkimist ei toimunud. Globaalses konfiguratsioonis avaldatud Dataspace'i seadistus võib keeldumise samuti sisse lülitada; see seadistus ei tühista seda kunagi.",
             "health-check-enabled": "Kas tervisekontrolli teenus käivitatakse. Vaikeväärtus on true konteinerpõhistes paigaldustes (Docker/Kubernetes/Sidecar) ja false natiivsetes paigaldustes.",
             "health-check-port": "TCP port, kus tervisekontrolli teenus kuulab päringuid, kui health-check-enabled on true.",
             "health-check-interface": "Võrguliides, kus tervisekontrolli teenus kuulab päringuid. Vaikimisi kõik saadaolevad liidesed.",
@@ -1167,48 +1167,48 @@
             "verify-client-cert": "Kui lubatud, kontrollib serveri puhverserver kliendi puhverserveri TLS sertifikaati.",
             "log-client-cert": "Kas logida kliendi sertifikaadi teema teavet.",
             "enforce-client-is-cert-validity-period-check": "Kas lükata päring tagasi, kui kliendi infosüsteemi sertifikaat on aegunud või veel mitte kehtiv.",
-            "server-port": "Sihtkoha TCP port väljuvatele päringutele teenuse kliendi turvaserveris.",
-            "xroad-tls-ciphers": "TLS šifrid (komaga eraldatud loend eelistatud järjekorras), mida aktsepteeritakse turvaserverite vahelistel päringustel ning operatsiooni jälgimise deemoni ja kliendi vahel. (alates versioonist 6.20)",
+            "server-port": "Sihtkoha TCP port väljuvatele päringutele teenuse kliendi Connectoris.",
+            "xroad-tls-ciphers": "TLS šifrid (komaga eraldatud loend eelistatud järjekorras), mida aktsepteeritakse Connectorite vahelistel päringustel ning operatsiooni jälgimise deemoni ja kliendi vahel. (alates versioonist 6.20)",
             "batch-signing-enabled": "Kui lubatud, allkirjastatakse mitu sõnumit ühe pakettoperatsiooniga.",
-            "strict-identifier-checks": "Seadistab identifikaatorite sisendi valideerimise (liikme kood, alamsüsteemi kood jne). Väärtused: true - identifikaatorid peavad vastama mustrile ^[a-zA-Z0-9'()+,-.=?]* ja mittevastavad väärtused lükatakse tagasi. false - identifikaatoreid valideeritakse mustri alusel; mittevastavaid väärtusi ei lükata tagasi, kuid logitakse hoiatus.",
+            "strict-identifier-checks": "Seadistab identifikaatorite sisendi valideerimise (osaleja kood, alamsüsteemi kood jne). Väärtused: true - identifikaatorid peavad vastama mustrile ^[a-zA-Z0-9'()+,-.=?]* ja mittevastavad väärtused lükatakse tagasi. false - identifikaatoreid valideeritakse mustri alusel; mittevastavaid väärtusi ei lükata tagasi, kuid logitakse hoiatus.",
             "client-proxy": {
-              "connector-host": "IP-aadress, millel teenuse kliendi turvaserver kuulab klientrakenduste ühendusi. Väärtus 0.0.0.0 lubab kuulata kõigil IPv4 liidestel. Väärtus 127.0.0.1 lubab kuulata ainult kohalikul masinal. NB! Selle väärtuse muutmine võib muuta teie turvaserveri väliselt ligipääsetavaks, mistõttu tuleks esmalt rakendada tulemüüri reeglid, et piirata juurdepääsu usaldusväärsetele hostidele.",
-              "client-http-port": "TCP port, millel teenuse kliendi turvaserver kuulab klientrakenduste HTTP päringuid.",
-              "client-https-port": "TCP port, millel teenuse kliendi turvaserver kuulab klientrakenduste HTTPS päringuid.",
-              "jetty-configuration-file": "Jetty konfiguratsioonifaili absoluutne failinimi teenuse kliendi turvaserveri jaoks. Lisateavet Jetty serveri konfigureerimise kohta vaadake aadressilt https://www.eclipse.org/jetty/documentation/jetty-9/index.html.",
-              "client-connector-initial-idle-time": "Esialgne jõudeaeg (millisekundites), mille jooksul klientühendused võivad olla jõude, enne kui turvaserver hakkab neid sulgema. Väärtus 0 tähendab, et lõputu jõudeaeg on lubatud.",
-              "client-connector-max-idle-time": "Maksimaalne jõudeaeg (millisekundites), mille jooksul turvaserveri töödeldav päring võib olla jõude, enne kui turvaserver selle ebaõnnestunuks tunnistab; iga lugemine või kirjutamine alustab seda aega uuesti. Piirangut kontrollitakse ainult siis, kui client-connector-initial-idle-time möödub, seega ümardub piirang ülespoole selle väärtuse täiskordseni ega mõju, kui see väärtus on 0. Väärtus 0 tähendab, et piirangut pole, kuid kinnijäänud lugemine või kirjutamine ebaõnnestub siiski, kui client-connector-initial-idle-time möödub.",
+              "connector-host": "IP-aadress, millel teenuse kliendi Connector kuulab klientrakenduste ühendusi. Väärtus 0.0.0.0 lubab kuulata kõigil IPv4 liidestel. Väärtus 127.0.0.1 lubab kuulata ainult kohalikul masinal. NB! Selle väärtuse muutmine võib muuta teie Connectori väliselt ligipääsetavaks, mistõttu tuleks esmalt rakendada tulemüüri reeglid, et piirata juurdepääsu usaldusväärsetele hostidele.",
+              "client-http-port": "TCP port, millel teenuse kliendi Connector kuulab klientrakenduste HTTP päringuid.",
+              "client-https-port": "TCP port, millel teenuse kliendi Connector kuulab klientrakenduste HTTPS päringuid.",
+              "jetty-configuration-file": "Jetty konfiguratsioonifaili absoluutne failinimi teenuse kliendi Connectori jaoks. Lisateavet Jetty serveri konfigureerimise kohta vaadake aadressilt https://www.eclipse.org/jetty/documentation/jetty-9/index.html.",
+              "client-connector-initial-idle-time": "Esialgne jõudeaeg (millisekundites), mille jooksul klientühendused võivad olla jõude, enne kui Connector hakkab neid sulgema. Väärtus 0 tähendab, et lõputu jõudeaeg on lubatud.",
+              "client-connector-max-idle-time": "Maksimaalne jõudeaeg (millisekundites), mille jooksul Connectori töödeldav päring võib olla jõude, enne kui Connector selle ebaõnnestunuks tunnistab; iga lugemine või kirjutamine alustab seda aega uuesti. Piirangut kontrollitakse ainult siis, kui client-connector-initial-idle-time möödub, seega ümardub piirang ülespoole selle väärtuse täiskordseni ega mõju, kui see väärtus on 0. Väärtus 0 tähendab, et piirangut pole, kuid kinnijäänud lugemine või kirjutamine ebaõnnestub siiski, kui client-connector-initial-idle-time möödub.",
               "client-timeout": "Allkirjastamise aegumine millisekundites.",
-              "client-httpclient-so-linger": "SO_LINGER aeg (sekundites) teenust tarbiva turvaserveri poolel turvaserverite vahelistele ühendustele. Väärtus, mis on suurem kui 0, tähendab, et ühenduse sulgemisel lubab süsteem SO_LINGER sekundit kõigi vastaspoolele kirjutatud andmete edastamiseks ja kinnitamiseks, misjärel suletakse sokett graatsiliselt. Kui lingeruse aegumine saabub, suletakse sokett sunniviisiliselt TCP RST-iga. Valiku lubamine aegumisväärtusega null teostab kohe sunniviisilise sulgemise. Väärtus -1 keelab sunniviisilise sulgemise.",
-              "client-httpclient-timeout": "Maksimaalne aeg (SO_TIMEOUT, millisekundites), mille jooksul teenust tarbiva turvaserveri ühendused teenust pakkuva turvaserveriga võivad oodata vastust, enne kui tarbijapoolne HTTP klient loobub. Väärtus 0 tähendab, et lõputu ooteaeg on lubatud. See ei mõjuta jõudeolekus ühendusi.",
+              "client-httpclient-so-linger": "SO_LINGER aeg (sekundites) teenust tarbiva Connectori poolel Connectorite vahelistele ühendustele. Väärtus, mis on suurem kui 0, tähendab, et ühenduse sulgemisel lubab süsteem SO_LINGER sekundit kõigi vastaspoolele kirjutatud andmete edastamiseks ja kinnitamiseks, misjärel suletakse sokett graatsiliselt. Kui lingeruse aegumine saabub, suletakse sokett sunniviisiliselt TCP RST-iga. Valiku lubamine aegumisväärtusega null teostab kohe sunniviisilise sulgemise. Väärtus -1 keelab sunniviisilise sulgemise.",
+              "client-httpclient-timeout": "Maksimaalne aeg (SO_TIMEOUT, millisekundites), mille jooksul teenust tarbiva Connectori ühendused teenust pakkuva Connectoriga võivad oodata vastust, enne kui tarbijapoolne HTTP klient loobub. Väärtus 0 tähendab, et lõputu ooteaeg on lubatud. See ei mõjuta jõudeolekus ühendusi.",
               "pool-total-max-connections": "Kogu maksimaalne ühenduste arv, mis on basseinis lubatud.",
               "pool-total-default-max-connections-per-route": "Vaikimisi marsruudipõhine maksimaalne ühenduste arv, mis seatakse, kui marsruudipõhist ühenduse piirangut ei ole seadistatud. Praeguse teostuse tõttu on see tegelikult ühenduste kogu maksimaalne piir, sõltumata ülaltoodud seadistusest.",
-              "pool-validate-connections-after-inactivity-of-millis": "Teenust pakkuva turvaserveriga basseinitud ühendust taaskasutades kontrollitakse, kas ühendus (sokett) ei ole poolsuletud, kui see on olnud jõude vähemalt selle arvu millisekundi jooksul. See meetod ei suuda tuvastada pool-avatud ühendusi. Väärtus -1 keelab kontrolli.",
+              "pool-validate-connections-after-inactivity-of-millis": "Teenust pakkuva Connectoriga basseinitud ühendust taaskasutades kontrollitakse, kas ühendus (sokett) ei ole poolsuletud, kui see on olnud jõude vähemalt selle arvu millisekundi jooksul. See meetod ei suuda tuvastada pool-avatud ühendusi. Väärtus -1 keelab kontrolli.",
               "client-idle-connection-monitor-interval": "Kui tihti (millisekundites) peaks ühendusmonitor basseinitud ühendusi läbi vaatama, et näha, kas ta saab puhastada jõudeolekus või aegunud ühendusi. See valik nõuab ühendusmonitori lubamist, et sellel oleks mõju.",
               "client-idle-connection-monitor-timeout": "Minimaalne aeg (millisekundites), mille jooksul basseinitud ühendus peab olema kasutamata (jõude), enne kui see saab basseinst eemaldada. Pange tähele, et basseinst eemaldamine sõltub ka sellest, kui tihti ühendusmonitor töötab. See valik nõuab ühendusmonitori lubamist, et sellel oleks mõju.",
               "client-use-idle-connection-monitor": "Kas kasutada jõudeühenduste monitori jõude- ja aegunud ühenduste puhastamiseks ühenduste basseinst.",
-              "fastest-connecting-ssl-uri-cache-period": "Kui teenuse tarbija turvaserver leiab kõige kiiremini vastava teenusepakkuja turvaserveri, kui kaua peaks tulemust TLS-seansi vahemälus hoidma? 0 keelab.",
+              "fastest-connecting-ssl-uri-cache-period": "Kui teenuse tarbija Connector leiab kõige kiiremini vastava teenusepakkuja Connectori, kui kaua peaks tulemust TLS-seansi vahemälus hoidma? 0 keelab.",
               "fastest-connecting-ssl-uri-unusable-period": "Kui kaua jäetakse aadressivalikust välja serveri puhverserveri aadress, mille TLS-i kätlus ebaõnnestus. Kestus, näiteks 180s; ilma ühikuta arv tähendab sekundeid. Väärtus alla 1 sekundi lülitab väljajätmise välja.",
-              "use-fastest-connecting-ssl-socket-autoclose": "TLS-ühendustel turvaserverite vahel, kas peaks aluseks olev TCP-kihiline ühendus (sokett) sulgema teenuse tarbijapoolel, kui TLS-kihiline ühendus lõpetatakse.",
+              "use-fastest-connecting-ssl-socket-autoclose": "TLS-ühendustel Connectorite vahel, kas peaks aluseks olev TCP-kihiline ühendus (sokett) sulgema teenuse tarbijapoolel, kui TLS-kihiline ühendus lõpetatakse.",
               "client-tls-protocols": "TLS protokollid (komaga eraldatud loend), mis on lubatud kliendipoolsetel liidestel (nii sissetulevate kui ka väljaminevate päringute jaoks). Tagasiühilduvuse jaoks toetatakse TLSv1.1 kliendipoolsetel liidestel väljuvatele päringutele endiselt (alates versioonist 6.7).",
               "client-tls-ciphers": "TLS šifrid (komaga eraldatud loend), mis on lubatud kliendipoolsetel liidestel (nii sissetulevate kui ka väljaminevate päringute jaoks). (alates versioonist 6.7)",
-              "pool-enable-connection-reuse": "Luba basseinitud ühenduste korduvkasutamist turvaserverite vahel kliendipoolel rohkem kui üks kord. Teenusepakkuja ühenduse pool peab omama seadistust server-support-clients-pooled-connections=true, et basseinid töötaks pakkuja ja tarbija turvaserverite vahel.",
-              "enable-request-retry": "Kui true, proovib kliendi puhverserver ebaõnnestunud päringut uuesti: pärast TLS-i kätluse viga proovib ta serveri puhverserveri teist aadressi ning andmeruumi päringute korral teist turvaserverit, kui midagi pole veel saadetud. Kui false, ebaõnnestub päring esimese vea korral."
+              "pool-enable-connection-reuse": "Luba basseinitud ühenduste korduvkasutamist Connectorite vahel kliendipoolel rohkem kui üks kord. Teenusepakkuja ühenduse pool peab omama seadistust server-support-clients-pooled-connections=true, et basseinid töötaks pakkuja ja tarbija Connectorite vahel.",
+              "enable-request-retry": "Kui true, proovib kliendi puhverserver ebaõnnestunud päringut uuesti: pärast TLS-i kätluse viga proovib ta serveri puhverserveri teist aadressi ning Dataspace'i päringute korral teist Connectorit, kui midagi pole veel saadetud. Kui false, ebaõnnestub päring esimese vea korral."
             },
             "server": {
-              "listen-address": "IP-aadress, millel teenusepakkuja turvaserver kuulab teenuse kliendi turvaserverite ühendusi. Väärtus 0.0.0.0 lubab kuulata kõigil IPv4 liidestel.",
-              "listen-port": "TCP port, millel teenusepakkuja turvaserver kuulab teenuse kliendi turvaserveri ühendusi.",
-              "connector-initial-idle-time": "Esialgne jõudeaeg (millisekundites), mille jooksul autentimata ühendused võivad olla jõude, enne kui pakkujapoolne turvaserver hakkab neid sulgema. Väärtus 0 tähendab, et lõputu jõudeaeg on lubatud.",
-              "jetty-configuration-file": "Jetty konfiguratsioonifaili absoluutne failinimi teenusepakkuja turvaserveri jaoks. Lisateavet Jetty serveri konfigureerimise kohta vaadake aadressilt https://www.eclipse.org/jetty/documentation/jetty-9/index.html.",
-              "support-clients-pooled-connections": "Kas see teenust pakkuv turvaserver toetab basseinitud ühendusi teenuse tarbijapoolelt. Kui seadistatud väärtusele false, suletakse ühendused kohe pärast iga sõnumit. See võib olla soovitud lähenemine koormuse tasakaalustajate taga asuvatele turvaserveritele.",
-              "min-supported-client-version": "Minimaalne kliendi turvaserveri versioon, millel on lubatud selle pakkuja teenuseid kutsuda. Vanematest versioonidest pärit päringud lükatakse tagasi. Kõigi versioonide lubamiseks jäta tühjaks."
+              "listen-address": "IP-aadress, millel teenusepakkuja Connector kuulab teenuse kliendi Connectorite ühendusi. Väärtus 0.0.0.0 lubab kuulata kõigil IPv4 liidestel.",
+              "listen-port": "TCP port, millel teenusepakkuja Connector kuulab teenuse kliendi Connectori ühendusi.",
+              "connector-initial-idle-time": "Esialgne jõudeaeg (millisekundites), mille jooksul autentimata ühendused võivad olla jõude, enne kui pakkujapoolne Connector hakkab neid sulgema. Väärtus 0 tähendab, et lõputu jõudeaeg on lubatud.",
+              "jetty-configuration-file": "Jetty konfiguratsioonifaili absoluutne failinimi teenusepakkuja Connectori jaoks. Lisateavet Jetty serveri konfigureerimise kohta vaadake aadressilt https://www.eclipse.org/jetty/documentation/jetty-9/index.html.",
+              "support-clients-pooled-connections": "Kas see teenust pakkuv Connector toetab basseinitud ühendusi teenuse tarbijapoolelt. Kui seadistatud väärtusele false, suletakse ühendused kohe pärast iga sõnumit. See võib olla soovitud lähenemine koormuse tasakaalustajate taga asuvatele Connectoritele.",
+              "min-supported-client-version": "Minimaalne kliendi Connectori versioon, millel on lubatud selle pakkuja teenuseid kutsuda. Vanematest versioonidest pärit päringud lükatakse tagasi. Kõigi versioonide lubamiseks jäta tühjaks."
             },
             "ocsp-responder": {
-              "listen-address": "IP-aadress, millel teenusepakkuja turvaserver kuulab OCSP vastuste päringuid teenuse kliendi turvaserverilt. Teenuse kliendi turvaserver laadib OCSP vastused alla teenusepakkuja turvaserverilt, luues turvaserverite vahelist turvalist ühendust. Väärtus 0.0.0.0 lubab kuulata kõigil IPv4 liidestel. Peab ühtima väärtusega proxy.server-listen-address.",
-              "port": "TCP port, millel teenusepakkuja turvaserver kuulab OCSP vastuste päringuid teenuse kliendi turvaserverilt. Teenuse kliendi turvaserver laadib OCSP vastused alla teenusepakkuja turvaserverilt, luues turvaserverite vahelist turvalist ühendust.",
-              "client-connect-timeout": "OCSP vastaja kliendi ühenduse aegumine (millisekundites). Teenuse kliendi turvaserver laadib OCSP vastused alla teenusepakkuja turvaserverilt, luues turvaserverite vahelist turvalist ühendust.",
-              "client-read-timeout": "OCSP vastaja kliendi lugemise aegumine (millisekundites). Teenuse kliendi turvaserver laadib OCSP vastused alla teenusepakkuja turvaserverilt, luues turvaserverite vahelist turvalist ühendust.",
-              "jetty-configuration-file": "Jetty konfiguratsioonifaili absoluutne failinimi teenusepakkuja turvaserveri OCSP vastaja jaoks. Lisateavet Jetty serveri konfigureerimise kohta vaadake aadressilt https://www.eclipse.org/jetty/documentation/jetty-9/index.html."
+              "listen-address": "IP-aadress, millel teenusepakkuja Connector kuulab OCSP vastuste päringuid teenuse kliendi Connectorilt. Teenuse kliendi Connector laadib OCSP vastused alla teenusepakkuja Connectorilt, luues Connectorite vahelist turvalist ühendust. Väärtus 0.0.0.0 lubab kuulata kõigil IPv4 liidestel. Peab ühtima väärtusega proxy.server-listen-address.",
+              "port": "TCP port, millel teenusepakkuja Connector kuulab OCSP vastuste päringuid teenuse kliendi Connectorilt. Teenuse kliendi Connector laadib OCSP vastused alla teenusepakkuja Connectorilt, luues Connectorite vahelist turvalist ühendust.",
+              "client-connect-timeout": "OCSP vastaja kliendi ühenduse aegumine (millisekundites). Teenuse kliendi Connector laadib OCSP vastused alla teenusepakkuja Connectorilt, luues Connectorite vahelist turvalist ühendust.",
+              "client-read-timeout": "OCSP vastaja kliendi lugemise aegumine (millisekundites). Teenuse kliendi Connector laadib OCSP vastused alla teenusepakkuja Connectorilt, luues Connectorite vahelist turvalist ühendust.",
+              "jetty-configuration-file": "Jetty konfiguratsioonifaili absoluutne failinimi teenusepakkuja Connectori OCSP vastaja jaoks. Lisateavet Jetty serveri konfigureerimise kohta vaadake aadressilt https://www.eclipse.org/jetty/documentation/jetty-9/index.html."
             },
             "addon": {
               "proxy-monitor": {
@@ -1234,7 +1234,7 @@
               "truncated-body-allowed": "Kui REST sõnumi keha ületab maksimaalse logimisvõimelise keha suuruse, lühendatakse keha logis (true) või lükatakse sõnum tagasi (false).",
               "hash-algo-id": "Räsialgoritmi identifikaator, mida kasutatakse sõnumilogi räsimisel. Võimalikud väärtused on – SHA-224, SHA-256, SHA-384, SHA-512.",
               "timestamping-prioritization-strategy": "Ajatemplimise prioritiseerimise strateegia, mis määrab, milliseid ajatempli teenuseid ja mis järjekorras kasutatakse ajatemplimiseks. Võimalikud väärtused on: ONLY_FREE – kasutatakse ainult tasuta ajatempli teenuseid. ONLY_PAID – kasutatakse ainult tasulisi ajatempli teenuseid. FREE_FIRST – esmalt kasutatakse tasuta ajatempli teenuseid, seejärel, kui edukaid vastuseid pole, kasutatakse tasulisi teenuseid, lõpuks kasutatakse ajatempli teenuseid, mille kulutuüp on määramata. PAID_FIRST – esmalt kasutatakse tasulisi ajatempli teenuseid, seejärel, kui edukaid vastuseid pole, kasutatakse tasuta teenuseid, lõpuks kasutatakse ajatempli teenuseid, mille kulutüüp on määramata. NONE – uut järjestust ega filtreerimist ei lisata (sama mis enne kulutüübi lisamist ajatempli teenustele).",
-              "enabled-body-logging-local-producer-subsystems": "Alasüsteemipõhised ülekihtimised sõnumi keha logimiseks, kui message-body-logging = false. See parameeter määratleb logimise kohalike tootja alasüsteemide jaoks, st meie alasüsteemid, mis pakuvad teenuseid välisklientidele. Komaga eraldatud loend kliendi identifikaatoritest, mille jaoks sõnumi keha logimine on lubatud. Näiteks FI/ORG/1710128-9/SUBSYSTEM_A1, FI/ORG/1710128-9/SUBSYSTEM_A2, kus – FI = X-Road instants, ORG = liikme klass, 1710128-9 = liikme kood, SUBSYSTEM_A1 = alasüsteemi kood. Seda parameetrit saab kasutada ainult alasüsteemi tasemel, sõnumi keha logimist ei ole võimalik konfigureerida liikme kohta. Kui alasüsteemil on kaldkriipsud \"/\" näiteks alasüsteemi koodis, ei saa neid alasüsteeme selle parameetriga konfigureerida.",
+              "enabled-body-logging-local-producer-subsystems": "Alasüsteemipõhised ülekihtimised sõnumi keha logimiseks, kui message-body-logging = false. See parameeter määratleb logimise kohalike tootja alasüsteemide jaoks, st meie alasüsteemid, mis pakuvad teenuseid välisklientidele. Komaga eraldatud loend kliendi identifikaatoritest, mille jaoks sõnumi keha logimine on lubatud. Näiteks FI/ORG/1710128-9/SUBSYSTEM_A1, FI/ORG/1710128-9/SUBSYSTEM_A2, kus – FI = Dataspace, ORG = osaleja klass, 1710128-9 = osaleja kood, SUBSYSTEM_A1 = alasüsteemi kood. Seda parameetrit saab kasutada ainult alasüsteemi tasemel, sõnumi keha logimist ei ole võimalik konfigureerida osaleja kohta. Kui alasüsteemil on kaldkriipsud \"/\" näiteks alasüsteemi koodis, ei saa neid alasüsteeme selle parameetriga konfigureerida.",
               "enabled-body-logging-remote-producer-subsystems": "Alasüsteemipõhised ülekihtimised kaugete tootja alasüsteemide jaoks, st kauged alasüsteemid, mis pakuvad teenuseid, mida me kasutame. Parameetrit kasutatakse, kui message-body-logging = false.",
               "disabled-body-logging-local-producer-subsystems": "Sama mis enabled-body-logging-local-producer-subsystems, kuid seda parameetrit kasutatakse, kui message-body-logging = true.",
               "disabled-body-logging-remote-producer-subsystems": "Sama mis enabled-body-logging-remote-producer-subsystems, kuid seda parameetrit kasutatakse, kui message-body-logging = true.",
@@ -1243,18 +1243,18 @@
                 "client-read-timeout": "Ajatemplija kliendi lugemise aegumine millisekundites. Aegumine nulliga tõlgendatakse lõputu aegumisena.",
                 "timestamp-immediately": "Kui tõene, luuakse ajatempel sünkroonselt iga päringusõnumi jaoks. See on turvapoliitika nõue, et tagada ajatempel sõnumi logimise ajal.",
                 "records-limit": "Maksimaalne sõnumikirjete arv, mida ühe paketiga ajatempliga varustada. Kui ühe paketi sõnumikirjete arv ületab 70% timestamp-records-limit väärtusest, logitakse hoiatus proxy.log failis.",
-                "retry-delay": "Ajatempli korduskatse viivitus sekundites, kui pakettajatemplimine ebaõnnestub. Pärast pakettajatemplimise ebaõnnestumist ootab ajatemplija \"timestamp-retry-delay\" aja, enne kui uuesti proovib. Seda korratakse, kuni ajatempel edukalt saadakse. Pärast ajatempli edukat saamist naaseb ajatemplija tavalisele ajatemplimise ajakavale. Kui \"timestamp-retry-delay\" väärtus on suurem kui keskserveri süsteemiparameetri \"timeStampingIntervalSeconds\" väärtus, kasutatakse \"timeStampingIntervalSeconds\" väärtust. Kui \"timestamp-retry-delay\" väärtus on null, kasutatakse \"timeStampingIntervalSeconds\" väärtust.",
-                "acceptable-timestamp-failure-period": "Määrab ajavahemiku (sekundites), kui kaua on ajatemplimine lubatud ebaõnnestuda (mis tahes põhjustel), enne kui sõnumilogi lõpetab uute sõnumite vastuvõtu (ja järelikult lõpetab turvaserver päringute vastuvõtu). Seadke väärtusele 0, et see kontroll keelata. Selle parameetri väärtus ei tohiks olla väiksem kui keskserveri süsteemiparameetri timeStampingIntervalSeconds väärtus."
+                "retry-delay": "Ajatempli korduskatse viivitus sekundites, kui pakettajatemplimine ebaõnnestub. Pärast pakettajatemplimise ebaõnnestumist ootab ajatemplija \"timestamp-retry-delay\" aja, enne kui uuesti proovib. Seda korratakse, kuni ajatempel edukalt saadakse. Pärast ajatempli edukat saamist naaseb ajatemplija tavalisele ajatemplimise ajakavale. Kui \"timestamp-retry-delay\" väärtus on suurem kui Registry süsteemiparameetri \"timeStampingIntervalSeconds\" väärtus, kasutatakse \"timeStampingIntervalSeconds\" väärtust. Kui \"timestamp-retry-delay\" väärtus on null, kasutatakse \"timeStampingIntervalSeconds\" väärtust.",
+                "acceptable-timestamp-failure-period": "Määrab ajavahemiku (sekundites), kui kaua on ajatemplimine lubatud ebaõnnestuda (mis tahes põhjustel), enne kui sõnumilogi lõpetab uute sõnumite vastuvõtu (ja järelikult lõpetab Connector päringute vastuvõtu). Seadke väärtusele 0, et see kontroll keelata. Selle parameetri väärtus ei tohiks olla väiksem kui Registry süsteemiparameetri timeStampingIntervalSeconds väärtus."
               }
             },
             "tls": {
               "certificate-provisioning": {
-                "issuance-role-name": "Vault PKI rolli nimi, mida kasutatakse puhverserveri TLS sertifikaadi ettevalmistamisel.",
+                "issuance-role-name": "Saladuste hoidla PKI rolli nimi, mida kasutatakse puhverserveri TLS sertifikaadi ettevalmistamisel.",
                 "common-name": "Ettevalmistatud puhverserveri TLS sertifikaadile seatud üldnimi.",
                 "alt-names": "DNS-i teema alternatiivsed nimed, mis on lisatud ettevalmistatud puhverserveri TLS sertifikaati.",
                 "ip-subject-alt-names": "IP teema alternatiivsed nimed, mis on lisatud ettevalmistatud puhverserveri TLS sertifikaati.",
                 "ttl": "Ettevalmistatud puhverserveri TLS sertifikaadi eluiga (nt 3650D).",
-                "secret-store-pki-path": "Vault PKI saladuste mootori ühenduspunkt puhverserveri TLS sertifikaadi ettevalmistamiseks."
+                "secret-store-pki-path": "Saladuste hoidla PKI saladuste mootori ühenduspunkt puhverserveri TLS sertifikaadi ettevalmistamiseks."
               }
             },
             "rpc": {
@@ -1268,8 +1268,8 @@
               }
             },
             "agreement-token": {
-              "issuer": "Välja iss väärtus kokkuleppe tõendites, mille turvaserver väljastab. Kontrolliv serveri puhverserver nõuab sama väärtust.",
-              "audience": "Välja aud väärtus kokkuleppe tõendites, mille turvaserver väljastab. Kontrolliv serveri puhverserver nõuab sama väärtust.",
+              "issuer": "Välja iss väärtus kokkuleppe tõendites, mille Connector väljastab. Kontrolliv serveri puhverserver nõuab sama väärtust.",
+              "audience": "Välja aud väärtus kokkuleppe tõendites, mille Connector väljastab. Kontrolliv serveri puhverserver nõuab sama väärtust.",
               "token-ttl": "Kui kaua kokkuleppe tõend on pärast väljastamist kehtiv. Kestus, näiteks 60s. Väärtus peab olema suurem kui 0.",
               "key-refresh-interval": "Kui sageli puhverserver laadib kokkuleppe tõendite allkirjastamisvõtmed saladuste hoidlast uuesti. Uus allkirjastamisvõti hakkab allkirjastama kahe värskendusintervalli jooksul. Kestus, näiteks 30s. Väärtus peab olema suurem kui 0.",
               "max-key-age": "Kui vanaks võib kokkuleppe tõendite uusim allkirjastamisvõti saada, enne kui puhverserver selle automaatselt vahetab. Kestus, näiteks P30D. Väärtus 0 lülitab automaatse vahetamise välja. Nullist erinev väärtus peab olema suurem kui key-refresh-interval, muidu puhverserver ei käivitu.",
@@ -1325,8 +1325,8 @@
             }
           },
           "configuration-client": {
-            "allowed-federations": "Komaga eraldatud loend tõstutundmatutest X-Road instantsitest, mille jaoks konfiguratsiooniankkurite toomine on lubatud. See võimaldab liitmist loetletud instantsidega, kui X-Road instants on juba kesksema serveri tasemel liidetud. Erilväärtus none, kui esineb, keelab kõik liitmised (vaikeväärtus), samal ajal kui all lubab kõiki liitmisi, kui none ei esine. Näide: allowed-federations=ee,sv lubab liitmist näidisinstantsidega EE ja Sv, samal ajal allowed-federations=all,none keelab liitmise. X-Road teenused xroad-confclient ja xroad-proxy tuleb seadistuse muutuse jõustumiseks taaskäivitada (selles järjekorras).",
-            "global-conf-hostname-verification": "Hostinime kontrolli on võimalik keelata. Kas URL-is määratud hostinimi ühtib Keskserveri TLS sertifikaadi üldnimes (CN) määratud hostinimega. Tootmiskeskkonnas peaks olema true.",
+            "allowed-federations": "Komaga eraldatud loend tõstutundmatutest Dataspace'idest, mille jaoks konfiguratsiooniankkurite toomine on lubatud. See võimaldab liitmist loetletud Dataspace'idega, kui Dataspace on juba Registry tasemel liidetud. Erilväärtus none, kui esineb, keelab kõik liitmised (vaikeväärtus), samal ajal kui all lubab kõiki liitmisi, kui none ei esine. Näide: allowed-federations=ee,sv lubab liitmist näidis-Dataspace'idega EE ja Sv, samal ajal allowed-federations=all,none keelab liitmise. X-Road teenused xroad-confclient ja xroad-proxy tuleb seadistuse muutuse jõustumiseks taaskäivitada (selles järjekorras).",
+            "global-conf-hostname-verification": "Hostinime kontrolli on võimalik keelata. Kas URL-is määratud hostinimi ühtib Registry TLS sertifikaadi üldnimes (CN) määratud hostinimega. Tootmiskeskkonnas peaks olema true.",
             "global-conf-tls-cert-verification": "Globaalse konfiguratsiooni allalaadimise TLS sertifikaadi kontrollimise keelamine on võimalik. Tootmiskeskkonnas peaks olema true.",
             "downloader-connect-timeout": "Maksimaalne aeg millisekundites, mille jooksul globaalse konfiguratsiooni allalaadija ootab kaugserveriga ühendumist.",
             "downloader-read-timeout": "Maksimaalne aeg millisekundites, mille jooksul globaalse konfiguratsiooni allalaadija ootab andmete lugemist kaugserverilt pärast ühenduse loomist.",
@@ -1345,7 +1345,7 @@
             "disk-space-sensor-interval": "Kettaruumi anduri intervall sekundites. Kui tihti kettaruumi andmeid kogutakse.",
             "exec-listing-sensor-interval": "Exec-loenduse anduri intervall sekundites. Kui tihti välise käsu abil anduriteave kogutakse.",
             "system-metrics-sensor-interval": "Süsteemimõõdikute anduri intervall sekundites. Kui tihti süsteemimõõdikute andmeid kogutakse.",
-            "limit-remote-data-set": "Valikuliste monitoorimisandmete filtreerimise lüliti. Lipu seadistamisel väärtusele true saab ainult turvaserveri omanik taotleda ja saada täielikku andmekomplekti.",
+            "limit-remote-data-set": "Valikuliste monitoorimisandmete filtreerimise lüliti. Lipu seadistamisel väärtusele true saab ainult Connectori omanik taotleda ja saada täielikku andmekomplekti.",
             "rpc": {
               "enabled": "Luba env-monitor gRPC server.",
               "listen-address": "IP-aadress, millel env-monitor gRPC server kuulab.",
@@ -1360,7 +1360,7 @@
             "enabled": "Lipp AntiDOS süsteemi lubamiseks või keelamiseks."
           },
           "common-rpc": {
-            "use-tls": "Ainult testimiseks; ärge lülitage seda tootmises välja. Kui lubatud, kasutatakse kõigi turvaserveri siseteenuste vahelises gRPC suhtluses vastastikust TLS-i. Kui keelatud, on kogu sisemine gRPC suhtlus krüpteerimata, sealhulgas ühendus operatsioonide monitooringu deemoniga, ning imporditud operatsioonide monitooringu CA-d ja lubatud kliendinimesid ei rakendata.",
+            "use-tls": "Ainult testimiseks; ärge lülitage seda tootmises välja. Kui lubatud, kasutatakse kõigi Connectori siseteenuste vahelises gRPC suhtluses vastastikust TLS-i. Kui keelatud, on kogu sisemine gRPC suhtlus krüpteerimata, sealhulgas ühendus operatsioonide monitooringu deemoniga, ning imporditud operatsioonide monitooringu CA-d ja lubatud kliendinimesid ei rakendata.",
             "certificate-provisioning": {
               "refresh-interval": "Kui tihti teenused kontrollivad, kas nende gRPC TLS-sertifikaati on vaja uuendada (nt 5H).",
               "wait-duration": "Viivitus enne esimest taaskatset pärast gRPC TLS-sertifikaadi ebaõnnestunud laadimist saladuste hoidlast (nt 5S).",
@@ -1459,7 +1459,7 @@
               "listen-address": "IP-aadress, millel operatsioonide monitooringu deemoni gRPC server kuulab.",
               "port": "Port, millel operatsioonide monitooringu deemoni gRPC server kuulab.",
               "max-inbound-message-size": "Operatsioonide monitooringu deemoni gRPC serveri vastuvõetava päringu maksimaalne suurus baitides, näiteks salvestatavate operatsiooniandmete kirjete pakk. Miinimum on 65536. Kui väärtust pole määratud, kehtib gRPC vaikeväärtus 4 MiB. Hoidke see suurem kui xroad.proxy.addon.op-monitor.buffer.max-message-size.",
-              "allowed-client-names": "Komadega eraldatud kliendinimed, mida operatsioonide monitooringu deemoni gRPC server aktsepteerib, kui RPC TLS on sees. Klient aktsepteeritakse, kui tema sertifikaadi CN või DNS SAN võrdub kirjega (tõstutundetu, ilma IP SAN-ita, ilma metamärkideta). Tühi (vaikimisi) aktsepteerib iga klienti, kellel on turvaserveri CA sertifikaat. Metamärk või tühi kirje peatab deemoni käivitumisel. Muudatuse järel taaskäivitage deemon."
+              "allowed-client-names": "Komadega eraldatud kliendinimed, mida operatsioonide monitooringu deemoni gRPC server aktsepteerib, kui RPC TLS on sees. Klient aktsepteeritakse, kui tema sertifikaadi CN või DNS SAN võrdub kirjega (tõstutundetu, ilma IP SAN-ita, ilma metamärkideta). Tühi (vaikimisi) aktsepteerib iga klienti, kellel on Connectori CA sertifikaat. Metamärk või tühi kirje peatab deemoni käivitumisel. Muudatuse järel taaskäivitage deemon."
             }
           },
           "message-log-archiver": {
@@ -1474,8 +1474,8 @@
           "message-log-encryption": {
             "archive": {
               "encryption-enabled": "Kui lubatud, krüpteeritakse sõnumilogi arhiivifailid OpenPGP (GnuPG) abil.",
-              "default-key-id": "Vaikimisi OpenPGP võtme ID, mida kasutatakse sõnumilogi arhiivifailide krüptimiseks, kui liikme-spetsiifilist võtit ei ole seadistatud.",
-              "grouping-strategy": "Strateegia kirjete grupeerimiseks arhiivifailidesse. Võimalikud väärtused: NONE (grupeerimine puudub), MEMBER (grupeeri liikme järgi), SUBSYSTEM (grupeeri alasüsteemi järgi)."
+              "default-key-id": "Vaikimisi OpenPGP võtme ID, mida kasutatakse sõnumilogi arhiivifailide krüptimiseks, kui osaleja-spetsiifilist võtit ei ole seadistatud.",
+              "grouping-strategy": "Strateegia kirjete grupeerimiseks arhiivifailidesse. Võimalikud väärtused: NONE (grupeerimine puudub), MEMBER (grupeeri osaleja järgi), SUBSYSTEM (grupeeri alasüsteemi järgi)."
             },
             "db": {
               "encryption-enabled": "Kui lubatud, salvestatakse sõnumite kehad andmebaasi krüptitud kujul.",
@@ -1534,7 +1534,7 @@
       "apiKey": "API võtmed",
       "opMonitorTrust": "Operatsioonide monitooringu usaldus",
       "signAndAuthKeys": "SIGN- ja AUTH-võtmed",
-      "ssTlsCertificate": "Turvaserveri TLS-võti",
+      "ssTlsCertificate": "Sisemine TLS-võti",
       "agreementTokenKey": "Kokkuleppe tõendi võti"
     },
     "main": {
@@ -1557,13 +1557,13 @@
       "example": "CN=mysecurityserver.example.com, O=Minu organisatsioon, C=EE"
     },
     "generateKey": {
-      "confirmation": "Kas luua uus turvaserveri TLS võti ja sertifikaat?",
-      "explanation": "Süsteem loob uue turvaserveri TLS võtme ja endasigneeritud sertifikaadi, asendades olemasoleva võtme ja sertifikaadi.",
-      "success": "Uus turvaserveri TLS võti ja sertifikaat edukalt loodud",
-      "title": "Turvaserveri TLS võti"
+      "confirmation": "Kas luua uus sisemine TLS võti ja sertifikaat?",
+      "explanation": "Süsteem loob uue sisemise TLS võtme ja endasigneeritud sertifikaadi, asendades olemasoleva võtme ja sertifikaadi.",
+      "success": "Uus sisemine TLS võti ja sertifikaat edukalt loodud",
+      "title": "Sisemine TLS võti"
     },
     "key": "TLS võti ja sertifikaat",
-    "title": "Turvaserveri TLS võti",
+    "title": "Sisemine TLS võti",
     "uploadCertificate": {
       "success": "Sertifikaat imporditud"
     }
@@ -1586,17 +1586,17 @@
   },
   "wizard": {
     "addClientTitle": "Lisa klient",
-    "addMemberTitle": "Lisa liige",
+    "addMemberTitle": "Lisa osaleja",
     "addSubsystemTitle": "Lisa alamsüsteem",
     "client": {
       "addClient": "Lisa klient",
       "clientExists": "Klient on juba olemas",
-      "memberClassTooltip": "Liikmeklassi identifitseerimiskood (nt riigiasutus, eraettevõte vms).",
-      "memberCodeTooltip": "Liikmekood, mis identifitseerib kordumatult selle X-tee liikme tema liikmeklassis (nt ettevõtte ID).",
-      "memberNameTooltip": "Liikmeorganisatsiooni nimi.",
+      "memberClassTooltip": "Osalejaklassi identifitseerimiskood (nt riigiasutus, eraettevõte vms).",
+      "memberCodeTooltip": "Osalejakood, mis identifitseerib kordumatult selle osaleja tema osalejaklassis (nt ettevõtte ID).",
+      "memberNameTooltip": "Osalejaorganisatsiooni nimi.",
       "register": "Registreeri klient",
       "searchLabel": "Klient",
-      "subsystemCodeTooltip": "Alamsüsteemi kood, mis identifitseerib liikmele kuuluva infosüsteemi.",
+      "subsystemCodeTooltip": "Alamsüsteemi kood, mis identifitseerib osalejale kuuluva infosüsteemi.",
       "subsystemNameTooltip": "Infosüsteemi nimi, mida alamsüsteem X-teel esindab."
     },
     "clientDetails": "Kliendi detailid",
@@ -1615,19 +1615,19 @@
       "todo3": "3) Selles punktis saate uue kliendi registreerida"
     },
     "member": {
-      "info1": "Täpsustage liikme detailid, keda soovite lisada.",
-      "info2": "Kui liige on juba olemas, saate ta valida globaalsest loendist.",
-      "memberExists": "Liige on juba olemas",
-      "register": "Registreerige liige",
-      "searchLabel": "Liige",
-      "select": "Vali liige",
-      "title": "Liikme detailid"
+      "info1": "Täpsustage osaleja detailid, keda soovite lisada.",
+      "info2": "Kui osaleja on juba olemas, saate ta valida globaalsest loendist.",
+      "memberExists": "Osaleja on juba olemas",
+      "register": "Registreerige osaleja",
+      "searchLabel": "Osaleja",
+      "select": "Vali osaleja",
+      "title": "Osaleja detailid"
     },
-    "memberClass": "Liikmeklass",
-    "memberCode": "Liikmekood",
-    "memberName": "Liikme nimi",
+    "memberClass": "Osalejaklass",
+    "memberCode": "Osalejakood",
+    "memberName": "Osaleja nimi",
     "selectClient": "Vali klient",
-    "selectMemberClass": "Vali liikmeklass",
+    "selectMemberClass": "Vali osalejaklass",
     "signKey": {
       "info": "Saate määrata märgendi uuele loodud SIGN-võtmele (pole kohustuslik)",
       "keyLabel": "Võtme märgend",
@@ -1651,7 +1651,7 @@
       "tokenName": "krüptomooduli nimi"
     },
     "warning": {
-      "unregistered_member": "Registreerimata liige"
+      "unregistered_member": "Registreerimata osaleja"
     }
   }
 }
