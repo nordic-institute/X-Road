@@ -319,7 +319,11 @@
     },
     "status": "Status",
     "uncoveredHostnames": {
-      "warning": "The Dataspace TLS certificate does not cover these required addresses. Order or upload a new certificate that covers them:"
+      "warning": "The Dataspace TLS certificate does not cover these required addresses. Order or upload a new certificate that covers them:",
+      "warningUploaded": "The uploaded Dataspace TLS certificate does not cover these required addresses. The server does not replace an uploaded certificate. Upload or order a new certificate that covers them:"
+    },
+    "unsupportedHostnames": {
+      "warning": "These required addresses are wildcard or IP address names. The server orders no certificate for them, and no certificate can cover them. Change each address to a DNS name:"
     },
     "uploadCertificate": {
       "button": "Upload certificate",

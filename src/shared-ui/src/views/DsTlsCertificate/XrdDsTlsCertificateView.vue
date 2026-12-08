@@ -71,8 +71,20 @@
         class="mb-4"
         data-test="ds-tls-uncovered-hostnames"
       >
-        <div>{{ $t(`${translationsPrefix}.uncoveredHostnames.warning`) }}</div>
-        <div class="font-weight-medium">{{ uncoveredHostnames.join(', ') }}</div>
+        <div>{{ $t(uncoveredWarningKey) }}</div>
+        <div class="font-weight-medium" data-test="ds-tls-uncovered-hostnames-list">{{ uncoveredHostnames.join(', ') }}</div>
+      </v-alert>
+      <v-alert
+        v-if="unsupportedHostnames.length > 0"
+        type="warning"
+        variant="outlined"
+        border="start"
+        density="compact"
+        class="mb-4"
+        data-test="ds-tls-unsupported-hostnames"
+      >
+        <div>{{ $t(`${translationsPrefix}.unsupportedHostnames.warning`) }}</div>
+        <div class="font-weight-medium" data-test="ds-tls-unsupported-hostnames-list">{{ unsupportedHostnames.join(', ') }}</div>
       </v-alert>
 
       <XrdCard>
@@ -292,7 +304,16 @@ const keyGenerated = computed(() => status.value?.key_generated === true);
 const certificateHash = computed(() => status.value?.certificate?.hash);
 
 const acmeCas = computed<DsTlsAcmeCertificationAuthority[]>(() => enrollmentStatus.value?.acme_cas ?? []);
-const uncoveredHostnames = computed<string[]>(() => enrollmentStatus.value?.uncovered_hostnames ?? []);
+const unsupportedHostnames = computed<string[]>(() => enrollmentStatus.value?.unsupported_hostnames ?? []);
+const uncoveredHostnames = computed<string[]>(() =>
+  (enrollmentStatus.value?.uncovered_hostnames ?? []).filter((name) => !unsupportedHostnames.value.includes(name)),
+);
+const uploadedCertificate = computed(() => enrollmentStatus.value?.enrollment_method === 'MANUAL');
+const uncoveredWarningKey = computed(() =>
+  uploadedCertificate.value
+    ? `${props.translationsPrefix}.uncoveredHostnames.warningUploaded`
+    : `${props.translationsPrefix}.uncoveredHostnames.warning`,
+);
 const publicHostname = computed(() => enrollmentStatus.value?.public_hostname);
 const defaultDistinguishedName = computed(() => (publicHostname.value ? `CN=${publicHostname.value}` : ''));
 const defaultSubjectAltName = computed(() => publicHostname.value ?? '');
@@ -313,7 +334,7 @@ const methodChip = computed(() => {
 type RenewalState = { kind: 'error'; text: string } | { kind: 'next'; date: string } | { kind: 'na' };
 
 const renewalState = computed<RenewalState>(() => {
-  if (enrollmentStatus.value?.last_error) {
+  if (enrollmentStatus.value?.last_error && !(uploadedCertificate.value && uncoveredHostnames.value.length > 0)) {
     return { kind: 'error', text: enrollmentStatus.value.last_error };
   }
   if (enrollmentStatus.value?.next_renewal_time) {

@@ -1,6 +1,6 @@
 # Security Server Sidecar User Guide <!-- omit in toc -->
 
-Version: 1.33
+Version: 1.35
 Doc. ID: UG-SS-SIDECAR
 
 ## Version history <!-- omit in toc -->
@@ -42,6 +42,7 @@ Doc. ID: UG-SS-SIDECAR
 | 17.11.2026 | 1.32    | Document country profile selection and precedence                | Ričardas Bučiūnas         |
 | 01.12.2026 | 1.33    | Documented the ACME account key and token PIN migration steps    | Andres Rosenthal          |
 | 07.12.2026 | 1.34    | Documented the identity hub address seed default                 | Andres Rosenthal          |
+| 08.12.2026 | 1.35    | Documented that an identity hub address seeded by an earlier image stays and how to remove it, and the ACME challenge port parameter for the connector TLS certificate | Andres Rosenthal          |
 
 ## License
 
@@ -455,9 +456,21 @@ credential services, pass it when you start the container:
 | `XROAD_DATASPACE_IDENTITY_HUB_URL` | (Optional) Full URL with a scheme, for example `https://ds.example.org:7183`. Only its host is used. Not set by default. |
 
 The container seeds the system parameter `dataspace.identity-hub-url` from this variable only when it is passed, and
-never overwrites a value that already exists. Without the variable the parameter stays unset. When the parameter is
-set, the certificate must name both the registered address and the host of this URL. Each name must resolve to this Security Server with port 80 reachable for the ACME challenge, and a
-public certification authority validates only names that are reachable from the internet. See the
+never overwrites a value that already exists. Without the variable, the parameter stays unset on a new volume. A volume
+that an earlier image seeded keeps the value that the earlier image wrote, for example the container host name. A new value of the variable does not replace it.
+To remove the old value, run the command below, then start the container again with the variable that you want, or
+without it:
+
+```bash
+docker exec -it <sidecar container name> /usr/share/xroad/scripts/db_property.sh remove xroad.proxy-ui-api.dataspace.identity-hub-url --yes
+```
+
+When the parameter is set, the connector TLS certificate must name both the registered address and the host of this URL.
+Each name must resolve to this Security Server. Port 80 must be reachable for the ACME challenge, and the
+parameter `acme-challenge-port-enabled` must be `true`. See the section
+[Enable connections from the ACME server](../Manuals/ug-ss_x-road_6_security_server_user_guide.md#24-configuring-acme)
+of the Security Server User Guide for this parameter and its variable `XROAD_PROXY_UI_API_ACME_CHALLENGE_PORT_ENABLED`.
+A public certification authority validates only names that are reachable from the internet. See the
 [System Parameters User Guide](../Manuals/ug-syspar_x-road_v6_system_parameters.md).
 
 ### 2.11 Health Checks

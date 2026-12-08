@@ -2,7 +2,7 @@
 
 **X-ROAD 7**
 
-Version: 2.121
+Version: 2.122
 Doc. ID: UG-SS
 
 ---
@@ -150,6 +150,7 @@ Doc. ID: UG-SS
 | 23.11.2026 | 2.119   | Restructured chapter [15](#15-operational-monitoring) | Eneli Reimets        |
 | 30.11.2026 | 2.120   | Corrected the file name of the management UI and REST API log in [17 Logs and System Services](#17-logs-and-system-services)                                                                                                                                                                                                                                                                               | Justas Samuolis      |
 | 01.12.2026 | 2.121   | Added chapter [27](#27-dataspace-publication) on publication states, host and mismatch status and re-identification, and the effect of an address change on the published values in section [10.1](#101-managing-the-security-server-address)                                                                                                                                                              | Justas Samuolis      |
+| 08.12.2026 | 2.122   | Described the reissue of an ACME connector TLS certificate after an address change, that an uploaded certificate is never replaced, the e-mail notice, and the ACME challenge port restart (sections [10.1](#101-managing-the-security-server-address), [24](#24-configuring-acme) and [27.4](#274-re-identification))                                                                                     | Andres Rosenthal     |
 ## Table of Contents <!-- omit in toc -->
 
 <!-- toc -->
@@ -1837,7 +1838,7 @@ To change the Security Server address, follow these steps.
 
 *Note*: The updated Security Server address will come into effect after the global configuration refresh.
 
-The address change also affects the published values of the Security Server, that is, its DIDs and its DSP base URL (see chapter [27](#27-dataspace-publication)). After the global configuration carries the new address, the Security Server re-identifies and publishes new values; section [27.4](#274-re-identification) describes the steps and when the Security Server starts them by itself. Section [2.6](../Protocols/pr-mserv_x-road_protocol_for_management_services.md#26-addresschange---security-server-address-change) of the management services protocol describes how the Central Server replaces the old values.
+The address change also affects the published values of the Security Server, that is, its DIDs and its DSP base URL (see chapter [27](#27-dataspace-publication)). After the global configuration carries the new address, the Security Server re-identifies and publishes new values; section [27.4](#274-re-identification) describes the steps and when the Security Server starts them by itself. Section [2.6](../Protocols/pr-mserv_x-road_protocol_for_management_services.md#26-addresschange---security-server-address-change) of the management services protocol describes how the Central Server replaces the old values. An address change also changes the addresses that the connector TLS certificate must name. The Security Server reissues an ACME certificate, but never replaces an uploaded certificate (see section [27.4](#274-re-identification)).
 
 ### 10.2 Managing the Configuration Anchor
 
@@ -3974,7 +3975,7 @@ contacts:
 **Enable connections from the ACME server**
 
 The Security Server has a `[proxy-ui-api]` parameter [acme-challenge-port-enabled](ug-syspar_x-road_v6_system_parameters.md#39-management-rest-api-parameters-proxy-ui-api) that defines whether the Security Server listens to incoming ACME challenge requests on port 80. The default value for this parameter is `false` which means that  the Security Server does not listen on port 80. The parameter can be changed by following the [System Parameters guide](ug-syspar_x-road_v6_system_parameters.md#21-changing-the-system-parameter-values-in-configuration-files).
-This parameter can be overridden by an environment variable `XROAD_PROXY_UI_API_ACME_CHALLENGE_PORT_ENABLED` which takes precedence when both are set.
+This parameter can be overridden by an environment variable `XROAD_PROXY_UI_API_ACME_CHALLENGE_PORT_ENABLED` which takes precedence when both are set. The Security Server reads the parameter when `xroad-proxy-ui-api` starts, so restart the service after a change. The ACME challenge for the connector TLS certificate also needs this parameter to be `true`, for an order that you start and for an automatic reissue.
 
 **Member-specific configuration**
 
@@ -4231,6 +4232,14 @@ Re-identification is needed when the host status is `DIFFERS`. This happens afte
 The re-identification action does the first step in one database transaction and starts steps 2 to 4 in the background. The Security Server carries out step 5 as described in section [27.1](#271-publication-states). The action sends no request to the Central Server. When the new DIDs are bound, the host status is `OK` and the new values start as not sent.
 
 The Security Server starts the re-identification by itself after its own address change (see section [10.1](#101-managing-the-security-server-address)). It does so only on the primary node or on a standalone node, and only when the global configuration carries the new address before the address change request expires. The request expires after the time set by the parameter `management-requests.address-change-expiry` (3 hours by default, see \[[UG-SYSPAR](#Ref_UG-SYSPAR)\]). After the request has expired, the Security Server drops it and does not start the re-identification. It does not repeat an automatic start that failed or was refused. Use the re-identification action when the host status is `DIFFERS` and the Security Server has not started it, for example because the address change request expired or because the address was changed in the Central Server.
+
+**Connector TLS certificate.** The identity hub and the control plane serve HTTPS with the connector TLS certificate. An address change changes the addresses that this certificate must name. The required addresses are the registered address and, when `xroad.proxy-ui-api.dataspace.identity-hub-url` is set, the host of that URL. The Security Server acts as follows:
+
+- An ACME certificate is reissued. After the address change, the Security Server orders a new certificate that names the new address. It also orders a new certificate when the certificate does not name a required address for another reason, for example a name mismatch. You do not need to order a certificate.
+- An uploaded certificate is never replaced, also not when it expires. When the uploaded certificate does not name a required address, the Security Server sends one e-mail notice that lists the missing addresses. It does not send the notice again for the same addresses. You must upload a new certificate that names every required address.
+- Every order and every CSR that the Security Server creates names the name that you type and all other required addresses that it can order. A wildcard name and an IP address are not ordered. The certificate status lists them in `unsupported_hostnames`.
+
+The notice needs a mail server in `/etc/xroad/conf.d/mail.yml` (see chapter [24](#24-configuring-acme)). It also needs the `[proxy-ui-api]` parameters `dataspace.tls-certificate-notification-contacts` and `dataspace.tls-certificate-renewal-failure-notification-enabled` (see \[[UG-SYSPAR](#Ref_UG-SYSPAR)\]). The notification parameter is `true` by default. The status of the certificate, with the lists `required_hostnames` and `uncovered_hostnames`, is in the admin UI on **Keys and certificates > Dataspace TLS Certificate** and in `GET /api/v1/ds-tls-certificate/enrollment-status`. See section 2.6.4 of the [Security Server Installation Guide](ig-ss_x-road_v8_security_server_installation_guide.md#264-dataspace-tls-certificate).
 
 To start the re-identification, call `POST /api/v1/dataspace/re-identify` without a request body. The Security Server answers with the HTTP status 204 when it retired the bindings. The action is recorded in the audit log as the event **Re-identify data space participants** (see \[[SPEC-AL](#Ref_SPEC-AL)\]).
 

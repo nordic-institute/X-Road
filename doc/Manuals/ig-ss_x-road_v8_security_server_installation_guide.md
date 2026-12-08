@@ -2,7 +2,7 @@
 
 **X-ROAD 8**
 
-Version: 1.10
+Version: 1.12
 Doc. ID: IG-SS-8
 
 ---
@@ -23,6 +23,7 @@ Doc. ID: IG-SS-8
 | 01.12.2026 | 1.9     | Added the installer script port keys and the fixed-after-binding port rule                         | Justas Samuolis   |
 | 03.12.2026 | 1.10    | Add system DID registration request                                                                | Petteri Kivimäki  |
 | 07.12.2026 | 1.11    | Added the dataspace TLS certificate section: ACME challenge port 80, coverage status, manual first certificate | Andres Rosenthal  |
+| 08.12.2026 | 1.12    | Added the restart note and the link to the steps for the ACME challenge port, and described the automatic reissue of an ACME connector TLS certificate and the notice for an uploaded one (Section 2.6.4) | Andres Rosenthal  |
 
 ## License
 
@@ -437,7 +438,13 @@ The identity hub and the control plane serve HTTPS with one dataspace TLS certif
 
 The certificate must name every address that other parties use to reach the server. These are the address under which the Security Server is registered and, when the operator sets `xroad.proxy-ui-api.dataspace.identity-hub-url`, the host of that URL. The certificate status in the admin UI (**Keys and certificates > Dataspace TLS Certificate**) shows a warning that lists each required address that the certificate does not cover. The REST API gives the same lists in the fields `required_hostnames` and `uncovered_hostnames` of `GET /api/v1/ds-tls-certificate/enrollment-status`. An empty `uncovered_hostnames` list means that the certificate covers every required address.
 
-To order the first certificate from an ACME certification authority, the ACME HTTP-01 challenge must reach the admin service on TCP port 80. Set `xroad.proxy-ui-api.acme-challenge-port-enabled` to `true` and open port 80 on the firewall. The field `acme_available` of the enrollment status is `false` while this setting is `false`. The steps to order or upload the certificate are in step 3 of [Post-upgrade Dataspace](ig-ss_x-road_v8_security_server_upgrade_guide.md#post-upgrade-dataspace) in the Security Server Upgrade Guide. They apply to a new installation too.
+To order the first certificate from an ACME certification authority, the ACME HTTP-01 challenge must reach the admin service on TCP port 80. Set `xroad.proxy-ui-api.acme-challenge-port-enabled` to `true`, restart `xroad-proxy-ui-api` and open port 80 on the firewall. The service reads the setting only when it starts, so a change needs the restart. The steps that set the parameter and restart the service are in step 1 of [Post-upgrade Dataspace](ig-ss_x-road_v8_security_server_upgrade_guide.md#post-upgrade-dataspace) in the Security Server Upgrade Guide. The field `acme_available` of the enrollment status is `false` while this setting is `false`. The steps to get the first certificate are in step 3 of the same section. They apply to a new installation too.
+
+After the first certificate is in place, the Security Server follows the required addresses by itself, but only for an ACME certificate:
+
+* The server reissues an ACME certificate when a required address changes or the certificate does not name a required address.
+* The server never replaces an uploaded certificate, also not when it expires. When an uploaded certificate does not name a required address, the server sends one e-mail notice that lists the missing addresses. The notice needs a mail server and notice recipients. See step 3 of the upgrade guide section for the settings.
+* Every order and every CSR that the server creates names the name that you type and all other required addresses that it can order.
 
 ### 2.7 Post-Installation Checks
 

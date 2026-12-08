@@ -82,6 +82,7 @@ function enrollmentStatusHandler(body: object) {
       acme_available: false,
       required_hostnames: [],
       uncovered_hostnames: [],
+      unsupported_hostnames: [],
       ...body,
     }),
   );
@@ -185,8 +186,12 @@ describe('SS DS TLS Certificate card — manual certificate (Browser Mode)', () 
   });
 });
 
+function textOf(testId: string): string | undefined {
+  return page.getByTestId(testId).query()?.textContent?.trim();
+}
+
 describe('SS DS TLS Certificate card — uncovered required addresses (Browser Mode)', () => {
-  it('shows a warning naming the uncovered addresses', async () => {
+  it('lists exactly the uncovered addresses', async () => {
     await renderRoute(DS_TLS_CERTIFICATE_PATH, {
       permissions: allPermissions,
       msw: [
@@ -200,7 +205,24 @@ describe('SS DS TLS Certificate card — uncovered required addresses (Browser M
     });
 
     await expect.element(page.getByTestId('ds-tls-uncovered-hostnames')).toBeVisible();
-    await expect.element(page.getByTestId('ds-tls-uncovered-hostnames').getByText('ss2.example.org')).toBeVisible();
+    expect(textOf('ds-tls-uncovered-hostnames-list')).toBe('ss2.example.org');
+  });
+
+  it('lists every uncovered address in order', async () => {
+    await renderRoute(DS_TLS_CERTIFICATE_PATH, {
+      permissions: allPermissions,
+      msw: [
+        statusHandler({ key_generated: true, certificate: sampleCertificate }),
+        enrollmentStatusHandler({
+          enrollment_method: 'MANUAL',
+          required_hostnames: ['ss.example.org', 'ss2.example.org'],
+          uncovered_hostnames: ['ss.example.org', 'ss2.example.org'],
+        }),
+      ],
+    });
+
+    await expect.element(page.getByTestId('ds-tls-uncovered-hostnames')).toBeVisible();
+    expect(textOf('ds-tls-uncovered-hostnames-list')).toBe('ss.example.org, ss2.example.org');
   });
 
   it('shows no warning when the certificate covers every required address', async () => {
@@ -217,6 +239,92 @@ describe('SS DS TLS Certificate card — uncovered required addresses (Browser M
     });
 
     await expect.element(page.getByTestId('ds-tls-certificate-hash')).toBeVisible();
+    await expect.poll(() => page.getByTestId('ds-tls-uncovered-hostnames').query()).toBeNull();
+    await expect.poll(() => page.getByTestId('ds-tls-unsupported-hostnames').query()).toBeNull();
+  });
+
+  it('shows the warning and the Order button for an uncovered ACME certificate, and keeps a real renewal error', async () => {
+    await renderRoute(DS_TLS_CERTIFICATE_PATH, {
+      permissions: allPermissions,
+      msw: [
+        statusHandler({ key_generated: true, certificate: sampleCertificate }),
+        enrollmentStatusHandler({
+          enrollment_method: 'ACME',
+          acme_available: true,
+          acme_cas: [{ name: 'Test CA' }],
+          public_hostname: 'ss.example.org',
+          next_renewal_time: FUTURE_RENEWAL_TIME,
+          last_error: 'ACME order failed: timeout',
+          required_hostnames: ['ss.example.org', 'ss2.example.org'],
+          uncovered_hostnames: ['ss2.example.org'],
+        }),
+      ],
+    });
+
+    await expect.element(page.getByTestId('ds-tls-uncovered-hostnames')).toBeVisible();
+    expect(textOf('ds-tls-uncovered-hostnames-list')).toBe('ss2.example.org');
+    await expect.element(page.getByTestId('ds-tls-order-certificate-button')).toBeVisible();
+    await expect.element(page.getByTestId('ds-tls-renewal-error').getByText('ACME order failed: timeout', { exact: false })).toBeVisible();
+  });
+
+  it('shows the warning but no renewal error chip for an uploaded uncovered certificate', async () => {
+    await renderRoute(DS_TLS_CERTIFICATE_PATH, {
+      permissions: allPermissions,
+      msw: [
+        statusHandler({ key_generated: true, certificate: sampleCertificate }),
+        enrollmentStatusHandler({
+          enrollment_method: 'MANUAL',
+          last_error: 'The manually uploaded DS TLS certificate does not cover the required host names [ss2.example.org]',
+          required_hostnames: ['ss.example.org', 'ss2.example.org'],
+          uncovered_hostnames: ['ss2.example.org'],
+        }),
+      ],
+    });
+
+    await expect.element(page.getByTestId('ds-tls-uncovered-hostnames')).toBeVisible();
+    expect(textOf('ds-tls-uncovered-hostnames-list')).toBe('ss2.example.org');
+    await expect.element(page.getByTestId('ds-tls-renewal-na')).toBeVisible();
+    await expect.poll(() => page.getByTestId('ds-tls-renewal-error').query()).toBeNull();
+  });
+});
+
+describe('SS DS TLS Certificate card — unsupported required addresses (Browser Mode)', () => {
+  it('shows an unsupported address in its own warning and keeps it out of the order advice', async () => {
+    await renderRoute(DS_TLS_CERTIFICATE_PATH, {
+      permissions: allPermissions,
+      msw: [
+        statusHandler({ key_generated: true, certificate: sampleCertificate }),
+        enrollmentStatusHandler({
+          enrollment_method: 'MANUAL',
+          required_hostnames: ['ss.example.org', 'ss2.example.org', '10.0.0.5'],
+          uncovered_hostnames: ['ss2.example.org', '10.0.0.5'],
+          unsupported_hostnames: ['10.0.0.5'],
+        }),
+      ],
+    });
+
+    await expect.element(page.getByTestId('ds-tls-unsupported-hostnames')).toBeVisible();
+    expect(textOf('ds-tls-unsupported-hostnames-list')).toBe('10.0.0.5');
+    expect(textOf('ds-tls-uncovered-hostnames-list')).toBe('ss2.example.org');
+  });
+
+  it('shows no order advice when only an unsupported address is uncovered', async () => {
+    await renderRoute(DS_TLS_CERTIFICATE_PATH, {
+      permissions: allPermissions,
+      msw: [
+        statusHandler({ key_generated: true, certificate: sampleCertificate }),
+        enrollmentStatusHandler({
+          enrollment_method: 'ACME',
+          next_renewal_time: FUTURE_RENEWAL_TIME,
+          required_hostnames: ['ss.example.org', '*.example.org'],
+          uncovered_hostnames: ['*.example.org'],
+          unsupported_hostnames: ['*.example.org'],
+        }),
+      ],
+    });
+
+    await expect.element(page.getByTestId('ds-tls-unsupported-hostnames')).toBeVisible();
+    expect(textOf('ds-tls-unsupported-hostnames-list')).toBe('*.example.org');
     await expect.poll(() => page.getByTestId('ds-tls-uncovered-hostnames').query()).toBeNull();
   });
 });
@@ -481,5 +589,7 @@ describe('SS DS TLS Certificate card — enrollment status unavailable (Browser 
     await expect.element(page.getByTestId('ds-tls-renewal-na')).toBeVisible();
     await expect.poll(() => page.getByTestId('ds-tls-enrollment-method').query()).toBeNull();
     await expect.poll(() => page.getByTestId('ds-tls-order-certificate-button').query()).toBeNull();
+    await expect.poll(() => page.getByTestId('ds-tls-uncovered-hostnames').query()).toBeNull();
+    await expect.poll(() => page.getByTestId('ds-tls-unsupported-hostnames').query()).toBeNull();
   });
 });

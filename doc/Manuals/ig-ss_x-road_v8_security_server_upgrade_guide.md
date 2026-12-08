@@ -2,7 +2,7 @@
 
 **X-ROAD 8**
 
-Version: 1.8
+Version: 1.10
 Doc. ID: IG-SS-8-UPGRADE
 
 ---
@@ -21,6 +21,7 @@ Doc. ID: IG-SS-8-UPGRADE
 | 30.11.2026 | 1.7     | Added the note on member DID publication                                   | Justas Samuolis    |
 | 02.12.2026 | 1.8     | Preflight, resume, PIN migration and cleanup behaviour, memory, disk and port prerequisites, dataspace post-upgrade steps, identity hub host, dataspace TLS certificate and ACME challenge port, rollback, log files, release-neutral wording, identity hub host and PostgreSQL host rules, migration-CLI jar download and check on every resume | Andres Rosenthal   |
 | 07.12.2026 | 1.9     | Dataspace TLS certificate names the registered address, coverage status, ACME availability follows the challenge port | Andres Rosenthal   |
+| 08.12.2026 | 1.10    | Described the automatic reissue of an ACME connector TLS certificate, that an uploaded certificate is never replaced, the e-mail notice and the names in every request (Post-upgrade Dataspace, step 3) | Andres Rosenthal   |
 
 ## License
 
@@ -932,14 +933,22 @@ Then get the certificate in one of two ways. Both use the identity hub host from
 GET /api/v1/ds-tls-certificate/enrollment-status
 ```
 
-The host must be a DNS name. The certificate must carry `<public_hostname>` as a DNS name, and the server does not support IP addresses as SANs. Order or upload a new certificate when `uncovered_hostnames` is not empty.
+The host must be a DNS name. The certificate must carry `<public_hostname>` as a DNS name, and the server does not support IP addresses as SANs.
+
+When `uncovered_hostnames` is not empty, what you do depends on how the connector TLS certificate was obtained:
+
+- **ACME certificate.** The server orders a new certificate by itself. This happens when a required address is missing, for example after an address change or a name mismatch. The server checks this every `acme-renewal-interval` (default 3600 seconds). You do not need to order a certificate. When the order fails, the server retries it with a growing delay. The **Order certificate** button starts an order at once.
+- **Uploaded certificate.** The server never replaces an uploaded certificate, also not when the certificate expires. You must get a new certificate that names every required address, and upload it. The server sends one e-mail notice that lists the missing addresses. It does not repeat the notice for the same addresses. It sends a new notice when the list of missing addresses changes. The notice needs a mail server in `/etc/xroad/conf.d/mail.yml`, the system parameter `xroad.proxy-ui-api.dataspace.tls-certificate-notification-contacts` with the recipient e-mail addresses, and `xroad.proxy-ui-api.dataspace.tls-certificate-renewal-failure-notification-enabled` set to `true` (the default). See the [system parameters guide](ug-syspar_x-road_v6_system_parameters.md#39-management-rest-api-parameters-proxy-ui-api).
+- **Wildcard or IP address name.** The server never orders a certificate for such a name. It lists the name in `unsupported_hostnames` and in `uncovered_hostnames`. Change the registered address or the `identity-hub-url` host to a DNS name.
+
+Every order and every CSR that the server creates names the name that you type and all other required addresses that it can order.
 
 **Order from an ACME certification authority.** This works when global configuration lists a dataspace TLS certification authority with an ACME server. Check `acme_available` and the names in `acme_cas` in the same answer. When `acme_available` is `true`, order the certificate:
 
 - UI: **Order certificate**. The button shows only when the key exists and `acme_available` is `true`. Pick the certification authority and keep the filled-in names.
 - API: `POST /api/v1/ds-tls-certificate/acme-order` with the body `{"ca_name": "<name from acme_cas>", "distinguished_name": "CN=<public_hostname>", "subject_alt_name": "<public_hostname>"}`. The call waits for the ACME server and answers 200 with the certificate details.
 
-The ACME order uses the HTTP-01 challenge on port 80. It needs `xroad.proxy-ui-api.acme-challenge-port-enabled` set to `true` and a restart of `xroad-proxy-ui-api`, both done before the order, see step 1. Port 80 must also be reachable. When the setting is `false`, `acme_available` is `false` and the order is not offered. After the first ACME order, the server renews the certificate by itself.
+The ACME order uses the HTTP-01 challenge on port 80. It needs `xroad.proxy-ui-api.acme-challenge-port-enabled` set to `true` and a restart of `xroad-proxy-ui-api`, both done before the order, see step 1. Port 80 must also be reachable. When the setting is `false`, `acme_available` is `false` and the order is not offered. After the first ACME order, the server renews the certificate by itself, and orders it again when a required address changes.
 
 **Sign a request with an approved certification authority.** Use this when no ACME authority is available, or when a specific authority must sign the certificate.
 

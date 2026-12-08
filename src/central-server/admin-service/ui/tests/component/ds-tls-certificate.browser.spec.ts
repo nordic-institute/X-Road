@@ -77,7 +77,14 @@ function statusHandler(body: object) {
 
 function enrollmentStatusHandler(body: object) {
   return specHttp.untyped.get('/api/v1/ds-tls-certificate/enrollment-status', () =>
-    HttpResponse.json({ enrollment_method: 'NONE', acme_available: false, ...body }),
+    HttpResponse.json({
+      enrollment_method: 'NONE',
+      acme_available: false,
+      required_hostnames: [],
+      uncovered_hostnames: [],
+      unsupported_hostnames: [],
+      ...body,
+    }),
   );
 }
 
