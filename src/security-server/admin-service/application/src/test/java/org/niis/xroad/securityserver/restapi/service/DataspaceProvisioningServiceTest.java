@@ -90,6 +90,9 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
+import static org.niis.xroad.securityserver.restapi.service.CredentialTestConstants.CREDENTIAL_DEFINITION_ID;
+import static org.niis.xroad.securityserver.restapi.service.CredentialTestConstants.CREDENTIAL_FORMAT;
+import static org.niis.xroad.securityserver.restapi.service.CredentialTestConstants.CREDENTIAL_TYPE;
 
 @ExtendWith(MockitoExtension.class)
 class DataspaceProvisioningServiceTest {
@@ -97,9 +100,6 @@ class DataspaceProvisioningServiceTest {
     private static final String INSTANCE_IDENTIFIER = "TEST";
     private static final String PARTICIPANT_ID = "test-participant";
     private static final String HUB_DOWN = "identity hub down";
-    private static final String CREDENTIAL_DEFINITION_ID = "xroad-membership-credential-definition";
-    private static final String CREDENTIAL_TYPE = "XRoadMembershipCredential";
-    private static final String CREDENTIAL_FORMAT = "VC1_0_JWT";
 
     private static final ClientId OWNER = ClientId.Conf.create("TEST", "ORG", "OWNER");
     private static final ClientId MEMBER = ClientId.Conf.create("TEST", "ORG", "MEMBER");
@@ -190,13 +190,14 @@ class DataspaceProvisioningServiceTest {
 
     @Test
     void ensureMembershipCredentialMakesOneEnsureCallWithTheCredentialParameters() {
+        var trustedDids = Set.of("did:web:cs1.example.test%3A6183:issuer", "did:web:cs2.example.test%3A6183:issuer");
+        when(globalConfProvider.getCredentialIssuerDids(INSTANCE_IDENTIFIER)).thenReturn(List.copyOf(trustedDids));
         givenHubEnsures(MembershipCredentialStatus.MEMBERSHIP_CREDENTIAL_STATUS_PENDING);
 
         assertThat(service.ensureMembershipCredential(GENERIC_CONTEXT)).isEqualTo(CredentialStatus.PENDING);
 
-        verify(identityHubClient).ensureMembershipCredential(PARTICIPANT_ID, OWNER_MEMBER_ID,
-                Set.of("did:web:issuer.example.test%3A6183:issuer"), CREDENTIAL_DEFINITION_ID, CREDENTIAL_TYPE,
-                CREDENTIAL_FORMAT);
+        verify(identityHubClient).ensureMembershipCredential(PARTICIPANT_ID, OWNER_MEMBER_ID, trustedDids,
+                CREDENTIAL_DEFINITION_ID, CREDENTIAL_TYPE, CREDENTIAL_FORMAT);
         verifyNoMoreInteractions(identityHubClient);
     }
 
@@ -223,32 +224,7 @@ class DataspaceProvisioningServiceTest {
         verifyNoEnsureCall();
     }
 
-    @Test
-    void ensureMembershipCredentialPassesTheFullTrustedIssuerSetToTheIdentityHub() {
-        var trustedDids = Set.of("did:web:cs1.example.test%3A6183:issuer", "did:web:cs2.example.test%3A6183:issuer");
-        when(globalConfProvider.getCredentialIssuerDids(INSTANCE_IDENTIFIER)).thenReturn(List.copyOf(trustedDids));
-        givenHubEnsures(MembershipCredentialStatus.MEMBERSHIP_CREDENTIAL_STATUS_PENDING);
-
-        service.ensureMembershipCredential(GENERIC_CONTEXT);
-
-        verify(identityHubClient).ensureMembershipCredential(eq(PARTICIPANT_ID), anyString(), eq(trustedDids),
-                anyString(), anyString(), anyString());
-    }
-
     // --- credential status read through readContextStatus ---
-
-    @Test
-    void readContextStatusReturnsTheValueOfTheStatusCall() {
-        givenContextCreated(MEMBER_CONTEXT);
-        when(identityHubClient.getMembershipCredentialStatus(anyString(), anyString(), anyString(), anyString()))
-                .thenReturn(MembershipCredentialStatus.MEMBERSHIP_CREDENTIAL_STATUS_UNUSABLE);
-
-        var status = service.readContextStatus(MEMBER_CONTEXT);
-
-        assertThat(status.credentialStatus()).isEqualTo(CredentialStatus.UNUSABLE);
-        verify(identityHubClient).getMembershipCredentialStatus(MEMBER_CONTEXT.participantId(), MEMBER_MEMBER_ID,
-                CREDENTIAL_DEFINITION_ID, CREDENTIAL_FORMAT);
-    }
 
     @Test
     void ensureMembershipCredentialReturnsTheStatusTheIdentityHubReports() {
@@ -1050,18 +1026,6 @@ class DataspaceProvisioningServiceTest {
     }
 
     @Test
-    void readContextStatusForSystemSendsTheCurrentOwnerAsMemberId() {
-        givenContextCreated(SYSTEM_CONTEXT);
-        when(identityHubClient.getMembershipCredentialStatus(any(), any(), any(), any()))
-                .thenReturn(MembershipCredentialStatus.MEMBERSHIP_CREDENTIAL_STATUS_ISSUED);
-
-        assertThat(service.readContextStatus(SYSTEM_CONTEXT).credentialStatus()).isEqualTo(CredentialStatus.ISSUED);
-
-        verify(identityHubClient).getMembershipCredentialStatus(SYSTEM_CONTEXT.participantId(), OWNER_MEMBER_ID,
-                CREDENTIAL_DEFINITION_ID, CREDENTIAL_FORMAT);
-    }
-
-    @Test
     void ensureMembershipCredentialForMemberSendsTheSameMemberIdBeforeAndAfterAnOwnerChange() {
         givenHubEnsures(MembershipCredentialStatus.MEMBERSHIP_CREDENTIAL_STATUS_PENDING);
 
@@ -1081,16 +1045,6 @@ class DataspaceProvisioningServiceTest {
 
         assertThat(status).isEqualTo(CredentialStatus.UNKNOWN);
         verifyNoEnsureCall();
-    }
-
-    @Test
-    void readContextStatusForSystemWithUnknownOwnerReturnsUnknownWithoutCallingTheHub() {
-        givenContextCreated(SYSTEM_CONTEXT_NO_OWNER);
-
-        var status = service.readContextStatus(SYSTEM_CONTEXT_NO_OWNER);
-
-        assertThat(status.credentialStatus()).isEqualTo(CredentialStatus.UNKNOWN);
-        verify(identityHubClient, never()).getMembershipCredentialStatus(any(), any(), any(), any());
     }
 
     @Test

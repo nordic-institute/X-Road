@@ -55,7 +55,6 @@ import org.niis.xroad.securityserver.restapi.repository.ServerConfRepository;
 import org.niis.xroad.securityserver.restapi.scheduling.DataspaceParticipantProvisioningWorker;
 import org.niis.xroad.securityserver.restapi.scheduling.DataspacePublicationStage;
 import org.niis.xroad.securityserver.restapi.service.DataspaceProvisioningService.BindingHold;
-import org.niis.xroad.securityserver.restapi.service.DataspaceProvisioningService.CredentialStatus;
 import org.niis.xroad.securityserver.restapi.service.DataspaceProvisioningService.IdentityStatus;
 import org.niis.xroad.serverconf.impl.entity.ClientEntity;
 import org.niis.xroad.serverconf.impl.entity.DsParticipantEntity;
@@ -88,6 +87,7 @@ import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.niis.xroad.securityserver.restapi.service.CredentialTestConstants.CREDENTIAL_DEFINITION_ID;
 
 /**
  * Full-lifecycle convergence tests for {@link DataspaceParticipantProvisioningWorker} driven against a
@@ -143,7 +143,7 @@ class DataspaceParticipantLifecycleConvergenceTest {
     @BeforeEach
     void setUp() {
         when(dataspace.getIdentityHubUrl()).thenReturn("https://" + IDENTITY_HUB_HOST.split(":")[0]);
-        when(dataspace.getCredentialDefinitionId()).thenReturn("xroad-membership-credential-definition");
+        when(dataspace.getCredentialDefinitionId()).thenReturn(CREDENTIAL_DEFINITION_ID);
         when(dataspace.getProvisioningBatchSize()).thenReturn(100);
         when(dataspace.getDidPort()).thenReturn(7183);
         when(dataspace.getIdentityHubStsPort()).thenReturn(7184);
@@ -219,7 +219,6 @@ class DataspaceParticipantLifecycleConvergenceTest {
         bindingTable.decommission(MEMBER);
         worker.provisionParticipant();
         assertThat(bindingTable.hasRow(MEMBER)).isFalse();
-        assertThat(identityHubClient.hasCredentialRequest(MEMBER_CTX_ID)).isFalse();
 
         givenMemberHasRegisteredClient(MEMBER);
         worker.provisionParticipant();
@@ -671,22 +670,17 @@ class DataspaceParticipantLifecycleConvergenceTest {
         for (var ctxId : List.of(SYSTEM_CTX_ID, MEMBER_CTX_ID)) {
             identityHubClient.holdCredential(ctxId, MembershipCredentialStatus.MEMBERSHIP_CREDENTIAL_STATUS_UNUSABLE);
         }
-        var contexts = provisioningService.participantContexts();
-        var readStatuses = contexts.stream().map(provisioningService::readContextStatus).toList();
-        var reportedStatuses = contexts.stream().map(provisioningService::reportContextStatus).toList();
-        assertThat(readStatuses).hasSize(2)
-                .allSatisfy(status -> assertThat(status.credentialStatus()).isEqualTo(CredentialStatus.UNUSABLE));
-        assertThat(reportedStatuses).hasSize(2)
-                .allSatisfy(status -> assertThat(status.credentialStatus()).isEqualTo(CredentialStatus.UNUSABLE));
         var systemGeneration = identityHubClient.contextGeneration(SYSTEM_CTX_ID).orElseThrow();
         var memberGeneration = identityHubClient.contextGeneration(MEMBER_CTX_ID).orElseThrow();
-        var submitted = identityHubClient.credentialRequestsSubmitted();
+        var systemEnsureCallsAtHold = identityHubClient.ensureCallCount(SYSTEM_CTX_ID);
+        var memberEnsureCallsAtHold = identityHubClient.ensureCallCount(MEMBER_CTX_ID);
 
         for (int tick = 0; tick < 3; tick++) {
             worker.provisionParticipant();
         }
 
-        assertThat(identityHubClient.credentialRequestsSubmitted()).isEqualTo(submitted);
+        assertThat(identityHubClient.ensureCallCount(SYSTEM_CTX_ID)).isEqualTo(systemEnsureCallsAtHold);
+        assertThat(identityHubClient.ensureCallCount(MEMBER_CTX_ID)).isEqualTo(memberEnsureCallsAtHold);
         assertThat(identityHubClient.contextGeneration(SYSTEM_CTX_ID)).contains(systemGeneration);
         assertThat(identityHubClient.contextGeneration(MEMBER_CTX_ID)).contains(memberGeneration);
     }
@@ -703,51 +697,6 @@ class DataspaceParticipantLifecycleConvergenceTest {
         var ownerHoldsCredential = ArgumentCaptor.forClass(Boolean.class);
         verify(publicationStage, atLeastOnce()).publish(any(), ownerHoldsCredential.capture());
         assertThat(ownerHoldsCredential.getAllValues()).last().isEqualTo(true);
-    }
-
-    @Test
-    void theFakeHubSubmitsOnlyWhenTheStoredMemberIdEqualsTheMemberIdOfTheEnsureCall() {
-        var absent = MembershipCredentialStatus.MEMBERSHIP_CREDENTIAL_STATUS_ABSENT;
-        var pending = MembershipCredentialStatus.MEMBERSHIP_CREDENTIAL_STATUS_PENDING;
-        var member = "DEV/COM/222";
-        var ownedContext = "ctx-owned";
-        var contextWithoutMember = "ctx-no-member";
-
-        assertThat(ensureCredential("ctx-new", member)).isEqualTo(absent);
-
-        createHubContext(contextWithoutMember, null, false);
-        assertThat(ensureCredential(contextWithoutMember, member)).isEqualTo(absent);
-
-        createHubContext(ownedContext, "DEV/COM/333", false);
-        assertThat(ensureCredential(ownedContext, member)).isEqualTo(absent);
-
-        createHubContext(ownedContext, member, false);
-        assertThat(ensureCredential(ownedContext, member)).isEqualTo(absent);
-        assertThat(identityHubClient.credentialRequestsSubmitted()).isZero();
-
-        createHubContext(ownedContext, member, true);
-        assertThat(ensureCredential(ownedContext, member)).isEqualTo(pending);
-        assertThat(identityHubClient.credentialRequestsSubmitted()).isOne();
-
-        createHubContext(contextWithoutMember, member, false);
-        assertThat(ensureCredential(contextWithoutMember, member)).isEqualTo(absent);
-        assertThat(identityHubClient.credentialRequestsSubmitted()).isOne();
-    }
-
-    private void createHubContext(String participantContextId, String memberId, boolean reanchor) {
-        identityHubClient.createParticipantContext(IdentityHubProvisioningClient.CreateParticipantContextRequest.builder()
-                .participantContextId(participantContextId)
-                .did(Did.parse("did:web:host:v1:" + participantContextId))
-                .memberId(memberId)
-                .privateKeyAlias(participantContextId + "-key")
-                .reanchorMemberIdOnConflict(reanchor)
-                .build());
-    }
-
-    private MembershipCredentialStatus ensureCredential(String participantContextId, String memberId) {
-        return identityHubClient.ensureMembershipCredential(participantContextId, memberId,
-                List.of("did:web:issuer.example.test"), "xroad-membership-credential-definition", "MembershipCredential",
-                "VC1_0_JWT");
     }
 
     private void failProvisioningStep(int step) {

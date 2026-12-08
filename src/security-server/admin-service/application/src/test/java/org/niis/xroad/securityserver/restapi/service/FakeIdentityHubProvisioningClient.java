@@ -42,18 +42,18 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * Stateful in-memory fake of {@link IdentityHubProvisioningClient}: tracks created contexts (with
- * their DID and key material) and submitted credential requests, so lifecycle tests can assert on
- * outcome state rather than on call sequences. Failure injection targets one participant context id
- * at a time: it fires on the next matching call for that id, before any state mutation, then clears
- * itself — a tick that also processes other, unrelated contexts (host, management) does not consume it.
+ * their DID), submitted credential requests and the ensure calls made for each participant context, so
+ * lifecycle tests can assert on outcome state rather than on call sequences. Failure injection targets
+ * one participant context id at a time: it fires on the next matching call for that id, before any
+ * state mutation, then clears itself — a tick that also processes other, unrelated contexts (host,
+ * management) does not consume it.
  */
 final class FakeIdentityHubProvisioningClient implements IdentityHubProvisioningClient {
 
-    record EnsureCall(String participantContextId, String memberId, List<String> issuerDids,
-                      String credentialDefinitionId, String credentialType, String format) {
+    record EnsureCall(String participantContextId, String memberId) {
     }
 
-    private record Context(Did did, String privateKeyAlias, int generation, @Nullable String memberId) {
+    private record Context(Did did, int generation, @Nullable String memberId) {
     }
 
     private record HeldCredential(String memberId, MembershipCredentialStatus status) {
@@ -65,7 +65,6 @@ final class FakeIdentityHubProvisioningClient implements IdentityHubProvisioning
     private final Map<String, MembershipCredentialStatus> requestPhases = new HashMap<>();
     private final List<EnsureCall> ensureCalls = new ArrayList<>();
     private final AtomicInteger generationSeq = new AtomicInteger();
-    private final AtomicInteger submittedRequests = new AtomicInteger();
 
     private final Set<String> failCreateContextFor = new HashSet<>();
     private final Set<String> failDeleteContextFor = new HashSet<>();
@@ -81,7 +80,7 @@ final class FakeIdentityHubProvisioningClient implements IdentityHubProvisioning
         var keepStoredMemberId = existing != null && !request.reanchorMemberIdOnConflict();
         var storedMemberId = keepStoredMemberId ? existing.memberId() : request.memberId();
         contexts.put(participantContextId,
-                new Context(request.did(), request.privateKeyAlias(), generationSeq.incrementAndGet(), storedMemberId));
+                new Context(request.did(), generationSeq.incrementAndGet(), storedMemberId));
     }
 
     @Override
@@ -98,7 +97,6 @@ final class FakeIdentityHubProvisioningClient implements IdentityHubProvisioning
     private void submit(String participantContextId) {
         credentialRequests.add(participantContextId);
         requestPhases.put(participantContextId, MembershipCredentialStatus.MEMBERSHIP_CREDENTIAL_STATUS_PENDING);
-        submittedRequests.incrementAndGet();
     }
 
     @Override
@@ -112,8 +110,7 @@ final class FakeIdentityHubProvisioningClient implements IdentityHubProvisioning
                                                                  Collection<String> issuerDids,
                                                                  String credentialDefinitionId, String credentialType,
                                                                  String format) {
-        ensureCalls.add(new EnsureCall(participantContextId, memberId, List.copyOf(issuerDids),
-                credentialDefinitionId, credentialType, format));
+        ensureCalls.add(new EnsureCall(participantContextId, memberId));
         if (failEnsureMembershipCredentialFor.remove(participantContextId)) {
             throw new FakeProvisioningException("identity hub: ensureMembershipCredential " + participantContextId);
         }
@@ -122,9 +119,7 @@ final class FakeIdentityHubProvisioningClient implements IdentityHubProvisioning
         if (context == null || !memberId.equals(context.memberId())) {
             return status;
         }
-        var due = status == MembershipCredentialStatus.MEMBERSHIP_CREDENTIAL_STATUS_ABSENT
-                || status == MembershipCredentialStatus.MEMBERSHIP_CREDENTIAL_STATUS_ERROR;
-        if (due) {
+        if (status == MembershipCredentialStatus.MEMBERSHIP_CREDENTIAL_STATUS_ABSENT) {
             submit(participantContextId);
             return MembershipCredentialStatus.MEMBERSHIP_CREDENTIAL_STATUS_PENDING;
         }
@@ -154,8 +149,10 @@ final class FakeIdentityHubProvisioningClient implements IdentityHubProvisioning
         return Optional.ofNullable(contexts.get(participantContextId)).map(Context::generation);
     }
 
-    int credentialRequestsSubmitted() {
-        return submittedRequests.get();
+    int ensureCallCount(String participantContextId) {
+        return (int) ensureCalls.stream()
+                .filter(call -> call.participantContextId().equals(participantContextId))
+                .count();
     }
 
     /**

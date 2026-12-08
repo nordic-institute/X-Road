@@ -41,6 +41,8 @@ import java.util.Optional;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.niis.xroad.securityserver.restapi.service.CredentialTestConstants.CREDENTIAL_DEFINITION_ID;
+import static org.niis.xroad.securityserver.restapi.service.CredentialTestConstants.CREDENTIAL_FORMAT;
 
 @ExtendWith(MockitoExtension.class)
 class GrpcIdentityHubProvisioningClientTest {
@@ -51,8 +53,6 @@ class GrpcIdentityHubProvisioningClientTest {
     private static final String CRED_SERVICE_URL = "https://cred.example/v1";
     private static final String KEY_ID = DID + "#key-1";
     private static final String KEY_ALIAS = CTX_ID + "-key";
-    private static final String CRED_DEF_ID = "xroad-membership-credential-definition";
-    private static final String FORMAT = "VC1_0_JWT";
 
     @Mock
     private IdentityHubProvisioningRpcClient rpcClient;
@@ -62,14 +62,14 @@ class GrpcIdentityHubProvisioningClientTest {
 
     @Test
     void createParticipantContextDelegatesToRpcClient() {
-        var request = createRequest(false);
+        var request = createRequest();
 
         client.createParticipantContext(request);
 
         verify(rpcClient).createIdentityHubParticipantContext(request);
     }
 
-    private static CreateParticipantContextRequest createRequest(boolean reanchorMemberIdOnConflict) {
+    private static CreateParticipantContextRequest createRequest() {
         return CreateParticipantContextRequest.builder()
                 .participantContextId(CTX_ID)
                 .did(DID)
@@ -77,7 +77,6 @@ class GrpcIdentityHubProvisioningClientTest {
                 .credentialServiceUrl(CRED_SERVICE_URL)
                 .keyId(KEY_ID)
                 .privateKeyAlias(KEY_ALIAS)
-                .reanchorMemberIdOnConflict(reanchorMemberIdOnConflict)
                 .build();
     }
 
@@ -90,13 +89,15 @@ class GrpcIdentityHubProvisioningClientTest {
 
     @Test
     void getMembershipCredentialStatusDelegatesToRpcClientAndReturnsStatus() {
-        when(rpcClient.getMembershipCredentialStatus(CTX_ID, MEMBER_ID, CRED_DEF_ID, FORMAT))
+        when(rpcClient.getMembershipCredentialStatus(CTX_ID, MEMBER_ID, CREDENTIAL_DEFINITION_ID, CREDENTIAL_FORMAT))
                 .thenReturn(MembershipCredentialStatus.MEMBERSHIP_CREDENTIAL_STATUS_EXPIRED);
 
-        var result = client.getMembershipCredentialStatus(CTX_ID, MEMBER_ID, CRED_DEF_ID, FORMAT);
+        var result = client.getMembershipCredentialStatus(CTX_ID, MEMBER_ID, CREDENTIAL_DEFINITION_ID,
+                CREDENTIAL_FORMAT);
 
         assertThat(result).isEqualTo(MembershipCredentialStatus.MEMBERSHIP_CREDENTIAL_STATUS_EXPIRED);
-        verify(rpcClient).getMembershipCredentialStatus(CTX_ID, MEMBER_ID, CRED_DEF_ID, FORMAT);
+        verify(rpcClient).getMembershipCredentialStatus(CTX_ID, MEMBER_ID, CREDENTIAL_DEFINITION_ID,
+                CREDENTIAL_FORMAT);
     }
 
     @Test
