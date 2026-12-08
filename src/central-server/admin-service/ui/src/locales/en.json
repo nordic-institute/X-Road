@@ -32,7 +32,7 @@
     },
     "generateKey": {
       "confirmation": "Generate a new Dataspace TLS key and certificate?",
-      "explanation": "The system will generate a new Dataspace TLS key and a self-signed certificate, replacing the existing key and certificate. The Issuer Service endpoints of this Central Server will start serving the new certificate.",
+      "explanation": "The system will generate a new Dataspace TLS key and a self-signed certificate, replacing the existing key and certificate. The Issuer Service endpoints of this Registry will start serving the new certificate.",
       "success": "New Dataspace TLS key and certificate generated successfully",
       "title": "Dataspace TLS Key"
     },
@@ -63,17 +63,17 @@
     "configuration_part_validation_failed": "Configuration part validation failed",
     "configuration_part_validator_not_found": "Configuration part validator not found",
     "csr_generation_failed": "CSR generation failed",
-    "did_foreign_system": "The DID is not this security server's SYSTEM DID",
-    "did_held_by_another_server": "The DID is already used by another security server",
-    "did_host_differs": "The host of the DID must match the security server address",
-    "did_member_not_served": "The security server does not serve this member",
-    "did_non_ascii_host": "The host of the DID and the security server address must be ASCII",
+    "did_foreign_system": "The DID is not this Connector's SYSTEM DID",
+    "did_held_by_another_server": "The DID is already used by another Connector",
+    "did_host_differs": "The host of the DID must match the Connector address",
+    "did_member_not_served": "The Connector does not serve this Participant",
+    "did_non_ascii_host": "The host of the DID and the Connector address must be ASCII",
     "did_not_canonical": "The DID is not in its canonical form",
-    "did_not_stored": "The security server has no stored DID to replace",
-    "did_of_other_member": "The DID belongs to another member",
+    "did_not_stored": "The Connector has no stored DID to replace",
+    "did_of_other_member": "The DID belongs to another Participant",
     "did_too_long": "The DID is too long",
     "did_undecodable": "The DID cannot be decoded",
-    "did_unparseable_server_address": "The security server address cannot be read as a host",
+    "did_unparseable_server_address": "The Connector address cannot be read as a host",
     "did_wrong_scheme": "The DID must be a did:web DID of version v1",
     "double_file_extension": "Double file extension is not allowed",
     "ds_tls_acme_order_failed": "Ordering the Dataspace TLS certificate failed",
@@ -85,7 +85,7 @@
     "ds_tls_invalid_subject_alt_name": "The subject alternative name must be a single name with no whitespace",
     "ds_tls_key_certificate_mismatch": "The uploaded certificate does not match the Dataspace TLS key",
     "ds_tls_key_not_generated": "Generate a Dataspace TLS key before requesting a CSR or uploading a certificate",
-    "dsp_base_url_host_differs": "The host of the DSP base URL must match the security server address",
+    "dsp_base_url_host_differs": "The host of the DSP base URL must match the Connector address",
     "dsp_base_url_malformed": "The DSP base URL is not a valid URL",
     "dsp_base_url_non_ascii_host": "The host of the DSP base URL must be ASCII",
     "dsp_base_url_not_canonical": "The DSP base URL is not in its canonical form",
@@ -97,11 +97,11 @@
     "global_group_exists": "Global group with the same code already exists.",
     "global_group_not_found": "Global group by given code does not exist",
     "id_not_a_number": "Id is not a number",
-    "init_already_initialized": "Central server Initialization failed, already fully initialized",
+    "init_already_initialized": "Registry Initialization failed, already fully initialized",
     "init_invalid_params": "Empty, missing or redundant parameters provided for initialization",
     "init_signer_pin_policy_failed": "Token pin policy failure at Signer",
     "init_software_token_failed": "Software token initialization failed",
-    "instance_identifier_not_set": "System parameter for instance identifier not set",
+    "instance_identifier_not_set": "System parameter for Dataspace Identifier not set",
     "intermediate_ca_not_found": "Intermediate CA not found",
     "invalid_address_char": "Address field contains invalid characters",
     "invalid_dns_name": "The Issuer Service host must be a DNS name, not an IP address or localhost",
@@ -109,7 +109,7 @@
     "invalid_file_content_type": "Invalid content type of uploaded file",
     "invalid_file_extension": "Invalid file extension",
     "invalid_ip_address": "Invalid ip address",
-    "invalid_member_id": "Invalid member id",
+    "invalid_member_id": "Invalid Participant id",
     "invalid_pagination_properties": "Pagination has invalid properties",
     "invalid_parameters": "Validation failure",
     "invalid_role": "Invalid role",
@@ -119,49 +119,49 @@
     "invalid_url": "Invalid url",
     "issuer_service_already_bound": "The issuer DID is already bound",
     "issuer_service_already_running": "Initialization is already running",
-    "issuer_service_certificate_not_ready": "The Connector TLS certificate is not ready",
+    "issuer_service_certificate_not_ready": "The Dataspace TLS certificate is not ready",
     "issuer_service_host_not_set": "Set the Issuer Service host first",
     "key_and_cert_generation_failed": "Failed to generate TLS key and certificate",
     "key_generation_failed": "Signing key generation failed",
     "key_not_found": "The imported certificate does not match the TLS key",
     "malformed_anchor": "Malformed anchor file",
     "management_request_cannot_register_owner": "Cannot register owner as a client",
-    "management_request_client_already_owner": "Client is already owner of the security server",
+    "management_request_client_already_owner": "Client is already owner of the Connector",
     "management_request_client_already_registered": "Client already registered to a server",
     "management_request_client_registration_not_found": "Client registration does not exist",
     "management_request_exists": "A pending management request already exists.",
     "management_request_invalid_auth_certificate": "Invalid authentication certificate",
     "management_request_invalid_state": "Requested operation can not be applied in this state",
     "management_request_invalid_state_for_approval": "Management request can not be approved",
-    "management_request_member_not_found": "Member does not exist",
+    "management_request_member_not_found": "Participant does not exist",
     "management_request_not_found": "No management request with the specified id found.",
     "management_request_not_supported": "Unknown management request type",
-    "management_request_owner_must_be_client": "Owner is not registered as client on the security server",
-    "management_request_owner_must_be_member": "Owner must be a member",
+    "management_request_owner_must_be_client": "Owner is not registered as client on the Connector",
+    "management_request_owner_must_be_member": "Owner must be a Participant",
     "management_request_security_server_exists": "Certificate is already registered.",
-    "management_request_server_code_exists": "Member already owns a security server with server code",
-    "management_request_server_not_found": "Security server not found",
-    "management_request_server_owner_not_found": "Security server owner not found",
+    "management_request_server_code_exists": "Participant already owns a Connector with server code",
+    "management_request_server_not_found": "Connector not found",
+    "management_request_server_owner_not_found": "Connector owner not found",
     "management_request_unknown_type": "Unknown request type",
     "management_service_provider_not_set": "Management service provider not set",
-    "member_class_exists": "Member class with the same code already exists.",
-    "member_class_is_in_use": "Cannot delete member class: Found X-Road members belonging to the class. Only classes with no registered members can be deleted.",
-    "member_class_not_found": "No member class with the specified code found.",
-    "member_exists": "Member with the same code already exists.",
-    "member_not_found": "No member with the specified code/id found.",
+    "member_class_exists": "Participant Class with the same code already exists.",
+    "member_class_is_in_use": "Cannot delete Participant Class: Found Participants belonging to the class. Only classes with no registered Participants can be deleted.",
+    "member_class_not_found": "No Participant Class with the specified code found.",
+    "member_exists": "Participant with the same code already exists.",
+    "member_not_found": "No Participant with the specified code/id found.",
     "no_configuration_signing_keys_configured": "No configuration signing keys configured",
     "ocsp_responder_not_found": "OCSP Responder not found",
     "owners_global_group_cannot_be_deleted": "Cannot perform delete action on server owners group",
     "owners_global_group_member_cannot_be_deleted": "Cannot perform delete action on server owners group member",
-    "security_server_not_found": "Security server not found",
+    "security_server_not_found": "Connector not found",
     "signer_proxy_error": "Signer proxy exception",
     "signing_key_action_not_possible": "Signing key action not possible",
     "signing_key_not_found": "Signing key not found",
     "ss_auth_certificate_not_found": "Authentication certificate not found",
-    "subsystem_already_registered_to_security_server": "Subsystem already registered to the security server",
+    "subsystem_already_registered_to_security_server": "Subsystem already registered to the Connector",
     "subsystem_exists": "Subsystem with the same code already exists.",
     "subsystem_not_found": "Subsystem with specified code not found.",
-    "subsystem_not_registered_to_security_server": "Subsystem is not registered to the given security server.",
+    "subsystem_not_registered_to_security_server": "Subsystem is not registered to the given Connector.",
     "subsystem_registered_and_cannot_be_deleted": "Cannot delete already registered subsystem.",
     "system_pair_incomplete": "Give both the SYSTEM DID and the DSP base URL, or neither",
     "timestamping_authority_not_found": "Timestamping authority not found",
@@ -184,23 +184,23 @@
     "certProfile": "Certificate Profile Info",
     "dsTlsCertificateProfileId": "Dataspace TLS certificate profile id",
     "init": {
-      "address": "Central Server Address",
+      "address": "Registry Address",
       "confirmPin": "Repeat PIN",
-      "identifier": "Instance Identifier",
+      "identifier": "Dataspace Identifier",
       "pin": "PIN",
       "repeatPin": "Repeat PIN"
     },
     "initialServerConf": {
-      "centralServerAddress": "Central Server Address",
-      "instanceIdentifier": "Instance Identifier"
+      "centralServerAddress": "Registry Address",
+      "instanceIdentifier": "Dataspace Identifier"
     },
     "keyLabel": "Key friendly name",
-    "memberCode": "Member Code",
-    "memberName": "Member Name",
+    "memberCode": "Participant Code",
+    "memberName": "Participant Name",
     "name": "Name",
-    "securityServerAddress": "Security server address",
-    "serverCode": "Server code",
-    "serviceAddress": "Central Server address",
+    "securityServerAddress": "Connector address",
+    "serverCode": "Connector code",
+    "serviceAddress": "Registry address",
     "signingCertificateProfileId": "Signing certificate profile id",
     "subsystemCode": "Subsystem Code",
     "tokenPin": "Token PIN",
@@ -213,43 +213,43 @@
     "clearFields": "Clear fields",
     "groupMembers": {
       "byClass": "By class",
-      "byInstance": "By instance",
+      "byInstance": "By Dataspace",
       "byType": "By type",
       "class": "Class",
       "code": "Code",
-      "instance": "Instance",
-      "member": "Member",
+      "instance": "Dataspace",
+      "member": "Participant",
       "subsystem": "Subsystem"
     },
     "managementRequests": {
       "byCreationDate": "By creation date",
       "byRequestType": "By request type",
-      "byServerCode": "By server code",
-      "byServerOwnerClass": "By server owner class",
-      "byServerOwnerCode": "By server owner code",
-      "byServerOwnerName": "By server owner name",
+      "byServerCode": "By Connector code",
+      "byServerOwnerClass": "By Connector owner class",
+      "byServerOwnerCode": "By Connector owner code",
+      "byServerOwnerName": "By Connector owner name",
       "bySource": "By source",
       "byStatus": "By status"
     }
   },
   "global": {
-    "appTitle": "X-Road Central Server",
+    "appTitle": "X-Road Registry",
     "approve": "Approve",
     "class": "Class",
     "code": "Code",
     "created": "Created",
     "delete": "Delete",
     "id": "Id",
-    "instance": "Instance",
-    "memberClass": "Member class",
-    "memberCode": "Member code",
-    "memberName": "Member name",
+    "instance": "Dataspace",
+    "memberClass": "Participant Class",
+    "memberCode": "Participant code",
+    "memberName": "Participant name",
     "navigation": {
       "back": "Back"
     },
     "register": "Register",
     "search": "Search",
-    "server": "Server",
+    "server": "Connector",
     "status": "Status",
     "subsystem": "Subsystem",
     "type": "Type"
@@ -320,8 +320,8 @@
         "title": "Add Members"
       },
       "deleteMember": {
-        "confirmation": "Are you sure you want to delete the group member with identifier \"{identifier}\" from this global group? Enter the member code to confirm.",
-        "placeholder": "Enter Member Code",
+        "confirmation": "Are you sure you want to delete the group member with identifier \"{identifier}\" from this global group? Enter the Participant code to confirm.",
+        "placeholder": "Enter Participant Code",
         "success": "Member with identifier \"{identifier}\" is deleted from this global group",
         "title": "Delete Member"
       }
@@ -329,8 +329,8 @@
     "editDescription": "Edit Description",
     "groupDeletedSuccessfully": "Global group deleted successfully.",
     "groupMembers": "Group members ({memberCount})",
-    "instance": "Instance",
-    "memberName": "Member Name",
+    "instance": "Dataspace",
+    "memberName": "Participant Name",
     "subsystem": "Subsystem",
     "title": "Global group",
     "type": "Type"
@@ -346,14 +346,14 @@
   },
   "init": {
     "address": {
-      "info": "Central server’s public DNS name or external IP address. Used for inbound connections from the external network to the central server."
+      "info": "Registry’s public DNS name or external IP address. Used for inbound connections from the external network to the Registry."
     },
-    "csIdentification": "Central Server Identification",
+    "csIdentification": "Registry Identification",
     "initialConfiguration": "Initial Configuration",
     "instanceIdentifier": {
-      "info": "X-Road instance code, uniquely identifies this X-Road instance."
+      "info": "Dataspace Identifier, uniquely identifies this Dataspace."
     },
-    "notification": "The Central Server initialized! Now continue with the full configuration.",
+    "notification": "The Registry initialized! Now continue with the full configuration.",
     "pin": {
       "info": "PIN for accessing software token.",
       "pinMatchError": "Password confirmation does not match",
@@ -370,7 +370,7 @@
       "NO_ACTIVE_KEY": "No active issuer key is configured",
       "TIMEOUT": "The Issuer Service did not answer in time"
     },
-    "certificate": "Connector TLS certificate",
+    "certificate": "Dataspace TLS certificate",
     "certificateNotReady": "Not ready",
     "certificateReady": "Ready",
     "editHostTitle": "Edit Issuer host",
@@ -398,8 +398,8 @@
       "did": "DID",
       "removeConfirm": {
         "alreadyRemoved": "This issuer was already removed.",
-        "lastText": "{did} is the last trusted issuer. Security Servers refuse new access with its credentials within a few minutes; once that happens, all Dataspace Protocol (DSP) traffic stops. Access already authorized can continue until its agreement token expires (60 seconds by default).",
-        "text": "Security Servers refuse new access with {did}'s credentials within a few minutes. Access already authorized can continue until its agreement token expires (60 seconds by default).",
+        "lastText": "{did} is the last trusted issuer. Connectors refuse new access with its credentials within a few minutes; once that happens, all Dataspace Protocol (DSP) traffic stops. Access already authorized can continue until its agreement token expires (60 seconds by default).",
+        "text": "Connectors refuse new access with {did}'s credentials within a few minutes. Access already authorized can continue until its agreement token expires (60 seconds by default).",
         "title": "Remove trusted issuer?"
       },
       "removeSuccess": "Trusted issuer removed successfully",
@@ -422,7 +422,7 @@
       "add": {
         "confirmButton": "Add",
         "labelField": "Key friendly name",
-        "success": "Sign Key '{label}' added successfully. Please do not activate the key immediately. Please see the Central Server user guide before activating the key.",
+        "success": "Sign Key '{label}' added successfully. Please do not activate the key immediately. Please see the Registry user guide before activating the key.",
         "title": "Add key"
       },
       "delete": {
@@ -448,16 +448,16 @@
     "comments": "Comments",
     "expires": "Expires",
     "memberDid": "DID",
-    "memberDidIdentifier": "Member Identifier",
-    "memberDidInformation": "Member DIDs Submitted for Registration",
-    "memberDidName": "Member Name",
+    "memberDidIdentifier": "Participant Identifier",
+    "memberDidInformation": "Participant DIDs Submitted for Registration",
+    "memberDidName": "Participant Name",
     "memberDidReason": "Reason",
     "memberDidReasons": {
-      "CONFLICTING_DUPLICATE": "The request lists this member with more than one DID.",
-      "OWNER_CHANGED": "The security server is no longer registered under this owner.",
+      "CONFLICTING_DUPLICATE": "The request lists this Participant with more than one DID.",
+      "OWNER_CHANGED": "The Connector is no longer registered under this owner.",
       "RESOLVER_UNAVAILABLE": "The DID could not be resolved because the Issuer Service is unreachable.",
-      "SYSTEM_VALUES_NOT_STORED": "The SYSTEM DID of the security server must be registered first.",
-      "VALUE_DIFFERS": "The member has a different DID registered."
+      "SYSTEM_VALUES_NOT_STORED": "The SYSTEM DID of the Connector must be registered first.",
+      "VALUE_DIFFERS": "The Participant has a different DID registered."
     },
     "memberDidResult": "Result",
     "memberDidStatus": {
@@ -473,9 +473,9 @@
     "received": "Received",
     "requestId": "Request ID",
     "requestInformation": "Request Information",
-    "securityServerInformation": "Affected Security Server Information",
+    "securityServerInformation": "Affected Connector Information",
     "serialNumber": "Serial number",
-    "serverCode": "Server Code",
+    "serverCode": "Connector Code",
     "source": "Source",
     "status": "Status",
     "subject": "Subject",
@@ -493,9 +493,9 @@
     "clientEnable": "Enable client",
     "dialog": {
       "approve": {
-        "addressChangedNotify": "The address of security server {serverId} changed to {address}. Inform the Security Server operator, for example by email, so that they can re-identify the server.",
+        "addressChangedNotify": "The address of Connector {serverId} changed to {address}. Inform the administrator, for example by email, so that they can re-identify the server.",
         "bodyMessage": "Are you sure you want to approve the management request ID {id} from server {serverId}?",
-        "newMemberWarning": "The specified member does not currently exist. It will be created automatically when this request is approved.",
+        "newMemberWarning": "The specified Participant does not currently exist. It will be created automatically when this request is approved.",
         "successMessage": "Management request ID {id} from {serverId} approved",
         "title": "Approve management request"
       },
@@ -507,52 +507,52 @@
     },
     "maintenanceModeDisable": "Disable maintenance mode",
     "maintenanceModeEnable": "Enable maintenance mode",
-    "memberDidRegistration": "Register member DIDs",
+    "memberDidRegistration": "Register Participant DIDs",
     "pending": "Pending",
     "rejected": "Rejected",
     "removeCertificate": "Remove Certificate",
     "removeClient": "Remove Client",
     "renameClient": "Rename client",
     "revoked": "Revoked",
-    "securityServerId": "Server Identifier",
-    "securityServerOwnerName": "Server Owner Name",
+    "securityServerId": "Connector Identifier",
+    "securityServerOwnerName": "Connector Owner Name",
     "showOnlyPending": "Show only pending requests",
     "submitted": "Submitted for approval",
     "systemDidRegistration": "Register system DID",
     "unknown": "Unknown"
   },
   "members": {
-    "addMember": "Add member",
-    "header": "Members",
+    "addMember": "Add Participant",
+    "header": "Participants",
     "member": {
       "details": {
         "addedToGroup": "Added to the group",
-        "areYouSureUnregister": "Are you sure you want to unregister the Member {memberCode} from server {serverCode} from the system configuration?",
-        "confirmDelete": "Are you sure you want to delete the Member {member} from the system configuration? Enter the member code to confirm.",
-        "deleteMember": "Delete member",
+        "areYouSureUnregister": "Are you sure you want to unregister the Participant {memberCode} from server {serverCode} from the system configuration?",
+        "confirmDelete": "Are you sure you want to delete the Participant {member} from the system configuration? Enter the Participant code to confirm.",
+        "deleteMember": "Delete Participant",
         "editDid": {
           "check": {
-            "not_resolved": "The member DID does not resolve. {reason} You can still save.",
-            "resolved": "The member DID resolves.",
-            "resolver_unavailable": "The member DID could not be checked because the Issuer Service is unreachable. You can still save."
+            "not_resolved": "The Participant DID does not resolve. {reason} You can still save.",
+            "resolved": "The Participant DID resolves.",
+            "resolver_unavailable": "The Participant DID could not be checked because the Issuer Service is unreachable. You can still save."
           },
           "checkDid": "Check DID",
-          "success": "Member DID successfully updated",
-          "title": "Edit member DID on {server}"
+          "success": "Participant DID successfully updated",
+          "title": "Edit Participant DID on {server}"
         },
-        "editMemberName": "Edit Member's name",
-        "enterCode": "Enter Member Code",
+        "editMemberName": "Edit Participant's name",
+        "enterCode": "Enter Participant Code",
         "globalGroups": "Global Groups",
         "group": "Group",
-        "memberDeleted": "Member deleted successfully",
-        "memberDid": "Member DID",
-        "memberDidStaleWarning": "The member DID does not match the Security Server address. Other servers use the old DID to reach this member.",
-        "memberNameSaved": "Member name successfully saved",
-        "memberSuccessfullyUnregistered": "Member {memberCode} from server {serverCode} has been unregistered",
-        "ownedServers": "Owned Servers",
-        "server": "Server",
-        "unregisterMember": "Unregister member",
-        "usedServers": "Used Servers"
+        "memberDeleted": "Participant deleted successfully",
+        "memberDid": "Participant DID",
+        "memberDidStaleWarning": "The Participant DID does not match the Connector address. Other servers use the old DID to reach this Participant.",
+        "memberNameSaved": "Participant name successfully saved",
+        "memberSuccessfullyUnregistered": "Participant {memberCode} from server {serverCode} has been unregistered",
+        "ownedServers": "Owned Connectors",
+        "server": "Connector",
+        "unregisterMember": "Unregister Participant",
+        "usedServers": "Used Connectors"
       },
       "managementRequests": {
         "created": "Created",
@@ -568,12 +568,12 @@
       },
       "subsystems": {
         "addClient": "Add subsystem",
-        "areYouSureDelete": "Are you sure you want to delete the Subsystem {subsystemCode} from the X-Road member {memberId} from the system configuration?",
+        "areYouSureDelete": "Are you sure you want to delete the Subsystem {subsystemCode} from the Participant {memberId} from the system configuration?",
         "areYouSureUnregister": "Are you sure you want to delete the Subsystem {subsystemCode} from server {serverCode} from the system configuration?",
         "deleteSubsystem": "Delete Subsystem",
         "renameSubsystem": "Rename Subsystem",
-        "serverOwner": "Server owner",
-        "servercode": "Server code",
+        "serverOwner": "Connector owner",
+        "servercode": "Connector code",
         "status": "Status",
         "subsystemSuccessfullyAdded": "Subsystem {subsystemCode} is added to the system configuration",
         "subsystemSuccessfullyDeleted": "Subsystem {subsystemCode} has been deleted from the system configuration",
@@ -583,23 +583,23 @@
         "subsystemname": "Subsystem name"
       }
     },
-    "memberSuccessfullyAdded": "Member {memberName} is added to the system configuration."
+    "memberSuccessfullyAdded": "Participant {memberName} is added to the system configuration."
   },
   "noData": {
-    "noMemberClasses": "No member classes",
-    "noSecurityServers": "No security servers"
+    "noMemberClasses": "No Participant Classes",
+    "noSecurityServers": "No Connectors"
   },
   "securityServers": {
     "address": "Address",
     "dialogs": {
       "deleteAddress": {
-        "areYouSure": "Are you sure you want to delete the Security Server {securityServer} from the system configuration? Enter the server code to confirm.",
-        "enterCode": "Enter Security Server Code",
-        "success": "Security Server deleted.",
-        "title": "Delete Security Server"
+        "areYouSure": "Are you sure you want to delete the Connector {securityServer} from the system configuration? Enter the server code to confirm.",
+        "enterCode": "Enter Connector Code",
+        "success": "Connector deleted.",
+        "title": "Delete Connector"
       },
       "editAddress": {
-        "addressField": "Security server address",
+        "addressField": "Connector address",
         "check": {
           "not_resolved": "The SYSTEM DID does not resolve. {reason} You can still save.",
           "resolved": "The SYSTEM DID resolves.",
@@ -607,13 +607,13 @@
         },
         "checkDid": "Check DID",
         "dspBaseUrlField": "DSP base URL",
-        "notify": "Inform the Security Server operator about this change, for example by email. The Security Server keeps its own values until the operator re-identifies it.",
-        "oldHostWarning": "The SYSTEM DID and DSP base URL may still use the old host. Change them too, or leave them for the Security Server operator to re-identify the server.",
+        "notify": "Inform the administrator about this change, for example by email. The Connector keeps its own values until the administrator re-identifies it.",
+        "oldHostWarning": "The SYSTEM DID and DSP base URL may still use the old host. Change them too, or leave them for the administrator to re-identify the server.",
         "publishedValues": "Published values",
         "publishedValuesHint": "Global configuration announces these values to other servers.",
-        "success": "Security server address successfully updated",
+        "success": "Connector address successfully updated",
         "systemDidField": "SYSTEM DID",
-        "title": "Edit Security Server address"
+        "title": "Edit Connector address"
       }
     },
     "disabled": "Temporarily disabled",
@@ -626,13 +626,13 @@
     "registered": "Registered",
     "securityServer": {
       "certificationAuthority": "Certification Authority",
-      "deleteSecurityServer": "Delete Security Server",
-      "deleteServer": "Delete server",
+      "deleteSecurityServer": "Delete Connector",
+      "deleteServer": "Delete Connector",
       "dialog": {
         "deleteAuthCertificate": {
           "content": "Are you sure you want to delete the Authentication Certificate Test CA from the system configuration? Enter the server code to confirm.",
-          "securityServerCode": "Enter Security Server Code",
-          "success": "Security server authentication certificate deleted successfully",
+          "securityServerCode": "Enter Connector Code",
+          "success": "Connector authentication certificate deleted successfully",
           "title": "Delete Authentication Certificate"
         }
       },
@@ -646,8 +646,8 @@
         "managementRequests": "Management Requests"
       }
     },
-    "serverCode": "Server Code",
-    "staleValuesWarning": "The SYSTEM DID or DSP base URL does not match the Security Server address. Other servers use the old values to reach this server. Edit the values, or ask the Security Server operator to re-identify the server.",
+    "serverCode": "Connector Code",
+    "staleValuesWarning": "The SYSTEM DID or DSP base URL does not match the Connector address. Other servers use the old values to reach this server. Edit the values, or ask the administrator to re-identify the server.",
     "systemDid": "SYSTEM DID",
     "unregistered": "Unregistered"
   },
@@ -694,7 +694,7 @@
             "cache-api-key-ttl": "Configures API key cache expiration in seconds. Setting the value to -1 disables the cache.",
             "cache-default-ttl": "Configures default cache expiration in seconds. Cache is hit during authentication requests. Setting the value to -1 disables the cache.",
             "enforce-user-password-policy": "When enabled, user passwords must meet the configured password policy.",
-            "global-configuration-generation-rate-in-seconds": "How often, in seconds, the Central Server regenerates global configuration.",
+            "global-configuration-generation-rate-in-seconds": "How often, in seconds, the Registry regenerates global configuration.",
             "rate-limit-cache-size": "Controls how many IP addresses can be remembered in the rate-limit cache. Tradeoff between memory usage and protection from a large attack.",
             "rate-limit-enabled": "Enables request rate limiting for the Admin API.",
             "rate-limit-expire-after-access-minutes": "Controls how long the rate-limit cache entries are valid.",
@@ -702,12 +702,12 @@
             "rate-limit-requests-per-second": "Admin API request rate limit per second. Rate limits apply per each requesting IP.",
             "request-size-limit-binary-upload": "Maximum size of Admin API requests for file uploads.",
             "request-size-limit-regular": "Maximum size of Admin API requests.",
-            "strict-identifier-checks": "Configures identifier input validation (member code, subsystem code etc). Values: true - identifiers must match pattern ^[a-zA-Z0-9'()+,-.=?]*. false - identifiers must not contain colon (:), semicolon (;), slashes (/\\), percent (%) or control characters.",
-            "trusted-anchors-allowed": "If enabled, allows uploading additional trusted configuration anchors besides the Central Server's own.",
+            "strict-identifier-checks": "Configures identifier input validation (Participant code, subsystem code etc). Values: true - identifiers must match pattern ^[a-zA-Z0-9'()+,-.=?]*. false - identifiers must not contain colon (:), semicolon (;), slashes (/\\), percent (%) or control characters.",
+            "trusted-anchors-allowed": "If enabled, allows uploading additional trusted configuration anchors besides the Registry's own.",
             "management-requests": {
-              "auto-approve-auth-cert-reg-requests": "If enabled, authentication certificate registration requests are approved automatically instead of waiting for administrator approval. Only for existing members and only for requests from a Security Server.",
-              "auto-approve-client-reg-requests": "If enabled, client registration requests are approved automatically instead of waiting for administrator approval. Only for existing members and only for requests from a Security Server.",
-              "auto-approve-owner-change-requests": "If enabled, owner change requests are approved automatically instead of waiting for administrator approval. Only for existing members."
+              "auto-approve-auth-cert-reg-requests": "If enabled, authentication certificate registration requests are approved automatically instead of waiting for administrator approval. Only for existing Participants and only for requests from a Connector.",
+              "auto-approve-client-reg-requests": "If enabled, client registration requests are approved automatically instead of waiting for administrator approval. Only for existing Participants and only for requests from a Connector.",
+              "auto-approve-owner-change-requests": "If enabled, owner change requests are approved automatically instead of waiting for administrator approval. Only for existing Participants."
             }
           },
           "management-service": {
@@ -738,9 +738,9 @@
               "response-timeout-seconds": "Seconds to wait for a response from the Admin API."
             },
             "vault-retry": {
-              "retry-delay": "Delay before the first retry of a failed Vault (OpenBao) request.",
-              "retry-exponential-backoff-multiplier": "Multiplier applied to the retry delay after each failed Vault (OpenBao) request attempt.",
-              "retry-max-attempts": "Maximum number of retry attempts when a Vault (OpenBao) request fails."
+              "retry-delay": "Delay before the first retry of a failed secret store (OpenBao) request.",
+              "retry-exponential-backoff-multiplier": "Multiplier applied to the retry delay after each failed secret store (OpenBao) request attempt.",
+              "retry-max-attempts": "Maximum number of retry attempts when a secret store (OpenBao) request fails."
             }
           },
           "common-global-conf": {
@@ -752,7 +752,7 @@
             "cache-period": "How long (in seconds) OCSP verification results are cached before being re-checked."
           },
           "common-rpc": {
-            "use-tls": "For testing only; never turn it off in production. When enabled, mutual TLS is used for gRPC communication between the Central Server's co-located services. When disabled, this gRPC communication is plaintext.",
+            "use-tls": "For testing only; never turn it off in production. When enabled, mutual TLS is used for gRPC communication between the Registry's co-located services. When disabled, this gRPC communication is plaintext.",
             "certificate-provisioning": {
               "refresh-interval": "How often services check whether their gRPC TLS certificate needs to be renewed (e.g. 5H).",
               "wait-duration": "Delay before the first retry after a failed load of the gRPC TLS certificate from the secret store (e.g. 5S).",
@@ -818,33 +818,33 @@
     }
   },
   "systemSettings": {
-    "addMemberClassTitle": "Add member class",
-    "centralServerAddress": "Central Server Address",
+    "addMemberClassTitle": "Add Participant Class",
+    "centralServerAddress": "Registry Address",
     "code": "Code",
-    "deleteMemberClass": "Delete member class?",
+    "deleteMemberClass": "Delete Participant Class?",
     "description": "Description",
-    "editCentralServerAddressSuccess": "Central Server address successfully updated",
-    "editCentralServerAddressTitle": "Edit Central Server address",
-    "editMemberClassTitle": "Edit member class",
-    "instanceIdentifier": "Instance Identifier",
+    "editCentralServerAddressSuccess": "Registry address successfully updated",
+    "editCentralServerAddressTitle": "Edit Registry address",
+    "editMemberClassTitle": "Edit Participant Class",
+    "instanceIdentifier": "Dataspace Identifier",
     "managementServices": {
-      "securityServer": "Management Services' Security Server",
+      "securityServer": "Management Services' Connector",
       "title": "Management Services"
     },
     "managementServicesAddress": "Management Services Address",
-    "memberClassDeleted": "Member class deleted.",
-    "memberClassSaved": "Member class saved.",
-    "memberClasses": "Member Classes",
-    "securityServerOwnerGroupCode": "Security Server Owners Group Code",
+    "memberClassDeleted": "Participant Class deleted.",
+    "memberClassSaved": "Participant Class saved.",
+    "memberClasses": "Participant Classes",
+    "securityServerOwnerGroupCode": "Connector Owners Group Code",
     "selectSecurityServer": {
       "memberClass": "Class",
       "memberCode": "Code",
       "name": "Name",
       "search": "Search",
       "subsystemCode": "Subsystem",
-      "title": "Select Security Server",
+      "title": "Select Connector",
       "type": "Type",
-      "xroadInstance": "Instance"
+      "xroadInstance": "Dataspace"
     },
     "selectSubsystem": {
       "memberClass": "Class",
@@ -854,11 +854,11 @@
       "subsystemCode": "Subsystem",
       "title": "Select Subsystem",
       "type": "Type",
-      "xroadInstance": "Instance"
+      "xroadInstance": "Dataspace"
     },
     "serviceProvider": {
       "changedSuccess": "Service Provider changed successfully",
-      "registeredSuccess": "Management service provider '{subsystemId}' registered as security server '{securityServerId}' client"
+      "registeredSuccess": "Management service provider '{subsystemId}' registered as Connector '{securityServerId}' client"
     },
     "serviceProviderIdentifier": "Service Provider Identifier",
     "serviceProviderName": "Service Provider Name",
@@ -874,8 +874,8 @@
     "main": {
       "globalConfiguration": "Global Conf.",
       "managementRequests": "Management Requests",
-      "members": "Members",
-      "securityServers": "Security Servers",
+      "members": "Participants",
+      "securityServers": "Connectors",
       "settings": "Settings",
       "trustServices": "Trust Services"
     },
@@ -925,8 +925,8 @@
   },
   "trustServices": {
     "acmeServerAuthProfileIdExplanation": "Profile ID used for some ACME servers to let them know the certificate usage type when ordering an authentication certificate.",
-    "acmeServerDirectoryUrlExplanation": "Used by the Security Servers to do certificate related operations via the ACME Server API.",
-    "acmeServerIpAddressExplanation": "A list of ACME Server source IPs that are used to complete the ACME HTTP challenge with the Security Server. Multiple addresses are separated by a comma. This information is shown in the Security Server UI.",
+    "acmeServerDirectoryUrlExplanation": "Used by the Connectors to do certificate related operations via the ACME Server API.",
+    "acmeServerIpAddressExplanation": "A list of ACME Server source IPs that are used to complete the ACME HTTP challenge with the Connector. Multiple addresses are separated by a comma. This information is shown in the Connector UI.",
     "acmeServerSignProfileIdExplanation": "Profile ID used for some ACME servers to let them know the certificate usage type when ordering a signing certificate.",
     "addCASettingsCheckbox": "This CA can only be used for TLS authentication (mark if true)",
     "addCertificationService": "Add certification service",
@@ -1066,7 +1066,7 @@
     }
   },
   "validationError": {
-    "IdentifierChars": "Instance identifier should not contain colon (:), semicolon (;), forward or backward slashes (/\\) or percent signs (%)",
+    "IdentifierChars": "Dataspace Identifier should not contain colon (:), semicolon (;), forward or backward slashes (/\\) or percent signs (%)",
     "IdentifierCharsField": "Use valid identifier characters only",
     "SizeField": "value does not meet length requirements"
   }

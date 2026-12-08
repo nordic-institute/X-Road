@@ -44,20 +44,20 @@
     "configuration_part_validation_failed": "Проверка части конфигурации не удалась",
     "configuration_part_validator_not_found": "Проверка части конфигурации не найдена",
     "csr_generation_failed": "Не удалось создать CSR",
-    "did_foreign_system": "DID не является SYSTEM DID этого сервера безопасности",
-    "did_held_by_another_server": "DID уже используется другим сервером безопасности",
-    "did_host_differs": "Хост DID должен совпадать с адресом сервера безопасности",
-    "did_member_not_served": "Сервер безопасности не обслуживает этого участника",
-    "did_non_ascii_host": "Хост DID и адреса сервера безопасности должен состоять из символов ASCII",
+    "did_foreign_system": "DID не является SYSTEM DID этого Connector",
+    "did_held_by_another_server": "DID уже используется другим Connector",
+    "did_host_differs": "Хост DID должен совпадать с адресом Connector",
+    "did_member_not_served": "Connector не обслуживает этого участника",
+    "did_non_ascii_host": "Хост DID и адреса Connector должен состоять из символов ASCII",
     "did_not_canonical": "DID не в канонической форме",
-    "did_not_stored": "У сервера безопасности нет сохранённого DID для замены",
+    "did_not_stored": "У Connector нет сохранённого DID для замены",
     "did_of_other_member": "DID принадлежит другому участнику",
     "did_too_long": "DID слишком длинный",
     "did_undecodable": "DID не удаётся декодировать",
-    "did_unparseable_server_address": "Адрес сервера безопасности не удаётся прочитать как хост",
+    "did_unparseable_server_address": "Адрес Connector не удаётся прочитать как хост",
     "did_wrong_scheme": "DID должен быть DID did:web версии v1",
     "double_file_extension": "Двойное расширение файла не допускается",
-    "dsp_base_url_host_differs": "Хост базового URL DSP должен совпадать с адресом сервера безопасности",
+    "dsp_base_url_host_differs": "Хост базового URL DSP должен совпадать с адресом Connector",
     "dsp_base_url_malformed": "Базовый URL DSP не является допустимым URL",
     "dsp_base_url_non_ascii_host": "Хост базового URL DSP должен состоять из символов ASCII",
     "dsp_base_url_not_canonical": "Базовый URL DSP не в канонической форме",
@@ -69,11 +69,11 @@
     "global_group_exists": "Глобальная группа с таким же кодом уже существует.",
     "global_group_not_found": "Глобальная группа с указанным кодом не существует",
     "id_not_a_number": "ID не является числом",
-    "init_already_initialized": "Инициализация центрального сервера не удалась, уже полностью инициализирован",
+    "init_already_initialized": "Инициализация Registry не удалась, уже полностью инициализирован",
     "init_invalid_params": "Пустые, отсутствующие или избыточные параметры, предоставленные для инициализации",
     "init_signer_pin_policy_failed": "Ошибка политики PIN-кода токена у Подписанта",
     "init_software_token_failed": "Не удалось инициализировать программный токен",
-    "instance_identifier_not_set": "Системный параметр для идентификатора экземпляра не установлен",
+    "instance_identifier_not_set": "Системный параметр для идентификатора Dataspace не установлен",
     "intermediate_ca_not_found": "Промежуточный CA не найден",
     "invalid_address_char": "Поле адреса содержит недопустимые символы",
     "invalid_encoded_id": "Недопустимый закодированный ID",
@@ -93,7 +93,7 @@
     "key_not_found": "Импортированный сертификат не соответствует TLS-ключу",
     "malformed_anchor": "Некорректный файл якоря",
     "management_request_cannot_register_owner": "Невозможно зарегистрировать владельца в качестве клиента",
-    "management_request_client_already_owner": "Клиент уже является владельцем сервера безопасности",
+    "management_request_client_already_owner": "Клиент уже является владельцем Connector",
     "management_request_client_already_registered": "Клиент уже зарегистрирован на сервере",
     "management_request_client_registration_not_found": "Регистрация клиента не существует",
     "management_request_exists": "Ожидающий запрос управления уже существует.",
@@ -103,16 +103,16 @@
     "management_request_member_not_found": "Участник не существует",
     "management_request_not_found": "Запрос управления с указанным ID не найден.",
     "management_request_not_supported": "Неизвестный тип запроса управления",
-    "management_request_owner_must_be_client": "Владелец не зарегистрирован как клиент на сервере безопасности",
+    "management_request_owner_must_be_client": "Владелец не зарегистрирован как клиент на Connector",
     "management_request_owner_must_be_member": "Владелец должен быть участником",
     "management_request_security_server_exists": "Сертификат уже зарегистрирован.",
-    "management_request_server_code_exists": "Участник уже владеет сервером безопасности с кодом сервера",
-    "management_request_server_not_found": "Сервер безопасности не найден",
-    "management_request_server_owner_not_found": "Владелец сервера безопасности не найден",
+    "management_request_server_code_exists": "Участник уже владеет Connector с кодом сервера",
+    "management_request_server_not_found": "Connector не найден",
+    "management_request_server_owner_not_found": "Владелец Connector не найден",
     "management_request_unknown_type": "Неизвестный тип запроса",
     "management_service_provider_not_set": "Поставщик управляющих услуг не установлен",
     "member_class_exists": "Класс участника с таким же кодом уже существует.",
-    "member_class_is_in_use": "Невозможно удалить класс участника: найдены X-Road участники, принадлежащие к этому классу. Удалить можно только классы без зарегистрированных участников.",
+    "member_class_is_in_use": "Невозможно удалить класс участника: найдены участники, принадлежащие к этому классу. Удалить можно только классы без зарегистрированных участников.",
     "member_class_not_found": "Класс участника с указанным кодом не найден.",
     "member_exists": "Участник с таким же кодом уже существует.",
     "member_not_found": "Участник с указанным кодом/идентификатором не найден.",
@@ -120,15 +120,15 @@
     "ocsp_responder_not_found": "OCSP-ответчик не найден",
     "owners_global_group_cannot_be_deleted": "Невозможно выполнить действие удаления для группы владельцев сервера",
     "owners_global_group_member_cannot_be_deleted": "Невозможно выполнить действие удаления для члена группы владельцев сервера",
-    "security_server_not_found": "Сервер безопасности не найден",
+    "security_server_not_found": "Connector не найден",
     "signer_proxy_error": "Ошибка прокси-подписчика",
     "signing_key_action_not_possible": "Действие с ключом подписи невозможно",
     "signing_key_not_found": "Ключ подписи не найден",
     "ss_auth_certificate_not_found": "Сертификат аутентификации не найден",
-    "subsystem_already_registered_to_security_server": "Подсистема уже зарегистрирована в сервере безопасности",
+    "subsystem_already_registered_to_security_server": "Подсистема уже зарегистрирована в Connector",
     "subsystem_exists": "Подсистема с таким кодом уже существует.",
     "subsystem_not_found": "Подсистема с указанным кодом не найдена.",
-    "subsystem_not_registered_to_security_server": "Подсистема не зарегистрирована в указанном сервере безопасности.",
+    "subsystem_not_registered_to_security_server": "Подсистема не зарегистрирована в указанном Connector.",
     "subsystem_registered_and_cannot_be_deleted": "Невозможно удалить уже зарегистрированную подсистему.",
     "system_pair_incomplete": "Укажите и SYSTEM DID, и базовый URL DSP, или ни одного из них",
     "timestamping_authority_not_found": "Орган по установлению времени не найден",
@@ -152,23 +152,23 @@
     "dsTlsCertificateProfileId": "Идентификатор профиля сертификата Dataspace TLS",
     "distinguishedName": "Отличительное имя",
     "init": {
-      "address": "Адрес центрального сервера",
+      "address": "Адрес Registry",
       "confirmPin": "Повторите PIN-код",
-      "identifier": "Идентификатор экземпляра",
+      "identifier": "Идентификатор Dataspace",
       "pin": "PIN",
       "repeatPin": "Повторите PIN-код"
     },
     "initialServerConf": {
-      "centralServerAddress": "Адрес центрального сервера",
-      "instanceIdentifier": "Идентификатор экземпляра"
+      "centralServerAddress": "Адрес Registry",
+      "instanceIdentifier": "Идентификатор Dataspace"
     },
     "keyLabel": "Удобное имя ключа",
     "memberCode": "Код участника",
     "memberName": "Имя участника",
     "name": "Имя",
-    "securityServerAddress": "Адрес сервера безопасности",
-    "serverCode": "Код сервера",
-    "serviceAddress": "Адрес центрального сервера",
+    "securityServerAddress": "Адрес Connector",
+    "serverCode": "Код Connector",
+    "serviceAddress": "Адрес Registry",
     "signingCertificateProfileId": "ID профиля сертификата подписи",
     "subsystemCode": "Код подсистемы",
     "tokenPin": "PIN-код токена",
@@ -182,34 +182,34 @@
     "groupMembers": {
       "byClass": "По классу",
       "byCode": "По коду",
-      "byInstance": "По экземпляру",
+      "byInstance": "По Dataspace",
       "bySubsystem": "По подсистеме",
       "byType": "По типу",
       "class": "Класс",
-      "instance": "Экземпляр",
+      "instance": "Dataspace",
       "member": "Участник",
       "subsystem": "Подсистема"
     },
     "managementRequests": {
       "byCreationDate": "По дате создания",
       "byRequestType": "По типу запроса",
-      "byServerCode": "По коду сервера",
-      "byServerOwnerClass": "По классу владельца сервера",
-      "byServerOwnerCode": "По коду владельца сервера",
-      "byServerOwnerName": "По имени владельца сервера",
+      "byServerCode": "По коду Connector",
+      "byServerOwnerClass": "По классу владельца Connector",
+      "byServerOwnerCode": "По коду владельца Connector",
+      "byServerOwnerName": "По имени владельца Connector",
       "bySource": "По источнику",
       "byStatus": "По статусу"
     }
   },
   "global": {
-    "appTitle": "Центральный сервер X-Road",
+    "appTitle": "X-Road Registry",
     "approve": "Одобрить",
     "class": "Класс",
     "code": "Код",
     "created": "Создано",
     "delete": "Удалить",
     "id": "ID",
-    "instance": "Экземпляр",
+    "instance": "Dataspace",
     "memberClass": "Класс участника",
     "memberCode": "Код участника",
     "memberName": "Имя участника",
@@ -218,7 +218,7 @@
     },
     "register": "Зарегистрироваться",
     "search": "Поиск",
-    "server": "Сервер",
+    "server": "Connector",
     "status": "Статус",
     "subsystem": "Подсистема",
     "type": "Тип"
@@ -298,7 +298,7 @@
     "editDescription": "Изменить описание",
     "groupDeletedSuccessfully": "Глобальная группа успешно удалена.",
     "groupMembers": "Участники группы  ({memberCount})",
-    "instance": "Экземпляр",
+    "instance": "Dataspace",
     "memberName": "Имя участника",
     "subsystem": "Подсистема",
     "type": "Тип"
@@ -314,14 +314,14 @@
   },
   "init": {
     "address": {
-      "info": "Публичное DNS-имя центрального сервера или внешний IP-адрес. Используется для входящих соединений из внешней сети к центральному серверу."
+      "info": "Публичное DNS-имя Registry или внешний IP-адрес. Используется для входящих соединений из внешней сети к Registry."
     },
-    "csIdentification": "Идентификация центрального сервера",
+    "csIdentification": "Идентификация Registry",
     "initialConfiguration": "Начальная конфигурация",
     "instanceIdentifier": {
-      "info": "Код экземпляра X-Road, уникально идентифицирующий этот экземпляр X-Road."
+      "info": "Идентификатор Dataspace, уникально идентифицирующий этот Dataspace."
     },
-    "notification": "Центральный сервер инициализирован! Теперь продолжите полную конфигурацию.",
+    "notification": "Registry инициализирован! Теперь продолжите полную конфигурацию.",
     "pin": {
       "info": "PIN для доступа к программному токену.",
       "pinMatchError": "Подтверждение пароля не совпадает",
@@ -342,7 +342,7 @@
       "add": {
         "confirmButton": "Добавить",
         "labelField": "Удобное имя ключа",
-        "success": "Ключ подписи '{label}' успешно добавлен. Пожалуйста, не активируйте ключ немедленно. Ознакомьтесь с руководством пользователя Центрального сервера перед активацией ключа.",
+        "success": "Ключ подписи '{label}' успешно добавлен. Пожалуйста, не активируйте ключ немедленно. Ознакомьтесь с руководством пользователя Registry перед активацией ключа.",
         "title": "Добавить ключ"
       },
       "delete": {
@@ -373,9 +373,9 @@
     "memberDidReason": "Причина",
     "memberDidReasons": {
       "CONFLICTING_DUPLICATE": "В запросе этот участник указан с несколькими DID.",
-      "OWNER_CHANGED": "Сервер безопасности больше не зарегистрирован за этим владельцем.",
+      "OWNER_CHANGED": "Connector больше не зарегистрирован за этим владельцем.",
       "RESOLVER_UNAVAILABLE": "Не удалось разрешить DID, так как Issuer Service недоступен.",
-      "SYSTEM_VALUES_NOT_STORED": "Сначала необходимо зарегистрировать SYSTEM DID сервера безопасности.",
+      "SYSTEM_VALUES_NOT_STORED": "Сначала необходимо зарегистрировать SYSTEM DID Connector.",
       "VALUE_DIFFERS": "У участника зарегистрирован другой DID."
     },
     "memberDidResult": "Результат",
@@ -392,9 +392,9 @@
     "received": "Получено",
     "requestId": "ID запроса",
     "requestInformation": "Запрос информации",
-    "securityServerInformation": "Информация о затронутом сервере безопасности",
+    "securityServerInformation": "Информация о затронутом Connector",
     "serialNumber": "Серийный номер",
-    "serverCode": "Код сервера",
+    "serverCode": "Код Connector",
     "source": "Источник",
     "status": "Статус",
     "subject": "Тема",
@@ -411,7 +411,7 @@
     "clientEnable": "Включить клиента",
     "dialog": {
       "approve": {
-        "addressChangedNotify": "Адрес сервера безопасности {serverId} изменён на {address}. Сообщите оператору сервера безопасности, например по электронной почте, чтобы он мог повторно идентифицировать сервер.",
+        "addressChangedNotify": "Адрес Connector {serverId} изменён на {address}. Сообщите администратору, например по электронной почте, чтобы он мог повторно идентифицировать сервер.",
         "bodyMessage": "Вы уверены, что хотите одобрить запрос на управление с ID {id} от сервера {serverId}?",
         "newMemberWarning": "Указанный участник в настоящее время не существует. Он будет создан автоматически при одобрении этого запроса.",
         "successMessage": "Запрос на управление с ID {id} от {serverId} одобрен",
@@ -428,8 +428,8 @@
     "removeCertificate": "Удалить сертификат",
     "removeClient": "Удалить клиента",
     "revoked": "Отозвано",
-    "securityServerId": "Идентификатор сервера",
-    "securityServerOwnerName": "Имя владельца сервера",
+    "securityServerId": "Идентификатор Connector",
+    "securityServerOwnerName": "Имя владельца Connector",
     "showOnlyPending": "Показать только ожидающие запросы",
     "submitted": "Отправлено на одобрение",
     "unknown": "Неизвестно"
@@ -458,10 +458,10 @@
         "group": "Группа",
         "memberDeleted": "Участник успешно удален",
         "memberDid": "DID участника",
-        "memberDidStaleWarning": "DID участника не совпадает с адресом сервера безопасности. Другие серверы используют старый DID, чтобы обратиться к этому участнику.",
+        "memberDidStaleWarning": "DID участника не совпадает с адресом Connector. Другие серверы используют старый DID, чтобы обратиться к этому участнику.",
         "memberNameSaved": "Имя участника успешно сохранено",
-        "ownedServers": "Собственные серверы",
-        "server": "Сервер"
+        "ownedServers": "Собственные Connector",
+        "server": "Connector"
       },
       "managementRequests": {
         "created": "Создано",
@@ -480,8 +480,8 @@
         "areYouSureDelete": "Вы уверены, что хотите удалить подсистему {subsystemCode} из конфигурации системы X-Road для участника {memberId}?",
         "areYouSureUnregister": "Вы уверены, что хотите удалить подсистему {subsystemCode} из сервера {serverCode} из конфигурации системы?",
         "deleteSubsystem": "Удалить подсистему",
-        "serverOwner": "Владелец сервера",
-        "servercode": "Код сервера",
+        "serverOwner": "Владелец Connector",
+        "servercode": "Код Connector",
         "status": "Статус",
         "subsystemSuccessfullyAdded": "Подсистема {subsystemCode} добавлена в конфигурацию системы",
         "subsystemSuccessfullyDeleted": "Подсистема {subsystemCode} была удалена из конфигурации системы",
@@ -493,19 +493,19 @@
   },
   "noData": {
     "noMemberClasses": "Нет классов участников",
-    "noSecurityServers": "Нет серверов безопасности"
+    "noSecurityServers": "Нет Connector"
   },
   "securityServers": {
     "address": "Адрес",
     "dialogs": {
       "deleteAddress": {
-        "areYouSure": "Вы уверены, что хотите удалить сервер безопасности {securityServer} из конфигурации системы? Введите код сервера для подтверждения.",
-        "enterCode": "Введите код сервера безопасности",
-        "success": "Сервер безопасности удален.",
-        "title": "Удалить сервер безопасности"
+        "areYouSure": "Вы уверены, что хотите удалить Connector {securityServer} из конфигурации системы? Введите код сервера для подтверждения.",
+        "enterCode": "Введите код Connector",
+        "success": "Connector удален.",
+        "title": "Удалить Connector"
       },
       "editAddress": {
-        "addressField": "Адрес сервера безопасности",
+        "addressField": "Адрес Connector",
         "check": {
           "not_resolved": "SYSTEM DID не разрешается. {reason} Сохранить всё равно можно.",
           "resolved": "SYSTEM DID разрешается.",
@@ -513,13 +513,13 @@
         },
         "checkDid": "Проверить DID",
         "dspBaseUrlField": "Базовый URL DSP",
-        "notify": "Сообщите оператору сервера безопасности об этом изменении, например по электронной почте. Сервер безопасности сохраняет свои значения, пока оператор не выполнит его повторную идентификацию.",
-        "oldHostWarning": "SYSTEM DID и базовый URL DSP могут по-прежнему использовать старый хост. Измените и их или оставьте оператору сервера безопасности, чтобы он повторно идентифицировал сервер.",
+        "notify": "Сообщите администратору об этом изменении, например по электронной почте. Connector сохраняет свои значения, пока администратор не выполнит его повторную идентификацию.",
+        "oldHostWarning": "SYSTEM DID и базовый URL DSP могут по-прежнему использовать старый хост. Измените и их или оставьте администратору, чтобы он повторно идентифицировал сервер.",
         "publishedValues": "Опубликованные значения",
         "publishedValuesHint": "Глобальная конфигурация сообщает эти значения другим серверам.",
-        "success": "Адрес сервера безопасности успешно обновлен",
+        "success": "Адрес Connector успешно обновлен",
         "systemDidField": "SYSTEM DID",
-        "title": "Изменить адрес сервера безопасности"
+        "title": "Изменить адрес Connector"
       }
     },
     "disabled": "Временно отключено",
@@ -531,13 +531,13 @@
     "registered": "Зарегистрировано",
     "securityServer": {
       "certificationAuthority": "Сертификационный центр",
-      "deleteSecurityServer": "Удалить сервер безопасности",
-      "deleteServer": "Удалить сервер",
+      "deleteSecurityServer": "Удалить Connector",
+      "deleteServer": "Удалить Connector",
       "dialog": {
         "deleteAuthCertificate": {
           "content": "Вы уверены, что хотите удалить сертификат аутентификации Test CA из конфигурации системы? Введите код сервера для подтверждения.",
-          "securityServerCode": "Введите код сервера безопасности",
-          "success": "Сертификат аутентификации сервера безопасности успешно удален",
+          "securityServerCode": "Введите код Connector",
+          "success": "Сертификат аутентификации Connector успешно удален",
           "title": "Удалить сертификат аутентификации"
         }
       },
@@ -551,8 +551,8 @@
         "managementRequests": "Запросы на управление"
       }
     },
-    "serverCode": "Код сервера",
-    "staleValuesWarning": "SYSTEM DID или базовый URL DSP не совпадает с адресом сервера безопасности. Другие серверы используют старые значения, чтобы обратиться к этому серверу. Измените значения или попросите оператора сервера безопасности повторно идентифицировать сервер.",
+    "serverCode": "Код Connector",
+    "staleValuesWarning": "SYSTEM DID или базовый URL DSP не совпадает с адресом Connector. Другие серверы используют старые значения, чтобы обратиться к этому серверу. Измените значения или попросите администратора повторно идентифицировать сервер.",
     "systemDid": "SYSTEM DID",
     "unregistered": "Не зарегистрировано"
   },
@@ -592,7 +592,7 @@
             "cache-api-key-ttl": "Настраивает время жизни кэша ключей API в секундах. Значение -1 отключает кэш.",
             "cache-default-ttl": "Настраивает время жизни кэша по умолчанию в секундах. Кэш используется при запросах аутентификации. Значение -1 отключает кэш.",
             "enforce-user-password-policy": "Если включено, пароли пользователей должны соответствовать настроенной политике паролей.",
-            "global-configuration-generation-rate-in-seconds": "Как часто, в секундах, Центральный сервер перегенерирует глобальную конфигурацию.",
+            "global-configuration-generation-rate-in-seconds": "Как часто, в секундах, Registry перегенерирует глобальную конфигурацию.",
             "rate-limit-cache-size": "Определяет, сколько IP-адресов может запоминаться в кэше ограничения скорости запросов. Компромисс между использованием памяти и защитой от масштабной атаки.",
             "rate-limit-enabled": "Включает ограничение скорости запросов для API администрирования.",
             "rate-limit-expire-after-access-minutes": "Определяет, как долго действительны записи кэша ограничения скорости запросов.",
@@ -601,10 +601,10 @@
             "request-size-limit-binary-upload": "Максимальный размер запросов к API администрирования для загрузки файлов.",
             "request-size-limit-regular": "Максимальный размер запросов к API администрирования.",
             "strict-identifier-checks": "Настраивает проверку вводимых идентификаторов (код участника, код подсистемы и т. д.). Значения: true - идентификаторы должны соответствовать шаблону ^[a-zA-Z0-9'()+,-.=?]*. false - идентификаторы не должны содержать двоеточие (:), точку с запятой (;), косую черту (/\\), знак процента (%) или управляющие символы.",
-            "trusted-anchors-allowed": "Если включено, разрешает загрузку дополнительных доверенных якорей конфигурации помимо собственного якоря Центрального сервера.",
+            "trusted-anchors-allowed": "Если включено, разрешает загрузку дополнительных доверенных якорей конфигурации помимо собственного якоря Registry.",
             "management-requests": {
-              "auto-approve-auth-cert-reg-requests": "Если включено, запросы на регистрацию сертификата аутентификации утверждаются автоматически без ожидания одобрения администратора. Только для существующих участников и только для запросов от сервера безопасности.",
-              "auto-approve-client-reg-requests": "Если включено, запросы на регистрацию клиента утверждаются автоматически без ожидания одобрения администратора. Только для существующих участников и только для запросов от сервера безопасности.",
+              "auto-approve-auth-cert-reg-requests": "Если включено, запросы на регистрацию сертификата аутентификации утверждаются автоматически без ожидания одобрения администратора. Только для существующих участников и только для запросов от Connector.",
+              "auto-approve-client-reg-requests": "Если включено, запросы на регистрацию клиента утверждаются автоматически без ожидания одобрения администратора. Только для существующих участников и только для запросов от Connector.",
               "auto-approve-owner-change-requests": "Если включено, запросы на смену владельца утверждаются автоматически без ожидания одобрения администратора. Только для существующих участников."
             }
           },
@@ -636,9 +636,9 @@
               "response-timeout-seconds": "Время ожидания в секундах ответа от API администрирования."
             },
             "vault-retry": {
-              "retry-delay": "Задержка перед первой повторной попыткой неудачного запроса к Vault (OpenBao).",
-              "retry-exponential-backoff-multiplier": "Множитель, применяемый к задержке повторной попытки после каждой неудачной попытки запроса к Vault (OpenBao).",
-              "retry-max-attempts": "Максимальное количество повторных попыток при сбое запроса к Vault (OpenBao)."
+              "retry-delay": "Задержка перед первой повторной попыткой неудачного запроса к хранилищу секретов (OpenBao).",
+              "retry-exponential-backoff-multiplier": "Множитель, применяемый к задержке повторной попытки после каждой неудачной попытки запроса к хранилищу секретов (OpenBao).",
+              "retry-max-attempts": "Максимальное количество повторных попыток при сбое запроса к хранилищу секретов (OpenBao)."
             }
           },
           "common-global-conf": {
@@ -650,7 +650,7 @@
             "cache-period": "Как долго (в секундах) результаты проверки OCSP хранятся в кэше перед повторной проверкой."
           },
           "common-rpc": {
-            "use-tls": "Только для тестирования; никогда не отключайте в рабочей среде. Если включено, для gRPC-взаимодействия между совместно размещёнными сервисами центрального сервера используется взаимный TLS. Если отключено, это gRPC-взаимодействие идёт без шифрования.",
+            "use-tls": "Только для тестирования; никогда не отключайте в рабочей среде. Если включено, для gRPC-взаимодействия между совместно размещёнными сервисами Registry используется взаимный TLS. Если отключено, это gRPC-взаимодействие идёт без шифрования.",
             "certificate-provisioning": {
               "refresh-interval": "Как часто сервисы проверяют, нужно ли обновить их gRPC TLS-сертификат (например, 5H).",
               "wait-duration": "Задержка перед первой повторной попыткой после неудачной загрузки gRPC TLS-сертификата из хранилища секретов (например, 5S).",
@@ -717,32 +717,32 @@
   },
   "systemSettings": {
     "addMemberClassTitle": "Добавить класс участника",
-    "centralServerAddress": "Адрес центрального сервера",
+    "centralServerAddress": "Адрес Registry",
     "code": "Код",
     "deleteMemberClass": "Удалить класс участника?",
     "description": "Описание",
-    "editCentralServerAddressSuccess": "Адрес центрального сервера успешно обновлен",
-    "editCentralServerAddressTitle": "Изменить адрес центрального сервера",
+    "editCentralServerAddressSuccess": "Адрес Registry успешно обновлен",
+    "editCentralServerAddressTitle": "Изменить адрес Registry",
     "editMemberClassTitle": "Изменить класс участника",
-    "instanceIdentifier": "Идентификатор экземпляра",
+    "instanceIdentifier": "Идентификатор Dataspace",
     "managementServices": {
-      "securityServer": "Сервер безопасности управленческих сервисов",
+      "securityServer": "Connector управленческих сервисов",
       "title": "Службы управления"
     },
     "managementServicesAddress": "Адрес служб управления",
     "memberClassDeleted": "Класс участника удален.",
     "memberClassSaved": "Класс участника сохранен.",
     "memberClasses": "Классы участника",
-    "securityServerOwnerGroupCode": "Код группы владельцев серверов безопасности",
+    "securityServerOwnerGroupCode": "Код группы владельцев Connector",
     "selectSecurityServer": {
       "memberClass": "Класс",
       "memberCode": "Код",
       "name": "Имя",
       "search": "Поиск",
       "subsystemCode": "Подсистема",
-      "title": "Выбрать сервер безопасности",
+      "title": "Выбрать Connector",
       "type": "Тип",
-      "xroadInstance": "Экземпляр"
+      "xroadInstance": "Dataspace"
     },
     "selectSubsystem": {
       "memberClass": "Класс",
@@ -752,11 +752,11 @@
       "subsystemCode": "Подсистема",
       "title": "Выбрать подсистему",
       "type": "Тип",
-      "xroadInstance": "Экземпляр"
+      "xroadInstance": "Dataspace"
     },
     "serviceProvider": {
       "changedSuccess": "Поставщик услуг успешно изменен",
-      "registeredSuccess": "Поставщик услуг управления '{subsystemId}' зарегистрирован как клиент сервера безопасности '{securityServerId}"
+      "registeredSuccess": "Поставщик услуг управления '{subsystemId}' зарегистрирован как клиент Connector '{securityServerId}'"
     },
     "serviceProviderIdentifier": "Идентификатор поставщика услуг",
     "serviceProviderName": "Имя поставщика услуг",
@@ -773,7 +773,7 @@
       "globalConfiguration": "Глобальная конфигурация",
       "managementRequests": "Запросы на управление",
       "members": "Участники",
-      "securityServers": "Серверы безопасности",
+      "securityServers": "Connector",
       "settings": "Настройки",
       "trustServices": "Услуги доверия"
     },
@@ -821,8 +821,8 @@
   },
   "trustServices": {
     "acmeServerAuthProfileIdExplanation": "ID профиля, используемый некоторыми серверами ACME для указания типа использования сертификата при заказе сертификата аутентификации.",
-    "acmeServerDirectoryUrlExplanation": "Используется серверами безопасности для выполнения операций, связанных с сертификатами, через API сервера ACME.",
-    "acmeServerIpAddressExplanation": "Список IP-адресов сервера ACME, используемых для завершения HTTP-вызова ACME с сервером безопасности. Несколько адресов разделяются запятой. Эта информация отображается в UI сервера безопасности.",
+    "acmeServerDirectoryUrlExplanation": "Используется Connector для выполнения операций, связанных с сертификатами, через API сервера ACME.",
+    "acmeServerIpAddressExplanation": "Список IP-адресов сервера ACME, используемых для завершения HTTP-вызова ACME с Connector. Несколько адресов разделяются запятой. Эта информация отображается в UI Connector.",
     "acmeServerSignProfileIdExplanation": "ID профиля, используемый некоторыми серверами ACME для указания типа использования сертификата при заказе сертификата подписи.",
     "addCASettingsCheckbox": "Этот CA может использоваться только для TLS-аутентификации (отметьте, если это верно)",
     "addCertificationService": "Добавить сервис сертификации",
@@ -962,7 +962,7 @@
     }
   },
   "validationError": {
-    "IdentifierChars": "Идентификатор экземпляра не должен содержать двоеточие (:), точку с запятой (;), косые черты (/) или процентные знаки (%)",
+    "IdentifierChars": "Идентификатор Dataspace не должен содержать двоеточие (:), точку с запятой (;), косые черты (/) или процентные знаки (%)",
     "IdentifierCharsField": "Используйте только допустимые символы для идентификатора",
     "SizeField": "значение не соответствует требованиям длины"
   }

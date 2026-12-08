@@ -233,7 +233,7 @@ describe('CS Member Details — edit member DID (Browser Mode)', () => {
   const CURRENT_DID = 'did:web:security-server-address-E2E-SS1%3A7183:v1:E2E-TC1:e2e-tc1-member-subsystem';
   const NEW_DID = 'did:web:new-address%3A7183:v1:E2E-TC1:e2e-tc1-member-subsystem';
   const NOTIFY_TEXT =
-    'Inform the Security Server operator about this change, for example by email. The Security Server keeps its own values until the operator re-identifies it.';
+    'Inform the administrator about this change, for example by email. The Connector keeps its own values until the administrator re-identifies it.';
   const editPermissions = [...navPermissions, Permissions.EDIT_MEMBER_DID];
   const withDid = { ...serverFixture, member_did: CURRENT_DID, member_did_stale: false };
   const withoutDid = {
@@ -319,7 +319,7 @@ describe('CS Member Details — edit member DID (Browser Mode)', () => {
       await page.getByTestId('member-did-edit-E2E-SS3').click();
       const dialog = page.getByTestId('member-did-edit-dialog');
 
-      await expect.element(dialog.getByTestId('dialog-title')).toMatchTextContent('Edit member DID on E2E-SS3');
+      await expect.element(dialog.getByTestId('dialog-title')).toMatchTextContent('Edit Participant DID on E2E-SS3');
     });
 
     it('saves through the PATCH, closes, reloads both lists and shows the notify banner', async () => {
@@ -348,7 +348,7 @@ describe('CS Member Details — edit member DID (Browser Mode)', () => {
       expect(patchSpy).toHaveBeenCalledWith({ member_did: NEW_DID });
       await expect.element(page.getByTestId('owned-servers-table').getByTestId('member-did')).toMatchTextContent(NEW_DID);
       await expect.element(page.getByTestId('used-servers-table').getByTestId('member-did')).toMatchTextContent(NEW_DID);
-      await expect.element(page.getByTestId('success-snackbar')).toMatchTextContent('Member DID successfully updated');
+      await expect.element(page.getByTestId('success-snackbar')).toMatchTextContent('Participant DID successfully updated');
       const banner = page.getByTestId('contextual-alert');
       await expect.element(banner).toMatchTextContent(NOTIFY_TEXT);
       expect(banner.element().classList).toContain('border-warning');
@@ -375,9 +375,9 @@ describe('CS Member Details — edit member DID (Browser Mode)', () => {
     });
 
     const refusalCases: [code: string, text: string][] = [
-      ['did_host_differs', 'The host of the DID must match the security server address'],
-      ['did_held_by_another_server', 'The DID is already used by another security server'],
-      ['did_not_stored', 'The security server has no stored DID to replace'],
+      ['did_host_differs', 'The host of the DID must match the Connector address'],
+      ['did_held_by_another_server', 'The DID is already used by another Connector'],
+      ['did_not_stored', 'The Connector has no stored DID to replace'],
     ];
     it.each(refusalCases)('shows the refusal %s inside the dialog, keeps it open and shows no notify banner', async (code, text) => {
       let usedCalls = 0;
@@ -406,7 +406,7 @@ describe('CS Member Details — edit member DID (Browser Mode)', () => {
 
   describe('check DID button', () => {
     registerDidCheckSpecs({
-      subject: 'member DID',
+      subject: 'Participant DID',
       checkPath: '/api/v1/members/:member_id/servers/:server_id/member-did-check',
       buttonTestId: 'member-did-check-button',
       resultTestId: 'member-did-check-result',
@@ -416,8 +416,8 @@ describe('CS Member Details — edit member DID (Browser Mode)', () => {
       editWhilePending: (dialog) => didField(dialog).fill(NEW_DID),
       editBeforeNewCheck: (dialog) => didField(dialog).fill(NEW_DID),
       refusalCases: [
-        refusalCase('DID_OF_OTHER_MEMBER', 'The DID belongs to another member'),
-        refusalCase('MEMBER_NOT_SERVED', 'The security server does not serve this member'),
+        refusalCase('DID_OF_OTHER_MEMBER', 'The DID belongs to another Participant'),
+        refusalCase('MEMBER_NOT_SERVED', 'The Connector does not serve this Participant'),
       ],
     });
 

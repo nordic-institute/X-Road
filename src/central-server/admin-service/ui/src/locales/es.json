@@ -44,20 +44,20 @@
     "configuration_part_validation_failed": "La validación de la fuente de configuración falló",
     "configuration_part_validator_not_found": "Validador de la fuente de configuración no encontrado",
     "csr_generation_failed": "La generación des CSR falló",
-    "did_foreign_system": "El DID no es el SYSTEM DID de este servidor de seguridad",
-    "did_held_by_another_server": "El DID ya lo usa otro servidor de seguridad",
-    "did_host_differs": "El host del DID debe coincidir con la dirección del servidor de seguridad",
-    "did_member_not_served": "El servidor de seguridad no atiende a este miembro",
-    "did_non_ascii_host": "El host del DID y de la dirección del servidor de seguridad debe ser ASCII",
+    "did_foreign_system": "El DID no es el SYSTEM DID de este Connector",
+    "did_held_by_another_server": "El DID ya lo usa otro Connector",
+    "did_host_differs": "El host del DID debe coincidir con la dirección del Connector",
+    "did_member_not_served": "El Connector no atiende a este participante",
+    "did_non_ascii_host": "El host del DID y de la dirección del Connector debe ser ASCII",
     "did_not_canonical": "El DID no está en su forma canónica",
-    "did_not_stored": "El servidor de seguridad no tiene almacenado un DID que reemplazar",
-    "did_of_other_member": "El DID pertenece a otro miembro",
+    "did_not_stored": "El Connector no tiene almacenado un DID que reemplazar",
+    "did_of_other_member": "El DID pertenece a otro participante",
     "did_too_long": "El DID es demasiado largo",
     "did_undecodable": "El DID no se puede decodificar",
-    "did_unparseable_server_address": "La dirección del servidor de seguridad no se puede leer como un host",
+    "did_unparseable_server_address": "La dirección del Connector no se puede leer como un host",
     "did_wrong_scheme": "El DID debe ser un DID did:web de la versión v1",
     "double_file_extension": "No se permite la doble extensión en los nombres de archivos o ficheros",
-    "dsp_base_url_host_differs": "El host de la URL base de DSP debe coincidir con la dirección del servidor de seguridad",
+    "dsp_base_url_host_differs": "El host de la URL base de DSP debe coincidir con la dirección del Connector",
     "dsp_base_url_malformed": "La URL base de DSP no es una URL válida",
     "dsp_base_url_non_ascii_host": "El host de la URL base de DSP debe ser ASCII",
     "dsp_base_url_not_canonical": "La URL base de DSP no está en su forma canónica",
@@ -69,18 +69,18 @@
     "global_group_exists": "Ya existe un Grupo Global con ese mismo código.",
     "global_group_not_found": "El código del Grupo Global no existe",
     "id_not_a_number": "El ID no es un número",
-    "init_already_initialized": "Fallo de inicialización del Servidor Central, ya se ha inicializado completamente",
+    "init_already_initialized": "Fallo de inicialización del Registry, ya se ha inicializado completamente",
     "init_invalid_params": "Parámetros vacíos, faltantes o redundantes proporcionados para la inicialización",
     "init_signer_pin_policy_failed": "Fallo en la política de PIN del token del firmante",
     "init_software_token_failed": "Falló la inicialización del token de software",
-    "instance_identifier_not_set": "Parámetro del sistema, por ejemplo, el identificador no está establecido",
+    "instance_identifier_not_set": "El parámetro del sistema para el identificador del Dataspace no está establecido",
     "intermediate_ca_not_found": "CA intermedia no encontrada",
     "invalid_address_char": "El campo de la dirección contiene caracteres no válidos",
     "invalid_encoded_id": "El ID codificado no es válido",
     "invalid_file_content_type": "Tipo de contenido no válido en el archivo o fichero cargado",
     "invalid_file_extension": "Extensión de archivo o fichero no válida",
     "invalid_ip_address": "Dirección IP no válida",
-    "invalid_member_id": "ID de miembro no válido",
+    "invalid_member_id": "ID de participante no válido",
     "invalid_pagination_properties": "La paginación tiene propiedades no válidas",
     "invalid_parameters": "Fallo en la validación",
     "invalid_role": "Rol no válido",
@@ -93,42 +93,42 @@
     "key_not_found": "El certificado importado no coincide con la clave TLS",
     "malformed_anchor": "Archivo Ancla (anchor file) malformado",
     "management_request_cannot_register_owner": "No se puede registrar al propietario como cliente",
-    "management_request_client_already_owner": "El cliente ya es propietario del servidor de seguridad",
+    "management_request_client_already_owner": "El cliente ya es propietario del Connector",
     "management_request_client_already_registered": "El cliente ya se encuentra registrado en el servidor de seguridad",
     "management_request_client_registration_not_found": "El registro del cliente no existe",
     "management_request_exists": "Ya existe una solicitud de administración pendiente.",
     "management_request_invalid_auth_certificate": "Certificado de autenticación no válido",
     "management_request_invalid_state": "La operación solicitada no se puede aplicar en este estado",
     "management_request_invalid_state_for_approval": "La solicitud de administración no se puede aprobar",
-    "management_request_member_not_found": "El miembro no existe",
+    "management_request_member_not_found": "El participante no existe",
     "management_request_not_found": "No se ha encontrado una solicitud de administración con la ID especificada.",
     "management_request_not_supported": "Tipo de solicitud de administración desconocida",
-    "management_request_owner_must_be_client": "El propietario no está registrado como cliente en el servidor de seguridad",
-    "management_request_owner_must_be_member": "El propietario debe ser miembro",
+    "management_request_owner_must_be_client": "El propietario no está registrado como cliente en el Connector",
+    "management_request_owner_must_be_member": "El propietario debe ser participante",
     "management_request_security_server_exists": "El certificado ya está registrado.",
-    "management_request_server_code_exists": "El miembro ya posee un servidor de seguridad con código de servidor",
-    "management_request_server_not_found": "Servidor de seguridad no encontrado",
-    "management_request_server_owner_not_found": "El propietario del servidor de seguridad no se encuentra",
+    "management_request_server_code_exists": "El participante ya posee un Connector con código de servidor",
+    "management_request_server_not_found": "Connector no encontrado",
+    "management_request_server_owner_not_found": "El propietario del Connector no se encuentra",
     "management_request_unknown_type": "Tipo de solicitud desconocido",
     "management_service_provider_not_set": "Proveedor de servicios de administración no establecido",
-    "member_class_exists": "Ya existe una clase de miembro con ese mismo código",
-    "member_class_is_in_use": "No se puede eliminar la clase de miembro: Se encontraron miembros de X-Road pertenecientes a la clase. Solo se pueden eliminar clases sin miembros registrados.",
-    "member_class_not_found": "No se encontró ninguna clase de miembro con el código especificado.",
-    "member_exists": "Ya existe un miembro con ese mismo código.",
-    "member_not_found": "No se econtró ningún miembro con el código/ID especificado.",
+    "member_class_exists": "Ya existe una clase de participante con ese mismo código",
+    "member_class_is_in_use": "No se puede eliminar la clase de participante: Se encontraron participantes pertenecientes a la clase. Solo se pueden eliminar clases sin participantes registrados.",
+    "member_class_not_found": "No se encontró ninguna clase de participante con el código especificado.",
+    "member_exists": "Ya existe un participante con ese mismo código.",
+    "member_not_found": "No se encontró ningún participante con el código/ID especificado.",
     "no_configuration_signing_keys_configured": "No se han configurado claves de firma para la configuración.",
     "ocsp_responder_not_found": "No se ha encontrado el servicio de OCSP Responder",
     "owners_global_group_cannot_be_deleted": "No se puede realizar la acción de eliminación en el grupo de propietarios de servidores",
     "owners_global_group_member_cannot_be_deleted": "No se puede realizar la acción de eliminación sobre el miembro del grupo de propietarios de servidores",
-    "security_server_not_found": "Servidor de seguridad no encontrado",
+    "security_server_not_found": "Connector no encontrado",
     "signer_proxy_error": "Excepción de proxy de firmante",
     "signing_key_action_not_possible": "Acción de clave de firma no es posible",
     "signing_key_not_found": "Clave de firma no encontrada",
     "ss_auth_certificate_not_found": "Certificado de autenticación no encontrado",
-    "subsystem_already_registered_to_security_server": "Subsistema ya registrado en el servidor de seguridad",
+    "subsystem_already_registered_to_security_server": "Subsistema ya registrado en el Connector",
     "subsystem_exists": "Ya existe un subsistema con el mismo código.",
     "subsystem_not_found": "No se ha encontrado un subsistema con el código especificado.",
-    "subsystem_not_registered_to_security_server": "El subsistema no está registrado en el servidor de seguridad dado.",
+    "subsystem_not_registered_to_security_server": "El subsistema no está registrado en el Connector dado.",
     "subsystem_registered_and_cannot_be_deleted": "No se puede eliminar el subsistema ya registrado.",
     "system_pair_incomplete": "Indique tanto el SYSTEM DID como la URL base de DSP, o ninguno de los dos",
     "timestamping_authority_not_found": "Autoridad de marca de tiempo no encontrada",
@@ -152,23 +152,23 @@
     "dsTlsCertificateProfileId": "Id. de perfil de certificado Dataspace TLS",
     "distinguishedName": "Nombre distinguido (DN)",
     "init": {
-      "address": "Dirección del servidor central",
+      "address": "Dirección del Registry",
       "confirmPin": "PIN repetido",
-      "identifier": "Identificador de instancia",
+      "identifier": "Identificador del Dataspace",
       "pin": "PIN",
       "repeatPin": "PIN repetido"
     },
     "initialServerConf": {
-      "centralServerAddress": "Dirección del servidor central",
-      "instanceIdentifier": "Identificador de instancia"
+      "centralServerAddress": "Dirección del Registry",
+      "instanceIdentifier": "Identificador del Dataspace"
     },
     "keyLabel": "Nombre amigable para la llave",
-    "memberCode": "Código de miembro",
-    "memberName": "Nombre de miembro",
+    "memberCode": "Código de participante",
+    "memberName": "Nombre de participante",
     "name": "Nombre",
-    "securityServerAddress": "Dirección del servidor de seguridad",
-    "serverCode": "Código de servidor",
-    "serviceAddress": "Dirección del servidor central",
+    "securityServerAddress": "Dirección del Connector",
+    "serverCode": "Código de Connector",
+    "serviceAddress": "Dirección del Registry",
     "signingCertificateProfileId": "ID del perfil de certificado de firma",
     "subsystemCode": "Código de subsistema",
     "tokenPin": "PIN",
@@ -182,43 +182,43 @@
     "groupMembers": {
       "byClass": "Por clase",
       "byCode": "Por código",
-      "byInstance": "Por instancia",
+      "byInstance": "Por Dataspace",
       "bySubsystem": "Por subsistema",
       "byType": "Por tipo",
       "class": "Clase",
-      "instance": "Instancia",
-      "member": "Miembro",
+      "instance": "Dataspace",
+      "member": "Participante",
       "subsystem": "Subsistema"
     },
     "managementRequests": {
       "byCreationDate": "Por fecha de creación",
       "byRequestType": "Por tipo de solicitud",
-      "byServerCode": "Por código del servidor",
-      "byServerOwnerClass": "Por clase de propietario del servidor",
-      "byServerOwnerCode": "Por código de propietario del servidor",
-      "byServerOwnerName": "Por el nombre de propietario del servidor",
+      "byServerCode": "Por código del Connector",
+      "byServerOwnerClass": "Por clase de propietario del Connector",
+      "byServerOwnerCode": "Por código de propietario del Connector",
+      "byServerOwnerName": "Por el nombre de propietario del Connector",
       "bySource": "Por origen",
       "byStatus": "Por estado"
     }
   },
   "global": {
-    "appTitle": "Servidor Central X-road",
+    "appTitle": "X-Road Registry",
     "approve": "Aprobar",
     "class": "Clase",
     "code": "Código",
     "created": "Creado",
     "delete": "Borrar",
     "id": "Identificación",
-    "instance": "Instancia",
-    "memberClass": "Clase del miembro",
-    "memberCode": "Código del miembro",
-    "memberName": "Nombre del miembro",
+    "instance": "Dataspace",
+    "memberClass": "Clase del participante",
+    "memberCode": "Código del participante",
+    "memberName": "Nombre del participante",
     "navigation": {
       "back": "Atrás"
     },
     "register": "Registro",
     "search": "Buscar",
-    "server": "Servidor",
+    "server": "Connector",
     "status": "Estado",
     "subsystem": "Subsistema",
     "type": "Tipo"
@@ -289,8 +289,8 @@
         "title": "Agregar miembros"
       },
       "deleteMember": {
-        "confirmation": "¿Estás seguro de que quieres eliminar al miembro del grupo con el identificador \"{identifier}\" de este grupo global? Ingrese el código de miembro para confirmar.",
-        "placeholder": "Ingrese el código de miembro",
+        "confirmation": "¿Estás seguro de que quieres eliminar al miembro del grupo con el identificador \"{identifier}\" de este grupo global? Ingrese el código de participante para confirmar.",
+        "placeholder": "Ingrese el código de participante",
         "success": "Miembro con identificador \"{identifier}\" se elimina de este grupo global",
         "title": "Eliminar miembro"
       }
@@ -298,8 +298,8 @@
     "editDescription": "Editar descripción",
     "groupDeletedSuccessfully": "El grupo global se eliminó con éxito.",
     "groupMembers": "Miembros del grupo ({MemberCount})",
-    "instance": "Instancia",
-    "memberName": "Nombre de miembro",
+    "instance": "Dataspace",
+    "memberName": "Nombre de participante",
     "subsystem": "Subsistema",
     "type": "Tipo"
   },
@@ -314,14 +314,14 @@
   },
   "init": {
     "address": {
-      "info": "Nombre DNS público del Servidor Central o dirección IP externa. Se utiliza para conexiones entrantes desde la red externa al Servidor Central."
+      "info": "Nombre DNS público del Registry o dirección IP externa. Se utiliza para conexiones entrantes desde la red externa al Registry."
     },
-    "csIdentification": "Identificación del Servidor Central",
+    "csIdentification": "Identificación del Registry",
     "initialConfiguration": "Configuración inicial",
     "instanceIdentifier": {
-      "info": "Código de instancia de X-Road, identifica de manera única esta instancia de X-Road."
+      "info": "Identificador del Dataspace, identifica de manera única este Dataspace."
     },
-    "notification": "¡El Servidor Central se ha inicializado! Ahora continúe con la configuración completa.",
+    "notification": "¡El Registry se ha inicializado! Ahora continúe con la configuración completa.",
     "pin": {
       "info": "PIN para acceder al token de software.",
       "pinMatchError": "La confirmación de la contraseña no coincide",
@@ -343,7 +343,7 @@
       "add": {
         "confirmButton": "Agregar",
         "labelField": "Nombre amigable para la clave",
-        "success": "La clave de firma '{label}' se agregó correctamente. Por favor, no active la clave de inmediato. Consulte la Guía del usuario del servidor central antes de activar la clave.",
+        "success": "La clave de firma '{label}' se agregó correctamente. Por favor, no active la clave de inmediato. Consulte la Guía del usuario del Registry antes de activar la clave.",
         "title": "Agregar clave"
       },
       "delete": {
@@ -368,16 +368,16 @@
     "comments": "Comentario",
     "expires": "Expira",
     "memberDid": "DID",
-    "memberDidIdentifier": "Identificador del miembro",
-    "memberDidInformation": "DID de miembros enviados para su registro",
-    "memberDidName": "Nombre del miembro",
+    "memberDidIdentifier": "Identificador del participante",
+    "memberDidInformation": "DID de participantes enviados para su registro",
+    "memberDidName": "Nombre del participante",
     "memberDidReason": "Motivo",
     "memberDidReasons": {
-      "CONFLICTING_DUPLICATE": "La solicitud incluye a este miembro con más de un DID.",
-      "OWNER_CHANGED": "El servidor de seguridad ya no está registrado con este propietario.",
+      "CONFLICTING_DUPLICATE": "La solicitud incluye a este participante con más de un DID.",
+      "OWNER_CHANGED": "El Connector ya no está registrado con este propietario.",
       "RESOLVER_UNAVAILABLE": "No se pudo resolver el DID porque el Issuer Service no está accesible.",
-      "SYSTEM_VALUES_NOT_STORED": "Primero se debe registrar el SYSTEM DID del servidor de seguridad.",
-      "VALUE_DIFFERS": "El miembro tiene registrado un DID distinto."
+      "SYSTEM_VALUES_NOT_STORED": "Primero se debe registrar el SYSTEM DID del Connector.",
+      "VALUE_DIFFERS": "El participante tiene registrado un DID distinto."
     },
     "memberDidResult": "Resultado",
     "memberDidStatus": {
@@ -393,9 +393,9 @@
     "received": "Recibido",
     "requestId": "ID de solicitud",
     "requestInformation": "Solicitar información",
-    "securityServerInformation": "Información del servidor de seguridad afectado",
+    "securityServerInformation": "Información del Connector afectado",
     "serialNumber": "Número de serie",
-    "serverCode": "Código del servidor",
+    "serverCode": "Código del Connector",
     "source": "Origen",
     "status": "Estado",
     "subject": "Sujeto",
@@ -412,9 +412,9 @@
     "clientEnable": "Habilitar el cliente",
     "dialog": {
       "approve": {
-        "addressChangedNotify": "La dirección del servidor de seguridad {serverId} cambió a {address}. Informe al operador del servidor de seguridad, por ejemplo por correo electrónico, para que pueda volver a identificar el servidor.",
+        "addressChangedNotify": "La dirección del Connector {serverId} cambió a {address}. Informe al administrador, por ejemplo por correo electrónico, para que pueda volver a identificar el servidor.",
         "bodyMessage": "¿Está seguro de que desea aprobar la solicitud de administración ID {ID} del Server {ServerId}?",
-        "newMemberWarning": "El miembro especificado no existe actualmente. Se creará automáticamente cuando se apruebe esta solicitud.",
+        "newMemberWarning": "El participante especificado no existe actualmente. Se creará automáticamente cuando se apruebe esta solicitud.",
         "successMessage": "ID de solicitud de administración {id} del {serverId} aprobada",
         "title": "Aprobar la solicitud de administración"
       },
@@ -429,44 +429,44 @@
     "removeCertificate": "Eliminar certificado",
     "removeClient": "Eliminar el cliente",
     "revoked": "Revocado",
-    "securityServerId": "Identificador de servidor",
-    "securityServerOwnerName": "Nombre del propietario del servidor",
+    "securityServerId": "Identificador de Connector",
+    "securityServerOwnerName": "Nombre del propietario del Connector",
     "showOnlyPending": "Mostrar solo las solicitudes pendientes",
     "submitted": "Enviado para su aprobación",
     "unknown": "Desconocido"
   },
   "members": {
-    "addMember": "Agregar miembro",
-    "header": "Miembros",
+    "addMember": "Agregar participante",
+    "header": "Participantes",
     "member": {
       "details": {
         "addedToGroup": "Agregado al grupo",
-        "areYouSureUnregister": "¿Está seguro de que no desea registrar al miembro {MiemberCode} del servidor {ServerCode} de la configuración del sistema?",
-        "confirmDelete": "¿Está seguro de que desea eliminar al miembro {miembro} de la configuración del sistema? Ingrese el código de miembro para confirmar.",
-        "deleteMember": "Eliminar miembro",
+        "areYouSureUnregister": "¿Está seguro de que desea anular el registro del participante {memberCode} del servidor {serverCode} de la configuración del sistema?",
+        "confirmDelete": "¿Está seguro de que desea eliminar al participante {member} de la configuración del sistema? Ingrese el código de participante para confirmar.",
+        "deleteMember": "Eliminar participante",
         "editDid": {
           "check": {
-            "not_resolved": "El DID del miembro no se resuelve. {reason} Aun así, puede guardar.",
-            "resolved": "El DID del miembro se resuelve.",
-            "resolver_unavailable": "No se pudo comprobar el DID del miembro porque el Issuer Service no está accesible. Aun así, puede guardar."
+            "not_resolved": "El DID del participante no se resuelve. {reason} Aun así, puede guardar.",
+            "resolved": "El DID del participante se resuelve.",
+            "resolver_unavailable": "No se pudo comprobar el DID del participante porque el Issuer Service no está accesible. Aun así, puede guardar."
           },
           "checkDid": "Comprobar DID",
-          "success": "DID del miembro actualizado correctamente",
-          "title": "Editar DID del miembro en {server}"
+          "success": "DID del participante actualizado correctamente",
+          "title": "Editar DID del participante en {server}"
         },
-        "editMemberName": "Editar el nombre del miembro",
-        "enterCode": "Ingrese el código de miembro",
+        "editMemberName": "Editar el nombre del participante",
+        "enterCode": "Ingrese el código de participante",
         "globalGroups": "Grupos globales",
         "group": "Grupo",
-        "memberDeleted": "Miembro eliminado con éxito",
-        "memberDid": "DID del miembro",
-        "memberDidStaleWarning": "El DID del miembro no coincide con la dirección del servidor de seguridad. Otros servidores usan el DID antiguo para llegar a este miembro.",
-        "memberNameSaved": "Nombre del miembro guardado con éxito",
-        "memberSuccessfullyUnregistered": "Miembro {MiemberCode} del Servidor {ServerCode} no ha sido registrado",
-        "ownedServers": "Servidores propios",
-        "server": "Server",
-        "unregisterMember": "Miembro no registrado",
-        "usedServers": "Servidores en uso"
+        "memberDeleted": "Participante eliminado con éxito",
+        "memberDid": "DID del participante",
+        "memberDidStaleWarning": "El DID del participante no coincide con la dirección del Connector. Otros servidores usan el DID antiguo para llegar a este participante.",
+        "memberNameSaved": "Nombre del participante guardado con éxito",
+        "memberSuccessfullyUnregistered": "Se ha anulado el registro del participante {memberCode} del servidor {serverCode}",
+        "ownedServers": "Connectors propios",
+        "server": "Connector",
+        "unregisterMember": "Anular registro del participante",
+        "usedServers": "Connectors en uso"
       },
       "managementRequests": {
         "created": "Creado",
@@ -482,11 +482,11 @@
       },
       "subsystems": {
         "addClient": "Agregar subsistema",
-        "areYouSureDelete": "¿Está seguro de que desea eliminar el subsistema {Subsystemcode} del miembro X-road {memberID} de la configuración del sistema?",
+        "areYouSureDelete": "¿Está seguro de que desea eliminar el subsistema {subsystemCode} del participante {memberId} de la configuración del sistema?",
         "areYouSureUnregister": "¿Está seguro de que desea eliminar el subsistema {subsystemcode} del servidor {servercode} de la configuración del sistema?",
         "deleteSubsystem": "Eliminar subsistema",
-        "serverOwner": "Propietario del servidor",
-        "servercode": "Código de servidor",
+        "serverOwner": "Propietario del Connector",
+        "servercode": "Código de Connector",
         "status": "Estado",
         "subsystemSuccessfullyAdded": "Subsistema {Subsystemcode} se agrega a la configuración del sistema",
         "subsystemSuccessfullyDeleted": "Subsistema {Subsystemcode} se ha eliminado de la configuración del sistema",
@@ -494,23 +494,23 @@
         "subsystemcode": "Código de subsistema"
       }
     },
-    "memberSuccessfullyAdded": "Miembro {MemberName} se agrega a la configuración del sistema."
+    "memberSuccessfullyAdded": "Participante {memberName} se agrega a la configuración del sistema."
   },
   "noData": {
-    "noMemberClasses": "No hay clases de miembros",
-    "noSecurityServers": "Sin servidores de seguridad"
+    "noMemberClasses": "No hay clases de participantes",
+    "noSecurityServers": "Sin Connectors"
   },
   "securityServers": {
     "address": "DIRECCIÓN",
     "dialogs": {
       "deleteAddress": {
-        "areYouSure": "¿Está seguro de que desea eliminar el servidor de seguridad {SecurityServer} de la configuración del sistema? Ingrese el código del servidor para confirmar.",
-        "enterCode": "Ingrese el código del servidor de seguridad",
-        "success": "Servidor de seguridad eliminado.",
-        "title": "Eliminar servidor de seguridad"
+        "areYouSure": "¿Está seguro de que desea eliminar el Connector {securityServer} de la configuración del sistema? Ingrese el código del servidor para confirmar.",
+        "enterCode": "Ingrese el código del Connector",
+        "success": "Connector eliminado.",
+        "title": "Eliminar Connector"
       },
       "editAddress": {
-        "addressField": "Dirección del servidor de seguridad",
+        "addressField": "Dirección del Connector",
         "check": {
           "not_resolved": "El SYSTEM DID no se resuelve. {reason} Aun así, puede guardar.",
           "resolved": "El SYSTEM DID se resuelve.",
@@ -518,13 +518,13 @@
         },
         "checkDid": "Comprobar DID",
         "dspBaseUrlField": "URL base de DSP",
-        "notify": "Informe de este cambio al operador del servidor de seguridad, por ejemplo por correo electrónico. El servidor de seguridad conserva sus propios valores hasta que el operador lo vuelva a identificar.",
-        "oldHostWarning": "El SYSTEM DID y la URL base de DSP pueden seguir usando el host antiguo. Cámbielos también, o déjelos para que el operador del servidor de seguridad vuelva a identificar el servidor.",
+        "notify": "Informe de este cambio al administrador, por ejemplo por correo electrónico. El Connector conserva sus propios valores hasta que el administrador lo vuelva a identificar.",
+        "oldHostWarning": "El SYSTEM DID y la URL base de DSP pueden seguir usando el host antiguo. Cámbielos también, o déjelos para que el administrador vuelva a identificar el servidor.",
         "publishedValues": "Valores publicados",
         "publishedValuesHint": "La configuración global anuncia estos valores a otros servidores.",
-        "success": "Dirección del servidor de seguridad actualizada correctamente",
+        "success": "Dirección del Connector actualizada correctamente",
         "systemDidField": "SYSTEM DID",
-        "title": "Editar dirección del servidor de seguridad"
+        "title": "Editar dirección del Connector"
       }
     },
     "disabled": "Temporalmente deshabilitado",
@@ -536,13 +536,13 @@
     "registered": "Registrado",
     "securityServer": {
       "certificationAuthority": "Autoridad de certificación",
-      "deleteSecurityServer": "Eliminar servidor de seguridad",
-      "deleteServer": "Eliminar servidor",
+      "deleteSecurityServer": "Eliminar Connector",
+      "deleteServer": "Eliminar Connector",
       "dialog": {
         "deleteAuthCertificate": {
           "content": "¿Está seguro de que desea eliminar el certificado de autenticación Test CA de la configuración del sistema? Ingrese el código del servidor para confirmar.",
-          "securityServerCode": "Ingrese el código del servidor de seguridad",
-          "success": "Certificado de autenticación del servidor de seguridad eliminado correctamente",
+          "securityServerCode": "Ingrese el código del Connector",
+          "success": "Certificado de autenticación del Connector eliminado correctamente",
           "title": "Eliminar certificado de autenticación"
         }
       },
@@ -556,8 +556,8 @@
         "managementRequests": "Solicitudes de administración"
       }
     },
-    "serverCode": "Código de servidor",
-    "staleValuesWarning": "El SYSTEM DID o la URL base de DSP no coincide con la dirección del servidor de seguridad. Otros servidores usan los valores antiguos para llegar a este servidor. Edite los valores o pida al operador del servidor de seguridad que vuelva a identificar el servidor.",
+    "serverCode": "Código de Connector",
+    "staleValuesWarning": "El SYSTEM DID o la URL base de DSP no coincide con la dirección del Connector. Otros servidores usan los valores antiguos para llegar a este servidor. Edite los valores o pida al administrador que vuelva a identificar el servidor.",
     "systemDid": "SYSTEM DID",
     "unregistered": "No registrado"
   },
@@ -597,7 +597,7 @@
             "cache-api-key-ttl": "Configura la caducidad de la caché de claves de API en segundos. Si el valor es -1, la caché se deshabilita.",
             "cache-default-ttl": "Configura la caducidad de la caché predeterminada en segundos. La caché se utiliza durante las solicitudes de autenticación. Si el valor es -1, la caché se deshabilita.",
             "enforce-user-password-policy": "Si está habilitado, las contraseñas de usuario deben cumplir con la política de contraseñas configurada.",
-            "global-configuration-generation-rate-in-seconds": "Frecuencia, en segundos, con la que el Servidor Central regenera la configuración global.",
+            "global-configuration-generation-rate-in-seconds": "Frecuencia, en segundos, con la que el Registry regenera la configuración global.",
             "rate-limit-cache-size": "Controla cuántas direcciones IP se pueden recordar en la caché de límite de solicitudes. Compromiso entre el uso de memoria y la protección frente a un ataque masivo.",
             "rate-limit-enabled": "Habilita el límite de velocidad de solicitudes para la API de administración.",
             "rate-limit-expire-after-access-minutes": "Controla cuánto tiempo son válidas las entradas de la caché de límite de solicitudes.",
@@ -605,12 +605,12 @@
             "rate-limit-requests-per-second": "Límite de solicitudes por segundo para la API de administración. Los límites se aplican por cada IP solicitante.",
             "request-size-limit-binary-upload": "Tamaño máximo de las solicitudes a la API de administración para la carga de archivos.",
             "request-size-limit-regular": "Tamaño máximo de las solicitudes a la API de administración.",
-            "strict-identifier-checks": "Configura la validación de los identificadores de entrada (código de miembro, código de subsistema, etc.). Valores: true - los identificadores deben coincidir con el patrón ^[a-zA-Z0-9'()+,-.=?]*. false - los identificadores no deben contener dos puntos (:), punto y coma (;), barras (/\\), porcentaje (%) ni caracteres de control.",
-            "trusted-anchors-allowed": "Si está habilitado, permite cargar anclas de configuración de confianza adicionales además de la propia del Servidor Central.",
+            "strict-identifier-checks": "Configura la validación de los identificadores de entrada (código de participante, código de subsistema, etc.). Valores: true - los identificadores deben coincidir con el patrón ^[a-zA-Z0-9'()+,-.=?]*. false - los identificadores no deben contener dos puntos (:), punto y coma (;), barras (/\\), porcentaje (%) ni caracteres de control.",
+            "trusted-anchors-allowed": "Si está habilitado, permite cargar anclas de configuración de confianza adicionales además de la propia del Registry.",
             "management-requests": {
-              "auto-approve-auth-cert-reg-requests": "Si está habilitado, las solicitudes de registro de certificados de autenticación se aprueban automáticamente sin esperar la aprobación del administrador. Solo para miembros existentes y solo para solicitudes de un servidor de seguridad.",
-              "auto-approve-client-reg-requests": "Si está habilitado, las solicitudes de registro de clientes se aprueban automáticamente sin esperar la aprobación del administrador. Solo para miembros existentes y solo para solicitudes de un servidor de seguridad.",
-              "auto-approve-owner-change-requests": "Si está habilitado, las solicitudes de cambio de propietario se aprueban automáticamente sin esperar la aprobación del administrador. Solo para miembros existentes."
+              "auto-approve-auth-cert-reg-requests": "Si está habilitado, las solicitudes de registro de certificados de autenticación se aprueban automáticamente sin esperar la aprobación del administrador. Solo para participantes existentes y solo para solicitudes de un Connector.",
+              "auto-approve-client-reg-requests": "Si está habilitado, las solicitudes de registro de clientes se aprueban automáticamente sin esperar la aprobación del administrador. Solo para participantes existentes y solo para solicitudes de un Connector.",
+              "auto-approve-owner-change-requests": "Si está habilitado, las solicitudes de cambio de propietario se aprueban automáticamente sin esperar la aprobación del administrador. Solo para participantes existentes."
             }
           },
           "management-service": {
@@ -641,9 +641,9 @@
               "response-timeout-seconds": "Segundos de espera para recibir una respuesta de la API de administración."
             },
             "vault-retry": {
-              "retry-delay": "Retraso antes del primer reintento de una solicitud fallida a Vault (OpenBao).",
-              "retry-exponential-backoff-multiplier": "Multiplicador aplicado al retraso de reintento después de cada intento fallido de una solicitud a Vault (OpenBao).",
-              "retry-max-attempts": "Número máximo de reintentos cuando falla una solicitud a Vault (OpenBao)."
+              "retry-delay": "Retraso antes del primer reintento de una solicitud fallida al almacén de secretos (OpenBao).",
+              "retry-exponential-backoff-multiplier": "Multiplicador aplicado al retraso de reintento después de cada intento fallido de una solicitud al almacén de secretos (OpenBao).",
+              "retry-max-attempts": "Número máximo de reintentos cuando falla una solicitud al almacén de secretos (OpenBao)."
             }
           },
           "common-global-conf": {
@@ -655,7 +655,7 @@
             "cache-period": "Tiempo en segundos que los resultados de verificación OCSP se almacenan en caché antes de volver a verificarse."
           },
           "common-rpc": {
-            "use-tls": "Solo para pruebas; nunca lo desactive en producción. Cuando está habilitado, se utiliza TLS mutuo para la comunicación gRPC entre los servicios colocalizados del Servidor Central. Cuando está deshabilitado, esta comunicación gRPC va en texto plano.",
+            "use-tls": "Solo para pruebas; nunca lo desactive en producción. Cuando está habilitado, se utiliza TLS mutuo para la comunicación gRPC entre los servicios colocalizados del Registry. Cuando está deshabilitado, esta comunicación gRPC va en texto plano.",
             "certificate-provisioning": {
               "refresh-interval": "Con qué frecuencia los servicios verifican si su certificado TLS de gRPC necesita renovarse (p. ej. 5H).",
               "wait-duration": "Retraso antes del primer reintento tras una carga fallida del certificado TLS de gRPC desde el almacén de secretos (p. ej. 5S).",
@@ -721,33 +721,33 @@
     }
   },
   "systemSettings": {
-    "addMemberClassTitle": "Agregar clase del miembro",
-    "centralServerAddress": "Dirección del servidor central",
+    "addMemberClassTitle": "Agregar clase del participante",
+    "centralServerAddress": "Dirección del Registry",
     "code": "Código",
-    "deleteMemberClass": "¿Eliminar clase del miembro?",
+    "deleteMemberClass": "¿Eliminar clase del participante?",
     "description": "Descripción",
-    "editCentralServerAddressSuccess": "Dirección del servidor central actualizado correctamente",
-    "editCentralServerAddressTitle": "Editar la dirección del servidor central",
-    "editMemberClassTitle": "Editar clase del miembro",
-    "instanceIdentifier": "Identificador de instancia",
+    "editCentralServerAddressSuccess": "Dirección del Registry actualizada correctamente",
+    "editCentralServerAddressTitle": "Editar la dirección del Registry",
+    "editMemberClassTitle": "Editar clase del participante",
+    "instanceIdentifier": "Identificador del Dataspace",
     "managementServices": {
-      "securityServer": "Servidor de seguridad de los servicios de administración",
+      "securityServer": "Connector de los servicios de administración",
       "title": "Servicios de administración"
     },
     "managementServicesAddress": "Dirección de servicios de administración",
-    "memberClassDeleted": "Clase de miembro eliminada.",
-    "memberClassSaved": "Clase de miembro guardada.",
-    "memberClasses": "Clases de miembros",
-    "securityServerOwnerGroupCode": "Código de grupo de propietarios de servidores de seguridad",
+    "memberClassDeleted": "Clase de participante eliminada.",
+    "memberClassSaved": "Clase de participante guardada.",
+    "memberClasses": "Clases de participantes",
+    "securityServerOwnerGroupCode": "Código de grupo de propietarios de Connectors",
     "selectSecurityServer": {
       "memberClass": "Clase",
       "memberCode": "Código",
       "name": "Nombre",
       "search": "Buscar",
       "subsystemCode": "Subsistema",
-      "title": "Seleccionar servidor de seguridad",
+      "title": "Seleccionar Connector",
       "type": "Tipo",
-      "xroadInstance": "Instancia"
+      "xroadInstance": "Dataspace"
     },
     "selectSubsystem": {
       "memberClass": "Clase",
@@ -757,11 +757,11 @@
       "subsystemCode": "Subsistema",
       "title": "Seleccionar subsistema",
       "type": "Tipo",
-      "xroadInstance": "Instancia"
+      "xroadInstance": "Dataspace"
     },
     "serviceProvider": {
       "changedSuccess": "El proveedor de servicios se cambió con éxito",
-      "registeredSuccess": "El proveedor del servicio de administración '{subsystemId}' se registró como cliente del servidor de seguridad '{securityServerId}'"
+      "registeredSuccess": "El proveedor del servicio de administración '{subsystemId}' se registró como cliente del Connector '{securityServerId}'"
     },
     "serviceProviderIdentifier": "Identificador de proveedores de servicios",
     "serviceProviderName": "Nombre del proveedor de servicios",
@@ -777,8 +777,8 @@
     "main": {
       "globalConfiguration": "Configuración global",
       "managementRequests": "Solicitudes de administración",
-      "members": "Miembros",
-      "securityServers": "Servidores de seguridad",
+      "members": "Participantes",
+      "securityServers": "Connectors",
       "settings": "Ajustes",
       "trustServices": "Servicios de confianza"
     },
@@ -826,8 +826,8 @@
   },
   "trustServices": {
     "acmeServerAuthProfileIdExplanation": "ID de perfil utilizado por algunos servidores ACME para informarles el tipo de uso del certificado al solicitar un certificado de autenticación.",
-    "acmeServerDirectoryUrlExplanation": "Utilizado por los servidores de seguridad para realizar operaciones relacionadas con el certificado a través de la API del servidor ACME.",
-    "acmeServerIpAddressExplanation": "Una lista de las direcciones IP de origen del servidor ACME que se utilizan para completar el desafío HTTP de ACME con el servidor de seguridad. Varias direcciones están separadas por una coma. Esta información se muestra en la interfaz de usuario del servidor de seguridad.",
+    "acmeServerDirectoryUrlExplanation": "Utilizado por los Connectors para realizar operaciones relacionadas con el certificado a través de la API del servidor ACME.",
+    "acmeServerIpAddressExplanation": "Una lista de las direcciones IP de origen del servidor ACME que se utilizan para completar el desafío HTTP de ACME con el Connector. Varias direcciones están separadas por una coma. Esta información se muestra en la interfaz de usuario del Connector.",
     "acmeServerSignProfileIdExplanation": "ID de perfil utilizado por algunos servidores ACME para informarles el tipo de uso del certificado al solicitar un certificado de firma.",
     "addCASettingsCheckbox": "Esta CA solo se puede usar para la autenticación TLS (marque si es cierto)",
     "addCertificationService": "Agregar servicio de certificación",
@@ -967,7 +967,7 @@
     }
   },
   "validationError": {
-    "IdentifierChars": "El identificador de instancia no debe contener dos puntos (:), punto y coma (;), barras (/\\) o signo de porcentaje (%)",
+    "IdentifierChars": "El identificador del Dataspace no debe contener dos puntos (:), punto y coma (;), barras (/\\) o signo de porcentaje (%)",
     "IdentifierCharsField": "Utilice solo identificadores de caracteres válidos",
     "SizeField": "El valor no cumple con los requisitos de longitud"
   }
