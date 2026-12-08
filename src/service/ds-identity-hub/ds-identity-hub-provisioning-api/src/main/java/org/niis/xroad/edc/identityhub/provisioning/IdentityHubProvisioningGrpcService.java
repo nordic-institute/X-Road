@@ -291,8 +291,8 @@ class IdentityHubProvisioningGrpcService extends IdentityHubProvisioningServiceG
 
     /**
      * Picks the issuer DID to target for a credential request, done before any
-     * {@link org.eclipse.edc.identityhub.spi.credential.request.model.HolderCredentialRequest} is created so an
-     * unreachable issuer never burns a holder request slot.
+     * {@link org.eclipse.edc.identityhub.spi.credential.request.model.HolderCredentialRequest} is created.
+     * An empty result means that no candidate was chosen, and the caller creates no request.
      * <p>
      * A single candidate is returned as-is: with no alternative to fail over to, probing it can only add
      * latency, and a lone issuer being temporarily down is the credential-request state machine's retry

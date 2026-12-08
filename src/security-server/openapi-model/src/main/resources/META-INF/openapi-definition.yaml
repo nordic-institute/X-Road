@@ -8938,12 +8938,14 @@ components:
           description: >-
             status of the X-Road membership credential of the participant context. ISSUED: the credential is
             issued and usable; it stays ISSUED while the credential is being renewed. PENDING: a credential
-            request is in progress. ABSENT: no credential request has been made, or the participant context is
-            not created yet. ERROR: every credential request attempt failed. UNUSABLE: the credential exists but
-            the identity hub does not present it now; the status returns to ISSUED by itself once the cause is
-            gone. EXPIRED and REVOKED: the credential exists but peers refuse it. UNKNOWN: the state cannot be
-            read; the request is ISSUED but the identity hub holds no matching usable record, or the credential
-            is still being issued; or the Security Server identity or the SYSTEM owner is not known yet.
+            request is in flight, or is retried because the member sign certificate is not usable yet. ABSENT:
+            no credential request has been made, or the participant context is not created yet, or the last
+            request was issued but the identity hub holds no credential for the member. ERROR: the last
+            credential request failed; a new one follows after a pause that grows to at most 15 minutes.
+            UNUSABLE: the credential exists but the identity hub does not present it now; the status returns to
+            ISSUED by itself once the cause is gone. EXPIRED and REVOKED: the credential exists but peers refuse
+            it. UNKNOWN: the state cannot be read: the identity hub does not answer, cannot read its stores or
+            reports an unknown state; or the Security Server identity or the SYSTEM owner is not known yet.
           enum:
             - ISSUED
             - PENDING
