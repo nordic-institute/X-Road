@@ -1,7 +1,9 @@
 #!/bin/bash
 # Gives the Issuer Service a TLS certificate through the Central Server admin API:
 # generates the key, requests a CSR, signs it with a throwaway CA for the host names the
-# server reports as required, and uploads the chain. Does nothing when a certificate is already present.
+# server reports as required, and uploads the chain. Does nothing when the stored certificate already
+# covers every required name; a certificate that misses one is replaced.
+# A failed call ends the script with the curl error on the standard error output.
 # Usage: provision-ds-tls.sh; the user comes from XROAD_ADMIN_USER, the password from the standard input.
 set -euo pipefail
 
@@ -10,20 +12,20 @@ base="https://localhost:4000"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 
-printf '%s' "$admin_password" | curl -sk -f -c "$work/jar" -o /dev/null \
+printf '%s' "$admin_password" | curl -skSf -c "$work/jar" -o /dev/null \
   --data-urlencode "username=${XROAD_ADMIN_USER}" --data-urlencode "password@-" \
   "$base/login"
 token="$(awk '$6 == "XSRF-TOKEN" {print $7}' "$work/jar")"
-api() { curl -sk -f -b "$work/jar" -H "X-XSRF-TOKEN: $token" "$@"; }
+api() { curl -skSf -b "$work/jar" -H "X-XSRF-TOKEN: $token" "$@"; }
 
 status="$(api "$base/api/v1/ds-tls-certificate")"
-if grep -q '"certificate"' <<<"$status"; then
+enrollment="$(api "$base/api/v1/ds-tls-certificate/enrollment-status")"
+if grep -q '"certificate"' <<<"$status" && grep -q '"uncovered_hostnames":\[\]' <<<"$enrollment"; then
   echo "DS TLS certificate already present"
   exit 0
 fi
 
-names="$(api "$base/api/v1/ds-tls-certificate/enrollment-status" \
-  | grep -o '"required_hostnames":\[[^]]*\]' | grep -o '\[.*' | grep -o '"[^"]*"' | tr -d '"' || true)"
+names="$(grep -o '"required_hostnames":\[[^]]*\]' <<<"$enrollment" | grep -o '\[.*' | grep -o '"[^"]*"' | tr -d '"' || true)"
 if [[ -z "$names" ]]; then
   echo "The server reports no required host names for the DS TLS certificate" >&2
   exit 1

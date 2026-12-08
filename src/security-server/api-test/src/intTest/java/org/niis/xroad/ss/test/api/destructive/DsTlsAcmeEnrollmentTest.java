@@ -40,7 +40,6 @@ import java.time.Duration;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
-import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.nullValue;
 import static org.niis.xroad.test.apitest.core.junit.Step.and;
@@ -144,21 +143,25 @@ class DsTlsAcmeEnrollmentTest extends SsSharedStackDestructiveTest {
         String hashAfterUpload = and("the certificate's hash right after upload is recorded", () ->
                 dsTlsCertificate.getStatus().statusCode(200).extract().jsonPath().getString("certificate.hash"));
 
-        then("across a further worker cycle the certificate is left alone, its hash unchanged, and the method stays "
-                + "MANUAL with the missing names recorded", () -> {
-            await().pollDelay(POLL_TIMEOUT).atMost(POLL_TIMEOUT.plus(POLL_INTERVAL).plusSeconds(10))
-                    .until(() -> true);
-
+        then("the worker records the missing names, leaves the certificate alone with its hash unchanged and keeps "
+                + "the method MANUAL", () -> {
             // The admin session's servlet timeout (1m, compose.api.yaml) is shorter than POLL_TIMEOUT (100s):
-            // re-authenticate before this post-wait read rather than reusing the now-expired session.
-            var dsTlsCertificateAfterWait = new DsTlsCertificateAdminClient(adminSession(stack));
-            JsonPath statusAfterCycle = dsTlsCertificateAfterWait.getStatus().statusCode(200).extract().jsonPath();
+            // each poll authenticates again rather than reusing a session that may have expired.
+            await().pollInterval(POLL_INTERVAL).atMost(POLL_TIMEOUT.plus(POLL_INTERVAL).plusSeconds(10))
+                    .until(() -> new DsTlsCertificateAdminClient(adminSession(stack)).getEnrollmentStatus()
+                                    .statusCode(200)
+                                    .extract()
+                                    .jsonPath()
+                                    .getString("last_error"),
+                            lastError -> lastError != null && lastError.contains("does not cover"));
+
+            var dsTlsCertificateAfterCycle = new DsTlsCertificateAdminClient(adminSession(stack));
+            JsonPath statusAfterCycle = dsTlsCertificateAfterCycle.getStatus().statusCode(200).extract().jsonPath();
             assertThat(statusAfterCycle.getString("certificate.hash")).isEqualTo(hashAfterUpload);
 
-            dsTlsCertificateAfterWait.getEnrollmentStatus()
+            dsTlsCertificateAfterCycle.getEnrollmentStatus()
                     .statusCode(200)
-                    .body("enrollment_method", equalTo("MANUAL"))
-                    .body("last_error", containsString("does not cover"));
+                    .body("enrollment_method", equalTo("MANUAL"));
         });
     }
 

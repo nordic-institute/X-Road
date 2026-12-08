@@ -216,11 +216,14 @@ HTTP 201
 # co-located Issuer Service serves from OpenBao): generate the server-side key, fetch a
 # DN-only CSR, sign it at the test CA for the host names the server reports as required (the CA
 # attaches SANs from order metadata — the CSR carries none by design), upload the certificate and
-# check that it covers every required name.
+# check that it covers every required name. Without the Issuer Service the server reports no
+# names, so every step of the block is skipped.
 # The ds-* processes boot without HTTPS while the vault slot is empty and open their
 # HTTPS endpoints once this lands; every ds-* convergence gate below runs after it.
 POST https://{{cs_host}}:4000/api/v1/ds-tls-certificate/key
 X-XSRF-TOKEN: {{cs_xsrf_token}}
+[Options]
+skip: {{skip_issuer_service}}
 
 HTTP 201
 
@@ -228,6 +231,7 @@ HTTP 201
 GET https://{{cs_host}}:4000/api/v1/ds-tls-certificate/enrollment-status
 X-XSRF-TOKEN: {{cs_xsrf_token}}
 [Options]
+skip: {{skip_issuer_service}}
 retry: 60
 retry-interval: 5000
 
@@ -240,6 +244,8 @@ jsonpath "$.required_hostnames" count > 0
 POST https://{{cs_host}}:4000/api/v1/ds-tls-certificate/csr
 X-XSRF-TOKEN: {{cs_xsrf_token}}
 Content-Type: application/json
+[Options]
+skip: {{skip_issuer_service}}
 {
   "name": "{{cs_ds_tls_dn}}"
 }
@@ -254,6 +260,7 @@ cs_ds_tls_csr: body
 POST http://{{ca_host}}:8888/testca/sign
 Content-Type: multipart/form-data; boundary=certboundary
 [Options]
+skip: {{skip_issuer_service}}
 output: cs_ds_tls_cert.pem
 ```
 --certboundary
@@ -275,6 +282,8 @@ HTTP 200
 
 POST https://{{cs_host}}:4000/api/v1/ds-tls-certificate/certificate
 X-XSRF-TOKEN: {{cs_xsrf_token}}
+[Options]
+skip: {{skip_issuer_service}}
 [MultipartFormData]
 certificate: file,cs_ds_tls_cert.pem;
 
@@ -282,9 +291,12 @@ HTTP 200
 
 GET https://{{cs_host}}:4000/api/v1/ds-tls-certificate/enrollment-status
 X-XSRF-TOKEN: {{cs_xsrf_token}}
+[Options]
+skip: {{skip_issuer_service}}
 
 HTTP 200
 [Asserts]
+jsonpath "$.required_hostnames" count > 0
 jsonpath "$.uncovered_hostnames" count == 0
 
 # Initialize the Issuer Service now that the connector TLS certificate is in place, then wait
@@ -643,6 +655,7 @@ X-XSRF-TOKEN: {{ss0_xsrf_token}}
 
 HTTP 200
 [Asserts]
+jsonpath "$.required_hostnames" count > 0
 jsonpath "$.uncovered_hostnames" count == 0
 
 # Register management subsystem to SS0 Security Server
@@ -1096,6 +1109,7 @@ X-XSRF-TOKEN: {{ss1_xsrf_token}}
 
 HTTP 200
 [Asserts]
+jsonpath "$.required_hostnames" count > 0
 jsonpath "$.uncovered_hostnames" count == 0
 
 # Activate auth certificate on SS1 Security Server

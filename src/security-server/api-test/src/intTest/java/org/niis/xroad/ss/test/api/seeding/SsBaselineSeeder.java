@@ -325,7 +325,22 @@ public class SsBaselineSeeder {
                 .post("/ds-tls-certificate/certificate")
                 .then()
                 .statusCode(200);
+        requireNoUncoveredHostnames();
         log.info("DS TLS certificate seeded successfully");
+    }
+
+    private void requireNoUncoveredHostnames() {
+        var uncovered = session.given()
+                .get("/ds-tls-certificate/enrollment-status")
+                .then()
+                .statusCode(200)
+                .extract()
+                .jsonPath()
+                .getList("uncovered_hostnames", String.class);
+        if (uncovered == null || !uncovered.isEmpty()) {
+            throw new IllegalStateException("The seeded DS TLS certificate does not cover the required host names; "
+                    + "uncovered_hostnames: " + uncovered);
+        }
     }
 
     private List<String> awaitRequiredHostnames() {

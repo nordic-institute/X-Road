@@ -143,8 +143,14 @@
     XROAD_ADMIN_USER: "{{ xroad_ui_user }}"
   register: cs_ds_tls
   no_log: "{{ xroad_cs_admin_api_no_log }}"
-  changed_when: "'provisioned' in cs_ds_tls.stdout"
+  failed_when: false
+  changed_when: cs_ds_tls.rc == 0 and 'provisioned' in cs_ds_tls.stdout
   when: xroad_cs_ds_tls_throwaway | bool
+
+- name: report why the Issuer Service TLS certificate could not be provisioned
+  fail:
+    msg: "provision-ds-tls.sh exited with {{ cs_ds_tls.rc }}: {{ cs_ds_tls.stderr }}"
+  when: (xroad_cs_ds_tls_throwaway | bool) and cs_ds_tls.rc != 0
 
 - name: wait for the Issuer Service to serve its TLS port
   wait_for:
