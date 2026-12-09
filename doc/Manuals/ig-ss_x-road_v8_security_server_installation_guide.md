@@ -2,7 +2,7 @@
 
 **X-ROAD 8**
 
-Version: 1.10
+Version: 1.11
 Doc. ID: IG-SS-8
 
 ---
@@ -22,6 +22,7 @@ Doc. ID: IG-SS-8
 | 27.11.2026 | 1.8     | One memory figure (5 GiB), dataspace units in the post-installation check, registered address rule | Andres Rosenthal  |
 | 01.12.2026 | 1.9     | Added the installer script port keys and the fixed-after-binding port rule                         | Justas Samuolis   |
 | 03.12.2026 | 1.10    | Add system DID registration request                                                                | Petteri Kivimäki  |
+| 09.12.2026 | 1.11    | Updated guide requirements and installation steps                                                  | Stefan Cvetkovski |
 
 ## License
 
@@ -44,15 +45,27 @@ This document is licensed under the Creative Commons Attribution-ShareAlike 3.0 
   - [2.3 Requirements for the Security Server](#23-requirements-for-the-security-server)
   - [2.4 Preparing OS](#24-preparing-os)
   - [2.5 Setup Package Repositories](#25-setup-package-repositories)
-  - [2.6 Security Server Installation](#26-security-server-installation)
-    - [2.6.1 Provisioning TLS certificates](#261-provisioning-tls-certificates) 
-    - [2.6.2 Country profile](#262-country-profile)
-    - [2.6.3 DID and DSP ports](#263-did-and-dsp-ports)
-  - [2.7 Post-Installation Checks](#27-post-installation-checks)
-  - [2.8 Installing the Support for Environmental Monitoring](#28-installing-the-support-for-environmental-monitoring)
-  - [2.9 Installing an External Operational Monitoring Daemon](#29-installing-an-external-operational-monitoring-daemon)
+  - [2.6 Database Setup](#26-database-setup)
+    - [2.6.1 Local Database Setup](#261-local-database-setup)
+    - [2.6.2 Remote Database Setup](#262-remote-database-setup)
+  - [2.7 Security Server Installation](#27-security-server-installation)
+    - [2.7.1 Provisioning TLS certificates](#271-provisioning-tls-certificates)
+    - [2.7.2 Country profile](#272-country-profile)
+    - [2.7.3 DID and DSP ports](#273-did-and-dsp-ports)
+  - [2.8 Post-Installation Checks](#28-post-installation-checks)
+    - [2.8.1 Starting the services](#281-starting-the-services)
+    - [2.8.2 Checking the installation](#282-checking-the-installation)
+  - [2.9 Installing the Support for Environmental Monitoring](#29-installing-the-support-for-environmental-monitoring)
+  - [2.10 Installing an External Operational Monitoring Daemon](#210-installing-an-external-operational-monitoring-daemon)
 - [3 Security Server Initial Configuration](#3-security-server-initial-configuration)
 - [4 Installation Error handling](#4-installation-error-handling)
+  - [4.1 Locale Not Available](#41-locale-not-available)
+  - [4.2 Database Setup Failed](#42-database-setup-failed)
+  - [4.3 Different Versions of xroad-\* Packages after Successful Upgrade](#43-different-versions-of-xroad--packages-after-successful-upgrade)
+  - [4.4 ERROR: Upgrade Supported from X.Y.Z or Newer](#44-error-upgrade-supported-from-xyz-or-newer)
+  - [4.5 OpenBao Package Not Found](#45-openbao-package-not-found)
+  - [4.6 Java 25 Not Available](#46-java-25-not-available)
+  - [4.7 Invalid DID or DSP Port](#47-invalid-did-or-dsp-port)
 - [Annex A Security Server Default Database Properties](#annex-a-security-server-default-database-properties)
 - [Annex B Default Database Users](#annex-b-default-database-users)
 - [Annex C `xroad-secret-store-local` default configuration](#annex-c-xroad-secret-store-local-default-configuration)
@@ -79,7 +92,7 @@ See X-Road terms and abbreviations documentation \[[TA-TERMS](#Ref_TERMS)\].
 
 1. <a id="Ref_UG-SS" class="anchor"></a>\[UG-SS\] X-Road 7. Security Server User Guide. Document ID: [UG-SS](ug-ss_x-road_6_security_server_user_guide.md)
 2. <a id="Ref_TERMS" class="anchor"></a>\[TA-TERMS\] X-Road Terms and Abbreviations. Document ID: [TA-TERMS](../terms_x-road_docs.md)
-3. <a id="Ref_IG-SS" class="anchor"></a>\[IG-SS] Security Server Installation Guide for Ubuntu. Document ID: [IG-SS](ig-ss_x-road_v6_security_server_installation_guide.md)
+3. <a id="Ref_IG-SS" class="anchor"></a>\[IG-SS\] X-Road 7. Security Server Installation Guide for Ubuntu. Document ID: [IG-SS](ig-ss_x-road_v6_security_server_installation_guide.md)
 
 ## 2 Installation
 
@@ -91,6 +104,12 @@ The Security Server is officially supported on the following platforms:
 
 The software can be installed both on physical and virtualized hardware.
 
+This guide installs a Security Server with a local PostgreSQL database and a local secret store (OpenBao). The Security Server packages depend on these components:
+
+* Java 25 (OpenJDK). The packages install it as a dependency;
+* OpenBao 2.7.0 or later, from the OpenBao package repository (**reference data: 1.3**);
+* PostgreSQL 15 or later. The package `xroad-database-local` installs it from the Ubuntu repositories: PostgreSQL 16 on Ubuntu 24.04 and PostgreSQL 18 on Ubuntu 26.04.
+
 
 ### 2.2 Reference Data
 
@@ -101,7 +120,7 @@ The software can be installed both on physical and virtualized hardware.
 
 | **Ref** |                                                                                                                      | **Explanation**                                                                                                                                                                                                                                                                            |
 |---------|----------------------------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| 1.0     | Ubuntu 24.04 or 26.04 (x86-64)<br>5 GiB RAM, 3 GB free disk space                                                     | Minimum requirements, including the dataspace services and the `monitoring` and `op-monitoring` add-ons.                                                                                                                                                                                   |
+| 1.0     | Ubuntu 24.04 or 26.04 (x86-64)<br>5 GiB RAM, 3 GB free disk space                                                     | Minimum requirements, including the dataspace services and environmental and operational monitoring.                                                                                                                                                                                   |
 | 1.1     | https://artifactory.niis.org/xroad8-snapshot-deb                                                                     | X-Road package repository                                                                                                                                                                                                                                                                  |
 | 1.2     | https://artifactory.niis.org/api/gpg/key/public                                                                      | The repository key.<br /><br />Hash: `935CC5E7FA5397B171749F80D6E3973B`<br  />Fingerprint: `A01B FE41 B9D8 EAF4 872F  A3F1 FB0D 532C 10F6 EC5B`<br  />3rd party key server: [Ubuntu key server](https://keyserver.ubuntu.com/pks/lookup?search=0xfb0d532c10f6ec5b&fingerprint=on&op=index) |
 | 1.3   | https://pkgs.openbao.org/deb                                                                                         | OpenBao package repository                                                                                                                                                                                                                                                                 |
@@ -110,10 +129,10 @@ The software can be installed both on physical and virtualized hardware.
 | &nbsp;  | TCP 80                                                                                                               | Incoming ACME challenge requests from ACME servers                                                                                                                                                                                                                                         |
 | &nbsp;  | TCP 5500                                                                                                             | Message exchange between Security Servers                                                                                                                                                                                                                                                  |
 | &nbsp;  | TCP 5577                                                                                                             | Querying of OCSP responses between Security Servers                                                                                                                                                                                                                                        |
-| &nbsp;  | TCP 7183                                                                                                             | DID documents, fetched by the Central Server and by other Security Servers. Default; chosen at installation, see [2.6.3](#263-did-and-dsp-ports)                                                                                                                                           |
+| &nbsp;  | TCP 7183                                                                                                             | DID documents, fetched by the Central Server and by other Security Servers. Default; chosen at installation, see [2.7.3](#273-did-and-dsp-ports)                                                                                                                                           |
 | &nbsp;  | TCP 7184                                                                                                             | Security Token Service, called by the Security Server itself through its public hostname                                                                                                                                                                                                   |
 | &nbsp;  | TCP 7185                                                                                                             | Credentials API, called by other Security Servers to verify membership credentials and by the Central Server to deliver issued credentials                                                                                                                                                 |
-| &nbsp;  | TCP 8183                                                                                                             | Dataspace Protocol messages from other Security Servers. Default; chosen at installation, see [2.6.3](#263-did-and-dsp-ports)                                                                                                                                                              |
+| &nbsp;  | TCP 8183                                                                                                             | Dataspace Protocol messages from other Security Servers. Default; chosen at installation, see [2.7.3](#273-did-and-dsp-ports)                                                                                                                                                              |
 | 1.6     | **Outbound ports to external network**                                                                               | Ports for outbound connections from the Security Server to the external network                                                                                                                                                                                                            |
 | &nbsp;  | TCP 5500                                                                                                             | Message exchange between Security Servers                                                                                                                                                                                                                                                  |
 | &nbsp;  | TCP 5577                                                                                                             | Querying of OCSP responses between Security Servers                                                                                                                                                                                                                                        |
@@ -169,7 +188,7 @@ The table below lists the required connections between different components.
 | In                  | Monitoring system                                        | Security Server                                          | other                             | tcp          | Source in the internal network<br />The health check interface is disabled by default and the target port is defined by the Security Server administrator when the feature is enabled |
 | In                  | Security Server                                          | Security Server                                          | 7184                              | tcp          | Security Server must be able to connect to port 7184 on itself using its public hostname.                                                                                             |
 
-\* Chosen at installation, see [2.6.3](#263-did-and-dsp-ports) for details.
+\* Chosen at installation, see [2.7.3](#273-did-and-dsp-ports) for details.
 
 The table below lists the open ports for Security Server components, and explains how each port is used. Open these ports in the firewall only to the sources listed in the table above.
 
@@ -181,10 +200,10 @@ The table below lists the open ports for Security Server components, and explain
 | Proxy                   | other      | tcp          | Health check interface for monitoring systems. Disabled by default, the default port is 5588 when it is enabled. Internal network only.                                                                      |
 | Admin service           | 4000       | tcp          | User interface and management REST API. Internal network only.                                                                                                                                               |
 | Admin service           | 80         | tcp          | Receives ACME HTTP challenge requests from the ACME server when certificates are ordered with ACME.                                                                                                          |
-| Dataspace identity hub  | 7183       | tcp          | Serves the Security Server's DID documents, which the Central Server and other Security Servers fetch to verify its identity and signed tokens. Chosen at installation, see [2.6.3](#263-did-and-dsp-ports). |
+| Dataspace identity hub  | 7183       | tcp          | Serves the Security Server's DID documents, which the Central Server and other Security Servers fetch to verify its identity and signed tokens. Chosen at installation, see [2.7.3](#273-did-and-dsp-ports). |
 | Dataspace identity hub  | 7184       | tcp          | Security Token Service, which the control plane uses to get signed identity tokens for its outgoing Dataspace Protocol messages. Reached through the Security Server's own public hostname.                  |
 | Dataspace identity hub  | 7185       | tcp          | Serves the Credentials API that other Security Servers query for the X-Road membership credential, and the Central Server's Issuer Service delivers issued credentials to it.                             |
-| Dataspace control plane | 8183       | tcp          | Dataspace Protocol endpoint for catalog requests, contract negotiations and transfer processes with other Security Servers. Chosen at installation, see [2.6.3](#263-did-and-dsp-ports).                     |
+| Dataspace control plane | 8183       | tcp          | Dataspace Protocol endpoint for catalog requests, contract negotiations and transfer processes with other Security Servers. Chosen at installation, see [2.7.3](#273-did-and-dsp-ports).                     |
 
 The table below lists the open ports for Security Server components utilizing the _loopback_ interface. A loopback interface is a virtual network interface on a computer, facilitating self-communication for processes and applications. This enables local communication and the ports must be accessible locally.
 
@@ -223,7 +242,7 @@ Requirements to software and settings:
 
 * an installed and configured 24.04 or 26.04 LTS x86-64 operating system;
 * if the Security Server is separated from other networks by a firewall and/or NAT, the necessary connections to and from the Security Server are allowed (**reference data: 1.5; 1.6; 1.7; 1.8**). The enabling of auxiliary services which are necessary for the functioning and management of the operating system (such as DNS, NTP, and SSH) stay outside the scope of this guide;
-* the DID port (default 7183), the credentials port 7185, the Security Token Service port 7184 and the DSP port (default 8183) are allowed for inbound connections (**reference data: 1.5**). The DID and DSP ports are chosen at installation, see [2.6.3 DID and DSP ports](#263-did-and-dsp-ports);
+* the DID port (default 7183), the credentials port 7185, the Security Token Service port 7184 and the DSP port (default 8183) are allowed for inbound connections (**reference data: 1.5**). The DID and DSP ports are chosen at installation, see [2.7.3 DID and DSP ports](#273-did-and-dsp-ports);
 * if the Security Server has a private IP address, a corresponding NAT record must be created in the firewall (**reference data: 1.10**).
 
 ### 2.4 Preparing OS
@@ -251,12 +270,12 @@ Requirements to software and settings:
 
 Add the X-Road repository’s signing key to the list of trusted keys (**reference data: 1.2**):
 ```bash
-curl -fsSL https://x-road.eu/gpg/key/public/niis-artifactory-public.gpg | sudo tee /usr/share/keyrings/niis-artifactory-keyring.gpg > /dev/null
+sudo curl -fsSL -o /usr/share/keyrings/xroad-keyring.asc https://artifactory.niis.org/api/gpg/key/public
 ```
 
 Add X-Road package repository (**reference data: 1.1**):
 ```bash
-echo "deb [signed-by=/usr/share/keyrings/niis-artifactory-keyring.gpg] https://artifactory.niis.org/xroad8-snapshot-deb $(lsb_release -sc)-current main" | sudo tee /etc/apt/sources.list.d/xroad.list > /dev/null
+echo "deb [signed-by=/usr/share/keyrings/xroad-keyring.asc] https://artifactory.niis.org/xroad8-snapshot-deb $(lsb_release -sc)-current main" | sudo tee /etc/apt/sources.list.d/xroad.list > /dev/null
 ```
 
 Add OpenBao package repository (**reference data: 1.3**):
@@ -270,7 +289,59 @@ Update package repository metadata:
 sudo apt update
 ```
 
-### 2.6 Security Server Installation
+### 2.6 Database Setup
+
+The Security Server stores its data in PostgreSQL databases. X-Road needs PostgreSQL 15 or later.
+
+#### 2.6.1 Local Database Setup
+
+The package `xroad-securityserver` depends on the package `xroad-database-local`. It installs the PostgreSQL server (version 16 on Ubuntu 24.04, version 18 on Ubuntu 26.04) and creates the databases and the database users of the Security Server (see [Annex A](#annex-a-security-server-default-database-properties) and [Annex B](#annex-b-default-database-users)). No separate step is needed. When the installation asks for the database server connection string, accept the default `127.0.0.1:5432`.
+
+#### 2.6.2 Remote Database Setup
+
+*This is an optional step.* It replaces the local database. Do it before the installation in section [2.7](#27-security-server-installation).
+
+To avoid installing the local PostgreSQL server, first install the package `xroad-database-remote`. It cannot be installed together with `xroad-database-local`.
+
+```bash
+sudo apt install xroad-database-remote
+```
+
+For the application level backup and restore feature to work correctly, the local PostgreSQL client must have the same or a later major version than the remote database server. Check the versions:
+
+```bash
+psql --version
+psql -h <database host> -U <superuser> -tAc 'show server_version'
+```
+
+The installation creates the databases and the database users on the remote server, so it needs the credentials of a database superuser. Create the file `/etc/xroad.properties` and write the credentials to it. Replace the values with your own values:
+
+```bash
+sudo touch /etc/xroad.properties
+sudo chown root:root /etc/xroad.properties
+sudo chmod 600 /etc/xroad.properties
+```
+
+```properties
+postgres.connection.password = <database superuser password>
+postgres.connection.user = <database superuser name, postgres by default>
+```
+
+Before you continue, test that the connection to the database works:
+
+```bash
+psql -h <database host> -U <superuser> -tAc 'show server_version'
+```
+
+When the installation asks for the database server connection string, enter the host and the port of the remote server in the format `<database host>:<port>`.
+
+To use a TLS connection to the database, create the file `/etc/xroad/db_libpq.env` with the additional `libpq` environment variables before the installation. See the section "Passing additional parameters to psql" of the Security Server User Guide \[[UG-SS](#Ref_UG-SS)\].
+
+For additional security, remove the `postgres.connection.*` properties from `/etc/xroad.properties` after the installation. Keep the other properties that the installation added.
+
+### 2.7 Security Server Installation
+
+As an alternative to the manual package installation below, the installer script downloads and configures the Security Server in one interactive run. See the [Security Server Installer Guide](ig-ss_x-road_v8_security_server_installer_guide.md).
 
 Issue the following command to install the Security Server packages:
 
@@ -278,35 +349,13 @@ Issue the following command to install the Security Server packages:
 sudo apt install xroad-securityserver
 ```
 
-To use a country profile, install a country package instead. See [2.6.2 Country profile](#262-country-profile).
+To use a country profile, install a country package instead. See [2.7.2 Country profile](#272-country-profile).
 
-Upon the first installation of the packages, the system asks for the following information.
+Upon the first installation of the packages, the system asks for the following information, in this order.
 
-* Account name for the user who will be granted the rights to perform all activities in the user interface (**reference data: 1.4**).
-* Database server URL. Locally installed database is suggested as default.
-* The memory allocation configuration for the Java Virtual Machine (JVM) used by the proxy service.
-  Allowed values are:
-    * *d* - default, adds `-Xms100m -Xmx512m` config to the JVM options in `XROAD_PROXY_PARAMS` in `/etc/xroad/services/local.properties` file;
-  
-    * *r* - recommended, adds recommended Xms and Xmx values based on total memory in current server to the JVM options in `XROAD_PROXY_PARAMS` in `/etc/xroad/services/local.properties` file;
-  
-    * `<initialSize>[k|m|g] <maxSize>[k|m|g]` - custom values, which will be transformed to `-Xms<initialSize>[k|m|g] -Xmx<maxSize>[k|m|g]`.
-  
-  Note that in all cases `/etc/xroad/services/local.properties` file is updated so that `XROAD_PROXY_PARAMS` property contains new memory configs in the end of any other already present options there.
+* The database server connection string, in the format `<host>:<port>`. The local database, `127.0.0.1:5432`, is the default. See [2.6 Database Setup](#26-database-setup).
 
-* The Common Name of the owner of the **user interface's and management REST API's** self-signed TLS certificate (*Subject Common Name*) and its alternative names (*subjectAltName*) (**reference data: 1.9; 1.11**). The certificate is used for securing connections to the user interface and to the management REST API.
-  The name and IP addresses detected from the operating system are suggested as default values.
-
-    * The *Subject Common Name* must be entered in the format:
-
-              server.domain.tld
-
-    * All IP addresses and domain names in use must be entered as alternative names in the format:
-
-              IP:1.2.3.4,IP:4.3.2.1,DNS:servername,DNS:servername2.domain.tld
-
-* The Common Name of the owner of the TLS certificate that is used for securing the HTTPS access point of information systems (**reference data: 1.9; 1.12**).
-  The name and IP addresses detected from the system are suggested as default values.
+* The Common Name of the owner of the TLS certificate that is used for securing the HTTPS access point of information systems (*Subject Common Name*) and its alternative names (*subjectAltName*) (**reference data: 1.9; 1.12**). The name and IP addresses detected from the system are suggested as default values.
 
     * The *Subject Common Name* must be entered in the format:
 
@@ -316,13 +365,45 @@ Upon the first installation of the packages, the system asks for the following i
 
             IP:1.2.3.4,IP:4.3.2.1,DNS:servername,DNS:servername2.domain.tld
 
-* The decentralized identifier (DID) port and the Dataspace Protocol (DSP) port, on the first installation only. The defaults are 7183 and 8183. See [2.6.3 DID and DSP ports](#263-did-and-dsp-ports).
+* The decentralized identifier (DID) port and then the Dataspace Protocol (DSP) port, on the first installation only. The defaults are 7183 and 8183. See [2.7.3 DID and DSP ports](#273-did-and-dsp-ports).
 
-#### 2.6.1 Provisioning TLS certificates
+* Account name for the user who will be granted the rights to perform all activities in the user interface (**reference data: 1.4**).
 
-TLS certificates for the user interface, the information system access point and gRPC services are automatically provisioned at the application startup, using OpenBao PKI secrets engine (package `xroad-secret-store-local`).  
+* The Common Name of the owner of the **user interface's and management REST API's** self-signed TLS certificate (*Subject Common Name*) and its alternative names (*subjectAltName*) (**reference data: 1.9; 1.11**). The certificate is used for securing connections to the user interface and to the management REST API.
+  The name and IP addresses detected from the operating system are suggested as default values. The formats are the same as for the HTTPS access point above.
 
-#### 2.6.2 Country profile
+* The memory allocation configuration for the Java Virtual Machine (JVM) used by the proxy service.
+  Allowed values are:
+    * *d* - default, adds `-Xms100m -Xmx512m` config to the JVM options in `XROAD_PROXY_PARAMS` in `/etc/xroad/services/local.properties` file;
+
+    * *r* - recommended, adds recommended Xms and Xmx values based on total memory in current server to the JVM options in `XROAD_PROXY_PARAMS` in `/etc/xroad/services/local.properties` file;
+
+    * `<initialSize>[k|m|g] <maxSize>[k|m|g]` - custom values, which will be transformed to `-Xms<initialSize>[k|m|g] -Xmx<maxSize>[k|m|g]`.
+
+  Note that in all cases `/etc/xroad/services/local.properties` file is updated so that `XROAD_PROXY_PARAMS` property contains new memory configs in the end of any other already present options there.
+
+#### 2.7.1 Provisioning TLS certificates
+
+TLS certificates for the user interface, the information system access point and gRPC services are automatically provisioned at the application startup, using OpenBao PKI secrets engine (package `xroad-secret-store-local`).
+
+The installation asks for the names of the certificates of the **user interface and management REST API** (`proxy-ui-api`) and of the **HTTPS access point of information systems** (`proxy`) (**reference data: 1.9; 1.11; 1.12**) and stores the answers. The suggested *Subject Common Name* is the name from the command `hostname -f`. The suggested alternative names (*subjectAltName*) are the IP addresses and the hostnames that are detected from the operating system.
+
+To use other names, run the following commands once for each of the two modules before the first start of the services. Replace the example values with your own values:
+
+```bash
+sudo /usr/share/xroad/scripts/write_tls_config.sh set proxy-ui-api server.domain.tld "IP:1.2.3.4,IP:4.3.2.1,DNS:servername,DNS:servername2.domain.tld" --yes
+sudo /usr/share/xroad/scripts/write_tls_config.sh set proxy server.domain.tld "IP:1.2.3.4,IP:4.3.2.1,DNS:servername,DNS:servername2.domain.tld" --yes
+```
+
+* The *Subject Common Name* is a hostname in the format `server.domain.tld`.
+* All IP addresses and domain names in use must be entered as alternative names in the format `IP:1.2.3.4,IP:4.3.2.1,DNS:servername,DNS:servername2.domain.tld`.
+* The option `--yes` replaces the names that the installation stored.
+
+The TLS certificate for the dataspace services is not set at installation. It is enrolled later, with ACME or with a certificate signing request (CSR) in the user interface.
+
+**Client information system ports.** The Security Server accepts connections from the client information systems on port 8080 (HTTP) and port 8443 (HTTPS) by default. The country profile `EE` sets the ports 80 and 443 (see [2.7.2 Country profile](#272-country-profile)).
+
+#### 2.7.2 Country profile
 
 A country profile is a set of default values for system parameters that fit the rules of one country. The profiles are part of the product. A server without a country package uses only the default values of X-Road.
 
@@ -360,7 +441,7 @@ To see where a value comes from, open **Settings > System Parameters** in the ad
 | `Country profile <CC>` | The value of the profile of the installed country package. |
 | `Default`              | The default value of X-Road.                               |
 
-#### 2.6.3 DID and DSP ports
+#### 2.7.3 DID and DSP ports
 
 The Security Server serves the documents of its decentralized identifiers (DIDs) on the DID port and the Dataspace Protocol (DSP) on the DSP port. The defaults are 7183 for the DID port and 8183 for the DSP port.
 
@@ -368,7 +449,7 @@ The DIDs carry the address under which the Security Server is registered, togeth
 
 The ports are chosen once, on the first installation, before the services start. A DID cannot change its port after it is bound, so the installation never asks for the ports again and never changes them later.
 
-The identity hub (`xroad-ds-identity-hub`) listens on the stored DID port, and the control plane (`xroad-ds-control-plane`) listens on the stored DSP port. Each service reads its key when it starts. When a key has no row, the service uses the default port.
+The identity hub (`xroad-ds-identity-hub`) serves the DID documents on the stored DID port, and the control plane (`xroad-ds-control-plane`) serves the Dataspace Protocol on the stored DSP port. Each service reads its key when it starts. When a key has no row, the service uses the default port. The services open the two ports only after the dataspace TLS certificate is stored (see [2.7.1 Provisioning TLS certificates](#271-provisioning-tls-certificates)), so the ports are closed right after the installation.
 
 Each port must be a number from 1024 to 65535, and the DID port must differ from the DSP port. Leading zeros are ignored (`08183` is `8183`). A port that equals its default is not stored, because a missing row means the default. A port that differs from its default is stored in the `serverconf` database as the key `xroad.dsp.did-port` or `xroad.dsp.dsp-port`, before the identity hub, the control plane and the admin service (`xroad-ds-identity-hub`, `xroad-ds-control-plane`, `xroad-proxy-ui-api`) start. The installation stops with an error when a port cannot be stored, or when an answer is not valid. A key that already has a row keeps its value.
 
@@ -429,15 +510,29 @@ A node that was installed first and made a secondary later, as described in the 
 
 The DID port must accept inbound connections from the Central Server and from other Security Servers, which fetch DID documents from it. Other Security Servers send Dataspace Protocol messages to the DSP port. When a port differs from its default, change the firewall rules to match.
 
-### 2.7 Post-Installation Checks
+### 2.8 Post-Installation Checks
+
+#### 2.8.1 Starting the services
+
+The packages for Ubuntu enable the X-Road services and start them at the end of the installation, together with the services of the database and of the secret store: `postgresql`, `openbao` and `xroad-secret-store-local`. No command is needed to start them. To check the state of the services, do the checks in section [2.8.2 Checking the installation](#282-checking-the-installation). To start the three main services by hand, for example after you stopped them, run:
+
+```bash
+sudo systemctl start xroad-proxy xroad-ds-control-plane xroad-ds-identity-hub
+```
+
+The identity hub and the control plane are active after the installation, but they open the DID and DSP ports only when the dataspace TLS certificate is stored (see [2.7.1 Provisioning TLS certificates](#271-provisioning-tls-certificates)).
+
+#### 2.8.2 Checking the installation
 
 The installation is successful if system services are started and the user interface is responding.
 
-* Ensure from the command line that X-Road services are in the `running` state (example output follows):
+* Ensure from the command line that X-Road services, OpenBao and PostgreSQL are in the `running` state (example output follows). The unit of PostgreSQL is `postgresql@16-main.service` on Ubuntu 24.04 and `postgresql@18-main.service` on Ubuntu 26.04:
   ```bash
-  sudo systemctl list-units "xroad-*"
+  sudo systemctl list-units "xroad-*" openbao.service "postgresql@*"
 
-  UNIT                           LOAD   ACTIVE SUB     DESCRIPTION
+  UNIT                              LOAD   ACTIVE SUB     DESCRIPTION
+  openbao.service                  loaded active running "OpenBao - A tool for managing secrets"
+  postgresql@16-main.service       loaded active running PostgreSQL Cluster 16-main
   xroad-auxiliary-service.service   loaded active running X-Road auxiliary service
   xroad-base.service               loaded active exited  X-Road initialization
   xroad-confclient.service         loaded active running X-Road confclient
@@ -451,17 +546,17 @@ The installation is successful if system services are started and the user inter
   ```
 * Ensure that the Security Server user interface at https://SECURITYSERVER:4000/ (**reference data: 1.9; 1.7**) can be opened in a Web browser. To log in, use the account name chosen during the installation (**reference data: 1.4**). While the user interface is still starting up, the Web browser may display a connection refused -error.
 
-### 2.8 Installing the Support for Environmental Monitoring
+### 2.9 Installing the Support for Environmental Monitoring
 
 The support for environmental monitoring functionality on a Security Server is provided by package xroad-monitor that is installed by default. The package installs and starts the `xroad-monitor` process that will gather and make available the monitoring information.
 
-### 2.9 Installing an External Operational Monitoring Daemon
+### 2.10 Installing an External Operational Monitoring Daemon
 
 A standalone operational monitoring daemon runs on a host that is not the Security Server. This section describes how to install it on Ubuntu. For RHEL, see section 2.10 of the [Security Server Installation Guide for RHEL](ig-ss_x-road_v8_security_server_installation_guide_for_rhel.md#210-installing-an-external-operational-monitoring-daemon). The configuration of the daemon is in section [15.3.1](ug-ss_x-road_6_security_server_user_guide.md#1531-installing-and-configuring-an-external-operational-monitoring-daemon) of the Security Server User Guide \[[UG-SS](#Ref_UG-SS)\]. This section does not repeat it.
 
 **Prerequisites**
 
-* The host runs Ubuntu Server 24.04 LTS on a x86-64 platform (see [2.1](#21-prerequisites-to-installation)).
+* The host runs Ubuntu Server 24.04 or 26.04 LTS on a x86-64 platform (see [2.1](#21-prerequisites-to-installation)).
 * The host has the locale settings of section [2.4](#24-preparing-os) and the X-Road package repository of section [2.5](#25-setup-package-repositories). The host needs no X-Road administrator user. Do not add the OpenBao package repository: the host needs no OpenBao and no secret store.
 * The database of the daemon is a local PostgreSQL 15 or later. The package `xroad-database-local` installs it.
 * The host has the same X-Road version as the Security Server that it serves.
@@ -487,7 +582,7 @@ The daemon cannot run before the host is configured, so its first start after th
   sudo grep -E '^xroad\.db\.op-monitor\.hibernate\.' /etc/xroad/db.properties | cut -d= -f1
   ```
 
-  The first command must list `xroad-opmonitor.service` as `loaded`. Until the host is configured, the daemon is not active: its state is `activating` (`auto-restart`) or `failed`. Example output:
+  The first command must list `xroad-opmonitor.service` as `loaded`. Until the host is configured, the daemon is not active: its state is `activating` (`auto-restart`) or `failed`. Example output, for Ubuntu 24.04 (on Ubuntu 26.04 the PostgreSQL unit is `postgresql@18-main.service`):
 
   ```text
   UNIT                       LOAD   ACTIVE     SUB          DESCRIPTION
@@ -504,7 +599,113 @@ Refer to X-Road 7. Security Server Installation Guide for Ubuntu [IG-SS](#Ref_IG
 
 ## 4 Installation Error handling
 
-Refer to X-Road 7. Security Server Installation Guide for Ubuntu [IG-SS](#Ref_IG-SS), section "Installation Error Handling".
+### 4.1 Locale Not Available
+
+If the `locale` command prints the error message
+
+```
+locale: Cannot set LC_ALL to default locale: No such file or directory
+```
+
+the locale is not available. Set it as in [2.4](#24-preparing-os), then run:
+
+```bash
+sudo update-locale LANG=en_US.UTF-8
+```
+
+### 4.2 Database Setup Failed
+
+If the installation stops with one of the following messages, the database setup scripts could not prepare the database.
+
+* `Unable to determine PostgreSQL version. Check the address, the port, the firewall and the credentials of the database role. Minimum required version is 15.`
+
+  The script cannot connect to the database server. Check the database host and port, the firewall and the credentials of the database administrator role, then complete the installation as shown at the end of this section.
+
+* `PostgreSQL version <N> is not supported. Minimum required version is 15.`
+
+  Install PostgreSQL 15 or newer, or use a remote database server of version 15 or newer, see [2.6.2](#262-remote-database-setup).
+
+* `Creating database '<name>' on '<host>' failed, please check database availability and configuration in <file> and <file>`
+
+  The database server is not available, or the database administrator role cannot create the database or the roles. Check the database server. If the message names files, check these files too. The message of the OpenBao secret store (`xroad-secret-store-local`) names no files.
+
+* `Logging in as database role '<role>' failed after database setup. If the role already existed, its password differs from the one in <file>: set the stored password to match the role and rerun.`
+* `Logging in as database role '<role>' failed. Database '<name>' already exists and <file> stores a password for it, so nothing was changed. Set the stored password to match the role and rerun.`
+
+  The role already exists with another password. Set the password of the role in the database to the value stored in the named file, or the stored value to the password of the role. For the role `openbao`, see [Annex B](#annex-b-default-database-users).
+
+* `Database setup failed. ABORTING.`
+
+  The packages `xroad-proxy`, `xroad-opmonitor`, `xroad-ds-control-plane` and `xroad-ds-identity-hub` print it after one of the messages above. The package `xroad-secret-store-local` prints one of the messages above and no `ABORTING` line, then stops. Fix the cause and complete the installation:
+
+```bash
+sudo apt-get -f install
+```
+
+### 4.3 Different Versions of xroad-\* Packages after Successful Upgrade
+
+Sometimes, after using the `sudo apt-get upgrade` command, some of the packages are not upgraded. The command does not install new packages. When the upgrade needs a new package, the packages that depend on it stay at the old version.
+
+To be sure that the packages are installed correctly, use `sudo apt full-upgrade`.
+
+### 4.4 ERROR: Upgrade Supported from X.Y.Z or Newer
+
+The following error message may come up during the Security Server upgrade:
+
+`ERROR: Upgrade supported from <version> or newer`
+
+In some packages the message reads `ERROR: Upgrade supported from version <version> or newer`.
+
+The currently installed X-Road version is older than the minimum version for a direct upgrade. Upgrade the Security Server to the minimum version first and then to the target version. The minimum version is 7.8.0. For the upgrade steps, see the [Security Server Upgrade Guide](ig-ss_x-road_v8_security_server_upgrade_guide.md).
+
+### 4.5 OpenBao Package Not Found
+
+The package `xroad-secret-store-local` needs the package `openbao` from the OpenBao package repository. If the repository is not added, `apt` does not stop when it installs `xroad-securityserver`: it selects the package `xroad-secret-store-remote` instead, which does not need OpenBao. The Security Server then does not use the local OpenBao secret store of this guide. To check which package is selected before the installation, run `apt-cache policy openbao`. The line `Candidate:` must show a version of 2.7.0 or later. If it shows `(none)`, add the repository as in [2.5](#25-setup-package-repositories) and run `sudo apt-get update` before the installation.
+
+If `apt` stops with a message that the package `openbao` is not installable, for example
+
+```
+xroad-secret-store-local : Depends: openbao (>= 2.7.0) but it is not installable
+```
+
+then the OpenBao package repository is not added, or the repository has no version 2.7.0 or later for the platform. On Ubuntu 26.04, the message has the text `xroad-secret-store-local:amd64 Depends openbao (>= 2.7.0)` followed by `but none of the choices are installable`. Add the repository as in [2.5](#25-setup-package-repositories), run `sudo apt-get update` and run the installation command again, for example:
+
+```bash
+sudo apt install xroad-securityserver
+```
+
+### 4.6 Java 25 Not Available
+
+If `apt` stops with a message that the package `openjdk-25-jre-headless` is not installable, for example
+
+```
+xroad-base : Depends: openjdk-25-jre-headless but it is not installable or
+                      java25-runtime-headless but it is not installable or
+                      java25-runtime but it is not installable
+```
+
+then the package repositories of the operating system do not offer Java 25. On Ubuntu 24.04, the package is in the `universe` component of the `noble-updates` and `noble-security` repositories: check that they are enabled. On Ubuntu 26.04, the package is in the `main` component of the `resolute`, `resolute-updates` and `resolute-security` repositories. The X-Road packages also need packages from the `universe` component, for example `rlwrap` and `crudini`, on both releases. Then run `sudo apt-get update` and run the installation command again, for example `sudo apt install xroad-securityserver`.
+
+### 4.7 Invalid DID or DSP Port
+
+The installation asks for the DID port and the DSP port, see [2.7.3](#273-did-and-dsp-ports). A port must be a number from 1024 to 65535, and the two ports must be different. If an answer is not valid, the installation shows the message "Invalid DID or DSP port, please fix issues" with one of the following texts and asks again:
+
+* `The DID port '<value>' is not a number from 1024 to 65535.`
+* `The DSP port '<value>' is not a number from 1024 to 65535.`
+* `The DID port and the DSP port must be different, both are '<value>'.`
+
+If the answers are preseeded and the installation does not ask for them, it stops with one of the following messages and then with `Failed to store the DID and DSP ports. ABORTING.`:
+
+* `FATAL: Invalid DID port '<value>': expected a number from 1024 to 65535.`
+* `FATAL: Invalid DSP port '<value>': expected a number from 1024 to 65535.`
+* `FATAL: The DID port and the DSP port must be different, both are '<value>'.`
+* `FATAL: the DID port and the DSP port must be different, both are '<value>' (xroad.dsp.did-port=<value>, xroad.dsp.dsp-port=<value>)` (the two stored values are equal)
+* `FATAL: failed to read the row <key> from the database`
+* `FATAL: failed to store xroad.dsp.did-port=<value> in the database`
+* `FATAL: failed to store xroad.dsp.dsp-port=<value> in the database`
+* `FATAL: Failed to store the DID port '<value>' and the DSP port '<value>'.`
+
+If the message names the database, check that the database is running and reachable. Otherwise, correct the preseeded answers. Then run `sudo apt-get -f install`. A stored port is never changed by the installation, see [2.7.3](#273-did-and-dsp-ports).
 
 ## Annex A Security Server Default Database Properties
 
@@ -517,7 +718,7 @@ xroad.db.serverconf.hibernate.connection.url = jdbc:postgresql://127.0.0.1:5432/
 xroad.db.serverconf.hibernate.connection.username = serverconf
 xroad.db.serverconf.hibernate.connection.password = <randomly generated password>
 xroad.db.serverconf.hibernate.connection.driver_class = org.postgresql.Driver
-xroad.db.serverconf.hibernate.dialect = ee.ria.xroad.common.db.CustomPostgreSQLDialect
+xroad.db.serverconf.hibernate.dialect = org.hibernate.dialect.PostgreSQLDialect
 xroad.db.serverconf.hibernate.hikari.dataSource.currentSchema = serverconf,public
 xroad.db.serverconf.hibernate.jdbc.use_streams_for_binary = true
 
@@ -525,9 +726,22 @@ xroad.db.messagelog.hibernate.connection.url = jdbc:postgresql://127.0.0.1:5432/
 xroad.db.messagelog.hibernate.connection.username = messagelog
 xroad.db.messagelog.hibernate.connection.password = <randomly generated password>
 xroad.db.messagelog.hibernate.connection.driver_class = org.postgresql.Driver
-xroad.db.messagelog.hibernate.dialect = ee.ria.xroad.common.db.CustomPostgreSQLDialect
 xroad.db.messagelog.hibernate.hikari.dataSource.currentSchema = messagelog,public
 xroad.db.messagelog.hibernate.jdbc.use_streams_for_binary = true
+
+xroad.db.ds-control-plane.hibernate.connection.url = jdbc:postgresql://127.0.0.1:5432/ds-control-plane?currentSchema=ds-control-plane
+xroad.db.ds-control-plane.hibernate.connection.username = ds-control-plane
+xroad.db.ds-control-plane.hibernate.connection.password = <randomly generated password>
+xroad.db.ds-control-plane.hibernate.connection.driver_class = org.postgresql.Driver
+xroad.db.ds-control-plane.hibernate.hikari.dataSource.currentSchema = ds-control-plane,public
+xroad.db.ds-control-plane.hibernate.jdbc.use_streams_for_binary = true
+
+xroad.db.ds-identity-hub.hibernate.connection.url = jdbc:postgresql://127.0.0.1:5432/ds-identity-hub?currentSchema=ds-identity-hub
+xroad.db.ds-identity-hub.hibernate.connection.username = ds-identity-hub
+xroad.db.ds-identity-hub.hibernate.connection.password = <randomly generated password>
+xroad.db.ds-identity-hub.hibernate.connection.driver_class = org.postgresql.Driver
+xroad.db.ds-identity-hub.hibernate.hikari.dataSource.currentSchema = ds-identity-hub,public
+xroad.db.ds-identity-hub.hibernate.jdbc.use_streams_for_binary = true
 
 xroad.db.op-monitor.hibernate.connection.url = jdbc:postgresql://127.0.0.1:5432/op-monitor
 xroad.db.op-monitor.hibernate.connection.username = opmonitor
@@ -550,12 +764,18 @@ The installation of the package `xroad-opmonitor` writes the operational monitor
 | messagelog_admin | messagelog | CREATE,TEMPORARY,CONNECT | The database user used to create/update the messagelog schema.                           |
 | opmonitor        | op-monitor | TEMPORARY,CONNECT        | The database user used to read/write the op-monitor database during application runtime. |
 | opmonitor_admin  | op-monitor | CREATE,TEMPORARY,CONNECT | The database user used to create/update the op-monitor schema.                           |
-| openbao          | openbao    | CREATE,TEMPORARY,CONNECT | The database user for local OpenBao (package `xroad-secret-store`)                       |
+| ds-control-plane | ds-control-plane | TEMPORARY,CONNECT | The database user used to read/write the dataspace control plane database during application runtime. |
+| ds-control-plane_admin | ds-control-plane | CREATE,TEMPORARY,CONNECT | The database user used to create/update the dataspace control plane schema. |
+| ds-identity-hub  | ds-identity-hub | TEMPORARY,CONNECT | The database user used to read/write the dataspace identity hub database during application runtime. |
+| ds-identity-hub_admin | ds-identity-hub | CREATE,TEMPORARY,CONNECT | The database user used to create/update the dataspace identity hub schema. |
+| openbao          | openbao    | CREATE,TEMPORARY,CONNECT | The database user for local OpenBao (package `xroad-secret-store-local`)                 |
 | postgres         | ALL        | ALL                      | PostgreSQL database default superuser.                                                   |
 
 If a database role already exists and its password differs from the one stored in `db.properties`, the installation stops with the message "Logging in as database role '<role>' failed". Set the stored password in `db.properties` to match the role and rerun the installation.
 
-The installer creates the database roles itself. If they already exist, on PostgreSQL 16 and later the master user needs ADMIN OPTION on them.
+For the role `openbao`, the stored password is not in `db.properties`. It is in `/etc/openbao/xroad-openbao.env` (see [Annex C](#annex-c-xroad-secret-store-local-default-configuration)).
+
+The package setup scripts create the database roles. If they already exist, on PostgreSQL 16 and later the master user needs ADMIN OPTION on them.
 
 ## Annex C `xroad-secret-store-local` default configuration
 
