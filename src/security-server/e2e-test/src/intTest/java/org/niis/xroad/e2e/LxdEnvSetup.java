@@ -27,6 +27,7 @@ package org.niis.xroad.e2e;
 
 import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
+import org.niis.xroad.e2e.capability.Capability;
 import org.niis.xroad.test.apitest.core.config.ApiTestCoreProperties;
 import org.niis.xroad.test.apitest.core.container.BaseComposeSetup;
 import org.testcontainers.containers.Container;
@@ -41,7 +42,9 @@ import java.nio.file.Path;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.EnumSet;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.stream.Stream;
@@ -79,6 +82,8 @@ public class LxdEnvSetup extends BaseComposeSetup
     private final LxdEnvProperties lxdProperties;
     private Duration serverConfCachePeriod;
 
+    private Set<Capability> capabilities;
+
     public LxdEnvSetup(LxdEnvProperties lxdProperties, ApiTestCoreProperties coreProperties) {
         super(coreProperties);
         this.lxdProperties = lxdProperties;
@@ -88,6 +93,20 @@ public class LxdEnvSetup extends BaseComposeSetup
     public void start() {
         log.info("Using pre-provisioned LXD environment (ss0={}, ss1={}); bring-up is externally managed",
                 lxdProperties.ss0Host(), lxdProperties.ss1Host());
+        capabilities = probeCapabilities();
+    }
+
+    @Override
+    public Set<Capability> capabilities() {
+        return capabilities;
+    }
+
+    private Set<Capability> probeCapabilities() {
+        var offered = EnumSet.of(Capability.ISSUER_SERVICE, Capability.CS_ISSUER_DB);
+        if (hasHost(OPMON)) {
+            offered.add(Capability.OP_MONITOR_HOST);
+        }
+        return Set.copyOf(offered);
     }
 
     @Override

@@ -25,12 +25,12 @@
  */
 package org.niis.xroad.e2e;
 
-import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.parallel.Isolated;
 import org.niis.xroad.e2e.AdminApi.AdminSession;
+import org.niis.xroad.e2e.capability.Capability;
 
 import java.util.Map;
 import java.util.function.Predicate;
@@ -77,13 +77,9 @@ class SsCredentialStatusOutageTest extends E2eTest {
     private static final int SHORT_MAXIMUM_AGE_SECONDS = 15;
 
     @Test
+    @RequiresCapability({Capability.ISSUER_SERVICE, Capability.ISSUER_OUTAGE_CONTROL})
     @DisplayName("Every ss1 context shows UNUSABLE while the status list is unreachable and ISSUED again after")
     void credentialStatusFollowsTheStatusListOutage(E2eEnvironment env) throws Exception {
-        Assumptions.assumeFalse(AclParityProperties.isLegacyRun(), "a legacy run has no Issuer Service to stop");
-        Assumptions.assumeTrue(env instanceof IssuerOutageOps,
-                () -> "%s cannot stop the Issuer Service and recreate the identity hub"
-                        .formatted(env.getClass().getSimpleName()));
-
         var ops = (IssuerOutageOps) env;
         var baseUrl = adminBaseUrl(env, SS1_ENV);
 

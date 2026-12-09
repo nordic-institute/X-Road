@@ -36,6 +36,8 @@ import org.niis.xroad.e2e.E2eEnvironment;
 import org.niis.xroad.e2e.IssuerOutageOps;
 import org.niis.xroad.e2e.MessagelogArchiveOps;
 import org.niis.xroad.e2e.MessagelogDbOps;
+import org.niis.xroad.e2e.capability.Capability;
+import org.niis.xroad.e2e.capability.ComposeCapabilities;
 import org.niis.xroad.e2e.parity.acl.AclModeProbe;
 import org.niis.xroad.test.apitest.core.config.ApiTestCoreProperties;
 import org.niis.xroad.test.apitest.core.container.BaseComposeSetup;
@@ -306,6 +308,13 @@ public class E2eEnvSetup extends BaseComposeSetup
         if (failure != null) {
             throw failure;
         }
+    }
+
+    @Override
+    public Set<Capability> capabilities() {
+        return ComposeCapabilities.of(AclParityProperties.isLegacyRun(),
+                coreProperties.ss0Stack() == ApiTestCoreProperties.Ss0Stack.SIDECAR,
+                AclParityProperties.configuredMode().isPresent());
     }
 
     @Override
