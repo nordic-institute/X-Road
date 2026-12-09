@@ -2340,6 +2340,82 @@ scenario_psql_admin_without_postgres_role() {
   PSQL_ADMIN_USER=postgres
   CONTAINER="${NODE1_CONTAINER}"
 }
+
+# write_serverconf_url HOST: a db.properties whose serverconf connection URL names HOST on port 5432.
+write_serverconf_url() {
+  printf 'xroad.db.serverconf.hibernate.connection.url = jdbc:postgresql://%s:5432/serverconf\n' "$1" |
+    docker exec -i "${CONTAINER}" sh -c 'cat > /etc/xroad/db.properties' || exit 1
+}
+# check_openbao_host DESCRIPTION HOST: the env file stores HOST on port 5432, and the bootstrap psql run connects to it.
+check_openbao_host() {
+  check_eq "$1: the env file stores the host" "$2" "$(env_file_value BAO_PG_HOST)"
+  check_eq "$1: the env file stores the port" 5432 "$(env_file_value BAO_PG_PORT)"
+  check "$1: the bootstrap psql run connects to the host" cmdlines_match "-h ${2//./\\.} -p 5432 "
+}
+
+scenario_openbao_host_follows_serverconf_url() {
+  log_info "Scenario: the OpenBao host follows the serverconf URL"
+  local address env_hash
+  start_pg_container "${PSQL_CONTAINER}" postgres
+  install_psql_shim
+  address="$(in_container hostname -i | cut -d' ' -f1)"
+  set_psql_mode remote
+
+  log_info "  no argument, no env file, serverconf URL with a non-loopback host"
+  reset_openbao_state
+  write_serverconf_url "${address}"
+  clear_psql_shim_logs
+  run_in_container -- bash "${INIT_DB_SCRIPT}"
+  check_eq "serverconf URL: exit 0" 0 "${RC}"
+  check_openbao_host "serverconf URL" "${address}"
+  check_eq "serverconf URL: the database exists" 1 "$(psql_count database openbao)"
+  check "serverconf URL: no psql call goes to the loopback address" cmdlines_lack " -h 127.0.0.1 "
+  env_hash="$(in_container sha256sum "${ENV_FILE}")"
+  clear_psql_shim_logs
+  run_in_container -- bash "${INIT_DB_SCRIPT}"
+  check_eq "serverconf URL, rerun: exit 0" 0 "${RC}"
+  check "serverconf URL, rerun: the existing database and user are kept" grep -qF "Database and user exists" "${OUT_FILE}"
+  check_eq "serverconf URL, rerun: the env file is unchanged" "${env_hash}" "$(in_container sha256sum "${ENV_FILE}")"
+  check "serverconf URL, rerun: no psql call goes to the loopback address" cmdlines_lack " -h 127.0.0.1 "
+
+  log_info "  explicit host argument, serverconf URL with another host"
+  reset_openbao_state
+  write_serverconf_url "${address}"
+  clear_psql_shim_logs
+  run_in_container -- bash "${INIT_DB_SCRIPT}" 127.0.0.1:5432
+  check_eq "explicit host: exit 0" 0 "${RC}"
+  check_openbao_host "explicit host" 127.0.0.1
+  check "explicit host: no psql call goes to the serverconf host" cmdlines_lack " -h ${address} "
+  env_hash="$(in_container sha256sum "${ENV_FILE}")"
+  clear_psql_shim_logs
+  run_in_container -- bash "${INIT_DB_SCRIPT}"
+  check_eq "explicit host, rerun with no argument: exit 0" 0 "${RC}"
+  check_eq "explicit host, rerun with no argument: the stored host stays" 127.0.0.1 "$(env_file_value BAO_PG_HOST)"
+  check_eq "explicit host, rerun with no argument: the env file is unchanged" "${env_hash}" "$(in_container sha256sum "${ENV_FILE}")"
+  check "explicit host, rerun with no argument: no psql call goes to the serverconf host" cmdlines_lack " -h ${address} "
+
+  log_info "  stored host in the env file, serverconf URL with another host"
+  reset_openbao_state
+  write_serverconf_url "${address}"
+  write_psql_env_file openbao stored-pw-8d4 127.0.0.1 5432 openbao openbao
+  clear_psql_shim_logs
+  run_in_container -- bash "${INIT_DB_SCRIPT}"
+  check_eq "stored host: exit 0" 0 "${RC}"
+  check_openbao_host "stored host" 127.0.0.1
+  check_eq "stored host: the database exists" 1 "$(psql_count database openbao)"
+  check "stored host: no psql call goes to the serverconf host" cmdlines_lack " -h ${address} "
+
+  log_info "  no argument, no env file, no serverconf URL"
+  reset_openbao_state
+  in_container rm -f /etc/xroad/db.properties
+  clear_psql_shim_logs
+  run_in_container -- bash "${INIT_DB_SCRIPT}"
+  check_eq "no serverconf URL: exit 0" 0 "${RC}"
+  check_openbao_host "no serverconf URL" 127.0.0.1
+
+  in_container rm -f /etc/xroad/db.properties
+  CONTAINER="${NODE1_CONTAINER}"
+}
 if ! command -v jq >/dev/null 2>&1; then
   log_error "jq is required on the host"
   exit 1
@@ -2372,6 +2448,7 @@ scenario_central_server_check_role
 scenario_central_server_stored_hosts
 scenario_psql_values_not_executed
 scenario_psql_admin_without_postgres_role
+scenario_openbao_host_follows_serverconf_url
 scenario_supervisor_listener
 
 if [[ "${FAILURES}" -ne 0 ]]; then
