@@ -32,7 +32,6 @@ This document is licensed under the Creative Commons Attribution-ShareAlike 3.0 
   - [2.2 Reference Data](#22-reference-data)
     - [2.2.1 Network Diagram](#221-network-diagram)
   - [2.3 Requirements for the Security Server](#23-requirements-for-the-security-server)
-    - [2.3.1 Firewalld and SELinux](#231-firewalld-and-selinux)
   - [2.4 Preparing OS](#24-preparing-os)
   - [2.5 Setup Package Repositories](#25-setup-package-repositories)
   - [2.6 Database Setup](#26-database-setup)
@@ -140,6 +139,8 @@ Hardware security tokens (smartcard, USB token, Hardware Security Module) have n
 | 1.11    | &lt;by default, the server’s IP addresses and names are added to the certificate’s Distinguished Name (DN) field&gt; | Information about the user interface TLS certificate                                                                                                                                                                                                                                       |
 | 1.12    | &lt;by default, the server’s IP addresses and names are added to the certificate’s Distinguished Name (DN) field&gt; | Information about the services TLS certificate                                                                                                                                                                                                                                             |
 
+It is strongly recommended to protect the Security Server from unwanted access using a firewall (hardware or software based). The firewall can be applied to both incoming and outgoing connections depending on the security requirements of the environment where the Security Server is deployed. It is recommended to allow incoming traffic to specific ports only from explicitly defined sources using IP filtering. **Special attention should be paid with the firewall configuration since incorrect configuration may leave the Security Server vulnerable to exploits and attacks.**
+
 #### 2.2.1 Network Diagram
 
 The network diagram below provides an example of a basic Security Server setup. Allowing incoming connections from the Monitoring Security Server on ports 5500/tcp, 5577/tcp, 7183/tcp, 7185/tcp and 8183/tcp is necessary for the X-Road Operator to be able to monitor the ecosystem and provide statistics and support for Members. Monitoring requests are negotiated with the Dataspace Protocol, so the Monitoring Security Server also needs the DID, credentials and DSP ports.
@@ -161,7 +162,7 @@ The table below lists the required connections between different components.
 | Out                 | Security Server                                          | ACME Server                                              | 80 / 443                          | tcp          |                                                                                                                                                                                       |
 | Out                 | Security Server                                          | Mail server                                              | 587                               | tcp          |                                                                                                                                                                                       |
 | Out                 | Security Server                                          | Security Server                                          | 7184                              | tcp          | Security Server must be able to connect to port 7184 on itself using its public hostname.                                                                                             |
-| In                  | Central Server                                           | Security Server                                          | 7183\*, 7185                        | tcp          |                                                                                                                                                                                       |
+| In                  | Central Server                                           | Security Server                                          | 7183\*, 7185                      | tcp          |                                                                                                                                                                                       |
 | In                  | Management Security Server                               | Security Server                                          | 7183\*, 7185, 8183\*              | tcp          |                                                                                                                                                                                       |
 | In                  | Monitoring Security Server                               | Security Server                                          | 5500, 5577, 7183\*, 7185, 8183\*  | tcp          |                                                                                                                                                                                       |
 | In                  | Data Exchange Partner Security Server (Service Consumer) | Security Server                                          | 5500, 5577, 7183\*, 7185, 8183\*  | tcp          |                                                                                                                                                                                       |
@@ -225,17 +226,8 @@ Requirements to software and settings:
 
 * an installed and configured RHEL 9.8 or newer, or RHEL 10.1 or newer, x86-64 operating system;
 * if the Security Server is separated from other networks by a firewall and/or NAT, the necessary connections to and from the Security Server are allowed (**reference data: 1.5; 1.6; 1.7; 1.8**). The enabling of auxiliary services which are necessary for the functioning and management of the operating system (such as DNS, NTP, and SSH) stay outside the scope of this guide;
-* the DID port (default 7183), the credentials port 7185 and the DSP port (default 8183) are allowed for inbound connections (**reference data: 1.5**). The DID and DSP ports are chosen at installation, see [2.7.3 DID and DSP ports](#273-did-and-dsp-ports). The Security Token Service port 7184 is called only by the Security Server itself, see [2.3.1](#231-firewalld-and-selinux);
+* the DID port (default 7183), the credentials port 7185 and the DSP port (default 8183) are allowed for inbound connections (**reference data: 1.5**). The DID and DSP ports are chosen at installation, see [2.7.3 DID and DSP ports](#273-did-and-dsp-ports). The Security Token Service port 7184 is called only by the Security Server itself, see [2.2.1](#221-network-diagram);
 * if the Security Server has a private IP address, a corresponding NAT record must be created in the firewall (**reference data: 1.10**).
-
-#### 2.3.1 Firewalld and SELinux
-
-It is recommended to keep firewalld and SELinux turned on.
-
-**Firewalld**
-
-Firewalld protects the Security Server from unwanted access. Allow incoming traffic only to the ports that the Security Server needs (**reference data: 1.5; 1.7**), and only from the sources in the tables of section [2.2.1](#221-network-diagram). Firewalld allows outbound connections by default. Port 4000 (user interface) must not be accessible from the internet. Port 7184 is called only by the Security Server itself, through its public hostname: behind NAT (**reference data: 1.10**), allow it only from the public address of the Security Server. **Configure the firewall with care: an incorrect configuration can leave the Security Server open to attacks.**
-
 
 ### 2.4 Preparing OS
 
@@ -639,7 +631,7 @@ A standalone operational monitoring daemon runs on a host that is not the Securi
 
 The installation creates the database `op-monitor` and its database roles in the local PostgreSQL server on 127.0.0.1 and writes the connection properties to `/etc/xroad/db.properties` (see [Annex A](#annex-a-security-server-default-database-properties)).
 
-The Security Server connects to the daemon on TCP port 2081 (**reference data: 1.8**). Open this port in firewalld on the host of the daemon, only for the address of the Security Server (see [2.3.1](#231-firewalld-and-selinux)). 2081 is the default port. If you set a different `xroad.op-monitor.rpc.port` in \[[UG-SS](#Ref_UG-SS)\] 15.3.1, open that port.
+The Security Server connects to the daemon on TCP port 2081 (**reference data: 1.8**). Open this port in firewalld on the host of the daemon, only for the address of the Security Server (see [2.2](#22-reference-data)). 2081 is the default port. If you set a different `xroad.op-monitor.rpc.port` in \[[UG-SS](#Ref_UG-SS)\] 15.3.1, open that port.
 
 The installation enables the service `xroad-opmonitor` but does not start it. The daemon cannot run before the host is configured, so its first start fails. Continue with section [15.3.1](ug-ss_x-road_6_security_server_user_guide.md#1531-installing-and-configuring-an-external-operational-monitoring-daemon) of the Security Server User Guide.
 
