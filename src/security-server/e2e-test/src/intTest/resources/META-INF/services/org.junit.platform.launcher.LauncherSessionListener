@@ -1,1 +1,2 @@
 org.niis.xroad.e2e.E2eStackSessionListener
+org.niis.xroad.e2e.SkipCollectorSessionListener

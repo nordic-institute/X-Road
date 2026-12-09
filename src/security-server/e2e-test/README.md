@@ -106,6 +106,14 @@ The sidecar variant also skips three classes that need the multi-container stack
 - `SsOpMonitorAllowListTest`: only the multi-container stack runs ss0 with a separate op-monitor
   service.
 
+`SkipGuardTest` runs after every other class and fails the run when a test was skipped for any reason but
+a missing capability (`Requires capability …`) or a `@Disabled` with a written reason. It lists those skips in
+the log and names every other skip as `Class#method` with its reason. A skip that comes from leftover state,
+such as `SsStatusListRolloverTest` on a reused LXD or k8s environment, fails the guard: rebuild the
+environment. When another test failed, the guard accepts every skip, so a red run shows the failure
+first. The guard follows the run of `E2eSuite` (the default `e2eTest`, and the packaged e2e
+program); a run narrowed with `--tests` does not run it.
+
 The dataspace scenarios that use `DsControlPlaneDbOps` and `DidResolutionOps` run on both compose
 shapes; the sidecar variant runs `psql` and `curl` inside its one container for them.
 

@@ -28,6 +28,7 @@ package org.niis.xroad.e2e.capability;
 import org.junit.jupiter.api.Test;
 
 import java.util.EnumSet;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.niis.xroad.e2e.capability.Capability.ISSUER_OUTAGE_CONTROL;
@@ -55,5 +56,92 @@ class SkipPolicyTest {
     void anAssumptionMessageIsNotACapabilityReason() {
         assertThat(SkipPolicy.isCapabilityReason("a legacy run has no Issuer Service to stop")).isFalse();
         assertThat(SkipPolicy.isCapabilityReason("Requires capabilityISSUER_SERVICE")).isFalse();
+    }
+
+    @Test
+    void aCapabilitySkipIsAccepted() {
+        var skips = List.of(
+                skip("CsIssuerHealthTest#probe", "Requires capability CS_CONTAINER_EXEC"),
+                skip("SsIssuerOutageTest#stop", "Requires capabilities ISSUER_OUTAGE_CONTROL, ISSUER_SERVICE"));
+
+        assertThat(SkipPolicy.rejectedSkips(skips, false)).isEmpty();
+    }
+
+    @Test
+    void aSkippedClassWithACapabilityReasonIsAccepted() {
+        var skips = List.of(skip("AclParityTest", "Requires capability ACL_PARITY_RUN"));
+
+        assertThat(SkipPolicy.rejectedSkips(skips, false)).isEmpty();
+    }
+
+    @Test
+    void aDisabledTestWithAWrittenReasonIsAccepted() {
+        var skips = List.of(new SkippedTest("SsMemberDeprovisioningTest#revoke", "revocation is not implemented", true));
+
+        assertThat(SkipPolicy.rejectedSkips(skips, false)).isEmpty();
+    }
+
+    @Test
+    void anAssumptionSkipIsRejected() {
+        var assumption = skip("SsStatusListRolloverTest#rollover", "Assumption failed: the status list is not fresh");
+
+        assertThat(SkipPolicy.rejectedSkips(List.of(assumption), false)).containsExactly(assumption);
+    }
+
+    @Test
+    void aBareDisabledTestIsRejected() {
+        var bare = skip("SsFooTest#bar", "method 'void SsFooTest.bar()' is @Disabled");
+
+        assertThat(SkipPolicy.rejectedSkips(List.of(bare), false)).containsExactly(bare);
+    }
+
+    @Test
+    void aSkipByAnotherConditionIsRejected() {
+        var other = skip("SsFooTest#bar", "@EnabledIf(\"isLinux\") evaluated to false");
+
+        assertThat(SkipPolicy.rejectedSkips(List.of(other), false)).containsExactly(other);
+    }
+
+    @Test
+    void aSkippedClassWithoutACapabilityOrAWrittenReasonIsRejected() {
+        var container = skip("SsFooTest", "class SsFooTest is @Disabled");
+
+        assertThat(SkipPolicy.rejectedSkips(List.of(container), false)).containsExactly(container);
+    }
+
+    @Test
+    void onlyTheUnintendedSkipsOfAMixedRunAreRejected() {
+        var capability = skip("CsIssuerHealthTest#probe", "Requires capability CS_CONTAINER_EXEC");
+        var assumption = skip("SsFooTest#bar", "Assumption failed: leftover state");
+
+        assertThat(SkipPolicy.rejectedSkips(List.of(capability, assumption), false)).containsExactly(assumption);
+    }
+
+    @Test
+    void everySkipIsAcceptedWhenATestFailed() {
+        var skips = List.of(skip("SsFooTest#bar", "Skipped after 3 failures"), skip("SsBazTest", "class is @Disabled"));
+
+        assertThat(SkipPolicy.rejectedSkips(skips, true)).isEmpty();
+    }
+
+    @Test
+    void aRunWithoutSkipsHasNoRejection() {
+        assertThat(SkipPolicy.rejectedSkips(List.of(), false)).isEmpty();
+    }
+
+    @Test
+    void theFailureMessageNamesEachRejectedTestAndItsReason() {
+        var rejected = List.of(
+                skip("SsFooTest#bar", "Assumption failed: leftover state"),
+                skip("SsBazTest", "class SsBazTest is @Disabled"));
+
+        assertThat(SkipPolicy.rejectionMessage(rejected))
+                .contains("2 test(s) skipped")
+                .contains("SsFooTest#bar: Assumption failed: leftover state")
+                .contains("SsBazTest: class SsBazTest is @Disabled");
+    }
+
+    private static SkippedTest skip(String name, String reason) {
+        return new SkippedTest(name, reason, false);
     }
 }

@@ -29,15 +29,18 @@ import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 
 import java.util.EnumSet;
+import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-/** The text of the reason a test is skipped for a missing capability. */
+/** The reason text of a skip for a missing capability, and the decision which skips of a run are intended. */
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class SkipPolicy {
 
     private static final String SINGULAR_PREFIX = "Requires capability ";
     private static final String PLURAL_PREFIX = "Requires capabilities ";
+    private static final String REJECTION_HINT = "Declare @RequiresCapability, or give @Disabled a reason. "
+            + "A skip that depends on leftover state means the environment is reused: rebuild it.";
 
     /** The reason for a test that needs the given capabilities and finds them missing. */
     public static String missingCapabilitiesReason(Set<Capability> missing) {
@@ -48,5 +51,24 @@ public final class SkipPolicy {
     /** Tells whether a skip reason is a missing-capability reason built by {@link #missingCapabilitiesReason}. */
     public static boolean isCapabilityReason(String reason) {
         return reason != null && (reason.startsWith(SINGULAR_PREFIX) || reason.startsWith(PLURAL_PREFIX));
+    }
+
+    /** Tells whether a skip is intended: a missing capability, or {@code @Disabled} with a written reason. */
+    public static boolean isAccepted(SkippedTest skip) {
+        return skip.disabledWithReason() || isCapabilityReason(skip.reason());
+    }
+
+    /** The skips a run may not have. A run in which a test failed has none: fail-fast skips follow a failure. */
+    public static List<SkippedTest> rejectedSkips(List<SkippedTest> skips, boolean anyTestFailed) {
+        return anyTestFailed ? List.of() : skips.stream().filter(skip -> !isAccepted(skip)).toList();
+    }
+
+    /** The failure message for rejected skips: one line per skip with its {@code Class#method} and reason. */
+    public static String rejectionMessage(List<SkippedTest> rejected) {
+        var lines = rejected.stream()
+                .map(skip -> "  %s: %s".formatted(skip.name(), skip.reason()))
+                .collect(Collectors.joining("\n"));
+        return "%d test(s) skipped without a capability or a written @Disabled reason:\n%s\n%s"
+                .formatted(rejected.size(), lines, REJECTION_HINT);
     }
 }
