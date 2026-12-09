@@ -95,8 +95,8 @@ class IdentityHubProvisioningGrpcService extends IdentityHubProvisioningServiceG
     private final IdentityHubParticipantContextService participantContextService;
     private final ParticipantMemberIdConfig memberIdConfig;
     private final CredentialRequestManager credentialRequestManager;
-    private final ParticipantCredentialRecordsPurger recordsPurger;
     private final CredentialStateLookup credentialStateLookup;
+    private final HolderDataLeftovers holderDataLeftovers;
     private final DidResolverRegistry didResolverRegistry;
     private final RpcResponseHandler responseHandler;
     private final Monitor monitor;
@@ -234,17 +234,23 @@ class IdentityHubProvisioningGrpcService extends IdentityHubProvisioningServiceG
         }
         var result = participantContextService.deleteParticipantContext(participantContextId);
         requireSuccessOrNotFound(result, DSP_PARTICIPANT_CONTEXT_FAILED, participantContextId);
+        requireNoHolderDataLeft(participantContextId);
 
-        var purged = recordsPurger.purge(participantContextId);
-        if (!result.succeeded() && purged.credentialCount() == 0 && purged.holderRequestCount() == 0) {
+        if (result.succeeded()) {
+            monitor.info("Identity hub: deleted participant context %s".formatted(participantContextId));
+        } else {
             monitor.debug("Identity hub: delete requested for already-absent participant context %s"
                     .formatted(participantContextId));
-        } else {
-            monitor.info(("Identity hub: deleted participant context %s (context %s, purged %d credential(s), "
-                    + "%d holder request(s))").formatted(participantContextId,
-                    result.succeeded() ? "removed" : "already absent", purged.credentialCount(), purged.holderRequestCount()));
         }
         return DeleteParticipantContextResp.getDefaultInstance();
+    }
+
+    private void requireNoHolderDataLeft(String participantContextId) {
+        var remaining = holderDataLeftovers.removeAndCountRemaining(participantContextId);
+        if (remaining > 0) {
+            throw failure(DSP_PARTICIPANT_CONTEXT_FAILED, participantContextId,
+                    "%d holder credential request or offer row(s) could not be deleted yet".formatted(remaining));
+        }
     }
 
     private RequestCredentialResp requestCredentialInternal(RequestCredentialReq request) {

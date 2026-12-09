@@ -48,7 +48,7 @@ class SecurityServerAuthorityConventionsTest {
     private static final int DSP_PORT = Integer.parseInt(DspConfigKeys.DSP_PORT.defaultValue());
 
     @ParameterizedTest
-    @ValueSource(strings = {"SS0.Example.ORG", "xn--bcher-kva.example", "10.0.0.1", "xrd-ss0.lxd", "2001:DB8::8", "[2001:db8::8]"})
+    @ValueSource(strings = {"SS0.Example.ORG", "xn--bcher-kva.example", "10.0.0.1", "xrd-ss0.lxd"})
     void theKeyOfAConventionAddressIsTheCanonicalHostAndTheDspPort(String host) {
         var expected = DidAuthority.canonicalHost(host) + ":" + DSP_PORT;
 
@@ -62,15 +62,6 @@ class SecurityServerAuthorityConventionsTest {
     void theKeyOfAnInternationalHostIsItsCanonicalAsciiHostAndPort() {
         assertThat(SecurityServerAuthority.of("https://bücher.example:" + DSP_PORT + "/api/dsp"))
                 .isEqualTo(DidAuthority.canonicalHost("bücher.example") + ":" + DSP_PORT);
-    }
-
-    @Test
-    void anUncompressedIpv6HostKeepsItsSpellingInTheDidButHasTheCompressedKey() {
-        var uncompressed = "2001:db8:0:0:0:0:0:1";
-
-        assertThat(DidAuthority.canonicalHost(uncompressed)).isEqualTo("[" + uncompressed + "]");
-        assertThat(SecurityServerAuthority.of(dspTarget(uncompressed, ParticipantIdentifierScheme.systemDid(didAuthority(uncompressed)))))
-                .isEqualTo("[2001:db8::1]:" + DSP_PORT);
     }
 
     private static String didAuthority(String host) {

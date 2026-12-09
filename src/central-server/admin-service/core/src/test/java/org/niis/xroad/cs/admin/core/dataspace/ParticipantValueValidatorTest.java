@@ -46,12 +46,8 @@ import java.util.stream.Stream;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.niis.xroad.cs.admin.api.domain.ParticipantValueRejection.DID_OF_OTHER_MEMBER;
 import static org.niis.xroad.cs.admin.api.domain.ParticipantValueRejection.DID_TOO_LONG;
-import static org.niis.xroad.cs.admin.api.domain.ParticipantValueRejection.DSP_BASE_URL_MALFORMED;
-import static org.niis.xroad.cs.admin.api.domain.ParticipantValueRejection.DSP_BASE_URL_NOT_CANONICAL;
 import static org.niis.xroad.cs.admin.api.domain.ParticipantValueRejection.DSP_BASE_URL_NOT_HTTPS;
-import static org.niis.xroad.cs.admin.api.domain.ParticipantValueRejection.HOST_DIFFERS;
 import static org.niis.xroad.cs.admin.api.domain.ParticipantValueRejection.NON_ASCII_HOST;
-import static org.niis.xroad.cs.admin.api.domain.ParticipantValueRejection.NOT_CANONICAL;
 import static org.niis.xroad.cs.admin.api.domain.ParticipantValueRejection.UNPARSEABLE_REGISTERED_ADDRESS;
 import static org.niis.xroad.cs.admin.api.domain.ParticipantValueRejection.WRONG_SCHEME;
 
@@ -62,8 +58,6 @@ class ParticipantValueValidatorTest {
     private static final String DSP_URL = "https://ss0.example.org:8183/api/dsp";
     private static final String OWNER_DID = "did:web:ss0.example.org%3A7183:v1:DEV:COM:222";
     private static final String MEMBER_DID_PREFIX = "did:web:ss0.example.org%3A7183:v1:DEV:COM:";
-    private static final String IPV6_SYSTEM_DID = "did:web:%5B2001%3Adb8%3A%3A1%5D%3A7183:v1:system";
-    private static final String IPV6_DSP_URL = "https://[2001:db8::1]:8183/api/dsp";
 
     private static final ClientId OWNER = member("222");
     private static final ClientId CLIENT = member("333");
@@ -151,6 +145,7 @@ class ParticipantValueValidatorTest {
             SYSTEM_DID + "|https://ss0.example.org:http/api/dsp|DSP_BASE_URL_MALFORMED",
             SYSTEM_DID + "|https:///api/dsp|DSP_BASE_URL_MALFORMED",
             SYSTEM_DID + "|https://2001:db8::1/api/dsp|DSP_BASE_URL_MALFORMED",
+            SYSTEM_DID + "|https://[2001:db8::1]:8183/api/dsp|DSP_BASE_URL_MALFORMED",
             SYSTEM_DID + "|https://bücher.example:8183/api/dsp|DSP_BASE_URL_NON_ASCII_HOST",
             SYSTEM_DID + "|HTTPS://ss0.example.org:8183/api/dsp|DSP_BASE_URL_NOT_CANONICAL",
             SYSTEM_DID + "|Https://ss0.example.org:8183/api/dsp|DSP_BASE_URL_NOT_CANONICAL",
@@ -202,35 +197,6 @@ class ParticipantValueValidatorTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"2001:db8::1", "[2001:db8::1]", "2001:DB8::1", "[2001:db8::1]:443"})
-    void shouldAcceptIpv6RegisteredAddressInAnyNormalisation(String registered) {
-        var ipv6 = validatorFor(registered);
-
-        assertThat(ipv6.validate(new SystemPair(IPV6_SYSTEM_DID, IPV6_DSP_URL))).isEmpty();
-        assertThat(ipv6.validate(new SystemPair(IPV6_SYSTEM_DID, "https://[2001:DB8::1]/api/dsp")))
-                .contains(DSP_BASE_URL_NOT_CANONICAL);
-        assertThat(ipv6.validate(new SystemPair(IPV6_SYSTEM_DID, "https://[2001:db8::1]:443/api/dsp"))).isEmpty();
-        assertThat(ipv6.validate(new SystemPair(SYSTEM_DID, DSP_URL))).contains(HOST_DIFFERS);
-    }
-
-    @Test
-    void shouldRejectUnbracketedIpv6DspBaseUrlAndAcceptBracketedForm() {
-        var ipv6 = validatorFor("2001:db8::1");
-
-        assertThat(ipv6.validate(new SystemPair(IPV6_SYSTEM_DID, "https://2001:db8::1/api/dsp")))
-                .contains(DSP_BASE_URL_MALFORMED);
-        assertThat(ipv6.validate(new SystemPair(IPV6_SYSTEM_DID, "https://[2001:db8::1]/api/dsp"))).isEmpty();
-    }
-
-    @Test
-    void shouldReportNonCanonicalPercentEncodingForIpv6Host() {
-        var ipv6 = validatorFor("2001:db8::1");
-
-        assertThat(ipv6.validate(new SystemPair("did:web:%5b2001%3adb8%3a%3a1%5d%3a7183:v1:system", IPV6_DSP_URL)))
-                .contains(NOT_CANONICAL);
-    }
-
-    @ParameterizedTest
     @ValueSource(strings = {"bücher.example", "例え.jp", "ss0.example.orgé"})
     void shouldRejectUnicodeRegisteredAddressWithoutFailing(String registered) {
         var unicode = validatorFor(registered);
@@ -249,7 +215,7 @@ class ParticipantValueValidatorTest {
     }
 
     static Stream<Arguments> unparseableRegisteredAddresses() {
-        return Stream.of(null, "", "  ", ":7183", "[2001:db8::1", "ss0.example.org:http", "ss0.example.org:70000",
+        return Stream.of(null, "", "  ", ":7183", "2001:db8::1", "[2001:db8::1]", "ss0.example.org:http", "ss0.example.org:70000",
                 "ss0.example.org ", "host:80:90", "a/b", "a%b", "[host:80]", "my_host", "[10.0.0.1]",
                 "-a.org", "ss0.123")
                 .map(Arguments::of);

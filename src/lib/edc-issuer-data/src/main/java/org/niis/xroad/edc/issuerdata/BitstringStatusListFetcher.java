@@ -30,6 +30,7 @@ package org.niis.xroad.edc.issuerdata;
 import jakarta.annotation.Nonnull;
 import okhttp3.Request;
 import org.eclipse.edc.http.spi.EdcHttpClient;
+import org.eclipse.edc.iam.did.spi.document.VerificationRelationship;
 import org.eclipse.edc.iam.did.spi.resolution.DidPublicKeyResolver;
 import org.eclipse.edc.iam.verifiablecredentials.spi.model.revocation.bitstringstatuslist.BitstringStatusListCredential;
 import org.eclipse.edc.keys.spi.PublicKeyResolver;
@@ -91,7 +92,7 @@ public class BitstringStatusListFetcher implements IssuerDataFetcher<BitstringSt
     @Override
     @Nonnull
     public Result<BitstringStatusListCredential> parse(String key, String payload) {
-        return read(key, payload, didPublicKeyResolver);
+        return read(key, payload, id -> didPublicKeyResolver.resolveKey(id, VerificationRelationship.ASSERTION_METHOD));
     }
 
     @Override

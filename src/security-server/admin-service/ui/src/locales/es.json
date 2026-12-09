@@ -484,6 +484,7 @@
     "service_code_reserved": "El código de servicio ingresado está reservado para uso interno del sistema",
     "service_description_not_found": "Descripción del servicio no encontrada",
     "service_not_found": "servicio no encontrado",
+    "service_response_error": "El servicio devolvió una respuesta de error, estado HTTP",
     "sign_cert_not_supported": "El certificado de firma no es compatible",
     "software_token_init_failed": "Error al inicializar el token de software",
     "ssl_authentication_failed": "La autenticación SSL falló",

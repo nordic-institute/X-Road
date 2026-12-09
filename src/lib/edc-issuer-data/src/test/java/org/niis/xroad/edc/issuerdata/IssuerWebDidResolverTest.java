@@ -97,6 +97,22 @@ class IssuerWebDidResolverTest {
     }
 
     @Test
+    void shouldKeepLastGoodDidDocumentWhenIssuerPublishesADocumentOfAnotherDid() {
+        assertThat(resolveIssuerDid().succeeded()).isTrue();
+        var servedDocument = issuer.didDocumentJson();
+        issuer.publishDidDocument(servedDocument.replace(issuer.did(), OTHER_ISSUER_DID));
+        var requestsBeforeRefusal = issuer.didDocumentRequests();
+        clock.advance(WITHIN_DEADLINE);
+
+        var result = resolveIssuerDid();
+
+        assertThat(issuer.didDocumentRequests()).isGreaterThan(requestsBeforeRefusal);
+        assertThat(result.succeeded()).isTrue();
+        assertThat(result.getContent().getId()).isEqualTo(issuer.did());
+        assertThat(storedDidPayload()).isEqualTo(servedDocument);
+    }
+
+    @Test
     void shouldFailRetryablePastMaximumAgeWhileIssuerIsDown() {
         assertThat(resolveIssuerDid().succeeded()).isTrue();
         issuer.down(true);

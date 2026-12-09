@@ -27,6 +27,7 @@ package org.niis.xroad.e2e.container;
 
 import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
+import org.niis.xroad.e2e.DidResolutionOps;
 import org.niis.xroad.test.apitest.core.config.ApiTestCoreProperties;
 import org.testcontainers.containers.ComposeContainer;
 import org.testcontainers.containers.Container;
@@ -57,7 +58,7 @@ import static org.testcontainers.containers.wait.strategy.Wait.forListeningPort;
 @SuppressWarnings("checkstyle:magicnumber")
 public class SidecarSsStackSetup extends AbstractSsStack {
 
-    private static final String SIDECAR = "sidecar";
+    static final String SIDECAR = "sidecar";
 
     private static final String COMPOSE_SIDECAR_FILE = "compose.ss0-sidecar.e2e.yaml";
 
@@ -65,6 +66,9 @@ public class SidecarSsStackSetup extends AbstractSsStack {
     private static final String XROAD_USER = "xroad";
     private static final String MESSAGELOG_DB = "messagelog";
     private static final String MESSAGELOG_SEARCH_PATH = "messagelog,public";
+    private static final String DS_CONTROL_PLANE_DB = "ds-control-plane";
+    // The schema is named like the database; its dash makes it a quoted identifier in the search_path value.
+    private static final String DS_CONTROL_PLANE_SEARCH_PATH = "\"ds-control-plane\",public";
     private static final String ARCHIVE_DIR = "/var/lib/xroad";
     private static final String ARCHIVER_LOG = "/var/log/xroad/message-log-archiver.log";
     private static final String ARCHIVER_CLI = "/usr/share/xroad/bin/xroad-message-log-archiver";
@@ -160,9 +164,30 @@ public class SidecarSsStackSetup extends AbstractSsStack {
      * {@code public}.
      */
     public String execMessagelogSql(String sql) {
-        var result = execAsUserChecked(POSTGRES_USER, Map.of("PGOPTIONS", "--search_path=" + MESSAGELOG_SEARCH_PATH),
-                "psql", "-d", MESSAGELOG_DB, "-tAX", "-c", sql);
+        return execPsql(MESSAGELOG_DB, MESSAGELOG_SEARCH_PATH, sql);
+    }
+
+    /**
+     * Runs a query against the embedded PostgreSQL's {@code ds-control-plane} database as the {@code postgres}
+     * user, mirroring {@link org.niis.xroad.e2e.LxdEnvSetup}'s single-host {@code psql} pattern.
+     */
+    public String execDsControlPlaneSql(String sql) {
+        return execPsql(DS_CONTROL_PLANE_DB, DS_CONTROL_PLANE_SEARCH_PATH, sql);
+    }
+
+    private String execPsql(String database, String searchPath, String sql) {
+        var result = execAsUserChecked(POSTGRES_USER, Map.of("PGOPTIONS", "--search_path=" + searchPath),
+                "psql", "-d", database, "-tAX", "-c", sql);
         return result.getStdout().trim();
+    }
+
+    /**
+     * Fetches {@code url} from inside the sidecar container, which answers to its own registered address
+     * {@code xrd-<name>} and serves the DID port there.
+     */
+    public DidResolutionOps.DidDocumentResponse resolveDidDocument(String url) {
+        var result = execChecked(DidResolutionOps.DidDocumentResponse.curlCommand(url));
+        return DidResolutionOps.DidDocumentResponse.fromCurlOutput(result.getStdout());
     }
 
     /**

@@ -71,6 +71,12 @@ class DidWebUrlTest {
     }
 
     @Test
+    void shouldKeepPercentEncodedPathSegmentAsItIs() {
+        assertThat(https.apply("did:web:ss0.example.org%3A7183:v1:DEV:COM:222%2FTESTSERVICE"))
+                .isEqualTo("https://ss0.example.org:7183/v1/DEV/COM/222%2FTESTSERVICE/did.json");
+    }
+
+    @Test
     void shouldUsePlainHttpWhenHttpsIsOff() {
         assertThat(new DidWebUrl(false).apply("did:web:ss0.example.org%3A7183"))
                 .isEqualTo("http://ss0.example.org:7183/.well-known/did.json");
@@ -91,7 +97,9 @@ class DidWebUrlTest {
                 "did:web:ss0.example.org%3A7183",
                 "did:web:ss0.example.org:v1:DEV:COM:222",
                 "did:web:ss0.example.org%3A7183:v1:DEV:COM:222",
-                "did:web:ss0.example.org%3A7183:v1:DEV:COM:222:TESTSERVICE");
+                "did:web:ss0.example.org%3A7183:v1:DEV:COM:222:TESTSERVICE",
+                "did:web:ss0.example.org%3A7183:v1:DEV:COM:222%2FTESTSERVICE",
+                "did:web:ss0.example.org:v1:DEV:COM:222%3ATESTSERVICE");
         var ours = new DidWebUrl(useHttps);
         for (var did : dids) {
             assertThat(ours.apply(did)).as(did).isEqualTo(urlRequestedByStockResolver(did, useHttps));

@@ -82,7 +82,7 @@ public class DataspaceDidAuthority {
      *
      * @param member the X-Road member identifier
      * @return the minted DID, or the rejection when the registered address is not ASCII or not a valid host
-     *         name or IPv6 literal, or the DID would be too long
+     *         name or IPv4 literal, or the DID would be too long
      * @throws XrdRuntimeException with {@code DSP_PROVISIONING_FAILED} while the registered address is unknown
      * @throws XrdRuntimeException with {@code VALIDATION_ERROR} if the member identifier cannot be encoded
      */
@@ -94,7 +94,7 @@ public class DataspaceDidAuthority {
      * Mints the per-server SYSTEM DID for the current authority.
      *
      * @return the minted DID, or the rejection when the registered address is not ASCII or not a valid host
-     *         name or IPv6 literal, or the DID would be too long
+     *         name or IPv4 literal, or the DID would be too long
      * @throws XrdRuntimeException with {@code DSP_PROVISIONING_FAILED} while the registered address is unknown
      */
     public DidMintResult mintSystemDid() {

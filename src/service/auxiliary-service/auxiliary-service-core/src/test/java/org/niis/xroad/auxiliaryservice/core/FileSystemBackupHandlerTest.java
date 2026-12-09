@@ -27,10 +27,8 @@
 
 package org.niis.xroad.auxiliaryservice.core;
 
-import ee.ria.xroad.common.util.TimeUtils;
 import ee.ria.xroad.common.util.process.ExternalProcessRunner;
 
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -47,11 +45,10 @@ import org.niis.xroad.common.core.exception.XrdRuntimeException;
 import org.niis.xroad.common.properties.config.impl.XRoadConfigBuilder;
 import org.niis.xroad.common.properties.config.keys.AuxiliaryServiceConfigKeys;
 import org.niis.xroad.restapi.util.FormatUtils;
+import org.niis.xroad.test.FixedTimeUtilsClock;
 
 import java.nio.file.Path;
-import java.time.Clock;
 import java.time.Instant;
-import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
 
@@ -70,7 +67,8 @@ class FileSystemBackupHandlerTest {
     private static final String SECURITY_SERVER_ID = "DEV/COM/1234/SS0";
     private static final String BACKUP_FILE_NAME = "conf_backup_20250515-010203.gpg";
     private static final String BACKUP_FILE_PATH = "/var/tmp/backup/" + BACKUP_FILE_NAME;
-    private static final Instant BACKUP_TIMESTAMP = Instant.parse("2025-05-15T01:02:03Z");
+    private static final String BACKUP_INSTANT = "2025-05-15T01:02:03Z";
+    private static final Instant BACKUP_TIMESTAMP = Instant.parse(BACKUP_INSTANT);
     private static final String ENCRYPTION_KEY_IDS = "KEY1,KEY2";
 
     @Mock
@@ -96,11 +94,6 @@ class FileSystemBackupHandlerTest {
                 backupRepository, backupMetadataService);
     }
 
-    @AfterEach
-    void resetClock() {
-        TimeUtils.setClock(Clock.systemUTC());
-    }
-
     @Captor
     private ArgumentCaptor<String[]> argsCaptor;
 
@@ -108,11 +101,13 @@ class FileSystemBackupHandlerTest {
     private ArgumentCaptor<String> cmdCaptor;
 
     @Test
+    @FixedTimeUtilsClock(BACKUP_INSTANT)
     void performBackup() throws Exception {
         assertManualBackupArgs(backupProperties, "-s", SECURITY_SERVER_ID, "-f", BACKUP_FILE_PATH);
     }
 
     @Test
+    @FixedTimeUtilsClock(BACKUP_INSTANT)
     void performBackupWithEncryptionEnabled() throws Exception {
         BackupProperties encryptingBackupProperties = encryptingBackupProperties();
         assertManualBackupArgs(encryptingBackupProperties, "-s", SECURITY_SERVER_ID,
@@ -120,6 +115,7 @@ class FileSystemBackupHandlerTest {
     }
 
     @Test
+    @FixedTimeUtilsClock(BACKUP_INSTANT)
     void performBackupWithEncryptionEnabledAndNoKeyIds() throws Exception {
         BackupProperties encryptingBackupProperties = encryptingBackupPropertiesWithoutKeyIds();
         assertManualBackupArgs(encryptingBackupProperties, "-s", SECURITY_SERVER_ID,
@@ -222,8 +218,6 @@ class FileSystemBackupHandlerTest {
 
 
     private void assertManualBackupArgs(BackupProperties properties, String... expectedArgs) throws Exception {
-        TimeUtils.setClock(Clock.fixed(BACKUP_TIMESTAMP, ZoneOffset.UTC));
-
         FileSystemBackupHandler handler = new FileSystemBackupHandler(externalProcessRunner, properties,
                 backupRepository, backupMetadataService);
 

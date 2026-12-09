@@ -41,8 +41,6 @@ quarkus:
 xroad:
   edc:
     boot:
-      # jetty-core is also excluded from the runtime classpath entirely (see
-      # xroad.edc-owned-jetty-conventions); this setting is defense in depth.
       # StsClientTokenGeneratorExtension is excluded because it builds the STS token generator over
       # ParticipantSecureTokenService, which resolves to the X-Road claim-aware wrapper and would add
       # the large xroadMemberClaim to DSP tokens. XRoadClaimSignerExtension provides
@@ -56,7 +54,6 @@ xroad:
       # IdentityDidCoreExtension is excluded so that IssuerDataIdentityDidCoreExtension provides the DID resolver
       # registry, which resolves own credential issuer DIDs without its cache.
       excluded-service-extensions: >-
-        org.eclipse.edc.web.jetty.JettyExtension,
         org.eclipse.edc.iam.decentralizedclaims.sts.StsClientTokenGeneratorExtension,
         org.eclipse.edc.api.iam.decentralizedclaims.sts.StsApiConfigurationExtension,
         org.eclipse.edc.sql.bootstrapper.SqlSchemaBootstrapperExtension,

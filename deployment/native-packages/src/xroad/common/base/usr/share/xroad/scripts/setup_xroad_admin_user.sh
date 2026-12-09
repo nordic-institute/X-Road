@@ -9,7 +9,7 @@ set -e
 groups="xroad-security-officer xroad-registration-officer xroad-service-administrator xroad-system-administrator xroad-securityserver-observer"
 
 # Groups that are allowed on secondary nodes
-secondary_groups="xroad-security-officer xroad-securityserver-observer"
+secondary_groups="xroad-security-officer xroad-securityserver-observer xroad-system-administrator"
 
 log() {
   echo >&2 "$@"

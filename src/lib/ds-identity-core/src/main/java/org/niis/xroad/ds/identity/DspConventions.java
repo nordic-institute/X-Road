@@ -80,8 +80,7 @@ public class DspConventions {
      *
      * @param ssAddress the Security Server's address, without a port
      * @param didPort   the identity hub's DID resolution port
-     * @return the canonical DID authority, {@code {ssAddress}:{didPort}}; an IPv6 literal address is
-     *         bracketed and port 443 is omitted
+     * @return the canonical DID authority, {@code {ssAddress}:{didPort}}; port 443 is omitted
      * @throws XrdRuntimeException as {@link DidAuthority#canonicalHost(String)}
      */
     public static String didAuthority(String ssAddress, int didPort) {
@@ -94,10 +93,9 @@ public class DspConventions {
      *
      * @param ssAddress the Security Server's GlobalConf-registered address, without a port; must be ASCII
      * @param dspPort   the control plane's DSP port, 1 to 65535
-     * @return the DSP base URL, e.g. {@code https://ss0.example.org:8183/api/dsp}; an IPv6 literal
-     *         address is bracketed
-     * @throws XrdRuntimeException if the address is blank, not ASCII or not a valid host name or IPv6 literal, or
-     *         the port is out of range
+     * @return the DSP base URL, e.g. {@code https://ss0.example.org:8183/api/dsp}
+     * @throws XrdRuntimeException if the address is blank, not ASCII or not a valid host name or IPv4 literal, or the
+     *         port is out of range
      */
     public static String dspBaseUrl(String ssAddress, int dspPort) {
         if (ssAddress == null || ssAddress.isBlank()) {
@@ -157,7 +155,7 @@ public class DspConventions {
      * The endpoint of a participant's credential-service entry: the identity hub's DCP credentials
      * API scoped to the participant context.
      *
-     * @param identityHubHost      host the identity hub is reached at; an IPv6 literal may be bare or bracketed
+     * @param identityHubHost      host the identity hub is reached at, a host name or an IPv4 literal
      * @param credentialsPort      the identity hub's credentials API port
      * @param participantContextId the raw participant context id; the URI constructor percent-encodes it as one path
      *                             segment, which yields the same segment as {@link #participantPathSegment(String)}
