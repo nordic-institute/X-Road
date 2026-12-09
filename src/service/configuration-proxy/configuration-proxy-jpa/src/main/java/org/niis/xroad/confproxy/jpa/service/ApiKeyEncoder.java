@@ -43,12 +43,6 @@ public class ApiKeyEncoder {
         return String.valueOf(Hex.encodeHex(encoded));
     }
 
-
-    public boolean matches(String rawApiKey, String encodedApiKey) {
-        String encodedRaw = encode(rawApiKey);
-        return encodedRaw.equals(encodedApiKey);
-    }
-
     private byte[] digest(byte[] value) {
         MessageDigest messageDigest = createDigest(ALGORITHM);
         for (int i = 0; i < ITERATIONS; i++) {

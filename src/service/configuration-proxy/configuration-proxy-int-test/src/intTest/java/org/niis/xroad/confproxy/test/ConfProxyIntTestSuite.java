@@ -37,14 +37,16 @@ import org.junit.platform.suite.api.Suite;
  * stack with no state reset between classes - the instance's signing-key count and configuration state
  * built up in one class is asserted on in the next, exactly as the legacy Cucumber suite's file-ordered
  * scenario execution did (0100 API keys, then 0200 CLI instance management, then 0300 REST instance
- * management on the instance 0200 created).
+ * management on the instance 0200 created). The 0400 REST API rate limit runs last because its burst
+ * exhausts the per-IP bucket of the test client.
  */
 @Suite(failIfNoTests = false)
 @SelectClasses({
         ConfProxyListenerIntTest.class,
         ConfProxyApiKeyManagementIntTest.class,
         ConfProxyInstanceConfigurationIntTest.class,
-        ConfProxyRestApiIntTest.class
+        ConfProxyRestApiIntTest.class,
+        ConfProxyRateLimitIntTest.class
 })
 @DisableParentConfigurationParameters
 @ConfigurationParameter(key = "junit.jupiter.testclass.order.default", value = "org.junit.jupiter.api.ClassOrderer$OrderAnnotation")
