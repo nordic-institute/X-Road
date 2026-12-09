@@ -85,6 +85,8 @@ class AdminApi {
     private static final Duration CREDENTIAL_STATUS_POLL_INTERVAL = Duration.ofSeconds(5);
     static final String REJECTED_STATE = "REJECTED";
     static final String PUBLISHED_STATE = "PUBLISHED";
+    private static final String CLIENT_PATH = "/api/v1/clients/{clientId}";
+    private static final String CLIENT_SERVICE_DESCRIPTIONS_PATH = CLIENT_PATH + "/service-descriptions";
     static final Duration PUBLICATION_POLL_TIMEOUT = Duration.ofMinutes(8);
     static final Duration PUBLICATION_POLL_INTERVAL = Duration.ofSeconds(5);
 
@@ -111,15 +113,28 @@ class AdminApi {
                 .header("X-XSRF-TOKEN", session.xsrfToken());
     }
 
-    /** Sends a JSON body with the session's credentials; the status is left to the caller. */
-    static Response sendJson(AdminSession session, Method method, String url, String body) {
-        return authed(session).header("Content-Type", "application/json").body(body).request(method, url);
+    /**
+     * Sends a JSON body with the session's credentials; the status is left to the caller. The values in
+     * {@code pathParams} replace the {@code {name}} placeholders of {@code url} in order, percent-encoded as path
+     * segments.
+     */
+    static Response sendJson(AdminSession session, Method method, String url, String body, Object... pathParams) {
+        return authed(session).header("Content-Type", "application/json").body(body).request(method, url, pathParams);
     }
 
     /** Sends a JSON body and asserts the status, naming the call and the reply body on a mismatch. */
     static Response sendJson(AdminSession session, Method method, String url, String body, int expectedStatus,
                              String call) {
-        var response = sendJson(session, method, url, body);
+        return sendJsonExpecting(session, method, url, body, expectedStatus, call);
+    }
+
+    /**
+     * As {@link #sendJson(AdminSession, Method, String, String, int, String)}, with {@code pathParams} filling the
+     * {@code {name}} placeholders of {@code url} as in {@link #sendJson(AdminSession, Method, String, String, Object...)}.
+     */
+    static Response sendJsonExpecting(AdminSession session, Method method, String url, String body, int expectedStatus,
+                                      String call, Object... pathParams) {
+        var response = sendJson(session, method, url, body, pathParams);
         assertThat(response.getStatusCode()).as("%s: %s", call, response.getBody().asString())
                 .isEqualTo(expectedStatus);
         return response;
@@ -127,7 +142,7 @@ class AdminApi {
 
     /** Finds the id of the service description backing {@code clientId}'s {@code serviceCode} service. */
     static String findServiceDescriptionId(String ss0BaseUrl, AdminSession ss0, String clientId, String serviceCode) {
-        var response = authed(ss0).get(ss0BaseUrl + "/api/v1/clients/" + clientId + "/service-descriptions");
+        var response = authed(ss0).get(ss0BaseUrl + CLIENT_SERVICE_DESCRIPTIONS_PATH, clientId);
         assertThat(response.getStatusCode()).as("list service descriptions for %s", clientId).isEqualTo(HTTP_OK);
 
         var id = response.jsonPath().getString(
@@ -177,7 +192,7 @@ class AdminApi {
 
     /** Looks up the backend URL a service is currently configured with. */
     static String discoverBackendUrl(String ss0BaseUrl, AdminSession ss0, String serviceId) {
-        var response = authed(ss0).get(ss0BaseUrl + "/api/v1/services/" + serviceId);
+        var response = authed(ss0).get(ss0BaseUrl + "/api/v1/services/{serviceId}", serviceId);
         assertThat(response.getStatusCode()).as("look up service %s", serviceId).isEqualTo(HTTP_OK);
         return response.jsonPath().getString("url");
     }
@@ -199,8 +214,8 @@ class AdminApi {
                   "rest_service_code": "%s"
                 }
                 """.formatted(backendUrl, restServiceCode);
-        var response = sendJson(ss0, Method.POST, ss0BaseUrl + "/api/v1/clients/" + clientId + "/service-descriptions",
-                body);
+        var response = sendJson(ss0, Method.POST, ss0BaseUrl + CLIENT_SERVICE_DESCRIPTIONS_PATH,
+                body, clientId);
         if (response.getStatusCode() == HTTP_CONFLICT) {
             log.info("REST service description '{}' already exists for {}; looking up its id instead of adding it again",
                     restServiceCode, clientId);
@@ -226,7 +241,7 @@ class AdminApi {
     /** Looks up the id of the client's service description with the given backend URL, if there is one. */
     static Optional<String> findServiceDescriptionIdByUrl(String ss0BaseUrl, AdminSession ss0, String clientId,
                                                          String backendUrl) {
-        var response = authed(ss0).get(ss0BaseUrl + "/api/v1/clients/" + clientId + "/service-descriptions");
+        var response = authed(ss0).get(ss0BaseUrl + CLIENT_SERVICE_DESCRIPTIONS_PATH, clientId);
         assertThat(response.getStatusCode()).as("list service descriptions for %s", clientId).isEqualTo(HTTP_OK);
 
         return Optional.ofNullable(response.jsonPath().getString("find { it.url == '" + backendUrl + "' }.id"))
@@ -251,8 +266,9 @@ class AdminApi {
     static Response requestConsumerAccessGrant(String baseUrl, AdminSession session, String providerClientId,
                                                String subjectId, String serviceCode) {
         var body = accessRightsBody(serviceCode);
-        return sendJson(session, Method.POST, baseUrl + "/api/v1/clients/" + providerClientId + "/service-clients/"
-                + subjectId + "/access-rights", body);
+        return sendJson(session, Method.POST,
+                baseUrl + "/api/v1/clients/{providerClientId}/service-clients/{subjectId}/access-rights", body,
+                providerClientId, subjectId);
     }
 
     private static String accessRightsBody(String serviceCode) {
@@ -290,14 +306,15 @@ class AdminApi {
 
     private static Response requestConsumerAccessRevoke(String baseUrl, AdminSession session, String providerClientId,
                                                         String subjectId, String serviceCode) {
-        return sendJson(session, Method.POST, baseUrl + "/api/v1/clients/" + providerClientId + "/service-clients/"
-                + subjectId + "/access-rights/delete", accessRightsBody(serviceCode));
+        return sendJson(session, Method.POST,
+                baseUrl + "/api/v1/clients/{providerClientId}/service-clients/{subjectId}/access-rights/delete",
+                accessRightsBody(serviceCode), providerClientId, subjectId);
     }
 
     /** Lists the ids of the service clients that hold an access right to the provider client's service, sorted. */
     static List<String> serviceClientsWithAccess(String ss0BaseUrl, AdminSession ss0, String providerClientId,
                                                  String serviceCode) {
-        var clients = authed(ss0).get(ss0BaseUrl + "/api/v1/clients/" + providerClientId + "/service-clients");
+        var clients = authed(ss0).get(ss0BaseUrl + "/api/v1/clients/{providerClientId}/service-clients", providerClientId);
         assertThat(clients.getStatusCode()).as("list service clients of %s", providerClientId).isEqualTo(HTTP_OK);
         return clients.jsonPath().getList("id", String.class).stream()
                 .filter(consumerId -> holdsAccessRight(ss0BaseUrl, ss0, providerClientId, consumerId, serviceCode))
@@ -307,8 +324,9 @@ class AdminApi {
 
     private static boolean holdsAccessRight(String ss0BaseUrl, AdminSession ss0, String providerClientId,
                                             String consumerId, String serviceCode) {
-        var rights = authed(ss0).get(ss0BaseUrl + "/api/v1/clients/" + providerClientId + "/service-clients/"
-                + consumerId + "/access-rights");
+        var rights = authed(ss0).get(
+                ss0BaseUrl + "/api/v1/clients/{providerClientId}/service-clients/{consumerId}/access-rights",
+                providerClientId, consumerId);
         assertThat(rights.getStatusCode())
                 .as("list access rights of %s to %s", consumerId, providerClientId)
                 .isEqualTo(HTTP_OK);
@@ -346,14 +364,14 @@ class AdminApi {
 
     /** Sets the client's internal connection type ({@code HTTP}, {@code HTTPS} or {@code HTTPS_NO_AUTH}). */
     static void setConnectionType(String baseUrl, AdminSession session, String clientId, String connectionType) {
-        sendJson(session, Method.PATCH, baseUrl + "/api/v1/clients/" + clientId,
+        sendJsonExpecting(session, Method.PATCH, baseUrl + CLIENT_PATH,
                 "{\"connection_type\": \"%s\"}".formatted(connectionType), HTTP_OK,
-                "set connection type of %s to %s".formatted(clientId, connectionType));
+                "set connection type of %s to %s".formatted(clientId, connectionType), clientId);
     }
 
     /** Reads the client's internal connection type ({@code HTTP}, {@code HTTPS} or {@code HTTPS_NO_AUTH}). */
     static String getConnectionType(String baseUrl, AdminSession session, String clientId) {
-        var response = authed(session).get(baseUrl + "/api/v1/clients/" + clientId);
+        var response = authed(session).get(baseUrl + CLIENT_PATH, clientId);
         assertThat(response.getStatusCode()).as("GET /clients/%s", clientId).isEqualTo(HTTP_OK);
         return response.jsonPath().getString("connection_type");
     }
@@ -412,7 +430,7 @@ class AdminApi {
      * {@link #awaitClientRegistered} to confirm the actual outcome.
      */
     static void registerClient(String baseUrl, AdminSession session, String clientId) {
-        var response = authed(session).put(baseUrl + "/api/v1/clients/" + clientId + "/register");
+        var response = authed(session).put(baseUrl + "/api/v1/clients/{clientId}/register", clientId);
         assertThat(response.getStatusCode())
                 .as("submit client registration for %s (204 first run, 409 if it is no longer SAVED on a warm rerun)", clientId)
                 .isIn(HTTP_NO_CONTENT, HTTP_CONFLICT);
@@ -424,7 +442,7 @@ class AdminApi {
      * {@link #deleteClient} can follow immediately.
      */
     static void unregisterClient(String baseUrl, AdminSession session, String clientId) {
-        var response = authed(session).put(baseUrl + "/api/v1/clients/" + clientId + "/unregister");
+        var response = authed(session).put(baseUrl + "/api/v1/clients/{clientId}/unregister", clientId);
         assertThat(response.getStatusCode())
                 .as("unregister %s (204 first run, 409 if a prior run already unregistered it)", clientId)
                 .isIn(HTTP_NO_CONTENT, HTTP_CONFLICT);
@@ -432,7 +450,7 @@ class AdminApi {
 
     /** Deletes the unregistered client, tolerating a rerun where a prior attempt already removed it. */
     static void deleteClient(String baseUrl, AdminSession session, String clientId) {
-        var response = authed(session).delete(baseUrl + "/api/v1/clients/" + clientId);
+        var response = authed(session).delete(baseUrl + CLIENT_PATH, clientId);
         assertThat(response.getStatusCode())
                 .as("delete %s (204 first run, 404 if a prior run already deleted it)", clientId)
                 .isIn(HTTP_NO_CONTENT, HTTP_NOT_FOUND);
@@ -459,7 +477,7 @@ class AdminApi {
                 .untilAsserted(() -> {
                     CentralServerApi.approvePendingClientRegistrations(csBaseUrl, cs, clientIds);
                     for (var clientId : clientIds) {
-                        var response = authed(session).get(baseUrl + "/api/v1/clients/" + clientId);
+                        var response = authed(session).get(baseUrl + CLIENT_PATH, clientId);
                         assertThat(response.getStatusCode()).as("GET /clients/%s", clientId).isEqualTo(HTTP_OK);
                         assertThat(response.jsonPath().getString("status"))
                                 .as("status of client %s", clientId)
@@ -519,6 +537,20 @@ class AdminApi {
                 .as("publication state of member %s, reason: %s", memberCtxId, context.get("publication_reason"))
                 .isNotEqualTo(REJECTED_STATE);
         return context;
+    }
+
+    /**
+     * Waits until the MEMBER participant context {@code memberCtxId} has an ISSUED membership credential and a
+     * PUBLISHED member DID, and returns its provisioning status entry. Only a REJECTED publication is final: the
+     * provisioning worker retries a credential {@code ERROR}.
+     */
+    static Map<String, Object> awaitMemberCredentialIssuedAndDidPublished(String baseUrl, AdminSession session,
+                                                                         String memberCtxId) {
+        return awaitMemberPublication(baseUrl, session, memberCtxId,
+                "credential of %s is %s and its DID is %s".formatted(memberCtxId, ISSUED_CREDENTIAL_STATUS,
+                        PUBLISHED_STATE),
+                member -> ISSUED_CREDENTIAL_STATUS.equals(member.get(CREDENTIAL_STATUS_KEY))
+                        && PUBLISHED_STATE.equals(member.get("publication_state")));
     }
 
     /**

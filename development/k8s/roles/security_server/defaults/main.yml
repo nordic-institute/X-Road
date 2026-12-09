@@ -40,6 +40,11 @@ proxy_timestamp_immediately: false
 # members/services without waiting out the full default interval.
 common_global_conf_refresh_rate: ""
 
+# How long a Security Server keeps serverconf values cached, in seconds
+# (xroad.common-server-conf.cache-period, chart/image default 60). Empty by default; e2e shortens it
+# so a serverconf change made through the admin API reaches the proxy without waiting out the default.
+server_conf_cache_period: ""
+
 # xroad.proxy.batch-signing-enabled, off by default. e2e turns it on for parity with the compose
 # lane's e2e fixture; message flow scenarios are indifferent to which signing mode produced the
 # signature.
