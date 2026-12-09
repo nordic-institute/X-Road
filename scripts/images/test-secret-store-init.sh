@@ -36,6 +36,7 @@ PG_IMAGE="${PG_IMAGE:-postgres:18-alpine}"
 PSQL_IMAGE="${PSQL_IMAGE:-postgres:18}"
 PSQL_CONTAINER="${NODE1_CONTAINER}-psql"
 ADMIN_PSQL_CONTAINER="${NODE1_CONTAINER}-psql-admin"
+MANUAL_DB_CONTAINER="${NODE1_CONTAINER}-manual-db"
 PG_PASSWORD="test-pg-$(od -An -N8 -tx1 /dev/urandom | tr -d ' \n')"
 WORK_DIR="$(mktemp -d)"
 SCRIPTS_DIR="${WORK_DIR}/scripts"
@@ -106,7 +107,7 @@ dump_last_run() {
 cleanup() {
   local rc=$?
   if [[ ${rc} -ne 0 && ${FAILURES} -eq 0 ]]; then dump_last_run; fi
-  docker rm -f "${NODE1_CONTAINER}" "${NODE2_CONTAINER}" "${BASE_ONLY_CONTAINER}" "${ENV_PARSE_CONTAINER}" "${PSQL_CONTAINER}" "${ADMIN_PSQL_CONTAINER}" "${PG_CONTAINER}" \
+  docker rm -f "${NODE1_CONTAINER}" "${NODE2_CONTAINER}" "${BASE_ONLY_CONTAINER}" "${ENV_PARSE_CONTAINER}" "${PSQL_CONTAINER}" "${ADMIN_PSQL_CONTAINER}" "${MANUAL_DB_CONTAINER}" "${PG_CONTAINER}" \
     "${CS_PKG_CONTAINER}" "${HL_DB1_CONTAINER}" "${HL_DB2_CONTAINER}" >/dev/null 2>&1
   docker network rm "${NETWORK}" "${HL_NETWORK}" >/dev/null 2>&1
   rm -rf "${WORK_DIR}"
@@ -1653,15 +1654,15 @@ require_loopback_password() {
   docker exec -u postgres "${CONTAINER}" sh -c \
     'sed -i "s#^\\(host .* 127.0.0.1/32 *\\)trust#\\1scram-sha-256#" "${PGDATA}/pg_hba.conf" && pg_ctl reload -D "${PGDATA}" >/dev/null' || exit 1
 }
-# start_pg_container CONTAINER SUPERUSER: a PostgreSQL container with the init scripts, the xroad group,
-# the openbao user, the crudini shim and password logins on loopback.
+# start_pg_container CONTAINER SUPERUSER [DB_SQL_DIR]: a PostgreSQL container with the init scripts, the xroad group,
+# the openbao user, the crudini shim and password logins on loopback. DB_SQL_DIR is mounted at /usr/share/xroad/db.
 start_pg_container() {
-  local i
+  local i db_sql_dir="${3:-${BASE_DB_SQL_DIR}}"
   CONTAINER="$1"
   PSQL_ADMIN_USER="$2"
   docker rm -f "${CONTAINER}" >/dev/null 2>&1
   docker run -d --name "${CONTAINER}" -e "POSTGRES_USER=$2" -e "POSTGRES_PASSWORD=${PG_PASSWORD}" \
-    -v "${SCRIPTS_DIR}:/usr/share/xroad/scripts:ro" -v "${BASE_DB_SQL_DIR}:/usr/share/xroad/db:ro" "${PSQL_IMAGE}" >/dev/null || exit 1
+    -v "${SCRIPTS_DIR}:/usr/share/xroad/scripts:ro" -v "${db_sql_dir}:/usr/share/xroad/db:ro" "${PSQL_IMAGE}" >/dev/null || exit 1
   for i in $(seq 1 60); do
     if docker exec "${CONTAINER}" pg_isready -U "$2" -h 127.0.0.1 >/dev/null 2>&1; then break; fi
     sleep 1
@@ -2416,6 +2417,144 @@ scenario_openbao_host_follows_serverconf_url() {
   in_container rm -f /etc/xroad/db.properties
   CONTAINER="${NODE1_CONTAINER}"
 }
+
+MANUAL_DB_SU_CALLS_FILE="/tmp/su-calls"
+MANUAL_DB_LIQUIBASE_CALLS_FILE="/tmp/liquibase-calls"
+# install_manual_db_shims: a crudini stand-in that reads and writes "key = value" lines, a su that fails and logs
+# the call, as on a host without a local PostgreSQL, and a Liquibase stand-in that only logs the call.
+install_manual_db_shims() {
+  cat >"${WORK_DIR}/crudini-rw-shim" <<'SHIM'
+#!/bin/sh
+mode=$1
+shift
+if [ "$1" = --inplace ]; then shift; fi
+file=$1
+key=$3
+case "${mode}" in
+  --get)
+    awk -v key="${key}" '{ name = $0; sub(/[ \t]*=.*/, "", name); if (name == key) { value = $0; sub(/^[^=]*=[ \t]*/, "", value); printf "%s", value; found = 1; exit } } END { exit !found }' "${file}"
+    ;;
+  --set)
+    touch "${file}" || exit 1
+    VALUE="$4" awk -v key="${key}" '{ name = $0; sub(/[ \t]*=.*/, "", name); if (name == key) { print key " = " ENVIRON["VALUE"]; done = 1 } else print } END { if (!done) print key " = " ENVIRON["VALUE"] }' "${file}" >"${file}.tmp" &&
+      cat "${file}.tmp" >"${file}" && rm -f "${file}.tmp"
+    ;;
+  *) exit 2 ;;
+esac
+SHIM
+  printf '#!/bin/sh\necho "su $*" >>%s\nexit 1\n' "${MANUAL_DB_SU_CALLS_FILE}" >"${WORK_DIR}/su-shim"
+  docker cp "${WORK_DIR}/crudini-rw-shim" "${CONTAINER}:/usr/local/bin/crudini" >/dev/null || exit 1
+  docker cp "${WORK_DIR}/su-shim" "${CONTAINER}:/usr/local/bin/su" >/dev/null || exit 1
+  in_container chmod +x /usr/local/bin/crudini /usr/local/bin/su
+  in_container sh -c 'id xroad >/dev/null 2>&1 || useradd -g xroad xroad'
+}
+# clear_manual_db_logs: empties the logs of the su and Liquibase stand-ins.
+clear_manual_db_logs() { in_container sh -c ": > ${MANUAL_DB_SU_CALLS_FILE}; : > ${MANUAL_DB_LIQUIBASE_CALLS_FILE}"; }
+manual_db_su_calls() { in_container cat "${MANUAL_DB_SU_CALLS_FILE}"; }
+manual_db_liquibase_calls() { in_container sh -c "wc -l < ${MANUAL_DB_LIQUIBASE_CALLS_FILE}" | tr -d ' '; }
+# write_manual_db_properties ADDRESS RUNTIME_PASSWORD: the runtime credentials of an op-monitor database that was created by hand.
+write_manual_db_properties() {
+  printf '%s\n' \
+    "xroad.db.op-monitor.hibernate.connection.url = jdbc:postgresql://$1:5432/op-monitor" \
+    "xroad.db.op-monitor.hibernate.connection.username = opmonitor" \
+    "xroad.db.op-monitor.hibernate.connection.password = $2" \
+    "xroad.db.op-monitor.hibernate.hikari.dataSource.currentSchema = opmonitor,public" |
+    docker exec -i "${CONTAINER}" sh -c 'cat > /etc/xroad/db.properties' || exit 1
+}
+# write_manual_admin_properties ADMIN_PASSWORD: /etc/xroad.properties with the admin user of the database and no superuser password.
+write_manual_admin_properties() {
+  printf 'op-monitor.database.admin_user = opmonitor_admin\nop-monitor.database.admin_password = %s\n' "$1" |
+    docker exec -i "${CONTAINER}" sh -c 'cat > /etc/xroad.properties' || exit 1
+}
+# manual_db_catalog: the roles and databases of the server, as one line.
+manual_db_catalog() {
+  psql_admin -d postgres -c "SELECT (SELECT string_agg(rolname, ',' ORDER BY rolname) FROM pg_roles WHERE rolname !~ '^pg_'), (SELECT string_agg(datname, ',' ORDER BY datname) FROM pg_database)"
+}
+# run_manual_db_setup ADDRESS [MIN_VERSION]: runs setup_database for op-monitor against ADDRESS:5432. Sets RC and SETUP_SECONDS.
+run_manual_db_setup() {
+  local started="${SECONDS}"
+  run_in_container -- bash -c '. /usr/share/xroad/scripts/_setup_db.sh; [[ -z "$2" ]] || MIN_PG_VERSION="$2"; setup_database op-monitor opmonitor "$1:5432"' _ "$1" "${2:-}"
+  SETUP_SECONDS=$((SECONDS - started))
+}
+
+scenario_manual_database_without_superuser() {
+  log_info "Scenario: manual database without superuser"
+  local address catalog_before checksums_before sql_dir="${WORK_DIR}/manual-db-sql"
+  local runtime_password admin_password
+  runtime_password="test-rt-$(od -An -N8 -tx1 /dev/urandom | tr -d ' \n')"
+  admin_password="test-adm-$(od -An -N8 -tx1 /dev/urandom | tr -d ' \n')"
+  mkdir -p "${sql_dir}"
+  cp "${BASE_DB_SQL_DIR}"/bootstrap-*.sql "${sql_dir}/"
+  printf '#!/bin/sh\necho called >>%s\n' "${MANUAL_DB_LIQUIBASE_CALLS_FILE}" >"${sql_dir}/liquibase.sh"
+  chmod +x "${sql_dir}/liquibase.sh"
+  start_pg_container "${MANUAL_DB_CONTAINER}" postgres "${sql_dir}"
+  install_manual_db_shims
+  address="$(in_container hostname -i | cut -d' ' -f1)"
+
+  log_info "  no database, no superuser"
+  clear_manual_db_logs
+  write_manual_db_properties "${address}" "${runtime_password}"
+  write_manual_admin_properties "${admin_password}"
+  catalog_before="$(manual_db_catalog)"
+  run_manual_db_setup "${address}"
+  check_ne "no database, no superuser: exit non-zero" 0 "${RC}"
+  check "no database, no superuser: the check names the missing version" grep -qF "Unable to determine PostgreSQL version" "${ERR_FILE}"
+  check "no database, no superuser: the check falls back to su postgres" test -n "$(manual_db_su_calls)"
+  check_eq "no database, no superuser: no database or role is created" "${catalog_before}" "$(manual_db_catalog)"
+  check_eq "no database, no superuser: no migration runs" 0 "$(manual_db_liquibase_calls)"
+
+  log_info "  database, runtime user and admin user created by hand, no superuser"
+  psql_admin -d postgres -v ON_ERROR_STOP=1 -v "admin_pw=${admin_password}" -v "runtime_pw=${runtime_password}" >/dev/null <<'SQL'
+CREATE ROLE opmonitor_admin LOGIN PASSWORD :'admin_pw';
+CREATE ROLE opmonitor LOGIN PASSWORD :'runtime_pw';
+CREATE DATABASE "op-monitor" OWNER opmonitor_admin;
+\c "op-monitor"
+CREATE SCHEMA opmonitor AUTHORIZATION opmonitor_admin;
+GRANT USAGE ON SCHEMA opmonitor TO opmonitor;
+SQL
+  check_eq "manual database: the runtime user logs in" opmonitor "$(psql_login opmonitor "${runtime_password}" op-monitor)"
+  check "manual database: no superuser password is stored" test -z "$(in_container grep -s postgres.connection /etc/xroad.properties)"
+  catalog_before="$(manual_db_catalog)"
+  clear_manual_db_logs
+  run_manual_db_setup "${address}"
+  check_eq "manual database: exit 0" 0 "${RC}"
+  check "manual database: the existing database and user are kept" grep -qF "Database and user exists" "${ERR_FILE}"
+  check "manual database: the version is checked" grep -qE "PostgreSQL version [0-9]+ OK" "${ERR_FILE}"
+  check_eq "manual database: no su postgres call" "" "$(manual_db_su_calls)"
+  check "manual database: the setup stays under the retry window" test "${SETUP_SECONDS}" -lt 15
+  check_eq "manual database: the migration runs once" 1 "$(manual_db_liquibase_calls)"
+  check_eq "manual database: no database or role is created" "${catalog_before}" "$(manual_db_catalog)"
+
+  checksums_before="$(in_container sha256sum /etc/xroad/db.properties /etc/xroad.properties)"
+  clear_manual_db_logs
+  run_manual_db_setup "${address}"
+  check_eq "manual database, rerun: exit 0" 0 "${RC}"
+  check_eq "manual database, rerun: no su postgres call" "" "$(manual_db_su_calls)"
+  check_eq "manual database, rerun: db.properties and xroad.properties are unchanged" "${checksums_before}" \
+    "$(in_container sha256sum /etc/xroad/db.properties /etc/xroad.properties)"
+
+  clear_manual_db_logs
+  run_manual_db_setup "${address}" 99
+  check_eq "manual database, minimum version above the server: exit 1" 1 "${RC}"
+  check "manual database, minimum version above the server: the version is refused" grep -qF "is not supported. Minimum required version is 99." "${ERR_FILE}"
+  check_eq "manual database, minimum version above the server: no su postgres call" "" "$(manual_db_su_calls)"
+  check_eq "manual database, minimum version above the server: no migration runs" 0 "$(manual_db_liquibase_calls)"
+
+  log_info "  no database, superuser in /etc/xroad.properties"
+  psql_reset
+  in_container rm -f /etc/xroad/db.properties
+  set_psql_mode remote
+  clear_manual_db_logs
+  run_manual_db_setup "${address}"
+  check_eq "no database, superuser: exit 0" 0 "${RC}"
+  check_eq "no database, superuser: the setup does not report an existing database" 0 "$(grep -cF "Database and user exists" "${ERR_FILE}")"
+  check_eq "no database, superuser: the database exists" 1 "$(psql_count database op-monitor)"
+  check_eq "no database, superuser: the runtime role exists" 1 "$(psql_count role opmonitor)"
+  check_eq "no database, superuser: the admin role exists" 1 "$(psql_count role opmonitor_admin)"
+  check_eq "no database, superuser: no su postgres call" "" "$(manual_db_su_calls)"
+  check_eq "no database, superuser: the migration runs once" 1 "$(manual_db_liquibase_calls)"
+  CONTAINER="${NODE1_CONTAINER}"
+}
 if ! command -v jq >/dev/null 2>&1; then
   log_error "jq is required on the host"
   exit 1
@@ -2449,6 +2588,7 @@ scenario_central_server_stored_hosts
 scenario_psql_values_not_executed
 scenario_psql_admin_without_postgres_role
 scenario_openbao_host_follows_serverconf_url
+scenario_manual_database_without_superuser
 scenario_supervisor_listener
 
 if [[ "${FAILURES}" -ne 0 ]]; then

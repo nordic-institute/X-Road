@@ -236,11 +236,11 @@ setup_database() {
     function psql_master() { local_psql "$@"; }
   fi
 
-  local check_psql=psql_master
+  local pg_check_fn=psql_master
   if PGCONNECT_TIMEOUT=5 psql_dbuser -c "\q" &>/dev/null; then
-    check_psql=psql_dbuser
+    pg_check_fn=psql_dbuser
   fi
-  check_pg_version "$check_psql"
+  check_pg_version "$pg_check_fn"
 
   if PGCONNECT_TIMEOUT=5 psql_dbuser -c "\q" &>/dev/null; then
     log "Database and user exists, skipping database creation."
