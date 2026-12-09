@@ -165,7 +165,7 @@ SHIM
 #!/bin/bash
 RESTORE_SCRIPT=/usr/share/xroad/scripts/_restore_xroad.sh
 source /usr/share/xroad/scripts/_openbao.sh
-for function_name in setup_tmp_restore_dir extract_to_tmp_restore_dir remove_old_existing_files restore_openbao restart_services; do
+for function_name in resolve_service_name setup_tmp_restore_dir extract_to_tmp_restore_dir remove_old_existing_files restore_openbao restart_services; do
   eval "$(sed -n "/^${function_name} *() *{/,/^}/p" "${RESTORE_SCRIPT}")"
 done
 die() { echo "$@" >&2; exit 1; }

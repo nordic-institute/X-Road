@@ -7,7 +7,7 @@
 # that is being backed up.
 
 source /usr/share/xroad/scripts/_backup_restore_common.sh
-source /usr/share/xroad/scripts/_openbao.sh
+[ -f /usr/share/xroad/scripts/_openbao.sh ] && source /usr/share/xroad/scripts/_openbao.sh
 
 # XXX Keep the pre-restore database dump named just like the rest of the dumps.
 # This allows the user to restore the pre-restore backup just like any other
@@ -127,15 +127,41 @@ select_commands () {
   fi
 }
 
+# supervisord lists a program inside a group only as "<group>:<program>"; map the plain
+# backup.d name to that form. systemd and unlisted names keep the plain name.
+resolve_service_name () {
+  local plain="$1"
+  if ! has_command initctl ; then
+    echo "${plain}"
+    return 0
+  fi
+  local line name
+  while IFS= read -r line; do
+    [[ -z "${line}" ]] && continue
+    name=$(awk '{print $1}' <<<"${line}")
+    if [[ "${name}" == "${plain}" || "${name}" == *":${plain}" ]] ; then
+      echo "${name}"
+      return 0
+    fi
+  done < <(initctl status 2>/dev/null)
+  echo "${plain}"
+}
+
 stop_services () {
   echo "STOPPING REGISTERED SERVICES"
   select_commands
+  local resolved_name stop_output
   files=("/etc/xroad/backup.d/"*)
   for ((i=${#files[@]}-1; i>=0; i--)); do
     if  [[ -f ${files[$i]} ]] ; then
       servicename=$(basename "${files[$i]}" | sed 's/.*_//')
-      echo "${STOP_CMD}" "${servicename}"
-      ${STOP_CMD} "${servicename}"
+      resolved_name=$(resolve_service_name "${servicename}")
+      echo "${STOP_CMD}" "${resolved_name}"
+      stop_output=$(${STOP_CMD} "${resolved_name}" 2>&1)
+      if [[ $? -ne 0 && "${stop_output}" != *"not running"* ]] ; then
+        die "Failed to stop ${resolved_name}: ${stop_output}"
+      fi
+      echo "${stop_output}"
     fi
   done
 }
@@ -188,13 +214,27 @@ create_pre_restore_backup () {
     fi
   fi
 
-  CONF_FILE_LIST=$(eval "${backed_up_files_cmd}")
+  CONF_FILE_LIST=$(eval "${backed_up_files_cmd}" | without_mounted_paths)
 
   echo "Creating pre-restore backup archive to ${PRE_RESTORE_TARBALL_FILENAME}:"
   if ! tar --create -v \
     --label "${TARBALL_LABEL}" --file ${PRE_RESTORE_TARBALL_FILENAME} -T  <(echo "${CONF_FILE_LIST}") ; then
     die "Creating pre-restore backup archive to ${PRE_RESTORE_TARBALL_FILENAME} failed"
   fi
+}
+
+without_mounted_paths () {
+  awk -v mounts="$(mounts_below_etc_xroad)" '
+    BEGIN { n = split(mounts, m, "\n") }
+    { for (i = 1; i <= n; i++) if ($0 == m[i] || index($0, m[i] "/") == 1) next; print }'
+}
+
+drop_mounted_paths_from_restore_dir () {
+  local mount_point
+  while IFS= read -r mount_point; do
+    echo "Keeping mounted ${mount_point}"
+    rm -rf "${RESTORE_DIR:?}${mount_point}"
+  done < <(mounts_below_etc_xroad)
 }
 
 remove_old_existing_files () {
@@ -217,6 +257,7 @@ extract_to_tmp_restore_dir () {
   # Restore to temporary directory and fix permissions before copying
   # etc/xroad is always included in the backup, etc/nginx only when backup is for CS
   tar xfv ${BACKUP_FILENAME} -C ${RESTORE_DIR} --exclude="services/*.conf" --exclude="gpghome/*" etc/xroad || die "Extracting etc/xroad failed"
+  drop_mounted_paths_from_restore_dir
   if tar -tf ${BACKUP_FILENAME} etc/nginx >/dev/null 2>&1; then
     echo "Extracting tar archive to etc/nginx"
     tar xfv ${BACKUP_FILENAME} -C ${RESTORE_DIR} etc/nginx || die "Extracting etc/nginx failed"
@@ -346,11 +387,16 @@ remove_tmp_files() {
 
 restart_services () {
   echo "RESTARTING REGISTERED SERVICES"
+  local resolved_name start_failed=false
   for entry in "/etc/xroad/backup.d/"* ; do
     if  [[ -f ${entry} ]] ; then
       servicename=$(basename "$entry" | sed 's/.*_//')
-      echo "${START_CMD}" "${servicename}"
-      ${START_CMD} "${servicename}"
+      resolved_name=$(resolve_service_name "${servicename}")
+      echo "${START_CMD}" "${resolved_name}"
+      if ! ${START_CMD} "${resolved_name}" ; then
+        echo "Failed to start ${resolved_name}" >&2
+        start_failed=true
+      fi
 
       # Unseal OpenBao after it has been started
       if [[ "$servicename" == "openbao" ]]; then
@@ -364,6 +410,9 @@ restart_services () {
       fi
     fi
   done
+  if [[ "${start_failed}" == true ]]; then
+    exit 1
+  fi
 }
 
 while getopts ":RFSOt:i:s:n:f:bEN" opt ; do
