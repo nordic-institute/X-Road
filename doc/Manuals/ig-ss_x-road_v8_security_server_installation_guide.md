@@ -388,16 +388,8 @@ TLS certificates for the user interface, the information system access point and
 
 The installation asks for the names of the certificates of the **user interface and management REST API** (`proxy-ui-api`) and of the **HTTPS access point of information systems** (`proxy`) (**reference data: 1.9; 1.11; 1.12**) and stores the answers. The suggested *Subject Common Name* is the name from the command `hostname -f`. The suggested alternative names (*subjectAltName*) are the IP addresses and the hostnames that are detected from the operating system.
 
-To use other names, run the following commands once for each of the two modules before the first start of the services. Replace the example values with your own values:
-
-```bash
-sudo /usr/share/xroad/scripts/write_tls_config.sh set proxy-ui-api server.domain.tld "IP:1.2.3.4,IP:4.3.2.1,DNS:servername,DNS:servername2.domain.tld" --yes
-sudo /usr/share/xroad/scripts/write_tls_config.sh set proxy server.domain.tld "IP:1.2.3.4,IP:4.3.2.1,DNS:servername,DNS:servername2.domain.tld" --yes
-```
-
 * The *Subject Common Name* is a hostname in the format `server.domain.tld`.
 * All IP addresses and domain names in use must be entered as alternative names in the format `IP:1.2.3.4,IP:4.3.2.1,DNS:servername,DNS:servername2.domain.tld`.
-* The option `--yes` replaces the names that the installation stored.
 
 The TLS certificate for the dataspace services is not set at installation. It is enrolled later, with ACME or with a certificate signing request (CSR) in the user interface.
 
