@@ -183,7 +183,7 @@ public class ConnectorTlsAcmeCertificateRenewalWorker implements AcmeRenewalWork
         }
     }
 
-    private static boolean namesHost(X509Certificate certificate, String host) {
+    static boolean namesHost(X509Certificate certificate, String host) {
         return dnsSans(certificate).stream().anyMatch(host::equalsIgnoreCase);
     }
 
