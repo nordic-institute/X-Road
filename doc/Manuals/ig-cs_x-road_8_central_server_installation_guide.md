@@ -18,7 +18,7 @@ Doc. ID: IG-CS-8
 | 26.11.2026 | 1.7     | Update network diagram and port listings, add the table of network interface ports                                                                                                                                           | Petteri Kivimäki  |
 | 27.11.2026 | 1.8     | Add the annex on the remote and shared database: write address, PostgreSQL 15 or newer, database master user attributes, the role ds-issuer-service and the preconfiguration of the packages, including the database address | Ričardas Bučiūnas |
 | 03.12.2026 | 1.9     | Add system DID registration request                                                                                                                                                                                          | Petteri Kivimäki  |
-| 08.12.2026 | 1.10    | Raise the recommended RAM to 4 GB, describe the disabled configuration client and the Issuer Service unit, add the remote database package and the upgrade guide, correct the database properties and references | Justas Samuolis   |
+| 08.12.2026 | 1.10    | Raise the recommended RAM to 4 GB, describe the disabled configuration client and the Issuer Service unit, add the remote database package and the upgrade guide, correct the database properties and references, add the initial configuration, the installation error handling and the manual database migrations in place of the references to the X-Road 7 guide | Justas Samuolis   |
 
 ## Table of Contents <!-- omit in toc -->
 
@@ -47,11 +47,20 @@ Doc. ID: IG-CS-8
   - [2.8 Pre-configuration for Management Web Service](#28-pre-configuration-for-management-web-service)
   - [2.9 Post-Installation Checks](#29-post-installation-checks)
 - [3 Initial Configuration](#3-initial-configuration)
+  - [3.1 Reference Data](#31-reference-data)
+  - [3.2 Initializing the Central Server](#32-initializing-the-central-server)
+  - [3.3 Configuring the Central Server and the Management Services' Security Server](#33-configuring-the-central-server-and-the-management-services-security-server)
+  - [3.4 Backup Encryption Configuration](#34-backup-encryption-configuration)
 - [4 Installation Error Handling](#4-installation-error-handling)
+  - [4.1 Cannot Set LC_ALL to Default Locale](#41-cannot-set-lc_all-to-default-locale)
+  - [4.2 The Database Cannot Be Reached](#42-the-database-cannot-be-reached)
+  - [4.3 The Database Cannot Be Created](#43-the-database-cannot-be-created)
+  - [4.4 The Database Migration Fails](#44-the-database-migration-fails)
 - [Annex A Central Server Default Database Properties](#annex-a-central-server-default-database-properties)
 - [Annex B Database Users](#annex-b-database-users)
 - [Annex C `xroad-secret-store-local` default configuration](#annex-c-xroad-secret-store-local-default-configuration)
 - [Annex D Remote and Shared Database](#annex-d-remote-and-shared-database)
+- [Annex E Run Database Migrations Manually](#annex-e-run-database-migrations-manually)
 
 <!-- vim-markdown-toc -->
 <!-- tocstop -->
@@ -78,8 +87,7 @@ See X-Road terms and abbreviations documentation \[[TA-TERMS](#Ref_TERMS)\].
 3. <a id="Ref_UG-SS" class="anchor"></a>\[UG-SS\] X-Road: Security Server User Guide. Document ID: [UG-SS](ug-ss_x-road_6_security_server_user_guide.md)
 4. <a id="Ref_TERMS" class="anchor"></a>\[TA-TERMS\] X-Road Terms and Abbreviations. Document ID: [TA-TERMS](../terms_x-road_docs.md).
 5. <a id="Ref_UG-SYSPAR" class="anchor"></a>\[UG-SYSPAR\] X-Road: System Parameters User Guide. Document ID: [UG-SYSPAR](ug-syspar_x-road_v6_system_parameters.md).
-6. <a id="Ref_IG-CS" class="anchor"></a>\[IG-CS\] X-Road: Central Server Installation Guide. Document ID: [IG-CS](ig-cs_x-road_6_central_server_installation_guide.md)
-7. <a id="Ref_IG-CS-8-UPGRADE" class="anchor"></a>\[IG-CS-8-UPGRADE\] Central Server Upgrade Guide: X-Road 7.8 to X-Road 8. Document ID: [IG-CS-8-UPGRADE](ig-cs_x-road_v8_central_server_upgrade_guide.md)
+6. <a id="Ref_IG-CS-8-UPGRADE" class="anchor"></a>\[IG-CS-8-UPGRADE\] Central Server Upgrade Guide: X-Road 7.8 to X-Road 8. Document ID: [IG-CS-8-UPGRADE](ig-cs_x-road_v8_central_server_upgrade_guide.md)
 
 ## 2. Installation
 
@@ -343,7 +351,7 @@ Upon the first installation of the Central Server software, the system asks for 
 
 - Account name for the user who will be granted the rights to perform all activities in the user interface (reference data: 1.4).
 
-- Whether the database migrations should be skipped and handled manually instead. Usually automatic migrations should be used, but for legacy database support (like BDR1) it's possible to rely on manual operations instead. How to execute the database migrations manually is described in [IG-CS](#Ref_IG-CS) [Annex E Run Database Migrations Manually](ig-cs_x-road_6_central_server_installation_guide.md#annex-e-run-database-migrations-manually).
+- Whether the database migrations should be skipped and handled manually instead. Usually automatic migrations should be used, but for legacy database support (like BDR1) it's possible to rely on manual operations instead. How to run the database migrations manually is described in [Annex E Run Database Migrations Manually](#annex-e-run-database-migrations-manually).
 
 - Identification of the TLS certificate that is used for securing the HTTPS access point used for global configuration distribution (reference data: 1.8; 1.12). The name and IP addresses detected from the operating system are suggested as default values.
 
@@ -474,7 +482,11 @@ A standalone Central Server does not need a node name. Set one on every node of 
 - What it selects:
   - The node's keys in the secret store.
   - The node's signer rows: tokens, keys, certificates and certificate requests.
-  - The node's configuration rows: a row set with `db_property.sh --node <node>` applies only to the node with that name, and only while the node has that name. See [IG-CS](ig-cs_x-road_6_central_server_installation_guide.md#28-installing-the-support-for-hardware-tokens) section 2.8, "Per-node values".
+  - The node's configuration rows: a row set with `db_property.sh --node <node>` applies only to the node with that name, and only while the node has that name.
+    - The user interface service, the management service, the registration service, the signer and the Issuer Service read the shared rows and the rows of their node. A row of the node wins over the shared row.
+    - A service reads the rows once, when it starts. Restart the service after a change.
+    - The user interface, and `db_property.sh get` and `list` without `--node`, show only the shared rows. The user interface cannot change the rows of a node.
+    - A value that starts with `-` must follow `--`. Put the options `--yes` and `--node` before `--`, for example `db_property.sh set --yes --node node_1 -- <key> <value>`.
 - If the name is not set:
   - The services use the name `node_0` in secret store paths.
   - Backup archive names have no node name suffix.
@@ -521,11 +533,136 @@ The installation is successful if the system services are started and the user i
 
 ## 3 Initial Configuration
 
-Refer to the Central Server Installation Guide [IG-CS](#Ref_IG-CS), section "Initial Configuration".
+### 3.1 Reference Data
+
+Note: The information in empty cells will be determined at the latest during the initial configuration, by the person performing the configuration.
+
+| **Ref** |     | **Explanation**                                                          |
+|---------|-----|--------------------------------------------------------------------------|
+| 2.1     |     | The X-Road instance identifier                                           |
+| 2.2     |     | The external DNS name or IP address of the Central Server                |
+| 2.3     |     | The software token PIN                                                   |
+| 2.4     |     | Codes and descriptions of the member classes used in the X-Road instance |
+
+### 3.2 Initializing the Central Server
+
+Open the Central Server user interface at https://CENTRALSERVER:4000/ (**reference data: 1.9; 1.7**) and log in with the account name chosen during the installation (**reference data: 1.4**). Then enter the following values.
+
+1. The X-Road instance identifier (**reference data: 2.1**), for example `DEV`.
+2. The public DNS name or the public IP address of the Central Server (**reference data: 2.2**). Security Servers use this address to download the global configuration and to call the management services.
+3. The PIN of the software token (**reference data: 2.3**). The PIN protects the keys in the software token. Keep the PIN in a secure place: if the PIN is lost, the private keys in the token cannot be used or recovered.
+
+### 3.3 Configuring the Central Server and the Management Services' Security Server
+
+After the initialization, do the following steps in this order. Do steps 8 and 9 in the management services' Security Server, the other steps in the Central Server.
+
+1. Generate the internal and external configuration signing keys. See [UG-CS](ug-cs_x-road_6_central_server_user_guide.md#541-generating-a-configuration-signing-key), section 5.4.1 "Generating a Configuration Signing Key".
+2. Configure the member classes (**reference data: 2.4**). See [UG-CS](ug-cs_x-road_6_central_server_user_guide.md#41-managing-the-member-classes), section 4.1 "Managing the Member Classes".
+3. Configure the management service provider:
+   - Add the X-Road member that is responsible for the management services. See [UG-CS](ug-cs_x-road_6_central_server_user_guide.md#71-adding-a-member), section 7.1 "Adding a Member".
+   - Add the subsystem that provides the management services to this member. See [UG-CS](ug-cs_x-road_6_central_server_user_guide.md#73-adding-a-subsystem-to-an-x-road-member), section 7.3 "Adding a Subsystem to an X-Road Member".
+   - Appoint the subsystem as the management service provider. See [UG-CS](ug-cs_x-road_6_central_server_user_guide.md#421-appointing-the-management-service-provider), section 4.2.1 "Appointing the Management Service Provider".
+4. Configure the approved certification services. See [UG-CS](ug-cs_x-road_6_central_server_user_guide.md#10-managing-the-approved-certification-services), section 10 "Managing the Approved Certification Services".
+5. Configure the approved timestamping services. See [UG-CS](ug-cs_x-road_6_central_server_user_guide.md#11-managing-the-approved-timestamping-services), section 11 "Managing the Approved Timestamping Services".
+6. Make sure that the global configuration is generated without errors: the user interface shows no global error messages. Then download the internal configuration anchor. See [UG-CS](ug-cs_x-road_6_central_server_user_guide.md#52-downloading-the-configuration-anchor), section 5.2 "Downloading the Configuration Anchor". The management services' Security Server needs the anchor.
+7. Set up the Issuer Service: set the issuer host, get a connector TLS certificate for the host, and initialize the Issuer Service. See [UG-CS](ug-cs_x-road_6_central_server_user_guide.md#45-setting-up-the-issuer-service), section 4.5 "Setting Up the Issuer Service". Security Servers get their membership credentials from the Issuer Service.
+8. Install and configure the management services' Security Server. See the Security Server Installation Guide [IG-SS-8](#Ref_IG-SS).
+9. Register the management services' Security Server in the Central Server. See [UG-SS](ug-ss_x-road_6_security_server_user_guide.md#3-security-server-registration), section 3 "Security Server Registration".
+10. Approve the registration of the management services' Security Server in the Central Server. See [UG-CS](ug-cs_x-road_6_central_server_user_guide.md#74-registering-a-members-security-server), section 7.4 "Registering a Member's Security Server".
+11. Register the management service provider as a client of the management services' Security Server. See [UG-CS](ug-cs_x-road_6_central_server_user_guide.md#422-registering-the-management-service-provider-as-a-security-server-client), section 4.2.2 "Registering the Management Service Provider as a Security Server Client".
+12. Add the management service provider as a client to the management services' Security Server. See [UG-SS](ug-ss_x-road_6_security_server_user_guide.md#42-adding-a-security-server-client), section 4.2 "Adding a Security Server Client". The client shows the state "Registered", because the previous step already registered the client in the Central Server. If necessary, configure the signing key and the certificate of the client. See [UG-SS](ug-ss_x-road_6_security_server_user_guide.md#44-configuring-a-signing-key-and-certificate-for-a-security-server-client), section 4.4 "Configuring a Signing Key and Certificate for a Security Server Client".
+13. Configure the management services in the management services' Security Server, and give the global group `security-server-owners` access to them, `memberDidReg` included. See [UG-CS](ug-cs_x-road_6_central_server_user_guide.md#423-configuring-the-management-services-in-the-management-services-security-server), section 4.2.3 "Configuring the Management Services in the Management Services’ Security Server".
+
+### 3.4 Backup Encryption Configuration
+
+The Central Server uses GnuPG (https://www.gnupg.org) to sign and encrypt its configuration backups. Backups are always signed. Encryption is off by default.
+
+The initialization of the Central Server creates the backup key of the server in the keyring `/etc/xroad/gpghome`. The user ID of the key is the instance identifier. The keyring is not included in the backups.
+
+Encryption is set with two configuration properties in the database. Set them as shared rows: a backup does not read the rows of a node. A backup reads the properties every time it runs, so no restart is needed.
+
+| Property                                  | Value                                                                                    |
+|-------------------------------------------|------------------------------------------------------------------------------------------|
+| `xroad.backups.backup-encryption-enabled` | `true` turns encryption on. Any other value, or no value, turns it off.                  |
+| `xroad.backups.backup-encryption-keyids`  | IDs of additional keys to encrypt to, separated by commas without spaces, for example `KEYID1,KEYID2` |
+
+```bash
+sudo /usr/share/xroad/scripts/db_property.sh set xroad.backups.backup-encryption-enabled true --yes
+sudo /usr/share/xroad/scripts/db_property.sh set xroad.backups.backup-encryption-keyids KEYID1,KEYID2 --yes
+```
+
+A backup is encrypted to the backup key of the server and to every key in `xroad.backups.backup-encryption-keyids`. Any of these keys can decrypt it. Set up at least one additional key: if the private key of the server is lost, only an additional key can decrypt the backups. The Central Server does not check the strength of the keys.
+
+**Warning:** every key in `xroad.backups.backup-encryption-keyids` must be in the keyring `/etc/xroad/gpghome` and must be trusted, otherwise the backup fails. An untrusted key stops the backup with the message `There is no assurance this key belongs to the named user`. Import an additional public key into the keyring and trust it as the user `xroad`, which runs the backups. `<fingerprint>` is the fingerprint of the imported key:
+
+```bash
+sudo -u xroad gpg --homedir /etc/xroad/gpghome --import additional-public-key.gpg
+echo "<fingerprint>:6:" | sudo -u xroad gpg --homedir /etc/xroad/gpghome --import-ownertrust
+```
+
+To check a backup outside the Central Server, export the public backup key of the server and import it into another keyring. `DEV` is the instance identifier in this example:
+
+```bash
+sudo -u xroad gpg --homedir /etc/xroad/gpghome --armor --output /tmp/server-public-key.gpg --export DEV
+gpg --homedir <your_gpg_homedir_here> --import /tmp/server-public-key.gpg
+```
 
 ## 4 Installation Error Handling
 
-Refer to the Central Server Installation Guide [IG-CS](#Ref_IG-CS), section "Installation Error Handling".
+When an installation step fails, apt stops and leaves the package not configured. Correct the cause, then continue the installation:
+
+```bash
+sudo dpkg --configure -a
+```
+
+The errors about the node name are in [2.6.4 Node name](#264-node-name). The errors about a remote or shared database are in [Annex D Remote and Shared Database](#annex-d-remote-and-shared-database).
+
+### 4.1 Cannot Set LC_ALL to Default Locale
+
+If the command `locale` shows the error message
+
+`locale: Cannot set LC_ALL to default locale: No such file or directory`
+
+then the locale is not generated. Generate it and set it as the operating system locale (this example uses the US English locale):
+
+```bash
+sudo apt install locales
+sudo locale-gen en_US.UTF-8
+```
+
+Add the following line to the file `/etc/environment`: `LC_ALL=en_US.UTF-8`. Then restart the operating system.
+
+### 4.2 The Database Cannot Be Reached
+
+While the installer waits for the database, it shows the message `PostgreSQL not ready yet (attempt <n>)...`. After 30 attempts, the installation stops with the message
+
+`Unable to determine PostgreSQL version. Check the address, the port, the firewall and the credentials of the database role. Minimum required version is 15.`
+
+For a local database, make sure that a PostgreSQL cluster exists, is online and listens on port 5432:
+
+```bash
+pg_lsclusters
+```
+
+The output must show a cluster with the port `5432` and the status `online`. If the cluster is down, start it with `sudo pg_ctlcluster <version> main start`. If the cluster uses another port, set `port = 5432` in `/etc/postgresql/<version>/main/postgresql.conf` and restart the cluster with `sudo pg_ctlcluster <version> main restart`. If no cluster exists, create one with `sudo pg_createcluster --start <version> main`. `<version>` is the major version of the installed PostgreSQL server.
+
+For a remote database, check the database address, the firewall and the master user in `/etc/xroad.properties`, see [Annex D](#annex-d-remote-and-shared-database).
+
+If the database server is older than PostgreSQL 15, the installation stops with the message `PostgreSQL version <n> is not supported. Minimum required version is 15.` Upgrade the database server.
+
+### 4.3 The Database Cannot Be Created
+
+If the installation stops with the message
+
+`Creating database '<database>' on '<address>' failed, please check database availability and configuration in ...`
+
+then the master user cannot create the database or its roles. For a remote database, see the conditions for the master user in [Annex D](#annex-d-remote-and-shared-database).
+
+### 4.4 The Database Migration Fails
+
+If the installation stops with the message `Database migration failed. ABORTING.`, the migration of the Central Server database failed. The installer output before this message shows the failed database change. Correct the cause and continue the installation with `sudo dpkg --configure -a`.
+
+If a database role already exists with another password, the installation stops before the migration. See [Annex B Database Users](#annex-b-database-users).
 
 ## Annex A Central Server Default Database Properties
 
@@ -627,6 +764,60 @@ The master user needs the attributes `CREATEROLE` and `CREATEDB`. It does not ne
   sudo debconf-set-selections <<< 'xroad-center xroad-common/database-host string <write_address_host>:<write_address_port>'
   ```
 
-  Use `false` for automatic migrations, or `true` to run the migrations manually. Preseeding only the migrations answer is not enough. The question for the database address does not exist before the Central Server package is preconfigured, so the secret store step reads an empty answer. It then uses `127.0.0.1:5432`: it runs the checks against the local database and creates the OpenBao database there, not on the write address.
+  Use `false` for automatic migrations, or `true` to run the migrations manually, see [Annex E](#annex-e-run-database-migrations-manually). Preseeding only the migrations answer is not enough. The question for the database address does not exist before the Central Server package is preconfigured, so the secret store step reads an empty answer. It then uses `127.0.0.1:5432`: it runs the checks against the local database and creates the OpenBao database there, not on the write address.
 
 The Central Server High Availability Installation Guide describes the installer checks and what to do when one fails: [section 3.1.3](ig-csha_x-road_6_ha_installation_guide.md#313-installer-checks-of-the-database).
+
+## Annex E Run Database Migrations Manually
+
+If the answer to the question about skipping the database migrations is `true` (see [2.6 Package Installation](#26-package-installation)), the installer creates the Central Server database and its roles, but not the tables. The installer stores the answer as `skip_migrations = true` in `/etc/xroad/db.properties`. The installation finishes, but `xroad-center-management-service` and `xroad-center-registration-service` cannot start until the tables exist. The installer also skips two steps that need the tables, and shows the commands for them:
+
+- It does not store the TLS certificate names for the user interface and the management services (see [2.6.2](#262-provisioning-tls-certificates-for-management-services-and-user-interface)).
+- It does not configure the API keys of the management service and the registration service.
+
+To run the migrations and the skipped steps, do the following:
+
+1. Stop the Central Server services:
+
+   ```bash
+   sudo systemctl stop xroad-center xroad-center-management-service xroad-center-registration-service xroad-ds-issuer-service
+   ```
+
+2. Run the database migrations. The script connects as the database administrator user `centerui.database.admin_user` in `/etc/xroad.properties`. On success, the output ends with `Liquibase completed successfully`.
+
+   ```bash
+   sudo /usr/share/xroad/scripts/setup_centerui_db.sh
+   ```
+
+3. Store the TLS certificate names. Use the commands that the installer showed, with the names that you entered during the installation. A server with a node name also gets the `--node <node>` argument. For example:
+
+   ```bash
+   sudo bash /usr/share/xroad/scripts/write_tls_config.sh set admin-service 'cs.example.org' 'IP:203.0.113.10,DNS:cs.example.org' --yes
+   sudo bash /usr/share/xroad/scripts/write_tls_config.sh set management-service 'cs.example.org' 'IP:203.0.113.10,DNS:cs.example.org' --yes
+   ```
+
+4. Configure the API keys of the management service and the registration service:
+
+   ```bash
+   sudo /usr/share/xroad/scripts/configure_management_api_key.sh management-service
+   sudo /usr/share/xroad/scripts/configure_management_api_key.sh registration-service
+   ```
+
+5. Delete the TLS keys that the services created before the names were stored. Such a key has the default names, for example the common name `localhost`. `<node>` is the node name, or `node_0` on a server without a node name (see [2.6.4 Node name](#264-node-name)). For the address and the token, see step 2 in [2.6.2](#262-provisioning-tls-certificates-for-management-services-and-user-interface).
+
+   ```bash
+   export BAO_ADDR=https://127.0.0.1:8200
+   export BAO_TOKEN=$(sudo cat /etc/openbao/root-token)
+   bao kv delete xrd-secret/tls/admin-service/<node>
+   bao kv delete xrd-secret/tls/management-service/<node>
+   ```
+
+6. Start the services. The services that failed during the installation can be in the systemd state `failed` with the start limit reached, so reset the state first. Start `xroad-center` first, because it creates the user interface key:
+
+   ```bash
+   sudo systemctl reset-failed 'xroad-*'
+   sudo systemctl start xroad-center
+   sudo systemctl start xroad-center-management-service xroad-center-registration-service xroad-ds-issuer-service
+   ```
+
+7. Do the checks in [2.9 Post-Installation Checks](#29-post-installation-checks).
