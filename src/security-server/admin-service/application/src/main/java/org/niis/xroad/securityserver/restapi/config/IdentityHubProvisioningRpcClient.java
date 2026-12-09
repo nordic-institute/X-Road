@@ -27,20 +27,18 @@
 package org.niis.xroad.securityserver.restapi.config;
 
 import io.grpc.ManagedChannel;
-import jakarta.annotation.Nullable;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.niis.xroad.common.core.exception.ErrorOrigin;
 import org.niis.xroad.common.rpc.client.AbstractRpcClient;
 import org.niis.xroad.common.rpc.client.RpcChannelFactory;
 import org.niis.xroad.edc.identityhub.provisioning.proto.CreateParticipantContextReq;
-import org.niis.xroad.edc.identityhub.provisioning.proto.CredentialState;
 import org.niis.xroad.edc.identityhub.provisioning.proto.DeleteParticipantContextReq;
-import org.niis.xroad.edc.identityhub.provisioning.proto.GetCredentialRequestStateReq;
-import org.niis.xroad.edc.identityhub.provisioning.proto.GetCredentialStateReq;
+import org.niis.xroad.edc.identityhub.provisioning.proto.EnsureMembershipCredentialReq;
+import org.niis.xroad.edc.identityhub.provisioning.proto.GetMembershipCredentialStatusReq;
 import org.niis.xroad.edc.identityhub.provisioning.proto.GetParticipantContextDidReq;
 import org.niis.xroad.edc.identityhub.provisioning.proto.IdentityHubProvisioningServiceGrpc;
-import org.niis.xroad.edc.identityhub.provisioning.proto.RequestCredentialReq;
+import org.niis.xroad.edc.identityhub.provisioning.proto.MembershipCredentialStatus;
 import org.niis.xroad.securityserver.restapi.service.IdentityHubProvisioningClient;
 import org.niis.xroad.securityserver.restapi.service.IdentityHubProvisioningClient.CreateParticipantContextRequest;
 import org.springframework.beans.factory.DisposableBean;
@@ -93,14 +91,12 @@ public class IdentityHubProvisioningRpcClient extends AbstractRpcClient implemen
     }
 
     /**
-     * When no re-anchor is requested the hub is asked to confirm nothing, so its ack carries no
-     * information and the anchor counts as confirmed regardless — including against a hub that
-     * predates the ack field and leaves it at the proto3 default on every response.
+     * Sends the participant context creation to the identity hub.
      *
      * @see IdentityHubProvisioningClient#createParticipantContext
      */
-    public boolean createIdentityHubParticipantContext(CreateParticipantContextRequest request) {
-        var response = exec(() -> stub.createParticipantContext(CreateParticipantContextReq.newBuilder()
+    public void createIdentityHubParticipantContext(CreateParticipantContextRequest request) {
+        exec(() -> stub.createParticipantContext(CreateParticipantContextReq.newBuilder()
                 .setParticipantContextId(request.participantContextId())
                 .setDid(request.did().toString())
                 .setMemberId(request.memberId() == null ? "" : request.memberId())
@@ -109,7 +105,6 @@ public class IdentityHubProvisioningRpcClient extends AbstractRpcClient implemen
                 .setPrivateKeyAlias(request.privateKeyAlias())
                 .setReanchorMemberIdOnConflict(request.reanchorMemberIdOnConflict())
                 .build()));
-        return !request.reanchorMemberIdOnConflict() || response.getMemberIdReanchored();
     }
 
     public void deleteIdentityHubParticipantContext(String participantContextId) {
@@ -118,31 +113,38 @@ public class IdentityHubProvisioningRpcClient extends AbstractRpcClient implemen
                 .build()));
     }
 
-    public String requestMembershipCredential(String participantContextId, Collection<String> issuerDids, String holderPid,
-                                              String credentialDefinitionId, String credentialType, String format) {
-        var response = exec(() -> stub.requestCredential(RequestCredentialReq.newBuilder()
+    public MembershipCredentialStatus getMembershipCredentialStatus(String participantContextId, String memberId,
+                                                                    String credentialDefinitionId, String format) {
+        var status = exec(() -> stub.getMembershipCredentialStatus(GetMembershipCredentialStatusReq.newBuilder()
                 .setParticipantContextId(participantContextId)
+                .setMemberId(memberId)
+                .setCredentialDefinitionId(credentialDefinitionId)
+                .setFormat(format)
+                .build())).getStatus();
+        return knownOrUnknown(status);
+    }
+
+    public MembershipCredentialStatus ensureMembershipCredential(String participantContextId, String memberId,
+                                                                 Collection<String> issuerDids,
+                                                                 String credentialDefinitionId, String credentialType,
+                                                                 String format) {
+        var status = exec(() -> stub.ensureMembershipCredential(EnsureMembershipCredentialReq.newBuilder()
+                .setParticipantContextId(participantContextId)
+                .setMemberId(memberId)
                 .addAllIssuerDids(issuerDids)
-                .setHolderPid(holderPid)
                 .setCredentialDefinitionId(credentialDefinitionId)
                 .setCredentialType(credentialType)
                 .setFormat(format)
-                .build()));
-        return response.getRequestId();
+                .build())).getStatus();
+        return knownOrUnknown(status);
     }
 
-    @Nullable
-    public String getCredentialRequestState(String holderPid) {
-        var response = exec(() -> stub.getCredentialRequestState(GetCredentialRequestStateReq.newBuilder()
-                .setHolderPid(holderPid)
-                .build()));
-        return response.getFound() ? response.getStatus() : null;
-    }
-
-    public CredentialState getCredentialState(String holderPid) {
-        return exec(() -> stub.getCredentialState(GetCredentialStateReq.newBuilder()
-                .setHolderPid(holderPid)
-                .build())).getState();
+    private static MembershipCredentialStatus knownOrUnknown(MembershipCredentialStatus status) {
+        return switch (status) {
+            case MEMBERSHIP_CREDENTIAL_STATUS_UNSPECIFIED, UNRECOGNIZED ->
+                    MembershipCredentialStatus.MEMBERSHIP_CREDENTIAL_STATUS_UNKNOWN;
+            default -> status;
+        };
     }
 
     public Optional<String> getParticipantContextDid(String participantContextId) {

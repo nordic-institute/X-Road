@@ -27,6 +27,7 @@ package org.niis.xroad.ss.test.api.destructive;
 
 import io.restassured.RestAssured;
 import io.restassured.path.json.JsonPath;
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.parallel.ResourceAccessMode;
@@ -35,6 +36,7 @@ import org.niis.xroad.ss.test.api.Port;
 import org.niis.xroad.ss.test.api.SsApiTestContainerSetup;
 import org.niis.xroad.ss.test.api.admin.AdminApiSession;
 import org.niis.xroad.ss.test.api.admin.DsTlsCertificateAdminClient;
+import org.niis.xroad.ss.test.api.seeding.SsBaselineSeeder;
 
 import java.time.Duration;
 
@@ -188,6 +190,11 @@ class DsTlsAcmeEnrollmentTest extends SsSharedStackDestructiveTest {
                             .body("enrollment_method", equalTo("ACME"))
                             .body("last_error", nullValue());
                 }));
+    }
+
+    @AfterAll
+    static void restoreDsTlsBaseline(SsBaselineSeeder seeder) {
+        seeder.restoreDsTlsBaseline();
     }
 
     private AdminApiSession adminSession(SsApiTestContainerSetup stack) {

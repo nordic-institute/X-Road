@@ -371,7 +371,7 @@ class DataspaceMemberPublicationTest {
     }
 
     @Test
-    void nothingIsSentWhileTheOwnerContextCredentialRequestIsNotIssued() {
+    void nothingIsSentWhileTheOwnerContextHoldsNoCredential() {
         addMember("A01");
         issued.removeIf(context -> context.kind() == ParticipantKind.MEMBER);
 
@@ -381,7 +381,7 @@ class DataspaceMemberPublicationTest {
     }
 
     @Test
-    void whileTheOwnerCredentialRequestIsNotIssuedNoBindingRowIsRead() {
+    void whileTheOwnerHoldsNoCredentialNoBindingRowIsRead() {
         addMember("A01");
         provisioned.remove(SYSTEM_CONTEXT);
         issued.removeIf(context -> context.kind() == ParticipantKind.MEMBER);
@@ -895,9 +895,9 @@ class DataspaceMemberPublicationTest {
     }
 
     private void pass() {
-        var ownerCredentialRequestIssued = issued.stream().anyMatch(context -> context.kind() == ParticipantKind.MEMBER
+        var ownerHoldsCredential = issued.stream().anyMatch(context -> context.kind() == ParticipantKind.MEMBER
                 && OWNER.asEncodedId().equals(context.memberId().asEncodedId()));
-        stage.publish(Set.copyOf(provisioned), ownerCredentialRequestIssued);
+        stage.publish(Set.copyOf(provisioned), ownerHoldsCredential);
     }
 
     private void globalconfCheck() {
