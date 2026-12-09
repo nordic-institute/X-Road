@@ -612,7 +612,7 @@ class IdentityHubProvisioningGrpcServiceTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"REQUESTED", "REQUESTING"})
+    @CsvSource({"CREATED", "REQUESTING", "REQUESTED"})
     @SuppressWarnings("unchecked")
     void requestInFlightBehindNewerFailedRequestKeepsStatusPendingAndSubmitsNothing(HolderRequestState inFlightState) {
         givenNoCredentialHeld();

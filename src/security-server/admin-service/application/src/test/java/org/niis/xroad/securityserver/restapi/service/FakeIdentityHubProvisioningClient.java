@@ -45,8 +45,8 @@ import java.util.concurrent.atomic.AtomicInteger;
  * their DID), submitted credential requests and the ensure calls made for each participant context, so
  * lifecycle tests can assert on outcome state rather than on call sequences. Failure injection targets
  * one participant context id at a time: it fires on the next matching call for that id, before any
- * state mutation, then clears itself — a tick that also processes other, unrelated contexts (host,
- * management) does not consume it.
+ * state mutation other than the record of the ensure call, then clears itself — a tick that also
+ * processes other, unrelated contexts (host, management) does not consume it.
  */
 final class FakeIdentityHubProvisioningClient implements IdentityHubProvisioningClient {
 

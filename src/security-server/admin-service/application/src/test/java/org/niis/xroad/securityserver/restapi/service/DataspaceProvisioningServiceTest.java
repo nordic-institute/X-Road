@@ -224,8 +224,6 @@ class DataspaceProvisioningServiceTest {
         verifyNoEnsureCall();
     }
 
-    // --- credential status read through readContextStatus ---
-
     @Test
     void ensureMembershipCredentialReturnsTheStatusTheIdentityHubReports() {
         givenHubEnsures(MembershipCredentialStatus.MEMBERSHIP_CREDENTIAL_STATUS_UNUSABLE);
