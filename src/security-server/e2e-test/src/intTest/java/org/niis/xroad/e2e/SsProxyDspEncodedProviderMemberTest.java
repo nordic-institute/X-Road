@@ -30,6 +30,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
 import org.niis.xroad.e2e.DspNegotiationDbAssertions.Negotiation;
+import org.niis.xroad.e2e.capability.Capability;
 
 import java.time.Duration;
 
@@ -95,12 +96,10 @@ class SsProxyDspEncodedProviderMemberTest extends E2eTest {
     private static final Duration CALL_POLL_INTERVAL = Duration.ofSeconds(10);
 
     @Test
+    @RequiresCapability(Capability.ISSUER_SERVICE)
     @DisplayName("A runtime-registered provider member with a percent-encoded context id completes a "
             + "negotiation with ss1")
     void encodedProviderMemberCompletesNegotiation(E2eEnvironment env) {
-        Assumptions.assumeFalse(AclParityProperties.isLegacyRun(),
-                "a legacy run starts the stack with SKIP_ISSUER_SERVICE, so no membership credential is "
-                        + "ever issued and no DSP negotiation happens");
         var ss0Assertions = new DspNegotiationDbAssertions((DsControlPlaneDbOps) env,
                 SS0_ENV, PROVIDER_ASSET_ID, CONSUMER_CTX_ID, PROVIDER_CTX_ID);
         var ss1Assertions = new DspNegotiationDbAssertions((DsControlPlaneDbOps) env,
