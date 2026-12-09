@@ -1432,6 +1432,63 @@ scenario_import_base_only() {
   check "base only: a second import refuses" test "${RC}" -ne 0
   CONTAINER="${NODE1_CONTAINER}"
 }
+
+# check_db_host_lookup DESCRIPTION EXPECTED EXPLICIT OWN_KEY [LINE...]: the database setup library's default host lookup,
+# run against a db.properties that holds LINEs. No LINE leaves the file absent.
+check_db_host_lookup() {
+  local description="$1" expected="$2" explicit="$3" own_key="$4"
+  shift 4
+  in_container rm -f /etc/xroad/db.properties
+  if [[ $# -gt 0 ]]; then
+    printf '%s\n' "$@" | docker exec -i "${CONTAINER}" sh -c 'cat > /etc/xroad/db.properties' || exit 1
+  fi
+  check_eq "${description}" "${expected}" \
+    "$(in_container bash -c '. /usr/share/xroad/scripts/_setup_db.sh; get_default_db_host "$@"' _ "${explicit}" "${own_key}")"
+}
+
+scenario_default_db_host_lookup() {
+  log_info "Scenario: helper default host for the dataspace scripts"
+  local own_key="xroad.db.ds-control-plane.hibernate.connection.url"
+  local own_line="${own_key} = jdbc:postgresql://own.example.test:5433/ds-control-plane"
+  local serverconf_line="xroad.db.serverconf.hibernate.connection.url = jdbc:postgresql://serverconf.example.test:5434/serverconf?sslmode=require"
+  local checksum_before
+  start_central_server_container
+
+  check_db_host_lookup "no explicit host, own key and serverconf URL given: the serverconf URL answers" \
+    serverconf.example.test:5434 "" "" "${serverconf_line}"
+  check_db_host_lookup "own key not in the file: the serverconf URL answers" \
+    serverconf.example.test:5434 "" "${own_key}" "${serverconf_line}"
+  check_db_host_lookup "own key and serverconf URL both in the file: the own key beats the serverconf URL" \
+    own.example.test:5433 "" "${own_key}" "${own_line}" "${serverconf_line}"
+  check_db_host_lookup "only the own key in the file: the own key answers" \
+    own.example.test:5433 "" "${own_key}" "${own_line}"
+  check_db_host_lookup "explicit host, own key and serverconf URL all present: the explicit host wins" \
+    explicit.example.test:5435 explicit.example.test:5435 "${own_key}" "${own_line}" "${serverconf_line}"
+  check_db_host_lookup "explicit host and own key present: the explicit host beats the own key" \
+    explicit.example.test:5435 explicit.example.test:5435 "${own_key}" "${own_line}"
+  check_db_host_lookup "explicit host and serverconf URL present: the explicit host beats the serverconf URL" \
+    explicit.example.test:5435 explicit.example.test:5435 "" "${serverconf_line}"
+  check_db_host_lookup "explicit host only: the explicit host answers" \
+    explicit.example.test:5435 explicit.example.test:5435 "${own_key}"
+  check_db_host_lookup "own URL without a host: the serverconf URL answers" \
+    serverconf.example.test:5434 "" "${own_key}" "${own_key} = jdbc:postgresql:///ds-control-plane" "${serverconf_line}"
+
+  check_db_host_lookup "no db.properties: 127.0.0.1:5432" 127.0.0.1:5432 "" "${own_key}"
+  check_db_host_lookup "no serverconf key in the file: 127.0.0.1:5432" 127.0.0.1:5432 "" "${own_key}" \
+    "xroad.db.messagelog.hibernate.connection.url = jdbc:postgresql://messagelog.example.test:5432/messagelog"
+  check_db_host_lookup "serverconf URL without a //host part: 127.0.0.1:5432" 127.0.0.1:5432 "" "${own_key}" \
+    "xroad.db.serverconf.hibernate.connection.url = jdbc:postgresql:serverconf"
+
+  in_container rm -f /etc/xroad/db.properties
+  printf '%s\n%s\n' "${own_line}" "${serverconf_line}" | docker exec -i "${CONTAINER}" sh -c 'cat > /etc/xroad/db.properties' || exit 1
+  checksum_before="$(in_container sha256sum /etc/xroad/db.properties)"
+  local first second
+  first="$(in_container bash -c '. /usr/share/xroad/scripts/_setup_db.sh; get_default_db_host "" "$1"' _ "${own_key}")"
+  second="$(in_container bash -c '. /usr/share/xroad/scripts/_setup_db.sh; get_default_db_host "" "$1"' _ "${own_key}")"
+  check_eq "second lookup: the same answer as the first" "${first}" "${second}"
+  check_eq "lookups: db.properties is unchanged" "${checksum_before}" "$(in_container sha256sum /etc/xroad/db.properties)"
+  CONTAINER="${NODE1_CONTAINER}"
+}
 put_env_file() {
   docker exec -i "${CONTAINER}" sh -c "cat > ${ENV_FILE} && chown openbao:xroad ${ENV_FILE} && chmod 640 ${ENV_FILE}"
 }
@@ -2309,6 +2366,7 @@ scenario_restore_keeps_node_config
 scenario_postrm_purge
 scenario_import_base_only
 scenario_env_file_parsing
+scenario_default_db_host_lookup
 scenario_central_server_host_list
 scenario_central_server_check_role
 scenario_central_server_stored_hosts

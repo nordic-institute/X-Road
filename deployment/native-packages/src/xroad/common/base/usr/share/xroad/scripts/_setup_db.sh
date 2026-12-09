@@ -81,6 +81,25 @@ get_prop() {
   crudini --get "$1" '' "$2" 2>/dev/null || echo -n "$3"
 }
 
+# Prints the database address, host[:port], that a setup script uses when it creates a database.
+# Order: the explicit host, the host of the caller's own connection URL, the host of the serverconf connection URL, 127.0.0.1:5432.
+# A missing file, key or a URL without a host falls through to the next step. Only reads /etc/xroad/db.properties.
+# Arguments: $1 - explicit host, may be empty, $2 - the caller's own connection URL key, may be empty
+get_default_db_host() {
+  local host="${1:-}" key url
+  local -r pat='^jdbc:postgresql://([^/]*).*'
+
+  for key in "${2:-}" xroad.db.serverconf.hibernate.connection.url; do
+    [[ -z "$host" && -n "$key" ]] || continue
+    url=$(get_prop /etc/xroad/db.properties "$key" '')
+    if [[ "$url" =~ $pat ]]; then
+      host="${BASH_REMATCH[1]}"
+    fi
+  done
+
+  echo "${host:-127.0.0.1:5432}"
+}
+
 gen_pw() {
   head -c 24 /dev/urandom | base64 | tr "/+" "_-"
 }
