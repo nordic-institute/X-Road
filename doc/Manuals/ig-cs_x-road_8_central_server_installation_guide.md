@@ -1,6 +1,6 @@
 # X-Road 8: Central Server Installation Guide <!-- omit in toc -->
 
-Version: 1.9
+Version: 1.10
 Doc. ID: IG-CS-8
 
 ---
@@ -18,6 +18,7 @@ Doc. ID: IG-CS-8
 | 26.11.2026 | 1.7     | Update network diagram and port listings, add the table of network interface ports                                                                                                                                           | Petteri Kivimäki  |
 | 27.11.2026 | 1.8     | Add the annex on the remote and shared database: write address, PostgreSQL 15 or newer, database master user attributes, the role ds-issuer-service and the preconfiguration of the packages, including the database address | Ričardas Bučiūnas |
 | 03.12.2026 | 1.9     | Add system DID registration request                                                                                                                                                                                          | Petteri Kivimäki  |
+| 08.12.2026 | 1.10    | Raise the recommended RAM to 4 GB, describe the disabled configuration client and the Issuer Service unit, add the remote database package and the upgrade guide, correct the database properties and references | Justas Samuolis   |
 
 ## Table of Contents <!-- omit in toc -->
 
@@ -72,12 +73,13 @@ See X-Road terms and abbreviations documentation \[[TA-TERMS](#Ref_TERMS)\].
 
 ### 1.3 References
 
-1. <a id="Ref_UG-CS" class="anchor"></a>\[UG-CS\] X-Road 7. Central Server User Guide. Document ID: [UG-CS](ug-cs_x-road_6_central_server_user_guide.md) 
-2. <a id="Ref_IG-SS" class="anchor"></a>\[IG-SS\] X-Road 7. Security Server Installation Guide. Document ID: [IG-SS](ig-ss_x-road_v6_security_server_installation_guide.md)
-3. <a id="Ref_UG-SS" class="anchor"></a>\[UG-SS\] X-Road 7. Security Server User Guide. Document ID: [UG-SS](ug-ss_x-road_6_security_server_user_guide.md)
+1. <a id="Ref_UG-CS" class="anchor"></a>\[UG-CS\] X-Road: Central Server User Guide. Document ID: [UG-CS](ug-cs_x-road_6_central_server_user_guide.md)
+2. <a id="Ref_IG-SS" class="anchor"></a>\[IG-SS-8\] X-Road 8: Security Server Installation Guide for Ubuntu. Document ID: [IG-SS-8](ig-ss_x-road_v8_security_server_installation_guide.md)
+3. <a id="Ref_UG-SS" class="anchor"></a>\[UG-SS\] X-Road: Security Server User Guide. Document ID: [UG-SS](ug-ss_x-road_6_security_server_user_guide.md)
 4. <a id="Ref_TERMS" class="anchor"></a>\[TA-TERMS\] X-Road Terms and Abbreviations. Document ID: [TA-TERMS](../terms_x-road_docs.md).
-5. <a id="Ref_UG-SYSPAR" class="anchor"></a>\[UG-SYSPAR\] X-Road: System Parameters User Guide. Document ID: [UG-SYSPAR]('ug-syspar_x-road_v6_system_parameters.md').
-6. <a id="Ref_IG-CS" class="anchor"></a>\[IG-CS\] X-Road 7. Central Server Installation Guide. Document ID: [IG-CS](ig-cs_x-road_6_central_server_installation_guide.md)
+5. <a id="Ref_UG-SYSPAR" class="anchor"></a>\[UG-SYSPAR\] X-Road: System Parameters User Guide. Document ID: [UG-SYSPAR](ug-syspar_x-road_v6_system_parameters.md).
+6. <a id="Ref_IG-CS" class="anchor"></a>\[IG-CS\] X-Road: Central Server Installation Guide. Document ID: [IG-CS](ig-cs_x-road_6_central_server_installation_guide.md)
+7. <a id="Ref_IG-CS-8-UPGRADE" class="anchor"></a>\[IG-CS-8-UPGRADE\] Central Server Upgrade Guide: X-Road 7.8 to X-Road 8. Document ID: [IG-CS-8-UPGRADE](ig-cs_x-road_v8_central_server_upgrade_guide.md)
 
 ## 2. Installation
 
@@ -87,6 +89,8 @@ The Central Server software assumes an existing installation of the Ubuntu 24.04
 
 The Central Server’s software can be installed both on physical and virtualized hardware.
 
+This guide describes a new installation. To upgrade a Central Server from X-Road 7.8, see the [Central Server Upgrade Guide](ig-cs_x-road_v8_central_server_upgrade_guide.md) \[IG-CS-8-UPGRADE\].
+
 ### 2.2 Reference Data
 
 Note: The information in empty cells will be determined at the latest during the server’s installation, by the person performing the installation.
@@ -95,7 +99,7 @@ Caution: Data necessary for the functioning of the operating system is not inclu
 
 | **Ref** |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | **Explanation**                                                                                                                                                                                                                                                                                 |
 |---------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| 1.0     | Ubuntu 24.04 or 26.04 (x86-64), 2 GB RAM, 3 GB free disk space                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | Minimum requirements                                                                                                                                                                                                                                                                            |
+| 1.0     | Ubuntu 24.04 or 26.04 (x86-64), 4 GB RAM, 3 GB free disk space                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | Minimum requirements                                                                                                                                                                                                                                                                            |
 | 1.1     | https://artifactory.niis.org/xroad8-snapshot-deb                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | X-Road package repository                                                                                                                                                                                                                                                                       |
 | 1.2     | https://artifactory.niis.org/api/gpg/key/public                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | The repository key.<br /><br />Hash: `935CC5E7FA5397B171749F80D6E3973B`<br  />Fingerprint: `A01B FE41 B9D8 EAF4 872F  A3F1 FB0D 532C 10F6 EC5B`<br  />3rd party key server: [Ubuntu key server](https://keyserver.ubuntu.com/pks/lookup?search=0xfb0d532c10f6ec5b&fingerprint=on&op=index)      |
 | 1.3     | https://pkgs.openbao.org/deb                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | OpenBao package repository                                                                                                                                                                                                                                                                      |
@@ -119,7 +123,7 @@ The network diagram below provides an example of a basic Central Server setup.
 
 ![network diagram](img/ig-cs_network_diagram_v8.svg)
 
-The table below lists the required connections between different components. Please note that required connections between Security Servers and trust services (OCSP service, time-stamping service) have been omitted from the diagram and the table below. Their configuration is described in [IG-SS](#Ref_IG-SS).
+The table below lists the required connections between different components. Please note that required connections between Security Servers and trust services (OCSP service, time-stamping service) have been omitted from the diagram and the table below. Their configuration is described in [IG-SS-8](#Ref_IG-SS).
 
 | **Connection Type** | **Source**                        | **Target**                    | **Target Ports**             | **Protocol** | **Note**                                                                                                                                                                                        |
 |---------------------|-----------------------------------|-------------------------------|------------------------------|--------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
@@ -155,12 +159,11 @@ The table below lists the open ports for Central Server components, and explains
 | Issuer Service                 | 6185      | tcp          | Receives membership credential requests from Security Servers.                                                                                 |
 | Issuer Service                 | 6187      | tcp          | Serves the credential status lists, which Security Servers check to see whether a membership credential has been revoked.                      |
 
-The table below lists the open ports for Central Server components utilizing the _loopback_ interface. A loopback interface is a virtual network interface on a computer, facilitating self-communication for processes and applications. This enables local communication and the ports must be accessible locally. The OpenBao port is the exception on a node of a cluster: besides the loopback interface, it also listens on the address of the node, and it uses the port 8201 for cluster traffic (see the table above).
+The table below lists the open ports for Central Server components utilizing the _loopback_ interface. A loopback interface is a virtual network interface on a computer, facilitating self-communication for processes and applications. This enables local communication and the ports must be accessible locally. The OpenBao ports are the exception on a node of a cluster: besides the loopback interface, they also listen on the address of the node, and the port 8201 carries the cluster traffic (see the table above).
 
 | **Component**        | **Ports** | **Protocol** | **Note**                                                   |
 |----------------------|-----------|--------------|------------------------------------------------------------|
 | Admin service        | 5987      | tcp          | ACME challenge responses, reached through nginx on port 80 |
-| Configuration Client | 5665      | tcp          | Configuration Client gRPC server port                      |
 | Issuer Service       | 6181      | tcp          | EDC default API (HTTPS). It is closed while no certificate is served. Do not use it as a load balancer probe |
 | Issuer Service       | 6189      | tcp          | Health endpoint (plain HTTP), loopback by default                                                            |
 | Issuer Service       | 5460      | tcp          | gRPC from the Central Server admin service                                                                   |
@@ -168,6 +171,7 @@ The table below lists the open ports for Central Server components utilizing the
 | Signer               | 5560      | tcp          | Signer gRPC port                                                                                             |
 | Audit log            | 514       | udp          |                                                                                                              |
 | Secret Store         | 8200      | tcp          | Local Secret Store (OpenBao) port. A node of a cluster also listens on its node address                      |
+| Secret Store         | 8201      | tcp          | OpenBao cluster port. OpenBao opens it next to port 8200, also on a standalone Central Server                |
 
 The Issuer Service's public ports (6183, 6185, 6187) listen on the interface set by the
 `xroad.dataspace.issuer.listen-address` property. The default is `0.0.0.0`; it and `::` both
@@ -276,7 +280,7 @@ and systemd restarts it.
 Minimum recommended hardware parameters:
 - the server hardware (motherboard, CPU, network interface cards, storage system) must be supported by Ubuntu in general;
 - a 64-bit dual-core Intel, AMD or compatible CPU;
-- 2 GB RAM;
+- 4 GB RAM;
 - 100 Mbps network interface card.
 
 Requirements for software and settings:
@@ -290,7 +294,7 @@ Requirements for software and settings:
 
   Add the new user with the command: `sudo adduser <username>`.
 
-  User roles are discussed in detail in the X-Road Security Server User Guide [UG-SS](#Ref_UG-SS). Do not use the user name `xroad`, it is reserved for the X-Road system user.
+  User roles are discussed in detail in the Central Server User Guide [UG-CS](#Ref_UG-CS), section [2.1 User Roles](ug-cs_x-road_6_central_server_user_guide.md#21-user-roles). Do not use the user name `xroad`, it is reserved for the X-Road system user.
 
 - Ensure that the packages `locales` and `lsb-release` are present
   
@@ -331,20 +335,20 @@ Issue the following command to install the Central Server packages:
 sudo apt install xroad-centralserver
 ```
 
-Upon the first installation of the Central Server software, the system asks for the following information.
+Upon the first installation of the Central Server software, the system asks for the following information, in this order.
+
+- Database server address. Locally installed database is suggested as default. For a remote or shared database, install the package `xroad-database-remote` before the Central Server packages and enter the write address of the database, see [Annex D Remote and Shared Database](#annex-d-remote-and-shared-database). The package `xroad-secret-store-local` asks this question. The Central Server database and the database of the local OpenBao use the same answer.
+
+- The node name, on the first installation only, and only when `/etc/xroad/conf.d/node.ini` has no node name yet. Leave the answer empty for a standalone Central Server. Enter the name of the node when the server is a node of a high availability cluster. The installation checks the name before it writes anything, and stops with an error when the name does not follow the rule. See [2.6.4 Node name](#264-node-name) for the rule. The preseed key is `xroad-common/node-name`.
 
 - Account name for the user who will be granted the rights to perform all activities in the user interface (reference data: 1.4).
 
-- Database server URL. Locally installed database is suggested as default. For a remote or shared database, enter its write address, see [Annex D Remote and Shared Database](#annex-d-remote-and-shared-database).
-
-- Whether the database migrations should be skipped and handled manually instead. Usually automatic migrations should be used, but for legacy database support (like BDR1) it's possible to rely on manual operations instead. How to execute the database migrations manually is described in [Annex E Run Database Migrations Manually](#annex-e-run-database-migrations-manually).
+- Whether the database migrations should be skipped and handled manually instead. Usually automatic migrations should be used, but for legacy database support (like BDR1) it's possible to rely on manual operations instead. How to execute the database migrations manually is described in [IG-CS](#Ref_IG-CS) [Annex E Run Database Migrations Manually](ig-cs_x-road_6_central_server_installation_guide.md#annex-e-run-database-migrations-manually).
 
 - Identification of the TLS certificate that is used for securing the HTTPS access point used for global configuration distribution (reference data: 1.8; 1.12). The name and IP addresses detected from the operating system are suggested as default values.
 
   The certificate owner’s Distinguished Name must be entered in the format: `/CN=server.domain.tld`.
   All IP addresses and domain names in use must be entered as alternative names in the format: `IP:1.2.3.4,IP:4.3.2.1,DNS:servername,DNS:servername2.domain.tld`
-
-- The node name, on the first installation only, and only when `/etc/xroad/conf.d/node.ini` has no node name yet. Leave the answer empty for a standalone Central Server. Enter the name of the node when the server is a node of a high availability cluster. The installation checks the name before it writes anything, and stops with an error when the name does not follow the rule. See [2.6.4 Node name](#264-node-name) for the rule. The preseed key is `xroad-common/node-name`.
 
 - Names of the TLS certificate of the user interface (reference data: 1.10) and of the TLS certificate of the management services (reference data: 1.11). The installation asks the common name and the alternative names of each certificate. The suggested value is the value that this node uses now: its own row in the configuration database, else the shared row. When there is no row, the preseeded answer is suggested, else the name and IP addresses that the installation detects from the operating system.
 
@@ -484,20 +488,20 @@ A standalone Central Server does not need a node name. Set one on every node of 
 
 The registration web service is installed by package `xroad-center-registration-service`. The package is included in the Central Server installation by default.
 
-Configuration parameters for registration web service are specified in the [UG-SYSPAR](#Ref_UG-SYSPAR) section "Registration service parameters".
+Configuration parameters for registration web service are specified in the [UG-SYSPAR](#Ref_UG-SYSPAR) section "Center parameters: `[registration-service]`".
 
-**Note:** With new registration service, a maximum size limit (MAX_REQUEST_SIZE = 100 KB) is set for the authentication certificate SOAP message.
+**Note:** The registration service and the management service accept a management request SOAP message of at most 100 000 bytes.
 
 ### 2.8 Pre-configuration for Management Web Service
 The management web service is installed by package `xroad-center-management-service`. The package is included in the Central Server installation by default.
 
-Configuration parameters for management web service are specified in the [UG-SYSPAR](#Ref_UG-SYSPAR) section "Management service parameters".
+Configuration parameters for management web service are specified in the [UG-SYSPAR](#Ref_UG-SYSPAR) section "Center parameters: `[management-service]`".
 
 ### 2.9 Post-Installation Checks
 
 The installation is successful if the system services are started and the user interface is responding.
 
--   Ensure from the command line that relevant X-Road services are in the `running` state (example output follows). Notice that it is normal for the `xroad-confclient` to be in `stopped` state on the Central Server since it operates in one-shot mode. `xroad-secret-store-local` runs the OpenBao setup after every start and every upgrade and then stops.
+-   Ensure from the command line that relevant X-Road services are in the `running` state (example output follows). The installation stops and disables the `xroad-confclient` service on the Central Server. The Central Server writes its local copy of the global configuration itself, and it runs the configuration client only to verify an uploaded trusted anchor. `xroad-secret-store-local` runs the OpenBao setup after every start and every upgrade and then stops.
     ```bash
     sudo systemctl list-units "xroad*"
 
@@ -506,21 +510,22 @@ The installation is successful if the system services are started and the user i
     xroad-center-management-service.service   loaded active running X-Road Central Server Management Service
     xroad-center-registration-service.service loaded active running X-Road Central Server Registration Service
     xroad-center.service                      loaded active running X-Road Central Server
+    xroad-ds-issuer-service.service           loaded active running X-Road DS Issuer Service
     xroad-secret-store-local.service          loaded active exited  X-Road OpenBao Auto Init Service
     xroad-signer.service                      loaded active running X-Road signer
     ```
 
--   Ensure that the Central Server user interface at https://SECURITYSERVER:4000/ (**reference data: 1.9; 1.7**) can be opened in a Web browser. To log in, use the account name chosen during the installation (**reference data: 1.4**). While the user interface is still starting up, the Web browser may display the "502 Bad Gateway" error.
+-   Ensure that the Central Server user interface at https://CENTRALSERVER:4000/ (**reference data: 1.9; 1.7**) can be opened in a Web browser. To log in, use the account name chosen during the installation (**reference data: 1.4**). While the user interface is still starting up, the Web browser may display the "502 Bad Gateway" error.
 
 -   Set up the Issuer Service before a Security Server needs membership credentials from it. See the [Central Server User Guide](ug-cs_x-road_6_central_server_user_guide.md#45-setting-up-the-issuer-service), section 4.5, "Setting Up the Issuer Service".
 
 ## 3 Initial Configuration
 
-Refer to X-Road 7. Central Server Installation Guide [IG-CS](#Ref_IG-CS), section "Initial Configuration".
+Refer to the Central Server Installation Guide [IG-CS](#Ref_IG-CS), section "Initial Configuration".
 
 ## 4 Installation Error Handling
 
-Refer to X-Road 7. Central Server Installation Guide [IG-CS](#Ref_IG-CS), section "Installation Error Handling".
+Refer to the Central Server Installation Guide [IG-CS](#Ref_IG-CS), section "Installation Error Handling".
 
 ## Annex A Central Server Default Database Properties
 
@@ -532,19 +537,34 @@ spring.datasource.password=<randomly generated password stored is stored here>
 spring.datasource.hikari.data-source-properties.currentSchema=centerui,public
 spring.datasource.url=jdbc:postgresql://127.0.0.1:5432/centerui_production
 skip_migrations=false
+xroad.db.ds-issuer-service.hibernate.connection.driver_class=org.postgresql.Driver
+xroad.db.ds-issuer-service.hibernate.connection.url=jdbc:postgresql://127.0.0.1:5432/centerui_production?currentSchema=ds-issuer-service,public
+xroad.db.ds-issuer-service.hibernate.connection.username=ds-issuer-service
+xroad.db.ds-issuer-service.hibernate.connection.password=<randomly generated password>
+xroad.db.ds-issuer-service.hibernate.hikari.dataSource.currentSchema=ds-issuer-service,public
+xroad.db.ds-issuer-service-identity.url=jdbc:postgresql://127.0.0.1:5432/centerui_production
+xroad.db.ds-issuer-service-identity.username=ds-issuer-service
+xroad.db.ds-issuer-service-identity.password=<the same password>
+xroad.db.ds-issuer-service-identity.schema=centerui
 ```
+
+The `spring.datasource.*` properties are the connection of the Central Server services. The `xroad.db.ds-issuer-service.*` properties are the connection of the Issuer Service to its own schema, and the `xroad.db.ds-issuer-service-identity.*` properties are the connection of the Issuer Service to the Central Server schema. Both use the role `ds-issuer-service`, see [Annex D Remote and Shared Database](#annex-d-remote-and-shared-database).
+
 ## Annex B Database Users
 
 | User           | Database            | Privileges                                                                     | Description                                                              |
 |----------------|---------------------|---------------------------------------------------------------------------------|--------------------------------------------------------------------------|
 | centerui       | centerui_production | TEMPORARY,CONNECT; USAGE on schema `ds-issuer-service`; SELECT on `ds-issuer-service.keypair_resource` | The database user for application                                        |
 | centerui_admin | centerui_production | CREATE,TEMPORARY,CONNECT  | The database admin user to create/modify the schema                      |                            
+| ds-issuer-service | centerui_production | TEMPORARY,CONNECT; USAGE on schemas `public`, `centerui` and `ds-issuer-service`; SELECT, INSERT, UPDATE, DELETE on the tables of schema `ds-issuer-service`; SELECT on `centerui.issuer_dids`, `centerui.system_parameters` and `centerui.configuration_properties` | The database user for the Issuer Service (package `xroad-ds-issuer-service`) |
 | openbao        | openbao             | CREATE,TEMPORARY,CONNECT  | The database user for local OpenBao (package `xroad-secret-store-local`) | 
 | postgres       | ALL                 | ALL                       | PostgreSQL database default superuser.                                   |
 
-If a database role already exists and its password differs from the one stored in `db.properties`, the installation stops with the message "Logging in as database role '<role>' failed". Set the stored password in `db.properties` to match the role and rerun the installation.
+If a database role already exists and its password differs from the stored one, the installation stops with the message "Logging in as database role '<role>' failed". The role `openbao` has its password in `/etc/openbao/xroad-openbao.env`, the other roles in `/etc/xroad/db.properties`. Set the stored password to match the role and rerun the installation.
 
 The installer creates the database roles itself. If they already exist, on PostgreSQL 16 and later the master user needs ADMIN OPTION on them.
+
+The Issuer Service tables are in the schema `ds-issuer-service` of the Central Server database. The user `centerui_admin` owns the schema and runs its migrations. The user `ds-issuer-service` reads the Central Server tables `issuer_dids`, `system_parameters` and `configuration_properties`.
 
 The grant on `ds-issuer-service.keypair_resource` lets the key-missing alert read the Issuer Service's key-pair table directly. `setup_ds_issuerservice_db.sh` makes it on every install and upgrade; a failure there only logs a warning and does not stop the install. When `XROAD_IGNORE_DATABASE_SETUP` is set, that script does not run, so make the grant by hand once the Issuer Service's own schema exists:
 
@@ -569,6 +589,19 @@ The steps for joining a node to a cluster are in the [Central Server High Availa
 
 The Central Server can use a PostgreSQL database that runs on another host, and the nodes of a high availability cluster share one such database. Set up and operate this database yourself. The conditions below apply to a remote database and to a shared database. The Central Server High Availability Installation Guide gives the full conditions for a cluster: [section 3.1](ig-csha_x-road_6_ha_installation_guide.md#31-requirements).
 
+**Remote database package.** Install the package `xroad-database-remote` before the Central Server packages. Otherwise apt installs the package `xroad-database-local`, which installs a local PostgreSQL server:
+
+```bash
+sudo apt install xroad-database-remote
+```
+
+For the backup and restore of the database, the major version of the local PostgreSQL client must be the same as or later than the version of the remote database server. Compare the two versions, and if necessary install another version of the package `postgresql-client` (see https://www.postgresql.org/download/linux/ubuntu/):
+
+```bash
+psql --version
+psql -h <database host> -U <master_user> -tAc 'show server_version'
+```
+
 **Database address.** The database server URL that the installation asks for is one write address: the address of the one database server that accepts writes. It can be the primary server, a virtual IP address, a connection pooler, a managed database endpoint or a Kubernetes read-write service. Do not enter the address of a standby server or a read-only replica, and do not enter a list of hosts. The installer refuses an address that does not accept writes, and refuses a list of hosts on a first installation. You set the write address at the first installation. On an existing installation, the Central Server step uses the stored address and ignores the answer. On the upgrade from X-Road 7, the secret store step still creates the OpenBao database at the address in the answer, so enter the stored write address there. The installation stores the write address in `/etc/xroad/db.properties` and in `/etc/openbao/xroad-openbao.env`, and does not change it later, so use a stable name or a virtual IP address that follows a failover.
 
 **PostgreSQL version.** Use PostgreSQL 15 or newer. The installer refuses an older version.
@@ -580,9 +613,7 @@ postgres.connection.user=<master_user>
 postgres.connection.password=<master_password>
 ```
 
-The master user needs the attributes `CREATEROLE` and `CREATEDB`. It does not need to be a superuser. The installer uses it to create the databases and the roles in [Annex B Database Users](#annex-b-database-users), and the role `ds-issuer-service`. The installer does not check these attributes. If `CREATEDB` is missing, the database creation step stops with a permission error. If `CREATEROLE` is missing, the Central Server and Issuer Service steps stop with `permission denied to create role`. The secret store step stops earlier, with an error that the OpenBao role does not exist. If the roles already exist, on PostgreSQL 16 and later the master user also needs ADMIN OPTION on them, see Annex B.
-
-The installation step of the secret store (OpenBao) also grants its new role to a role named `postgres`. The step then creates a schema that the new role owns. For this, the role `postgres` must exist, and the master user must be `postgres` or a member of the role `postgres` that can use `SET ROLE postgres` (PostgreSQL 16 and later: a membership with the `SET` option, which is the default). The attributes `CREATEROLE` and `CREATEDB` are not enough for this step.
+The master user needs the attributes `CREATEROLE` and `CREATEDB`. It does not need to be a superuser. The installer uses it to create the databases and the roles in [Annex B Database Users](#annex-b-database-users), and the role `ds-issuer-service`. The installer does not check these attributes. If `CREATEDB` is missing, the database creation step stops with a permission error. If `CREATEROLE` is missing, the secret store, Central Server and Issuer Service steps stop with `permission denied to create role`. If the roles already exist, on PostgreSQL 16 and later the master user also needs ADMIN OPTION on them, see Annex B.
 
 **Role `ds-issuer-service`.** The Issuer Service connects to the database as the role `ds-issuer-service`. The installer creates the role once, with a generated password, and stores the password in `/etc/xroad/db.properties`. The role can log in and has no other attributes. The Issuer Service schema `ds-issuer-service` is in the Central Server database. The role `centerui_admin` creates the schema and runs its migrations. The installer connects with it as `centerui.database.admin_user` and `centerui.database.admin_password` in `/etc/xroad.properties`. On the second and later nodes of a shared database, copy `/etc/xroad/db.properties` from the first node, so that the node has the password of the role. Also set `centerui.database.admin_user` and `centerui.database.admin_password` of the first node in `/etc/xroad.properties` on the node, because the Issuer Service step needs them. See the [Central Server High Availability Installation Guide](ig-csha_x-road_6_ha_installation_guide.md#4-general-installation-of-ha-support).
 
