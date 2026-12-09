@@ -33,10 +33,9 @@ option java_multiple_files = true;
 service IdentityHubProvisioningService {
   rpc CreateParticipantContext(CreateParticipantContextReq) returns (CreateParticipantContextResp);
   rpc DeleteParticipantContext(DeleteParticipantContextReq) returns (DeleteParticipantContextResp);
-  rpc RequestCredential(RequestCredentialReq) returns (RequestCredentialResp);
-  rpc GetCredentialRequestState(GetCredentialRequestStateReq) returns (GetCredentialRequestStateResp);
-  rpc GetCredentialState(GetCredentialStateReq) returns (GetCredentialStateResp);
   rpc GetParticipantContextDid(GetParticipantContextDidReq) returns (GetParticipantContextDidResp);
+  rpc EnsureMembershipCredential(EnsureMembershipCredentialReq) returns (EnsureMembershipCredentialResp);
+  rpc GetMembershipCredentialStatus(GetMembershipCredentialStatusReq) returns (GetMembershipCredentialStatusResp);
 }
 
 message CreateParticipantContextReq {
@@ -52,12 +51,6 @@ message CreateParticipantContextReq {
 }
 
 message CreateParticipantContextResp {
-  // True once the stored member id is confirmed to match the request's: trivially on a fresh
-  // create, or after a successful re-anchor on CONFLICT. False when a requested re-anchor could
-  // not be confirmed — the member id update failed and was swallowed, or this hub predates the
-  // field (proto3 default) and never attempted it. A CONFLICT whose context cannot be found is
-  // an error, not a response.
-  bool member_id_reanchored = 1;
 }
 
 message DeleteParticipantContextReq {
@@ -67,60 +60,52 @@ message DeleteParticipantContextReq {
 message DeleteParticipantContextResp {
 }
 
-message RequestCredentialReq {
-  string participant_context_id = 1;
-  repeated string issuer_dids = 2;
-  string holder_pid = 3;
-  string credential_definition_id = 4;
-  string credential_type = 5;
-  string format = 6;
-}
-
-message RequestCredentialResp {
-  string request_id = 1;
-}
-
-message GetCredentialRequestStateReq {
-  string holder_pid = 1;
-}
-
-message GetCredentialRequestStateResp {
-  bool found = 1;
-  string status = 2;
-}
-
-message GetCredentialStateReq {
-  string holder_pid = 1;
-}
-
-message GetCredentialStateResp {
-  // State of the newest non-superseded credential for the request's participant context, issuer, credential
-  // definition and format, and only when the holder request is ISSUED. CREDENTIAL_STATE_UNSPECIFIED when there
-  // is no such credential: unknown holder request, holder request not ISSUED, missing or unsupported format,
-  // or a failed credential store read.
-  CredentialState state = 1;
-}
-
-// Lifecycle state of a stored credential, mirroring the identity hub's credential states. EXPIRED and
-// NOT_YET_VALID may be derived from the credential's dates when the stored state is still ISSUED or REQUESTED.
-enum CredentialState {
-  CREDENTIAL_STATE_UNSPECIFIED = 0;
-  INITIAL = 1;
-  REQUESTING = 2;
-  REQUESTED = 3;
-  ISSUING = 4;
-  ISSUED = 5;
-  REVOKED = 6;
-  SUSPENDED = 7;
-  EXPIRED = 8;
-  NOT_YET_VALID = 9;
-  ERROR = 10;
-}
-
 message GetParticipantContextDidReq {
   string participant_context_id = 1;
 }
 
 message GetParticipantContextDidResp {
   optional string did = 1;
+}
+
+message EnsureMembershipCredentialReq {
+  string participant_context_id = 1;
+  // Member id in the form DEV/COM/222.
+  string member_id = 2;
+  repeated string issuer_dids = 3;
+  string credential_definition_id = 4;
+  string credential_type = 5;
+  string format = 6;
+}
+
+message EnsureMembershipCredentialResp {
+  MembershipCredentialStatus status = 1;
+}
+
+message GetMembershipCredentialStatusReq {
+  string participant_context_id = 1;
+  // Member id in the form DEV/COM/222.
+  string member_id = 2;
+  string credential_definition_id = 3;
+  string format = 4;
+}
+
+message GetMembershipCredentialStatusResp {
+  MembershipCredentialStatus status = 1;
+}
+
+// Status of the membership credential of a participant context for a member.
+// ISSUED, EXPIRED, REVOKED and UNUSABLE mean that the participant context holds a credential for the member; the
+// value is the state of that credential. PENDING, ERROR and ABSENT give the request phase when no credential is
+// held. UNKNOWN means that the identity hub cannot tell.
+enum MembershipCredentialStatus {
+  MEMBERSHIP_CREDENTIAL_STATUS_UNSPECIFIED = 0;
+  MEMBERSHIP_CREDENTIAL_STATUS_ISSUED = 1;
+  MEMBERSHIP_CREDENTIAL_STATUS_EXPIRED = 2;
+  MEMBERSHIP_CREDENTIAL_STATUS_REVOKED = 3;
+  MEMBERSHIP_CREDENTIAL_STATUS_UNUSABLE = 4;
+  MEMBERSHIP_CREDENTIAL_STATUS_PENDING = 5;
+  MEMBERSHIP_CREDENTIAL_STATUS_ERROR = 6;
+  MEMBERSHIP_CREDENTIAL_STATUS_ABSENT = 7;
+  MEMBERSHIP_CREDENTIAL_STATUS_UNKNOWN = 8;
 }
