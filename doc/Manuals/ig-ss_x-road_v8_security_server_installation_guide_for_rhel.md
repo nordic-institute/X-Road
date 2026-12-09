@@ -665,15 +665,15 @@ This section lists the installation errors that are specific to X-Road 8 on RHEL
 
 ### 4.1 PostgreSQL version is too old
 
-The installation of the package `xroad-database-local` fails with the following message:
+The installation of the package `xroad-database-local` or the installer stops with a message like the following:
 
 ```
 ERROR: PostgreSQL version 13 is not supported. Minimum required version is 15.
 ```
 
-The version number in the message is the PostgreSQL version that is installed on the host. X-Road needs PostgreSQL 15 or later.
+The version number in the message is the PostgreSQL version that is installed on the host. X-Road needs PostgreSQL 15 or later. On RHEL 9 the default PostgreSQL version is 13.
 
-On RHEL 9, enable the `postgresql:16` module stream as described in section [2.6.1 Local Database Setup](#261-local-database-setup), and then run the installation again.
+The failed installation leaves the host in an incomplete state. Start the installation again on a clean host, and enable the `postgresql:16` module stream before you install PostgreSQL, as described in section [2.6.1 Local Database Setup](#261-local-database-setup).
 
 On RHEL 10 the default PostgreSQL version is 16, and this error does not occur.
 
