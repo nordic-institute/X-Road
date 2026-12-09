@@ -343,7 +343,7 @@ class IdentityHubProvisioningGrpcService extends IdentityHubProvisioningServiceG
     private Optional<String> probeConcurrently(List<String> candidateDids) {
         var winner = new CompletableFuture<String>();
         var probes = candidateDids.stream()
-                .map(did -> CompletableFuture.supplyAsync(() -> probe(did), resolveExecutor)
+                .map(did -> CompletableFuture.supplyAsync(() -> resolvesToIssuerService(did), resolveExecutor)
                         .whenComplete((reachable, throwable) -> recordOutcome(did, reachable, throwable, winner)))
                 .toList();
         CompletableFuture.allOf(probes.toArray(CompletableFuture[]::new))
@@ -370,17 +370,6 @@ class IdentityHubProvisioningGrpcService extends IdentityHubProvisioningServiceG
 
     private void markUnreachable(String did) {
         unreachableUntil.put(did, Instant.now().plus(UNREACHABLE_BACKOFF));
-    }
-
-    private boolean probe(String did) {
-        try {
-            return resolvesToIssuerService(did);
-        } catch (Exception e) {
-            if (e instanceof InterruptedException) {
-                Thread.currentThread().interrupt();
-            }
-            return false;
-        }
     }
 
     private boolean resolvesToIssuerService(String did) {

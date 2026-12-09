@@ -1185,6 +1185,35 @@ class IdentityHubProvisioningGrpcServiceTest {
 
     @Test
     @SuppressWarnings("unchecked")
+    void ensureSkipsACandidateWhoseResolutionThrewDuringItsBackoffWindow() {
+        givenNoCredentialHeld();
+        givenStoredMemberId(MEMBER_ID);
+        when(didResolverRegistry.resolve(UNREACHABLE_ISSUER_DID)).thenThrow(new EdcException("DID resolution failed"));
+        givenReachableIssuer(REACHABLE_ISSUER_DID);
+        when(credentialRequestManager.initiateRequest(anyString(), eq(REACHABLE_ISSUER_DID), anyString(), any()))
+                .thenReturn(ServiceResult.success("issuer-pid-1"));
+
+        var request = ensureRequest(UNREACHABLE_ISSUER_DID, REACHABLE_ISSUER_DID);
+
+        StreamObserver<EnsureMembershipCredentialResp> firstObserver = mock(StreamObserver.class);
+        service.ensureMembershipCredential(request, firstObserver);
+        verify(firstObserver).onNext(any());
+        verify(firstObserver, never()).onError(any());
+
+        await().untilAsserted(() -> verify(didResolverRegistry, times(1)).resolve(UNREACHABLE_ISSUER_DID));
+
+        StreamObserver<EnsureMembershipCredentialResp> secondObserver = mock(StreamObserver.class);
+        await().untilAsserted(() -> {
+            clearInvocations(didResolverRegistry, secondObserver);
+            service.ensureMembershipCredential(request, secondObserver);
+            verify(didResolverRegistry, never()).resolve(UNREACHABLE_ISSUER_DID);
+            verify(didResolverRegistry).resolve(REACHABLE_ISSUER_DID);
+            verify(secondObserver).onNext(any());
+        });
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
     void ensureFailsWithoutCreatingAnyRequestWhenNoCandidateIsReachable() {
         givenNoCredentialHeld();
         givenStoredMemberId(MEMBER_ID);
