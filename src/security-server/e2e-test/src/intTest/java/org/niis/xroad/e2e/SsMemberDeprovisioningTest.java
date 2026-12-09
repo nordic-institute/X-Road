@@ -29,7 +29,6 @@ import ee.ria.xroad.common.identifier.ClientId;
 
 import org.awaitility.Awaitility;
 import org.awaitility.core.ConditionTimeoutException;
-import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.MethodOrderer;
@@ -38,6 +37,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestMethodOrder;
 import org.niis.xroad.ds.identity.DspConventions;
 import org.niis.xroad.ds.identity.ParticipantIdentifierScheme;
+import org.niis.xroad.e2e.capability.Capability;
 
 import java.net.HttpURLConnection;
 import java.time.Duration;
@@ -74,8 +74,7 @@ import static org.niis.xroad.test.apitest.core.junit.Step.when;
  *
  * <p>The credential-revocation scenario is disabled because the Central Server revokes no credentials yet.
  * Once enabled it runs after the teardown scenario, observes the issuer's credential store through
- * {@link CsIssuerDbOps}, which today only the LXD adapter implements, and self-skips on any other
- * environment via {@link Assumptions}.
+ * {@link CsIssuerDbOps}, which today only the LXD adapter implements.
  *
  * <p>Runs after {@link SsProxyDspRuntimeMemberTest}, before {@link SsMonitoringTest} (whose
  * operational-data assertions accumulate over the whole run and should not observe a member appearing
@@ -134,11 +133,9 @@ class SsMemberDeprovisioningTest extends E2eTest {
 
     @Test
     @Order(1)
+    @RequiresCapability(Capability.ISSUER_SERVICE)
     @DisplayName("Deleting a member's last client removes its DID document and control-plane context")
     void deletingLastClientTearsDownTheMembersDataspacePresence(E2eEnvironment env) {
-        Assumptions.assumeFalse(AclParityProperties.isLegacyRun(),
-                "a legacy run starts the stack with SKIP_ISSUER_SERVICE, so no member DID is ever "
-                        + "published and no control-plane context is created");
         var dbOps = (DsControlPlaneDbOps) env;
 
         given("the environment is initialized", () -> assertThat(env.isInitialized()).isTrue());
@@ -173,12 +170,9 @@ class SsMemberDeprovisioningTest extends E2eTest {
     @Test
     @Order(2)
     @Disabled("The Central Server revokes no credentials yet; enable once revocation is implemented")
+    @RequiresCapability(Capability.CS_ISSUER_DB)
     @DisplayName("Deleting a member's last client revokes its membership credential at the issuer")
     void deletingLastClientRevokesTheMembersCredential(E2eEnvironment env) {
-        Assumptions.assumeTrue(env instanceof CsIssuerDbOps,
-                () -> ("%s does not expose the Central Server's issuer database; credential-revocation "
-                        + "assertions only run where the environment implements CsIssuerDbOps")
-                        .formatted(env.getClass().getSimpleName()));
         var issuerDbOps = (CsIssuerDbOps) env;
 
         then("the issuer revokes every credential it holds for the member on ss0", () ->
