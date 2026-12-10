@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+# Version rules shared by the release scripts. Source this file; do not run it.
+#
+# A version is x.y.z or x.y.z-qualifier, where the qualifier is lowercase letters followed by digits
+# (rc1, beta2). Each function below prints one consumer form of a valid version.
+
+TILDE='~'
+VERSION_PATTERN='^[0-9]+\.[0-9]+\.[0-9]+(-[a-z]+[0-9]+)?$'
+
+version_is_valid() {
+  [[ "${1:-}" =~ ${VERSION_PATTERN} ]]
+}
+
+version_gradle() {
+  printf '%s\n' "$1"
+}
+
+version_debian() {
+  printf '%s-0\n' "${1/-/${TILDE}}"
+}
+
+version_rpm() {
+  printf '%s\n' "${1/-/${TILDE}}"
+}
+
+# Params: version, build type (SNAPSHOT or RELEASE)
+version_image_tag() {
+  if [[ "$2" == "SNAPSHOT" ]]; then
+    printf '%s-SNAPSHOT\n' "$1"
+  else
+    printf '%s\n' "$1"
+  fi
+}

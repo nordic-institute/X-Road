@@ -111,7 +111,7 @@ env-k8s/dev.sh -b -d -m <service>
 
 | Script | Purpose |
 |---|---|
-| `release/set-version.sh` | Interactive version-bump tool (human-operated) |
+| `release/set-version.sh` | Sets the product version in every file that carries a copy (`--dry-run`), or checks the copies agree (`--check`) |
 | `release/installer-s3.sh` | Publish installer bundle to S3 |
 | `release/installer-artifactory.sh` | Publish installer bundle to Artifactory |
 
