@@ -54,4 +54,5 @@ jobs:
         run: ./scripts/release/set-version.sh --check
 
       - name: Run set-version test
+        if: ${{ !cancelled() }}
         run: ./scripts/release/test-set-version.sh
