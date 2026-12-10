@@ -28,11 +28,11 @@ package org.niis.xroad.e2e;
 import ee.ria.xroad.common.util.MimeUtils;
 
 import io.restassured.response.ValidatableResponse;
-import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
 import org.niis.xroad.common.core.exception.ErrorCode;
+import org.niis.xroad.e2e.capability.Capability;
 import org.niis.xroad.e2e.container.SsStackSetup;
 import org.niis.xroad.test.apitest.core.restassured.RestAssuredFactory;
 
@@ -58,9 +58,6 @@ import static org.niis.xroad.test.apitest.core.junit.Step.when;
  * {@link SsProxyMessageFlowTest}'s counterparty-identity check, and the only live assertion of the converge
  * path now that distinct-member exchanges keep per-context copies
  * ({@link SsProxyDspRuntimeMemberTest} asserts that variant).
- *
- * <p>Only k8s and LXD run the dataspace protocol stack; the Compose facade does not implement
- * {@link DsControlPlaneDbOps}, so this scenario self-skips there via {@link Assumptions}.
  *
  * <p>Runs after {@link SsMessagelogArchiveTest}: its self-call traffic on ss0 would otherwise be counted by
  * that class's exact pre-archive messagelog assertions.
@@ -106,11 +103,9 @@ class SsProxyDspSelfCallTest extends E2eTest {
     private static final String EXPECTED_FAULT_CODE = SERVER_CLIENTPROXY_X + "." + ErrorCode.ACCESS_DENIED.code();
 
     @Test
+    @RequiresCapability(Capability.ISSUER_SERVICE)
     @DisplayName("Self-call converges its consumer and provider negotiation onto one agreement, and the transfer succeeds")
     void selfCallConvergesOntoOneAgreementAndTransfers(E2eEnvironment env) {
-        Assumptions.assumeTrue(env instanceof DsControlPlaneDbOps,
-                () -> "%s does not run the dataspace protocol stack; same-SS self-call is only wired for k8s and LXD"
-                        .formatted(env.getClass().getSimpleName()));
         var dspAssertions = new DspNegotiationDbAssertions((DsControlPlaneDbOps) env,
                 SELF_CALL_ENV, ASSET_ID, CONSUMER_MEMBER_CTX_ID, CONSUMER_MEMBER_CTX_ID);
 
@@ -136,10 +131,6 @@ class SsProxyDspSelfCallTest extends E2eTest {
     @Test
     @DisplayName("Self-call to an ordinary service with no access-right entry for the caller is denied")
     void selfCallToServiceWithNoAccessRightIsDenied(E2eEnvironment env) {
-        Assumptions.assumeTrue(env instanceof DsControlPlaneDbOps,
-                () -> "%s does not run the dataspace protocol stack; same-SS self-call is only wired for k8s and LXD"
-                        .formatted(env.getClass().getSimpleName()));
-
         given("the environment is initialized", () -> assertThat(env.isInitialized()).isTrue());
 
         var response = when(

@@ -46,9 +46,6 @@ public interface IssuerOutageOps {
 
     Duration ISSUER_DATA_FRESHNESS_POLL_INTERVAL = Duration.ofSeconds(5);
 
-    /** Whether ss0 runs its control plane and Identity Hub as containers of their own that can be restarted. */
-    boolean ss0RunsSeparateDataspaceServices();
-
     /** Stops the Issuer Service, and does nothing when it is stopped already. */
     void stopIssuerService();
 
@@ -63,6 +60,12 @@ public interface IssuerOutageOps {
      * restarts, in which the pattern is found.
      */
     long countSs0ControlPlaneLogLines(Pattern pattern);
+
+    /**
+     * Counts the lines of ss0's Identity Hub container log, from the start of the container's life and across
+     * restarts, in which the pattern is found.
+     */
+    long countSs0IdentityHubLogLines(Pattern pattern);
 
     /** Stores the maximum age in the Central Server and returns at once, before any Security Server has it. */
     void setIssuerDataFreshnessSeconds(int seconds);

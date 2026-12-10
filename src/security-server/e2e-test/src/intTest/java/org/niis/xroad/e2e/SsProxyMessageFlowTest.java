@@ -29,12 +29,12 @@ import io.restassured.RestAssured;
 import io.restassured.response.ValidatableResponse;
 import org.awaitility.Awaitility;
 import org.awaitility.core.ConditionTimeoutException;
-import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.MethodOrderer;
 import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestMethodOrder;
+import org.niis.xroad.e2e.capability.Capability;
 import org.niis.xroad.e2e.container.SsStackSetup;
 import org.niis.xroad.test.apitest.core.restassured.RestAssuredFactory;
 
@@ -219,11 +219,9 @@ class SsProxyMessageFlowTest extends E2eTest {
      */
     @Test
     @Order(5)
+    @RequiresCapability(Capability.ISSUER_SERVICE)
     @DisplayName("The two SOAP exchanges negotiated as their sender members' own participant identities")
     void soapExchangesNegotiatedAsSenderMemberIdentities(E2eEnvironment env) {
-        Assumptions.assumeTrue(env instanceof DsControlPlaneDbOps,
-                () -> "%s does not wire up ds-control-plane database access; negotiated-identity verification "
-                        + "is only available on k8s and LXD".formatted(env.getClass().getSimpleName()));
         var dbOps = (DsControlPlaneDbOps) env;
 
         then("ss0's control plane holds getRandom negotiations from two distinct sender-member identities", () ->

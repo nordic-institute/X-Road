@@ -25,10 +25,10 @@
  */
 package org.niis.xroad.e2e;
 
-import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
+import org.niis.xroad.e2e.capability.Capability;
 
 import java.util.List;
 
@@ -66,22 +66,15 @@ import static org.niis.xroad.test.apitest.core.junit.Step.then;
  * scenario proves the narrower, still end-to-end claim those unit tests cannot: that a real running server
  * has actually provisioned the SYSTEM identity those stores publish under, on every server, not only the
  * one hosting the management provider.
- *
- * <p>Only k8s and LXD run the dataspace protocol stack the provisioning worker depends on; the Compose
- * facade does not, so this scenario self-skips there via {@link Assumptions}, exactly like
- * {@link SsClientRegistrationTest}.
  */
 @DisplayName("SS dataspace - SYSTEM participant context provisioning")
 @Order(60)
 class SsSystemParticipantContextTest extends E2eTest {
 
     @Test
+    @RequiresCapability(Capability.ISSUER_SERVICE)
     @DisplayName("ss0 and ss1 each provision their own SYSTEM context with an issued membership credential")
     void systemContextIsProvisionedOnEveryServer(E2eEnvironment env) {
-        Assumptions.assumeTrue(env instanceof DsControlPlaneDbOps,
-                () -> "%s does not run the dataspace protocol stack; SYSTEM context provisioning is only wired for k8s and LXD"
-                        .formatted(env.getClass().getSimpleName()));
-
         given("the environment is initialized", () -> assertThat(env.isInitialized()).isTrue());
 
         for (var envName : List.of("ss1", "ss0")) {

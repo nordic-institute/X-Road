@@ -27,6 +27,7 @@ package org.niis.xroad.e2e;
 
 import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
+import org.niis.xroad.e2e.capability.Capability;
 import org.niis.xroad.e2e.container.SsStackSetup;
 import org.niis.xroad.test.apitest.core.config.ApiTestCoreProperties;
 import org.niis.xroad.test.apitest.core.container.BaseComposeSetup;
@@ -43,6 +44,7 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.regex.Pattern;
@@ -112,6 +114,11 @@ public class K8sEnvSetup extends BaseComposeSetup
     }
 
     @Override
+    public Set<Capability> capabilities() {
+        return Set.of(Capability.ISSUER_SERVICE);
+    }
+
+    @Override
     public boolean isInitialized() {
         return probePort(k8sProperties.ss0Host(), k8sProperties.ss0ProxyPort())
                 && probePort(k8sProperties.ss1Host(), k8sProperties.ss1ProxyPort());
@@ -164,7 +171,7 @@ public class K8sEnvSetup extends BaseComposeSetup
      */
     @Override
     public DidDocumentResponse resolveDidDocument(String env, String url) {
-        var result = execInAuxiliaryServiceChecked(resolveNamespace(env), "curl", "-sS", "-k", "-o", "-", "-w", "\n%{http_code}", url);
+        var result = execInAuxiliaryServiceChecked(resolveNamespace(env), DidDocumentResponse.curlCommand(url));
         return DidDocumentResponse.fromCurlOutput(result.stdout());
     }
 

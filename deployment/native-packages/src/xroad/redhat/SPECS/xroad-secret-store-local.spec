@@ -73,7 +73,13 @@ cp -p %{srcdir}/../../../../src/3RD-PARTY-NOTICES.txt %{buildroot}/usr/share/doc
 systemctl daemon-reload
 
 if [ $1 -eq 1 ]; then  # $1 == 1 means fresh install, $1 == 2 means upgrade
-    /usr/share/xroad/scripts/secret-store-init-db.sh
+    if ! /usr/share/xroad/scripts/secret-store-init-db.sh; then
+        echo "OpenBao database setup failed, OpenBao is not configured or started. Fix the error above, then run:"
+        echo "  /usr/share/xroad/scripts/secret-store-init-db.sh"
+        echo "  /usr/share/xroad/scripts/secret-store-cluster-config.sh"
+        echo "  systemctl enable --now openbao.service xroad-secret-store-local.service"
+        exit 1
+    fi
 
     /usr/share/xroad/scripts/secret-store-cluster-config.sh
 

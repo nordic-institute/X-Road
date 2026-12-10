@@ -122,7 +122,7 @@ configure_db_rhel() {
     local pg_major
     pg_major=$(rpm -q postgresql-server --queryformat '%{VERSION}' 2>/dev/null | cut -d. -f1)
     if [[ -n "$pg_major" ]] && [[ "$pg_major" -lt 15 ]]; then
-      log_die "PostgreSQL $pg_major is not supported. Minimum required version is 15. Enable the module stream: dnf module enable postgresql:15"
+      log_die "PostgreSQL $pg_major is not supported. Minimum required version is 15. Enable the module stream: dnf module enable postgresql:16"
     fi
 
     return $EXIT_SUCCESS
