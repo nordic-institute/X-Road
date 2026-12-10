@@ -67,10 +67,11 @@ ready() {
 
 load_inventory
 HURL_HOST=$(running_hurl_host) || exit 1
+SS_HOST_LIST=$(group_hosts ss_servers) || die "cannot read the ss_servers of $INVENTORY"
 SS_HOSTS=()
 while IFS= read -r host; do
   [[ -z "$host" ]] || SS_HOSTS+=("$host")
-done < <(group_hosts ss_servers)
+done <<<"$SS_HOST_LIST"
 [[ ${#SS_HOSTS[@]} -gt 0 ]] || die "no ss_servers in $INVENTORY"
 
 start=$(date +%s)

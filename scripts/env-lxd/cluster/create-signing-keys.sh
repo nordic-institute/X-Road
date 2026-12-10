@@ -28,7 +28,7 @@ SCENARIO="$(realpath ../../../development/hurl/scenarios/cs-node-signing-keys.hu
 
 usage() {
   echo "Usage: $0"
-  echo "Creates the configuration signing keys on every Central Server node except the one setup.hurl configures."
+  echo "Creates the configuration signing keys on every Central Server node of the cluster inventory."
   echo "CLUSTER_INVENTORY selects the inventory (default inventory.yml)."
 }
 

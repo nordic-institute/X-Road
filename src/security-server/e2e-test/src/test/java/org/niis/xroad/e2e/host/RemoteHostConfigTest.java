@@ -94,8 +94,9 @@ class RemoteHostConfigTest {
         RemoteHostConfig.of(properties).hostShell().exec("ss0.example", "true");
 
         var arguments = recordedArguments();
-        assertThat(arguments).containsSubsequence("-i", "/keys/id");
-        assertThat(arguments).contains("UserKnownHostsFile=/known/hosts", "tester@ss0.example");
+        assertThat(arguments)
+                .containsSubsequence("-i", "/keys/id")
+                .contains("UserKnownHostsFile=/known/hosts", "tester@ss0.example");
     }
 
     @Test

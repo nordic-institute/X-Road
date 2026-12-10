@@ -36,8 +36,9 @@ public interface HostShell {
 
     /**
      * Runs a command on the target. A non-zero exit code is part of the result, not an error. Two transport
-     * failures throw {@link HostTransportException}: a lost connection (SSH exit code 255, the client's own
-     * failure code) and a command that gives no result in time ({@link HostTimeoutException}).
+     * failures throw {@link HostTransportException}: a command that gives no result in time
+     * ({@link HostTimeoutException}) and, for the SSH shell only, a lost connection (SSH exit code 255, the
+     * client's own failure code). Under LXD a stopped container gives a non-zero result.
      */
     ShellResult exec(String target, String... command);
 

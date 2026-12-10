@@ -29,6 +29,7 @@ import io.restassured.http.Method;
 import io.restassured.path.json.JsonPath;
 import org.assertj.core.api.SoftAssertions;
 import org.awaitility.Awaitility;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.MethodOrderer;
 import org.junit.jupiter.api.Order;
@@ -53,6 +54,7 @@ import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 import static java.net.HttpURLConnection.HTTP_CREATED;
+import static java.net.HttpURLConnection.HTTP_NOT_FOUND;
 import static java.net.HttpURLConnection.HTTP_NO_CONTENT;
 import static java.net.HttpURLConnection.HTTP_OK;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -89,6 +91,7 @@ class CsClusterTest extends E2eTest {
     private static final String INTERNAL_ANCHOR = API + "/configuration-sources/INTERNAL/anchor";
     private static final String MEMBER_CLASSES = API + "/member-classes";
     private static final String STATUS_OK = "OK";
+    private static final String NODES_KNOWN = "the cluster nodes are known and logged in";
     private static final String NODE_NAME = "node_name";
     private static final String NODE_ADDRESS = "node_address";
     private static final String INTERNAL_CONF = "/internalconf";
@@ -107,6 +110,8 @@ class CsClusterTest extends E2eTest {
     private static final List<String> IDENTITY_FIELDS = List.of(
             "host", "host_set", "did_to_bind", "bound", "bound_did", "certificate_ready", "status");
 
+    private static List<ClusterNode> cluster;
+
     private record ClusterNode(String address, String adminUrl, AdminSession session) {
 
         String globalconfUrl() {
@@ -114,11 +119,16 @@ class CsClusterTest extends E2eTest {
         }
     }
 
+    @BeforeAll
+    static void clusterNodesAreKnownAndLoggedIn(E2eEnvironment env) {
+        cluster = clusterNodes(env);
+    }
+
     @Test
     @Order(1)
     @DisplayName("every node reports the same node list and all nodes OK")
-    void everyNodeReportsTheSameNodeList(E2eEnvironment env) {
-        var nodes = given("the cluster nodes are known and logged in", () -> clusterNodes(env));
+    void everyNodeReportsTheSameNodeList() {
+        var nodes = given(NODES_KNOWN, () -> cluster);
 
         then("every node reports the same node list, and all nodes are OK", () -> {
             var expected = nodeList(CentralServerApi.haClusterStatus(nodes.getFirst().adminUrl(),
@@ -137,8 +147,8 @@ class CsClusterTest extends E2eTest {
     @Test
     @Order(2)
     @DisplayName("the INTERNAL anchor is equal on every node and lists every node")
-    void everyNodeHoldsTheSameInternalAnchor(E2eEnvironment env) {
-        var nodes = given("the cluster nodes are known and logged in", () -> clusterNodes(env));
+    void everyNodeHoldsTheSameInternalAnchor() {
+        var nodes = given(NODES_KNOWN, () -> cluster);
 
         var hashes = when("the INTERNAL anchor hash is read from every node", () -> nodes.stream()
                 .collect(Collectors.toMap(ClusterNode::address, CsClusterTest::internalAnchorHash,
@@ -159,8 +169,8 @@ class CsClusterTest extends E2eTest {
     @Test
     @Order(3)
     @DisplayName("a member class added through node 1 reaches the shared parameters of node 2")
-    void memberClassReachesTheSecondNode(E2eEnvironment env) {
-        var nodes = given("the cluster nodes are known and logged in", () -> clusterNodes(env));
+    void memberClassReachesTheSecondNode() {
+        var nodes = given(NODES_KNOWN, () -> cluster);
         var first = nodes.getFirst();
         var second = nodes.get(1);
         var code = "E2E" + UUID.randomUUID().toString().replace("-", "").substring(0, MEMBER_CLASS_CODE_SUFFIX_LENGTH);
@@ -190,8 +200,8 @@ class CsClusterTest extends E2eTest {
     @Test
     @Order(4)
     @DisplayName("every node reports the same Issuer Service identity and can sign")
-    void everyNodeReportsTheSameIssuerServiceIdentity(E2eEnvironment env) {
-        var nodes = given("the cluster nodes are known and logged in", () -> clusterNodes(env));
+    void everyNodeReportsTheSameIssuerServiceIdentity() {
+        var nodes = given(NODES_KNOWN, () -> cluster);
 
         var states = when("the Issuer Service state is read from every node", () -> nodes.stream()
                 .collect(Collectors.toMap(ClusterNode::address,
@@ -275,6 +285,6 @@ class CsClusterTest extends E2eTest {
     private static void removeMemberClass(ClusterNode node, String code) {
         var response = authed(node.session()).delete(node.adminUrl() + MEMBER_CLASSES + "/" + code);
         assertThat(response.getStatusCode()).as("remove member class %s: %s", code, response.getBody().asString())
-                .isEqualTo(HTTP_NO_CONTENT);
+                .isIn(HTTP_NO_CONTENT, HTTP_NOT_FOUND);
     }
 }

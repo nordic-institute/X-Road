@@ -151,10 +151,11 @@ class SshHostShellTest {
         shell.exec("host", "true");
 
         var arguments = Files.readAllLines(dir.resolve("ssh.arguments"));
-        assertThat(arguments).contains("BatchMode=yes", "StrictHostKeyChecking=yes", "tester@host");
-        assertThat(arguments).anyMatch(argument -> argument.startsWith("ConnectTimeout="));
-        assertThat(arguments).anyMatch(argument -> argument.startsWith("ServerAliveInterval="));
-        assertThat(arguments).anyMatch(argument -> argument.startsWith("ServerAliveCountMax="));
+        assertThat(arguments)
+                .contains("BatchMode=yes", "StrictHostKeyChecking=yes", "tester@host")
+                .anyMatch(argument -> argument.startsWith("ConnectTimeout="))
+                .anyMatch(argument -> argument.startsWith("ServerAliveInterval="))
+                .anyMatch(argument -> argument.startsWith("ServerAliveCountMax="));
     }
 
     @Test

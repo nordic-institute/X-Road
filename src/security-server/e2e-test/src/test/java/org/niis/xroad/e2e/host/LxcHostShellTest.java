@@ -29,8 +29,10 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -38,8 +40,46 @@ import static org.niis.xroad.e2e.host.HostTestSupport.writeExecutable;
 
 class LxcHostShellTest {
 
+    private static final String RECORDING_LXC = """
+            #!/bin/sh
+            printf '%s\\n' "$@" > "$0.arguments"
+            if [ "$1" = exec ]; then cat; fi
+            """;
+
     @TempDir
     private Path dir;
+
+    @Test
+    void runsACommandInTheContainerAfterADoubleDashAndEndsItsStandardInput() throws IOException {
+        var shell = shellUsing(writeExecutable(dir, "lxc", RECORDING_LXC));
+
+        var result = shell.exec("c1", "echo", "a b");
+
+        assertThat(result.exitCode()).as("a command that reads its standard input ends when the input ends").isZero();
+        assertThat(recordedArguments()).containsExactly("exec", "c1", "--", "echo", "a b");
+    }
+
+    @Test
+    void runsACommandWithTheGivenFileAsItsStandardInput() throws IOException {
+        var shell = shellUsing(writeExecutable(dir, "lxc", RECORDING_LXC));
+        var stdin = Files.writeString(dir.resolve("stdin.txt"), "from the file");
+
+        var result = shell.execWithStdin("c1", stdin, "sh", "-c", "cat");
+
+        assertThat(result.stdout()).isEqualTo("from the file");
+        assertThat(recordedArguments()).containsExactly("exec", "c1", "--", "sh", "-c", "cat");
+    }
+
+    @Test
+    void pullsAFileFromTheContainerToTheLocalPath() throws IOException {
+        var shell = shellUsing(writeExecutable(dir, "lxc", RECORDING_LXC));
+        var local = dir.resolve("pulled");
+
+        shell.pull("c1", "/etc/xroad/db.properties", local);
+
+        assertThat(recordedArguments())
+                .containsExactly("file", "pull", "c1/etc/xroad/db.properties", local.toString());
+    }
 
     @Test
     void reportsAContainerWhoseInfoFailsAsNotReachable() throws IOException {
@@ -57,6 +97,10 @@ class LxcHostShellTest {
                 .isInstanceOf(HostTimeoutException.class)
                 .hasMessageContaining("c1")
                 .hasMessageContaining("info");
+    }
+
+    private List<String> recordedArguments() throws IOException {
+        return Files.readAllLines(dir.resolve("lxc.arguments"));
     }
 
     private static LxcHostShell shellUsing(Path lxc) {

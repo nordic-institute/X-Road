@@ -52,7 +52,7 @@ public final class LxcHostShell implements HostShell {
     @Override
     public ShellResult exec(String target, String... command) {
         return HostProcess.run(target, String.join(" ", command), new ProcessBuilder(execArguments(target, command)),
-                false, deadline);
+                true, deadline);
     }
 
     @Override

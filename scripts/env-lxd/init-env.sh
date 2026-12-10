@@ -48,8 +48,9 @@ parse_arguments() {
 }
 
 assert_instance_identifier() {
-  local hurl_host=$1 first_node inventory_identifier hurl_identifier
-  first_node=$(group_hosts cs_nodes | head -n 1)
+  local hurl_host=$1 nodes first_node inventory_identifier hurl_identifier
+  nodes=$(group_hosts cs_nodes) || die "cannot read the cs_nodes of $INVENTORY"
+  first_node=$(head -n 1 <<<"$nodes")
   [[ -n "$first_node" ]] || die "no cs_nodes in $INVENTORY"
   inventory_identifier=$(inventory_value "$first_node" "xroad_cs_instance_identifier | default('DEV')") \
     || die "cannot read xroad_cs_instance_identifier from $INVENTORY"
