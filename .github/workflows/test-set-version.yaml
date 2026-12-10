@@ -1,0 +1,55 @@
+name: "CI: Version Copies Check"
+
+on:
+  pull_request:
+    paths:
+      - 'src/gradle.properties'
+      - 'deployment/native-packages/src/xroad/ubuntu/generic/changelog'
+      - 'deployment/security-server/k8s/charts/security-server/values.yaml'
+      - 'deployment/k8s/charts/configuration-proxy/values.yaml'
+      - 'development/docker/security-server/env.template'
+      - 'CHANGELOG.md'
+      - 'sidecar/docker-build.sh'
+      - 'sidecar/kubernetes/security-server-sidecar.yaml'
+      - 'scripts/packages/build-deb.sh'
+      - 'scripts/packages/build-rpm.sh'
+      - 'src/lib/properties-core/src/main/resources/xroad-config/country-profile/*.yaml'
+      - 'scripts/release/**'
+      - 'scripts/lib/**'
+      - '.github/workflows/test-set-version.yaml'
+  push:
+    branches:
+      - develop
+    paths:
+      - 'src/gradle.properties'
+      - 'deployment/native-packages/src/xroad/ubuntu/generic/changelog'
+      - 'deployment/security-server/k8s/charts/security-server/values.yaml'
+      - 'deployment/k8s/charts/configuration-proxy/values.yaml'
+      - 'development/docker/security-server/env.template'
+      - 'CHANGELOG.md'
+      - 'sidecar/docker-build.sh'
+      - 'sidecar/kubernetes/security-server-sidecar.yaml'
+      - 'scripts/packages/build-deb.sh'
+      - 'scripts/packages/build-rpm.sh'
+      - 'src/lib/properties-core/src/main/resources/xroad-config/country-profile/*.yaml'
+      - 'scripts/release/**'
+      - 'scripts/lib/**'
+      - '.github/workflows/test-set-version.yaml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test-set-version:
+    name: set-version
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Check version copies
+        run: ./scripts/release/set-version.sh --check
+
+      - name: Run set-version test
+        run: ./scripts/release/test-set-version.sh

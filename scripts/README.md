@@ -111,11 +111,27 @@ env-k8s/dev.sh -b -d -m <service>
 
 | Script | Purpose |
 |---|---|
-| `release/set-version.sh` | Sets the product version in every file that carries a copy (`--dry-run`), or checks the copies agree (`--check`) |
+| `release/set-version.sh <x.y.z[-qualifier]> [--build-type SNAPSHOT\|RELEASE] [--last-supported x.y.z] [--release-date] [--dry-run]` | Sets the product version in every file that carries a copy: Gradle `xroadVersion` and `xroadBuildType`, the Debian changelog, the Helm values and the Security Server Compose environment template; `CHANGELOG.md` and the sidecar files change only when `x.y.z` changes. The qualifier is lowercase letters and digits (`rc1`, `beta2`). Build type defaults to `SNAPSHOT`; image and chart tags carry `-SNAPSHOT` only for that type. `--last-supported` also updates the last supported version in the package build scripts and `min-supported-client-version` in the country profiles; without it these stay unchanged. `--release-date` stamps the date on the `CHANGELOG.md` heading and finalises the Debian stanza. `--dry-run` prints the changes and writes none. A second run with the same arguments changes nothing. Non-interactive; runs on macOS and Linux |
+| `release/set-version.sh --check` | Exits 1 and prints one line per copy that disagrees with the Gradle version; exits 0 when all agree. Runs in CI as `CI: Version Copies Check` |
+| `release/test-set-version.sh` | Shell test of `set-version.sh` and `lib/version-format.sh` on a temporary copy of the real guarded files; the working tree is never changed. Runs in CI as `CI: Version Copies Check` |
 | `release/installer-s3.sh` | Publish installer bundle to S3 |
 | `release/installer-artifactory.sh` | Publish installer bundle to Artifactory |
 
 `release/_installer-common.sh` is shared by the two publish scripts; not run directly.
+
+### Version procedure
+
+1. develop: `release/set-version.sh <next> --build-type SNAPSHOT`, for example `8.0.0-rc1`.
+2. Release branch `release-<xroadVersion>`: `release/set-version.sh <version> --build-type RELEASE`, for example `8.0.0-rc1`. The branch name must equal `release-<xroadVersion>`, because the verifier-tools publish pipeline compares the two.
+3. Right after the cut, develop moves to the next pre-release with the same command as step 1; after RC1 that is `8.0.0-rc2`.
+4. Release checklist, for text the script does not own:
+   - the release link in the core `README.md`;
+   - the chart version in the Kubernetes installation guide of the Security Server;
+   - the migration note in the Central Server upgrade guide;
+   - the decision on the installer `xroad-scripts` folder;
+   - `publiccode.yml`, at the final release.
+
+Pre-release package versions use the tilde form (`8.0.0~rc1`), which sorts below the final `8.0.0`.
 
 ---
 
