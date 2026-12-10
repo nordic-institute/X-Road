@@ -1,0 +1,389 @@
+#!/usr/bin/env bash
+# Container test for the RHEL paths of the Security Server installer and the upgrade wizard's module stream step.
+#
+# Sources the real installer scripts and common.sh (mounted read-only from this checkout) in a Linux container
+# with real crudini and stand-ins for dnf and rpm on PATH. The stand-ins log every dnf call; the cases read the
+# log. Cases cover the serverconf URL pre-seed (content, owner and mode of /etc/xroad/db.properties before the
+# call, database type and host), the install wiring, and the PostgreSQL module stream logic of the remote
+# database path and of the wizard step.
+# Only pass / fail and host names are printed, never the content of the file. All passwords are dummy values.
+#
+# Usage: ./test-installer.sh [image]
+#   image defaults to ${INSTALLER_TEST_IMAGE:-ubuntu:24.04}
+
+set -uo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ROOT_DIR="$(cd "${SCRIPT_DIR}/../../" && pwd)"
+source "${ROOT_DIR}/scripts/lib/base-script.sh"
+
+IMAGE="${1:-${INSTALLER_TEST_IMAGE:-ubuntu:24.04}}"
+INSTALLER_DIR="${ROOT_DIR}/deployment/security-server/xroad-installer"
+CONTAINER="installer-test-$$"
+WORK_DIR="$(mktemp -d)"
+ERR_FILE="${WORK_DIR}/call.err"
+
+DB_PROPERTIES="/etc/xroad/db.properties"
+DNF_LOG="/tmp/dnf.log"
+URL_KEY="xroad.db.serverconf.hibernate.connection.url"
+HOST="db.example.com:5432"
+OTHER_HOST="other.example.com:5433"
+PASSWORD_LINE="xroad.db.serverconf.hibernate.connection.password = stub-serverconf-secret"
+QUERY_SECRET="stub-query-secret"
+STREAM="postgresql:16"
+INSTALL_SS="install -y xroad-securityserver"
+INSTALL_REMOTE="install -y xroad-database-remote"
+ENABLE_STREAM="module enable -y ${STREAM}"
+SERVER_CONFLICT_TEXT="next package transaction upgrades the installed local PostgreSQL server"
+OS_VERSION="9"
+
+FAILURES=0
+
+cleanup() {
+  docker rm -f "${CONTAINER}" >/dev/null 2>&1
+  rm -rf "${WORK_DIR}"
+}
+trap cleanup EXIT
+
+pass() { log_success "  ok: $1"; }
+fail() {
+  log_error "  FAILED: $1"
+  if [[ -s "${ERR_FILE}" ]]; then
+    echo "  stderr of the last call:" >&2
+    sed 's/^/    | /' "${ERR_FILE}" >&2
+  fi
+  FAILURES=$((FAILURES + 1))
+}
+
+# expect DESCRIPTION COMMAND...: passes when the command succeeds.
+expect() {
+  local description="$1"
+  shift
+  if "$@"; then pass "${description}"; else fail "${description}"; fi
+}
+
+# fails COMMAND...: passes when the command exits non-zero.
+fails() { ! "$@"; }
+
+in_container() { docker exec "${CONTAINER}" "$@"; }
+
+# install_stand_in NAME: installs the script read from stdin as /usr/local/bin/NAME.
+install_stand_in() {
+  docker exec -i "${CONTAINER}" sh -c "cat > /usr/local/bin/$1 && chmod +x /usr/local/bin/$1"
+}
+
+start_container() {
+  docker run -d --name "${CONTAINER}" \
+    -v "${INSTALLER_DIR}/tasks:/opt/installer/tasks:ro" \
+    -v "${INSTALLER_DIR}/lib:/opt/installer/lib:ro" \
+    --entrypoint sleep "${IMAGE}" infinity >/dev/null || exit 1
+  in_container bash -ec '
+    export DEBIAN_FRONTEND=noninteractive
+    apt-get update -qq
+    apt-get install -y -qq crudini >/dev/null
+    useradd --system xroad
+    mkdir -p /etc/xroad' >/dev/null || { log_error "Container set-up failed"; exit 1; }
+
+  # FAKE_PROVIDER set: dnf offers a postgresql >= 15 provider.
+  install_stand_in dnf <<'EOF' || exit 1
+#!/bin/sh
+state=absent
+grep -q '^xroad.db.serverconf.hibernate.connection.url' /etc/xroad/db.properties 2>/dev/null && state=present
+echo "$* url=$state" >> /tmp/dnf.log
+case "$*" in
+  *repoquery*) [ -n "$FAKE_PROVIDER" ] && echo 16.4 ;;
+esac
+exit 0
+EOF
+  # FAKE_RPM_INSTALLED: space-separated names of the installed packages.
+  install_stand_in rpm <<'EOF' || exit 1
+#!/bin/sh
+for package in $FAKE_RPM_INSTALLED; do
+  [ "$package" = "$3" ] && exit 0
+done
+exit 1
+EOF
+}
+
+# seed_file OWNER MODE LINE...: replaces db.properties with the given lines; an empty line is a blank line.
+seed_file() {
+  local owner="$1" mode="$2" line
+  shift 2
+  in_container rm -f "${DB_PROPERTIES}"
+  { for line in "$@"; do printf '%s\n' "${line}"; done; } \
+    | docker exec -i "${CONTAINER}" sh -c "cat > ${DB_PROPERTIES}"
+  in_container chown "${owner}" "${DB_PROPERTIES}"
+  in_container chmod "${mode}" "${DB_PROPERTIES}"
+}
+
+remove_file() { in_container rm -f "${DB_PROPERTIES}"; }
+
+# run_in_container SNIPPET [NAME=VALUE...]: runs the snippet as a RHEL OS_VERSION host with the dnf log emptied.
+# The status is the snippet's; its console output goes to ERR_FILE.
+run_in_container() {
+  local snippet="$1" variable
+  local -a variables=()
+  shift
+  for variable in "$@"; do variables+=(-e "${variable}"); done
+  in_container rm -f "${DNF_LOG}"
+  docker exec -e XROAD_INSTALLER_LOG_FILE=/tmp/installer.log -e OS_FAMILY=rhel -e "OS_VERSION_ID=${OS_VERSION}" \
+    ${variables[@]+"${variables[@]}"} "${CONTAINER}" bash -c "${snippet}" >/dev/null 2>"${ERR_FILE}"
+}
+
+# call_preseed HOST [TYPE]: runs the pre-seed function with the given installer database host and type.
+call_preseed() {
+  run_in_container 'source /opt/installer/tasks/install_security_server.sh && preseed_serverconf_url' \
+    "XROAD_DB_CONNECTION_HOST_PORT=$1" "XROAD_DB_TYPE=${2:-remote}"
+}
+
+# call_install_rhel TYPE HOST: runs the RHEL install function of the Security Server package.
+call_install_rhel() {
+  run_in_container 'source /opt/installer/tasks/install_security_server.sh && install_security_server_rhel' \
+    "XROAD_DB_TYPE=$1" "XROAD_DB_CONNECTION_HOST_PORT=$2" XROAD_ADMIN_USERNAME= FAKE_PROVIDER=1
+}
+
+# call_configure_db_rhel [NAME=VALUE...]: runs the RHEL database configuration of the remote type.
+call_configure_db_rhel() {
+  run_in_container 'source /opt/installer/tasks/configure_db.sh && configure_db_rhel' \
+    XROAD_DB_TYPE=remote "XROAD_DB_CONNECTION_HOST_PORT=${HOST}" XROAD_DB_USER=stub-master XROAD_DB_PASSWORD=stub-master-secret "$@"
+}
+
+# call_wizard_step [NAME=VALUE...]: runs the module stream step of the upgrade wizard.
+call_wizard_step() {
+  run_in_container 'source /opt/installer/tasks/migration/enable_postgresql_stream.sh && enable_postgresql_stream_step' "$@"
+}
+
+# file_state: owner:group, mode and checksum of db.properties, or "absent".
+file_state() {
+  in_container bash -c "if [[ -e ${DB_PROPERTIES} ]]; then echo \"\$(stat -c '%U:%G %a' ${DB_PROPERTIES}) \$(sha256sum < ${DB_PROPERTIES})\"; else echo absent; fi"
+}
+
+file_content() { in_container cat "${DB_PROPERTIES}"; }
+
+expected_url_line() { echo "${URL_KEY} = jdbc:postgresql://$1/serverconf"; }
+
+dnf_line() { in_container grep -nF -m1 -- "$1" "${DNF_LOG}" 2>/dev/null | cut -d: -f1; }
+dnf_log_has() { [[ -n "$(dnf_line "$1")" ]]; }
+dnf_log_lacks() { [[ -z "$(dnf_line "$1")" ]]; }
+dnf_log_order() {
+  local first second
+  first="$(dnf_line "$1")"
+  second="$(dnf_line "$2")"
+  [[ -n "${first}" && -n "${second}" && "${first}" -lt "${second}" ]]
+}
+err_has() { grep -qF -- "$1" "${ERR_FILE}"; }
+err_lacks() { ! grep -qF -- "$1" "${ERR_FILE}"; }
+
+if ! docker image inspect "${IMAGE}" >/dev/null 2>&1; then
+  docker pull "${IMAGE}" >/dev/null || { log_error "Image ${IMAGE} not available"; exit 1; }
+fi
+log_info "Image: ${IMAGE}"
+start_container
+
+log_info "Remote host set, no file"
+remove_file
+if call_preseed "${HOST}"; then
+  state="$(file_state)"
+  content="$(file_content)"
+  if [[ "${state}" == "xroad:xroad 640 "* ]]; then
+    pass "file created as xroad:xroad 640"
+  else
+    fail "file created as xroad:xroad 640, got ${state%% *} ${state#* }"
+  fi
+  if [[ "${content}" == "$(expected_url_line "${HOST}")" ]]; then
+    pass "file holds exactly the serverconf URL line"
+  else
+    fail "file holds exactly the serverconf URL line"
+  fi
+else
+  fail "call succeeds"
+fi
+
+log_info "Re-run with the same host"
+before="$(file_state)"
+if call_preseed "${HOST}" && [[ "$(file_state)" == "${before}" ]]; then
+  pass "checksum, owner and mode unchanged"
+else
+  fail "checksum, owner and mode unchanged"
+fi
+
+log_info "Remote host set, file with other keys and no serverconf URL"
+seed_file root:root 600 "# header" "xroad.db.messagelog.hibernate.connection.username = messagelog" "" "${PASSWORD_LINE}" ""
+original="$(file_content)"
+if call_preseed "${HOST}"; then
+  state="$(file_state)"
+  expected="${original}"$'\n'"$(expected_url_line "${HOST}")"
+  if [[ "${state%% *}" == "root:root" && "${state#* }" == 600* ]]; then
+    pass "owner and mode stay"
+  else
+    fail "owner and mode stay, got ${state%% *} ${state#* }"
+  fi
+  if [[ "$(file_content)" == "${expected}" ]]; then
+    pass "URL added, other lines and blank lines unchanged"
+  else
+    fail "URL added, other lines and blank lines unchanged"
+  fi
+else
+  fail "call succeeds"
+fi
+
+log_info "Existing serverconf URL with the same host and other settings"
+seed_file root:xroad 640 "$(expected_url_line "${HOST}")" "${PASSWORD_LINE}"
+before="$(file_state)"
+if call_preseed "${HOST}" && [[ "$(file_state)" == "${before}" ]]; then
+  pass "file unchanged"
+else
+  fail "file unchanged"
+fi
+
+log_info "Existing serverconf URL with a different host"
+seed_file root:xroad 640 "$(expected_url_line "${OTHER_HOST}")" "${PASSWORD_LINE}"
+before="$(file_state)"
+if call_preseed "${HOST}"; then
+  fail "call exits non-zero"
+else
+  pass "call exits non-zero"
+fi
+if grep -qF "${OTHER_HOST}" "${ERR_FILE}" && grep -qF "${HOST}" "${ERR_FILE}"; then
+  pass "error names both hosts"
+else
+  fail "error names both hosts"
+fi
+if grep -qF "stub-serverconf-secret" "${ERR_FILE}"; then
+  fail "error does not print the password"
+else
+  pass "error does not print the password"
+fi
+if [[ "$(file_state)" == "${before}" ]]; then
+  pass "file unchanged"
+else
+  fail "file unchanged"
+fi
+
+log_info "Existing serverconf URL with a different host and a password query string, no path"
+seed_file root:xroad 640 "${URL_KEY} = jdbc:postgresql://${OTHER_HOST}?user=stub-user&password=${QUERY_SECRET}"
+before="$(file_state)"
+expect "call exits non-zero" fails call_preseed "${HOST}"
+expect "error names the existing host and port" err_has "${OTHER_HOST}"
+expect "error does not print the query string" err_lacks "password"
+expect "error does not print the password" err_lacks "${QUERY_SECRET}"
+expect "error does not print the user" err_lacks "stub-user"
+expect "file unchanged" test "$(file_state)" == "${before}"
+
+log_info "Existing serverconf URL that does not parse, with a password query string"
+seed_file root:xroad 640 "${URL_KEY} = not-a-url?password=${QUERY_SECRET}"
+before="$(file_state)"
+expect "call exits non-zero" fails call_preseed "${HOST}"
+expect "error prints no part of the value" err_lacks "not-a-url"
+expect "error does not print the password" err_lacks "${QUERY_SECRET}"
+expect "error names the key" err_has "${URL_KEY}"
+expect "file unchanged" test "$(file_state)" == "${before}"
+
+log_info "Existing serverconf URL with credentials in the host part"
+seed_file root:xroad 640 "${URL_KEY} = jdbc:postgresql://stub-user:${QUERY_SECRET}@${OTHER_HOST}/serverconf"
+expect "call exits non-zero" fails call_preseed "${HOST}"
+expect "error does not print the password" err_lacks "${QUERY_SECRET}"
+
+for separator in '&' ';' '#'; do
+  log_info "Existing serverconf URL with '${separator}' and a password after the port"
+  seed_file root:xroad 640 "${URL_KEY} = jdbc:postgresql://${OTHER_HOST}${separator}password=${QUERY_SECRET}"
+  before="$(file_state)"
+  expect "call exits non-zero" fails call_preseed "${HOST}"
+  expect "error does not print the password" err_lacks "${QUERY_SECRET}"
+  expect "file unchanged" test "$(file_state)" == "${before}"
+done
+
+log_info "Local type (empty host), no file"
+remove_file
+if call_preseed "" && [[ "$(file_state)" == absent ]]; then
+  pass "no file created"
+else
+  fail "no file created"
+fi
+
+log_info "Local type (empty host), existing file"
+seed_file root:xroad 640 "$(expected_url_line "${OTHER_HOST}")" "${PASSWORD_LINE}"
+before="$(file_state)"
+if call_preseed "" && [[ "$(file_state)" == "${before}" ]]; then
+  pass "file unchanged"
+else
+  fail "file unchanged"
+fi
+
+log_info "Local type with a host set, no file"
+remove_file
+expect "call succeeds" call_preseed "${HOST}" local
+expect "no file created" test "$(file_state)" == absent
+
+log_info "Local type with a host set, file with another host"
+seed_file root:xroad 640 "$(expected_url_line "${OTHER_HOST}")" "${PASSWORD_LINE}"
+before="$(file_state)"
+expect "call succeeds" call_preseed "${HOST}" local
+expect "file unchanged" test "$(file_state)" == "${before}"
+
+log_info "Look-alike lines"
+seed_file root:xroad 640 "# $(expected_url_line "${OTHER_HOST}")" "${PASSWORD_LINE}"
+original="$(file_content)"
+if call_preseed "${HOST}" && [[ "$(file_content)" == "${original}"$'\n'"$(expected_url_line "${HOST}")" ]]; then
+  pass "commented URL with another host does not count as an existing URL"
+else
+  fail "commented URL with another host does not count as an existing URL"
+fi
+
+log_info "Install function, remote type"
+remove_file
+expect "call succeeds" call_install_rhel remote "${HOST}"
+expect "the URL exists when the Security Server package is installed" dnf_log_has "${INSTALL_SS} url=present"
+
+log_info "Install function, local type with a host set"
+remove_file
+expect "call succeeds" call_install_rhel local "${HOST}"
+expect "no URL exists when the Security Server package is installed" dnf_log_has "${INSTALL_SS} url=absent"
+
+log_info "Remote database path, RHEL 9, postgresql >= 15 provider visible"
+expect "call succeeds" call_configure_db_rhel FAKE_PROVIDER=1
+expect "no module stream is enabled" dnf_log_lacks "module enable"
+expect "the remote database package is installed" dnf_log_has "${INSTALL_REMOTE}"
+
+log_info "Remote database path, RHEL 9, no provider visible"
+expect "call succeeds" call_configure_db_rhel
+expect "the ${STREAM} stream is enabled" dnf_log_has "${ENABLE_STREAM}"
+expect "the stream is enabled before the remote database package is installed" \
+  dnf_log_order "${ENABLE_STREAM}" "${INSTALL_REMOTE}"
+
+log_info "Remote database path, RHEL 9, no provider visible, postgresql-server installed"
+expect "call exits non-zero" fails call_configure_db_rhel FAKE_RPM_INSTALLED=postgresql-server
+expect "error says the next package transaction upgrades the server" err_has "${SERVER_CONFLICT_TEXT}"
+expect "no module stream is enabled" dnf_log_lacks "module enable"
+expect "the remote database package is not installed" dnf_log_lacks "${INSTALL_REMOTE}"
+
+log_info "Remote database path, RHEL 10"
+OS_VERSION="10"
+expect "call succeeds" call_configure_db_rhel
+expect "no module stream is enabled" dnf_log_lacks "module enable"
+expect "dnf is not asked for a provider" dnf_log_lacks "repoquery"
+expect "the remote database package is installed" dnf_log_has "${INSTALL_REMOTE}"
+OS_VERSION="9"
+
+log_info "Wizard step, no provider visible, xroad-database-remote installed"
+expect "call succeeds" call_wizard_step FAKE_RPM_INSTALLED=xroad-database-remote
+expect "the ${STREAM} stream is enabled" dnf_log_has "${ENABLE_STREAM}"
+
+log_info "Wizard step, postgresql >= 15 provider visible (stream 15 enabled)"
+expect "call succeeds" call_wizard_step FAKE_RPM_INSTALLED=xroad-database-remote FAKE_PROVIDER=1
+expect "no module stream is enabled" dnf_log_lacks "module enable"
+
+log_info "Wizard step, postgresql-server installed"
+expect "call exits non-zero" fails call_wizard_step FAKE_RPM_INSTALLED="xroad-database-remote postgresql-server"
+expect "error says the next package transaction upgrades the server" err_has "${SERVER_CONFLICT_TEXT}"
+expect "no module stream is enabled" dnf_log_lacks "module enable"
+
+log_info "Wizard step, xroad-database-remote not installed"
+expect "call succeeds" call_wizard_step
+expect "no module stream is enabled" dnf_log_lacks "module enable"
+
+if [[ "${FAILURES}" -ne 0 ]]; then
+  log_error "${FAILURES} check(s) failed"
+  exit 1
+fi
+log_success "All checks passed"

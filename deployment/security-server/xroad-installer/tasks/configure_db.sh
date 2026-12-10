@@ -106,19 +106,6 @@ configure_db_ubuntu() {
   configure_remote_db
 }
 
-# RHEL 9 ships PostgreSQL 13 by default; the remote database package needs a client of version 15 or later.
-enable_postgresql_stream_rhel9() {
-  if [[ "${OS_VERSION_ID%%.*}" != "9" ]]; then
-    return 0
-  fi
-  log_message "Enabling the postgresql:16 module stream..."
-  if dnf module enable -y postgresql:16; then
-    log_info "Module stream postgresql:16 enabled"
-  else
-    log_die "Failed to enable the postgresql:16 module stream"
-  fi
-}
-
 # Configure database for RHEL
 configure_db_rhel() {
   log_message "Configuring database for RHEL (Type: $XROAD_DB_TYPE)..."
@@ -135,14 +122,14 @@ configure_db_rhel() {
     local pg_major
     pg_major=$(rpm -q postgresql-server --queryformat '%{VERSION}' 2>/dev/null | cut -d. -f1)
     if [[ -n "$pg_major" ]] && [[ "$pg_major" -lt 15 ]]; then
-      log_die "PostgreSQL $pg_major is not supported. Minimum required version is 15. Enable the module stream: dnf module enable postgresql:16"
+      log_die "PostgreSQL $pg_major is not supported. Minimum required version is 15. Enable the module stream: dnf module enable $POSTGRESQL_CLIENT_STREAM"
     fi
 
     return $EXIT_SUCCESS
   fi
 
   # Remote DB setup
-  enable_postgresql_stream_rhel9
+  enable_postgresql_client_stream
   log_message "Installing remote database support packages..."
   if dnf install -y xroad-database-remote postgresql-contrib; then
       log_info "Remote database packages installed successfully"

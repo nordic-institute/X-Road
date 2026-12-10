@@ -418,22 +418,47 @@ package_installed() {
 
 POSTGRESQL_CLIENT_STREAM="postgresql:16"
 
-# Succeeds on a RHEL 9 host with xroad-database-remote installed where dnf sees no postgresql >= 15 provider.
+# Succeeds on a RHEL 9 host where dnf sees no postgresql >= 15 provider.
 # RHEL 9 ships PostgreSQL 13 by default; version 15 and later come only from module streams.
-postgresql_client_stream_missing() {
+postgresql_client_provider_missing() {
   [[ -n "${OS_FAMILY:-}" ]] || detect_os
   [[ "$OS_FAMILY" == "rhel" && "${OS_VERSION_ID%%.*}" == "9" ]] || return 1
-  package_installed xroad-database-remote || return 1
   [[ -z "$(dnf -q repoquery --qf '%{version}' --whatprovides 'postgresql >= 15' 2>/dev/null || true)" ]]
 }
 
-# Prints why the wizard does not enable the PostgreSQL module stream on a host with a local PostgreSQL server.
+# Succeeds when postgresql_client_provider_missing does and xroad-database-remote is installed.
+postgresql_client_stream_missing() {
+  postgresql_client_provider_missing || return 1
+  package_installed xroad-database-remote
+}
+
+# Prints why the module stream is not enabled on a host with a local PostgreSQL server.
 postgresql_client_stream_server_conflict() {
   printf '%s' "xroad-database-remote needs a PostgreSQL client of version 15 or newer, and dnf offers none on this RHEL 9 host. " \
-    "The wizard does not enable the module stream because the host has the postgresql-server package: " \
-    "'dnf module enable $POSTGRESQL_CLIENT_STREAM' also upgrades the installed local PostgreSQL server, " \
+    "The module stream is not enabled because the host has the postgresql-server package: " \
+    "after 'dnf module enable $POSTGRESQL_CLIENT_STREAM' the next package transaction upgrades the installed local PostgreSQL server, " \
     "and its existing data directory cannot start with the new major version. " \
-    "Handle the local server first, run 'dnf module enable $POSTGRESQL_CLIENT_STREAM' yourself, and re-run the wizard."
+    "Handle the local server first, run 'dnf module enable $POSTGRESQL_CLIENT_STREAM' yourself, and run the installer or the wizard again."
+}
+
+# Makes a PostgreSQL client of version 15 or newer installable on RHEL 9. Does nothing where dnf already
+# offers one, and on other systems. Stops when the host has the postgresql-server package.
+enable_postgresql_client_stream() {
+  if ! postgresql_client_provider_missing; then
+    log_info "No PostgreSQL module stream change is needed"
+    return 0
+  fi
+
+  if package_installed postgresql-server; then
+    log_die "$(postgresql_client_stream_server_conflict)"
+  fi
+
+  log_message "Enabling the $POSTGRESQL_CLIENT_STREAM module stream..."
+  local output
+  if ! output=$(dnf module enable -y "$POSTGRESQL_CLIENT_STREAM" 2>&1); then
+    log_die "Command 'dnf module enable -y $POSTGRESQL_CLIENT_STREAM' failed: $output"
+  fi
+  log_info "Module stream $POSTGRESQL_CLIENT_STREAM enabled"
 }
 
 # Writes the key=value arguments atomically to the state file, creating its directory if needed.

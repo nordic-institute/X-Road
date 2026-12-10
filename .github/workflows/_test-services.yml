@@ -462,8 +462,8 @@ jobs:
       - name: Run opmonitor-env-test
         run: ./scripts/images/test-opmonitor-env.sh
 
-  test-installer-serverconf-url:
-    name: installer-serverconf-url-test
+  test-installer:
+    name: installer-test
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -471,5 +471,5 @@ jobs:
         with:
           ref: ${{ inputs.ref }}
 
-      - name: Run installer-serverconf-url-test
-        run: ./scripts/images/test-installer-serverconf-url.sh
+      - name: Run installer-test
+        run: ./scripts/images/test-installer.sh

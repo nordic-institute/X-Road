@@ -10,6 +10,7 @@ source "$SCRIPT_DIR/../lib/common.sh"
 
 # Environment variables with defaults
 XROAD_SS_PACKAGE="${XROAD_SS_PACKAGE:-xroad-securityserver}"
+XROAD_DB_TYPE="${XROAD_DB_TYPE:-local}"
 XROAD_DB_CONNECTION_HOST_PORT="${XROAD_DB_CONNECTION_HOST_PORT:-}"
 XROAD_TLS_HOSTNAME="${XROAD_TLS_HOSTNAME:-}"
 XROAD_TLS_ALT_NAMES="${XROAD_TLS_ALT_NAMES:-}"
@@ -93,14 +94,15 @@ install_security_server_ubuntu() {
 }
 
 # Writes the serverconf database URL of the remote database to db.properties, so that the package setup
-# steps create all databases on that host. Does nothing when the database host is not set. Stops when the
-# file already names another host.
+# steps create all databases on that host. Does nothing unless the database type is remote and the database
+# host is set. Stops when the file already names another host.
 preseed_serverconf_url() {
-  if [[ -z "$XROAD_DB_CONNECTION_HOST_PORT" ]]; then
+  if [[ "$XROAD_DB_TYPE" != "remote" || -z "$XROAD_DB_CONNECTION_HOST_PORT" ]]; then
     return 0
   fi
 
   local existing_url existing_host_port
+  local -r url_pattern='^jdbc:postgresql://([][A-Za-z0-9._:,-]+)([/?]|$)'
   if [[ ! -f "$DB_PROPERTIES_FILE" ]]; then
     mkdir -p "$(dirname "$DB_PROPERTIES_FILE")"
     install -m 0640 -o xroad -g xroad /dev/null "$DB_PROPERTIES_FILE"
@@ -113,7 +115,10 @@ preseed_serverconf_url() {
     return 0
   fi
 
-  existing_host_port=$(echo "$existing_url" | sed 's|jdbc:postgresql://\([^/]*\)/.*|\1|')
+  if [[ ! "$existing_url" =~ $url_pattern ]]; then
+    log_die "$DB_PROPERTIES_FILE sets $SERVERCONF_URL_KEY to a value that is not a PostgreSQL URL with a host and port. Correct the line or remove it from $DB_PROPERTIES_FILE, then run the installer again."
+  fi
+  existing_host_port="${BASH_REMATCH[1]}"
   if [[ "$existing_host_port" != "$XROAD_DB_CONNECTION_HOST_PORT" ]]; then
     log_die "$DB_PROPERTIES_FILE sets the serverconf database host to '$existing_host_port', but the installer database host is '$XROAD_DB_CONNECTION_HOST_PORT'. Remove the $SERVERCONF_URL_KEY line from $DB_PROPERTIES_FILE or set the installer database host to '$existing_host_port', then run the installer again."
   fi

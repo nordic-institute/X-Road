@@ -15,12 +15,12 @@
 #XROAD_DB_TYPE=local
 
 # For remote database: specify host and port (e.g., "192.168.1.123:5432").
-#XROAD_DB_CONNECTION_HOST_PORT=localhost:5432
+#XROAD_DB_CONNECTION_HOST_PORT=db.example.com:5432
 
-# Remote database superuser name (usually "postgres").
+# Remote database master user name (usually "postgres"). The user needs the CREATEDB and CREATEROLE privileges.
 #XROAD_DB_USER=postgres
 
-# Remote database superuser password.
+# Remote database master user password.
 #XROAD_DB_PASSWORD=your-secure-password
 
 # Custom libpq connection properties (e.g., for SSL/TLS).
