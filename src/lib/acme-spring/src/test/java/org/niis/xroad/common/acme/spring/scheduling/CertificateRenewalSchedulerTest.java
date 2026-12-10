@@ -39,12 +39,16 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -127,6 +131,73 @@ class CertificateRenewalSchedulerTest {
         runLastScheduledJob();
 
         assertThat(lastScheduledDelay()).isEqualTo(Duration.ofSeconds(RENEWAL_INTERVAL));
+    }
+
+    @Test
+    void runNowWhenIdleQueuesACycleAtOnceAndKeepsTheNormalDelayAfterIt() {
+        when(acmeConfig.getAcmeRenewalInterval()).thenReturn(RENEWAL_INTERVAL);
+        var scheduler = schedulerWithInjectedClock();
+
+        scheduler.runNow();
+
+        verify(acmeRenewalWorker, never()).execute(scheduler);
+        assertThat(lastScheduledDelay()).isEqualTo(Duration.ZERO);
+
+        runLastScheduledJob();
+
+        verify(acmeRenewalWorker, times(1)).execute(scheduler);
+        assertThat(lastScheduledDelay()).isEqualTo(Duration.ofSeconds(RENEWAL_INTERVAL));
+    }
+
+    @Test
+    void runNowDuringACycleGivesExactlyOneMoreCycleAfterIt() {
+        when(acmeConfig.getAcmeRenewalInterval()).thenReturn(RENEWAL_INTERVAL);
+        var scheduler = schedulerWithInjectedClock();
+        onFirstRun(scheduler, scheduler::runNow);
+        scheduler.init();
+
+        var jobs = ArgumentCaptor.forClass(Runnable.class);
+        verify(injectedTaskScheduler).schedule(jobs.capture(), any(Instant.class));
+        jobs.getValue().run();
+
+        verify(acmeRenewalWorker, times(1)).execute(scheduler);
+        verify(injectedTaskScheduler, times(3)).schedule(jobs.capture(), any(Instant.class));
+        var queuedRunNow = jobs.getAllValues().get(1);
+        queuedRunNow.run();
+
+        verify(acmeRenewalWorker, times(2)).execute(scheduler);
+        assertThat(lastScheduledDelay()).isEqualTo(Duration.ofSeconds(RENEWAL_INTERVAL));
+    }
+
+    @Test
+    void runNowAfterDestroyDoesNothing() {
+        var scheduler = new CertificateRenewalScheduler(acmeRenewalWorker, acmeConfig, injectedTaskScheduler);
+        scheduler.destroy();
+
+        scheduler.runNow();
+
+        verifyNoInteractions(injectedTaskScheduler);
+    }
+
+    @Test
+    void runNowRunsTheCycleOnTheDedicatedSchedulerThread() throws Exception {
+        when(acmeConfig.getAcmeRenewalInterval()).thenReturn(RENEWAL_INTERVAL);
+        var scheduler = CertificateRenewalScheduler.withDedicatedScheduler(acmeRenewalWorker, acmeConfig, "test-run-now-");
+        var cycleThread = new AtomicReference<String>();
+        var cycleRan = new CountDownLatch(1);
+        doAnswer(_ -> {
+            cycleThread.set(Thread.currentThread().getName());
+            cycleRan.countDown();
+            return null;
+        }).when(acmeRenewalWorker).execute(scheduler);
+        try {
+            scheduler.runNow();
+
+            assertThat(cycleRan.await(10, TimeUnit.SECONDS)).isTrue();
+            assertThat(cycleThread.get()).startsWith("test-run-now-");
+        } finally {
+            scheduler.destroy();
+        }
     }
 
     private void onFirstRun(CertificateRenewalScheduler scheduler, Runnable action) {
