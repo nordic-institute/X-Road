@@ -26,6 +26,7 @@
 package org.niis.xroad.e2e;
 
 import io.smallrye.config.ConfigMapping;
+import io.smallrye.config.WithDefault;
 import io.smallrye.config.WithName;
 
 import java.util.List;
@@ -44,4 +45,9 @@ public interface NativeHostTopologyProperties {
      */
     @WithName("cs-db-hosts")
     Optional<List<String>> csDbHosts();
+
+    /** Whether the Central Server runs as a cluster of two or more nodes (TEST_FRAMEWORK_TOPOLOGY_CS_CLUSTER). */
+    @WithDefault("false")
+    @WithName("cs-cluster")
+    boolean csCluster();
 }

@@ -34,6 +34,7 @@ import org.niis.xroad.e2e.host.HostTargets;
 import org.niis.xroad.test.apitest.core.config.ApiTestCoreProperties;
 
 import java.lang.reflect.Proxy;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -79,7 +80,7 @@ class NativeHostEnvSetupProxyPortTest {
         private final int proxyPort;
 
         StubNativeHostEnv(int proxyPort) {
-            super(unused(HostShell.class), new HostTargets(Map.of()), "stub", Optional::empty,
+            super(unused(HostShell.class), new HostTargets(Map.of()), "stub", noTopology(),
                     unused(ApiTestCoreProperties.class));
             this.proxyPort = proxyPort;
         }
@@ -92,6 +93,20 @@ class NativeHostEnvSetupProxyPortTest {
         @Override
         protected int proxyPort() {
             return proxyPort;
+        }
+
+        private static NativeHostTopologyProperties noTopology() {
+            return new NativeHostTopologyProperties() {
+                @Override
+                public Optional<List<String>> csDbHosts() {
+                    return Optional.empty();
+                }
+
+                @Override
+                public boolean csCluster() {
+                    return false;
+                }
+            };
         }
 
         private static <T> T unused(Class<T> type) {

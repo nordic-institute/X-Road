@@ -31,18 +31,22 @@ import lombok.NoArgsConstructor;
 import java.util.EnumSet;
 import java.util.Set;
 
+import static org.niis.xroad.e2e.capability.Capability.CS_CLUSTER;
 import static org.niis.xroad.e2e.capability.Capability.CS_ISSUER_DB;
 import static org.niis.xroad.e2e.capability.Capability.ISSUER_SERVICE;
 import static org.niis.xroad.e2e.capability.Capability.OP_MONITOR_HOST;
 
-/** The capabilities of a native-host environment (LXD or remote), worked out from the hosts it provides. */
+/** The capabilities of a native-host environment (LXD or remote), worked out from the hosts it provides and the declared topology. */
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class NativeHostCapabilities {
 
-    public static Set<Capability> of(boolean opMonitorHostPresent) {
+    public static Set<Capability> of(boolean opMonitorHostPresent, boolean csCluster) {
         var capabilities = EnumSet.of(ISSUER_SERVICE, CS_ISSUER_DB);
         if (opMonitorHostPresent) {
             capabilities.add(OP_MONITOR_HOST);
+        }
+        if (csCluster) {
+            capabilities.add(CS_CLUSTER);
         }
         return Set.copyOf(capabilities);
     }

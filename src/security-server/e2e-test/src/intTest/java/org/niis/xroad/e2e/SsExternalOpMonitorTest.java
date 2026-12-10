@@ -83,7 +83,8 @@ import static org.niis.xroad.test.apitest.core.junit.Step.when;
  * CA and a channel host absent from the server certificate's SAN list are rejected, and with the right CA
  * and host the records reach the external database and the Diagnostics Traffic view. All three tests use
  * the same short deadline, so the trusted flow shows that the deadline alone does not cause a rejection.
- * Needs a bare op-monitor host (LXD with {@code xrd-opmon} in the inventory).
+ * Needs a bare op-monitor host, which the native-host environments (LXD and remote) provide when it is among
+ * their hosts.
  *
  * <p>Runs after every other op-monitor class: it restarts the proxy and changes the channel rows and the
  * stored op-monitor CA.

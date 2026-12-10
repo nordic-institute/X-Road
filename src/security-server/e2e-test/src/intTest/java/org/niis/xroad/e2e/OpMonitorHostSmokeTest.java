@@ -37,8 +37,8 @@ import static org.niis.xroad.test.apitest.core.junit.Step.then;
 import static org.niis.xroad.test.apitest.core.junit.Step.when;
 
 /**
- * The bare op-monitor host is up: its op-monitor service is active. Only LXD provisions the bare host, and only
- * when its inventory lists {@code xrd-opmon}.
+ * The bare op-monitor host is up: its op-monitor service is active. Only the native-host environments (LXD and
+ * remote) can have the bare host, and only when it is among their hosts.
  */
 @DisplayName("Bare op-monitor host - service state")
 @Order(66)

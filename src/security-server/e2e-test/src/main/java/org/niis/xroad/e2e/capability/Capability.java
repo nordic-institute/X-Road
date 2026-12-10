@@ -42,5 +42,7 @@ public enum Capability {
     /** The Issuer Service database of the Central Server can be queried. */
     CS_ISSUER_DB,
     /** The run applies an ACL parity mode. */
-    ACL_PARITY_RUN
+    ACL_PARITY_RUN,
+    /** The Central Server runs as a cluster of two or more nodes. */
+    CS_CLUSTER
 }

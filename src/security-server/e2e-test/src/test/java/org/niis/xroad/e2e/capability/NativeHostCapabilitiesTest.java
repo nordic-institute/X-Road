@@ -28,6 +28,7 @@ package org.niis.xroad.e2e.capability;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.niis.xroad.e2e.capability.Capability.CS_CLUSTER;
 import static org.niis.xroad.e2e.capability.Capability.CS_ISSUER_DB;
 import static org.niis.xroad.e2e.capability.Capability.ISSUER_SERVICE;
 import static org.niis.xroad.e2e.capability.Capability.OP_MONITOR_HOST;
@@ -36,12 +37,18 @@ class NativeHostCapabilitiesTest {
 
     @Test
     void opMonitorHostPresentAddsTheOpMonitorHost() {
-        assertThat(NativeHostCapabilities.of(true))
+        assertThat(NativeHostCapabilities.of(true, false))
                 .containsExactlyInAnyOrder(ISSUER_SERVICE, CS_ISSUER_DB, OP_MONITOR_HOST);
     }
 
     @Test
     void opMonitorHostAbsentOffersOnlyTheIssuerCapabilities() {
-        assertThat(NativeHostCapabilities.of(false)).containsExactlyInAnyOrder(ISSUER_SERVICE, CS_ISSUER_DB);
+        assertThat(NativeHostCapabilities.of(false, false)).containsExactlyInAnyOrder(ISSUER_SERVICE, CS_ISSUER_DB);
+    }
+
+    @Test
+    void declaredClusterAddsTheClusterCapability() {
+        assertThat(NativeHostCapabilities.of(false, true))
+                .containsExactlyInAnyOrder(ISSUER_SERVICE, CS_ISSUER_DB, CS_CLUSTER);
     }
 }

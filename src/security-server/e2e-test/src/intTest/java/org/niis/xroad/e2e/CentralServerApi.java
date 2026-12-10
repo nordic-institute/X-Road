@@ -28,7 +28,6 @@ package org.niis.xroad.e2e;
 import io.restassured.http.Method;
 import io.restassured.path.json.JsonPath;
 import lombok.experimental.UtilityClass;
-import org.junit.jupiter.api.Assumptions;
 import org.niis.xroad.e2e.AdminApi.AdminSession;
 
 import java.util.Collection;
@@ -67,16 +66,12 @@ class CentralServerApi {
         return response.jsonPath();
     }
 
-    /**
-     * Skips the calling test unless the Central Server reports two or more cluster nodes, and returns the
-     * addresses of the nodes.
-     */
-    static List<String> assumeClusterNodeAddresses(E2eEnvironment env) {
+    /** The addresses of the cluster nodes the Central Server reports; fewer than two nodes fail the calling test. */
+    static List<String> clusterNodeAddresses(E2eEnvironment env) {
         var csBaseUrl = baseUrl(env);
         List<String> addresses = haClusterStatus(csBaseUrl, AdminApi.login(csBaseUrl)).getList("nodes.node_address");
-        Assumptions.assumeTrue(addresses != null && addresses.size() >= MIN_CLUSTER_NODES,
-                () -> "the Central Server reports %d cluster node(s); the cluster checks need at least %d"
-                        .formatted(addresses == null ? 0 : addresses.size(), MIN_CLUSTER_NODES));
+        assertThat(addresses).as("cluster node addresses reported by the Central Server")
+                .hasSizeGreaterThanOrEqualTo(MIN_CLUSTER_NODES);
         return addresses;
     }
 

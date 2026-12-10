@@ -36,6 +36,7 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestMethodOrder;
 import org.niis.xroad.e2e.AdminApi.AdminSession;
+import org.niis.xroad.e2e.capability.Capability;
 import org.niis.xroad.e2e.container.SsStackSetup;
 import org.niis.xroad.test.apitest.core.restassured.RestAssuredFactory;
 
@@ -66,8 +67,9 @@ import static org.niis.xroad.test.apitest.core.junit.Step.when;
 /**
  * Central Server cluster checks: every node reports the same cluster state, and a node that drifts fails the
  * run. The checks run against the admin port and the global configuration port of every node, with the node
- * addresses taken from the high-availability cluster status API. The class skips unless the Central Server
- * reports two or more nodes, so it never fails on single-node environments.
+ * addresses taken from the high-availability cluster status API. The class needs the {@code CS_CLUSTER}
+ * capability, which a native-host environment declares for a cluster; a cluster that reports fewer than two
+ * nodes fails the run.
  *
  * <p>The checks cover the node list, the INTERNAL configuration anchor, the propagation of a member class to
  * the generated shared parameters of a second node, and the Issuer Service identity. The member class check
@@ -77,6 +79,7 @@ import static org.niis.xroad.test.apitest.core.junit.Step.when;
  * the trusted issuer.
  */
 @Tag("cs-cluster")
+@RequiresCapability(Capability.CS_CLUSTER)
 @DisplayName("CS cluster - every node reports the same cluster state")
 @Order(40)
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
@@ -216,7 +219,7 @@ class CsClusterTest extends E2eTest {
     }
 
     private static List<ClusterNode> clusterNodes(E2eEnvironment env) {
-        var addresses = CentralServerApi.assumeClusterNodeAddresses(env);
+        var addresses = CentralServerApi.clusterNodeAddresses(env);
         assertThat(addresses).as("cluster node addresses").doesNotHaveDuplicates();
         return addresses.stream()
                 .map(address -> {

@@ -88,6 +88,7 @@ public abstract class NativeHostEnvSetup extends BaseComposeSetup
     private final String modeName;
     private final CsDbLeaderProbe csDbLeaderProbe;
     private Duration serverConfCachePeriod;
+    private final boolean csCluster;
     private Set<Capability> capabilities;
 
     protected NativeHostEnvSetup(HostShell hostShell, HostTargets hostTargets, String modeName,
@@ -96,6 +97,7 @@ public abstract class NativeHostEnvSetup extends BaseComposeSetup
         this.hostShell = hostShell;
         this.hostTargets = hostTargets;
         this.modeName = modeName;
+        this.csCluster = topology.csCluster();
         this.csDbLeaderProbe = topology.csDbHosts()
                 .filter(hosts -> !hosts.isEmpty())
                 .map(hosts -> new CsDbLeaderProbe(hostShell, hosts))
@@ -116,7 +118,7 @@ public abstract class NativeHostEnvSetup extends BaseComposeSetup
     public void start() {
         log.info("Using pre-provisioned {} environment (ss0={}, ss1={}); bring-up is externally managed",
                 modeName, resolveHost("ss0"), resolveHost("ss1"));
-        capabilities = NativeHostCapabilities.of(hasHost(OPMON));
+        capabilities = NativeHostCapabilities.of(hasHost(OPMON), csCluster);
         log.info("{} environment capabilities: {}", modeName, capabilities);
     }
 

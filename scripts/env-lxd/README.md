@@ -189,4 +189,4 @@ custom inventory):
 xrd-opmon ansible_connection=lxd
 ```
 
-Without the host, those tests are skipped. The CI inventory (`config/ci-localhost.txt`) keeps the host enabled.
+Without the host, those tests are skipped as missing the `OP_MONITOR_HOST` capability. The CI inventory (`config/ci-localhost.txt`) keeps the host enabled.
