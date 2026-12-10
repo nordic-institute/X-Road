@@ -30,6 +30,7 @@ import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
+import org.niis.xroad.e2e.capability.Capability;
 
 import java.time.Duration;
 import java.util.List;
@@ -71,7 +72,8 @@ import static org.niis.xroad.test.apitest.core.junit.Step.when;
  *
  * <p>The scenario is single-shot. It changes the issuer's data permanently and creates members that stay,
  * so it runs only while the issuer has exactly one status list and that list has room, as on a freshly
- * provisioned environment, and self-skips otherwise.
+ * provisioned environment. On a reused environment its assumption fails and {@code SkipGuardTest} fails the
+ * run: rebuild the environment.
  *
  * <p>Having proved that both fresh credentials verify, the scenario removes the Central Server's one
  * trusted issuer and repeats one member's call through ss0's proxy: once the next globalconf refresh
@@ -79,11 +81,10 @@ import static org.niis.xroad.test.apitest.core.junit.Step.when;
  * permanent, so the class runs last among the e2e tests, its {@code @Order} raised above every other
  * class, including {@link AclParityTest}'s 500.
  *
- * <p>Needs {@link CsIssuerDbOps}, which only the native-host adapters implement, so it self-skips elsewhere via
- * {@link Assumptions}, like {@link SsMemberDeprovisioningTest}.
+ * <p>Needs {@link CsIssuerDbOps}, which only the native-host adapters (LXD and remote) implement.
  */
 @DisplayName("SS dataspace - credentials issued after the first status list is full still verify")
-@Order(600)
+@Order(610)
 class SsStatusListRolloverTest extends E2eTest {
 
     private static final String SS0_ENV = "ss0";
@@ -126,10 +127,9 @@ class SsStatusListRolloverTest extends E2eTest {
     }
 
     @Test
+    @RequiresCapability(Capability.CS_ISSUER_DB)
     @DisplayName("Two credentials issued after the active status list is marked full verify through ss0's proxy")
     void credentialsIssuedAfterTheFirstListIsFullStillVerify(E2eEnvironment env) {
-        Assumptions.assumeTrue(env instanceof CsIssuerDbOps,
-                () -> "%s does not expose the Central Server's issuer database".formatted(env.getClass().getSimpleName()));
         var issuerDb = (CsIssuerDbOps) env;
         given("the environment is initialized", () -> assertThat(env.isInitialized()).isTrue());
         given("the issuer has created its first active status list", () -> awaitActiveStatusList(issuerDb));

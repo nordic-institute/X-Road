@@ -33,7 +33,7 @@ package org.niis.xroad.e2e;
  *
  * <p>Implemented only by the native-host adapters (LXD and remote) for now: the k8s dev topology has no plumbing into the Central
  * Server's own database at all (unlike the Security Server side, where each dataspace database runs as
- * its own CNPG cluster), so a scenario needing this must fall back or self-skip there.
+ * its own CNPG cluster), so a scenario needing this declares {@code CS_ISSUER_DB} and is skipped there.
  */
 public interface CsIssuerDbOps {
 

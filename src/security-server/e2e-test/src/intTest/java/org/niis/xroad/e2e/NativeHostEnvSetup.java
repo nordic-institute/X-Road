@@ -27,6 +27,8 @@ package org.niis.xroad.e2e;
 
 import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
+import org.niis.xroad.e2e.capability.Capability;
+import org.niis.xroad.e2e.capability.NativeHostCapabilities;
 import org.niis.xroad.e2e.container.SsStackSetup;
 import org.niis.xroad.e2e.host.CsDbLeaderProbe;
 import org.niis.xroad.e2e.host.HostShell;
@@ -46,6 +48,7 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Stream;
 
@@ -85,6 +88,7 @@ public abstract class NativeHostEnvSetup extends BaseComposeSetup
     private final String modeName;
     private final CsDbLeaderProbe csDbLeaderProbe;
     private Duration serverConfCachePeriod;
+    private Set<Capability> capabilities;
 
     protected NativeHostEnvSetup(HostShell hostShell, HostTargets hostTargets, String modeName,
                                  NativeHostTopologyProperties topology, ApiTestCoreProperties coreProperties) {
@@ -112,6 +116,13 @@ public abstract class NativeHostEnvSetup extends BaseComposeSetup
     public void start() {
         log.info("Using pre-provisioned {} environment (ss0={}, ss1={}); bring-up is externally managed",
                 modeName, resolveHost("ss0"), resolveHost("ss1"));
+        capabilities = NativeHostCapabilities.of(hasHost(OPMON));
+        log.info("{} environment capabilities: {}", modeName, capabilities);
+    }
+
+    @Override
+    public Set<Capability> capabilities() {
+        return capabilities;
     }
 
     @Override

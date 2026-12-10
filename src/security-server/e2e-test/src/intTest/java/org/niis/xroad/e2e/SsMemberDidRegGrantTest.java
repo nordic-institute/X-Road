@@ -33,6 +33,7 @@ import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.parallel.Isolated;
 import org.niis.xroad.e2e.AdminApi.AdminSession;
+import org.niis.xroad.e2e.capability.Capability;
 
 import java.time.Duration;
 import java.util.ArrayList;
@@ -40,7 +41,6 @@ import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.api.Assumptions.assumeFalse;
 import static org.niis.xroad.e2e.AdminApi.PUBLISHED_STATE;
 import static org.niis.xroad.e2e.AdminApi.addLocalClient;
 import static org.niis.xroad.e2e.AdminApi.adminBaseUrl;
@@ -107,9 +107,9 @@ class SsMemberDidRegGrantTest extends E2eTest {
     private static final Duration MEMBER_REMOVAL_POLL_TIMEOUT = Duration.ofMinutes(3);
 
     @Test
+    @RequiresCapability(Capability.ISSUER_SERVICE)
     @DisplayName("A member DID stays not sent while memberDidReg is not granted, then is published once it is")
     void memberDidIsPublishedAfterTheMemberDidRegGrant(E2eEnvironment env) {
-        assumeFalse(AclParityProperties.isLegacyRun(), "a legacy run has no Issuer Service, so nothing is published");
         given("the environment is initialized", () -> assertThat(env.isInitialized()).isTrue());
 
         var ss0BaseUrl = adminBaseUrl(env, SS0_ENV);

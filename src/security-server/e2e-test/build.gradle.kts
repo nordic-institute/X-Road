@@ -143,6 +143,8 @@ tasks.register<Test>("e2eTest") {
   }
 
   maxHeapSize = "256m"
+  maxParallelForks = 1
+  setForkEvery(0)
 
   testLogging {
     showStackTraces = true
