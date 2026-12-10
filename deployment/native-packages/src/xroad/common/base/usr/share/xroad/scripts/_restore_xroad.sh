@@ -371,12 +371,15 @@ restart_services () {
         # The restored OpenBao storage may not know the server's current client token
         # (for example when the token was issued after the backup was taken). Run the
         # secret store setup before any other X-Road service starts, so that none of
-        # them can start with an invalid token.
-        echo "RUNNING OPENBAO SECRET STORE SETUP"
-        if ! systemctl restart xroad-secret-store-local.service; then
-          journalctl --no-pager -u xroad-secret-store-local.service -n 50
-          echo "OpenBao secret store setup failed; aborting restore before starting the X-Road services" >&2
-          exit 1
+        # them can start with an invalid token. Skip it when this restore did not
+        # restore the OpenBao storage: the live token already matches it.
+        if [[ -z ${SKIP_OPENBAO_RESTORE} || ${SKIP_OPENBAO_RESTORE} != true ]] ; then
+          echo "RUNNING OPENBAO SECRET STORE SETUP"
+          if ! systemctl restart xroad-secret-store-local.service; then
+            journalctl --no-pager -u xroad-secret-store-local.service -n 50
+            echo "OpenBao secret store setup failed; aborting restore before starting the X-Road services" >&2
+            exit 1
+          fi
         fi
       fi
     fi
