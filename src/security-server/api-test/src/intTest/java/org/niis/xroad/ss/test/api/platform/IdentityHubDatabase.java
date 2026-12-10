@@ -37,7 +37,7 @@ import java.sql.ResultSet;
 import java.util.Optional;
 
 /**
- * Reads back a holder's credential request outcome from the Identity Hub database, over a plain JDBC
+ * Reads back a participant context's credential request outcome from the Identity Hub database, over a plain JDBC
  * connection. Public so a test in another package can read it.
  */
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
@@ -48,17 +48,18 @@ public final class IdentityHubDatabase {
     private static final String DB_PASSWORD = "ds_identity_hub_admin_secret";
     private static final String DB_NAME = "ds-identity-hub";
     private static final String ERROR_DETAIL_QUERY =
-            "SELECT error_detail FROM ds_identity_hub.edc_holder_credentialrequest WHERE id = ?";
+            "SELECT error_detail FROM ds_identity_hub.edc_holder_credentialrequest WHERE participant_context_id = ? "
+                    + "ORDER BY state_time_stamp DESC LIMIT 1";
 
     /**
-     * Returns the error detail Identity Hub recorded on the given holder request, or empty when the
-     * request is unknown or carries none.
+     * Returns the error detail Identity Hub recorded on the newest credential request of the given participant
+     * context, or empty when the context has no request or the request carries none.
      */
     @SneakyThrows
-    public static Optional<String> requestErrorDetail(SsApiTestContainerSetup stack, String holderPid) {
+    public static Optional<String> requestErrorDetail(SsApiTestContainerSetup stack, String participantContextId) {
         try (Connection connection = openConnection(stack);
                 PreparedStatement statement = connection.prepareStatement(ERROR_DETAIL_QUERY)) {
-            statement.setString(1, holderPid);
+            statement.setString(1, participantContextId);
             try (ResultSet resultSet = statement.executeQuery()) {
                 return resultSet.next() ? Optional.ofNullable(resultSet.getString("error_detail")) : Optional.empty();
             }

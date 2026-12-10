@@ -31,10 +31,11 @@ import lombok.RequiredArgsConstructor;
 import org.awaitility.Awaitility;
 import org.niis.xroad.edc.identityhub.provisioning.proto.CreateParticipantContextReq;
 import org.niis.xroad.edc.identityhub.provisioning.proto.DeleteParticipantContextReq;
-import org.niis.xroad.edc.identityhub.provisioning.proto.GetCredentialRequestStateReq;
+import org.niis.xroad.edc.identityhub.provisioning.proto.EnsureMembershipCredentialReq;
+import org.niis.xroad.edc.identityhub.provisioning.proto.GetMembershipCredentialStatusReq;
 import org.niis.xroad.edc.identityhub.provisioning.proto.GetParticipantContextDidReq;
 import org.niis.xroad.edc.identityhub.provisioning.proto.IdentityHubProvisioningServiceGrpc;
-import org.niis.xroad.edc.identityhub.provisioning.proto.RequestCredentialReq;
+import org.niis.xroad.edc.identityhub.provisioning.proto.MembershipCredentialStatus;
 import org.niis.xroad.ss.test.api.Port;
 import org.niis.xroad.ss.test.api.SsApiTestContainerSetup;
 
@@ -57,10 +58,10 @@ public final class IdentityHubHolderClient implements AutoCloseable {
             "https://ds-identity-hub:7185/api/credentials/v1/participants/%s";
     private static final String CREDENTIAL_TYPE = "XRoadMembershipCredential";
     private static final String CREDENTIAL_FORMAT = "VC1_0_JWT";
-    private static final String STATE_ISSUED = "ISSUED";
-    private static final String STATE_ERROR = "ERROR";
-    private static final Duration REQUEST_STATE_POLL_INTERVAL = Duration.ofSeconds(2);
-    private static final Duration REQUEST_STATE_POLL_TIMEOUT = Duration.ofSeconds(90);
+    private static final MembershipCredentialStatus STATUS_ISSUED = MembershipCredentialStatus.MEMBERSHIP_CREDENTIAL_STATUS_ISSUED;
+    private static final MembershipCredentialStatus STATUS_ERROR = MembershipCredentialStatus.MEMBERSHIP_CREDENTIAL_STATUS_ERROR;
+    private static final Duration STATUS_POLL_INTERVAL = Duration.ofSeconds(2);
+    private static final Duration STATUS_POLL_TIMEOUT = Duration.ofSeconds(90);
     private static final Duration DELETE_PARTICIPANT_CONTEXT_POLL_INTERVAL = Duration.ofSeconds(1);
     private static final Duration DELETE_PARTICIPANT_CONTEXT_TIMEOUT = Duration.ofSeconds(90);
 
@@ -121,49 +122,51 @@ public final class IdentityHubHolderClient implements AutoCloseable {
     }
 
     /**
-     * Submits a membership credential request on behalf of the given holder participant context, targeting
-     * the given issuer DID and credential definition, as a Security Server does through Identity Hub. A
-     * caller tracks the request by the holder pid it supplied, with {@link #requestState} or
-     * {@link #awaitRequestState}.
+     * Ensures a membership credential request for the given holder participant context, targeting the given
+     * issuer DID and credential definition, as a Security Server does through Identity Hub, and returns the
+     * resulting status. The member id stays blank on creation and here: the server submits only when the stored
+     * member id equals the request's, and a blank id keeps the holder token unsigned.
      */
-    public void requestCredential(String participantContextId, String issuerDid, String holderPid, String credentialDefinitionId) {
-        stub().requestCredential(RequestCredentialReq.newBuilder()
+    public MembershipCredentialStatus ensureMembershipCredential(String participantContextId, String issuerDid,
+                                                                 String credentialDefinitionId) {
+        return stub().ensureMembershipCredential(EnsureMembershipCredentialReq.newBuilder()
                 .setParticipantContextId(participantContextId)
                 .addIssuerDids(issuerDid)
-                .setHolderPid(holderPid)
                 .setCredentialDefinitionId(credentialDefinitionId)
                 .setCredentialType(CREDENTIAL_TYPE)
                 .setFormat(CREDENTIAL_FORMAT)
-                .build());
+                .build()).getStatus();
     }
 
     /**
-     * Polls the given holder request's state until it reaches a terminal state ({@code ISSUED} or
-     * {@code ERROR}), within a bounded wait, and returns that terminal state.
+     * Polls the given participant context's membership credential status until it is terminal
+     * ({@code ISSUED} or {@code ERROR}), within a bounded wait, and returns that status.
      */
-    public String awaitRequestState(String holderPid) {
-        var terminalState = new AtomicReference<String>();
+    public MembershipCredentialStatus awaitTerminalMembershipCredentialStatus(String participantContextId,
+                                                                              String credentialDefinitionId) {
+        var terminalStatus = new AtomicReference<MembershipCredentialStatus>();
         Awaitility.await()
                 .pollDelay(Duration.ZERO)
-                .pollInterval(REQUEST_STATE_POLL_INTERVAL)
-                .atMost(REQUEST_STATE_POLL_TIMEOUT)
+                .pollInterval(STATUS_POLL_INTERVAL)
+                .atMost(STATUS_POLL_TIMEOUT)
                 .until(() -> {
-                    var state = requestState(holderPid);
-                    terminalState.set(state);
-                    return STATE_ISSUED.equals(state) || STATE_ERROR.equals(state);
+                    var status = membershipCredentialStatus(participantContextId, credentialDefinitionId);
+                    terminalStatus.set(status);
+                    return STATUS_ISSUED.equals(status) || STATUS_ERROR.equals(status);
                 });
-        return terminalState.get();
+        return terminalStatus.get();
     }
 
     /**
-     * Returns the given holder request's current state name without waiting, or {@code null} when Identity
-     * Hub knows no request under that holder pid.
+     * Returns the given participant context's current membership credential status without waiting.
      */
-    public String requestState(String holderPid) {
-        var response = stub().getCredentialRequestState(GetCredentialRequestStateReq.newBuilder()
-                .setHolderPid(holderPid)
-                .build());
-        return response.getFound() ? response.getStatus() : null;
+    public MembershipCredentialStatus membershipCredentialStatus(String participantContextId,
+                                                                 String credentialDefinitionId) {
+        return stub().getMembershipCredentialStatus(GetMembershipCredentialStatusReq.newBuilder()
+                .setParticipantContextId(participantContextId)
+                .setCredentialDefinitionId(credentialDefinitionId)
+                .setFormat(CREDENTIAL_FORMAT)
+                .build()).getStatus();
     }
 
     private IdentityHubProvisioningServiceGrpc.IdentityHubProvisioningServiceBlockingStub stub() {

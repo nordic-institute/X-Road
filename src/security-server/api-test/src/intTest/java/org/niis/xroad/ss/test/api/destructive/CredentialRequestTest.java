@@ -41,6 +41,8 @@ import java.time.Duration;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
+import static org.niis.xroad.edc.identityhub.provisioning.proto.MembershipCredentialStatus.MEMBERSHIP_CREDENTIAL_STATUS_ERROR;
+import static org.niis.xroad.edc.identityhub.provisioning.proto.MembershipCredentialStatus.MEMBERSHIP_CREDENTIAL_STATUS_PENDING;
 import static org.niis.xroad.ss.test.api.platform.IssuerBindingSupport.bindIssuer;
 import static org.niis.xroad.ss.test.api.platform.IssuerBindingSupport.getDidDocument;
 import static org.niis.xroad.ss.test.api.platform.IssuerBindingSupport.getStatusList;
@@ -70,11 +72,8 @@ import static org.niis.xroad.test.apitest.core.junit.Step.when;
 @SuppressWarnings("checkstyle:magicnumber")
 class CredentialRequestTest extends SsSharedStackDestructiveTest {
 
-    private static final String HOLDER_ID = "credential-request-holder";
-    private static final String HOLDER_PID_UNBOUND = "credential-request-unbound";
-    private static final String HOLDER_PID_BOUND = "credential-request-bound";
-    private static final String STATE_ERROR = "ERROR";
-    private static final String STATE_REQUESTING = "REQUESTING";
+    private static final String HOLDER_ID_UNBOUND = "credential-request-unbound";
+    private static final String HOLDER_ID_BOUND = "credential-request-bound";
     private static final String ISSUER_REFUSAL_STATUS = "403";
     private static final String ISSUER_ATTESTATION_REJECTION_LOG = "X-Road membership attestation rejected: CLAIM_MISSING";
     private static final Duration UNBOUND_HOLD = Duration.ofSeconds(30);
@@ -82,8 +81,8 @@ class CredentialRequestTest extends SsSharedStackDestructiveTest {
 
     @Test
     @Order(1)
-    @DisplayName("against an unbound Issuer Service, the request stays REQUESTING")
-    void unboundRequestStaysRequesting(SsApiTestContainerSetup stack) {
+    @DisplayName("against an unbound Issuer Service, the request stays PENDING")
+    void unboundRequestStaysPending(SsApiTestContainerSetup stack) {
         given("the unbound Issuer Service serves no statuslist", () ->
                 await()
                         .pollDelay(Duration.ZERO)
@@ -99,13 +98,13 @@ class CredentialRequestTest extends SsSharedStackDestructiveTest {
         try (var client = IdentityHubHolderClient.create(stack)) {
             try {
                 when("a holder participant context is created", () ->
-                        client.createParticipantContext(HOLDER_ID));
+                        client.createParticipantContext(HOLDER_ID_UNBOUND));
 
-                and("a membership credential is requested", () ->
-                        client.requestCredential(HOLDER_ID, IssuerBindingSupport.DID, HOLDER_PID_UNBOUND,
-                                CREDENTIAL_DEFINITION_ID));
+                and("a membership credential is ensured and the request is PENDING", () ->
+                        assertThat(client.ensureMembershipCredential(HOLDER_ID_UNBOUND, IssuerBindingSupport.DID,
+                                CREDENTIAL_DEFINITION_ID)).isEqualTo(MEMBERSHIP_CREDENTIAL_STATUS_PENDING));
 
-                then("the request stays REQUESTING, never ISSUED or ERROR, for " + UNBOUND_HOLD.toSeconds() + " s", () ->
+                then("the request stays PENDING, never ISSUED or ERROR, for " + UNBOUND_HOLD.toSeconds() + " s", () ->
                         await()
                                 .pollDelay(Duration.ZERO)
                                 .pollInterval(IssuerBindingSupport.POLL_INTERVAL)
@@ -113,10 +112,11 @@ class CredentialRequestTest extends SsSharedStackDestructiveTest {
                                 .atMost(UNBOUND_HOLD.plus(IssuerBindingSupport.IDENTITY_REFRESH_TIMEOUT))
                                 .ignoreExceptions()
                                 .untilAsserted(() ->
-                                        assertThat(client.requestState(HOLDER_PID_UNBOUND)).isEqualTo(STATE_REQUESTING)));
+                                        assertThat(client.membershipCredentialStatus(HOLDER_ID_UNBOUND, CREDENTIAL_DEFINITION_ID))
+                                                .isEqualTo(MEMBERSHIP_CREDENTIAL_STATUS_PENDING)));
             } finally {
                 and("the holder context is deleted", () ->
-                        client.deleteParticipantContext(HOLDER_ID));
+                        client.deleteParticipantContext(HOLDER_ID_UNBOUND));
             }
         }
     }
@@ -139,7 +139,7 @@ class CredentialRequestTest extends SsSharedStackDestructiveTest {
         try (var client = IdentityHubHolderClient.create(stack)) {
             try {
                 when("a holder participant context is created", () ->
-                        client.createParticipantContext(HOLDER_ID));
+                        client.createParticipantContext(HOLDER_ID_BOUND));
 
                 and("the statuslist endpoint serves no list yet once the issuer's identity holder has refreshed", () ->
                         await()
@@ -150,15 +150,16 @@ class CredentialRequestTest extends SsSharedStackDestructiveTest {
                                 .untilAsserted(() ->
                                         assertThat(getStatusList(stack).statusCode()).isEqualTo(404)));
 
-                and("a membership credential is requested", () ->
-                        client.requestCredential(HOLDER_ID, IssuerBindingSupport.DID, HOLDER_PID_BOUND,
-                                CREDENTIAL_DEFINITION_ID));
+                and("a membership credential is ensured and the request is PENDING", () ->
+                        assertThat(client.ensureMembershipCredential(HOLDER_ID_BOUND, IssuerBindingSupport.DID,
+                                CREDENTIAL_DEFINITION_ID)).isEqualTo(MEMBERSHIP_CREDENTIAL_STATUS_PENDING));
 
                 then("the request reaches ERROR: the bound issuer admits it past the issuance gate", () ->
-                        assertThat(client.awaitRequestState(HOLDER_PID_BOUND)).isEqualTo(STATE_ERROR));
+                        assertThat(client.awaitTerminalMembershipCredentialStatus(HOLDER_ID_BOUND, CREDENTIAL_DEFINITION_ID))
+                                .isEqualTo(MEMBERSHIP_CREDENTIAL_STATUS_ERROR));
 
                 and("the issuer refused it at membership attestation with 403, not at the gate", () ->
-                        assertThat(IdentityHubDatabase.requestErrorDetail(stack, HOLDER_PID_BOUND))
+                        assertThat(IdentityHubDatabase.requestErrorDetail(stack, HOLDER_ID_BOUND))
                                 .hasValueSatisfying(detail -> assertThat(detail).contains(ISSUER_REFUSAL_STATUS)));
 
                 and("the Issuer Service log names the refusing step: membership attestation, missing claim", () ->
@@ -172,7 +173,7 @@ class CredentialRequestTest extends SsSharedStackDestructiveTest {
                                                 .contains(ISSUER_ATTESTATION_REJECTION_LOG)));
             } finally {
                 and("the holder context is deleted and the issuer unbound", () -> {
-                    client.deleteParticipantContext(HOLDER_ID);
+                    client.deleteParticipantContext(HOLDER_ID_BOUND);
                     unbindIssuer(stack);
                 });
             }
