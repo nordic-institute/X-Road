@@ -141,7 +141,6 @@ build() {
 build_variant() {
   echo "BUILDING variant $tag:$version-$1"
   docker build --progress=plain -f "$dir/Dockerfile-variant" \
-    --build-arg "VERSION=$version" \
     --build-arg "FROM=$tag:$version" \
     --build-arg "VARIANT=$1" \
     -t "$tag:$version-$1" "$dir"

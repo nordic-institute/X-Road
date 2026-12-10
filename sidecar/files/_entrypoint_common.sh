@@ -213,6 +213,12 @@ require_cluster_mode_hosts() {
     warn "XROAD_NODE_TYPE=$node_type requires XROAD_DB_HOST to be set"
     exit 1
   fi
+  case "${XROAD_DB_HOST}" in
+    127.*|localhost|::1)
+      warn "XROAD_NODE_TYPE=$node_type requires XROAD_DB_HOST to not be a loopback address (got \"$XROAD_DB_HOST\")"
+      exit 1
+      ;;
+  esac
   if [ -z "${XROAD_SECRET_STORE_HOST:-}" ]; then
     warn "XROAD_NODE_TYPE=$node_type requires XROAD_SECRET_STORE_HOST to be set"
     exit 1
@@ -523,7 +529,8 @@ fi
 run_migration_phase finish
 
 # The 7.8.3 cleanup above deletes conf.d/*.ini, including the node.ini written
-# earlier, so it is written again here. A no-op outside migration mode.
+# earlier, so it is written again here; this call runs on every start, not
+# only during migration.
 write_node_ini
 
 unset XROAD_MIGRATION_SOFTTOKEN_PIN
