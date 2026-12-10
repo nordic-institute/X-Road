@@ -87,7 +87,7 @@ class SsCredentialStatusOutageTest extends E2eTest {
         var session = given("an admin session is established on ss1", () -> login(baseUrl));
 
         try (AutoCloseable _ = () -> restoreIdentityHub(ops, baseUrl, session);
-             AutoCloseable _ = () -> awaitDefaultMaximumAge(ops);
+             AutoCloseable _ = () -> awaitDefaultMaximumAge(env, ops);
              AutoCloseable _ = ops::restoreIssuerServiceAndMaximumAge) {
             given("ss1's identity hub has a short status list cache and credential check period",
                     () -> ops.recreateIdentityHubWithShortStatusTimings(SS1_ENV));
@@ -120,8 +120,8 @@ class SsCredentialStatusOutageTest extends E2eTest {
                 hasCredentialStatus(ISSUED_CREDENTIAL_STATUS));
     }
 
-    private static void awaitDefaultMaximumAge(IssuerOutageOps ops) {
-        if (ops.ss0RunsSeparateDataspaceServices()) {
+    private static void awaitDefaultMaximumAge(E2eEnvironment env, IssuerOutageOps ops) {
+        if (env.capabilities().contains(Capability.SEPARATE_DATASPACE_SERVICES)) {
             ops.awaitIssuerDataFreshnessDelivered(SS0_ENV, DEFAULT_ISSUER_DATA_FRESHNESS_SECONDS);
         }
         ops.awaitIssuerDataFreshnessDelivered(SS1_ENV, DEFAULT_ISSUER_DATA_FRESHNESS_SECONDS);

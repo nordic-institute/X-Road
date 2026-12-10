@@ -94,6 +94,7 @@ public class LxdEnvSetup extends BaseComposeSetup
         log.info("Using pre-provisioned LXD environment (ss0={}, ss1={}); bring-up is externally managed",
                 lxdProperties.ss0Host(), lxdProperties.ss1Host());
         capabilities = probeCapabilities();
+        log.info("LXD environment capabilities: {}", capabilities);
     }
 
     @Override

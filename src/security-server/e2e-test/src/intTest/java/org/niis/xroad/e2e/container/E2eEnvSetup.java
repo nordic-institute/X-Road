@@ -90,6 +90,7 @@ public class E2eEnvSetup extends BaseComposeSetup
     private AuxStackSetup aux;
     private AbstractSsStack ss0;
     private SsStackSetup ss1;
+    private Set<Capability> capabilities;
 
     public E2eEnvSetup(ApiTestCoreProperties coreProperties) {
         super(coreProperties);
@@ -97,8 +98,9 @@ public class E2eEnvSetup extends BaseComposeSetup
 
     @Override
     public void start() {
-        AclParityProperties.configuredMode().ifPresent(mode -> AclModeProbe.verifyProviderStack(mode,
-                coreProperties.ss0Stack() == ApiTestCoreProperties.Ss0Stack.SIDECAR));
+        AclParityProperties.configuredMode().ifPresent(mode -> AclModeProbe.verifyProviderStack(mode, ss0IsSidecar()));
+        capabilities = ComposeCapabilities.of(new ComposeCapabilities.Run(AclParityProperties.isLegacyRun(),
+                ss0IsSidecar(), AclParityProperties.configuredMode().isPresent()));
 
         aux = new AuxStackSetup(coreProperties);
         aux.start();
@@ -146,11 +148,6 @@ public class E2eEnvSetup extends BaseComposeSetup
         restartAndAwaitHealthy(stack, List.of(new HealthProbe(SsStackSetup.PROXY,
                 List.of("curl", "-fs", "http://localhost:5588/q/health/ready"))));
         log.info("ss0 proxy is ready with legacy calls refused");
-    }
-
-    @Override
-    public boolean ss0RunsSeparateDataspaceServices() {
-        return ss0 instanceof SsStackSetup;
     }
 
     @Override
@@ -312,9 +309,7 @@ public class E2eEnvSetup extends BaseComposeSetup
 
     @Override
     public Set<Capability> capabilities() {
-        return ComposeCapabilities.of(AclParityProperties.isLegacyRun(),
-                coreProperties.ss0Stack() == ApiTestCoreProperties.Ss0Stack.SIDECAR,
-                AclParityProperties.configuredMode().isPresent());
+        return capabilities;
     }
 
     @Override
@@ -479,6 +474,10 @@ public class E2eEnvSetup extends BaseComposeSetup
             case AUX_ENV, CA_ENV -> aux;
             default -> throw new IllegalArgumentException("Unknown environment: " + name);
         };
+    }
+
+    private boolean ss0IsSidecar() {
+        return coreProperties.ss0Stack() == ApiTestCoreProperties.Ss0Stack.SIDECAR;
     }
 
     private AbstractSsStack buildSs0Stack(ApiTestCoreProperties coreProperties) {

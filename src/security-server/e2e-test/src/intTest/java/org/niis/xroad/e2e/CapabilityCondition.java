@@ -31,13 +31,23 @@ import org.junit.jupiter.api.extension.ExtensionContext;
 import org.junit.platform.commons.support.AnnotationSupport;
 import org.niis.xroad.e2e.capability.Capability;
 import org.niis.xroad.e2e.capability.SkipPolicy;
+import org.niis.xroad.e2e.container.E2eEnvSetup;
 import org.niis.xroad.test.apitest.core.config.ApiStackHolder;
 
 import java.util.Arrays;
 import java.util.EnumSet;
+import java.util.Map;
 
 /** Disables a test that carries {@link RequiresCapability} for a capability the environment does not offer. */
 public class CapabilityCondition implements ExecutionCondition {
+
+    /** The type an environment must implement to declare a capability whose tests call it. */
+    private static final Map<Capability, Class<?>> REQUIRED_INTERFACE = Map.of(
+            Capability.ISSUER_OUTAGE_CONTROL, IssuerOutageOps.class,
+            Capability.OP_MONITOR_HOST, OpMonitorHostOps.class,
+            Capability.CS_ISSUER_DB, CsIssuerDbOps.class,
+            Capability.CS_CONTAINER_EXEC, E2eEnvSetup.class,
+            Capability.MULTI_CONTAINER_SS0, E2eEnvSetup.class);
 
     @Override
     public ConditionEvaluationResult evaluateExecutionCondition(ExtensionContext context) {
@@ -48,14 +58,16 @@ public class CapabilityCondition implements ExecutionCondition {
         if (!(ApiStackHolder.setup() instanceof E2eEnvironment env)) {
             throw new IllegalStateException("the e2e environment is not started, so its capabilities are unknown");
         }
-        if (env.capabilities().contains(Capability.ISSUER_OUTAGE_CONTROL) && !(env instanceof IssuerOutageOps)) {
-            throw new IllegalStateException(
-                    "%s declares ISSUER_OUTAGE_CONTROL but does not implement IssuerOutageOps"
-                            .formatted(env.getClass().getSimpleName()));
-        }
+        var offered = env.capabilities();
+        REQUIRED_INTERFACE.forEach((capability, type) -> {
+            if (offered.contains(capability) && !type.isInstance(env)) {
+                throw new IllegalStateException("%s declares %s but does not implement %s"
+                        .formatted(env.getClass().getSimpleName(), capability, type.getSimpleName()));
+            }
+        });
         var missing = EnumSet.noneOf(Capability.class);
         missing.addAll(Arrays.asList(required.get().value()));
-        missing.removeAll(env.capabilities());
+        missing.removeAll(offered);
         return missing.isEmpty()
                 ? ConditionEvaluationResult.enabled("the environment offers every required capability")
                 : ConditionEvaluationResult.disabled(SkipPolicy.missingCapabilitiesReason(missing));

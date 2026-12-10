@@ -107,7 +107,7 @@ class CsIssuerHealthTest extends E2eTest {
     @RequiresCapability(Capability.CS_CONTAINER_EXEC)
     @DisplayName("health endpoint listens on the loopback address only")
     void healthEndpointListensOnLoopbackOnly(E2eEnvironment env) {
-        var stack = composeStack(env);
+        var stack = (E2eEnvSetup) env;
 
         given("the environment is initialized", () -> assertThat(env.isInitialized()).isTrue());
 
@@ -125,7 +125,7 @@ class CsIssuerHealthTest extends E2eTest {
     @RequiresCapability({Capability.ISSUER_SERVICE, Capability.CS_CONTAINER_EXEC})
     @DisplayName("node stays ready and serves the DID document and status list while OpenBao is down")
     void nodeServesWhileOpenBaoIsDown(E2eEnvironment env) {
-        var stack = composeStack(env);
+        var stack = (E2eEnvSetup) env;
 
         given("the environment is initialized", () -> assertThat(env.isInitialized()).isTrue());
         var statusListUrl = and("the published status list URL is read from the issuer database", () ->
@@ -155,10 +155,6 @@ class CsIssuerHealthTest extends E2eTest {
         then("OpenBao answers unsealed again", () -> assertThat(isUnsealed(stack)).isTrue());
         and("the node is ready and serves the DID document and the status list", () ->
                 assertReadyAndServing(stack, statusListUrl));
-    }
-
-    private static E2eEnvSetup composeStack(E2eEnvironment env) {
-        return (E2eEnvSetup) env;
     }
 
     private static void assertReadyAndServing(E2eEnvSetup stack, String statusListUrl) {

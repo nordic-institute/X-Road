@@ -26,6 +26,7 @@
 package org.niis.xroad.e2e.capability;
 
 import org.junit.jupiter.api.Test;
+import org.niis.xroad.e2e.capability.ComposeCapabilities.Run;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.niis.xroad.e2e.capability.Capability.ACL_PARITY_RUN;
@@ -39,26 +40,26 @@ class ComposeCapabilitiesTest {
 
     @Test
     void defaultRunOffersTheIssuerAndTheMultiContainerCapabilities() {
-        assertThat(ComposeCapabilities.of(false, false, false)).containsExactlyInAnyOrder(
+        assertThat(ComposeCapabilities.of(new Run(false, false, false))).containsExactlyInAnyOrder(
                 ISSUER_SERVICE, ISSUER_OUTAGE_CONTROL, SEPARATE_DATASPACE_SERVICES, CS_CONTAINER_EXEC,
                 MULTI_CONTAINER_SS0);
     }
 
     @Test
     void sidecarShapeDropsTheSeparateDataspaceServicesAndTheMultiContainerSs0() {
-        assertThat(ComposeCapabilities.of(false, true, false))
+        assertThat(ComposeCapabilities.of(new Run(false, true, false)))
                 .containsExactlyInAnyOrder(ISSUER_SERVICE, ISSUER_OUTAGE_CONTROL, CS_CONTAINER_EXEC);
     }
 
     @Test
     void legacyAclRunDropsTheIssuerService() {
-        assertThat(ComposeCapabilities.of(true, false, false)).containsExactlyInAnyOrder(
+        assertThat(ComposeCapabilities.of(new Run(true, false, false))).containsExactlyInAnyOrder(
                 ISSUER_OUTAGE_CONTROL, SEPARATE_DATASPACE_SERVICES, CS_CONTAINER_EXEC, MULTI_CONTAINER_SS0);
     }
 
     @Test
     void aclModeSetAddsTheAclParityRun() {
-        assertThat(ComposeCapabilities.of(false, false, true)).containsExactlyInAnyOrder(
+        assertThat(ComposeCapabilities.of(new Run(false, false, true))).containsExactlyInAnyOrder(
                 ISSUER_SERVICE, ISSUER_OUTAGE_CONTROL, SEPARATE_DATASPACE_SERVICES, CS_CONTAINER_EXEC,
                 MULTI_CONTAINER_SS0, ACL_PARITY_RUN);
     }

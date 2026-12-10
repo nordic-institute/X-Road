@@ -83,7 +83,7 @@ import static org.niis.xroad.test.apitest.core.junit.Step.when;
  * <p>Needs {@link CsIssuerDbOps}, which only the LXD adapter implements.
  */
 @DisplayName("SS dataspace - credentials issued after the first status list is full still verify")
-@Order(600)
+@Order(610)
 class SsStatusListRolloverTest extends E2eTest {
 
     private static final String SS0_ENV = "ss0";

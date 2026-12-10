@@ -42,24 +42,29 @@ import static org.niis.xroad.e2e.capability.Capability.SEPARATE_DATASPACE_SERVIC
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class ComposeCapabilities {
 
+    public static Set<Capability> of(Run run) {
+        var capabilities = EnumSet.of(ISSUER_SERVICE, ISSUER_OUTAGE_CONTROL, SEPARATE_DATASPACE_SERVICES,
+                CS_CONTAINER_EXEC, MULTI_CONTAINER_SS0);
+        if (run.legacyAclRun()) {
+            capabilities.remove(ISSUER_SERVICE);
+        }
+        if (run.sidecarSs0()) {
+            capabilities.remove(SEPARATE_DATASPACE_SERVICES);
+            capabilities.remove(MULTI_CONTAINER_SS0);
+        }
+        if (run.aclModeSet()) {
+            capabilities.add(ACL_PARITY_RUN);
+        }
+        return Set.copyOf(capabilities);
+    }
+
     /**
+     * How the run configures the Compose stack.
+     *
      * @param legacyAclRun the run is a legacy ACL parity run, so the stack has no Issuer Service
      * @param sidecarSs0   ss0 runs as one Sidecar container
      * @param aclModeSet   the run applies an ACL parity mode
      */
-    public static Set<Capability> of(boolean legacyAclRun, boolean sidecarSs0, boolean aclModeSet) {
-        var capabilities = EnumSet.of(ISSUER_SERVICE, ISSUER_OUTAGE_CONTROL, SEPARATE_DATASPACE_SERVICES,
-                CS_CONTAINER_EXEC, MULTI_CONTAINER_SS0);
-        if (legacyAclRun) {
-            capabilities.remove(ISSUER_SERVICE);
-        }
-        if (sidecarSs0) {
-            capabilities.remove(SEPARATE_DATASPACE_SERVICES);
-            capabilities.remove(MULTI_CONTAINER_SS0);
-        }
-        if (aclModeSet) {
-            capabilities.add(ACL_PARITY_RUN);
-        }
-        return Set.copyOf(capabilities);
+    public record Run(boolean legacyAclRun, boolean sidecarSs0, boolean aclModeSet) {
     }
 }
