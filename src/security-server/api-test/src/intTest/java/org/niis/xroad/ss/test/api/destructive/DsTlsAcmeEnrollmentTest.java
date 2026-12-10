@@ -52,7 +52,8 @@ import static org.niis.xroad.test.apitest.core.junit.Step.when;
 /**
  * Verifies the DS TLS ACME renewal worker's auth/sign rule end to end against the project's test ACME server
  * (acme2certifier): the worker never enrolls a first certificate on its own, and once a certificate exists it is
- * renewed only when its issuer is a designated DS TLS CA with an ACME server and it is actually due -
+ * renewed only when its issuer is a designated DS TLS CA with an ACME server and it is actually due, or
+ * reissued at once when it does not name the public host -
  * administrator-triggered ordering ({@link org.niis.xroad.ss.test.api.keys.AcmeOrderTest} and
  * {@link DsTlsCertificateLifecycleDestructiveTest#orderStoresACertificateFromTheNamedAcmeCapableCa}) is the only
  * way a first certificate is ever obtained.
@@ -126,8 +127,8 @@ class DsTlsAcmeEnrollmentTest extends SsSharedStackDestructiveTest {
             dsTlsCertificate.orderCertificate(caName, "CN=" + PUBLIC_HOSTNAME, PUBLIC_HOSTNAME).statusCode(200);
         });
 
-        byte[] csrBytes = given("a CSR is generated for the same key and subject", () ->
-                dsTlsCertificate.generateCsr("CN=" + PUBLIC_HOSTNAME));
+        byte[] csrBytes = given("a CSR is generated for the same key and subject, naming the public host", () ->
+                dsTlsCertificate.generateCsr("CN=" + PUBLIC_HOSTNAME, PUBLIC_HOSTNAME));
 
         byte[] manuallySignedCert = when("the CSR is signed out of band by the same test CA the ACME order used",
                 () -> signCsrAtTestCa(testCaBaseUrl, csrBytes));
@@ -154,6 +155,41 @@ class DsTlsAcmeEnrollmentTest extends SsSharedStackDestructiveTest {
             JsonPath statusAfterCycle = dsTlsCertificateAfterWait.getStatus().statusCode(200).extract().jsonPath();
             assertThat(statusAfterCycle.getString("certificate.hash")).isEqualTo(hashAfterUpload);
         });
+    }
+
+    @Test
+    @DisplayName("A stored certificate from the designated ACME-capable CA that does not name the public host "
+            + "is replaced by an ACME certificate for that host")
+    // See ServiceRestartSmokeTest for why a worker cycle against testca holds a READ lock on "testca-acme-server".
+    @ResourceLock(value = "testca-acme-server", mode = ResourceAccessMode.READ)
+    void certificateNotNamingThePublicHostIsReissuedByTheWorker(SsApiTestContainerSetup stack) throws Exception {
+        var session = adminSession(stack);
+        var dsTlsCertificate = new DsTlsCertificateAdminClient(session);
+        var testCaMapping = stack.getContainerMapping(SsApiTestContainerSetup.TESTCA, Port.TEST_CA);
+        var testCaBaseUrl = "http://%s:%d/testca".formatted(testCaMapping.host(), testCaMapping.port());
+
+        given("a fresh DS TLS key is generated", () ->
+                dsTlsCertificate.generateKey().statusCode(201));
+
+        byte[] csrBytes = given("a CSR without a subject alternative name is generated for the key", () ->
+                dsTlsCertificate.generateCsr("CN=" + PUBLIC_HOSTNAME));
+
+        byte[] signedCert = when("the CSR is signed out of band by the designated test CA",
+                () -> signCsrAtTestCa(testCaBaseUrl, csrBytes));
+
+        when("the certificate that does not name the public host is uploaded", () ->
+                dsTlsCertificate.uploadCertificate(signedCert).statusCode(200));
+
+        then("within a worker cycle the certificate is replaced by an ACME certificate naming the public host", () ->
+                await().pollInterval(POLL_INTERVAL).atMost(POLL_TIMEOUT).untilAsserted(() -> {
+                    dsTlsCertificate.getStatus()
+                            .statusCode(200)
+                            .body("certificate.subject_alternative_names", equalTo("DNS:" + PUBLIC_HOSTNAME));
+                    dsTlsCertificate.getEnrollmentStatus()
+                            .statusCode(200)
+                            .body("enrollment_method", equalTo("ACME"))
+                            .body("last_error", nullValue());
+                }));
     }
 
     @AfterAll

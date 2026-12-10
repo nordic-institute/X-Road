@@ -28,6 +28,7 @@ package org.niis.xroad.securityserver.restapi.service;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.niis.xroad.common.acme.spring.scheduling.CertificateRenewalScheduler;
 import org.niis.xroad.common.core.exception.XrdRuntimeException;
 import org.niis.xroad.common.exception.ConflictException;
 import org.niis.xroad.ds.identity.RegisteredHostMatcher;
@@ -37,6 +38,8 @@ import org.niis.xroad.serverconf.impl.entity.DsParticipantEntity;
 import org.niis.xroad.serverconf.impl.ownserver.OwnAddress;
 import org.niis.xroad.serverconf.impl.ownserver.OwnSecurityServerResolver;
 import org.niis.xroad.serverconf.impl.ownserver.OwnerNotInitialised;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -52,7 +55,8 @@ import static org.niis.xroad.securityserver.restapi.exceptions.ErrorMessage.RE_I
 /**
  * Re-identifies the participants of the Security Server after its registered address changed: retires every active
  * binding whose DID host differs from the registered address. The provisioning worker then tears the retired
- * contexts down and binds new DIDs at the registered address. Sends no management request.
+ * contexts down and binds new DIDs at the registered address, and the DS TLS certificate renewal runs at once so the
+ * certificate covers the new address. Sends no management request.
  */
 @Slf4j
 @Service
@@ -64,6 +68,8 @@ public class DataspaceReIdentificationService {
     private final DataspaceDidAuthority didAuthority;
     private final DsParticipantRepository dsParticipantRepository;
     private final DataspaceParticipantProvisioningTrigger provisioningTrigger;
+    @Qualifier("connectorTlsAcmeCertificateRenewalScheduler")
+    private final ObjectProvider<CertificateRenewalScheduler> connectorTlsRenewalScheduler;
 
     /**
      * Re-identifies on the operator's request: as {@link #reIdentify()}, and refuses when no binding differs from
@@ -86,7 +92,8 @@ public class DataspaceReIdentificationService {
      * Retires nothing unless the provisioning worker is active and the registered address is known. Returns 0 when no
      * active binding differs from the registered address. Otherwise it retires nothing unless the worker could bind
      * again and every DID it would bind can be created at the registered address. Retires exactly the bindings it
-     * checked. Starts the provisioning worker after the commit when it retired a binding.
+     * checked. When it retired a binding, it starts the provisioning worker after the commit and asks the DS TLS
+     * certificate renewal scheduler for an immediate cycle.
      *
      * @return the number of bindings retired, 0 when no active binding differs from the registered address
      * @throws ConflictException when the provisioning worker is not active, when the registered address is not
@@ -117,6 +124,7 @@ public class DataspaceReIdentificationService {
             log.info("Dataspace: re-identification retired {} binding(s) whose DID host differs from the registered address",
                     retired);
             provisioningTrigger.provisionParticipantAsync();
+            connectorTlsRenewalScheduler.ifAvailable(CertificateRenewalScheduler::runNow);
         }
         return retired;
     }

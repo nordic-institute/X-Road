@@ -33,6 +33,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.niis.xroad.common.acme.spring.scheduling.CertificateRenewalScheduler;
 import org.niis.xroad.common.core.exception.ErrorCode;
 import org.niis.xroad.common.core.exception.XrdRuntimeException;
 import org.niis.xroad.common.exception.ConflictException;
@@ -49,6 +50,8 @@ import org.niis.xroad.serverconf.impl.ownserver.OwnSecurityServerResolver;
 import org.niis.xroad.serverconf.impl.ownserver.OwnerNotInitialised;
 import org.niis.xroad.serverconf.model.ParticipantState;
 import org.niis.xroad.serverconf.model.PublicationState;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.support.StaticListableBeanFactory;
 
 import java.util.List;
 
@@ -62,6 +65,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.niis.xroad.securityserver.restapi.util.ParticipantRowTestUtils.memberDid;
 import static org.niis.xroad.securityserver.restapi.util.ParticipantRowTestUtils.memberEntity;
@@ -88,9 +92,10 @@ class DataspaceReIdentificationServiceTest {
     private final DsParticipantRepository dsParticipantRepository = mock(DsParticipantRepository.class);
     private final DataspaceParticipantProvisioningWorker provisioningTrigger =
             mock(DataspaceParticipantProvisioningWorker.class);
+    private final CertificateRenewalScheduler connectorTlsRenewalScheduler = mock(CertificateRenewalScheduler.class);
     private final DataspaceReIdentificationService service = new DataspaceReIdentificationService(
             ownSecurityServerResolver, readinessPredicates, didAuthority, dsParticipantRepository,
-            provisioningTrigger);
+            provisioningTrigger, providerOf(connectorTlsRenewalScheduler));
 
     private DsParticipantEntity system;
     private DsParticipantEntity owner;
@@ -140,6 +145,28 @@ class DataspaceReIdentificationServiceTest {
         var order = inOrder(dsParticipantRepository, provisioningTrigger);
         order.verify(dsParticipantRepository).retireBindings(List.of(SYSTEM_ID, OWNER_ID, MEMBER_ID));
         order.verify(provisioningTrigger).provisionParticipantAsync();
+        verify(connectorTlsRenewalScheduler).runNow();
+    }
+
+    @Test
+    void asksTheDsTlsRenewalSchedulerForACycleWhenTheAutomaticPathRetiresBindings() {
+        bindAll(OLD_AUTHORITY, PublicationState.PUBLISHED);
+
+        service.reIdentify();
+
+        verify(connectorTlsRenewalScheduler).runNow();
+    }
+
+    @Test
+    void retiresBindingsWithoutAFailureWhenThereIsNoDsTlsRenewalScheduler() {
+        bindAll(OLD_AUTHORITY, PublicationState.PUBLISHED);
+        var withoutScheduler = new DataspaceReIdentificationService(
+                ownSecurityServerResolver, readinessPredicates, didAuthority, dsParticipantRepository,
+                provisioningTrigger, providerOf(null));
+
+        assertThat(withoutScheduler.reIdentify()).isEqualTo(3);
+
+        verify(provisioningTrigger).provisionParticipantAsync();
     }
 
     @Test
@@ -150,6 +177,7 @@ class DataspaceReIdentificationServiceTest {
 
         verify(dsParticipantRepository, never()).retireBindings(anyList());
         verify(provisioningTrigger, never()).provisionParticipantAsync();
+        verifyNoInteractions(connectorTlsRenewalScheduler);
         assertThat(List.of(system, owner, member)).allMatch(row -> row.getState() == ParticipantState.ACTIVE);
     }
 
@@ -161,6 +189,7 @@ class DataspaceReIdentificationServiceTest {
         assertRefusedWith(ErrorMessage.RE_IDENTIFICATION_NOT_NEEDED);
 
         verify(provisioningTrigger).provisionParticipantAsync();
+        verify(connectorTlsRenewalScheduler).runNow();
         assertThat(List.of(system, owner, member)).allMatch(row -> row.getState() == ParticipantState.DECOMMISSIONED);
     }
 
@@ -172,6 +201,7 @@ class DataspaceReIdentificationServiceTest {
 
         assertThat(retired).isZero();
         verify(provisioningTrigger, never()).provisionParticipantAsync();
+        verifyNoInteractions(connectorTlsRenewalScheduler);
         assertThat(List.of(system, owner, member)).allMatch(row -> row.getState() == ParticipantState.ACTIVE);
     }
 
@@ -184,6 +214,7 @@ class DataspaceReIdentificationServiceTest {
 
         assertThat(retired).isZero();
         verify(provisioningTrigger, never()).provisionParticipantAsync();
+        verifyNoInteractions(connectorTlsRenewalScheduler);
     }
 
     @Test
@@ -243,7 +274,7 @@ class DataspaceReIdentificationServiceTest {
         when(ownSecurityServerResolver.address()).thenReturn(new OwnAddress.Registered(SERVER, "not a host name"));
         var inactiveService = new DataspaceReIdentificationService(
                 ownSecurityServerResolver, readinessPredicates, didAuthority, dsParticipantRepository,
-                new NoopDataspaceParticipantProvisioningTrigger());
+                new NoopDataspaceParticipantProvisioningTrigger(), providerOf(connectorTlsRenewalScheduler));
 
         assertThatThrownBy(inactiveService::reIdentifyOnOperatorRequest)
                 .isInstanceOf(ConflictException.class)
@@ -252,6 +283,7 @@ class DataspaceReIdentificationServiceTest {
 
         verify(dsParticipantRepository, never()).findDifferingBindings(any());
         verify(dsParticipantRepository, never()).retireBindings(anyList());
+        verifyNoInteractions(connectorTlsRenewalScheduler);
         assertThat(List.of(system, owner, member)).allMatch(row -> row.getState() == ParticipantState.ACTIVE);
     }
 
@@ -330,6 +362,7 @@ class DataspaceReIdentificationServiceTest {
 
         verify(dsParticipantRepository, never()).retireBindings(anyList());
         verify(provisioningTrigger, never()).provisionParticipantAsync();
+        verifyNoInteractions(connectorTlsRenewalScheduler);
         assertThat(List.of(system, owner, member)).allMatch(row -> row.getState() == ParticipantState.ACTIVE);
     }
 
@@ -338,6 +371,14 @@ class DataspaceReIdentificationServiceTest {
                 .isInstanceOf(ConflictException.class)
                 .satisfies(thrown -> assertThat(((ConflictException) thrown).getErrorDeviation().code())
                         .isEqualTo(expected.build().code()));
+    }
+
+    private static ObjectProvider<CertificateRenewalScheduler> providerOf(CertificateRenewalScheduler scheduler) {
+        var beanFactory = new StaticListableBeanFactory();
+        if (scheduler != null) {
+            beanFactory.addBean("connectorTlsAcmeCertificateRenewalScheduler", scheduler);
+        }
+        return beanFactory.getBeanProvider(CertificateRenewalScheduler.class);
     }
 
     private void bindAll(String authority, PublicationState publicationState) {

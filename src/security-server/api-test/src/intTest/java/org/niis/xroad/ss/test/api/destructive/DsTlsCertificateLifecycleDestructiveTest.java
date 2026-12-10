@@ -83,6 +83,10 @@ import static org.niis.xroad.test.apitest.core.junit.Step.when;
 @SuppressWarnings("checkstyle:magicnumber")
 class DsTlsCertificateLifecycleDestructiveTest extends SsSharedStackDestructiveTest {
 
+    // The renewal worker replaces a certificate from the designated ACME-capable CA that does not name the
+    // product's public host; uploaded test certificates carry this SAN so the worker leaves them alone.
+    private static final String PUBLIC_HOSTNAME = "ui";
+
     @Test
     @DisplayName("Generating a DS TLS key succeeds and status reports it pending a certificate")
     void generatingKeySucceedsAndStatusReflectsKeyGeneratedPending(SsApiTestContainerSetup stack) {
@@ -132,8 +136,8 @@ class DsTlsCertificateLifecycleDestructiveTest extends SsSharedStackDestructiveT
         given("a DS TLS key is generated", () ->
                 client.generateKey().statusCode(201));
 
-        var csrBytes = given("a CSR is generated for CN=ds.example.org", () ->
-                client.generateCsr("CN=ds.example.org"));
+        var csrBytes = given("a CSR is generated for CN=ds.example.org with SAN " + PUBLIC_HOSTNAME, () ->
+                client.generateCsr("CN=ds.example.org", PUBLIC_HOSTNAME));
 
         var signedCert = when("the CSR is signed by the test CA", () ->
                 signCsrAtTestCa(testCaBaseUrl, csrBytes));
@@ -232,8 +236,8 @@ class DsTlsCertificateLifecycleDestructiveTest extends SsSharedStackDestructiveT
                         .body("enrollment_method", equalTo("ACME"))
                         .body("next_renewal_time", notNullValue()));
 
-        var csrBytes = given("a CSR is generated for the same key", () ->
-                client.generateCsr("CN=ds-bookkeeping.example.org"));
+        var csrBytes = given("a CSR with SAN " + PUBLIC_HOSTNAME + " is generated for the same key", () ->
+                client.generateCsr("CN=ds-bookkeeping.example.org", PUBLIC_HOSTNAME));
 
         var signedCert = given("the CSR is signed out of band by the test CA", () ->
                 signCsrAtTestCa(testCaBaseUrl, csrBytes));
