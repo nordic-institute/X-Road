@@ -398,8 +398,8 @@ A service creates its certificate when it starts and the certificate is missing.
 1. Set the names, once for each module:
 
    ```bash
-   sudo bash /usr/share/xroad/scripts/write_tls_config.sh set proxy-ui-api server.domain.tld "IP:1.2.3.4,DNS:servername" --yes
-   sudo bash /usr/share/xroad/scripts/write_tls_config.sh set proxy server.domain.tld "IP:1.2.3.4,DNS:servername" --yes
+   sudo /usr/share/xroad/scripts/write_tls_config.sh set proxy-ui-api server.domain.tld "IP:1.2.3.4,DNS:servername" --yes
+   sudo /usr/share/xroad/scripts/write_tls_config.sh set proxy server.domain.tld "IP:1.2.3.4,DNS:servername" --yes
    ```
 
 2. Delete the keys. The commands use the OpenBao command line tool `bao`. The token is in `/etc/openbao/root-token`. If `bao` does not trust the secret store certificate, set `BAO_CACERT` to the CA certificate file.
