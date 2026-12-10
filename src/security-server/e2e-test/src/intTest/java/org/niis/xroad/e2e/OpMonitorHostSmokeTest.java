@@ -29,25 +29,26 @@ package org.niis.xroad.e2e;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
+import org.niis.xroad.e2e.capability.Capability;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.niis.xroad.e2e.OpMonitorHostOps.OPMON;
-import static org.niis.xroad.e2e.OpMonitorHostOps.assumeOpMonitorHost;
 import static org.niis.xroad.test.apitest.core.junit.Step.then;
 import static org.niis.xroad.test.apitest.core.junit.Step.when;
 
 /**
  * The bare op-monitor host is up: its op-monitor service is active. Only LXD provisions the bare host, and only
- * when its inventory lists {@code xrd-opmon}, so this scenario self-skips everywhere else.
+ * when its inventory lists {@code xrd-opmon}.
  */
 @DisplayName("Bare op-monitor host - service state")
 @Order(66)
 class OpMonitorHostSmokeTest extends E2eTest {
 
     @Test
+    @RequiresCapability(Capability.OP_MONITOR_HOST)
     @DisplayName("xroad-opmonitor is active on the bare op-monitor host")
     void opMonitorServiceIsActive(E2eEnvironment env) {
-        var host = assumeOpMonitorHost(env);
+        var host = (OpMonitorHostOps) env;
 
         var state = when("the service state is asked on the bare op-monitor host", () ->
                 host.exec(OPMON, "systemctl", "is-active", "xroad-opmonitor"));

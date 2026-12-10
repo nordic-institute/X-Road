@@ -89,22 +89,22 @@ instead. Messagelog DB and archive operations exec into the single container (ps
 embedded PostgreSQL, the archiver CLI as the `xroad` user) in place of the multi-container stack's
 dedicated `db-messagelog`/`message-log-cli` containers. The suite — bootstrap, registration,
 message exchange in both directions, monitoring, batch signing, and the ss0 archive scenario —
-passes against the variant. Some test classes skip themselves. Both compose shapes skip these:
+passes against the variant. Some tests are skipped because the environment lacks a capability (see
+[Capabilities and skipped tests](#capabilities-and-skipped-tests)). Both compose shapes skip these:
 
-- `AclParityTest`: legacy ACL, disabled.
-- `OpMonitorHostSmokeTest` and `SsExternalOpMonitorTest`: they need a bare op-monitor host, which only
-  the LXD mode has.
-- The revocation test in `SsMemberDeprovisioningTest`: disabled.
-- `SsStatusListRolloverTest`: it needs `CsIssuerDbOps`, which only `LxdEnvSetup` implements.
+- `AclParityTest`: missing `ACL_PARITY_RUN`, unless the run sets an ACL mode with `-Pe2e.acl-mode`.
+- `OpMonitorHostSmokeTest` and `SsExternalOpMonitorTest`: missing `OP_MONITOR_HOST`. Only an LXD
+  environment with a bare op-monitor host has it.
+- `SsStatusListRolloverTest`: missing `CS_ISSUER_DB`. Only the LXD mode has it.
+- The revocation test in `SsMemberDeprovisioningTest`: `@Disabled` with a written reason.
 
-The sidecar variant also skips three classes that need the multi-container stack:
+The sidecar variant also skips these tests, which need the multi-container stack:
 
-- `SsAgreementTokenKeyPruningTest`: only the multi-container stack runs ss0 with the short
-  agreement-token key settings.
-- `SsIssuerOutageTest`: the harness cannot stop the Issuer Service and restart ss0's dataspace
+- `SsAgreementTokenKeyPruningTest` and `SsOpMonitorAllowListTest`: missing `MULTI_CONTAINER_SS0`. Only the
+  multi-container stack runs ss0 with the short agreement-token key settings and with a separate
+  op-monitor service.
+- `SsIssuerOutageTest`: missing `SEPARATE_DATASPACE_SERVICES`. The harness cannot restart ss0's dataspace
   services in the single container.
-- `SsOpMonitorAllowListTest`: only the multi-container stack runs ss0 with a separate op-monitor
-  service.
 
 The dataspace scenarios that use `DsControlPlaneDbOps` and `DidResolutionOps` run on both compose
 shapes; the sidecar variant runs `psql` and `curl` inside its one container for them.
@@ -153,6 +153,50 @@ supports the same `--tests` narrowing as the default run. Address defaults
 mirror the Ansible `vars.env` (`xrd-ss0.lxd`, `xrd-ss1.lxd`, etc.) and can be
 overridden via environment variables — see `test-framework.lxd.*` properties.
 
+## Capabilities and skipped tests
+
+A capability names something an environment can offer and a test can need. The names are the constants of
+`Capability` (`src/main/java/org/niis/xroad/e2e/capability/Capability.java`). Each environment declares its set
+in `capabilities()`:
+
+| Environment | Where | Capabilities |
+|-------------|-------|--------------|
+| Compose | `ComposeCapabilities` | `ISSUER_SERVICE`, `ISSUER_OUTAGE_CONTROL`, `SEPARATE_DATASPACE_SERVICES`, `CS_CONTAINER_EXEC`, `MULTI_CONTAINER_SS0`; `ACL_PARITY_RUN` when the run sets an ACL mode |
+| Compose, sidecar ss0 | `ComposeCapabilities` | The Compose set without `SEPARATE_DATASPACE_SERVICES` and `MULTI_CONTAINER_SS0` |
+| Compose, legacy ACL run | `ComposeCapabilities` | The Compose set without `ISSUER_SERVICE` |
+| LXD | `LxdEnvSetup` | `ISSUER_SERVICE`, `CS_ISSUER_DB`; `OP_MONITOR_HOST` when the op-monitor host exists. The log shows the set at start. |
+| k8s | `K8sEnvSetup` | `ISSUER_SERVICE` |
+
+A test that needs a capability carries `@RequiresCapability(Capability.<NAME>)`. Put it on the test method.
+Put it on the class only when every test in the class needs the capability. When the environment lacks a
+capability, the test is skipped with the reason `Requires capability <NAME>`, or
+`Requires capabilities <NAME>, <NAME>` when more than one is missing. Never skip a test with an
+environment check, for example a system-property condition or `assumeFalse(...)` on the environment mode.
+The guard fails the run on such a skip.
+
+When a test casts the environment to an interface, the capability stands for that interface (for example
+`CS_ISSUER_DB` for `CsIssuerDbOps`, `OP_MONITOR_HOST` for `OpMonitorHostOps`). An environment may declare the
+capability only when it implements the interface. `CapabilityCondition` fails the test when it does not.
+When you add such a capability, add the pair to the capability-to-interface map in `CapabilityCondition`.
+
+A runtime assumption (`Assumptions.assumeTrue`) is only for leftover state, for example the freshly
+provisioned environment that `SsStatusListRolloverTest` needs.
+
+`SkipGuardTest` is the last test of the run. It fails the run when a test was skipped for any reason but
+a missing capability (`Requires capability …` / `Requires capabilities …`) or a `@Disabled` with a written
+reason. It names every other skip as `Class#method` with its reason. Two caveats:
+
+- A skip that comes from leftover state fails the guard. A second run on a reused environment fails:
+  rebuild the environment. Examples: `SsStatusListRolloverTest` on LXD, and `SsProxyDspEncodedMemberTest`
+  on LXD or k8s.
+- When another test failed, the guard passes and accepts every skip. It logs the skips it would have
+  rejected at WARN, so a red run shows the failure first.
+
+The guard runs only inside `E2eSuite` (the default `e2eTest`, and the packaged e2e program). A run narrowed
+with `--tests` does not run it. Inside the suite, the guard also fails when another test class of the run
+neither started nor was skipped before it, or when `SkipCollector` is not registered. The runner loads
+`SkipCollector` through the `TestExecutionListener` service file.
+
 ## Compose-only operations
 
 Tests never touch Docker or `lxc` directly: environment-specific operations go
@@ -163,14 +207,11 @@ the active environment.
 
 **Maintenance rule:** if you add a test that needs an in-container operation or
 a Compose-only feature overlay (HSM, batch signatures), make it env-aware
-through those seams. If it genuinely cannot run on LXD, guard it with
-
-```java
-@DisabledIfSystemProperty(named = "test-framework.env-mode", matches = "lxd")
-```
-
-so both the Gradle task and the fat-jar CI run skip it. Without either, it will
-run in the LXD CI job and fail.
+through those seams. If it genuinely cannot run on LXD, declare a capability
+that the LXD environment does not offer with `@RequiresCapability`. Add a new
+capability to `Capability` when none fits, and add it to the set of every
+environment that offers it. Without the declaration, the test runs in the LXD CI
+job and fails.
 
 ### Op-monitor allowed client names in the Compose overlays
 

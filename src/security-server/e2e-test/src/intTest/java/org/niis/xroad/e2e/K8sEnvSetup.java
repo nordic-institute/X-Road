@@ -27,6 +27,7 @@ package org.niis.xroad.e2e;
 
 import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
+import org.niis.xroad.e2e.capability.Capability;
 import org.niis.xroad.e2e.container.SsStackSetup;
 import org.niis.xroad.test.apitest.core.config.ApiTestCoreProperties;
 import org.niis.xroad.test.apitest.core.container.BaseComposeSetup;
@@ -43,6 +44,7 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.regex.Pattern;
@@ -109,6 +111,11 @@ public class K8sEnvSetup extends BaseComposeSetup
     @Override
     public ContainerMapping getContainerMapping(String env, String service, int port) {
         return new ContainerMapping(resolveHost(env), resolvePort(env, service, port));
+    }
+
+    @Override
+    public Set<Capability> capabilities() {
+        return Set.of(Capability.ISSUER_SERVICE);
     }
 
     @Override

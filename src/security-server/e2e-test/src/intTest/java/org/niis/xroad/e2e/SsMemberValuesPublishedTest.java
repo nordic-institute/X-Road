@@ -31,6 +31,7 @@ import org.awaitility.core.ConditionTimeoutException;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
+import org.niis.xroad.e2e.capability.Capability;
 
 import java.util.List;
 import java.util.Map;
@@ -40,7 +41,6 @@ import java.util.stream.Collectors;
 
 import static java.net.HttpURLConnection.HTTP_OK;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.api.Assumptions.assumeFalse;
 import static org.niis.xroad.e2e.AdminApi.PUBLICATION_POLL_INTERVAL;
 import static org.niis.xroad.e2e.AdminApi.PUBLICATION_POLL_TIMEOUT;
 import static org.niis.xroad.e2e.AdminApi.PUBLISHED_STATE;
@@ -79,9 +79,9 @@ class SsMemberValuesPublishedTest extends E2eTest {
             "ss1", List.of(SS1_OWNER_MEMBER, SS0_OWNER_MEMBER));
 
     @Test
+    @RequiresCapability(Capability.ISSUER_SERVICE)
     @DisplayName("ss1 and ss0 report every hosted member DID as PUBLISHED")
     void memberDidsReachPublishedOnEveryServer(E2eEnvironment env) {
-        assumeFalse(AclParityProperties.isLegacyRun(), "a legacy run has no Issuer Service, so nothing is published");
         given("the environment is initialized", () -> assertThat(env.isInitialized()).isTrue());
 
         for (var envName : List.of("ss1", "ss0")) {

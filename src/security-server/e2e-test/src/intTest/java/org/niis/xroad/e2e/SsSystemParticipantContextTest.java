@@ -25,10 +25,10 @@
  */
 package org.niis.xroad.e2e;
 
-import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
+import org.niis.xroad.e2e.capability.Capability;
 
 import java.util.List;
 
@@ -72,11 +72,9 @@ import static org.niis.xroad.test.apitest.core.junit.Step.then;
 class SsSystemParticipantContextTest extends E2eTest {
 
     @Test
+    @RequiresCapability(Capability.ISSUER_SERVICE)
     @DisplayName("ss0 and ss1 each provision their own SYSTEM context with an issued membership credential")
     void systemContextIsProvisionedOnEveryServer(E2eEnvironment env) {
-        Assumptions.assumeFalse(AclParityProperties.isLegacyRun(),
-                "a legacy run starts the stack with SKIP_ISSUER_SERVICE, so no SYSTEM context is ever "
-                        + "issued a membership credential");
         given("the environment is initialized", () -> assertThat(env.isInitialized()).isTrue());
 
         for (var envName : List.of("ss1", "ss0")) {
