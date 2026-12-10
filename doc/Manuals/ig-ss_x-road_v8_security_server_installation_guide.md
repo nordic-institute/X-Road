@@ -391,6 +391,34 @@ The installation asks for the names of the certificates of the **user interface 
 * The *Subject Common Name* is a hostname in the format `server.domain.tld`.
 * All IP addresses and domain names in use must be entered as alternative names in the format `IP:1.2.3.4,IP:4.3.2.1,DNS:servername,DNS:servername2.domain.tld`.
 
+**Changing the certificate names**
+
+A service creates its certificate when it starts and the certificate is missing. It reads the names only then, so changing the names has no effect on a certificate that already exists. To get a certificate with new names, set the names, delete the key and restart the service that uses it.
+
+1. Set the names, once for each module:
+
+   ```bash
+   sudo bash /usr/share/xroad/scripts/write_tls_config.sh set proxy-ui-api server.domain.tld "IP:1.2.3.4,DNS:servername" --yes
+   sudo bash /usr/share/xroad/scripts/write_tls_config.sh set proxy server.domain.tld "IP:1.2.3.4,DNS:servername" --yes
+   ```
+
+2. Delete the keys. The commands use the OpenBao command line tool `bao`. The token is in `/etc/openbao/root-token`. If `bao` does not trust the secret store certificate, set `BAO_CACERT` to the CA certificate file.
+
+   ```bash
+   export BAO_ADDR=https://127.0.0.1:8200
+   export BAO_TOKEN=$(sudo cat /etc/openbao/root-token)
+   bao kv delete xrd-secret/tls/admin-service
+   bao kv delete xrd-secret/tls/internal
+   ```
+
+3. Restart the services:
+
+   ```bash
+   sudo systemctl restart xroad-proxy-ui-api xroad-proxy
+   ```
+
+The new access point certificate replaces an imported certificate. The client information systems must trust the new certificate.
+
 The TLS certificate for the dataspace services is not set at installation. It is enrolled later, with ACME or with a certificate signing request (CSR) in the user interface.
 
 **Client information system ports.** The Security Server accepts connections from the client information systems on port 8080 (HTTP) and port 8443 (HTTPS) by default. The country profile `EE` sets the ports 80 and 443 (see [2.7.2 Country profile](#272-country-profile)).
