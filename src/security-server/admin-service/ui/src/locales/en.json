@@ -21,14 +21,14 @@
   },
   "adminUsers": {
     "role": {
-      "XROAD_SECURITYSERVER_OBSERVER": "Server Observer",
+      "XROAD_SECURITYSERVER_OBSERVER": "Connector Observer",
       "XROAD_SERVICE_ADMINISTRATOR": "Service Administrator"
     }
   },
   "agreementTokenKey": {
     "createdAt": "Created",
     "createdAtUnknown": "Unknown",
-    "description": "The agreement token signing key signs the tokens that this Security Server issues for data exchange in a dataspace. Rotating the key generates a new key. Earlier keys are kept so that tokens signed with them stay valid until they expire.",
+    "description": "The agreement token signing key signs the tokens that this Connector issues for data exchange in a dataspace. Rotating the key generates a new key. Earlier keys are kept so that tokens signed with them stay valid until they expire.",
     "keyId": "Signing key ID",
     "pending": "A new key ({keyId}) is waiting to start signing.",
     "previousKeys": "Previous keys retained",
@@ -44,7 +44,7 @@
   },
   "apiKey": {
     "role": {
-      "XROAD_SECURITYSERVER_OBSERVER": "Server Observer",
+      "XROAD_SECURITYSERVER_OBSERVER": "Connector Observer",
       "XROAD_SERVICE_ADMINISTRATOR": "Service Administrator"
     }
   },
@@ -65,7 +65,7 @@
     "expires": "Expires",
     "inUse": "in use",
     "serialNumber": "Serial Number",
-    "signCertificate": "Sign Certificate",
+    "signCertificate": "Signing Certificate",
     "state": "State"
   },
   "certificate": {
@@ -77,18 +77,18 @@
   "certificateProfile": {
     "COMMON_NAME": "Common Name (CN)",
     "COUNTRY_CODE": "Country Code (C)",
-    "INSTANCE_IDENTIFIER": "Instance Identifier (C)",
-    "INSTANCE_IDENTIFIER_O": "Instance Identifier (O)",
-    "MEMBER_CLASS": "Member Class (O)",
-    "MEMBER_CLASS_BC": "Member Class (BC)",
-    "MEMBER_CLASS_OU": "Member Class (OU)",
-    "MEMBER_CODE": "Member Code (CN)",
-    "MEMBER_CODE_SN": "Member Code (SN)",
+    "INSTANCE_IDENTIFIER": "Dataspace Identifier (C)",
+    "INSTANCE_IDENTIFIER_O": "Dataspace Identifier (O)",
+    "MEMBER_CLASS": "Participant Class (O)",
+    "MEMBER_CLASS_BC": "Participant Class (BC)",
+    "MEMBER_CLASS_OU": "Participant Class (OU)",
+    "MEMBER_CODE": "Participant Code (CN)",
+    "MEMBER_CODE_SN": "Participant Code (SN)",
     "ORGANIZATION_NAME": "Organization Name (O)",
     "ORGANIZATION_NAME_CN": "Organization Name (CN)",
     "SERIAL_NUMBER": "Serial Number",
     "SERIAL_NUMBER_SN": "Serial Number (SN)",
-    "SERVER_CODE": "Server Code (CN)",
+    "SERVER_CODE": "Connector Code (CN)",
     "SERVER_DNS_NAME": "Server DNS Name (CN)",
     "SUBJECT_ALTERNATIVE_NAME": "Subject Alternative Name (SAN)"
   },
@@ -111,9 +111,9 @@
       },
       "makeOwner": {
         "button": "Make Owner",
-        "confirmText1": "Do you want to make the Member below the new Owner Member of this Security Server?",
-        "confirmText2": "As the \"Make owner\" button below is pressed, a request for changing the owner will be submitted to the X-Road governing authority.",
-        "confirmTitle": "Make Owner Member",
+        "confirmText1": "Do you want to make the Participant below the new Owner Participant of this Connector?",
+        "confirmText2": "As the \"Make owner\" button below is pressed, a request for changing the owner will be submitted to the Dataspace Governance Authority.",
+        "confirmTitle": "Make Owner Participant",
         "success": "Owner changed"
       },
       "removeOrphans": {
@@ -136,11 +136,11 @@
     "defaultSubsystemNameTooltip": "Subsystem name is not defined",
     "forbiddenDisable": "The provider of management services is not eligible for deactivation.",
     "id": "ID",
-    "member": "Member",
-    "memberClass": "Member Class",
-    "memberCode": "Member Code",
+    "member": "Participant",
+    "memberClass": "Participant Class",
+    "memberCode": "Participant Code",
     "memberInParenthesis": "(@:client.member)",
-    "memberName": "Member Name",
+    "memberName": "Participant Name",
     "name": "Name",
     "owner": "Owner",
     "ownerInParenthesis": "(@:client.owner)",
@@ -160,7 +160,7 @@
     "subsystemCode": "Subsystem Code",
     "subsystemName": "Subsystem Name",
     "subsystemTitleSuffix": " (@:general.subsystem)",
-    "unknownMember": "unknown member"
+    "unknownMember": "unknown Participant"
   },
   "clients": {
     "action": {
@@ -183,9 +183,9 @@
     "failedFetchAcmeMetadata": "Failed to fetch ACME metadata for selected Certification Authority, this may cause errors on the next steps.",
     "generateCsr": "Generate CSR",
     "helpCertificationService": "Certification Authority (CA) that will issue the certificate.",
-    "helpClient": "X-Road member the certificate will be issued for.",
+    "helpClient": "Participant the certificate will be issued for.",
     "helpCsrFormat": "Format of the certificate signing request according to the CA’s requirements.",
-    "helpUsage": "Usage policy of the certificate: signing messages or authenticating Security Server.",
+    "helpUsage": "Usage policy of the certificate: signing messages or authenticating Connector.",
     "orderAcmeCertificate": "Order certificate from ACME Server with the generated CSR and import the returned certificate to the token.",
     "saveInfo": "Generate a new CSR and save it into a safe place.",
     "usage": "Usage"
@@ -204,7 +204,7 @@
     },
     "generateKey": {
       "confirmation": "Generate a new Dataspace TLS key and certificate?",
-      "explanation": "The system will generate a new Dataspace TLS key and a self-signed certificate, replacing the existing key and certificate. The Dataspace protocol endpoints of this Security Server will start serving the new certificate.",
+      "explanation": "The system will generate a new Dataspace TLS key and a self-signed certificate, replacing the existing key and certificate. The Dataspace protocol endpoints of this Connector will start serving the new certificate.",
       "success": "New Dataspace TLS key and certificate generated successfully",
       "title": "Dataspace TLS Key"
     },
@@ -226,18 +226,18 @@
         "globalConf": "Global configuration download",
         "globalConfHttp": "http",
         "globalConfHttps": "https",
-        "title": "Central Server"
+        "title": "Registry"
       },
       "management": {
-        "title": "Management Security Server"
+        "title": "Management Connector"
       },
       "securityServer": {
         "client": "Client",
         "sourceClient": "Source Client",
         "rest": "REST",
-        "securityServer": "Security Server",
+        "securityServer": "Connector",
         "soap": "SOAP",
-        "title": "Other Security Server",
+        "title": "Other Connector",
         "target": "Target",
         "targetClient": "Target Client"
       }
@@ -251,10 +251,10 @@
       },
       "messageLog": {
         "archive": {
-          "defaultKeyNote": "This member is configured to use the servers default encryption key. For additional security, consider defining a specific key to be used.",
+          "defaultKeyNote": "This Participant is configured to use the server's default encryption key. For additional security, consider defining a specific key to be used.",
           "groupingTitle": "Grouping rule:",
           "keyId": "Key id",
-          "memberIdentifier": "Member identifier",
+          "memberIdentifier": "Participant identifier",
           "title": "Message log archive encryption"
         },
         "database": {
@@ -301,7 +301,7 @@
         "true": "Enabled"
       },
       "help": {
-        "description": "Mail notifications are sent automatically to configured recipients for the following events depending on the configuration: authentication certificate renewal over ACME succeeded / failed, signing certificate renewal over ACME succeeded / failed, authentication certificate registration succeeded. Enabling email notifications requires changes to the Security Server’s configuration. Please see the Security Server User Guide for details.",
+        "description": "Mail notifications are sent automatically to configured recipients for the following events depending on the configuration: authentication certificate renewal over ACME succeeded / failed, signing certificate renewal over ACME succeeded / failed, authentication certificate registration succeeded. Enabling email notifications requires changes to the Connector’s configuration. Please see the Security Server User Guide for details.",
         "title": "Different mail notification statuses available"
       },
       "recipientsEmails": "Recipients' emails",
@@ -378,14 +378,14 @@
     "traffic": {
       "client": "Client",
       "date": "Date",
-      "disabledMessage": "Operational data monitoring is disabled for this Security Server. To enable it, please enable operational monitoring in the Security Server configuration.",
+      "disabledMessage": "Operational data monitoring is disabled for this Connector. To enable it, please enable operational monitoring in the Connector configuration.",
       "disabledTitle": "Operational Data Monitoring Is Disabled",
       "exchangeRole": "Exchange role",
       "exchangeRoleInfo": "Producer or Consumer",
       "failedRequests": "Failed requests",
       "failure": "Failure",
       "party": "Party",
-      "partyInfo": "Service, subsystem, member",
+      "partyInfo": "Service, subsystem, Participant",
       "period": "Period",
       "periodInfo": "Select start and end",
       "producer": "Producer",
@@ -434,7 +434,7 @@
       "order_finalization_failure": "Finalizing the Order on ACME server failed"
     },
     "action_not_possible": "Action is not possible",
-    "additional_member_already_exists": "Additional member already exists",
+    "additional_member_already_exists": "Additional Participant already exists",
     "address_change_request_already_submitted": "An address change request has already been submitted",
     "already_disabled_maintenance_mode": "Maintenance mode is already disabled",
     "already_enabled_maintenance_mode": "Maintenance mode is already enabled",
@@ -458,7 +458,7 @@
     "cannot_unregister_owner": "Cannot unregister owner",
     "cert_wrong_usage": "Wrong usage of certificate",
     "certificate_already_exists": "Certificate already exists",
-    "certificate_authority_not_found": "Certificate authority not found",
+    "certificate_authority_not_found": "Certification Authority not found",
     "certificate_id_not_found": "Certificate id not found",
     "certificate_not_found": "Certificate not found",
     "certificate_profile_instantiation_failure": "Instantiation of certificate profile failed",
@@ -496,7 +496,7 @@
     "database_error": "Database error",
     "diagnostic_request_failed": "Diagnostic request failed",
     "ds_tls_acme_order_failed": "Ordering the Dataspace TLS certificate failed",
-    "ds_tls_ca_not_found": "The named certification authority is not a designated, ACME-capable Dataspace TLS CA",
+    "ds_tls_ca_not_found": "The named Certification Authority is not a designated, ACME-capable Dataspace TLS CA",
     "ds_tls_certificate_expired": "The Dataspace TLS certificate has expired",
     "ds_tls_certificate_not_configured": "No Dataspace TLS certificate has been provisioned yet",
     "ds_tls_certificate_not_yet_valid": "The Dataspace TLS certificate is not yet valid",
@@ -507,23 +507,23 @@
     "duplicate_accessright": "Duplicate access right",
     "endpoint_already_exists": "Endpoint already exists",
     "endpoint_not_found": "Endpoint not found",
-    "external_rpc_ca_not_available": "The Security Server RPC CA is not available",
-    "failed_to_save_instance_identifier": "Failed to save instance identifier to a file",
+    "external_rpc_ca_not_available": "The Connector RPC CA is not available",
+    "failed_to_save_instance_identifier": "Failed to save Dataspace Identifier to a file",
     "forbidden_disable_management_service_client": "The management services provider cannot be deactivated.",
     "forbidden_enable_maintenance_mode_for_management_service": "The management services provider cannot be deactivated.",
-    "global_conf_client_references_server": "Global configuration element {0} references security server {1}, but must reference a member or a subsystem",
+    "global_conf_client_references_server": "Global configuration element {0} references Connector {1}, but must reference a Participant or a subsystem",
     "global_conf_download_request_failed": "Global configuration download request failed",
     "global_conf_download_url_connection_failure": "Failed to open connection to the global configuration download url",
     "global_conf_get_version_failed": "Failed to determine global configuration version from the url",
     "global_conf_header_field_missing": "Global configuration response is missing required header field {0}",
     "global_conf_header_field_missing_parameter": "Global configuration response header field {0} is missing parameter {1}",
     "global_conf_header_field_wrong_value": "Global configuration response header field {0} has wrong value (value: {1}, expected: {2})",
-    "global_conf_member_did_references_non_server": "Global configuration element {0} references {1}, which is not a security server",
+    "global_conf_member_did_references_non_server": "Global configuration element {0} references {1}, which is not a Connector",
     "global_conf_missing_signed_data": "Global configuration is missing signed data",
     "global_conf_missing_signed_data_expiration_date": "Global configuration signed data is missing expiration date",
     "global_conf_missing_verification_cert": "Cannot find verification certificate (certificate hash {0}) to verify signature of global configuration",
     "global_conf_outdated": "Global configuration is outdated",
-    "global_conf_owner_references_non_member": "Global configuration element {0} references {1}, which is not a member",
+    "global_conf_owner_references_non_member": "Global configuration element {0} references {1}, which is not a Participant",
     "global_conf_parsing_downloaded_conf_directory_failure": "Failed to parse downloaded global configuration directory from {0}",
     "global_conf_part_download_failure": "Failed to download global configuration part",
     "global_conf_part_downloaded_file_integrity_failure": "Failed to verify downloaded global configuration part integrity of {0}",
@@ -531,7 +531,7 @@
     "global_conf_part_file_expiration_date_update_failure": "Failed to update expiration date of global configuration part file",
     "global_conf_part_file_hash_failure": "Failed to get hash for existing global configuration file",
     "global_conf_part_file_save_failure": "Failed to save global configuration part file to {0}",
-    "global_conf_part_invalid_instance_identifier": "Global configuration part file {0} has invalid instance identifier",
+    "global_conf_part_invalid_instance_identifier": "Global configuration part file {0} has invalid Dataspace Identifier",
     "global_conf_part_reserved_file_name": "Global configuration part {0} resolves to a reserved file name",
     "global_conf_part_duplicate_target": "Two configuration parts resolve to the same target path {0}",
     "global_conf_signature_decode_failure": "Failed to decode signature of global configuration",
@@ -544,14 +544,14 @@
     "illegal_generated_endpoint_remove": "Removing the generated endpoint is not allowed",
     "illegal_generated_endpoint_update": "Updating the generated endpoint is not allowed",
     "import_internal_cert_failed": "Importing internal certificate failed",
-    "internal_anchor_upload_invalid_instance_id": "Anchor has an invalid instance id",
+    "internal_anchor_upload_invalid_instance_id": "Anchor has an invalid Dataspace Identifier",
     "internal_key_cert_interrupted": "Internal key certificate interrupted",
     "invalid_characters_pin": "PIN has invalid characters",
     "invalid_dn_parameter": "Invalid DN parameter",
     "invalid_https_url": "URL does not use HTTPS",
     "invalid_init_params": "Invalid initialisation parameters",
-    "invalid_instance_identifier": "Invalid instance identifier",
-    "invalid_member_class": "Invalid member class",
+    "invalid_instance_identifier": "Invalid Dataspace Identifier",
+    "invalid_member_class": "Invalid Participant class",
     "invalid_pem_csr": "Invalid PEM CSR",
     "invalid_service_client_id": "Invalid service client ID",
     "invalid_service_url": "Invalid service url",
@@ -569,11 +569,11 @@
     "malformed_global_conf": "Malformed global configuration",
     "malformed_url": "Malformed URL",
     "management_request_sending_failed": "Sending of management request failed",
-    "member_already_owner": "Member is already the owner",
-    "member_class_exists": "Member class exists",
-    "member_class_not_provided": "Member class is not provided",
-    "member_code_exists": "Member code exists",
-    "member_code_not_provided": "Member code is not provided",
+    "member_already_owner": "Participant is already the owner",
+    "member_class_exists": "Participant class exists",
+    "member_class_not_provided": "Participant class is not provided",
+    "member_code_exists": "Participant code exists",
+    "member_code_not_provided": "Participant code is not provided",
     "missing_parameter": "Missing parameter",
     "mlog": {
       "adding_signature_to_ts_token_failed": "Adding signer certificate to timestamp token failed",
@@ -613,17 +613,17 @@
     "pin_incorrect": "Incorrect PIN. Please try again.",
     "process_failed": "Process failed",
     "process_not_executable": "Process is not executable",
-    "re_identification_address_unknown": "The registered address of the Security Server is not known, re-identification is not possible",
-    "re_identification_cannot_bind": "Participants cannot be bound again now: the data space is not ready, the authentication certificate is not registered or the global configuration is not usable",
-    "re_identification_cannot_mint": "A participant DID cannot be created at the registered address: the address includes a port or makes a DID too long",
-    "re_identification_not_needed": "No participant has a DID at an address other than the registered address",
+    "re_identification_address_unknown": "The registered address of the Connector is not known, re-identification is not possible",
+    "re_identification_cannot_bind": "Participants cannot be bound again now: the dataspace is not ready, the authentication certificate is not registered or the global configuration is not usable",
+    "re_identification_cannot_mint": "A Participant DID cannot be created at the registered address: the address includes a port or makes a DID too long",
+    "re_identification_not_needed": "No Participant has a DID at an address other than the registered address",
     "re_identification_provisioning_inactive": "Participant provisioning is not active on this node, so new DIDs cannot be bound: it is switched off or this is a secondary node",
     "same_address_change_request": "The new address is the same as the current address",
-    "server_already_fully_initialized": "Server is already fully initialised",
-    "server_code_exists": "Server code exists",
-    "server_code_not_provided": "Server code is not provided",
-    "server_not_initialized": "Security Server is not initialised",
-    "server_not_registered": "Security Server is not registered in the global configuration",
+    "server_already_fully_initialized": "Connector is already fully initialised",
+    "server_code_exists": "Connector code exists",
+    "server_code_not_provided": "Connector code is not provided",
+    "server_not_initialized": "Connector is not initialised",
+    "server_not_registered": "Connector is not registered in the global configuration",
     "service_already_exists": "Service already exists",
     "service_client_not_found": "Service client not found",
     "service_code_already_exists": "Service code already exists",
@@ -661,15 +661,15 @@
     "CN": "Server DNS Name",
     "O": "Organization Name",
     "addClient": {
-      "memberClass": "Member Class",
-      "memberCode": "Member Code",
+      "memberClass": "Participant Class",
+      "memberCode": "Participant Code",
       "subsystemCode": "Subsystem Code",
       "subsystemName": "Subsystem Name"
     },
     "certificationService": "Certification Service",
     "clientAdd": {
       "client": {
-        "memberCode": "Member Code",
+        "memberCode": "Participant Code",
         "subsystemCode": "Subsystem Code"
       }
     },
@@ -686,11 +686,11 @@
       "name": "Name"
     },
     "maintenanceModeMessage": "Maintenance mode message",
-    "memberCode": "Member Code",
+    "memberCode": "Participant Code",
     "method": "Method",
     "path": "Path",
     "pin": "PIN",
-    "securityServerAddress": "Security Server address",
+    "securityServerAddress": "Connector address",
     "serialNumber": "Serial Number",
     "serviceCode": "Service Code",
     "serviceDescriptionAdd": {
@@ -714,9 +714,9 @@
     "username": "Username"
   },
   "general": {
-    "instance": "Instance",
-    "memberClass": "Member class",
-    "memberCode": "Member code",
+    "instance": "Dataspace",
+    "memberClass": "Participant class",
+    "memberCode": "Participant code",
     "name": "Name",
     "subsystem": "subsystem",
     "subsystemCode": "Subsystem code",
@@ -724,21 +724,21 @@
     "undefinedSubsystemName": "undefined"
   },
   "global": {
-    "appTitle": "X-Road Security Server"
+    "appTitle": "X-Road Connector"
   },
   "globalAlert": {
-    "backupRestoreInProgress": "The Security Server configuration is being restored from a backup. Process started at {startTime}",
+    "backupRestoreInProgress": "The Connector configuration is being restored from a backup. Process started at {startTime}",
     "certificateRenewalJobFailure": "Last certificate renewal job has failed.",
     "certificateRenewalJobFailureAuth": "Failed Authentication certificate(s):",
     "certificateRenewalJobFailureSign": "Failed Signing certificate(s):",
     "globalConfigurationInvalid": "Global configuration is expired",
     "navigateToKeysPage": "See keys and certificates page for more details",
-    "secondaryNode": "You are on a secondary node in a Security Server cluster. Modifying configuration is disabled.",
+    "secondaryNode": "You are on a secondary node in a Connector cluster. Modifying configuration is disabled.",
     "softTokenPinNotEntered": "Please enter soft token PIN"
   },
   "initialAdminUser": {
     "confirmPassword": "Confirm password",
-    "info": "Create the initial administrator account that will be used to manage this Security Server.",
+    "info": "Create the initial administrator account that will be used to manage this Connector.",
     "password": "Password",
     "title": "Create Administrator Account",
     "username": "Username"
@@ -747,34 +747,34 @@
     "anchor": {
       "generated": "Generated",
       "hash": "Hash (SHA-224)",
-      "info": "Import the configuration anchor provided by the Central Server's administrator.",
+      "info": "Import the configuration anchor provided by the Registry's administrator.",
       "title": "Configuration Anchor"
     },
     "member": {
-      "info": "Define the member that will act as the Security Server owner:",
-      "serverCodeHelp": "Security Server code that uniquely identifies this Security Server within all the Security Servers of the same owner.",
-      "title": "Owner Member"
+      "info": "Define the Participant that will act as the Connector owner:",
+      "serverCodeHelp": "Connector code that uniquely identifies this Connector within all the Connectors of the same owner.",
+      "title": "Owner Participant"
     },
     "noInitializationStatus": "No initialization status available",
-    "noPermission": "This Security Server is currently not initialised, please contact an administrator to do the initial configuration",
+    "noPermission": "This Connector is currently not initialised, please contact an administrator to do the initial configuration",
     "pin": {
       "confirmPin": "Confirm PIN",
       "enableAutologin": "Enable token autologin",
-      "info1": "The software token is the place where the Security Server’s AUTH keys is stored. Please define a PIN to log-in into the software token.",
-      "info2": "All required information is collected, press the Submit button to to initialise the Security Server.",
-      "info3": "Once the initialisation is done, you must complete the Security Server configuration - simply click the Configure button in the toast notification that will appear in a few moments.",
+      "info1": "The software token is the place where the Connector’s AUTH keys is stored. Please define a PIN to log-in into the software token.",
+      "info2": "All required information is collected, press the Submit button to to initialise the Connector.",
+      "info3": "Once the initialisation is done, you must complete the Connector configuration - simply click the Configure button in the toast notification that will appear in a few moments.",
       "pin": "PIN",
       "pinMatchError": "PIN confirmation does not match",
       "title": "Token PIN"
     },
-    "success": "Server initialised",
+    "success": "Connector initialised",
     "title": "Initial configuration",
     "warning": {
-      "init_server_id_exists": "Server id exists",
-      "init_server_owner_exists": "Server owner exists",
-      "init_servercode_exists": "Servercode exists",
+      "init_server_id_exists": "Connector id exists",
+      "init_server_owner_exists": "Connector owner exists",
+      "init_servercode_exists": "Connector code exists",
       "init_software_token_initialized": "Software token is initialised",
-      "init_unregistered_member": "Member is unregistered"
+      "init_unregistered_member": "Participant is unregistered"
     }
   },
   "internalServers": {
@@ -782,7 +782,7 @@
     "connTypeUpdated": "Connection type updated",
     "connectionInfo": "Connection type for servers in service provider role is set in the Services tab by the service URL (http/https).",
     "connectionType": "Connection type",
-    "ssCertTitle": "Security Server certificate",
+    "ssCertTitle": "Internal TLS certificate",
     "tlsTitle": "Information System TLS certificate"
   },
   "keys": {
@@ -793,7 +793,7 @@
     "authNotSupported": "Auth. key not supported",
     "auth_key_with_registered_cert_warning": "Key has certificates that need to be unregistered before deletion. Do you want to continue with unregistration and deletion of associated certificates and the key from server configuration? Key ID:",
     "certMarkedForDeletion": "Certificate marked for deletion",
-    "certRegistrationInfo": "Security server DNS name or IP address",
+    "certRegistrationInfo": "Connector DNS name or IP address",
     "certStatus": {
       "deletion": "Deletion in progress",
       "globalError": "Global error",
@@ -816,12 +816,12 @@
     "generateCsr": "Generate CSR",
     "globalErrors": "Global errors",
     "gotIt": "Got it",
-    "helpTextApi": "API keys are used to authenticate API calls to Security Server’s management REST API. API keys are associated with roles that define the permissions granted to the API key.",
-    "helpTextKeys": "Authentication key and certificate certify authenticity of a Security Server. They are used for authentication in connections between Security Servers. Signature key and certificate certify authenticity of an X-Road member. They are used for signing and verifying the integrity of mediated messages.",
-    "helpTextSS": "Security Server’s TLS certificate is used in connections between the Security Server and an information system. The internal TLS certificate is used as both client and server certificate depending on the roles of the Security Server and information system.",
+    "helpTextApi": "API keys are used to authenticate API calls to Connector’s management REST API. API keys are associated with roles that define the permissions granted to the API key.",
+    "helpTextKeys": "Authentication key and certificate certify authenticity of a Connector. They are used for authentication in connections between Connectors. Signature key and certificate certify authenticity of a Participant. They are used for signing and verifying the integrity of mediated messages.",
+    "helpTextSS": "The internal TLS certificate is used in connections between the Connector and an information system. It is used as both client and server certificate depending on the roles of the Connector and information system.",
     "helpTitleApi": "API Keys",
     "helpTitleKeys": "AUTH and SIGN Keys",
-    "helpTitleSS": "Security Server TLS Certificate",
+    "helpTitleSS": "Internal TLS Certificate",
     "id": "ID",
     "importCert": "Import cert.",
     "importCertOcspVerifyWarning": "Could not activate certificate, because OCSP Responses could not be verified. Error message: {errorMessage}",
@@ -914,7 +914,7 @@
   },
   "noData": {
     "noBackUpEncryptionKeys": "No configured backup encryption keys",
-    "noCertificateAuthorities": "No certificate authorities",
+    "noCertificateAuthorities": "No Certification Authorities",
     "noClientData": "No client data",
     "noLocalGroups": "No local groups",
     "noServiceClients": "No service clients",
@@ -922,17 +922,17 @@
   },
   "opMonitorTrust": {
     "externalRpcCa": {
-      "description": "The Security Server RPC CA signs the certificates of the RPC connections of this Security Server. Download it and install it on the operational monitoring daemon host, so that the host trusts this Security Server.",
+      "description": "The Connector RPC CA signs the certificates of the RPC connections of this Connector. Download it and install it on the operational monitoring daemon host, so that the host trusts this Connector.",
       "download": "Download",
-      "title": "Security Server RPC CA",
-      "unavailable": "The Security Server RPC CA is not available"
+      "title": "Connector RPC CA",
+      "unavailable": "The Connector RPC CA is not available"
     },
     "opMonitorCa": {
       "delete": "Delete",
-      "deleteConfirmText": "Delete the Operational Monitoring CA? This Security Server then trusts only the Security Server RPC CA, as for an operational monitoring daemon on the same host.",
+      "deleteConfirmText": "Delete the Operational Monitoring CA? This Connector then trusts only the Connector RPC CA, as for an operational monitoring daemon on the same host.",
       "deleteConfirmTitle": "Delete Operational Monitoring CA?",
       "deleted": "The Operational Monitoring CA is deleted",
-      "description": "The CA of an operational monitoring daemon running on another host. Upload it so that this Security Server trusts that operational monitoring daemon. The file must hold exactly one PEM or DER encoded CA certificate and no private key.",
+      "description": "The CA of an operational monitoring daemon running on another host. Upload it so that this Connector trusts that operational monitoring daemon. The file must hold exactly one PEM or DER encoded CA certificate and no private key.",
       "empty": "No Operational Monitoring CA is stored",
       "replace": "Replace",
       "restartHint": "Restart proxy and admin-service to apply.",
@@ -955,8 +955,8 @@
     "addServiceClientAccessRightSuccess": "Access rights successfully added",
     "addServiceClientTitle": "Add a subject",
     "id": "ID",
-    "memberGroupCodeLabel": "Member/Group code",
-    "memberGroupStep": "Member / Group",
+    "memberGroupCodeLabel": "Participant/Group code",
+    "memberGroupStep": "Participant / Group",
     "name": "Subsystem name / Group description",
     "noAccessRights": "No access rights to this client",
     "noAvailableServices": "No available services",
@@ -1004,7 +1004,7 @@
     "serviceType": "URL type",
     "serviceUrl": "Service URL",
     "service_parameters_ssl_test_warnings": {
-      "internal_server_ssl_error": "Checking internal server certificates failed. Is the upstream server URL correct and accessible by the Security Server?",
+      "internal_server_ssl_error": "Checking internal server certificates failed. Is the upstream server URL correct and accessible by the Connector?",
       "internal_server_ssl_handshake_error": "TLS handshake with the upstream server failed, server certificate missing from configuration:"
     },
     "status": {
@@ -1035,7 +1035,7 @@
   },
   "stores": {
     "user": {
-      "currentSecurityServerNotFound": "Failed to determine the current Security Server information. API response is invalid."
+      "currentSecurityServerNotFound": "Failed to determine the current Connector information. API response is invalid."
     }
   },
   "systemParameters": {
@@ -1059,7 +1059,7 @@
           "OCSP_RESPONSE_UNKNOWN": "Unknown"
         }
       },
-      "title": "Approved Certificate Authorities"
+      "title": "Approved Certification Authorities"
     },
     "configurationAnchor": {
       "action": {
@@ -1094,11 +1094,11 @@
     "securityServer": {
       "addressChangeInProgress": "CHANGE IN PROGRESS",
       "editDialog": {
-        "title": "Edit Security Server address"
+        "title": "Edit Connector address"
       },
-      "securityServer": "Security Server",
-      "serverAddress": "Server address",
-      "updateSubmitted": "Security Server address change successfully submitted"
+      "securityServer": "Connector",
+      "serverAddress": "Connector address",
+      "updateSubmitted": "Connector address change successfully submitted"
     },
     "servicePrioritizationStrategy": {
       "timestamping": {
@@ -1158,20 +1158,20 @@
             "rate-limit-expire-after-access-minutes": "Controls how long the rate-limit cache entries are valid",
             "cache-default-ttl": "Configures default cache expiration in seconds. Cache is hit during authentication requests. Setting the value to -1 disables the cache.",
             "cache-api-key-ttl": "Configures Api Key cache expiration in seconds. Can be used by various api services. Setting the value to -1 disables the cache.",
-            "strict-identifier-checks": "Configures identifier input validation (member code, subsystem code etc). Values: true- identifiers must mach pattern ^[a-zA-Z0-9'()+,-.=?]*. false- identfiers must not contain colon (:), semicolon (;), slashes (/\\), percent (%) or control characters.",
+            "strict-identifier-checks": "Configures identifier input validation (Participant code, subsystem code etc). Values: true- identifiers must mach pattern ^[a-zA-Z0-9'()+,-.=?]*. false- identfiers must not contain colon (:), semicolon (;), slashes (/\\), percent (%) or control characters.",
             "request-size-limit-regular": "Maximum size of Management REST API requests",
             "request-size-limit-binary-upload": "Maximum size of Management REST API requests for file uploads",
             "authentication-key-algorithm": "Key algorithm used for creating authentication certificate request. Possible values are RSA and EC. (since version 7.6)",
             "signing-key-algorithm": "Key algorithm used for creating signing certificate request. Possible values are RSA and EC. (since version 7.6)",
             "authentication-provider": "Authentication provider used for UI login. Possible values are PAM or DATABASE.",
             "enforce-user-password-policy": "When enabled, user passwords must meet the configured password policy.",
-            "auto-update-timestamp-service-url": "If enabled, makes the security server update the timestamping service URLs when they are changed on the central server. In case there are multiple timestamping services with the same name, the update will not be done and a warning is logged instead.",
-            "automatic-activate-auth-certificate": "If enabled, authentication certificates are activated automatically after they have been registered on the Central Server.",
-            "acme-renewal-success-notification-enabled": "If enabled, notification e-mail is sent to the member when automatic certificate renewal has successfully renewed a certificate",
-            "acme-renewal-failure-notification-enabled": "If enabled, notification e-mail is sent to the member when automatic certificate renewal has failed to renew a certificate",
-            "auth-cert-registered-notification-enabled": "If enabled, notification e-mail is sent to the member when authentication certificate has been registered in global configuration",
-            "cert-auto-activation-notification-enabled": "If enabled, notification e-mail is sent to the member when automatic certificate activation was successful",
-            "cert-auto-activation-failure-notification-enabled": "If enabled, notification e-mail is sent to the member when automatic certificate activation has failed",
+            "auto-update-timestamp-service-url": "If enabled, makes the Connector update the timestamping service URLs when they are changed on the Registry. In case there are multiple timestamping services with the same name, the update will not be done and a warning is logged instead.",
+            "automatic-activate-auth-certificate": "If enabled, authentication certificates are activated automatically after they have been registered on the Registry.",
+            "acme-renewal-success-notification-enabled": "If enabled, notification e-mail is sent to the Participant when automatic certificate renewal has successfully renewed a certificate",
+            "acme-renewal-failure-notification-enabled": "If enabled, notification e-mail is sent to the Participant when automatic certificate renewal has failed to renew a certificate",
+            "auth-cert-registered-notification-enabled": "If enabled, notification e-mail is sent to the Participant when authentication certificate has been registered in global configuration",
+            "cert-auto-activation-notification-enabled": "If enabled, notification e-mail is sent to the Participant when automatic certificate activation was successful",
+            "cert-auto-activation-failure-notification-enabled": "If enabled, notification e-mail is sent to the Participant when automatic certificate activation has failed",
             "mail-notification-locale": "Locale for mail notifications, which determines the language of the notifications.",
             "acme-renewal-active": "If enabled, the ACME automatic certificate renewal job will run periodically",
             "acme-renewal-retry-delay": "Amount of seconds between automatic ACME certificate renewal runs, if the last run was a failure",
@@ -1185,12 +1185,12 @@
             "acme-certificate-wait-interval": "Seconds between ACME certificate issuance polling attempts.",
             "acme-certificate-account-key-pair-expiration": "Amount of days the ACME server account's self-signed certificate is valid",
             "acme-challenge-port-enabled": "If enabled, the API will listen on acme challenge port (default 80) for incoming ACME challenge requests",
-            "acme-challenge-port": "Custom port number for ACME challenges. When set, the Security Server host's port 80 needs to redirect to this port, because ACME Servers always use port 80 for the challenge.",
+            "acme-challenge-port": "Custom port number for ACME challenges. When set, the Connector host's port 80 needs to redirect to this port, because ACME Servers always use port 80 for the challenge.",
             "acme-key-length": "RSA key length in bits used for ACME certificate requests.",
             "acme-challenge-path": "File system path where ACME HTTP-01 challenge tokens are served.",
             "allow-csr-for-key-with-certificate": "Controls if generating the new CSR is allowed for a key that has an existing certificate.",
             "auth-cert-reg-signature-digest-algorithm-id": "Signature digest algorithm used for generating authentication certificate registration request. Possible values are - SHA-256, SHA-384, SHA-512.",
-            "proxy-server-url": "URL of the Security Server proxy used by the Admin API. When not set: https://localhost:<client HTTPS port>.",
+            "proxy-server-url": "URL of the Connector proxy used by the Admin API. When not set: https://localhost:<client HTTPS port>.",
             "proxy-server-connect-timeout": "Milliseconds to wait when establishing a connection to the proxy server.",
             "proxy-server-socket-timeout": "Milliseconds to wait for data from the proxy server socket (0 = no timeout).",
             "proxy-server-enable-connection-reuse": "When enabled, HTTP connections to the proxy server are reused across requests.",
@@ -1200,19 +1200,19 @@
             "regular-api-whitelist": "Comma-separated list of plain IP addresses or address ranges in CIDR notation, which are allowed to call regular endpoints using api key authentication",
             "tls": {
               "certificate-provisioning": {
-                "issuance-role-name": "Vault PKI role name used when provisioning the Admin API TLS certificate.",
+                "issuance-role-name": "Secret store PKI role name used when provisioning the Admin API TLS certificate.",
                 "common-name": "Common name set on the provisioned Admin API TLS certificate.",
                 "alt-names": "DNS subject alternative names included in the provisioned Admin API TLS certificate.",
                 "ip-subject-alt-names": "IP subject alternative names included in the provisioned Admin API TLS certificate.",
                 "ttl": "Time-to-live of the provisioned Admin API TLS certificate (e.g. 3650D).",
-                "secret-store-pki-path": "Vault PKI secrets engine mount path for Admin API TLS certificate provisioning."
+                "secret-store-pki-path": "Secret store PKI secrets engine mount path for Admin API TLS certificate provisioning."
               }
             }
           },
           "proxy": {
             "admin-port": "Port on which the proxy exposes its admin interface.",
-            "ssl-enabled": "If true, TLS is used for connections between the service client's and service provider's security servers.",
-            "legacy-protocol-disabled": "If true, this Security Server refuses X-Road 7 legacy calls: as a service provider it refuses access-checked requests without a valid agreement token. As a service consumer, this Security Server's own outgoing unnegotiated calls also fail. The instance setting published in the global configuration can also turn refusal on; this setting never lifts it.",
+            "ssl-enabled": "If true, TLS is used for connections between the service client's and service provider's Connectors.",
+            "legacy-protocol-disabled": "If true, this Connector refuses X-Road 7 legacy calls: as a service provider it refuses access-checked requests without a valid agreement token. As a service consumer, this Connector's own outgoing unnegotiated calls also fail. The Dataspace setting published in the global configuration can also turn refusal on; this setting never lifts it.",
             "health-check-enabled": "Whether the health check service is started. Defaults to true in containerized deployments (Docker/Kubernetes/Sidecar) and false on native installations.",
             "health-check-port": "The TCP port where the health check service listens to requests when health-check-enabled is true.",
             "health-check-interface": "The network interface where the health check service listens to requests. Default is all available interfaces.",
@@ -1221,48 +1221,48 @@
             "verify-client-cert": "When enabled, the server proxy verifies the client proxy's TLS certificate.",
             "log-client-cert": "Whether to log client certificate subject information.",
             "enforce-client-is-cert-validity-period-check": "Whether to reject a request when client information system certificate is expired or not yet valid.",
-            "server-port": "Destination TCP port for outgoing queries in the service client's security server.",
-            "xroad-tls-ciphers": "TLS ciphers (comma-separated list in preferred order) accepted on requests between security servers, and between operational monitoring daemon and client. (since version 6.20)",
+            "server-port": "Destination TCP port for outgoing queries in the service client's Connector.",
+            "xroad-tls-ciphers": "TLS ciphers (comma-separated list in preferred order) accepted on requests between Connectors, and between operational monitoring daemon and client. (since version 6.20)",
             "batch-signing-enabled": "When enabled, multiple messages are signed in a single batch operation.",
-            "strict-identifier-checks": "Configures identifier input validation (member code, subsystem code etc). Values: true - identifiers must match pattern ^[a-zA-Z0-9'()+,-.=?]* and non-matching values are rejected. false - identifiers are validated against the pattern, non-matching values are not rejected but a warning is logged.",
+            "strict-identifier-checks": "Configures identifier input validation (Participant code, subsystem code etc). Values: true - identifiers must match pattern ^[a-zA-Z0-9'()+,-.=?]* and non-matching values are rejected. false - identifiers are validated against the pattern, non-matching values are not rejected but a warning is logged.",
             "client-proxy": {
-              "connector-host": "IP address on which the service client's security server listens for connections from client applications. The value 0.0.0.0 allows listening on all IPv4 interfaces. The value 127.0.0.1 allows listening on localhost only. NB! Changing this value could make your Security Server externally accessible and as such, a firewall rules should be implemented first to limit access to trusted hosts.",
-              "client-http-port": "TCP port on which the service client's security server listens for HTTP requests from client applications.",
-              "client-https-port": "TCP port on which the service client's security server listens for HTTPS requests from client applications.",
-              "jetty-configuration-file": "Absolute filename of the Jetty configuration file for the service client's security server. For more information about configuring Jetty server, see https://www.eclipse.org/jetty/documentation/jetty-9/index.html.",
-              "client-connector-initial-idle-time": "The initial idle time (in milliseconds) that client connections are allowed to be idle before the security server starts closing them. Value of 0 means that an infinite idle time is allowed.",
-              "client-connector-max-idle-time": "Maximum time in milliseconds that a request being processed may stay idle before the Security Server fails it; a read or write resets this time. The limit is checked only when client-connector-initial-idle-time expires, so it rounds up to a multiple of that value and has no effect if that value is 0. The value 0 means no limit, but a stalled read or write still fails after client-connector-initial-idle-time.",
+              "connector-host": "IP address on which the service client's Connector listens for connections from client applications. The value 0.0.0.0 allows listening on all IPv4 interfaces. The value 127.0.0.1 allows listening on localhost only. NB! Changing this value could make your Connector externally accessible and as such, a firewall rules should be implemented first to limit access to trusted hosts.",
+              "client-http-port": "TCP port on which the service client's Connector listens for HTTP requests from client applications.",
+              "client-https-port": "TCP port on which the service client's Connector listens for HTTPS requests from client applications.",
+              "jetty-configuration-file": "Absolute filename of the Jetty configuration file for the service client's Connector. For more information about configuring Jetty server, see https://www.eclipse.org/jetty/documentation/jetty-9/index.html.",
+              "client-connector-initial-idle-time": "The initial idle time (in milliseconds) that client connections are allowed to be idle before the Connector starts closing them. Value of 0 means that an infinite idle time is allowed.",
+              "client-connector-max-idle-time": "Maximum time in milliseconds that a request being processed may stay idle before the Connector fails it; a read or write resets this time. The limit is checked only when client-connector-initial-idle-time expires, so it rounds up to a multiple of that value and has no effect if that value is 0. The value 0 means no limit, but a stalled read or write still fails after client-connector-initial-idle-time.",
               "client-timeout": "Signing timeout in milliseconds.",
-              "client-httpclient-so-linger": "The SO_LINGER time (in seconds) at the service consuming security server end for connections between security servers. A value larger than 0 means that upon closing a connection, the system will allow SO_LINGER seconds for the transmission and acknowledgement of all data written to the peer, at which point the socket is closed gracefully. Upon reaching the linger timeout, the socket is closed forcefully, with a TCP RST. Enabling the option with a timeout of zero does a forceful close immediately. Value of -1 disables the forceful close.",
-              "client-httpclient-timeout": "The maximum time (SO_TIMEOUT, in milliseconds) that connections from a service consuming security server to a service providing security server are allowed to wait for a response before the consumer end httpclient gives up. Value of 0 means that an infinite wait time is allowed. This does not affect idle connections.",
+              "client-httpclient-so-linger": "The SO_LINGER time (in seconds) at the service consuming Connector end for connections between Connectors. A value larger than 0 means that upon closing a connection, the system will allow SO_LINGER seconds for the transmission and acknowledgement of all data written to the peer, at which point the socket is closed gracefully. Upon reaching the linger timeout, the socket is closed forcefully, with a TCP RST. Enabling the option with a timeout of zero does a forceful close immediately. Value of -1 disables the forceful close.",
+              "client-httpclient-timeout": "The maximum time (SO_TIMEOUT, in milliseconds) that connections from a service consuming Connector to a service providing Connector are allowed to wait for a response before the consumer end httpclient gives up. Value of 0 means that an infinite wait time is allowed. This does not affect idle connections.",
               "pool-total-max-connections": "The total maximum number of connections that are allowed in the pool.",
               "pool-total-default-max-connections-per-route": "The default route specific connection maximum that is set unless a route specific connection limit is set. Due to the current implementation, this is actually the total maximum limit of connections, indepedent of what the above setting is.",
-              "pool-validate-connections-after-inactivity-of-millis": "When reusing a pooled connection to a service providing security server, check that the connection (the socket) is not half-closed if it has been idle for at least this many milliseconds. This method cannot detect half-open connections. Value of -1 disables the check.",
+              "pool-validate-connections-after-inactivity-of-millis": "When reusing a pooled connection to a service providing Connector, check that the connection (the socket) is not half-closed if it has been idle for at least this many milliseconds. This method cannot detect half-open connections. Value of -1 disables the check.",
               "client-idle-connection-monitor-interval": "How often (in milliseconds) should the connection monitor go through the pooled connections to see if it can clean up any idle or expired connections. This option requires the connection monitor to be enabled to have any effect.",
               "client-idle-connection-monitor-timeout": "The minimum time (in milliseconds) that a pooled connection must be unused (idle) before it can be removed from the pool. Note that removal from the pool also depends on how often the connection monitor runs. This option requires the connection monitor to be enabled to have any effect.",
               "client-use-idle-connection-monitor": "Should the idle connection monitor be used to clean up idle and expired connections from the connection pool.",
-              "fastest-connecting-ssl-uri-cache-period": "When a service consumer's security server finds the fastest responding service providing security server, how long the result should be kept in the TLS session cache? 0 to disable.",
+              "fastest-connecting-ssl-uri-cache-period": "When a service consumer's Connector finds the fastest responding service providing Connector, how long the result should be kept in the TLS session cache? 0 to disable.",
               "fastest-connecting-ssl-uri-unusable-period": "How long a server proxy address that failed a TLS handshake stays out of address selection. Duration, for example 180s; a number without a unit is seconds. A value below 1 second disables the exclusion.",
-              "use-fastest-connecting-ssl-socket-autoclose": "On TLS connections between security servers, should the underlying TCP-layer connection (socket) be closed on the service consumer end when the TLS layer connection is terminated.",
+              "use-fastest-connecting-ssl-socket-autoclose": "On TLS connections between Connectors, should the underlying TCP-layer connection (socket) be closed on the service consumer end when the TLS layer connection is terminated.",
               "client-tls-protocols": "TLS protocols (comma-separated list) enabled on the client-side interfaces (for both incoming and outgoing requests). For backward compatibility TLSv1.1 is still supported on the client-side interfaces for outgoing requests (since version 6.7)",
               "client-tls-ciphers": "TLS ciphers (comma-separated list) enabled on the client-side interfaces (for both incoming and outgoing requests). (since version 6.7)",
-              "pool-enable-connection-reuse": "Allow pooled connections between security servers to be used more than once on the client side. The service provider end of the connections has to have the setting server-support-clients-pooled-connections=true for the pooling to work between a provider and consumer security servers.",
-              "enable-request-retry": "If true, the client proxy retries a failed request: it tries another server proxy address after a TLS handshake failure and, for Dataspace requests, another Security Server when nothing was sent yet. If false, the first failure fails the request."
+              "pool-enable-connection-reuse": "Allow pooled connections between Connectors to be used more than once on the client side. The service provider end of the connections has to have the setting server-support-clients-pooled-connections=true for the pooling to work between a provider and consumer Connectors.",
+              "enable-request-retry": "If true, the client proxy retries a failed request: it tries another server proxy address after a TLS handshake failure and, for Dataspace requests, another Connector when nothing was sent yet. If false, the first failure fails the request."
             },
             "server": {
-              "listen-address": "IP address on which the service provider's security server listens for connections from the service client's security servers. The value 0.0.0.0 allows listening on all IPv4 interfaces.",
-              "listen-port": "TCP port on which the service provider's security server listens for connections from the service client's security server.",
-              "connector-initial-idle-time": "The initial idle time (in milliseconds) that unauthenticated connections are allowed to be idle before the provider security server starts closing them. Value of 0 means that an infinite idle time is allowed.",
-              "jetty-configuration-file": "Absolute filename of the Jetty configuration file for the service provider's security server. For more information about configuring Jetty server, see https://www.eclipse.org/jetty/documentation/jetty-9/index.html.",
-              "support-clients-pooled-connections": "Whether this service providing security server supports pooled connections from the service consumer side. If set to false, connections are to be closed immediately after each message. This may be a wanted approached for security servers behind load balancers.",
-              "min-supported-client-version": "Minimum version of the client Security Server allowed to call services on this provider. Requests from older versions are rejected. Leave empty to allow all versions."
+              "listen-address": "IP address on which the service provider's Connector listens for connections from the service client's Connectors. The value 0.0.0.0 allows listening on all IPv4 interfaces.",
+              "listen-port": "TCP port on which the service provider's Connector listens for connections from the service client's Connector.",
+              "connector-initial-idle-time": "The initial idle time (in milliseconds) that unauthenticated connections are allowed to be idle before the provider Connector starts closing them. Value of 0 means that an infinite idle time is allowed.",
+              "jetty-configuration-file": "Absolute filename of the Jetty configuration file for the service provider's Connector. For more information about configuring Jetty server, see https://www.eclipse.org/jetty/documentation/jetty-9/index.html.",
+              "support-clients-pooled-connections": "Whether this service providing Connector supports pooled connections from the service consumer side. If set to false, connections are to be closed immediately after each message. This may be a wanted approached for Connectors behind load balancers.",
+              "min-supported-client-version": "Minimum version of the client Connector allowed to call services on this provider. Requests from older versions are rejected. Leave empty to allow all versions."
             },
             "ocsp-responder": {
-              "listen-address": "IP address on which the service provider's security server listens for requests for OCSP responses from the service client's security server. The service client's security server downloads OCSP responses from the service provider's security server while establishing a secure connection between the security servers. The value 0.0.0.0 allows listening on all IPv4 interfaces. Must match the value of proxy.server-listen-address.",
-              "port": "TCP port on which the service provider's security server listens for requests for OCSP responses from the service client's security server. The service client's security server downloads OCSP responses from the service provider's security server while establishing a secure connection between the security servers.",
-              "client-connect-timeout": "Connect timeout (in milliseconds) of the OCSP responder client. The service client's security server downloads OCSP responses from the service provider's security server while establishing a secure connection between the security servers.",
-              "client-read-timeout": "Read timeout (in milliseconds) of the OCSP responder client. The service client's security server downloads OCSP responses from the service provider's security server while establishing a secure connection between the security servers.",
-              "jetty-configuration-file": "Absolute filename of the Jetty configuration file for the OCSP responder of the service provider's security server. For more information about configuring Jetty server, see https://www.eclipse.org/jetty/documentation/jetty-9/index.html."
+              "listen-address": "IP address on which the service provider's Connector listens for requests for OCSP responses from the service client's Connector. The service client's Connector downloads OCSP responses from the service provider's Connector while establishing a secure connection between the Connectors. The value 0.0.0.0 allows listening on all IPv4 interfaces. Must match the value of proxy.server-listen-address.",
+              "port": "TCP port on which the service provider's Connector listens for requests for OCSP responses from the service client's Connector. The service client's Connector downloads OCSP responses from the service provider's Connector while establishing a secure connection between the Connectors.",
+              "client-connect-timeout": "Connect timeout (in milliseconds) of the OCSP responder client. The service client's Connector downloads OCSP responses from the service provider's Connector while establishing a secure connection between the Connectors.",
+              "client-read-timeout": "Read timeout (in milliseconds) of the OCSP responder client. The service client's Connector downloads OCSP responses from the service provider's Connector while establishing a secure connection between the Connectors.",
+              "jetty-configuration-file": "Absolute filename of the Jetty configuration file for the OCSP responder of the service provider's Connector. For more information about configuring Jetty server, see https://www.eclipse.org/jetty/documentation/jetty-9/index.html."
             },
             "addon": {
               "proxy-monitor": {
@@ -1288,7 +1288,7 @@
               "truncated-body-allowed": "If the REST message body exceeds the maximum loggable body size, truncate the body in the log (true) or reject the message (false).",
               "hash-algo-id": "The algorithm identifier used for hashing in the message log. Possible values are - SHA-224, SHA-256, SHA-384, SHA-512.",
               "timestamping-prioritization-strategy": "Timestamping prioritization strategy, that determines what timestamping services and in what order are used to timestamp. Possible values are: ONLY_FREE - Only free timestamping services are used. ONLY_PAID - only paid timestamping services are used. FREE_FIRST - free timestamping services are used first, then if no successful responses, then paid services are used next, finally timestamping services whose cost type is undefined are used last. PAID_FIRST - paid timestamping services are used first, then if no successful responses, then free services are used next, finally timestamping services whose cost type is undefined are used last. NONE - no new ordering nor filtering is added (same as before adding cost type to timestamping services.)",
-              "enabled-body-logging-local-producer-subsystems": "Subsystem-specific overrides for message body logging when message-body-logging = false. This parameter defines logging for local producer subsystems, that is, our subsystems that produce some service which external clients use. Comma-separated list of client identifiers for which message body logging is enabled. For example FI/ORG/1710128-9/SUBSYSTEM_A1, FI/ORG/1710128-9/SUBSYSTEM_A2, where - FI = x-road instance, ORG = member class, 1710128-9 = member code, SUBSYSTEM_A1 = subsystem code. This parameter can only be used on subsystem-level, it is not possible to configure message body logging per member. If a subsystem has forward slashes “/” in for example subsystem code, those subsystems can’t be configured with this parameter.",
+              "enabled-body-logging-local-producer-subsystems": "Subsystem-specific overrides for message body logging when message-body-logging = false. This parameter defines logging for local producer subsystems, that is, our subsystems that produce some service which external clients use. Comma-separated list of client identifiers for which message body logging is enabled. For example FI/ORG/1710128-9/SUBSYSTEM_A1, FI/ORG/1710128-9/SUBSYSTEM_A2, where - FI = Dataspace, ORG = Participant class, 1710128-9 = Participant code, SUBSYSTEM_A1 = subsystem code. This parameter can only be used on subsystem-level, it is not possible to configure message body logging per Participant. If a subsystem has forward slashes “/” in for example subsystem code, those subsystems can’t be configured with this parameter.",
               "enabled-body-logging-remote-producer-subsystems": "Subsystem-specific overrides for remote producer subsystems, that is, remote subsystems that produce services which we use. Parameter is used when message-body-logging = false.",
               "disabled-body-logging-local-producer-subsystems": "Same as enabled-body-logging-local-producer-subsystems, but this parameter is used when message-body-logging = true.",
               "disabled-body-logging-remote-producer-subsystems": "Same as enabled-body-logging-remote-producer-subsystems, but this parameter is used when message-body-logging = true.",
@@ -1297,18 +1297,18 @@
                 "client-read-timeout": "The timestamper client read timeout in milliseconds. A timeout of zero is interpreted as an infinite timeout.",
                 "timestamp-immediately": "If true, the time-stamp is created synchronously for each request message. This is a security policy requirement to guarantee the time-stamp at the time of logging the message.",
                 "records-limit": "Maximum number of message records to time-stamp in one batch. If the number of message records in a single batch exceeds 70 % of timestamp-records-limit value, a warning is logged in proxy.log.",
-                "retry-delay": "Time-stamp retry delay in seconds when batch time-stamping fails. After failing to batch time-stamp, the timestamper waits for the time period defined by \"timestamp-retry-delay\" before trying again. This is repeated until fetching a time-stamp succeeds. After successfully fetching a time-stamp, the timestamper returns to normal time-stamping schedule. If the value of \"timestamp-retry-delay\" is higher than the value of the central server system parameter \"timeStampingIntervalSeconds\", the value of \"timeStampingIntervalSeconds\" is used. If the value of \"timestamp-retry-delay\" is zero, the value of \"timeStampingIntervalSeconds\" is used.",
-                "acceptable-timestamp-failure-period": "Defines the time period (in seconds) for how long is time-stamping allowed to fail (for whatever reasons) before the message log stops accepting any more messages (and consequently the security server stops accepting requests). Set to 0 to disable this check. The value of this parameter should not be lower than the value of the central server system parameter timeStampingIntervalSeconds."
+                "retry-delay": "Time-stamp retry delay in seconds when batch time-stamping fails. After failing to batch time-stamp, the timestamper waits for the time period defined by \"timestamp-retry-delay\" before trying again. This is repeated until fetching a time-stamp succeeds. After successfully fetching a time-stamp, the timestamper returns to normal time-stamping schedule. If the value of \"timestamp-retry-delay\" is higher than the value of the Registry system parameter \"timeStampingIntervalSeconds\", the value of \"timeStampingIntervalSeconds\" is used. If the value of \"timestamp-retry-delay\" is zero, the value of \"timeStampingIntervalSeconds\" is used.",
+                "acceptable-timestamp-failure-period": "Defines the time period (in seconds) for how long is time-stamping allowed to fail (for whatever reasons) before the message log stops accepting any more messages (and consequently the Connector stops accepting requests). Set to 0 to disable this check. The value of this parameter should not be lower than the value of the Registry system parameter timeStampingIntervalSeconds."
               }
             },
             "tls": {
               "certificate-provisioning": {
-                "issuance-role-name": "Vault PKI role name used when provisioning the proxy TLS certificate.",
+                "issuance-role-name": "Secret store PKI role name used when provisioning the proxy TLS certificate.",
                 "common-name": "Common name set on the provisioned proxy TLS certificate.",
                 "alt-names": "DNS subject alternative names included in the provisioned proxy TLS certificate.",
                 "ip-subject-alt-names": "IP subject alternative names included in the provisioned proxy TLS certificate.",
                 "ttl": "Time-to-live of the provisioned proxy TLS certificate (e.g. 3650D).",
-                "secret-store-pki-path": "Vault PKI secrets engine mount path for proxy TLS certificate provisioning."
+                "secret-store-pki-path": "Secret store PKI secrets engine mount path for proxy TLS certificate provisioning."
               }
             },
             "rpc": {
@@ -1322,8 +1322,8 @@
               }
             },
             "agreement-token": {
-              "issuer": "Value of the iss claim that the Security Server puts in the agreement tokens it issues. The verifying server proxy requires the same value.",
-              "audience": "Value of the aud claim that the Security Server puts in the agreement tokens it issues. The verifying server proxy requires the same value.",
+              "issuer": "Value of the iss claim that the Connector puts in the agreement tokens it issues. The verifying server proxy requires the same value.",
+              "audience": "Value of the aud claim that the Connector puts in the agreement tokens it issues. The verifying server proxy requires the same value.",
               "token-ttl": "How long an agreement token is valid after it is issued. Duration, for example 60s. The value must be above 0.",
               "key-refresh-interval": "How often the proxy reloads the agreement token signing keys from the secret store. A new signing key starts signing within two refresh intervals. Duration, for example 30s. The value must be above 0.",
               "max-key-age": "How old the newest agreement token signing key may get before the proxy rotates it automatically. Duration, for example P30D. The value 0 disables automatic rotation. A non-zero value must be longer than key-refresh-interval, otherwise the proxy does not start.",
@@ -1379,8 +1379,8 @@
             }
           },
           "configuration-client": {
-            "allowed-federations": "A comma-separated list of case-insensitive X-Road instances that fetching configuration anchors is allowed for. This enables federation with the listed instances if the X-Road instance is already federated at the central server level . Special value none, if present, disables all federation (the default value), while all allows all federations if none is not present. Example: allowed-federations=ee,sv allows federation with example instances EE and Sv while allowed-federations=all,none disables federation. X-Road services xroad-confclient and xroad-proxy need to be restarted (in that order) for the setting change to take effect.",
-            "global-conf-hostname-verification": "It is possible to disable the hostname verification. Does the hostname specified in the URL match the hostname specified in the Common Name (CN) of the Central Server’s TLS certificate. Should be true in production environment",
+            "allowed-federations": "A comma-separated list of case-insensitive Dataspace Identifiers that fetching configuration anchors is allowed for. This enables federation with the listed Dataspaces if the Dataspace is already federated at the Registry level . Special value none, if present, disables all federation (the default value), while all allows all federations if none is not present. Example: allowed-federations=ee,sv allows federation with example Dataspaces EE and Sv while allowed-federations=all,none disables federation. X-Road services xroad-confclient and xroad-proxy need to be restarted (in that order) for the setting change to take effect.",
+            "global-conf-hostname-verification": "It is possible to disable the hostname verification. Does the hostname specified in the URL match the hostname specified in the Common Name (CN) of the Registry’s TLS certificate. Should be true in production environment",
             "global-conf-tls-cert-verification": "It is possible to disable the verification of the global configuration download TLS certificate. Should be true in production environment",
             "downloader-connect-timeout": "Maximum time in milliseconds the Global configuration downloader waits to connect to the remote server.",
             "downloader-read-timeout": "Maximum time in milliseconds the Global configuration downloader waits to read data from the remote server after the connection is established.",
@@ -1399,7 +1399,7 @@
             "disk-space-sensor-interval": "Interval of disk space sensor in seconds. How often disk space data is collected.",
             "exec-listing-sensor-interval": "Interval of exec listing sensor in seconds. How often sensor data using external command are collected.",
             "system-metrics-sensor-interval": "Interval of systems metrics sensor in seconds. How often system metrics data is collected.",
-            "limit-remote-data-set": "On/Off switch for filtering out optional monitoring data. With flag set to true, only security server owner can request and get full data set.",
+            "limit-remote-data-set": "On/Off switch for filtering out optional monitoring data. With flag set to true, only Connector owner can request and get full data set.",
             "rpc": {
               "enabled": "Enable the env-monitor gRPC server.",
               "listen-address": "IP address on which the env-monitor gRPC server listens.",
@@ -1414,7 +1414,7 @@
             "enabled": "Flag for enabling or disabling the AntiDOS system."
           },
           "common-rpc": {
-            "use-tls": "For testing only; never turn it off in production. When enabled, mutual TLS is used for all gRPC communication between the Security Server internal services. When disabled, all internal gRPC communication is plaintext, including the connection to the operational monitoring daemon, and the imported Operational Monitoring CA and the allowed client names are not applied.",
+            "use-tls": "For testing only; never turn it off in production. When enabled, mutual TLS is used for all gRPC communication between the Connector internal services. When disabled, all internal gRPC communication is plaintext, including the connection to the operational monitoring daemon, and the imported Operational Monitoring CA and the allowed client names are not applied.",
             "certificate-provisioning": {
               "refresh-interval": "How often services check whether their gRPC TLS certificate needs to be renewed (e.g. 5H).",
               "wait-duration": "Delay before the first retry after a failed load of the gRPC TLS certificate from the secret store (e.g. 5S).",
@@ -1513,7 +1513,7 @@
               "listen-address": "IP address on which the operational monitoring daemon gRPC server listens.",
               "port": "Port on which the operational monitoring daemon gRPC server listens.",
               "max-inbound-message-size": "Maximum size in bytes of a request the operational monitoring daemon gRPC server accepts, for example a batch of stored operational data records. The minimum is 65536. If not set, the gRPC default of 4 MiB applies. Keep it above xroad.proxy.addon.op-monitor.buffer.max-message-size.",
-              "allowed-client-names": "Comma-separated client names the operational monitoring daemon gRPC server accepts when RPC TLS is on. A client is accepted when its certificate CN or DNS SAN equals an entry (case-insensitive, no IP SANs, no wildcards). Empty (default) accepts any client with a certificate from the Security Server CA. A wildcard or empty entry stops the daemon at startup. Restart the daemon after a change."
+              "allowed-client-names": "Comma-separated client names the operational monitoring daemon gRPC server accepts when RPC TLS is on. A client is accepted when its certificate CN or DNS SAN equals an entry (case-insensitive, no IP SANs, no wildcards). Empty (default) accepts any client with a certificate from the Connector CA. A wildcard or empty entry stops the daemon at startup. Restart the daemon after a change."
             }
           },
           "message-log-archiver": {
@@ -1528,8 +1528,8 @@
           "message-log-encryption": {
             "archive": {
               "encryption-enabled": "When enabled, message log archive files are encrypted using OpenPGP (GnuPG).",
-              "default-key-id": "Default OpenPGP key ID used to encrypt message log archive files when no member-specific key is configured.",
-              "grouping-strategy": "Strategy for grouping records into archive files. Possible values: NONE (no grouping), MEMBER (group by member), SUBSYSTEM (group by subsystem)."
+              "default-key-id": "Default OpenPGP key ID used to encrypt message log archive files when no Participant-specific key is configured.",
+              "grouping-strategy": "Strategy for grouping records into archive files. Possible values: NONE (no grouping), MEMBER (group by Participant), SUBSYSTEM (group by subsystem)."
             },
             "db": {
               "encryption-enabled": "When enabled, message bodies are stored in the database in encrypted form.",
@@ -1588,7 +1588,7 @@
       "apiKey": "API Keys",
       "opMonitorTrust": "Operational Monitoring Trust",
       "signAndAuthKeys": "SIGN and AUTH Keys",
-      "ssTlsCertificate": "Security Server TLS Key",
+      "ssTlsCertificate": "Internal TLS Key",
       "dsTlsCertificate": "Dataspace TLS Certificate",
       "agreementTokenKey": "Agreement Token Key"
     },
@@ -1609,21 +1609,21 @@
     }
   },
   "tlsCertificates": {
-    "downloadSuccess": "Security Server TLS certificate successfully downloaded",
+    "downloadSuccess": "Internal TLS certificate successfully downloaded",
     "generateCsr": {
       "example": "CN=mysecurityserver.example.com, O=My Organization, C=EE"
     },
     "generateKey": {
-      "confirmation": "Generate a new Security Server TLS key and certificate?",
-      "explanation": "The system will generate a new Security Server TLS key and a self-signed certificate, replacing the existing key and certificate.",
-      "success": "New Security Server TLS key and certificate generated successfully",
-      "title": "Security Server TLS Key"
+      "confirmation": "Generate a new internal TLS key and certificate?",
+      "explanation": "The system will generate a new internal TLS key and a self-signed certificate, replacing the existing key and certificate.",
+      "success": "New internal TLS key and certificate generated successfully",
+      "title": "Internal TLS Key"
     },
     "key": "TLS Key and Certificate",
-    "title": "Security Server TLS Key",
+    "title": "Internal TLS Key",
     "uploadCertificate": {
       "success": "Certificate imported",
-      "title": "Upload Security Server TLS certificate"
+      "title": "Upload internal TLS certificate"
     }
   },
   "token": {
@@ -1644,18 +1644,18 @@
   },
   "wizard": {
     "addClientTitle": "Add client",
-    "addMemberTitle": "Add member",
+    "addMemberTitle": "Add Participant",
     "addSubsystemTitle": "Add subsystem",
     "client": {
       "addClient": "Add Client",
       "clientExists": "Client already exists",
-      "memberClassTooltip": "Code identifying the member class (e.g., government agency, private enterprise etc.).",
-      "memberCodeTooltip": "Member code that uniquely identifies this X-Road member within its member class (e.g. business ID).",
-      "memberNameTooltip": "Name of the member organization.",
+      "memberClassTooltip": "Code identifying the Participant class (e.g., government agency, private enterprise etc.).",
+      "memberCodeTooltip": "Participant code that uniquely identifies this Participant within its Participant class (e.g. business ID).",
+      "memberNameTooltip": "Name of the Participant organization.",
       "register": "Register client",
       "searchLabel": "Client",
-      "subsystemCodeTooltip": "Subsystem code that identifies an information system owned by the Member.",
-      "subsystemNameTooltip": "Name of an information system owned by the Member."
+      "subsystemCodeTooltip": "Subsystem code that identifies an information system owned by the Participant.",
+      "subsystemNameTooltip": "Name of an information system owned by the Participant."
     },
     "clientDetails": "Client details",
     "clientInfo1": "Specify the details of the Client you want to add.",
@@ -1668,24 +1668,24 @@
       "infoLine2": "In order to register the new client, please complete the following steps:",
       "note": "NOTE: if you click Cancel, all data will be lost",
       "title": "Finish",
-      "todo1": "1) Send the CSR to a Certificate Authority for signing",
+      "todo1": "1) Send the CSR to a Certification Authority for signing",
       "todo2": "2) Once received back, import the resulting certificate to the corresponding key",
       "todo3": "3) At this point you can register the new client"
     },
     "member": {
-      "info1": "Specify the details of the Member you want to add.",
-      "info2": "If the Member is already existing, you can select it from the Global list.",
-      "memberExists": "Member already exists",
-      "register": "Register member",
-      "searchLabel": "Member",
-      "select": "Select member",
-      "title": "Member details"
+      "info1": "Specify the details of the Participant you want to add.",
+      "info2": "If the Participant is already existing, you can select it from the Global list.",
+      "memberExists": "Participant already exists",
+      "register": "Register Participant",
+      "searchLabel": "Participant",
+      "select": "Select Participant",
+      "title": "Participant details"
     },
-    "memberClass": "Member Class",
-    "memberCode": "Member Code",
-    "memberName": "Member Name",
+    "memberClass": "Participant Class",
+    "memberCode": "Participant Code",
+    "memberName": "Participant Name",
     "selectClient": "Select Client",
-    "selectMemberClass": "Select Member Class",
+    "selectMemberClass": "Select Participant Class",
     "signKey": {
       "info": "You can define a label for the newly created SIGN key (not mandatory)",
       "keyLabel": "Key Label",
@@ -1709,7 +1709,7 @@
       "tokenName": "Token name"
     },
     "warning": {
-      "unregistered_member": "Unregistered member"
+      "unregistered_member": "Unregistered Participant"
     }
   }
 }

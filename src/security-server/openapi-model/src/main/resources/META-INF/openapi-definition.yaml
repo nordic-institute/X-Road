@@ -22,7 +22,7 @@ tags:
   - name: clients
     description: clients endpoints
   - name: dataspace
-    description: data space provisioning endpoints
+    description: dataspace provisioning endpoints
   - name: diagnostics
     description: diagnostics endpoints
   - name: endpoints
@@ -2555,12 +2555,12 @@ paths:
     get:
       tags:
         - dataspace
-      summary: view data space provisioning status
+      summary: view dataspace provisioning status
       operationId: getDataspaceProvisioningStatus
-      description: <h3>Administrator views the data space participant context provisioning status.</h3>
+      description: <h3>Administrator views the dataspace participant context provisioning status.</h3>
       responses:
         '200':
-          description: data space provisioning status
+          description: dataspace provisioning status
           content:
             application/json:
               schema:
@@ -2656,10 +2656,10 @@ paths:
     post:
       tags:
         - dataspace
-      summary: re-identify the data space participants
+      summary: re-identify the dataspace participants
       operationId: reIdentifyDataspaceParticipants
       description: >
-        <h3>Administrator re-identifies the data space participants of this Security Server.</h3>
+        <h3>Administrator re-identifies the dataspace participants of this Security Server.</h3>
         Every active participant binding whose DID host differs from the registered address is retired in one
         transaction. Bindings whose DID cannot be decoded are left as they are. The provisioning worker then removes
         the old contexts and creates new DIDs at the registered address. The action sends no request to the Central
@@ -8814,7 +8814,7 @@ components:
           description: global configuration version
     DataspaceProvisioningStatus:
       type: object
-      description: aggregate status of data space membership credential provisioning
+      description: aggregate status of dataspace membership credential provisioning
       required:
         - enabled
         - auth_cert_registered
@@ -8824,7 +8824,7 @@ components:
         enabled:
           type: boolean
           readOnly: true
-          description: whether data space provisioning is enabled on this security server
+          description: whether dataspace provisioning is enabled on this security server
         auth_cert_registered:
           type: boolean
           readOnly: true
@@ -8839,7 +8839,7 @@ components:
             $ref: '#/components/schemas/DataspaceParticipantContextStatus'
     DataspaceServerStatus:
       type: object
-      description: server-level data space status, including the publication of the SYSTEM values
+      description: server-level dataspace status, including the publication of the SYSTEM values
       required:
         - dataspace_ready
         - publication_state
@@ -8850,7 +8850,7 @@ components:
         dataspace_ready:
           type: boolean
           readOnly: true
-          description: whether the data space is ready, that is a valid (unexpired) globalconf lists a credential issuer for this instance
+          description: whether the dataspace is ready, that is a valid (unexpired) globalconf lists a credential issuer for this instance
         dsp_base_url:
           type: string
           readOnly: true
@@ -8909,7 +8909,7 @@ components:
         - REJECTED
     DataspaceParticipantContextStatus:
       type: object
-      description: provisioning status for one data space participant context
+      description: provisioning status for one dataspace participant context
       required:
         - participant_id
         - kind

@@ -19,9 +19,9 @@ tags:
   - name: certification-services
     description: resources related to Certification Services
   - name: ds-tls-certification-authorities
-    description: resources related to approved DataSpace TLS certification authorities
+    description: resources related to approved Dataspace TLS certification authorities
   - name: ds-tls-intermediate-cas
-    description: resources related to Intermediate Certificate Authorities of approved DataSpace TLS certification authorities
+    description: resources related to Intermediate Certificate Authorities of approved Dataspace TLS certification authorities
   - name: members
     description: resources related to Members
   - name: subsystems
@@ -565,37 +565,37 @@ paths:
         - certification-services
   /ds-tls-certification-authorities:
     get:
-      description: <h3>CS administrator views the list of approved DataSpace TLS certification authorities.</h3>
+      description: <h3>CS administrator views the list of approved Dataspace TLS certification authorities.</h3>
       operationId: getDsTlsCertificationAuthorities
       responses:
         '200':
           content:
             application/json:
               schema:
-                description: array of DS TLS certification authority objects
+                description: array of Dataspace TLS certification authority objects
                 items:
                   $ref: '#/components/schemas/ApprovedDsTlsCertificationAuthorityListItem'
                 type: array
                 uniqueItems: false
-          description: list of DS TLS certification authorities
+          description: list of Dataspace TLS certification authorities
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
         '500':
           $ref: '#/components/responses/InternalServerError'
-      summary: get all DS TLS certification authorities
+      summary: get all Dataspace TLS certification authorities
       tags:
         - ds-tls-certification-authorities
     post:
-      description: <h3>CS administrator adds an approved DataSpace TLS certification authority.</h3>
+      description: <h3>CS administrator adds an approved Dataspace TLS certification authority.</h3>
       operationId: addDsTlsCertificationAuthority
       requestBody:
         content:
           multipart/form-data:
             schema:
               $ref: '#/components/schemas/DsTlsCertificationAuthorityFileAndSettings'
-        description: the new DS TLS certification authority with settings
+        description: the new Dataspace TLS certification authority with settings
       responses:
         '201':
           content:
@@ -611,18 +611,18 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '500':
           $ref: '#/components/responses/InternalServerError'
-      summary: add a new DS TLS certification authority
+      summary: add a new Dataspace TLS certification authority
       tags:
         - ds-tls-certification-authorities
   /ds-tls-certification-authorities/{ds_tls_certification_authority_id}:
     parameters:
       - $ref: '#/components/parameters/DsTlsCertificationAuthorityIdParam'
     delete:
-      description: <h3>CS administrator deletes a DS TLS certification authority.</h3>
+      description: <h3>CS administrator deletes a Dataspace TLS certification authority.</h3>
       operationId: deleteDsTlsCertificationAuthority
       responses:
         '204':
-          description: DS TLS certification authority deletion was successful
+          description: Dataspace TLS certification authority deletion was successful
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -633,11 +633,11 @@ paths:
           $ref: '#/components/responses/NotFound'
         '500':
           $ref: '#/components/responses/InternalServerError'
-      summary: delete DS TLS certification authority
+      summary: delete Dataspace TLS certification authority
       tags:
         - ds-tls-certification-authorities
     get:
-      description: <h3>CS administrator views the details of an approved DS TLS certification authority.</h3>
+      description: <h3>CS administrator views the details of an approved Dataspace TLS certification authority.</h3>
       operationId: getDsTlsCertificationAuthority
       responses:
         '200':
@@ -645,7 +645,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApprovedDsTlsCertificationAuthority'
-          description: a DS TLS certification authority
+          description: a Dataspace TLS certification authority
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -656,18 +656,18 @@ paths:
           $ref: '#/components/responses/NotFound'
         '500':
           $ref: '#/components/responses/InternalServerError'
-      summary: get a DS TLS certification authority
+      summary: get a Dataspace TLS certification authority
       tags:
         - ds-tls-certification-authorities
     patch:
-      description: <h3>CS administrator edits the settings of a DS TLS certification authority.</h3>
+      description: <h3>CS administrator edits the settings of a Dataspace TLS certification authority.</h3>
       operationId: updateDsTlsCertificationAuthority
       requestBody:
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/DsTlsCertificationAuthoritySettings'
-        description: the updated settings of the DS TLS certification authority
+        description: the updated settings of the Dataspace TLS certification authority
         required: true
       responses:
         '200':
@@ -675,7 +675,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApprovedDsTlsCertificationAuthority'
-          description: the new state of the DS TLS certification authority
+          description: the new state of the Dataspace TLS certification authority
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -686,12 +686,12 @@ paths:
           $ref: '#/components/responses/NotFound'
         '500':
           $ref: '#/components/responses/InternalServerError'
-      summary: update the DS TLS certification authority
+      summary: update the Dataspace TLS certification authority
       tags:
         - ds-tls-certification-authorities
   /ds-tls-certification-authorities/{ds_tls_certification_authority_id}/certificate:
     get:
-      description: <h3>CS administrator views the details of an approved DS TLS certification authority certificate.</h3>
+      description: <h3>CS administrator views the details of an approved Dataspace TLS certification authority certificate.</h3>
       operationId: getDsTlsCertificationAuthorityCertificate
       parameters:
         - $ref: '#/components/parameters/DsTlsCertificationAuthorityIdParam'
@@ -701,7 +701,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CertificateDetails'
-          description: a DS TLS certification authority certificate
+          description: a Dataspace TLS certification authority certificate
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -712,26 +712,26 @@ paths:
           $ref: '#/components/responses/NotFound'
         '500':
           $ref: '#/components/responses/InternalServerError'
-      summary: get a DS TLS certification authority certificate
+      summary: get a Dataspace TLS certification authority certificate
       tags:
         - ds-tls-certification-authorities
   /ds-tls-certification-authorities/{ds_tls_certification_authority_id}/intermediate-cas:
     parameters:
       - $ref: '#/components/parameters/DsTlsCertificationAuthorityIdParam'
     get:
-      description: <h3>CS administrator views the intermediate CAs configured for a DS TLS certification authority.</h3>
+      description: <h3>CS administrator views the intermediate CAs configured for a Dataspace TLS certification authority.</h3>
       operationId: getDsTlsCertificationAuthorityIntermediateCas
       responses:
         '200':
           content:
             application/json:
               schema:
-                description: array of DS TLS intermediate certificate authorities
+                description: array of Dataspace TLS intermediate certificate authorities
                 items:
                   $ref: '#/components/schemas/DsTlsIntermediateCertificateAuthority'
                 type: array
                 uniqueItems: false
-          description: list of intermediate certificate authorities belonging to the DS TLS certification authority
+          description: list of intermediate certificate authorities belonging to the Dataspace TLS certification authority
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -742,11 +742,11 @@ paths:
           $ref: '#/components/responses/NotFound'
         '500':
           $ref: '#/components/responses/InternalServerError'
-      summary: get the intermediate certificate authorities of a DS TLS certification authority
+      summary: get the intermediate certificate authorities of a Dataspace TLS certification authority
       tags:
         - ds-tls-certification-authorities
     post:
-      description: <h3>CS administrator configures an intermediate CA for a DS TLS certification authority.</h3>
+      description: <h3>CS administrator configures an intermediate CA for a Dataspace TLS certification authority.</h3>
       operationId: addDsTlsCertificationAuthorityIntermediateCa
       requestBody:
         content:
@@ -769,7 +769,7 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '500':
           $ref: '#/components/responses/InternalServerError'
-      summary: add a new intermediate certificate authority to a DS TLS certification authority
+      summary: add a new intermediate certificate authority to a Dataspace TLS certification authority
       tags:
         - ds-tls-certification-authorities
   /global-groups:
@@ -1768,11 +1768,11 @@ paths:
     parameters:
       - $ref: '#/components/parameters/DsTlsIntermediateCaIdParam'
     delete:
-      description: <h3>CS administrator deletes a DS TLS intermediate CA.</h3>
+      description: <h3>CS administrator deletes a Dataspace TLS intermediate CA.</h3>
       operationId: deleteDsTlsIntermediateCa
       responses:
         '204':
-          description: DS TLS intermediate CA deletion was successful
+          description: Dataspace TLS intermediate CA deletion was successful
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -1783,11 +1783,11 @@ paths:
           $ref: '#/components/responses/NotFound'
         '500':
           $ref: '#/components/responses/InternalServerError'
-      summary: delete a DS TLS intermediate certificate authority
+      summary: delete a Dataspace TLS intermediate certificate authority
       tags:
         - ds-tls-intermediate-cas
     get:
-      description: <h3>CS administrator views the details of a DS TLS intermediate CA.</h3>
+      description: <h3>CS administrator views the details of a Dataspace TLS intermediate CA.</h3>
       operationId: getDsTlsIntermediateCa
       responses:
         '200':
@@ -1795,7 +1795,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/DsTlsIntermediateCertificateAuthority'
-          description: DS TLS intermediate certificate authority
+          description: Dataspace TLS intermediate certificate authority
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -1806,7 +1806,7 @@ paths:
           $ref: '#/components/responses/NotFound'
         '500':
           $ref: '#/components/responses/InternalServerError'
-      summary: get a DS TLS intermediate certificate authority
+      summary: get a Dataspace TLS intermediate certificate authority
       tags:
         - ds-tls-intermediate-cas
   /member-classes:
@@ -3532,7 +3532,7 @@ paths:
         <p>
         Runs the initialization prerequisite checks and answers at once. Either accepted, with the run
         continuing in the background, or refused with the first failing cause (issuer already initialized,
-        host not set, connector TLS certificate missing, expired or not valid for the issuer host, or an
+        host not set, Dataspace TLS certificate missing, expired or not valid for the issuer host, or an
         initialization run already in progress).
         </p>
       operationId: initializeIssuerService
@@ -3815,7 +3815,7 @@ components:
         - certificate_profile_info
       type: object
     ApprovedDsTlsCertificationAuthorityListItem:
-      description: DS TLS certification authority list item
+      description: Dataspace TLS certification authority list item
       properties:
         id:
           description: unique identifier
@@ -3824,7 +3824,7 @@ components:
           readOnly: true
           type: integer
         name:
-          description: DS TLS certification authority name
+          description: Dataspace TLS certification authority name
           example: Let's Encrypt
           format: text
           maxLength: 255
@@ -3852,8 +3852,8 @@ components:
       type: object
     ApprovedDsTlsCertificationAuthority:
       description: >-
-        approved DS TLS certification authority (globalconf approvedDataspaceTlsCA entry). Only the ACME directory URL and
-        the DS TLS certificate profile id are exposed for the ACME server - the shared ACME type's auth/sign
+        approved Dataspace TLS certification authority (globalconf approvedDataspaceTlsCA entry). Only the ACME directory URL and
+        the Dataspace TLS certificate profile id are exposed for the ACME server - the shared ACME type's auth/sign
         profile ids are meaningless for these entries and are never surfaced here.
       properties:
         id:
@@ -3863,7 +3863,7 @@ components:
           readOnly: true
           type: integer
         name:
-          description: DS TLS certification authority name
+          description: Dataspace TLS certification authority name
           example: Let's Encrypt
           format: text
           maxLength: 255
@@ -3903,7 +3903,7 @@ components:
           format: url
           minLength: 1
         ds_tls_certificate_profile_id:
-          description: certificate profile id some ACME servers need to know the DS TLS certificate usage type
+          description: certificate profile id some ACME servers need to know the Dataspace TLS certificate usage type
           format: text
           type: string
           minLength: 1
@@ -4191,11 +4191,11 @@ components:
       type: object
     DsTlsCertificationAuthoritySettings:
       description: >-
-        DS TLS certification authority settings. Only the ACME directory URL and the DS TLS certificate profile id
-        are settable for the ACME server - the shared ACME type's auth/sign profile ids do not apply here.
+        Dataspace TLS certification authority settings. Only the ACME directory URL and the Dataspace TLS certificate
+        profile id are settable for the ACME server - the shared ACME type's auth/sign profile ids do not apply here.
       properties:
         name:
-          description: DS TLS certification authority name
+          description: Dataspace TLS certification authority name
           example: Let's Encrypt
           format: text
           maxLength: 255
@@ -4206,7 +4206,7 @@ components:
           format: url
           type: string
         ds_tls_certificate_profile_id:
-          description: certificate profile id some ACME servers need to know the DS TLS certificate usage type
+          description: certificate profile id some ACME servers need to know the Dataspace TLS certificate usage type
           format: text
           type: string
       type: object
@@ -4214,13 +4214,13 @@ components:
       allOf:
         - $ref: '#/components/schemas/CertificateFile'
         - $ref: '#/components/schemas/DsTlsCertificationAuthoritySettings'
-      description: DS TLS certification authority file and settings
+      description: Dataspace TLS certification authority file and settings
       type: object
       required:
         - certificate
         - name
     DsTlsIntermediateCertificateAuthority:
-      description: DS TLS intermediate certificate authority information
+      description: Dataspace TLS intermediate certificate authority information
       properties:
         id:
           description: unique identifier
@@ -4229,7 +4229,7 @@ components:
           readOnly: true
           type: integer
         ds_tls_certification_authority_id:
-          description: unique identifier of the owning DS TLS certification authority
+          description: unique identifier of the owning Dataspace TLS certification authority
           example: 123
           format: int32
           readOnly: true
@@ -4353,7 +4353,7 @@ components:
       example: NOT_CONFIGURED
       type: string
     CanSignCause:
-      description: why the data space issuer cannot sign credentials for the bound (or to-be-bound) DID
+      description: why the dataspace issuer cannot sign credentials for the bound (or to-be-bound) DID
       enum:
         - NO_ACTIVE_KEY
         - DID_NOT_PUBLISHED
@@ -4575,7 +4575,7 @@ components:
           description: whether the issuer host is set
           type: boolean
         certificate_ready:
-          description: whether the connector TLS certificate is present, unexpired and valid for the host
+          description: whether the Dataspace TLS certificate is present, unexpired and valid for the host
           type: boolean
         run_in_progress:
           description: whether an initialization run currently holds the lease
@@ -6137,7 +6137,7 @@ components:
     DsTlsCertificationAuthorityIdParam:
       in: path
       name: ds_tls_certification_authority_id
-      description: unique identifier of the DS TLS certification authority
+      description: unique identifier of the Dataspace TLS certification authority
       required: true
       schema:
         format: int32
@@ -6209,7 +6209,7 @@ components:
     DsTlsIntermediateCaIdParam:
       in: path
       name: ds_tls_intermediate_ca_id
-      description: unique identifier of the DS TLS intermediate certificate authority
+      description: unique identifier of the Dataspace TLS intermediate certificate authority
       required: true
       schema:
         format: int32

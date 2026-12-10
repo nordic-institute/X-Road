@@ -22,7 +22,7 @@
   "agreementTokenKey": {
     "createdAt": "Döredildi",
     "createdAtUnknown": "Näbelli",
-    "description": "Ylalaşyk tokeniniň gol çekiş açary bu Howpsuzlyk Serweriniň maglumat giňişliginde maglumat alyş-çalşygy üçin berýän tokenlerine gol çekýär. Açary çalyşmak täze açar döredýär. Öňki açarlar saklanýar, şonuň üçin olar bilen gol çekilen tokenler möhletleri gutarýança hereketde galýar.",
+    "description": "Ylalaşyk tokeniniň gol çekiş açary bu Connector-yň Dataspace-da maglumat alyş-çalşygy üçin berýän tokenlerine gol çekýär. Açary çalyşmak täze açar döredýär. Öňki açarlar saklanýar, şonuň üçin olar bilen gol çekilen tokenler möhletleri gutarýança hereketde galýar.",
     "keyId": "Gol çekiş açarynyň ID-si",
     "pending": "Täze açar ({keyId}) gol çekip başlamaga garaşýar.",
     "previousKeys": "Saklanýan öňki açarlar",
@@ -38,7 +38,7 @@
   },
   "apiKey": {
     "role": {
-      "XROAD_SECURITYSERVER_OBSERVER": "Serwer gözegçisi",
+      "XROAD_SECURITYSERVER_OBSERVER": "Connector gözegçisi",
       "XROAD_SERVICE_ADMINISTRATOR": "Gulluk administratory"
     }
   },
@@ -59,24 +59,24 @@
     "expires": "wagty gutardy",
     "inUse": "ulanyşda",
     "serialNumber": "Tertip belgisi",
-    "signCertificate": "Şahadatnama belligi",
+    "signCertificate": "Gol çekiş şahadatnamasy",
     "state": "Ýagdaýy"
   },
   "certificateProfile": {
     "COMMON_NAME": "Umumy ady (CN)",
     "COUNTRY_CODE": "Ýurduň kody (C)",
-    "INSTANCE_IDENTIFIER": "Nusganyň identifikatory (C)",
-    "INSTANCE_IDENTIFIER_O": "Nusganyň identifikatory (O)",
-    "MEMBER_CLASS": "Agzaň klassy (O)",
-    "MEMBER_CLASS_BC": "Agzaň klassy (BC)",
-    "MEMBER_CLASS_OU": "Agzaň klassy (OU)",
-    "MEMBER_CODE": "Agzaň kody (CN)",
-    "MEMBER_CODE_SN": "Agzaň kody (SN)",
+    "INSTANCE_IDENTIFIER": "Dataspace identifikatory (C)",
+    "INSTANCE_IDENTIFIER_O": "Dataspace identifikatory (O)",
+    "MEMBER_CLASS": "Gatnaşyjynyň klassy (O)",
+    "MEMBER_CLASS_BC": "Gatnaşyjynyň klassy (BC)",
+    "MEMBER_CLASS_OU": "Gatnaşyjynyň klassy (OU)",
+    "MEMBER_CODE": "Gatnaşyjynyň kody (CN)",
+    "MEMBER_CODE_SN": "Gatnaşyjynyň kody (SN)",
     "ORGANIZATION_NAME": "Guramanyň ady (O)",
     "ORGANIZATION_NAME_CN": "Guramanyň ady (CN)",
     "SERIAL_NUMBER": "Tertip belgisi",
     "SERIAL_NUMBER_SN": "Tertip belgisi (SN)",
-    "SERVER_CODE": "Serweriň kody (CN)",
+    "SERVER_CODE": "Connector-yň kody (CN)",
     "SERVER_DNS_NAME": "Serweriň DNS ady (CN)",
     "SUBJECT_ALTERNATIVE_NAME": "Subýektiň alternatiw ady (SAN)"
   },
@@ -99,9 +99,9 @@
       },
       "makeOwner": {
         "button": "Eýesi hökmünde belle",
-        "confirmText1": "Aşakda görkezilen agzany şu howpsuzlyk serweriň täze eýesi hökmünde bellemek isleýärsiňizmi?",
-        "confirmText2": "As the \"Make owner\" button below is pressed, a request for changing the owner will be submitted to the X-Road governing authority.",
-        "confirmTitle": "Eýesini agza et",
+        "confirmText1": "Aşakda görkezilen gatnaşyjyny şu Connector-yň täze eýesi hökmünde bellemek isleýärsiňizmi?",
+        "confirmText2": "As the \"Make owner\" button below is pressed, a request for changing the owner will be submitted to the Dataspace Governance Authority.",
+        "confirmTitle": "Eýe gatnaşyjy et",
         "success": "Eýesi çalşyryldy"
       },
       "removeOrphans": {
@@ -117,11 +117,11 @@
       }
     },
     "id": "ID",
-    "member": "Agza",
-    "memberClass": "Agzanyň klassy",
-    "memberCode": "Agzanyň kody",
+    "member": "Gatnaşyjy",
+    "memberClass": "Gatnaşyjynyň klassy",
+    "memberCode": "Gatnaşyjynyň kody",
     "memberInParenthesis": "(@:client.member)",
-    "memberName": "Agzanyň ady",
+    "memberName": "Gatnaşyjynyň ady",
     "name": "Ady",
     "owner": "Eýesi",
     "ownerInParenthesis": "(@:client.owner)",
@@ -137,7 +137,7 @@
       "saved": "Ýatda saklanyldy"
     },
     "subsystemCode": "Kiçi ulgamyň kody",
-    "unknownMember": "näbelli agza"
+    "unknownMember": "näbelli gatnaşyjy"
   },
   "clients": {
     "action": {
@@ -156,13 +156,13 @@
     "client": "Müşderi",
     "csrDetails": "CSR jikme-jikleri",
     "csrFormat": "CSR formaty",
-    "eabCredRequired": "Saýlanan Şahdatnama edarasy ACME üçin daşky hasaby talap edýär, ýöne konfigursiýada ulanyjy ady we açar sözi ýok.",
-    "failedFetchAcmeMetadata": "Saýlanan Şahadatnama edarasy üçin ACME metamaglumatlary alyp bolmady.Bu ýagdaý indiki ädimlerde ýalňyşlyga eltip biler.",
+    "eabCredRequired": "Saýlanan Şahadatnama beriş edarasy ACME üçin daşky hasaby talap edýär, ýöne konfigursiýada ulanyjy ady we açar sözi ýok.",
+    "failedFetchAcmeMetadata": "Saýlanan Şahadatnama beriş edarasy üçin ACME metamaglumatlary alyp bolmady.Bu ýagdaý indiki ädimlerde ýalňyşlyga eltip biler.",
     "generateCsr": "CSR döret",
-    "helpCertificationService": "Şahadatnamany berjek Şahadtnama edarasy (CA).",
-    "helpClient": "X-Road agzasyna şahadatnama beriler.",
+    "helpCertificationService": "Şahadatnamany berjek Şahadatnama beriş edarasy (CA).",
+    "helpClient": "Şahadatnama beriljek gatnaşyjy.",
     "helpCsrFormat": "CA-nyň talaplaryna laýyklykda şahadtanma gol çekmek talabyň formaty.",
-    "helpUsage": "Şahadtnamyň ulanyş syýasaty: habarlara gol çekmek ýa-da Howpsuzlyk serwerini tassyklamak.",
+    "helpUsage": "Şahadtnamyň ulanyş syýasaty: habarlara gol çekmek ýa-da Connector-y tassyklamak.",
     "orderAcmeCertificate": "ACME Serwerinden döredilen CSR bilen şahadatnama sargyt ediň we yzyna gaýtarylan şahadatnamany tokene import ediň.",
     "saveInfo": "Täze CSR döret we ony howpsuz ýerde ýatda sakla.",
     "usage": "Ulanyş"
@@ -186,18 +186,18 @@
         "globalConf": "Global konfigurasiýany ýükläp almak",
         "globalConfHttp": "http",
         "globalConfHttps": "https",
-        "title": "Merkezi serwer"
+        "title": "Registry"
       },
       "management": {
-        "title": "Dolandyryş howpsuzlyk serweri"
+        "title": "Dolandyryş Connector"
       },
       "securityServer": {
         "client": "Müşderi",
         "sourceClient": "Çeşme müşderi",
         "rest": "REST",
-        "securityServer": "Howpsuzlyk serweri",
+        "securityServer": "Connector",
         "soap": "SOAP",
-        "title": "Beýleki howpsuzlyk serweri",
+        "title": "Beýleki Connector",
         "target": "Maksat",
         "targetClient": "Maksat müşderi"
       }
@@ -210,10 +210,10 @@
       },
       "messageLog": {
         "archive": {
-          "defaultKeyNote": "Bu agza serwerleriň deslapky şifrlemek açaryny ulanmak üçin düzüldi. Goşmaça howpsuzlyk üçin ulanylmaly belli bir açary kesgitlemegi göz öňünde tutuň.",
+          "defaultKeyNote": "Bu gatnaşyjy serweriň deslapky şifrlemek açaryny ulanmak üçin düzüldi. Goşmaça howpsuzlyk üçin ulanylmaly belli bir açary kesgitlemegi göz öňünde tutuň.",
           "groupingTitle": "Toparlamak düzgüni:",
           "keyId": "Açaryň id-si",
-          "memberIdentifier": "Agza identifikatory",
+          "memberIdentifier": "Gatnaşyjy identifikatory",
           "title": "Habar loglaryň arhiwini şifrlemek"
         },
         "database": {
@@ -279,14 +279,14 @@
     "traffic": {
       "client": "Müşderi",
       "date": "Sene",
-      "disabledMessage": "Bu Howpsuzlyk Serweri üçin operasion maglumatlaryň gözegçiligi öçürilen. Ony işjeňleşdirmek üçin operasion maglumatlaryň gözegçiligini Howpsuzlyk Serweriniň sazlamalarynda işjeňleşdiriň.",
+      "disabledMessage": "Bu Connector üçin operasion maglumatlaryň gözegçiligi öçürilen. Ony işjeňleşdirmek üçin operasion maglumatlaryň gözegçiligini Connector-yň sazlamalarynda işjeňleşdiriň.",
       "disabledTitle": "Operasion maglumatlary gözegçilik öçürildi",
       "exchangeRole": "Alyş-çalyş roly",
       "exchangeRoleInfo": "Öndüriji ýa-da Sarp ediji",
       "failedRequests": "Şowsuz talaplar",
       "failure": "Şowsuzlyk",
       "party": "Tarap",
-      "partyInfo": "Gulluk, kiçi ulgam, agza",
+      "partyInfo": "Gulluk, kiçi ulgam, gatnaşyjy",
       "period": "Döwür",
       "periodInfo": "Başlangyç we soňy saýlaň",
       "producer": "Öndüriji",
@@ -335,7 +335,7 @@
       "order_finalization_failure": "ACME serwerinde sargydy tamamlap bolamdy"
     },
     "action_not_possible": "Hereket etmek mümkin däl",
-    "additional_member_already_exists": "Goşmaça agza eýýäm bar",
+    "additional_member_already_exists": "Goşmaça gatnaşyjy eýýäm bar",
     "anchor_already_exists": "Labyr eýýäm bar",
     "anchor_file_not_found": "Labyr faýly tapylmady",
     "anchor_not_found": "Labyr tapylmady",
@@ -360,7 +360,7 @@
     "cannot_unregister_owner": "Eýesini hasapdan çykaryp bolmaýar",
     "cert_wrong_usage": "Şhadatnamanyň ýalnyş ulanylyşy",
     "certificate_already_exists": "Şahdatnama eýýäm bar",
-    "certificate_authority_not_found": "Şahadatnama edarasy tapylmady",
+    "certificate_authority_not_found": "Şahadatnama beriş edarasy tapylmady",
     "certificate_id_not_found": "Şahadatnamanyň id-si tapylmady",
     "certificate_not_found": "Şahdatnama tapylmady",
     "certificate_profile_instantiation_failure": "Şahadatnamanyň profiliniň ekzemplýaryny döredip bolmady",
@@ -389,7 +389,7 @@
       },
       "agreement_token_key_generation_failed": "Ylalaşyk tokeniniň gol çekiş açaryny döretmek başa barmady",
       "agreement_token_key_not_available": "Ylalaşyk tokeniniň gol çekiş açary elýeterli däl. Proksi entek hiç bir gol çekiş açaryny ýüklemedi",
-      "agreement_token_key_store_failed": "Ylalaşyk tokeniniň gol çekiş açaryny gizlin maglumatlar ammaryna ýazdyryp bolmady. Soňrak gaýtadan synanyşyň",
+      "agreement_token_key_store_failed": "Ylalaşyk tokeniniň gol çekiş açaryny syrlar ammaryna ýazdyryp bolmady. Soňrak gaýtadan synanyşyň",
       "agreement_token_rejected": "Ylalaşyk tokeni ret edildi",
       "agreement_token_signing_failed": "Ylalaşyk tokenine gol çekmek başa barmady",
       "Signer": {
@@ -397,7 +397,7 @@
         "KeyNotFound": "Açar tapylmady",
         "TokenNotAvailable": "Token elýeterli däl",
         "TokenNotFound": "Token tapylmady",
-        "UnknownMember": "X-Road ýadrody - gol çekiji: Näbelli agza"
+        "UnknownMember": "X-Road ýadrody - gol çekiji: Näbelli gatnaşyjy"
       },
       "op_monitor_trust_failure": "Operasion maglumatlaryň gözegçiligi bilen ynamly baglanyşyk guralmady"
     },
@@ -406,7 +406,7 @@
     "duplicate_accessright": "Giriş hukuklaryny dublirlemek",
     "endpoint_already_exists": "Ahyrky nokat eýýäm bar",
     "endpoint_not_found": "Ahyrky nokat tapylmady",
-    "external_rpc_ca_not_available": "Howpsuz serweriň RPC CA-sy elýeterli däl",
+    "external_rpc_ca_not_available": "Connector-yň RPC CA-sy elýeterli däl",
     "global_conf_download_request_failed": "Global konfigurasiýany ýükläp bolmady",
     "global_conf_outdated": "Global konfigurasiýa köneldi",
     "gpg_key_generation_failed": "GPG jübüt açary döredip bolmady",
@@ -416,14 +416,14 @@
     "illegal_generated_endpoint_remove": "Döredilen ahyrky nokady aýyrmaga rugsat berilmedi",
     "illegal_generated_endpoint_update": "Döredilen ahyrky nokady täzelemäge rugsat berilmedi",
     "import_internal_cert_failed": "Içki şahadatnamany improt edip bolmady",
-    "internal_anchor_upload_invalid_instance_id": "Labyryň nusgasynyň identifikatory nädogry",
+    "internal_anchor_upload_invalid_instance_id": "Labyryň Dataspace identifikatory nädogry",
     "internal_key_cert_interrupted": "Içki açaryň şahadatnamasy bölündi",
     "invalid_characters_pin": "PIN-de nädogry nyşanlar bar",
     "invalid_dn_parameter": "DN parametri nädogry",
     "invalid_https_url": "URL HTTPS ulnamaýar",
     "invalid_init_params": "Işe taýýarlygyň parametrleri nädogry",
-    "invalid_instance_identifier": "Nusganyň identifikatory nädogry",
-    "invalid_member_class": "Agaznyň klassy nädogry",
+    "invalid_instance_identifier": "Dataspace identifikatory nädogry",
+    "invalid_member_class": "Gatnaşyjynyň klassy nädogry",
     "invalid_pem_csr": "PEM CSR nädogry",
     "invalid_service_client_id": "Gulluk müşderisiniň ID-si nädogry",
     "invalid_service_url": "Gulluk url nädogry",
@@ -439,11 +439,11 @@
     "malformed_anchor": "Nädogry labyr",
     "malformed_url": "Nädogry URL",
     "management_request_sending_failed": "Dolandyryş talap ugradylmady",
-    "member_already_owner": "Agza eýýam eýesi bolup dur",
-    "member_class_exists": "Agzanyň klassy bar",
-    "member_class_not_provided": "Agzanyň klassy görkezilmedi",
-    "member_code_exists": "Agzanyň kody bar",
-    "member_code_not_provided": "Agzanyň kody görkezilmedi",
+    "member_already_owner": "Gatnaşyjy eýýam eýesi bolup dur",
+    "member_class_exists": "Gatnaşyjynyň klassy bar",
+    "member_class_not_provided": "Gatnaşyjynyň klassy görkezilmedi",
+    "member_code_exists": "Gatnaşyjynyň kody bar",
+    "member_code_not_provided": "Gatnaşyjynyň kody görkezilmedi",
     "missing_parameter": "Parametrleri ýok",
     "network_error": "Tor ýalňyşlygy",
     "ocsp_connection_error": "OCSP jogap berijisine birigip bolmaýar",
@@ -457,21 +457,21 @@
     "pin_incorrect": "Nädogry PIN. Gaýatadan synanşmagyňyzy haýyş edýäris.",
     "process_failed": "Amal ýerine ýetirilemdi",
     "process_not_executable": "Amal ýerine ýetirip bolmaýar",
-    "re_identification_address_unknown": "Howpsuzlyk serweriniň hasaba alnan salgysy belli däl, gatnaşyjylary täzeden kesgitlemek mümkin däl",
-    "re_identification_cannot_bind": "Gatnaşyjylary häzir täzeden baglap bolmaýar: maglumat giňişligi taýýar däl, tassyklama şahadatnamasy hasaba alynmadyk ýa-da global konfigurasiýany ulanyp bolmaýar",
+    "re_identification_address_unknown": "Connector-yň hasaba alnan salgysy belli däl, gatnaşyjylary täzeden kesgitlemek mümkin däl",
+    "re_identification_cannot_bind": "Gatnaşyjylary häzir täzeden baglap bolmaýar: Dataspace taýýar däl, tassyklama şahadatnamasy hasaba alynmadyk ýa-da global konfigurasiýany ulanyp bolmaýar",
     "re_identification_cannot_mint": "Hasaba alnan salgyda gatnaşyjynyň DID-ini döredip bolmaýar: salgyda port bar ýa-da DID gaty uzyn bolýar",
     "re_identification_not_needed": "Hiç bir gatnaşyjynyň hasaba alnan salgydan tapawutly salgyda DID-i ýok",
     "re_identification_provisioning_inactive": "Bu düwünde gatnaşyjylary taýýarlamak işjeň däl, şonuň üçin täze DID-leri baglap bolmaýar: ol öçürilen ýa-da bu ikinji derejeli düwün",
-    "server_already_fully_initialized": "Serwer doly işe taýýar",
-    "server_code_exists": "Serweriň kody bar",
-    "server_code_not_provided": "Serweriň kody görkezilmedi",
+    "server_already_fully_initialized": "Connector doly işe taýýar",
+    "server_code_exists": "Connector-yň kody bar",
+    "server_code_not_provided": "Connector-yň kody görkezilmedi",
     "service_already_exists": "Serwer eýýäm bar",
     "service_client_not_found": "Gullugyň müşderisi tapylmady",
     "service_code_already_exists": "Gullugyň kody eýýäm bar",
     "service_description_not_found": "Gullugyň beýany tapylmady",
     "service_not_found": "gulluk tapylmady",
     "service_response_error": "Gulluk ýalňyşlyk jogabyny gaýtardy, HTTP status",
-    "sign_cert_not_supported": "Gol çekme şagadatnamasy goldanmaýar",
+    "sign_cert_not_supported": "Gol çekiş şahadatnamasy goldanmaýar",
     "signer_not_reachable": "Gol çekiji şu wagt elýeterli däl. Has giňişleýin maglumat üçin gol çekijileriň loglaryna serediň.",
     "software_token_init_failed": "Programma tokeniň işe taýýar däl.",
     "ssl_authentication_failed": "SSL hakykyyga barlap bolmady",
@@ -485,7 +485,7 @@
       "op_monitor": {
         "network_error": "Tor ýalňyşlygy: operasion maglumatlaryň gözegçiligi elýeterli däl"
       },
-      "op_monitor_trust_failure": "“Operasion gözegçilik ynamy” goýumynda import edilen operasion gözegçilik CA-syny we gizlin maglumatlar ammarynyň (OpenBao) elýeterlidigini barlaň, soň täzeden synanyşyň."
+      "op_monitor_trust_failure": "“Operasion gözegçilik ynamy” goýumynda import edilen operasion gözegçilik CA-syny we syrlar ammarynyň (OpenBao) elýeterlidigini barlaň, soň täzeden synanyşyň."
     },
     "unsupported_openapi_version": "Goldanmaýan OpenAPI wersiýasy. Diňe 3.0.x and 3.1.0 wersiýalary häzirki wagtda goldanýar.",
     "url_already_exists": "URL eýýäm bar",
@@ -501,14 +501,14 @@
     "CN": "Serweriň DNS Ady",
     "O": "Guramanyň ady",
     "addClient": {
-      "memberClass": "Agzanyň klassy",
-      "memberCode": "Agzanyň kody",
+      "memberClass": "Gatnaşyjynyň klassy",
+      "memberCode": "Gatnaşyjynyň kody",
       "subsystemCode": "Kiçi ulgamyň kody"
     },
     "certificationService": "Şahadatnama gullugy",
     "clientAdd": {
       "client": {
-        "memberCode": "Agzanyň kody",
+        "memberCode": "Gatnaşyjynyň kody",
         "subsystemCode": "Kiçi ulgamyň kody"
       }
     },
@@ -524,10 +524,10 @@
     "keys": {
       "name": "Ady"
     },
-    "memberCode": "Agzanyň kody",
+    "memberCode": "Gatnaşyjynyň kody",
     "path": "ugur",
     "pin": "PIN",
-    "securityServerAddress": "Howpsuzlyk serweriň salgysy",
+    "securityServerAddress": "Connector-yň salgysy",
     "serialNumber": "Tertip belgisi",
     "serviceCode": "Gulluk kody",
     "serviceDescriptionAdd": {
@@ -551,55 +551,55 @@
     "username": "Ulanyjy ady"
   },
   "general": {
-    "instance": "Nusga",
-    "memberClass": "Agzanyň klassy",
-    "memberCode": "Agzanyň kody",
+    "instance": "Dataspace",
+    "memberClass": "Gatnaşyjynyň klassy",
+    "memberCode": "Gatnaşyjynyň kody",
     "name": "Ady",
     "subsystem": "kiçi ulgam",
     "subsystemCode": "Kiçi ulgam kody",
     "type": "Görnüşi"
   },
   "global": {
-    "appTitle": "X-Road Howpsuzlyk serweri"
+    "appTitle": "X-Road Connector"
   },
   "globalAlert": {
-    "backupRestoreInProgress": "Howpsuzlyk serweriniň konfigurasiýasy ätiýaçlyk nusgadan dikeldilýär.Proses {startTime}-da başlady",
+    "backupRestoreInProgress": "Connector-yň konfigurasiýasy ätiýaçlyk nusgadan dikeldilýär.Proses {startTime}-da başlady",
     "globalConfigurationInvalid": "Global konfigurasiýanyň möhleti gutardy",
-    "secondaryNode": "Siz howpsuzlyk serweriň klasterinde ikinji derejeli düwünde ýerleşýärsiňiz. Konfigurasiýanyň üýtgelmeleri ýatyryldy.",
+    "secondaryNode": "Siz Connector-yň klasterinde ikinji derejeli düwünde ýerleşýärsiňiz. Konfigurasiýanyň üýtgelmeleri ýatyryldy.",
     "softTokenPinNotEntered": "Haýyş edýäris, programma tokeniň PIN kodyny giriziň"
   },
   "initialConfiguration": {
     "anchor": {
       "generated": "Döredilen",
       "hash": "Heş (SHA-224)",
-      "info": "Merkezi serweriň administratory tarapyndan berlen konfigurasiýanyň labyryny import ediň.",
+      "info": "Registry-niň administratory tarapyndan berlen konfigurasiýanyň labyryny import ediň.",
       "title": "Labyryň konfigurasiýasy"
     },
     "member": {
-      "info": "Howpsuzlyk serwreriň eýesi hökmünde hereket etjek agzany kesgitläň:",
-      "serverCodeHelp": "Şol bir eýesiniň ähli Howpsuzlyk Serwerleriniň içinde bu Howpsuzlyk Serwerini özboluşly kesgitleýän Howpsuzlyk Serweri kody.",
-      "title": "Eýesi agza"
+      "info": "Connector-yň eýesi hökmünde hereket etjek gatnaşyjyny kesgitläň:",
+      "serverCodeHelp": "Şol bir eýesiniň ähli Connector-laryň içinde bu Connector-y özboluşly kesgitleýän Connector kody.",
+      "title": "Eýe gatnaşyjy"
     },
     "noInitializationStatus": "Işe taýýar statusy elýeterli däl",
-    "noPermission": "Bu Howpsuzlyk Serweri häzirki wagtda işe girizilmedi, başlangyç konfigurasiýany ýerine ýetirmek üçin administrator bilen habarlaşmagyňyzy haýyş edýäris",
+    "noPermission": "Bu Connector häzirki wagtda işe girizilmedi, başlangyç konfigurasiýany ýerine ýetirmek üçin administrator bilen habarlaşmagyňyzy haýyş edýäris",
     "pin": {
       "confirmPin": "PIN tassykla",
       "enableAutologin": "Tokeniniň awtomatiki ulgama girişini işjeňleştir",
-      "info1": "Programma tokeni bu Howpsuzlyk serweriň AUTH açarlarynyň saklanylýan ýeri. Programma tokene girmek üçin PIN kesgitlemegiňizi haýyş edýäris.",
-      "info2": "Ähli zerur maglumat jemlendi, Howpsuzlyk serweri işe girizmek üçin Ugrat düwmüni bas.",
-      "info3": "Işe girizilmek bilen bagly işler tamamalansoň, Howpsuzlyk serweriň konfigurasiýasynyň sazlamalaryny gutarmaly - onjuň üçin, birnäçe sekuntdan soň çykan bildirişde ýerleşýän \"Sazlama\" düwmesine bassyň.",
+      "info1": "Programma tokeni bu Connector-yň AUTH açarlarynyň saklanylýan ýeri. Programma tokene girmek üçin PIN kesgitlemegiňizi haýyş edýäris.",
+      "info2": "Ähli zerur maglumat jemlendi, Connector işe girizmek üçin Ugrat düwmüni bas.",
+      "info3": "Işe girizilmek bilen bagly işler tamamalansoň, Connector-yň konfigurasiýasynyň sazlamalaryny gutarmaly - onjuň üçin, birnäçe sekuntdan soň çykan bildirişde ýerleşýän \"Sazlama\" düwmesine bassyň.",
       "pin": "PIN",
       "pinMatchError": "PIN tassyklamasy gabat gelenok",
       "title": "PIN tokeni"
     },
-    "success": "Serwer işe girizildi",
+    "success": "Connector işe girizildi",
     "title": "Başlangyç konfigurasiýa",
     "warning": {
-      "init_server_id_exists": "Serweriň id-si bar",
-      "init_server_owner_exists": "Serweriň eýesi bar",
-      "init_servercode_exists": "Serwer kod bar",
+      "init_server_id_exists": "Connector-yň id-si bar",
+      "init_server_owner_exists": "Connector-yň eýesi bar",
+      "init_servercode_exists": "Connector kody bar",
       "init_software_token_initialized": "Programma tokeni işe girizildi",
-      "init_unregistered_member": "Agza hasapdan çykaryldy"
+      "init_unregistered_member": "Gatnaşyjy hasapdan çykaryldy"
     }
   },
   "internalServers": {
@@ -607,7 +607,7 @@
     "connTypeUpdated": "Birikmäniň görnüşi täzelendi",
     "connectionInfo": "Hyzmat üpjünçisiniň rolundaky serwerler üçin birikme görnüşi Hyzmat URL-de (http / https) Hyzmatlar bölüminde goýulýar.",
     "connectionType": "Birikmäniň görnüşi",
-    "ssCertTitle": "Howpsuzlyk serweriň şahdatnamasy",
+    "ssCertTitle": "Içki TLS şahadatnamasy",
     "tlsTitle": "Maglumat ulgamynyň TLS şahadatnamasy"
   },
   "keys": {
@@ -618,7 +618,7 @@
     "authNotSupported": "Auth. açary goldalanok",
     "auth_key_with_registered_cert_warning": "Açar, öçürilmezden ozal hasapdan çykarylmaly şahadatnamalary bar. Serweriň konfigurasiýasyndan baglanşykly açarlary we şahadatnamalary hasapdan çykarylmagy we pozulmagyny dowam etmegi isleýärsiňizmi? Açaryň ID:",
     "certMarkedForDeletion": "Şahdatanama ýok edilmek üçin bellenilen",
-    "certRegistrationInfo": "Howpsuzlyk serweriň DNS ady ýa-da IP salgysy",
+    "certRegistrationInfo": "Connector-yň DNS ady ýa-da IP salgysy",
     "certStatus": {
       "deletion": "Pozulýar",
       "globalError": "Global ýalňyşlyk",
@@ -641,12 +641,12 @@
     "generateCsr": "CSR döret",
     "globalErrors": "Global ýalňyşlyklar",
     "gotIt": "Got it",
-    "helpTextApi": "API keys are used to authenticate API calls to Security Server’s management REST API. API keys are associated with roles that define the permissions granted to the API key.",
-    "helpTextKeys": "Authentication key and certificate certify authenticity of a Security Server. They are used for authentication in connections between Security Servers. Signature key and certificate certify authenticity of an X-Road member. They are used for signing and verifying the integrity of mediated messages.",
-    "helpTextSS": "Security Server’s TLS certificate is used in connections between the Security Server and an information system. The internal TLS certificate is used as both client and server certificate depending on the roles of the Security Server and information system.",
+    "helpTextApi": "API keys are used to authenticate API calls to Connector’s management REST API. API keys are associated with roles that define the permissions granted to the API key.",
+    "helpTextKeys": "Authentication key and certificate certify authenticity of a Connector. They are used for authentication in connections between Connectors. Signature key and certificate certify authenticity of a Participant. They are used for signing and verifying the integrity of mediated messages.",
+    "helpTextSS": "The internal TLS certificate is used in connections between the Connector and an information system. It is used as both client and server certificate depending on the roles of the Connector and information system.",
     "helpTitleApi": "API Açarlary",
     "helpTitleKeys": "AUTH we SIGN açarlary",
-    "helpTitleSS": "Howpsuzlyk serwriň TLS şahadatnamasy",
+    "helpTitleSS": "Içki TLS şahadatnamasy",
     "id": "ID",
     "importCert": "Şahadatnamany import et.",
     "importCertSuccess": "Şahadatnama üstünlikli ýüklenildi",
@@ -731,7 +731,7 @@
   },
   "noData": {
     "noBackUpEncryptionKeys": "Şifrlemäniň sazlanan ätiýaçlyk açarlary ýok",
-    "noCertificateAuthorities": "Şahadtanama edaralary ýok",
+    "noCertificateAuthorities": "Şahadatnama beriş edaralary ýok",
     "noClientData": "Müşderiniň maglumatlary ýok",
     "noLocalGroups": "ýerli toparlar ýok",
     "noServiceClients": "Müşderileriň gullugy ýok",
@@ -739,17 +739,17 @@
   },
   "opMonitorTrust": {
     "externalRpcCa": {
-      "description": "Howpsuz serweriň RPC CA-sy bu Howpsuz serweriň RPC birikmeleriniň şahadatnamalaryna gol çekýär. Ony ýükläp alyň we operasion gözegçilik demonynyň hostuna guruň, şonda host bu Howpsuz servere ynanar.",
+      "description": "Connector-yň RPC CA-sy bu Connector-yň RPC birikmeleriniň şahadatnamalaryna gol çekýär. Ony ýükläp alyň we operasion gözegçilik demonynyň hostuna guruň, şonda host bu Connector-a ynanar.",
       "download": "Ýükläp al",
-      "title": "Howpsuz serweriň RPC CA-sy",
-      "unavailable": "Howpsuz serweriň RPC CA-sy elýeterli däl"
+      "title": "Connector-yň RPC CA-sy",
+      "unavailable": "Connector-yň RPC CA-sy elýeterli däl"
     },
     "opMonitorCa": {
       "delete": "Poz",
-      "deleteConfirmText": "Operasion gözegçilik CA-sy pozulsynmy? Şondan soň bu Howpsuz serwer diňe Howpsuz serweriň RPC CA-syna ynanar, edil şol bir hostdaky operasion gözegçilik demony ýaly.",
+      "deleteConfirmText": "Operasion gözegçilik CA-sy pozulsynmy? Şondan soň bu Connector diňe Connector-yň RPC CA-syna ynanar, edil şol bir hostdaky operasion gözegçilik demony ýaly.",
       "deleteConfirmTitle": "Operasion gözegçilik CA-sy pozulsynmy?",
       "deleted": "Operasion gözegçilik CA-sy pozuldy",
-      "description": "Başga hostda işleýän operasion gözegçilik demonynyň CA-sy. Ony ýükläň, şonda bu Howpsuz serwer şol operasion gözegçilik demonyna ynanar. Faýlda PEM ýa-da DER kodlaşdyrylan dogry bir CA şahadatnamasy bolmaly we şahsy açar bolmaly däl.",
+      "description": "Başga hostda işleýän operasion gözegçilik demonynyň CA-sy. Ony ýükläň, şonda bu Connector şol operasion gözegçilik demonyna ynanar. Faýlda PEM ýa-da DER kodlaşdyrylan dogry bir CA şahadatnamasy bolmaly we şahsy açar bolmaly däl.",
       "empty": "Operasion gözegçilik CA-sy saklanmaýar",
       "replace": "Çalyş",
       "restartHint": "Üýtgeşmeleri ulanmak üçin proxy we admin-service hyzmatlaryny gaýtadan işe giriziň.",
@@ -772,8 +772,8 @@
     "addServiceClientAccessRightSuccess": "Giriş hukuklary üstünlikli goşuldy",
     "addServiceClientTitle": "Subýekt goş",
     "id": "ID",
-    "memberGroupCodeLabel": "Agzanyň/Toparyň kody",
-    "memberGroupStep": "Agza / Topar",
+    "memberGroupCodeLabel": "Gatnaşyjynyň/Toparyň kody",
+    "memberGroupStep": "Gatnaşyjy / Topar",
     "name": "Kiçi ulgamyň ady / Toparyň beýany",
     "noAccessRights": "Bu müşderä giriş hukugy ýok",
     "noAvailableServices": "Elýeterli hyzmatlar ýok",
@@ -818,7 +818,7 @@
     "serviceType": "URL-yň görnüşi",
     "serviceUrl": "Gulluk URL",
     "service_parameters_ssl_test_warnings": {
-      "internal_server_ssl_error": "Serweriň içki şahdatnamalarynhyň barlagy ýerine ýetirilmedi. Ýokarky serweriň URL salgysy dogrymy we howpsuzlyk serweri üçin elýeterlimi?",
+      "internal_server_ssl_error": "Serweriň içki şahdatnamalarynhyň barlagy ýerine ýetirilmedi. Ýokarky serweriň URL salgysy dogrymy we Connector üçin elýeterlimi?",
       "internal_server_ssl_handshake_error": "TLS-i ýokarky serwer bilen birigip bilmedi, konfigurasiýada serweriň şahadatnamasy ýok:"
     },
     "subsystemNameGroupDesc": "Kiçi ulgamyň ady / Toparyň beýany",
@@ -845,7 +845,7 @@
   },
   "stores": {
     "user": {
-      "currentSecurityServerNotFound": "Häzirki Howpsuzlyk Serweri baradaky maglumatlary kesgitläp bilmedi. API jogaby nädogry."
+      "currentSecurityServerNotFound": "Häzirki Connector baradaky maglumatlary kesgitläp bilmedi. API jogaby nädogry."
     }
   },
   "systemParameters": {
@@ -867,7 +867,7 @@
           "OCSP_RESPONSE_UNKNOWN": "Näbelli"
         }
       },
-      "title": "Tassyklanan şahdatnama edaralary"
+      "title": "Tassyklanan şahadatnama beriş edaralary"
     },
     "configurationAnchor": {
       "action": {
@@ -902,11 +902,11 @@
     "securityServer": {
       "addressChangeInProgress": "ÜÝTGETME DOWAM EDIP DUR",
       "editDialog": {
-        "title": "Howpsuz serweriň salgysyny üýtget"
+        "title": "Connector-yň salgysyny üýtget"
       },
-      "securityServer": "Howpsuz serwer",
-      "serverAddress": "Seweriň salgysy",
-      "updateSubmitted": "Howpsuzlyk Serweriniň salgysynyň üýtgemegi üstünlikli iberildi"
+      "securityServer": "Connector",
+      "serverAddress": "Connector-yň salgysy",
+      "updateSubmitted": "Connector-yň salgysynyň üýtgemegi üstünlikli iberildi"
     },
     "servicePrioritizationStrategy": {
       "timestamping": {
@@ -967,39 +967,39 @@
             "rate-limit-expire-after-access-minutes": "Çäklendiriş keşindäki girimleriň näçe wagt geçerlidigini dolandyrýar.",
             "cache-default-ttl": "Keşiň sekuntlardaky deslapky möhletini sazlaýar. Keş tassyklama soraglary wagtynda ulanylar. Bahany -1 etmek keşi öçürýär.",
             "cache-api-key-ttl": "API açarynyň keşiniň sekuntlardaky möhletini sazlaýar. Dürli API hyzmatlary tarapyndan ulanylyp bilner. Bahany -1 etmek keşi öçürýär.",
-            "strict-identifier-checks": "Identifikator girizme barlagyny sazlaýar (agza kody, kiçi ulgam kody we ş.m.). Bahalar: true - identifikatorlar ^[a-zA-Z0-9'()+,-.=?]* nusgasyna gabat gelmeli. false - identifikatorlarda iki nokatlama (:), noktalama we boşluk (;), bölme çyzyklary (/\\), göterim (%) ýa-da dolandyryş nyşanlary bolmaly däldir.",
+            "strict-identifier-checks": "Identifikator girizme barlagyny sazlaýar (gatnaşyjy kody, kiçi ulgam kody we ş.m.). Bahalar: true - identifikatorlar ^[a-zA-Z0-9'()+,-.=?]* nusgasyna gabat gelmeli. false - identifikatorlarda iki nokatlama (:), noktalama we boşluk (;), bölme çyzyklary (/\\), göterim (%) ýa-da dolandyryş nyşanlary bolmaly däldir.",
             "request-size-limit-regular": "Dolandyryş REST API soraglarynyň iň uly ölçegi.",
             "request-size-limit-binary-upload": "Faýl ýüklemeleri üçin dolandyryş REST API soraglarynyň iň uly ölçegi.",
             "authentication-key-algorithm": "Tassyklama şahadatnamasy talabyny döretmek üçin ulanylýan açar algoritmi. Mümkin bähalar: RSA we EC. (7.6 wersiýasyndan bäri)",
-            "signing-key-algorithm": "Gol çekme şahadatnamasy talabyny döretmek üçin ulanylýan açar algoritmi. Mümkin bahalar: RSA we EC. (7.6 wersiýasyndan bäri)",
+            "signing-key-algorithm": "Gol çekiş şahadatnamasy talabyny döretmek üçin ulanylýan açar algoritmi. Mümkin bahalar: RSA we EC. (7.6 wersiýasyndan bäri)",
             "authentication-provider": "UI giriş üçin ulanylýan tassyklama üpjünçisi. Mümkin bahalar: PAM ýa-da DATABASE.",
             "enforce-user-password-policy": "Işe girizilende, ulanyjynyň açar sözleri bellenilen açar söz syýasatyna laýyk gelmelidir.",
-            "auto-update-timestamp-service-url": "Işe girizilende, merkezi serwerde üýtgedilende howpsuzlyk serweri wagty belleýiş gullugynyň URL-lerini täzeleýär. Şol bir adly birnäçe wagty belleýiş gullugy bar bolsa, täzelenme amala aşyrylmaýar we duýduryş ýazylýar.",
-            "automatic-activate-auth-certificate": "Işe girizilende, tassyklama şahadatnamalary Merkezi Serwerde hasaba alynandan soň awtomatiki işe girizilýär.",
-            "acme-renewal-success-notification-enabled": "Işe girizilende, awtomatiki şahadatnama täzelemesi üstünlikli tamamlananda agza habar e-poçtasy iberilýär.",
-            "acme-renewal-failure-notification-enabled": "Işe girizilende, awtomatiki şahadatnama täzelemesi şowsuz bolanda agza habar e-poçtasy iberilýär.",
-            "auth-cert-registered-notification-enabled": "Işe girizilende, tassyklama şahadatnamasy global konfigurasiýada hasaba alnanda agza habar e-poçtasy iberilýär.",
-            "cert-auto-activation-notification-enabled": "Işe girizilende, awtomatiki şahadatnama işe girizilmesi üstünlikli bolanda agza habar e-poçtasy iberilýär.",
-            "cert-auto-activation-failure-notification-enabled": "Işe girizilende, awtomatiki şahadatnama işe girizilmesi şowsuz bolanda agza habar e-poçtasy iberilýär.",
+            "auto-update-timestamp-service-url": "Işe girizilende, Registryde üýtgedilende Connector wagty belleýiş gullugynyň URL-lerini täzeleýär. Şol bir adly birnäçe wagty belleýiş gullugy bar bolsa, täzelenme amala aşyrylmaýar we duýduryş ýazylýar.",
+            "automatic-activate-auth-certificate": "Işe girizilende, tassyklama şahadatnamalary Registry-da hasaba alynandan soň awtomatiki işe girizilýär.",
+            "acme-renewal-success-notification-enabled": "Işe girizilende, awtomatiki şahadatnama täzelemesi üstünlikli tamamlananda gatnaşyjy habar e-poçtasy iberilýär.",
+            "acme-renewal-failure-notification-enabled": "Işe girizilende, awtomatiki şahadatnama täzelemesi şowsuz bolanda gatnaşyjy habar e-poçtasy iberilýär.",
+            "auth-cert-registered-notification-enabled": "Işe girizilende, tassyklama şahadatnamasy global konfigurasiýada hasaba alnanda gatnaşyjy habar e-poçtasy iberilýär.",
+            "cert-auto-activation-notification-enabled": "Işe girizilende, awtomatiki şahadatnama işe girizilmesi üstünlikli bolanda gatnaşyjy habar e-poçtasy iberilýär.",
+            "cert-auto-activation-failure-notification-enabled": "Işe girizilende, awtomatiki şahadatnama işe girizilmesi şowsuz bolanda gatnaşyjy habar e-poçtasy iberilýär.",
             "mail-notification-locale": "Poçta habarlary üçin dil, bildirişleriň dilini kesgitleýär.",
             "acme-renewal-active": "Işe girizilende, ACME awtomatiki şahadatnama täzeleme işi döwürleýin işleýär.",
             "acme-renewal-retry-delay": "Soňky ylga şowsuz bolan ýagdaýynda awtomatiki ACME şahadatnamasy täzeleme ylgalarynyň arasynda sekuntlaryň sany.",
             "acme-renewal-interval": "ACME täzeleme barlag aýlawlarynyň arasynda sekuntlar.",
             "acme-renewal-time-before-expiration-date": "Indiki awtomatiki täzelemegiň haçan başlajakdygyny kesgitleýär. Şahadatnamanyň möhletiniň gutarma senesinden gün hökmünde aýyrylýar. ACME serwerinden täzeleme maglumatyny almak mümkin bolmadyk ýagdaýynda ulanylýar.",
             "acme-keypair-renewal-time-before-expiration-date": "ACME hasap açar jübüti awtomatiki täzelegini haçan başlatjakdygyny kesgitleýär, şahadatnamanyň möhletiniň gutarma senesinden gün hökmünde aýyrylýar.",
-            "automatic-activate-acme-sign-certificate": "Işe girizilende, gol çekme şahadatnamalary ACME arkaly sargyt edilenden soň awtomatiki işe girizilýär (täze ýa-da täzeleme).",
+            "automatic-activate-acme-sign-certificate": "Işe girizilende, gol çekiş şahadatnamalary ACME arkaly sargyt edilenden soň awtomatiki işe girizilýär (täze ýa-da täzeleme).",
             "acme-authorization-wait-attempts": "Vazgeçmezden öň ACME ygtyýarlandyrmalarynyň tamamlanmagyny barlamak üçin synanyşyk sany.",
             "acme-authorization-wait-interval": "ACME ygtyýarlandyrma tamamlanma barlag synanyşyklarynyň arasynda millisekuntlarda garaşma wagty.",
             "acme-certificate-wait-attempts": "ACME şahadatnamasy beriliş üçin soralmak synanyşyk sany.",
             "acme-certificate-wait-interval": "ACME şahadatnamasy beriliş soralmak synanyşyklarynyň arasynda sekuntlar.",
             "acme-certificate-account-key-pair-expiration": "ACME serwer hasabynyň öz-özüne gol çekilen şahadatnamasynyň näçe gün geçerlidiginiň möçberi.",
             "acme-challenge-port-enabled": "Işe girizilende, API gelen ACME challenge soraglary üçin acme challenge portunda (deslapky 80) diňleýär.",
-            "acme-challenge-port": "ACME challengeleri üçin özel port belgisi. Kesgitlenende, ACME Serwerleri challenge üçin hemişe 80 portyny ulanýandygy sebäpli Howpsuzlyk Serweriniň 80-nji porty bu porta gönükdirilmeli.",
+            "acme-challenge-port": "ACME challengeleri üçin özel port belgisi. Kesgitlenende, ACME Serwerleri challenge üçin hemişe 80 portyny ulanýandygy sebäpli Connector-yň 80-nji porty bu porta gönükdirilmeli.",
             "acme-key-length": "ACME şahadatnama soraglary üçin ulanylýan RSA açar uzynlygy bitlerde.",
             "acme-challenge-path": "ACME HTTP-01 challenge tokenleriniň hödürlenýän faýl ulgamy ýoly.",
             "allow-csr-for-key-with-certificate": "Bar bolan şahadatnamasy bolan açar üçin täze CSR döredilmegine rugsat edilip edilmeýändigini dolandyrýar.",
             "auth-cert-reg-signature-digest-algorithm-id": "Tassyklama şahadatnamasy hasaba alyş talaby döretmek üçin ulanylýan gol şifrlemesi algoritmi. Mümkin bahalar: SHA-256, SHA-384, SHA-512.",
-            "proxy-server-url": "Admin API tarapyndan ulanylýan Howpsuzlyk Serweri proksi URL-i. Kesgitlenmedik bolsa: https://localhost:<müşderiniň HTTPS porty>.",
+            "proxy-server-url": "Admin API tarapyndan ulanylýan Connector proksi URL-i. Kesgitlenmedik bolsa: https://localhost:<müşderiniň HTTPS porty>.",
             "proxy-server-connect-timeout": "Proksi serwere birikme gurulýarka garaşmak üçin millisekuntlar.",
             "proxy-server-socket-timeout": "Proksi serwer soketinden maglumat üçin garaşmak üçin millisekuntlar (0 = möhletsiz).",
             "proxy-server-enable-connection-reuse": "Işe girizilende, proksi serwere HTTP birikmeleri soraglar boýunça täzeden ulanylýar.",
@@ -1009,19 +1009,19 @@
             "regular-api-whitelist": "API açar tassyklamasy ulanyp adaty nokatlara jaň etmäge rugsat berilen CIDR belgilemesindäki sada IP salgylaryny ýa-da salgylaryň aralygyny öz içine alýan ütirli-bölünen sanaw.",
             "tls": {
               "certificate-provisioning": {
-                "issuance-role-name": "Admin API TLS şahadatnamasy üpjün edilende ulanylýan Vault PKI rol ady.",
+                "issuance-role-name": "Admin API TLS şahadatnamasy üpjün edilende ulanylýan Syrlar ammary PKI rol ady.",
                 "common-name": "Üpjün edilen Admin API TLS şahadatnamasynda kesgitlenen umumy at.",
                 "alt-names": "Üpjün edilen Admin API TLS şahadatnamasyna goşulan DNS subýekt alternatiw atlary.",
                 "ip-subject-alt-names": "Üpjün edilen Admin API TLS şahadatnamasyna goşulan IP subýekt alternatiw atlary.",
                 "ttl": "Üpjün edilen Admin API TLS şahadatnamasynyň ömür dowamlylygy (mysal üçin 3650D).",
-                "secret-store-pki-path": "Admin API TLS şahadatnamasy üpjünçiligi üçin Vault PKI syrlar dwigateli gurnamasy ýoly."
+                "secret-store-pki-path": "Admin API TLS şahadatnamasy üpjünçiligi üçin Syrlar ammary PKI syrlar dwigateli gurnamasy ýoly."
               }
             }
           },
           "proxy": {
             "admin-port": "Proksiniň admin interfeýsini hödürleýän porty.",
-            "ssl-enabled": "Eger dogry bolsa, hyzmat müşderisiniň we hyzmat üpjünçisiniň howpsuzlyk serwerleri arasynda TLS birikmeleri üçin ulanylýar.",
-            "legacy-protocol-disabled": "Eger dogry bolsa, bu howpsuzlyk serweri X-Road 7 köne çagyryşlaryny ret edýär: hyzmat üpjünçisi hökmünde, ýaramly ylalaşyk tokeni bolmadyk we giriş gözegçiligi barlanýan soraglary ret edýär. Hyzmat müşderisi hökmünde bolsa, bu howpsuzlyk serweriniň özüniň ylalaşylmadyk çykyş çagyryşlary hem şowsuz bolýar. Global konfigurasiýada çap edilen nusga sazlamasy hem ret etmegi işe girizip biler; bu sazlama ony hiç wagt öçürmeýär.",
+            "ssl-enabled": "Eger dogry bolsa, hyzmat müşderisiniň we hyzmat üpjünçisiniň Connector-lar arasynda TLS birikmeleri üçin ulanylýar.",
+            "legacy-protocol-disabled": "Eger dogry bolsa, bu Connector X-Road 7 köne çagyryşlaryny ret edýär: hyzmat üpjünçisi hökmünde, ýaramly ylalaşyk tokeni bolmadyk we giriş gözegçiligi barlanýan soraglary ret edýär. Hyzmat müşderisi hökmünde bolsa, bu Connector-yň özüniň ylalaşylmadyk çykyş çagyryşlary hem şowsuz bolýar. Global konfigurasiýada çap edilen Dataspace sazlamasy hem ret etmegi işe girizip biler; bu sazlama ony hiç wagt öçürmeýär.",
             "health-check-enabled": "Saglyk barlag gullugynyň başladylýandygy. Konteýner ýaýbaňlandyrmalarynda (Docker/Kubernetes/Sidecar) deslapky baha true, natiw gurnamalarda bolsa false.",
             "health-check-port": "health-check-enabled true bolanda, saglyk barlag gullugynyň soraglary diňleýän TCP porty.",
             "health-check-interface": "Saglyk barlag gullugynyň soraglary diňleýän tor araýüzi. Deslapky ähli elýeterli araýüzlerdir.",
@@ -1030,48 +1030,48 @@
             "verify-client-cert": "Işe girizilende, serwer proksi müşderi proksisiniň TLS şahadatnamasyny barlaýar.",
             "log-client-cert": "Müşderi şahadatnamasy subýekt maglumatlarynyň ýazyljakdygy.",
             "enforce-client-is-cert-validity-period-check": "Müşderi maglumat ulgamy şahadatnamasynyň möhleti geçen ýa-da entek geçerli bolmadyk ýagdaýynda soragy ret etmelidigi.",
-            "server-port": "Hyzmat müşderisiniň howpsuzlyk serwerinde çykýan soraglar üçin niýetlenen TCP porty.",
-            "xroad-tls-ciphers": "Howpsuzlyk serwerleri arasynda we operasion gözegçilik demony bilen müşderi arasynda soraglarda kabul edilýän TLS şifrlemesi (üstünlik tertibinde ütirli bölünen sanaw). (6.20 wersiýasyndan bäri)",
+            "server-port": "Hyzmat müşderisiniň Connector-da çykýan soraglar üçin niýetlenen TCP porty.",
+            "xroad-tls-ciphers": "Connector-lar arasynda we operasion gözegçilik demony bilen müşderi arasynda soraglarda kabul edilýän TLS şifrlemesi (üstünlik tertibinde ütirli bölünen sanaw). (6.20 wersiýasyndan bäri)",
             "batch-signing-enabled": "Işe girizilende, birnäçe habar bir toplu amalda gol çekilýär.",
-            "strict-identifier-checks": "Giriş identifikatorlarynyň barlagyny sazlaýar (agza kody, subsistema kody we ş.m.). Gymmatlyklar: true - identifikatorlar ^[a-zA-Z0-9'()+,-.=?]* nusgasyna laýyk gelmeli we laýyk gelmeýän gymmatlyklar ret edilýär. false - identifikatorlar nusga boýunça barlanýar, laýyk gelmeýän gymmatlyklar ret edilmeýär, ýöne duýduryş ýazylýar.",
+            "strict-identifier-checks": "Giriş identifikatorlarynyň barlagyny sazlaýar (gatnaşyjy kody, subsistema kody we ş.m.). Gymmatlyklar: true - identifikatorlar ^[a-zA-Z0-9'()+,-.=?]* nusgasyna laýyk gelmeli we laýyk gelmeýän gymmatlyklar ret edilýär. false - identifikatorlar nusga boýunça barlanýar, laýyk gelmeýän gymmatlyklar ret edilmeýär, ýöne duýduryş ýazylýar.",
             "client-proxy": {
-              "connector-host": "Hyzmat müşderisiniň howpsuzlyk serweriniň müşderi programmalaryndan birikmeleri diňleýän IP salgysy. 0.0.0.0 bahasy ähli IPv4 araýüzlerde diňlemäge rugsat berýär. 127.0.0.1 bahasy diňe lokal hostredan diňlemäge rugsat berýär. ÜNSLI BOLUŇ! Bu bahany üýtgetmek Howpsuzlyk Serweriňizi daşardan girmäge mümkin edip biler, şonuň üçin ilki ygtybarly hosta girmegi çäklendirmek üçin brander düzgünleri amala aşyrylmalydyr.",
-              "client-http-port": "Hyzmat müşderisiniň howpsuzlyk serweriniň müşderi programmalardan HTTP soraglary diňleýän TCP porty.",
-              "client-https-port": "Hyzmat müşderisiniň howpsuzlyk serweriniň müşderi programmalardan HTTPS soraglary diňleýän TCP porty.",
-              "jetty-configuration-file": "Hyzmat müşderisiniň howpsuzlyk serweri üçin Jetty konfigurasiýa faýlynyň doly faýl ady. Jetty serweri sazlamak barada has köp maglumat almak üçin https://www.eclipse.org/jetty/documentation/jetty-9/index.html seredip biliň.",
-              "client-connector-initial-idle-time": "Howpsuzlyk serweri olary ýapmaga başlamazdan öň müşderi birikmeleriň boş bolmagyna rugsat berilýän başlangyç boş wagt (millisekuntlarda). 0 bahasy çäksiz boş wagt rugsadyny aňladýar.",
-              "client-connector-max-idle-time": "Işlenýän soragyň boş galyp biljek iň uly wagty (millisekuntlarda); şondan soň howpsuzlyk serweri ony şowsuz edýär. Her okamak ýa-da ýazmak bu wagty täzeden başladýar. Çäk diňe client-connector-initial-idle-time gutaranda barlanýar, şonuň üçin ol şol bahanyň kratnysyna çenli ýokary tegeleklenýär we şol baha 0 bolsa täsiri ýok. 0 bahasy çäkiň ýokdugyny aňladýar, emma togtap galan okamak ýa-da ýazmak baribir client-connector-initial-idle-time gutarandan soň şowsuz bolýar.",
+              "connector-host": "Hyzmat müşderisiniň Connector-yň müşderi programmalaryndan birikmeleri diňleýän IP salgysy. 0.0.0.0 bahasy ähli IPv4 araýüzlerde diňlemäge rugsat berýär. 127.0.0.1 bahasy diňe lokal hostredan diňlemäge rugsat berýär. ÜNSLI BOLUŇ! Bu bahany üýtgetmek Connector-yňyzy daşardan girmäge mümkin edip biler, şonuň üçin ilki ygtybarly hosta girmegi çäklendirmek üçin brander düzgünleri amala aşyrylmalydyr.",
+              "client-http-port": "Hyzmat müşderisiniň Connector-yň müşderi programmalardan HTTP soraglary diňleýän TCP porty.",
+              "client-https-port": "Hyzmat müşderisiniň Connector-yň müşderi programmalardan HTTPS soraglary diňleýän TCP porty.",
+              "jetty-configuration-file": "Hyzmat müşderisiniň Connector üçin Jetty konfigurasiýa faýlynyň doly faýl ady. Jetty serweri sazlamak barada has köp maglumat almak üçin https://www.eclipse.org/jetty/documentation/jetty-9/index.html seredip biliň.",
+              "client-connector-initial-idle-time": "Connector olary ýapmaga başlamazdan öň müşderi birikmeleriň boş bolmagyna rugsat berilýän başlangyç boş wagt (millisekuntlarda). 0 bahasy çäksiz boş wagt rugsadyny aňladýar.",
+              "client-connector-max-idle-time": "Işlenýän soragyň boş galyp biljek iň uly wagty (millisekuntlarda); şondan soň Connector ony şowsuz edýär. Her okamak ýa-da ýazmak bu wagty täzeden başladýar. Çäk diňe client-connector-initial-idle-time gutaranda barlanýar, şonuň üçin ol şol bahanyň kratnysyna çenli ýokary tegeleklenýär we şol baha 0 bolsa täsiri ýok. 0 bahasy çäkiň ýokdugyny aňladýar, emma togtap galan okamak ýa-da ýazmak baribir client-connector-initial-idle-time gutarandan soň şowsuz bolýar.",
               "client-timeout": "Millisekuntlardaky gol çekme möhleti.",
-              "client-httpclient-so-linger": "Howpsuzlyk serwerleri arasynda birikmelerde hyzmat müşderisiniň howpsuzlyk serweri tarapyndan SO_LINGER wagty (sekuntlarda). 0-dan uly baha birikme ýapylanda ulgamyň deňe iberilen ähli maglumatlaryň geçirilmegi we tassyklanmagy üçin SO_LINGER sekunt rugsat berýändigini aňladýar, soňra soket asylly ýapylýar. Asylma möhletine ýetilenende soket, TCP RST bilen güýçli ýapylýar. Nol möhleti bilen opsiýany işe girizmek derrew güýçli ýapmany amala aşyrýar. -1 bahasy güýçli ýapmany öçürýär.",
-              "client-httpclient-timeout": "Hyzmat müşderisiniň howpsuzlyk serwerinden hyzmat üpjünçisiniň howpsuzlyk serwerine birikmeleriň sarp ediji tarapyndan httpclient vazgeçmezden öň jogap üçin garaşmaga rugsat berilen iň uly wagt (SO_TIMEOUT, millisekuntlarda). 0 bahasy çäksiz garaşma rugsadyny aňladýar. Bu boş birikmelere täsir etmeýär.",
+              "client-httpclient-so-linger": "Connector-lar arasynda birikmelerde hyzmat müşderisiniň Connector tarapyndan SO_LINGER wagty (sekuntlarda). 0-dan uly baha birikme ýapylanda ulgamyň deňe iberilen ähli maglumatlaryň geçirilmegi we tassyklanmagy üçin SO_LINGER sekunt rugsat berýändigini aňladýar, soňra soket asylly ýapylýar. Asylma möhletine ýetilenende soket, TCP RST bilen güýçli ýapylýar. Nol möhleti bilen opsiýany işe girizmek derrew güýçli ýapmany amala aşyrýar. -1 bahasy güýçli ýapmany öçürýär.",
+              "client-httpclient-timeout": "Hyzmat müşderisiniň Connector-dan hyzmat üpjünçisiniň Connector-a birikmeleriň sarp ediji tarapyndan httpclient vazgeçmezden öň jogap üçin garaşmaga rugsat berilen iň uly wagt (SO_TIMEOUT, millisekuntlarda). 0 bahasy çäksiz garaşma rugsadyny aňladýar. Bu boş birikmelere täsir etmeýär.",
               "pool-total-max-connections": "Howuzda rugsat berilýän jemi iň köp birikme sany.",
               "pool-total-default-max-connections-per-route": "Ýol bilen bagly birikme çägi kesgitlenilmedik ýagdaýynda bellenilýän deslapky ýol bilen bagly birikme maksimumu. Häzirki ýerine ýetiriliş sebäpli bu aslynda ýokardaky sazlamadan garaşsyz, ähli birikmeleriň jemi iň köp çägidir.",
-              "pool-validate-connections-after-inactivity-of-millis": "Hyzmat üpjünçisiniň howpsuzlyk serwerine howuzlanan birikme täzeden ulanylanda, azyndan şu çenli millisekunt işlemedik bolsa birikme (soket) ýarym ýapyk däldigini barlaň. Bu usul ýarym açyk birikmeleri anyklap bilmeýär. -1 bahasy barlagy öçürýär.",
+              "pool-validate-connections-after-inactivity-of-millis": "Hyzmat üpjünçisiniň Connector-a howuzlanan birikme täzeden ulanylanda, azyndan şu çenli millisekunt işlemedik bolsa birikme (soket) ýarym ýapyk däldigini barlaň. Bu usul ýarym açyk birikmeleri anyklap bilmeýär. -1 bahasy barlagy öçürýär.",
               "client-idle-connection-monitor-interval": "Birikme monitorynyň howuzlanan birikmeleri hereket edip arassa etmek mümkin bolsa görmek üçin nähili ýygyda (millisekuntlarda) geçirýändigi. Bu opsiýa täsirli bolmagy üçin birikme monitory işe girizilmeli.",
               "client-idle-connection-monitor-timeout": "Howuzlanan birikme howuzdan aýrylmazdan öň ulanylmadan (boş) geçirmeli iň az wagt (millisekuntlarda). Howuzdan aýyrma birikme monitory nähili ýygyda işleýändigine hem bagly. Bu opsiýa täsirli bolmagy üçin birikme monitory işe girizilmeli.",
               "client-use-idle-connection-monitor": "Birikme howuzundan boş we möhleti geçen birikmeleri arassa etmek üçin boş birikme monitorynyň ulanyljakdygy.",
-              "fastest-connecting-ssl-uri-cache-period": "Hyzmat müşderisiniň howpsuzlyk serweri iň çalt jogap berýän hyzmat üpjünçisiniň howpsuzlyk serwerini tapanda, netijiň TLS seans keşinde näçe wagt saklanylmalydygy. Öçürmek üçin 0.",
+              "fastest-connecting-ssl-uri-cache-period": "Hyzmat müşderisiniň Connector iň çalt jogap berýän hyzmat üpjünçisiniň Connector-y tapanda, netijiň TLS seans keşinde näçe wagt saklanylmalydygy. Öçürmek üçin 0.",
               "fastest-connecting-ssl-uri-unusable-period": "TLS birikmesi şowsuz bolan serwer proksisiniň salgysynyň salgy saýlawyndan näçe wagtlap daşda galýandygy. Dowamlylyk, mysal üçin 180s; birliksiz san sekuntdyr. 1 sekuntdan az baha salgyny saýlawdan aýyrmagy öçürýär.",
-              "use-fastest-connecting-ssl-socket-autoclose": "Howpsuzlyk serwerleri arasynda TLS birikmelerde, TLS gatlagy birikme tamamlananda hyzmat müşderisi tarapynda esasy TCP gatlagy birikme (soket) ýapylmalydygy.",
+              "use-fastest-connecting-ssl-socket-autoclose": "Connector-lar arasynda TLS birikmelerde, TLS gatlagy birikme tamamlananda hyzmat müşderisi tarapynda esasy TCP gatlagy birikme (soket) ýapylmalydygy.",
               "client-tls-protocols": "Müşderi tarapyndaky araýüzlerde (gelen we çykýan soraglar üçin hem) işe girizilen TLS protokollary (ütirli bölünen sanaw). Yza gabat gelme üçin TLSv1.1 entek çykýan soraglar üçin müşderi tarapyndaky araýüzlerde goldanylýar (6.7 wersiýasyndan bäri).",
               "client-tls-ciphers": "Müşderi tarapyndaky araýüzlerde (gelen we çykýan soraglar üçin hem) işe girizilen TLS şifrlemesi (ütirli bölünen sanaw). (6.7 wersiýasyndan bäri)",
-              "pool-enable-connection-reuse": "Howpsuzlyk serwerleri arasynda howuzlanan birikmeleriň müşderi tarapynda birnäçe gezek ulanylmagyna rugsat beriň. Üpjünçi tarapynda server-support-clients-pooled-connections=true sazlamasy üpjünçi we müşderi howpsuzlyk serwerleri arasynda howuzlama işlemegi üçin bolmaly.",
-              "enable-request-retry": "Eger dogry bolsa, müşderi proksisi şowsuz soragy gaýtalaýar: TLS birikmesi şowsuz bolanda serwer proksisiniň başga salgysyny, maglumat giňişligi soraglarynda bolsa entek hiç zat iberilmedik bolsa başga howpsuzlyk serwerini synanyşýar. Ýalan bolsa, ilkinji şowsuzlykda sorag şowsuz bolýar."
+              "pool-enable-connection-reuse": "Connector-lar arasynda howuzlanan birikmeleriň müşderi tarapynda birnäçe gezek ulanylmagyna rugsat beriň. Üpjünçi tarapynda server-support-clients-pooled-connections=true sazlamasy üpjünçi we müşderi Connector-lar arasynda howuzlama işlemegi üçin bolmaly.",
+              "enable-request-retry": "Eger dogry bolsa, müşderi proksisi şowsuz soragy gaýtalaýar: TLS birikmesi şowsuz bolanda serwer proksisiniň başga salgysyny, Dataspace soraglarynda bolsa entek hiç zat iberilmedik bolsa başga Connector-y synanyşýar. Ýalan bolsa, ilkinji şowsuzlykda sorag şowsuz bolýar."
             },
             "server": {
-              "listen-address": "Hyzmat üpjünçisiniň howpsuzlyk serweriniň hyzmat müşderisiniň howpsuzlyk serwerlerinden birikmeleri diňleýän IP salgysy. 0.0.0.0 bahasy ähli IPv4 araýüzlerde diňlemäge rugsat berýär.",
-              "listen-port": "Hyzmat üpjünçisiniň howpsuzlyk serweriniň hyzmat müşderisiniň howpsuzlyk serwerinden birikmeleri diňleýän TCP porty.",
-              "connector-initial-idle-time": "Üpjünçi howpsuzlyk serweri olary ýapmaga başlamazdan öň tassyklanmadyk birikmeleriň boş bolmagyna rugsat berilýän başlangyç boş wagt (millisekuntlarda). 0 bahasy çäksiz boş wagt rugsadyny aňladýar.",
-              "jetty-configuration-file": "Hyzmat üpjünçisiniň howpsuzlyk serweri üçin Jetty konfigurasiýa faýlynyň doly faýl ady. Jetty serweri sazlamak barada has köp maglumat almak üçin https://www.eclipse.org/jetty/documentation/jetty-9/index.html seredip biliň.",
-              "support-clients-pooled-connections": "Bu hyzmat üpjünçisiniň howpsuzlyk serweriniň hyzmat müşderisi tarapyndan howuzlanan birikmeleri goldap goldamaýandygy. Ýalan edilse, her habaryň soňunda birikme dessine ýapylmaly. Bu ýük paýlaýjylarynyň aňyrsynda bolan howpsuzlyk serwerleri üçin islenilýän usul bolup biler.",
-              "min-supported-client-version": "Bu üpjünçide hyzmatlary çagyrmaga rugsat berilen müşderi Howpsuzlyk Serweriň iň az wersiýasy. Köne wersiýalardan soraglar ret edilýär. Ähli wersiýalara rugsat bermek üçin boş goýuň."
+              "listen-address": "Hyzmat üpjünçisiniň Connector-yň hyzmat müşderisiniň Connector-lardan birikmeleri diňleýän IP salgysy. 0.0.0.0 bahasy ähli IPv4 araýüzlerde diňlemäge rugsat berýär.",
+              "listen-port": "Hyzmat üpjünçisiniň Connector-yň hyzmat müşderisiniň Connector-dan birikmeleri diňleýän TCP porty.",
+              "connector-initial-idle-time": "Üpjünçi Connector olary ýapmaga başlamazdan öň tassyklanmadyk birikmeleriň boş bolmagyna rugsat berilýän başlangyç boş wagt (millisekuntlarda). 0 bahasy çäksiz boş wagt rugsadyny aňladýar.",
+              "jetty-configuration-file": "Hyzmat üpjünçisiniň Connector üçin Jetty konfigurasiýa faýlynyň doly faýl ady. Jetty serweri sazlamak barada has köp maglumat almak üçin https://www.eclipse.org/jetty/documentation/jetty-9/index.html seredip biliň.",
+              "support-clients-pooled-connections": "Bu hyzmat üpjünçisiniň Connector-yň hyzmat müşderisi tarapyndan howuzlanan birikmeleri goldap goldamaýandygy. Ýalan edilse, her habaryň soňunda birikme dessine ýapylmaly. Bu ýük paýlaýjylarynyň aňyrsynda bolan Connector-lar üçin islenilýän usul bolup biler.",
+              "min-supported-client-version": "Bu üpjünçide hyzmatlary çagyrmaga rugsat berilen müşderi Connector-yň iň az wersiýasy. Köne wersiýalardan soraglar ret edilýär. Ähli wersiýalara rugsat bermek üçin boş goýuň."
             },
             "ocsp-responder": {
-              "listen-address": "Hyzmat üpjünçisiniň howpsuzlyk serweriniň hyzmat müşderisiniň howpsuzlyk serwerinden OCSP jogaplary üçin soraglary diňleýän IP salgysy. Hyzmat müşderisiniň howpsuzlyk serweri howpsuzlyk serwerleri arasynda howpsuz birikme gurulýarka hyzmat üpjünçisiniň howpsuzlyk serwerinden OCSP jogaplaryny ýükleýär. 0.0.0.0 bahasy ähli IPv4 araýüzlerde diňlemäge rugsat berýär. proxy.server-listen-address bahasy bilen gabat gelmeli.",
-              "port": "Hyzmat üpjünçisiniň howpsuzlyk serweriniň hyzmat müşderisiniň howpsuzlyk serwerinden OCSP jogaplary üçin soraglary diňleýän TCP porty. Hyzmat müşderisiniň howpsuzlyk serweri howpsuzlyk serwerleri arasynda howpsuz birikme gurulýarka hyzmat üpjünçisiniň howpsuzlyk serwerinden OCSP jogaplaryny ýükleýär.",
-              "client-connect-timeout": "OCSP jogap beriş müşderisiniň birikme möhleti (millisekuntlarda). Hyzmat müşderisiniň howpsuzlyk serweri howpsuzlyk serwerleri arasynda howpsuz birikme gurulýarka hyzmat üpjünçisiniň howpsuzlyk serwerinden OCSP jogaplaryny ýükleýär.",
-              "client-read-timeout": "OCSP jogap beriş müşderisiniň okyma möhleti (millisekuntlarda). Hyzmat müşderisiniň howpsuzlyk serweri howpsuzlyk serwerleri arasynda howpsuz birikme gurulýarka hyzmat üpjünçisiniň howpsuzlyk serwerinden OCSP jogaplaryny ýükleýär.",
-              "jetty-configuration-file": "Hyzmat üpjünçisiniň howpsuzlyk serweriniň OCSP jogap beriş gullugy üçin Jetty konfigurasiýa faýlynyň doly faýl ady. Jetty serweri sazlamak barada has köp maglumat almak üçin https://www.eclipse.org/jetty/documentation/jetty-9/index.html seredip biliň."
+              "listen-address": "Hyzmat üpjünçisiniň Connector-yň hyzmat müşderisiniň Connector-dan OCSP jogaplary üçin soraglary diňleýän IP salgysy. Hyzmat müşderisiniň Connector-y Connector-lar arasynda howpsuz birikme gurulýarka hyzmat üpjünçisiniň Connector-dan OCSP jogaplaryny ýükleýär. 0.0.0.0 bahasy ähli IPv4 araýüzlerde diňlemäge rugsat berýär. proxy.server-listen-address bahasy bilen gabat gelmeli.",
+              "port": "Hyzmat üpjünçisiniň Connector-yň hyzmat müşderisiniň Connector-dan OCSP jogaplary üçin soraglary diňleýän TCP porty. Hyzmat müşderisiniň Connector-y Connector-lar arasynda howpsuz birikme gurulýarka hyzmat üpjünçisiniň Connector-dan OCSP jogaplaryny ýükleýär.",
+              "client-connect-timeout": "OCSP jogap beriş müşderisiniň birikme möhleti (millisekuntlarda). Hyzmat müşderisiniň Connector-y Connector-lar arasynda howpsuz birikme gurulýarka hyzmat üpjünçisiniň Connector-dan OCSP jogaplaryny ýükleýär.",
+              "client-read-timeout": "OCSP jogap beriş müşderisiniň okyma möhleti (millisekuntlarda). Hyzmat müşderisiniň Connector-y Connector-lar arasynda howpsuz birikme gurulýarka hyzmat üpjünçisiniň Connector-dan OCSP jogaplaryny ýükleýär.",
+              "jetty-configuration-file": "Hyzmat üpjünçisiniň Connector-yň OCSP jogap beriş gullugy üçin Jetty konfigurasiýa faýlynyň doly faýl ady. Jetty serweri sazlamak barada has köp maglumat almak üçin https://www.eclipse.org/jetty/documentation/jetty-9/index.html seredip biliň."
             },
             "addon": {
               "proxy-monitor": {
@@ -1097,7 +1097,7 @@
               "truncated-body-allowed": "Eger REST habarynyň esasy bölümi ýazylýan iň uly ölçegden geçse, esasy bölümi ýazgylarda gysgaltmak (dogry) ýa-da habary ret etmek (ýalan).",
               "hash-algo-id": "Habar ýazgylarda şifrlemede ulanylýan algoritm identifikatory. Mümkin bahalar: SHA-224, SHA-256, SHA-384, SHA-512.",
               "timestamping-prioritization-strategy": "Wagt bellemeleri ileri tutulma strategiýasy, nähili wagt bellemeleri gulluklarynyň we haýsy tertipde wagt belleme üçin ulanylýandygyny kesgitleýär. Mümkin bahalar: ONLY_FREE - Diňe mugt wagt belleme gulluklary ulanylýar. ONLY_PAID - Diňe tölegli wagt belleme gulluklary ulanylýar. FREE_FIRST - Ilki mugt wagt belleme gulluklary ulanylýar, üstünlikli jogap ýok bolsa, soňra tölegli gulluklary ulanylýar, ahyrynda çykdajy görnüşi kesgitlenmedik wagt belleme gulluklary soňunda ulanylýar. PAID_FIRST - Ilki tölegli wagt belleme gulluklary ulanylýar, üstünlikli jogap ýok bolsa, soňra mugt gulluklary ulanylýar, ahyrynda çykdajy görnüşi kesgitlenmedik wagt belleme gulluklary soňunda ulanylýar. NONE - Täze tertip ýa-da süzgüç goşulmaýar (wagt belleme gulluklara çykdajy görnüşi goşulmazdan öňküsi ýaly).",
-              "enabled-body-logging-local-producer-subsystems": "message-body-logging = false bolsa habar esasy bölümini ýazgy çalmak üçin kiçi ulgam bilen bagly ýazdyrma düzgünleri. Bu parametr habar esasy bölümini ýazgynyň işe girizilen ýerli önümçi kiçi ulgamlary, ýagny daşky müşderileriň ulanýan hyzmatyny öndürýän biziň kiçi ulgamlarymyz üçin kesgitleýär. Habar esasy bölümini ýazgynyň işe girizilen müşderi identifikatorlarynyň ütirli bölünen sanawgy. Mysal üçin FI/ORG/1710128-9/SUBSYSTEM_A1, FI/ORG/1710128-9/SUBSYSTEM_A2, olar ýerde - FI = x-road nusgasy, ORG = agza klasy, 1710128-9 = agza kody, SUBSYSTEM_A1 = kiçi ulgam kody. Bu parametr diňe kiçi ulgam derejesinde ulanylyp bilner, agza boýunça habar esasy bölümini ýazgy sazlamak mümkin däldir. Eger kiçi ulgamyň kody meselem kiçi ulgam kodunda öňe bölme çyzyklary '/' bar bolsa, ol kiçi ulgamlary bu parametr bilen sazlamak mümkin däldir.",
+              "enabled-body-logging-local-producer-subsystems": "message-body-logging = false bolsa habar esasy bölümini ýazgy çalmak üçin kiçi ulgam bilen bagly ýazdyrma düzgünleri. Bu parametr habar esasy bölümini ýazgynyň işe girizilen ýerli önümçi kiçi ulgamlary, ýagny daşky müşderileriň ulanýan hyzmatyny öndürýän biziň kiçi ulgamlarymyz üçin kesgitleýär. Habar esasy bölümini ýazgynyň işe girizilen müşderi identifikatorlarynyň ütirli bölünen sanawgy. Mysal üçin FI/ORG/1710128-9/SUBSYSTEM_A1, FI/ORG/1710128-9/SUBSYSTEM_A2, olar ýerde - FI = Dataspace, ORG = gatnaşyjy klasy, 1710128-9 = gatnaşyjy kody, SUBSYSTEM_A1 = kiçi ulgam kody. Bu parametr diňe kiçi ulgam derejesinde ulanylyp bilner, gatnaşyjy boýunça habar esasy bölümini ýazgy sazlamak mümkin däldir. Eger kiçi ulgamyň kody meselem kiçi ulgam kodunda öňe bölme çyzyklary '/' bar bolsa, ol kiçi ulgamlary bu parametr bilen sazlamak mümkin däldir.",
               "enabled-body-logging-remote-producer-subsystems": "Uzak önümçi kiçi ulgamlara, ýagny biz ulanýan hyzmatlary öndürýän uzak kiçi ulgamlara üçin düzgünler. message-body-logging = false bolanda parametr ulanylýar.",
               "disabled-body-logging-local-producer-subsystems": "enabled-body-logging-local-producer-subsystems bilen deňdir, ýöne bu parametr message-body-logging = true bolanda ulanylýar.",
               "disabled-body-logging-remote-producer-subsystems": "enabled-body-logging-remote-producer-subsystems bilen deňdir, ýöne bu parametr message-body-logging = true bolanda ulanylýar.",
@@ -1106,18 +1106,18 @@
                 "client-read-timeout": "Wagt belleme müşderisiniň millisekuntlardaky okyma möhleti. Nol möhleti çäksiz möhlet hökmünde düşünilýär.",
                 "timestamp-immediately": "Dogry bolsa, her soragnama habary üçin wagt belleme sinhronly döredilýär. Bu habary ýazgy wagtynda wagt bellemeyi kepillendirmek üçin howpsuzlyk syýasaty talabydyr.",
                 "records-limit": "Bir toplu işlemde wagt belleme üçin iň köp habar ýazgy sany. Bir topludaky habar ýazgylarynyň sany timestamp-records-limit bahasyny 70%-den geçse, proxy.log-da duýduryş ýazylýar.",
-                "retry-delay": "Toplu wagt belleme şowsuz bolanda saniyalardaki wagt belleme gaýtalama gijikmesi. Toplu wagt bellemede şowsuz bolan soň, wagt belleme \"timestamp-retry-delay\" tarapyndan kesgitlenen wagt döwri üçin garaşýar, soň ýene synanyşýar. Bu wagt bellemeyi almak üstünlikli bolýança gaýtalanýar. Wagt bellemegy üstünlikli alansoň, wagt belleme adaty wagt belleme tertibine dolanýar. Eger \"timestamp-retry-delay\" bahasy merkezi serwer ulgam parametri \"timeStampingIntervalSeconds\" bahasyndan uly bolsa, \"timeStampingIntervalSeconds\" bahasy ulanylýar. Eger \"timestamp-retry-delay\" bahasy nol bolsa, \"timeStampingIntervalSeconds\" bahasy ulanylýar.",
-                "acceptable-timestamp-failure-period": "Habar ýazgy has köp habar kabul etmegini bes etmezden (we şoňa görä howpsuzlyk serweri soraglary kabul etmegini bes edýär) wagt bellemäniň (haýsy sebäbe bolanam bolsun) näçe wagt şowsuz bolmagyna rugsat berilýän wagt döwrüni (sekuntlarda) kesgitleýär. Bu barlagy öçürmek üçin 0-a kesgitläň. Bu parametriň bahasy merkezi serwer ulgam parametri timeStampingIntervalSeconds bahasyndan az bolmaly däldir."
+                "retry-delay": "Toplu wagt belleme şowsuz bolanda saniyalardaki wagt belleme gaýtalama gijikmesi. Toplu wagt bellemede şowsuz bolan soň, wagt belleme \"timestamp-retry-delay\" tarapyndan kesgitlenen wagt döwri üçin garaşýar, soň ýene synanyşýar. Bu wagt bellemeyi almak üstünlikli bolýança gaýtalanýar. Wagt bellemegy üstünlikli alansoň, wagt belleme adaty wagt belleme tertibine dolanýar. Eger \"timestamp-retry-delay\" bahasy Registry ulgam parametri \"timeStampingIntervalSeconds\" bahasyndan uly bolsa, \"timeStampingIntervalSeconds\" bahasy ulanylýar. Eger \"timestamp-retry-delay\" bahasy nol bolsa, \"timeStampingIntervalSeconds\" bahasy ulanylýar.",
+                "acceptable-timestamp-failure-period": "Habar ýazgy has köp habar kabul etmegini bes etmezden (we şoňa görä Connector soraglary kabul etmegini bes edýär) wagt bellemäniň (haýsy sebäbe bolanam bolsun) näçe wagt şowsuz bolmagyna rugsat berilýän wagt döwrüni (sekuntlarda) kesgitleýär. Bu barlagy öçürmek üçin 0-a kesgitläň. Bu parametriň bahasy Registry ulgam parametri timeStampingIntervalSeconds bahasyndan az bolmaly däldir."
               }
             },
             "tls": {
               "certificate-provisioning": {
-                "issuance-role-name": "Proksi TLS şahadatnamasy üpjün edilende ulanylýan Vault PKI rol ady.",
+                "issuance-role-name": "Proksi TLS şahadatnamasy üpjün edilende ulanylýan Syrlar ammary PKI rol ady.",
                 "common-name": "Üpjün edilen proksi TLS şahadatnamasynda kesgitlenen umumy at.",
                 "alt-names": "Üpjün edilen proksi TLS şahadatnamasyna goşulan DNS subýekt alternatiw atlary.",
                 "ip-subject-alt-names": "Üpjün edilen proksi TLS şahadatnamasyna goşulan IP subýekt alternatiw atlary.",
                 "ttl": "Üpjün edilen proksi TLS şahadatnamasynyň ömür dowamlylygy (mysal üçin 3650D).",
-                "secret-store-pki-path": "Proksi TLS şahadatnamasy üpjünçiligi üçin Vault PKI syrlar dwigateli gurnamasy ýoly."
+                "secret-store-pki-path": "Proksi TLS şahadatnamasy üpjünçiligi üçin Syrlar ammary PKI syrlar dwigateli gurnamasy ýoly."
               }
             },
             "rpc": {
@@ -1131,10 +1131,10 @@
               }
             },
             "agreement-token": {
-              "issuer": "Howpsuzlyk serweriniň berýän ylalaşyk tokenlerindäki iss meýdanynyň bahasy. Tokeni barlaýan serwer proksisi şol bir bahany talap edýär.",
-              "audience": "Howpsuzlyk serweriniň berýän ylalaşyk tokenlerindäki aud meýdanynyň bahasy. Tokeni barlaýan serwer proksisi şol bir bahany talap edýär.",
+              "issuer": "Connector-yň berýän ylalaşyk tokenlerindäki iss meýdanynyň bahasy. Tokeni barlaýan serwer proksisi şol bir bahany talap edýär.",
+              "audience": "Connector-yň berýän ylalaşyk tokenlerindäki aud meýdanynyň bahasy. Tokeni barlaýan serwer proksisi şol bir bahany talap edýär.",
               "token-ttl": "Ylalaşyk tokeni çykarylandan soň näçe wagtlap güýçde bolýar. Dowamlylyk, mysal üçin 60s. Baha 0-dan uly bolmaly.",
-              "key-refresh-interval": "Proksiniň ylalaşyk tokenleriniň gol çekiş açarlaryny gizlin maglumatlar ammaryndan näçe ýygylykda täzeden ýükleýändigi. Täze gol çekiş açary iki täzeleme aralygynyň dowamynda gol çekip başlaýar. Dowamlylyk, mysal üçin 30s. Baha 0-dan uly bolmaly.",
+              "key-refresh-interval": "Proksiniň ylalaşyk tokenleriniň gol çekiş açarlaryny syrlar ammaryndan näçe ýygylykda täzeden ýükleýändigi. Täze gol çekiş açary iki täzeleme aralygynyň dowamynda gol çekip başlaýar. Dowamlylyk, mysal üçin 30s. Baha 0-dan uly bolmaly.",
               "max-key-age": "Proksiniň ylalaşyk tokenleriniň iň täze gol çekiş açaryny awtomatiki çalyşmazdan öň ol açar näçe könelip biler. Dowamlylyk, mysal üçin P30D. 0 bahasy awtomatiki çalyşmagy öçürýär. Noldan tapawutly baha key-refresh-interval bahasyndan uly bolmaly, bolmasa proksi işe başlamaýar.",
               "key-retention": "Proksiniň ylalaşyk tokenleriniň gol çekiş açaryny gol çekmegi bes edeninden soň, ony pozmazdan öň näçe wagtlap saklaýandygy. Dowamlylyk, mysal üçin P1D. 0 bahasy ähli açarlary saklaýar. Noldan tapawutly baha iň azyndan token-ttl bahasynyň 10 essesi, hem-de iň azyndan 3 × key-refresh-interval + token-ttl + expiry-leeway bolmaly. Aksi halda proksi başlamaýar.",
               "expiry-leeway": "Sagat tapawudy üçin rugsat berilýän aralyk: ylalaşyk tokeniniň möhleti gutarandan soň barlaýjynyň ony ýene näçe wagtlap kabul edýändigi. Dowamlylyk, mysal üçin 5s. Baha 0-dan kiçi bolmaly däl.",
@@ -1188,8 +1188,8 @@
             }
           },
           "configuration-client": {
-            "allowed-federations": "Konfigurasiýa labyrlaryny almaga rugsat berilen kiçik harp bilen tapawutsyz X-Road nusgalarynyň ütirli bölünen sanawgy. Bu merkezi serwer derejesinde eýýäm federasiya bolan X-Road nusgasy bolsa sanawda görkezilen nusgalar bilen federasiyany mümkin edýär. Hiç dilde ýok bolanda ähli federasiyany (deslapky baha) öçürýän ýörite baha none, all bolsa none bar bolmasa ähli federasiyalara rugsat berýär. Mysal: allowed-federations=ee,sv mysaly EE we Sv nusgalary bilen federasiyany rugsat berýär, allowed-federations=all,none bolsa federasiyany öçürýär. X-Road hyzmatlary xroad-confclient we xroad-proxy sazlama üýtgemeligi güýje girmegi üçin täzeden başladylmaly (şol tertipde).",
-            "global-conf-hostname-verification": "Hosta barlagyny öçürmek mümkin. URL-de görkezilen hosta Merkezi Serweriniň TLS şahadatnamasynyň Umumy Adynda (CN) görkezilen hosta bilen gabat gelýärmi. Önümçilik gurşawynda dogry bolmaly.",
+            "allowed-federations": "Konfigurasiýa labyrlaryny almaga rugsat berilen kiçik harp bilen tapawutsyz Dataspace identifikatorlarynyň ütirli bölünen sanawgy. Bu Registry derejesinde eýýäm federasiya bolan Dataspace bolsa sanawda görkezilen Dataspace-lar bilen federasiyany mümkin edýär. Hiç dilde ýok bolanda ähli federasiyany (deslapky baha) öçürýän ýörite baha none, all bolsa none bar bolmasa ähli federasiyalara rugsat berýär. Mysal: allowed-federations=ee,sv mysaly EE we Sv Dataspace-lary bilen federasiyany rugsat berýär, allowed-federations=all,none bolsa federasiyany öçürýär. X-Road hyzmatlary xroad-confclient we xroad-proxy sazlama üýtgemeligi güýje girmegi üçin täzeden başladylmaly (şol tertipde).",
+            "global-conf-hostname-verification": "Hosta barlagyny öçürmek mümkin. URL-de görkezilen hosta Registry-niň TLS şahadatnamasynyň Umumy Adynda (CN) görkezilen hosta bilen gabat gelýärmi. Önümçilik gurşawynda dogry bolmaly.",
             "global-conf-tls-cert-verification": "Global konfigurasiýa göçürip almak TLS şahadatnamasynyň barlagyny öçürmek mümkin. Önümçilik gurşawynda dogry bolmaly.",
             "downloader-connect-timeout": "Global konfigurasiýa göçürip alyjynyň uzak serwere birikme üçin millisekuntlarda garaşmanyň iň uly wagty.",
             "downloader-read-timeout": "Birikme gurlansoň Global konfigurasiýa göçürip alyjynyň uzak serwere maglumat okamak üçin millisekuntlarda garaşmanyň iň uly wagty.",
@@ -1208,7 +1208,7 @@
             "disk-space-sensor-interval": "Disk meýdany sensorynyň sekuntlardaky aralygny. Disk meýdany maglumatlarynyň nähili ýygyda ýygnanylýandygy.",
             "exec-listing-sensor-interval": "Ýerine ýetiriş sanaw sensorynyň sekuntlardaky aralygny. Daşky buýruk ulanyp sensor maglumatlarynyň nähili ýygyda ýygnanylýandygy.",
             "system-metrics-sensor-interval": "Ulgam ölçeg sensorynyň sekuntlardaky aralygny. Ulgam ölçeg maglumatlarynyň nähili ýygyda ýygnanylýandygy.",
-            "limit-remote-data-set": "Islege bagly gözegçilik maglumatlaryny süzmek üçin açyk/ýapyk düwmesi. Baýdak dogry edilende, diňe howpsuzlyk serweri eýesi doly maglumat toplumyny sorap biler we alyp biler.",
+            "limit-remote-data-set": "Islege bagly gözegçilik maglumatlaryny süzmek üçin açyk/ýapyk düwmesi. Baýdak dogry edilende, diňe Connector eýesi doly maglumat toplumyny sorap biler we alyp biler.",
             "rpc": {
               "enabled": "Env-monitor gRPC serweri işe giriziň.",
               "listen-address": "Env-monitor gRPC serweri diňleýän IP salgysy.",
@@ -1223,10 +1223,10 @@
             "enabled": "AntiDOS ulgamyny işe girizmek ýa-da öçürmek üçin baýdak."
           },
           "common-rpc": {
-            "use-tls": "Diňe synag üçin; önümçilikde hiç wagt öçürmäň. Işledilen halatynda, howpsuzlyk serweriň içki hyzmatlary arasynda ähli gRPC aragatnaşygy üçin özara TLS ulanylýar. Öçürilen halatynda, ähli içki gRPC aragatnaşygy şifrlenmeýär, operasion gözegçilik demony bilen baglanyşyk hem şoňa girýär, we import edilen operasion gözegçilik CA-sy bilen rugsat berilen müşderi atlary ulanylmaýar.",
+            "use-tls": "Diňe synag üçin; önümçilikde hiç wagt öçürmäň. Işledilen halatynda, Connector-yň içki hyzmatlary arasynda ähli gRPC aragatnaşygy üçin özara TLS ulanylýar. Öçürilen halatynda, ähli içki gRPC aragatnaşygy şifrlenmeýär, operasion gözegçilik demony bilen baglanyşyk hem şoňa girýär, we import edilen operasion gözegçilik CA-sy bilen rugsat berilen müşderi atlary ulanylmaýar.",
             "certificate-provisioning": {
               "refresh-interval": "Hyzmatlaryň gRPC TLS sertifikatyny täzelemek gerekdigi barlaýan ýygylygy (meselem, 5H).",
-              "wait-duration": "Gizlin ammardan gRPC TLS sertifikatyny ýüklemek şowsuz bolandan soň ilkinji gaýtadan synanyşykdan öňki gijikdirme (meselem, 5S).",
+              "wait-duration": "Syrlar ammaryndan gRPC TLS sertifikatyny ýüklemek şowsuz bolandan soň ilkinji gaýtadan synanyşykdan öňki gijikdirme (meselem, 5S).",
               "exponential-backoff-multiplier": "gRPC TLS sertifikatyny yzygiderli her şowsuz ýüklemeden soň gaýtadan synanyşyk gijikdirmesine ulanylýan köpeldiji.",
               "exponential-max-wait-duration": "gRPC TLS sertifikatyny şowsuz ýüklemelerden soň gaýtadan synanyşyk gijikdirmesiniň ýokarky çägi (meselem, 5M)."
             },
@@ -1322,7 +1322,7 @@
               "listen-address": "Operasion gözegçilik demony gRPC serweri diňleýän IP salgysy.",
               "port": "Operasion gözegçilik demony gRPC serweri diňleýän porty.",
               "max-inbound-message-size": "Operasion gözegçilik demonynyň gRPC serweriniň kabul edýän soragynyň iň uly ölçegi (baýtlarda), mysal üçin saklanýan operasion maglumat ýazgylarynyň toplumy. Iň az baha 65536. Eger bellenmese, gRPC-iň deslapky 4 MiB bahasy ulanylýar. Ony xroad.proxy.addon.op-monitor.buffer.max-message-size bahasyndan ýokary saklaň.",
-              "allowed-client-names": "RPC TLS açyk bolanda operasion gözegçilik demony gRPC serweriniň kabul edýän müşderi atlary, otur bilen aýrylan. Müşderiniň sertifikatynyň CN ýa-da DNS SAN-y ýazgy bilen deň bolsa, müşderi kabul edilýär (baş-kiçi harp tapawutlandyrylmaýar, IP SAN ýok, wildcard ýok). Boş (default) howpsuzlyk serweriniň CA sertifikaty bolan islendik müşderini kabul edýär. Wildcard ýa-da boş ýazgy demony başlanda duruzýar. Üýtgetmeden soň demony täzeden başladyň."
+              "allowed-client-names": "RPC TLS açyk bolanda operasion gözegçilik demony gRPC serweriniň kabul edýän müşderi atlary, otur bilen aýrylan. Müşderiniň sertifikatynyň CN ýa-da DNS SAN-y ýazgy bilen deň bolsa, müşderi kabul edilýär (baş-kiçi harp tapawutlandyrylmaýar, IP SAN ýok, wildcard ýok). Boş (default) Connector-yň CA sertifikaty bolan islendik müşderini kabul edýär. Wildcard ýa-da boş ýazgy demony başlanda duruzýar. Üýtgetmeden soň demony täzeden başladyň."
             }
           },
           "message-log-archiver": {
@@ -1337,8 +1337,8 @@
           "message-log-encryption": {
             "archive": {
               "encryption-enabled": "Işe girizilende, habar ýazgy arhiw faýllary OpenPGP (GnuPG) ulanylyp şifrlenmesi.",
-              "default-key-id": "Agza bilen bagly açar sazlanylmadyk ýagdaýynda habar ýazgy arhiw faýllaryny şifrlemek üçin ulanylýan deslapky OpenPGP açar ID-si.",
-              "grouping-strategy": "Ýazgylary arhiw faýllaryna toparlama strategiýasy. Mümkin bahalar: NONE (toparlamak ýok), MEMBER (agza boýunça toplalamak), SUBSYSTEM (kiçi ulgam boýunça toparlama)."
+              "default-key-id": "Gatnaşyjy bilen bagly açar sazlanylmadyk ýagdaýynda habar ýazgy arhiw faýllaryny şifrlemek üçin ulanylýan deslapky OpenPGP açar ID-si.",
+              "grouping-strategy": "Ýazgylary arhiw faýllaryna toparlama strategiýasy. Mümkin bahalar: NONE (toparlamak ýok), MEMBER (gatnaşyjy boýunça toplalamak), SUBSYSTEM (kiçi ulgam boýunça toparlama)."
             },
             "db": {
               "encryption-enabled": "Işe girizilende, habar eserasy bazasynda şifrlenip saklanylýar.",
@@ -1397,7 +1397,7 @@
       "apiKey": "API açarlary",
       "opMonitorTrust": "Operasion gözegçilik ynamy",
       "signAndAuthKeys": "SIGN we AUTH açarlary",
-      "ssTlsCertificate": "Howpsuz serweriň TLS açary",
+      "ssTlsCertificate": "Içki TLS açary",
       "agreementTokenKey": "Ylalaşyk tokeni açary"
     },
     "main": {
@@ -1420,13 +1420,13 @@
       "example": "CN=mysecurityserver.example.com, O=My Organization, C=EE"
     },
     "generateKey": {
-      "confirmation": "Täze Howpsuzlyk Serweriň TLS açaryny we şahadatnamasyny döretmelimi? ",
-      "explanation": "Ulgam, bar bolan açaryň we şahadatnamanyň ýerine täze Howpsuzlyk Serweriň TLS açaryny we öz-özüne gol çekilen şahadatnamany döreder.",
-      "success": "Täze Howpsuzlyk Serweriň TLS açary we şahadatnamasy üstünlikli döredildi",
-      "title": "Howpsuzlyk serweriň TLS açary"
+      "confirmation": "Täze içki TLS açaryny we şahadatnamasyny döretmelimi?",
+      "explanation": "Ulgam, bar bolan açaryň we şahadatnamanyň ýerine täze içki TLS açaryny we öz-özüne gol çekilen şahadatnamany döreder.",
+      "success": "Täze içki TLS açary we şahadatnamasy üstünlikli döredildi",
+      "title": "Içki TLS açary"
     },
     "key": "TLS açary we şahadatnamasy",
-    "title": "Howpsuzlyk serweriň TLS açary",
+    "title": "Içki TLS açary",
     "uploadCertificate": {
       "success": "Şahadatnama import edildi"
     }
@@ -1449,17 +1449,17 @@
   },
   "wizard": {
     "addClientTitle": "Müşderini goş",
-    "addMemberTitle": "Agzany goş",
+    "addMemberTitle": "Gatnaşyjyny goş",
     "addSubsystemTitle": "Kiçi ulgamy goş",
     "client": {
       "addClient": "Müşderini goş",
       "clientExists": "Müşderi eýýäm bar",
-      "memberClassTooltip": "Agzanyň klassyny kesgitleýän kod (meselem, döwlet edarasy, hususy kärhana we ş.m.).",
-      "memberCodeTooltip": "Öz agza klassynyň içinde şu X-Road agzany kesgitleýän ýeke-täk agza kody (mysal üçin, biznes ID).",
-      "memberNameTooltip": "Agza gurmananyň ady.",
+      "memberClassTooltip": "Gatnaşyjynyň klassyny kesgitleýän kod (meselem, döwlet edarasy, hususy kärhana we ş.m.).",
+      "memberCodeTooltip": "Öz gatnaşyjy klassynyň içinde şu gatnaşyjyny kesgitleýän ýeke-täk gatnaşyjy kody (mysal üçin, biznes ID).",
+      "memberNameTooltip": "Gatnaşyjy gurmananyň ady.",
       "register": "Müşderini hasaba al",
       "searchLabel": "Müşderi",
-      "subsystemCodeTooltip": "Subsystem code that identifies an information system owned by the Member."
+      "subsystemCodeTooltip": "Subsystem code that identifies an information system owned by the Participant."
     },
     "clientDetails": "Client details",
     "clientInfo1": "Specify the details of the Client you want to add.",
@@ -1472,24 +1472,24 @@
       "infoLine2": "In order to register the new client, please complete the following steps:",
       "note": "NOTE: if you click Cancel, all data will be lost",
       "title": "Finish",
-      "todo1": "1) Send the CSR to a Certificate Authority for signing",
+      "todo1": "1) Send the CSR to a Certification Authority for signing",
       "todo2": "2) Once received back, import the resulting certificate to the corresponding key",
       "todo3": "3) At this point you can register the new client"
     },
     "member": {
-      "info1": "Specify the details of the Member you want to add.",
-      "info2": "If the Member is already existing, you can select it from the Global list.",
-      "memberExists": "Member already exists",
-      "register": "Register member",
-      "searchLabel": "Member",
-      "select": "Select member",
-      "title": "Member details"
+      "info1": "Specify the details of the Participant you want to add.",
+      "info2": "If the Participant is already existing, you can select it from the Global list.",
+      "memberExists": "Participant already exists",
+      "register": "Register Participant",
+      "searchLabel": "Participant",
+      "select": "Select Participant",
+      "title": "Participant details"
     },
-    "memberClass": "Agzanyň klassy",
-    "memberCode": "Agzanyň kody",
-    "memberName": "Agzanyň ady",
+    "memberClass": "Gatnaşyjynyň klassy",
+    "memberCode": "Gatnaşyjynyň kody",
+    "memberName": "Gatnaşyjynyň ady",
     "selectClient": "Müşderini saýla",
-    "selectMemberClass": "Agzanyň klassyny saýla",
+    "selectMemberClass": "Gatnaşyjynyň klassyny saýla",
     "signKey": {
       "info": "Täze döredilen açar SIGN üçin bellik kesgitläp bilersiňiz (hökmany däl)",
       "keyLabel": "Açaryň belligi",
@@ -1512,7 +1512,7 @@
       "tokenName": "Token ady"
     },
     "warning": {
-      "unregistered_member": "Hasaba alynmadyk agza"
+      "unregistered_member": "Hasaba alynmadyk gatnaşyjy"
     }
   }
 }

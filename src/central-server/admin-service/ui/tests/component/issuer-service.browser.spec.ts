@@ -95,7 +95,7 @@ describe('CS Issuer Service tab — status read failure (Browser Mode)', () => {
   });
 });
 
-describe('CS Issuer Service tab — connector TLS certificate link (Browser Mode)', () => {
+describe('CS Issuer Service tab — Dataspace TLS certificate link (Browser Mode)', () => {
   it('shows the link to the Dataspace TLS certificate page with view permission', async () => {
     await renderRoute(ISSUER_SERVICE_PATH, {
       permissions: [Permissions.VIEW_SYSTEM_SETTINGS, Permissions.VIEW_DS_TLS_CERT],
@@ -854,7 +854,7 @@ describe('CS Issuer Service tab — Trusted issuer remove confirmation (Browser 
     await expect.element(page.getByTestId('dialog-title')).toHaveTextContent('Remove trusted issuer?');
     await expect
       .element(page.getByTestId('dialog-simple'))
-      .toMatchTextContent(`Security Servers refuse new access with ${ISSUER_ONE.did}'s credentials`);
+      .toMatchTextContent(`Connectors refuse new access with ${ISSUER_ONE.did}'s credentials`);
   });
 
   it('shows the last-entry warning with one issuer listed', async () => {
@@ -868,7 +868,7 @@ describe('CS Issuer Service tab — Trusted issuer remove confirmation (Browser 
 
     const dialog = page.getByTestId('dialog-simple');
     await expect.element(dialog).toMatchTextContent(`${ISSUER_ONE.did} is the last trusted issuer`);
-    await expect.element(dialog).toMatchTextContent('Security Servers refuse new access with its credentials');
+    await expect.element(dialog).toMatchTextContent('Connectors refuse new access with its credentials');
     await expect.element(dialog).toMatchTextContent('all Dataspace Protocol (DSP) traffic stops');
   });
 

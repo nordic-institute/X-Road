@@ -44,20 +44,20 @@
     "configuration_part_validation_failed": "Konfigurasiýanyň böleginiň barlagy amala aşmady",
     "configuration_part_validator_not_found": "Konfigurasiýanyň böleginiň dogrulygyny barlaýjy tapylmady",
     "csr_generation_failed": "CSR döredip bolmady",
-    "did_foreign_system": "DID bu howpsuzlyk serweriniň SYSTEM DID-i däl",
-    "did_held_by_another_server": "DID eýýäm başga howpsuzlyk serweri tarapyndan ulanylýar",
-    "did_host_differs": "DID-iň hosty howpsuzlyk serweriniň salgysy bilen gabat gelmeli",
-    "did_member_not_served": "Howpsuzlyk serweri bu agza hyzmat etmeýär",
-    "did_non_ascii_host": "DID-iň we howpsuzlyk serweriniň salgysynyň hosty ASCII bolmaly",
+    "did_foreign_system": "DID bu Connector-yň SYSTEM DID-i däl",
+    "did_held_by_another_server": "DID eýýäm başga Connector tarapyndan ulanylýar",
+    "did_host_differs": "DID-iň hosty Connector-yň salgysy bilen gabat gelmeli",
+    "did_member_not_served": "Connector bu gatnaşyja hyzmat etmeýär",
+    "did_non_ascii_host": "DID-iň we Connector-yň salgysynyň hosty ASCII bolmaly",
     "did_not_canonical": "DID kanoniki görnüşde däl",
-    "did_not_stored": "Howpsuzlyk serwerinde çalyşmak üçin saklanan DID ýok",
-    "did_of_other_member": "DID başga agza degişli",
+    "did_not_stored": "Connector-da çalyşmak üçin saklanan DID ýok",
+    "did_of_other_member": "DID başga gatnaşyja degişli",
     "did_too_long": "DID gaty uzyn",
     "did_undecodable": "DID-i dekodirläp bolmaýar",
-    "did_unparseable_server_address": "Howpsuzlyk serweriniň salgysyny host hökmünde okap bolmaýar",
+    "did_unparseable_server_address": "Connector-yň salgysyny host hökmünde okap bolmaýar",
     "did_wrong_scheme": "DID v1 wersiýaly did:web DID bolmaly",
     "double_file_extension": "Faýly iki esse giňeltmek rugsat berilmeýär",
-    "dsp_base_url_host_differs": "DSP esasy URL-iň hosty howpsuzlyk serweriniň salgysy bilen gabat gelmeli",
+    "dsp_base_url_host_differs": "DSP esasy URL-iň hosty Connector-yň salgysy bilen gabat gelmeli",
     "dsp_base_url_malformed": "DSP esasy URL-i dogry URL däl",
     "dsp_base_url_non_ascii_host": "DSP esasy URL-iň hosty ASCII bolmaly",
     "dsp_base_url_not_canonical": "DSP esasy URL-i kanoniki görnüşde däl",
@@ -69,18 +69,18 @@
     "global_group_exists": "Şu kodly global topar eýýäm bar.",
     "global_group_not_found": "Berlen kod boýunça global topar ýok",
     "id_not_a_number": "Id belgi däl",
-    "init_already_initialized": "Merkezi serweriniň işe taýýarlygynyň näsazlygy, eýýäm doly işe taýýar.",
+    "init_already_initialized": "Registry-niň işe taýýarlygynyň näsazlygy, eýýäm doly işe taýýar.",
     "init_invalid_params": "Işe taýýarlyk üçin boş, gelmedik ýa-da çendenaşa parametrler berildi.",
     "init_signer_pin_policy_failed": "Gol çekýäniň token pin syýasatynyň ýalňyşlygy",
     "init_software_token_failed": "Programma tokeniň işe taýýarlygynyň näsazlygy",
-    "instance_identifier_not_set": "Ulgam parametrleri üçin ekzemplýar kesgitleýji gurnalmady",
+    "instance_identifier_not_set": "Ulgam parametrleri üçin Dataspace identifikatory gurnalmady",
     "intermediate_ca_not_found": "Aralyk CA tapylmady",
     "invalid_address_char": "Salgy meýdançasynda nädogry nyşanlar bar",
     "invalid_encoded_id": "Nädogra kodlanan id",
     "invalid_file_content_type": "Ýüklenen faýlyň mazmunyň nädogry görnüşi",
     "invalid_file_extension": "Nädogry faýl giňeltmesi",
     "invalid_ip_address": "Nädogry ip salgylary",
-    "invalid_member_id": "Nädogry agza id",
+    "invalid_member_id": "Nädogry gatnaşyjy id",
     "invalid_pagination_properties": "Paginasiýanyň nädogry häsiýetleri bar",
     "invalid_parameters": "Barlagyň näsazlygy",
     "invalid_role": "Nädogry rol",
@@ -93,42 +93,42 @@
     "key_not_found": "Import edilen şahadatnama TLS açaryna gabat gelenok",
     "malformed_anchor": "Labyr nädogry döredildi",
     "management_request_cannot_register_owner": "Eýesini müşderi hökmünde hasaba alyp bolmaýar",
-    "management_request_client_already_owner": "Müşderi eýýäm howpsuzlyk serweriň eýesi bolup dur",
+    "management_request_client_already_owner": "Müşderi eýýäm Connector-yň eýesi bolup dur",
     "management_request_client_already_registered": "Müşderi eýýäm serwerde hasaba alyndy",
     "management_request_client_registration_not_found": "Müşderiniň hasaba alynanlygy ýok ",
     "management_request_exists": "Seredilmäge garaşýan dolandyryş talaby eýýäm bar.",
     "management_request_invalid_auth_certificate": "Tassyklama şahadatnamasy nädogry",
     "management_request_invalid_state": "Talap edilýän amaly bu ýagdaýda ulanyp bolmaýar",
     "management_request_invalid_state_for_approval": "Dolandyryş haýyşy tassyklap bolmaýar",
-    "management_request_member_not_found": "Agza ýok",
+    "management_request_member_not_found": "Gatnaşyjy ýok",
     "management_request_not_found": "Görkezilen id-li dolandyryş talap tapylmady",
     "management_request_not_supported": "Dolandyryş talabyň näbelli görnüşi",
-    "management_request_owner_must_be_client": "Eýesi howpsuzlyk serwerinde müşderi hökmünde hasaba alynmady",
-    "management_request_owner_must_be_member": "Eýesi agza bolmaly",
+    "management_request_owner_must_be_client": "Eýesi Connector-da müşderi hökmünde hasaba alynmady",
+    "management_request_owner_must_be_member": "Eýesi gatnaşyjy bolmaly",
     "management_request_security_server_exists": "Şahadatnama eýýäm hasaba alyndy.",
-    "management_request_server_code_exists": "Agza eýýäm serwer kody bilen howpsuzlyk serwerine eýelik edýär",
-    "management_request_server_not_found": "Howpsuzlyk serwer tapylmady",
-    "management_request_server_owner_not_found": "Howpsuzlyk serweriniň eýesi tapylmady",
+    "management_request_server_code_exists": "Gatnaşyjy eýýäm serwer kody bilen Connector-a eýelik edýär",
+    "management_request_server_not_found": "Connector tapylmady",
+    "management_request_server_owner_not_found": "Connector-yň eýesi tapylmady",
     "management_request_unknown_type": "Talabyň näbelli görnüşi",
     "management_service_provider_not_set": "Dolandyryş hyzmatyny üpjün ediji kesgitlenmedi",
-    "member_class_exists": "Şol bir kodly agza klassy eýýäm bar.",
-    "member_class_is_in_use": "Agza klassyny pozup bolmaýar: Klassa degişli X-Road agzalary tapyldy.Diňe hasaba alynmadyk agzalar bolan klasslary pozup bolýar.",
-    "member_class_not_found": "Görkezilen kody bolan synpyň agzasy tapylmady.",
-    "member_exists": "Şol bir kodly agza eýýäm bar.",
-    "member_not_found": "Görkezilen kod/id bilen agza tapylmady.",
+    "member_class_exists": "Şol bir kodly gatnaşyjynyň klassy eýýäm bar.",
+    "member_class_is_in_use": "Gatnaşyjynyň klassyny pozup bolmaýar: Klassa degişli gatnaşyjylar tapyldy. Diňe hasaba alnan gatnaşyjysy ýok klasslary pozup bolýar.",
+    "member_class_not_found": "Görkezilen kody bolan gatnaşyjynyň klassy tapylmady.",
+    "member_exists": "Şol bir kodly gatnaşyjy eýýäm bar.",
+    "member_not_found": "Görkezilen kod/id bilen gatnaşyjy tapylmady.",
     "no_configuration_signing_keys_configured": "Konfigurasiýanyň gol çekme açarlary sazlanmady",
     "ocsp_responder_not_found": "OCSP jogap beriji tapylmady",
     "owners_global_group_cannot_be_deleted": "Serwer eýeleriniň toparyny pozup bolmaýar",
     "owners_global_group_member_cannot_be_deleted": "Serwer eýeleriniň toparynyň agzasyny pozup bolmaýar",
-    "security_server_not_found": "Howpsuzlyk serweri tapylmady",
+    "security_server_not_found": "Connector tapylmady",
     "signer_proxy_error": "Gol çekijiniň proksi kadadan çykmasy",
     "signing_key_action_not_possible": "Açara gol çekmek hereketi mümkin däl",
     "signing_key_not_found": "Gol çekme açary tapylmady",
     "ss_auth_certificate_not_found": "Hakylylk şahadatnamasy tapylmady",
-    "subsystem_already_registered_to_security_server": "Hopwsuzlyk serwerinde eýýäm kiçi ulgam hasaba alyndy",
+    "subsystem_already_registered_to_security_server": "Connector-da eýýäm kiçi ulgam hasaba alyndy",
     "subsystem_exists": "Şol bir kodly kiçi ulgam eýýäm bar.",
     "subsystem_not_found": "Görkezilen kodly kiçi ulgam tapylmady.",
-    "subsystem_not_registered_to_security_server": "Kiçi ulgam bu howpsuzlyk serwerinde hasaba alynmady.",
+    "subsystem_not_registered_to_security_server": "Kiçi ulgam bu Connector-da hasaba alynmady.",
     "subsystem_registered_and_cannot_be_deleted": "Eýýäm hasaba alnan  kiçi ulgamy pozup bolmaýar.",
     "system_pair_incomplete": "SYSTEM DID-i we DSP esasy URL-i bilelikde beriň ýa-da hiç birini bermäň",
     "timestamping_authority_not_found": "Wagty bellemäge ygtyýarly tapylmady",
@@ -152,24 +152,24 @@
     "dsTlsCertificateProfileId": "Dataspace TLS şahadatnama profil ID",
     "distinguishedName": "Tapawutly at",
     "init": {
-      "address": "Merkezi serweriň salgysy",
+      "address": "Registry-niň salgysy",
       "confirmPin": "PIN gaýtala",
-      "identifier": "Nusgany kesgitleýji",
+      "identifier": "Dataspace identifikatory",
       "pin": "PIN",
       "repeatPin": "PIN gaýtala"
     },
     "initialServerConf": {
-      "centralServerAddress": "Merkezi serweriň salgysy",
-      "instanceIdentifier": "Nusgany kesgitleýji"
+      "centralServerAddress": "Registry-niň salgysy",
+      "instanceIdentifier": "Dataspace identifikatory"
     },
     "keyLabel": "Açaryň düşnükli ady",
-    "memberCode": "Agzanyň kody",
-    "memberName": "Agzanyň ady",
+    "memberCode": "Gatnaşyjynyň kody",
+    "memberName": "Gatnaşyjynyň ady",
     "name": "Ady",
-    "securityServerAddress": "Howpsuzlyk serweriň salgysy",
-    "serverCode": "Serweriň kody",
-    "serviceAddress": "Merkezi serweriň salgysy",
-    "signingCertificateProfileId": "Gol şahadatnamasynyň profil id-si",
+    "securityServerAddress": "Connector-yň salgysy",
+    "serverCode": "Connector-yň kody",
+    "serviceAddress": "Registry-niň salgysy",
+    "signingCertificateProfileId": "Gol çekiş şahadatnamasynyň profil id-si",
     "subsystemCode": "Kiçi ulgamyň kody",
     "tokenPin": "PIN tokeny",
     "url": "URL",
@@ -182,43 +182,43 @@
     "groupMembers": {
       "byClass": "Klass boýunça",
       "byCode": "Kod boýunça",
-      "byInstance": "Nusga boýunça",
+      "byInstance": "Dataspace boýunça",
       "bySubsystem": "Kiçi ulgam boýunça",
       "byType": "Görnüş boýunça",
       "class": "Klass",
-      "instance": "Nusga",
-      "member": "Agza",
+      "instance": "Dataspace",
+      "member": "Gatnaşyjy",
       "subsystem": "Kiçi ulgam"
     },
     "managementRequests": {
       "byCreationDate": "Döredilen senesi boýunça",
       "byRequestType": "Talap görnüşi boýunça",
-      "byServerCode": "Serweriň kody boýunça",
-      "byServerOwnerClass": "Serweriň eýesiniň klassy boýunça",
-      "byServerOwnerCode": "Serweriň eýesiniň kody boýunça",
-      "byServerOwnerName": "Serweriň eýesiniň ady boýunça",
+      "byServerCode": "Connector-yň kody boýunça",
+      "byServerOwnerClass": "Connector-yň eýesiniň klassy boýunça",
+      "byServerOwnerCode": "Connector-yň eýesiniň kody boýunça",
+      "byServerOwnerName": "Connector-yň eýesiniň ady boýunça",
       "bySource": "Çeşmesi boýunça",
       "byStatus": "Statusy boýunça"
     }
   },
   "global": {
-    "appTitle": "X-Road Merkezi Serwer",
+    "appTitle": "X-Road Registry",
     "approve": "Tassykla",
     "class": "Klass",
     "code": "Kod",
     "created": "Döredildi",
     "delete": "Poz",
     "id": "Id",
-    "instance": "Nusga",
-    "memberClass": "Agzanyň klassy",
-    "memberCode": "Agzanyň kody",
-    "memberName": "Agzanyň ady",
+    "instance": "Dataspace",
+    "memberClass": "Gatnaşyjynyň klassy",
+    "memberCode": "Gatnaşyjynyň kody",
+    "memberName": "Gatnaşyjynyň ady",
     "navigation": {
       "back": "Yza"
     },
     "register": "Hasaba alyş",
     "search": "Gözleg",
-    "server": "Serwer",
+    "server": "Connector",
     "status": "Status",
     "subsystem": "Kiçi ulgam",
     "type": "Görnüş"
@@ -289,8 +289,8 @@
         "title": "Agzalary goş"
       },
       "deleteMember": {
-        "confirmation": "Siz dogurdanam \"{identifier}\" identifikatorly agzany şu global topardan pozmak isleýärsiňizmi? Tassyklamak üçin agzanyň kodyny giriziň.",
-        "placeholder": "Agzanyň kodyny giriz",
+        "confirmation": "Siz dogurdanam \"{identifier}\" identifikatorly agzany şu global topardan pozmak isleýärsiňizmi? Tassyklamak üçin gatnaşyjynyň kodyny giriziň.",
+        "placeholder": "Gatnaşyjynyň kodyny giriz",
         "success": "\"{identifier}\" kesgitleýjili agza bu global topardan pozuldy",
         "title": "Agzany poz"
       }
@@ -298,8 +298,8 @@
     "editDescription": "Beýany redaktirle",
     "groupDeletedSuccessfully": "Global topar üstünlikli pozuldy.",
     "groupMembers": "({memberCount}) toparyň agzalary",
-    "instance": "Nusga",
-    "memberName": "Agzanyň ady",
+    "instance": "Dataspace",
+    "memberName": "Gatnaşyjynyň ady",
     "subsystem": "Kiçi ulgam",
     "type": "Görnüşi"
   },
@@ -314,14 +314,14 @@
   },
   "init": {
     "address": {
-      "info": "Merkezi serweriň açyk DNS ady ýa-da daşky IP salgylary.Daşarky ulgamdan merkezi serwere giriş baglanyşyklary üçin ulanylýar. "
+      "info": "Registry-niň açyk DNS ady ýa-da daşky IP salgylary. Daşarky ulgamdan Registry-e giriş baglanyşyklary üçin ulanylýar."
     },
-    "csIdentification": "Merkezi serweri kesgitlemek",
+    "csIdentification": "Registry-i kesgitlemek",
     "initialConfiguration": "Başlangyç konfigurasiýa",
     "instanceIdentifier": {
-      "info": "X-Road-yň nusga kody, bu X-Road nusgasyny ýeke-täk kesgitleýär."
+      "info": "Dataspace identifikatory, bu Dataspace-i ýeke-täk kesgitleýär."
     },
-    "notification": "Merkezi serwer işe girizildi! Indi doly sazlama işlerini dowam edip bilersiňiz.",
+    "notification": "Registry işe girizildi! Indi doly sazlama işlerini dowam edip bilersiňiz.",
     "pin": {
       "info": "Programma tokene girmek üçin PIN.",
       "pinMatchError": "Açar sözüniň tassyklamasy gabat gelenok",
@@ -342,7 +342,7 @@
       "add": {
         "confirmButton": "Goş",
         "labelField": "Açaryň düşnükli ady",
-        "success": "Sign Key '{label}' added successfully. Please do not activate the key immediately. Please see the Central Server user guide before activating the key.",
+        "success": "Sign Key '{label}' added successfully. Please do not activate the key immediately. Please see the Registry user guide before activating the key.",
         "title": "Açary goş"
       },
       "delete": {
@@ -367,16 +367,16 @@
     "comments": "Teswirler",
     "expires": "Möhleti tamamlanýar",
     "memberDid": "DID",
-    "memberDidIdentifier": "Agzanyň identifikatory",
-    "memberDidInformation": "Hasaba alynmaga iberilen agzalaryň DID-leri",
-    "memberDidName": "Agzanyň ady",
+    "memberDidIdentifier": "Gatnaşyjynyň identifikatory",
+    "memberDidInformation": "Hasaba alynmaga iberilen gatnaşyjylaryň DID-leri",
+    "memberDidName": "Gatnaşyjynyň ady",
     "memberDidReason": "Sebäp",
     "memberDidReasons": {
-      "CONFLICTING_DUPLICATE": "Haýyşda bu agza birnäçe DID bilen görkezilen.",
-      "OWNER_CHANGED": "Howpsuzlyk serweri indi bu eýäniň adyna hasaba alynmaýar.",
+      "CONFLICTING_DUPLICATE": "Haýyşda bu gatnaşyjy birnäçe DID bilen görkezilen.",
+      "OWNER_CHANGED": "Connector indi bu eýäniň adyna hasaba alynmaýar.",
       "RESOLVER_UNAVAILABLE": "DID çözülip bilinmedi, sebäbi Issuer Service elýeterli däl.",
-      "SYSTEM_VALUES_NOT_STORED": "Ilki bilen howpsuzlyk serweriniň SYSTEM DID-i hasaba alynmaly.",
-      "VALUE_DIFFERS": "Agzanyň başga DID-i hasaba alnan."
+      "SYSTEM_VALUES_NOT_STORED": "Ilki bilen Connector-yň SYSTEM DID-i hasaba alynmaly.",
+      "VALUE_DIFFERS": "Gatnaşyjynyň başga DID-i hasaba alnan."
     },
     "memberDidResult": "Netije",
     "memberDidStatus": {
@@ -392,9 +392,9 @@
     "received": "Kabul edildi",
     "requestId": "Talabyň ID-si",
     "requestInformation": "Maglumaty talap et",
-    "securityServerInformation": "Täsiri ýeten howpsuzlyk serweri barada maglumat",
+    "securityServerInformation": "Täsiri ýeten Connector barada maglumat",
     "serialNumber": "Tertip belgisi",
-    "serverCode": "Serweriň kody",
+    "serverCode": "Connector-yň kody",
     "source": "Çeşme",
     "status": "Status",
     "subject": "Subject",
@@ -411,9 +411,9 @@
     "clientEnable": "Müşderini işe giriz",
     "dialog": {
       "approve": {
-        "addressChangedNotify": "{serverId} howpsuzlyk serweriniň salgysy üýtgedildi: {address}. Operator serweri täzeden kesgitläp bilmegi üçin, howpsuzlyk serweriniň operatoryna, meselem, e-poçta arkaly habar beriň.",
+        "addressChangedNotify": "{serverId} Connector-yň salgysy üýtgedildi: {address}. Connector administratory serweri täzeden kesgitläp bilmegi üçin, Connector administratoryna, meselem, e-poçta arkaly habar beriň.",
         "bodyMessage": "Siz dogurdanam {serverId} serwerden gelen {id} ID-li dolandyryş talaby tassyklamak isleýärsiňizmi?",
-        "newMemberWarning": "Görkezilen agza häzirki wagtda ýok. Bu talap tassyklanwagtynda agza awtomatiki usulda dörediler.",
+        "newMemberWarning": "Görkezilen gatnaşyjy häzirki wagtda ýok. Bu talap tassyklananda gatnaşyjy awtomatiki usulda dörediler.",
         "successMessage": "{serverId} -dan {id} ID-li dolandyryş talap tassyklandy",
         "title": "Dolandyryş talaby tassykla"
       },
@@ -428,40 +428,40 @@
     "removeCertificate": "Şahadatnamany aýyryň",
     "removeClient": "Müşderini aýyryň",
     "revoked": "Ýatyryldy",
-    "securityServerId": "Serwer kesgitleýji",
-    "securityServerOwnerName": "Serweriň eýesiniň ady",
+    "securityServerId": "Connector kesgitleýji",
+    "securityServerOwnerName": "Connector-yň eýesiniň ady",
     "showOnlyPending": "Diňe garaşylýan talaplary görkez",
     "submitted": "Tassyklamak üçin iberildi",
     "unknown": "Näbelli"
   },
   "members": {
-    "addMember": "Agza goş",
-    "header": "Agzalar",
+    "addMember": "Gatnaşyjy goş",
+    "header": "Gatnaşyjylar",
     "member": {
       "details": {
         "addedToGroup": "Topara goş",
-        "confirmDelete": "Siz dogurdanam {member} agzany ulgamyň konfigurasiýasyndan pozmak isleýärsiňizmi? Tassyklamak üçin agzanyň kodyny giriziň.",
-        "deleteMember": "Agzany poz",
+        "confirmDelete": "Siz dogurdanam {member} gatnaşyjyny ulgamyň konfigurasiýasyndan pozmak isleýärsiňizmi? Tassyklamak üçin gatnaşyjynyň kodyny giriziň.",
+        "deleteMember": "Gatnaşyjyny poz",
         "editDid": {
           "check": {
-            "not_resolved": "Agzanyň DID-i çözülmeýär. {reason} Ýöne ýatda saklap bilersiňiz.",
-            "resolved": "Agzanyň DID-i çözülýär.",
-            "resolver_unavailable": "Agzanyň DID-i barlanyp bilinmedi, sebäbi Issuer Service elýeterli däl. Ýöne ýatda saklap bilersiňiz."
+            "not_resolved": "Gatnaşyjynyň DID-i çözülmeýär. {reason} Ýöne ýatda saklap bilersiňiz.",
+            "resolved": "Gatnaşyjynyň DID-i çözülýär.",
+            "resolver_unavailable": "Gatnaşyjynyň DID-i barlanyp bilinmedi, sebäbi Issuer Service elýeterli däl. Ýöne ýatda saklap bilersiňiz."
           },
           "checkDid": "DID-i barla",
-          "success": "Agzanyň DID-i üstünlikli täzelendi",
-          "title": "{server} serwerinde agzanyň DID-ini üýtget"
+          "success": "Gatnaşyjynyň DID-i üstünlikli täzelendi",
+          "title": "{server} serwerinde gatnaşyjynyň DID-ini üýtget"
         },
-        "editMemberName": "Agzanyň adyny redaktirle",
-        "enterCode": "Agza kodyny giriz",
+        "editMemberName": "Gatnaşyjynyň adyny redaktirle",
+        "enterCode": "Gatnaşyjynyň kodyny giriz",
         "globalGroups": "Global toparlar",
         "group": "Topar",
-        "memberDeleted": "Agza üstünlikli pozuldy",
-        "memberDid": "Agzanyň DID-i",
-        "memberDidStaleWarning": "Agzanyň DID-i howpsuzlyk serweriniň salgysy bilen gabat gelmeýär. Beýleki serwerler bu agza ýetmek üçin köne DID-i ulanýar.",
-        "memberNameSaved": "Agzanyň ady üstünlikli ýatda saklanyldy",
-        "ownedServers": "Eýeli serwerler",
-        "server": "Serwer"
+        "memberDeleted": "Gatnaşyjy üstünlikli pozuldy",
+        "memberDid": "Gatnaşyjynyň DID-i",
+        "memberDidStaleWarning": "Gatnaşyjynyň DID-i Connector-yň salgysy bilen gabat gelmeýär. Beýleki serwerler bu gatnaşyja ýetmek üçin köne DID-i ulanýar.",
+        "memberNameSaved": "Gatnaşyjynyň ady üstünlikli ýatda saklanyldy",
+        "ownedServers": "Eýeli Connector-lar",
+        "server": "Connector"
       },
       "managementRequests": {
         "created": "Döredildi",
@@ -477,11 +477,11 @@
       },
       "subsystems": {
         "addClient": "Kiçi ulgamlary goş",
-        "areYouSureDelete": "Are you sure you want to delete the Subsystem {subsystemCode} from the X-Road member {memberId} from the system configuration?",
+        "areYouSureDelete": "Are you sure you want to delete the Subsystem {subsystemCode} from the Participant {memberId} from the system configuration?",
         "areYouSureUnregister": "Are you sure you want to delete the Subsystem {subsystemCode} from server {serverCode} from the system configuration?",
         "deleteSubsystem": "Kiçi ulgamlary poz",
-        "serverOwner": "Serweriň eýesi",
-        "servercode": "Serweriň kody",
+        "serverOwner": "Connector-yň eýesi",
+        "servercode": "Connector-yň kody",
         "status": "Status",
         "subsystemSuccessfullyAdded": "{subsystemCode} kiçi ulgamyny ulgamyň konfigurasiýasyna goşuldy",
         "subsystemSuccessfullyDeleted": "Subsystem {subsystemCode} has been deleted from the system configuration",
@@ -489,23 +489,23 @@
         "subsystemcode": "Kiçi ulgamyň kody"
       }
     },
-    "memberSuccessfullyAdded": "Member {memberName} is added to the system configuration."
+    "memberSuccessfullyAdded": "Participant {memberName} is added to the system configuration."
   },
   "noData": {
-    "noMemberClasses": "Agza klasslary ýok",
-    "noSecurityServers": "Howpsuzlyk serwerler ýok"
+    "noMemberClasses": "Gatnaşyjy klasslary ýok",
+    "noSecurityServers": "Connector ýok"
   },
   "securityServers": {
     "address": "Salgy",
     "dialogs": {
       "deleteAddress": {
-        "areYouSure": "Are you sure you want to delete the Security Server {securityServer} from the system configuration? Enter the server code to confirm.",
-        "enterCode": "Howpsuzlyk serwriň kodyny giriz",
-        "success": "Howpsuzlyk serweri pozuldy.",
-        "title": "Howpsuzlyk serweriň salgysy"
+        "areYouSure": "Are you sure you want to delete the Connector {securityServer} from the system configuration? Enter the server code to confirm.",
+        "enterCode": "Connector-yň kodyny giriz",
+        "success": "Connector pozuldy.",
+        "title": "Connector-y poz"
       },
       "editAddress": {
-        "addressField": "Howpsuzlyk serweriň salgysy",
+        "addressField": "Connector-yň salgysy",
         "check": {
           "not_resolved": "SYSTEM DID çözülmeýär. {reason} Ýöne ýatda saklap bilersiňiz.",
           "resolved": "SYSTEM DID çözülýär.",
@@ -513,13 +513,13 @@
         },
         "checkDid": "DID-i barla",
         "dspBaseUrlField": "DSP esasy URL-i",
-        "notify": "Howpsuzlyk serweriniň operatoryna bu üýtgeşme barada, meselem, e-poçta arkaly habar beriň. Operator serweri täzeden kesgitleýänçä, howpsuzlyk serweri öz bahalaryny saklaýar.",
-        "oldHostWarning": "SYSTEM DID we DSP esasy URL-i henizem köne hosty ulanyp bilerler. Olary hem üýtgediň ýa-da serweri täzeden kesgitlemek üçin howpsuzlyk serweriniň operatoryna goýuň.",
+        "notify": "Connector administratoryna bu üýtgeşme barada, meselem, e-poçta arkaly habar beriň. Connector administratory ony täzeden kesgitleýänçä, Connector öz bahalaryny saklaýar.",
+        "oldHostWarning": "SYSTEM DID we DSP esasy URL-i henizem köne hosty ulanyp bilerler. Olary hem üýtgediň ýa-da serweri täzeden kesgitlemek üçin Connector administratoryna goýuň.",
         "publishedValues": "Neşir edilen bahalar",
         "publishedValuesHint": "Global konfigurasiýa bu bahalary beýleki serwerlere habar berýär.",
-        "success": "Howpsuzlyk serweriň salgysy üstünlikli täzelendi",
+        "success": "Connector-yň salgysy üstünlikli täzelendi",
         "systemDidField": "SYSTEM DID",
-        "title": "Howpsuzlyk serweriň salgysyny üýtget"
+        "title": "Connector-yň salgysyny üýtget"
       }
     },
     "disabled": "Wagtlaýynça öçürilen",
@@ -530,14 +530,14 @@
     "pending": "Tassyklanmaga garaşýar",
     "registered": "Hasaba alnan",
     "securityServer": {
-      "certificationAuthority": "Şahadatnama berýän merkez",
-      "deleteSecurityServer": "Howpsuzlyk serweri poz",
-      "deleteServer": "Serweri poz",
+      "certificationAuthority": "Şahadatnama beriş edarasy",
+      "deleteSecurityServer": "Connector-y poz",
+      "deleteServer": "Connector-y poz",
       "dialog": {
         "deleteAuthCertificate": {
           "content": "Siz dogurdanam Are you sure you want to delete the Authentication Certificate Test CA from the system configuration? Enter the server code to confirm.",
-          "securityServerCode": "Howpsuzlyk serweriň kodyny giriz",
-          "success": "Howpsuzlyk serweriň hakykylyk şahadtnamasy üstünlikli pozuldy",
+          "securityServerCode": "Connector-yň kodyny giriz",
+          "success": "Connector-yň hakykylyk şahadatnamasy üstünlikli pozuldy",
           "title": "Hakykylyk şahadatnamasyny poz"
         }
       },
@@ -551,8 +551,8 @@
         "managementRequests": "Dolandyryş talaplar"
       }
     },
-    "serverCode": "Serweriň kody",
-    "staleValuesWarning": "SYSTEM DID ýa-da DSP esasy URL-i howpsuzlyk serweriniň salgysy bilen gabat gelmeýär. Beýleki serwerler bu serwere ýetmek üçin köne bahalary ulanýar. Bahalary üýtgediň ýa-da howpsuzlyk serweriniň operatoryndan serweri täzeden kesgitlemegi soraň.",
+    "serverCode": "Connector-yň kody",
+    "staleValuesWarning": "SYSTEM DID ýa-da DSP esasy URL-i Connector-yň salgysy bilen gabat gelmeýär. Beýleki serwerler bu serwere ýetmek üçin köne bahalary ulanýar. Bahalary üýtgediň ýa-da Connector administratoryndan serweri täzeden kesgitlemegi soraň.",
     "systemDid": "SYSTEM DID",
     "unregistered": "Hasaba alynmadyk"
   },
@@ -592,7 +592,7 @@
             "cache-api-key-ttl": "API açar keşiniň sekuntda möhletini kesgitleýär. Bahasy -1 bolsa, keş öçürilýär.",
             "cache-default-ttl": "Sanlyk keşiň sekuntda möhletini kesgitleýär. Keş autentifikasiýa haýyşlarynda ulanylýar. Bahasy -1 bolsa, keş öçürilýär.",
             "enforce-user-password-policy": "Işjeňleşdirilse, ulanyjy parollary bellenen parol syýasatyna laýyk gelmeli.",
-            "global-configuration-generation-rate-in-seconds": "Merkezi serweriň global konfigurasiýany näçe ýygylykda (sekuntda) täzeden döredýändigi.",
+            "global-configuration-generation-rate-in-seconds": "Registry-niň global konfigurasiýany näçe ýygylykda (sekuntda) täzeden döredýändigi.",
             "rate-limit-cache-size": "Talap çäklendirme keşinde ýatda saklanyp bilinjek IP salgylarynyň sanyny kesgitleýär. Ýady ulanmak bilen uly hüjümden goramagyň arasyndaky deňagramlylyk.",
             "rate-limit-enabled": "Administrator API-si üçin haýyşlaryň tizlik çägini işjeňleşdirýär.",
             "rate-limit-expire-after-access-minutes": "Talap çäklendirme keşiniň ýazgylarynyň näçe wagt hakyky bolýandygyny kesgitleýär.",
@@ -600,12 +600,12 @@
             "rate-limit-requests-per-second": "Administrator API-si üçin sekuntda haýyş çägi. Çäklendirmeler her haýyş edýän IP üçin ulanylýar.",
             "request-size-limit-binary-upload": "Faýl ýüklemek üçin Administrator API haýyşlarynyň iň uly ölçegi.",
             "request-size-limit-regular": "Administrator API haýyşlarynyň iň uly ölçegi.",
-            "strict-identifier-checks": "Girizilen identifikatorlaryň barlagyny sazlaýar (agza kody, kiçi ulgam kody we ş.m.). Bahalar: true - identifikatorlar ^[a-zA-Z0-9'()+,-.=?]* nusgasyna laýyk gelmeli. false - identifikatorlarda iki nokat (:), nokatly otur (;), çyzyklar (/\\), göterim belgisi (%) ýa-da dolandyryş simwollary bolmaly däl.",
-            "trusted-anchors-allowed": "Işjeňleşdirilse, Merkezi serweriň öz labyryndan başga-da goşmaça ynamly konfigurasiýa labyrlaryny ýüklemäge rugsat berýär.",
+            "strict-identifier-checks": "Girizilen identifikatorlaryň barlagyny sazlaýar (gatnaşyjy kody, kiçi ulgam kody we ş.m.). Bahalar: true - identifikatorlar ^[a-zA-Z0-9'()+,-.=?]* nusgasyna laýyk gelmeli. false - identifikatorlarda iki nokat (:), nokatly otur (;), çyzyklar (/\\), göterim belgisi (%) ýa-da dolandyryş simwollary bolmaly däl.",
+            "trusted-anchors-allowed": "Işjeňleşdirilse, Registry-niň öz labyryndan başga-da goşmaça ynamly konfigurasiýa labyrlaryny ýüklemäge rugsat berýär.",
             "management-requests": {
-              "auto-approve-auth-cert-reg-requests": "Işjeňleşdirilse, administratoryň tassyklamagyna garaşmazdan, autentifikasiýa şahadatnamasyny bellige almak haýyşlary awtomatiki tassyklanýar. Diňe bar bolan agzalar üçin we diňe howpsuzlyk serwerinden gelen haýyşlar üçin.",
-              "auto-approve-client-reg-requests": "Işjeňleşdirilse, müşderini bellige almak haýyşlary awtomatiki tassyklanýar, administratoryň tassyklamagyna garaşylmaýar. Diňe bar bolan agzalar üçin we diňe howpsuzlyk serwerinden gelen haýyşlar üçin.",
-              "auto-approve-owner-change-requests": "Işjeňleşdirilse, eýeçiligi üýtgetmek haýyşlary awtomatiki tassyklanýar, administratoryň tassyklamagyna garaşylmaýar. Diňe bar bolan agzalar üçin."
+              "auto-approve-auth-cert-reg-requests": "Işjeňleşdirilse, administratoryň tassyklamagyna garaşmazdan, autentifikasiýa şahadatnamasyny bellige almak haýyşlary awtomatiki tassyklanýar. Diňe bar bolan gatnaşyjylar üçin we diňe Connector-dan gelen haýyşlar üçin.",
+              "auto-approve-client-reg-requests": "Işjeňleşdirilse, müşderini bellige almak haýyşlary awtomatiki tassyklanýar, administratoryň tassyklamagyna garaşylmaýar. Diňe bar bolan gatnaşyjylar üçin we diňe Connector-dan gelen haýyşlar üçin.",
+              "auto-approve-owner-change-requests": "Işjeňleşdirilse, eýeçiligi üýtgetmek haýyşlary awtomatiki tassyklanýar, administratoryň tassyklamagyna garaşylmaýar. Diňe bar bolan gatnaşyjylar üçin."
             }
           },
           "management-service": {
@@ -636,9 +636,9 @@
               "response-timeout-seconds": "Administrator API-den jogaba garaşylýan sekunt sany."
             },
             "vault-retry": {
-              "retry-delay": "Vault (OpenBao) haýyşy şowsuz bolanda ilkinji gaýtadan synanyşykdan öňki gijikdirme.",
-              "retry-exponential-backoff-multiplier": "Vault (OpenBao) haýyşynyň her şowsuz synanyşygyndan soň gaýtadan synanyşyk gijikdirmesine ulanylýan köpeldiji.",
-              "retry-max-attempts": "Vault (OpenBao) haýyşy şowsuz bolanda gaýtadan synanyşyklaryň iň köp sany."
+              "retry-delay": "Syrlar ammary (OpenBao) haýyşy şowsuz bolanda ilkinji gaýtadan synanyşykdan öňki gijikdirme.",
+              "retry-exponential-backoff-multiplier": "Syrlar ammary (OpenBao) haýyşynyň her şowsuz synanyşygyndan soň gaýtadan synanyşyk gijikdirmesine ulanylýan köpeldiji.",
+              "retry-max-attempts": "Syrlar ammary (OpenBao) haýyşy şowsuz bolanda gaýtadan synanyşyklaryň iň köp sany."
             }
           },
           "common-global-conf": {
@@ -650,10 +650,10 @@
             "cache-period": "OCSP barlag netijelerini täzeden barlamanka önümçide saklanýan wagt (sekunt)."
           },
           "common-rpc": {
-            "use-tls": "Diňe synag üçin; önümçilikde hiç wagt öçürmäň. Işledilen halatynda, Merkezi Serweriň bilelikde ýerleşdirilen hyzmatlary arasyndaky gRPC aragatnaşygy üçin özara TLS ulanylýar. Öçürilen halatynda, bu gRPC aragatnaşygy şifrlenmeýär.",
+            "use-tls": "Diňe synag üçin; önümçilikde hiç wagt öçürmäň. Işledilen halatynda, Registry-niň bilelikde ýerleşdirilen hyzmatlary arasyndaky gRPC aragatnaşygy üçin özara TLS ulanylýar. Öçürilen halatynda, bu gRPC aragatnaşygy şifrlenmeýär.",
             "certificate-provisioning": {
               "refresh-interval": "Hyzmatlaryň gRPC TLS sertifikatyny täzelemek gerekdigi barlaýan ýygylygy (meselem, 5H).",
-              "wait-duration": "Gizlin ammardan gRPC TLS sertifikatyny ýüklemek şowsuz bolandan soň ilkinji gaýtadan synanyşykdan öňki gijikdirme (meselem, 5S).",
+              "wait-duration": "Syrlar ammaryndan gRPC TLS sertifikatyny ýüklemek şowsuz bolandan soň ilkinji gaýtadan synanyşykdan öňki gijikdirme (meselem, 5S).",
               "exponential-backoff-multiplier": "gRPC TLS sertifikatyny yzygiderli her şowsuz ýüklemeden soň gaýtadan synanyşyk gijikdirmesine ulanylýan köpeldiji.",
               "exponential-max-wait-duration": "gRPC TLS sertifikatyny şowsuz ýüklemelerden soň gaýtadan synanyşyk gijikdirmesiniň ýokarky çägi (meselem, 5M)."
             },
@@ -716,33 +716,33 @@
     }
   },
   "systemSettings": {
-    "addMemberClassTitle": "Agzaň klassyny goş",
-    "centralServerAddress": "Merkezi serweriň salgysy",
+    "addMemberClassTitle": "Gatnaşyjynyň klassyny goş",
+    "centralServerAddress": "Registry-niň salgysy",
     "code": "Kod",
-    "deleteMemberClass": "Agzaň klassyny pozmalymy?",
+    "deleteMemberClass": "Gatnaşyjynyň klassyny pozmalymy?",
     "description": "Beýany",
-    "editCentralServerAddressSuccess": "Merkezi serweriň salgysy üstünlikli täzelendi",
-    "editCentralServerAddressTitle": "Merkezi serweriň salgysyny üýtget",
-    "editMemberClassTitle": "Agzaň klassyny redaktirle",
-    "instanceIdentifier": "Nusganyň identifikatory",
+    "editCentralServerAddressSuccess": "Registry-niň salgysy üstünlikli täzelendi",
+    "editCentralServerAddressTitle": "Registry-niň salgysyny üýtget",
+    "editMemberClassTitle": "Gatnaşyjynyň klassyny redaktirle",
+    "instanceIdentifier": "Dataspace identifikatory",
     "managementServices": {
-      "securityServer": "Howpsuzlyk serweriň dolandyryş gulluklary",
+      "securityServer": "Dolandyryş gulluklarynyň Connector-y",
       "title": "Dolandyryş gulluklary"
     },
     "managementServicesAddress": "Dolandyryş gullugynyň salgysy",
-    "memberClassDeleted": "Agzaň klassy pozuldy.",
-    "memberClassSaved": "Agzaň klassy ýatda saklanyldy.",
-    "memberClasses": "Agzanyň klasslary",
-    "securityServerOwnerGroupCode": "Howpsuzlyk serweriň eýeleriniň toparlrynyň kody",
+    "memberClassDeleted": "Gatnaşyjynyň klassy pozuldy.",
+    "memberClassSaved": "Gatnaşyjynyň klassy ýatda saklanyldy.",
+    "memberClasses": "Gatnaşyjynyň klasslary",
+    "securityServerOwnerGroupCode": "Connector-yň eýeleriniň toparynyň kody",
     "selectSecurityServer": {
       "memberClass": "klass",
       "memberCode": "Kod",
       "name": "Ady",
       "search": "Gözle",
       "subsystemCode": "kiçi ulgam",
-      "title": "Howpsuzlyk serweri saýla",
+      "title": "Connector-y saýla",
       "type": "Type",
-      "xroadInstance": "Nusga"
+      "xroadInstance": "Dataspace"
     },
     "selectSubsystem": {
       "memberClass": "KLass",
@@ -752,11 +752,11 @@
       "subsystemCode": "Subsystem",
       "title": "Kiçi ulgamy saýla",
       "type": "Görnüş",
-      "xroadInstance": "Nusga"
+      "xroadInstance": "Dataspace"
     },
     "serviceProvider": {
       "changedSuccess": "Service Provider changed successfully",
-      "registeredSuccess": "Management service provider '{subsystemId}' registered as security server '{securityServerId}' client"
+      "registeredSuccess": "Management service provider '{subsystemId}' registered as Connector '{securityServerId}' client"
     },
     "serviceProviderIdentifier": "Hyzmat üpjün edijiniň identifikatory",
     "serviceProviderName": "Hyzmat üpjün edijiniň ady",
@@ -772,8 +772,8 @@
     "main": {
       "globalConfiguration": "Global konfigurasiýa",
       "managementRequests": "Dolandyryş talaplar",
-      "members": "Agzalar",
-      "securityServers": "Howpsuzlyk serwerleri",
+      "members": "Gatnaşyjylar",
+      "securityServers": "Connector-lar",
       "settings": "Sazlamalar",
       "trustServices": "Ynamly hyzmatlar"
     },
@@ -821,9 +821,9 @@
   },
   "trustServices": {
     "acmeServerAuthProfileIdExplanation": "Käbir ACME serwerlerinde hakykylyk şahadatnamasy sargyt edilende şahadatnamanyň ulanylyş görnüşini habar bermek üçin ulanylýan profil ID.",
-    "acmeServerDirectoryUrlExplanation": "Howpsuzlyk Serwerleri tarapyndan ACME Serwer API arkaly şahadatnama bilen baglanyşykly amallary ýerine ýetirmek üçin ulanylýar.",
-    "acmeServerIpAddressExplanation": "Howpsuzlyk Serweri bilen ACME HTTP arasyndaky meselesini tamamlamak üçin ulanylýan ACME Serwer çeşmesiniň IP-leriniň sanawy. Birnäçe salgylar otur bilen bölünýär. Bu maglumatlar Howpsuzlyk Serweriniň UI-da görkezilýär.",
-    "acmeServerSignProfileIdExplanation": "Käbir ACME serwerlerinde gol çekme şahadatnamasy sargyt edilende şahadatnamanyň ulanylyş görnüşini habar bermek üçin ulanylýan profil ID.",
+    "acmeServerDirectoryUrlExplanation": "Connector-lar tarapyndan ACME Serwer API arkaly şahadatnama bilen baglanyşykly amallary ýerine ýetirmek üçin ulanylýar.",
+    "acmeServerIpAddressExplanation": "Connector bilen ACME HTTP meselesini tamamlamak üçin ulanylýan ACME Serwer çeşmesiniň IP-leriniň sanawy. Birnäçe salgylar otur bilen bölünýär. Bu maglumatlar Connector-yň UI-da görkezilýär.",
+    "acmeServerSignProfileIdExplanation": "Käbir ACME serwerlerinde gol çekiş şahadatnamasy sargyt edilende şahadatnamanyň ulanylyş görnüşini habar bermek üçin ulanylýan profil ID.",
     "addCASettingsCheckbox": "Bu CA diňe TLS hakykylygyny barlamak üçin ulanylyp bilner (dogry bolsa belläň)",
     "addCertificationService": "Şahadatnama hyzmatyny goş",
     "approvedCertificationService": "Tassyklanan şahadatnama hyzmaty",
@@ -845,7 +845,7 @@
       "dsTlsCertificateProfileIdExplanation": "Dataspace TLS şahadatnamasyny sargyt edilende, käbir ACME serwerleriniň şahadatnamanyň ulanyş görnüşini bilmegi üçin ulanylýan profil ID.",
       "dsTlsCertificationAuthorities": "Dataspace TLS CA-lar",
       "dsTlsCertificationAuthority": "Dataspace TLS CA",
-      "nameExplanation": "Bu şahadatnama edarasyny kesgitleýän erkin ady, mysal üçin \"Let's Encrypt\".",
+      "nameExplanation": "Bu şahadatnama beriş edarasyny kesgitleýän erkin ady, mysal üçin \"Let's Encrypt\".",
       "settings": {
         "title": "Dataspace TLS CA sazlamalary"
       }
@@ -958,11 +958,11 @@
   },
   "validation": {
     "messages": {
-      "is": "{Meýdança} meýdançanyň \"{beýleki}\" belgileri bolmaly"
+      "is": "{field} meýdançanyň \"{other}\" belgileri bolmaly"
     }
   },
   "validationError": {
-    "IdentifierChars": "Instance identifier should not contain colon (:), semicolon (;), forward or backward slashes (/\\) or percent signs (%)",
+    "IdentifierChars": "Dataspace Identifier should not contain colon (:), semicolon (;), forward or backward slashes (/\\) or percent signs (%)",
     "IdentifierCharsField": "Belgide diňe dogry nyşanlary ulanyň",
     "SizeField": "belgi uzynlyk talaplaryna gabat gelmeýär"
   }

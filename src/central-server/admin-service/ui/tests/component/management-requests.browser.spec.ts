@@ -251,8 +251,8 @@ describe('0900 — CS Management Requests — default sort is id desc; columns a
     await expect.element(table.getByText('Id').first()).toBeVisible();
     await expect.element(table.getByText('Created').first()).toBeVisible();
     await expect.element(table.getByText('Type').first()).toBeVisible();
-    await expect.element(table.getByText('Server Owner Name').first()).toBeVisible();
-    await expect.element(table.getByText('Server Identifier').first()).toBeVisible();
+    await expect.element(table.getByText('Connector Owner Name').first()).toBeVisible();
+    await expect.element(table.getByText('Connector Identifier').first()).toBeVisible();
     await expect.element(table.getByText('Status').first()).toBeVisible();
   });
 });
@@ -414,7 +414,7 @@ describe('0900 — CS Management Requests — detail page renders auth-cert requ
 
     await expect.element(page.getByTestId('approve-button')).toBeVisible();
 
-    await expect.element(page.getByText('Affected Security Server Information').first()).toBeVisible();
+    await expect.element(page.getByText('Affected Connector Information').first()).toBeVisible();
     await expect.element(page.getByText('E2E TC1 Member').first()).toBeVisible();
     await expect.element(page.getByText('E2E-TC1').first()).toBeVisible();
     await expect.element(page.getByText('e2e-tc1-member-subsystem').first()).toBeVisible();
@@ -451,7 +451,7 @@ describe('0900 — CS Management Requests — detail page renders client registr
 
     await expect.element(page.getByTestId('approve-button')).toBeVisible();
 
-    await expect.element(page.getByText('Affected Security Server Information').first()).toBeVisible();
+    await expect.element(page.getByText('Affected Connector Information').first()).toBeVisible();
     await expect.element(page.getByText('E2E TC1 Member').first()).toBeVisible();
 
     await expect.element(page.getByText('Client Submitted for Registration').first()).toBeVisible();
@@ -555,7 +555,7 @@ describe('0900 — CS Management Requests — detail page renders the member DID
       ],
     });
 
-    await expect.element(page.getByText('Member DIDs Submitted for Registration')).toBeVisible();
+    await expect.element(page.getByText('Participant DIDs Submitted for Registration')).toBeVisible();
     await expect.poll(() => tableRows().length).toBe(5);
     const rowTexts = tableRows().map((row) => row.textContent ?? '');
     expect(rowTexts[0]).toContain('Member 222');
@@ -566,10 +566,10 @@ describe('0900 — CS Management Requests — detail page renders the member DID
     expect(rowTexts[1]).toContain('DEV:COM:333');
     expect(rowTexts[1]).toContain('Final conflict');
     expect(rowTexts[1]).toContain('CONFLICTING_DUPLICATE');
-    expect(rowTexts[1]).toContain('The request lists this member with more than one DID.');
+    expect(rowTexts[1]).toContain('The request lists this Participant with more than one DID.');
     expect(rowTexts[2]).toContain('Fixable conflict');
     expect(rowTexts[2]).toContain('SYSTEM_VALUES_NOT_STORED');
-    expect(rowTexts[2]).toContain('The SYSTEM DID of the security server must be registered first.');
+    expect(rowTexts[2]).toContain('The SYSTEM DID of the Connector must be registered first.');
     expect(rowTexts[3]).toContain('Not resolved');
     expect(rowTexts[3]).toContain('NO_DOCUMENT');
     expect(rowTexts[3]).toContain('No DID document was found.');
@@ -580,8 +580,8 @@ describe('0900 — CS Management Requests — detail page renders the member DID
   });
 
   it.each([
-    ['HOST_DIFFERS', 'The host of the DID must match the security server address'],
-    ['VALUE_DIFFERS', 'The member has a different DID registered.'],
+    ['HOST_DIFFERS', 'The host of the DID must match the Connector address'],
+    ['VALUE_DIFFERS', 'The Participant has a different DID registered.'],
   ])('shows the readable text of the reason %s with the raw code under it', async (reason, text) => {
     await renderRoute('/management-requests/204/details', {
       permissions: basePermissions,
@@ -650,7 +650,7 @@ describe('0900 — CS Management Requests — detail page renders the member DID
     });
 
     await expect.element(page.getByText('E2E TC1 Member')).toBeVisible();
-    await expect.element(page.getByText('Member DIDs Submitted for Registration')).not.toBeInTheDocument();
+    await expect.element(page.getByText('Participant DIDs Submitted for Registration')).not.toBeInTheDocument();
     await expect.element(page.getByTestId('member-did-table')).not.toBeInTheDocument();
   });
 });
@@ -677,7 +677,7 @@ describe('0900 — CS Management Requests — DID registration rows show their o
     await expect.element(table.getByText('Register system DID').first()).toBeVisible();
   });
 
-  it('a MEMBER_DID_REGISTRATION_REQUEST row is labelled Register member DIDs', async () => {
+  it('a MEMBER_DID_REGISTRATION_REQUEST row is labelled Register Participant DIDs', async () => {
     const memberDidRequest: ManagementRequestListView = {
       ...waitingRequest,
       id: 304,
@@ -695,14 +695,14 @@ describe('0900 — CS Management Requests — DID registration rows show their o
 
     const table = page.getByTestId('management-requests-table');
     await expect.element(table).toBeVisible();
-    await expect.element(table.getByText('Register member DIDs').first()).toBeVisible();
+    await expect.element(table.getByText('Register Participant DIDs').first()).toBeVisible();
   });
 });
 
 describe('0900 — CS Management Requests — notify after an address-changing approval (Browser Mode)', () => {
   const OLD_ADDRESS = 'old-address.example.org';
   const NEW_ADDRESS = 'new-address.example.org';
-  const NOTIFY_TEXT = `The address of security server ${serverId.encoded_id} changed to ${NEW_ADDRESS}. Inform the Security Server operator, for example by email, so that they can re-identify the server.`;
+  const NOTIFY_TEXT = `The address of Connector ${serverId.encoded_id} changed to ${NEW_ADDRESS}. Inform the Connector administrator, for example by email, so that they can re-identify the server.`;
 
   const authCertRequest: ManagementRequestListView = { ...waitingRequest, address: NEW_ADDRESS };
 
@@ -864,7 +864,7 @@ describe('0900 — CS Management Requests — notify after an address-changing a
       const banner = page.getByTestId('contextual-alert');
       await expect.element(banner).toBeVisible();
       expect(banner.element().classList).toContain('border-error');
-      await expect.element(page.getByText('Inform the Security Server operator')).not.toBeInTheDocument();
+      await expect.element(page.getByText('Inform the Connector administrator')).not.toBeInTheDocument();
       await expect.element(page.getByTestId('success-snackbar')).not.toBeInTheDocument();
       expect(approvals).toBe(1);
     });
