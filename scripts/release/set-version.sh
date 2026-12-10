@@ -1,14 +1,16 @@
 #!/usr/bin/env bash
 # Sets the product version in every file that carries a copy of it, or checks that the copies agree.
 #
-# Usage: set-version.sh <x.y.z[-qualifier]> [--build-type SNAPSHOT|RELEASE] [--last-supported x.y.z]
+# Usage: set-version.sh <x.y.z[-qualifier]> --build-type SNAPSHOT|RELEASE [--last-supported x.y.z]
 #                       [--release-date] [--dry-run]
 #        set-version.sh --check
 #
 # The Gradle properties xroadVersion and xroadBuildType are the source of truth. Each copy is one row of
 # COPIES: the file relative to the core root and the kind of copy. The write mode sets every row to the
-# form derived from the given version and build type (default SNAPSHOT), the check mode compares every
-# row with the form derived from the two Gradle properties. Image tags carry -SNAPSHOT only for the
+# form derived from the given version and build type, the check mode compares every row with the form
+# derived from the two Gradle properties. A write run must name the build type, so that a re-run on a
+# release branch cannot turn the build back into a SNAPSHOT build. After writing, the script runs the same
+# comparison as --check and exits 2 when a copy still differs. Image tags carry -SNAPSHOT only for the
 # SNAPSHOT build type. Both modes print one line per copy that differs. --check exits 1 when a copy differs.
 #
 # The CHANGELOG.md heading and the sidecar files carry only x.y.z, so a qualifier-only bump leaves them alone.
@@ -20,6 +22,8 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 CORE_DIR="$(cd "${SCRIPT_DIR}/../.." && pwd)"
+export XROAD_HOME="${CORE_DIR}"
+source "${CORE_DIR}/scripts/lib/base-script.sh"
 source "${CORE_DIR}/scripts/lib/version-format.sh"
 
 COPIES=(
@@ -35,14 +39,14 @@ COPIES=(
   "deployment/security-server/k8s/charts/security-server/values.yaml|helm-init-image"
   "deployment/k8s/charts/configuration-proxy/values.yaml|helm-tag"
   "development/docker/security-server/env.template|env-img"
-  "development/docker/security-server/env.template|env-comment"
+  "development/docker/configuration-proxy/env.template|env-img"
   "scripts/packages/build-deb.sh|last-supported-script"
   "scripts/packages/build-rpm.sh|last-supported-script"
   "src/lib/properties-core/src/main/resources/xroad-config/country-profile/EE.yaml|min-supported"
   "src/lib/properties-core/src/main/resources/xroad-config/country-profile/EE-sidecar.yaml|min-supported"
   "src/lib/properties-core/src/main/resources/xroad-config/country-profile/FI.yaml|min-supported"
 )
-BUILD_TYPE="SNAPSHOT"
+BUILD_TYPE=""
 LAST_SUPPORTED=""
 RELEASE_DATE=false
 RELEASE_DATE_VALUE="$(date +%Y-%m-%d)"
@@ -66,7 +70,7 @@ die() {
 }
 
 usage() {
-  echo "Usage: $0 <x.y.z[-qualifier]> [--build-type SNAPSHOT|RELEASE] [--last-supported x.y.z] [--release-date] [--dry-run]" >&2
+  echo "Usage: $0 <x.y.z[-qualifier]> --build-type SNAPSHOT|RELEASE [--last-supported x.y.z] [--release-date] [--dry-run]" >&2
   echo "       $0 --check" >&2
   exit 2
 }
@@ -90,7 +94,6 @@ copy_expected() {
     changelog-md | sidecar-build | sidecar-k8s) version_base "$2" ;;
     release-heading) printf '%s\n' "${RELEASE_DATE_VALUE}" ;;
     helm-tag | helm-init-image | env-img) version_image_tag "$2" "${BUILD_TYPE}" ;;
-    env-comment) version_image_tag "$2" SNAPSHOT ;;
     last-supported-script | min-supported) printf '%s\n' "${LAST_SUPPORTED}" ;;
   esac
 }
@@ -103,8 +106,8 @@ distinct_values() {
 # Params: kind, file. Prints the copy's current value; a copy with several lines prints each distinct value.
 copy_current() {
   case "$1" in
-    gradle) sed -n 's/^xroadVersion=//p' "$2" | sed -n 1p ;;
-    build-type) sed -n 's/^xroadBuildType=//p' "$2" | sed -n 1p ;;
+    gradle) read_gradle_property xroadVersion "$2" | sed -n 1p || true ;;
+    build-type) read_gradle_property xroadBuildType "$2" | sed -n 1p || true ;;
     debian) head -n 1 "$2" | sed -n 's/^[^ ][^ ]* (\([^)][^)]*\)).*$/\1/p' ;;
     release-debian)
       if [[ -n "${PLANNED_DEBIAN_TOP}" ]]; then printf '%s\n' "${PLANNED_DEBIAN_TOP}"; else copy_current debian "$2"; fi
@@ -124,7 +127,6 @@ copy_current() {
     helm-tag) awk "${HELM_TAG_SCAN}"' in_tag { v = $0; sub(/^    tag: /, "", v); sub(/ .*$/, "", v); print v }' "$2" | distinct_values ;;
     helm-init-image) sed -n 's/^ *SERVERCONF_INIT_IMAGE: ".*:\([^:"]*\)"$/\1/p' "$2" | distinct_values ;;
     env-img) sed -n 's/^[A-Z0-9_]*_IMG=.*:\([^:/]*\)$/\1/p' "$2" | distinct_values ;;
-    env-comment) sed -n 's/^#   xroadVersion + .*(e\.g\. \([^ ]*\) for a SNAPSHOT build)$/\1/p' "$2" | distinct_values ;;
   esac
 }
 
@@ -186,26 +188,13 @@ copy_write() {
     env-img)
       sed "s/^\([A-Z0-9_]*_IMG=.*:\)[^:\/]*\$/\1$3/" "$2" >"${TMP_FILE}" || die "Cannot prepare $2"
       ;;
-    env-comment)
-      sed "s/^\(#   xroadVersion + .*(e\.g\. \)[^ ]*\( for a SNAPSHOT build)\)\$/\1$3\2/" "$2" >"${TMP_FILE}" || die "Cannot prepare $2"
-      ;;
   esac
   cat "${TMP_FILE}" >"$2" || die "Cannot write $2"
 }
 
-# Params: row. Prints the row's file and kind as two lines.
-split_row() {
-  printf '%s\n%s\n' "${1%%|*}" "${1##*|}"
-}
-
-# Params: kind. Prints the Gradle value of a source-of-truth row (the first row of that kind).
+# Params: kind (gradle or build-type). Prints the value of that Gradle property.
 read_gradle_value() {
-  local row file kind current
-  for row in "${COPIES[@]}"; do
-    kind="$(split_row "${row}" | sed -n 2p)"
-    [[ "${kind}" == "$1" ]] && break
-  done
-  file="${CORE_DIR}/$(split_row "${row}" | sed -n 1p)"
+  local file="${CORE_DIR}/src/gradle.properties" kind="$1" current
   [[ -f "${file}" ]] || die "File not found: ${file}"
   current="$(copy_current "${kind}" "${file}")"
   case "${kind}" in
@@ -221,10 +210,10 @@ build_type_is_valid() {
 
 # Params: target version, write (true or false). Returns 1 when a copy differs from its expected form.
 apply_copies() {
-  local target="$1" write="$2" differs=0 row rel kind file current expected
+  local target="$1" write="$2" differs=0 row rel kind file current expected label
   for row in "${COPIES[@]}"; do
-    rel="$(split_row "${row}" | sed -n 1p)"
-    kind="$(split_row "${row}" | sed -n 2p)"
+    rel="${row%%|*}"
+    kind="${row##*|}"
     kind_active "${kind}" || continue
     file="${CORE_DIR}/${rel}"
     [[ -f "${file}" ]] || die "File not found: ${file}"
@@ -233,7 +222,9 @@ apply_copies() {
     expected="$(copy_expected "${kind}" "${target}" "${current}")"
     if ! copy_same "${kind}" "${current}" "${expected}"; then
       differs=1
-      echo "${rel}: ${current} -> ${expected}"
+      label=""
+      [[ "${kind}" == "build-type" ]] && label="xroadBuildType "
+      echo "${rel}: ${label}${current} -> ${expected}"
       case "${kind}" in
         debian) PLANNED_DEBIAN_TOP="${expected}" ;;
         changelog-md) PLANNED_HEADING_SUFFIX="UNRELEASED" ;;
@@ -244,6 +235,14 @@ apply_copies() {
     fi
   done
   return "${differs}"
+}
+
+# Params: target version. Runs the --check comparison on the written files and exits 2 when a copy differs.
+verify_written() {
+  local differing
+  PLANNED_DEBIAN_TOP=""
+  PLANNED_HEADING_SUFFIX=""
+  differing="$(apply_copies "$1" false)" || die "A copy still differs after writing:"$'\n'"${differing}"
 }
 
 MODE="write"
@@ -290,8 +289,9 @@ if [[ "${MODE}" == "check" ]]; then
   exit 0
 fi
 
-build_type_is_valid "${BUILD_TYPE}" || die "Build type must be SNAPSHOT or RELEASE: '${BUILD_TYPE}'"
 [[ -n "${VERSION}" ]] || usage
+[[ "${BUILD_TYPE_GIVEN}" == "true" ]] || die "--build-type SNAPSHOT|RELEASE is required for a write run"
+build_type_is_valid "${BUILD_TYPE}" || die "Build type must be SNAPSHOT or RELEASE: '${BUILD_TYPE}'"
 version_is_valid "${VERSION}" || die "Version must be x.y.z or x.y.z-qualifier with a lowercase qualifier such as rc1: '${VERSION}'"
 if [[ "${LAST_SUPPORTED_GIVEN}" == "true" ]]; then
   version_is_plain "${LAST_SUPPORTED}" || die "The last supported version must be x.y.z: '${LAST_SUPPORTED}'"
@@ -303,4 +303,6 @@ if apply_copies "${VERSION}" "${WRITE}"; then
   echo "No changes: all copies already match ${VERSION}"
 elif [[ "${WRITE}" == "false" ]]; then
   echo "Dry run: nothing written"
+else
+  verify_written "${VERSION}"
 fi

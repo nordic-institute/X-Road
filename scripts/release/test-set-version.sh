@@ -18,6 +18,7 @@ CHANGELOG_REL="deployment/native-packages/src/xroad/ubuntu/generic/changelog"
 SS_VALUES_REL="deployment/security-server/k8s/charts/security-server/values.yaml"
 CP_VALUES_REL="deployment/k8s/charts/configuration-proxy/values.yaml"
 ENV_REL="development/docker/security-server/env.template"
+CP_ENV_REL="development/docker/configuration-proxy/env.template"
 CHANGELOG_MD_REL="CHANGELOG.md"
 SIDECAR_BUILD_REL="sidecar/docker-build.sh"
 SIDECAR_K8S_REL="sidecar/kubernetes/security-server-sidecar.yaml"
@@ -28,7 +29,7 @@ PROFILE_DIR_REL="src/lib/properties-core/src/main/resources/xroad-config/country
 SCRIPT_LAST_RELS=("${DEB_BUILD_REL}" "${RPM_BUILD_REL}")
 PROFILE_RELS=("${PROFILE_DIR_REL}/EE.yaml" "${PROFILE_DIR_REL}/EE-sidecar.yaml" "${PROFILE_DIR_REL}/FI.yaml")
 LAST_RELS=("${SCRIPT_LAST_RELS[@]}" "${PROFILE_RELS[@]}")
-GUARDED_RELS=("${GRADLE_REL}" "${CHANGELOG_REL}" "${SS_VALUES_REL}" "${CP_VALUES_REL}" "${ENV_REL}" "${BASE_RELS[@]}" "${LAST_RELS[@]}")
+GUARDED_RELS=("${GRADLE_REL}" "${CHANGELOG_REL}" "${SS_VALUES_REL}" "${CP_VALUES_REL}" "${ENV_REL}" "${CP_ENV_REL}" "${BASE_RELS[@]}" "${LAST_RELS[@]}")
 STANZA_LINES=7
 TARGET="8.1.0-rc1"
 INIT_IMAGE_PREFIX='      SERVERCONF_INIT_IMAGE: "artifactory.niis.org/xroad8-snapshot-image/ss-db-init:'
@@ -41,6 +42,7 @@ trap 'rm -rf "${WORK_DIR}"' EXIT
 make_tree() {
   local tree="$1" rel
   mkdir -p "${tree}/scripts/release" "${tree}/scripts/lib"
+  cp "${ROOT_DIR}/scripts/lib/base-script.sh" "${tree}/scripts/lib/"
   cp "${SCRIPT_DIR}/set-version.sh" "${tree}/scripts/release/"
   cp "${ROOT_DIR}/scripts/lib/version-format.sh" "${tree}/scripts/lib/"
   for rel in "${GUARDED_RELS[@]}"; do
@@ -73,8 +75,7 @@ masked() {
   sed -e '/^xroadVersion=/d' -e '/^xroadBuildType=/d' \
     -e 's/^\(    tag: \).*$/\1MASK/' \
     -e 's/^\( *SERVERCONF_INIT_IMAGE: ".*:\)[^:"]*"$/\1MASK"/' \
-    -e 's/^\([A-Z0-9_]*_IMG=.*:\)[^:\/]*$/\1MASK/' \
-    -e 's/^\(#   xroadVersion + .*(e\.g\. \)[^ ]*\( for a SNAPSHOT build)\)$/\1MASK\2/' "$1"
+    -e 's/^\([A-Z0-9_]*_IMG=.*:\)[^:\/]*$/\1MASK/' "$1"
 }
 
 # Params: tree, original tree, version, build type. Every guarded copy has its own form and nothing else changed.
@@ -88,10 +89,11 @@ tree_has_version() {
   [[ "$(grep -c '^    tag: ' "${tree}/${SS_VALUES_REL}")" == "1" ]] && grep -qx "    tag: ${tag}" "${tree}/${SS_VALUES_REL}" || return 1
   grep -qxF "${INIT_IMAGE_PREFIX}${tag}\"" "${tree}/${SS_VALUES_REL}" || return 1
   [[ "$(grep -c '^    tag: ' "${tree}/${CP_VALUES_REL}")" == "1" ]] && grep -qx "    tag: ${tag}" "${tree}/${CP_VALUES_REL}" || return 1
-  images="$(grep -c '^[A-Z0-9_]*_IMG=' "${tree}/${ENV_REL}")"
-  [[ "${images}" -gt 0 && "$(grep -c "^[A-Z0-9_]*_IMG=.*:${tag}\$" "${tree}/${ENV_REL}")" == "${images}" ]] || return 1
-  grep -qF "(e.g. ${version}-SNAPSHOT for a SNAPSHOT build)" "${tree}/${ENV_REL}" || return 1
-  for rel in "${SS_VALUES_REL}" "${CP_VALUES_REL}" "${ENV_REL}" "${GRADLE_REL}"; do
+  for rel in "${ENV_REL}" "${CP_ENV_REL}"; do
+    images="$(grep -c '^[A-Z0-9_]*_IMG=' "${tree}/${rel}")"
+    [[ "${images}" -gt 0 && "$(grep -c "^[A-Z0-9_]*_IMG=.*:${tag}\$" "${tree}/${rel}")" == "${images}" ]] || return 1
+  done
+  for rel in "${SS_VALUES_REL}" "${CP_VALUES_REL}" "${ENV_REL}" "${CP_ENV_REL}" "${GRADLE_REL}"; do
     [[ "$(masked "${tree}/${rel}")" == "$(masked "${orig}/${rel}")" ]] || return 1
   done
   [[ "$(wc -l <"${tree}/${GRADLE_REL}")" == "$(wc -l <"${orig}/${GRADLE_REL}")" ]] || return 1
@@ -113,7 +115,7 @@ echo "WritesAllCopies"
 TREE="${WORK_DIR}/writes"
 make_tree "${TREE}"
 cp -R "${TREE}" "${WORK_DIR}/writes-orig"
-run_script "${TREE}" "${TARGET}" >/dev/null
+run_script "${TREE}" "${TARGET}" --build-type SNAPSHOT >/dev/null
 check "SNAPSHOT bump writes every copy in its own form" tree_has_version "${TREE}" "${WORK_DIR}/writes-orig" "${TARGET}" SNAPSHOT
 check "other Gradle lines are unchanged" test "$(gradle_without_version "${TREE}")" = "$(gradle_without_version "${WORK_DIR}/writes-orig")"
 check "Debian top stanza is added" test "$(head -n 1 "${TREE}/${CHANGELOG_REL}")" = "xroad (8.1.0~rc1-0) stable; urgency=medium"
@@ -129,7 +131,16 @@ run_script "${TREE}" "${TARGET}" --build-type SNAPSHOT >/dev/null
 check "back to SNAPSHOT with the same version restores -SNAPSHOT tags" tree_has_version "${TREE}" "${WORK_DIR}/writes-orig" "${TARGET}" SNAPSHOT
 run_script "${TREE}" "${TARGET}" --build-type RELEASE >/dev/null
 check "RELEASE again ends with bare tags" tree_has_version "${TREE}" "${WORK_DIR}/writes-orig" "${TARGET}" RELEASE
-check "the default build type is SNAPSHOT" bash -c 'cd "$1" && bash scripts/release/set-version.sh "$2" >/dev/null && grep -qx "xroadBuildType=SNAPSHOT" "$3"' _ "${TREE}" "${TARGET}" "${TREE}/${GRADLE_REL}"
+cp -R "${TREE}" "${WORK_DIR}/no-build-type-orig"
+NO_TYPE_OUTPUT="$(run_script "${TREE}" "${TARGET}" 2>&1)"
+NO_TYPE_STATUS=$?
+check "a write run without --build-type exits 2" test "${NO_TYPE_STATUS}" = "2"
+check "a write run without --build-type names the flag" grep -qF -e "--build-type" <<<"${NO_TYPE_OUTPUT}"
+check "a write run without --build-type changes nothing" same_tree "${TREE}" "${WORK_DIR}/no-build-type-orig"
+NO_TYPE_DRY_OUTPUT="$(run_script "${TREE}" "${TARGET}" --dry-run 2>&1)"
+NO_TYPE_DRY_STATUS=$?
+check "a dry run of a write without --build-type exits 2" test "${NO_TYPE_DRY_STATUS}" = "2"
+check "a dry run of a write without --build-type names the flag" grep -qF -e "--build-type" <<<"${NO_TYPE_DRY_OUTPUT}"
 TREE="${WORK_DIR}/bad-build-type"
 make_tree "${TREE}"
 cp -R "${TREE}" "${WORK_DIR}/bad-build-type-orig"
@@ -152,7 +163,7 @@ for rel in "${SS_VALUES_REL}" "${CP_VALUES_REL}"; do
   cp "${WORK_DIR}/global-lookalike.yaml" "${TREE}/${rel}"
 done
 printf '%s\n' "${LOOKALIKES_ENV[@]}" >>"${TREE}/${ENV_REL}"
-run_script "${TREE}" "${TARGET}" >/dev/null
+run_script "${TREE}" "${TARGET}" --build-type SNAPSHOT >/dev/null
 lookalikes_unchanged() {
   local line
   for line in "${LOOKALIKES_YAML[@]}" "${GLOBAL_LOOKALIKES_YAML[@]}"; do
@@ -169,15 +180,15 @@ echo "Top version already at target"
 TREE="${WORK_DIR}/same-top"
 make_tree "${TREE}"
 TOP_VERSION="$(head -n 1 "${TREE}/${CHANGELOG_REL}" | sed 's/^xroad (\(.*\)-0).*$/\1/;s/~/-/')"
-run_script "${TREE}" "${TOP_VERSION}" >/dev/null
+run_script "${TREE}" "${TOP_VERSION}" --build-type SNAPSHOT >/dev/null
 check "no Debian stanza is added when the top version equals the target" same_tree "${TREE}/${CHANGELOG_REL}" "${ROOT_DIR}/${CHANGELOG_REL}"
 
 echo "Idempotent"
 TREE="${WORK_DIR}/idem"
 make_tree "${TREE}"
-run_script "${TREE}" "${TARGET}" >/dev/null
+run_script "${TREE}" "${TARGET}" --build-type SNAPSHOT >/dev/null
 cp -R "${TREE}" "${WORK_DIR}/idem-after-first"
-SECOND_OUTPUT="$(run_script "${TREE}" "${TARGET}")"
+SECOND_OUTPUT="$(run_script "${TREE}" "${TARGET}" --build-type SNAPSHOT)"
 check "second identical run changes nothing" same_tree "${TREE}" "${WORK_DIR}/idem-after-first"
 check "second identical run reports no changes" test -z "$(change_lines "${SECOND_OUTPUT}")"
 
@@ -189,6 +200,7 @@ check "dry run writes nothing and leaves no backup files" same_tree "${TREE}" "$
 REAL_OUTPUT="$(run_script "${TREE}" "${TARGET}" --build-type RELEASE)"
 check "dry run lists exactly the changes the real run makes" test "$(change_lines "${DRY_OUTPUT}")" = "$(change_lines "${REAL_OUTPUT}")"
 check "dry run lists every version-derived copy" test "$(change_lines "${DRY_OUTPUT}" | wc -l | tr -d ' ')" = "11"
+check "the build type change line names xroadBuildType" grep -qF -e "${GRADLE_REL}: xroadBuildType " <<<"${DRY_OUTPUT}"
 check "RELEASE run twice changes nothing" bash -c 'cp -R "$1" "$2" && (cd "$1" && bash scripts/release/set-version.sh "$3" --build-type RELEASE >/dev/null) && diff -r "$1" "$2" >/dev/null' _ "${TREE}" "${WORK_DIR}/dry-again" "${TARGET}"
 check "real run leaves no backup files" test "$(cd "${TREE}" && find . -type f | sort)" = "$(cd "${WORK_DIR}/dry-orig" && find . -type f | sort)"
 
@@ -198,7 +210,7 @@ make_tree "${TREE}"
 awk 'BEGIN { done = 0 } { print } /^  \* Change history/ && NR > 7 && !done { print "xroad (9.9.9-0) stable; urgency=medium"; done = 1 }' \
   "${ROOT_DIR}/${CHANGELOG_REL}" >"${TREE}/${CHANGELOG_REL}"
 cp "${TREE}/${CHANGELOG_REL}" "${WORK_DIR}/body-orig"
-run_script "${TREE}" 9.9.9 >/dev/null
+run_script "${TREE}" 9.9.9 --build-type SNAPSHOT >/dev/null
 check "a changelog-shaped line in an older stanza body is not the top stanza" test "$(head -n 1 "${TREE}/${CHANGELOG_REL}")" = "xroad (9.9.9-0) stable; urgency=medium"
 check "the stanza is added above the old top stanza" test "$(sed -n "$((STANZA_LINES + 1))p" "${TREE}/${CHANGELOG_REL}")" = "$(head -n 1 "${WORK_DIR}/body-orig")"
 
@@ -220,10 +232,10 @@ echo "QualifierOnlyBump"
 TREE="${WORK_DIR}/qualifier"
 make_tree "${TREE}"
 cp -R "${TREE}" "${WORK_DIR}/qualifier-orig"
-run_script "${TREE}" 8.0.0-rc1 >/dev/null
+run_script "${TREE}" 8.0.0-rc1 --build-type SNAPSHOT >/dev/null
 check "a qualifier-only bump leaves CHANGELOG.md and the sidecar files byte-identical" files_identical "${TREE}" "${WORK_DIR}/qualifier-orig" "${BASE_RELS[@]}"
 check "a qualifier-only bump still writes the Gradle version" grep -qx "xroadVersion=8.0.0-rc1" "${TREE}/${GRADLE_REL}"
-run_script "${TREE}" 8.0.1 >/dev/null
+run_script "${TREE}" 8.0.1 --build-type SNAPSHOT >/dev/null
 check "a base version change adds the CHANGELOG.md heading on top" test "$(sed -n 3p "${TREE}/${CHANGELOG_MD_REL}")" = "## 8.0.1 - UNRELEASED"
 check "the CHANGELOG.md heading is followed by a blank line and the previous heading" test "$(sed -n '4p;5p' "${TREE}/${CHANGELOG_MD_REL}" | tr '\n' '|')" = "|## 8.0.0 - UNRELEASED|"
 check "the CHANGELOG.md body is unchanged" test "$(sed '3,4d' "${TREE}/${CHANGELOG_MD_REL}")" = "$(cat "${WORK_DIR}/qualifier-orig/${CHANGELOG_MD_REL}")"
@@ -245,14 +257,14 @@ reject_case() {
   check "${description} exits non-zero" test "${status}" != "0"
   check "${description} changes nothing" same_tree "${WORK_DIR}/bad" "${WORK_DIR}/bad-orig"
 }
-reject_case "version 8.0" 8.0
-reject_case "version 8.0.0-RC1" 8.0.0-RC1
-reject_case "version 8.0.0-rc.1" 8.0.0-rc.1
-reject_case "an empty version" ""
-reject_case "last supported 7.8" "${TARGET}" --last-supported 7.8
-reject_case "last supported 7.8.3-rc1" "${TARGET}" --last-supported 7.8.3-rc1
-reject_case "an empty last supported" "${TARGET}" --last-supported ""
-reject_case "a missing last supported value" "${TARGET}" --last-supported
+reject_case "version 8.0" 8.0 --build-type SNAPSHOT
+reject_case "version 8.0.0-RC1" 8.0.0-RC1 --build-type SNAPSHOT
+reject_case "version 8.0.0-rc.1" 8.0.0-rc.1 --build-type SNAPSHOT
+reject_case "an empty version" "" --build-type SNAPSHOT
+reject_case "last supported 7.8" "${TARGET}" --build-type SNAPSHOT --last-supported 7.8
+reject_case "last supported 7.8.3-rc1" "${TARGET}" --build-type SNAPSHOT --last-supported 7.8.3-rc1
+reject_case "an empty last supported" "${TARGET}" --build-type SNAPSHOT --last-supported ""
+reject_case "a missing last supported value" "${TARGET}" --build-type SNAPSHOT --last-supported
 reject_case "--check with --last-supported" --check --last-supported 7.8.3
 reject_case "--check with --release-date" --check --release-date
 
@@ -260,12 +272,12 @@ echo "LastSupportedOnlyByFlag"
 TREE="${WORK_DIR}/last"
 make_tree "${TREE}"
 cp -R "${TREE}" "${WORK_DIR}/last-orig"
-run_script "${TREE}" "${TARGET}" >/dev/null
+run_script "${TREE}" "${TARGET}" --build-type SNAPSHOT >/dev/null
 check "without --last-supported the five last-supported files stay unchanged" files_identical "${TREE}" "${WORK_DIR}/last-orig" "${LAST_RELS[@]}"
 cp -R "${TREE}" "${WORK_DIR}/last-before-dry"
-LAST_DRY_OUTPUT="$(run_script "${TREE}" "${TARGET}" --last-supported 7.8.3 --dry-run)"
+LAST_DRY_OUTPUT="$(run_script "${TREE}" "${TARGET}" --build-type SNAPSHOT --last-supported 7.8.3 --dry-run)"
 check "dry run with --last-supported writes nothing" same_tree "${TREE}" "${WORK_DIR}/last-before-dry"
-LAST_OUTPUT="$(run_script "${TREE}" "${TARGET}" --last-supported 7.8.3)"
+LAST_OUTPUT="$(run_script "${TREE}" "${TARGET}" --build-type SNAPSHOT --last-supported 7.8.3)"
 check "dry run lists exactly the last-supported changes the real run makes" test "$(change_lines "${LAST_DRY_OUTPUT}")" = "$(change_lines "${LAST_OUTPUT}")"
 check "--last-supported changes exactly the five targets" test "$(change_lines "${LAST_OUTPUT}" | wc -l | tr -d ' ')" = "5"
 for rel in "${SCRIPT_LAST_RELS[@]}"; do
@@ -277,16 +289,16 @@ for rel in "${PROFILE_RELS[@]}"; do
   check "${rel} changes only its minimum client version line" only_lines_differ "${TREE}" "${WORK_DIR}/last-orig" "${rel}" 'min-supported-client-version:'
 done
 cp -R "${TREE}" "${WORK_DIR}/last-after-first"
-run_script "${TREE}" "${TARGET}" --last-supported 7.8.3 >/dev/null
+run_script "${TREE}" "${TARGET}" --build-type SNAPSHOT --last-supported 7.8.3 >/dev/null
 check "a second --last-supported run changes nothing" same_tree "${TREE}" "${WORK_DIR}/last-after-first"
-run_script "${TREE}" "${TARGET}" >/dev/null
+run_script "${TREE}" "${TARGET}" --build-type SNAPSHOT >/dev/null
 check "a later run without the flag keeps the value set before" same_tree "${TREE}" "${WORK_DIR}/last-after-first"
 check "the tree with a changed last supported version passes --check" run_script "${TREE}" --check >/dev/null
 
 echo "CheckFailsOnDrift"
 TREE="${WORK_DIR}/check"
 make_tree "${TREE}"
-run_script "${TREE}" "${TARGET}" >/dev/null
+run_script "${TREE}" "${TARGET}" --build-type SNAPSHOT >/dev/null
 check "check exits 0 on a clean tree" run_script "${TREE}" --check >/dev/null
 cp -R "${TREE}" "${WORK_DIR}/check-clean"
 check "check rejects a build type argument" bash -c '! (cd "$1" && bash scripts/release/set-version.sh --check --build-type RELEASE >/dev/null 2>&1)' _ "${TREE}"
@@ -322,12 +334,25 @@ drift_case "security-server chart tag" "${SS_VALUES_REL}" 's/^\(    tag: \).*$/\
 drift_case "security-server database-init image" "${SS_VALUES_REL}" '/SERVERCONF_INIT_IMAGE/s/:[^:"]*"$/:0.0.1"/' "${SS_VALUES_REL}"
 drift_case "configuration-proxy chart tag" "${CP_VALUES_REL}" 's/^\(    tag: \).*$/\10.0.1/' "${CP_VALUES_REL}"
 drift_case "env.template image tag" "${ENV_REL}" '/^PROXY_IMG=/s/:[^:\/]*$/:0.0.1/' "${ENV_REL}"
-drift_case "env.template example comment" "${ENV_REL}" 's/(e\.g\. [^ ]* for a SNAPSHOT build)/(e.g. 0.0.1 for a SNAPSHOT build)/' "${ENV_REL}"
+drift_case "configuration-proxy env.template image tag" "${CP_ENV_REL}" '/^NGINX_CP_IMG=/s/:[^:\/]*$/:0.0.1/' "${CP_ENV_REL}"
 drift_case "CHANGELOG.md heading" "${CHANGELOG_MD_REL}" 's/^## 8\.1\.0 - UNRELEASED$/## 8.0.9 - UNRELEASED/' "${CHANGELOG_MD_REL}"
 drift_case "sidecar build script default" "${SIDECAR_BUILD_REL}" 's/^\(version="\${1:-\)[^}]*/\10.0.1/' "${SIDECAR_BUILD_REL}"
 drift_case "sidecar manifest tag" "${SIDECAR_K8S_REL}" 's/\(xroad-security-server-sidecar:\).*$/\10.0.1/' "${SIDECAR_K8S_REL}"
-drift_case "Gradle version" "${GRADLE_REL}" 's/^xroadVersion=.*$/xroadVersion=8.1.0-rc2/' "${CHANGELOG_REL}" "${SS_VALUES_REL}" "${CP_VALUES_REL}" "${ENV_REL}"
-drift_case "Gradle build type" "${GRADLE_REL}" 's/^xroadBuildType=.*$/xroadBuildType=RELEASE/' "${SS_VALUES_REL}" "${CP_VALUES_REL}" "${ENV_REL}"
+drift_case "Gradle version" "${GRADLE_REL}" 's/^xroadVersion=.*$/xroadVersion=8.1.0-rc2/' "${CHANGELOG_REL}" "${SS_VALUES_REL}" "${CP_VALUES_REL}" "${ENV_REL}" "${CP_ENV_REL}"
+drift_case "Gradle build type" "${GRADLE_REL}" 's/^xroadBuildType=.*$/xroadBuildType=RELEASE/' "${SS_VALUES_REL}" "${CP_VALUES_REL}" "${ENV_REL}" "${CP_ENV_REL}"
+
+echo "PostWriteCheck"
+TREE="${WORK_DIR}/post-write"
+make_tree "${TREE}"
+sed 's|s/^xroadVersion=\.\*|s/^xroadVersionX=.*|' "${SCRIPT_DIR}/set-version.sh" >"${TREE}/scripts/release/set-version.sh"
+if cmp -s "${SCRIPT_DIR}/set-version.sh" "${TREE}/scripts/release/set-version.sh"; then
+  fail "the write pattern of the Gradle version was not changed"
+else
+  POST_WRITE_OUTPUT="$(run_script "${TREE}" "${TARGET}" --build-type SNAPSHOT 2>&1)"
+  POST_WRITE_STATUS=$?
+  check "a write that leaves a copy unchanged exits non-zero" test "${POST_WRITE_STATUS}" != "0"
+  check "a write that leaves a copy unchanged names the file" bash -c 'sed -n "/still differs after writing/,\$p" <<<"$1" | grep -qF "$2: "' _ "${POST_WRITE_OUTPUT}" "${GRADLE_REL}"
+fi
 
 echo "WriteFailure"
 if [[ "$(id -u)" -eq 0 ]]; then
@@ -336,7 +361,7 @@ else
   TREE="${WORK_DIR}/write-failure"
   make_tree "${TREE}"
   chmod 444 "${TREE}/${CHANGELOG_REL}"
-  WRITE_OUTPUT="$(run_script "${TREE}" "${TARGET}" 2>&1)"
+  WRITE_OUTPUT="$(run_script "${TREE}" "${TARGET}" --build-type SNAPSHOT 2>&1)"
   WRITE_STATUS=$?
   chmod 644 "${TREE}/${CHANGELOG_REL}"
   check "a failed write exits 2" test "${WRITE_STATUS}" = "2"

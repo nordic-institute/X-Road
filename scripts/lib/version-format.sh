@@ -4,6 +4,7 @@
 # A version is x.y.z or x.y.z-qualifier, where the qualifier is lowercase letters followed by digits
 # (rc1, beta2). Each function below prints one consumer form of a valid version.
 
+# bash 5.x tilde-expands a quoted ~ in the replacement of ${var/pattern/replacement}.
 TILDE='~'
 VERSION_PATTERN='^[0-9]+\.[0-9]+\.[0-9]+(-[a-z]+[0-9]+)?$'
 
