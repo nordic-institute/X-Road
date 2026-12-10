@@ -37,9 +37,9 @@
   tags:
     - install-xroad-ss-packages
 
-- name: Enable PostgreSQL 15 module (RHEL 9)
+- name: Enable PostgreSQL 16 module (RHEL 9)
   become: true
-  command: dnf module enable postgresql:15 -y
+  command: dnf module enable postgresql:16 -y
   when:
     - ansible_facts['distribution_major_version'] | int == 9
     - not ((database_admin_password is defined) and (database_admin_password != ""))
