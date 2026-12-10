@@ -18,7 +18,17 @@ CHANGELOG_REL="deployment/native-packages/src/xroad/ubuntu/generic/changelog"
 SS_VALUES_REL="deployment/security-server/k8s/charts/security-server/values.yaml"
 CP_VALUES_REL="deployment/k8s/charts/configuration-proxy/values.yaml"
 ENV_REL="development/docker/security-server/env.template"
-GUARDED_RELS=("${GRADLE_REL}" "${CHANGELOG_REL}" "${SS_VALUES_REL}" "${CP_VALUES_REL}" "${ENV_REL}")
+CHANGELOG_MD_REL="CHANGELOG.md"
+SIDECAR_BUILD_REL="sidecar/docker-build.sh"
+SIDECAR_K8S_REL="sidecar/kubernetes/security-server-sidecar.yaml"
+BASE_RELS=("${CHANGELOG_MD_REL}" "${SIDECAR_BUILD_REL}" "${SIDECAR_K8S_REL}")
+DEB_BUILD_REL="scripts/packages/build-deb.sh"
+RPM_BUILD_REL="scripts/packages/build-rpm.sh"
+PROFILE_DIR_REL="src/lib/properties-core/src/main/resources/xroad-config/country-profile"
+SCRIPT_LAST_RELS=("${DEB_BUILD_REL}" "${RPM_BUILD_REL}")
+PROFILE_RELS=("${PROFILE_DIR_REL}/EE.yaml" "${PROFILE_DIR_REL}/EE-sidecar.yaml" "${PROFILE_DIR_REL}/FI.yaml")
+LAST_RELS=("${SCRIPT_LAST_RELS[@]}" "${PROFILE_RELS[@]}")
+GUARDED_RELS=("${GRADLE_REL}" "${CHANGELOG_REL}" "${SS_VALUES_REL}" "${CP_VALUES_REL}" "${ENV_REL}" "${BASE_RELS[@]}" "${LAST_RELS[@]}")
 STANZA_LINES=7
 TARGET="8.1.0-rc1"
 INIT_IMAGE_PREFIX='      SERVERCONF_INIT_IMAGE: "artifactory.niis.org/xroad8-snapshot-image/ss-db-init:'
@@ -178,7 +188,7 @@ DRY_OUTPUT="$(run_script "${TREE}" "${TARGET}" --build-type RELEASE --dry-run)"
 check "dry run writes nothing and leaves no backup files" same_tree "${TREE}" "${WORK_DIR}/dry-orig"
 REAL_OUTPUT="$(run_script "${TREE}" "${TARGET}" --build-type RELEASE)"
 check "dry run lists exactly the changes the real run makes" test "$(change_lines "${DRY_OUTPUT}")" = "$(change_lines "${REAL_OUTPUT}")"
-check "dry run lists every guarded copy" test "$(change_lines "${DRY_OUTPUT}" | wc -l | tr -d ' ')" = "8"
+check "dry run lists every version-derived copy" test "$(change_lines "${DRY_OUTPUT}" | wc -l | tr -d ' ')" = "11"
 check "RELEASE run twice changes nothing" bash -c 'cp -R "$1" "$2" && (cd "$1" && bash scripts/release/set-version.sh "$3" --build-type RELEASE >/dev/null) && diff -r "$1" "$2" >/dev/null' _ "${TREE}" "${WORK_DIR}/dry-again" "${TARGET}"
 check "real run leaves no backup files" test "$(cd "${TREE}" && find . -type f | sort)" = "$(cd "${WORK_DIR}/dry-orig" && find . -type f | sort)"
 
@@ -191,6 +201,87 @@ cp "${TREE}/${CHANGELOG_REL}" "${WORK_DIR}/body-orig"
 run_script "${TREE}" 9.9.9 >/dev/null
 check "a changelog-shaped line in an older stanza body is not the top stanza" test "$(head -n 1 "${TREE}/${CHANGELOG_REL}")" = "xroad (9.9.9-0) stable; urgency=medium"
 check "the stanza is added above the old top stanza" test "$(sed -n "$((STANZA_LINES + 1))p" "${TREE}/${CHANGELOG_REL}")" = "$(head -n 1 "${WORK_DIR}/body-orig")"
+
+# Params: tree, original tree, relative paths. True when every listed file is byte-identical.
+files_identical() {
+  local tree="$1" orig="$2" rel
+  shift 2
+  for rel in "$@"; do
+    cmp -s "${tree}/${rel}" "${orig}/${rel}" || return 1
+  done
+}
+
+# Params: tree, original tree, relative path. True when the files differ only in lines matching the pattern.
+only_lines_differ() {
+  diff <(grep -v -e "$4" "$1/$3") <(grep -v -e "$4" "$2/$3") >/dev/null
+}
+
+echo "QualifierOnlyBump"
+TREE="${WORK_DIR}/qualifier"
+make_tree "${TREE}"
+cp -R "${TREE}" "${WORK_DIR}/qualifier-orig"
+run_script "${TREE}" 8.0.0-rc1 >/dev/null
+check "a qualifier-only bump leaves CHANGELOG.md and the sidecar files byte-identical" files_identical "${TREE}" "${WORK_DIR}/qualifier-orig" "${BASE_RELS[@]}"
+check "a qualifier-only bump still writes the Gradle version" grep -qx "xroadVersion=8.0.0-rc1" "${TREE}/${GRADLE_REL}"
+run_script "${TREE}" 8.0.1 >/dev/null
+check "a base version change adds the CHANGELOG.md heading on top" test "$(sed -n 3p "${TREE}/${CHANGELOG_MD_REL}")" = "## 8.0.1 - UNRELEASED"
+check "the CHANGELOG.md heading is followed by a blank line and the previous heading" test "$(sed -n '4p;5p' "${TREE}/${CHANGELOG_MD_REL}" | tr '\n' '|')" = "|## 8.0.0 - UNRELEASED|"
+check "the CHANGELOG.md body is unchanged" test "$(sed '3,4d' "${TREE}/${CHANGELOG_MD_REL}")" = "$(cat "${WORK_DIR}/qualifier-orig/${CHANGELOG_MD_REL}")"
+check "a base version change writes the sidecar build script default" grep -qxF 'version="${1:-8.0.1}"' "${TREE}/${SIDECAR_BUILD_REL}"
+check "a base version change writes the sidecar manifest tag" grep -qxF "        image: niis/xroad-security-server-sidecar:8.0.1" "${TREE}/${SIDECAR_K8S_REL}"
+check "the sidecar build script changes only its version line" only_lines_differ "${TREE}" "${WORK_DIR}/qualifier-orig" "${SIDECAR_BUILD_REL}" '^version='
+check "the sidecar manifest changes only its image line" only_lines_differ "${TREE}" "${WORK_DIR}/qualifier-orig" "${SIDECAR_K8S_REL}" 'xroad-security-server-sidecar:'
+check "after a base version change --check passes" run_script "${TREE}" --check >/dev/null
+
+echo "RejectsBadInput"
+make_tree "${WORK_DIR}/bad-orig"
+reject_case() {
+  local description="$1" status
+  shift
+  rm -rf "${WORK_DIR}/bad"
+  cp -R "${WORK_DIR}/bad-orig" "${WORK_DIR}/bad"
+  run_script "${WORK_DIR}/bad" "$@" >/dev/null 2>&1
+  status=$?
+  check "${description} exits non-zero" test "${status}" != "0"
+  check "${description} changes nothing" same_tree "${WORK_DIR}/bad" "${WORK_DIR}/bad-orig"
+}
+reject_case "version 8.0" 8.0
+reject_case "version 8.0.0-RC1" 8.0.0-RC1
+reject_case "version 8.0.0-rc.1" 8.0.0-rc.1
+reject_case "an empty version" ""
+reject_case "last supported 7.8" "${TARGET}" --last-supported 7.8
+reject_case "last supported 7.8.3-rc1" "${TARGET}" --last-supported 7.8.3-rc1
+reject_case "an empty last supported" "${TARGET}" --last-supported ""
+reject_case "a missing last supported value" "${TARGET}" --last-supported
+reject_case "--check with --last-supported" --check --last-supported 7.8.3
+reject_case "--check with --release-date" --check --release-date
+
+echo "LastSupportedOnlyByFlag"
+TREE="${WORK_DIR}/last"
+make_tree "${TREE}"
+cp -R "${TREE}" "${WORK_DIR}/last-orig"
+run_script "${TREE}" "${TARGET}" >/dev/null
+check "without --last-supported the five last-supported files stay unchanged" files_identical "${TREE}" "${WORK_DIR}/last-orig" "${LAST_RELS[@]}"
+cp -R "${TREE}" "${WORK_DIR}/last-before-dry"
+LAST_DRY_OUTPUT="$(run_script "${TREE}" "${TARGET}" --last-supported 7.8.3 --dry-run)"
+check "dry run with --last-supported writes nothing" same_tree "${TREE}" "${WORK_DIR}/last-before-dry"
+LAST_OUTPUT="$(run_script "${TREE}" "${TARGET}" --last-supported 7.8.3)"
+check "dry run lists exactly the last-supported changes the real run makes" test "$(change_lines "${LAST_DRY_OUTPUT}")" = "$(change_lines "${LAST_OUTPUT}")"
+check "--last-supported changes exactly the five targets" test "$(change_lines "${LAST_OUTPUT}" | wc -l | tr -d ' ')" = "5"
+for rel in "${SCRIPT_LAST_RELS[@]}"; do
+  check "${rel} holds the last supported version" grep -qx "LAST_SUPPORTED_VERSION=7.8.3" "${TREE}/${rel}"
+  check "${rel} changes only its last supported line" only_lines_differ "${TREE}" "${WORK_DIR}/last-orig" "${rel}" '^LAST_SUPPORTED_VERSION='
+done
+for rel in "${PROFILE_RELS[@]}"; do
+  check "${rel} holds the last supported version" grep -qx '      min-supported-client-version: "7.8.3"' "${TREE}/${rel}"
+  check "${rel} changes only its minimum client version line" only_lines_differ "${TREE}" "${WORK_DIR}/last-orig" "${rel}" 'min-supported-client-version:'
+done
+cp -R "${TREE}" "${WORK_DIR}/last-after-first"
+run_script "${TREE}" "${TARGET}" --last-supported 7.8.3 >/dev/null
+check "a second --last-supported run changes nothing" same_tree "${TREE}" "${WORK_DIR}/last-after-first"
+run_script "${TREE}" "${TARGET}" >/dev/null
+check "a later run without the flag keeps the value set before" same_tree "${TREE}" "${WORK_DIR}/last-after-first"
+check "the tree with a changed last supported version passes --check" run_script "${TREE}" --check >/dev/null
 
 echo "CheckFailsOnDrift"
 TREE="${WORK_DIR}/check"
@@ -232,6 +323,9 @@ drift_case "security-server database-init image" "${SS_VALUES_REL}" '/SERVERCONF
 drift_case "configuration-proxy chart tag" "${CP_VALUES_REL}" 's/^\(    tag: \).*$/\10.0.1/' "${CP_VALUES_REL}"
 drift_case "env.template image tag" "${ENV_REL}" '/^PROXY_IMG=/s/:[^:\/]*$/:0.0.1/' "${ENV_REL}"
 drift_case "env.template example comment" "${ENV_REL}" 's/(e\.g\. [^ ]* for a SNAPSHOT build)/(e.g. 0.0.1 for a SNAPSHOT build)/' "${ENV_REL}"
+drift_case "CHANGELOG.md heading" "${CHANGELOG_MD_REL}" 's/^## 8\.1\.0 - UNRELEASED$/## 8.0.9 - UNRELEASED/' "${CHANGELOG_MD_REL}"
+drift_case "sidecar build script default" "${SIDECAR_BUILD_REL}" 's/^\(version="\${1:-\)[^}]*/\10.0.1/' "${SIDECAR_BUILD_REL}"
+drift_case "sidecar manifest tag" "${SIDECAR_K8S_REL}" 's/\(xroad-security-server-sidecar:\).*$/\10.0.1/' "${SIDECAR_K8S_REL}"
 drift_case "Gradle version" "${GRADLE_REL}" 's/^xroadVersion=.*$/xroadVersion=8.1.0-rc2/' "${CHANGELOG_REL}" "${SS_VALUES_REL}" "${CP_VALUES_REL}" "${ENV_REL}"
 drift_case "Gradle build type" "${GRADLE_REL}" 's/^xroadBuildType=.*$/xroadBuildType=RELEASE/' "${SS_VALUES_REL}" "${CP_VALUES_REL}" "${ENV_REL}"
 

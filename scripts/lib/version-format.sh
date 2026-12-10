@@ -11,6 +11,15 @@ version_is_valid() {
   [[ "${1:-}" =~ ${VERSION_PATTERN} ]]
 }
 
+version_is_plain() {
+  [[ "${1:-}" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+}
+
+# Prints the x.y.z part of a valid version.
+version_base() {
+  printf '%s\n' "${1%%-*}"
+}
+
 version_gradle() {
   printf '%s\n' "$1"
 }
