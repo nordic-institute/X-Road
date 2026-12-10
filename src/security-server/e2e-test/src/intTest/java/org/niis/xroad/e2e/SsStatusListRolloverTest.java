@@ -72,7 +72,8 @@ import static org.niis.xroad.test.apitest.core.junit.Step.when;
  *
  * <p>The scenario is single-shot. It changes the issuer's data permanently and creates members that stay,
  * so it runs only while the issuer has exactly one status list and that list has room, as on a freshly
- * provisioned environment, and self-skips otherwise.
+ * provisioned environment. On a reused environment its assumption fails and {@code SkipGuardTest} fails the
+ * run: rebuild the environment.
  *
  * <p>Having proved that both fresh credentials verify, the scenario removes the Central Server's one
  * trusted issuer and repeats one member's call through ss0's proxy: once the next globalconf refresh

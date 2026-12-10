@@ -63,8 +63,9 @@ import static org.niis.xroad.test.apitest.core.junit.Step.when;
  *
  * <p>The member's certificate subject carries {@code ?} safely.
  *
- * <p>The test is skipped when a finalized negotiation for the member context already exists, because the
- * consumer then reuses the stored agreement and no negotiation takes place.
+ * <p>When a finalized negotiation for the member context already exists, the consumer reuses the stored
+ * agreement and no negotiation takes place. The test then stops on an assumption, and {@code SkipGuardTest}
+ * fails the run on a reused environment: rebuild the environment.
  */
 @DisplayName("SS proxy - provider member with a percent-encoded context id serves a negotiation to ss1")
 @Order(365)
