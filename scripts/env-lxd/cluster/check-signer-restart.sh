@@ -24,11 +24,6 @@ cd "$(dirname "${BASH_SOURCE[0]}")" || exit 1
 # shellcheck source=cluster-transport.sh
 source ./cluster-transport.sh
 
-if ! declare -F "${BACKEND}_host_command" >/dev/null; then
-  echo "ERROR: unknown backend '$BACKEND'; built in: lxd, any other comes from CLUSTER_BACKEND_FILE" >&2
-  exit 2
-fi
-
 SIGNER_UNIT=xroad-signer
 TOKEN_WAIT="${RESTART_PROOF_WAIT:-$DEFAULT_CHECK_WAIT}"
 FAILURES=0
@@ -39,8 +34,6 @@ fail() { echo "FAIL: $*" >&2; FAILURES=$((FAILURES + 1)); }
 usage() {
   echo "Usage: $0 [--dry-run]"
 }
-
-[[ -z "${BACKEND_FILE:-}" ]] || export CLUSTER_BACKEND_FILE="$BACKEND_FILE"
 
 # Waits until the software token of every node in $1 (space separated) is logged in; prints the nodes that are not.
 wait_for_tokens() {

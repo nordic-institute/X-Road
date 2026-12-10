@@ -81,7 +81,7 @@ import static org.niis.xroad.test.apitest.core.junit.Step.when;
  * permanent, so the class runs last among the e2e tests, its {@code @Order} raised above every other
  * class, including {@link AclParityTest}'s 500.
  *
- * <p>Needs {@link CsIssuerDbOps}, which only the LXD adapter implements.
+ * <p>Needs {@link CsIssuerDbOps}, which only the native-host adapters (LXD and remote) implement.
  */
 @DisplayName("SS dataspace - credentials issued after the first status list is full still verify")
 @Order(610)

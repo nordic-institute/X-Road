@@ -74,7 +74,7 @@ import static org.niis.xroad.test.apitest.core.junit.Step.when;
  *
  * <p>The credential-revocation scenario is disabled because the Central Server revokes no credentials yet.
  * Once enabled it runs after the teardown scenario, observes the issuer's credential store through
- * {@link CsIssuerDbOps}, which today only the LXD adapter implements.
+ * {@link CsIssuerDbOps}, which today only the native-host adapters (LXD and remote) implement.
  *
  * <p>Runs after {@link SsProxyDspRuntimeMemberTest}, before {@link SsMonitoringTest} (whose
  * operational-data assertions accumulate over the whole run and should not observe a member appearing

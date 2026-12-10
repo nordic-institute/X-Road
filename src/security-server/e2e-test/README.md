@@ -93,9 +93,11 @@ passes against the variant. Some tests are skipped because the environment lacks
 [Capabilities and skipped tests](#capabilities-and-skipped-tests)). Both compose shapes skip these:
 
 - `AclParityTest`: missing `ACL_PARITY_RUN`, unless the run sets an ACL mode with `-Pe2e.acl-mode`.
-- `OpMonitorHostSmokeTest` and `SsExternalOpMonitorTest`: missing `OP_MONITOR_HOST`. Only an LXD
-  environment with a bare op-monitor host has it.
-- `SsStatusListRolloverTest`: missing `CS_ISSUER_DB`. Only the LXD mode has it.
+- `OpMonitorHostSmokeTest` and `SsExternalOpMonitorTest`: missing `OP_MONITOR_HOST`. Only a native-host
+  environment (LXD or remote) with a bare op-monitor host has it.
+- `CsClusterTest`: missing `CS_CLUSTER`. Only a native-host environment run with
+  `TEST_FRAMEWORK_TOPOLOGY_CS_CLUSTER=true` has it.
+- `SsStatusListRolloverTest`: missing `CS_ISSUER_DB`. Only the native-host modes (LXD and remote) have it.
 - The revocation test in `SsMemberDeprovisioningTest`: `@Disabled` with a written reason.
 
 The sidecar variant also skips these tests, which need the multi-container stack:
@@ -153,6 +155,37 @@ supports the same `--tests` narrowing as the default run. Address defaults
 mirror the Ansible `vars.env` (`xrd-ss0.lxd`, `xrd-ss1.lxd`, etc.) and can be
 overridden via environment variables — see `test-framework.lxd.*` properties.
 
+The Central Server database hosts are set with `test-framework.topology.cs-db-hosts`
+(`TEST_FRAMEWORK_TOPOLOGY_CS_DB_HOSTS`; comma separated). Unset, the program uses the single
+Central Server host `xrd-cs`. With database hosts set, each Central Server database call goes to the
+host that is not in recovery, found again on every call. The cluster tests (`CsClusterTest`) need the
+`CS_CLUSTER` capability. A native-host environment declares it only when `test-framework.topology.cs-cluster`
+is `true` (`TEST_FRAMEWORK_TOPOLOGY_CS_CLUSTER=true`; default `false`). The property is not derived from the database hosts.
+Without it, the tests are skipped as missing `CS_CLUSTER`. With it, `CsClusterTest` reads the Central Server node
+addresses from the high-availability cluster status API and fails when it lists fewer than two nodes. The run command for the two-node cluster
+profile is in [`scripts/env-lxd/cluster/README.md`](../../../scripts/env-lxd/cluster/README.md#run-the-e2e-program).
+
+## Running against remote machines — remote mode
+
+`-Pe2e.env-mode=remote` attaches to pre-provisioned machines reached over SSH. It performs the same host
+operations as the LXD mode; the topology and Central Server database hosts are set as in LXD mode.
+The `test-framework.remote.*` properties (environment variable: upper case, dots and dashes as underscores):
+
+| Property | Meaning |
+|---|---|
+| `cs-host`, `ca-host`, `ss0-host`, `ss1-host` | required; address of the machine, for the test JVM and for SSH |
+| `opmon-host`, `is-host` | optional |
+| `ssh-user` | required; the user to log in as, every remote command runs through `sudo` |
+| `known-hosts-file` | required; the only source of host keys |
+| `identity-file` | optional; with none, the SSH agent (`SSH_AUTH_SOCK`) authenticates |
+| `ssh-config-file` | optional; with none, no SSH client configuration file is read |
+| `ssh-command` | optional; the `ssh` executable, default `ssh` |
+| `proxy-port` | Security Server proxy port, default `8080` |
+
+A missing required property stops the run at start with the list of missing properties. The test JVM
+dials only ports 80 (globalconf per node), 4000, 5460 (Issuer Service provisioning, Central Server), 8080, 8443, 7183 and 8888 on these machines; `-Pe2e.lxd-hosts-file` supplies a
+hosts file when its name resolution cannot use DNS.
+
 ## Capabilities and skipped tests
 
 A capability names something an environment can offer and a test can need. The names are the constants of
@@ -164,7 +197,7 @@ in `capabilities()`:
 | Compose | `ComposeCapabilities` | `ISSUER_SERVICE`, `ISSUER_OUTAGE_CONTROL`, `SEPARATE_DATASPACE_SERVICES`, `CS_CONTAINER_EXEC`, `MULTI_CONTAINER_SS0`; `ACL_PARITY_RUN` when the run sets an ACL mode |
 | Compose, sidecar ss0 | `ComposeCapabilities` | The Compose set without `SEPARATE_DATASPACE_SERVICES` and `MULTI_CONTAINER_SS0` |
 | Compose, legacy ACL run | `ComposeCapabilities` | The Compose set without `ISSUER_SERVICE` |
-| LXD | `LxdEnvSetup` | `ISSUER_SERVICE`, `CS_ISSUER_DB`; `OP_MONITOR_HOST` when the op-monitor host exists. The log shows the set at start. |
+| Native hosts (LXD, remote) | `NativeHostCapabilities`, set at start by `NativeHostEnvSetup` | `ISSUER_SERVICE`, `CS_ISSUER_DB`; `OP_MONITOR_HOST` when the op-monitor host exists; `CS_CLUSTER` when `test-framework.topology.cs-cluster` is `true`. The log shows the set at start. |
 | k8s | `K8sEnvSetup` | `ISSUER_SERVICE` |
 
 A test that needs a capability carries `@RequiresCapability(Capability.<NAME>)`. Put it on the test method.
@@ -175,7 +208,7 @@ environment check, for example a system-property condition or `assumeFalse(...)`
 The guard fails the run on such a skip.
 
 When a test casts the environment to an interface, the capability stands for that interface (for example
-`CS_ISSUER_DB` for `CsIssuerDbOps`, `OP_MONITOR_HOST` for `OpMonitorHostOps`). An environment may declare the
+`CS_ISSUER_DB` for `CsIssuerDbOps`, `OP_MONITOR_HOST` for `OpMonitorHostOps`; `CS_CLUSTER` stands for no interface). An environment may declare the
 capability only when it implements the interface. `CapabilityCondition` fails the test when it does not.
 When you add such a capability, add the pair to the capability-to-interface map in `CapabilityCondition`.
 
@@ -201,8 +234,9 @@ neither started nor was skipped before it, or when `SkipCollector` is not regist
 
 Tests never touch Docker or `lxc` directly: environment-specific operations go
 through the `E2eEnvironment` seam and the `MessagelogDbOps`/`MessagelogArchiveOps`
-interfaces, each implemented by both `E2eEnvSetup` (Compose) and `LxdEnvSetup`
-(LXD). Test methods declare these interfaces as parameters; the harness injects
+interfaces, each implemented by both `E2eEnvSetup` (Compose) and `NativeHostEnvSetup`
+(the base of `LxdEnvSetup` and `RemoteEnvSetup`). The op-monitor host interface (`OpMonitorHostOps`) is
+implemented by `NativeHostEnvSetup` only. Test methods declare these interfaces as parameters; the harness injects
 the active environment.
 
 **Maintenance rule:** if you add a test that needs an in-container operation or
