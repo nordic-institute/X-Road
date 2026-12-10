@@ -63,7 +63,8 @@ import static org.apache.commons.lang3.StringUtils.isBlank;
  * <p>
  * Each cycle: read the stored certificate (none stored — skip, nothing to renew); resolve its issuing CA among
  * {@link ConnectorTlsAcmeHostContext#getConnectorTlsCertificationAuthorities()} by matching the certificate against each
- * candidate's chain (no match, or a match with no ACME server — skip); when the host context opts in and no DNS
+ * candidate's chain (no match, or a match with no ACME server — skip, with a warning when the host check finds
+ * that the certificate does not name the public hostname); when the host context opts in and no DNS
  * Subject Alternative Name of the certificate equals the public hostname, order a new single-host certificate
  * for that hostname at once; otherwise, when due (ARI-aware, unchanged), renew
  * from that CA with a fresh key pair, the certificate's own subject and its first DNS Subject Alternative Name
@@ -114,10 +115,12 @@ public class ConnectorTlsAcmeCertificateRenewalWorker implements AcmeRenewalWork
         ApprovedConnectorTlsCAInfo issuingCa = resolveIssuingCa(currentCertificate, hostContext.getConnectorTlsCertificationAuthorities());
         if (issuingCa == null) {
             log.debug("The DS TLS certificate's issuer is not a designated DS TLS CA, renewal skipped");
+            warnWhenHostIsNotNamed(currentCertificate, "its issuer is not a designated DS TLS CA");
             return true;
         }
         if (isBlank(issuingCa.getAcmeServerDirectoryUrl())) {
             log.debug("The DS TLS certificate's issuing CA '{}' has no ACME server, renewal skipped", issuingCa.getName());
+            warnWhenHostIsNotNamed(currentCertificate, "its issuing CA has no ACME server");
             return true;
         }
 
@@ -142,6 +145,14 @@ public class ConnectorTlsAcmeCertificateRenewalWorker implements AcmeRenewalWork
                 hostContext.notifyEnrollmentFailure(identifier, error);
             }
             return false;
+        }
+    }
+
+    private void warnWhenHostIsNotNamed(X509Certificate currentCertificate, String reasonNotRenewable) {
+        String host = findUncoveredHost(currentCertificate);
+        if (host != null) {
+            log.warn("The DS TLS certificate does not name host '{}' and cannot be renewed automatically because {}. "
+                    + "Order or upload a certificate for that host", host, reasonNotRenewable);
         }
     }
 
