@@ -335,7 +335,7 @@ psql -h <database host> -U <superuser> -tAc 'show server_version'
 
 When the installation asks for the database server connection string, enter the host and the port of the remote server in the format `<database host>:<port>`.
 
-To use a TLS connection to the database, create the file `/etc/xroad/db_libpq.env` with the additional `libpq` environment variables before the installation. See the section "Passing additional parameters to psql" of the Security Server User Guide \[[UG-SS](#Ref_UG-SS)\].
+To use a TLS connection to the database for `psql`, create the file `/etc/xroad/db_libpq.env` with the additional `libpq` environment variables before the installation. See the section "Passing additional parameters to psql" of the Security Server User Guide \[[UG-SS](#Ref_UG-SS)\].
 
 For additional security, remove the `postgres.connection.*` properties from `/etc/xroad.properties` after the installation. Keep the other properties that the installation added.
 
