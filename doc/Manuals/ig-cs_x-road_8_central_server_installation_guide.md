@@ -333,6 +333,8 @@ echo "deb [signed-by=/usr/share/keyrings/openbao-keyring.asc] https://pkgs.openb
 
 ### 2.6 Package Installation
 
+**Note:** If the Central Server uses a remote or shared database, do the steps in [Annex D Remote and Shared Database](#annex-d-remote-and-shared-database) after the update of the package repository metadata and before the installation of the Central Server packages.
+
 Update package repository metadata:
 ```bash
 sudo apt update
@@ -345,7 +347,7 @@ sudo apt install xroad-centralserver
 
 Upon the first installation of the Central Server software, the system asks for the following information, in this order.
 
-- Database server address. Locally installed database is suggested as default. For a remote or shared database, install the package `xroad-database-remote` before the Central Server packages and enter the write address of the database, see [Annex D Remote and Shared Database](#annex-d-remote-and-shared-database). The package `xroad-secret-store-local` asks this question. The Central Server database and the database of the local OpenBao use the same answer.
+- Database server address. Locally installed database is suggested as default. For a remote or shared database, enter the write address of the database. The package `xroad-secret-store-local` asks this question. The Central Server database and the database of the local OpenBao use the same answer.
 
 - The node name, on the first installation only, and only when `/etc/xroad/conf.d/node.ini` has no node name yet. Leave the answer empty for a standalone Central Server. Enter the name of the node when the server is a node of a high availability cluster. The installation checks the name before it writes anything, and stops with an error when the name does not follow the rule. See [2.6.4 Node name](#264-node-name) for the rule. The preseed key is `xroad-common/node-name`.
 
@@ -525,8 +527,6 @@ The installation is successful if the system services are started and the user i
     ```
 
 -   Ensure that the Central Server user interface at https://CENTRALSERVER:4000/ (**reference data: 1.9; 1.7**) can be opened in a Web browser. To log in, use the account name chosen during the installation (**reference data: 1.4**). While the user interface is still starting up, the Web browser cannot connect to it.
-
--   Set up the Issuer Service before a Security Server needs membership credentials from it. See the [Central Server User Guide](ug-cs_x-road_6_central_server_user_guide.md#45-setting-up-the-issuer-service), section 4.5, "Setting Up the Issuer Service".
 
 ## 3 Initial Configuration
 
