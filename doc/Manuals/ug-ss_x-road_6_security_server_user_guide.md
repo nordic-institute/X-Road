@@ -2576,8 +2576,8 @@ gpg --homedir /etc/xroad/gpghome/ --edit-key <key id>
 
 At the `gpg>` prompt, type `trust`, then type `5` for ultimate trust, then `y` to confirm, then `quit`.
 
-Turn encryption on and add the key id to the backup encryption parameters, in the user interface or with
-`db_property.sh`, and restart the `xroad-auxiliary-service` service, e.g.:
+Turn encryption on and add the key id to the backup encryption parameters, in the user interface, through
+the management REST API, or with `db_property.sh`, and restart the `xroad-auxiliary-service` service, e.g.:
 
 ```bash
 sudo /usr/share/xroad/scripts/db_property.sh set --yes -- xroad.auxiliary-service.backup.encryption-enabled true
