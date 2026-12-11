@@ -3,12 +3,10 @@
    and the fixtures' hurl bootstrap provisions each release's DS TLS certificate
    through the admin API (the ds-* pods boot without it, stay not ready and open HTTPS once it lands). #}
 {% set ds_tls = e2e_fixtures_enabled | default(false) | bool %}
-{# DS hostnames. The externally advertised DSP surface (DID resolution 7183, DSP 8183)
-   lives on the GlobalConf-registered address — the proxy Service — and the DID and DSP base URL
-   the server publishes name that address. An nginx sidecar in the proxy pod
-   forwards those ports to the ds-* Services. ds_ih_host remains the internal
-   reach-the-hub URL for the admin-service provisioning client. #}
-{% set ds_ih_host = 'ds-identity-hub.' ~ security_server_namespace %}
+{# DS hostnames. The DID (DID resolution 7183), credential service (7185) and DSP base URL (8183)
+   that the server publishes name the GlobalConf-registered address, the proxy Service. The
+   server's own control plane also calls the token service (7184) at that address. An nginx
+   sidecar in the proxy pod forwards those ports to the ds-* Services. #}
 {% set ds_serverproxy_host = 'proxy.' ~ security_server_namespace %}
 {% set messagelog_encryption_enabled = (messagelog_encryption_config | default('')) | length > 0 %}
 {% if (xroad_image_registry | length > 0) or jvm_metrics_enabled %}
@@ -127,12 +125,6 @@ configSeed:
       value: '{{ _gk | to_json }}'
 {% endif %}
 {% if ds_tls %}
-    # Dataspace provisioning via the proxy-ui-api reconciler (replaces the manual
-    # IH/CP seed). identity-hub-url is the release's own namespace-qualified
-    # identity-hub Service, so the derived holder DID / credentialService / STS
-    # URL resolve for whoever issues credentials.
-    - key: xroad.proxy-ui-api.dataspace.identity-hub-url
-      value: "https://{{ ds_ih_host }}"
     # Seconds (prod default 60); short so a fixture-written dataset is visible to the
     # suite's first DSP catalog fetch well inside the fixture-to-suite gap.
     - key: xroad.dsp.catalog.cache.ttl-seconds
@@ -144,16 +136,21 @@ services:
     enabled: true
 
 {% if ds_tls %}
-  # The GlobalConf-registered address is the proxy Service, so the DSP surface
-  # that the published DID and DSP base URL name (7183 DID resolution, 8183 DSP) must be
-  # served there too: the ds-gateway-dev stream sidecar in the proxy pod forwards those
-  # ports to the ds-* Services (development/docker/ds-gateway). Dev-only stand-in
+  # The GlobalConf-registered address is the proxy Service, so it must serve the published
+  # DID (7183 DID resolution), credential service (7185) and DSP base URL (8183), and the
+  # token service (7184) that the server's own control plane calls there: the
+  # ds-gateway-dev stream sidecar in the proxy pod forwards those ports to the ds-*
+  # Services (development/docker/ds-gateway). Dev-only stand-in
   # for the Gateway API TLS passthrough XRDADR-42 targets. The proxy's own ports
   # need no forwarding here: the sidecar shares the pod's network namespace.
   proxy:
     extraServicePorts:
       - port: 7183
         name: ds-did
+      - port: 7184
+        name: ds-sts
+      - port: 7185
+        name: ds-creds
       - port: 8183
         name: dsp
     extraContainers:
@@ -169,6 +166,10 @@ services:
         ports:
           - containerPort: 7183
             name: ds-did
+          - containerPort: 7184
+            name: ds-sts
+          - containerPort: 7185
+            name: ds-creds
           - containerPort: 8183
             name: dsp
         volumeMounts:
