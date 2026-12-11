@@ -1,6 +1,6 @@
 # X-Road: Central Server User Guide <!-- omit in toc -->
 
-Version: 2.63  
+Version: 2.64  
 Doc. ID: UG-CS
 
 ## Version history <!-- omit in toc -->
@@ -89,6 +89,7 @@ Doc. ID: UG-CS
 | 01.12.2026 | 2.61    | Added the published values in the Security Server address dialog (Section 8.2) and the effect of an address change on them (Section 6.3) | Justas Samuolis      |
 | 08.12.2026 | 2.62    | Added the setting of the enabled SOAP message protocol versions                                                                                                                                                                                                                                                                                                                                                                         | Egidijus Milierius   |
 | 08.12.2026 | 2.63    | Removed the access rights line from section 5.10                                                                                                                                                                                                                                                                                                                                                                                        | Egidijus Milierius   |
+| 11.12.2026 | 2.64    | Corrected the backup encryption settings in section 12.6: they are database properties set with `db_property.sh`, not `local.ini` settings                                                                                                                                                                                                                                                                                             | Petteri Kivimäki     |
 
 ## Table of Contents <!-- omit in toc -->
 
@@ -1505,19 +1506,23 @@ By default the Central Server backs up its configuration automatically once ever
 
 ### 12.6 Backup Encryption Configuration
 
-Backups are always signed, but backup encryption is initially turned off. To turn encryption on, please override the
-default configuration in the file `/etc/xroad/conf.d/local.ini`, in the `[center]` section (add or edit this section).
+Backups are always signed, but backup encryption is initially turned off. The backup encryption settings are stored in
+the Central Server database, and the backup script reads them each time a backup is taken. Set them with
+`db_property.sh`, installed at `/usr/share/xroad/scripts/db_property.sh`:
 
-```ini
-[center]
-backup-encryption-enabled = true
-backup-encryption-keyids = <keyid1>, <keyid2>, ...
+```bash
+sudo /usr/share/xroad/scripts/db_property.sh set --yes -- xroad.backups.backup-encryption-enabled true
+sudo /usr/share/xroad/scripts/db_property.sh set --yes -- xroad.backups.backup-encryption-keyids <keyid1>,<keyid2>,...
 ```
 
-To turn backup encryption on, change the `backup-encryption-enabled` property to true. Additional
-encryption keys can be imported in the `/etc/xroad/gpghome` keyring and key identifiers listed using the `backup-encryption-keyids` parameter. It is recommended to set up at least one additional key, otherwise the backups will be unusable in case Central Server private key is lost. It is up to Central Server administrator to check that keys used are sufficiently strong, there are no automatic checks.
+The settings are not read from `/etc/xroad/conf.d/local.ini`, and they are not shown in the user interface. To check
+them, run `db_property.sh get <key>`. A change applies from the next backup, no restart is needed. Without `--node`,
+the settings apply to every node of a Central Server cluster.
 
-Warning. All keys listed in `backup-encryption-keyids` must be present in the gpg keyring or backup fails.
+To turn backup encryption on, set the `xroad.backups.backup-encryption-enabled` property to true. Additional
+encryption keys can be imported in the `/etc/xroad/gpghome` keyring and key identifiers listed using the `xroad.backups.backup-encryption-keyids` property, separated by commas without spaces. It is recommended to set up at least one additional key, otherwise the backups will be unusable in case Central Server private key is lost. It is up to Central Server administrator to check that keys used are sufficiently strong, there are no automatic checks.
+
+Warning. All keys listed in `xroad.backups.backup-encryption-keyids` must be present in the gpg keyring or backup fails.
 
 Additional keys for backup encryption should be generated and stored outside Central Server in a secure environment.
 After gpg keypair has been generated, public key can be exported to a file (backupadmin@example.org is the name of the
@@ -1552,12 +1557,11 @@ gpg --homedir /etc/xroad/gpghome/ --edit-key <key id>
 
 At the `gpg>` prompt, type `trust`, then type `5` for ultimate trust, then `y` to confirm, then `quit`.
 
-Add the key id to `/etc/xroad/conf.d/local.ini` file (editing the file requires restarting X-Road services), e.g.:
+Turn encryption on and add the key id to the backup encryption settings, e.g.:
 
-```ini
-[center]
-backup-encryption-enabled = true
-backup-encryption-keyids = 87268CC66939CFF3
+```bash
+sudo /usr/share/xroad/scripts/db_property.sh set --yes -- xroad.backups.backup-encryption-enabled true
+sudo /usr/share/xroad/scripts/db_property.sh set --yes -- xroad.backups.backup-encryption-keyids 87268CC66939CFF3
 ```
 
 To decrypt the encrypted backups, use the following syntax:
