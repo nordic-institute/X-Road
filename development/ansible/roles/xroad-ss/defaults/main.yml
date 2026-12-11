@@ -9,9 +9,8 @@ xroad_ss_package: >-
   {{ 'xroad-securityserver' if (variant | default('vanilla')) == 'vanilla'
      else 'xroad-securityserver-' + variant }}
 
-# Routable host name used for TLS certificate subjects/SANs and dataspace
-# runtime config (identity-hub URL, STS token URL). LXD dev containers only
-# have a short hostname, hence the ".lxd" suffix; hosts whose
+# Routable host name used for TLS certificate subjects/SANs. LXD dev containers
+# only have a short hostname, hence the ".lxd" suffix; hosts whose
 # inventory_hostname is already a routable FQDN (e.g. perftest) override
 # this to inventory_hostname itself.
 xroad_host_fqdn: "{{ inventory_hostname }}.lxd"
@@ -24,6 +23,3 @@ xroad_host_extra_dns_san: "{{ ',DNS:' + inventory_hostname if xroad_host_fqdn !=
 # Seeded into xroad.proxy.dsp.cache.enabled (see seed-config-properties.yml).
 # Off by default; enable per run with -e xroad_ss_dsp_cache_enabled=true.
 xroad_ss_dsp_cache_enabled: false
-
-# When false, xroad.proxy-ui-api.dataspace.identity-hub-url is not seeded (see seed-config-properties.yml).
-xroad_ss_identity_hub_url_seeded: true

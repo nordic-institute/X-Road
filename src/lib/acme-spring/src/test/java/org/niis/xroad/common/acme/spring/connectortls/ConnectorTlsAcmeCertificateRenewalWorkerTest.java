@@ -390,13 +390,13 @@ class ConnectorTlsAcmeCertificateRenewalWorkerTest {
         when(hostContext.getConnectorTlsCertificationAuthorities()).thenReturn(List.of(caInfo));
         when(connectorTlsAcmeService.getNextRenewalTime(eq(caInfo), eq(currentCertificate))).thenReturn(Instant.now().minusSeconds(1));
         when(hostContext.getPublicHostname()).thenThrow(new IllegalArgumentException("bad hostname"));
-        when(hostContext.getConfiguredHostnameSource()).thenReturn("https://");
+        when(hostContext.getConfiguredHostnameSource()).thenReturn("ss.example.org");
 
         worker.execute(scheduler);
 
         verify(connectorTlsCertificateService, never()).storeRenewedCertificate(any(), any(), any(), any());
         verify(connectorTlsCertificateService).recordAcmeOutcome(anyString());
-        verify(hostContext).notifyEnrollmentFailure(eq("https://"), anyString());
+        verify(hostContext).notifyEnrollmentFailure(eq("ss.example.org"), anyString());
         verify(scheduler).failure();
     }
 

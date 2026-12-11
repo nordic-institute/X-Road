@@ -47,7 +47,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -73,53 +72,42 @@ class SecurityServerConnectorTlsAcmeHostContextTest {
         lenient().when(adminServiceProperties.getDataspace()).thenReturn(dataspace);
         hostContext = new SecurityServerConnectorTlsAcmeHostContext(adminServiceProperties, mailNotificationHelper,
                 globalConfProvider, connectorTlsCertificateService,
-                new IdentityHubHostResolver(adminServiceProperties, ownSecurityServerResolver));
+                new IdentityHubHostResolver(ownSecurityServerResolver), ownSecurityServerResolver);
     }
 
     @Test
-    void getPublicHostnameShouldReturnNullWhenNeitherTheUrlNorARegisteredAddressIsKnown() {
-        when(dataspace.getIdentityHubUrl()).thenReturn("");
+    void getPublicHostnameShouldReturnNullWhenNoAddressIsRegistered() {
         when(ownSecurityServerResolver.address()).thenReturn(new OwnAddress.NotRegistered(null));
 
         assertThat(hostContext.getPublicHostname()).isNull();
     }
 
     @Test
-    void getPublicHostnameShouldReturnNullWhenTheUrlIsBlankAndNoAddressIsRegistered() {
-        when(dataspace.getIdentityHubUrl()).thenReturn("   ");
-        when(ownSecurityServerResolver.address()).thenReturn(new OwnAddress.NotRegistered(null));
-
-        assertThat(hostContext.getPublicHostname()).isNull();
-    }
-
-    @Test
-    void getPublicHostnameShouldReturnTheRegisteredAddressWhenNoIdentityHubUrlIsConfigured() {
-        when(dataspace.getIdentityHubUrl()).thenReturn("");
+    void getPublicHostnameShouldReturnTheRegisteredAddress() {
         when(ownSecurityServerResolver.address()).thenReturn(new OwnAddress.Registered(null, "ss.example.org"));
 
         assertThat(hostContext.getPublicHostname()).isEqualTo("ss.example.org");
     }
 
     @Test
-    void getPublicHostnameShouldPreferTheConfiguredUrlOverTheRegisteredAddress() {
-        when(dataspace.getIdentityHubUrl()).thenReturn("https://ds.example.org:7182");
-
-        assertThat(hostContext.getPublicHostname()).isEqualTo("ds.example.org");
-        verifyNoInteractions(ownSecurityServerResolver);
-    }
-
-    @Test
-    void getPublicHostnameShouldThrowWhenTheConfiguredUrlHasNoHost() {
-        when(dataspace.getIdentityHubUrl()).thenReturn("https://");
+    void getPublicHostnameShouldThrowWhenTheRegisteredAddressIsNotAscii() {
+        when(ownSecurityServerResolver.address()).thenReturn(new OwnAddress.Registered(null, "bücher.example"));
 
         assertThatIllegalArgumentException().isThrownBy(() -> hostContext.getPublicHostname());
     }
 
     @Test
-    void getConfiguredHostnameSourceShouldReturnTheRawIdentityHubUrl() {
-        when(dataspace.getIdentityHubUrl()).thenReturn("https://");
+    void getConfiguredHostnameSourceShouldReturnTheRawRegisteredAddress() {
+        when(ownSecurityServerResolver.address()).thenReturn(new OwnAddress.Registered(null, "SS.Example.ORG"));
 
-        assertThat(hostContext.getConfiguredHostnameSource()).isEqualTo("https://");
+        assertThat(hostContext.getConfiguredHostnameSource()).isEqualTo("SS.Example.ORG");
+    }
+
+    @Test
+    void getConfiguredHostnameSourceShouldBeNullWhenNoAddressIsRegistered() {
+        when(ownSecurityServerResolver.address()).thenReturn(new OwnAddress.NotRegistered(null));
+
+        assertThat(hostContext.getConfiguredHostnameSource()).isNull();
     }
 
     @Test

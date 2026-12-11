@@ -44,10 +44,6 @@
   when: inventory_hostname in groups['ss_servers']
   tags: dev-configuration
 
-# Per-host (not static): proxy-ui-api's dataspace provisioning block needs this
-# SS's own inventory_hostname for identity-hub-url/participant-id, so it can't
-# live in the plain files/ss/ tree above like the rest of the dev config.
-#
 # owner/group root (not xroad): this play runs before xroad-base creates the
 # xroad user/group (that happens during the CS/SS install plays further down),
 # same reasoning as the plain copy tasks above.

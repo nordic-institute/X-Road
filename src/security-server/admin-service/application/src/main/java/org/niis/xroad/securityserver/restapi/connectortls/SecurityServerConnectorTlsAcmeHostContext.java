@@ -35,6 +35,7 @@ import org.niis.xroad.restapi.service.DsTlsCertificateService;
 import org.niis.xroad.securityserver.restapi.config.AdminServiceProperties;
 import org.niis.xroad.securityserver.restapi.service.IdentityHubHostResolver;
 import org.niis.xroad.securityserver.restapi.util.MailNotificationHelper;
+import org.niis.xroad.serverconf.impl.ownserver.OwnSecurityServerResolver;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
@@ -43,7 +44,7 @@ import static java.util.Objects.requireNonNullElse;
 
 /**
  * The Security Server's own {@link ConnectorTlsAcmeHostContext}: the public hostname comes from the
- * {@link IdentityHubHostResolver} (the configured DataSpace IdentityHub URL, else the registered address), the
+ * {@link IdentityHubHostResolver} (the registered address), the
  * ACME account/EAB alias is the fixed {@value #DS_TLS_ACME_ALIAS}, and outcomes are reported via email through
  * {@link MailNotificationHelper}. Whether the renewal scheduler runs at all is a separate, bean-wiring-time
  * decision made by {@link ConnectorTlsAcmeCertificateRenewalSchedulingConfig}, not this class.
@@ -62,13 +63,13 @@ class SecurityServerConnectorTlsAcmeHostContext implements ConnectorTlsAcmeHostC
     private final GlobalConfProvider globalConfProvider;
     private final DsTlsCertificateService connectorTlsCertificateService;
     private final IdentityHubHostResolver identityHubHostResolver;
+    private final OwnSecurityServerResolver ownSecurityServerResolver;
 
     /**
-     * @return the host of the configured DataSpace IdentityHub URL, else the address this Security Server is
-     *     registered with in global configuration, or {@code null} when neither is known — the same value
-     *     {@code DataspaceProvisioningService} uses for the identity hub host.
-     * @throws IllegalArgumentException if the configured IdentityHub URL has no host or, with the URL unset, the
-     *     registered address is not ASCII
+     * @return the canonical form of the address this Security Server is registered with in global configuration,
+     *     or {@code null} when it is not known — the same value {@code DataspaceProvisioningService} uses for the
+     *     identity hub host.
+     * @throws IllegalArgumentException if the registered address is not ASCII or not a valid host
      */
     @Override
     public String getPublicHostname() {
@@ -90,7 +91,7 @@ class SecurityServerConnectorTlsAcmeHostContext implements ConnectorTlsAcmeHostC
 
     @Override
     public String getConfiguredHostnameSource() {
-        return adminServiceProperties.getDataspace().getIdentityHubUrl();
+        return ownSecurityServerResolver.address().registeredAddress().orElse(null);
     }
 
     /**

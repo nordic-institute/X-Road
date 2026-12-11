@@ -30,11 +30,7 @@ import ee.ria.xroad.common.identifier.ClientId;
 import ee.ria.xroad.common.identifier.SecurityServerId;
 
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
 import org.niis.xroad.common.core.exception.XrdRuntimeException;
-import org.niis.xroad.securityserver.restapi.config.AdminServiceProperties;
-import org.niis.xroad.securityserver.restapi.config.AdminServiceProperties.Dataspace;
 import org.niis.xroad.serverconf.impl.ownserver.OwnAddress;
 import org.niis.xroad.serverconf.impl.ownserver.OwnSecurityServerResolver;
 import org.niis.xroad.serverconf.impl.ownserver.OwnerNotInitialised;
@@ -54,64 +50,19 @@ class IdentityHubHostResolverTest {
     private static final OwnAddress NOT_REGISTERED = new OwnAddress.NotRegistered(SERVER_ID);
 
     @Test
-    void resolvesTheHostOfTheConfiguredUrl() {
-        assertThat(resolver("https://ih.example.org:7182/path", NOT_REGISTERED).resolve()).contains("ih.example.org");
+    void resolvesTheRegisteredAddress() {
+        assertThat(resolver(REGISTERED).resolve()).contains("ss1.example.org");
     }
 
     @Test
-    void theConfiguredUrlOverridesTheRegisteredAddress() {
-        assertThat(resolver("https://ih.example.org", REGISTERED).resolve()).contains("ih.example.org");
-    }
-
-    @Test
-    void fallsBackToTheRegisteredAddressWhenTheUrlIsUnset() {
-        assertThat(resolver(null, REGISTERED).resolve()).contains("ss1.example.org");
-        assertThat(resolver("  ", REGISTERED).resolve()).contains("ss1.example.org");
-    }
-
-    @Test
-    void resolvesNothingWhenNeitherTheUrlNorARegisteredAddressIsKnown() {
-        assertThat(resolver("", NOT_REGISTERED).resolve()).isEmpty();
-    }
-
-    @Test
-    void refusesAConfiguredUrlWithoutAHostInsteadOfFallingBack() {
-        var resolver = resolver("identity-hub-placeholder", REGISTERED);
-
-        assertThatThrownBy(resolver::resolve)
-                .isInstanceOfSatisfying(XrdRuntimeException.class, e -> {
-                    assertThat(e.getErrorCode()).isEqualTo(VALIDATION_ERROR.code());
-                    assertThat(e.getDetails()).contains("identity-hub-placeholder");
-                });
-    }
-
-    @Test
-    void refusesAConfiguredUrlWithANonAsciiHost() {
-        var resolver = resolver("https://b\u00fccher.example", REGISTERED);
-
-        assertThatThrownBy(resolver::resolve)
-                .isInstanceOfSatisfying(XrdRuntimeException.class, e -> {
-                    assertThat(e.getErrorCode()).isEqualTo(VALIDATION_ERROR.code());
-                    assertThat(e.getDetails()).contains("no resolvable host");
-                });
-    }
-
-    @Test
-    void resolvesAConfiguredUrlWithAPunycodeHost() {
-        assertThat(resolver("https://xn--bcher-kva.example", REGISTERED).resolve()).contains("xn--bcher-kva.example");
-    }
-
-    @Test
-    void refusesAMalformedConfiguredUrl() {
-        var resolver = resolver("https://ih example.org", REGISTERED);
-
-        assertThatThrownBy(resolver::resolve).isInstanceOf(XrdRuntimeException.class);
+    void resolvesNothingWhenNoRegisteredAddressIsKnown() {
+        assertThat(resolver(NOT_REGISTERED).resolve()).isEmpty();
     }
 
     @Test
     void resolvesTheGivenOwnAddressWithoutReadingItAgain() {
         var ownResolver = mock(OwnSecurityServerResolver.class);
-        var resolver = resolver(null, ownResolver);
+        var resolver = new IdentityHubHostResolver(ownResolver);
 
         assertThat(resolver.resolve(REGISTERED)).contains("ss1.example.org");
         assertThat(resolver.resolve(new OwnerNotInitialised())).isEmpty();
@@ -120,19 +71,14 @@ class IdentityHubHostResolverTest {
     }
 
     @Test
-    void canonicalisesTheHostOfTheConfiguredUrl() {
-        assertThat(resolver("https://IH.Example.ORG:7182", NOT_REGISTERED).resolve()).contains("ih.example.org");
-    }
-
-    @Test
-    void canonicalisesTheRegisteredAddressFallback() {
-        assertThat(resolver(null, new OwnAddress.Registered(SERVER_ID, "SS1.Example.ORG")).resolve())
+    void canonicalisesTheRegisteredAddress() {
+        assertThat(resolver(new OwnAddress.Registered(SERVER_ID, "SS1.Example.ORG")).resolve())
                 .contains("ss1.example.org");
     }
 
     @Test
     void refusesANonAsciiRegisteredAddress() {
-        var resolver = resolver(null, new OwnAddress.Registered(SERVER_ID, "b\u00fccher.example"));
+        var resolver = resolver(new OwnAddress.Registered(SERVER_ID, "bücher.example"));
 
         assertThatThrownBy(resolver::resolve)
                 .isInstanceOfSatisfying(XrdRuntimeException.class, e -> {
@@ -141,13 +87,9 @@ class IdentityHubHostResolverTest {
                 });
     }
 
-    @ParameterizedTest
-    @CsvSource(delimiter = '|', nullValues = "NONE", value = {
-            "NONE | 2001:db8::1",
-            "https://[2001:db8::1]:7183 | NONE"})
-    void refusesAnIpv6Address(String configuredUrl, String registeredHost) {
-        var address = registeredHost == null ? NOT_REGISTERED : new OwnAddress.Registered(SERVER_ID, registeredHost);
-        var resolver = resolver(configuredUrl, address);
+    @Test
+    void refusesAnIpv6RegisteredAddress() {
+        var resolver = resolver(new OwnAddress.Registered(SERVER_ID, "2001:db8::1"));
 
         assertThatThrownBy(resolver::resolve)
                 .isInstanceOfSatisfying(XrdRuntimeException.class,
@@ -156,24 +98,16 @@ class IdentityHubHostResolverTest {
 
     @Test
     void refusesARegisteredAddressWithAPort() {
-        var resolver = resolver(null, new OwnAddress.Registered(SERVER_ID, "ss1.example.org:7183"));
+        var resolver = resolver(new OwnAddress.Registered(SERVER_ID, "ss1.example.org:7183"));
 
         assertThatThrownBy(resolver::resolve)
                 .isInstanceOfSatisfying(XrdRuntimeException.class,
                         e -> assertThat(e.getErrorCode()).isEqualTo(VALIDATION_ERROR.code()));
     }
 
-    private static IdentityHubHostResolver resolver(String identityHubUrl, OwnAddress address) {
+    private static IdentityHubHostResolver resolver(OwnAddress address) {
         var ownResolver = mock(OwnSecurityServerResolver.class);
         when(ownResolver.address()).thenReturn(address);
-        return resolver(identityHubUrl, ownResolver);
-    }
-
-    private static IdentityHubHostResolver resolver(String identityHubUrl, OwnSecurityServerResolver ownResolver) {
-        var dataspace = mock(Dataspace.class);
-        when(dataspace.getIdentityHubUrl()).thenReturn(identityHubUrl);
-        var properties = mock(AdminServiceProperties.class);
-        when(properties.getDataspace()).thenReturn(dataspace);
-        return new IdentityHubHostResolver(properties, ownResolver);
+        return new IdentityHubHostResolver(ownResolver);
     }
 }
