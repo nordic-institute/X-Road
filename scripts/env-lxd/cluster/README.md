@@ -173,6 +173,8 @@ The mode `join` then adds a fresh X-Road 8 node 2 to the upgraded node 1. After 
 
 `base` stops with exit 1 before any change when a Central Server node exists and is not running, or already has an `xroad-center` package, so a second run changes nothing: run `delete-cluster.sh` to start again. Exit 2 is a failed play, restore or initialisation, exit 3 a failed check. The tests are in `test-upgrade-from-7.sh`; they need no container.
 
+The upgraded nodes lack the dev env parts that the cluster play adds while it installs a node: Mailpit, the JVM debug configuration, the shortened global configuration cadence and, for the e2e program, the plaintext provisioning port of the Issuer Service. Do not run the cluster play over upgraded nodes. Run `development/ansible/xroad_cs_upgrade_from_7_dev_env.yml` instead, which applies the same tasks, or let `../start-env.sh --profile=cluster --cs-upgraded` run it and build the rest of the dev env. Use `-e cs_ds_tls_throwaway=false` for the upgrade (`upgrade --mode=upgrade-all --restore -e cs_ds_tls_throwaway=false`) and for the play, so that `setup.hurl` binds the Issuer Service host and issues its certificate from the test CA. Without that flag the upgrade binds the host with a throwaway CA certificate and `setup.hurl` stops with `issuer_service_already_bound`.
+
 ## Run the e2e program
 
 The e2e program runs against the dev env cluster profile (`./start-env.sh --profile=cluster`). Run it from the `core/src` directory:

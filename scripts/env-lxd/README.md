@@ -89,6 +89,7 @@ Lifecycle:
 
 - `--recreate --profile=cluster` removes the dev env and the cluster, then rebuilds.
 - Starting one profile while containers of the other exist stops before any change and asks for `--recreate`.
+- `./start-env.sh --profile=cluster --cs-upgraded --skip-build` builds the dev env around Central Server nodes that `cluster/upgrade-from-7.sh` upgraded from X-Road 7 (see [`cluster/README.md`](cluster/README.md#x-road-7-base-for-the-upgrade)). It runs `development/ansible/xroad_cs_upgrade_from_7_dev_env.yml` over the nodes instead of `cluster/start-cluster.sh`, then `init-env.sh --profile=cluster --skip-cs-init`, which leaves out `init-nodes.sh` and `create-signing-keys.sh`. The nodes and the database layer must be running; the flag is refused with `--recreate` and `--bust-cache`.
 - A second `./start-env.sh --profile=cluster --skip-build` leaves the cluster unchanged.
 - `scripts/delete-env.sh` removes every `xrd-*` container, the cluster included. `cluster/delete-cluster.sh` removes only the cluster containers.
 - To redeploy a module to the cluster nodes, use `./dev.sh -i cluster/deploy-inventory.yml -bdm <module>`. It targets both nodes.

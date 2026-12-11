@@ -1,0 +1,40 @@
+---
+# Adds the dev env parts of a Central Server node to a node that xroad_cs_upgrade_from_7.yml upgraded. The cluster
+# play xroad_cs_cluster.yml adds them while it installs a node; the upgrade installs nothing through the xroad-cs
+# role, and the cluster play must not run over upgraded nodes. The tasks are the same as the role's:
+#   - xroad_cs_dev_configuration true: Mailpit and the JVM debug configuration (init-dev-configuration, cs.yml);
+#   - the shortened global configuration generation and refresh cadence (roles/xroad-cs/tasks/post-cs-install.yml);
+#   - xroad_cs_issuer_provisioning_exposed true: the plaintext provisioning gRPC port of the Issuer Service for the
+#     e2e test runner (same file).
+# The Issuer Service set-up of post-cs-install.yml keeps what exists, so a node set up by the upgrade is unchanged.
+# It needs the node to be running and its admin API to accept the login of xroad_ui_user.
+#
+# Variables, from the inventory as for the xroad-cs role:
+#   xroad_cs_dev_configuration, xroad_cs_issuer_provisioning_exposed   default false;
+#   xroad_cs_issuer_host         required;
+#   xroad_cs_ds_tls_san, xroad_ui_user, xroad_cs_admin_password, xroad_cs_admin_api_no_log
+#                                default empty, xrd, the development password and true.
+- name: Apply the dev env configuration to the upgraded Central Server nodes
+  hosts: cs_nodes
+  become: true
+  tasks:
+    - name: Require the Issuer Service host
+      assert:
+        that: xroad_cs_issuer_host is defined and xroad_cs_issuer_host | length > 0
+        quiet: true
+        fail_msg: "Set xroad_cs_issuer_host in the inventory, as for the xroad-cs role"
+
+    - name: Apply the Central Server dev env configuration
+      import_role:
+        name: init-dev-configuration
+        tasks_from: cs.yml
+      when: xroad_cs_dev_configuration | default(false) | bool
+
+    - name: Apply the dev cadence and the e2e transport
+      include_tasks: "{{ playbook_dir }}/roles/xroad-cs/tasks/post-cs-install.yml"
+      vars:
+        xroad_ui_user: "{{ hostvars[inventory_hostname].xroad_ui_user | default('xrd') }}"
+        xroad_cs_admin_password: "{{ hostvars[inventory_hostname].xroad_cs_admin_password | default('secret123!') }}"
+        xroad_cs_admin_api_no_log: "{{ hostvars[inventory_hostname].xroad_cs_admin_api_no_log | default(true) }}"
+        xroad_cs_ds_tls_san: "{{ hostvars[inventory_hostname].xroad_cs_ds_tls_san | default('') }}"
+        xroad_cs_issuer_provisioning_exposed: "{{ hostvars[inventory_hostname].xroad_cs_issuer_provisioning_exposed | default(false) }}"
