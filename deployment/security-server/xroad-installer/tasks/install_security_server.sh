@@ -14,6 +14,18 @@ XROAD_DB_CONNECTION_HOST_PORT="${XROAD_DB_CONNECTION_HOST_PORT:-}"
 XROAD_TLS_HOSTNAME="${XROAD_TLS_HOSTNAME:-}"
 XROAD_TLS_ALT_NAMES="${XROAD_TLS_ALT_NAMES:-}"
 XROAD_PROXY_MEM_SETTING="${XROAD_PROXY_MEM_SETTING:-}"
+XROAD_SECRET_STORE_TYPE="${XROAD_SECRET_STORE_TYPE:-local}"
+
+# Also the name of the systemd unit the package ships.
+SECRET_STORE_LOCAL_PACKAGE="xroad-secret-store-local"
+
+# Packages the install step passes to apt/dnf. For the local secret store, the package is named
+# explicitly, so the package manager reports the real unmet dependency instead of falling back to
+# the always-installable remote alternative.
+SS_PACKAGES=("$XROAD_SS_PACKAGE")
+if [[ "$XROAD_SECRET_STORE_TYPE" == "local" ]]; then
+  SS_PACKAGES+=("$SECRET_STORE_LOCAL_PACKAGE")
+fi
 
 # Helper to set debconf selections
 set_debconf() {
@@ -60,7 +72,7 @@ install_security_server_ubuntu() {
   log_message "Installing X-Road Security Server for Ubuntu..."
   log_message ""
 
-  log_message "Package to install: $XROAD_SS_PACKAGE"
+  log_message "Packages to install: ${SS_PACKAGES[*]}"
   log_message ""
 
   ensure_debconf_utils
@@ -80,11 +92,11 @@ install_security_server_ubuntu() {
   fi
 
   # Install the security server package
-  log_message "Installing $XROAD_SS_PACKAGE..."
-  if DEBIAN_FRONTEND=noninteractive apt-get install -y "$XROAD_SS_PACKAGE"; then
-    log_info "Package $XROAD_SS_PACKAGE installed successfully"
+  log_message "Installing ${SS_PACKAGES[*]}..."
+  if DEBIAN_FRONTEND=noninteractive apt-get install -y "${SS_PACKAGES[@]}"; then
+    log_info "Packages ${SS_PACKAGES[*]} installed successfully"
   else
-    log_die "Failed to install $XROAD_SS_PACKAGE"
+    log_die "Failed to install ${SS_PACKAGES[*]}"
   fi
   log_message ""
 }
@@ -94,15 +106,15 @@ install_security_server_rhel() {
   log_message "Installing X-Road Security Server for RHEL..."
   log_message ""
 
-  log_message "Package to install: $XROAD_SS_PACKAGE"
+  log_message "Packages to install: ${SS_PACKAGES[*]}"
   log_message ""
 
   # Install the security server package
-  log_message "Installing $XROAD_SS_PACKAGE..."
-  if dnf install -y "$XROAD_SS_PACKAGE"; then
-    log_info "Package $XROAD_SS_PACKAGE installed successfully"
+  log_message "Installing ${SS_PACKAGES[*]}..."
+  if dnf install -y "${SS_PACKAGES[@]}"; then
+    log_info "Packages ${SS_PACKAGES[*]} installed successfully"
   else
-    log_die "Failed to install $XROAD_SS_PACKAGE"
+    log_die "Failed to install ${SS_PACKAGES[*]}"
   fi
   log_message ""
 
@@ -124,6 +136,22 @@ install_security_server_rhel() {
   fi
 }
 
+# Confirms the local secret store package installed and its systemd unit came up. Ends the
+# installer run on either failure, before the success line is logged.
+check_secret_store_local() {
+  log_message "Checking secret store: $SECRET_STORE_LOCAL_PACKAGE"
+
+  if ! package_installed "$SECRET_STORE_LOCAL_PACKAGE"; then
+    log_die "Secret store package $SECRET_STORE_LOCAL_PACKAGE is not installed. Check: apt-get install -s $SECRET_STORE_LOCAL_PACKAGE / dnf install $SECRET_STORE_LOCAL_PACKAGE"
+  fi
+
+  if ! wait_for_service_active "$SECRET_STORE_LOCAL_PACKAGE"; then
+    log_die "Secret store service $SECRET_STORE_LOCAL_PACKAGE is not active. Check: systemctl status $SECRET_STORE_LOCAL_PACKAGE openbao"
+  fi
+
+  log_info "Secret store $SECRET_STORE_LOCAL_PACKAGE is installed and active"
+}
+
 main() {
   log_message "================================"
   log_message "Installing Security Server"
@@ -134,6 +162,10 @@ main() {
   require_root
   apply_proxy_memory
   execute_by_os install_security_server_ubuntu install_security_server_rhel
+
+  if [[ "$XROAD_SECRET_STORE_TYPE" == "local" ]]; then
+    check_secret_store_local
+  fi
 
   log_message ""
   log_message "================================"

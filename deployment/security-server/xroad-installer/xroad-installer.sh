@@ -590,6 +590,7 @@ main() {
        XROAD_TLS_HOSTNAME="$XROAD_TLS_HOSTNAME" \
        XROAD_TLS_ALT_NAMES="$XROAD_TLS_ALT_NAMES" \
        XROAD_PROXY_MEM_SETTING="$XROAD_PROXY_MEM_SETTING" \
+       XROAD_SECRET_STORE_TYPE="$XROAD_SECRET_STORE_TYPE" \
        bash "$SCRIPT_DIR/tasks/install_security_server.sh"; then
       log_die "Security Server installation step failed"
     fi
