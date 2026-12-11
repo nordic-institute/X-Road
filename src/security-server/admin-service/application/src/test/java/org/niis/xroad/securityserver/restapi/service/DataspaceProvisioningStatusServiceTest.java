@@ -130,10 +130,9 @@ class DataspaceProvisioningStatusServiceTest {
         var ownSecurityServerResolver = new OwnSecurityServerResolver(
                 new ServerConfRepositoryIdentitySource(serverConfRepository), globalConfProvider);
         var didAuthority = new DataspaceDidAuthority(ownSecurityServerResolver, adminServiceProperties);
-        var identityHubHostResolver = new IdentityHubHostResolver(ownSecurityServerResolver);
         provisioningService = new DataspaceProvisioningService(adminServiceProperties, identityHubClient, controlPlaneClient,
                 clientRepository, ownSecurityServerResolver, dsParticipantRepository, globalConfProvider, didAuthority,
-                identityHubHostResolver);
+                new IdentityHubHostResolver(ownSecurityServerResolver));
         statusService = new DataspaceProvisioningStatusService(provisioningService, readinessPredicates,
                 didAuthority, dsParticipantRepository, ownSecurityServerResolver, globalConfProvider);
     }
@@ -199,6 +198,32 @@ class DataspaceProvisioningStatusServiceTest {
         assertThat(status.server().publicationState()).isEqualTo(PublicationState.SUBMITTED);
         assertThat(status.memberPublications().get(OWNER_CTX_ID).publicationState())
                 .isEqualTo(PublicationState.PUBLISHED);
+    }
+
+    @Test
+    void readStatusReportsHostStatusUnknownWhenTheOwnerIsNotInitialised() {
+        var serverConf = mock(ServerConfEntity.class);
+        when(serverConf.getOwner()).thenReturn(null);
+        when(serverConfRepository.getServerConf()).thenReturn(serverConf);
+        var systemRow = systemEntity(systemDid("ss.example.test:7183"), PublicationState.SUBMITTED);
+        when(dsParticipantRepository.findActiveSystemParticipant()).thenReturn(Optional.of(systemRow));
+
+        var status = statusService.readStatus();
+
+        assertThat(status.server().hostStatus()).isEqualTo(HostStatus.UNKNOWN);
+        assertThat(status.server().publicationState()).isEqualTo(PublicationState.SUBMITTED);
+    }
+
+    @Test
+    void readStatusReportsHostStatusUnknownWhenTheRegisteredAddressIsNotAscii() {
+        when(globalConfProvider.getSecurityServerAddress(any())).thenReturn("b\u00fccher.example");
+        var systemRow = systemEntity(systemDid("ss.example.test:7183"), PublicationState.SUBMITTED);
+        when(dsParticipantRepository.findActiveSystemParticipant()).thenReturn(Optional.of(systemRow));
+
+        var status = statusService.readStatus();
+
+        assertThat(status.server().hostStatus()).isEqualTo(HostStatus.UNKNOWN);
+        assertThat(status.server().publicationState()).isEqualTo(PublicationState.SUBMITTED);
     }
 
     @Test

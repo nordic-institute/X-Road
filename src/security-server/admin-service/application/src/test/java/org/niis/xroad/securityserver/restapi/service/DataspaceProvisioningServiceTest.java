@@ -487,21 +487,6 @@ class DataspaceProvisioningServiceTest {
     }
 
     @Test
-    void ensureParticipantContextUsesTheRegisteredAddressHost() {
-        when(dsParticipantRepository.findByMemberIdentifier(MEMBER)).thenReturn(Optional.of(boundParticipant(MEMBER, SS_HOST)));
-        var ctxId = ParticipantIdentifierScheme.memberCtxId(MEMBER);
-        var expectedDid = ParticipantIdentifierScheme.memberDid(MEMBER, SS_HOST);
-
-        service.ensureParticipantContext(new ParticipantContext(ctxId, ParticipantKind.MEMBER, MEMBER));
-
-        var request = capturedIhCreateRequest();
-        assertThat(request.did()).isEqualTo(expectedDid);
-        assertThat(request.credentialServiceUrl()).startsWith("https://" + SS_ADDRESS + ":7185/api/credentials/");
-        verify(controlPlaneClient).putParticipantContextConfig(eq(ctxId), eq(expectedDid),
-                eq("https://" + SS_ADDRESS + ":7184/api/sts/token"));
-    }
-
-    @Test
     void ensureParticipantContextDefersWithoutAnyCallWhenNoRegisteredAddressIsKnown() {
         when(globalConfProvider.getSecurityServerAddress(SERVER_ID)).thenReturn(null);
 
@@ -518,16 +503,6 @@ class DataspaceProvisioningServiceTest {
         service.ensureControlPlaneContext(MEMBER_CONTEXT, ParticipantIdentifierScheme.memberDid(MEMBER, SS_HOST));
 
         verifyNoInteractions(controlPlaneClient);
-    }
-
-    @Test
-    void ensureControlPlaneContextUsesTheRegisteredAddressHostForTheStsUrl() {
-        var hubDid = ParticipantIdentifierScheme.memberDid(MEMBER, SS_HOST);
-
-        service.ensureControlPlaneContext(MEMBER_CONTEXT, hubDid);
-
-        verify(controlPlaneClient).putParticipantContextConfig(eq(MEMBER_CONTEXT.participantId()), eq(hubDid),
-                eq("https://" + SS_ADDRESS + ":7184/api/sts/token"));
     }
 
     @ParameterizedTest

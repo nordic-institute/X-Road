@@ -33,12 +33,10 @@ import org.junit.jupiter.api.Test;
 import org.niis.xroad.common.core.exception.XrdRuntimeException;
 import org.niis.xroad.serverconf.impl.ownserver.OwnAddress;
 import org.niis.xroad.serverconf.impl.ownserver.OwnSecurityServerResolver;
-import org.niis.xroad.serverconf.impl.ownserver.OwnerNotInitialised;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.niis.xroad.common.core.exception.ErrorCode.VALIDATION_ERROR;
 
@@ -57,17 +55,6 @@ class IdentityHubHostResolverTest {
     @Test
     void resolvesNothingWhenNoRegisteredAddressIsKnown() {
         assertThat(resolver(NOT_REGISTERED).resolve()).isEmpty();
-    }
-
-    @Test
-    void resolvesTheGivenOwnAddressWithoutReadingItAgain() {
-        var ownResolver = mock(OwnSecurityServerResolver.class);
-        var resolver = new IdentityHubHostResolver(ownResolver);
-
-        assertThat(resolver.resolve(REGISTERED)).contains("ss1.example.org");
-        assertThat(resolver.resolve(new OwnerNotInitialised())).isEmpty();
-        assertThat(resolver.resolve(new OwnAddress.GlobalConfUnavailable(new IllegalStateException()))).isEmpty();
-        verifyNoInteractions(ownResolver);
     }
 
     @Test

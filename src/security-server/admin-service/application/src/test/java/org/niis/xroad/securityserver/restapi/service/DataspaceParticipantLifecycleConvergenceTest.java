@@ -618,6 +618,12 @@ class DataspaceParticipantLifecycleConvergenceTest {
         assertThat(controlPlaneClient.hasContext(MEMBER_CTX_ID)).isFalse();
         assertThat(controlPlaneClient.hasContext(SYSTEM_CTX_ID)).isFalse();
         assertThat(bindingTable.rowCount()).isEqualTo(2);
+
+        givenRegisteredAddress(SS_ADDRESS);
+        worker.provisionParticipant();
+
+        assertThat(identityHubClient.hasContext(MEMBER_CTX_ID)).isTrue();
+        assertThat(identityHubClient.hasContext(SYSTEM_CTX_ID)).isTrue();
     }
 
     @Test
@@ -638,6 +644,13 @@ class DataspaceParticipantLifecycleConvergenceTest {
         assertThat(controlPlaneClient.hasContext(OTHER_MEMBER_CTX_ID)).isFalse();
         assertThat(bindingTable.didOf(OTHER_MEMBER_CTX_ID)).isNull();
         assertThat(bindingTable.rowCount()).isEqualTo(2);
+
+        givenRegisteredAddress(SS_ADDRESS);
+        worker.provisionParticipant();
+
+        assertThat(identityHubClient.hasContext(MEMBER_CTX_ID)).isTrue();
+        assertThat(identityHubClient.hasContext(SYSTEM_CTX_ID)).isTrue();
+        assertThat(identityHubClient.hasContext(OTHER_MEMBER_CTX_ID)).isTrue();
     }
 
     @Test

@@ -44,10 +44,10 @@ import static java.util.Objects.requireNonNullElse;
 
 /**
  * The Security Server's own {@link ConnectorTlsAcmeHostContext}: the public hostname comes from the
- * {@link IdentityHubHostResolver} (the registered address), the
- * ACME account/EAB alias is the fixed {@value #DS_TLS_ACME_ALIAS}, and outcomes are reported via email through
- * {@link MailNotificationHelper}. Whether the renewal scheduler runs at all is a separate, bean-wiring-time
- * decision made by {@link ConnectorTlsAcmeCertificateRenewalSchedulingConfig}, not this class.
+ * {@link IdentityHubHostResolver} (the registered address), the ACME account/EAB alias is the fixed
+ * {@value #DS_TLS_ACME_ALIAS}, and outcomes are reported via email through {@link MailNotificationHelper}.
+ * Whether the renewal scheduler runs at all is a separate, bean-wiring-time decision made by
+ * {@link ConnectorTlsAcmeCertificateRenewalSchedulingConfig}, not this class.
  */
 @Slf4j
 @Component
@@ -89,9 +89,17 @@ class SecurityServerConnectorTlsAcmeHostContext implements ConnectorTlsAcmeHostC
         return true;
     }
 
+    /**
+     * @return the registered address as stored, or {@code null} when it is not known or cannot be read
+     */
     @Override
     public String getConfiguredHostnameSource() {
-        return ownSecurityServerResolver.address().registeredAddress().orElse(null);
+        try {
+            return ownSecurityServerResolver.address().registeredAddress().orElse(null);
+        } catch (RuntimeException e) {
+            log.warn("Reading the registered address for the DS TLS ACME failure notification failed", e);
+            return null;
+        }
     }
 
     /**

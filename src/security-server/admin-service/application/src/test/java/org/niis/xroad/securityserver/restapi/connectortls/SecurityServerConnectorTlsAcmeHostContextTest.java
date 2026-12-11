@@ -111,6 +111,21 @@ class SecurityServerConnectorTlsAcmeHostContextTest {
     }
 
     @Test
+    void getConfiguredHostnameSourceShouldBeTheRawRegisteredAddressWhenItIsNotAscii() {
+        when(ownSecurityServerResolver.address()).thenReturn(new OwnAddress.Registered(null, "b\u00fccher.example"));
+
+        assertThat(hostContext.getConfiguredHostnameSource()).isEqualTo("b\u00fccher.example");
+        assertThatIllegalArgumentException().isThrownBy(() -> hostContext.getPublicHostname());
+    }
+
+    @Test
+    void getConfiguredHostnameSourceShouldBeNullWhenReadingTheOwnAddressFails() {
+        when(ownSecurityServerResolver.address()).thenThrow(new IllegalStateException("database unavailable"));
+
+        assertThat(hostContext.getConfiguredHostnameSource()).isNull();
+    }
+
+    @Test
     void getEabAliasShouldBeTheFixedConnectorTlsAlias() {
         assertThat(hostContext.getEabAlias()).isEqualTo(SecurityServerConnectorTlsAcmeHostContext.DS_TLS_ACME_ALIAS);
     }

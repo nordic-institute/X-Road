@@ -29,7 +29,6 @@ package org.niis.xroad.securityserver.restapi.service;
 import lombok.RequiredArgsConstructor;
 import org.niis.xroad.common.core.exception.XrdRuntimeException;
 import org.niis.xroad.ds.identity.DidAuthority;
-import org.niis.xroad.serverconf.impl.ownserver.OwnAddress;
 import org.niis.xroad.serverconf.impl.ownserver.OwnSecurityServerResolver;
 import org.springframework.stereotype.Component;
 
@@ -38,8 +37,7 @@ import java.util.Optional;
 /**
  * The host at which this Security Server's identity hub is reached: the address this server is registered with in
  * global configuration, in canonical form, see {@link DidAuthority#canonicalHost}. It is the address the credential
- * service and STS URLs and the TLS certificate use, and the host of the credential service URL entry in the DID
- * document; the DID itself carries the registered address.
+ * service and STS URLs, the DID and the TLS certificate use.
  */
 @Component
 @RequiredArgsConstructor
@@ -60,19 +58,8 @@ public class IdentityHubHostResolver {
      *         character or is not valid as in {@link DidAuthority#canonicalHost}
      */
     public Optional<String> resolve() {
-        return resolve(ownSecurityServerResolver.address());
-    }
-
-    /**
-     * Like {@link #resolve()}, for a caller that has already resolved the own address.
-     *
-     * @param ownAddress the own address as {@link OwnSecurityServerResolver#address()} returned it
-     * @return the canonical form of the registered address, else empty
-     * @throws XrdRuntimeException with {@code VALIDATION_ERROR} if the registered address contains a non-ASCII
-     *         character or is not valid as in {@link DidAuthority#canonicalHost}
-     */
-    public Optional<String> resolve(OwnAddress ownAddress) {
-        return ownAddress.registeredAddress().map(IdentityHubHostResolver::canonicalRegisteredAddress);
+        return ownSecurityServerResolver.address().registeredAddress()
+                .map(IdentityHubHostResolver::canonicalRegisteredAddress);
     }
 
     private static String canonicalRegisteredAddress(String address) {
