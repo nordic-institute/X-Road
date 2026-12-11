@@ -121,6 +121,30 @@ The script is safe to re-run. It leaves a source alone when the node already has
 
 The first configuration anchor that the Security Servers download is built from every node that has signing keys when `setup.hurl` runs. `init-env.sh` runs `create-signing-keys.sh` before `setup.hurl`, so that anchor lists every node. The Security Servers do not depend on node 1: they learn the nodes that are added later from the shared parameters of the global configuration (XRDADR-13), so no new anchor is needed.
 
+## X-Road 7 base for the upgrade
+
+`upgrade-from-7.sh base` builds the starting point of the upgrade from X-Road 7: the same cluster with the X-Road 7.8.3 Central Server on `xrd-cs1` and `xrd-cs2`, installed on noble as in the X-Road 7 high availability guide. Both nodes use the database write address of the load balancer host, `[center] ha-node-name` is `node_1` and `node_2`, and node 2 gets the `db.properties` and the database admin properties (`centerui.database.admin_user`, `centerui.database.admin_password` in `/etc/xroad.properties`) of node 1 before its install.
+
+Build the 8 packages first (`scripts/build-native-packages.sh -r noble`): `start-cluster.sh` builds the package repository from them even though the nodes install 7.8.3 from the public X-Road repository. The VPN must be off.
+
+The public repository publishes amd64 only. LXD on an arm64 host (an Apple silicon Mac) installs a rebuild of the tag instead: `git -C core worktree add --detach .worktrees/core/xroad-7.8.3 7.8.3`, then in its `src` directory `JAVA_HOME=<JDK 21> ./build_packages.sh -r noble --skip-tests`. `base` reads the `.deb` files from `src/packages/build/ubuntu24.04` of that worktree (`XROAD7_PACKAGES_DIR` selects another directory) and exits 1 before any change, printing this command, when it has no `xroad-centralserver_*.deb`.
+
+```
+scripts/env-lxd/cluster/upgrade-from-7.sh base [--from=7.8.3] [ansible options]
+scripts/env-lxd/cluster/upgrade-from-7.sh check [--from=7.8.3]
+```
+
+`base` runs these steps:
+
+1. `start-cluster.sh --skip-init-nodes --tags init,repo,etcd,db,lb,hurl -e ubuntu_releasever=noble`: containers, etcd, Patroni, load balancer and the hurl host. The ansible options of `base` go to this step and to step 2, for example `-e patroni_postgresql_version=15` (PostgreSQL 15 is the minimum for the 8 upgrade; Patroni defaults to 18).
+2. The play [`development/ansible/upgrade-from-7/xroad_cs_7x_base.yml`](../../../development/ansible/upgrade-from-7/xroad_cs_7x_base.yml) with the roles of the git tag `--from`, extracted to a temporary directory (`ANSIBLE_ROLES_PATH`). `-e xroad7_package_repo="deb ..."` replaces the public 7.8.3 repository line. On an arm64 host the wrapper passes `-e xroad7_packages_dir=<directory>`, and the play copies those `.deb` files to `/xroad7` on each node and installs from there as a flat repository.
+3. `init-nodes.sh` with [`cs-7x-init.hurl`](../../../development/hurl/scenarios/cs-7x-init.hurl): instance identifier `DEV` and the token PIN of the inventory, on each node.
+4. The LXD snapshot `custom` of every container of the cluster except `xrd-repo`, then the checks of `check`.
+
+`check` reads every Central Server node: package version `--from-*`, no failed `xroad-*` unit, the admin UI on port 4000, the database host of `db.properties` (host only, never the password) equal to the write address of the inventory, and the initialisation status. Restore the snapshot with `../scripts/restore-containers.sh --name=custom --containers=...`, then run `check` to see the same state.
+
+`base` stops with exit 1 before any change when a Central Server node exists and is not running, or already has an `xroad-center` package, so a second run changes nothing: run `delete-cluster.sh` to start again. Exit 2 is a failed play or initialisation, exit 3 a failed check. The tests are in `test-upgrade-from-7.sh`; they need no container.
+
 ## Run the e2e program
 
 The e2e program runs against the dev env cluster profile (`./start-env.sh --profile=cluster`). Run it from the `core/src` directory:

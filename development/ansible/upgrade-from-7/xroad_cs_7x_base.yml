@@ -1,0 +1,213 @@
+---
+# Installs the X-Road 7 Central Server (xroad_upgrade_from, for example 7.8.3) on the cs_nodes of the cluster
+# inventory scripts/env-lxd/cluster/inventory.yml, on the database the cluster play xroad_cs_cluster.yml built. The
+# nodes share that database as in the X-Road 7 high availability guide: [center] ha-node-name is set before the
+# install, and node 2 gets the db.properties of node 1 and its database admin properties from /etc/xroad.properties
+# before its own install.
+#
+# The roles come from the X-Road tag of that version, not from this checkout: the wrapper
+# scripts/env-lxd/cluster/upgrade-from-7.sh extracts them and sets ANSIBLE_ROLES_PATH. This directory has no roles.
+#
+# Variables:
+#   xroad_upgrade_from    the X-Road 7 version; required
+#   xroad7_package_repo   the apt line of the X-Road 7 packages (default: the public release repository of
+#                         xroad_upgrade_from for noble)
+#   xroad7_packages_dir   a directory of locally built X-Road 7 .deb files on the Ansible controller (default: unset,
+#                         the packages come from the apt line above). When set, the files are copied to
+#                         xroad7_node_repo_dir on every node and installed from that directory as a flat apt
+#                         repository. For hosts whose architecture the release repository does not publish (arm64).
+#   xroad_cs_admin_password  password of the admin user (default secret123!, the default of the cluster scripts)
+
+- name: Refuse a node that already has an X-Road Central Server
+  hosts: cs_nodes
+  become: true
+  gather_facts: false
+  tasks:
+    - name: Require the X-Road 7 version
+      assert:
+        that: xroad_upgrade_from is defined
+        quiet: true
+        fail_msg: "Set the X-Road 7 version with -e xroad_upgrade_from=<version>"
+      run_once: true
+
+    - name: Read the installed xroad-center packages
+      command: dpkg-query -W -f='${db:Status-Abbrev}|${Package}\n' 'xroad-center*'
+      register: installed_center_packages
+      changed_when: false
+      failed_when: false
+
+    - name: Fail when an xroad-center package is installed
+      assert:
+        that: installed_center_packages.stdout_lines | select('match', '^.[^nc]') | list | length == 0
+        quiet: true
+        fail_msg: >-
+          {{ inventory_hostname }} has an xroad-center package installed. This play sets up a new node only;
+          delete the cluster containers and start again.
+
+# One node at a time in inventory order: node 2 copies the db.properties node 1 wrote.
+- name: Install the X-Road 7 Central Server nodes
+  hosts: cs_nodes
+  become: true
+  serial: 1
+  vars:
+    xroad7_use_local_packages: "{{ (xroad7_packages_dir | default('')) | length > 0 }}"
+    xroad7_node_repo_dir: /xroad7
+    package_source: "{{ 'local' if xroad7_use_local_packages | bool else 'remote' }}"
+    xroad7_repo_line: >-
+      {{ xroad7_package_repo | default('deb https://artifactory.niis.org/xroad-release-deb noble-' ~ xroad_upgrade_from ~ ' main') }}
+    ubuntu_apt_repo_with_option: >-
+      {{ ('deb [trusted=yes] file://' ~ xroad7_node_repo_dir ~ ' /') if xroad7_use_local_packages | bool
+         else xroad7_repo_line | regex_replace('^deb ', 'deb [signed-by=' ~ ubuntu_apt_key_file ~ '] ') }}
+    ubuntu_deps_apt_key: https://artifactory.niis.org/api/gpg/key/public
+    ubuntu_deps_apt_key_file: /usr/share/keyrings/xroad-deps.gpg
+    ubuntu_deps_apt_repo_with_option: "deb [signed-by=/usr/share/keyrings/xroad-deps.gpg] https://artifactory.niis.org/artifactory/xroad-dependencies-deb xroad external"
+    first_node: "{{ groups['cs_nodes'] | first }}"
+  pre_tasks:
+    - name: Derive the admin user password hash from the inventory admin password
+      command: openssl passwd -6 -salt xrdclusteradmin1 -stdin
+      args:
+        stdin: "{{ xroad_cs_admin_password | default('secret123!') }}"
+      register: cs_admin_password_hash
+      changed_when: false
+      check_mode: false
+      no_log: true
+
+    - name: Use the derived hash as the admin user password
+      set_fact:
+        xroad_ui_user_password: "{{ cs_admin_password_hash.stdout }}"
+      no_log: true
+
+    - name: Find the local X-Road 7 packages
+      set_fact:
+        xroad7_local_debs: "{{ lookup('ansible.builtin.fileglob', xroad7_packages_dir ~ '/*.deb', wantlist=True) }}"
+      when: xroad7_use_local_packages | bool
+
+    - name: Require the Central Server package among the local X-Road 7 packages
+      assert:
+        that: xroad7_local_debs | select('search', '/xroad-centralserver_') | list | length > 0
+        quiet: true
+        fail_msg: "{{ xroad7_packages_dir }} has no xroad-centralserver_*.deb"
+      when: xroad7_use_local_packages | bool
+
+    - name: Create the local X-Road 7 package repository directory
+      file:
+        path: "{{ xroad7_node_repo_dir }}"
+        state: "{{ item }}"
+        mode: "0755"
+      loop:
+        - absent
+        - directory
+      when: xroad7_use_local_packages | bool
+
+    - name: Copy the local X-Road 7 packages
+      copy:
+        src: "{{ item }}"
+        dest: "{{ xroad7_node_repo_dir }}/"
+        mode: "0644"
+      loop: "{{ xroad7_local_debs }}"
+      when: xroad7_use_local_packages | bool
+
+    - name: Install the package index tool
+      apt:
+        name: dpkg-dev
+        state: present
+        update_cache: true
+      when: xroad7_use_local_packages | bool
+
+    - name: Build the index of the local X-Road 7 package repository
+      shell: dpkg-scanpackages -m . > Packages
+      args:
+        chdir: "{{ xroad7_node_repo_dir }}"
+      changed_when: true
+      when: xroad7_use_local_packages | bool
+
+    # The xroad-base role creates this group and user later; the files below belong to them.
+    - name: Create the xroad group
+      group:
+        name: xroad
+        system: true
+
+    - name: Create the xroad user
+      user:
+        name: xroad
+        comment: "X-Road system user"
+        shell: /bin/bash
+        group: xroad
+        system: true
+        password: "*"
+        createhome: true
+
+    - name: Create the X-Road configuration directories
+      file:
+        path: "{{ item }}"
+        state: directory
+        owner: xroad
+        group: xroad
+        mode: "0751"
+      loop:
+        - /etc/xroad
+        - /etc/xroad/conf.d
+
+    - name: Set the high availability node name
+      ini_file:
+        path: /etc/xroad/conf.d/local.ini
+        section: center
+        option: ha-node-name
+        value: "{{ xroad_cs_ha_node_name }}"
+        no_extra_spaces: true
+        owner: xroad
+        group: xroad
+        mode: "0640"
+
+    - name: Read the database properties of the first node
+      slurp:
+        src: /etc/xroad/db.properties
+      register: first_node_db_properties
+      delegate_to: "{{ first_node }}"
+      no_log: true
+      when: inventory_hostname != first_node
+
+    - name: Copy the database properties of the first node
+      copy:
+        content: "{{ first_node_db_properties.content | b64decode }}"
+        dest: /etc/xroad/db.properties
+        owner: xroad
+        group: xroad
+        mode: "0640"
+      no_log: true
+      when: inventory_hostname != first_node
+
+    # The migration of xroad-center runs as centerui.database.admin_user from /etc/xroad.properties and falls back to the
+    # db.properties user when it is missing. The installer writes the admin properties only when it creates the
+    # database, so a node that copies db.properties needs them from the first node. The xroad-cs role writes
+    # /etc/xroad.properties from database_admin_password, so the lines travel in that value.
+    - name: Read the database admin properties of the first node
+      slurp:
+        src: /etc/xroad.properties
+      register: first_node_root_properties
+      delegate_to: "{{ first_node }}"
+      no_log: true
+      when: inventory_hostname != first_node
+
+    - name: Pick the database admin properties of the first node
+      set_fact:
+        first_node_admin_properties: >-
+          {{ first_node_root_properties.content | b64decode
+             | regex_findall('(?m)^centerui[.]database[.]admin_(?:user|password) *=.*$') }}
+      no_log: true
+      when: inventory_hostname != first_node
+
+    - name: Require the admin user and password among them
+      assert:
+        that: first_node_admin_properties | length == 2
+        quiet: true
+        fail_msg: "/etc/xroad.properties of {{ first_node }} lacks centerui.database.admin_user or centerui.database.admin_password"
+      when: inventory_hostname != first_node
+
+    - name: Add the database admin properties to the postgres connection property
+      set_fact:
+        database_admin_password: "{{ database_admin_password ~ '\n' ~ (first_node_admin_properties | join('\n')) }}"
+      no_log: true
+      when: inventory_hostname != first_node
+  roles:
+    - xroad-cs

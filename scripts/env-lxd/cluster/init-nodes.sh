@@ -7,6 +7,9 @@
 # setup.hurl does not initialise a Central Server node when the hurl host sets skip_cs_node_init
 # (hurl_skip_cs_node_init in the inventory), so this script initialises every node.
 #
+# CS_INIT_SCENARIO selects another scenario file (an absolute path) with the same variables and secrets, for
+# example cs-7x-init.hurl for X-Road 7 nodes.
+#
 # Per-node values:
 #   cs_node_host            host_address of the node (the address Security Servers register through)
 #   cs_admin_user           XROAD_ADMIN_USER (default xrd)
@@ -23,7 +26,7 @@ cd "$(dirname "${BASH_SOURCE[0]}")"
 # shellcheck source=cluster-transport.sh
 source ./cluster-transport.sh
 
-SCENARIO="$(realpath ../../../development/hurl/scenarios/cs-node-init.hurl)"
+SCENARIO="${CS_INIT_SCENARIO:-$(realpath ../../../development/hurl/scenarios/cs-node-init.hurl)}"
 
 usage() {
   echo "Usage: $0"
