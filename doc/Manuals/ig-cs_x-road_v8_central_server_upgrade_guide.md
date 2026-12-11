@@ -2,7 +2,7 @@
 
 **X-ROAD 8**
 
-Version: 1.6
+Version: 1.7
 Doc. ID: IG-CS-8-UPGRADE
 
 ---
@@ -18,6 +18,7 @@ Doc. ID: IG-CS-8-UPGRADE
 | 27.11.2026 | 1.4     | Update supported Ubuntu versions               | Petteri Kivimäki   |
 | 27.11.2026 | 1.5     | Fix steps 11 and 13 and checks 2, 5 and 8; add step 14, a troubleshooting row and the autologin purge; move the cleanup after the verification | Andres Rosenthal   |
 | 30.11.2026 | 1.6     | Added the memberDidReg step                    | Justas Samuolis    |
+| 10.12.2026 | 1.7     | Add the cluster upgrade path and the known issues | Ričardas Bučiūnas  |
 
 ## License
 
@@ -36,6 +37,8 @@ This document is licensed under the Creative Commons Attribution-ShareAlike 3.0 
 - [Enable memberDidReg on the management Security Server](#enable-memberdidreg-on-the-management-security-server)
 - [Post-upgrade verification](#post-upgrade-verification)
 - [Clean up after verification](#clean-up-after-verification)
+- [Upgrade a Central Server cluster](#upgrade-a-central-server-cluster)
+- [Known issues](#known-issues)
 - [Rollback](#rollback)
 - [Troubleshooting](#troubleshooting)
 - [References](#references)
@@ -47,6 +50,7 @@ This guide walks you through upgrading an existing X-Road 7.8 Central Server to 
 ### What this guide covers
 
 - Single-node Central Server instances installed from native packages (DEB on Ubuntu)
+- Central Server clusters installed from native packages, upgraded from X-Road 7.8.3 ([Upgrade a Central Server cluster](#upgrade-a-central-server-cluster))
 - Step-by-step manual procedure
 - Enabling the `memberDidReg` management service on the management Security Server
 - Post-upgrade verification
@@ -55,7 +59,7 @@ This guide walks you through upgrading an existing X-Road 7.8 Central Server to 
 ### What this guide does not cover
 
 - **Security Server upgrades** — see [Security Server Upgrade Guide](ig-ss_x-road_v8_security_server_upgrade_guide.md)
-- **Central Server HA (cluster) upgrades** — see the [Central Server High Availability Installation Guide](ig-csha_x-road_6_ha_installation_guide.md) for the existing cluster topology; the X-Road 8 HA upgrade workflow is **not yet documented**. A clustered Central Server requires shared-database coordination during upgrade — running this single-node procedure independently on every node would conflict with the replicated `centerui` database.
+- **Setting up a new cluster** — see the [Central Server High Availability Installation Guide](ig-csha_x-road_6_ha_installation_guide.md). Running the single-node procedure alone on every node of a cluster does not work: the nodes share one database and one OpenBao cluster. Use [Upgrade a Central Server cluster](#upgrade-a-central-server-cluster) instead.
 - Upgrade from X-Road versions older than 7.8.x — must first be brought to 7.8.x
 
 ### Disclaimer
@@ -433,6 +437,164 @@ The `sleep 30` gives a service that crashes soon after its start time to reach `
 The command `systemctl list-units --state=failed` must print nothing: no X-Road unit has failed. Every unit in the `NRestarts` list must show `NRestarts=0`. If a unit failed or restarted, read its log with `journalctl -u <unit> -b`. If the log has a logback `FileNotFoundException`, see [Troubleshooting](#troubleshooting).
 
 Then repeat checks 1, 5 and 7 of the [Post-upgrade verification](#post-upgrade-verification). Check 5 then shows the autologin of the restarted signer, which reads the PIN from the secret store only.
+
+## Upgrade a Central Server cluster
+
+This section upgrades an X-Road 7.8.3 Central Server cluster to an X-Road 8 cluster. The X-Road 7 cluster has two or more nodes. Each node has its own `[center] ha-node-name`, and all nodes use one shared database ([IG-CSHA](ig-csha_x-road_6_ha_installation_guide.md)). After the upgrade each node keeps its node name, and the OpenBao cluster has one member for each node.
+
+There are two ways to get an X-Road 8 cluster:
+
+- **Upgrade all nodes in one maintenance window** (this section, from [Before the window](#before-the-window)). Every node is upgraded from its 7.8.3 installation.
+- **Upgrade one node and join fresh nodes** ([Join a fresh node to an upgraded node](#join-a-fresh-node-to-an-upgraded-node)). Use it for a standalone 7.8.3 server that you want to grow into a cluster. It is also the fallback when a node cannot be upgraded.
+
+Follow the steps with a backup and a snapshot of every node, and report each difference as a GitHub issue.
+
+### Before the window
+
+- All nodes run the same 7.8.3 patch level and Ubuntu Server 24.04. The shared database is PostgreSQL 15 or newer.
+- The nodes reach each other on TCP ports 8200 and 8201 ([IG-CSHA section 4.3](ig-csha_x-road_6_ha_installation_guide.md#43-joining-the-openbao-cluster)).
+- Every node has a valid node name in `[center] ha-node-name` of `/etc/xroad/conf.d/local.ini` (see step 8). The names are different on every node. Fix a name that does not follow the rule of step 8 before the window, for example to `node_1` and `node_2`.
+- `/etc/xroad.properties` on every node holds the database master user password and the Central Server database admin credentials ([IG-CSHA section 4](ig-csha_x-road_6_ha_installation_guide.md#4-general-installation-of-ha-support), item 4). Every package upgrade needs them.
+- Take a backup of the shared `centerui` database once, and a backup of `/etc/xroad/` of every node. Take a snapshot of all nodes and of the database hosts at the same time, so that a restore brings back one consistent state ([Rollback of a cluster](#rollback-of-a-cluster)).
+- Stage the same `migration-cli.jar` on every node, as in [Before you start](#before-you-start).
+- Choose the DNS name of the cluster, for example `cs.example.org`. It is the host of the Issuer Service ([After the upgrade](#after-the-upgrade)).
+- Run steps 1 to 5 on every node. Do them before the window starts.
+
+### In the window
+
+Run all commands as root. Upgrade one node at a time. Node 1 is the node you upgrade first, and node 2 and every further node follow it. In the examples, node 1 is `node_1` on `cs1.example.org` and node 2 is `node_2` on `cs2.example.org`.
+
+**C1. Stop the Central Server services on every node.** Run step 6 on every node, node 2 and further nodes included. A 7.8.3 service must not run against the database while node 1 changes it. A node that is not upgraded yet and restarts writes the old OpenBao access policy back ([IG-CSHA section 4.2](ig-csha_x-road_6_ha_installation_guide.md#42-root-token-file-and-unseal-keys-on-every-node)).
+
+**C2. Upgrade node 1.** Run steps 7 to 12 on node 1 with these changes:
+
+- Before step 9, preseed the database address, so that the secret store step creates the OpenBao database on the shared database and not on `127.0.0.1:5432`. Use the write address of the database ([IG-CSHA section 3.1.3](ig-csha_x-road_6_ha_installation_guide.md#313-installer-checks-of-the-database)):
+  ```bash
+  debconf-set-selections <<< 'xroad-center xroad-common/skip-cs-db-migrations boolean false'
+  debconf-set-selections <<< 'xroad-center xroad-common/database-host string <write_address_host>:<write_address_port>'
+  ```
+- Run the migration-CLI script of step 11 as it is. Node 1 is the only node that runs `ini-to-db` and `signer-devices`: both write rows that all nodes share, and the last node that runs them wins.
+
+**C3. Make OpenBao on node 1 reachable and export the cluster bundle.** Do this after step 12 on node 1. Replace `<node_address>` with the IPv4 address of node 1 and `<node_host>` with its DNS name. Follow steps 1 and 2 of [IG-CSHA section 4.3](ig-csha_x-road_6_ha_installation_guide.md#43-joining-the-openbao-cluster), including the restart of `xroad-base` when the script asks for it:
+
+```bash
+/usr/share/xroad/scripts/secret-store-cluster-config.sh --node-address <node_address> --node-host <node_host>
+/usr/share/xroad/scripts/secret-store-cluster-bundle.sh export /run/xroad-openbao-join.tar
+```
+
+Then check that node 1 is healthy: `systemctl is-active` reports `active` for every Central Server service of step 12, and `systemctl list-units --type=service --state=failed 'xroad-*' --no-legend --plain` prints nothing.
+
+**C4. Prepare node 2.** Run these items on node 2, in this order.
+
+1. Run steps 7 and 8 of the procedure. Step 8 carries the node name of node 2 into `node.ini`.
+2. Copy `/etc/xroad/db.properties` from node 1 to node 2. The file of the upgraded node 1 holds the credentials of the Issuer Service database role, which the file of node 2 does not have. The command is the one of [IG-CSHA section 4.2](ig-csha_x-road_6_ha_installation_guide.md#42-root-token-file-and-unseal-keys-on-every-node) for the root token file, with other file names. Run it on node 1. The content does not appear in the command line, and the copy is owned by `xroad:xroad` with the mode `0640`:
+   ```bash
+   cat /etc/xroad/db.properties | ssh <admin>@cs2.example.org \
+     'sudo sh -c "umask 077 \
+       && cat > /etc/xroad/db.properties.new \
+       && test -s /etc/xroad/db.properties.new \
+       && chown xroad:xroad /etc/xroad/db.properties.new \
+       && chmod 0640 /etc/xroad/db.properties.new \
+       && mv /etc/xroad/db.properties.new /etc/xroad/db.properties"'
+   ```
+   Node 2 also needs the database admin credentials of node 1. Read the two lines on node 1:
+   ```bash
+   grep -E '^centerui\.database\.admin_(user|password)[[:space:]]*=' /etc/xroad.properties
+   ```
+   Then, on node 2, replace the lines with the same keys in `/etc/xroad.properties` by these two lines. Keep the owner `root:root` and the mode `600`. Edit the file in an editor, so that the values do not appear in a command line or the shell history.
+3. Copy the cluster bundle to node 2, as in step 3 of [IG-CSHA section 4.3](ig-csha_x-road_6_ha_installation_guide.md#43-joining-the-openbao-cluster).
+4. Import the bundle. The bundle script is part of the X-Road 8 package `xroad-base`, which node 2 does not have yet. Take the script from the package, without installing it, and run it. The commands use the repository of step 7. The import refuses to overwrite the files of an earlier import, so the `check` command runs first: when it succeeds, the node already holds the bundle files and you skip the import.
+   ```bash
+   cd /var/tmp
+   apt-get download xroad-base
+   dpkg-deb --fsys-tarfile xroad-base_*.deb \
+     | tar -xOf - --wildcards '*/secret-store-cluster-bundle.sh' > /var/tmp/secret-store-cluster-bundle.sh
+   bash /var/tmp/secret-store-cluster-bundle.sh check || bash /var/tmp/secret-store-cluster-bundle.sh import /run/xroad-openbao-join.tar
+   rm -f /var/tmp/secret-store-cluster-bundle.sh /var/tmp/xroad-base_*.deb /run/xroad-openbao-join.tar
+   ```
+   The bundle holds the root token of the cluster, so node 2 needs no copy of the root token file ([IG-CSHA section 4.2](ig-csha_x-road_6_ha_installation_guide.md#42-root-token-file-and-unseal-keys-on-every-node)). Delete `/run/xroad-openbao-join.tar` on node 1 as well.
+5. Answer the join questions, as in item 7 of step 4 of [IG-CSHA section 4.3](ig-csha_x-road_6_ha_installation_guide.md#43-joining-the-openbao-cluster). Replace `<node_address>` with the IPv4 address of node 2 and `<node_host>` with its DNS name:
+   ```bash
+   debconf-set-selections <<< 'xroad-center xroad-common/secret-store-join boolean true'
+   debconf-set-selections <<< 'xroad-center xroad-common/secret-store-node-address string <node_address>'
+   debconf-set-selections <<< 'xroad-center xroad-common/secret-store-node-host string <node_host>'
+   ```
+
+**C5. Upgrade node 2.** Run steps 9 to 12 on node 2 with these changes:
+
+- Step 9 joins the OpenBao cluster of node 1 and creates no OpenBao database. Do not preseed the database questions of C2.
+- Step 10 uses the node name of node 2, so the keys go to `tls/admin-service/node_2` and `tls/management-service/node_2`. A Central Server has no `/etc/xroad/ssl/internal.crt` and `internal.key` files, so the script skips the `internal` pair and the shared path `tls/internal` does not change.
+- In the step 11 script, remove the `signer-devices` block and the `ini-to-db` loop. Node 1 already wrote these shared rows. Keep `validate`, `keyconf` and `signer-token-pins`. They use the node name of node 2.
+- Step 12 starts the Issuer Service. On a node that has just joined, see the known issue about the Issuer Service readiness in [Known issues](#known-issues).
+
+**C6. Upgrade every further node.** Repeat C4 and C5 on each further node, one node after the other, with its own node name and address. Export the bundle again from node 1 for each node, because the export command does not overwrite a file.
+
+**C7. Log in the software token on every node that had no PIN source.** A node that had no PIN source in step 11 has no PIN in the secret store, so its signer starts with the software token logged out. Log in the software token (token 0) in the admin UI of every such node, in the **Signing Keys** section, after step 12. The login stores the PIN for the signer. It does not turn on autologin: after a restart of the signer you log in again, unless `xroad.signer.autologin.enabled` is `true`. A node that had a PIN source needs no login.
+
+**C8. Set the TLS names of every node.** Do this when Security Servers or users reach the nodes by the cluster DNS name. An upgraded node keeps the TLS names of its X-Road 7 installation, which hold the host name of the node and not the cluster name. Follow the steps of [IG-CS](ig-cs_x-road_8_central_server_installation_guide.md#262-provisioning-tls-certificates-for-management-services-and-user-interface) section 2.6.2 on every node, for both certificates (`admin-service` and `management-service`), with the rows of the node. Use the node name of the node as `<node_name>`, for example `node_2`:
+
+```bash
+for service in admin-service management-service; do
+  /usr/share/xroad/scripts/db_property.sh set --node <node_name> --yes -- "xroad.${service}.tls.certificate-provisioning.common-name" cs2.example.org
+  /usr/share/xroad/scripts/db_property.sh set --node <node_name> --yes -- "xroad.${service}.tls.certificate-provisioning.alt-names" cs2.example.org,cs.example.org
+  /usr/share/xroad/scripts/db_property.sh set --node <node_name> --yes -- "xroad.${service}.tls.certificate-provisioning.ip-subject-alt-names" <node_address>
+done
+```
+
+Then delete the keys `xrd-secret/tls/admin-service/<node_name>` and `xrd-secret/tls/management-service/<node_name>` with the root token of the node in `/etc/openbao/root-token`, and restart `xroad-center`, `xroad-center-management-service` and `xroad-center-registration-service`, as in steps 2 and 3 of section 2.6.2. Every node has the root token file: node 1 has its own, and a node that joined with the bundle of C4 has the one of the bundle. After the management services certificate is replaced, the management Security Server must trust the new certificate (step 10).
+
+**C9. Verify the cluster.** Do these checks after the last node is upgraded and C7 and C8 are done:
+
+1. On every node, run the checks 1 to 8 of the [Post-upgrade verification](#post-upgrade-verification). In check 8, use the registration of a Security Server of the member `DEV/COM/222`. Check 5 applies only to a node that had a PIN source; on a node that had none, C7 is its token check.
+2. On every node, check that the node name is the name the node had in 7.8.3:
+   ```bash
+   crudini --get /etc/xroad/conf.d/node.ini node name
+   ```
+3. On every node, read the cluster status ([IG-CSHA section 5](ig-csha_x-road_6_ha_installation_guide.md#5-monitoring-ha-state-on-a-node)). The output on every node lists all nodes, and `all_nodes_ok` is `true`. Compare the outputs of the nodes.
+4. On every node, check OpenBao ([IG-CSHA section 4.3](ig-csha_x-road_6_ha_installation_guide.md#43-joining-the-openbao-cluster), step 5). Every node shows `"ha_enabled":true` and `"sealed":false`, and `"is_self"` is `true` on one node only.
+
+**C10. Clean up.** Run steps 13 and 14 on every node, after C9 passes.
+
+### After the upgrade
+
+The upgrade sets up no Issuer Service: until you do the following, the nodes serve no Issuer Service port. Set up the Issuer Service once, on any node, as in section 4.5 of the [Central Server User Guide](ug-cs_x-road_6_central_server_user_guide.md#45-setting-up-the-issuer-service). The software token of that node must be logged in (C7). Do these actions in this order:
+
+1. Set the issuer host (section 4.5.2). Use the DNS name of the cluster, never the name of a node, because the host cannot change after the identity is bound.
+2. Get the connector TLS certificate for the cluster DNS name by a certificate signing request (section 4.5.3; see the known issue about certificate renewal).
+3. Initialize the Issuer Service (section 4.5.4) and wait until the initialization ends. Once the identity is bound, the Initialize button stays disabled.
+
+The issuer key is in the shared secret store, so every node reads it with its own client token.
+
+Then enable `memberDidReg` as in [Enable memberDidReg on the management Security Server](#enable-memberdidreg-on-the-management-security-server).
+
+### Join a fresh node to an upgraded node
+
+Use this way for a standalone 7.8.3 server, or when a node cannot be upgraded.
+
+1. Upgrade the standalone server with the single-node procedure above. The shared database must meet the conditions of [IG-CSHA section 3.1.1](ig-csha_x-road_6_ha_installation_guide.md#311-database-requirements). If the 7.8.3 server uses a local database, move it to a remote database first ([IG-CSHA Appendix B](ig-csha_x-road_6_ha_installation_guide.md#appendix-b-central-server-ha-migration)). Keep the node name of the server. A server without a node name uses `node_0`.
+2. Install each further node as a new X-Road 8 node, with the workflow in [IG-CSHA section 3.3](ig-csha_x-road_6_ha_installation_guide.md#33-workflow-for-upgrading-an-existing-x-road-central-server-to-an-ha-configuration), from item 4 on. Give the new node a node name that no other node uses.
+3. If the new node has the node name of a retired X-Road 7 node, activate its configuration signing keys. The database keeps the rows of the old node under that name, with the old keys as the active keys, so the new keys are created inactive. Activate each new key as in section 5.4.2 of the [Central Server User Guide](ug-cs_x-road_6_central_server_user_guide.md#542-activating-a-configuration-signing-key). The rows of the old keys stay in the database; removing them is optional.
+4. Set the TLS names of node 1 as in C8, and set up the Issuer Service as in [After the upgrade](#after-the-upgrade).
+5. Run the checks of C9 on every node.
+
+### Rollback of a cluster
+
+Restore the snapshots of all nodes and of the database hosts together. A restore of one node alone leaves the database, the OpenBao cluster and the other nodes in different states. A node that is rebuilt on its own joins the OpenBao cluster again as in [IG-CSHA section 4.3](ig-csha_x-road_6_ha_installation_guide.md#43-joining-the-openbao-cluster).
+
+## Known issues
+
+- **The cluster upgrade is a manual procedure.** No pre-flight check script exists. Upgrade all nodes in one maintenance window, node 1 first.
+- **`ini-to-db` and `signer-devices` store shared rows.** On a cluster, run them on node 1 only, or check the values after the last node.
+- **A 7.8.3 node name that breaks the X-Road 8 rule is not converted.** An example is a name with dots. Set a valid name in `[node] name` of `node.ini` yourself. The rows stored under the old name are not moved.
+- **Certificate renewal with ACME does not work on a cluster.** Every node tries to renew the certificate of the cluster DNS name, and the challenge can reach the wrong node. Get the certificate with a certificate signing request and import it on any node (section 4.5.3 of the [Central Server User Guide](ug-cs_x-road_6_central_server_user_guide.md#453-getting-a-connector-tls-certificate)). All nodes use it. Renew it by hand before it expires. If the approved CA has an ACME directory URL, turn off the renewal job and restart the admin service on every node:
+  ```bash
+  /usr/share/xroad/scripts/db_property.sh set --yes -- xroad.dataspace.issuer.acme-renewal-active false
+  systemctl restart xroad-center
+  ```
+- **An Issuer Service on a node that is not ready can delay credential issuance by several minutes.** The readiness answer of the Issuer Service covers the database and the TLS certificate only. It does not tell whether the node is initialized or has global configuration, and the issuance work comes from the shared database, not from a load balancer. When you add a node to a running cluster, keep `xroad-ds-issuer-service` stopped on that node until the node has generated its first global configuration (the node shows `OK` in the cluster status, [IG-CSHA section 5](ig-csha_x-road_6_ha_installation_guide.md#5-monitoring-ha-state-on-a-node)). Then start it. Another node takes the work over, so no credential is lost.
+- **A node that is installed fresh under an X-Road 7 node name gets inactive configuration signing keys.** This happens in the join alternative. Activate the new keys ([Join a fresh node to an upgraded node](#join-a-fresh-node-to-an-upgraded-node), item 3).
+- **The upgrade sets up no Issuer Service.** Do the actions of [After the upgrade](#after-the-upgrade).
+- **Joining the OpenBao cluster works with the Ubuntu packages only.** The Red Hat package has no join answers.
 
 ## Rollback
 
