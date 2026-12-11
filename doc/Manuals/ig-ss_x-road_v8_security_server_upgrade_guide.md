@@ -2,7 +2,7 @@
 
 **X-ROAD 8**
 
-Version: 1.9
+Version: 1.10
 Doc. ID: IG-SS-8-UPGRADE
 
 ---
@@ -21,6 +21,7 @@ Doc. ID: IG-SS-8-UPGRADE
 | 30.11.2026 | 1.7     | Added the note on member DID publication                                   | Justas Samuolis    |
 | 02.12.2026 | 1.8     | Preflight, resume, PIN migration and cleanup behaviour, memory, disk and port prerequisites, dataspace post-upgrade steps, identity hub host, dataspace TLS certificate and ACME challenge port, rollback, log files, release-neutral wording, identity hub host and PostgreSQL host rules, migration-CLI jar download and check on every resume | Andres Rosenthal   |
 | 08.12.2026 | 1.9     | Meaning of the credential status values `PENDING` and `ERROR`: retries without an attempt limit | Justas Samuolis    |
+| 11.12.2026 | 1.10    | Corrected step 2 of the dataspace post-upgrade steps: the registered address is the identity hub host, and the Security Server itself calls the Security Token Service; added the unusable registered address as a cause of the `UNKNOWN` host status | Andres Rosenthal   |
 
 ## License
 
@@ -906,7 +907,7 @@ Port 80 must also be open, see [Prerequisites](#prerequisites).
 
 **2. Identity hub host.** The decentralised identifiers (DIDs) of the server always use the registered address and the DID port. The identity hub host is the host in two URLs: the credential service URL, which the server publishes in its DID document, and the Security Token Service URL. It is also the default subject alternative name (SAN) of the dataspace TLS certificate. The identity hub host is always the registered address from global configuration, normalised to lower case. The server refuses an IPv6 address, because the host of a DID must be a DNS name. The registered address must contain only ASCII characters, because the DIDs carry it as registered. The server refuses a non-ASCII registered address, and the participant contexts show `participant_contexts[].identity_status` `REJECTED`.
 
-There is no setting for the identity hub host. Other parties reach the credential service and the Security Token Service at the registered address, so these ports must answer at that address. The registered address must be a DNS name, because the dataspace TLS certificate does not support IP addresses as SANs. Provisioning starts only when the server has a registered address, because the DIDs always carry it. Without a registered address, `server.host_status` is `UNKNOWN`. See the [system parameters guide](ug-syspar_x-road_v6_system_parameters.md#39-management-rest-api-parameters-proxy-ui-api).
+There is no setting for the identity hub host. Other parties reach the credential service at the registered address. The Security Server itself calls the Security Token Service through its registered address. Both ports must answer at that address. The registered address must be a DNS name, because the dataspace TLS certificate does not support IP addresses as SANs. Provisioning starts only when the server has a registered address, because the DIDs always carry it. Without a registered address, `server.host_status` is `UNKNOWN`. See the [user guide](ug-ss_x-road_6_security_server_user_guide.md#272-host-status-and-mismatch-signals).
 
 **3. Dataspace TLS certificate.** The identity hub and the control plane serve HTTPS on the ports 7183, 7184, 7185 and 8183 (or the ports you chose) with one dataspace TLS certificate. An upgraded server has none, and the server does not order the first one by itself. Until the server has one, these ports stay closed, the Central Server cannot fetch the DID document, and no membership credential is issued. The log files `/var/log/xroad/ds-identity-hub.log` and `/var/log/xroad/ds-control-plane.log` then say "Connector TLS certificate is not available yet". The services write this message to these files, not to the journal. Check the state, as an administrator:
 
@@ -963,7 +964,7 @@ GET /api/v1/dataspace/provisioning-status
 Expect:
 - `participant_contexts[].credential_status` is `ISSUED` for every participant context. `ABSENT` means no credential request was made yet: the participant context does not exist, or global configuration lists no credential issuer. `ABSENT` also means that the last credential request was issued, but the identity hub holds no credential for the member. `PENDING` means a credential request is in flight, or is retried because the member sign certificate is not usable yet. `ERROR` means the last credential request failed. There is no limit on the number of requests: the identity hub sends a new request after a pause that grows with each finished request of the participant context, from 20 seconds to at most 15 minutes. After you fix the cause, the server requests the credential again by itself within about 15 minutes. You do not need to delete the member client and add it again. The 15 minutes do not apply to a credential that the identity hub holds. The identity hub renews an `EXPIRED` credential by itself. The identity hub checks an `UNUSABLE` credential again by itself (not one that is still being issued), and the status changes when a check gives a new result. A `REVOKED` credential does not change by itself, and the server requests no new credential for it. If `ABSENT`, `PENDING` or `ERROR` stays, see [Troubleshooting](#troubleshooting).
 - `server.publication_state` is `PUBLISHED`. The states are `NOT_SENT`, `SUBMITTED` (accepted by the Central Server, not yet in global configuration), `PUBLISHED` and `REJECTED`. `server.publication_reason` gives the reason when it is not `PUBLISHED`.
-- `server.host_status` is not `UNKNOWN`. While it is `UNKNOWN`, the server has no usable registered address and no participant context is bound. The causes are: this Security Server is not registered yet, or the Security Server owner is not initialised; or global configuration is unavailable (the registered address cannot be read). Fix the cause.
+- `server.host_status` is not `UNKNOWN`. While it is `UNKNOWN`, the server has no usable registered address and no participant context is bound. The causes are: this Security Server is not registered yet, or the Security Server owner is not initialised; or global configuration is unavailable (the registered address cannot be read); or the registered address is known but cannot be used (it is not ASCII, it is an IPv6 address, or it is not a valid host name). See the [user guide](ug-ss_x-road_6_security_server_user_guide.md#272-host-status-and-mismatch-signals) for the host status values. Fix the cause.
 
 ## Rollback
 

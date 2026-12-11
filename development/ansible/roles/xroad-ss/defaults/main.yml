@@ -9,9 +9,10 @@ xroad_ss_package: >-
   {{ 'xroad-securityserver' if (variant | default('vanilla')) == 'vanilla'
      else 'xroad-securityserver-' + variant }}
 
-# Routable host name used for TLS certificate subjects/SANs. LXD dev containers
-# only have a short hostname, hence the ".lxd" suffix; hosts whose
-# inventory_hostname is already a routable FQDN (e.g. perftest) override
+# Routable host name used for TLS certificate subjects/SANs and for the control
+# plane's token service URL, so it must equal the server's registered address.
+# LXD dev containers only have a short hostname, hence the ".lxd" suffix; hosts
+# whose inventory_hostname is already a routable FQDN (e.g. perftest) override
 # this to inventory_hostname itself.
 xroad_host_fqdn: "{{ inventory_hostname }}.lxd"
 

@@ -1,6 +1,6 @@
 # X-Road: System Parameters User Guide
 
-Version: 2.118
+Version: 2.119
 Doc. ID: UG-SYSPAR
 
 

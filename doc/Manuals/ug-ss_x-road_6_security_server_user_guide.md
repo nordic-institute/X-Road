@@ -2,7 +2,7 @@
 
 **X-ROAD 7**
 
-Version: 2.124
+Version: 2.125
 Doc. ID: UG-SS
 
 ---
@@ -153,6 +153,7 @@ Doc. ID: UG-SS
 | 07.12.2026 | 2.122   | Updated the access rights of chapter [14](#14-diagnostics) and described the view without the connection test right in section [14.3](#143-security-server-connection-testing)                                                                                                                                                                                                                             | Eneli Reimets        |
 | 09.12.2026 | 2.123   | Described how the dataspace TLS certificate follows an address change in section [10.1](#101-managing-the-security-server-address)                                                                                                                                                                                                                                                                         | Andres Rosenthal     |
 | 11.12.2026 | 2.124   | Corrected the backup encryption settings in section [13.4](#134-backup-encryption-configuration): they are system parameters changed in the user interface, the REST API or with `db_property.sh`, not `local.ini` settings                                                                                                                                                                               | Petteri Kivimäki     |
+| 11.12.2026 | 2.125   | Removed the system parameter `dataspace.identity-hub-url` from section [10.1](#101-managing-the-security-server-address): the dataspace TLS certificate always names the registered address | Andres Rosenthal |
 ## Table of Contents <!-- omit in toc -->
 
 <!-- toc -->

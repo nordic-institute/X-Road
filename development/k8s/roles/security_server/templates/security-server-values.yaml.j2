@@ -136,12 +136,9 @@ services:
     enabled: true
 
 {% if ds_tls %}
-  # The GlobalConf-registered address is the proxy Service, so it must serve the published
-  # DID (7183 DID resolution), credential service (7185) and DSP base URL (8183), and the
-  # token service (7184) that the server's own control plane calls there: the
-  # ds-gateway-dev stream sidecar in the proxy pod forwards those ports to the ds-*
-  # Services (development/docker/ds-gateway). Dev-only stand-in
-  # for the Gateway API TLS passthrough XRDADR-42 targets. The proxy's own ports
+  # The ds-gateway-dev stream sidecar in the proxy pod forwards the DS ports to the ds-*
+  # Services (development/docker/ds-gateway), see the DS hostnames note at the top. Dev-only
+  # stand-in for the Gateway API TLS passthrough XRDADR-42 targets. The proxy's own ports
   # need no forwarding here: the sidecar shares the pod's network namespace.
   proxy:
     extraServicePorts:
