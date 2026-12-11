@@ -259,7 +259,7 @@ To configure support for hardware security tokens (smartcard, USB token, Hardwar
     sudo service xroad-signer restart
     ```
 
-Hardware token (HSM) modules are configured as a single JSON document stored in the `xroad.signer.modules` configuration property, not as a file on disk. The document is a JSON object that maps a module identifier of your own choosing (used as the token's UID) to that module's settings, for example:
+Hardware token (HSM) modules are configured as a single JSON document stored in the `xroad.signer.modules` configuration property, not as a file on disk. The document is a JSON object that maps a module type of your own choosing to that module's settings. The module type is not the token ID: it becomes part of the token ID only through the `{moduleType}` placeholder of `token-id-format`. The signer encodes the formatted ID in hexadecimal, and `signer-console list-tokens` prints that ID as `<TOKEN_ID>`. For example:
 
 ```json
 {
@@ -805,6 +805,8 @@ Deleted key from signer
 ```
 
 The command does not refuse to delete the active signing key. Before deleting a key, make sure that it is not the active key, as described in [3.5.3](#353-changing-the-active-signing-key).
+
+The command also deletes the key from the signer, not only from the proxy instance. A key added to more than one proxy instance (with the `-k` option or the `signingKeyId` setting) is then lost for all of them, and they can no longer sign. Before deleting a key, run `confproxy-view-conf -p <PROXY_NAME>` for each of the other proxy instances and make sure that none of them uses the key. The REST API delete request in [3.6.3](#363-endpoints) works the same way.
 
 #### 3.5.3 Changing the Active Signing Key
 
