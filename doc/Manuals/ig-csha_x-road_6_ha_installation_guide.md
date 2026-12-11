@@ -266,7 +266,7 @@ In addition, it is necessary to configure a unique node name for each node parti
     ```
     Where `<node_name>` is the unique name for the HA node. It is suggested to follow a naming scheme where the first node is `node_0` and subsequent ones `node_1`, `node_2`, etc.. The name must follow the rule in section [4.1](#41-node-name-and-renaming-a-node). The services check the name when they start; a node with an invalid name does not start.
 
-    When upgrading an existing Central Server to HA configuration, the name of the existing server *must be* `node_0`. A Central Server that is not clustered already uses `node_0` as its default node name, so its keys in the secret store are stored under that name, and its signer rows (tokens, keys, certificates and requests) carry it too. The installation and the X-Road 7 migration store its configuration rows as shared rows. Setting `name=node_0` in `node.ini` turns the server into node 1 of the cluster and moves nothing: the keys and the signer rows are already under `node_0`, and the shared rows keep applying. From then on the server reports itself as clustered. See [IG-CS section 2.6.4](ig-cs_x-road_8_central_server_installation_guide.md#264-node-name).
+    When upgrading an existing standalone Central Server to HA configuration, the name of the existing server *must be* `node_0`. An upgrade of an X-Road 7.8.3 cluster (section [3.5](#35-workflow-for-upgrading-an-x-road-783-cluster-to-x-road-8)) is the exception: every node keeps the name of its `[center] ha-node-name`, for example `node_1` and `node_2`. A Central Server that is not clustered already uses `node_0` as its default node name, so its keys in the secret store are stored under that name, and its signer rows (tokens, keys, certificates and requests) carry it too. The installation and the X-Road 7 migration store its configuration rows as shared rows. Setting `name=node_0` in `node.ini` turns the server into node 1 of the cluster and moves nothing: the keys and the signer rows are already under `node_0`, and the shared rows keep applying. From then on the server reports itself as clustered. See [IG-CS section 2.6.4](ig-cs_x-road_8_central_server_installation_guide.md#264-node-name).
 
 3.  Install the X-Road Central Server software according to the X-Road Central Server Installation Guide \[[IG-CS](#Ref_IG-CS)\] on the first node.
     
@@ -799,7 +799,7 @@ The `status` should be _streaming_ and `sent_lsn` on master should be close to `
 
 ### Configuring Central Servers
 
-See [Central Server User Guide](ug-cs_x-road_6_central_server_user_guide.md#17-migrating-to-remote-database-host) for instructions about migrating an existing Central Server database to an external database.
+See [Central Server User Guide](ug-cs_x-road_6_central_server_user_guide.md#18-migrating-to-remote-database-host) for instructions about migrating an existing Central Server database to an external database.
 
 Set the write address of the database at the first installation of the Central Server: give it as the database server URL of the installation (see section [3.1.3](#313-installer-checks-of-the-database) for the preconfiguration). The write address must be a stable name or a virtual IP address that leads to the primary server and follows a failover (see section [3.1.1](#311-database-requirements)). Use one host. Do not use a list of hosts.
 
@@ -846,7 +846,7 @@ Since version 6.23.0 it is possible to use an external database for the Central 
 
 1. Take a backup of the Central Server.
 
-2. Follow the instructions in [Central Server User Guide](ug-cs_x-road_6_central_server_user_guide.md#17-migrating-to-remote-database-host) to migrate the Central Server database from local to remote.
+2. Follow the instructions in [Central Server User Guide](ug-cs_x-road_6_central_server_user_guide.md#18-migrating-to-remote-database-host) to migrate the Central Server database from local to remote.
 
 3. Follow the instructions in [General Installation of HA Support](#4-general-installation-of-ha-support)
 
