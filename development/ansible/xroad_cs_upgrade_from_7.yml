@@ -15,9 +15,19 @@
 #   ubuntu_apt_key,
 #   ubuntu_apt_key_file         the key of the repository, used when package_source is remote.
 #   cs_cluster_token_pin        the PIN of the software token (default Secret1234).
+#   xroad_host_fqdn             the routable name of each node, as the xroad-cs role uses it; required.
+#   xroad_cs_cluster_name       the DNS name of the cluster, as the xroad-cs role uses it (default: none).
 #
-# The play is idempotent: a node whose xroad-center package is version 8 skips the upgrade, a node that is neither
-# on 7.8 nor on 8 fails. The upgrade needs outbound HTTPS to openbao.org and pkgs.openbao.org (guide step 5).
+# After the guide steps the play gives every node of the scope the TLS names that the xroad-cs role preseeds on a
+# fresh node (IG-CS section 2.6.2): the common name, the DNS names (xroad_host_fqdn, the inventory host name and
+# xroad_cs_cluster_name) and the address of the node, as rows of its node name. A node whose rows differ, or whose
+# certificates in OpenBao lack one of the names, gets the rows, loses its admin-service and management-service keys
+# in OpenBao and restarts the services, which create the keys again with the names. The keys are deleted with the
+# root token of /etc/openbao/root-token, as the guide does: the client token of the services cannot delete them.
+#
+# The play is idempotent: a node whose xroad-center package is version 8 skips the upgrade and a node whose TLS name
+# rows and certificates are right skips the TLS names; a node that is neither on 7.8 nor on 8 fails. The upgrade
+# needs outbound HTTPS to openbao.org and pkgs.openbao.org (guide step 5).
 # Guide steps 13 and 14 and the memberDidReg steps are not part of the play.
 
 - name: Check the inputs of the upgrade
@@ -53,6 +63,13 @@
         that: xroad_migration_cli_jar is defined and xroad_migration_cli_jar | length > 0
         quiet: true
         fail_msg: "Set the path of migration-cli.jar with -e xroad_migration_cli_jar=<path>"
+
+    - name: Require the node names of the TLS certificates
+      assert:
+        that: xroad_host_fqdn is defined and xroad_host_fqdn | length > 0
+        quiet: true
+        fail_msg: "Set xroad_host_fqdn of {{ inventory_hostname }} in the inventory, as for the xroad-cs role"
+      run_once: false
 
     - name: Look for the migration-cli jar on the controller
       stat:
@@ -111,6 +128,19 @@
       - xroad-center-management-service
       - xroad-center-registration-service
       - xroad-ds-issuer-service
+    tls_services:
+      - admin-service
+      - management-service
+    tls_node_name: "{{ tls_node_name_read.stdout | default('') | trim }}"
+    tls_node_args: "{{ ['--node', tls_node_name] if tls_node_name | length > 0 else [] }}"
+    tls_cluster_name: "{{ xroad_cs_cluster_name | default('') }}"
+    tls_row_values:
+      common-name: "{{ xroad_host_fqdn }}"
+      alt-names: >-
+        {{ ([xroad_host_fqdn]
+        + ([inventory_hostname] if xroad_host_fqdn != inventory_hostname else [])
+        + ([tls_cluster_name] if tls_cluster_name | length > 0 else [])) | join(',') }}
+      ip-subject-alt-names: "{{ ansible_facts['default_ipv4']['address'] }}"
   tasks:
     - name: Upgrade a node of the scope of the mode
       when: upgrade_in_scope | bool
@@ -406,3 +436,157 @@
               command: systemctl is-active {{ item }}
               loop: "{{ central_server_units }}"
               changed_when: false
+
+        # Every node of the scope, upgraded now or earlier: the TLS names of the guide's section 2.6.2. The rows
+        # hold the names that the xroad-cs role preseeds on a fresh node, and the keys are created again with them.
+        - name: Read the node name of node.ini
+          command: crudini --get /etc/xroad/conf.d/node.ini node name
+          register: tls_node_name_read
+          changed_when: false
+          failed_when: false
+
+        - name: Read the TLS name rows of the node
+          command:
+            argv: "{{ ['/usr/share/xroad/scripts/db_property.sh', 'get', tls_row_key] + tls_node_args }}"
+          loop: "{{ tls_services | product(tls_row_values.keys() | list) | list }}"
+          loop_control:
+            label: "{{ tls_row_key }}"
+          vars:
+            tls_row_key: "xroad.{{ item.0 }}.tls.certificate-provisioning.{{ item.1 }}"
+          register: tls_rows_current
+          changed_when: false
+          failed_when: tls_rows_current.rc not in [0, 1]
+
+        - name: Set the TLS name rows of the node
+          command:
+            argv: >-
+              {{ ['/usr/share/xroad/scripts/db_property.sh', 'set'] + tls_node_args
+              + ['--yes', '--', tls_row_key, tls_row_values[item.item.1]] }}
+          loop: "{{ tls_rows_current.results }}"
+          loop_control:
+            label: "{{ tls_row_key }}"
+          vars:
+            tls_row_key: "xroad.{{ item.item.0 }}.tls.certificate-provisioning.{{ item.item.1 }}"
+          when: item.rc == 1 or (item.stdout | trim) != tls_row_values[item.item.1]
+          register: tls_rows_set
+
+        # A rerun after a failure between the rows and the new keys finds right rows, so the certificates in OpenBao
+        # decide too: a certificate that lacks a wanted DNS name or address marks the key as stale.
+        - name: Check the names of the TLS certificates in OpenBao
+          shell: |
+            set -euo pipefail
+            set +u; source /etc/xroad/services/secret-store-local.conf; set -u
+            ADDR="${XROAD_SECRET_STORE_SCHEME}://${XROAD_SECRET_STORE_HOST}:${XROAD_SECRET_STORE_PORT}"
+            NODE=$(crudini --get /etc/xroad/conf.d/node.ini node name 2>/dev/null || true)
+            NODE=${NODE:-node_0}
+            wanted=()
+            IFS=, read -ra dns_names <<<"$TLS_WANTED_DNS_NAMES"
+            for name in "${dns_names[@]}"; do wanted+=("DNS:$name"); done
+            IFS=, read -ra ip_names <<<"$TLS_WANTED_IPS"
+            for name in "${ip_names[@]}"; do wanted+=("IP Address:$name"); done
+            for service in admin-service management-service; do
+              names=$(printf 'header = "X-Vault-Token: %s"\n' "$XROAD_SECRET_STORE_TOKEN" \
+                | curl -s --connect-timeout 5 -m 20 -K - "$ADDR/v1/xrd-secret/tls/$service/$NODE" \
+                | python3 -I -c 'import json, sys; print(json.load(sys.stdin)["data"]["certificate"])' \
+                | openssl x509 -noout -ext subjectAltName | tr ',' '\n' | sed 's/^ *//') || names=""
+              for name in "${wanted[@]}"; do
+                grep -qxF -- "$name" <<<"$names" || { echo "stale $service: no $name"; break; }
+              done
+            done
+          args:
+            executable: /bin/bash
+          environment:
+            TLS_WANTED_DNS_NAMES: "{{ tls_row_values['alt-names'] }}"
+            TLS_WANTED_IPS: "{{ tls_row_values['ip-subject-alt-names'] }}"
+          register: tls_certificates_check
+          changed_when: false
+
+        - name: Decide whether the TLS keys are created again
+          set_fact:
+            tls_keys_stale: "{{ tls_rows_set is changed or 'stale ' in tls_certificates_check.stdout }}"
+
+        - name: Remove the OpenBao TLS keys of the node
+          shell: |
+            set -euo pipefail
+            set +u; source /etc/xroad/services/secret-store-local.conf; set -u
+            ADDR="${XROAD_SECRET_STORE_SCHEME}://${XROAD_SECRET_STORE_HOST}:${XROAD_SECRET_STORE_PORT}"
+            NODE=$(crudini --get /etc/xroad/conf.d/node.ini node name 2>/dev/null || true)
+            NODE=${NODE:-node_0}
+            ROOT_TOKEN_FILE=/etc/openbao/root-token
+            if [[ -L $ROOT_TOKEN_FILE || ! -s $ROOT_TOKEN_FILE ]]; then
+              echo "$ROOT_TOKEN_FILE is missing or a symbolic link; copy it from the first node (IG-CS 2.6.2)"
+              exit 1
+            fi
+            ROOT_TOKEN=$(<"$ROOT_TOKEN_FILE")
+            for service in admin-service management-service; do
+              code=$(printf 'header = "X-Vault-Token: %s"\n' "$ROOT_TOKEN" \
+                | curl -s -o /dev/null -w '%{http_code}' --connect-timeout 5 -m 20 -K - -X DELETE \
+                    "$ADDR/v1/xrd-secret/tls/$service/$NODE") || true
+              echo "xrd-secret/tls/$service/$NODE: HTTP $code"
+              [[ $code == 200 || $code == 204 ]] || exit 1
+            done
+          args:
+            executable: /bin/bash
+          register: tls_keys_removal
+          failed_when: false
+          no_log: true
+          when: tls_keys_stale | bool
+
+        - name: Show the TLS key removal result
+          debug:
+            msg: "{{ tls_keys_removal.stdout_lines }}"
+          when: tls_keys_stale | bool
+
+        - name: Require the TLS key removal to succeed
+          assert:
+            that: tls_keys_removal.rc == 0
+            quiet: true
+            fail_msg: "The OpenBao TLS keys of {{ inventory_hostname }} were not removed. See the output above."
+          when: tls_keys_stale | bool
+
+        - name: Restart the services that create the TLS keys
+          systemd:
+            name: "{{ item }}"
+            state: restarted
+          loop:
+            - xroad-center
+            - xroad-center-management-service
+            - xroad-center-registration-service
+          when: tls_keys_stale | bool
+
+        - name: Wait for the OpenBao TLS keys to be created again
+          shell: |
+            set -euo pipefail
+            set +u; source /etc/xroad/services/secret-store-local.conf; set -u
+            ADDR="${XROAD_SECRET_STORE_SCHEME}://${XROAD_SECRET_STORE_HOST}:${XROAD_SECRET_STORE_PORT}"
+            NODE=$(crudini --get /etc/xroad/conf.d/node.ini node name 2>/dev/null || true)
+            NODE=${NODE:-node_0}
+            for service in admin-service management-service; do
+              for _ in {1..60}; do
+                code=$(printf 'header = "X-Vault-Token: %s"\n' "$XROAD_SECRET_STORE_TOKEN" \
+                  | curl -s -o /dev/null -w '%{http_code}' --connect-timeout 5 -m 20 -K - \
+                      "$ADDR/v1/xrd-secret/tls/$service/$NODE") || code=000
+                [[ $code == 200 ]] && break
+                sleep 2
+              done
+              echo "xrd-secret/tls/$service/$NODE: HTTP $code"
+              [[ $code == 200 ]] || exit 1
+            done
+          args:
+            executable: /bin/bash
+          register: tls_keys_created
+          failed_when: false
+          no_log: true
+          when: tls_keys_stale | bool
+
+        - name: Show the TLS key creation result
+          debug:
+            msg: "{{ tls_keys_created.stdout_lines }}"
+          when: tls_keys_stale | bool
+
+        - name: Require the TLS keys to be created again
+          assert:
+            that: tls_keys_created.rc == 0
+            quiet: true
+            fail_msg: "The services of {{ inventory_hostname }} did not create the OpenBao TLS keys again. See the output above."
+          when: tls_keys_stale | bool

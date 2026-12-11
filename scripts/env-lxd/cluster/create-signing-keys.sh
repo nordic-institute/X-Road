@@ -76,6 +76,7 @@ main() {
       "cs_node_host=$(host_address "$node")" "cs_admin_user=$ADMIN_USER" \
       "skip_internal_key=$([[ "$internal" -gt 0 ]] && echo true || echo false)" \
       "skip_external_key=$([[ "$external" -gt 0 ]] && echo true || echo false)" \
+      internal_key_id=none internal_key_active=true external_key_id=none external_key_active=true \
       || die "the signing key creation on $node failed"
   done
   echo "Signing keys are in place on every node"

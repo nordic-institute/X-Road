@@ -1,11 +1,16 @@
 # Creates the INTERNAL and the EXTERNAL configuration signing key on software token 0 of one Central Server node,
-# through the admin API of that node. Signing keys belong to one node of a Central Server cluster, and a node
-# generates global configuration only when it has an active key of each source. The first key of a source that a
-# node gets becomes the active key of that source.
+# through the admin API of that node, and activates each new key that is not active. Signing keys belong to one
+# node of a Central Server cluster, and a node generates global configuration only when it has an active key of
+# each source. The first key of a source that a node gets becomes the active key of that source, unless the
+# source already has an active key.
 #
 # Variables:  cs_node_host (admin API host of the node), cs_admin_user,
 #             skip_internal_key, skip_external_key (true or false: true leaves that source alone, because the node
-#             already has a key for it; the caller reads the keys of the node and decides)
+#             already has a key for it; the caller reads the keys of the node and decides),
+#             internal_key_id, internal_key_active, external_key_id, external_key_active (defaults for the
+#             requests that a skipped key request skips: pass active true; a key request that runs replaces them
+#             with the id and the active flag of the new key, and the activation request runs when the key is not
+#             active)
 # Secrets:    cs_admin_password
 #
 # This file is not part of the combined scenario that run-hurl.sh builds from the scenario directory.
@@ -39,6 +44,20 @@ max-time: 120s
 }
 
 HTTP 200
+[Captures]
+internal_key_id: jsonpath "$.id"
+internal_key_active: jsonpath "$.active"
+
+# Activate the internal key when it is not active. A node that is rebuilt under the node name of an earlier node
+# finds the source of that node with its active key, so the new key stays inactive, as the UI shows it.
+PUT https://{{cs_node_host}}:4000/api/v1/signing-keys/{{internal_key_id}}/activate
+X-XSRF-TOKEN: {{cs_xsrf_token}}
+[Options]
+skip: {{internal_key_active}}
+retry: 0
+max-time: 120s
+
+HTTP 204
 
 # Add the external signing key
 POST https://{{cs_node_host}}:4000/api/v1/configuration-sources/EXTERNAL/signing-keys
@@ -54,6 +73,18 @@ max-time: 120s
 }
 
 HTTP 200
+[Captures]
+external_key_id: jsonpath "$.id"
+external_key_active: jsonpath "$.active"
+
+PUT https://{{cs_node_host}}:4000/api/v1/signing-keys/{{external_key_id}}/activate
+X-XSRF-TOKEN: {{cs_xsrf_token}}
+[Options]
+skip: {{external_key_active}}
+retry: 0
+max-time: 120s
+
+HTTP 204
 
 # The node must have an active signing key of each source, the one the global configuration generator reads
 GET https://{{cs_node_host}}:4000/api/v1/tokens

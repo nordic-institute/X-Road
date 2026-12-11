@@ -22,7 +22,14 @@
 #       the snapshot custom of the database, load balancer and Central Server containers. JAR defaults to the shadow
 #       jar of tool/migration-cli in this checkout; the script exits 1 before any change, printing the Gradle command,
 #       when it is missing. The ansible options pass through to the play, for example --limit xrd-cs1; the nodes
-#       outside the limit are not checked. In the mode join the play upgrades only the first cs_nodes host.
+#       outside the limit are not checked.
+#       In the mode join the play upgrades only the first cs_nodes host. After its checks the script deletes every
+#       further cs_nodes container, which also deletes its snapshot custom; runs the cluster play of start-cluster.sh
+#       (--skip-init-nodes --tags init,cs, on the Ubuntu release of base) over all cs_nodes, which installs each further node as a fresh X-Road 8
+#       node and joins it to the OpenBao cluster of the first node; initialises the nodes (init-nodes.sh) and creates
+#       their signing keys (create-signing-keys.sh); checks the first node again, checks each further node (version
+#       8.*, every xroad-* unit active, the node name of the inventory) and runs check-cluster.sh. The ansible options
+#       pass through to the upgrade play and to start-cluster.sh, so --limit is refused.
 #
 # Exit codes: 0 ok; 1 usage error or a precondition failed before any change; 2 an Ansible play, the restore or the
 # initialisation failed; 3 a check failed.
@@ -71,6 +78,7 @@ usage() {
   echo "       $0 check [--from=VERSION]"
   echo "base builds the X-Road 7 Central Server cluster (default VERSION $DEFAULT_FROM) and snapshots it as custom;"
   echo "upgrade runs the upgrade play and checks the upgraded nodes, after restoring the snapshot with --restore;"
+  echo "  the mode join then installs each further node fresh, joins it to the first node and runs check-cluster.sh;"
   echo "check probes every Central Server node. CLUSTER_INVENTORY selects the inventory."
   echo "Exit codes: 0 ok, 1 usage or precondition, 2 play, restore or initialisation failed, 3 check failed."
 }
@@ -187,18 +195,24 @@ node_ini_value() {
   host_exec "$1" crudini --get "$2" "$3" "$4" </dev/null 2>/dev/null
 }
 
-check_upgraded_node() {
-  local node=$1 version units inactive node_name ha_name keys admin_keys
+# Checks that NODE ($1) runs X-Road 8 with every X-Road unit active; sets NODE_VERSION to the package version.
+check_running_on_8() {
+  local node=$1 units inactive
   host_state_is "$node" RUNNING || check_failed "$node is not running"
-  version=$(host_exec "$node" dpkg-query -W -f "$VERSION_FORMAT" xroad-center </dev/null 2>/dev/null)
-  [[ "$version" == 8.* ]] || check_failed "version of $node is '$version', expected 8.*"
-  check_ok "$node runs xroad-center $version"
+  NODE_VERSION=$(host_exec "$node" dpkg-query -W -f "$VERSION_FORMAT" xroad-center </dev/null 2>/dev/null)
+  [[ "$NODE_VERSION" == 8.* ]] || check_failed "version of $node is '$NODE_VERSION', expected 8.*"
+  check_ok "$node runs xroad-center $NODE_VERSION"
   units=$(host_exec "$node" systemctl list-units 'xroad-*' --type=service --all --no-legend --plain </dev/null 2>/dev/null |
     awk '$2 == "loaded" {print $1, $3}')
   [[ -n "$units" ]] || check_failed "no X-Road unit found on $node"
   inactive=$(awk '$2 != "active" {print $1}' <<<"$units")
   [[ -z "$inactive" ]] || check_failed "X-Road units of $node that are not active: $(paste -sd' ' - <<<"$inactive")"
   check_ok "every X-Road unit of $node is active"
+}
+
+check_upgraded_node() {
+  local node=$1 announce=${2:-announce} node_name ha_name keys admin_keys
+  check_running_on_8 "$node"
   node_name=$(node_ini_value "$node" /etc/xroad/conf.d/node.ini node name)
   ha_name=$(node_ini_value "$node" /etc/xroad/conf.d/local.ini center ha-node-name)
   [[ -n "$ha_name" && "$node_name" == "$ha_name" ]] || check_failed "node name of $node is '$node_name', expected the ha-node-name '$ha_name'"
@@ -208,7 +222,20 @@ check_upgraded_node() {
   [[ "$admin_keys" == *" certificate "* && "$admin_keys" == *" privateKey "* ]] ||
     check_failed "OpenBao has no certificate and privateKey for admin-service/$node_name on $node"
   check_ok "OpenBao key names of $node: $(paste -sd';' - <<<"$keys")"
-  log_info "upgrade-from-7: $node_name upgraded to $version"
+  if [[ "$announce" == announce ]]; then
+    log_info "upgrade-from-7: $node_name upgraded to $NODE_VERSION"
+  fi
+}
+
+check_joined_node() {
+  local node=$1 expected_name node_name
+  check_running_on_8 "$node"
+  expected_name=$(inventory_value "$node" xroad_cs_ha_node_name)
+  [[ -n "$expected_name" ]] || die "cannot read xroad_cs_ha_node_name of $node from $INVENTORY"
+  node_name=$(node_ini_value "$node" /etc/xroad/conf.d/node.ini node name)
+  [[ "$node_name" == "$expected_name" ]] || check_failed "node name of $node is '$node_name', expected '$expected_name'"
+  check_ok "$node has the node name $node_name"
+  log_info "upgrade-from-7: $node_name joined as a fresh 8 node ($NODE_VERSION)"
 }
 
 patroni_converged() {
@@ -399,8 +426,22 @@ restore_snapshot() {
   log_info "upgrade-from-7: snapshot custom restored"
 }
 
+# Replaces every further cs_nodes container ($@) with a new one and joins it to the upgraded first node: the
+# cluster play installs it as a fresh X-Road 8 node. Its inventory-ordered run needs the first node, so no --limit.
+join_further_nodes() {
+  local node
+  for node in "$@"; do
+    [[ -z "$(host_state "$node")" ]] || lxc delete -f "$node" || { log_error "upgrade-from-7: cannot delete $node"; exit 2; }
+  done
+  ./start-cluster.sh --skip-init-nodes --tags init,cs -e "ubuntu_releasever=$UBUNTU_RELEASE" \
+    ${EXTRA_ARGS[@]+"${EXTRA_ARGS[@]}"} ||
+    { log_error "upgrade-from-7: the cluster play failed"; exit 2; }
+  ./init-nodes.sh || { log_error "upgrade-from-7: the node initialisation failed"; exit 2; }
+  ./create-signing-keys.sh || { log_error "upgrade-from-7: the signing key creation failed"; exit 2; }
+}
+
 upgrade() {
-  local nodes db_nodes lb_nodes targets containers node onMacOs=no
+  local nodes db_nodes lb_nodes targets containers node onMacOs=no further_nodes
   load_inventory
   require_migration_cli
   command -v ansible-playbook >/dev/null || die "ansible-playbook not found"
@@ -408,6 +449,11 @@ upgrade() {
   db_nodes=$(group_hosts db_nodes) || die "cannot read the db_nodes of $INVENTORY"
   lb_nodes=$(group_hosts lb) || die "cannot read the lb group of $INVENTORY"
   [[ -n "$nodes" && -n "$db_nodes" && -n "$lb_nodes" ]] || die "$INVENTORY lacks cs_nodes, db_nodes or lb hosts"
+  further_nodes=$(tail -n +2 <<<"$nodes")
+  if [[ "$MODE" == join ]]; then
+    [[ -n "$further_nodes" ]] || die "the mode join needs a second cs_nodes host in $INVENTORY"
+    [[ -z "$(limit_pattern)" ]] || die "the mode join runs the cluster play over every cs_nodes host and takes no --limit"
+  fi
   targets=$(upgraded_nodes "$nodes")
   [[ -n "$targets" ]] || die "the mode $MODE and the options leave no cs_nodes host to upgrade"
   [[ "$(uname)" == Darwin ]] && onMacOs=yes
@@ -424,7 +470,20 @@ upgrade() {
   for node in $targets; do
     check_upgraded_node "$node"
   done
-  log_info "upgrade-from-7: checks passed (upgrade)"
+  if [[ "$MODE" == join ]]; then
+    # shellcheck disable=SC2086
+    join_further_nodes $further_nodes
+    for node in $targets; do
+      check_upgraded_node "$node" silent
+    done
+    for node in $further_nodes; do
+      check_joined_node "$node"
+    done
+    ./check-cluster.sh || check_failed "check-cluster.sh reports failures"
+    log_info "upgrade-from-7: checks passed (join)"
+  else
+    log_info "upgrade-from-7: checks passed (upgrade)"
+  fi
 }
 
 main() {

@@ -44,7 +44,8 @@ build_tree() {
 #!/bin/bash
 echo "lxc $*" >>"$CALLS"
 case "$1" in
-  list) echo RUNNING ;;
+  list) [[ -n "${STUB_ABSENT:-}" && "$*" == *"^$STUB_ABSENT\$"* && -e "$TREE/absent" ]] || echo RUNNING ;;
+  delete) [[ -z "${STUB_ABSENT:-}" || ! -e "$TREE/absent" ]] || exit 1; exit "${STUB_LXC_DELETE_EXIT:-0}" ;;
   info) echo "  kernel_architecture: ${STUB_ARCH:-x86_64}" ;;
   query) [[ -z "${STUB_NO_SNAPSHOT:-}" ]] || exit 1 ;;
   stop) exit "${STUB_LXC_STOP_EXIT:-0}" ;;
@@ -52,6 +53,7 @@ case "$1" in
   exec)
     shift
     while [[ "$1" == --env ]]; do shift 2; done
+    container=$1
     shift
     [[ "$1" == -- ]] && shift
     case "$1" in
@@ -72,8 +74,8 @@ case "$1" in
         ;;
       crudini)
         case "$*" in
-          *node.ini*) printf '%s\n' "${STUB_NODE_NAME-node_1}" ;;
-          *local.ini*) printf '%s\n' "${STUB_HA_NAME-node_1}" ;;
+          *node.ini*) printf '%s\n' "${STUB_NODE_NAME-node_${container#xrd-cs}}" ;;
+          *local.ini*) printf '%s\n' "${STUB_HA_NAME-node_${container#xrd-cs}}" ;;
         esac
         ;;
       systemctl)
@@ -84,7 +86,7 @@ case "$1" in
       bash)
         cat >/dev/null
         if [[ "$*" == *xrd-secret/tls* ]]; then
-          printf '%b\n' "${STUB_OPENBAO-admin-service/node_1: certificate privateKey\nmanagement-service/node_1: none}"
+          printf '%b\n' "${STUB_OPENBAO-admin-service/${*: -1}: certificate privateKey\nmanagement-service/${*: -1}: none}"
         else
           echo '{"software_token_init_status":"INITIALIZED"}'
         fi
@@ -113,6 +115,7 @@ EOF
   make_stub "$CLUSTER/start-cluster.sh" <<'EOF'
 #!/bin/bash
 echo "start-cluster.sh $*" >>"$CALLS"
+rm -f "$TREE/absent"
 exit "${STUB_START_EXIT:-0}"
 EOF
   make_stub "$CLUSTER/init-nodes.sh" <<'EOF'
@@ -122,6 +125,11 @@ EOF
   make_stub "$CLUSTER/create-signing-keys.sh" <<'EOF'
 echo "create-signing-keys.sh CLUSTER_INVENTORY=$CLUSTER_INVENTORY" >>"$CALLS"
 exit "${STUB_KEYS_EXIT:-0}"
+EOF
+  make_stub "$CLUSTER/check-cluster.sh" <<'EOF'
+#!/bin/bash
+echo "check-cluster.sh CLUSTER_INVENTORY=$CLUSTER_INVENTORY" >>"$CALLS"
+exit "${STUB_CHECK_CLUSTER_EXIT:-0}"
 EOF
   make_stub "$TREE/scripts/env-lxd/scripts/snapshot-containers.sh" <<'EOF'
 #!/bin/bash
@@ -146,11 +154,13 @@ run_script() {
 }
 
 output_has() { grep -q -- "$1" "$OUTPUT"; }
+output_count_is() { [[ "$(grep -c -- "$1" "$OUTPUT")" == "$2" ]]; }
+output_lacks() { ! grep -q -- "$1" "$OUTPUT"; }
 calls_have() { grep -q -- "$1" "$CALLS"; }
 calls_lack() { ! grep -q -- "$1" "$CALLS"; }
 line_of() { grep -n -m1 -- "$1" "$CALLS" | cut -d: -f1; }
 rc_is() { [[ "$RC" -eq "$1" ]]; }
-nothing_ran() { ! grep -Eq '^(start-cluster|init-nodes|create-signing-keys|snapshot-containers|restore-containers)\.sh|^ansible-playbook' "$CALLS"; }
+nothing_ran() { ! grep -Eq '^(start-cluster|init-nodes|create-signing-keys|check-cluster|snapshot-containers|restore-containers)\.sh|^ansible-playbook|^lxc delete' "$CALLS"; }
 
 in_order() {
   local previous=0 line pattern
@@ -169,7 +179,8 @@ roles_dir_removed() {
 
 build_tree
 unset STUB_CENTER_STATUS STUB_VERSION STUB_NO_TAG STUB_PLAYBOOK_EXIT STUB_START_EXIT STUB_ARCH XROAD7_PACKAGES_DIR \
-  STUB_NO_SNAPSHOT STUB_RESTORE_EXIT STUB_LXC_STOP_EXIT STUB_LXC_START_EXIT STUB_PATRONI_EMPTY STUB_NODE_NAME STUB_HA_NAME STUB_UNITS STUB_OPENBAO
+  STUB_NO_SNAPSHOT STUB_RESTORE_EXIT STUB_LXC_STOP_EXIT STUB_LXC_START_EXIT STUB_PATRONI_EMPTY STUB_NODE_NAME STUB_HA_NAME STUB_UNITS STUB_OPENBAO \
+  STUB_ABSENT STUB_LXC_DELETE_EXIT STUB_CHECK_CLUSTER_EXIT
 
 log_info "usage"
 run_script
@@ -317,13 +328,63 @@ check "upgrade: every Central Server node is checked" calls_have "^lxc exec xrd-
 check "upgrade: milestone node upgraded" output_has "upgrade-from-7: node_1 upgraded to 8.0.0-1"
 check "upgrade: the probe prints key names" output_has "OpenBao key names of xrd-cs1: admin-service/node_1: certificate privateKey"
 check "upgrade: milestone checks passed" output_has "upgrade-from-7: checks passed (upgrade)"
-run_script upgrade --migration-cli="$JAR" --mode=join
-check "upgrade in the mode join: exit 0" rc_is 0
-check "upgrade in the mode join: the play gets the mode and the jar" calls_have "-e xroad_upgrade_mode=join -e xroad_migration_cli_jar=$JAR "
-check "upgrade in the mode join: only the first node is checked" calls_lack "^lxc exec xrd-cs2 -- dpkg-query"
-run_script upgrade --mode=join --limit xrd-cs2
-check "upgrade in the mode join limited to the second node: exit 1" rc_is 1
-check "upgrade in the mode join limited to the second node: nothing runs" nothing_ran
+
+log_info "upgrade --mode=join"
+run_script upgrade --migration-cli="$JAR" --mode=join -e extra_var=1
+check "join: exit 0" rc_is 0
+check "join: the play gets the mode and the jar" calls_have "-e xroad_upgrade_mode=join -e xroad_migration_cli_jar=$JAR "
+check "join: the second node is deleted, the first is not" calls_have "^lxc delete -f xrd-cs2\$"
+check "join: the first node is not deleted" calls_lack "^lxc delete .*xrd-cs1"
+check "join: the cluster play skips the initialisation, keeps to the container and Central Server tags, pins the Ubuntu release and gets the pass-through option" \
+  calls_have "^start-cluster.sh --skip-init-nodes --tags init,cs -e ubuntu_releasever=noble -e extra_var=1\$"
+check "join: upgrade play, first node check, delete, cluster play, initialisation, signing keys, second node check, cluster check run in this order" \
+  in_order "^ansible-playbook" "^lxc exec xrd-cs1 -- dpkg-query" "^lxc delete -f xrd-cs2" "^start-cluster.sh" "^init-nodes.sh" \
+  "^create-signing-keys.sh" "^lxc exec xrd-cs2 -- dpkg-query" "^check-cluster.sh"
+check "join: the cluster check gets the inventory of the run" calls_have "^check-cluster.sh CLUSTER_INVENTORY=/.*inventory.yml"
+check "join: no restore" calls_lack "^restore-containers.sh"
+check "join: milestone first node upgraded is logged once" output_count_is "upgrade-from-7: node_1 upgraded to 8.0.0-1" 1
+check "join: milestone second node joined" output_has "upgrade-from-7: node_2 joined as a fresh 8 node (8.0.0-1)"
+check "join: milestone checks passed" output_has "upgrade-from-7: checks passed (join)"
+export STUB_ABSENT=xrd-cs2
+touch "$TREE/absent"
+run_script upgrade --mode=join
+check "join with no second container: exit 0" rc_is 0
+check "join with no second container: nothing to delete" calls_lack "^lxc delete"
+check "join with no second container: the cluster play still runs" calls_have "^start-cluster.sh"
+unset STUB_ABSENT
+for limit_options in "--limit xrd-cs2" "--limit xrd-cs1" "--limit=xrd-cs1" "-l xrd-cs1"; do
+  # shellcheck disable=SC2086
+  run_script upgrade --mode=join $limit_options
+  check "join $limit_options: exit 1" rc_is 1
+  check "join $limit_options: says no --limit" output_has "takes no --limit"
+  check "join $limit_options: nothing runs" nothing_ran
+done
+export STUB_VERSION=7.8.3-1.ubuntu24.04
+run_script upgrade --mode=join
+check "join with the first node not on 8: exit 3" rc_is 3
+check "join with the first node not on 8: no container is deleted" calls_lack "^lxc delete"
+check "join with the first node not on 8: no cluster play" calls_lack "^start-cluster.sh"
+export STUB_VERSION=8.0.0-1
+export STUB_LXC_DELETE_EXIT=1
+run_script upgrade --mode=join
+check "join with a failed delete: exit 2" rc_is 2
+check "join with a failed delete: no cluster play" calls_lack "^start-cluster.sh"
+unset STUB_LXC_DELETE_EXIT
+export STUB_START_EXIT=1
+run_script upgrade --mode=join
+check "join with a failed cluster play: exit 2" rc_is 2
+check "join with a failed cluster play: no initialisation" calls_lack "^init-nodes.sh"
+unset STUB_START_EXIT
+export STUB_KEYS_EXIT=1
+run_script upgrade --mode=join
+check "join with a failed signing key creation: exit 2" rc_is 2
+check "join with a failed signing key creation: no check of the cluster" calls_lack "^check-cluster.sh"
+unset STUB_KEYS_EXIT
+export STUB_CHECK_CLUSTER_EXIT=1
+run_script upgrade --mode=join
+check "join with a failing cluster check: exit 3" rc_is 3
+check "join with a failing cluster check: no checks-passed milestone" output_lacks "checks passed (join)"
+unset STUB_CHECK_CLUSTER_EXIT
 
 log_info "upgrade --limit"
 for limit_options in "--limit xrd-cs1" "--limit=xrd-cs1" "-l xrd-cs1"; do
