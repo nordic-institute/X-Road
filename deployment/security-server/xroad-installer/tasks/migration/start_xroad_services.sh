@@ -19,21 +19,6 @@ XROAD_SERVICES=(
 
 FAILED_SERVICES=()
 
-# Returns 0 when the service is active, 1 when it is not active within 60 seconds.
-wait_for_service_active() {
-  local service="$1"
-  local retries=0
-  local max_retries=30  # 30 x 2s = 60s timeout (D-02)
-  while ! systemctl is-active --quiet "$service"; do
-    if [[ $retries -ge $max_retries ]]; then
-      return 1
-    fi
-    sleep 2
-    retries=$(( retries + 1 ))
-  done
-  log_info "Service $service is active"
-}
-
 start_service() {
   local service="$1"
   systemctl start "$service" && wait_for_service_active "$service"

@@ -590,6 +590,7 @@ main() {
        XROAD_TLS_HOSTNAME="$XROAD_TLS_HOSTNAME" \
        XROAD_TLS_ALT_NAMES="$XROAD_TLS_ALT_NAMES" \
        XROAD_PROXY_MEM_SETTING="$XROAD_PROXY_MEM_SETTING" \
+       XROAD_SECRET_STORE_TYPE="$XROAD_SECRET_STORE_TYPE" \
        bash "$SCRIPT_DIR/tasks/install_security_server.sh"; then
       log_die "Security Server installation step failed"
     fi
@@ -656,6 +657,7 @@ main() {
   # Installation completed
   log_message "Admin user created: $XROAD_ADMIN_USERNAME"
   log_message "Security Server package installed: $XROAD_SS_PACKAGE"
+  log_message "Secret store: $XROAD_SECRET_STORE_TYPE"
   log_message "Message log enabled: $XROAD_MESSAGELOG_ENABLED"
   log_message ""
   log_message "Next steps:"
