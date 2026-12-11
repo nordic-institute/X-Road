@@ -203,6 +203,15 @@ resolve_node_type() {
   esac
 }
 
+# True when the host (name or address, without a port) is this container itself,
+# which means the embedded local database.
+is_local_db_host() {
+  case "$1" in
+    127.*|localhost|::1) return 0 ;;
+    *) return 1 ;;
+  esac
+}
+
 # Cluster mode (primary or secondary) requires a shared database and a shared
 # secret store: the embedded PostgreSQL and the embedded OpenBao cannot be
 # shared between the nodes of a cluster.
@@ -213,12 +222,10 @@ require_cluster_mode_hosts() {
     warn "XROAD_NODE_TYPE=$node_type requires XROAD_DB_HOST to be set"
     exit 1
   fi
-  case "${XROAD_DB_HOST}" in
-    127.*|localhost|::1)
-      warn "XROAD_NODE_TYPE=$node_type requires XROAD_DB_HOST to not be a loopback address (got \"$XROAD_DB_HOST\")"
-      exit 1
-      ;;
-  esac
+  if is_local_db_host "${XROAD_DB_HOST}"; then
+    warn "XROAD_NODE_TYPE=$node_type cannot use a local database: XROAD_DB_HOST must name the shared database host (got \"$XROAD_DB_HOST\")"
+    exit 1
+  fi
   if [ -z "${XROAD_SECRET_STORE_HOST:-}" ]; then
     warn "XROAD_NODE_TYPE=$node_type requires XROAD_SECRET_STORE_HOST to be set"
     exit 1
@@ -449,6 +456,21 @@ if [[ "$RECONFIG_REQUIRED" == "true" ]]; then
       LOCAL_DB=true
     fi
   fi
+
+  # A cluster node (primary or secondary) must use the shared database. The
+  # 127.*-only test above misses a saved "localhost", so the node
+  # type gets its own check against the effective host, after every writer of
+  # db.properties (migration-mode rewrite, the copy from the primary) has run
+  # and before the embedded database could start.
+  if [[ "$NODE_TYPE" != "standalone" ]]; then
+    IFS=',' read -ra cluster_db_hosts <<<"$db_host"
+    cluster_db_addr="${cluster_db_hosts[0]%%:*}"
+    if is_local_db_host "$cluster_db_addr"; then
+      warn "XROAD_NODE_TYPE=$NODE_TYPE cannot use a local database: /etc/xroad/db.properties points to \"$cluster_db_addr\"; it must name the shared database host"
+      exit 1
+    fi
+  fi
+
   if [[ "$LOCAL_DB" == "true" ]]; then
     init_db_dir
     pg_ctlcluster 18 main start
