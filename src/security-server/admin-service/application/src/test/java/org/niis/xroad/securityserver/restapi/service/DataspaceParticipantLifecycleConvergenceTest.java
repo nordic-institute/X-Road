@@ -40,6 +40,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
+import org.niis.xroad.common.acme.spring.scheduling.CertificateRenewalScheduler;
 import org.niis.xroad.common.exception.ConflictException;
 import org.niis.xroad.common.identifiers.jpa.ClientIdEntityFactory;
 import org.niis.xroad.ds.identity.ParticipantIdentifierScheme;
@@ -64,6 +65,7 @@ import org.niis.xroad.serverconf.model.Client;
 import org.niis.xroad.serverconf.model.ParticipantState;
 import org.niis.xroad.serverconf.model.ParticipantType;
 import org.niis.xroad.serverconf.model.PublicationState;
+import org.springframework.beans.factory.support.StaticListableBeanFactory;
 
 import java.util.Arrays;
 import java.util.HashMap;
@@ -171,7 +173,8 @@ class DataspaceParticipantLifecycleConvergenceTest {
         provisioningTrigger = mock(DataspaceParticipantProvisioningWorker.class);
         when(provisioningTrigger.isActive()).thenReturn(true);
         reIdentificationService = new DataspaceReIdentificationService(ownSecurityServerResolver,
-                readinessPredicates, didAuthority, dsParticipantRepository, provisioningTrigger);
+                readinessPredicates, didAuthority, dsParticipantRepository, provisioningTrigger,
+                new StaticListableBeanFactory().getBeanProvider(CertificateRenewalScheduler.class));
     }
 
     @Test

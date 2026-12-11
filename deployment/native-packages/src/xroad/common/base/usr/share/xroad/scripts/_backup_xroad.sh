@@ -89,6 +89,8 @@ create_backup_tarball () {
         --exclude="/etc/xroad/lost+found" \
         --exclude="/etc/openbao/root-token" \
         --exclude="/etc/xroad/secret-store" \
+        --exclude="/etc/xroad/secret-store-client-token" \
+        --exclude="/etc/xroad/autologin" \
         --exclude="/etc/openbao/unseal-keys" \
         "${MOUNT_EXCLUDES[@]}" \
         "${BACKED_UP_PATHS[@]}" \
@@ -105,6 +107,8 @@ create_backup_tarball () {
       --exclude="/etc/xroad/lost+found" \
       --exclude="/etc/openbao/root-token" \
       --exclude="/etc/xroad/secret-store" \
+      --exclude="/etc/xroad/secret-store-client-token" \
+      --exclude="/etc/xroad/autologin" \
       --exclude="/etc/openbao/unseal-keys" \
       "${MOUNT_EXCLUDES[@]}" \
       "${BACKED_UP_PATHS[@]}"

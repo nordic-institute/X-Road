@@ -2,7 +2,7 @@
 
 **X-ROAD 7**
 
-Version: 2.122
+Version: 2.123
 Doc. ID: UG-SS
 
 ---
@@ -151,6 +151,7 @@ Doc. ID: UG-SS
 | 30.11.2026 | 2.120   | Corrected the file name of the management UI and REST API log in [17 Logs and System Services](#17-logs-and-system-services)                                                                                                                                                                                                                                                                               | Justas Samuolis      |
 | 01.12.2026 | 2.121   | Added chapter [27](#27-dataspace-publication) on publication states, host and mismatch status and re-identification, and the effect of an address change on the published values in section [10.1](#101-managing-the-security-server-address)                                                                                                                                                              | Justas Samuolis      |
 | 07.12.2026 | 2.122   | Updated the access rights of chapter [14](#14-diagnostics) and described the view without the connection test right in section [14.3](#143-security-server-connection-testing)                                                                                                                                                                                                                             | Eneli Reimets        |
+| 09.12.2026 | 2.123   | Described how the dataspace TLS certificate follows an address change in section [10.1](#101-managing-the-security-server-address)                                                                                                                                                                                                                                                                         | Andres Rosenthal     |
 ## Table of Contents <!-- omit in toc -->
 
 <!-- toc -->
@@ -1840,6 +1841,8 @@ To change the Security Server address, follow these steps.
 
 The address change also affects the published values of the Security Server, that is, its DIDs and its DSP base URL (see chapter [27](#27-dataspace-publication)). After the global configuration carries the new address, the Security Server re-identifies and publishes new values; section [27.4](#274-re-identification) describes the steps and when the Security Server starts them by itself. Section [2.6](../Protocols/pr-mserv_x-road_protocol_for_management_services.md#26-addresschange---security-server-address-change) of the management services protocol describes how the Central Server replaces the old values.
 
+The dataspace TLS certificate of the Security Server must name the host that other parties use to reach the Security Server, because they check the host name of the certificate. This host is the registered address, or the host of the system parameter `dataspace.identity-hub-url` when it is set. When the certificate was issued by an approved dataspace TLS certification authority that has an ACME server, the Security Server orders a new certificate for the host by itself. It does this right after it moves its data space identifiers to the new address (see section [27.4](#274-re-identification)), and otherwise at its next certificate check, which runs once an hour by default (see the parameter `acme-renewal-interval` in \[[UG-SYSPAR](#Ref_UG-SYSPAR)\]). If the order fails, the Security Server tries again after `acme-renewal-retry-delay` (60 seconds by default). The Security Server keeps a certificate that already names the host. In all other cases the Security Server orders no certificate: order a certificate for the new address, or upload one, as described in the [Security Server upgrade guide](ig-ss_x-road_v8_security_server_upgrade_guide.md#post-upgrade-dataspace). The same applies when `dataspace.identity-hub-url` is set to another host, because the Security Server then does not follow the registered address.
+
 ### 10.2 Managing the Configuration Anchor
 
 **Access rights**
@@ -2952,7 +2955,7 @@ One operational monitoring daemon serves one Security Server. Do not connect sev
 
 #### 15.3.1 Installing and Configuring an External Operational Monitoring Daemon
 
-Install the package `xroad-opmonitor` on the external host. On Ubuntu, follow section 2.9 of the [Security Server Installation Guide](ig-ss_x-road_v8_security_server_installation_guide.md#29-installing-an-external-operational-monitoring-daemon). On RHEL, follow section 2.10 of the [Security Server Installation Guide for RHEL](ig-ss_x-road_v8_security_server_installation_guide_for_rhel.md#210-installing-an-external-operational-monitoring-daemon).
+Install the package `xroad-opmonitor` on the external host. On Ubuntu, follow section 2.10 of the [Security Server Installation Guide](ig-ss_x-road_v8_security_server_installation_guide.md#210-installing-an-external-operational-monitoring-daemon). On RHEL, follow section 2.10 of the [Security Server Installation Guide for RHEL](ig-ss_x-road_v8_security_server_installation_guide_for_rhel.md#210-installing-an-external-operational-monitoring-daemon).
 
 The external host and the Security Server must run the same X-Road version. The external host needs no configuration client and no configuration anchor.
 

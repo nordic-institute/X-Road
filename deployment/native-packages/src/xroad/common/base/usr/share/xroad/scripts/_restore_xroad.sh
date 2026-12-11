@@ -171,7 +171,8 @@ create_pre_restore_backup () {
   # we will run this through eval to get a multi-line list
   local backed_up_files_cmd="find /etc/xroad -not -path '/etc/xroad/postgresql/*' \
     -not -path '/etc/xroad/services/*.conf' -not -path '/etc/xroad/gpghome/*' \
-    -not -path '/etc/xroad/secret-store/*' -type f; \
+    -not -path '/etc/xroad/secret-store/*' -not -path '/etc/xroad/secret-store-client-token' \
+    -not -path '/etc/xroad/autologin' -type f; \
     find /etc/nginx/ -name \"*xroad*\""
 
   if [ -x "${DATABASE_BACKUP_SCRIPT}" ] ; then
@@ -258,6 +259,11 @@ extract_to_tmp_restore_dir () {
   # etc/xroad is always included in the backup, etc/nginx only when backup is for CS
   tar xfv ${BACKUP_FILENAME} -C ${RESTORE_DIR} --exclude="services/*.conf" --exclude="gpghome/*" etc/xroad || die "Extracting etc/xroad failed"
   drop_mounted_paths_from_restore_dir
+
+  # An archive made before these paths were excluded from backups can still carry them;
+  # never let a restore put them back on the server.
+  rm -f "${RESTORE_DIR}/etc/xroad/secret-store-client-token" "${RESTORE_DIR}/etc/xroad/autologin"
+
   if tar -tf ${BACKUP_FILENAME} etc/nginx >/dev/null 2>&1; then
     echo "Extracting tar archive to etc/nginx"
     tar xfv ${BACKUP_FILENAME} -C ${RESTORE_DIR} etc/nginx || die "Extracting etc/nginx failed"
@@ -406,6 +412,22 @@ restart_services () {
         if [[ "$sealed_rc" -ne 1 ]]; then
           echo "OpenBao is still sealed or its seal status is unknown after the restore" >&2
           exit 1
+        fi
+
+        # The restored OpenBao storage may not know the server's current client token
+        # (for example when the token was issued after the backup was taken). Run the
+        # secret store setup before any other X-Road service starts, so that none of
+        # them can start with an invalid token. Skip it when this restore did not
+        # restore the OpenBao storage: the live token already matches it.
+        if [[ ${SKIP_OPENBAO_RESTORE} != true ]] ; then
+          echo "RUNNING OPENBAO SECRET STORE SETUP"
+          if ! systemctl restart xroad-secret-store-local.service; then
+            journalctl --no-pager -u xroad-secret-store-local.service -n 50
+            echo "OpenBao secret store setup failed; aborting restore before starting the X-Road services" >&2
+            exit 1
+          fi
+        else
+          echo "SKIPPING OPENBAO SECRET STORE SETUP"
         fi
       fi
     fi

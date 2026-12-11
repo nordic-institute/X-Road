@@ -33,9 +33,9 @@ import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.niis.xroad.e2e.AdminApi.AdminSession;
-import org.niis.xroad.e2e.OpMonitorHostOps.HostCommandResult;
 import org.niis.xroad.e2e.capability.Capability;
 import org.niis.xroad.e2e.container.SsStackSetup;
+import org.niis.xroad.e2e.host.HostShell.ShellResult;
 import org.niis.xroad.opmonitor.core.OperationalDataRecord;
 import org.niis.xroad.test.apitest.core.restassured.RestAssuredFactory;
 
@@ -83,7 +83,8 @@ import static org.niis.xroad.test.apitest.core.junit.Step.when;
  * CA and a channel host absent from the server certificate's SAN list are rejected, and with the right CA
  * and host the records reach the external database and the Diagnostics Traffic view. All three tests use
  * the same short deadline, so the trusted flow shows that the deadline alone does not cause a rejection.
- * Needs a bare op-monitor host (LXD with {@code xrd-opmon} in the inventory).
+ * Needs a bare op-monitor host, which the native-host environments (LXD and remote) provide when it is among
+ * their hosts.
  *
  * <p>Runs after every other op-monitor class: it restarts the proxy and changes the channel rows and the
  * stored op-monitor CA.
@@ -380,7 +381,7 @@ class SsExternalOpMonitorTest extends E2eTest {
         });
     }
 
-    private static String commandOutput(HostCommandResult result) {
+    private static String commandOutput(ShellResult result) {
         assertThat(result.exitCode()).as("host command: %s", result.stderr()).isZero();
         assertThat(result.stdout()).isNotBlank();
         return result.stdout().trim();

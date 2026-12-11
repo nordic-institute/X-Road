@@ -25,6 +25,8 @@
  */
 package org.niis.xroad.e2e;
 
+import org.niis.xroad.e2e.host.HostShell.ShellResult;
+
 import java.nio.file.Path;
 
 /**
@@ -32,9 +34,10 @@ import java.nio.file.Path;
  * It serves the bare op-monitor host ({@code opmon}), which has no admin API or database access to go
  * through, and the Security Server hosts that a scenario probes from the inside.
  *
- * <p>Implemented only by the LXD adapter: the Compose stack runs op-monitor as a container of its own and
- * the k8s topology has no bare op-monitor host. The LXD environment offers the bare host only when its
- * inventory lists {@code xrd-opmon}, which it declares as the {@code OP_MONITOR_HOST} capability.
+ * <p>Implemented only by the native-host adapters (LXD and remote): the Compose stack runs op-monitor as a
+ * container of its own and the k8s topology has no bare op-monitor host. A native-host environment offers the
+ * bare host only when it configures one (the LXD inventory lists {@code xrd-opmon}, the remote mode sets an
+ * op-monitor host), which it declares as the {@code OP_MONITOR_HOST} capability.
  */
 public interface OpMonitorHostOps {
 
@@ -48,30 +51,15 @@ public interface OpMonitorHostOps {
     /**
      * Runs a command on the host.
      */
-    HostCommandResult exec(String env, String... command);
+    ShellResult exec(String env, String... command);
 
     /**
      * Runs {@code systemctl} with the given arguments on the host.
      */
-    HostCommandResult systemctl(String env, String... arguments);
+    ShellResult systemctl(String env, String... arguments);
 
     /**
      * Copies a file from the host to the local machine.
      */
     void pullFile(String env, String remotePath, Path localPath);
-
-    /**
-     * Copies a local file to the host.
-     */
-    void pushFile(String env, Path localPath, String remotePath);
-
-    /**
-     * The outcome of a command run on a host.
-     *
-     * @param stdout   standard output, trimmed
-     * @param stderr   standard error, trimmed
-     * @param exitCode the exit code of the command
-     */
-    record HostCommandResult(String stdout, String stderr, int exitCode) {
-    }
 }
