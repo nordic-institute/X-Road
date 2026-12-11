@@ -23,6 +23,13 @@
 #       jar of tool/migration-cli in this checkout; the script exits 1 before any change, printing the Gradle command,
 #       when it is missing. The ansible options pass through to the play, for example --limit xrd-cs1; the nodes
 #       outside the limit are not checked.
+#       In the mode upgrade-all the play upgrades every cs_nodes host in one run: node 1 first, then each further
+#       node, which joins the OpenBao cluster of node 1. When the run covers more than one node, the script also
+#       checks that OpenBao has one member for each node and one active member, then runs the operator steps of the
+#       upgrade guide, each logged: a software token login on every cs_nodes host (init-nodes.sh with
+#       cs-node-token-login.hurl) and the Issuer Service set-up on the first node (development/ansible/
+#       xroad_cs_upgrade_from_7_issuer_service.yml, which needs xroad_cs_issuer_host in the inventory); it ends with
+#       check-cluster.sh. A single-node run skips the OpenBao check, the operator steps and check-cluster.sh.
 #       In the mode join the play upgrades only the first cs_nodes host. After its checks the script deletes every
 #       further cs_nodes container, which also deletes its snapshot custom; runs the cluster play of start-cluster.sh
 #       (--skip-init-nodes --tags init,cs, on the Ubuntu release of base) over all cs_nodes, which installs each further node as a fresh X-Road 8
@@ -31,8 +38,8 @@
 #       8.*, every xroad-* unit active, the node name of the inventory) and runs check-cluster.sh. The ansible options
 #       pass through to the upgrade play and to start-cluster.sh, so --limit is refused.
 #
-# Exit codes: 0 ok; 1 usage error or a precondition failed before any change; 2 an Ansible play, the restore or the
-# initialisation failed; 3 a check failed.
+# Exit codes: 0 ok; 1 usage error or a precondition failed before any change; 2 an Ansible play, the restore, the
+# initialisation or an operator step failed; 3 a check failed.
 #
 # The 8 package build must exist (scripts/build-native-packages.sh -r noble), because start-cluster.sh builds the
 # package repository from it. The X-Road 7 packages come from the public X-Road repository, which publishes amd64
@@ -49,6 +56,8 @@ source ./cluster-transport.sh
 BASE_PLAYBOOK="$(realpath ../../../development/ansible/upgrade-from-7/xroad_cs_7x_base.yml)"
 UPGRADE_PLAYBOOK="$(realpath ../../../development/ansible/xroad_cs_upgrade_from_7.yml)"
 INIT_SCENARIO="$(realpath ../../../development/hurl/scenarios/cs-7x-init.hurl)"
+TOKEN_LOGIN_SCENARIO="$(realpath ../../../development/hurl/scenarios/cs-node-token-login.hurl)"
+ISSUER_PLAYBOOK="$(realpath ../../../development/ansible/xroad_cs_upgrade_from_7_issuer_service.yml)"
 ANSIBLE_CFG="$(realpath ../config/ansible.cfg)"
 SNAPSHOT_SCRIPT="../scripts/snapshot-containers.sh"
 RESTORE_SCRIPT="../scripts/restore-containers.sh"
@@ -78,9 +87,11 @@ usage() {
   echo "       $0 check [--from=VERSION]"
   echo "base builds the X-Road 7 Central Server cluster (default VERSION $DEFAULT_FROM) and snapshots it as custom;"
   echo "upgrade runs the upgrade play and checks the upgraded nodes, after restoring the snapshot with --restore;"
+  echo "  the mode upgrade-all then, when it upgraded several nodes, checks the OpenBao members, runs the operator steps"
+  echo "  (software token login, Issuer Service set-up) and runs check-cluster.sh;"
   echo "  the mode join then installs each further node fresh, joins it to the first node and runs check-cluster.sh;"
   echo "check probes every Central Server node. CLUSTER_INVENTORY selects the inventory."
-  echo "Exit codes: 0 ok, 1 usage or precondition, 2 play, restore or initialisation failed, 3 check failed."
+  echo "Exit codes: 0 ok, 1 usage or precondition, 2 play, restore, initialisation or operator step failed, 3 check failed."
 }
 
 check_failed() {
@@ -191,6 +202,16 @@ print(" ".join(sorted(inner if isinstance(inner, dict) else data)))' 2>/dev/null
 done
 EOF
 
+# Prints "<members> <active>": the number of nodes of the OpenBao cluster and how many of them are active. The
+# root token reaches curl on its standard input.
+IFS= read -r -d '' OPENBAO_MEMBERS_SCRIPT <<'EOF' || true
+printf 'X-Vault-Token: %s\n' "$(cat /etc/openbao/root-token)" |
+  curl -sk -m 20 -H @- https://127.0.0.1:8200/v1/sys/ha-status |
+  python3 -I -c 'import json, sys
+nodes = (json.load(sys.stdin).get("data") or {}).get("nodes") or []
+print(len(nodes), sum(1 for node in nodes if node.get("active_node")))'
+EOF
+
 node_ini_value() {
   host_exec "$1" crudini --get "$2" "$3" "$4" </dev/null 2>/dev/null
 }
@@ -225,6 +246,15 @@ check_upgraded_node() {
   if [[ "$announce" == announce ]]; then
     log_info "upgrade-from-7: $node_name upgraded to $NODE_VERSION"
   fi
+}
+
+# Checks on NODE ($1) that the OpenBao cluster has $2 members and one active member.
+check_openbao_members() {
+  local node=$1 expected=$2 counts
+  counts=$(host_exec "$node" bash -c "$OPENBAO_MEMBERS_SCRIPT" </dev/null 2>/dev/null)
+  [[ "$counts" == "$expected 1" ]] ||
+    check_failed "OpenBao seen from $node has '${counts:-no answer}' members and active members, expected '$expected 1'"
+  check_ok "OpenBao has $expected members and one active member"
 }
 
 check_joined_node() {
@@ -426,6 +456,18 @@ restore_snapshot() {
   log_info "upgrade-from-7: snapshot custom restored"
 }
 
+# The steps the upgrade guide tells the operator to take after the upgrade: a software token login on every cs_nodes
+# host and the Issuer Service set-up on the first one. They do not repair the upgrade.
+run_operator_steps() {
+  log_info "upgrade-from-7: operator step: software token login on every Central Server node"
+  CS_INIT_SCENARIO="$TOKEN_LOGIN_SCENARIO" ./init-nodes.sh ||
+    { log_error "upgrade-from-7: the operator step software token login failed"; exit 2; }
+  log_info "upgrade-from-7: operator step: Issuer Service set-up on the first Central Server node"
+  ANSIBLE_CONFIG="$ANSIBLE_CFG" ansible-playbook -i "$INVENTORY" "$ISSUER_PLAYBOOK" \
+    ${EXTRA_ARGS[@]+"${EXTRA_ARGS[@]}"} ||
+    { log_error "upgrade-from-7: the operator step Issuer Service set-up failed"; exit 2; }
+}
+
 # Replaces every further cs_nodes container ($@) with a new one and joins it to the upgraded first node: the
 # cluster play installs it as a fresh X-Road 8 node. Its inventory-ordered run needs the first node, so no --limit.
 join_further_nodes() {
@@ -482,6 +524,11 @@ upgrade() {
     ./check-cluster.sh || check_failed "check-cluster.sh reports failures"
     log_info "upgrade-from-7: checks passed (join)"
   else
+    if [[ "$(grep -c . <<<"$targets")" -gt 1 ]]; then
+      check_openbao_members "$(head -n 1 <<<"$targets")" "$(grep -c . <<<"$targets")"
+      run_operator_steps
+      ./check-cluster.sh || check_failed "check-cluster.sh reports failures"
+    fi
     log_info "upgrade-from-7: checks passed (upgrade)"
   fi
 }

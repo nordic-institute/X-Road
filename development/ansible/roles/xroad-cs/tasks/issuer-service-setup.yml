@@ -1,0 +1,149 @@
+---
+# Sets up the Issuer Service of the Central Server on the node that runs it: host, TLS certificate and
+# initialization, through the admin API on localhost. Included by post-cs-install.yml and, outside the role,
+# by xroad_cs_upgrade_from_7_issuer_service.yml.
+# Variables: xroad_ui_user, xroad_cs_admin_password, xroad_cs_admin_api_no_log, xroad_cs_issuer_host,
+# xroad_cs_ds_tls_san (the role defaults).
+#
+# The Issuer Service host is read live from the Central Server database, not from configuration
+# (XRoadConfig values are resolved once at build time), so it is set here through the admin API.
+# The host is written only when it differs from the stored one. A 409 means the issuer is already
+# bound to a host; that is accepted when it equals the wanted host and fails otherwise. The issuer is
+# restarted only when this call changed the host.
+- name: log in to the Central Server admin API
+  uri:
+    url: "https://localhost:4000/login"
+    method: POST
+    body_format: form-urlencoded
+    body:
+      username: "{{ xroad_ui_user }}"
+      password: "{{ xroad_cs_admin_password }}"
+    validate_certs: false
+    status_code: 200
+  register: cs_admin_login
+  until: cs_admin_login.status == 200
+  retries: 10
+  delay: 5
+  no_log: "{{ xroad_cs_admin_api_no_log }}"
+
+- name: read the Issuer Service host through the admin API
+  uri:
+    url: "https://localhost:4000/api/v1/issuer-service"
+    method: GET
+    headers:
+      X-XSRF-TOKEN: "{{ cs_admin_login.cookies['XSRF-TOKEN'] }}"
+      Cookie: "{{ cs_admin_login.cookies_string }}"
+    validate_certs: false
+    return_content: true
+  register: cs_issuer_state
+  no_log: "{{ xroad_cs_admin_api_no_log }}"
+
+- name: set the Issuer Service host through the admin API
+  uri:
+    url: "https://localhost:4000/api/v1/issuer-service/host"
+    method: PUT
+    headers:
+      X-XSRF-TOKEN: "{{ cs_admin_login.cookies['XSRF-TOKEN'] }}"
+      Cookie: "{{ cs_admin_login.cookies_string }}"
+    body_format: json
+    body:
+      host: "{{ xroad_cs_issuer_host }}"
+    validate_certs: false
+    status_code: [200, 409]
+  register: cs_issuer_host
+  changed_when: cs_issuer_host.status == 200
+  when: (cs_issuer_state.json.host | default('', true) | lower) != (xroad_cs_issuer_host | lower)
+  no_log: "{{ xroad_cs_admin_api_no_log }}"
+
+- name: read the bound Issuer Service host after a 409
+  uri:
+    url: "https://localhost:4000/api/v1/issuer-service"
+    method: GET
+    headers:
+      X-XSRF-TOKEN: "{{ cs_admin_login.cookies['XSRF-TOKEN'] }}"
+      Cookie: "{{ cs_admin_login.cookies_string }}"
+    validate_certs: false
+    return_content: true
+  register: cs_issuer_bound
+  no_log: "{{ xroad_cs_admin_api_no_log }}"
+  when: cs_issuer_host.status | default(0) == 409
+
+- name: fail when the bound Issuer Service host differs from the wanted one
+  assert:
+    that: (cs_issuer_bound.json.host | default('', true) | lower) == (xroad_cs_issuer_host | lower)
+    fail_msg: >-
+      The Issuer Service is already bound to host '{{ cs_issuer_bound.json.host | default('') }}',
+      wanted '{{ xroad_cs_issuer_host }}'.
+  when: cs_issuer_host.status | default(0) == 409
+
+- name: restart xroad-ds-issuer-service to resolve the seeded configuration
+  systemd:
+    name: xroad-ds-issuer-service
+    state: restarted
+  when: cs_issuer_host is changed
+
+- name: provision the Issuer Service TLS certificate
+  command:
+    argv:
+      - bash
+      - -c
+      - "{{ lookup('ansible.builtin.file', (role_path | default(playbook_dir ~ '/roles/xroad-cs')) ~ '/files/provision-ds-tls.sh') }}"
+      - provision-ds-tls.sh
+      - "{{ xroad_cs_ds_tls_san }}"
+    stdin: "{{ xroad_cs_admin_password }}"
+  environment:
+    XROAD_ADMIN_USER: "{{ xroad_ui_user }}"
+  register: cs_ds_tls
+  no_log: "{{ xroad_cs_admin_api_no_log }}"
+  changed_when: "'provisioned' in cs_ds_tls.stdout"
+  when: xroad_cs_ds_tls_san | length > 0
+
+- name: wait for the Issuer Service to serve its TLS port
+  wait_for:
+    host: localhost
+    port: 6183
+    timeout: 240
+  when: xroad_cs_ds_tls_san | length > 0
+
+# Initializes the Issuer Service. 409 ("already bound" or "already running") is accepted so a
+# re-run of this role against an already-bound issuer stays idempotent. Any other 409 cause, such as
+# the host not being set or the certificate not being ready, is checked by the assert below instead
+# of being left to the bound-wait retries to time out on.
+- name: initialize the Issuer Service through the admin API
+  uri:
+    url: "https://localhost:4000/api/v1/issuer-service/initialize"
+    method: POST
+    headers:
+      X-XSRF-TOKEN: "{{ cs_admin_login.cookies['XSRF-TOKEN'] }}"
+      Cookie: "{{ cs_admin_login.cookies_string }}"
+    validate_certs: false
+    status_code: [202, 409]
+  register: cs_issuer_initialize
+  no_log: "{{ xroad_cs_admin_api_no_log }}"
+  when: xroad_cs_ds_tls_san | length > 0
+
+- name: Fail when the Issuer Service initialize 409 is not an already-bound or already-running cause
+  ansible.builtin.assert:
+    that: >-
+      cs_issuer_initialize.status == 202 or
+      cs_issuer_initialize.json.error.code in ['issuer_service_already_bound', 'issuer_service_already_running']
+    fail_msg: >-
+      The Issuer Service initialize call failed with error code
+      '{{ cs_issuer_initialize.json.error.code | default('') }}'.
+  when: xroad_cs_ds_tls_san | length > 0
+
+- name: wait until the Issuer Service identity is bound
+  uri:
+    url: "https://localhost:4000/api/v1/issuer-service"
+    method: GET
+    headers:
+      X-XSRF-TOKEN: "{{ cs_admin_login.cookies['XSRF-TOKEN'] }}"
+      Cookie: "{{ cs_admin_login.cookies_string }}"
+    validate_certs: false
+    return_content: true
+  register: cs_issuer_state_after_set_up
+  until: (cs_issuer_state_after_set_up.json.bound | default(false)) | bool
+  retries: 48
+  delay: 5
+  no_log: "{{ xroad_cs_admin_api_no_log }}"
+  when: xroad_cs_ds_tls_san | length > 0

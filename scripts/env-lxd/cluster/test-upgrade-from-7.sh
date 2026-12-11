@@ -38,7 +38,8 @@ build_tree() {
   cp "$CLUSTER_SRC/../config/ansible.cfg" "$TREE/scripts/env-lxd/config/"
   mkdir -p "$(dirname "$JAR")"
   touch "$TREE/development/ansible/upgrade-from-7/xroad_cs_7x_base.yml" "$TREE/development/ansible/xroad_cs_upgrade_from_7.yml" \
-    "$TREE/development/hurl/scenarios/cs-7x-init.hurl" "$TREE/roles-src/ansible/roles/xroad-cs/main.yml" "$JAR"
+    "$TREE/development/hurl/scenarios/cs-7x-init.hurl" "$TREE/development/hurl/scenarios/cs-node-token-login.hurl" \
+    "$TREE/development/ansible/xroad_cs_upgrade_from_7_issuer_service.yml" "$TREE/roles-src/ansible/roles/xroad-cs/main.yml" "$JAR"
 
   make_stub "$TREE/bin/lxc" <<'EOF'
 #!/bin/bash
@@ -85,7 +86,9 @@ case "$1" in
         ;;
       bash)
         cat >/dev/null
-        if [[ "$*" == *xrd-secret/tls* ]]; then
+        if [[ "$*" == *sys/ha-status* ]]; then
+          echo "${STUB_MEMBERS-2 1}"
+        elif [[ "$*" == *xrd-secret/tls* ]]; then
           printf '%b\n' "${STUB_OPENBAO-admin-service/${*: -1}: certificate privateKey\nmanagement-service/${*: -1}: none}"
         else
           echo '{"software_token_init_status":"INITIALIZED"}'
@@ -109,7 +112,8 @@ esac
 EOF
   make_stub "$TREE/bin/ansible-playbook" <<'EOF'
 #!/bin/bash
-echo "ansible-playbook $* ANSIBLE_ROLES_PATH=$ANSIBLE_ROLES_PATH roles=$(ls "$ANSIBLE_ROLES_PATH" 2>&1)" >>"$CALLS"
+echo "ansible-playbook $* ANSIBLE_ROLES_PATH=$ANSIBLE_ROLES_PATH roles=$(ls "$ANSIBLE_ROLES_PATH" 2>&1) ANSIBLE_CONFIG=${ANSIBLE_CONFIG:-}" >>"$CALLS"
+[[ "$*" != *xroad_cs_upgrade_from_7_issuer_service.yml* ]] || exit "${STUB_ISSUER_EXIT:-0}"
 exit "${STUB_PLAYBOOK_EXIT:-0}"
 EOF
   make_stub "$CLUSTER/start-cluster.sh" <<'EOF'
@@ -121,6 +125,7 @@ EOF
   make_stub "$CLUSTER/init-nodes.sh" <<'EOF'
 #!/bin/bash
 echo "init-nodes.sh CS_INIT_SCENARIO=$CS_INIT_SCENARIO" >>"$CALLS"
+exit "${STUB_INIT_EXIT:-0}"
 EOF
   make_stub "$CLUSTER/create-signing-keys.sh" <<'EOF'
 echo "create-signing-keys.sh CLUSTER_INVENTORY=$CLUSTER_INVENTORY" >>"$CALLS"
@@ -180,7 +185,7 @@ roles_dir_removed() {
 build_tree
 unset STUB_CENTER_STATUS STUB_VERSION STUB_NO_TAG STUB_PLAYBOOK_EXIT STUB_START_EXIT STUB_ARCH XROAD7_PACKAGES_DIR \
   STUB_NO_SNAPSHOT STUB_RESTORE_EXIT STUB_LXC_STOP_EXIT STUB_LXC_START_EXIT STUB_PATRONI_EMPTY STUB_NODE_NAME STUB_HA_NAME STUB_UNITS STUB_OPENBAO \
-  STUB_ABSENT STUB_LXC_DELETE_EXIT STUB_CHECK_CLUSTER_EXIT
+  STUB_ABSENT STUB_LXC_DELETE_EXIT STUB_CHECK_CLUSTER_EXIT STUB_MEMBERS STUB_INIT_EXIT STUB_ISSUER_EXIT
 
 log_info "usage"
 run_script
@@ -321,13 +326,57 @@ check "upgrade: the play gets the mode, the default jar and the inventory withou
   calls_have "^ansible-playbook -i .*inventory.yml .*xroad_cs_upgrade_from_7.yml --forks 5 -e onMacOs=[a-z]* -e xroad_upgrade_mode=upgrade-all -e xroad_migration_cli_jar=$JAR -e extra_var=1 ANSIBLE_ROLES_PATH= "
 check "upgrade: without --restore nothing is restored" calls_lack "^restore-containers.sh"
 check "upgrade: no database layer" calls_lack "^start-cluster.sh"
-check "upgrade: no initialisation" calls_lack "^init-nodes.sh"
+check "upgrade: no initialisation" calls_lack "^init-nodes.sh CS_INIT_SCENARIO=.*cs-7x-init.hurl"
 check "upgrade: no snapshot" calls_lack "^snapshot-containers.sh"
 check "upgrade: the play runs before the checks" in_order "^ansible-playbook" "^lxc exec xrd-cs1 -- dpkg-query"
 check "upgrade: every Central Server node is checked" calls_have "^lxc exec xrd-cs2 -- dpkg-query"
 check "upgrade: milestone node upgraded" output_has "upgrade-from-7: node_1 upgraded to 8.0.0-1"
 check "upgrade: the probe prints key names" output_has "OpenBao key names of xrd-cs1: admin-service/node_1: certificate privateKey"
 check "upgrade: milestone checks passed" output_has "upgrade-from-7: checks passed (upgrade)"
+check "upgrade of two nodes: both nodes, the OpenBao members and the cluster check run in this order" \
+  in_order "^lxc exec xrd-cs1 -- dpkg-query" "^lxc exec xrd-cs2 -- dpkg-query" "^lxc exec xrd-cs1 -- bash -c printf 'X-Vault-Token" "^check-cluster.sh"
+check "upgrade of two nodes: the cluster check gets the inventory of the run" calls_have "^check-cluster.sh CLUSTER_INVENTORY=/.*inventory.yml"
+check "upgrade of two nodes: the OpenBao members are reported" output_has "OpenBao has 2 members and one active member"
+check "upgrade of two nodes: OpenBao members, token login, Issuer Service set-up and cluster check run in this order" \
+  in_order "^lxc exec xrd-cs1 -- bash -c printf 'X-Vault-Token" "^init-nodes.sh CS_INIT_SCENARIO=/.*/cs-node-token-login.hurl\$" \
+  "^ansible-playbook .*xroad_cs_upgrade_from_7_issuer_service.yml" "^check-cluster.sh"
+check "upgrade of two nodes: the Issuer Service play gets the inventory, the ansible.cfg and the pass-through option" \
+  calls_have "^ansible-playbook -i /.*inventory.yml /.*xroad_cs_upgrade_from_7_issuer_service.yml -e extra_var=1 ANSIBLE_ROLES_PATH= .* ANSIBLE_CONFIG=/.*ansible.cfg\$"
+check "upgrade of two nodes: the Issuer Service play does not get the upgrade variables" \
+  calls_lack "xroad_cs_upgrade_from_7_issuer_service.yml.*xroad_upgrade_mode"
+check "upgrade of two nodes: the token login is the only initialisation scenario" \
+  calls_lack "^init-nodes.sh CS_INIT_SCENARIO=\$\|^init-nodes.sh CS_INIT_SCENARIO=.*cs-7x-init.hurl"
+check "upgrade of two nodes: milestone token login" output_has "upgrade-from-7: operator step: software token login on every Central Server node"
+check "upgrade of two nodes: milestone Issuer Service set-up" output_has "upgrade-from-7: operator step: Issuer Service set-up on the first Central Server node"
+export STUB_INIT_EXIT=1
+run_script upgrade --mode=upgrade-all
+check "upgrade with a failed token login: exit 2" rc_is 2
+check "upgrade with a failed token login: names the step" output_has "the operator step software token login failed"
+check "upgrade with a failed token login: no Issuer Service set-up" calls_lack "xroad_cs_upgrade_from_7_issuer_service.yml"
+check "upgrade with a failed token login: no cluster check" calls_lack "^check-cluster.sh"
+check "upgrade with a failed token login: no checks-passed milestone" output_lacks "checks passed (upgrade)"
+unset STUB_INIT_EXIT
+export STUB_ISSUER_EXIT=1
+run_script upgrade --mode=upgrade-all
+check "upgrade with a failed Issuer Service set-up: exit 2" rc_is 2
+check "upgrade with a failed Issuer Service set-up: names the step" output_has "the operator step Issuer Service set-up failed"
+check "upgrade with a failed Issuer Service set-up: the token login ran" calls_have "^init-nodes.sh CS_INIT_SCENARIO=.*cs-node-token-login.hurl"
+check "upgrade with a failed Issuer Service set-up: no cluster check" calls_lack "^check-cluster.sh"
+check "upgrade with a failed Issuer Service set-up: no checks-passed milestone" output_lacks "checks passed (upgrade)"
+unset STUB_ISSUER_EXIT
+export STUB_CHECK_CLUSTER_EXIT=1
+run_script upgrade --mode=upgrade-all
+check "upgrade with a failing cluster check: exit 3" rc_is 3
+check "upgrade with a failing cluster check: no checks-passed milestone" output_lacks "checks passed (upgrade)"
+unset STUB_CHECK_CLUSTER_EXIT
+export STUB_MEMBERS="1 1"
+run_script upgrade --mode=upgrade-all
+check "upgrade with one OpenBao member for two nodes: exit 3" rc_is 3
+check "upgrade with one OpenBao member for two nodes: names the check" output_has "check failed: OpenBao seen from xrd-cs1 has '1 1'"
+check "upgrade with one OpenBao member for two nodes: no cluster check" calls_lack "^check-cluster.sh"
+check "upgrade with one OpenBao member for two nodes: no operator step" \
+  calls_lack "^init-nodes.sh\|xroad_cs_upgrade_from_7_issuer_service.yml"
+unset STUB_MEMBERS
 
 log_info "upgrade --mode=join"
 run_script upgrade --migration-cli="$JAR" --mode=join -e extra_var=1
@@ -342,6 +391,8 @@ check "join: upgrade play, first node check, delete, cluster play, initialisatio
   "^create-signing-keys.sh" "^lxc exec xrd-cs2 -- dpkg-query" "^check-cluster.sh"
 check "join: the cluster check gets the inventory of the run" calls_have "^check-cluster.sh CLUSTER_INVENTORY=/.*inventory.yml"
 check "join: no restore" calls_lack "^restore-containers.sh"
+check "join: no token login scenario and no Issuer Service play" \
+  calls_lack "cs-node-token-login.hurl\|xroad_cs_upgrade_from_7_issuer_service.yml"
 check "join: milestone first node upgraded is logged once" output_count_is "upgrade-from-7: node_1 upgraded to 8.0.0-1" 1
 check "join: milestone second node joined" output_has "upgrade-from-7: node_2 joined as a fresh 8 node (8.0.0-1)"
 check "join: milestone checks passed" output_has "upgrade-from-7: checks passed (join)"
@@ -394,6 +445,9 @@ for limit_options in "--limit xrd-cs1" "--limit=xrd-cs1" "-l xrd-cs1"; do
   check "upgrade $limit_options: the play gets the option" calls_have "^ansible-playbook .*xroad_cs_upgrade_from_7.yml .* $limit_options ANSIBLE_ROLES_PATH"
   check "upgrade $limit_options: the node in the limit is checked" calls_have "^lxc exec xrd-cs1 -- dpkg-query"
   check "upgrade $limit_options: the node outside the limit is not checked" calls_lack "^lxc exec xrd-cs2 -- dpkg-query"
+  check "upgrade $limit_options: one node gets no OpenBao member check and no cluster check" calls_lack "^check-cluster.sh"
+  check "upgrade $limit_options: one node gets no operator step" \
+    calls_lack "^init-nodes.sh\|xroad_cs_upgrade_from_7_issuer_service.yml"
 done
 
 log_info "upgrade --restore"
@@ -439,6 +493,7 @@ export STUB_PLAYBOOK_EXIT=4
 run_script upgrade --mode=upgrade-all
 check "a failed upgrade play: exit 2" rc_is 2
 check "a failed upgrade play: no check runs" calls_lack "^lxc exec .* dpkg-query"
+check "a failed upgrade play: no operator step" calls_lack "^init-nodes.sh\|xroad_cs_upgrade_from_7_issuer_service.yml"
 unset STUB_PLAYBOOK_EXIT
 export STUB_VERSION=7.8.3-1.ubuntu24.04
 run_script upgrade --mode=upgrade-all

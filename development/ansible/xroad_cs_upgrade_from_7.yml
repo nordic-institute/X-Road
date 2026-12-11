@@ -1,13 +1,20 @@
 ---
 # Upgrades the Central Server nodes of the cs_nodes group from X-Road 7.8 to X-Road 8 by the steps 1-12 of the
-# Central Server upgrade guide (doc/Manuals/ig-cs_x-road_v8_central_server_upgrade_guide.md). The play does not use
-# the xroad-cs role, which installs a new node: it runs the guide's commands on the node that holds the X-Road 7.8
-# packages and database.
+# Central Server upgrade guide (doc/Manuals/ig-cs_x-road_v8_central_server_upgrade_guide.md) and, for a cluster, by its
+# section "Upgrade a Central Server cluster". The play does not use the xroad-cs role, which installs a new node: it
+# runs the guide's commands on the node that holds the X-Road 7.8 packages and database.
+#
+# The play first stops the X-Road services of every node of the scope that is on 7.8. It then upgrades one node at a
+# time in inventory order. Node 1 is the first cs_nodes host. When a further node of the scope is on 7.8, the play
+# makes OpenBao on node 1 reachable and exports the cluster bundle after node 1 is upgraded. Each further node gets
+# the database credentials and the cluster bundle of node 1, answers the join questions of the installer and joins the
+# OpenBao cluster of node 1; it runs the migration-cli sub-steps that are not shared rows (validate, keyconf and
+# signer-token-pins) under its own node name. Node 1 must be in the run.
 #
 # Variables:
-#   xroad_upgrade_mode          upgrade-all or join; required. Both modes upgrade the first cs_nodes host. join leaves
-#                               the second node to be installed fresh by xroad_cs_cluster.yml afterwards. upgrade-all
-#                               fails before any change when another cs_nodes host is still on 7.8.
+#   xroad_upgrade_mode          upgrade-all or join; required. upgrade-all upgrades every cs_nodes host. join upgrades
+#                               the first cs_nodes host only and leaves the second node to be installed fresh by
+#                               xroad_cs_cluster.yml afterwards.
 #   xroad_migration_cli_jar     path on the Ansible controller of the migration-cli.jar built from the same commit as
 #                               the X-Road 8 packages; required.
 #   package_source              local or remote, as in the inventory.
@@ -84,31 +91,61 @@
         quiet: true
         fail_msg: "{{ xroad_migration_cli_jar }} is not a file on the controller"
 
-- name: Check that no further node is on X-Road 7.8
+# A 7.8 service must not run against the shared database while node 1 changes it (guide step C1).
+- name: Stop the X-Road services of every node on X-Road 7.8
   hosts: cs_nodes
+  become: true
   gather_facts: false
   any_errors_fatal: true
   vars:
     first_node: "{{ groups['cs_nodes'] | first }}"
+    upgrade_in_scope: "{{ xroad_upgrade_mode == 'upgrade-all' or inventory_hostname == first_node }}"
   tasks:
-    - name: Read the installed xroad-center version of a further node
-      command: dpkg-query -W -f='${Version}' xroad-center
-      register: further_node_center_version
-      changed_when: false
-      failed_when: false
-      when: xroad_upgrade_mode == 'upgrade-all' and inventory_hostname != first_node
+    - name: Check and stop a node of the scope of the mode
+      when: upgrade_in_scope | bool
+      block:
+        - name: Read the installed xroad-center version
+          command: dpkg-query -W -f='${Version}' xroad-center
+          register: xroad_center_version_initial
+          changed_when: false
+          failed_when: false
 
-    - name: Require that a further node is not on X-Road 7.8
-      assert:
-        that: further_node_center_version.stdout is not match('^7[.]8[.]')
-        quiet: true
-        fail_msg: >-
-          {{ inventory_hostname }} is on X-Road 7.8. Only the first Central Server node is upgraded by this play so
-          far; limit the run to {{ first_node }}.
-      when: xroad_upgrade_mode == 'upgrade-all' and inventory_hostname != first_node
+        - name: Require X-Road 7.8 or 8
+          assert:
+            that: xroad_center_version_initial.stdout is match('^(7[.]8[.]|8[.])')
+            quiet: true
+            fail_msg: >-
+              {{ inventory_hostname }} has xroad-center version '{{ xroad_center_version_initial.stdout }}', expected
+              7.8.x (to upgrade) or 8.x (already upgraded).
+
+        - name: Remember whether the node is on X-Road 7.8
+          set_fact:
+            node_on_7_8: "{{ xroad_center_version_initial.stdout is match('^7[.]8[.]') }}"
+
+        - name: Require the first node in the run of a further node on X-Road 7.8
+          assert:
+            that: first_node in ansible_play_hosts_all
+            quiet: true
+            fail_msg: >-
+              {{ inventory_hostname }} is on X-Road 7.8 and gets the database credentials and the OpenBao cluster
+              bundle of {{ first_node }}: do not limit the run to leave out {{ first_node }}.
+          when: node_on_7_8 | bool and inventory_hostname != first_node
+
+        - name: Stop the active X-Road services
+          shell: |
+            set -euo pipefail
+            mapfile -t SERVICES < <(systemctl list-units --type=service --state=active 'xroad-*' \
+              --no-legend --plain | awk '{print $1}')
+            for s in "${SERVICES[@]}"; do
+              systemctl stop "$s"
+              for _ in {1..30}; do systemctl is-active --quiet "$s" || break; sleep 2; done
+            done
+          args:
+            executable: /bin/bash
+          when: node_on_7_8 | bool
 
 # One node at a time in inventory order. The first node is node 1. The block "Upgrade a node on X-Road 7.8" holds
-# the work of node 1.
+# the work of every node that is on 7.8; the tasks of one node only carry a condition on first_node.
 - name: Upgrade the Central Server nodes
   hosts: cs_nodes
   become: true
@@ -116,12 +153,16 @@
   vars:
     first_node: "{{ groups['cs_nodes'] | first }}"
     upgrade_in_scope: "{{ xroad_upgrade_mode == 'upgrade-all' or inventory_hostname == first_node }}"
+    further_node_on_7_8: >-
+      {{ groups['cs_nodes'][1:] | map('extract', hostvars) | selectattr('node_on_7_8', 'defined')
+      | selectattr('node_on_7_8') | list | length > 0 }}
     upgrade_timestamp: "{{ ansible_facts['date_time']['iso8601_basic_short'] }}"
     migration_cli_path: /var/tmp/migration-cli.jar
     migration_cli_pin: "{{ cs_cluster_token_pin | default('Secret1234') }}"
     openbao_key_url: https://openbao.org/assets/openbao-gpg-pub-20240618.asc
     openbao_key_file: /usr/share/keyrings/openbao-keyring.asc
     openbao_apt_line: "deb [signed-by=/usr/share/keyrings/openbao-keyring.asc] https://pkgs.openbao.org/deb stable main"
+    openbao_bundle_archive: /run/xroad-openbao-join.tar
     central_server_units:
       - xroad-signer
       - xroad-center
@@ -151,17 +192,9 @@
           changed_when: false
           failed_when: false
 
-        - name: Require X-Road 7.8 or 8
-          assert:
-            that: xroad_center_version.stdout is match('^(7[.]8[.]|8[.])')
-            quiet: true
-            fail_msg: >-
-              {{ inventory_hostname }} has xroad-center version '{{ xroad_center_version.stdout }}', expected 7.8.x
-              (to upgrade) or 8.x (already upgraded).
-
-        # Node 1 part: guide steps 1-12 on a node on 7.8.
+        # Guide steps 1-12 on a node on 7.8, with the cluster items for a further node.
         - name: Upgrade a node on X-Road 7.8
-          when: inventory_hostname == first_node and xroad_center_version.stdout is match('^7[.]8[.]')
+          when: xroad_center_version.stdout is match('^7[.]8[.]')
           block:
             - name: Snapshot /etc/xroad
               shell: umask 077 && tar -czf /var/lib/xroad/xroad-pre-v8-backup-{{ upgrade_timestamp }}.tar.gz -C /etc xroad
@@ -216,18 +249,6 @@
               apt:
                 update_cache: true
                 lock_timeout: 120
-
-            - name: Stop the active X-Road services
-              shell: |
-                set -euo pipefail
-                mapfile -t SERVICES < <(systemctl list-units --type=service --state=active 'xroad-*' \
-                  --no-legend --plain | awk '{print $1}')
-                for s in "${SERVICES[@]}"; do
-                  systemctl stop "$s"
-                  for _ in {1..30}; do systemctl is-active --quiet "$s" || break; sleep 2; done
-                done
-              args:
-                executable: /bin/bash
 
             - name: Read the X-Road apt repository file
               slurp:
@@ -309,6 +330,59 @@
               shell: '[ ! -f /etc/xroad/conf.d/node.ini ] || chown xroad:xroad /etc/xroad/conf.d/node.ini'
               changed_when: false
 
+            # A further node meets the database roles and the OpenBao cluster of node 1, as a node of the xroad-cs
+            # role does: it gets the db.properties of node 1, imports the cluster bundle and answers the join
+            # questions before the packages install.
+            - name: Copy the database credentials of the first node
+              include_tasks: "{{ playbook_dir }}/roles/xroad-cs/tasks/shared-db-credentials.yml"
+              vars:
+                xroad_cs_openbao_cluster_nodes: "{{ groups['cs_nodes'] }}"
+              when: inventory_hostname != first_node
+
+            - name: Import the OpenBao cluster bundle of the first node
+              command:
+                argv:
+                  - bash
+                  - -c
+                  - |
+                    set -euo pipefail
+                    archive="$1"
+                    workdir=$(mktemp -d)
+                    trap 'rm -rf "$workdir" "$archive"' EXIT
+                    rm -f "$archive"
+                    (umask 077; base64 -d >"$archive")
+                    cd "$workdir"
+                    apt-get download xroad-base >/dev/null
+                    dpkg-deb --fsys-tarfile xroad-base_*.deb \
+                      | tar -xOf - --wildcards '*/secret-store-cluster-bundle.sh' >bundle.sh
+                    if bash bundle.sh check 2>/dev/null; then
+                      echo unchanged
+                    else
+                      bash bundle.sh import "$archive" >/dev/null
+                      echo changed
+                    fi
+                  - cluster-bundle-import
+                  - "{{ openbao_bundle_archive }}"
+                stdin: "{{ hostvars[first_node].cs_openbao_cluster_bundle.stdout }}"
+              register: openbao_bundle_import
+              changed_when: openbao_bundle_import.stdout == 'changed'
+              no_log: true
+              when: inventory_hostname != first_node
+
+            - name: Answer the OpenBao join questions of the installer
+              debconf:
+                name: xroad-center
+                question: "{{ item.question }}"
+                vtype: "{{ item.vtype }}"
+                value: "{{ item.value }}"
+              loop:
+                - {question: "xroad-common/secret-store-join", vtype: "boolean", value: "true"}
+                - {question: "xroad-common/secret-store-node-address", vtype: "string", value: "{{ ansible_facts['default_ipv4']['address'] }}"}
+                - {question: "xroad-common/secret-store-node-host", vtype: "string", value: "{{ xroad_host_fqdn }}"}
+              loop_control:
+                label: "{{ item.question }}"
+              when: inventory_hostname != first_node
+
             - name: Upgrade the Central Server packages
               command: apt-get install -y xroad-centralserver xroad-secret-store-local
               environment:
@@ -374,15 +448,17 @@
 
                 java -jar {{ migration_cli_path }} validate --installation=cs
 
-                if [ -f /etc/xroad/devices.ini ]; then
-                  java -jar {{ migration_cli_path }} signer-devices --installation=cs /etc/xroad/devices.ini /etc/xroad/db.properties
-                fi
-
-                for ini in /etc/xroad/conf.d/override-*.ini /etc/xroad/conf.d/local.ini; do
-                  if [ -f "$ini" ]; then
-                    java -jar {{ migration_cli_path }} ini-to-db --installation=cs "$ini" /etc/xroad/db.properties
+                if [ "$MIGRATE_SHARED_ROWS" = yes ]; then
+                  if [ -f /etc/xroad/devices.ini ]; then
+                    java -jar {{ migration_cli_path }} signer-devices --installation=cs /etc/xroad/devices.ini /etc/xroad/db.properties
                   fi
-                done
+
+                  for ini in /etc/xroad/conf.d/override-*.ini /etc/xroad/conf.d/local.ini; do
+                    if [ -f "$ini" ]; then
+                      java -jar {{ migration_cli_path }} ini-to-db --installation=cs "$ini" /etc/xroad/db.properties
+                    fi
+                  done
+                fi
 
                 echo "== keyconf --node $NODE"
                 java -jar {{ migration_cli_path }} keyconf --installation=cs --node "$NODE" /etc/xroad/signer /etc/xroad/db.properties
@@ -399,6 +475,7 @@
                 executable: /bin/bash
               environment:
                 XROAD_MIGRATION_SOFTTOKEN_PIN: "{{ migration_cli_pin }}"
+                MIGRATE_SHARED_ROWS: "{{ 'yes' if inventory_hostname == first_node else 'no' }}"
               register: migration_cli
               failed_when: false
               no_log: true
@@ -436,6 +513,55 @@
               command: systemctl is-active {{ item }}
               loop: "{{ central_server_units }}"
               changed_when: false
+
+        # Node 1 after step 12, when a further node of the scope is on 7.8 (guide step C3): OpenBao listens on the
+        # address of the node, and the cluster bundle goes to the further nodes through the controller memory.
+        - name: Make OpenBao reachable and export the cluster bundle
+          when: inventory_hostname == first_node and further_node_on_7_8 | bool
+          block:
+            - name: Read the OpenBao invocation before the cluster configuration
+              command: systemctl show --property=InvocationID --value openbao.service
+              register: openbao_invocation_before
+              changed_when: false
+
+            - name: Make OpenBao reachable for the other nodes
+              command:
+                argv:
+                  - /usr/share/xroad/scripts/secret-store-cluster-config.sh
+                  - --node-address
+                  - "{{ ansible_facts['default_ipv4']['address'] }}"
+                  - --node-host
+                  - "{{ xroad_host_fqdn }}"
+              changed_when: false
+
+            - name: Read the OpenBao invocation after the cluster configuration
+              command: systemctl show --property=InvocationID --value openbao.service
+              register: openbao_invocation_after
+              changed_when: openbao_invocation_after.stdout != openbao_invocation_before.stdout
+
+            - name: Restart the X-Road services to trust the new OpenBao certificate
+              systemd:
+                name: xroad-base
+                state: restarted
+              when: openbao_invocation_after is changed
+
+            - name: Read the OpenBao cluster bundle
+              command:
+                argv:
+                  - bash
+                  - -c
+                  - |
+                    set -e
+                    archive="$1"
+                    trap 'rm -f "$archive"' EXIT
+                    rm -f "$archive"
+                    /usr/share/xroad/scripts/secret-store-cluster-bundle.sh export "$archive" >/dev/null
+                    base64 -w0 "$archive"
+                  - cluster-bundle-export
+                  - "{{ openbao_bundle_archive }}"
+              register: cs_openbao_cluster_bundle
+              changed_when: false
+              no_log: true
 
         # Every node of the scope, upgraded now or earlier: the TLS names of the guide's section 2.6.2. The rows
         # hold the names that the xroad-cs role preseeds on a fresh node, and the keys are created again with them.
