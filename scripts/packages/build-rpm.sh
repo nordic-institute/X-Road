@@ -1,8 +1,20 @@
 #!/bin/bash
 set -e
 
-VERSION=8.0.0.beta1
 LAST_SUPPORTED_VERSION=7.8.0
+
+XROAD_HOME="$(cd "$(dirname "$0")/../.." && pwd)"
+source "${XROAD_HOME}/scripts/lib/base-script.sh"
+source "${XROAD_HOME}/scripts/lib/version-format.sh"
+
+GRADLE_VERSION="$(read_gradle_property xroadVersion "${XROAD_HOME}/src/gradle.properties")"
+version_is_valid "${GRADLE_VERSION}" || errorExit "xroadVersion in ${XROAD_HOME}/src/gradle.properties is missing or not a valid version: '${GRADLE_VERSION}'"
+VERSION="$(version_rpm "${GRADLE_VERSION}")"
+
+if [[ ${1:-} == "--print-version" ]]; then
+  echo "$VERSION"
+  exit 0
+fi
 
 # Global variable to determine if text coloring is enabled
 isTextColoringEnabled=$(command -v tput >/dev/null && tput setaf 1 &>/dev/null && echo true || echo false)

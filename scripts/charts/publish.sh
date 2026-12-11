@@ -124,8 +124,8 @@ if [[ -z "$CHART_VERSION" ]]; then
     fi
 
     # Construct version from gradle properties
-    # For RELEASE builds, use version as-is (e.g., 8.0.0 or 8.0.0-beta1)
-    # For non-RELEASE builds, always append build type (e.g., 8.0.0-SNAPSHOT or 8.0.0-beta1-SNAPSHOT)
+    # For RELEASE builds, use version as-is (e.g., 8.0.0 or 8.0.0-rc1)
+    # For non-RELEASE builds, always append build type (e.g., 8.0.0-SNAPSHOT or 8.0.0-rc1-SNAPSHOT)
     if [[ "$XROAD_BUILD_TYPE" == "RELEASE" ]]; then
         CHART_VERSION="${XROAD_VERSION}"
     else
