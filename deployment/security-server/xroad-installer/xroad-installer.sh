@@ -657,6 +657,7 @@ main() {
   # Installation completed
   log_message "Admin user created: $XROAD_ADMIN_USERNAME"
   log_message "Security Server package installed: $XROAD_SS_PACKAGE"
+  log_message "Secret store: $XROAD_SECRET_STORE_TYPE"
   log_message "Message log enabled: $XROAD_MESSAGELOG_ENABLED"
   log_message ""
   log_message "Next steps:"

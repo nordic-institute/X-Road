@@ -416,11 +416,11 @@ package_installed() {
   execute_by_os package_installed_ubuntu package_installed_rhel "$1"
 }
 
-# Returns 0 when the service is active, 1 when it is not active within the timeout.
-# Args: service name, optional max retries (default 30, i.e. 30 x 2s = 60s timeout).
+# Returns 0 when the service is active, 1 when it is not active within 30 x 2s = 60s.
+# Args: service name.
 wait_for_service_active() {
   local service="$1"
-  local max_retries="${2:-30}"
+  local max_retries=30
   local retries=0
   while ! systemctl is-active --quiet "$service"; do
     if [[ $retries -ge $max_retries ]]; then

@@ -91,10 +91,14 @@ install_security_server_ubuntu() {
     set_debconf "xroad-proxy" "xroad-common/proxy-memory" "string" "$XROAD_PROXY_MEM_SETTING"
   fi
 
-  # Install the security server package
+  local pkg_word="Package"
+  if (( ${#SS_PACKAGES[@]} > 1 )); then
+    pkg_word="Packages"
+  fi
+
   log_message "Installing ${SS_PACKAGES[*]}..."
   if DEBIAN_FRONTEND=noninteractive apt-get install -y "${SS_PACKAGES[@]}"; then
-    log_info "Packages ${SS_PACKAGES[*]} installed successfully"
+    log_info "$pkg_word ${SS_PACKAGES[*]} installed successfully"
   else
     log_die "Failed to install ${SS_PACKAGES[*]}"
   fi
@@ -109,10 +113,14 @@ install_security_server_rhel() {
   log_message "Packages to install: ${SS_PACKAGES[*]}"
   log_message ""
 
-  # Install the security server package
+  local pkg_word="Package"
+  if (( ${#SS_PACKAGES[@]} > 1 )); then
+    pkg_word="Packages"
+  fi
+
   log_message "Installing ${SS_PACKAGES[*]}..."
   if dnf install -y "${SS_PACKAGES[@]}"; then
-    log_info "Packages ${SS_PACKAGES[*]} installed successfully"
+    log_info "$pkg_word ${SS_PACKAGES[*]} installed successfully"
   else
     log_die "Failed to install ${SS_PACKAGES[*]}"
   fi
@@ -142,7 +150,13 @@ check_secret_store_local() {
   log_message "Checking secret store: $SECRET_STORE_LOCAL_PACKAGE"
 
   if ! package_installed "$SECRET_STORE_LOCAL_PACKAGE"; then
-    log_die "Secret store package $SECRET_STORE_LOCAL_PACKAGE is not installed. Check: apt-get install -s $SECRET_STORE_LOCAL_PACKAGE / dnf install $SECRET_STORE_LOCAL_PACKAGE"
+    local check_cmd
+    if [[ "$OS_FAMILY" == "debian" ]]; then
+      check_cmd="apt-get install -s $SECRET_STORE_LOCAL_PACKAGE"
+    else
+      check_cmd="dnf install --assumeno $SECRET_STORE_LOCAL_PACKAGE"
+    fi
+    log_die "Secret store package $SECRET_STORE_LOCAL_PACKAGE is not installed. Check: $check_cmd"
   fi
 
   if ! wait_for_service_active "$SECRET_STORE_LOCAL_PACKAGE"; then
