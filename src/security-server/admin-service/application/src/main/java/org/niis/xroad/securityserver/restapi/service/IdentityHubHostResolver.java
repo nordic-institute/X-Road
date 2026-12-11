@@ -32,7 +32,6 @@ import org.niis.xroad.ds.identity.DidAuthority;
 import org.niis.xroad.securityserver.restapi.config.AdminServiceProperties;
 import org.niis.xroad.serverconf.impl.ownserver.OwnAddress;
 import org.niis.xroad.serverconf.impl.ownserver.OwnSecurityServerResolver;
-import org.niis.xroad.serverconf.impl.ownserver.OwnerNotInitialised;
 import org.springframework.stereotype.Component;
 
 import java.net.URI;
@@ -54,16 +53,12 @@ import static org.niis.xroad.common.core.exception.ErrorCode.VALIDATION_ERROR;
 public class IdentityHubHostResolver {
 
     /**
-     * The reason for the debug logs while neither the URL setting nor a registered address gives a host, for
-     * callers that do not hold the own address. {@link #unresolvedReason(OwnAddress)} names the actual cause.
+     * The reason for the debug logs while neither the URL setting nor a registered address gives a host.
      */
     public static final String UNRESOLVED_REASON = "The identity hub host is unknown: "
             + "xroad.proxy-ui-api.dataspace.identity-hub-url is not set and no registered address is available "
             + "(this Security Server is not registered yet, its owner is not initialised, or global configuration "
             + "is unavailable)";
-
-    private static final String UNKNOWN_PREFIX =
-            "The identity hub host is unknown: xroad.proxy-ui-api.dataspace.identity-hub-url is not set and ";
 
     private final AdminServiceProperties adminServiceProperties;
     private final OwnSecurityServerResolver ownSecurityServerResolver;
@@ -102,25 +97,6 @@ public class IdentityHubHostResolver {
     private static String canonicalRegisteredAddress(String address) {
         DidAuthority.requireAscii(address);
         return DidAuthority.canonicalHost(address);
-    }
-
-    /**
-     * The reason the identity hub host is unknown while the URL setting is empty, specific to why the own address
-     * gives no registered address.
-     *
-     * @param ownAddress the own address as {@link OwnSecurityServerResolver#address()} returned it
-     * @return the reason; {@link #UNRESOLVED_REASON} for a registered address, which gives a host
-     */
-    public static String unresolvedReason(OwnAddress ownAddress) {
-        return switch (ownAddress) {
-            case OwnAddress.NotRegistered _ ->
-                    UNKNOWN_PREFIX + "this Security Server is not registered yet, so it has no registered address";
-            case OwnAddress.GlobalConfUnavailable _ ->
-                    UNKNOWN_PREFIX + "global configuration is unavailable, so the registered address cannot be read";
-            case OwnerNotInitialised _ ->
-                    UNKNOWN_PREFIX + "the Security Server owner is not initialised, so it has no registered address";
-            case OwnAddress.Registered _ -> UNRESOLVED_REASON;
-        };
     }
 
     private static String hostOf(String url) {

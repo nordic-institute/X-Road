@@ -163,18 +163,6 @@ class IdentityHubHostResolverTest {
                         e -> assertThat(e.getErrorCode()).isEqualTo(VALIDATION_ERROR.code()));
     }
 
-    @Test
-    void theUnresolvedReasonOfEachAddressStateNamesItsCause() {
-        var prefix = "The identity hub host is unknown: xroad.proxy-ui-api.dataspace.identity-hub-url is not set and ";
-
-        assertThat(IdentityHubHostResolver.unresolvedReason(NOT_REGISTERED))
-                .isEqualTo(prefix + "this Security Server is not registered yet, so it has no registered address");
-        assertThat(IdentityHubHostResolver.unresolvedReason(new OwnAddress.GlobalConfUnavailable(new IllegalStateException())))
-                .isEqualTo(prefix + "global configuration is unavailable, so the registered address cannot be read");
-        assertThat(IdentityHubHostResolver.unresolvedReason(new OwnerNotInitialised()))
-                .isEqualTo(prefix + "the Security Server owner is not initialised, so it has no registered address");
-    }
-
     private static IdentityHubHostResolver resolver(String identityHubUrl, OwnAddress address) {
         var ownResolver = mock(OwnSecurityServerResolver.class);
         when(ownResolver.address()).thenReturn(address);
