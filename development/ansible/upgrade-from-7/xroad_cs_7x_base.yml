@@ -197,16 +197,31 @@
       no_log: true
       when: inventory_hostname != first_node
 
-    - name: Require the admin user and password among them
+    - name: Require the admin user among them
       assert:
-        that: first_node_admin_properties | length == 2
+        that: first_node_admin_properties | select('match', '^centerui[.]database[.]admin_user') | list | length == 1
         quiet: true
-        fail_msg: "/etc/xroad.properties of {{ first_node }} lacks centerui.database.admin_user or centerui.database.admin_password"
+        fail_msg: "/etc/xroad.properties of {{ first_node }} lacks centerui.database.admin_user"
+      when: inventory_hostname != first_node
+
+    - name: Require the admin password among them
+      assert:
+        that: first_node_admin_properties | select('match', '^centerui[.]database[.]admin_password') | list | length == 1
+        quiet: true
+        fail_msg: "/etc/xroad.properties of {{ first_node }} lacks centerui.database.admin_password"
       when: inventory_hostname != first_node
 
     - name: Add the database admin properties to the postgres connection property
       set_fact:
         database_admin_password: "{{ database_admin_password ~ '\n' ~ (first_node_admin_properties | join('\n')) }}"
+      no_log: true
+      when: inventory_hostname != first_node
+
+    - name: Require the admin user in the postgres connection property
+      assert:
+        that: "'centerui.database.admin_user' in database_admin_password"
+        quiet: true
+        fail_msg: "database_admin_password must not be passed as an extra var, it would override the admin properties added from {{ first_node }}"
       no_log: true
       when: inventory_hostname != first_node
   roles:

@@ -1,7 +1,7 @@
 #!/bin/bash
 # Offline test of upgrade-from-7.sh. It copies the script, cluster-transport.sh and the cluster inventory into a
 # scratch tree and runs the copy against stub lxc, git and ansible-playbook commands and stub start-cluster.sh,
-# init-nodes.sh and snapshot-containers.sh scripts that log their calls. The real ansible and ansible-inventory read
+# init-nodes.sh, create-signing-keys.sh, snapshot-containers.sh and restore-containers.sh scripts that log their calls. The real ansible and ansible-inventory read
 # the inventory. No container, network or package is needed.
 #
 # Usage: ./test-upgrade-from-7.sh
@@ -20,6 +20,7 @@ trap 'rm -rf "$SCRATCH"' EXIT
 CLUSTER="$TREE/scripts/env-lxd/cluster"
 CALLS="$TREE/calls.log"
 OUTPUT="$TREE/output.log"
+JAR="$TREE/src/tool/migration-cli/build/libs/migration-cli-1.0.jar"
 
 make_stub() {
   local path=$1
@@ -35,8 +36,9 @@ build_tree() {
   cp "$CLUSTER_SRC/cluster-transport.sh" "$CLUSTER_SRC/inventory.yml" "$CLUSTER/"
   cp "$CLUSTER_SRC/../../lib/base-script.sh" "$TREE/scripts/lib/"
   cp "$CLUSTER_SRC/../config/ansible.cfg" "$TREE/scripts/env-lxd/config/"
-  touch "$TREE/development/ansible/upgrade-from-7/xroad_cs_7x_base.yml" "$TREE/development/hurl/scenarios/cs-7x-init.hurl" \
-    "$TREE/roles-src/ansible/roles/xroad-cs/main.yml"
+  mkdir -p "$(dirname "$JAR")"
+  touch "$TREE/development/ansible/upgrade-from-7/xroad_cs_7x_base.yml" "$TREE/development/ansible/xroad_cs_upgrade_from_7.yml" \
+    "$TREE/development/hurl/scenarios/cs-7x-init.hurl" "$TREE/roles-src/ansible/roles/xroad-cs/main.yml" "$JAR"
 
   make_stub "$TREE/bin/lxc" <<'EOF'
 #!/bin/bash
@@ -44,6 +46,9 @@ echo "lxc $*" >>"$CALLS"
 case "$1" in
   list) echo RUNNING ;;
   info) echo "  kernel_architecture: ${STUB_ARCH:-x86_64}" ;;
+  query) [[ -z "${STUB_NO_SNAPSHOT:-}" ]] || exit 1 ;;
+  stop) exit "${STUB_LXC_STOP_EXIT:-0}" ;;
+  start) exit "${STUB_LXC_START_EXIT:-0}" ;;
   exec)
     shift
     while [[ "$1" == --env ]]; do shift 2; done
@@ -58,10 +63,31 @@ case "$1" in
         fi
         ;;
       grep) echo "spring.datasource.url = jdbc:postgresql://xrd-cs-lb.lxd:5432/centerui_production" ;;
-      patronictl) echo '[{"Member":"xrd-db1","Role":"Leader","State":"running"},{"Member":"xrd-db2","Role":"Replica","State":"streaming"}]' ;;
+      patronictl)
+        if [[ -n "${STUB_PATRONI_EMPTY:-}" ]]; then
+          echo '[]'
+        else
+          echo '[{"Member":"xrd-db1","Role":"Leader","State":"running"},{"Member":"xrd-db2","Role":"Replica","State":"streaming"}]'
+        fi
+        ;;
+      crudini)
+        case "$*" in
+          *node.ini*) printf '%s\n' "${STUB_NODE_NAME-node_1}" ;;
+          *local.ini*) printf '%s\n' "${STUB_HA_NAME-node_1}" ;;
+        esac
+        ;;
+      systemctl)
+        if [[ "$*" == *--all* ]]; then
+          printf '%b\n' "${STUB_UNITS-xroad-signer.service loaded active running Signer\nxroad-center.service loaded active running Center\nxroad-obsolete.service not-found inactive dead xroad-obsolete.service}"
+        fi
+        ;;
       bash)
         cat >/dev/null
-        echo '{"software_token_init_status":"INITIALIZED"}'
+        if [[ "$*" == *xrd-secret/tls* ]]; then
+          printf '%b\n' "${STUB_OPENBAO-admin-service/node_1: certificate privateKey\nmanagement-service/node_1: none}"
+        else
+          echo '{"software_token_init_status":"INITIALIZED"}'
+        fi
         ;;
     esac
     ;;
@@ -93,9 +119,18 @@ EOF
 #!/bin/bash
 echo "init-nodes.sh CS_INIT_SCENARIO=$CS_INIT_SCENARIO" >>"$CALLS"
 EOF
+  make_stub "$CLUSTER/create-signing-keys.sh" <<'EOF'
+echo "create-signing-keys.sh CLUSTER_INVENTORY=$CLUSTER_INVENTORY" >>"$CALLS"
+exit "${STUB_KEYS_EXIT:-0}"
+EOF
   make_stub "$TREE/scripts/env-lxd/scripts/snapshot-containers.sh" <<'EOF'
 #!/bin/bash
 echo "snapshot-containers.sh $*" >>"$CALLS"
+EOF
+  make_stub "$TREE/scripts/env-lxd/scripts/restore-containers.sh" <<'EOF'
+#!/bin/bash
+echo "restore-containers.sh $*" >>"$CALLS"
+exit "${STUB_RESTORE_EXIT:-0}"
 EOF
 }
 
@@ -115,7 +150,7 @@ calls_have() { grep -q -- "$1" "$CALLS"; }
 calls_lack() { ! grep -q -- "$1" "$CALLS"; }
 line_of() { grep -n -m1 -- "$1" "$CALLS" | cut -d: -f1; }
 rc_is() { [[ "$RC" -eq "$1" ]]; }
-nothing_ran() { ! grep -Eq '^(start-cluster|init-nodes|snapshot-containers)\.sh|^ansible-playbook' "$CALLS"; }
+nothing_ran() { ! grep -Eq '^(start-cluster|init-nodes|create-signing-keys|snapshot-containers|restore-containers)\.sh|^ansible-playbook' "$CALLS"; }
 
 in_order() {
   local previous=0 line pattern
@@ -133,7 +168,8 @@ roles_dir_removed() {
 }
 
 build_tree
-unset STUB_CENTER_STATUS STUB_VERSION STUB_NO_TAG STUB_PLAYBOOK_EXIT STUB_START_EXIT STUB_ARCH XROAD7_PACKAGES_DIR
+unset STUB_CENTER_STATUS STUB_VERSION STUB_NO_TAG STUB_PLAYBOOK_EXIT STUB_START_EXIT STUB_ARCH XROAD7_PACKAGES_DIR \
+  STUB_NO_SNAPSHOT STUB_RESTORE_EXIT STUB_LXC_STOP_EXIT STUB_LXC_START_EXIT STUB_PATRONI_EMPTY STUB_NODE_NAME STUB_HA_NAME STUB_UNITS STUB_OPENBAO
 
 log_info "usage"
 run_script
@@ -142,8 +178,12 @@ check "no arguments: nothing runs" nothing_ran
 run_script bogus
 check "unknown subcommand: exit 1" rc_is 1
 run_script upgrade
-check "upgrade: not available, exit 1" rc_is 1
-check "upgrade: says so" output_has "not available yet"
+check "upgrade without a mode: exit 1" rc_is 1
+check "upgrade without a mode: says what it needs" output_has "upgrade needs --mode=upgrade-all or --mode=join"
+check "upgrade without a mode: nothing runs" nothing_ran
+run_script upgrade --mode=bogus
+check "upgrade with an unknown mode: exit 1" rc_is 1
+check "upgrade with an unknown mode: nothing runs" nothing_ran
 run_script base --from=7.8
 check "a malformed --from: exit 1" rc_is 1
 check "a malformed --from: nothing runs" nothing_ran
@@ -172,7 +212,8 @@ unset XROAD7_PACKAGES_DIR
 run_script base
 check "aarch64 without packages: exit 1" rc_is 1
 check "aarch64 without packages: names the missing package" output_has "has no xroad-centralserver_\*.deb"
-check "aarch64 without packages: prints the build command" output_has "build_packages.sh -r noble --skip-tests"
+check "aarch64 without packages: prints the build commands" output_has "build_packages.sh -p -r noble"
+check "aarch64 without packages: prints the compile command" output_has "-PxroadBuildType=RELEASE build -xtest -xintTest -x installGitHooks"
 check "aarch64 without packages: starts nothing" nothing_ran
 mkdir -p "$SIBLING_BUILD"
 touch "$SIBLING_BUILD/xroad-centralserver_7.8.3-1_all.deb"
@@ -195,8 +236,8 @@ check "amd64: the base play gets no local packages directory" calls_lack "xroad7
 log_info "base"
 run_script base -e patroni_postgresql_version=15
 check "base: exit 0" rc_is 0
-check "base: database layer, base play, initialisation and snapshot run in this order" \
-  in_order "^start-cluster.sh" "^ansible-playbook" "^init-nodes.sh" "^snapshot-containers.sh"
+check "base: database layer, base play, initialisation, signing keys and snapshot run in this order" \
+  in_order "^start-cluster.sh" "^ansible-playbook" "^init-nodes.sh" "^create-signing-keys.sh" "^snapshot-containers.sh"
 check "base: the database layer skips the node initialisation and builds the layers" \
   calls_have "^start-cluster.sh --skip-init-nodes --tags init,repo,etcd,db,lb,hurl -e ubuntu_releasever=noble"
 check "base: the pass-through option reaches start-cluster.sh" \
@@ -206,8 +247,14 @@ check "base: the base play gets the pass-through option" calls_have "^ansible-pl
 check "base: the base play uses the roles of the tag" calls_have "ANSIBLE_ROLES_PATH=.*/ansible/roles roles=xroad-cs"
 check "base: the temporary roles directory is removed" roles_dir_removed
 check "base: the initialisation runs cs-7x-init.hurl" calls_have "^init-nodes.sh CS_INIT_SCENARIO=.*/cs-7x-init.hurl"
+check "base: the signing keys script gets the inventory of the run" calls_have "^create-signing-keys.sh CLUSTER_INVENTORY=/.*inventory.yml"
 check "base: the snapshot custom covers the database, load balancer and Central Server containers" \
   calls_have "^snapshot-containers.sh --name=custom --containers=xrd-db1 xrd-db2 xrd-cs-lb xrd-cs1 xrd-cs2\$"
+check "base: every container of the cluster is stopped with one call before the snapshot" \
+  calls_have "^lxc stop xrd-db1 xrd-db2 xrd-cs-lb xrd-cs1 xrd-cs2\$"
+check "base: stop all, snapshot, start database and load balancer, start Central Server nodes, wait for Patroni, checks" \
+  in_order "^init-nodes.sh" "^create-signing-keys.sh" "^lxc stop " "^snapshot-containers.sh" "^lxc start xrd-db1 xrd-db2 xrd-cs-lb\$" \
+  "^lxc start xrd-cs1 xrd-cs2\$" "^lxc exec xrd-db1 -- patronictl" "^lxc exec xrd-cs1 -- systemctl"
 check "base: milestone base installed" output_has "upgrade-from-7: base 7.8.3 installed on xrd-cs1 xrd-cs2"
 check "base: milestone snapshot" output_has "upgrade-from-7: snapshot custom taken"
 check "base: milestone checks passed" output_has "upgrade-from-7: checks passed (7.8.3)"
@@ -223,6 +270,142 @@ run_script base
 check "a failed database layer: exit 2" rc_is 2
 check "a failed database layer: no base play" calls_lack "^ansible-playbook"
 unset STUB_START_EXIT
+export STUB_KEYS_EXIT=1
+run_script base
+check "base with a failed signing key creation: exit 2" rc_is 2
+check "base with a failed signing key creation: says what failed" output_has "upgrade-from-7: the signing key creation failed"
+check "base with a failed signing key creation: nothing is stopped" calls_lack "^lxc stop"
+check "base with a failed signing key creation: no snapshot" calls_lack "^snapshot-containers.sh"
+unset STUB_KEYS_EXIT
+export STUB_LXC_STOP_EXIT=1
+run_script base
+check "base with a failed stop of the containers: exit 2" rc_is 2
+check "base with a failed stop of the containers: says what failed" output_has "cannot stop the cluster containers before the snapshot"
+check "base with a failed stop of the containers: no snapshot" calls_lack "^snapshot-containers.sh"
+unset STUB_LXC_STOP_EXIT
+export STUB_LXC_START_EXIT=1
+run_script base
+check "base with a failed start after the snapshot: exit 2" rc_is 2
+check "base with a failed start after the snapshot: no Patroni wait" calls_lack "^lxc exec .* -- patronictl"
+check "base with a failed start after the snapshot: no check" calls_lack "^lxc exec .* -- systemctl"
+unset STUB_LXC_START_EXIT
+
+log_info "upgrade refuses a missing jar"
+mv "$JAR" "$JAR.away"
+run_script upgrade --mode=upgrade-all
+check "upgrade without the default jar: exit 1" rc_is 1
+check "upgrade without the default jar: names the jar" output_has "$JAR is not a file"
+check "upgrade without the default jar: prints the Gradle command" output_has "gradlew -p $TREE/src :tool:migration-cli:shadowJar"
+check "upgrade without the default jar: nothing runs" nothing_ran
+run_script upgrade --mode=upgrade-all --migration-cli="$TREE/other.jar" --restore
+check "upgrade with a missing --migration-cli jar: exit 1" rc_is 1
+check "upgrade with a missing --migration-cli jar: nothing runs, no restore" nothing_ran
+mv "$JAR.away" "$JAR"
+
+log_info "upgrade"
+export STUB_VERSION=8.0.0-1
+run_script upgrade --mode=upgrade-all -e extra_var=1
+check "upgrade: exit 0" rc_is 0
+check "upgrade: the play gets the mode, the default jar and the inventory without a roles path" \
+  calls_have "^ansible-playbook -i .*inventory.yml .*xroad_cs_upgrade_from_7.yml --forks 5 -e onMacOs=[a-z]* -e xroad_upgrade_mode=upgrade-all -e xroad_migration_cli_jar=$JAR -e extra_var=1 ANSIBLE_ROLES_PATH= "
+check "upgrade: without --restore nothing is restored" calls_lack "^restore-containers.sh"
+check "upgrade: no database layer" calls_lack "^start-cluster.sh"
+check "upgrade: no initialisation" calls_lack "^init-nodes.sh"
+check "upgrade: no snapshot" calls_lack "^snapshot-containers.sh"
+check "upgrade: the play runs before the checks" in_order "^ansible-playbook" "^lxc exec xrd-cs1 -- dpkg-query"
+check "upgrade: every Central Server node is checked" calls_have "^lxc exec xrd-cs2 -- dpkg-query"
+check "upgrade: milestone node upgraded" output_has "upgrade-from-7: node_1 upgraded to 8.0.0-1"
+check "upgrade: the probe prints key names" output_has "OpenBao key names of xrd-cs1: admin-service/node_1: certificate privateKey"
+check "upgrade: milestone checks passed" output_has "upgrade-from-7: checks passed (upgrade)"
+run_script upgrade --migration-cli="$JAR" --mode=join
+check "upgrade in the mode join: exit 0" rc_is 0
+check "upgrade in the mode join: the play gets the mode and the jar" calls_have "-e xroad_upgrade_mode=join -e xroad_migration_cli_jar=$JAR "
+check "upgrade in the mode join: only the first node is checked" calls_lack "^lxc exec xrd-cs2 -- dpkg-query"
+run_script upgrade --mode=join --limit xrd-cs2
+check "upgrade in the mode join limited to the second node: exit 1" rc_is 1
+check "upgrade in the mode join limited to the second node: nothing runs" nothing_ran
+
+log_info "upgrade --limit"
+for limit_options in "--limit xrd-cs1" "--limit=xrd-cs1" "-l xrd-cs1"; do
+  # shellcheck disable=SC2086
+  run_script upgrade --mode=upgrade-all $limit_options
+  check "upgrade $limit_options: exit 0" rc_is 0
+  check "upgrade $limit_options: the play gets the option" calls_have "^ansible-playbook .*xroad_cs_upgrade_from_7.yml .* $limit_options ANSIBLE_ROLES_PATH"
+  check "upgrade $limit_options: the node in the limit is checked" calls_have "^lxc exec xrd-cs1 -- dpkg-query"
+  check "upgrade $limit_options: the node outside the limit is not checked" calls_lack "^lxc exec xrd-cs2 -- dpkg-query"
+done
+
+log_info "upgrade --restore"
+run_script upgrade --mode=upgrade-all --restore --limit xrd-cs1
+check "upgrade --restore: exit 0" rc_is 0
+check "upgrade --restore: restores the snapshot custom of all five containers, whatever the limit" \
+  calls_have "^restore-containers.sh --name=custom --containers=xrd-db1 xrd-db2 xrd-cs-lb xrd-cs1 xrd-cs2\$"
+check "upgrade --restore: restore, Patroni wait, play and checks run in this order" \
+  in_order "^restore-containers.sh" "^lxc exec xrd-db1 -- patronictl" "^ansible-playbook" "^lxc exec xrd-cs1 -- dpkg-query"
+check "upgrade --restore: milestone snapshot restored" output_has "upgrade-from-7: snapshot custom restored"
+check "upgrade --restore: every container is stopped with one call before the restore" \
+  calls_have "^lxc stop xrd-db1 xrd-db2 xrd-cs-lb xrd-cs1 xrd-cs2\$"
+check "upgrade --restore: snapshot check, stop all, restore, Patroni wait, play run in this order" \
+  in_order "^lxc query /1.0/instances/xrd-cs2/snapshots/custom" "^lxc stop " "^restore-containers.sh" "^lxc exec xrd-db1 -- patronictl" "^ansible-playbook"
+export STUB_NO_SNAPSHOT=1
+run_script upgrade --mode=upgrade-all --restore
+check "upgrade --restore without a snapshot: exit 1" rc_is 1
+check "upgrade --restore without a snapshot: stops nothing" calls_lack "^lxc stop"
+check "upgrade --restore without a snapshot: says which snapshot" output_has "has no snapshot custom"
+check "upgrade --restore without a snapshot: nothing runs" nothing_ran
+run_script upgrade --mode=upgrade-all
+check "upgrade without --restore does not need the snapshot" rc_is 0
+unset STUB_NO_SNAPSHOT
+export STUB_RESTORE_EXIT=1
+run_script upgrade --mode=upgrade-all --restore
+check "upgrade with a failed restore: exit 2" rc_is 2
+check "upgrade with a failed restore: no play" calls_lack "^ansible-playbook"
+unset STUB_RESTORE_EXIT
+export STUB_LXC_STOP_EXIT=1
+run_script upgrade --mode=upgrade-all --restore
+check "upgrade with a failed stop before the restore: exit 2" rc_is 2
+check "upgrade with a failed stop before the restore: says what failed" output_has "cannot stop the cluster containers before the restore"
+check "upgrade with a failed stop before the restore: no restore, no play" nothing_ran
+unset STUB_LXC_STOP_EXIT
+export STUB_PATRONI_EMPTY=1
+run_script upgrade --mode=upgrade-all --restore
+check "upgrade with Patroni not converging after the restore: exit 2" rc_is 2
+check "upgrade with Patroni not converging after the restore: no play" calls_lack "^ansible-playbook"
+unset STUB_PATRONI_EMPTY
+
+log_info "upgrade failures"
+export STUB_PLAYBOOK_EXIT=4
+run_script upgrade --mode=upgrade-all
+check "a failed upgrade play: exit 2" rc_is 2
+check "a failed upgrade play: no check runs" calls_lack "^lxc exec .* dpkg-query"
+unset STUB_PLAYBOOK_EXIT
+export STUB_VERSION=7.8.3-1.ubuntu24.04
+run_script upgrade --mode=upgrade-all
+check "upgrade with a node still on 7: exit 3" rc_is 3
+check "upgrade with a node still on 7: names the failed check" output_has "check failed: version of xrd-cs1 is '7.8.3-1.ubuntu24.04', expected 8.*"
+export STUB_VERSION=8.0.0-1
+export STUB_UNITS='xroad-signer.service loaded active running Signer\nxroad-center.service loaded failed failed Center'
+run_script upgrade --mode=upgrade-all
+check "upgrade with an inactive unit: exit 3" rc_is 3
+check "upgrade with an inactive unit: names the unit" output_has "not active: xroad-center.service"
+export STUB_UNITS=''
+run_script upgrade --mode=upgrade-all
+check "upgrade with no X-Road unit listed: exit 3" rc_is 3
+unset STUB_UNITS
+export STUB_NODE_NAME=node_9
+run_script upgrade --mode=upgrade-all
+check "upgrade with another node name: exit 3" rc_is 3
+check "upgrade with another node name: names the check" output_has "check failed: node name of xrd-cs1 is 'node_9', expected the ha-node-name 'node_1'"
+unset STUB_NODE_NAME
+export STUB_HA_NAME=''
+run_script upgrade --mode=upgrade-all
+check "upgrade with no ha-node-name to compare with: exit 3" rc_is 3
+unset STUB_HA_NAME
+export STUB_OPENBAO='admin-service/node_1: none\nmanagement-service/node_1: certificate privateKey'
+run_script upgrade --mode=upgrade-all
+check "upgrade with no TLS keys of the admin service in OpenBao: exit 3" rc_is 3
+check "upgrade with no TLS keys of the admin service in OpenBao: names the check" output_has "check failed: OpenBao has no certificate and privateKey for admin-service/node_1"
+unset STUB_OPENBAO STUB_VERSION
 
 log_info "check"
 run_script check

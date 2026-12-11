@@ -6,7 +6,8 @@
 #       Builds the database layer (etcd, Patroni, load balancer, hurl host) with start-cluster.sh, installs the
 #       X-Road 7 version VERSION (default 7.8.3) on the cs_nodes with the roles of its git tag
 #       (development/ansible/upgrade-from-7/xroad_cs_7x_base.yml), initialises every node through
-#       cs-7x-init.hurl, takes the LXD snapshot custom of all cluster containers and runs check.
+#       cs-7x-init.hurl, creates the configuration signing keys of every node (create-signing-keys.sh), takes the
+#       LXD snapshot custom of all cluster containers and runs check.
 #       The ansible options go to start-cluster.sh and to the base play, for example
 #       -e patroni_postgresql_version=15 or -e xroad7_package_repo="deb ...".
 #       It refuses a cs_nodes container that exists and is not running, and a node that already has an
@@ -14,17 +15,23 @@
 #   check [--from=VERSION]
 #       Read-only checks of every Central Server node: the package version, no failed X-Road unit, the admin UI
 #       on port 4000, the database host, and the initialisation status.
-#   upgrade
-#       Not available yet.
+#   upgrade --mode=upgrade-all|join [--restore] [--migration-cli=JAR] [ansible options]
+#       Runs the upgrade play (development/ansible/xroad_cs_upgrade_from_7.yml) over the cs_nodes and then checks every
+#       node the play upgraded: package version 8.*, every xroad-* unit active, the node name of node.ini equal to the
+#       ha-node-name of X-Road 7, and the TLS key names under the node-scoped OpenBao paths. --restore first restores
+#       the snapshot custom of the database, load balancer and Central Server containers. JAR defaults to the shadow
+#       jar of tool/migration-cli in this checkout; the script exits 1 before any change, printing the Gradle command,
+#       when it is missing. The ansible options pass through to the play, for example --limit xrd-cs1; the nodes
+#       outside the limit are not checked. In the mode join the play upgrades only the first cs_nodes host.
 #
-# Exit codes: 0 ok; 1 usage error or a precondition failed before any change; 2 an Ansible play or the
+# Exit codes: 0 ok; 1 usage error or a precondition failed before any change; 2 an Ansible play, the restore or the
 # initialisation failed; 3 a check failed.
 #
 # The 8 package build must exist (scripts/build-native-packages.sh -r noble), because start-cluster.sh builds the
 # package repository from it. The X-Road 7 packages come from the public X-Road repository, which publishes amd64
 # only. On an aarch64 LXD host they are the build of the tag in XROAD7_PACKAGES_DIR (default: the build directory
-# src/packages/build/ubuntu24.04 of the tag worktree .worktrees/core/xroad-VERSION); base exits 1 before any change,
-# printing the build command, when that directory has no xroad-centralserver_*.deb.
+# src/packages/build/ubuntu24.04 of a checkout of the tag next to this one, named xroad-VERSION); base exits 1
+# before any change, printing the build commands, when that directory has no xroad-centralserver_*.deb.
 set -uo pipefail
 INVOKED_FROM=$PWD
 cd "$(dirname "${BASH_SOURCE[0]}")" || exit 1
@@ -33,9 +40,13 @@ source "../../lib/base-script.sh"
 source ./cluster-transport.sh
 
 BASE_PLAYBOOK="$(realpath ../../../development/ansible/upgrade-from-7/xroad_cs_7x_base.yml)"
+UPGRADE_PLAYBOOK="$(realpath ../../../development/ansible/xroad_cs_upgrade_from_7.yml)"
 INIT_SCENARIO="$(realpath ../../../development/hurl/scenarios/cs-7x-init.hurl)"
 ANSIBLE_CFG="$(realpath ../config/ansible.cfg)"
 SNAPSHOT_SCRIPT="../scripts/snapshot-containers.sh"
+RESTORE_SCRIPT="../scripts/restore-containers.sh"
+CHECKOUT_TOP="$(cd ../../.. && pwd)"
+MIGRATION_CLI_JAR_PATH=src/tool/migration-cli/build/libs/migration-cli-1.0.jar
 DEFAULT_FROM=7.8.3
 UBUNTU_RELEASE=noble
 CHECK_WAIT="${UPGRADE_CHECK_WAIT:-180}"
@@ -50,13 +61,18 @@ EXTRA_ARGS=()
 ROLES_DIR=""
 CORE_TOP=""
 PACKAGES_DIR=""
+MODE=""
+RESTORE=no
+MIGRATION_JAR=""
 
 usage() {
   echo "Usage: $0 base [--from=VERSION] [ansible options]"
+  echo "       $0 upgrade --mode=upgrade-all|join [--restore] [--migration-cli=JAR] [ansible options]"
   echo "       $0 check [--from=VERSION]"
   echo "base builds the X-Road 7 Central Server cluster (default VERSION $DEFAULT_FROM) and snapshots it as custom;"
+  echo "upgrade runs the upgrade play and checks the upgraded nodes, after restoring the snapshot with --restore;"
   echo "check probes every Central Server node. CLUSTER_INVENTORY selects the inventory."
-  echo "Exit codes: 0 ok, 1 usage or precondition, 2 play or initialisation failed, 3 check failed."
+  echo "Exit codes: 0 ok, 1 usage or precondition, 2 play, restore or initialisation failed, 3 check failed."
 }
 
 check_failed() {
@@ -79,6 +95,21 @@ parse_options() {
       *) EXTRA_ARGS+=("$argument") ;;
     esac
   done
+}
+
+parse_upgrade_options() {
+  local argument
+  for argument in "$@"; do
+    case "$argument" in
+      --mode=*) MODE="${argument#--mode=}" ;;
+      --restore) RESTORE=yes ;;
+      --migration-cli=*) MIGRATION_JAR="${argument#--migration-cli=}" ;;
+      *) EXTRA_ARGS+=("$argument") ;;
+    esac
+  done
+  [[ "$MODE" == upgrade-all || "$MODE" == join ]] || { usage >&2; die "upgrade needs --mode=upgrade-all or --mode=join"; }
+  MIGRATION_JAR="${MIGRATION_JAR:-$CHECKOUT_TOP/$MIGRATION_CLI_JAR_PATH}"
+  [[ "$MIGRATION_JAR" == /* ]] || MIGRATION_JAR="$INVOKED_FROM/$MIGRATION_JAR"
 }
 
 until_deadline() {
@@ -136,6 +167,50 @@ run_checks() {
   log_info "upgrade-from-7: checks passed ($FROM)"
 }
 
+# Prints, for each node-scoped TLS path of the node name in $1, the key names stored there (never a value); the
+# token reaches curl on its standard input.
+IFS= read -r -d '' OPENBAO_KEY_NAMES_SCRIPT <<'EOF' || true
+set +u; source /etc/xroad/services/secret-store-local.conf; set -u
+address="${XROAD_SECRET_STORE_SCHEME}://${XROAD_SECRET_STORE_HOST}:${XROAD_SECRET_STORE_PORT}"
+for path in "admin-service/$1" "management-service/$1"; do
+  names=$(printf 'header = "X-Vault-Token: %s"\n' "$XROAD_SECRET_STORE_TOKEN" |
+    curl -s -m 20 -K - "$address/v1/xrd-secret/tls/$path" |
+    python3 -I -c 'import json, sys
+data = json.load(sys.stdin).get("data") or {}
+inner = data.get("data")
+print(" ".join(sorted(inner if isinstance(inner, dict) else data)))' 2>/dev/null)
+  echo "$path: ${names:-none}"
+done
+EOF
+
+node_ini_value() {
+  host_exec "$1" crudini --get "$2" "$3" "$4" </dev/null 2>/dev/null
+}
+
+check_upgraded_node() {
+  local node=$1 version units inactive node_name ha_name keys admin_keys
+  host_state_is "$node" RUNNING || check_failed "$node is not running"
+  version=$(host_exec "$node" dpkg-query -W -f "$VERSION_FORMAT" xroad-center </dev/null 2>/dev/null)
+  [[ "$version" == 8.* ]] || check_failed "version of $node is '$version', expected 8.*"
+  check_ok "$node runs xroad-center $version"
+  units=$(host_exec "$node" systemctl list-units 'xroad-*' --type=service --all --no-legend --plain </dev/null 2>/dev/null |
+    awk '$2 == "loaded" {print $1, $3}')
+  [[ -n "$units" ]] || check_failed "no X-Road unit found on $node"
+  inactive=$(awk '$2 != "active" {print $1}' <<<"$units")
+  [[ -z "$inactive" ]] || check_failed "X-Road units of $node that are not active: $(paste -sd' ' - <<<"$inactive")"
+  check_ok "every X-Road unit of $node is active"
+  node_name=$(node_ini_value "$node" /etc/xroad/conf.d/node.ini node name)
+  ha_name=$(node_ini_value "$node" /etc/xroad/conf.d/local.ini center ha-node-name)
+  [[ -n "$ha_name" && "$node_name" == "$ha_name" ]] || check_failed "node name of $node is '$node_name', expected the ha-node-name '$ha_name'"
+  check_ok "$node keeps the node name $node_name"
+  keys=$(host_exec "$node" bash -c "$OPENBAO_KEY_NAMES_SCRIPT" bash "$node_name" </dev/null 2>/dev/null)
+  admin_keys=" $(grep "^admin-service/$node_name:" <<<"$keys") "
+  [[ "$admin_keys" == *" certificate "* && "$admin_keys" == *" privateKey "* ]] ||
+    check_failed "OpenBao has no certificate and privateKey for admin-service/$node_name on $node"
+  check_ok "OpenBao key names of $node: $(paste -sd';' - <<<"$keys")"
+  log_info "upgrade-from-7: $node_name upgraded to $version"
+}
+
 patroni_converged() {
   jq -e --argjson running "$2" '
     [.[] | select(.Member as $m | $running | index($m))] as $members
@@ -186,8 +261,8 @@ lxd_host_architecture() {
   sed -n 's/^[[:space:]]*kernel_architecture:[[:space:]]*//p' <<<"$info" | head -n 1
 }
 
-# The checkout of the tag FROM: a sibling worktree of this checkout (.worktrees/core/xroad-VERSION), or that
-# worktree of the workspace when this is the core clone.
+# The checkout of the tag FROM: a sibling directory xroad-VERSION of this checkout, or, when this is the core clone
+# of a workspace, the xroad-VERSION worktree that the workspace keeps next to its clones.
 tag_checkout() {
   local sibling workspace_worktree
   sibling="$(dirname "$CORE_TOP")/xroad-$FROM"
@@ -208,7 +283,9 @@ select_local_packages() {
   log_error "upgrade-from-7: the LXD host is $architecture, and $PACKAGES_DIR has no xroad-centralserver_*.deb; the release repository has no X-Road $FROM packages for it."
   log_error "Build them from the tag (JAVA_HOME is a JDK 21):"
   [[ -d "$checkout" ]] || log_error "  git -C $CORE_TOP worktree add --detach $checkout $FROM"
-  log_error "  cd $checkout/src && ./build_packages.sh -r $UBUNTU_RELEASE --skip-tests"
+  log_error "  $checkout/src/gradlew -p $checkout/src -PxroadBuildType=RELEASE build -xtest -xintTest -x installGitHooks"
+  log_error "  (add -x :shared-ui:installNode when Node is already in $checkout/src/.gradle/pnpm-node/)"
+  log_error "  cd $checkout/src && ./build_packages.sh -p -r $UBUNTU_RELEASE"
   log_error "XROAD7_PACKAGES_DIR selects another directory."
   exit 1
 }
@@ -239,15 +316,115 @@ base() {
   log_info "upgrade-from-7: base $FROM installed on ${nodes//$'\n'/ }"
 
   CS_INIT_SCENARIO="$INIT_SCENARIO" ./init-nodes.sh || { log_error "upgrade-from-7: the node initialisation failed"; exit 2; }
+  ./create-signing-keys.sh || { log_error "upgrade-from-7: the signing key creation failed"; exit 2; }
 
   local containers
   containers=$(printf '%s\n' "$db_nodes" "$lb_nodes" "$nodes" | paste -sd' ' -)
+  # shellcheck disable=SC2086
+  stop_containers $containers || { log_error "upgrade-from-7: cannot stop the cluster containers before the snapshot"; exit 2; }
   "$SNAPSHOT_SCRIPT" --name=custom "--containers=$containers" || { log_error "upgrade-from-7: the snapshot failed"; exit 2; }
   log_info "upgrade-from-7: snapshot custom taken"
+  # shellcheck disable=SC2086
+  lxc start $db_nodes $lb_nodes || { log_error "upgrade-from-7: cannot start the database and load balancer containers"; exit 2; }
+  # shellcheck disable=SC2086
+  lxc start $nodes || { log_error "upgrade-from-7: cannot start the Central Server containers"; exit 2; }
   # shellcheck disable=SC2086
   wait_for_patroni $db_nodes || check_failed "Patroni after the snapshot"
 
   run_checks
+}
+
+limit_pattern() {
+  local index argument
+  for ((index = 0; index < ${#EXTRA_ARGS[@]}; index++)); do
+    argument="${EXTRA_ARGS[index]}"
+    case "$argument" in
+      --limit | -l)
+        echo "${EXTRA_ARGS[index + 1]:-}"
+        return
+        ;;
+      --limit=*)
+        echo "${argument#--limit=}"
+        return
+        ;;
+      -l?*)
+        echo "${argument#-l}"
+        return
+        ;;
+    esac
+  done
+}
+
+# The cs_nodes hosts ($1) that the play upgrades: the first one in the mode join, narrowed by --limit.
+upgraded_nodes() {
+  local scope=$1 limit limited
+  [[ "$MODE" != join ]] || scope=$(head -n 1 <<<"$scope")
+  limit=$(limit_pattern)
+  if [[ -n "$limit" ]]; then
+    limited=$(ansible -i "$INVENTORY" "$limit" --list-hosts 2>/dev/null) || die "cannot resolve --limit $limit in $INVENTORY"
+    scope=$(grep -Fxf <(tail -n +2 <<<"$limited" | tr -d ' ') <<<"$scope")
+  fi
+  echo "$scope"
+}
+
+require_migration_cli() {
+  [[ -f "$MIGRATION_JAR" ]] && return 0
+  log_error "upgrade-from-7: $MIGRATION_JAR is not a file. Build it from this checkout with a JDK 25:"
+  log_error "  $CHECKOUT_TOP/src/gradlew -p $CHECKOUT_TOP/src :tool:migration-cli:shadowJar"
+  log_error "--migration-cli=JAR selects another jar."
+  exit 1
+}
+
+# Stops every running container of $@ with one lxc call, so that no etcd member or database keeps running while
+# another one stops or is restored: a live member would hand its newer state to the restored ones.
+stop_containers() {
+  local container running=()
+  for container in "$@"; do
+    host_state_is "$container" RUNNING && running+=("$container")
+  done
+  [[ ${#running[@]} -eq 0 ]] || lxc stop "${running[@]}"
+}
+
+restore_snapshot() {
+  local containers=$1 db_nodes=$2 container
+  for container in $containers; do
+    lxc query "/1.0/instances/$container/snapshots/custom" >/dev/null 2>&1 ||
+      die "$container has no snapshot custom; run base first"
+  done
+  # shellcheck disable=SC2086
+  stop_containers $containers || { log_error "upgrade-from-7: cannot stop the cluster containers before the restore"; exit 2; }
+  "$RESTORE_SCRIPT" --name=custom "--containers=$containers" || { log_error "upgrade-from-7: the restore of the snapshot custom failed"; exit 2; }
+  # shellcheck disable=SC2086
+  wait_for_patroni $db_nodes || { log_error "upgrade-from-7: Patroni did not converge after the restore"; exit 2; }
+  log_info "upgrade-from-7: snapshot custom restored"
+}
+
+upgrade() {
+  local nodes db_nodes lb_nodes targets containers node onMacOs=no
+  load_inventory
+  require_migration_cli
+  command -v ansible-playbook >/dev/null || die "ansible-playbook not found"
+  nodes=$(group_hosts cs_nodes) || die "cannot read the cs_nodes of $INVENTORY"
+  db_nodes=$(group_hosts db_nodes) || die "cannot read the db_nodes of $INVENTORY"
+  lb_nodes=$(group_hosts lb) || die "cannot read the lb group of $INVENTORY"
+  [[ -n "$nodes" && -n "$db_nodes" && -n "$lb_nodes" ]] || die "$INVENTORY lacks cs_nodes, db_nodes or lb hosts"
+  targets=$(upgraded_nodes "$nodes")
+  [[ -n "$targets" ]] || die "the mode $MODE and the options leave no cs_nodes host to upgrade"
+  [[ "$(uname)" == Darwin ]] && onMacOs=yes
+
+  if [[ "$RESTORE" == yes ]]; then
+    containers=$(printf '%s\n' "$db_nodes" "$lb_nodes" "$nodes" | paste -sd' ' -)
+    restore_snapshot "$containers" "$db_nodes"
+  fi
+
+  ANSIBLE_CONFIG="$ANSIBLE_CFG" ansible-playbook -i "$INVENTORY" "$UPGRADE_PLAYBOOK" --forks 5 \
+    -e "onMacOs=$onMacOs" -e "xroad_upgrade_mode=$MODE" -e "xroad_migration_cli_jar=$MIGRATION_JAR" \
+    ${EXTRA_ARGS[@]+"${EXTRA_ARGS[@]}"} || { log_error "upgrade-from-7: the upgrade play failed"; exit 2; }
+
+  for node in $targets; do
+    check_upgraded_node "$node"
+  done
+  log_info "upgrade-from-7: checks passed (upgrade)"
 }
 
 main() {
@@ -262,21 +439,23 @@ main() {
       parse_options "$@"
       ;;
     upgrade)
-      echo "upgrade-from-7: the upgrade is not available yet" >&2
-      exit 1
+      shift
+      parse_upgrade_options "$@"
       ;;
     *)
       usage >&2
       exit 1
       ;;
   esac
-  if [[ "$command" == check ]]; then
-    [[ ${#EXTRA_ARGS[@]} -eq 0 ]] || { usage >&2; die "unknown option ${EXTRA_ARGS[0]}"; }
-    load_inventory
-    run_checks
-  else
-    base
-  fi
+  case "$command" in
+    check)
+      [[ ${#EXTRA_ARGS[@]} -eq 0 ]] || { usage >&2; die "unknown option ${EXTRA_ARGS[0]}"; }
+      load_inventory
+      run_checks
+      ;;
+    upgrade) upgrade ;;
+    *) base ;;
+  esac
 }
 
 main "$@"
