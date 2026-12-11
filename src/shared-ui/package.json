@@ -16,8 +16,8 @@
   },
   "main": "./src/index.ts",
   "dependencies": {
-    "@fontsource-variable/open-sans": "^5.3.0",
-    "@fontsource-variable/material-symbols-rounded": "^5.3.9",
+    "@fontsource-variable/open-sans": "^5.3.1",
+    "@fontsource-variable/material-symbols-rounded": "^5.3.12",
     "@vee-validate/i18n": "~4.15.1",
     "@vee-validate/rules": "~4.15.1",
     "axios": "~1.22.0",
@@ -27,7 +27,7 @@
     "pinia-plugin-persistedstate": "^4.7.1",
     "vee-validate": "^4.15.1",
     "vue": "^3.5.47",
-    "vue-i18n": "^11.4.25",
+    "vue-i18n": "^11.4.26",
     "vue-router": "^5.6.1",
     "vuetify": "^4.3.6"
   },
