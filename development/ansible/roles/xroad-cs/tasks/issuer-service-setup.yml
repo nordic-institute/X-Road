@@ -1,7 +1,9 @@
 ---
 # Sets up the Issuer Service of the Central Server on the node that runs it: host, TLS certificate and
-# initialization, through the admin API on localhost. Included by post-cs-install.yml and, outside the role,
-# by xroad_cs_upgrade_from_7_issuer_service.yml.
+# initialization, through the admin API on localhost. Included by post-cs-install.yml, which the role's main.yml and
+# xroad_cs_upgrade_from_7_dev_env.yml run (the dev-env play turns this include off with xroad_cs_issuer_service_setup),
+# and, outside the role, by xroad_cs_upgrade_from_7_issuer_service.yml. The check-then-act steps hold no lock: run it
+# on one node at a time.
 # Variables: xroad_ui_user, xroad_cs_admin_password, xroad_cs_admin_api_no_log, xroad_cs_issuer_host,
 # xroad_cs_ds_tls_san (the role defaults).
 #

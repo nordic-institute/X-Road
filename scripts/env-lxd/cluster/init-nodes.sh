@@ -8,7 +8,8 @@
 # (hurl_skip_cs_node_init in the inventory), so this script initialises every node.
 #
 # CS_INIT_SCENARIO selects another scenario file (an absolute path) with the same variables and secrets, for
-# example cs-7x-init.hurl for X-Road 7 nodes.
+# example cs-node-token-login.hurl. CS_INIT_SKIP_AUTOLOGIN=true skips the signer autologin property of
+# cs-node-init.hurl, which X-Road 7 nodes do not have (default false).
 #
 # Per-node values:
 #   cs_node_host            host_address of the node (the address Security Servers register through)
@@ -65,6 +66,7 @@ main() {
     echo "Initialising $node through $hurl_host"
     run_hurl_scenario "$hurl_host" "$SCENARIO" "$(printf 'cs_admin_password=%s\ncs_token_pin=%s' "$ADMIN_PASSWORD" "$pin")" \
       "cs_node_host=$(host_address "$node")" "cs_admin_user=$ADMIN_USER" "cs_instance_identifier=$identifier" \
+      "skip_autologin=${CS_INIT_SKIP_AUTOLOGIN:-false}" \
       || die "the initialisation of $node failed"
   done
   echo "Initialised: ${nodes//$'\n'/ }"

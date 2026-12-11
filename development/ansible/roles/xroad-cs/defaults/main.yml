@@ -34,6 +34,10 @@ xroad_cs_openbao_cluster_nodes: []
 # Temporary cluster bundle archive; kept on tmpfs and removed after each use.
 xroad_cs_openbao_bundle_archive: /run/xroad-openbao-join.tar
 
+# Runs the Issuer Service set-up (host, TLS certificate, initialization) in post-cs-install.yml. The play that
+# adds the dev env parts to nodes upgraded from X-Road 7 turns it off and sets the Issuer Service up on one node.
+xroad_cs_issuer_service_setup: true
+
 # DNS name for the Issuer Service TLS certificate. When set, a key is generated through
 # the admin API and a certificate signed by a throwaway CA is uploaded, unless one exists.
 # Empty leaves the Issuer Service TLS enrolment to the operator.

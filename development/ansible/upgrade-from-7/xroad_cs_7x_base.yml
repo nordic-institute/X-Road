@@ -16,12 +16,13 @@
 #                         the packages come from the apt line above). When set, the files are copied to
 #                         xroad7_node_repo_dir on every node and installed from that directory as a flat apt
 #                         repository. For hosts whose architecture the release repository does not publish (arm64).
-#   xroad_cs_admin_password  password of the admin user (default secret123!, the default of the cluster scripts)
+#   xroad_cs_admin_password  password of the admin user (default: the default of the xroad-cs role)
 
 - name: Refuse a node that already has an X-Road Central Server
   hosts: cs_nodes
   become: true
   gather_facts: false
+  any_errors_fatal: true
   tasks:
     - name: Require the X-Road 7 version
       assert:
@@ -29,6 +30,14 @@
         quiet: true
         fail_msg: "Set the X-Road 7 version with -e xroad_upgrade_from=<version>"
       run_once: true
+    - name: Require the repository key variables
+      assert:
+        that:
+          - ubuntu_apt_key is defined and ubuntu_apt_key | length > 0
+          - ubuntu_apt_key_file is defined and ubuntu_apt_key_file | length > 0
+        quiet: true
+        fail_msg: "Set ubuntu_apt_key and ubuntu_apt_key_file in the inventory or with -e when xroad7_packages_dir is not set"
+      when: (xroad7_packages_dir | default('')) | length == 0
 
     - name: Read the installed xroad-center packages
       command: dpkg-query -W -f='${db:Status-Abbrev}|${Package}\n' 'xroad-center*'
@@ -66,7 +75,7 @@
     - name: Derive the admin user password hash from the inventory admin password
       command: openssl passwd -6 -salt xrdclusteradmin1 -stdin
       args:
-        stdin: "{{ xroad_cs_admin_password | default('secret123!') }}"
+        stdin: "{{ xroad_cs_admin_password | default((lookup('ansible.builtin.file', playbook_dir ~ '/../roles/xroad-cs/defaults/main.yml') | from_yaml).xroad_cs_admin_password) }}"
       register: cs_admin_password_hash
       changed_when: false
       check_mode: false

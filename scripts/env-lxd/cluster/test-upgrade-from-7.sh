@@ -31,14 +31,15 @@ make_stub() {
 
 build_tree() {
   mkdir -p "$CLUSTER" "$TREE/bin" "$TREE/scripts/lib" "$TREE/scripts/env-lxd/config" "$TREE/scripts/env-lxd/scripts" \
-    "$TREE/development/ansible/upgrade-from-7" "$TREE/development/hurl/scenarios" "$TREE/roles-src/ansible/roles/xroad-cs"
+    "$TREE/development/ansible/upgrade-from-7" "$TREE/development/ansible/roles/xroad-cs/defaults" "$TREE/development/hurl/scenarios" "$TREE/roles-src/ansible/roles/xroad-cs"
   cp "$UPGRADE_SCRIPT" "$CLUSTER/upgrade-from-7.sh"
   cp "$CLUSTER_SRC/cluster-transport.sh" "$CLUSTER_SRC/inventory.yml" "$CLUSTER/"
   cp "$CLUSTER_SRC/../../lib/base-script.sh" "$TREE/scripts/lib/"
   cp "$CLUSTER_SRC/../config/ansible.cfg" "$TREE/scripts/env-lxd/config/"
+  cp "$CLUSTER_SRC/../../../development/ansible/roles/xroad-cs/defaults/main.yml" "$TREE/development/ansible/roles/xroad-cs/defaults/"
   mkdir -p "$(dirname "$JAR")"
   touch "$TREE/development/ansible/upgrade-from-7/xroad_cs_7x_base.yml" "$TREE/development/ansible/xroad_cs_upgrade_from_7.yml" \
-    "$TREE/development/hurl/scenarios/cs-7x-init.hurl" "$TREE/development/hurl/scenarios/cs-node-token-login.hurl" \
+    "$TREE/development/hurl/scenarios/cs-node-token-login.hurl" \
     "$TREE/development/ansible/xroad_cs_upgrade_from_7_issuer_service.yml" "$TREE/roles-src/ansible/roles/xroad-cs/main.yml" "$JAR"
 
   make_stub "$TREE/bin/lxc" <<'EOF'
@@ -48,6 +49,7 @@ case "$1" in
   list) [[ -n "${STUB_ABSENT:-}" && "$*" == *"^$STUB_ABSENT\$"* && -e "$TREE/absent" ]] || echo RUNNING ;;
   delete) [[ -z "${STUB_ABSENT:-}" || ! -e "$TREE/absent" ]] || exit 1; exit "${STUB_LXC_DELETE_EXIT:-0}" ;;
   info) echo "  kernel_architecture: ${STUB_ARCH:-x86_64}" ;;
+  config) printf '%s\n' "${STUB_REPO_SOURCE-$(cd "$TREE" && pwd -P)/deployment/native-packages/build}" ;;
   query) [[ -z "${STUB_NO_SNAPSHOT:-}" ]] || exit 1 ;;
   stop) exit "${STUB_LXC_STOP_EXIT:-0}" ;;
   start) exit "${STUB_LXC_START_EXIT:-0}" ;;
@@ -59,11 +61,7 @@ case "$1" in
     [[ "$1" == -- ]] && shift
     case "$1" in
       dpkg-query)
-        if [[ "$*" == *Status-Abbrev* ]]; then
-          printf '%s' "${STUB_CENTER_STATUS:-}"
-        else
-          printf '%s' "${STUB_VERSION:-7.8.3-1.ubuntu24.04}"
-        fi
+        printf '%s' "${STUB_VERSION:-7.8.3-1.ubuntu24.04}"
         ;;
       grep) echo "spring.datasource.url = jdbc:postgresql://xrd-cs-lb.lxd:5432/centerui_production" ;;
       patronictl)
@@ -86,10 +84,13 @@ case "$1" in
         ;;
       bash)
         cat >/dev/null
-        if [[ "$*" == *sys/ha-status* ]]; then
+        if [[ "$*" == *Status-Abbrev* ]]; then
+          [[ -z "${STUB_GUARD_FAIL:-}" ]] || exit 1
+          printf '%s\nstate-read\n' "${STUB_CENTER_STATUS:-}"
+        elif [[ "$*" == *sys/ha-status* ]]; then
           echo "${STUB_MEMBERS-2 1}"
         elif [[ "$*" == *xrd-secret/tls* ]]; then
-          printf '%b\n' "${STUB_OPENBAO-admin-service/${*: -1}: certificate privateKey\nmanagement-service/${*: -1}: none}"
+          printf '%b\n' "${STUB_OPENBAO-admin-service/${*: -1}: certificate privateKey\nmanagement-service/${*: -1}: certificate privateKey}"
         else
           echo '{"software_token_init_status":"INITIALIZED"}'
         fi
@@ -98,6 +99,15 @@ case "$1" in
     ;;
 esac
 exit 0
+EOF
+  make_stub "$TREE/bin/uname" <<'EOF'
+#!/bin/bash
+echo Darwin
+EOF
+  make_stub "$TREE/bin/limactl" <<'EOF'
+#!/bin/bash
+echo "limactl $*" >>"$CALLS"
+printf 'NAME STATUS\nxroad-lxd Running\n'
 EOF
   make_stub "$TREE/bin/git" <<'EOF'
 #!/bin/bash
@@ -113,6 +123,8 @@ EOF
   make_stub "$TREE/bin/ansible-playbook" <<'EOF'
 #!/bin/bash
 echo "ansible-playbook $* ANSIBLE_ROLES_PATH=$ANSIBLE_ROLES_PATH roles=$(ls "$ANSIBLE_ROLES_PATH" 2>&1) ANSIBLE_CONFIG=${ANSIBLE_CONFIG:-}" >>"$CALLS"
+[[ "$*" != *--syntax-check* ]] || exit "${STUB_SYNTAX_EXIT:-0}"
+printf 'PLAY RECAP *****\nxrd-cs1 : ok=5 changed=%s unreachable=0 failed=0\n' "${STUB_CHANGED:-0}"
 [[ "$*" != *xroad_cs_upgrade_from_7_issuer_service.yml* ]] || exit "${STUB_ISSUER_EXIT:-0}"
 exit "${STUB_PLAYBOOK_EXIT:-0}"
 EOF
@@ -124,7 +136,7 @@ exit "${STUB_START_EXIT:-0}"
 EOF
   make_stub "$CLUSTER/init-nodes.sh" <<'EOF'
 #!/bin/bash
-echo "init-nodes.sh CS_INIT_SCENARIO=$CS_INIT_SCENARIO" >>"$CALLS"
+echo "init-nodes.sh CS_INIT_SCENARIO=$CS_INIT_SCENARIO CS_INIT_SKIP_AUTOLOGIN=${CS_INIT_SKIP_AUTOLOGIN:-}" >>"$CALLS"
 exit "${STUB_INIT_EXIT:-0}"
 EOF
   make_stub "$CLUSTER/create-signing-keys.sh" <<'EOF'
@@ -165,7 +177,7 @@ calls_have() { grep -q -- "$1" "$CALLS"; }
 calls_lack() { ! grep -q -- "$1" "$CALLS"; }
 line_of() { grep -n -m1 -- "$1" "$CALLS" | cut -d: -f1; }
 rc_is() { [[ "$RC" -eq "$1" ]]; }
-nothing_ran() { ! grep -Eq '^(start-cluster|init-nodes|create-signing-keys|check-cluster|snapshot-containers|restore-containers)\.sh|^ansible-playbook|^lxc delete' "$CALLS"; }
+nothing_ran() { ! grep -v -- --syntax-check "$CALLS" | grep -Eq '^(start-cluster|init-nodes|create-signing-keys|check-cluster|snapshot-containers|restore-containers)\.sh|^ansible-playbook|^lxc delete'; }
 
 in_order() {
   local previous=0 line pattern
@@ -262,7 +274,7 @@ check "base: the base play gets the version" calls_have "^ansible-playbook .*xro
 check "base: the base play gets the pass-through option" calls_have "^ansible-playbook .*-e patroni_postgresql_version=15"
 check "base: the base play uses the roles of the tag" calls_have "ANSIBLE_ROLES_PATH=.*/ansible/roles roles=xroad-cs"
 check "base: the temporary roles directory is removed" roles_dir_removed
-check "base: the initialisation runs cs-7x-init.hurl" calls_have "^init-nodes.sh CS_INIT_SCENARIO=.*/cs-7x-init.hurl"
+check "base: the initialisation skips the signer autologin" calls_have "^init-nodes.sh CS_INIT_SCENARIO= CS_INIT_SKIP_AUTOLOGIN=true\$"
 check "base: the signing keys script gets the inventory of the run" calls_have "^create-signing-keys.sh CLUSTER_INVENTORY=/.*inventory.yml"
 check "base: the snapshot custom covers the database, load balancer and Central Server containers" \
   calls_have "^snapshot-containers.sh --name=custom --containers=xrd-db1 xrd-db2 xrd-cs-lb xrd-cs1 xrd-cs2\$"
@@ -310,7 +322,7 @@ log_info "upgrade refuses a missing jar"
 mv "$JAR" "$JAR.away"
 run_script upgrade --mode=upgrade-all
 check "upgrade without the default jar: exit 1" rc_is 1
-check "upgrade without the default jar: names the jar" output_has "$JAR is not a file"
+check "upgrade without the default jar: names the directory" output_has "no migration-cli-\*.jar in $TREE/src/tool/migration-cli/build/libs"
 check "upgrade without the default jar: prints the Gradle command" output_has "gradlew -p $TREE/src :tool:migration-cli:shadowJar"
 check "upgrade without the default jar: nothing runs" nothing_ran
 run_script upgrade --mode=upgrade-all --migration-cli="$TREE/other.jar" --restore
@@ -326,7 +338,7 @@ check "upgrade: the play gets the mode, the default jar and the inventory withou
   calls_have "^ansible-playbook -i .*inventory.yml .*xroad_cs_upgrade_from_7.yml --forks 5 -e onMacOs=[a-z]* -e xroad_upgrade_mode=upgrade-all -e xroad_migration_cli_jar=$JAR -e extra_var=1 ANSIBLE_ROLES_PATH= "
 check "upgrade: without --restore nothing is restored" calls_lack "^restore-containers.sh"
 check "upgrade: no database layer" calls_lack "^start-cluster.sh"
-check "upgrade: no initialisation" calls_lack "^init-nodes.sh CS_INIT_SCENARIO=.*cs-7x-init.hurl"
+check "upgrade: no node initialisation" calls_lack "^init-nodes.sh CS_INIT_SCENARIO= "
 check "upgrade: no snapshot" calls_lack "^snapshot-containers.sh"
 check "upgrade: the play runs before the checks" in_order "^ansible-playbook" "^lxc exec xrd-cs1 -- dpkg-query"
 check "upgrade: every Central Server node is checked" calls_have "^lxc exec xrd-cs2 -- dpkg-query"
@@ -338,14 +350,14 @@ check "upgrade of two nodes: both nodes, the OpenBao members and the cluster che
 check "upgrade of two nodes: the cluster check gets the inventory of the run" calls_have "^check-cluster.sh CLUSTER_INVENTORY=/.*inventory.yml"
 check "upgrade of two nodes: the OpenBao members are reported" output_has "OpenBao has 2 members and one active member"
 check "upgrade of two nodes: OpenBao members, token login, Issuer Service set-up and cluster check run in this order" \
-  in_order "^lxc exec xrd-cs1 -- bash -c printf 'X-Vault-Token" "^init-nodes.sh CS_INIT_SCENARIO=/.*/cs-node-token-login.hurl\$" \
+  in_order "^lxc exec xrd-cs1 -- bash -c printf 'X-Vault-Token" "^init-nodes.sh CS_INIT_SCENARIO=/.*/cs-node-token-login.hurl " \
   "^ansible-playbook .*xroad_cs_upgrade_from_7_issuer_service.yml" "^check-cluster.sh"
 check "upgrade of two nodes: the Issuer Service play gets the inventory, the ansible.cfg and the pass-through option" \
   calls_have "^ansible-playbook -i /.*inventory.yml /.*xroad_cs_upgrade_from_7_issuer_service.yml -e extra_var=1 ANSIBLE_ROLES_PATH= .* ANSIBLE_CONFIG=/.*ansible.cfg\$"
 check "upgrade of two nodes: the Issuer Service play does not get the upgrade variables" \
   calls_lack "xroad_cs_upgrade_from_7_issuer_service.yml.*xroad_upgrade_mode"
 check "upgrade of two nodes: the token login is the only initialisation scenario" \
-  calls_lack "^init-nodes.sh CS_INIT_SCENARIO=\$\|^init-nodes.sh CS_INIT_SCENARIO=.*cs-7x-init.hurl"
+  calls_lack "^init-nodes.sh CS_INIT_SCENARIO= "
 check "upgrade of two nodes: milestone token login" output_has "upgrade-from-7: operator step: software token login on every Central Server node"
 check "upgrade of two nodes: milestone Issuer Service set-up" output_has "upgrade-from-7: operator step: Issuer Service set-up on the first Central Server node"
 export STUB_INIT_EXIT=1
@@ -456,17 +468,17 @@ check "upgrade --restore: exit 0" rc_is 0
 check "upgrade --restore: restores the snapshot custom of all five containers, whatever the limit" \
   calls_have "^restore-containers.sh --name=custom --containers=xrd-db1 xrd-db2 xrd-cs-lb xrd-cs1 xrd-cs2\$"
 check "upgrade --restore: restore, Patroni wait, play and checks run in this order" \
-  in_order "^restore-containers.sh" "^lxc exec xrd-db1 -- patronictl" "^ansible-playbook" "^lxc exec xrd-cs1 -- dpkg-query"
+  in_order "^restore-containers.sh" "^lxc exec xrd-db1 -- patronictl" "^ansible-playbook .*--forks" "^lxc exec xrd-cs1 -- dpkg-query"
 check "upgrade --restore: milestone snapshot restored" output_has "upgrade-from-7: snapshot custom restored"
 check "upgrade --restore: every container is stopped with one call before the restore" \
   calls_have "^lxc stop xrd-db1 xrd-db2 xrd-cs-lb xrd-cs1 xrd-cs2\$"
 check "upgrade --restore: snapshot check, stop all, restore, Patroni wait, play run in this order" \
-  in_order "^lxc query /1.0/instances/xrd-cs2/snapshots/custom" "^lxc stop " "^restore-containers.sh" "^lxc exec xrd-db1 -- patronictl" "^ansible-playbook"
+  in_order "^lxc query /1.0/instances/xrd-cs2/snapshots/custom" "^lxc stop " "^restore-containers.sh" "^lxc exec xrd-db1 -- patronictl" "^ansible-playbook .*--forks"
 export STUB_NO_SNAPSHOT=1
 run_script upgrade --mode=upgrade-all --restore
 check "upgrade --restore without a snapshot: exit 1" rc_is 1
 check "upgrade --restore without a snapshot: stops nothing" calls_lack "^lxc stop"
-check "upgrade --restore without a snapshot: says which snapshot" output_has "has no snapshot custom"
+check "upgrade --restore without a snapshot: says which snapshot" output_has "has no snapshot custom; run delete-cluster.sh, then base"
 check "upgrade --restore without a snapshot: nothing runs" nothing_ran
 run_script upgrade --mode=upgrade-all
 check "upgrade without --restore does not need the snapshot" rc_is 0
@@ -474,7 +486,7 @@ unset STUB_NO_SNAPSHOT
 export STUB_RESTORE_EXIT=1
 run_script upgrade --mode=upgrade-all --restore
 check "upgrade with a failed restore: exit 2" rc_is 2
-check "upgrade with a failed restore: no play" calls_lack "^ansible-playbook"
+check "upgrade with a failed restore: no play" calls_lack "^ansible-playbook .*--forks"
 unset STUB_RESTORE_EXIT
 export STUB_LXC_STOP_EXIT=1
 run_script upgrade --mode=upgrade-all --restore
@@ -485,7 +497,7 @@ unset STUB_LXC_STOP_EXIT
 export STUB_PATRONI_EMPTY=1
 run_script upgrade --mode=upgrade-all --restore
 check "upgrade with Patroni not converging after the restore: exit 2" rc_is 2
-check "upgrade with Patroni not converging after the restore: no play" calls_lack "^ansible-playbook"
+check "upgrade with Patroni not converging after the restore: no play" calls_lack "^ansible-playbook .*--forks"
 unset STUB_PATRONI_EMPTY
 
 log_info "upgrade failures"

@@ -27,7 +27,7 @@
 #
 # Inventory readers: inventory_value HOST EXPRESSION (empty when undefined), inventory_list HOST VARIABLE,
 # group_hosts GROUP, load_inventory with inventory_var, host_group and role_unit_patterns.
-# Database readers: patroni_members HOST..., psql_on HOST SQL [DATABASE], and
+# Database readers: patroni_members HOST..., patroni_converged MEMBERS_JSON RUNNING_JSON, psql_on HOST SQL [DATABASE], and
 # psql_through HOST ADDRESS PORT PASSWORD SQL, which runs psql on HOST as postgres against ADDRESS:PORT with the
 # password on the standard input.
 # Admin API readers, used by check-cluster.sh, check-signer-restart.sh and create-signing-keys.sh: load_admin_password,
@@ -111,6 +111,16 @@ patroni_members() {
   return 1
 }
 
+# Succeeds when the members in the JSON $1 have one running leader and every other member of the running hosts
+# (the JSON array $2 of names) streaming; members on stopped hosts are ignored.
+patroni_converged() {
+  jq -e --argjson running "$2" '
+    [.[] | select(.Member as $m | $running | index($m))] as $members
+    | ([$members[] | select(.Role == "Leader" and .State == "running")] | length) == 1
+      and ([$members[] | select(.Role != "Leader")] | length) == (($running | length) - 1)
+      and all($members[] | select(.Role != "Leader"); .State == "streaming")' >/dev/null 2>&1 <<<"$1"
+}
+
 # Runs the SQL on HOST as the postgres user, in DATABASE when given; the caller chooses what happens to stderr.
 psql_on() {
   local database=()
@@ -125,7 +135,7 @@ psql_through() {
     bash "$2" "$3" "$5"
 }
 
-DEFAULT_ADMIN_PASSWORD="secret123!"
+DEFAULT_ADMIN_PASSWORD=$(sed -n 's/^xroad_cs_admin_password:[[:space:]]*//p' "$CLUSTER_DIR/../../../development/ansible/roles/xroad-cs/defaults/main.yml")
 ADMIN_USER="${XROAD_ADMIN_USER:-xrd}"
 ADMIN_PASSWORD=""
 

@@ -54,7 +54,9 @@
     delay: 5
     timeout: 300
 
-- include_tasks: issuer-service-setup.yml
+- name: set up the Issuer Service
+  include_tasks: issuer-service-setup.yml
+  when: xroad_cs_issuer_service_setup | bool
 
 # e2e: expose the Issuer Service's provisioning gRPC port to the test runner. Off by default; the
 # LXD e2e inventory turns it on for cs_servers (xroad_cs_issuer_provisioning_exposed).
