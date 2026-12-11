@@ -2,8 +2,9 @@
 #
 # Migration step 4, the first after the regular provisioning: with the
 # embedded OpenBao, makes its certificate trusted and starts and unseals it
-# first; with an external store, that part is skipped. Either way, it then
-# copies the TLS certificates into the store and runs the migration CLI steps.
+# first; with an external HTTPS store, makes the CA in QUARKUS_VAULT_TLS_CA_CERT
+# trusted, when set. Either way, it then copies the TLS certificates into the
+# store and runs the migration CLI steps.
 # An embedded OpenBao stays running until the script exits, whether the
 # migration passed or failed.
 
@@ -12,13 +13,15 @@ BAO_HCL="${BAO_HCL:-/etc/openbao/openbao.hcl}"
 BAO_BIN="${BAO_BIN:-/usr/bin/bao}"
 SECRET_STORE_DIR="${SECRET_STORE_DIR:-/etc/xroad/secret-store}"
 
-# curl and the migration CLI must trust the embedded OpenBao's self-signed
-# certificate, as the native xroad-secret-store-local postinst sets up.
+# curl and the migration CLI read only the system and JVM trust stores, not
+# the services' QUARKUS_VAULT_TLS_CA_CERT / SPRING_CLOUD_VAULT_SSL_TRUST_STORE,
+# so the OpenBao certificate (or its CA) goes into both, as the native
+# xroad-secret-store-local postinst sets up for the embedded store.
 migration_state_trust_openbao_cert() {
-  local cert=/etc/xroad/ssl/openbao.crt
+  local cert="${1:-/etc/xroad/ssl/openbao.crt}"
 
   if [[ ! -s "$cert" ]]; then
-    STEP_REASON="OpenBao TLS certificate not found at $cert after the secret store bootstrap"
+    STEP_REASON="OpenBao TLS certificate not found at $cert"
     return 1
   fi
 
@@ -178,10 +181,12 @@ migration_state_set_migration_cli_overrides() {
 step_state_migration() {
   # An external store is never started, initialized or unsealed by migration
   # mode; the TLS copy and the migration CLI reach it through
-  # XROAD_SECRET_STORE_* instead.
+  # XROAD_SECRET_STORE_* instead, trusting the CA the services already use.
   if [[ -z "${XROAD_SECRET_STORE_HOST:-}" ]]; then
     migration_state_trust_openbao_cert || return 1
     migration_state_start_and_unseal_openbao || return 1
+  elif [[ "${XROAD_SECRET_STORE_SCHEME:-https}" == "https" && -n "${QUARKUS_VAULT_TLS_CA_CERT:-}" ]]; then
+    migration_state_trust_openbao_cert "$QUARKUS_VAULT_TLS_CA_CERT" || return 1
   fi
   migration_state_copy_tls || return 1
   migration_state_run_migration_cli || return 1
