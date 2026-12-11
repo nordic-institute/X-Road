@@ -10,6 +10,7 @@ dependencies {
   implementation(project(":lib:asic-core"))
   implementation(libs.logback.classic)
   testImplementation(project(":common:common-test"))
+  testImplementation(libs.junit.jupiter.params)
 }
 
 tasks.jar {
