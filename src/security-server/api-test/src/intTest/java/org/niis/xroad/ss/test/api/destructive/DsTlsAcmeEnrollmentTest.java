@@ -69,7 +69,7 @@ import static org.niis.xroad.test.apitest.core.junit.Step.when;
 @SuppressWarnings("checkstyle:magicnumber")
 class DsTlsAcmeEnrollmentTest extends SsSharedStackDestructiveTest {
 
-    private static final String PUBLIC_HOSTNAME = "ui";
+    private static final String PUBLIC_HOSTNAME = "ss0";
     private static final Duration POLL_INTERVAL = Duration.ofSeconds(3);
     // The worker's post-startup cadence is shortened for this module (compose.api.yaml,
     // xroad.proxy-ui-api.acme-renewal-interval=15s) specifically so this wait is bounded. Measured worst case:
