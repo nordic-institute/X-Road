@@ -250,6 +250,23 @@ roles_dir_removed() {
 
 build_tree
 REPO_BUILD="$(cd "$TREE" && pwd -P)/deployment/native-packages/build"
+BUILD_NOBLE="$REPO_BUILD/ubuntu24.04"
+BUILD_RESOLUTE="$REPO_BUILD/ubuntu26.04"
+
+# Sets the Central Server packages of the noble build directory to the versions in $1 and those of the resolute build
+# directory to the versions in $2 (space separated, without the release suffix); an empty list leaves the directory empty.
+set_package_builds() {
+  local version
+  rm -rf "$BUILD_NOBLE" "$BUILD_RESOLUTE"
+  mkdir -p "$BUILD_NOBLE" "$BUILD_RESOLUTE"
+  for version in $1; do touch "$BUILD_NOBLE/xroad-centralserver_$version.ubuntu24.04_all.deb"; done
+  for version in $2; do touch "$BUILD_RESOLUTE/xroad-centralserver_$version.ubuntu26.04_all.deb"; done
+  touch "$BUILD_NOBLE/xroad-centralserver-monitoring_9.9.9-0.20991231235959gitffffff.ubuntu24.04_all.deb"
+}
+
+NOBLE_OLD=8.0.0~beta1-0.20261211082055gitb5eb993
+NOBLE_NEW=8.0.0~beta1-0.20261212091500gitc6fc0a4
+set_package_builds "$NOBLE_NEW" "$NOBLE_NEW"
 
 log_info "usage"
 run_script
@@ -408,6 +425,50 @@ run_script "$ON8" STUB_REPO_SOURCE= upgrade --mode=upgrade-all
 check "upgrade with no repo source: exit 1" rc_is 1
 check "upgrade with no repo source: says nothing is mounted" output_has "xrd-repo mounts 'nothing'"
 check "upgrade with no repo source: nothing runs" nothing_ran
+
+log_info "upgrade refuses a missing or stale noble package build"
+set_package_builds "" "$NOBLE_NEW"
+run_script "$ON8" upgrade --mode=upgrade-all --restore
+check "upgrade with no Central Server package in ubuntu24.04: exit 1" rc_is 1
+check "upgrade with no Central Server package in ubuntu24.04: names the directory" \
+  output_has "$BUILD_NOBLE has no xroad-centralserver_\*.deb"
+check "upgrade with no Central Server package in ubuntu24.04: prints the noble build command" \
+  output_has "scripts/build-native-packages.sh -r noble"
+check "upgrade with no Central Server package in ubuntu24.04: nothing runs, no restore" nothing_ran
+check "upgrade with no Central Server package in ubuntu24.04: no container command" calls_lack "^lxc "
+set_package_builds "$NOBLE_OLD" "$NOBLE_NEW"
+run_script "$ON8" upgrade --mode=upgrade-all --restore
+check "upgrade with a newer ubuntu26.04 package: exit 1" rc_is 1
+check "upgrade with a newer ubuntu26.04 package: names the newer version and its directory" \
+  output_has "$BUILD_RESOLUTE ($NOBLE_NEW)"
+check "upgrade with a newer ubuntu26.04 package: names the older version and its directory" \
+  output_has "$BUILD_NOBLE ($NOBLE_OLD)"
+check "upgrade with a newer ubuntu26.04 package: prints the noble build command" \
+  output_has "scripts/build-native-packages.sh -r noble"
+check "upgrade with a newer ubuntu26.04 package: nothing runs, no restore" nothing_ran
+check "upgrade with a newer ubuntu26.04 package: no container command" calls_lack "^lxc "
+run_script "$ON8" upgrade --mode=join
+check "join with a newer ubuntu26.04 package: exit 1" rc_is 1
+check "join with a newer ubuntu26.04 package: nothing runs" nothing_ran
+run_script base
+check "base with a newer ubuntu26.04 package: exit 1" rc_is 1
+check "base with a newer ubuntu26.04 package: nothing runs" nothing_ran
+set_package_builds "$NOBLE_OLD $NOBLE_NEW" "$NOBLE_NEW"
+run_script "$ON8" upgrade --mode=upgrade-all
+check "upgrade with the newest noble package among several: exit 0" rc_is 0
+set_package_builds "$NOBLE_NEW" "$NOBLE_NEW"
+run_script "$ON8" upgrade --mode=upgrade-all
+check "upgrade with equal versions in both directories: exit 0" rc_is 0
+set_package_builds "$NOBLE_NEW" ""
+run_script "$ON8" upgrade --mode=upgrade-all
+check "upgrade with only ubuntu24.04: exit 0" rc_is 0
+set_package_builds "$NOBLE_NEW" "$NOBLE_OLD"
+run_script "$ON8" upgrade --mode=upgrade-all
+check "upgrade with an older ubuntu26.04 package: exit 0" rc_is 0
+set_package_builds "" ""
+run_script "$ON8" upgrade --mode=upgrade-all --rerun
+check "rerun with no noble package build: exit 0" rc_is 0
+set_package_builds "$NOBLE_NEW" "$NOBLE_NEW"
 
 log_info "upgrade"
 run_script "$ON8" upgrade --mode=upgrade-all -e extra_var=1

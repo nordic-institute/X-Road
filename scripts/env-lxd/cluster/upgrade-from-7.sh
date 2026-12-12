@@ -21,6 +21,8 @@ REPO_BUILD_DIR="$(cd ../../.. && pwd -P)/deployment/native-packages/build"
 MIGRATION_CLI_DIR=src/tool/migration-cli/build/libs
 DEFAULT_FROM=7.8.3
 UBUNTU_RELEASE=noble
+NODE_BUILD_SUBDIR=ubuntu24.04
+NEWER_BUILD_SUBDIR=ubuntu26.04
 CHECK_WAIT="${UPGRADE_CHECK_WAIT:-180}"
 PATRONI_WAIT="${UPGRADE_PATRONI_WAIT:-180}"
 # shellcheck disable=SC2016
@@ -44,13 +46,16 @@ usage() {
   echo "base builds the X-Road 7 Central Server cluster (default VERSION $DEFAULT_FROM): the database layer, the"
   echo "  cs_nodes with the roles of the git tag VERSION, the node initialisation and the signing keys; it snapshots all"
   echo "  cluster containers as custom and runs check. It refuses a cs_nodes container that is not running and a node"
-  echo "  that has an xroad-center package. The ansible options go to start-cluster.sh and to the base play."
+  echo "  that has an xroad-center package, and a package build that fails the check described for upgrade. The ansible"
+  echo "  options go to start-cluster.sh and to the base play."
   echo "check probes every Central Server node as the X-Road 7 base: package version, every xroad-* unit active, admin UI"
   echo "  on port 4000, database host, initialisation status."
   echo "upgrade runs the upgrade play over the cs_nodes and then checks every node it upgraded: package version 8.*, every"
   echo "  xroad-* unit active, node name equal to the ha-node-name of X-Road 7, and the TLS key names of the admin service"
   echo "  and the management service in OpenBao. It exits 1 before any change when the migration-cli jar is missing, when"
-  echo "  xrd-repo mounts another checkout's package build directory, or when ansible-playbook rejects the options."
+  echo "  xrd-repo mounts another checkout's package build directory, when ansible-playbook rejects the options, or (not"
+  echo "  with --rerun) when the noble package build ($NODE_BUILD_SUBDIR) has no xroad-centralserver package or is older than"
+  echo "  the one in $NEWER_BUILD_SUBDIR; the nodes install the noble build."
   echo "  --restore first restores the snapshot custom (all cluster containers are stopped, restored, then started)."
   echo "  --migration-cli=JAR selects the jar; the default is the single migration-cli-*.jar of tool/migration-cli in this"
   echo "  checkout. The ansible options pass through to the play, for example --limit xrd-cs1."
@@ -344,9 +349,43 @@ select_local_packages() {
   exit 1
 }
 
+# Prints the newest xroad-centralserver version in the package build directory $1, without the release suffix of the
+# package file name (.ubuntu24.04); prints nothing when the directory has no such package.
+newest_centralserver_version() {
+  local package version
+  for package in "$1"/xroad-centralserver_*.deb; do
+    [[ -f "$package" ]] || continue
+    version=${package##*/xroad-centralserver_}
+    version=${version%_*.deb}
+    echo "${version%.ubuntu*}"
+  done | sort -V | tail -n 1
+}
+
+# The nodes of the upgrade path run noble and install the packages of the noble build directory, which the
+# repository host serves. Exits 1 when that directory has no Central Server package or an older one than the
+# directory of the newer release.
+require_noble_package_build() {
+  local node_dir="$REPO_BUILD_DIR/$NODE_BUILD_SUBDIR" newer_dir="$REPO_BUILD_DIR/$NEWER_BUILD_SUBDIR" node_version newer_version
+  node_version=$(newest_centralserver_version "$node_dir")
+  newer_version=$(newest_centralserver_version "$newer_dir")
+  if [[ -z "$node_version" ]]; then
+    log_error "upgrade-from-7: $node_dir has no xroad-centralserver_*.deb."
+  elif [[ -n "$newer_version" && "$newer_version" != "$node_version" &&
+    "$(printf '%s\n%s\n' "$node_version" "$newer_version" | sort -V | tail -n 1)" == "$newer_version" ]]; then
+    log_error "upgrade-from-7: the Central Server package in $newer_dir ($newer_version) is newer than the one in"
+    log_error "$node_dir ($node_version)."
+  else
+    return 0
+  fi
+  log_error "The nodes run $UBUNTU_RELEASE and install the $NODE_BUILD_SUBDIR packages. Build them from this checkout:"
+  log_error "  cd $CORE_TOP && scripts/build-native-packages.sh -r $UBUNTU_RELEASE"
+  exit 1
+}
+
 base() {
   local nodes db_nodes lb_nodes onMacOs=no containers
   load_inventory
+  require_noble_package_build
   command -v ansible-playbook >/dev/null || die "ansible-playbook not found"
   nodes=$(group_hosts cs_nodes) || die "cannot read the cs_nodes of $INVENTORY"
   db_nodes=$(group_hosts db_nodes) || die "cannot read the db_nodes of $INVENTORY"
@@ -561,6 +600,7 @@ upgrade() {
   local nodes db_nodes lb_nodes targets containers node onMacOs=no further_nodes
   load_inventory
   require_migration_cli
+  [[ "$RERUN" == yes ]] || require_noble_package_build
   command -v ansible-playbook >/dev/null || die "ansible-playbook not found"
   ensure_lima
   nodes=$(group_hosts cs_nodes) || die "cannot read the cs_nodes of $INVENTORY"
