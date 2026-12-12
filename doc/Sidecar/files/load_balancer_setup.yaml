@@ -149,6 +149,18 @@ spec:
       targetPort: 5577
       protocol: TCP
       name: ocsp
+    - port: 7183
+      targetPort: 7183
+      protocol: TCP
+      name: did
+    - port: 8183
+      targetPort: 8183
+      protocol: TCP
+      name: dsp
+    - port: 7185
+      targetPort: 7185
+      protocol: TCP
+      name: creds
 ---
 apiVersion: v1
 kind: Service

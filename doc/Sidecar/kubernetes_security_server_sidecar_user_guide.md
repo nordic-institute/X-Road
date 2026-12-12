@@ -434,6 +434,7 @@ metadata:
   namespace: <namespace name>
 spec:
   clusterIP: None
+  publishNotReadyAddresses: true
   selector:
     run: <service selector>
     role: primary
@@ -517,7 +518,7 @@ spec:
 
 The manifest has two Kubernetes objects:
 
-* A Headless Service, this service is used so that the Secondary Pods can connect to the Primary one via SSH using a fixed Kubernetes cluster DNS name.
+* A Headless Service, this service is used so that the Secondary Pods can connect to the Primary one via SSH using a fixed Kubernetes cluster DNS name. It sets `publishNotReadyAddresses: true`, because the Secondary Pods and the operator must still reach the Primary Pod over this name while it is not yet Ready.
 * A Pod running the Security Server Sidecar image with `XROAD_NODE_TYPE=primary` (there is no separate Primary image, see [3 X-Road Security Server Sidecar images for Kubernetes](#3-x-road-security-server-sidecar-images-for-Kubernetes)).
 The Pod defines two volumes: one bound to the Persistent Volume Claim from the [Prerequisites](#prerequisites) for the `/etc/xroad` configuration, and one to store the secret public key described in [4.5.4 Kubernetes Secrets](#454-Kubernetes-secrets).
 
@@ -575,6 +576,18 @@ spec:
     targetPort: 5577
     protocol: TCP
     name: xroad-ocsp
+  - port: 7183
+    targetPort: 7183
+    protocol: TCP
+    name: xroad-did
+  - port: 8183
+    targetPort: 8183
+    protocol: TCP
+    name: xroad-dsp
+  - port: 7185
+    targetPort: 7185
+    protocol: TCP
+    name: xroad-creds
 ---
 apiVersion: v1
 kind: Service
@@ -680,7 +693,7 @@ spec:
 
 The manifest has three Kubernetes objects:
 
-* A `LoadBalancer` type Service which will be in charge of redirecting the traffic to the Secondary Pods. It has the required ports "5500" and "5577" for receiving messages from other Security Servers.
+* A `LoadBalancer` type Service which will be in charge of redirecting the traffic to the Secondary Pods. It has the required ports "5500" and "5577" for receiving messages from other Security Servers, and the dataspace ports "7183", "8183" and "7185" for DID documents, Dataspace Protocol messages and the Credentials API.
 * An internal Service for the consumer information systems that proxies requests to the Secondary Pods.
 * A Deployment for the Secondary Pods, running the Security Server Sidecar image with `XROAD_NODE_TYPE=secondary` (there is no separate Secondary image, see [3 X-Road Security Server Sidecar images for Kubernetes](#3-x-road-security-server-sidecar-images-for-Kubernetes)).
 
@@ -688,7 +701,9 @@ The pods have a secrets volume for the public and private SSH keys which are req
 
 The secondary pods also have a readiness probe, this test will run a healthcheck every 10 seconds. As long as the healthcheck result is not positive, the Pod status will remain in "NotReady" and will not be included in the Load Balancer Service.
 
-A `LoadBalancer` Service sends message traffic to the Secondary Pods only (ports 5500 and 5577); the Primary Pod is not behind it. TLS passes through to the Pods unterminated.
+A `LoadBalancer` Service sends message traffic and dataspace traffic to the Secondary Pods only (ports 5500, 5577, 7183, 8183 and 7185); the Primary Pod is not behind it. TLS passes through to the Pods unterminated.
+
+The cluster's decentralized identifiers (DIDs) and its Dataspace Protocol address use the Load Balancer Service's host name, so the dataspace ports must reach the Secondary Pods through this Service, the same way the messaging ports do. See the port table in [2.2 Reference Data](../Manuals/ig-ss_x-road_v8_security_server_installation_guide.md#22-reference-data) of the Security Server Installation Guide for what each dataspace port serves.
 
 Behind a TCP-level load balancer, keep `xroad.proxy.server.support-clients-pooled-connections` at its default, `false`: a pooled client connection stays bound to whichever Secondary Pod accepted it, and the load balancer does not move an already-open connection when that Pod is scaled down or starts failing its health check. The FI country profile sets this setting to `true` (it also sets `xroad.proxy-ui-api.acme-challenge-port-enabled` to `true`, so an FI Primary Pod needs no first-boot hook for the ACME port). FI operators running a cluster behind a load balancer must override the pooled-connections setting back to `false`, for example with a first-boot hook:
 
@@ -884,10 +899,10 @@ The [load_balancer_setup manifest template](files/load_balancer_setup.yaml) cont
     ```bash
     kubectl get services -n sidecar
 
-    NAME                                       TYPE           CLUSTER-IP       EXTERNAL-IP                 PORT(S)                        AGE
-    balancer-security-server-sidecar           LoadBalancer   10.100.217.185   abc.....elb.amazonaws.com   5500:31086/TCP,5577:30502/TCP  7m37s
-    service-security-server-sidecar-acme       ClusterIP      10.100.217.186   <none>                      80/TCP                         7m37s
-    service-security-server-sidecar-primary    ClusterIP      None             <none>                      <none>                         7m37s
+    NAME                                       TYPE           CLUSTER-IP       EXTERNAL-IP                 PORT(S)                                                                        AGE
+    balancer-security-server-sidecar           LoadBalancer   10.100.217.185   abc.....elb.amazonaws.com   5500:31086/TCP,5577:30502/TCP,7183:31183/TCP,8183:30183/TCP,7185:30185/TCP    7m37s
+    service-security-server-sidecar-acme       ClusterIP      10.100.217.186   <none>                      80/TCP                                                                         7m37s
+    service-security-server-sidecar-primary    ClusterIP      None             <none>                      <none>                                                                         7m37s
     ```
 
 6. Verify that the Primary and Secondary Pods are deployed. A Secondary Pod started before the Primary Pod is reachable exits with an error and restarts (`CrashLoopBackOff`) until the Primary answers; once the Primary is reachable and configured, a Secondary Pod reaches the "Running" state within a few restarts.
