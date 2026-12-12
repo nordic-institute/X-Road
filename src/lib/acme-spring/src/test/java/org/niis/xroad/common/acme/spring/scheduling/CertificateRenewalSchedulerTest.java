@@ -49,6 +49,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.timeout;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -195,6 +196,7 @@ class CertificateRenewalSchedulerTest {
 
             assertThat(cycleRan.await(10, TimeUnit.SECONDS)).isTrue();
             assertThat(cycleThread.get()).startsWith("test-run-now-");
+            verify(acmeConfig, timeout(10_000)).getAcmeRenewalInterval();
         } finally {
             scheduler.destroy();
         }
