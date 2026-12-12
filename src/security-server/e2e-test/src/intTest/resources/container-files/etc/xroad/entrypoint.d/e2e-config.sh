@@ -10,10 +10,7 @@ set_property() {
 }
 
 # Base e2e seed rows (compose.e2e.yaml), for the properties that are still
-# meaningful on a single-container deployment. The dataspace
-# participant/identity-hub rows from that seed are not repeated here: this
-# image's own dsp-config-seed.sh already seeds their sidecar equivalents from
-# the container's environment.
+# meaningful on a single-container deployment.
 set_property xroad.proxy.message-log.timestamper.timestamp-immediately true
 set_property xroad.common-global-conf.refresh-rate 10S
 set_property xroad.configuration-client.update-interval 10

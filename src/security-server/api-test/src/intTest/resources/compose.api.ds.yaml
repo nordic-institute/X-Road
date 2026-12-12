@@ -353,13 +353,15 @@ services:
         condition: service_completed_successfully
 
   # Owns this Security Server's GlobalConf-registered address (ss0) and fans its ports
-  # out per backend: 5500/5577 to the proxy, 7183 to the identity hub (DID resolution),
-  # 8183 to the control plane (DSP). Counterparties dial the DID and DSP base URL this server
+  # out per backend: 5500/5577 to the proxy, 7183/7184/7185 to the identity hub (DID resolution,
+  # token service, credential service), 8183 to the control plane (DSP), 80 to the admin service
+  # (ACME HTTP-01 challenge). Counterparties and the ACME server dial the addresses this server
   # publishes, which name this address, so they must be served there.
   ds-gateway:
     image: ${DS_GATEWAY_IMG}
     environment:
       - DS_GATEWAY_PROXY_HOST=proxy
+      - DS_GATEWAY_ACME_CHALLENGE_UPSTREAM=ui:80
       - DS_GATEWAY_RESOLVER=127.0.0.11
     healthcheck:
       test: ["CMD", "nc", "-z", "127.0.0.1", "5500"]

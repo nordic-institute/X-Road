@@ -85,7 +85,7 @@ class DsTlsCertificateLifecycleDestructiveTest extends SsSharedStackDestructiveT
 
     // The renewal worker replaces a certificate from the designated ACME-capable CA that does not name the
     // product's public host; uploaded test certificates carry this SAN so the worker leaves them alone.
-    private static final String PUBLIC_HOSTNAME = "ui";
+    private static final String PUBLIC_HOSTNAME = "ss0";
 
     @Test
     @DisplayName("Generating a DS TLS key succeeds and status reports it pending a certificate")
@@ -179,10 +179,10 @@ class DsTlsCertificateLifecycleDestructiveTest extends SsSharedStackDestructiveT
         var client = new DsTlsCertificateAdminClient(adminSession(stack));
         var caName = "Test DS TLS CA";
         // The real test ACME server validates this over HTTP-01, so it must resolve on the compose network -
-        // "ui" (the admin-service container) is the only name it actually gives this stack, the same reasoning
-        // DsTlsAcmeEnrollmentTest's own ACME order already relies on.
-        var multiAttributeDn = "C=FI, O=X-Road Test, OU=X-Road Test CA OU, CN=ui";
-        var subjectAltName = "ui";
+        // "ss0" (the registered address, served by the ds-gateway) forwards the challenge port to the
+        // admin-service container, the same reasoning DsTlsAcmeEnrollmentTest's own ACME order already relies on.
+        var multiAttributeDn = "C=FI, O=X-Road Test, OU=X-Road Test CA OU, CN=" + PUBLIC_HOSTNAME;
+        var subjectAltName = PUBLIC_HOSTNAME;
 
         given("a fresh DS TLS key is generated", () ->
                 client.generateKey().statusCode(201));
@@ -222,11 +222,11 @@ class DsTlsCertificateLifecycleDestructiveTest extends SsSharedStackDestructiveT
         var testCaBaseUrl = "http://%s:%d/testca".formatted(testCaMapping.host(), testCaMapping.port());
 
         // Real HTTP-01 validation against the test ACME server, so the SAN has to resolve on the compose network -
-        // "ui" is the only name it actually gives this stack. The CSR below is signed out of band by the test CA
+        // "ss0" is the registered address the ds-gateway serves. The CSR below is signed out of band by the test CA
         // directly (not via ACME), so its own subject never needs to be resolvable.
         given("a fresh DS TLS key is generated and ordered via ACME, so the recorded method starts as ACME", () -> {
             client.generateKey().statusCode(201);
-            client.orderCertificate("Test DS TLS CA", "CN=ui", "ui")
+            client.orderCertificate("Test DS TLS CA", "CN=" + PUBLIC_HOSTNAME, PUBLIC_HOSTNAME)
                     .statusCode(200);
         });
 

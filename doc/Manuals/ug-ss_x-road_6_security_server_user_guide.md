@@ -2,7 +2,7 @@
 
 **X-ROAD 7**
 
-Version: 2.124
+Version: 2.125
 Doc. ID: UG-SS
 
 ---
@@ -153,6 +153,7 @@ Doc. ID: UG-SS
 | 07.12.2026 | 2.122   | Updated the access rights of chapter [14](#14-diagnostics) and described the view without the connection test right in section [14.3](#143-security-server-connection-testing)                                                                                                                                                                                                                             | Eneli Reimets        |
 | 09.12.2026 | 2.123   | Described how the dataspace TLS certificate follows an address change in section [10.1](#101-managing-the-security-server-address)                                                                                                                                                                                                                                                                         | Andres Rosenthal     |
 | 11.12.2026 | 2.124   | Corrected the backup encryption settings in section [13.4](#134-backup-encryption-configuration): they are system parameters changed in the user interface, the REST API or with `db_property.sh`, not `local.ini` settings                                                                                                                                                                               | Petteri Kivimäki     |
+| 11.12.2026 | 2.125   | Removed the system parameter `dataspace.identity-hub-url` from section [10.1](#101-managing-the-security-server-address): the dataspace TLS certificate always names the registered address | Andres Rosenthal |
 ## Table of Contents <!-- omit in toc -->
 
 <!-- toc -->
@@ -1842,7 +1843,7 @@ To change the Security Server address, follow these steps.
 
 The address change also affects the published values of the Security Server, that is, its DIDs and its DSP base URL (see chapter [27](#27-dataspace-publication)). After the global configuration carries the new address, the Security Server re-identifies and publishes new values; section [27.4](#274-re-identification) describes the steps and when the Security Server starts them by itself. Section [2.6](../Protocols/pr-mserv_x-road_protocol_for_management_services.md#26-addresschange---security-server-address-change) of the management services protocol describes how the Central Server replaces the old values.
 
-The dataspace TLS certificate of the Security Server must name the host that other parties use to reach the Security Server, because they check the host name of the certificate. This host is the registered address, or the host of the system parameter `dataspace.identity-hub-url` when it is set. When the certificate was issued by an approved dataspace TLS certification authority that has an ACME server, the Security Server orders a new certificate for the host by itself. It does this right after it moves its data space identifiers to the new address (see section [27.4](#274-re-identification)), and otherwise at its next certificate check, which runs once an hour by default (see the parameter `acme-renewal-interval` in \[[UG-SYSPAR](#Ref_UG-SYSPAR)\]). If the order fails, the Security Server tries again after `acme-renewal-retry-delay` (60 seconds by default). The Security Server keeps a certificate that already names the host. In all other cases the Security Server orders no certificate: order a certificate for the new address, or upload one, as described in the [Security Server upgrade guide](ig-ss_x-road_v8_security_server_upgrade_guide.md#post-upgrade-dataspace). The same applies when `dataspace.identity-hub-url` is set to another host, because the Security Server then does not follow the registered address.
+The dataspace TLS certificate of the Security Server must name the host that other parties use to reach the Security Server, because they check the host name of the certificate. This host is the registered address. The identity hub of the Security Server uses the same host in its credential service URL and its Security Token Service URL. When the certificate was issued by an approved dataspace TLS certification authority that has an ACME server, the Security Server orders a new certificate for the host by itself. It does this right after it moves its data space identifiers to the new address (see section [27.4](#274-re-identification)), and otherwise at its next certificate check, which runs once an hour by default (see the parameter `acme-renewal-interval` in \[[UG-SYSPAR](#Ref_UG-SYSPAR)\]). If the order fails, the Security Server tries again after `acme-renewal-retry-delay` (60 seconds by default). The Security Server keeps a certificate that already names the host. In all other cases the Security Server orders no certificate: order a certificate for the new address, or upload one, as described in the [Security Server upgrade guide](ig-ss_x-road_v8_security_server_upgrade_guide.md#post-upgrade-dataspace).
 
 ### 10.2 Managing the Configuration Anchor
 
