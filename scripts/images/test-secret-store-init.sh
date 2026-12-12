@@ -129,7 +129,7 @@ in_container() { docker exec "${CONTAINER}" "$@"; }
 
 stage_scripts() {
   mkdir -p "${SCRIPTS_DIR}"
-  cp -p "${SECRET_STORE_SCRIPTS_DIR}"/* "${BASE_SCRIPTS_DIR}/secret-store-cluster-bundle.sh" "${BASE_SCRIPTS_DIR}/_restore_xroad.sh" "${BASE_SCRIPTS_DIR}/_setup_db.sh" "${SCRIPTS_DIR}/"
+  cp -p "${SECRET_STORE_SCRIPTS_DIR}"/* "${BASE_SCRIPTS_DIR}/secret-store-cluster-bundle.sh" "${BASE_SCRIPTS_DIR}/_restore_xroad.sh" "${BASE_SCRIPTS_DIR}/_backup_restore_common.sh" "${BASE_SCRIPTS_DIR}/_setup_db.sh" "${SCRIPTS_DIR}/"
 }
 write_shim() {
   cat >"${WORK_DIR}/curl-shim" <<'SHIM'
@@ -166,8 +166,12 @@ SHIM
   cat >"${WORK_DIR}/restore-driver" <<'SHIM'
 #!/bin/bash
 RESTORE_SCRIPT=/usr/share/xroad/scripts/_restore_xroad.sh
+COMMON_SCRIPT=/usr/share/xroad/scripts/_backup_restore_common.sh
 source /usr/share/xroad/scripts/_openbao.sh
-for function_name in setup_tmp_restore_dir extract_to_tmp_restore_dir remove_old_existing_files restore_openbao restart_services; do
+for function_name in has_command mounts_below_etc_xroad; do
+  eval "$(sed -n "/^${function_name} *() *{/,/^}/p" "${COMMON_SCRIPT}")"
+done
+for function_name in resolve_service_name setup_tmp_restore_dir extract_to_tmp_restore_dir drop_mounted_paths_from_restore_dir remove_old_existing_files restore_openbao restart_services; do
   eval "$(sed -n "/^${function_name} *() *{/,/^}/p" "${RESTORE_SCRIPT}")"
 done
 die() { echo "$@" >&2; exit 1; }
@@ -182,7 +186,7 @@ START_CMD="echo start"
 BAO_ADDR=https://127.0.0.1:8200
 CONF_FILE_LIST=$(find /etc/openbao -not -path /etc/openbao/unseal-keys -not -path /etc/openbao/root-token -type f)
 for step in "$@"; do
-  "${step}"
+  "${step}" || die "Restore driver step ${step} failed"
 done
 SHIM
   cat >"${WORK_DIR}/pg-stub" <<'SHIM'
@@ -1344,6 +1348,7 @@ scenario_restore_keeps_node_config() {
   check_eq "restore: OpenBao starts sealed" true "$(seal_status_field sealed)"
   run_restore_driver setup_tmp_restore_dir extract_to_tmp_restore_dir remove_old_existing_files restore_openbao restart_services
   check "restore: exit 0" test "${RC}" -eq 0
+  check "restore: no helper is missing" test "$(grep -c 'command not found' "${ERR_FILE}")" -eq 0
   check_eq "restore: the node's OpenBao configuration is kept" "${config_before}" "$(config_hash)"
   check_eq "restore: the node file owner and mode" root:root:644 "$(file_owner "${NODE_CONFIG_FILE}"):$(file_mode "${NODE_CONFIG_FILE}")"
   check "restore: no copy is made beside the node file" file_absent "${NODE_CONFIG_FILE}.restored"

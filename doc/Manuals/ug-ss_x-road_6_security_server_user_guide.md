@@ -2,7 +2,7 @@
 
 **X-ROAD 7**
 
-Version: 2.123
+Version: 2.124
 Doc. ID: UG-SS
 
 ---
@@ -152,6 +152,7 @@ Doc. ID: UG-SS
 | 01.12.2026 | 2.121   | Added chapter [27](#27-dataspace-publication) on publication states, host and mismatch status and re-identification, and the effect of an address change on the published values in section [10.1](#101-managing-the-security-server-address)                                                                                                                                                              | Justas Samuolis      |
 | 07.12.2026 | 2.122   | Updated the access rights of chapter [14](#14-diagnostics) and described the view without the connection test right in section [14.3](#143-security-server-connection-testing)                                                                                                                                                                                                                             | Eneli Reimets        |
 | 09.12.2026 | 2.123   | Described how the dataspace TLS certificate follows an address change in section [10.1](#101-managing-the-security-server-address)                                                                                                                                                                                                                                                                         | Andres Rosenthal     |
+| 11.12.2026 | 2.124   | Corrected the backup encryption settings in section [13.4](#134-backup-encryption-configuration): they are system parameters changed in the user interface, the REST API or with `db_property.sh`, not `local.ini` settings                                                                                                                                                                               | Petteri Kivimäki     |
 ## Table of Contents <!-- omit in toc -->
 
 <!-- toc -->
@@ -2513,20 +2514,31 @@ it is suggested to disable it by using cron expression that will never trigger. 
 
 ### 13.4 Backup Encryption Configuration
 
-Backups are always signed, but backup encryption is initially turned off. To turn encryption on, please override the
-default configuration in the file `/etc/xroad/conf.d/local.ini`, in the `[proxy]` section (add or edit this section).
+Backups are always signed, but backup encryption is initially turned off. The backup encryption settings are X-Road
+system parameters:
 
-```ini
-[proxy]
+- `xroad.auxiliary-service.backup.encryption-enabled`: backup encryption enabled, false (default) or true.
+- `xroad.auxiliary-service.backup.encryption-keyids`: a comma-separated list of the key ids of additional encryption keys.
 
-backup-encryption-enabled = true
-backup-encryption-keyids = <keyid1>, <keyid2>, ...
+Change them in the **SYSTEM PARAMETERS** tab of the **SETTINGS** view of the Security Server user interface, through
+the management REST API, or with the script `/usr/share/xroad/scripts/db_property.sh`, e.g.:
+
+```bash
+sudo /usr/share/xroad/scripts/db_property.sh set --yes -- xroad.auxiliary-service.backup.encryption-enabled true
+sudo /usr/share/xroad/scripts/db_property.sh set --yes -- xroad.auxiliary-service.backup.encryption-keyids <keyid1>,<keyid2>,...
 ```
 
-To turn backup encryption on, change the `backup-encryption-enabled` property to true. Additional
-encryption keys can be imported in the `/etc/xroad/gpghome` keyring and key identifiers listed using the `backup-encryption-keyids` parameter. It is recommended to set up at least one additional key, otherwise the backups will be unusable in case Security Servers private key is lost. It is up to Security Servers administrator to check that keys used are sufficiently strong, there are no automatic checks.
+The settings are not read from `/etc/xroad/conf.d/local.ini`. After a change, restart the `xroad-auxiliary-service`
+service on the command line:
 
-Warning. All keys listed in `backup-encryption-keyids` must be present in the gpg keyring or backup fails.
+```bash
+sudo systemctl restart xroad-auxiliary-service
+```
+
+To turn backup encryption on, set the `xroad.auxiliary-service.backup.encryption-enabled` parameter to true. Additional
+encryption keys can be imported in the `/etc/xroad/gpghome` keyring and key identifiers listed using the `xroad.auxiliary-service.backup.encryption-keyids` parameter. It is recommended to set up at least one additional key, otherwise the backups will be unusable in case Security Servers private key is lost. It is up to Security Servers administrator to check that keys used are sufficiently strong, there are no automatic checks.
+
+Warning. All keys listed in `xroad.auxiliary-service.backup.encryption-keyids` must be present in the gpg keyring or backup fails.
 
 Additional keys for backup encryption should be generated and stored outside Security Server in a secure environment.
 After gpg keypair has been generated, public key can be exported to a file (backupadmin@example.org is the name of the
@@ -2564,12 +2576,13 @@ gpg --homedir /etc/xroad/gpghome/ --edit-key <key id>
 
 At the `gpg>` prompt, type `trust`, then type `5` for ultimate trust, then `y` to confirm, then `quit`.
 
-Add the key id to `/etc/xroad/conf.d/local.ini` file (editing the file requires restarting X-Road services), e.g.:
+Turn encryption on and add the key id to the backup encryption parameters, in the user interface, through
+the management REST API, or with `db_property.sh`, and restart the `xroad-auxiliary-service` service, e.g.:
 
 ```bash
-[proxy]
-backup-encryption-enabled = true
-backup-encryption-keyids = 96F20FF6578A5EF90DFBA18D8C003019508B5637
+sudo /usr/share/xroad/scripts/db_property.sh set --yes -- xroad.auxiliary-service.backup.encryption-enabled true
+sudo /usr/share/xroad/scripts/db_property.sh set --yes -- xroad.auxiliary-service.backup.encryption-keyids 96F20FF6578A5EF90DFBA18D8C003019508B5637
+sudo systemctl restart xroad-auxiliary-service
 ```
 
 To decrypt the encrypted backups, use the following syntax:

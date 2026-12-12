@@ -52,6 +52,10 @@ create_openbao_backup () {
 }
 
 create_backup_tarball () {
+  local MOUNT_EXCLUDES=() mount_point
+  while IFS= read -r mount_point; do
+    MOUNT_EXCLUDES+=(--exclude="${mount_point}")
+  done < <(mounts_below_etc_xroad)
 
   if [ "$ENCRYPT_MODE" = "encrypt" ] || [ "$ENCRYPT_MODE" = "signonly" ] ; then
     local ENCRYPTION_ARGS=()
@@ -88,6 +92,7 @@ create_backup_tarball () {
         --exclude="/etc/xroad/secret-store-client-token" \
         --exclude="/etc/xroad/autologin" \
         --exclude="/etc/openbao/unseal-keys" \
+        "${MOUNT_EXCLUDES[@]}" \
         "${BACKED_UP_PATHS[@]}" \
     | gpg --batch --no-tty --homedir /etc/xroad/gpghome --sign --digest-algo SHA256 "${ENCRYPTION_ARGS[@]}" --output "${BACKUP_FILENAME}"
 
@@ -105,6 +110,7 @@ create_backup_tarball () {
       --exclude="/etc/xroad/secret-store-client-token" \
       --exclude="/etc/xroad/autologin" \
       --exclude="/etc/openbao/unseal-keys" \
+      "${MOUNT_EXCLUDES[@]}" \
       "${BACKED_UP_PATHS[@]}"
   fi
   if [ $? != 0 ] ; then

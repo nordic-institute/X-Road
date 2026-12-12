@@ -132,6 +132,13 @@ has_command () {
     command -v "$1" &>/dev/null
 }
 
+# Paths below /etc/xroad that are mount points (e.g. Kubernetes ConfigMap, Secret or subPath
+# mounts) belong to the platform: backup does not archive them and restore neither removes
+# nor overwrites them.
+mounts_below_etc_xroad () {
+  awk '$5 ~ "^/etc/xroad/" { print $5 }' /proc/self/mountinfo 2>/dev/null || true
+}
+
 write_backup_metadata_json () {
   local metadata_file="$1"
   local version="$2"

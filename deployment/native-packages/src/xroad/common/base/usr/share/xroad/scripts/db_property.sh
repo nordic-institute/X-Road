@@ -20,13 +20,14 @@
 # For `list`, one row per line is printed to stdout as the key, a tab and the value, sorted by key.
 # Without --node the shared rows are listed, with --node the rows of that node only. The exit code
 # is 0 also when there are no rows, and 2 on any operational error.
-# --node is for a Central Server only; on any other host it exits with status 2 before the
-# database is touched. A blank node name exits with status 2 the same way.
+# --node is for a Central Server or a Security Server; on a Configuration Proxy it exits with status 2
+# before the database is touched. A blank node name exits with status 2 the same way.
 
 set -euo pipefail
 
 readonly LOG_TAG="db_property"
 readonly CS_MARKER="/etc/xroad/services/centralserver-admin-service.conf"
+readonly CP_MARKER="/etc/xroad/services/confproxy-cli.conf"
 
 log()       { echo "$(date -Iseconds) ${LOG_TAG}: $*" >&2; }
 log_error() { echo "$(date -Iseconds) ${LOG_TAG} ERROR: $*" >&2; }
@@ -52,7 +53,7 @@ Commands:
          --node the rows of that node only. Exit status 0 also when there are none.
 
 Common options:
-  -n, --node <name>  Central Server only. Act on the row of this Central Server node
+  -n, --node <name>  Central Server or Security Server only. Act on the row of this node
                      (for example node_1) instead of the shared row.
   -y, --yes          Skip interactive confirmation prompt
   -h, --help         Show this help
@@ -105,9 +106,13 @@ is_central_server() {
   [ -f "$CS_MARKER" ]
 }
 
+is_confproxy() {
+  [ -f "$CP_MARKER" ]
+}
+
 validate_node() {
   (( NODE_GIVEN == 1 )) || return 0
-  is_central_server || die "--node is supported on a Central Server only"
+  is_confproxy && die "--node is not supported on a Configuration Proxy"
   if [[ "$NODE" =~ ^[[:space:]]*$ ]]; then
     die "--node requires a non-blank node name"
   fi
@@ -128,7 +133,7 @@ load_db_properties() {
     source "$cs_helper"
     prepare_db_props
     db_addr="$db_host"
-  elif [ -f /etc/xroad/services/confproxy-cli.conf ]; then
+  elif is_confproxy; then
     [ -f "$cp_helper" ] || die "Configuration Proxy detected but $cp_helper not found"
     # shellcheck source=/dev/null
     source "$cp_helper"

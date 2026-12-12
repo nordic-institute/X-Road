@@ -27,7 +27,7 @@ jobs:
     timeout-minutes: 40
     steps:
       - name: Start Measurement
-        uses: green-coding-solutions/eco-ci-energy-estimation@782dd4a31bc426a6ae26a7b08d89af454b10ffc0 # v5.3.0
+        uses: green-coding-solutions/eco-ci-energy-estimation@5d7652c690510d9c8d32e99570981c85251b98a6 # v7.1.0
         with:
           task: start-measurement
           label: 'ss-api-test'
@@ -55,7 +55,7 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Setup measurement
-        uses: green-coding-solutions/eco-ci-energy-estimation@782dd4a31bc426a6ae26a7b08d89af454b10ffc0 # v5.3.0
+        uses: green-coding-solutions/eco-ci-energy-estimation@5d7652c690510d9c8d32e99570981c85251b98a6 # v7.1.0
         with:
           task: get-measurement
           label: 'ss-api-test setup'
@@ -71,7 +71,7 @@ jobs:
           show-docker-images: 'true'
 
       - name: Test measurement
-        uses: green-coding-solutions/eco-ci-energy-estimation@782dd4a31bc426a6ae26a7b08d89af454b10ffc0 # v5.3.0
+        uses: green-coding-solutions/eco-ci-energy-estimation@5d7652c690510d9c8d32e99570981c85251b98a6 # v7.1.0
         with:
           task: get-measurement
           label: 'ss-api-test'
@@ -79,7 +79,7 @@ jobs:
       - name: Test report
         env:
           NODE_OPTIONS: '--max-old-space-size=6144'
-        uses: dorny/test-reporter@d1b5dff021aa968b288b02285a8bf47471c5928a # v3
+        uses: dorny/test-reporter@cfe4f467e06cc05e761e95598cef167f4cdde525 # v3
         if: success() || failure()
         with:
           name: ss-api-test
@@ -97,7 +97,7 @@ jobs:
             test-framework-working-dir/test-automation-exec.log
 
       - name: Show Energy Results
-        uses: green-coding-solutions/eco-ci-energy-estimation@782dd4a31bc426a6ae26a7b08d89af454b10ffc0 # v5.3.0
+        uses: green-coding-solutions/eco-ci-energy-estimation@5d7652c690510d9c8d32e99570981c85251b98a6 # v7.1.0
         with:
           task: display-results
           display-badge: false
@@ -110,7 +110,7 @@ jobs:
     timeout-minutes: 20
     steps:
       - name: Start Measurement
-        uses: green-coding-solutions/eco-ci-energy-estimation@782dd4a31bc426a6ae26a7b08d89af454b10ffc0 # v5.3.0
+        uses: green-coding-solutions/eco-ci-energy-estimation@5d7652c690510d9c8d32e99570981c85251b98a6 # v7.1.0
         with:
           task: start-measurement
           label: 'ss-ui-integration-test'
@@ -125,14 +125,14 @@ jobs:
           version: '10'
 
       - name: Setup Node
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '22'
           cache: 'pnpm'
           cache-dependency-path: src/pnpm-lock.yaml
 
       - name: Setup measurement
-        uses: green-coding-solutions/eco-ci-energy-estimation@782dd4a31bc426a6ae26a7b08d89af454b10ffc0 # v5.3.0
+        uses: green-coding-solutions/eco-ci-energy-estimation@5d7652c690510d9c8d32e99570981c85251b98a6 # v7.1.0
         with:
           task: get-measurement
           label: 'ss-ui-integration-test setup'
@@ -162,7 +162,7 @@ jobs:
         run: pnpm run test-ss
 
       - name: Test report
-        uses: dorny/test-reporter@d1b5dff021aa968b288b02285a8bf47471c5928a # v3
+        uses: dorny/test-reporter@cfe4f467e06cc05e761e95598cef167f4cdde525 # v3
         if: success() || failure()
         with:
           name: ss-ui-integration-test
@@ -177,13 +177,13 @@ jobs:
           path: src/security-server/admin-service/ui/tests/results/vitest-junit.xml
 
       - name: Test measurement
-        uses: green-coding-solutions/eco-ci-energy-estimation@782dd4a31bc426a6ae26a7b08d89af454b10ffc0 # v5.3.0
+        uses: green-coding-solutions/eco-ci-energy-estimation@5d7652c690510d9c8d32e99570981c85251b98a6 # v7.1.0
         with:
           task: get-measurement
           label: 'ss-ui-integration-test'
 
       - name: Show Energy Results
-        uses: green-coding-solutions/eco-ci-energy-estimation@782dd4a31bc426a6ae26a7b08d89af454b10ffc0 # v5.3.0
+        uses: green-coding-solutions/eco-ci-energy-estimation@5d7652c690510d9c8d32e99570981c85251b98a6 # v7.1.0
         with:
           task: display-results
           display-badge: false
