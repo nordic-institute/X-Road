@@ -168,6 +168,8 @@ The mode `upgrade-all` upgrades every Central Server node in one run:
 
 A run with `--limit` that covers one node skips the OpenBao members check, the operator steps and `check-cluster.sh`.
 
+The play stops the 7.8.3 services only on the nodes in its scope: every node in `upgrade-all` mode, node 1 only in `join` mode, and no node outside the `--limit` hosts. The other 7.8.3 nodes keep running, and in `join` mode node 2 runs 7.8.3 until the script deletes it. This is acceptable only on the idle LXD test cluster. On a real cluster, stop every 7.8.3 node first (step C1 of the upgrade guide).
+
 In the mode `join` the play upgrades only the first Central Server node.
 
 The mode `join` then adds a fresh X-Road 8 node 2 to the upgraded node 1. After the checks of node 1 it:
