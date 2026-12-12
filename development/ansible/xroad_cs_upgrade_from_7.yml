@@ -1,0 +1,646 @@
+---
+# Upgrades the Central Server nodes of the cs_nodes group from X-Road 7.8 to X-Road 8 by the steps 1-12 of the
+# Central Server upgrade guide (doc/Manuals/ig-cs_x-road_v8_central_server_upgrade_guide.md) and, for a cluster, by its
+# section "Upgrade a Central Server cluster". The play does not use the xroad-cs role, which installs a new node: it
+# runs the guide's commands on the node that holds the X-Road 7.8 packages and database.
+#
+# The play first stops the X-Road services of every node of the scope that is on 7.8. It then upgrades one node at a
+# time in inventory order. Node 1 is the first cs_nodes host. When a further node of the scope is on 7.8, the play
+# makes OpenBao on node 1 reachable and exports the cluster bundle after node 1 is upgraded. Each further node gets
+# the database credentials and the cluster bundle of node 1, answers the join questions of the installer and joins the
+# OpenBao cluster of node 1; it runs the migration-cli sub-steps that are not shared rows (validate, keyconf and
+# signer-token-pins) under its own node name. Node 1 must be in the run.
+#
+# Variables:
+#   xroad_upgrade_mode          upgrade-all or join; required. upgrade-all upgrades every cs_nodes host. join upgrades
+#                               the first cs_nodes host only and leaves the second node to be installed fresh by
+#                               xroad_cs_cluster.yml afterwards.
+#   xroad_migration_cli_jar     absolute path on the Ansible controller of the migration-cli.jar built from the same commit as
+#                               the X-Road 8 packages; required.
+#   package_source              local or remote, as in the inventory.
+#   ubuntu_apt_repo_with_option the apt line of the X-Road 8 packages, from the inventory or the repository variables.
+#   ubuntu_apt_key,
+#   ubuntu_apt_key_file         the key of the repository, used when package_source is remote.
+#   cs_cluster_token_pin        the PIN of the software token (default Secret1234).
+#   xroad_host_fqdn             the routable name of each node, as the xroad-cs role uses it; required.
+#   xroad_cs_cluster_name       the DNS name of the cluster, as the xroad-cs role uses it (default: none).
+#
+# After the guide steps the play gives every node of the scope the TLS names that the xroad-cs role preseeds on a
+# fresh node (IG-CS section 2.6.2): the common name, the DNS names (xroad_host_fqdn, the inventory host name and
+# xroad_cs_cluster_name) and the address of the node, as rows of its node name. A node whose rows differ, or whose
+# certificates in OpenBao lack one of the names, gets the rows, loses its admin-service and management-service keys
+# in OpenBao and restarts the services, which create the keys again with the names. The keys are deleted with the
+# root token of /etc/openbao/root-token, as the guide does: the client token of the services cannot delete them.
+#
+# The play is idempotent: a node whose xroad-center package is version 8 skips the upgrade and a node whose TLS name
+# rows and certificates are right skips the TLS names; a node that is neither on 7.8.3 nor on 8 fails. Every run
+# starts the Central Server services of every node of the scope and requires them to be active. The upgrade
+# needs outbound HTTPS to openbao.org and pkgs.openbao.org (guide step 5).
+# Guide steps 13 and 14 and the memberDidReg steps are not part of the play.
+
+- name: Check the inputs of the upgrade
+  hosts: cs_nodes
+  gather_facts: true
+  run_once: true
+  any_errors_fatal: true
+  tasks:
+    - name: Require a known upgrade mode
+      assert:
+        that: xroad_upgrade_mode is defined and xroad_upgrade_mode in ['upgrade-all', 'join']
+        quiet: true
+        fail_msg: "Set the upgrade mode with -e xroad_upgrade_mode=upgrade-all or -e xroad_upgrade_mode=join"
+
+    - name: Require the repository variables
+      assert:
+        that:
+          - package_source is defined and package_source in ['local', 'remote']
+          - ubuntu_apt_repo_with_option is defined
+        quiet: true
+        fail_msg: "Set package_source (local or remote) and ubuntu_apt_repo_with_option in the inventory or with -e"
+
+    - name: Require the repository key variables
+      assert:
+        that:
+          - ubuntu_apt_key is defined and ubuntu_apt_key | length > 0
+          - ubuntu_apt_key_file is defined and ubuntu_apt_key_file | length > 0
+        quiet: true
+        fail_msg: "Set ubuntu_apt_key and ubuntu_apt_key_file in the inventory or with -e when package_source is remote"
+      when: package_source == 'remote'
+
+    - name: Require the migration-cli jar path
+      assert:
+        that: xroad_migration_cli_jar is defined and xroad_migration_cli_jar is match('^/')
+        quiet: true
+        fail_msg: "Set the absolute path of migration-cli.jar with -e xroad_migration_cli_jar=/<path>"
+
+    - name: Require the node names of the TLS certificates
+      assert:
+        that: xroad_host_fqdn is defined and xroad_host_fqdn | length > 0
+        quiet: true
+        fail_msg: "Set xroad_host_fqdn of {{ inventory_hostname }} in the inventory, as for the xroad-cs role"
+      run_once: false
+
+    - name: Look for the migration-cli jar on the controller
+      stat:
+        path: "{{ xroad_migration_cli_jar }}"
+      register: migration_cli_jar_file
+      delegate_to: localhost
+      become: false
+
+    - name: Require the migration-cli jar file
+      assert:
+        that: migration_cli_jar_file.stat.exists and migration_cli_jar_file.stat.isreg
+        quiet: true
+        fail_msg: "{{ xroad_migration_cli_jar }} is not a file on the controller"
+
+# A 7.8 service must not run against the shared database while node 1 changes it (guide step C1).
+- name: Stop the X-Road services of every node on X-Road 7.8
+  hosts: cs_nodes
+  become: true
+  gather_facts: false
+  any_errors_fatal: true
+  vars:
+    first_node: "{{ groups['cs_nodes'] | first }}"
+    upgrade_in_scope: "{{ xroad_upgrade_mode == 'upgrade-all' or inventory_hostname == first_node }}"
+  tasks:
+    - name: Check and stop a node of the scope of the mode
+      when: upgrade_in_scope | bool
+      block:
+        - name: Read the installed xroad-center version
+          command: dpkg-query -W -f='${Version}' xroad-center
+          register: xroad_center_version_initial
+          changed_when: false
+          failed_when: false
+
+        - name: Require X-Road 7.8 or 8
+          assert:
+            that: xroad_center_version_initial.stdout is match('^(7[.]8[.]3([-~+]|$)|8[.])')
+            quiet: true
+            fail_msg: >-
+              {{ inventory_hostname }} has xroad-center version '{{ xroad_center_version_initial.stdout }}', expected
+              7.8.3 (to upgrade) or 8.x (already upgraded).
+
+        - name: Remember whether the node is on X-Road 7.8.3
+          set_fact:
+            node_on_7_8: "{{ xroad_center_version_initial.stdout is match('^7[.]8[.]3([-~+]|$)') }}"
+
+        - name: Require the first node in the run of a further node on X-Road 7.8
+          assert:
+            that: first_node in ansible_play_hosts_all
+            quiet: true
+            fail_msg: >-
+              {{ inventory_hostname }} is on X-Road 7.8 and gets the database credentials and the OpenBao cluster
+              bundle of {{ first_node }}: do not limit the run to leave out {{ first_node }}.
+          when: node_on_7_8 | bool and inventory_hostname != first_node
+
+        - name: Stop the active X-Road services
+          include_tasks: "{{ playbook_dir }}/upgrade-from-7/stop-xroad-services.yml"
+          when: node_on_7_8 | bool
+
+# One node at a time in inventory order. The first node is node 1. The block "Upgrade a node on X-Road 7.8" holds
+# the work of every node that is on 7.8; the tasks of one node only carry a condition on first_node.
+- name: Upgrade the Central Server nodes
+  hosts: cs_nodes
+  become: true
+  serial: 1
+  vars:
+    first_node: "{{ groups['cs_nodes'] | first }}"
+    upgrade_in_scope: "{{ xroad_upgrade_mode == 'upgrade-all' or inventory_hostname == first_node }}"
+    further_node_on_7_8: >-
+      {{ groups['cs_nodes'][1:] | map('extract', hostvars) | selectattr('node_on_7_8', 'defined')
+      | selectattr('node_on_7_8') | list | length > 0 }}
+    upgrade_timestamp: "{{ ansible_facts['date_time']['iso8601_basic_short'] }}"
+    migration_cli_path: /var/tmp/migration-cli.jar
+    migration_cli_pin: "{{ cs_cluster_token_pin | default('Secret1234') }}"
+    openbao_key_url: https://openbao.org/assets/openbao-gpg-pub-20240618.asc
+    openbao_key_file: /usr/share/keyrings/openbao-keyring.asc
+    openbao_apt_line: "deb [signed-by=/usr/share/keyrings/openbao-keyring.asc] https://pkgs.openbao.org/deb stable main"
+    openbao_bundle_archive: /run/xroad-openbao-join.tar
+    central_server_units:
+      - xroad-signer
+      - xroad-center
+      - xroad-center-management-service
+      - xroad-center-registration-service
+      - xroad-ds-issuer-service
+    node_name_shell: |
+      NODE=$(crudini --get /etc/xroad/conf.d/node.ini node name 2>/dev/null || true)
+      NODE=${NODE:-node_0}
+    secret_store_shell: |
+      set +u; source /etc/xroad/services/secret-store-local.conf; set -u
+      ADDR="${XROAD_SECRET_STORE_SCHEME}://${XROAD_SECRET_STORE_HOST}:${XROAD_SECRET_STORE_PORT}"
+      {{ node_name_shell }}
+    tls_services:
+      - admin-service
+      - management-service
+    tls_node_name: "{{ tls_node_name_read.stdout | default('') | trim }}"
+    tls_node_args: "{{ ['--node', tls_node_name] if tls_node_name | length > 0 else [] }}"
+    tls_cluster_name: "{{ xroad_cs_cluster_name | default('') }}"
+    tls_row_values:
+      common-name: "{{ xroad_host_fqdn }}"
+      alt-names: >-
+        {{ ([xroad_host_fqdn]
+        + ([inventory_hostname] if xroad_host_fqdn != inventory_hostname else [])
+        + ([tls_cluster_name] if tls_cluster_name | length > 0 else [])) | join(',') }}
+      ip-subject-alt-names: "{{ ansible_facts['default_ipv4']['address'] }}"
+  tasks:
+    - name: Upgrade a node of the scope of the mode
+      when: upgrade_in_scope | bool
+      block:
+        # Guide steps 1-12 on a node on 7.8.3, with the cluster items for a further node.
+        - name: Upgrade a node on X-Road 7.8
+          when: node_on_7_8 | bool
+          block:
+            - name: Snapshot /etc/xroad
+              shell: umask 077 && tar -czf /var/lib/xroad/xroad-pre-v8-backup-{{ upgrade_timestamp }}.tar.gz -C /etc xroad
+              args:
+                creates: "/var/lib/xroad/xroad-pre-v8-backup-{{ upgrade_timestamp }}.tar.gz"
+
+            - name: Back up db.properties
+              command: cp -p /etc/xroad/db.properties /etc/xroad/db.properties.bak
+              args:
+                creates: /etc/xroad/db.properties.bak
+
+            - name: Read the PostgreSQL version of the centerui database host
+              shell: |
+                set -euo pipefail
+                props=/etc/xroad/db.properties
+                prop() { sed -n "s/^${1//./[.]}[[:space:]]*=[[:space:]]*//p" "$props" | head -n 1; }
+                url=$(prop spring.datasource.url)
+                user=$(prop spring.datasource.username)
+                pass=$(prop spring.datasource.password)
+                hostport=${url#jdbc:postgresql://}
+                hostport=${hostport%%/*}
+                host=${hostport%%:*}
+                port=5432
+                [[ $hostport == *:* ]] && port=${hostport##*:}
+                PGPASSWORD=$pass psql -w -h "$host" -p "$port" -U "$user" -d postgres -tAc 'SHOW server_version_num'
+              args:
+                executable: /bin/bash
+              register: postgresql_version
+              changed_when: false
+
+            - name: Require PostgreSQL 15 or newer
+              assert:
+                that: (postgresql_version.stdout | trim | int) >= 150000
+                quiet: true
+                fail_msg: "The centerui database host runs PostgreSQL server_version_num {{ postgresql_version.stdout | trim }}, 15 or newer is required"
+
+            - name: Download the OpenBao signing key
+              get_url:
+                url: "{{ openbao_key_url }}"
+                dest: "{{ openbao_key_file }}"
+                mode: "0644"
+
+            - name: Configure the OpenBao package repository
+              copy:
+                content: "{{ openbao_apt_line }}\n"
+                dest: /etc/apt/sources.list.d/openbao.list
+                owner: root
+                group: root
+                mode: "0644"
+
+            - name: Update the package index with the OpenBao repository
+              apt:
+                update_cache: true
+                lock_timeout: 120
+
+            - name: Read the X-Road apt repository file
+              slurp:
+                src: /etc/apt/sources.list.d/xroad.list
+              register: xroad_apt_list
+              failed_when: false
+
+            - name: Move the X-Road 7 repository file aside
+              command: mv /etc/apt/sources.list.d/xroad.list /etc/apt/sources.list.d/xroad.list.v7.bak.{{ upgrade_timestamp }}
+              when: >-
+                xroad_apt_list.content is defined
+                and (xroad_apt_list.content | b64decode | trim) != (ubuntu_apt_repo_with_option | trim)
+
+            - name: Download the X-Road apt repository key
+              get_url:
+                url: "{{ ubuntu_apt_key }}"
+                dest: "{{ ubuntu_apt_key_file }}.asc"
+                mode: "0644"
+                force: true
+              register: xroad_apt_key_download
+              when: package_source == 'remote'
+
+            - name: Look at the converted X-Road apt repository key
+              stat:
+                path: "{{ ubuntu_apt_key_file }}"
+              register: xroad_apt_key_converted
+              when: package_source == 'remote'
+
+            - name: Convert the X-Road apt repository key
+              command: gpg --dearmor --batch --yes -o "{{ ubuntu_apt_key_file }}" "{{ ubuntu_apt_key_file }}.asc"
+              when:
+                - package_source == 'remote'
+                - xroad_apt_key_download is changed or not xroad_apt_key_converted.stat.exists or xroad_apt_key_converted.stat.size == 0
+
+            - name: Configure the X-Road 8 package repository
+              copy:
+                content: "{{ ubuntu_apt_repo_with_option }}\n"
+                dest: /etc/apt/sources.list.d/xroad.list
+                owner: root
+                group: root
+                mode: "0644"
+
+            - name: Update the package index with the X-Road 8 repository
+              apt:
+                update_cache: true
+                lock_timeout: 120
+
+            - name: Install Java 25
+              apt:
+                name: openjdk-25-jre-headless
+                state: present
+                lock_timeout: 120
+
+            - name: Read the Java version
+              shell: java -version 2>&1 | head -n 1
+              register: java_version
+              changed_when: false
+
+            - name: Require Java 25
+              assert:
+                that: "'version \"25' in java_version.stdout"
+                quiet: true
+                fail_msg: "java -version reports '{{ java_version.stdout }}', expected version 25"
+
+            - name: Stage the migration-cli jar
+              copy:
+                src: "{{ xroad_migration_cli_jar }}"
+                dest: "{{ migration_cli_path }}"
+                owner: root
+                group: root
+                mode: "0600"
+
+            - name: Carry the node name from X-Road 7 into node.ini
+              command: >-
+                java -jar {{ migration_cli_path }} node-name --installation=cs
+                /etc/xroad/conf.d/local.ini /etc/xroad/conf.d/node.ini
+
+            - name: Give node.ini to the xroad user
+              shell: '[ ! -f /etc/xroad/conf.d/node.ini ] || chown xroad:xroad /etc/xroad/conf.d/node.ini'
+              changed_when: false
+
+            # A further node meets the database roles and the OpenBao cluster of node 1, as a node of the xroad-cs
+            # role does: it gets the db.properties of node 1, imports the cluster bundle and answers the join
+            # questions before the packages install.
+            - name: Copy the database credentials of the first node
+              include_tasks: "{{ playbook_dir }}/roles/xroad-cs/tasks/shared-db-credentials.yml"
+              vars:
+                xroad_cs_openbao_cluster_nodes: "{{ groups['cs_nodes'] }}"
+              when: inventory_hostname != first_node
+
+            - name: Import the OpenBao cluster bundle of the first node
+              command:
+                argv:
+                  - bash
+                  - -c
+                  - |
+                    set -euo pipefail
+                    archive="$1"
+                    workdir=$(mktemp -d)
+                    trap 'rm -rf "$workdir" "$archive"' EXIT
+                    rm -f "$archive"
+                    (umask 077; base64 -d >"$archive")
+                    cd "$workdir"
+                    apt-get download xroad-base >/dev/null
+                    dpkg-deb --fsys-tarfile xroad-base_*.deb \
+                      | tar -xOf - --wildcards '*/secret-store-cluster-bundle.sh' >bundle.sh
+                    if bash bundle.sh check 2>/dev/null; then
+                      echo unchanged
+                    else
+                      bash bundle.sh import "$archive" >/dev/null
+                      echo changed
+                    fi
+                  - cluster-bundle-import
+                  - "{{ openbao_bundle_archive }}"
+                stdin: "{{ hostvars[first_node].cs_openbao_cluster_bundle.stdout }}"
+              register: openbao_bundle_import
+              changed_when: openbao_bundle_import.stdout == 'changed'
+              no_log: true
+              when: inventory_hostname != first_node
+
+            - name: Answer the OpenBao join questions of the installer
+              include_tasks: "{{ playbook_dir }}/roles/xroad-cs/tasks/openbao-join-answers.yml"
+              when: inventory_hostname != first_node
+            - name: Upgrade the Central Server packages
+              command: apt-get install -y xroad-centralserver xroad-secret-store-local
+              environment:
+                DEBIAN_FRONTEND: noninteractive
+
+            - name: Read the xroad-center version after the package upgrade
+              command: dpkg-query -W -f='${Version}' xroad-center
+              register: xroad_center_version_after
+              changed_when: false
+
+            - name: Require X-Road 8
+              assert:
+                that: xroad_center_version_after.stdout is match('^8[.]')
+                quiet: true
+                fail_msg: "xroad-center is version '{{ xroad_center_version_after.stdout }}' after the package upgrade, expected 8.x"
+
+            - name: Stop the X-Road services except the secret store
+              include_tasks: "{{ playbook_dir }}/upgrade-from-7/stop-xroad-services.yml"
+              vars:
+                stop_keep_units: xroad-secret-store-local.service
+
+            - name: Migrate the TLS material to the local secret store
+              shell: |
+                set -euo pipefail
+                {{ secret_store_shell }}
+                declare -A TARGET=([internal]="internal" [center-admin-service]="admin-service/$NODE" [management-service]="management-service/$NODE")
+                for name in internal center-admin-service management-service; do
+                  crt=/etc/xroad/ssl/$name.crt; key=/etc/xroad/ssl/$name.key
+                  [[ -f $crt && -f $key ]] || { echo "skip $name"; continue; }
+                  code=$(python3 -I -c 'import json, sys; print(json.dumps({"certificate": open(sys.argv[1]).read(), "privateKey": open(sys.argv[2]).read()}))' "$crt" "$key" \
+                    | curl -s -o /dev/null -w '%{http_code}' --connect-timeout 5 -X POST \
+                        -H "Content-Type: application/json" -H "X-Vault-Token: $XROAD_SECRET_STORE_TOKEN" \
+                        --data-binary @- "$ADDR/v1/xrd-secret/tls/${TARGET[$name]}")
+                  echo "$name -> xrd-secret/tls/${TARGET[$name]}: HTTP $code"
+                  [[ $code == 200 || $code == 204 ]] || exit 1
+                done
+              args:
+                executable: /bin/bash
+              register: tls_migration
+
+            - name: Show the TLS migration result
+              debug:
+                msg: "{{ tls_migration.stdout_lines }}"
+
+            - name: Run the migration-cli sub-steps
+              shell: |
+                set -euo pipefail
+                exec 2>&1
+                export XROAD_MIGRATION_AUTO_CONFIRM=true
+
+                {{ node_name_shell }}
+
+                java -jar {{ migration_cli_path }} validate --installation=cs
+
+                if [ "$MIGRATE_SHARED_ROWS" = yes ]; then
+                  if [ -f /etc/xroad/devices.ini ]; then
+                    java -jar {{ migration_cli_path }} signer-devices --installation=cs /etc/xroad/devices.ini /etc/xroad/db.properties
+                  fi
+
+                  for ini in /etc/xroad/conf.d/override-*.ini /etc/xroad/conf.d/local.ini; do
+                    if [ -f "$ini" ]; then
+                      java -jar {{ migration_cli_path }} ini-to-db --installation=cs "$ini" /etc/xroad/db.properties
+                    fi
+                  done
+                fi
+
+                echo "== keyconf --node $NODE"
+                java -jar {{ migration_cli_path }} keyconf --installation=cs --node "$NODE" /etc/xroad/signer /etc/xroad/db.properties
+                unset XROAD_MIGRATION_SOFTTOKEN_PIN
+
+                if [ -f /usr/share/xroad/autologin/custom-fetch-pin.sh ] \
+                   || [ -f /usr/share/xroad/autologin/default-fetch-pin.sh ] \
+                   || [ -f /etc/xroad/autologin ]; then
+                  ( source /etc/xroad/services/secret-store-local.conf
+                    echo "== signer-token-pins --node $NODE"
+                    java -jar {{ migration_cli_path }} signer-token-pins --installation=cs --node "$NODE" )
+                fi
+              args:
+                executable: /bin/bash
+              environment:
+                XROAD_MIGRATION_SOFTTOKEN_PIN: "{{ migration_cli_pin }}"
+                MIGRATE_SHARED_ROWS: "{{ 'yes' if inventory_hostname == first_node else 'no' }}"
+              register: migration_cli
+              failed_when: false
+              no_log: true
+
+            - name: Show the migration-cli output
+              debug:
+                msg: "{{ migration_cli.stdout_lines }}"
+
+            - name: Require the migration-cli sub-steps to succeed
+              assert:
+                that:
+                  - migration_cli.rc == 0
+                  - "'Token 0 already exists' not in migration_cli.stdout"
+                  - "'❌' not in migration_cli.stdout"
+                  - migration_cli.stdout is not search('Caused by:|Exception in |[A-Za-z]Exception:')
+                  - "'PIN hash set on existing token 0' in migration_cli.stdout or 'Token 0 saved' in migration_cli.stdout"
+                quiet: true
+                fail_msg: >-
+                  The migration-cli sub-steps failed on {{ inventory_hostname }}: exit status {{ migration_cli.rc }},
+                  or the output reports an existing token 0, a ❌ line or an exception, or keyconf migrated no
+                  soft token (no 'PIN hash set on existing token 0' and no 'Token 0 saved' line, which happens when
+                  keyconf.xml of X-Road 7 has no device). See the output above.
+
+            - name: Remove the staged migration-cli jar
+              file:
+                path: "{{ migration_cli_path }}"
+                state: absent
+
+        # Every run, so that a rerun after a failure past the package install ends with the services started.
+        - name: Start the Central Server services
+          systemd:
+            name: "{{ item }}"
+            state: started
+          loop: "{{ central_server_units }}"
+
+        - name: Require the Central Server services to be active
+          command: systemctl is-active {{ item }}
+          loop: "{{ central_server_units }}"
+          register: central_server_unit_active
+          until: central_server_unit_active.rc == 0
+          retries: 30
+          delay: 2
+          changed_when: false
+
+        # Node 1 after step 12, when a further node of the scope is on 7.8 (guide step C3): OpenBao listens on the
+        # address of the node, and the cluster bundle goes to the further nodes through the controller memory.
+        - name: Make OpenBao reachable and export the cluster bundle
+          include_tasks: "{{ playbook_dir }}/roles/xroad-cs/tasks/openbao-cluster-member.yml"
+          vars:
+            xroad_cs_openbao_bundle_archive: "{{ openbao_bundle_archive }}"
+          when: inventory_hostname == first_node and further_node_on_7_8 | bool
+
+        # Every node of the scope, upgraded now or earlier: the TLS names of the guide's section 2.6.2. The rows
+        # hold the names that the xroad-cs role preseeds on a fresh node, and the keys are created again with them.
+        - name: Read the node name of node.ini
+          command: crudini --get /etc/xroad/conf.d/node.ini node name
+          register: tls_node_name_read
+          changed_when: false
+          failed_when: false
+
+        - name: Read the TLS name rows of the node
+          command:
+            argv: "{{ ['/usr/share/xroad/scripts/db_property.sh', 'get', tls_row_key] + tls_node_args }}"
+          loop: "{{ tls_services | product(tls_row_values.keys() | list) | list }}"
+          loop_control:
+            label: "{{ tls_row_key }}"
+          vars:
+            tls_row_key: "xroad.{{ item.0 }}.tls.certificate-provisioning.{{ item.1 }}"
+          register: tls_rows_current
+          changed_when: false
+          failed_when: tls_rows_current.rc not in [0, 1]
+
+        - name: Set the TLS name rows of the node
+          command:
+            argv: >-
+              {{ ['/usr/share/xroad/scripts/db_property.sh', 'set'] + tls_node_args
+              + ['--yes', '--', tls_row_key, tls_row_values[item.item.1]] }}
+          loop: "{{ tls_rows_current.results }}"
+          loop_control:
+            label: "{{ tls_row_key }}"
+          vars:
+            tls_row_key: "xroad.{{ item.item.0 }}.tls.certificate-provisioning.{{ item.item.1 }}"
+          when: item.rc == 1 or (item.stdout | trim) != tls_row_values[item.item.1]
+          register: tls_rows_set
+
+        # A rerun after a failure between the rows and the new keys finds right rows, so the certificates in OpenBao
+        # decide too: a certificate that lacks a wanted DNS name or address marks the key as stale.
+        - name: Check the names of the TLS certificates in OpenBao
+          shell: |
+            set -euo pipefail
+            {{ secret_store_shell }}
+            wanted=()
+            IFS=, read -ra dns_names <<<"$TLS_WANTED_DNS_NAMES"
+            for name in "${dns_names[@]}"; do wanted+=("DNS:$name"); done
+            IFS=, read -ra ip_names <<<"$TLS_WANTED_IPS"
+            for name in "${ip_names[@]}"; do wanted+=("IP Address:$name"); done
+            for service in admin-service management-service; do
+              names=$(printf 'header = "X-Vault-Token: %s"\n' "$XROAD_SECRET_STORE_TOKEN" \
+                | curl -s --connect-timeout 5 -m 20 -K - "$ADDR/v1/xrd-secret/tls/$service/$NODE" \
+                | python3 -I -c 'import json, sys; print(json.load(sys.stdin)["data"]["certificate"])' \
+                | openssl x509 -noout -ext subjectAltName | tr ',' '\n' | sed 's/^ *//') || names=""
+              for name in "${wanted[@]}"; do
+                grep -qxF -- "$name" <<<"$names" || { echo "stale $service: no $name"; break; }
+              done
+            done
+          args:
+            executable: /bin/bash
+          environment:
+            TLS_WANTED_DNS_NAMES: "{{ tls_row_values['alt-names'] }}"
+            TLS_WANTED_IPS: "{{ tls_row_values['ip-subject-alt-names'] }}"
+          register: tls_certificates_check
+          changed_when: false
+
+        - name: Decide whether the TLS keys are created again
+          set_fact:
+            tls_keys_stale: "{{ tls_rows_set is changed or 'stale ' in tls_certificates_check.stdout }}"
+
+        - name: Remove the OpenBao TLS keys of the node
+          shell: |
+            set -euo pipefail
+            {{ secret_store_shell }}
+            ROOT_TOKEN_FILE=/etc/openbao/root-token
+            if [[ -L $ROOT_TOKEN_FILE || ! -s $ROOT_TOKEN_FILE ]]; then
+              echo "$ROOT_TOKEN_FILE is missing or a symbolic link; copy it from the first node (IG-CS 2.6.2)"
+              exit 1
+            fi
+            ROOT_TOKEN=$(<"$ROOT_TOKEN_FILE")
+            for service in admin-service management-service; do
+              code=$(printf 'header = "X-Vault-Token: %s"\n' "$ROOT_TOKEN" \
+                | curl -s -o /dev/null -w '%{http_code}' --connect-timeout 5 -m 20 -K - -X DELETE \
+                    "$ADDR/v1/xrd-secret/tls/$service/$NODE") || true
+              echo "xrd-secret/tls/$service/$NODE: HTTP $code"
+              [[ $code == 200 || $code == 204 ]] || exit 1
+            done
+          args:
+            executable: /bin/bash
+          register: tls_keys_removal
+          failed_when: false
+          no_log: true
+          when: tls_keys_stale | bool
+
+        - name: Show the TLS key removal result
+          debug:
+            msg: "{{ tls_keys_removal.stdout_lines }}"
+          when: tls_keys_stale | bool
+
+        - name: Require the TLS key removal to succeed
+          assert:
+            that: tls_keys_removal.rc == 0
+            quiet: true
+            fail_msg: "The OpenBao TLS keys of {{ inventory_hostname }} were not removed. See the output above."
+          when: tls_keys_stale | bool
+
+        - name: Restart the services that create the TLS keys
+          systemd:
+            name: "{{ item }}"
+            state: restarted
+          loop:
+            - xroad-center
+            - xroad-center-management-service
+            - xroad-center-registration-service
+          when: tls_keys_stale | bool
+
+        - name: Wait for the OpenBao TLS keys to be created again
+          shell: |
+            set -euo pipefail
+            {{ secret_store_shell }}
+            for service in admin-service management-service; do
+              for _ in {1..60}; do
+                code=$(printf 'header = "X-Vault-Token: %s"\n' "$XROAD_SECRET_STORE_TOKEN" \
+                  | curl -s -o /dev/null -w '%{http_code}' --connect-timeout 5 -m 20 -K - \
+                      "$ADDR/v1/xrd-secret/tls/$service/$NODE") || code=000
+                [[ $code == 200 ]] && break
+                sleep 2
+              done
+              echo "xrd-secret/tls/$service/$NODE: HTTP $code"
+              [[ $code == 200 ]] || exit 1
+            done
+          args:
+            executable: /bin/bash
+          register: tls_keys_created
+          failed_when: false
+          no_log: true
+          when: tls_keys_stale | bool
+
+        - name: Show the TLS key creation result
+          debug:
+            msg: "{{ tls_keys_created.stdout_lines }}"
+          when: tls_keys_stale | bool
+
+        - name: Require the TLS keys to be created again
+          assert:
+            that: tls_keys_created.rc == 0
+            quiet: true
+            fail_msg: "The services of {{ inventory_hostname }} did not create the OpenBao TLS keys again. See the output above."
+          when: tls_keys_stale | bool

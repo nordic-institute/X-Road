@@ -26,15 +26,4 @@
     stdin: "{{ hostvars[xroad_cs_openbao_cluster_nodes | first].cs_openbao_cluster_bundle.stdout }}"
   no_log: true
   when: cs_openbao_bundle_check.rc != 0
-- name: debconf OpenBao join answers
-  debconf:
-    name: xroad-center
-    question: "{{ item.question }}"
-    vtype: "{{ item.vtype }}"
-    value: "{{ item.value }}"
-  loop:
-    - { question: "xroad-common/secret-store-join", vtype: "boolean", value: "true" }
-    - { question: "xroad-common/secret-store-node-address", vtype: "string", value: "{{ ansible_facts['default_ipv4']['address'] }}" }
-    - { question: "xroad-common/secret-store-node-host", vtype: "string", value: "{{ xroad_host_fqdn }}" }
-  loop_control:
-    label: "{{ item.question }}"
+- include_tasks: openbao-join-answers.yml
