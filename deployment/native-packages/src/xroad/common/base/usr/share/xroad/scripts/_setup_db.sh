@@ -82,20 +82,19 @@ get_prop() {
 }
 
 # Prints the database address, host[:port], that a setup script uses when it creates a database.
-# Order: the explicit host, the host of the caller's own connection URL, the host of the serverconf connection URL, 127.0.0.1:5432.
+# Order: the explicit host, the host of the serverconf connection URL, 127.0.0.1:5432.
 # A missing file, key or a URL without a host falls through to the next step. Only reads /etc/xroad/db.properties.
-# Arguments: $1 - explicit host, may be empty, $2 - the caller's own connection URL key, may be empty
+# Arguments: $1 - explicit host, may be empty
 get_default_db_host() {
-  local host="${1:-}" key url
+  local host="${1:-}" url
   local -r pat='^jdbc:postgresql://([^/]*).*'
 
-  for key in "${2:-}" xroad.db.serverconf.hibernate.connection.url; do
-    [[ -z "$host" && -n "$key" ]] || continue
-    url=$(get_prop /etc/xroad/db.properties "$key" '')
+  if [[ -z "$host" ]]; then
+    url=$(get_prop /etc/xroad/db.properties xroad.db.serverconf.hibernate.connection.url '')
     if [[ "$url" =~ $pat ]]; then
       host="${BASH_REMATCH[1]}"
     fi
-  done
+  fi
 
   echo "${host:-127.0.0.1:5432}"
 }
@@ -236,13 +235,18 @@ setup_database() {
     function psql_master() { local_psql "$@"; }
   fi
 
-  local pg_check_fn=psql_master
+  local pg_check_fn=psql_master dbuser_can_login=false
   if PGCONNECT_TIMEOUT=5 psql_dbuser -c "\q" &>/dev/null; then
     pg_check_fn=psql_dbuser
+    dbuser_can_login=true
   fi
   check_pg_version "$pg_check_fn"
 
-  if PGCONNECT_TIMEOUT=5 psql_dbuser -c "\q" &>/dev/null; then
+  if [[ "$dbuser_can_login" != true ]] && PGCONNECT_TIMEOUT=5 psql_dbuser -c "\q" &>/dev/null; then
+    dbuser_can_login=true
+  fi
+
+  if [[ "$dbuser_can_login" == true ]]; then
     log "Database and user exists, skipping database creation."
   else
     refuse_existing_database "$db_user" "$db_database" "$db_properties" "$(get_db_prop 'password' '')" || exit 1

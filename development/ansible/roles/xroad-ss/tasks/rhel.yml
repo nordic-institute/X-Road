@@ -1,4 +1,11 @@
 ---
+- name: Enable PostgreSQL 16 module (RHEL 9)
+  become: true
+  command: dnf module enable postgresql:16 -y
+  when: ansible_facts['distribution_major_version'] | int == 9
+  tags:
+    - install-xroad-ss-packages
+
 - name: configure remote database
   # can not be used to reconfigure a database
   block:
@@ -34,15 +41,6 @@
         mode: "0600"
         force: false
   when: (database_admin_password is defined) and (database_admin_password != "")
-  tags:
-    - install-xroad-ss-packages
-
-- name: Enable PostgreSQL 16 module (RHEL 9)
-  become: true
-  command: dnf module enable postgresql:16 -y
-  when:
-    - ansible_facts['distribution_major_version'] | int == 9
-    - not ((database_admin_password is defined) and (database_admin_password != ""))
   tags:
     - install-xroad-ss-packages
 

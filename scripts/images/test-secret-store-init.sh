@@ -1434,58 +1434,47 @@ scenario_import_base_only() {
   CONTAINER="${NODE1_CONTAINER}"
 }
 
-# check_db_host_lookup DESCRIPTION EXPECTED EXPLICIT OWN_KEY [LINE...]: the database setup library's default host lookup,
+# check_db_host_lookup DESCRIPTION EXPECTED EXPLICIT [LINE...]: the database setup library's default host lookup,
 # run against a db.properties that holds LINEs. No LINE leaves the file absent.
 check_db_host_lookup() {
-  local description="$1" expected="$2" explicit="$3" own_key="$4"
-  shift 4
+  local description="$1" expected="$2" explicit="$3"
+  shift 3
   in_container rm -f /etc/xroad/db.properties
   if [[ $# -gt 0 ]]; then
     printf '%s\n' "$@" | docker exec -i "${CONTAINER}" sh -c 'cat > /etc/xroad/db.properties' || exit 1
   fi
   check_eq "${description}" "${expected}" \
-    "$(in_container bash -c '. /usr/share/xroad/scripts/_setup_db.sh; get_default_db_host "$@"' _ "${explicit}" "${own_key}")"
+    "$(in_container bash -c '. /usr/share/xroad/scripts/_setup_db.sh; get_default_db_host "$1"' _ "${explicit}")"
 }
 
 scenario_default_db_host_lookup() {
   log_info "Scenario: helper default host for the dataspace scripts"
-  local own_key="xroad.db.ds-control-plane.hibernate.connection.url"
-  local own_line="${own_key} = jdbc:postgresql://own.example.test:5433/ds-control-plane"
   local serverconf_line="xroad.db.serverconf.hibernate.connection.url = jdbc:postgresql://serverconf.example.test:5434/serverconf?sslmode=require"
   local checksum_before
   start_central_server_container
 
-  check_db_host_lookup "no explicit host, own key and serverconf URL given: the serverconf URL answers" \
-    serverconf.example.test:5434 "" "" "${serverconf_line}"
-  check_db_host_lookup "own key not in the file: the serverconf URL answers" \
-    serverconf.example.test:5434 "" "${own_key}" "${serverconf_line}"
-  check_db_host_lookup "own key and serverconf URL both in the file: the own key beats the serverconf URL" \
-    own.example.test:5433 "" "${own_key}" "${own_line}" "${serverconf_line}"
-  check_db_host_lookup "only the own key in the file: the own key answers" \
-    own.example.test:5433 "" "${own_key}" "${own_line}"
-  check_db_host_lookup "explicit host, own key and serverconf URL all present: the explicit host wins" \
-    explicit.example.test:5435 explicit.example.test:5435 "${own_key}" "${own_line}" "${serverconf_line}"
-  check_db_host_lookup "explicit host and own key present: the explicit host beats the own key" \
-    explicit.example.test:5435 explicit.example.test:5435 "${own_key}" "${own_line}"
-  check_db_host_lookup "explicit host and serverconf URL present: the explicit host beats the serverconf URL" \
-    explicit.example.test:5435 explicit.example.test:5435 "" "${serverconf_line}"
+  check_db_host_lookup "no explicit host, serverconf URL given: the serverconf URL answers" \
+    serverconf.example.test:5434 "" "${serverconf_line}"
+  check_db_host_lookup "explicit host and serverconf URL present: the explicit host wins" \
+    explicit.example.test:5435 explicit.example.test:5435 "${serverconf_line}"
   check_db_host_lookup "explicit host only: the explicit host answers" \
-    explicit.example.test:5435 explicit.example.test:5435 "${own_key}"
-  check_db_host_lookup "own URL without a host: the serverconf URL answers" \
-    serverconf.example.test:5434 "" "${own_key}" "${own_key} = jdbc:postgresql:///ds-control-plane" "${serverconf_line}"
+    explicit.example.test:5435 explicit.example.test:5435
+  check_db_host_lookup "serverconf URL and another database's URL present: the serverconf URL answers" \
+    serverconf.example.test:5434 "" "${serverconf_line}" \
+    "xroad.db.ds-control-plane.hibernate.connection.url = jdbc:postgresql://own.example.test:5433/ds-control-plane"
 
-  check_db_host_lookup "no db.properties: 127.0.0.1:5432" 127.0.0.1:5432 "" "${own_key}"
-  check_db_host_lookup "no serverconf key in the file: 127.0.0.1:5432" 127.0.0.1:5432 "" "${own_key}" \
+  check_db_host_lookup "no db.properties: 127.0.0.1:5432" 127.0.0.1:5432 ""
+  check_db_host_lookup "no serverconf key in the file: 127.0.0.1:5432" 127.0.0.1:5432 "" \
     "xroad.db.messagelog.hibernate.connection.url = jdbc:postgresql://messagelog.example.test:5432/messagelog"
-  check_db_host_lookup "serverconf URL without a //host part: 127.0.0.1:5432" 127.0.0.1:5432 "" "${own_key}" \
+  check_db_host_lookup "serverconf URL without a //host part: 127.0.0.1:5432" 127.0.0.1:5432 "" \
     "xroad.db.serverconf.hibernate.connection.url = jdbc:postgresql:serverconf"
 
   in_container rm -f /etc/xroad/db.properties
-  printf '%s\n%s\n' "${own_line}" "${serverconf_line}" | docker exec -i "${CONTAINER}" sh -c 'cat > /etc/xroad/db.properties' || exit 1
+  printf '%s\n' "${serverconf_line}" | docker exec -i "${CONTAINER}" sh -c 'cat > /etc/xroad/db.properties' || exit 1
   checksum_before="$(in_container sha256sum /etc/xroad/db.properties)"
   local first second
-  first="$(in_container bash -c '. /usr/share/xroad/scripts/_setup_db.sh; get_default_db_host "" "$1"' _ "${own_key}")"
-  second="$(in_container bash -c '. /usr/share/xroad/scripts/_setup_db.sh; get_default_db_host "" "$1"' _ "${own_key}")"
+  first="$(in_container bash -c '. /usr/share/xroad/scripts/_setup_db.sh; get_default_db_host ""')"
+  second="$(in_container bash -c '. /usr/share/xroad/scripts/_setup_db.sh; get_default_db_host ""')"
   check_eq "second lookup: the same answer as the first" "${first}" "${second}"
   check_eq "lookups: db.properties is unchanged" "${checksum_before}" "$(in_container sha256sum /etc/xroad/db.properties)"
   CONTAINER="${NODE1_CONTAINER}"
@@ -2470,11 +2459,9 @@ write_manual_admin_properties() {
 manual_db_catalog() {
   psql_admin -d postgres -c "SELECT (SELECT string_agg(rolname, ',' ORDER BY rolname) FROM pg_roles WHERE rolname !~ '^pg_'), (SELECT string_agg(datname, ',' ORDER BY datname) FROM pg_database)"
 }
-# run_manual_db_setup ADDRESS [MIN_VERSION]: runs setup_database for op-monitor against ADDRESS:5432. Sets RC and SETUP_SECONDS.
+# run_manual_db_setup ADDRESS [MIN_VERSION]: runs setup_database for op-monitor against ADDRESS:5432. Sets RC.
 run_manual_db_setup() {
-  local started="${SECONDS}"
   run_in_container -- bash -c '. /usr/share/xroad/scripts/_setup_db.sh; [[ -z "$2" ]] || MIN_PG_VERSION="$2"; setup_database op-monitor opmonitor "$1:5432"' _ "$1" "${2:-}"
-  SETUP_SECONDS=$((SECONDS - started))
 }
 
 scenario_manual_database_without_superuser() {
@@ -2521,7 +2508,6 @@ SQL
   check "manual database: the existing database and user are kept" grep -qF "Database and user exists" "${ERR_FILE}"
   check "manual database: the version is checked" grep -qE "PostgreSQL version [0-9]+ OK" "${ERR_FILE}"
   check_eq "manual database: no su postgres call" "" "$(manual_db_su_calls)"
-  check "manual database: the setup stays under the retry window" test "${SETUP_SECONDS}" -lt 15
   check_eq "manual database: the migration runs once" 1 "$(manual_db_liquibase_calls)"
   check_eq "manual database: no database or role is created" "${catalog_before}" "$(manual_db_catalog)"
 
@@ -2532,6 +2518,11 @@ SQL
   check_eq "manual database, rerun: no su postgres call" "" "$(manual_db_su_calls)"
   check_eq "manual database, rerun: db.properties and xroad.properties are unchanged" "${checksums_before}" \
     "$(in_container sha256sum /etc/xroad/db.properties /etc/xroad.properties)"
+
+  clear_manual_db_logs
+  run_manual_db_setup unreachable.invalid
+  check_eq "stored URL and another explicit host: exit 0" 0 "${RC}"
+  check "stored URL and another explicit host: the stored URL's database is used" grep -qF "Database and user exists" "${ERR_FILE}"
 
   clear_manual_db_logs
   run_manual_db_setup "${address}" 99

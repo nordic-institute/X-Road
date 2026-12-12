@@ -7,7 +7,7 @@ fi
 
 source /usr/share/xroad/scripts/_setup_db.sh
 
-default_host=$(get_default_db_host "$1" 'xroad.db.ds-identity-hub.hibernate.connection.url')
+default_host=$(get_default_db_host "$1")
 
 setup_database "ds-identity-hub" "ds-identity-hub" "$default_host"
 

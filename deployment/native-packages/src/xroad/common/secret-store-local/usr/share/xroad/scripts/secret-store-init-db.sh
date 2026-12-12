@@ -185,7 +185,7 @@ setup_openbao_database() {
   local new_db_host="$1"
   local central_server="$2"
   local db_host
-  db_host=$(get_default_db_host "$new_db_host" '')
+  db_host=$(get_default_db_host "$new_db_host")
 
   if [ "$central_server" = true ]; then
     local host_state=fresh
