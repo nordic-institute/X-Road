@@ -25,10 +25,14 @@ stringData:
   XROAD_ADMIN_USER: "<admin user>"
   XROAD_ADMIN_PASSWORD: "<admin password>"
   XROAD_DB_HOST: "<database host>"
-  XROAD_DB_PWD: "<database password>"
   XROAD_DB_PORT: "<database port>"
-  XROAD_LOG_LEVEL: "<xroad log level>"
+  XROAD_DB_PWD: "<database password>"
   XROAD_DATABASE_NAME: "<xroad database name>"
+  XROAD_LOG_LEVEL: "<xroad log level>"
+  XROAD_SECRET_STORE_HOST: "<secret store host>"
+  XROAD_SECRET_STORE_PORT: "<secret store port>"
+  XROAD_SECRET_STORE_SCHEME: "<secret store scheme>"
+  XROAD_SECRET_STORE_TOKEN: "<secret store token>"
 ---
 apiVersion: v1
 kind: PersistentVolumeClaim
@@ -51,6 +55,7 @@ metadata:
   namespace: sidecar
 spec:
   clusterIP: None
+  publishNotReadyAddresses: true
   selector:
     run: security-server-sidecar-primary
 ---
@@ -82,8 +87,8 @@ spec:
                 path: id_rsa.pub
                 mode: 0644
       containers:
-        - name: security-server-sidecar-primary-container
-          image: niis/xroad-security-server-sidecar:<version primary>
+        - name: security-server-sidecar-primary
+          image: niis/xroad-security-server-sidecar:<version>
           imagePullPolicy: "Always"
           volumeMounts:
             - name: config-volume
@@ -93,10 +98,36 @@ spec:
           envFrom:
             - secretRef:
                 name: secret-sidecar-variables
+          env:
+            - name: XROAD_NODE_TYPE
+              value: "primary"
           ports:
-            - containerPort: 4000
-            - containerPort: 5588
             - containerPort: 22
+            - containerPort: 4000
+            - containerPort: 5500
+            - containerPort: 5577
+            - containerPort: 5588
+          startupProbe:
+            httpGet:
+              path: /q/health/live
+              port: 5588
+            periodSeconds: 10
+            failureThreshold: 30
+          readinessProbe:
+            httpGet:
+              path: /q/health/ready
+              port: 5588
+            periodSeconds: 10
+            timeoutSeconds: 6
+            successThreshold: 1
+            failureThreshold: 1
+          livenessProbe:
+            httpGet:
+              path: /q/health/live
+              port: 5588
+            periodSeconds: 10
+            timeoutSeconds: 6
+            failureThreshold: 5
 ---
 apiVersion: v1
 kind: Service
@@ -110,14 +141,30 @@ spec:
   selector:
     run: security-server-sidecar-secondary
   ports:
-  - port: 5500
-    targetPort: 5500
-    protocol: TCP
-    name: messaging
-  - port: 5577
-    targetPort: 5577
-    protocol: TCP
-    name: ocsp
+    - port: 5500
+      targetPort: 5500
+      protocol: TCP
+      name: messaging
+    - port: 5577
+      targetPort: 5577
+      protocol: TCP
+      name: ocsp
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: service-security-server-sidecar-acme
+  labels:
+    run: service-security-server-sidecar-acme
+  namespace: sidecar
+spec:
+  selector:
+    run: security-server-sidecar-primary
+  ports:
+    - port: 80
+      targetPort: 80
+      protocol: TCP
+      name: acme-http-01
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -128,7 +175,7 @@ spec:
   selector:
     matchLabels:
       run: security-server-sidecar-secondary
-  replicas: 1
+  replicas: 2
   template:
     metadata:
       labels:
@@ -136,68 +183,54 @@ spec:
         role: secondary
     spec:
       volumes:
-      - name: secret-ssh-sidecar
-        secret:
-          secretName: secret-ssh-keys
-          items:
-          - key: private-key
-            path: id_rsa
-            mode: 0644
-          - key: public-key
-            path: id_rsa.pub
-            mode: 0644
-      containers:
-      - name: secondary-sidecar-balancer-container
-        image: niis/xroad-security-server-sidecar:<version secondary>
-        imagePullPolicy: "Always"
-        volumeMounts:
         - name: secret-ssh-sidecar
-          mountPath: "/etc/.ssh/"
-        env:
-        - name: XROAD_SIGNER_AUTOLOGIN_ENABLED
-          valueFrom:
-            secretKeyRef:
-              name: secret-sidecar-variables
-              key: XROAD_SIGNER_AUTOLOGIN_ENABLED
-        - name: XROAD_SIGNER_AUTOLOGIN_TOKENS__0__PIN
-          valueFrom:
-            secretKeyRef:
-              name: secret-sidecar-variables
-              key: XROAD_SIGNER_AUTOLOGIN_TOKENS__0__PIN
-        - name: XROAD_ADMIN_USER
-          valueFrom:
-            secretKeyRef:
-              name: secret-sidecar-variables
-              key: XROAD_ADMIN_USER
-        - name: XROAD_ADMIN_PASSWORD
-          valueFrom:
-            secretKeyRef:
-              name: secret-sidecar-variables
-              key: XROAD_ADMIN_PASSWORD
-        - name: XROAD_LOG_LEVEL
-          valueFrom:
-            secretKeyRef:
-              name: secret-sidecar-variables
-              key: XROAD_LOG_LEVEL
-        - name: XROAD_PRIMARY_DNS
-          value: "service-security-server-sidecar-primary"
-        startupProbe:
-          httpGet:
-            path: /
-            port: 8080
-          periodSeconds: 10
-          failureThreshold: 30
-        readinessProbe:
-          httpGet:
-            path: /
-            port: 5588
-          periodSeconds: 10
-          timeoutSeconds: 6
-          successThreshold: 1
-          failureThreshold: 1
-        ports:
-        - containerPort: 4000
-        - containerPort: 8443
-        - containerPort: 5500
-        - containerPort: 5577
-        - containerPort: 5588
+          secret:
+            secretName: secret-ssh-keys
+            items:
+              - key: private-key
+                path: id_rsa
+                mode: 0644
+              - key: public-key
+                path: id_rsa.pub
+                mode: 0644
+      containers:
+        - name: security-server-sidecar-secondary
+          image: niis/xroad-security-server-sidecar:<version>
+          imagePullPolicy: "Always"
+          volumeMounts:
+            - name: secret-ssh-sidecar
+              mountPath: "/etc/.ssh/"
+          envFrom:
+            - secretRef:
+                name: secret-sidecar-variables
+          env:
+            - name: XROAD_NODE_TYPE
+              value: "secondary"
+            - name: XROAD_PRIMARY_DNS
+              value: "service-security-server-sidecar-primary"
+          ports:
+            - containerPort: 4000
+            - containerPort: 5500
+            - containerPort: 5577
+            - containerPort: 5588
+          startupProbe:
+            httpGet:
+              path: /q/health/live
+              port: 5588
+            periodSeconds: 10
+            failureThreshold: 30
+          readinessProbe:
+            httpGet:
+              path: /q/health/ready
+              port: 5588
+            periodSeconds: 10
+            timeoutSeconds: 6
+            successThreshold: 1
+            failureThreshold: 1
+          livenessProbe:
+            httpGet:
+              path: /q/health/live
+              port: 5588
+            periodSeconds: 10
+            timeoutSeconds: 6
+            failureThreshold: 5

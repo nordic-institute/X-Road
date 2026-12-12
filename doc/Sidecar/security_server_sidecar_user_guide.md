@@ -1,6 +1,6 @@
 # Security Server Sidecar User Guide <!-- omit in toc -->
 
-Version: 1.33
+Version: 1.34
 Doc. ID: UG-SS-SIDECAR
 
 ## Version history <!-- omit in toc -->
@@ -41,6 +41,7 @@ Doc. ID: UG-SS-SIDECAR
 | 12.11.2026 | 1.31    | Document the 7.8.3 to 8.0.0 migration                            | Marc David                |
 | 17.11.2026 | 1.32    | Document country profile selection and precedence                | Ričardas Bučiūnas         |
 | 01.12.2026 | 1.33    | Documented the ACME account key and token PIN migration steps    | Andres Rosenthal          |
+| 10.12.2026 | 1.34    | Document external secret store trust variables, contents and the 7.8.3 migration's external store connection | Marc David                |
 
 ## License
 
@@ -434,9 +435,27 @@ To use an external secret store instead of the embedded one, set:
 | `XROAD_SECRET_STORE_PORT`      | (Optional) External secret store port, default 8200      |
 | `XROAD_SECRET_STORE_SCHEME`    | (Optional) `http` or `https`, default `https`             |
 | `XROAD_SECRET_STORE_TOKEN`     | Access token the X-Road services use against the external store |
+| `QUARKUS_VAULT_TLS_CA_CERT`    | (Optional) Path to a PEM-encoded CA certificate that signed the external store's TLS certificate. It can be a single certificate or a certificate chain. Example: `/etc/xroad/ssl/openbao-ca.crt`. Every Quarkus-based service that uses the secret store client token reads this variable. |
+| `SPRING_CLOUD_VAULT_SSL_TRUST_STORE` | (Optional) A `file:`-prefixed resource location for the same PEM-encoded CA certificate. Example: `file:/etc/xroad/ssl/openbao-ca.crt`. The admin service (`proxy-ui-api`) reads this variable. |
+| `SPRING_CLOUD_VAULT_SSL_TRUST_STORE_TYPE` | (Optional) The trust-store resource's type. Set it to `PEM`. The file above is a bare PEM certificate, not a JKS or PKCS12 keystore. The admin service (`proxy-ui-api`) reads this variable, alongside `SPRING_CLOUD_VAULT_SSL_TRUST_STORE`. |
+
+Set the three trust variables when a private certificate authority signs the external store's certificate, and the
+container's trust stores do not already carry that authority. A certificate from a publicly trusted authority needs
+none of them. Whichever authority signs it, the certificate must carry a Subject Alternative Name for the host given
+in `XROAD_SECRET_STORE_HOST`. Every vault client does real hostname verification. A certificate with no matching SAN
+fails that check.
 
 When `XROAD_SECRET_STORE_HOST` is set, the embedded OpenBao program does not start and the container does not
 attempt to initialize it; the X-Road services connect to the external store using the values provided.
+
+Before the first start, prepare the external store:
+
+* a PKI secrets engine at `xrd-pki`, with a root or intermediate CA and a max lease TTL of at least 87600 hours;
+* in `xrd-pki`, a role `xrd-internal` that allows any common name, subdomains, `localhost` and IP SANs;
+* a KV version 1 secrets engine at `xrd-secret`;
+* a KV version 2 secrets engine at `xrd-ds-secret`.
+
+The token in `XROAD_SECRET_STORE_TOKEN` must read and write these mounts, and read `sys/internal/ui/mounts/*`.
 
 The `full` image's dataspace services (ds-control-plane, ds-identity-hub) also need a TLS certificate for their
 HTTPS listeners. The sidecar handles this the same way as every other deployment mode: the services start with the
@@ -701,6 +720,8 @@ For where each kind of configuration and key goes, see [Migration-CLI sub-steps]
 
 The steps depend on where the 7.8.3 Sidecar keeps its database. Follow [Migrating with a local database](#migrating-with-a-local-database) or [Migrating with an external database](#migrating-with-an-external-database). Both use [Migration command additions](#migration-command-additions) and [Migration options](#migration-options).
 
+To migrate a 7.8.3 balancer cluster (a Primary node and Secondary nodes behind a load balancer) to a sidecar cluster, see [7.3 Migrating a 7.8.3 balancer cluster to a sidecar cluster](kubernetes_security_server_sidecar_user_guide.md#73-migrating-a-783-balancer-cluster-to-a-sidecar-cluster) in the Kubernetes Security Server Sidecar User Guide. It migrates the Primary node with the external-database steps below, and starts the Secondary nodes fresh in cluster mode.
+
 #### Before you start
 
 Check that:
@@ -732,7 +753,16 @@ Add these to the migration command of your database type, before the image line,
       -e XROAD_SIGNER_AUTOLOGIN_TOKENS__0__PIN=<token pin> \
     ```
 
-* With an external secret store, add the variables in [2.10 Secret Store](#210-secret-store).
+* With an external secret store, add the four connection variables; see [2.10 Secret Store](#210-secret-store) for the trust variables and what the store must contain:
+
+    ```bash
+      -e XROAD_SECRET_STORE_HOST=<secret store host> \
+      -e XROAD_SECRET_STORE_PORT=<secret store port> \
+      -e XROAD_SECRET_STORE_SCHEME=<http or https> \
+      -e XROAD_SECRET_STORE_TOKEN=<secret store token> \
+    ```
+
+    The migration tool reads only these four variables, not the trust variables in [2.10 Secret Store](#210-secret-store). During the migration, the external store's certificate must be trusted by the image's default trust stores.
 * To change what the migration sets, add the variables in [Migration options](#migration-options).
 
 #### Migration options
@@ -848,15 +878,29 @@ The database server must run PostgreSQL 15 or newer. For full compatibility, use
 
 2. Restore the databases from the backup of step 1 of [Running the migration with an external database](#running-the-migration-with-an-external-database).
 
-3. Remove the secret store database and role if created by the failed attempt, as the restore does not remove them.
+3. Remove the databases and roles the failed attempt created, as the restore does not remove them. The `full` image's dataspace services always create `ds-control-plane` and `ds-identity-hub`, each with a runtime role and an `_admin` role.
 
     Connect as the `postgres` user, with the password you pass in `XROAD_DB_PWD`:
+
+    ```bash
+    psql -h <database host> -p <database port> -U postgres -d postgres \
+      -c 'DROP DATABASE IF EXISTS "ds-control-plane"' \
+      -c 'DROP ROLE IF EXISTS "ds-control-plane"' \
+      -c 'DROP ROLE IF EXISTS "ds-control-plane_admin"' \
+      -c 'DROP DATABASE IF EXISTS "ds-identity-hub"' \
+      -c 'DROP ROLE IF EXISTS "ds-identity-hub"' \
+      -c 'DROP ROLE IF EXISTS "ds-identity-hub_admin"'
+    ```
+
+    If this Sidecar also uses the bundled secret store (`XROAD_SECRET_STORE_HOST` unset), drop its `openbao` database and role too:
 
     ```bash
     psql -h <database host> -p <database port> -U postgres -d postgres \
       -c 'DROP DATABASE IF EXISTS "openbao"' \
       -c 'DROP ROLE IF EXISTS "openbao"'
     ```
+
+    An external secret store creates no `openbao` database on this server; skip that command when `XROAD_SECRET_STORE_HOST` is set.
 
 4. Fix the cause, and run step 3 of [Running the migration with an external database](#running-the-migration-with-an-external-database) again.
 
