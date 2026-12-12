@@ -41,10 +41,10 @@ usage() {
   echo "Usage: $0 base [--from=VERSION] [ansible options]"
   echo "       $0 upgrade --mode=upgrade-all|join [--restore | --rerun] [--migration-cli=JAR] [ansible options]"
   echo "       $0 check [--from=VERSION]"
-  echo "base builds the X-Road 7 Central Server cluster (default VERSION $DEFAULT_FROM): the database layer, the cs_nodes with"
-  echo "  the roles of the git tag VERSION, the node initialisation and the signing keys; it snapshots all cluster containers"
-  echo "  as custom and runs check. It refuses a cs_nodes container that is not running and a node that has an xroad-center"
-  echo "  package. The ansible options go to start-cluster.sh and to the base play."
+  echo "base builds the X-Road 7 Central Server cluster (default VERSION $DEFAULT_FROM): the database layer, the"
+  echo "  cs_nodes with the roles of the git tag VERSION, the node initialisation and the signing keys; it snapshots all"
+  echo "  cluster containers as custom and runs check. It refuses a cs_nodes container that is not running and a node"
+  echo "  that has an xroad-center package. The ansible options go to start-cluster.sh and to the base play."
   echo "check probes every Central Server node as the X-Road 7 base: package version, every xroad-* unit active, admin UI"
   echo "  on port 4000, database host, initialisation status."
   echo "upgrade runs the upgrade play over the cs_nodes and then checks every node it upgraded: package version 8.*, every"
@@ -126,7 +126,9 @@ admin_ui_answers() {
 }
 
 initialised() {
-  [[ "$(jq -r '.software_token_init_status // empty' <<<"$(admin_api_status "$1" initialization/status)" 2>/dev/null)" == INITIALIZED ]]
+  local status
+  status=$(admin_api_status "$1" initialization/status)
+  [[ "$(jq -r '.software_token_init_status // empty' <<<"$status" 2>/dev/null)" == INITIALIZED ]]
 }
 
 database_host_of() {
@@ -161,7 +163,8 @@ check_node() {
   until_deadline "$CHECK_WAIT" admin_ui_answers "$node" || check_failed "admin UI of $node on port 4000"
   check_ok "$node answers on the admin UI port 4000"
   configured=$(database_host_of "$node")
-  [[ "$configured" == "$expected_database" ]] || check_failed "database host of $node is '$configured', expected $expected_database"
+  [[ "$configured" == "$expected_database" ]] ||
+    check_failed "database host of $node is '$configured', expected $expected_database"
   check_ok "$node uses the database at $configured"
   until_deadline "$CHECK_WAIT" initialised "$node" || check_failed "initialisation of $node"
   check_ok "$node is initialised"
@@ -236,7 +239,8 @@ check_upgraded_node() {
   check_running_on_8 "$node"
   node_name=$(node_ini_value "$node" /etc/xroad/conf.d/node.ini node name)
   ha_name=$(node_ini_value "$node" /etc/xroad/conf.d/local.ini center ha-node-name)
-  [[ -n "$ha_name" && "$node_name" == "$ha_name" ]] || check_failed "node name of $node is '$node_name', expected the ha-node-name '$ha_name'"
+  [[ -n "$ha_name" && "$node_name" == "$ha_name" ]] ||
+    check_failed "node name of $node is '$node_name', expected the ha-node-name '$ha_name'"
   check_ok "$node keeps the node name $node_name"
   check_openbao_keys "$node" "$node_name"
   if [[ "$announce" == announce ]]; then
@@ -283,10 +287,13 @@ refuse_unusable_nodes() {
     [[ -z "$state" ]] && continue
     [[ "$state" == RUNNING ]] || die "$node exists and is $state; start it or delete the cluster, then run again"
     # shellcheck disable=SC2016
-    answer=$(host_exec "$node" bash -c 'dpkg-query -W -f "$1" xroad-center 2>/dev/null; echo; echo state-read' bash "$STATUS_FORMAT" </dev/null 2>/dev/null)
+    answer=$(host_exec "$node" bash -c 'dpkg-query -W -f "$1" xroad-center 2>/dev/null; echo; echo state-read' \
+      bash "$STATUS_FORMAT" </dev/null 2>/dev/null)
     [[ "$answer" == *state-read ]] || die "cannot read the xroad-center package state of $node"
     status=${answer%%$'\n'*}
-    ! [[ "$status" =~ ^.[^nc] ]] || die "$node already has an xroad-center package, an existing set-up; delete the cluster containers (delete-cluster.sh) to start again"
+    ! [[ "$status" =~ ^.[^nc] ]] ||
+      die "$node already has an xroad-center package, an existing set-up;" \
+        "delete the cluster containers (delete-cluster.sh) to start again"
   done
 }
 
@@ -294,7 +301,8 @@ extract_roles() {
   git -C "$CORE_TOP" rev-parse --verify --quiet "refs/tags/$FROM" >/dev/null || die "git tag $FROM not found in $CORE_TOP"
   ROLES_DIR=$(mktemp -d) || die "cannot create a temporary directory"
   trap 'rm -rf "$ROLES_DIR"' EXIT
-  { git -C "$CORE_TOP" archive "$FROM" ansible/roles | tar -x -C "$ROLES_DIR"; } || die "cannot extract the roles of tag $FROM"
+  { git -C "$CORE_TOP" archive "$FROM" ansible/roles | tar -x -C "$ROLES_DIR"; } ||
+    die "cannot extract the roles of tag $FROM"
 }
 
 lxd_host_architecture() {
@@ -325,7 +333,8 @@ select_local_packages() {
   checkout=$(tag_checkout)
   PACKAGES_DIR="${XROAD7_PACKAGES_DIR:-$checkout/$TAG_BUILD_DIR}"
   compgen -G "$PACKAGES_DIR/xroad-centralserver_*.deb" >/dev/null && return 0
-  log_error "upgrade-from-7: the LXD host is $architecture, and $PACKAGES_DIR has no xroad-centralserver_*.deb; the release repository has no X-Road $FROM packages for it."
+  log_error "upgrade-from-7: the LXD host is $architecture, and $PACKAGES_DIR has no xroad-centralserver_*.deb;"
+  log_error "the release repository has no X-Road $FROM packages for it."
   log_error "Build them from the tag (JAVA_HOME is a JDK 21):"
   [[ -d "$checkout" ]] || log_error "  git -C $CORE_TOP worktree add --detach $checkout $FROM"
   log_error "  $checkout/src/gradlew -p $checkout/src -PxroadBuildType=RELEASE build -xtest -xintTest -x installGitHooks"
@@ -356,7 +365,8 @@ base() {
 
   ANSIBLE_CONFIG="$ANSIBLE_CFG" ANSIBLE_ROLES_PATH="$ROLES_DIR/ansible/roles" \
     ansible-playbook -i "$INVENTORY" "$BASE_PLAYBOOK" --forks 5 \
-    -e "onMacOs=$onMacOs" -e "xroad_upgrade_from=$FROM" ${play_args[@]+"${play_args[@]}"} ${EXTRA_ARGS[@]+"${EXTRA_ARGS[@]}"} ||
+    -e "onMacOs=$onMacOs" -e "xroad_upgrade_from=$FROM" \
+    ${play_args[@]+"${play_args[@]}"} ${EXTRA_ARGS[@]+"${EXTRA_ARGS[@]}"} ||
     fail_step "the X-Road $FROM base play failed"
   log_info "upgrade-from-7: base $FROM installed on ${nodes//$'\n'/ }"
 
@@ -428,10 +438,12 @@ require_migration_cli() {
     return 0
   fi
   if [[ ${#jars[@]} -eq 0 ]]; then
-    log_error "upgrade-from-7: no migration-cli-*.jar in $CORE_TOP/$MIGRATION_CLI_DIR. Build it from this checkout with a JDK 25:"
+    log_error "upgrade-from-7: no migration-cli-*.jar in $CORE_TOP/$MIGRATION_CLI_DIR."
+    log_error "Build it from this checkout with a JDK 25:"
     log_error "  $CORE_TOP/src/gradlew -p $CORE_TOP/src :tool:migration-cli:shadowJar"
   else
-    log_error "upgrade-from-7: several migration-cli-*.jar in $CORE_TOP/$MIGRATION_CLI_DIR: ${jars[*]}; remove the old ones."
+    log_error "upgrade-from-7: several migration-cli-*.jar in $CORE_TOP/$MIGRATION_CLI_DIR: ${jars[*]};"
+    log_error "remove the old ones."
   fi
   log_error "--migration-cli=JAR selects another jar."
   exit 1
@@ -442,8 +454,10 @@ require_repo_build_of_this_checkout() {
   local mounted
   mounted=$(lxc config device get xrd-repo xroad-build source 2>/dev/null) || mounted=""
   [[ "$mounted" == "$REPO_BUILD_DIR" ]] && return 0
-  log_error "upgrade-from-7: xrd-repo mounts '${mounted:-nothing}' as its package build directory, this checkout's is $REPO_BUILD_DIR."
-  log_error "Run delete-cluster.sh and start-cluster.sh from this checkout, or build the packages where xrd-repo mounts them."
+  log_error "upgrade-from-7: xrd-repo mounts '${mounted:-nothing}' as its package build directory."
+  log_error "The package build directory of this checkout is $REPO_BUILD_DIR."
+  log_error "Run delete-cluster.sh and start-cluster.sh from this checkout,"
+  log_error "or build the packages where xrd-repo mounts them."
   exit 1
 }
 
@@ -519,9 +533,13 @@ run_upgrade_play() {
     fail_step "the upgrade play failed"
   fi
   if [[ "$RERUN" == yes ]]; then
-    changed=$(recap_changed_hosts "$log") || { rm -f "$log"; check_failed "the rerun printed no PLAY RECAP with hosts"; }
+    changed=$(recap_changed_hosts "$log") || {
+      rm -f "$log"
+      check_failed "the rerun printed no PLAY RECAP with hosts"
+    }
     rm -f "$log"
-    [[ -z "$changed" ]] || check_failed "the rerun of the upgrade play changed $(paste -sd' ' - <<<"$changed"); it must change nothing"
+    [[ -z "$changed" ]] ||
+      check_failed "the rerun of the upgrade play changed $(paste -sd' ' - <<<"$changed"); it must change nothing"
     check_ok "the rerun of the upgrade play changed nothing"
   else
     rm -f "$log"

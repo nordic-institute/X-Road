@@ -461,3 +461,21 @@ jobs:
 
       - name: Run opmonitor-env-test
         run: ./scripts/images/test-opmonitor-env.sh
+
+  test-upgrade-from-7:
+    name: upgrade-from-7-test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+
+      - name: Install ansible and jq
+        run: |
+          if ! command -v ansible-inventory >/dev/null || ! command -v ansible >/dev/null || ! command -v jq >/dev/null; then
+            sudo apt-get install -y ansible jq
+          fi
+
+      - name: Run upgrade-from-7-test
+        run: bash scripts/env-lxd/cluster/test-upgrade-from-7.sh
