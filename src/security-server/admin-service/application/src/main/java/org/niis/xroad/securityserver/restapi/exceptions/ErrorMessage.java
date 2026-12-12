@@ -56,6 +56,7 @@ import static org.niis.xroad.restapi.exceptions.DeviationCodes.ERROR_EXISTING_UR
 import static org.niis.xroad.restapi.exceptions.DeviationCodes.ERROR_GPG_KEY_GENERATION_INTERRUPTED;
 import static org.niis.xroad.restapi.exceptions.DeviationCodes.ERROR_ILLEGAL_GENERATED_ENDPOINT_REMOVE;
 import static org.niis.xroad.restapi.exceptions.DeviationCodes.ERROR_ILLEGAL_GENERATED_ENDPOINT_UPDATE;
+import static org.niis.xroad.restapi.exceptions.DeviationCodes.ERROR_INIT_UNREGISTERED_OWNER;
 import static org.niis.xroad.restapi.exceptions.DeviationCodes.ERROR_INSTANTIATION_FAILED;
 import static org.niis.xroad.restapi.exceptions.DeviationCodes.ERROR_INTERNAL_ANCHOR_UPLOAD_INVALID_INSTANCE_ID;
 import static org.niis.xroad.restapi.exceptions.DeviationCodes.ERROR_INVALID_CHARACTERS_PIN;
@@ -181,6 +182,7 @@ public enum ErrorMessage implements DeviationBuilder.ErrorDeviationBuilder {
     INVALID_HTTPS_URL(ERROR_INVALID_HTTPS_URL),
     INVALID_CHARACTERS_PIN(ERROR_INVALID_CHARACTERS_PIN),
     INVALID_INIT_PARAMS(ERROR_INVALID_INIT_PARAMS),
+    INIT_UNREGISTERED_OWNER(ERROR_INIT_UNREGISTERED_OWNER),
     MISSING_PARAMETER(ERROR_MISSING_PARAMETER),
     SERVER_ALREADY_FULLY_INITIALIZED(ERROR_SERVER_ALREADY_FULLY_INITIALIZED),
     INITIAL_ADMIN_USER_NOT_ALLOWED("initial_admin_user_not_allowed"),
