@@ -2,7 +2,7 @@
 
 **X-ROAD 8**
 
-Version: 1.8
+Version: 1.9
 Doc. ID: IG-CS-8-UPGRADE
 
 ---
@@ -20,6 +20,7 @@ Doc. ID: IG-CS-8-UPGRADE
 | 30.11.2026 | 1.6     | Added the memberDidReg step                    | Justas Samuolis    |
 | 10.12.2026 | 1.7     | Add the cluster upgrade path and the known issues | Ričardas Bučiūnas  |
 | 11.12.2026 | 1.8     | Fix the cluster path: 7.8.3 only, node rows, rollback, Issuer Service restart, troubleshooting | Ričardas Bučiūnas  |
+| 12.12.2026 | 1.9     | Add the software token login and the Issuer Service set-up to the single-node path | Ričardas Bučiūnas  |
 
 ## License
 
@@ -35,6 +36,8 @@ This document is licensed under the Creative Commons Attribution-ShareAlike 3.0 
 - [Prerequisites](#prerequisites)
 - [Before you start](#before-you-start)
 - [Manual upgrade procedure](#manual-upgrade-procedure)
+- [Log in the software token](#log-in-the-software-token)
+- [Set up the Issuer Service](#set-up-the-issuer-service)
 - [Enable memberDidReg on the management Security Server](#enable-memberdidreg-on-the-management-security-server)
 - [Post-upgrade verification](#post-upgrade-verification)
 - [Clean up after verification](#clean-up-after-verification)
@@ -53,6 +56,7 @@ This guide walks you through upgrading an existing X-Road 7.8 Central Server to 
 - Single-node Central Server instances installed from native packages (DEB on Ubuntu)
 - Central Server clusters installed from native packages, upgraded from X-Road 7.8.3 ([Upgrade a Central Server cluster](#upgrade-a-central-server-cluster))
 - Step-by-step manual procedure
+- Logging in the software token and setting up the Issuer Service after the upgrade
 - Enabling the `memberDidReg` management service on the management Security Server
 - Post-upgrade verification
 - Rollback options
@@ -318,7 +322,28 @@ for s in xroad-signer xroad-center xroad-center-management-service xroad-center-
 done
 ```
 
-Next, run the Post-upgrade verification. Steps 13 and 14 follow it, under [Clean up after verification](#clean-up-after-verification).
+On a single server, next log in the software token if the server had no PIN source, set up the Issuer Service and enable `memberDidReg`, in the three sections that follow. Then run the Post-upgrade verification. On a cluster, go back to the procedure in [Upgrade a Central Server cluster](#upgrade-a-central-server-cluster) instead. Steps 13 and 14 follow it, under [Clean up after verification](#clean-up-after-verification).
+
+## Log in the software token
+
+Do this after step 12, only on a server that had no PIN source in step 11: no `/usr/share/xroad/autologin/custom-fetch-pin.sh`, no `/usr/share/xroad/autologin/default-fetch-pin.sh` and no `/etc/xroad/autologin`, so the server did not use autologin in X-Road 7.8. On such a server the `signer-token-pins` command did not run, the secret store holds no PIN and the signer starts with the software token logged out. A server that had a PIN source needs no login. Do not log in by hand on such a server, because check 5 of the [Post-upgrade verification](#post-upgrade-verification) must see the autologin.
+
+1. Open the Central Server admin UI at `https://<server>:4000/` and sign in.
+2. Select **Global Configuration** and the **Internal Configuration** sub-tab. In the **Signing Keys** section, expand the software token (token 0), click **Log in** and enter the **Token PIN**.
+3. The token is logged in when its **Log in** button is replaced by **Log out**.
+
+The login stores the PIN for the signer. It does not turn on autologin: after each restart of the signer, including the restarts in step 14, log in again, unless `xroad.signer.autologin.enabled` is `true`. Do the login on every node that had no PIN source (see C7 of [Upgrade a Central Server cluster](#upgrade-a-central-server-cluster)).
+
+## Set up the Issuer Service
+
+The upgrade sets up no Issuer Service. It sets no Issuer Service host, gives the Issuer Service no TLS certificate and does not initialize it. The Central Server serves no Issuer Service port until you do the actions below. Do them once, as in section 4.5 of the [Central Server User Guide](ug-cs_x-road_6_central_server_user_guide.md#45-setting-up-the-issuer-service): on the server, or on any one node of a cluster. The software token of that server or node must be logged in ([Log in the software token](#log-in-the-software-token)). Do these actions in this order:
+
+1. Set the issuer host (section 4.5.2 of the User Guide, or `PUT /api/v1/issuer-service/host` as in section 4.5.6). The host cannot change after the identity is bound. The name must lead to the Issuer Service ports 6183, 6185 and 6187 of the Central Server ([IG-CS](ig-cs_x-road_8_central_server_installation_guide.md) lists the ports).
+   - On a single server there is no load balancer. Use a dedicated DNS name that points to the server, for example `cs.example.org`, not the server's own host name. The host cannot change after the identity is bound, and a dedicated name keeps a later move to a cluster possible (section 4.5.2 of the User Guide).
+   - On a cluster, use the DNS name of the cluster, never the name of a node. The name must lead to the ports of the nodes ([Before the window](#before-the-window)).
+2. Restart the Issuer Service: `systemctl restart xroad-ds-issuer-service`. On a cluster, restart it on every node, one node at a time. Every node reads the host from the shared database, and the restart makes sure that no node keeps a state from before the host was set.
+3. Get the connector TLS certificate for the host (section 4.5.3 of the User Guide). On a cluster, use a certificate signing request and see the known issue about certificate renewal.
+4. Initialize the Issuer Service (section 4.5.4 of the User Guide) and wait until the initialization ends. Once the identity is bound, the Initialize button stays disabled.
 
 ## Enable memberDidReg on the management Security Server
 
@@ -357,7 +382,7 @@ The filter hides only the lines with the status `rc` (removed, configuration fil
 
 **4. Verify global configuration distribution.** Trigger or wait for the configuration distribution cycle and confirm that Security Servers in your federation can still fetch global configuration from this Central Server.
 
-**5. Verify that the signer token is logged in without a manual login.** Do not log in to the token by hand before this check. Skip it only on a server that had no PIN source in step 11.
+**5. Verify that the signer token is logged in without a manual login.** Do not log in to the token by hand before this check. Skip it only on a server that had no PIN source in step 11. On such a server, the token login of [Log in the software token](#log-in-the-software-token) is the token check.
 
 ```bash
 journalctl -u xroad-signer _SYSTEMD_INVOCATION_ID="$(systemctl show -p InvocationID --value xroad-signer)" \
@@ -552,7 +577,7 @@ Every line before the list must end with `active`, and the list must print nothi
 /usr/share/xroad/scripts/secret-store-cluster-bundle.sh export /run/xroad-openbao-join.tar
 ```
 
-**C7. Log in the software token on every node that had no PIN source.** A node that had no PIN source in step 11 has no PIN in the secret store, so its signer starts with the software token logged out. After step 12, open the admin UI of every such node. Select **Global Configuration** and the **Internal Configuration** sub-tab. In the **Signing Keys** section, expand the software token (token 0), click **Log in** and enter the **Token PIN**. The login stores the PIN for the signer. It does not turn on autologin: after a restart of the signer, log in again, unless `xroad.signer.autologin.enabled` is `true`. A node that had a PIN source needs no login.
+**C7. Log in the software token on every node that had no PIN source.** A node that had no PIN source in step 11 has no PIN in the secret store, so its signer starts with the software token logged out. After step 12, do [Log in the software token](#log-in-the-software-token) on every such node. A node that had a PIN source needs no login.
 
 **C8. Set the TLS names of every node.** Do this when Security Servers or users reach the nodes by the cluster DNS name. An upgraded node keeps the TLS names of its X-Road 7 installation, which hold the host name of the node and not the cluster name. Follow the steps of [IG-CS](ig-cs_x-road_8_central_server_installation_guide.md#262-provisioning-tls-certificates-for-management-services-and-user-interface) section 2.6.2 on every node, for both certificates (`admin-service` and `management-service`), with the rows of the node. Use the node name of the node as `<node_name>`, for example `node_2`:
 
@@ -581,12 +606,7 @@ Then delete the keys `xrd-secret/tls/admin-service/<node_name>` and `xrd-secret/
 
 ### After the upgrade
 
-The upgrade sets up no Issuer Service: until you do the following, the nodes serve no Issuer Service port. Set up the Issuer Service once, on any node, as in section 4.5 of the [Central Server User Guide](ug-cs_x-road_6_central_server_user_guide.md#45-setting-up-the-issuer-service). The software token of that node must be logged in (C7). Do these actions in this order:
-
-1. Set the issuer host (section 4.5.2). Use the DNS name of the cluster, never the name of a node, because the host cannot change after the identity is bound. The name must lead to the Issuer Service ports 6183, 6185 and 6187 of the nodes ([Before the window](#before-the-window)).
-2. Restart the Issuer Service on every node, one node at a time: `systemctl restart xroad-ds-issuer-service`. Every node reads the host from the shared database, and the restart makes sure that no node keeps a state from before the host was set.
-3. Get the connector TLS certificate for the cluster DNS name by a certificate signing request (section 4.5.3; see the known issue about certificate renewal).
-4. Initialize the Issuer Service (section 4.5.4) and wait until the initialization ends. Once the identity is bound, the Initialize button stays disabled.
+The upgrade sets up no Issuer Service on any node. Do the actions of [Set up the Issuer Service](#set-up-the-issuer-service) once, on any node, with the rules for a cluster in that list. Use the DNS name of the cluster as the host. The software token of that node must be logged in (C7).
 
 The issuer key is in the shared secret store, so every node reads it with its own client token.
 
