@@ -80,7 +80,7 @@ jobs:
     steps:
       - name: Start Measurement
         if: inputs.variant == 'compose'
-        uses: green-coding-solutions/eco-ci-energy-estimation@782dd4a31bc426a6ae26a7b08d89af454b10ffc0 # v5.3.0
+        uses: green-coding-solutions/eco-ci-energy-estimation@5d7652c690510d9c8d32e99570981c85251b98a6 # v7.1.0
         with:
           task: start-measurement
           label: 'e2e-test'
@@ -423,7 +423,7 @@ jobs:
 
       - name: Setup measurement
         if: inputs.variant == 'compose'
-        uses: green-coding-solutions/eco-ci-energy-estimation@782dd4a31bc426a6ae26a7b08d89af454b10ffc0 # v5.3.0
+        uses: green-coding-solutions/eco-ci-energy-estimation@5d7652c690510d9c8d32e99570981c85251b98a6 # v7.1.0
         with:
           task: get-measurement
           label: 'e2e-test setup'
@@ -473,7 +473,7 @@ jobs:
 
       - name: Test measurement
         if: inputs.variant == 'compose'
-        uses: green-coding-solutions/eco-ci-energy-estimation@782dd4a31bc426a6ae26a7b08d89af454b10ffc0 # v5.3.0
+        uses: green-coding-solutions/eco-ci-energy-estimation@5d7652c690510d9c8d32e99570981c85251b98a6 # v7.1.0
         with:
           task: get-measurement
           label: 'e2e-test'
@@ -615,7 +615,7 @@ jobs:
 
       - name: Show Energy Results
         if: inputs.variant == 'compose'
-        uses: green-coding-solutions/eco-ci-energy-estimation@782dd4a31bc426a6ae26a7b08d89af454b10ffc0 # v5.3.0
+        uses: green-coding-solutions/eco-ci-energy-estimation@5d7652c690510d9c8d32e99570981c85251b98a6 # v7.1.0
         with:
           task: display-results
           display-badge: false
