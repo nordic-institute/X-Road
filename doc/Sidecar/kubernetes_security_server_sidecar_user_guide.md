@@ -804,11 +804,11 @@ Migrating a running 7.8.3 balancer cluster — a Primary Pod, Secondary Pods and
 
 4. Migrate the Primary Pod with migration mode:
 
-    1. Delete the 7.8.3 Primary Pod. Deleting a Pod does not delete its Persistent Volume Claim.
+    1. Delete the 7.8.3 Primary Pod. Deleting a Pod does not delete its Persistent Volume Claim. If the Primary runs under a Deployment, as in the example manifest, scale the Deployment to 0 instead, and wait until its Pod is gone.
     2. Start from the manifest in [Primary Pod installation](#primary-pod-installation) with the 8.0.0 image. It already has `XROAD_NODE_TYPE=primary`, `XROAD_DB_HOST` and the `/etc/.ssh/` public key mount that the Secondary Pods need.
     3. Add `XROAD_MIGRATION_MODE=true` and the OpenBao connection variables from step 2.
     4. Add the variables and volume mounts of [Migrating with an external database](security_server_sidecar_user_guide.md#migrating-with-an-external-database) of the Security Server Sidecar User Guide. Mount the untouched 7.8.3 configuration Persistent Volume Claim read-only at `/mnt/migration-source/etc/xroad`, and a new Persistent Volume Claim at `/etc/xroad`.
-    5. Remove the `startupProbe`, or increase its `failureThreshold`, for the migration run. The migration can take longer than the probe allows. If the kubelet restarts the container during the migration, the migration stops because `/etc/xroad` is not empty, and you must roll back. Put the probe back after the migration.
+    5. Remove both the `startupProbe` and the `livenessProbe`, or extend both, for the migration run. The migration can take longer than the probes allow. Extending the startup probe's `failureThreshold` far enough also covers the liveness probe, because Kubernetes does not run the liveness probe until the startup probe succeeds. If the kubelet restarts the container during the migration, the migration stops because `/etc/xroad` is not empty, and you must roll back. Put both probes back after the migration.
     6. Apply the manifest.
 
 5. Verify the Primary Pod as in [Checking the migration result](security_server_sidecar_user_guide.md#checking-the-migration-result) of the Security Server Sidecar User Guide: follow its log until `MIGRATION RESULT: SUCCESS`, then check the health endpoint:
@@ -825,7 +825,7 @@ Migrating a running 7.8.3 balancer cluster — a Primary Pod, Secondary Pods and
     kubectl scale -n <namespace name> --replicas=<number replicas> deployment/<secondary pod name>
     ```
 
-**Rollback**: if the migration fails, or step 5's verification does not pass, delete the 8.0.0 Primary Pod, apply the 7.8.3 Primary Pod manifest again on its untouched Persistent Volume Claim, restore the external database from the backup of step 3 — see [Rolling back a migration with an external database](security_server_sidecar_user_guide.md#rolling-back-a-migration-with-an-external-database) of the Security Server Sidecar User Guide — and scale the 7.8.3 Secondary Pods back up. Remove the new Persistent Volume Claim created for step 4 before retrying the migration.
+**Rollback**: if the migration fails, or step 5's verification does not pass, delete the 8.0.0 Primary Pod. Apply the 7.8.3 Primary Pod manifest again on its untouched Persistent Volume Claim, or, if the Primary runs under a Deployment, scale the 7.8.3 Primary Deployment back to 1. Restore the external database from the backup of step 3 — see [Rolling back a migration with an external database](security_server_sidecar_user_guide.md#rolling-back-a-migration-with-an-external-database) of the Security Server Sidecar User Guide — and scale the 7.8.3 Secondary Pods back up. Remove the new Persistent Volume Claim created for step 4 before retrying the migration.
 
 ## 8 Message log archives
 

@@ -763,7 +763,7 @@ Add these to the migration command of your database type, before the image line,
       -e XROAD_SECRET_STORE_TOKEN=<secret store token> \
     ```
 
-    The migration tool reads only these four variables, not the trust variables in [2.10 Secret Store](#210-secret-store). During the migration, the external store's certificate must be trusted by the image's default trust stores.
+    If the external store uses HTTPS with a certificate from a private certificate authority, set `QUARKUS_VAULT_TLS_CA_CERT` (see [2.10 Secret Store](#210-secret-store)) and mount the certificate file. The migration installs the certificate into the container's system and Java trust stores before it connects to the store.
 * To change what the migration sets, add the variables in [Migration options](#migration-options).
 
 #### Migration options
