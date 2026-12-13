@@ -122,7 +122,7 @@ All of the X-Road Security Server Sidecar images described in the [Security Serv
 
 ### 4.1 Minimum resource requirements
 
-The resource requirements depend on the messaging workload, a minimum is 4 GB of memory and 2 CPUs.
+The resource requirements depend on the messaging workload, a minimum is 5 GiB of memory and 2 CPUs.
 
 ### 4.2 Prerequisites to Installation
 
