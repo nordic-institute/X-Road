@@ -153,6 +153,10 @@ spec:
       targetPort: 7183
       protocol: TCP
       name: did
+    - port: 7184
+      targetPort: 7184
+      protocol: TCP
+      name: sts
     - port: 8183
       targetPort: 8183
       protocol: TCP
