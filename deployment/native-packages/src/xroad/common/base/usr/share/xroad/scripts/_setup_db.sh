@@ -235,18 +235,13 @@ setup_database() {
     function psql_master() { local_psql "$@"; }
   fi
 
-  local pg_check_fn=psql_master dbuser_can_login=false
+  local check_psql=psql_master
   if PGCONNECT_TIMEOUT=5 psql_dbuser -c "\q" &>/dev/null; then
-    pg_check_fn=psql_dbuser
-    dbuser_can_login=true
+    check_psql=psql_dbuser
   fi
-  check_pg_version "$pg_check_fn"
+  check_pg_version "$check_psql"
 
-  if [[ "$dbuser_can_login" != true ]] && PGCONNECT_TIMEOUT=5 psql_dbuser -c "\q" &>/dev/null; then
-    dbuser_can_login=true
-  fi
-
-  if [[ "$dbuser_can_login" == true ]]; then
+  if PGCONNECT_TIMEOUT=5 psql_dbuser -c "\q" &>/dev/null; then
     log "Database and user exists, skipping database creation."
   else
     refuse_existing_database "$db_user" "$db_database" "$db_properties" "$(get_db_prop 'password' '')" || exit 1
