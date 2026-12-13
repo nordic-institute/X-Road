@@ -3336,7 +3336,12 @@ The most important system services of a Security Server are as follows.
 
 The message log archiver (`/usr/share/xroad/bin/xroad-message-log-archiver`, package `xroad-message-log-archiver`) is not a system service. The service `xroad-auxiliary-service` runs it on the schedules set by the parameters `xroad.auxiliary-service.message-log.archive-cron` and `xroad.auxiliary-service.message-log.clean-cron`, and the archiver writes its own log `/var/log/xroad/message-log-archiver.log`. When the message log is disabled (`xroad.proxy.message-log.enabled` is `false`), the archiving and cleaning do not run.
 
-Starting `xroad-proxy` also starts `xroad-signer`, `xroad-confclient`, `xroad-monitor` and, when installed, `xroad-opmonitor`. It does not start the dataspace services `xroad-ds-control-plane` and `xroad-ds-identity-hub`, or `xroad-proxy-ui-api` and `xroad-auxiliary-service`: start, stop and restart these by name.
+Starting `xroad-proxy` also starts other services, and the set depends on the operating system:
+
+- On Ubuntu, it starts `xroad-signer`, `xroad-confclient`, `xroad-monitor` and, when installed, `xroad-opmonitor`.
+- On RHEL, it starts the same services and also `xroad-proxy-ui-api` and `xroad-auxiliary-service`. Starting `xroad-proxy` therefore also brings back the user interface and the scheduled backup and message log jobs, if they were stopped.
+
+On both, it does not start the dataspace services `xroad-ds-control-plane` and `xroad-ds-identity-hub`. Start, stop and restart services by name.
 
 System services are managed through the *systemd* facility.
 
