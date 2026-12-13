@@ -526,23 +526,7 @@ The Pod defines two volumes: one volume to store the secret public key described
 
 A separate Service on port 80, selecting only the Primary Pod (`role: primary`), answers the ACME HTTP-01 challenge at `/.well-known/acme-challenge/*`: the challenge must reach the node that enrolls the certificate, the Primary Pod. This Service is a `ClusterIP`; exposing it to an external ACME certificate authority (for example through an Ingress, a separate `LoadBalancer` Service, or a cloud load balancer's own port-80 listener) is the operator's task. Only the Primary Pod orders and renews ACME certificates: the automatic renewal job does not run on the Secondary Pods, and the challenge files are not synchronized to them, so the ACME challenge must not be routed to a Secondary Pod.
 
-The Security Server answers the challenge on this port only when the database setting `xroad.proxy-ui-api.acme-challenge-port-enabled` is `true` (default `false`, read once at boot). Set it with a [first-boot hook](security_server_sidecar_user_guide.md#212-first-boot-hook-scripts) mounted on the Primary Pod, for example:
-
-```bash
-#!/bin/bash
-set -euo pipefail
-/usr/share/xroad/scripts/db_property.sh set xroad.proxy-ui-api.acme-challenge-port-enabled true --yes
-```
-
-Mount the script from a ConfigMap into `/etc/xroad/entrypoint.d/` on the Primary Pod and set `defaultMode: 0755` on the volume: the first-boot hook runner skips a file that is not executable, and a ConfigMap volume mount is not executable by default.
-
-```yaml
-volumes:
-  - name: first-boot-hooks
-    configMap:
-      name: <configmap name>
-      defaultMode: 0755
-```
+The Security Server answers the challenge on this port only when `xroad.proxy-ui-api.acme-challenge-port-enabled` is `true` (default `false`). Turn it on under System Parameters in the Primary Pod's admin UI, then restart the Primary Pod.
 
 Once the Primary Pod is deployed, you need to configure it (complete initial configuration, create the certificates, register in the Central Server) following the [User Guide](security_server_sidecar_user_guide.md#3-initial-configuration).
 
@@ -707,19 +691,16 @@ The pods have a secrets volume for the public and private SSH keys which are req
 
 The secondary pods also have a readiness probe, this test will run a healthcheck every 10 seconds. As long as the healthcheck result is not positive, the Pod status will remain in "NotReady" and will not be included in the Load Balancer Service.
 
-A `LoadBalancer` Service sends message traffic and dataspace traffic to the Secondary Pods only (ports 5500, 5577, 7183, 7184, 8183 and 7185); the Primary Pod is not behind it. TLS passes through to the Pods unterminated.
+The `LoadBalancer` Service forwards these ports to the Secondary Pods only. TLS passes through unterminated.
 
-The cluster's decentralized identifiers (DIDs) and its Dataspace Protocol address use the Load Balancer Service's host name, so the dataspace ports must reach the Secondary Pods through this Service, the same way the messaging ports do. This includes the Security Token Service port (7184): with no `xroad.proxy-ui-api.dataspace.identity-hub-url` override, each Pod reaches it through the Service's host name. See the port table in [2.2 Reference Data](../Manuals/ig-ss_x-road_v8_security_server_installation_guide.md#22-reference-data) of the Security Server Installation Guide for what each dataspace port serves.
+| Port                   | Traffic                                                                    |
+|------------------------|----------------------------------------------------------------------------|
+| 5500, 5577             | X-Road messages, OCSP responses                                            |
+| 7183, 7184, 8183, 7185 | DID documents, Security Token Service, Dataspace Protocol, credentials API |
 
-Behind a TCP-level load balancer, keep `xroad.proxy.server.support-clients-pooled-connections` at its default, `false`: a pooled client connection stays bound to whichever Secondary Pod accepted it, and the load balancer does not move an already-open connection when that Pod is scaled down or starts failing its health check. The FI country profile sets this setting to `true` (it also sets `xroad.proxy-ui-api.acme-challenge-port-enabled` to `true`, so an FI Primary Pod needs no first-boot hook for the ACME port). FI operators running a cluster behind a load balancer must override the pooled-connections setting back to `false`, for example with a first-boot hook:
+The cluster's DIDs and Dataspace Protocol address use the Load Balancer host name. Each Pod also calls the Security Token Service (7184) through that host name.
 
-```bash
-#!/bin/bash
-set -euo pipefail
-/usr/share/xroad/scripts/db_property.sh set xroad.proxy.server.support-clients-pooled-connections false --yes
-```
-
-A database setting takes precedence over the country profile.
+Keep `xroad.proxy.server.support-clients-pooled-connections` at `false` (the default): the load balancer does not move an open pooled connection away from a Pod that is scaled down or unhealthy. The FI country profile sets it to `true`; FI operators set it to `false` under System Parameters in the Primary Pod's admin UI, then restart the Pods.
 
 After the manifest is deployed, you can scale the secondary pods by running (**Reference Data: 3.1, 3.9**):
 
