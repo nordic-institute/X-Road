@@ -213,13 +213,13 @@ prompt_db_credentials() {
   fi
 
   if [[ -z "$XROAD_DB_USER" ]]; then
-    if ! XROAD_DB_USER=$(whiptail --inputbox "Enter the database master user name:" 8 78 "postgres" --title "Database Master User" 3>&1 1>&2 2>&3); then
+    if ! XROAD_DB_USER=$(whiptail --inputbox "Enter the database superuser name:" 8 78 "postgres" --title "Database Superuser" 3>&1 1>&2 2>&3); then
       log_warn_exit "Installation cancelled by user."
     fi
   fi
 
   if [[ -z "$XROAD_DB_PASSWORD" ]]; then
-    if ! XROAD_DB_PASSWORD=$(whiptail --passwordbox "Enter the database master user password:" 8 78 "" --title "Database Password" 3>&1 1>&2 2>&3); then
+    if ! XROAD_DB_PASSWORD=$(whiptail --passwordbox "Enter the database superuser password:" 8 78 "" --title "Database Password" 3>&1 1>&2 2>&3); then
       log_warn_exit "Installation cancelled by user."
     fi
   fi

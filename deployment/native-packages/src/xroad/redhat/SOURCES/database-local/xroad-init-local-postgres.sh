@@ -46,7 +46,7 @@ init_local_postgres() {
         local pg_major_version=$((pg_version_num / 10000))
         if [ "$pg_major_version" -lt "$MIN_PG_VERSION" ]; then
             echo "ERROR: PostgreSQL version $pg_major_version is not supported. Minimum required version is $MIN_PG_VERSION."
-            echo "Please enable PostgreSQL $MIN_PG_VERSION module stream: dnf module enable postgresql:16"
+            echo "Please enable PostgreSQL $MIN_PG_VERSION module stream: dnf module enable postgresql:$MIN_PG_VERSION"
             return 1
         fi
     fi
