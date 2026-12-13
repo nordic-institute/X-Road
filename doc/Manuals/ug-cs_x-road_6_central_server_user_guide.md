@@ -90,7 +90,7 @@ Doc. ID: UG-CS
 | 08.12.2026 | 2.62    | Added the setting of the enabled SOAP message protocol versions                                                                                                                                                                                                                                                                                                                                                                         | Egidijus Milierius   |
 | 08.12.2026 | 2.63    | Removed the access rights line from section 5.10                                                                                                                                                                                                                                                                                                                                                                                        | Egidijus Milierius   |
 | 11.12.2026 | 2.64    | Corrected the backup encryption settings in section 12.6: they are database properties set with `db_property.sh`, not `local.ini` settings                                                                                                                                                                                                                                                                                             | Petteri Kivimäki     |
-| 13.12.2026 | 2.65    | Updated the system services and the logging configuration in [16](#16-logs-and-system-services) to match X-Road 8                                                                                                                                                                                                                                                                                                                       | Petteri Kivimäki     |
+| 13.12.2026 | 2.65    | Updated the system services and the logging configuration in [16](#16-logs-and-system-services) to match X-Road 8                                                                                                                                                                                                                                      | Petteri Kivimäki     |
 
 ## Table of Contents <!-- omit in toc -->
 
@@ -2019,7 +2019,7 @@ Prerequisites
     pg_dump -F t -h 127.0.0.1 -p 5432 -U centerui_admin -f centerui_production.dat centerui_production
     ```
 
-3. Shut down and mask local postgresql so it won't start when xroad-proxy starts.
+3. Shut down and mask local postgresql so it won't start when `xroad-ds-issuer-service` starts.
 
     ```bash
     systemctl stop postgresql
