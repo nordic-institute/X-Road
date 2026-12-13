@@ -1,19 +1,20 @@
 # Security Server Sidecar Security Guide <!-- omit in toc -->
 
-Version: 1.6  
+Version: 1.7  
 Doc. ID: UG-SS-SEC-SIDECAR
 
 ## Version history <!-- omit in toc -->
 
-| Date       | Version | Description                               | Author              |
-|------------|---------|-------------------------------------------|---------------------|
-| 05.02.2021 | 1.0     | Initial version                           | Raul Martinez Lopez |
-| 28.11.2021 | 1.1     | Add license info                          | Petteri Kivimäki    |
-| 11.10.2022 | 1.2     | Updating links                            | Monika Liutkute     |
-| 06.07.2023 | 1.3     | Sidecar repo migration                    | Eneli Reimets       |
-| 23.12.2024 | 1.4     | Minor documentation updates               | Eneli Reimets       |
-| 18.08.2026 | 1.5     | Add relationship to other security guides | Petteri Kivimäki    |
-| 09.09.2026 | 1.6     | Remove the retired slim image             | Ričardas Bučiūnas   |
+| Date       | Version | Description                                 | Author              |
+|------------|---------|---------------------------------------------|---------------------|
+| 05.02.2021 | 1.0     | Initial version                             | Raul Martinez Lopez |
+| 28.11.2021 | 1.1     | Add license info                            | Petteri Kivimäki    |
+| 11.10.2022 | 1.2     | Updating links                              | Monika Liutkute     |
+| 06.07.2023 | 1.3     | Sidecar repo migration                      | Eneli Reimets       |
+| 23.12.2024 | 1.4     | Minor documentation updates                 | Eneli Reimets       |
+| 18.08.2026 | 1.5     | Add relationship to other security guides   | Petteri Kivimäki    |
+| 09.09.2026 | 1.6     | Remove the retired slim image               | Ričardas Bučiūnas   |
+| 11.12.2026 | 1.7     | Update secret storage references for 8.0    | Marc David          |
  
 ## License
 
@@ -68,13 +69,13 @@ The document is intended for readers with a moderate knowledge of Linux server m
 
 ### 1.2 Environment assumptions
 
-The Sidecar image includes the optional message log, operational monitoring, and environmental monitoring add-ons and can be used for both consuming and providing services. In addition, country-specific configuration versions are available, such as the Estonian and Finnish meta-packages. More information can be found on the Security Server Sidecar User Guide for the different [image versions](security_server_sidecar_user_guide.md#22-x-road-security-server-sidecar-images).
+The Sidecar image includes the optional message log, operational monitoring, and environmental monitoring add-ons and can be used for both consuming and providing services. In addition, country-specific configuration versions are available, such as the Estonian and Finnish meta-packages. More information can be found on the Security Server Sidecar User Guide for the different [image versions](security_server_sidecar_user_guide.md#11-x-road-security-server-sidecar-images).
 
-The Security Server Sidecar can run alongside the client or service information system in the same host but in separate containers. In a production environment, a single Security Server Sidecar container may be shared between different information systems. However, the footprint of the Sidecar container is relatively high compared to the footprint of average containers and it has to be taken into account for dimensioning the host where the containers should run. More information can be found on the Security Server Sidecar User Guide for the [requirements to run a Security Server Sidecar container](security_server_sidecar_user_guide.md#24-requirements-for-the-x-road-security-server-sidecar).
+The Security Server Sidecar can run alongside the client or service information system in the same host but in separate containers. In a production environment, a single Security Server Sidecar container may be shared between different information systems. However, the footprint of the Sidecar container is relatively high compared to the footprint of average containers and it has to be taken into account for dimensioning the host where the containers should run. More information can be found on the Security Server Sidecar User Guide for the [requirements to run a Security Server Sidecar container](security_server_sidecar_user_guide.md#21-prerequisites).
 
 >**Note(2)** For the scope of this document, we will assume a single Security Server Sidecar container is running alongside an information system for consuming or providing services.
 
-The Security Server Sidecar can be configured to use either a local database running inside the container or a remote database running externally. Since the Security Server is a stateful application, it is recommended to configure the Sidecar container to use a remote database and persistent file storage external to the container. More information can be found on the Security Server Sidecar User Guide to [set up an external database](security_server_sidecar_user_guide.md#27-external-database) and [bind an external volume](security_server_sidecar_user_guide.md#29-volume-support).
+The Security Server Sidecar can be configured to use either a local database running inside the container or a remote database running externally. Since the Security Server is a stateful application, it is recommended to configure the Sidecar container to use a remote database and persistent file storage external to the container. More information can be found on the Security Server Sidecar User Guide to [set up an external database](security_server_sidecar_user_guide.md#25-using-an-external-database) and [bind an external volume](security_server_sidecar_user_guide.md#27-using-volumes).
 
 >**Note(3)** For the scope of this document, we will assume the Security Server sidecar is configured to use an external database for storing server configuration, message logs and operational monitoring data and an external volume to store configuration files.
 
@@ -325,9 +326,11 @@ The Security Server Sidecar makes use of credentials stored in configuration fil
 The Security Server stores the serverconf, messagelog and opmonitor database passwords on `/etc/xroad/db.properties` file.
 Additionally, if the Security Server Sidecar is configured to use a remote database, the database superuser password and the passwords of serverconf, messagelog and opmonitor database admin users are stored on `/etc/xroad.properties` file.
 
-The software token PIN code set up during the initial configuration of the Security Server is stored on `/etc/xroad/autologin` file.
+The software token PIN code is stored in the Security Server's secret store (OpenBao), not in a file. See the Security Server Sidecar User Guide's [Autologin](security_server_sidecar_user_guide.md#34-autologin) and [Secret Store](security_server_sidecar_user_guide.md#210-secret-store) sections.
 
 The above-mentioned files should not be stored inside the Security Server Sidecar container. More information can be found on the Security Server Sidecar User Guide for [using volumes to store files outside the container](security_server_sidecar_user_guide.md#27-using-volumes).
+
+With the built-in secret store, the files `/etc/xroad/secret-store/` (unseal keys and root token) and `/etc/xroad/secret-store-client-token` give access to every secret the Security Server stores. Keep them on a protected volume outside the container image, never in the image itself, as described in [using volumes to store files outside the container](security_server_sidecar_user_guide.md#27-using-volumes).
 
 #### 3.1.3 Secure credentials on environment variables
 
@@ -408,12 +411,12 @@ The command should return `NetworkMode=xroad-network` for the Security Server Si
 
 The Management API provides access to all the same administrative operations of the Security Server that can be done using the web UI. The Management API is protected with an API key-based authentication. The process to create new API keys is explained in the [Security Server User Guide](../Manuals/ug-ss_x-road_6_security_server_user_guide.md#191-api-key-management-operations).
 
-Internal and admin UI TLS keys and certificates are generated during the first time the Security Server Sidecar container is run. The internal TLS certificate is used for establishing a TLS connection between the Security Server and the client Information Systems. The admin UI TLS certificate is used to authenticate the Information System when HTTPS protocol is used for connections between the service client's or provider's Security Server and Information System. Those keys and certificates can be found under the `/etc/xroad/ssl/` directory in the container.
-
-The above mentioned files should not be stored inside the Security Server Sidecar container. More information can be found on the Security Server Sidecar User Guide for [configuring volumes to store sensitive files outside the container](security_server_sidecar_user_guide.md#291-store-sensitive-information-in-volumes).
+The internal and admin UI TLS keys and certificates are issued by the secret store's PKI engine and kept in the secret store, not as files in the container. The internal TLS certificate is used for establishing a TLS connection between the Security Server and the client Information Systems. The admin UI TLS certificate is used to authenticate the Information System when HTTPS protocol is used for connections between the service client's or provider's Security Server and Information System. More information can be found on the Security Server Sidecar User Guide's [Secret Store](security_server_sidecar_user_guide.md#210-secret-store) section.
 
 ### 3.5 Backups
 
-The internal and admin UI and internal TLS certificates created during the installation process will be overwritten by the ones restored from the backup. The X-Road admin user created during the installation process is not included in the backup and must be re-created manually. More information on the Security Server User Guide for the [installation process](security_server_sidecar_user_guide.md#26-installation).
+The internal and admin UI TLS certificates are issued by the secret store's PKI engine and kept in the secret store. Backups do not contain the secret store's data, so a restore leaves the certificates unchanged. To keep them on a new configuration volume, keep the database volume (or the remote database) and a copy of the secret-store key files described below. The X-Road admin user created during the installation process is not included in the backup and must be re-created manually. More information on the Security Server User Guide for the [installation process](security_server_sidecar_user_guide.md#2-installation).
 
 Note that the backup does not include X-Road admin user account(s) or `/etc/xroad.properties` (database admin credentials; needed when using a remote database). You need to take care of moving these manually.
+
+Backups do not contain the secret-store key files `/etc/xroad/secret-store/` and `/etc/xroad/secret-store-client-token`. Keep a separate copy of them, protected with the same care as the backup encryption keys: a restore onto a new configuration volume cannot unseal the secret store without them. More information can be found on the Security Server Sidecar User Guide for [automatic backups](security_server_sidecar_user_guide.md#28-automatic-backups).

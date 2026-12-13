@@ -400,13 +400,14 @@ If needed, you can adjust the automatic backup deletion policies by editing the 
 
 Automatic backups will be stored in the folder `/var/lib/xroad/backup/`.
 
-Backup archives deliberately exclude the secret-store key material (`/etc/xroad/secret-store/` — unseal keys and
-root token), even though they include a dump of the secret store's database: an archive that carried both the
-encrypted store and its unseal keys would hand every stored secret to anyone who obtains the archive. Restoring
-a backup on the same instance is unaffected — the live key files are preserved across a restore. Recovering onto
-a fresh configuration volume, however, requires the original key files: without them the restored secret store
-can never be unsealed and its contents are unrecoverable. Keep the `/etc/xroad` volume itself, or store a copy
-of `/etc/xroad/secret-store/` separately with the same care as the backup encryption keys.
+Backup archives contain neither the secret store's data nor its key material (`/etc/xroad/secret-store/` — unseal
+keys, root token and the secret store's database password — and `/etc/xroad/secret-store-client-token`). The
+secret store keeps its data, such as the internal and admin UI TLS certificates and the token PIN, in its own
+`openbao` database on the Security Server's PostgreSQL server. Restoring a backup on the same instance leaves the
+secret store unchanged. To recover onto a fresh configuration volume, you need both the database volume (or the
+remote database) and a copy of `/etc/xroad/secret-store/` and `/etc/xroad/secret-store-client-token`. Store that
+copy separately with the same care as the backup encryption keys: without the key files the secret store can never
+be unsealed and its contents are unrecoverable.
 
 ### 2.9 Message log archives
 
