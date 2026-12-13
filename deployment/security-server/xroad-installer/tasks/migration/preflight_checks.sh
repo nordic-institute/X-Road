@@ -179,7 +179,7 @@ check_v8_repository_rhel() {
   repo_url=$(v8_repo_url)
   cache_dir=$(mktemp -d)
   for pkg in $(repository_packages); do
-    versions=$(dnf -q --disablerepo='*' \
+    versions=$(dnf -q \
       --repofrompath="xroad8-preflight,$repo_url" \
       --setopt=xroad8-preflight.gpgcheck=0 \
       --setopt=cachedir="$cache_dir" --setopt=keepcache=0 \

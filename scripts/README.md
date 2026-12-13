@@ -47,6 +47,7 @@ granular single-image selection call `images/build-security-server.sh <service..
 | `images/test-secret-store-init.sh [image]` | Container test of the secret store scripts (init, config writer, unseal, cluster bundle) on the dev OpenBao image (default `localhost:5555/openbao-dev:latest`); runs in CI as `secret-store-init-test` |
 | `images/test-opmonitor-env.sh [image]` | Container test of op-monitor's native environment file `opmonitor.conf`: which `DB_CONFIG_SOURCE_*` variables it exports with and without the proxy launcher (default image `ubuntu:24.04`); runs in CI as `opmonitor-env-test` |
 | `images/test-installer.sh [image]` | Container test of the RHEL paths of the Security Server installer and of the upgrade wizard's PostgreSQL module stream step, with `dnf` and `rpm` stand-ins (default image `ubuntu:24.04`): the serverconf URL pre-seed, the install wiring and the module stream logic; runs in CI as `installer-test` |
+| `images/test-preflight-repository.sh [image]` | Container test of the upgrade wizard's X-Road 8 repository check on RHEL, with the real `dnf` and `rpm` against local `file://` repositories of dummy noarch packages (default image `rockylinux:9`; needs network access for `rpm-build` and `createrepo_c`): all packages present, an installed package missing, an X-Road 7 version only; runs in CI as `preflight-repository-test` on Rocky Linux 9 and 10 |
 
 ---
 
