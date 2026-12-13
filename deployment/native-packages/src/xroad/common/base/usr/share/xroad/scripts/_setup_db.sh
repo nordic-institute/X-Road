@@ -83,6 +83,7 @@ get_prop() {
 
 # Prints the database address, host[:port], that a setup script uses when it creates a database.
 # Order: the explicit host, the host of the serverconf connection URL, 127.0.0.1:5432.
+# A URL host without a port gets the PostgreSQL default port 5432.
 # A missing file, key or a URL without a host falls through to the next step. Only reads /etc/xroad/db.properties.
 # Arguments: $1 - explicit host, may be empty
 get_default_db_host() {
@@ -93,6 +94,7 @@ get_default_db_host() {
     url=$(get_prop /etc/xroad/db.properties xroad.db.serverconf.hibernate.connection.url '')
     if [[ "$url" =~ $pat ]]; then
       host="${BASH_REMATCH[1]}"
+      [[ -z "$host" || "$host" == *:* ]] || host="$host:5432"
     fi
   fi
 

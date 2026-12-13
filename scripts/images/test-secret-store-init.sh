@@ -1462,6 +1462,10 @@ scenario_default_db_host_lookup() {
     serverconf.example.test:5434 "" "${serverconf_line}" \
     "xroad.db.ds-control-plane.hibernate.connection.url = jdbc:postgresql://own.example.test:5433/ds-control-plane"
 
+  check_db_host_lookup "serverconf URL without a port: the host with port 5432" \
+    serverconf.example.test:5432 "" \
+    "xroad.db.serverconf.hibernate.connection.url = jdbc:postgresql://serverconf.example.test/serverconf?sslmode=require"
+
   check_db_host_lookup "no db.properties: 127.0.0.1:5432" 127.0.0.1:5432 ""
   check_db_host_lookup "no serverconf key in the file: 127.0.0.1:5432" 127.0.0.1:5432 "" \
     "xroad.db.messagelog.hibernate.connection.url = jdbc:postgresql://messagelog.example.test:5432/messagelog"
