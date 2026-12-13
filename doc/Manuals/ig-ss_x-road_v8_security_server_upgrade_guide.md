@@ -21,7 +21,7 @@ Doc. ID: IG-SS-8-UPGRADE
 | 30.11.2026 | 1.7     | Added the note on member DID publication                                   | Justas Samuolis    |
 | 02.12.2026 | 1.8     | Preflight, resume, PIN migration and cleanup behaviour, memory, disk and port prerequisites, dataspace post-upgrade steps, identity hub host, dataspace TLS certificate and ACME challenge port, rollback, log files, release-neutral wording, identity hub host and PostgreSQL host rules, migration-CLI jar download and check on every resume | Andres Rosenthal   |
 | 08.12.2026 | 1.9     | Meaning of the credential status values `PENDING` and `ERROR`: retries without an attempt limit | Justas Samuolis    |
-| 10.12.2026 | 1.10    | PostgreSQL client 15 or newer for a remote database: on RHEL 9 enable the `postgresql:16` module stream before the upgrade, new preflight check | Eneli Reimets      |
+| 14.12.2026 | 1.10    | PostgreSQL client 15 or newer for a remote database: on RHEL 9 enable the `postgresql:16` module stream before the upgrade, new preflight check | Eneli Reimets      |
 
 ## License
 
@@ -141,7 +141,7 @@ If this Security Server uses an external operational monitoring daemon host, fir
 
 The Central Server fetches the DID documents on the DID port, so the DID port must accept connections from the Central Server and from other Security Servers. When the wizard stores a DID or DSP port that differs from its default, change the firewall rules to match.
 
-**Wizard preflight limits.** The wizard checks the disk, memory, V8 repository, PostgreSQL and operating system before it changes anything (see [What the wizard does](#what-the-wizard-does)). Two limits matter for the prerequisites:
+**Wizard preflight limits.** The wizard checks the disk, V8 repository, PostgreSQL client, memory, PostgreSQL and operating system before it changes anything (see [What the wizard does](#what-the-wizard-does)). Two limits matter for the prerequisites:
 - The GPG key check uses plain `curl` on both operating systems, and so does the package index check on Ubuntu. `curl` does not read the `apt` or `dnf` proxy settings. On RHEL the package index check runs `dnf repoquery`, which uses the `dnf` proxy settings. On a host that reaches the repository only through an `apt` or `dnf` proxy, the key check (and on Ubuntu also the index check) reports a problem even though the package download would work.
 - The PostgreSQL check connects to the `serverconf` database with the user name and password of the V7-format `/etc/xroad/db.properties`, and it reads `/etc/xroad/db_libpq.env` as the services do: `PGHOST` and `PGPORT` there win over the host and port of the JDBC URL. The `crudini` tool and the `psql` client must be installed. When the JDBC URL lists several hosts, the check uses the first host and its port, as the X-Road packages do. Step 9 needs the same connection after the services stop, so the wizard blocks early when PostgreSQL cannot be reached.
 
@@ -290,9 +290,9 @@ Step 1a runs right after the version gate and writes nothing. It lists all probl
 | Helper scripts | `lib/dsp_ports.sh` and the OpenBao mirror helper are present in the installer directory. |
 | Disk | At least 3072 MiB free on `/` and on `/var`. |
 | V8 repository | The repository has 8.x of `xroad-securityserver` for the OS codename and architecture, and the repository GPG key is reachable. The same check covers `xroad-opmonitor` and the installed country package, when they are installed, and names each missing package. The key check and, on Ubuntu, the index check use plain `curl`, so an `apt` proxy is not used. On RHEL the index check runs `dnf repoquery` and uses the `dnf` proxy settings. |
+| PostgreSQL client | Packages phase only, and only on RHEL 9 with `xroad-database-remote` installed. Fails when `dnf` sees no PostgreSQL client of version 15 or newer. The message names the `dnf module enable postgresql:16` command. When the host has the `postgresql-server` package, the message warns that the stream change also upgrades the local PostgreSQL server, whose existing data directory cannot start with the new major version. The check changes nothing; run the command yourself, then re-run the wizard. |
 | Memory | At least 5 GiB. The wizard compares `MemTotal` with 95% of 5 GiB, so a 5 GiB virtual machine passes. An unreadable `/proc/meminfo` counts as low memory. The check belongs to the services-start phase: it runs on a fresh run and on a resume that has not started the services yet, so a resumed run checks the memory before the services start. |
 | PostgreSQL | Checked for the services-start phase only. Connects to the `serverconf` database with the full user name from the V7-format `db.properties` and the settings of `/etc/xroad/db_libpq.env`. Needs major version 15 or newer, the `psql` client and `crudini`. The wizard stops when PostgreSQL cannot be reached, because step 9 needs the same connection. |
-| PostgreSQL client | Packages phase only, and only on RHEL 9 with `xroad-database-remote` installed. Fails when `dnf` sees no PostgreSQL client of version 15 or newer. The message names the `dnf module enable postgresql:16` command. When the host has the `postgresql-server` package, the message warns that the stream change also upgrades the local PostgreSQL server, whose existing data directory cannot start with the new major version. The check changes nothing; run the command yourself, then re-run the wizard. |
 | ACME keystore | Information or warning only. |
 | Operating system | Ubuntu 24.04 or 26.04, or RHEL 9 or 10 (RHEL-compatible Rocky Linux, AlmaLinux and Oracle Linux at the same major versions). Any other release is listed as a problem. |
 
