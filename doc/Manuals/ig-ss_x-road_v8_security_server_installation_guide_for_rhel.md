@@ -389,6 +389,8 @@ Do these steps in this order, before you install the Security Server packages in
 
    **Keep these properties after the installation.** Upgrades and the reconfiguration of the packages run the database setup with the master user.
 
+   To pass TLS or other libpq options to the database connection, create the file `/etc/xroad/db_libpq.env` with the owner `xroad:xroad` and the mode 0640. Write one line `export <variable>="<value>"` for each libpq environment variable, for example `export PGSSLMODE="verify-full"`. See section [23](ug-ss_x-road_6_security_server_user_guide.md#23-passing-additional-parameters-to-psql) of the Security Server User Guide \[[UG-SS](#Ref_UG-SS)\]. The `psql` command in step 4 does not read this file. Only root and the user `xroad` can read it. Open a root shell with `sudo -i`, run `source /etc/xroad/db_libpq.env` in it, and run the step 4 commands in the same shell.
+
 4. Check the connection to the database server, the version of the PostgreSQL client and the version of the database server. The command asks for the password of the master user:
 
    ```bash
@@ -585,7 +587,7 @@ rm xroad-installer.conf
 
 **Unattended installation**
 
-To make the installation repeatable, put the other settings in the configuration file too. The installer then asks only the question at the end about the start of the Security Server.
+To make the installation repeatable, put the other settings in the configuration file too. With a local database, the installer then asks only the question at the end about the start of the Security Server. With a remote database, the installer also shows a dialog after it checks the connection to the database server. See the text after the remote database lines below.
 
 The installer reads the file as a shell script. Write a value that contains a space or a special character in single quotes. A value in single quotes cannot contain a single quote, so do not use a password that contains `'`. A key that you do not set is asked for in the terminal, with one exception: when you set `XROAD_DB_TYPE` in the file, the installer does not ask for the remote database keys. Then set all the required remote database keys in the file too.
 
@@ -617,6 +619,11 @@ XROAD_DB_CONNECTION_HOST_PORT=db.domain.tld:5432
 XROAD_DB_USER=<master user>
 XROAD_DB_PASSWORD='<master password>'
 ```
+
+With a remote database, the installer checks the connection and shows one of two dialogs. Someone must answer it at the terminal, so the installation is not fully unattended. When the connection works but the database server version is earlier than 15, the installer shows no dialog and stops with an error.
+
+* The check succeeds: the installer shows the message "Database connectivity verified successfully." in the dialog "Database Connection". Select OK to continue.
+* The check fails: the installer shows the error of `psql` in the dialog "Database Connection Failed" and asks "Do you want to continue with the installation anyway?". Answer Yes to continue, or No to stop the installation.
 
 | Key                        | Meaning                                                                                                                                                                                                                                                                                                                                | Default                           |
 |----------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|-----------------------------------|
