@@ -272,7 +272,7 @@ By default, Docker containers share their resources equally with no limits. We s
 To limit the amount of memory, we can run the container with the `--memory flag`. To limit the amount of CPUs, we can use the flag `--cpus`.
 
 ```bash
-docker run ... --memory="4g" --cpus="2" ...
+docker run ... --memory="5g" --cpus="2" ...
 ```
 
 ##### 2.2.2.2 Set CPU priority threshold limits
@@ -321,7 +321,7 @@ We should make sure that the cluster where the Security Server Sidecar will be r
 
 #### 3.1.2 Store credentials outside the container
 
-The Security Server Sidecar makes use of credentials stored in configuration files to access the serverconf, messagelog and opmonitor databases, as well as to make use of the software token PIN code.
+The Security Server Sidecar makes use of credentials stored in configuration files to access the serverconf, messagelog and opmonitor databases.
 
 The Security Server stores the serverconf, messagelog and opmonitor database passwords on `/etc/xroad/db.properties` file.
 Additionally, if the Security Server Sidecar is configured to use a remote database, the database superuser password and the passwords of serverconf, messagelog and opmonitor database admin users are stored on `/etc/xroad.properties` file.
@@ -330,7 +330,7 @@ The software token PIN code is stored in the Security Server's secret store (Ope
 
 The above-mentioned files should not be stored inside the Security Server Sidecar container. More information can be found on the Security Server Sidecar User Guide for [using volumes to store files outside the container](security_server_sidecar_user_guide.md#27-using-volumes).
 
-With the built-in secret store, the files `/etc/xroad/secret-store/` (unseal keys and root token) and `/etc/xroad/secret-store-client-token` give access to every secret the Security Server stores. Keep them on a protected volume outside the container image, never in the image itself, as described in [using volumes to store files outside the container](security_server_sidecar_user_guide.md#27-using-volumes).
+With the built-in secret store, the files `/etc/xroad/secret-store/` (unseal keys, root token and the secret store's database password) and `/etc/xroad/secret-store-client-token` give access to every secret the Security Server stores. Keep them on a protected volume outside the container image, never in the image itself, as described in [using volumes to store files outside the container](security_server_sidecar_user_guide.md#27-using-volumes).
 
 #### 3.1.3 Secure credentials on environment variables
 
@@ -415,7 +415,7 @@ The internal and admin UI TLS keys and certificates are issued by the secret sto
 
 ### 3.5 Backups
 
-The internal and admin UI TLS certificates are issued by the secret store's PKI engine and kept in the secret store. Backups do not contain the secret store's data, so a restore leaves the certificates unchanged. To keep them on a new configuration volume, keep the database volume (or the remote database) and a copy of the secret-store key files described below. The X-Road admin user created during the installation process is not included in the backup and must be re-created manually. More information on the Security Server User Guide for the [installation process](security_server_sidecar_user_guide.md#2-installation).
+The internal and admin UI TLS certificates are issued by the secret store's PKI engine and kept in the secret store. Backups do not contain the secret store's data, so a restore leaves the certificates unchanged. To keep them on a new configuration volume, keep the database volume (or the remote database) and a copy of the secret-store key files described above. The X-Road admin user created during the installation process is not included in the backup and must be re-created manually. More information on the Security Server User Guide for the [installation process](security_server_sidecar_user_guide.md#2-installation).
 
 Note that the backup does not include X-Road admin user account(s) or `/etc/xroad.properties` (database admin credentials; needed when using a remote database). You need to take care of moving these manually.
 

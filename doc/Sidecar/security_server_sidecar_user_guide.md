@@ -879,7 +879,7 @@ The database server must run PostgreSQL 15 or newer. For full compatibility, use
 
 2. Restore the databases from the backup of step 1 of [Running the migration with an external database](#running-the-migration-with-an-external-database).
 
-3. Remove the databases and roles the failed attempt created, as the restore does not remove them. The `full` image's dataspace services always create `ds-control-plane` and `ds-identity-hub`, each with a runtime role and an `_admin` role.
+3. Remove the databases and roles the failed attempt created, as the restore does not remove them. The Sidecar image's dataspace services always create `ds-control-plane` and `ds-identity-hub`, each with a runtime role and an `_admin` role.
 
     Connect as the `postgres` user, with the password you pass in `XROAD_DB_PWD`:
 

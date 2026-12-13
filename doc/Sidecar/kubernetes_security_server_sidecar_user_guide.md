@@ -25,7 +25,7 @@ Doc. ID: UG-K-SS-SIDECAR
 | 01.09.2025 | 1.15    | Added link to "Enabling ACME Support" from Sidecar user guide | Mikk-Erik Bachmann        |
 | 14.10.2025 | 1.16    | Documented multiple token support for autologin               | Raido Kaju                |
 | 09.09.2026 | 1.17    | Remove the retired slim image                                 | Ričardas Bučiūnas         |
-| 10.12.2026 | 1.18    | Describe cluster mode and its migration from a 7.8.3 balancer cluster | Marc David                |
+| 10.12.2026 | 1.18    | Describe cluster mode and its migration from a 7.8.3 balancer cluster, the ACME primary-only note, the dataspace ports on the LoadBalancer Service and the 5 GiB minimum memory | Marc David                |
 
 ## License
 
@@ -138,6 +138,7 @@ The table below lists the required connections between different components.
 | Connection | Source                      | Target                      | Target Ports     | Protocol | Note                                                                                                                                              |
 |------------|-----------------------------|-----------------------------|------------------|----------|---------------------------------------------------------------------------------------------------------------------------------------------------|
 | Inbound    | Other Security Servers      | Sidecar                     | 5500, 5577       | tcp      |                                                                                                                                                   |
+| Inbound    | Other Security Servers      | Sidecar                     | 7183, 8183, 7185 | tcp      |                                                                                                                                                   |
 | Inbound    | Consumer Information System | Sidecar                     | 8080, 8443       | tcp      | From "internal" network                                                                                                                           |
 | Inbound    | Admin                       | Sidecar                     | 4000             | https    | From "internal" network                                                                                                                           |
 | Inbound    | ACME Server                 | Sidecar                     | 80 / other       | http     | For more info see "Enabling ACME Support" in [Security Server Sidecar User Guide](security_server_sidecar_user_guide.md#31-enabling-acme-support) |
@@ -696,6 +697,8 @@ The manifest has three Kubernetes objects:
 * A `LoadBalancer` type Service which will be in charge of redirecting the traffic to the Secondary Pods. It has the required ports "5500" and "5577" for receiving messages from other Security Servers, and the dataspace ports "7183", "8183" and "7185" for DID documents, Dataspace Protocol messages and the Credentials API.
 * An internal Service for the consumer information systems that proxies requests to the Secondary Pods.
 * A Deployment for the Secondary Pods, running the Security Server Sidecar image with `XROAD_NODE_TYPE=secondary` (there is no separate Secondary image, see [3 X-Road Security Server Sidecar images for Kubernetes](#3-x-road-security-server-sidecar-images-for-Kubernetes)).
+
+A Secondary Pod's admin UI is read-only; make configuration changes on the Primary Pod.
 
 The pods have a secrets volume for the public and private SSH keys which are required for the synchronization of `db.properties` with the Primary Pod via SSH. Each container's `XROAD_PRIMARY_DNS` points to the Primary Pod's headless Service. Start the Primary Pod first: a Secondary Pod started before the Primary Pod is reachable exits with an error, and the Pod's restart policy retries it until the Primary answers.
 

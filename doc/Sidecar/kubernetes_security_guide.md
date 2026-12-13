@@ -177,7 +177,7 @@ containers:
 [...]
 ```
 
-Alternatively, if we don't want to include all the environment variables in a single Secret, we can reference it by key in the environment variable definition. Below is an example of how to do that with the variable "XROAD_DB_PWD":
+Alternatively, if we don't want to include all the environment variables in a single Secret, we can reference it by key in the environment variable definition. Below is an example of how to do that with the variables "XROAD_DB_PWD" and "XROAD_SECRET_STORE_TOKEN":
 
 ```yaml
 [...]
