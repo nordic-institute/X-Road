@@ -522,7 +522,7 @@ The manifest has two Kubernetes objects:
 
 * A Headless Service, this service is used so that the Secondary Pods can connect to the Primary one via SSH using a fixed Kubernetes cluster DNS name. It sets `publishNotReadyAddresses: true`, because the Secondary Pods and the operator must still reach the Primary Pod over this name while it is not yet Ready.
 * A Pod running the Security Server Sidecar image with `XROAD_NODE_TYPE=primary` (there is no separate Primary image, see [3 X-Road Security Server Sidecar images for Kubernetes](#3-x-road-security-server-sidecar-images-for-Kubernetes)).
-The Pod defines two volumes: one bound to the Persistent Volume Claim from the [Prerequisites](#prerequisites) for the `/etc/xroad` configuration, and one to store the secret public key described in [4.5.4 Kubernetes Secrets](#454-Kubernetes-secrets).
+The Pod defines two volumes: one volume to store the secret public key described in [4.5.4 Kubernetes Secrets](#454-Kubernetes-secrets), and a second volume to store the `/etc/xroad` configuration.
 
 A separate Service on port 80, selecting only the Primary Pod (`role: primary`), answers the ACME HTTP-01 challenge at `/.well-known/acme-challenge/*`: the challenge must reach the node that enrolls the certificate, the Primary Pod. This Service is a `ClusterIP`; exposing it to an external ACME certificate authority (for example through an Ingress, a separate `LoadBalancer` Service, or a cloud load balancer's own port-80 listener) is the operator's task. Only the Primary Pod orders and renews ACME certificates: the automatic renewal job does not run on the Secondary Pods, and the challenge files are not synchronized to them, so the ACME challenge must not be routed to a Secondary Pod.
 
@@ -703,8 +703,6 @@ The manifest has three Kubernetes objects:
 * An internal Service for the consumer information systems that proxies requests to the Secondary Pods.
 * A Deployment for the Secondary Pods, running the Security Server Sidecar image with `XROAD_NODE_TYPE=secondary` (there is no separate Secondary image, see [3 X-Road Security Server Sidecar images for Kubernetes](#3-x-road-security-server-sidecar-images-for-Kubernetes)).
 
-A Secondary Pod's admin UI is read-only; make configuration changes on the Primary Pod.
-
 The pods have a secrets volume for the public and private SSH keys which are required for the synchronization of `db.properties` with the Primary Pod via SSH. Each container's `XROAD_PRIMARY_DNS` points to the Primary Pod's headless Service. Start the Primary Pod first: a Secondary Pod started before the Primary Pod is reachable exits with an error, and the Pod's restart policy retries it until the Primary answers.
 
 The secondary pods also have a readiness probe, this test will run a healthcheck every 10 seconds. As long as the healthcheck result is not positive, the Pod status will remain in "NotReady" and will not be included in the Load Balancer Service.
@@ -722,8 +720,6 @@ set -euo pipefail
 ```
 
 A database setting takes precedence over the country profile.
-
-Message log archive files are written on the Primary Pod only; a Secondary Pod does not archive. Either use `xroad.message-log-archiver.archive-transfer-command` to transfer the archives off the Primary Pod, or mount a volume at `/var/lib/xroad` on the Primary Pod, so the archives stay on a volume that follows the Primary Pod across restarts.
 
 After the manifest is deployed, you can scale the secondary pods by running (**Reference Data: 3.1, 3.9**):
 
@@ -854,7 +850,7 @@ Migrating a running 7.8.3 balancer cluster — a Primary Pod, Secondary Pods and
 
 **Note:** Does not apply to secondary Pods.
 
-As described in the [Security Server Sidecar User Guide](security_server_sidecar_user_guide.md#29-message-log-archives) it is recommended to use a persistent volume for the message log archives. Note that in the load balancer setup, only the primary node performs archiving.
+As described in the [Security Server Sidecar User Guide](security_server_sidecar_user_guide.md#29-message-log-archives) it is recommended to use a persistent volume for the message log archives. Note that in the load balancer setup, only the primary node performs archiving: use a persistent volume on the primary node, or transfer the archives off it with `xroad.message-log-archiver.archive-transfer-command`.
 
 ## 9 Automatic scaling of the secondary pods
 
@@ -872,8 +868,8 @@ The [load_balancer_setup manifest template](files/load_balancer_setup.yaml) cont
     * \<admin user> (**Reference Data: 1.5**)
     * \<admin password> (**Reference Data: 1.6**)
     * \<database host> (**Reference Data: 1.7**)
-    * \<database port> (**Reference Data: 1.8**)
     * \<database password> (**Reference Data: 1.9**)
+    * \<database port> (**Reference Data: 1.8**)
     * \<xroad log level> (**Reference Data: 1.10**)
     * \<xroad database name> (**Reference Data: 1.11**)
     * \<secret store host>, \<secret store port>, \<secret store scheme>, \<secret store token>: the external secret store's connection variables, see [2.10 Secret Store](security_server_sidecar_user_guide.md#210-secret-store) of the Security Server Sidecar User Guide.
@@ -907,10 +903,10 @@ The [load_balancer_setup manifest template](files/load_balancer_setup.yaml) cont
     ```bash
     kubectl get services -n sidecar
 
-    NAME                                       TYPE           CLUSTER-IP       EXTERNAL-IP                 PORT(S)                                                                                      AGE
-    balancer-security-server-sidecar           LoadBalancer   10.100.217.185   abc.....elb.amazonaws.com   5500:31086/TCP,5577:30502/TCP,7183:31183/TCP,7184:31184/TCP,8183:30183/TCP,7185:30185/TCP    7m37s
-    service-security-server-sidecar-acme       ClusterIP      10.100.217.186   <none>                      80/TCP                                                                                       7m37s
-    service-security-server-sidecar-primary    ClusterIP      None             <none>                      <none>                                                                                       7m37s
+    NAME                                      TYPE           CLUSTER-IP       EXTERNAL-IP                         PORT(S)                        AGE
+    balancer-security-server-sidecar          LoadBalancer   10.100.217.185   abc.....elb.amazonaws.com           5500:31086/TCP,5577:30502/TCP,7183:31183/TCP,7184:31184/TCP,8183:30183/TCP,7185:30185/TCP  7m37s
+    service-security-server-sidecar-acme      ClusterIP      10.100.217.186   <none>                              80/TCP                         7m37s
+    service-security-server-sidecar-primary   ClusterIP      None             <none>                              <none>                         7m37s
     ```
 
 6. Verify that the Primary and Secondary Pods are deployed. A Secondary Pod started before the Primary Pod is reachable exits with an error and restarts (`CrashLoopBackOff`) until the Primary answers; once the Primary is reachable and configured, a Secondary Pod reaches the "Running" state within a few restarts.
@@ -918,9 +914,8 @@ The [load_balancer_setup manifest template](files/load_balancer_setup.yaml) cont
     kubectl get pods -n sidecar
 
     NAME                                                 READY   STATUS    RESTARTS   AGE
-    security-server-sidecar-primary-6f8d9c7b56-wq2rt     1/1     Running   0          8m35s
+    security-server-sidecar-primary                      1/1     Running   0          8m35s
     security-server-sidecar-secondary-7c844c6b5f-ntkx4   1/1     Running   0          8m34s
-    security-server-sidecar-secondary-7c844c6b5f-p9qjv   1/1     Running   0          8m34s
     ```
 
 7. Delete all the objects by running:
