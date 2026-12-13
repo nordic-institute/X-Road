@@ -362,11 +362,6 @@ main() {
     "Country package recorded" \
     "Recording the country package failed. The OpenBao repository is configured; no services stopped yet. Fix the issue and re-run the wizard."
 
-  # Step 6c: On RHEL 9 with xroad-database-remote, enable the PostgreSQL module stream that provides the 15+ client — must run before stopping services.
-  run_fresh_step "enable_postgresql_stream.sh" \
-    "PostgreSQL client availability ensured" \
-    "Enabling the PostgreSQL module stream failed. The OpenBao repository is configured; no services stopped yet. Fix the issue and re-run the wizard."
-
   # Step 7: Stop X-Road services — dynamic discovery, polling wait.
   run_fresh_step "stop_xroad_services.sh" \
     "X-Road services stopped" \

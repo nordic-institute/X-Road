@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Container test for the RHEL paths of the Security Server installer and the upgrade wizard's module stream step.
+# Container test for the RHEL paths of the Security Server installer and the upgrade preflight's PostgreSQL client check.
 #
 # Sources the real installer scripts and common.sh (mounted read-only from this checkout) in a Linux container
 # with real crudini and stand-ins for dnf and rpm on PATH. The stand-ins log every dnf call; the cases read the
 # log. Cases cover the serverconf URL pre-seed (content, owner and mode of /etc/xroad/db.properties before the
-# call, database type and host), the install wiring, and the PostgreSQL module stream logic of the remote
-# database path and of the wizard step.
+# call, database type and host), the install wiring, and the stop of the remote database path and of the
+# upgrade preflight when RHEL 9 offers no PostgreSQL client of version 15 or newer.
 # Only pass / fail and host names are printed, never the content of the file. All passwords are dummy values.
 #
 # Usage: ./test-installer.sh [image]
@@ -33,8 +33,8 @@ QUERY_SECRET="stub-query-secret"
 STREAM="postgresql:16"
 INSTALL_SS="install -y xroad-securityserver"
 INSTALL_REMOTE="install -y xroad-database-remote"
-ENABLE_STREAM="module enable -y ${STREAM}"
-SERVER_CONFLICT_TEXT="next package transaction upgrades the installed local PostgreSQL server"
+STOP_COMMAND="dnf module enable ${STREAM}"
+SERVER_EFFECT_TEXT="also upgrades the local PostgreSQL server"
 OS_VERSION="9"
 
 FAILURES=0
@@ -148,9 +148,13 @@ call_configure_db_rhel() {
     XROAD_DB_TYPE=remote "XROAD_DB_CONNECTION_HOST_PORT=${HOST}" XROAD_DB_USER=stub-master XROAD_DB_PASSWORD=stub-master-secret "$@"
 }
 
-# call_wizard_step [NAME=VALUE...]: runs the module stream step of the upgrade wizard.
-call_wizard_step() {
-  run_in_container 'source /opt/installer/tasks/migration/enable_postgresql_stream.sh && enable_postgresql_stream_step' "$@"
+# call_preflight_client [NAME=VALUE...]: runs the PostgreSQL client check of the upgrade preflight. The status is
+# non-zero when the check reports a problem; the reported problems go to ERR_FILE.
+call_preflight_client() {
+  run_in_container 'source /opt/installer/tasks/migration/preflight_checks.sh
+    check_postgresql_client
+    for failure in ${PREFLIGHT_FAILURES[@]+"${PREFLIGHT_FAILURES[@]}"}; do echo "${failure}" >&2; done
+    [[ ${#PREFLIGHT_FAILURES[@]} -eq 0 ]]' "$@"
 }
 
 # file_state: owner:group, mode and checksum of db.properties, or "absent".
@@ -165,12 +169,6 @@ expected_url_line() { echo "${URL_KEY} = jdbc:postgresql://$1/serverconf"; }
 dnf_line() { in_container grep -nF -m1 -- "$1" "${DNF_LOG}" 2>/dev/null | cut -d: -f1; }
 dnf_log_has() { [[ -n "$(dnf_line "$1")" ]]; }
 dnf_log_lacks() { [[ -z "$(dnf_line "$1")" ]]; }
-dnf_log_order() {
-  local first second
-  first="$(dnf_line "$1")"
-  second="$(dnf_line "$2")"
-  [[ -n "${first}" && -n "${second}" && "${first}" -lt "${second}" ]]
-}
 err_has() { grep -qF -- "$1" "${ERR_FILE}"; }
 err_lacks() { ! grep -qF -- "$1" "${ERR_FILE}"; }
 
@@ -346,16 +344,17 @@ expect "no module stream is enabled" dnf_log_lacks "module enable"
 expect "the remote database package is installed" dnf_log_has "${INSTALL_REMOTE}"
 
 log_info "Remote database path, RHEL 9, no provider visible"
-expect "call succeeds" call_configure_db_rhel
-expect "the ${STREAM} stream is enabled" dnf_log_has "${ENABLE_STREAM}"
-expect "the stream is enabled before the remote database package is installed" \
-  dnf_log_order "${ENABLE_STREAM}" "${INSTALL_REMOTE}"
+expect "call exits non-zero" fails call_configure_db_rhel
+expect "error names the command that enables the stream" err_has "${STOP_COMMAND}"
+expect "error does not mention the local server" err_lacks "${SERVER_EFFECT_TEXT}"
+expect "no module stream is enabled" dnf_log_lacks "module enable"
+expect "nothing is installed" dnf_log_lacks "install"
 
 log_info "Remote database path, RHEL 9, no provider visible, postgresql-server installed"
 expect "call exits non-zero" fails call_configure_db_rhel FAKE_RPM_INSTALLED=postgresql-server
-expect "error says the next package transaction upgrades the server" err_has "${SERVER_CONFLICT_TEXT}"
-expect "no module stream is enabled" dnf_log_lacks "module enable"
-expect "the remote database package is not installed" dnf_log_lacks "${INSTALL_REMOTE}"
+expect "error names the command that enables the stream" err_has "${STOP_COMMAND}"
+expect "error says the stream change also upgrades the local server" err_has "${SERVER_EFFECT_TEXT}"
+expect "nothing is installed" dnf_log_lacks "install"
 
 log_info "Remote database path, RHEL 10"
 OS_VERSION="10"
@@ -365,22 +364,28 @@ expect "dnf is not asked for a provider" dnf_log_lacks "repoquery"
 expect "the remote database package is installed" dnf_log_has "${INSTALL_REMOTE}"
 OS_VERSION="9"
 
-log_info "Wizard step, no provider visible, xroad-database-remote installed"
-expect "call succeeds" call_wizard_step FAKE_RPM_INSTALLED=xroad-database-remote
-expect "the ${STREAM} stream is enabled" dnf_log_has "${ENABLE_STREAM}"
-
-log_info "Wizard step, postgresql >= 15 provider visible (stream 15 enabled)"
-expect "call succeeds" call_wizard_step FAKE_RPM_INSTALLED=xroad-database-remote FAKE_PROVIDER=1
+log_info "Preflight client check, RHEL 9, xroad-database-remote installed, no provider visible"
+expect "check reports a problem" fails call_preflight_client FAKE_RPM_INSTALLED=xroad-database-remote
+expect "problem names the command that enables the stream" err_has "${STOP_COMMAND}"
+expect "problem does not mention the local server" err_lacks "${SERVER_EFFECT_TEXT}"
 expect "no module stream is enabled" dnf_log_lacks "module enable"
 
-log_info "Wizard step, postgresql-server installed"
-expect "call exits non-zero" fails call_wizard_step FAKE_RPM_INSTALLED="xroad-database-remote postgresql-server"
-expect "error says the next package transaction upgrades the server" err_has "${SERVER_CONFLICT_TEXT}"
-expect "no module stream is enabled" dnf_log_lacks "module enable"
+log_info "Preflight client check, RHEL 9, xroad-database-remote and postgresql-server installed, no provider visible"
+expect "check reports a problem" fails call_preflight_client FAKE_RPM_INSTALLED="xroad-database-remote postgresql-server"
+expect "problem names the command that enables the stream" err_has "${STOP_COMMAND}"
+expect "problem says the stream change also upgrades the local server" err_has "${SERVER_EFFECT_TEXT}"
 
-log_info "Wizard step, xroad-database-remote not installed"
-expect "call succeeds" call_wizard_step
-expect "no module stream is enabled" dnf_log_lacks "module enable"
+log_info "Preflight client check, RHEL 9, xroad-database-remote installed, postgresql >= 15 provider visible"
+expect "check passes" call_preflight_client FAKE_RPM_INSTALLED=xroad-database-remote FAKE_PROVIDER=1
+
+log_info "Preflight client check, RHEL 9, xroad-database-remote not installed, no provider visible"
+expect "check passes" call_preflight_client
+
+log_info "Preflight client check, RHEL 10, xroad-database-remote installed"
+OS_VERSION="10"
+expect "check passes" call_preflight_client FAKE_RPM_INSTALLED=xroad-database-remote
+expect "dnf is not asked for a provider" dnf_log_lacks "repoquery"
+OS_VERSION="9"
 
 if [[ "${FAILURES}" -ne 0 ]]; then
   log_error "${FAILURES} check(s) failed"

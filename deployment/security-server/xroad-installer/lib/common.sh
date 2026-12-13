@@ -432,33 +432,17 @@ postgresql_client_stream_missing() {
   package_installed xroad-database-remote
 }
 
-# Prints why the module stream is not enabled on a host with a local PostgreSQL server.
-postgresql_client_stream_server_conflict() {
-  printf '%s' "xroad-database-remote needs a PostgreSQL client of version 15 or newer, and dnf offers none on this RHEL 9 host. " \
-    "The module stream is not enabled because the host has the postgresql-server package: " \
-    "after 'dnf module enable $POSTGRESQL_CLIENT_STREAM' the next package transaction upgrades the installed local PostgreSQL server, " \
-    "and its existing data directory cannot start with the new major version. " \
-    "Handle the local server first, run 'dnf module enable $POSTGRESQL_CLIENT_STREAM' yourself, and run the installer or the wizard again."
-}
-
-# Makes a PostgreSQL client of version 15 or newer installable on RHEL 9. Does nothing where dnf already
-# offers one, and on other systems. Stops when the host has the postgresql-server package.
-enable_postgresql_client_stream() {
-  if ! postgresql_client_provider_missing; then
-    log_info "No PostgreSQL module stream change is needed"
-    return 0
-  fi
-
+# Prints the stop message for a RHEL 9 host without a PostgreSQL client of version 15 or newer.
+postgresql_client_stream_message() {
+  local message
+  message="xroad-database-remote needs a PostgreSQL client of version 15 or newer, and dnf offers none on this RHEL 9 host. "
+  message+="Run 'dnf module enable $POSTGRESQL_CLIENT_STREAM', then run the installer or the upgrade wizard again. "
+  message+="If the stream is already enabled, check that the package repositories are reachable."
   if package_installed postgresql-server; then
-    log_die "$(postgresql_client_stream_server_conflict)"
+    message+=" The host has the postgresql-server package: the stream change also upgrades the local PostgreSQL server "
+    message+="on the next package transaction, and its existing data directory cannot start with the new major version."
   fi
-
-  log_message "Enabling the $POSTGRESQL_CLIENT_STREAM module stream..."
-  local output
-  if ! output=$(dnf module enable -y "$POSTGRESQL_CLIENT_STREAM" 2>&1); then
-    log_die "Command 'dnf module enable -y $POSTGRESQL_CLIENT_STREAM' failed: $output"
-  fi
-  log_info "Module stream $POSTGRESQL_CLIENT_STREAM enabled"
+  printf '%s' "$message"
 }
 
 # Writes the key=value arguments atomically to the state file, creating its directory if needed.

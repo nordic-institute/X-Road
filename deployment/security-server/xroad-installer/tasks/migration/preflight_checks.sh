@@ -238,9 +238,7 @@ check_postgresql() {
 
 check_postgresql_client() {
   postgresql_client_stream_missing || return 0
-  if package_installed postgresql-server; then
-    preflight_fail "$(postgresql_client_stream_server_conflict)"
-  fi
+  preflight_fail "$(postgresql_client_stream_message)"
 }
 
 check_acme_keystore() {
