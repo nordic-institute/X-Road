@@ -423,13 +423,13 @@ POSTGRESQL_CLIENT_STREAM="postgresql:16"
 postgresql_client_provider_missing() {
   [[ -n "${OS_FAMILY:-}" ]] || detect_os
   [[ "$OS_FAMILY" == "rhel" && "${OS_VERSION_ID%%.*}" == "9" ]] || return 1
-  [[ -z "$(dnf -q repoquery --qf '%{version}' --whatprovides 'postgresql >= 15' 2>/dev/null || true)" ]]
+  [[ -z "$(dnf -q repoquery --qf '%{version}' --whatprovides 'postgresql >= 15' 2>/dev/null | grep -E '^[0-9]' || true)" ]]
 }
 
 # Succeeds when postgresql_client_provider_missing does and xroad-database-remote is installed.
 postgresql_client_stream_missing() {
-  postgresql_client_provider_missing || return 1
-  package_installed xroad-database-remote
+  package_installed xroad-database-remote || return 1
+  postgresql_client_provider_missing
 }
 
 # Prints the stop message for a RHEL 9 host without a PostgreSQL client of version 15 or newer.

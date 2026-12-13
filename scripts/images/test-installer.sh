@@ -5,7 +5,8 @@
 # with real crudini and stand-ins for dnf and rpm on PATH. The stand-ins log every dnf call; the cases read the
 # log. Cases cover the serverconf URL pre-seed (content, owner and mode of /etc/xroad/db.properties before the
 # call, database type and host), the install wiring, and the stop of the remote database path and of the
-# upgrade preflight when RHEL 9 offers no PostgreSQL client of version 15 or newer.
+# upgrade preflight when RHEL 9 offers no PostgreSQL client of version 15 or newer. Two wiring checks read the
+# preflight check list and the database type pass-through in xroad-installer.sh.
 # Only pass / fail and host names are printed, never the content of the file. All passwords are dummy values.
 #
 # Usage: ./test-installer.sh [image]
@@ -35,7 +36,7 @@ INSTALL_SS="install -y xroad-securityserver"
 INSTALL_REMOTE="install -y xroad-database-remote"
 STOP_COMMAND="dnf module enable ${STREAM}"
 SERVER_EFFECT_TEXT="also upgrades the local PostgreSQL server"
-OS_VERSION="9"
+OS_VERSION="9.6"
 
 FAILURES=0
 
@@ -85,13 +86,17 @@ start_container() {
     mkdir -p /etc/xroad' >/dev/null || { log_error "Container set-up failed"; exit 1; }
 
   # FAKE_PROVIDER set: dnf offers a postgresql >= 15 provider.
+  # FAKE_NOISE set: the repoquery output has a line that is not a version.
   install_stand_in dnf <<'EOF' || exit 1
 #!/bin/sh
 state=absent
 grep -q '^xroad.db.serverconf.hibernate.connection.url' /etc/xroad/db.properties 2>/dev/null && state=present
 echo "$* url=$state" >> /tmp/dnf.log
 case "$*" in
-  *repoquery*) [ -n "$FAKE_PROVIDER" ] && echo 16.4 ;;
+  *repoquery*)
+    [ -n "$FAKE_NOISE" ] && echo "Last metadata expiration check: 0:01:00 ago"
+    [ -n "$FAKE_PROVIDER" ] && echo 16.4
+    ;;
 esac
 exit 0
 EOF
@@ -263,6 +268,7 @@ seed_file root:xroad 640 "${URL_KEY} = jdbc:postgresql://${OTHER_HOST}?user=stub
 before="$(file_state)"
 expect "call exits non-zero" fails call_preseed "${HOST}"
 expect "error names the existing host and port" err_has "${OTHER_HOST}"
+expect "error names the key" err_has "${URL_KEY}"
 expect "error does not print the query string" err_lacks "password"
 expect "error does not print the password" err_lacks "${QUERY_SECRET}"
 expect "error does not print the user" err_lacks "stub-user"
@@ -281,6 +287,7 @@ log_info "Existing serverconf URL with credentials in the host part"
 seed_file root:xroad 640 "${URL_KEY} = jdbc:postgresql://stub-user:${QUERY_SECRET}@${OTHER_HOST}/serverconf"
 expect "call exits non-zero" fails call_preseed "${HOST}"
 expect "error does not print the password" err_lacks "${QUERY_SECRET}"
+expect "error names the key" err_has "${URL_KEY}"
 
 for separator in '&' ';' '#'; do
   log_info "Existing serverconf URL with '${separator}' and a password after the port"
@@ -288,6 +295,7 @@ for separator in '&' ';' '#'; do
   before="$(file_state)"
   expect "call exits non-zero" fails call_preseed "${HOST}"
   expect "error does not print the password" err_lacks "${QUERY_SECRET}"
+  expect "error names the key" err_has "${URL_KEY}"
   expect "file unchanged" test "$(file_state)" == "${before}"
 done
 
@@ -357,12 +365,12 @@ expect "error says the stream change also upgrades the local server" err_has "${
 expect "nothing is installed" dnf_log_lacks "install"
 
 log_info "Remote database path, RHEL 10"
-OS_VERSION="10"
+OS_VERSION="10.0"
 expect "call succeeds" call_configure_db_rhel
 expect "no module stream is enabled" dnf_log_lacks "module enable"
 expect "dnf is not asked for a provider" dnf_log_lacks "repoquery"
 expect "the remote database package is installed" dnf_log_has "${INSTALL_REMOTE}"
-OS_VERSION="9"
+OS_VERSION="9.6"
 
 log_info "Preflight client check, RHEL 9, xroad-database-remote installed, no provider visible"
 expect "check reports a problem" fails call_preflight_client FAKE_RPM_INSTALLED=xroad-database-remote
@@ -380,12 +388,27 @@ expect "check passes" call_preflight_client FAKE_RPM_INSTALLED=xroad-database-re
 
 log_info "Preflight client check, RHEL 9, xroad-database-remote not installed, no provider visible"
 expect "check passes" call_preflight_client
+expect "dnf is not asked for a provider" dnf_log_lacks "repoquery"
+
+log_info "Preflight client check, RHEL 9, xroad-database-remote installed, dnf prints only a non-version line"
+expect "check reports a problem" fails call_preflight_client FAKE_RPM_INSTALLED=xroad-database-remote FAKE_NOISE=1
+expect "problem names the command that enables the stream" err_has "${STOP_COMMAND}"
 
 log_info "Preflight client check, RHEL 10, xroad-database-remote installed"
-OS_VERSION="10"
+OS_VERSION="10.0"
 expect "check passes" call_preflight_client FAKE_RPM_INSTALLED=xroad-database-remote
 expect "dnf is not asked for a provider" dnf_log_lacks "repoquery"
-OS_VERSION="9"
+OS_VERSION="9.6"
+
+log_info "Wiring: upgrade preflight list"
+expect "PREFLIGHT_CHECKS registers the PostgreSQL client check for the packages phase" \
+  run_in_container 'source /opt/installer/tasks/migration/preflight_checks.sh
+    printf "%s\n" "${PREFLIGHT_CHECKS[@]}" | grep -qx "check_postgresql_client:packages"'
+
+log_info "Wiring: installer call of the Security Server installation task"
+install_call="$(sed -n '/if ! XROAD_SS_PACKAGE=/,/tasks\/install_security_server\.sh"/p' "${INSTALLER_DIR}/xroad-installer.sh")"
+expect "the call block is found" test -n "${install_call}"
+expect "the call passes XROAD_DB_TYPE" grep -qF 'XROAD_DB_TYPE="$XROAD_DB_TYPE"' <<<"${install_call}"
 
 if [[ "${FAILURES}" -ne 0 ]]; then
   log_error "${FAILURES} check(s) failed"
