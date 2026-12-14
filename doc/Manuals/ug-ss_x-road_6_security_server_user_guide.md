@@ -1569,46 +1569,46 @@ In general, a REST service usually has multiple endpoints. When access rights ar
 
 To change the access rights to a **service**, follow these steps.
 
-1.  Navigate to **CLIENTS** tab, click the name of the client subsystem containing the service you wish to view and click the **SERVICES** tab.
+1.  In the main menu, select **Clients**. Click the name of the client subsystem containing the service you want to view, then select the **Services** tab.
 
 2.  Click the arrow symbol in front of a service and click the service code that is displayed.
 
-3.  In the window that opens, the access rights table displays information about all X-Road subsystems and groups that have access to the selected service.
+3.  A view titled with the full service code opens (for REST and OpenAPI 3 services, on its **Service Parameters** tab). Its **Access Rights** table displays information about all X-Road subsystems and groups that have access to the selected service.
 
-4.  To add one or more access right subjects to the service, click **ADD SUBJECTS**. The subject search window appears. You can search among    all subsystems and global groups registered in the X-Road governing authority and among the Security Server client's local groups. Fill in optional filters for subjects and click **SEARCH**. Select one or more subjects from the list and click **ADD SELECTED**.
+4.  To add one or more access right subjects to the service, click **Add subjects**. The **Add Subjects** dialog opens. You can search among all subsystems and global groups registered in the X-Road governing authority and among the Security Server client's local groups. Fill in optional filters for subjects and click **Search**. Select one or more subjects from the list and click **Add**.
 
-5.  To remove service access rights subjects, click **Remove** button on the respective row in the access rights table. To clear the access rights list (that is, remove all subjects), click **REMOVE ALL**.
+5.  To remove service access rights subjects, click **Remove** on the respective row in the **Access Rights** table and click **Yes** in the confirmation dialog. To clear the access rights list (that is, remove all subjects), click **Remove All** and click **Yes** in the confirmation dialog.
 
-To change access rights to an **endpoint**, follow there steps.
+To change access rights to an **endpoint**, follow these steps.
 
-1.  Navigate to **CLIENTS** tab, click the name of the client subsystem containing the service you wish to view and click the **SERVICES** tab.
+1.  In the main menu, select **Clients**. Click the name of the client subsystem containing the service you want to view, then select the **Services** tab.
 
 2.  Click the arrow symbol in front of a REST service and click the service code that is displayed.
 
-3.  Click the **ENDPOINTS** tab and in the following views endpoints list click **Access Rights** on the respective row of an endpoint.
+3.  Click the **Endpoints** tab and in the endpoint list that opens click **Access Rights** on the respective row of an endpoint.
 
-4.  To add one or more access right subjects to the endpoint, click **ADD SUBJECTS**. The subject search window appears. You can search among all subsystems and global groups registered in the X-Road governing authority and among the Security Server client's local groups. Fill in optional filters for subjects and click **SEARCH**. Select one or more subjects from the list and click **ADD SELECTED**.
+4.  To add one or more access right subjects to the endpoint, click **Add subjects**. The **Add Subjects** dialog opens. You can search among all subsystems and global groups registered in the X-Road governing authority and among the Security Server client's local groups. Fill in optional filters for subjects and click **Search**. Select one or more subjects from the list and click **Add**.
 
-5. To remove endpoint access rights subjects, click **Remove** button on the respective row in the access rights table and click **YES** in the confirmation dialog. To clear the access rights list (that is, remove all subjects), click **REMOVE ALL** and click **YES** in the confirmation dialog.
+5. To remove endpoint access rights subjects, click **Remove** on the respective row in the **Access Rights** table and click **Yes** in the confirmation dialog. To clear the access rights list (that is, remove all subjects), click **Remove All** and click **Yes** in the confirmation dialog.
 
 
 ### 7.2 Adding a Service Client
 
 **Access rights:** [Service Administrator](#xroad-service-administrator)
 
-The service client view (**CLIENTS** -&gt; **CLIENT SUBSYSTEM** -&gt; **SERVICE CLIENTS**) displays all the service level access rights subjects of the services mediated by this Security Server client subsystem. In other words, if an X-Road subsystem or group has been granted a service level access right to a service of this client subsystem, then the subject is shown in this view. Subjects that have been granted an endpoint level access right to a REST service, are not shown in the view.
+The **Service clients** view (main menu **Clients** -&gt; client subsystem -&gt; **Service clients** tab) displays all the service level access rights subjects of the services mediated by this Security Server client subsystem. In other words, if an X-Road subsystem or group has been granted a service level access right to a service of this client subsystem, then the subject is shown in this view. Subjects that have been granted an endpoint level access right to a REST service, are not shown in the view.
 
 To add a service client, follow these steps.
 
-1.  Navigate to **CLIENTS** tab, click the name of the client subsystem you wish to view and click the **SERVICE CLIENTS** tab.
+1.  In the main menu, select **Clients**. Click the name of the client subsystem you want to view, then select the **Service clients** tab.
 
-2.  Click **ADD SUBJECT**. In the following wizard that opens
+2.  Click **Add subject**. In the **Add a subject** wizard that opens
 
-    1. Select a subject (a subsystem, or a local or global group) to which you want to grant access rights to and click **NEXT**
+    1. Select a subject (a subsystem, or a local or global group) to which you want to grant access rights to and click **Next**
 
-    2. Select service(s) whose access rights you want to grant to the selected subject. Click **ADD SELECTED** to grant access rights to the selected services to this subject. Note that access rights to REST API endpoints can not be added using this view, those need to be added on **SERVICES** tab as described in [7.1](#71-changing-the-access-rights-of-a-service).
+    2. Select service(s) whose access rights you want to grant to the selected subject. Click **Add Selected** to grant access rights to the selected services to this subject. Note that access rights to REST API endpoints can not be added using this view, those need to be added on the **Services** tab as described in [7.1](#71-changing-the-access-rights-of-a-service).
 
-The subject is added to the list of service clients, after which the service clients view is displayed.
+The subject is added to the list of service clients, after which the **Service clients** view is displayed.
 
 
 ### 7.3 Changing the Access Rights of a Service Client
@@ -1617,17 +1617,17 @@ The subject is added to the list of service clients, after which the service cli
 
 To change the service client's access rights, follow these steps.
 
-1.  Navigate to **CLIENTS** tab, click the name of the client subsystem containing the service you wish to view and click the **SERVICE CLIENTS** tab.
+1.  In the main menu, select **Clients**. Click the name of the client subsystem containing the service you want to view, then select the **Service clients** tab.
 
-2.  In the view that opens click the name of a subject (a subsystem, or a local or global group) whose access rights you want to change
+2.  In the view that opens, click the name of a subject (a subsystem, or a local or global group) whose access rights you want to change.
 
-3.  In the window that opens, a list of services opened in the Security Server to the selected subject is displayed.
+3.  The view that opens is titled with the subject's ID and shows the **Access rights** heading. A list of services opened in the Security Server to the selected subject is displayed.
 
-    - To add access rights to a service client, start by clicking **ADD SERVICE**. In the window that opens, select the service(s) that you wish to grant to the subject and click **ADD**. Note that access rights to REST API endpoints can not be added using this view, those need to be added on **SERVICES** tab as described in [7.1](#71-changing-the-access-rights-of-a-service).
+    - To add access rights to a service client, start by clicking **Add service**. In the **Add service** dialog that opens, select the service(s) that you wish to grant to the subject and click **Add**. Note that access rights to REST API endpoints can not be added using this view, those need to be added on the **Services** tab as described in [7.1](#71-changing-the-access-rights-of-a-service).
 
-    - To remove a single access right to a service from the service client click **Remove** button on the corresponding row and click **YES** in the confirmation dialog.
+    - To remove a single access right to a service from the service client, click **Remove** on the corresponding row and click **Yes** in the confirmation dialog.
 
-    - To remove all access rights to a service from the service client click **REMOVE ALL** and click **YES** in the confirmation dialog.
+    - To remove all access rights to a service from the service client, click **Remove all** and click **Yes** in the confirmation dialog.
 
     - Removing service level access rights from the service client also removes all REST API endpoint level access rights to the endpoints of the service. In other words, removing access rights from the service client removes all access rights to a service and its endpoints.
 
@@ -1650,9 +1650,9 @@ A local access rights group can be created for a Security Server client in order
 
 To create a local group for a Security Server client subsystem, follow these steps.
 
-1.  Navigate to **CLIENTS** tab, click the name of the client subsystem and click the **LOCAL GROUPS** tab. In the view that opens, a list of the client subsystem's local groups is displayed.
+1.  In the main menu, select **Clients**. Click the name of the client subsystem, then select the **Local groups** tab. In the view that opens, a list of the client subsystem's local groups is displayed.
 
-2.  To create a new group, click **ADD GROUP**. In the view that opens, enter the code and description for the new group and click **ADD**.
+2.  To create a new group, click **Add group**. In the **Add Local Group** dialog that opens, enter the code and description for the new group and click **Add**.
 
 
 ### 8.2 Displaying and Changing the Members of a Local Group
@@ -1661,17 +1661,17 @@ To create a local group for a Security Server client subsystem, follow these ste
 
 To **view the members** of a local group, follow these steps.
 
-1.  Navigate to **CLIENTS** tab, click the name of the client subsystem and click the **LOCAL GROUPS** tab.
+1.  In the main menu, select **Clients**. Click the name of the client subsystem, then select the **Local groups** tab.
 
 2.  In the view that opens click the code of the group you wish to edit.
 
 To **add one or more members** to a local group, follow these steps in the group's detail view.
 
-1.  Click **ADD MEMBERS**.
+1.  Click **Add Members**.
 
-2.  In the window that opens add optional filters to your members search and click **SEARCH**. Select the subsystems that you wish to add to the group and click **ADD SELECTED**.
+2.  In the **Add Members** dialog that opens, add optional filters to your members search and click **Search**. Select the subsystems that you wish to add to the group and click **Add selected**.
 
-To **remove members** from a local group, click **Remove** on the corresponding row on group you wish to be deleted in the group's detail view and then click **YES** in the confirmation dialog. To remove all group members from the group, click **REMOVE ALL** and then click **YES** in the confirmation dialog.
+To **remove members** from a local group, click **Remove** on the row of the member you want to remove in the group's detail view and then click **Yes** in the confirmation dialog. To remove all group members from the group, click **Remove All** and then click **Yes** in the confirmation dialog.
 
 
 ### 8.3 Changing the description of a Local Group
@@ -1680,11 +1680,11 @@ To **remove members** from a local group, click **Remove** on the corresponding 
 
 To change the description of a local group, follow these steps.
 
-1.  Navigate to **CLIENTS** tab, click the name of the client subsystem and click the **LOCAL GROUPS** tab.
+1.  In the main menu, select **Clients**. Click the name of the client subsystem, then select the **Local groups** tab.
 
 2.  In the view that opens click the code of the group you wish to edit.
 
-3.  In the group´s detail view, change the description. The description is saved when the input field loses focus.
+3.  In the group's detail view, change the description. The description is saved when the input field loses focus.
 
 
 ### 8.4 Deleting a Local Group
@@ -1695,11 +1695,11 @@ To change the description of a local group, follow these steps.
 
 To delete a local group, follow these steps.
 
-1.  Navigate to **CLIENTS** tab, click the name of the client subsystem and click the **LOCAL GROUPS** tab.
+1.  In the main menu, select **Clients**. Click the name of the client subsystem, then select the **Local groups** tab.
 
 2.  In the view that opens, click the code of the group you wish to delete.
 
-3.  In the group detail view, click **DELETE** and confirm the deletion by clicking **YES** in the dialog that opens.
+3.  In the group detail view, click **Delete** and confirm the deletion by clicking **Yes** in the **Delete group?** dialog that opens.
 
 
 ## 9 Communication with Information Systems
@@ -1714,7 +1714,7 @@ A Security Server can be configured to require either the HTTP, HTTPS, or HTTPS 
 - HTTP protocol should be used if the consumer information system and the Security Server communicate in a private network segment where no other computers are connected to. Furthermore, the information system must not allow interactive log-in.
 
 
-- HTTPS NOAUTH - a.k.a plain HTTPS protocol should be used if it is not possible to provide a separate network segment for the communication between the information system and the Security Server. In that case, cryptographic methods are used to protect their communication against potential eavesdropping and interception.
+- HTTPS NO AUTH - a.k.a plain HTTPS protocol should be used if it is not possible to provide a separate network segment for the communication between the information system and the Security Server. In that case, cryptographic methods are used to protect their communication against potential eavesdropping and interception.
 
 
 - HTTPS - a.k.a. HTTPS with Client Authentication protocol (**default for new clients**) should be used to protect against unauthorised communication in addition to potential eavesdropping and interception. Before HTTPS can be used, internal TLS certificates must be created for the information systems and uploaded to the Security Server.
@@ -1725,16 +1725,16 @@ A Security Server can be configured to require either the HTTP, HTTPS, or HTTPS 
 
 To set the connection method for information systems in the **service consumer role**, follow these steps:
 
-1. In the **Navigation tabs**, select **CLIENTS**, select a Security Server owner or a client from the table
+1.  In the main menu, select **Clients**. Click the name of the Security Server owner or client in the table.
 
-2. In the view that opens, select the **INTERNAL SERVERS** tab
+2.  In the view that opens, select the **Internal servers** tab.
 
-3. On the **Connection type** drop-down, select the connection method between HTTP, HTTPS NOAUTH or HTTPS. The changes will be saved immediately on selecting the new method and a "Connection type updated" message is displayed.
+3. On the **Connection type** drop-down, select the connection method between HTTP, HTTPS NO AUTH or HTTPS. The changes will be saved immediately on selecting the new method and a "Connection type updated" message is displayed.
 
 
-   **Note:** If the HTTP connection method is selected, but the information system connects to the Security Server over HTTPS, then the connection is accepted, but the client's internal TLS certificate is not verified (same behavior as with HTTPS NOAUTH).
+   **Note:** If the HTTP connection method is selected, but the information system connects to the Security Server over HTTPS, then the connection is accepted, but the client's internal TLS certificate is not verified (same behavior as with HTTPS NO AUTH).
 
-   **Note:** If HTTPS NOAUTH method is selected keep in mind that the consumer information system must trust the Security Server's TLS certificate. This can be achieved by exporting Security Server's internal TLS certificate into information system's truststore (see section [9.3](#93-managing-information-system-tls-certificates)).
+   **Note:** If HTTPS NO AUTH method is selected keep in mind that the consumer information system must trust the Security Server's TLS certificate. This can be achieved by exporting Security Server's internal TLS certificate into information system's truststore (see section [9.3](#93-managing-information-system-tls-certificates)).
 
    **Note:** If HTTPS method is selected then additionally the client information system's TLS certificate must be trusted. In order to accomplish that the certificate must be added into Security Server's **Information System TLS certificate** list (see section [9.3](#93-managing-information-system-tls-certificates)).
 
@@ -1743,60 +1743,60 @@ Depending on the configured connection method, the request URL for information s
 ### 9.2 Communication with Service Provider Information Systems
 
 
-The connection method for information systems in the **service provider role** is determined by the protocol in the URL. To change the connection method, follow these steps.
+The connection method for information systems in the **service provider role** is determined by the protocol in the **Service URL**. To change the connection method, follow these steps.
 
-1.  In the **Navigation tabs**, select **CLIENTS**, select a Security Server owner or a client from the table.
+1.  In the main menu, select **Clients**. Click the name of the client subsystem that provides the service in the table.
 
-2.  In the view that opens, select the **SERVICES** tab.
+2.  In the view that opens, select the **Services** tab.
 
 3.  Click the caret next to the desired service description to show all services related to it.
 
 4.  Click on a service code in the table.
 
-5.  In the view that opens, change the protocol (a.k.a. scheme) part in the Service URL to either **http://** or **https://**.
+5.  In the view that opens, titled with the full service code (for REST and OpenAPI 3 services, on its **Service Parameters** tab), change the protocol (a.k.a. scheme) part in the **Service URL** field to either **http://** or **https://**.
 
 - HTTP – the service/adapter URL begins with "**http:**//...".
 
 - HTTPS – the service/adapter URL begins with "**https:**//...".
-  - If **Verify TLS certificate** checkbox is left unchecked it means that service provider information system's TLS certificate is not verified and trusted by default.
-  - If **Verify TLS certificate** checkbox is checked it means that service provider information system's TLS certificate is verified. In order to make the information system's TLS certificate trusted, it must be added into Security Server's **Information System TLS certificate** list (see section [9.3](#93-managing-information-system-tls-certificates)).
+  - If the **Verify TLS certificate** checkbox is left unchecked it means that service provider information system's TLS certificate is not verified and trusted by default.
+  - If the **Verify TLS certificate** checkbox is checked it means that service provider information system's TLS certificate is verified. In order to make the information system's TLS certificate trusted, it must be added into Security Server's **Information System TLS certificate** list (see section [9.3](#93-managing-information-system-tls-certificates)).
   - When the service provider information system needs to verify the Security Server's internal TLS certificate, the certificate must be first exported and then imported into the service provider information system's truststore (see section [9.3](#93-managing-information-system-tls-certificates)).
 
 ### 9.3 Managing Information System TLS Certificates
 
 To add an internal TLS certificate for a Security Server owner or Security Server client (for HTTPS connections), follow these steps.
 
-1.  In the **Navigation tabs**, select **CLIENTS**, select a Security Server owner or a client from the table
+1.  In the main menu, select **Clients**. Click the name of the Security Server owner or client in the table.
 
-2.  In the view that opens, select the **INTERNAL SERVERS** tab
+2.  In the view that opens, select the **Internal servers** tab.
 
-3.  To add a certificate, click **ADD** in the **Information System TLS certificate** section, select a certificate file from the local file system and click **OK**. The certificate fingerprint appears in the "Information System TLS certificate" table.
+3.  In the **Information System TLS certificate** card, click **Upload** and select a certificate file from the local file system. The certificate is uploaded immediately and its fingerprint appears in the **Information System TLS certificate** table.
 
 To display the detailed information of an internal TLS certificate, follow these steps.
 
-1.  In the **Navigation tabs**, select **CLIENTS**, select a Security Server owner or a client from the table
+1.  In the main menu, select **Clients**. Click the name of the Security Server owner or client in the table.
 
-2.  In the view that opens, select the **INTERNAL SERVERS** tab
+2.  In the view that opens, select the **Internal servers** tab.
 
-3.  Click on a certificate in the "Information System TLS certificate".
+3.  Click on a certificate in the **Information System TLS certificate** table.
 
 To delete an internal TLS certificate, follow these steps.
 
-1.  In the **Navigation tabs**, select **CLIENTS**, select a Security Server owner or a client from the table
+1.  In the main menu, select **Clients**. Click the name of the Security Server owner or client in the table.
 
-2.  In the view that opens, select the **INTERNAL SERVERS** tab
+2.  In the view that opens, select the **Internal servers** tab.
 
-3.  Click on a certificate in the "Information System TLS certificate".
+3.  Click on a certificate in the **Information System TLS certificate** table.
 
-4. In the **Certificate** view that opens, click **DELETE**. Confirm deletion by clicking **YES**.
+4. In the **Certificate** view that opens, click **Delete**. Confirm the deletion by clicking **Yes** in the **Delete certificate?** dialog that opens.
 
 To export the Security Server's internal TLS certificate, follow these steps.
 
-1.  In the **Navigation tabs**, select **CLIENTS**, select a Security Server owner or a client from the table
+1.  In the main menu, select **Clients**. Click the name of the Security Server owner or client in the table.
 
-2.  In the view that opens, select the **INTERNAL SERVERS** tab
+2.  In the view that opens, select the **Internal servers** tab.
 
-2.  Click **Export** at the end of a certificate row in the "Security Server certificate" table and save the prompted file to the local file system.
+3.  Click **Export** at the end of a certificate row in the **Security Server certificate** table and save the prompted file to the local file system.
 
 
 ## 10 System Parameters
