@@ -2,7 +2,7 @@
 
 **X-ROAD 7**
 
-Version: 2.125
+Version: 2.126
 Doc. ID: UG-SS
 
 ---
@@ -41,8 +41,8 @@ Doc. ID: UG-SS
 | 29.11.2016 | 2.10    | User Management updated (Chapter [2](#2-user-management)). XTE-297: Internal Servers tab is displayed to Security Server owner (Chapter [9](#9-communication-with-the-client-information-systems)).                                                                                                                                                                                                         |                      |
 | 19.12.2016 | 2.11    | Added Chapter [15](#15-operational-monitoring) Operational Monitoring                                                                                                                                                                                                                                                                                                                                       |                      |
 | 20.12.2016 | 2.12    | Minor corrections in Chapter [15](#15-operational-monitoring)                                                                                                                                                                                                                                                                                                                                               |                      |
-| 22.12.2016 | 2.13    | Corrections in Chapter 15.2.5                                                                                                                                                                                                                                                                          |                      |
-| 04.01.2016 | 2.14    | Corrections in Chapter 15.2.5                                                                                                                                                                                                                                                                          |                      |
+| 22.12.2016 | 2.13    | Corrections in Chapter 15.2.5                                                                                                                                                                                                                                                                                                                                                                               |                      |
+| 04.01.2016 | 2.14    | Corrections in Chapter 15.2.5                                                                                                                                                                                                                                                                                                                                                                               |                      |
 | 20.02.2017 | 2.15    | Converted to Github flavoured Markdown, added license text, adjusted tables for better output in PDF                                                                                                                                                                                                                                                                                                        | Toomas Mölder        |
 | 16.03.2017 | 2.16    | Added observer role to Chapters [2.1](#21-user-roles) and [2.2](#22-managing-the-users)                                                                                                                                                                                                                                                                                                                     | Tatu Repo            |
 | 15.06.2017 | 2.17    | Added [Chapter 17](#18-federation) on federation                                                                                                                                                                                                                                                                                                                                                            | Olli Lindgren        |
@@ -138,22 +138,23 @@ Doc. ID: UG-SS
 | 02.03.2026 | 2.107   | Fix broken link                                                                                                                                                                                                                                                                                                                                                                                             | Petteri Kivimäki     |
 | 13.05.2026 | 2.108   | Correct tab placement for managing services                                                                                                                                                                                                                                                                                                                                                                 | Urmet Jänes          |
 | 22.05.2026 | 2.109   | Added ACME automatic certificate renewal clarification in a clustered setup                                                                                                                                                                                                                                                                                                                                 | Mikk-Erik Bachmann   |
-| 24.08.2026 | 2.110   | Removed the ACME account keystore password: the account key pair is now generated and stored in OpenBao automatically                                                                                                                                                                                                                                                                                      | Stefan Cvetkovski    |
-| 29.09.2026 | 2.111   | Message log archive upload example script demo-upload.pl is no longer included in the Security Server packages                                                                                                                                                                                                                                                                                             | Eneli Reimets        |
-| 13.10.2026 | 2.112   | Added the CA certificate exchange with an external operational monitoring daemon in section [15.3.3](#1533-exchanging-ca-certificates-with-an-external-operational-monitoring-daemon). Removed the outdated TLS certificate and gRPC keystore steps from section [15.3.1](#1531-installing-and-configuring-an-external-operational-monitoring-daemon)                                                      | Stefan Cvetkovski    |
-| 19.10.2026 | 2.113   | Updated the Diagnostics traffic limits and the operational monitoring daemon endpoint parameters for gRPC                                                                                                                                                                                                                                                                                                  | Eneli Reimets        |
-| 19.10.2026 | 2.114   | Added chapter [26](#26-managing-the-agreement-token-signing-key) on viewing and rotating the agreement token signing key                                                                                                                                                                                                                                                                                   | Andres Rosenthal     |
-| 20.10.2026 | 2.115   | Added automatic rotation, key retention and the remote secret store requirements to chapter [26](#26-managing-the-agreement-token-signing-key)                                                                                                                                                                                                                                                             | Andres Rosenthal     |
-| 05.11.2026 | 2.116   | Added section [7.4](#74-access-rights-over-the-dataspace-protocol) on when local group membership changes take effect over the dataspace protocol                                                                                                                                                                                                                                                          | Andres Rosenthal     |
-| 06.11.2026 | 2.117   | Added section [15.2.3](#1523-connection-and-trust-between-the-security-server-and-the-operational-monitoring-daemon) on the trust settings of the operational monitoring connection                                                                                                                                                                                                                        | Eneli Reimets        |
-| 11.11.2026 | 2.118   | Added section [15.3.2](#1532-generating-the-tls-identity-of-an-external-operational-monitoring-daemon) on the file-based TLS identity of an external operational monitoring daemon.                                                                                                                                                                                                                        | Eneli Reimets        |
-| 23.11.2026 | 2.119   | Restructured chapter [15](#15-operational-monitoring)                                                                                                                                                                                                                                                                                                                                                      | Eneli Reimets        |
-| 30.11.2026 | 2.120   | Corrected the file name of the management UI and REST API log in [17 Logs and System Services](#17-logs-and-system-services)                                                                                                                                                                                                                                                                               | Justas Samuolis      |
-| 01.12.2026 | 2.121   | Added chapter [27](#27-dataspace-publication) on publication states, host and mismatch status and re-identification, and the effect of an address change on the published values in section [10.1](#101-managing-the-security-server-address)                                                                                                                                                              | Justas Samuolis      |
-| 07.12.2026 | 2.122   | Updated the access rights of chapter [14](#14-diagnostics) and described the view without the connection test right in section [14.3](#143-security-server-connection-testing)                                                                                                                                                                                                                             | Eneli Reimets        |
-| 09.12.2026 | 2.123   | Described how the dataspace TLS certificate follows an address change in section [10.1](#101-managing-the-security-server-address)                                                                                                                                                                                                                                                                         | Andres Rosenthal     |
-| 11.12.2026 | 2.124   | Corrected the backup encryption settings in section [13.4](#134-backup-encryption-configuration): they are system parameters changed in the user interface, the REST API or with `db_property.sh`, not `local.ini` settings                                                                                                                                                                               | Petteri Kivimäki     |
-| 11.12.2026 | 2.125   | Removed the system parameter `dataspace.identity-hub-url` from section [10.1](#101-managing-the-security-server-address): the dataspace TLS certificate always names the registered address | Andres Rosenthal |
+| 24.08.2026 | 2.110   | Removed the ACME account keystore password: the account key pair is now generated and stored in OpenBao automatically                                                                                                                                                                                                                                                                                       | Stefan Cvetkovski    |
+| 29.09.2026 | 2.111   | Message log archive upload example script demo-upload.pl is no longer included in the Security Server packages                                                                                                                                                                                                                                                                                              | Eneli Reimets        |
+| 13.10.2026 | 2.112   | Added the CA certificate exchange with an external operational monitoring daemon in section [15.3.3](#1533-exchanging-ca-certificates-with-an-external-operational-monitoring-daemon). Removed the outdated TLS certificate and gRPC keystore steps from section [15.3.1](#1531-installing-and-configuring-an-external-operational-monitoring-daemon)                                                       | Stefan Cvetkovski    |
+| 19.10.2026 | 2.113   | Updated the Diagnostics traffic limits and the operational monitoring daemon endpoint parameters for gRPC                                                                                                                                                                                                                                                                                                   | Eneli Reimets        |
+| 19.10.2026 | 2.114   | Added chapter [26](#26-managing-the-agreement-token-signing-key) on viewing and rotating the agreement token signing key                                                                                                                                                                                                                                                                                    | Andres Rosenthal     |
+| 20.10.2026 | 2.115   | Added automatic rotation, key retention and the remote secret store requirements to chapter [26](#26-managing-the-agreement-token-signing-key)                                                                                                                                                                                                                                                              | Andres Rosenthal     |
+| 05.11.2026 | 2.116   | Added section [7.4](#74-access-rights-over-the-dataspace-protocol) on when local group membership changes take effect over the dataspace protocol                                                                                                                                                                                                                                                           | Andres Rosenthal     |
+| 06.11.2026 | 2.117   | Added section [15.2.3](#1523-connection-and-trust-between-the-security-server-and-the-operational-monitoring-daemon) on the trust settings of the operational monitoring connection                                                                                                                                                                                                                         | Eneli Reimets        |
+| 11.11.2026 | 2.118   | Added section [15.3.2](#1532-generating-the-tls-identity-of-an-external-operational-monitoring-daemon) on the file-based TLS identity of an external operational monitoring daemon.                                                                                                                                                                                                                         | Eneli Reimets        |
+| 23.11.2026 | 2.119   | Restructured chapter [15](#15-operational-monitoring)                                                                                                                                                                                                                                                                                                                                                       | Eneli Reimets        |
+| 30.11.2026 | 2.120   | Corrected the file name of the management UI and REST API log in [17 Logs and System Services](#17-logs-and-system-services)                                                                                                                                                                                                                                                                                | Justas Samuolis      |
+| 01.12.2026 | 2.121   | Added chapter [27](#27-dataspace-publication) on publication states, host and mismatch status and re-identification, and the effect of an address change on the published values in section [10.1](#101-managing-the-security-server-address)                                                                                                                                                               | Justas Samuolis      |
+| 07.12.2026 | 2.122   | Updated the access rights of chapter [14](#14-diagnostics) and described the view without the connection test right in section [14.3](#143-security-server-connection-testing)                                                                                                                                                                                                                              | Eneli Reimets        |
+| 09.12.2026 | 2.123   | Described how the dataspace TLS certificate follows an address change in section [10.1](#101-managing-the-security-server-address)                                                                                                                                                                                                                                                                          | Andres Rosenthal     |
+| 11.12.2026 | 2.124   | Corrected the backup encryption settings in section [13.4](#134-backup-encryption-configuration): they are system parameters changed in the user interface, the REST API or with `db_property.sh`, not `local.ini` settings                                                                                                                                                                                 | Petteri Kivimäki     |
+| 13.12.2026 | 2.125   | Updated the system services in [17.1 System Services](#171-system-services) to match X-Road 8. Updated [17.2 Logging configuration](#172-logging-configuration) and removed the remaining references to `xroad-addon-messagelog`                                                                                                                                                                         | Petteri Kivimäki     |
+| 14.12.2026 | 2.126   | Removed the system parameter `dataspace.identity-hub-url` from section [10.1](#101-managing-the-security-server-address): the dataspace TLS certificate always names the registered address                                                                                                                                                                                                              | Andres Rosenthal     |
 ## Table of Contents <!-- omit in toc -->
 
 <!-- toc -->
@@ -2152,7 +2153,7 @@ Message log archive encryption and grouping can be configured separately. For ex
 
 When encryption is enabled, the archiving process expects to find a GnuPG keyring containing the server signing keypair in `archive-gpg-home-directory` (by default `/etc/xroad/gpghome`). When the default value is used the server signing keypair is the same as the backup signing and encryption keypair. This keypair is used to sign the generated archive files, and as a fallback encryption key if no other keys are configured.
 
-The `archive-default-encryption-key` can be used to override the default encryption key id, which is used when `archive-grouping` is `none` or no member gpg key is defined. Changing this parameter requires restarting the xroad-addon-messagelog service.
+The `archive-default-encryption-key` can be used to override the default encryption key id, which is used when `archive-grouping` is `none` or no member gpg key is defined. The message log archiver reads the parameter each time it runs, so a change takes effect on the next archiving run.
 
 In case `archive-grouping` is `member` or `subsystem`, gpg keys defined in file `archive-encryption-keys-config` are used (if no key is defined for the member, the default encryption key is used). This file maps member identifiers to gpg key identifiers and has the following format:
 ```
@@ -2277,29 +2278,32 @@ The message log database can be located outside of the Security Server. The foll
     messagelog_dbname=>
     ```
 
-4.  Stop xroad-proxy service for reconfiguration:
+4.  Stop the services that use the message log database, `xroad-proxy` and `xroad-auxiliary-service` (which runs the message log archiver):
 
     ```bash
-    root@security_server:~# service xroad-proxy stop
+    root@security_server:~# systemctl stop xroad-proxy xroad-auxiliary-service
     ```
 
 5.  Configure the database connection parameters to achieve encrypted connections, in `/etc/xroad/db.properties`:
 
     ```properties
-    messagelog.hibernate.jdbc.use_streams_for_binary = true
-    messagelog.hibernate.dialect = ee.ria.xroad.common.db.CustomPostgreSQLDialect
-    messagelog.hibernate.connection.driver_class = org.postgresql.Driver
-    messagelog.hibernate.connection.url = jdbc:postgresql://db_host:5432/messagelog_dbname?ssl=true&sslfactory=org.postgresql.ssl.NonValidatingFactory
-    messagelog.hibernate.connection.username = messagelog_user
-    messagelog.hibernate.connection.password = messagelog_password
+    xroad.db.messagelog.hibernate.jdbc.use_streams_for_binary = true
+    xroad.db.messagelog.hibernate.connection.driver_class = org.postgresql.Driver
+    xroad.db.messagelog.hibernate.connection.url = jdbc:postgresql://db_host:5432/messagelog_dbname?ssl=true&sslfactory=org.postgresql.ssl.NonValidatingFactory
+    xroad.db.messagelog.hibernate.connection.username = messagelog_user
+    xroad.db.messagelog.hibernate.connection.password = messagelog_password
     ```
 
-6.  Populate database schema by reinstalling messagelog addon package and start xroad-proxy
+    The property names are listed in [Annex A of the Security Server Installation Guide](ig-ss_x-road_v8_security_server_installation_guide.md#annex-a-security-server-default-database-properties).
 
-    Ubuntu: `apt-get install --reinstall xroad-addon-messagelog`  
-    RHEL: `yum reinstall xroad-addon-messagelog`
+6.  Populate the database schema and start the services:
 
-    `service xroad-proxy start`
+    ```bash
+    root@security_server:~# /usr/share/xroad/scripts/setup_messagelog_db.sh
+    root@security_server:~# systemctl start xroad-proxy xroad-auxiliary-service
+    ```
+
+    The script connects with the user in `/etc/xroad/db.properties` and creates the schema. When the database has a separate admin user, add it to `/etc/xroad.properties` (`messagelog.database.admin_user` and `messagelog.database.admin_password`) before running the script.
 
 ## 12 Audit Log
 
@@ -3317,28 +3321,53 @@ It is possibility to limit what allowed non-owners can request via environmental
 
 The most important system services of a Security Server are as follows.
 
-| **Service**              | **Purpose**                                             | **Log**                                                                             |
-|--------------------------|---------------------------------------------------------|-------------------------------------------------------------------------------------|
-| `xroad-addon-messagelog` | Message log archiving and cleaning of the message logs  | `/var/log/xroad/messagelog-archiver.log`                                            |
-| `xroad-confclient`       | Client process for the global configuration distributor | `/var/log/xroad/configuration_client.log`                                           |
-| `xroad-proxy`            | Message exchanger                                       | `/var/log/xroad/proxy.log`                                                          |
-| `xroad-signer`           | Manager process for key settings                        | `/var/log/xroad/signer.log`                                                         |
-| `xroad-proxy-ui-api`     | Management UI and REST API                              | `/var/log/xroad/proxy-ui-api.log` and <br/>`/var/log/xroad/proxy_ui_api_access.log` |
-| `xroad-monitor`          | Environmental monitoring                                | `/var/log/xroad/monitor.log`                                                        |
-| `xroad-opmonitor`        | Operational monitoring                                  | `/var/log/xroad/op-monitor.log`                                                     |
+| **Service**                | **Purpose**                                                                                                                                                        | **Log**                                                                                                                  |
+|----------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------|
+| `xroad-proxy`              | Message exchanger. Also the data plane that the dataspace control plane calls.                                                                                     | `/var/log/xroad/proxy.log`, <br/>`/var/log/xroad/clientproxy_access.log` and <br/>`/var/log/xroad/serverproxy_access.log` |
+| `xroad-signer`             | Manager process for keys and certificates                                                                                                                          | `/var/log/xroad/signer.log`                                                                                              |
+| `xroad-confclient`         | Client process for the global configuration distributor                                                                                                            | `/var/log/xroad/configuration_client.log`                                                                                |
+| `xroad-proxy-ui-api`       | Management UI and REST API                                                                                                                                         | `/var/log/xroad/proxy-ui-api.log` and <br/>`/var/log/xroad/proxy_ui_api_access.log`                                      |
+| `xroad-auxiliary-service`  | Backups of the configuration (manual and automatic) and removal of old automatic backups. Scheduled message log archiving and cleaning of the message logs.         | `/var/log/xroad/auxiliary_service.log` and <br/>`/var/log/xroad/message-log-archiver.log`                                |
+| `xroad-ds-control-plane`   | Dataspace control plane: Dataspace Protocol catalog requests, contract negotiations and transfer processes with other Security Servers                            | `/var/log/xroad/ds-control-plane.log`                                                                                    |
+| `xroad-ds-identity-hub`    | Dataspace identity hub: the DID documents of the Security Server, the Security Token Service and the Credentials API                                               | `/var/log/xroad/ds-identity-hub.log`                                                                                     |
+| `xroad-monitor`            | Environmental monitoring                                                                                                                                           | `/var/log/xroad/monitor.log`                                                                                             |
+| `xroad-opmonitor`          | Operational monitoring. Present only when the package `xroad-opmonitor` is installed.                                                                              | `/var/log/xroad/op-monitor.log`                                                                                          |
+| `openbao`                  | Secret store. Present only when the local secret store (package `xroad-secret-store-local`) is installed.                                                          | systemd journal (`journalctl -u openbao`)                                                                                |
+| `xroad-secret-store-local` | Sets up the local secret store at every start: initializes and unseals OpenBao when needed, and then exits. Its state is `active (exited)` after a successful run.  | systemd journal (`journalctl -u xroad-secret-store-local`)                                                               |
+
+The message log archiver (`/usr/share/xroad/bin/xroad-message-log-archiver`, package `xroad-message-log-archiver`) is not a system service. The service `xroad-auxiliary-service` runs it on the schedules set by the parameters `xroad.auxiliary-service.message-log.archive-cron` and `xroad.auxiliary-service.message-log.clean-cron`, and the archiver writes its own log `/var/log/xroad/message-log-archiver.log`. When the message log is disabled (`xroad.proxy.message-log.enabled` is `false`), the archiving and cleaning do not run.
+
+Starting `xroad-proxy` also starts other services, and the set depends on the operating system:
+
+- On Ubuntu, it starts `xroad-signer`, `xroad-confclient`, `xroad-monitor` and, when installed, `xroad-opmonitor`.
+- On RHEL, it starts the same services and also `xroad-proxy-ui-api` and `xroad-auxiliary-service`. Starting `xroad-proxy` therefore also brings back the user interface and the scheduled backup and message log jobs, if they were stopped.
+
+On both, it does not start the dataspace services `xroad-ds-control-plane` and `xroad-ds-identity-hub`. Start, stop and restart services by name.
 
 System services are managed through the *systemd* facility.
 
 **To start a service**, issue the following command as a `root` user:
 
 ```bash
-service <service> start
+systemctl start <service>
 ```
 
 **To stop a service**, enter:
 
 ```bash
-service <service> stop
+systemctl stop <service>
+```
+
+**To restart a service**, enter:
+
+```bash
+systemctl restart <service>
+```
+
+**To list the X-Road services and their states**, enter:
+
+```bash
+systemctl list-units "xroad-*" openbao.service
 ```
 
 Services use the [default unit start rate limits](https://www.freedesktop.org/software/systemd/man/systemd-system.conf.html#DefaultStartLimitIntervalSec=).
@@ -3347,13 +3376,15 @@ to prevent infinite restart-loop in some specific error situations.
 
 ### 17.2 Logging configuration
 
-For logging, the **Logback** system is used. Logback configuration files are stored in the directory `/etc/xroad/conf.d/`.
+The default logging configuration is packaged in the services. Changes to it are stored in the file `/etc/xroad/conf.d/local.yaml`, which all the services read. Restart the services after changing the file. The log files of the services are listed in [17.1 System Services](#171-system-services).
 
 Default settings for logging are the following:
 
 -   logging level: INFO;
 
--   rolling policy: whenever the file size reaches 100 MB.
+-   rolling policy: whenever the file size reaches 100 MB. The rotated files are compressed.
+
+The audit log events are sent to the local syslog and written by `rsyslog` to `/var/log/xroad/audit.log` (see [12 Audit Log](#12-audit-log)).
 
 
 ### 17.3 Fault Detail UUID
@@ -3720,7 +3751,7 @@ Since version `6.22.0` Security Server supports using remote databases. In case 
     GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA serverconf to serverconf;
     ```
 
-    **messagelog** (required by xroad-addon-messagelog)
+    **messagelog** (required)
     ```bash
     psql -h <remote-db-url> -p <remote-db-port> -U postgres
     CREATE DATABASE messagelog ENCODING 'UTF8';
