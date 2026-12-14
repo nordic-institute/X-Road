@@ -1813,53 +1813,55 @@ The Security Server system parameters are:
 
 -   **The internal TLS key and certificate.** The internal TLS certificate is used to establish a TLS connection with the Security Server client's information system if the "HTTPS" connection method is chosen for the client's servers.
 
+-   **Configurable system properties.** A searchable list of configuration properties exposed in the admin UI. Each property shows its current, source and default value, and whether changing it needs a service restart.
+
 ### 10.1 Managing the Security Server address
 
-**Access rights:** System Administrator](#xroad-system-administrator)
+**Access rights:** [System Administrator](#xroad-system-administrator)
 
 To change the Security Server address, follow these steps.
 
-1. In the **Navigation tabs**, select **SETTINGS**.
+1. In the main menu, select **Settings**.
 
-2. In the opening view select **SYSTEM PARAMETERS** tab.
+2. Open the **System Parameters** tab.
 
-3. In the **Security Server** section, click **EDIT** at the end of a row.
+3. In the **Security Server** section, click **Edit** at the end of the row.
 
-4. Enter the new Security Server address and click **SAVE**.
+4. Enter the new Security Server address and click **Save**.
 
 *Note*: The updated Security Server address will come into effect after the global configuration refresh.
 
 The address change also affects the published values of the Security Server, that is, its DIDs and its DSP base URL (see chapter [27](#27-dataspace-publication)). After the global configuration carries the new address, the Security Server re-identifies and publishes new values; section [27.4](#274-re-identification) describes the steps and when the Security Server starts them by itself. Section [2.6](../Protocols/pr-mserv_x-road_protocol_for_management_services.md#26-addresschange---security-server-address-change) of the management services protocol describes how the Central Server replaces the old values.
 
-The dataspace TLS certificate of the Security Server must name the host that other parties use to reach the Security Server, because they check the host name of the certificate. This host is the registered address, or the host of the system parameter `dataspace.identity-hub-url` when it is set. When the certificate was issued by an approved dataspace TLS certification authority that has an ACME server, the Security Server orders a new certificate for the host by itself. It does this right after it moves its data space identifiers to the new address (see section [27.4](#274-re-identification)), and otherwise at its next certificate check, which runs once an hour by default (see the parameter `acme-renewal-interval` in \[[UG-SYSPAR](#Ref_UG-SYSPAR)\]). If the order fails, the Security Server tries again after `acme-renewal-retry-delay` (60 seconds by default). The Security Server keeps a certificate that already names the host. In all other cases the Security Server orders no certificate: order a certificate for the new address, or upload one, as described in the [Security Server upgrade guide](ig-ss_x-road_v8_security_server_upgrade_guide.md#post-upgrade-dataspace). The same applies when `dataspace.identity-hub-url` is set to another host, because the Security Server then does not follow the registered address.
+The dataspace TLS certificate of the Security Server must name the host that other parties use to reach the Security Server, because they check the host name of the certificate. This host is the registered address. The identity hub of the Security Server uses the same host in its credential service URL and its Security Token Service URL. When the certificate was issued by an approved dataspace TLS certification authority that has an ACME server, the Security Server orders a new certificate for the host by itself. It does this right after it moves its data space identifiers to the new address (see section [27.4](#274-re-identification)), and otherwise at its next certificate check, which runs once an hour by default (see the parameter `acme-renewal-interval` in \[[UG-SYSPAR](#Ref_UG-SYSPAR)\]). If the order fails, the Security Server tries again after `acme-renewal-retry-delay` (60 seconds by default). The Security Server keeps a certificate that already names the host. In all other cases the Security Server orders no certificate: order a certificate for the new address, or upload one, as described in the [Security Server upgrade guide](ig-ss_x-road_v8_security_server_upgrade_guide.md#post-upgrade-dataspace).
 
 ### 10.2 Managing the Configuration Anchor
 
 **Access rights**
 
--   For uploading the configuration anchor: [Security Officer](#xroad-security-officer)
+-   For uploading the configuration anchor: [Security Officer](#xroad-security-officer), [System Administrator](#xroad-system-administrator)
 
 -   For downloading the configuration anchor: [Security Officer](#xroad-security-officer), [System Administrator](#xroad-system-administrator)
 
 To upload the configuration anchor, follow these steps.
 
-1.  In the **Navigation tabs**, select **SETTINGS**.
+1.  In the main menu, select **Settings**.
 
-2.  In the opening view select **SYSTEM PARAMETERS** tab.
+2.  Open the **System Parameters** tab.
 
-3.  In the **Configuration Anchor** section, click **UPLOAD**.
+3.  In the **Configuration Anchor** section, click **Upload**.
 
-4.  Find the anchor file from the local file system and click **Open**.
+4.  Choose the anchor file from the local file system.
 
-5.  Ensure that the anchor file you are uploading is valid by comparing the hash value of the uploaded file with the hash value of the currently valid anchor published by the X-Road governing authority. If the hash values match, confirm the upload by clicking **CONFIRM**.
+5.  Ensure that the anchor file you are uploading is valid by comparing the hash value shown in the **Confirm configuration anchor details** dialog with the hash value of the currently valid anchor published by the X-Road governing authority. If the hash values match, confirm the upload by clicking **Confirm**.
 
 To download the configuration anchor, follow these steps.
 
-1.  In the **Navigation tabs**, select **SETTINGS**.
+1.  In the main menu, select **Settings**.
 
-2.  In the opening view select **SYSTEM PARAMETERS** tab.
+2.  Open the **System Parameters** tab.
 
-3.  On the **Configuration Anchor** section, click **DOWNLOAD** and save the prompted file.
+3.  In the **Configuration Anchor** section, click **Download** and save the prompted file.
 
 
 ### 10.3 Managing the Timestamping Services
@@ -1868,93 +1870,95 @@ To download the configuration anchor, follow these steps.
 
 To add a timestamping service, follow these steps.
 
-1.  In the **Navigation tabs**, select **SETTINGS**.
+1.  In the main menu, select **Settings**.
 
-2.  In the opening view select **SYSTEM PARAMETERS** tab.
+2.  Open the **System Parameters** tab.
 
-3.  In the **Timestamping Services** section, click **ADD**.
+3.  In the **Timestamping Services** section, click **Add**.
 
-4.  In the dialog that opens, select a service and click **ADD**.
+4.  In the **Add Timestamping Service** dialog, select a service and click **Add**.
 
 To delete a timestamping service, follow these steps.
 
-1.  In the **Navigation tabs**, select **SETTINGS**.
+1.  In the main menu, select **Settings**.
 
-2.  In the opening view select **SYSTEM PARAMETERS** tab.
+2.  Open the **System Parameters** tab.
 
-3.  In the **Timestamping Services** section, click **DELETE** at the end of the row of the service you wish to delete.
+3.  In the **Timestamping Services** section, click **Delete** at the end of the row of the service you wish to delete, then click **Yes** in the **Are you sure?** dialog.
 
 *Note*: If more than one timestamping service is configured, the Security Server will try to get a timestamp from the topmost service in the table, moving down to the next service if the try was unsuccessful. The failover covers both connection and timestamp response verification issues. For example, Security Server is not able to establish a connection to a timestamping service because of a misconfigured firewall, or verification of a timestamp response fails because of the sign certificate of the timestamping service is changed.
 
 
 ### 10.4 Changing the Internal TLS Key and Certificate
 
-**Access rights:** [Security Officer](#xroad-security-officer), [System Administrator](#xroad-system-administrator)
+**Access rights:** [Security Officer](#xroad-security-officer), [System Administrator](#xroad-system-administrator). A [Service Administrator](#xroad-service-administrator) or [Registration Officer](#xroad-registration-officer) can view and download the certificate.
 
 _To change the Security Server's internal TLS key and certificate_, follow these steps.
 
-1. On the **Navigation tabs**, select **Keys and Certificates**
+1. In the main menu, select **Keys and certificates**.
 
-2. In the opening view, select **SECURITY SERVER TLS KEY** tab
+2. Select the **Security Server TLS Key** tab.
 
-3. In the opening view, click **GENERATE KEY** and in the dialog that opens, click **CONFIRM**.
+3. Click **Re-create key** and in the dialog that opens, click **Yes**.
 
    The Security Server generates a key used for communication with the client information systems, and the corresponding self-signed certificate. The Security Server's certificate fingerprint will also change. The Security Server's domain name is saved to the certificate's **Common Name** field, and the internal IP address to the **subjectAltName** extension field.
 
 _To generate a new certificate request_, follow these steps.
 
-1. On the **Navigation tabs**, select **KEYS AND CERTIFICATES**
+1. In the main menu, select **Keys and certificates**.
 
-2. In the opening view, select **SECURITY SERVER TLS KEY** tab
+2. Select the **Security Server TLS Key** tab.
 
-3. In the "TLS Key and Certificate" section, at the end of the key row, click **Generate CSR**
+3. Next to the internal TLS key, click **Generate CSR**.
 
-4. In the opening view, input the **Distinguished Name** and click **GENERATE CSR**. Save the certificate request file to the local file system and click **DONE**.
+4. In the dialog that opens, enter the distinguished name and click **Generate CSR**.
 
-   The Security Server generates a certificate request using the current key and the provided **Distinguished Name**.
+   The Security Server generates a certificate request using the current key and the provided distinguished name, and the browser downloads the request as `internal_tls_cert_request_<date>.p10`.
 
 _To import a new TLS certificate_, follow these steps.
 
-1. On the **Navigation tabs**, select **KEYS AND CERTIFICATES**
+1. In the main menu, select **Keys and certificates**.
 
-2. In the opening view, select **SECURITY SERVER TLS KEY** tab
+2. Select the **Security Server TLS Key** tab.
 
-3. In the opening view, click **IMPORT CERT.** and point to the file to be imported.
+3. Click **Upload certificate**, choose the certificate file from the local file system, and click **Upload**.
 
    The imported certificate must be in PEM-format to be accepted. Certificate chains are supported; concatenate possible intermediate certificate(s) to the server certificate before importing the file.
 
 _To export the Security Server's internal TLS certificate_, follow these steps.
 
-1. On the **Navigation tabs**, select **KEYS AND CERTIFICATES**
+1. In the main menu, select **Keys and certificates**.
 
-2. In the opening view, select **SECURITY SERVER TLS KEY** tab
+2. Select the **Security Server TLS Key** tab.
 
-3. In the opening view, click **EXPORT CERT.** and save the prompted file to the local file system.
+3. Click **Download certificate** and save the prompted file to the local file system.
 
    Note that only the internal server certificate is exported, not the possible intermediate certificates.
 
 _To view the detailed information of the Security Server's internal TLS certificate_, follow these steps.
 
-1. On the **Navigation tabs**, select **Keys and Certificates**
+1. In the main menu, select **Keys and certificates**.
 
-2. In the opening view, select **SECURITY SERVER TLS KEY** tab
+2. Select the **Security Server TLS Key** tab.
 
-3. In the "TLS Key and Certificate" section, click on the certificate hash.
+3. Click the certificate hash to open the **Certificate** view.
 
 ### 10.5 Approved Certificate Authorities
 
 _To list the approved certificate authorities_, follow these steps.
 
-1.  In the **Navigation tabs**, select **SETTINGS**.
+1.  In the main menu, select **Settings**.
 
-2.  In the opening view select **SYSTEM PARAMETERS** tab. Approved certificate authorities are listed in the "Approved Certificate Authorities" section.
+2.  Open the **System Parameters** tab. Approved certificate authorities are listed in the **Approved Certificate Authorities** section.
 
-Lists approved certificate authorities. The listing contains the following information:
+The listing contains the following information:
 
 * CA certificate subject distinguished name. Top-level CAs are **emphasized**.
+* ACME server IP addresses, if the CA has an ACME server; otherwise N/A.
+* OCSP responder URL and cost type.
 * OCSP response status (not applicable to top-level CAs, shown as N/A). See [5.3 Validity States of Certificates](#53-validity-states-of-certificates) for explanation, with the following exceptions:
   * Disabled status is not used
-  * Additional status "not available" if the OCSP response is not available at all, e.g. due to an error.
+  * Additional status **N/A** if the OCSP response is not available at all, e.g. due to an error.
 * Certificate expiration date.
 
 ### 10.6 Enable/Disable maintenance mode for the Security Server
@@ -1962,11 +1966,11 @@ Lists approved certificate authorities. The listing contains the following infor
 **Access rights:** [System Administrator](#xroad-system-administrator)
 
 To enable or disable maintenance mode for the Security Server, follow these steps.
-1. In the **Navigation tabs**, select **SETTINGS**.
-2. In the opening view select **SYSTEM PARAMETERS** tab.
-3. At the top of the **SYSTEM PARAMETERS** tab, click the switch for Maintenance mode to turn it on or off.
-4. The confirmation dialog will open with an optional field for message (only when enabling maintenance mode) which will be included in error messages returned to clients when they try to access services when the maintenance mode is enabled.
-5. Click **Confirm** to proceed.
+1. In the main menu, select **Settings**.
+2. Open the **System Parameters** tab.
+3. At the top of the view, click the **Maintenance mode** switch to turn it on or off.
+4. To enable maintenance mode, the **Enable maintenance mode** dialog opens with an optional message field; the message is included in error messages returned to clients that try to access services while maintenance mode is enabled. Click **Confirm** to proceed.
+5. To disable maintenance mode, the **Disable maintenance mode** dialog asks for confirmation. Click **Yes** to proceed.
 6. Next, the maintenance mode request is submitted to the Central Server. This does not affect the Security Server functionality until the change is propagated through the global configuration - the Security Server downloads a new version of the global configuration where the maintenance mode is enabled. Once propagated, the Security Server will have the maintenance mode set to "On" or "Off." Other Security Servers will recognize the change and start/stop sending requests to the Security Server depending on the maintenance mode status.
 
 Notice that if the Security Server is provider of management services, then the maintenance mode is disabled without possibility to enable it.
@@ -2306,7 +2310,9 @@ An audit log record also contains:
 
 -   the date and time of the event,
 
--   the username of the user performing the action
+-   the username of the user performing the action,
+
+-   the IP address of the request sender, when it is known,
 
 -   the authentication type used for this request (Session, ApiKey or HttpBasicPam)
     - `Session` – session based authentication (web application)
@@ -2319,15 +2325,15 @@ An audit log record also contains:
 
 For example, registering a new client in the Security Server produces the following log record:
 
-  `2020-06-03T11:00:51+00:00 my-security-server-host correlation-id: [24b47d04dc6e1c49] INFO  [X-Road Proxy Admin REST API] 2020-06-03T11:00:51.944Z - {"event":"Register client","user":"admin1","auth":"Session","url":"/api/v1/clients/LXD:GOV:M1:audit-test/register","data":{"clientIdentifier":{"xRoadInstance":"LXD","memberClass":"GOV","memberCode":"M1","subsystemCode":"audit-test","clientStatus":"registration in progress"}}}`
+  `2020-06-03T11:00:51+00:00 my-security-server-host correlation-id: [24b47d04dc6e1c49] INFO  [default] 2020-06-03T11:00:51.944Z - {"event":"Register client","user":"admin1","ipaddress":"192.0.2.10","auth":"Session","url":"/api/v1/clients/LXD:GOV:M1:audit-test/register","data":{"clientIdentifier":{"xRoadInstance":"LXD","memberClass":"GOV","memberCode":"M1","subsystemCode":"audit-test","clientStatus":"registration in progress"}}}`
 
 The event is present in JSON \[[JSON](#Ref_JSON)\] format, in order to ensure machine processability.
-The field event represents the description of the event, the field user represents the user name of the performer, and the field data represents data related with the event.
+The field event represents the description of the event, the field user represents the user name of the performer, the field ipaddress represents the IP address of the request sender, and the field data represents data related with the event.
 Field auth represents the authentication type, and url represents the API url.
 The failed action event record contains additional fields reason for the error message, and boolean warning to document whether failure was due to an unhandled warning.
 For example:
 
-  `2020-06-03T10:57:46+00:00 my-security-server-host correlation-id: [49458d51a0bbe9ed] INFO  [X-Road Proxy Admin REST API] 2020-06-03T10:57:46.417Z - {"event":"Log in to token failed","user":"admin1","reason":"org.niis.xroad.restapi.service.TokenService$PinIncorrectException: Signer.PinIncorrect: PIN incorrect","warning":false,"auth":"Session","url":"/api/v1/tokens/0/login","data":{"tokenId":"0","tokenSerialNumber":null,"tokenFriendlyName":"softToken-0"}}`
+  `2020-06-03T10:57:46+00:00 my-security-server-host correlation-id: [49458d51a0bbe9ed] INFO  [default] 2020-06-03T10:57:46.417Z - {"event":"Log in to token failed","user":"admin1","ipaddress":"192.0.2.10","reason":"org.niis.xroad.securityserver.restapi.service.TokenService$PinIncorrectException: Signer.PinIncorrect: PIN incorrect","warning":false,"auth":"Session","url":"/api/v1/tokens/0/login","data":{"tokenId":"0","tokenSerialNumber":null,"tokenFriendlyName":"softToken-0"}}`
 
 By default, audit log is located in the file
 
@@ -2362,7 +2368,7 @@ Restart the *rsyslog* service to apply the changes made to the configuration fil
 service rsyslog restart
 ```
 
-The audit log is rotated monthly by *logrotate*. To configure the audit log rotation, edit the *logrotate* configuration file
+The audit log is rotated by *logrotate* when the file reaches 100 MB. To configure the audit log rotation, edit the *logrotate* configuration file
 
 ```
 /etc/logrotate.d/xroad-proxy
