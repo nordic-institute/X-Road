@@ -148,33 +148,43 @@ jobs:
           # Notify if: findings exist, or any task errored
           SHOULD_NOTIFY=$([ "$HAS_FINDINGS" = "true" ] || [ "$HAS_ERRORS" = "true" ] && echo "true" || echo "false")
 
-          echo "backend_critical=$BACKEND_CRITICAL" >> $GITHUB_OUTPUT
-          echo "backend_high=$BACKEND_HIGH" >> $GITHUB_OUTPUT
-          echo "frontend_critical=$FRONTEND_CRITICAL" >> $GITHUB_OUTPUT
-          echo "frontend_high=$FRONTEND_HIGH" >> $GITHUB_OUTPUT
-          echo "total_critical=$TOTAL_CRITICAL" >> $GITHUB_OUTPUT
-          echo "total_high=$TOTAL_HIGH" >> $GITHUB_OUTPUT
-          echo "should_notify=$SHOULD_NOTIFY" >> $GITHUB_OUTPUT
-          echo "has_errors=$HAS_ERRORS" >> $GITHUB_OUTPUT
-          echo "both_failed=$BOTH_FAILED" >> $GITHUB_OUTPUT
-          echo "errors=$ERRORS" >> $GITHUB_OUTPUT
+          {
+            echo "backend_critical=$BACKEND_CRITICAL"
+            echo "backend_high=$BACKEND_HIGH"
+            echo "frontend_critical=$FRONTEND_CRITICAL"
+            echo "frontend_high=$FRONTEND_HIGH"
+            echo "total_critical=$TOTAL_CRITICAL"
+            echo "total_high=$TOTAL_HIGH"
+            echo "should_notify=$SHOULD_NOTIFY"
+            echo "has_errors=$HAS_ERRORS"
+            echo "both_failed=$BOTH_FAILED"
+            echo "errors=$ERRORS"
+          } >> "$GITHUB_OUTPUT"
 
           if [ "$BOTH_FAILED" = "true" ]; then
-            echo "severity=FAILURE" >> $GITHUB_OUTPUT
-            echo "emoji=:fire:" >> $GITHUB_OUTPUT
-            echo "color=#dc3545" >> $GITHUB_OUTPUT
+            {
+              echo "severity=FAILURE"
+              echo "emoji=:fire:"
+              echo "color=#dc3545"
+            } >> "$GITHUB_OUTPUT"
           elif [ "$TOTAL_CRITICAL" -gt 0 ]; then
-            echo "severity=CRITICAL" >> $GITHUB_OUTPUT
-            echo "emoji=:rotating_light:" >> $GITHUB_OUTPUT
-            echo "color=#dc3545" >> $GITHUB_OUTPUT
+            {
+              echo "severity=CRITICAL"
+              echo "emoji=:rotating_light:"
+              echo "color=#dc3545"
+            } >> "$GITHUB_OUTPUT"
           elif [ "$TOTAL_HIGH" -gt 0 ]; then
-            echo "severity=HIGH" >> $GITHUB_OUTPUT
-            echo "emoji=:warning:" >> $GITHUB_OUTPUT
-            echo "color=#ffc107" >> $GITHUB_OUTPUT
+            {
+              echo "severity=HIGH"
+              echo "emoji=:warning:"
+              echo "color=#ffc107"
+            } >> "$GITHUB_OUTPUT"
           else
-            echo "severity=ERROR" >> $GITHUB_OUTPUT
-            echo "emoji=:x:" >> $GITHUB_OUTPUT
-            echo "color=#dc3545" >> $GITHUB_OUTPUT
+            {
+              echo "severity=ERROR"
+              echo "emoji=:x:"
+              echo "color=#dc3545"
+            } >> "$GITHUB_OUTPUT"
           fi
 
       - name: Notify Slack

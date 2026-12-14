@@ -23,6 +23,9 @@ on:
       service_image_tag:
         description: 'Service image tag used for builds'
         value: ${{ jobs.build-and-package.outputs.service_image_tag }}
+      sonar_analysis_ran:
+        description: "'true' when this run submitted a SonarCloud analysis and uploaded its report-task.txt as the sonar-report-task artifact"
+        value: ${{ jobs.build-and-package.outputs.sonar_analysis_ran }}
 
 jobs:
   build-and-package:
@@ -33,6 +36,7 @@ jobs:
     outputs:
       image_registry: ${{ steps.build-config.outputs.image_registry }}
       service_image_tag: ${{ steps.build-config.outputs.service_image_tag }}
+      sonar_analysis_ran: ${{ steps.sonar-report.outputs.analysis_ran }}
     steps:
       - name: Start Measurement
         uses: green-coding-solutions/eco-ci-energy-estimation@5d7652c690510d9c8d32e99570981c85251b98a6 # v7.1.0
@@ -136,17 +140,21 @@ jobs:
           fi
           
           # Export to GITHUB_ENV for subsequent steps
-          echo "IMAGE_REGISTRY=${IMAGE_REGISTRY}" >> $GITHUB_ENV
-          echo "SERVICE_IMAGE_TAG=${SERVICE_IMAGE_TAG}" >> $GITHUB_ENV
-          echo "BRANCH_NAME=${BRANCH_NAME}" >> $GITHUB_ENV
-          echo "XROAD_VERSION=${XROAD_VERSION}" >> $GITHUB_ENV
-          echo "XROAD_BUILD_TYPE=${XROAD_BUILD_TYPE}" >> $GITHUB_ENV
-          echo "PACKAGE_BUILDER_IMAGE_TAG=${XROAD_VERSION}-${XROAD_BUILD_TYPE}" >> $GITHUB_ENV
-          
+          {
+            echo "IMAGE_REGISTRY=${IMAGE_REGISTRY}"
+            echo "SERVICE_IMAGE_TAG=${SERVICE_IMAGE_TAG}"
+            echo "BRANCH_NAME=${BRANCH_NAME}"
+            echo "XROAD_VERSION=${XROAD_VERSION}"
+            echo "XROAD_BUILD_TYPE=${XROAD_BUILD_TYPE}"
+            echo "PACKAGE_BUILDER_IMAGE_TAG=${XROAD_VERSION}-${XROAD_BUILD_TYPE}"
+          } >> "$GITHUB_ENV"
+
           # Export to GITHUB_OUTPUT for job outputs
-          echo "image_registry=${IMAGE_REGISTRY}" >> $GITHUB_OUTPUT
-          echo "service_image_tag=${SERVICE_IMAGE_TAG}" >> $GITHUB_OUTPUT
-          
+          {
+            echo "image_registry=${IMAGE_REGISTRY}"
+            echo "service_image_tag=${SERVICE_IMAGE_TAG}"
+          } >> "$GITHUB_OUTPUT"
+
           echo "🏗️ Build configuration:"
           echo "  Registry: ${IMAGE_REGISTRY}"
           echo "  Service Image Tag: ${SERVICE_IMAGE_TAG}"
@@ -415,6 +423,32 @@ jobs:
         run: |
           ./gradlew -Dorg.gradle.jvmargs=-Xmx6g -PsonarqubeHost=https://sonarcloud.io -PsonarqubeProjectKey=nordic-institute_X-Road \
           -PsonarqubeOrganization=nordic-institute ${SONAR_BRANCH_NAME:+"-Dsonar.branch.name=$SONAR_BRANCH_NAME"} jacocoAggregatedReport sonar
+
+      # The sonar quality gate job in build.yaml checks the analysis described by report-task.txt.
+      # a token the sonar task is skipped and no file exists.
+      - name: Check Sonar analysis report
+        id: sonar-report
+        if: ${{ !inputs.compose_e2e_only }}
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        working-directory: ./src
+        run: |
+          if [[ -z "${SONAR_TOKEN}" ]]; then
+            echo "No SONAR_TOKEN, no Sonar analysis to check"
+            exit 0
+          fi
+          if [[ ! -f build/sonar/report-task.txt ]]; then
+            echo "::error::build/sonar/report-task.txt is missing after the Sonar analysis"
+            exit 1
+          fi
+          echo "analysis_ran=true" >> "$GITHUB_OUTPUT"
+
+      - name: Upload Sonar analysis report
+        if: steps.sonar-report.outputs.analysis_ran == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: sonar-report-task
+          path: src/build/sonar/report-task.txt
 
       - name: Log storage after all packaging
         if: always()
