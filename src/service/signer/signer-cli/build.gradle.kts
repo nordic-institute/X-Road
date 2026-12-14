@@ -17,8 +17,6 @@ dependencies {
   implementation(project(":lib:properties-core"))
   implementation(project(":lib:rpc-quarkus"))
 
-  implementation(libs.logback.classic)
-
   runtimeOnly(libs.postgresql)
 
   testImplementation(libs.quarkus.junit5)

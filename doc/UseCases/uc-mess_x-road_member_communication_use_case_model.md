@@ -1,9 +1,9 @@
-# X-Road: Use Case Model for Member Communication
+# X-Road: Use Case Model for Participant Communication
 
 **Analysis**
 
-Version: 1.12  
-19.10.2026
+Version: 1.13  
+14.12.2026
 <!-- 38 pages -->
 Doc. ID: UC-MESS
 
@@ -31,6 +31,7 @@ Doc. ID: UC-MESS
 | 01.06.2023 | 1.10    | Update references                                                                                                                                                                                                                                                        | Petteri Kivimäki   |
 | 07.01.2025 | 1.11    | Update references                                                                                                                                                                                                                                                        | Petteri Kivimäki   |
 | 19.10.2026 | 1.12    | Operational monitoring store and query over gRPC                                                                                                                                                                                                                         | Eneli Reimets      |
+| 14.12.2026 | 1.13    | Updated terminology: Connector, Registry, Registry Proxy, Participant and Dataspace                                                                                                                                                                                      | Egidijus Milierius |
 
 ## Table of Contents
 
@@ -73,7 +74,7 @@ This document is licensed under the Creative Commons Attribution-ShareAlike 3.0 
 
 ### 1.1 Purpose
 
-The purpose of this document is to describe the events and verifications that take place in the security servers during the communication between an X-Road service client and an X‑Road service provider.
+The purpose of this document is to describe the events and verifications that take place in the Connectors during the communication between an X-Road service client and an X‑Road service provider.
 
 
 ### 1.2 Terms and Abbreviations
@@ -96,7 +97,7 @@ See X-Road terms and abbreviations documentation \[[TA-TERMS](#Ref_TERMS)\].
 
 7.  <a id="Ref_XAdES" class="anchor"></a>\[XAdES\] XML Advanced Electronic Signatures (XadES). ETSI TS 101 903 V1.3.2.
 
-8.  <a id="Ref_UC-SS" class="anchor"></a>\[UC-SS\] X-Road: Use Case Model for Security Server Management. Document ID: [UC-SS](uc-ss_x-road_use_case_model_for_security_server_management_1.4_Y-883-4.md).
+8.  <a id="Ref_UC-SS" class="anchor"></a>\[UC-SS\] X-Road: Use Case Model for Connector Management. Document ID: [UC-SS](uc-ss_x-road_use_case_model_for_security_server_management_1.4_Y-883-4.md).
 
 9.  <a id="Ref_UC-OPMON" class="anchor"></a>\[UC-OPMON\] X-Road Operational Monitoring Daemon: Use Case Model. Document ID: [UC-OPMON](../OperationalMonitoring/UseCases/uc-opmon_x-road_use_case_model_for_operational_monitoring_daemon_Y-1095-2.md).
 
@@ -104,15 +105,15 @@ See X-Road terms and abbreviations documentation \[[TA-TERMS](#Ref_TERMS)\].
 
 ## 2 Overview
 
-X-Road services are used by X-Road members communicating directly with each other via security servers, using synchronous request-response messaging pattern.
+X-Road services are used by Participants communicating directly with each other via Connectors, using synchronous request-response messaging pattern.
 
-Security servers periodically download global configuration from the central server (see \[[UC-GCONF](#Ref_UC-GCONF)\]). The global configuration is used to check validity of various data items, such as certificates, OCSP responses and timestamps. In addition, the global configuration is used to verify that communicating parties are registered on the X-Road.
+Connectors periodically download global configuration from the Registry (see \[[UC-GCONF](#Ref_UC-GCONF)\]). The global configuration is used to check validity of various data items, such as certificates, OCSP responses and timestamps. In addition, the global configuration is used to verify that communicating parties are registered on the X-Road.
 
-Security servers ensure the integrity and confidentiality of the exchanged messages by signing the messages with the X-Road member's signing key and using mutually authenticated Transport Layer Security (TLS) channel for transport. The long-term evidential value of the signed messages is ensured by logging the exchanged messages and periodically timestamping the message logs.
+Connectors ensure the integrity and confidentiality of the exchanged messages by signing the messages with the Participant's signing key and using mutually authenticated Transport Layer Security (TLS) channel for transport. The long-term evidential value of the signed messages is ensured by logging the exchanged messages and periodically timestamping the message logs.
 
-The security servers interact with trust services to acquire certificate validity information and to timestamp signed messages. The trust service calls are asynchronous with respect to the message exchange.
+The Connectors interact with trust services to acquire certificate validity information and to timestamp signed messages. The trust service calls are asynchronous with respect to the message exchange.
 
-Security servers store operational monitoring data in operational monitoring buffer and forward the data to operational monitoring daemon (see \[[UC-OPMON](#Ref_UC-OPMON)\]).
+Connectors store operational monitoring data in operational monitoring buffer and forward the data to operational monitoring daemon (see \[[UC-OPMON](#Ref_UC-OPMON)\]).
 
 The communication process between an X-Road service client and an X-Road service provider is described in detail as use cases in [Chapter 3](#3-use-case-model).
 
@@ -124,19 +125,19 @@ The general steps of the communication process, excluding actions that are async
 
 ### 3.1 Actors
 
-The X-Road member communication use case model includes the following actors.
+The Participant communication use case model includes the following actors.
 
--   **Client IS** (service client's information system) – a subsystem of an X-Road member acting as a service client in an X-Road service call event.
+-   **Client Information System** (service client's Information System) – a subsystem of a Participant acting as a service client in an X-Road service call event.
 
--   **Client SS** (service client's security server) – X-Road security server where the service client's information system is registered as a client of this security server.
+-   **Client Connector** (service client's Connector) – Connector where the service client's Information System is registered as a client of this Connector.
 
--   **Provider IS** (service provider's information system) – a subsystem of an X-Road member acting as a service provider in an X-Road service call event.
+-   **Provider Information System** (service provider's Information System) – a subsystem of a Participant acting as a service provider in an X-Road service call event.
 
--   **Provider SS** (service provider's security server) – X-Road security server where the service provider's information system is registered as a client of this security server.
+-   **Provider Connector** (service provider's Connector) – Connector where the service provider's Information System is registered as a client of this Connector.
 
--   **TSS** (timestamping server) – a timestamping service approved by the X-Road and configured to be used by the Client SS and Provider SS.
+-   **TSS** (timestamping server) – a timestamping service approved by the X-Road and configured to be used by the Client Connector and Provider Connector.
 
--   **OCSP responder** – OCSP service providing OCSP responses for the approved certification service that issued the certificates used by the Client SS and Provider SS.
+-   **OCSP responder** – OCSP service providing OCSP responses for the approved certification service that issued the certificates used by the Client Connector and Provider Connector.
 
 Relationships between actors, systems and use cases are described in [Figure 1](#Ref_Communication_use_case_diagram).
 
@@ -153,19 +154,19 @@ Figure 1. Communication use case diagram
 
 **Level**: Summary
 
-**Component**: Security server
+**Component**: Connector
 
 **Actors**:
 
--   Client IS
+-   Client Information System
 
--   Client SS
+-   Client Connector
 
--   Provider SS
+-   Provider Connector
 
--   Provider IS
+-   Provider Information System
 
-**Brief Description**: A service client initiates a service call and receives a response. Both the request and the response are processed by the service client's and the service provider's security servers.
+**Brief Description**: A service client initiates a service call and receives a response. Both the request and the response are processed by the service client's and the service provider's Connectors.
 
 **Preconditions**:
 
@@ -173,64 +174,64 @@ Figure 1. Communication use case diagram
 
 -   Service provider and service client have entered into a service usage contract.
 
--   Service provider and service client have interfaced their information systems as subsystems to the X-Road system.
+-   Service provider and service client have interfaced their Information Systems as subsystems to the X-Road system.
 
--   Service client's security server is running and able to receive messages.
+-   Service client's Connector is running and able to receive messages.
 
-**Postcondition**: Service client's information system has received either a service response or a SOAP Fault message.
+**Postcondition**: Service client's Information System has received either a service response or a SOAP Fault message.
 
-**Trigger**: Service client's information system initiates an X-Road service call.
+**Trigger**: Service client's Information System initiates an X-Road service call.
 
 **Main Success Scenario**:
 
-1.  Client IS forms and sends an X-Road SOAP request to the Client SS.
+1.  Client Information System forms and sends an X-Road SOAP request to the Client Connector.
 
-2.  Client SS processes the X-Road SOAP request and forwards the request as X-Road request message to the Provider SS: [3.3](#33-uc-mess_02-process-x-road-soap-request) (steps 1-14).
+2.  Client Connector processes the X-Road SOAP request and forwards the request as X-Road request message to the Provider Connector: [3.3](#33-uc-mess_02-process-x-road-soap-request) (steps 1-14).
 
-3.  Provider SS processes the X-Road request message and forwards the request as X-Road SOAP request to the Provider IS: [3.4](#34-uc-mess_03-process-x-road-request-message) (steps 1-14).
+3.  Provider Connector processes the X-Road request message and forwards the request as X-Road SOAP request to the Provider Information System: [3.4](#34-uc-mess_03-process-x-road-request-message) (steps 1-14).
 
-4.  Provider IS processes the received request, forms an X-Road SOAP response and sends the response to Provider SS.
+4.  Provider Information System processes the received request, forms an X-Road SOAP response and sends the response to Provider Connector.
 
-5.  Provider SS processes the X-Road SOAP response and forwards the response as X-Road response message to the Client SS: [3.4](#34-uc-mess_03-process-x-road-request-message) (steps 15-20).
+5.  Provider Connector processes the X-Road SOAP response and forwards the response as X-Road response message to the Client Connector: [3.4](#34-uc-mess_03-process-x-road-request-message) (steps 15-20).
 
-6.  Client SS processes the X-Road response message and forwards the response as X-Road SOAP response to the Client IS: [3.3](#33-uc-mess_02-process-x-road-soap-request) (steps 15-22).
+6.  Client Connector processes the X-Road response message and forwards the response as X-Road SOAP response to the Client Information System: [3.3](#33-uc-mess_02-process-x-road-soap-request) (steps 15-22).
 
-7.  Client IS receives and processes the response.
+7.  Client Information System receives and processes the response.
 
 **Extensions**:
 
-2-6a. Processing or forwarding the message results in an error. Client IS receives a SOAP Fault message. The use case terminates.
+2-6a. Processing or forwarding the message results in an error. Client Information System receives a SOAP Fault message. The use case terminates.
 
 **Related information**:
 
 -   X-Road SOAP messages must conform to the profile described in document “X-Road: Message Protocol” \[[PR-MESS](#Ref_PR-MESS)\].
 
--   Messaging between security servers conforms to the protocol described in document “X-Road: Message Transport Protocol” \[[PR-MESSTRANSP](#Ref_PR-MESSTRANSP)\].
+-   Messaging between Connectors conforms to the protocol described in document “X-Road: Message Transport Protocol” \[[PR-MESSTRANSP](#Ref_PR-MESSTRANSP)\].
 
 
 ### 3.3 UC MESS\_02: Process X-Road SOAP Request
 
-**System**: Service client's security server
+**System**: Service client's Connector
 
 **Level**: System
 
-**Component**: Security server
+**Component**: Connector
 
 **Actors**:
 
--   Client IS
+-   Client Information System
 
--   Provider SS
+-   Provider Connector
 
-**Brief Description**: The system receives a request message from Client IS; verifies that the system configuration allows X-Road message exchange and that the request message composition conforms to the X-Road message protocol; sets up a secure connection session with the Provider SS; signs the request message; logs the request message and the signature; sends the request message and signature to Provider SS and awaits for the response. After receiving the response from Provider SS, system validates the response composition and signature; logs the response message and signature and sends the response to the Client IS. In case a verification or a validation fails or when the system encounters an error condition, the system sends an error (SOAP Fault) message to the Client IS.
+**Brief Description**: The system receives a request message from Client Information System; verifies that the system configuration allows X-Road message exchange and that the request message composition conforms to the X-Road message protocol; sets up a secure connection session with the Provider Connector; signs the request message; logs the request message and the signature; sends the request message and signature to Provider Connector and awaits for the response. After receiving the response from Provider Connector, system validates the response composition and signature; logs the response message and signature and sends the response to the Client Information System. In case a verification or a validation fails or when the system encounters an error condition, the system sends an error (SOAP Fault) message to the Client Information System.
 
 **Preconditions**:
 
--   Service client's security server is running and able to receive messages.
+-   Service client's Connector is running and able to receive messages.
 
 **Postconditions**: -
 
-**Trigger**: Client IS sends a request to the system.
+**Trigger**: Client Information System sends a request to the system.
 
 **Main Success Scenario**:
 
@@ -238,21 +239,21 @@ Figure 1. Communication use case diagram
 
 2.  System verifies that the system configuration contains valid global configuration.
 
-3.  System verifies that the system configuration contains an authentication certificate that can be used for exchanging messages with another security server (the certificate must be active and valid).
+3.  System verifies that the system configuration contains an authentication certificate that can be used for exchanging messages with another Connector (the certificate must be active and valid).
 
 4.  System verifies that the request contains a SOAP message and verifies the SOAP message: [3.5](#35-uc-mess_04-verify-soap-message).
 
 5.  System verifies that SOAP request header contains X-Road service identifier.
 
-6.  System verifies that the Client IS is in *Registered* state in the system configuration.
+6.  System verifies that the Client Information System is in *Registered* state in the system configuration.
 
-7.  System verifies that the communication type for the Client IS in the system configuration is set to “HTTPS” and that the Client IS has made the connection for sending the request using HTTPS protocol.
+7.  System verifies that the communication type for the Client Information System in the system configuration is set to “HTTPS” and that the Client Information System has made the connection for sending the request using HTTPS protocol.
 
-8.  System verifies that the Client IS provided a TLS certificate that matches a certificate saved for the Client IS in the system configuration.
+8.  System verifies that the Client Information System provided a TLS certificate that matches a certificate saved for the Client Information System in the system configuration.
 
-9.  System looks up Provider SS addresses from the global configuration.
+9.  System looks up Provider Connector addresses from the global configuration.
 
-10. System prepares the authentication information that will be sent to the Provider SS while setting up a secure connection.
+10. System prepares the authentication information that will be sent to the Provider Connector while setting up a secure connection.
 
 11. System verifies that no cached communication sessions with the found addresses exist and initiates a secure connection with the fastest responder: [3.6](#36-uc-mess_05-initiate-a-secure-connection).
 
@@ -260,9 +261,9 @@ Figure 1. Communication use case diagram
 
 13. System logs the request message and signature to the message log: [3.10](#310-uc-mess_09-log-message-and-signature-to-message-log).
 
-14. System sends the signed request and OCSP responses needed to verify the authentication certificate to the Provider SS and waits for the response.
+14. System sends the signed request and OCSP responses needed to verify the authentication certificate to the Provider Connector and waits for the response.
 
-15. System receives a response from the Provider SS and parses the response to verify that the message parts are well-formed.
+15. System receives a response from the Provider Connector and parses the response to verify that the message parts are well-formed.
 
 16. System verifies that the response is not a SOAP Fault message.
 
@@ -278,131 +279,131 @@ Figure 1. Communication use case diagram
 
 22. System stores operational monitoring data in operational monitoring buffer: [3.17](#317-uc-mess_16-store-operational-monitoring-data-and-forward-the-data-to-operational-monitoring-daemon).
 
-23. System sends the response message to the Client IS.
+23. System sends the response message to the Client Information System.
 
 **Extensions**:
 
 1a. Request was sent using a method other than POST.
 
-  - 1a.1. System sends a SOAP Fault message with fault string “Must use POST request method instead of X” (where “X” is the used method) to the Client IS. The use case terminates.
+  - 1a.1. System sends a SOAP Fault message with fault string “Must use POST request method instead of X” (where “X” is the used method) to the Client Information System. The use case terminates.
 
 2a. The global configuration is expired.
 
-  - 2a.1. System sends a SOAP Fault message with fault string “Global configuration is expired” to the Client IS. The use case terminates.
+  - 2a.1. System sends a SOAP Fault message with fault string “Global configuration is expired” to the Client Information System. The use case terminates.
 
-3a. Security server does not have usable authentication certificates.
+3a. Connector does not have usable authentication certificates.
 
-  - 3a.1. System sends a SOAP Fault message with fault string “Security server has no valid authentication certificate” to the Client IS. The use case terminates.
+  - 3a.1. System sends a SOAP Fault message with fault string “Security server has no valid authentication certificate” to the Client Information System. The use case terminates.
 
 4a. Request does not contain a SOAP message.
 
-  - 4a.1. System sends a SOAP Fault message with fault string “Request does not contain SOAP message” to the Client IS. The use case terminates.
+  - 4a.1. System sends a SOAP Fault message with fault string “Request does not contain SOAP message” to the Client Information System. The use case terminates.
 
 4b. The validation process terminates with an exception message.
 
-  - 4b.1. System sends a SOAP Fault message with fault string containing the exception message to the Client IS. The use case terminates.
+  - 4b.1. System sends a SOAP Fault message with fault string containing the exception message to the Client Information System. The use case terminates.
 
-6a. Client IS is not in *Registered* state.
+6a. Client Information System is not in *Registered* state.
 
-  - 6a.1. System sends a SOAP Fault message with fault string “Client 'X' not found” (where “X” is the X-Road identifier of Client IS) to the Client IS. The use case terminates.
+  - 6a.1. System sends a SOAP Fault message with fault string “Client 'X' not found” (where “X” is the X-Road identifier of Client Information System) to the Client Information System. The use case terminates.
 
-7a. Client IS connection type in the system configuration is “HTTP” and Client IS has made an HTTP connection.
+7a. Client Information System connection type in the system configuration is “HTTP” and Client Information System has made an HTTP connection.
 
   - 7a.1. The use case continues from step 9.
 
-7b. Client IS connection type in the system configuration is “HTTP”, but Client IS has made an HTTPS connection.
+7b. Client Information System connection type in the system configuration is “HTTP”, but Client Information System has made an HTTPS connection.
 
   - 7b.1. The use case continues from step 9.
 
-7c. Client IS connection type in the system configuration is “HTTPS NO AUTH”, but Client IS has made an HTTP connection.
+7c. Client Information System connection type in the system configuration is “HTTPS NO AUTH”, but Client Information System has made an HTTP connection.
 
-  - 7c.1. System sends a SOAP Fault message with fault string “Client (X) specifies HTTPS NO AUTH but client made plaintext connection” (where “X” is the X-Road identifier of Client IS) to the Client IS. The use case terminates.
+  - 7c.1. System sends a SOAP Fault message with fault string “Client (X) specifies HTTPS NO AUTH but client made plaintext connection” (where “X” is the X-Road identifier of Client Information System) to the Client Information System. The use case terminates.
 
-7d. Client IS connection type in the system configuration is “HTTPS”, but Client IS has made an HTTP connection.
+7d. Client Information System connection type in the system configuration is “HTTPS”, but Client Information System has made an HTTP connection.
 
-  - 7d.1. System sends a SOAP Fault message with fault string “Client (X) specifies HTTPS but did not supply TLS certificate” (where “X” is the X-Road identifier of Client IS) to the Client IS. The use case terminates.
+  - 7d.1. System sends a SOAP Fault message with fault string “Client (X) specifies HTTPS but did not supply TLS certificate” (where “X” is the X-Road identifier of Client Information System) to the Client Information System. The use case terminates.
 
-8a. No TLS certificates for the Client IS are found in the system configuration.
+8a. No TLS certificates for the Client Information System are found in the system configuration.
 
-  - 8a.1. System sends a SOAP Fault message with fault string “Client (X) has no IS certificates” (where “X” is the X-Road identifier of Client IS) to the Client IS. The use case terminates.
+  - 8a.1. System sends a SOAP Fault message with fault string “Client (X) has no IS certificates” (where “X” is the X-Road identifier of Client Information System) to the Client Information System. The use case terminates.
 
-8b. No matching TLS certificates for the Client IS are found in the system configuration.
+8b. No matching TLS certificates for the Client Information System are found in the system configuration.
 
-  - 8b.1. System sends a SOAP Fault message with fault string “Client (X) TLS certificate does not match any IS certificates” (where “X” is the X-Road identifier of Client IS) to the Client IS. The use case terminates.
+  - 8b.1. System sends a SOAP Fault message with fault string “Client (X) TLS certificate does not match any IS certificates” (where “X” is the X-Road identifier of Client Information System) to the Client Information System. The use case terminates.
 
-9a. No Provider SS addresses for the requested service are found.
+9a. No Provider Connector addresses for the requested service are found.
 
-  - 9a.1. System sends a SOAP Fault message with fault string “Could not find addresses for service provider “X”” (where “X” is the service provider's X-Road identifier) to the Client IS. The use case terminates.
+  - 9a.1. System sends a SOAP Fault message with fault string “Could not find addresses for service provider “X”” (where “X” is the service provider's X-Road identifier) to the Client Information System. The use case terminates.
 
 10a. System cannot find an authentication key that can be used for establishing a secure connection.
 
-  - 10a.1. System sends a SOAP Fault message with fault string “Could not find active authentication key for security server 'X'” (where “X” is the security server identifier) to the Client IS. The use case terminates.
+  - 10a.1. System sends a SOAP Fault message with fault string “Could not find active authentication key for security server 'X'” (where “X” is the Connector identifier) to the Client Information System. The use case terminates.
 
-11a. System finds a cached session with one of the found security servers.
+11a. System finds a cached session with one of the found Connectors.
 
   - 11a.1. System reuses the cached session information to set up a connection: [3.6](#36-uc-mess_05-initiate-a-secure-connection) from step 3.
 
     - 11a.1a. The process of initiating a secure connection using the cached session information terminates with an exception message.
 
-      - 11a.1a.1. System sends a SOAP Fault message with fault string containing the exception message to the Client IS. The use case terminates.
+      - 11a.1a.1. System sends a SOAP Fault message with fault string containing the exception message to the Client Information System. The use case terminates.
 
   - 11a.2. The use case continues from step 12.
 
 11b. The process of initiating a secure connection terminates with an exception message.
 
-  - 11b.1. System sends a SOAP Fault message with fault string containing the exception message to the Client IS. The use case terminates.
+  - 11b.1. System sends a SOAP Fault message with fault string containing the exception message to the Client Information System. The use case terminates.
 
-11c. System could not initiate contact with any of the found Provider SS addresses.
+11c. System could not initiate contact with any of the found Provider Connector addresses.
 
-  - 11c.1. System sends a SOAP Fault message with fault string “Could not connect to any target host (X)” (where X is the list of Provider SS addresses). The use case terminates.
+  - 11c.1. System sends a SOAP Fault message with fault string “Could not connect to any target host (X)” (where X is the list of Provider Connector addresses). The use case terminates.
 
 12a. The signature creation process terminates with an exception message.
 
-  - 12a.1. System sends a SOAP Fault message with fault string containing the exception message to the Client IS. The use case terminates.
+  - 12a.1. System sends a SOAP Fault message with fault string containing the exception message to the Client Information System. The use case terminates.
 
 13a. The logging process terminates with an exception message.
 
-  - 13a.1. System sends a SOAP Fault message with fault string containing the exception message to the Client IS. The use case terminates.
+  - 13a.1. System sends a SOAP Fault message with fault string containing the exception message to the Client Information System. The use case terminates.
 
-15a. System does not receive a response within the timeout period set by the security server system parameter *proxy.client-timeout*.
+15a. System does not receive a response within the timeout period set by the Connector system parameter *proxy.client-timeout*.
 
-  - 15a.1. System sends a SOAP Fault message containing the fault detail to the Client IS. The use case terminates.
+  - 15a.1. System sends a SOAP Fault message containing the fault detail to the Client Information System. The use case terminates.
 
 15b. The parsing of the response message resulted in an error.
 
-  - 15b.1. System sends a SOAP Fault message with fault string containing the encountered error details to the Client IS. The use case terminates.
+  - 15b.1. System sends a SOAP Fault message with fault string containing the encountered error details to the Client Information System. The use case terminates.
 
 16a. The response is a Fault message.
 
-  - 16a.1. System sends a SOAP Fault message with fault string containing the received fault message content to the Client IS. The use case terminates.
+  - 16a.1. System sends a SOAP Fault message with fault string containing the received fault message content to the Client Information System. The use case terminates.
 
 17a. Response does not contain a SOAP message.
 
-  - 17a.1. System sends a SOAP Fault message with fault string “Response does not have SOAP message” to the Client IS. The use case terminates.
+  - 17a.1. System sends a SOAP Fault message with fault string “Response does not have SOAP message” to the Client Information System. The use case terminates.
 
 17b. Response does not contain a signature.
 
-  - 17b.1. System sends a SOAP Fault message with fault string “Response does not have signature” to the Client IS. The use case terminates.
+  - 17b.1. System sends a SOAP Fault message with fault string “Response does not have signature” to the Client Information System. The use case terminates.
 
 18a. Signature verification process terminates with an exception message.
 
-  - 18a.1. System sends a SOAP Fault message with fault string containing the exception message to the Client IS. The use case terminates.
+  - 18a.1. System sends a SOAP Fault message with fault string containing the exception message to the Client Information System. The use case terminates.
 
 19a. Response headers are not consistent with the request headers.
 
-  - 19a.1. System sends a SOAP Fault message with string “Response from server proxy is not consistent with request” to the Client IS. The use case terminates.
+  - 19a.1. System sends a SOAP Fault message with string “Response from server proxy is not consistent with request” to the Client Information System. The use case terminates.
 
 20a. Request message hash contained in the response does not match request message.
 
-  - 20a.1. System sends a SOAP Fault message with fault string “Request message hash does not match request message” to the Client IS. The use case terminates.
+  - 20a.1. System sends a SOAP Fault message with fault string “Request message hash does not match request message” to the Client Information System. The use case terminates.
 
 20b. Response does not contain the request message hash.
 
-  - 20b.1. System sends a SOAP Fault message with fault string “Response from server proxy is missing request message hash” to the Client IS. The use case terminates.
+  - 20b.1. System sends a SOAP Fault message with fault string “Response from server proxy is missing request message hash” to the Client Information System. The use case terminates.
 
 21a. The logging process terminates with an exception message.
 
-  - 21a.1. System sends a SOAP Fault message with fault string containing the exception message to the Client IS. The use case terminates.
+  - 21a.1. System sends a SOAP Fault message with fault string containing the exception message to the Client Information System. The use case terminates.
 
 22a. The size of the operational monitoring buffer defined with a system parameter is 0.
 
@@ -417,29 +418,29 @@ Figure 1. Communication use case diagram
 
 ### 3.4 UC MESS\_03: Process X-Road Request Message
 
-**System**: Service provider's security server
+**System**: Service provider's Connector
 
 **Level**: System
 
-**Component**: Security server
+**Component**: Connector
 
 **Actors**:
 
--   Client SS
+-   Client Connector
 
--   Provider IS
+-   Provider Information System
 
 **Brief Description**:
 
-The system receives a communication request from Client SS; verifies that the system configuration allows X-Road message exchange; establishes a secure connection session with the Client SS; receives the X-Road service request; verifies the signature of the request; logs the request message and signature to the message log; forwards the request message to the Provider IS or to operational monitoring daemon (if the request is either operational monitoring data request or security server health data request) and waits for the response. Upon receiving the response from the Provider IS, system verifies that the response message composition conforms to the X-Road message protocol; signs the response message; logs the response message and signature to the message log and forwards the message and the signature to the Client SS. In case a verification or a validation fails or when the system encounters an error condition, the system sends a SOAP Fault message to the Client SS.
+The system receives a communication request from Client Connector; verifies that the system configuration allows X-Road message exchange; establishes a secure connection session with the Client Connector; receives the X-Road service request; verifies the signature of the request; logs the request message and signature to the message log; forwards the request message to the Provider Information System or to operational monitoring daemon (if the request is either operational monitoring data request or Connector health data request) and waits for the response. Upon receiving the response from the Provider Information System, system verifies that the response message composition conforms to the X-Road message protocol; signs the response message; logs the response message and signature to the message log and forwards the message and the signature to the Client Connector. In case a verification or a validation fails or when the system encounters an error condition, the system sends a SOAP Fault message to the Client Connector.
 
 **Preconditions**:
 
--   Service provider's security server is running and able to receive messages.
+-   Service provider's Connector is running and able to receive messages.
 
 **Postcondition**: -
 
-**Trigger**: The service client's security server sends an X-Road service request to the service provider's security server.
+**Trigger**: The service client's Connector sends an X-Road service request to the service provider's Connector.
 
 **Main Success Scenario**:
 
@@ -447,11 +448,11 @@ The system receives a communication request from Client SS; verifies that the sy
 
 2.  System verifies that the system configuration contains valid global configuration.
 
-3.  System verifies that the Provider IS is in *Registered* state in the system configuration.
+3.  System verifies that the Provider Information System is in *Registered* state in the system configuration.
 
 4.  System finds the signing information for the service provider. (The system does not accept the request if signing the respective response is not possible.)
 
-5.  System establishes the secure connection initiated by Client SS: [3.7](#37-uc-mess_06-establish-the-secure-connection).
+5.  System establishes the secure connection initiated by Client Connector: [3.7](#37-uc-mess_06-establish-the-secure-connection).
 
 6.  System parses the request to verify that the message parts are well-formed.
 
@@ -459,19 +460,19 @@ The system receives a communication request from Client SS; verifies that the sy
 
 8.  System verifies that the request contains a SOAP message and a signature.
 
-9.  System verifies that the requested service is configured in the system, allowed for the requesting information system and enabled.
+9.  System verifies that the requested service is configured in the system, allowed for the requesting Information System and enabled.
 
 10. System verifies the signature: [3.12](#312-uc-mess_11-verify-signature).
 
 11. System logs the request message and signature to the message log: [3.10](#310-uc-mess_09-log-message-and-signature-to-message-log).
 
-12. System looks up the address of the Provider IS form the system configuration.
+12. System looks up the address of the Provider Information System form the system configuration.
 
-13. System verifies that the Provider IS should be connected using HTTP protocol. System initiates a connection with the Provider IS.
+13. System verifies that the Provider Information System should be connected using HTTP protocol. System initiates a connection with the Provider Information System.
 
 14. System sends the request and waits for the response.
 
-15. System receives a response from the Provider IS or operational monitoring daemon and verifies the SOAP message: [3.5](#35-uc-mess_04-verify-soap-message).
+15. System receives a response from the Provider Information System or operational monitoring daemon and verifies the SOAP message: [3.5](#35-uc-mess_04-verify-soap-message).
 
 16. System verifies that the response is not a SOAP Fault message.
 
@@ -483,33 +484,33 @@ The system receives a communication request from Client SS; verifies that the sy
 
 20. System stores operational monitoring data in operational monitoring buffer: [3.17](#317-uc-mess_16-store-operational-monitoring-data-and-forward-the-data-to-operational-monitoring-daemon).
 
-21. System sends the response message to the Client SS.
+21. System sends the response message to the Client Connector.
 
 **Extensions**:
 
 1a. Request was sent using a method other than POST.
 
-  - 1a1. System sends a SOAP Fault message with fault string “Must use POST request method instead of X” (where “X” is the used method) to the Client SS. The use case terminates.
+  - 1a1. System sends a SOAP Fault message with fault string “Must use POST request method instead of X” (where “X” is the used method) to the Client Connector. The use case terminates.
 
 2a. The global configuration is expired.
 
-  - 2a.1. System sends a SOAP Fault message with fault string “Global configuration is expired” to the Client SS. The use case terminates.
+  - 2a.1. System sends a SOAP Fault message with fault string “Global configuration is expired” to the Client Connector. The use case terminates.
 
-3a. Client information system is not in *Registered* state.
+3a. Client Information System is not in *Registered* state.
 
-  - 3a1. System sends a SOAP Fault message with fault string “Client 'X' not found” (where “X” is the service provider's information system X-Road identifier) to the Client SS. The use case terminates.
+  - 3a1. System sends a SOAP Fault message with fault string “Client 'X' not found” (where “X” is the service provider's Information System X-Road identifier) to the Client Connector. The use case terminates.
 
-4a. System could not find signing information for the X-Road member.
+4a. System could not find signing information for the Participant.
 
-  - 4a.1. System sends a SOAP Fault message with fault string “Failed to get signing info for member 'X': Y” (where “X” is the X-Road member's identifier and “Y” is the description of the encountered error) to the Client SS. The use case terminates.
+  - 4a.1. System sends a SOAP Fault message with fault string “Failed to get signing info for member 'X': Y” (where “X” is the Participant's identifier and “Y” is the description of the encountered error) to the Client Connector. The use case terminates.
 
 5a. The establishment of the secure channel terminates with an exception message.
 
-  - 5a.1. System sends a SOAP Fault message with fault string containing the exception message to the Client SS. The use case terminates.
+  - 5a.1. System sends a SOAP Fault message with fault string containing the exception message to the Client Connector. The use case terminates.
 
 6a. The parsing of the request message resulted in an error.
 
-  - 6a.1. System sends a SOAP Fault message with fault string containing the encountered error details to the Client SS. The use case terminates.
+  - 6a.1. System sends a SOAP Fault message with fault string containing the encountered error details to the Client Connector. The use case terminates.
 
 7a. The request contains a fault message.
 
@@ -517,117 +518,117 @@ The system receives a communication request from Client SS; verifies that the sy
 
 8a. Request does not contain a SOAP message.
 
-  - 8a.1. System sends a SOAP Fault message with fault string “Request does not have SOAP message” to the Client SS. The use case terminates.
+  - 8a.1. System sends a SOAP Fault message with fault string “Request does not have SOAP message” to the Client Connector. The use case terminates.
 
 8b. Request does not contain a signature.
 
-  - 8b.1. System sends a SOAP Fault message with fault string “Request does not have signature” to the Client SS. The use case terminates.
+  - 8b.1. System sends a SOAP Fault message with fault string “Request does not have signature” to the Client Connector. The use case terminates.
 
 9a. The requested service is not found in the system configuration.
 
-  - 9a1. System sends a SOAP Fault message with fault string “Unknown service: X” (where “X” is the X-Road identifier of the requested service) to the Client SS. The use case terminates.
+  - 9a1. System sends a SOAP Fault message with fault string “Unknown service: X” (where “X” is the X-Road identifier of the requested service) to the Client Connector. The use case terminates.
 
-9b. The requesting information system does not have access rights for the requested service.
+9b. The requesting Information System does not have access rights for the requested service.
 
-  - 9b1. System sends a SOAP Fault message with fault string “Request is not allowed: X” (where “X” is the X-Road identifier of the requested service) to the Client SS. The use case terminates.
+  - 9b1. System sends a SOAP Fault message with fault string “Request is not allowed: X” (where “X” is the X-Road identifier of the requested service) to the Client Connector. The use case terminates.
 
 9c. The requested service is disabled.
 
-  - 9c1. System sends a SOAP Fault message with fault string “Service X is disabled: Y” (where “X” is the X-Road identifier of the requested service and “Y” is a notification message entered by the person who disabled the service) to the Client SS. The use case terminates.
+  - 9c1. System sends a SOAP Fault message with fault string “Service X is disabled: Y” (where “X” is the X-Road identifier of the requested service and “Y” is a notification message entered by the person who disabled the service) to the Client Connector. The use case terminates.
 
 10a. Signature verification process terminates with an exception message.
 
-  - 10a.1. System sends a SOAP Fault message with fault string containing the exception message to the Client SS. The use case terminates.
+  - 10a.1. System sends a SOAP Fault message with fault string containing the exception message to the Client Connector. The use case terminates.
 
 11a. The logging process terminates with an exception message.
 
-  - 11a.1. System sends a SOAP Fault message with fault string containing the exception message to the Client SS. The use case terminates.
+  - 11a.1. System sends a SOAP Fault message with fault string containing the exception message to the Client Connector. The use case terminates.
 
-12a. System cannot find the Provider IS address from the system configuration.
+12a. System cannot find the Provider Information System address from the system configuration.
 
-  - 12a.1. System sends a SOAP Fault message with fault string “Service address not specified for 'X'” (where “X” is the X-Road identifier of the requested service) to the Client SS. The use case terminates.
+  - 12a.1. System sends a SOAP Fault message with fault string “Service address not specified for 'X'” (where “X” is the X-Road identifier of the requested service) to the Client Connector. The use case terminates.
 
-12b. The service provider information system's address found in the system configuration is malformed.
+12b. The service provider Information System's address found in the system configuration is malformed.
 
-  - 12b1. System sends a SOAP Fault message with fault string “Malformed service address 'X': Y” (where “X” is the X-Road identifier of the requested service and Y is an exception message) to the Client SS. The use case terminates.
+  - 12b1. System sends a SOAP Fault message with fault string “Malformed service address 'X': Y” (where “X” is the X-Road identifier of the requested service and Y is an exception message) to the Client Connector. The use case terminates.
 
-12c. The request is either operational monitoring data request or security server health data request. System looks up the address of the operational monitoring daemon form operational monitoring daemon configuration file.
+12c. The request is either operational monitoring data request or Connector health data request. System looks up the address of the operational monitoring daemon form operational monitoring daemon configuration file.
 
   - 12c.1. Use case continues from step 13.
 
     - 12c.1a. The service operational monitoring daemon address found in the configuration file is malformed.
 
-      - 12c.1a.1. System sends a SOAP Fault message with fault string to the Client SS. The use case terminates.
+      - 12c.1a.1. System sends a SOAP Fault message with fault string to the Client Connector. The use case terminates.
 
-13a. System fails to initiate a connection with the Provider IS.
+13a. System fails to initiate a connection with the Provider Information System.
 
-  - 13a.1. System sends a SOAP Fault message with fault string containing the error details to the Client SS. The use case terminates.
+  - 13a.1. System sends a SOAP Fault message with fault string containing the error details to the Client Connector. The use case terminates.
 
-13b. Provider IS should be connected using HTTPS and the Provider IS certificate should not be verified.
+13b. Provider Information System should be connected using HTTPS and the Provider Information System certificate should not be verified.
 
-  - 13b.1. System finds the Provider IS TLS certificate from the connection but does not verify the certificate. Use case continues from step 14.
+  - 13b.1. System finds the Provider Information System TLS certificate from the connection but does not verify the certificate. Use case continues from step 14.
 
     - 13b.1a. System fails to find the TLS certificate.
 
-      - 13b.1a.1. System sends a SOAP Fault message with fault string “Could not get peer certificates” to the Client SS. The use case terminates.
+      - 13b.1a.1. System sends a SOAP Fault message with fault string “Could not get peer certificates” to the Client Connector. The use case terminates.
 
-13c. Provider IS should be connected using HTTPS and the Provider IS certificate should be verified.
+13c. Provider Information System should be connected using HTTPS and the Provider Information System certificate should be verified.
 
-  - 13c.1. System finds the Provider IS TLS certificate from the connection.
+  - 13c.1. System finds the Provider Information System TLS certificate from the connection.
 
     - 13c.1a. System fails to find the TLS certificate.
 
-      - 13c.1a.1. System sends a SOAP Fault message with fault string “Could not get peer certificates” to the Client SS. The use case terminates.
+      - 13c.1a.1. System sends a SOAP Fault message with fault string “Could not get peer certificates” to the Client Connector. The use case terminates.
 
-  - 13c.2. System verifies that the TLS certificate sent by the Provider IS matches one of the TLS certificates configured for the Provider IS in the system configuration. Use case continues from step 14.
+  - 13c.2. System verifies that the TLS certificate sent by the Provider Information System matches one of the TLS certificates configured for the Provider Information System in the system configuration. Use case continues from step 14.
 
-    - 13c.2a. System does not find any TLS certificates for the Provider IS from the system configuration.
+    - 13c.2a. System does not find any TLS certificates for the Provider Information System from the system configuration.
 
-      - 13c.2a.1. System sends a SOAP Fault message with fault string “Client 'X' has no IS certificates” (where “X” is the identifier of the Provider IS) to the Client SS. The use case terminates.
+      - 13c.2a.1. System sends a SOAP Fault message with fault string “Client 'X' has no IS certificates” (where “X” is the identifier of the Provider Information System) to the Client Connector. The use case terminates.
 
-    - 13c.2b. None of the TLS certificates configured for the Provider IS match the certificate the Provider IS presented for TLS authentication.
+    - 13c.2b. None of the TLS certificates configured for the Provider Information System match the certificate the Provider Information System presented for TLS authentication.
 
-      - 13c.2b.1. System sends a SOAP Fault message with fault string “Server certificate is not trusted” to the Client SS. The use case terminates.
+      - 13c.2b.1. System sends a SOAP Fault message with fault string “Server certificate is not trusted” to the Client Connector. The use case terminates.
 
-13d. The request is either operational monitoring data request or security server health data request. System connects to the operational monitoring daemon over gRPC.
+13d. The request is either operational monitoring data request or Connector health data request. System connects to the operational monitoring daemon over gRPC.
 
   - 13d.1. Use case continues from step 14.
 
     - 13d.1a. System cannot establish a connection with the operational monitoring daemon before the gRPC deadline expires, for example because the operational monitoring daemon is stopped.
 
-      - 13d.1a.1. System sends a SOAP Fault message with fault code `server.serverproxy.service_failed.network_error` to the Client SS. The use case terminates.
+      - 13d.1a.1. System sends a SOAP Fault message with fault code `server.serverproxy.service_failed.network_error` to the Client Connector. The use case terminates.
 
-13e. The request is either operational monitoring data request or security server health data request. The gRPC connection to the operational monitoring daemon is secured with TLS.
+13e. The request is either operational monitoring data request or Connector health data request. The gRPC connection to the operational monitoring daemon is secured with TLS.
 
-  - 13e.1. System uses the shared internal gRPC identity of the security server for the connection, and the operational monitoring daemon uses the same shared internal gRPC identity. Use case continues from step 14.
+  - 13e.1. System uses the shared internal gRPC identity of the Connector for the connection, and the operational monitoring daemon uses the same shared internal gRPC identity. Use case continues from step 14.
 
     - 13e.1a. The TLS connection cannot be established before the gRPC deadline expires.
 
-      - 13e.1a.1. System sends a SOAP Fault message with fault code `server.serverproxy.service_failed.network_error` to the Client SS. The use case terminates.
+      - 13e.1a.1. System sends a SOAP Fault message with fault code `server.serverproxy.service_failed.network_error` to the Client Connector. The use case terminates.
 
 14a. System does not receive a response within the timeout period configured for the service in the system configuration.
 
-  - 14a.1. System sends a SOAP Fault message containing the fault details to the Client SS. The use case terminates.
+  - 14a.1. System sends a SOAP Fault message containing the fault details to the Client Connector. The use case terminates.
 
-14b. The request is either operational monitoring data request or security server health data request. The response of the operational monitoring daemon is larger than the message size limit of the gRPC channel.
+14b. The request is either operational monitoring data request or Connector health data request. The response of the operational monitoring daemon is larger than the message size limit of the gRPC channel.
 
-  - 14b.1. System sends a SOAP Fault message with fault code `server.serverproxy.service_failed.operational_data_response_too_large` to the Client SS. The use case terminates.
+  - 14b.1. System sends a SOAP Fault message with fault code `server.serverproxy.service_failed.operational_data_response_too_large` to the Client Connector. The use case terminates.
 
 15a. The validation process terminates with an exception message.
 
-  - 15a.1. System sends a SOAP Fault message with fault string containing the exception message to the Client SS. The use case terminates.
+  - 15a.1. System sends a SOAP Fault message with fault string containing the exception message to the Client Connector. The use case terminates.
 
 16a. The response is a SOAP Fault message.
 
-  - 16a1. System sends a SOAP Fault message with fault string containing the received Fault message content to the Client SS. The use case terminates.
+  - 16a1. System sends a SOAP Fault message with fault string containing the received Fault message content to the Client Connector. The use case terminates.
 
 18a. The signature creation process terminates with an exception message.
 
-  - 18a.1. System sends a SOAP Fault message with fault string containing the exception message to the Client SS. The use case terminates.
+  - 18a.1. System sends a SOAP Fault message with fault string containing the exception message to the Client Connector. The use case terminates.
 
 19a. The logging process terminates with an exception message.
 
-  - 19a.1. System sends a SOAP Fault message with fault string containing the exception message to the Client SS. The use case terminates.
+  - 19a.1. System sends a SOAP Fault message with fault string containing the exception message to the Client Connector. The use case terminates.
 
 20a. The size of the operational monitoring buffer defined with a system parameter is 0.
 
@@ -642,15 +643,15 @@ The system receives a communication request from Client SS; verifies that the sy
 
 ### 3.5 UC MESS\_04: Verify SOAP Message
 
-**System**: Security server
+**System**: Connector
 
 **Level**: Subfunction
 
-**Component**: Security server
+**Component**: Connector
 
 **Actors**: -
 
-**Brief Description**: The system verifies that the SOAP message received from an information system (Client IS or Provider IS) conforms to the X-Road message protocol \[[PR-MESS](#Ref_PR-MESS)\].
+**Brief Description**: The system verifies that the SOAP message received from an Information System (Client Information System or Provider Information System) conforms to the X-Road message protocol \[[PR-MESS](#Ref_PR-MESS)\].
 
 **Preconditions**: -
 
@@ -715,15 +716,15 @@ The system receives a communication request from Client SS; verifies that the sy
 
 ### 3.6 UC MESS\_05: Initiate a Secure Connection
 
-**System**: Service client's security server
+**System**: Service client's Connector
 
 **Level**: Subfunction
 
-**Component**: Security server
+**Component**: Connector
 
-**Actor**: Provider SS
+**Actor**: Provider Connector
 
-**Brief Description**: The system initiates a secure connection with the Provider SS and validates the authentication information of the Provider SS.
+**Brief Description**: The system initiates a secure connection with the Provider Connector and validates the authentication information of the Provider Connector.
 
 **Preconditions**: -
 
@@ -733,15 +734,15 @@ The system receives a communication request from Client SS; verifies that the sy
 
 **Main Success Scenario**:
 
-1.  System initiates a TLS handshake with the Provider SS.
+1.  System initiates a TLS handshake with the Provider Connector.
 
-2.  System exchanges session authentication information with the Provider SS.
+2.  System exchanges session authentication information with the Provider Connector.
 
 3.  System gets the service provider identifier and authentication certificate from the session authentication information.
 
 4.  System verifies that the authentication certificate was issued by an approved certification service provider and builds the certificate chain from the authentication certificate to a trusted certification authority (CA) certificate.
 
-5.  System finds that one or more of the OCSP responses needed to verify the certificate chain are not cached in the system (from a previous session). System uses the authentication certificate and the registered link between the authentication certificate and the Provider SS to find the address of the Provider SS from the global configuration. System sends a request for missing OCSP responses to the Provider SS.
+5.  System finds that one or more of the OCSP responses needed to verify the certificate chain are not cached in the system (from a previous session). System uses the authentication certificate and the registered link between the authentication certificate and the Provider Connector to find the address of the Provider Connector from the global configuration. System sends a request for missing OCSP responses to the Provider Connector.
 
 6.  System receives and caches the OCSP responses.
 
@@ -763,13 +764,13 @@ The system receives a communication request from Client SS; verifies that the sy
 
   - 4a.1. System creates an exception message: “Certificate is not issued by approved certification service provider“. The use case terminates.
 
-5a. System cannot find a link between the Provider SS and the authentication certificate received from the Provider SS from the global configuration (the authentication certificate is not registered in the X-Road central server as a certificate used by the Provider SS).
+5a. System cannot find a link between the Provider Connector and the authentication certificate received from the Provider Connector from the global configuration (the authentication certificate is not registered in the X-Road Registry as a certificate used by the Provider Connector).
 
-  - 5a.1. System creates an exception message: “Unable to find provider address for authentication certificate X (service provider: Y)” (where “X” is the serial number of the authentication certificate the Provider SS sent and “Y” is the service provider's identifier). The use case terminates.
+  - 5a.1. System creates an exception message: “Unable to find provider address for authentication certificate X (service provider: Y)” (where “X” is the serial number of the authentication certificate the Provider Connector sent and “Y” is the service provider's identifier). The use case terminates.
 
 6a. System did not receive all the OCSP responses needed to verify the certificate chain.
 
-  - 6a.1. System creates an exception message: “Could not get all OCSP responses from server (expected X, but got Y)” (where “X” is the number of certificates in the certificate chain and “Y” is the number of OCSP responses received from the Provider SS). The use case terminates.
+  - 6a.1. System creates an exception message: “Could not get all OCSP responses from server (expected X, but got Y)” (where “X” is the number of certificates in the certificate chain and “Y” is the number of OCSP responses received from the Provider Connector). The use case terminates.
 
 7a. The authentication certificate verification process terminates with an exception message.
 
@@ -780,17 +781,17 @@ The system receives a communication request from Client SS; verifies that the sy
 
 ### 3.7 UC MESS\_06: Establish the Secure Connection
 
-**System**: Service provider's security server
+**System**: Service provider's Connector
 
 **Level**: Subfunction
 
-**Component**: Security server
+**Component**: Connector
 
-**Actor**: Client SS
+**Actor**: Client Connector
 
-**Brief Description**: The system finishes setting up the secure connection initiated by the Client SS by validating the authentication information received from the Client SS.
+**Brief Description**: The system finishes setting up the secure connection initiated by the Client Connector by validating the authentication information received from the Client Connector.
 
-**Preconditions**: Client SS has initiated the secure connection and the system has received validation information from the Client SS.
+**Preconditions**: Client Connector has initiated the secure connection and the system has received validation information from the Client Connector.
 
 **Postconditions**: -
 
@@ -798,11 +799,11 @@ The system receives a communication request from Client SS; verifies that the sy
 
 **Main Success Scenario**:
 
-1.  System verifies that the request message received from the Client SS contains OCSP responses.
+1.  System verifies that the request message received from the Client Connector contains OCSP responses.
 
-2.  System verifies that the authentication certificate of the Client SS was issued by an approved certification service provider.
+2.  System verifies that the authentication certificate of the Client Connector was issued by an approved certification service provider.
 
-3.  System verifies the authentication certificate of the Client SS: [3.8](#38-uc-mess_07-verify-authentication-certificate).
+3.  System verifies the authentication certificate of the Client Connector: [3.8](#38-uc-mess_07-verify-authentication-certificate).
 
 **Extensions**:
 
@@ -823,15 +824,15 @@ The system receives a communication request from Client SS; verifies that the sy
 
 ### 3.8 UC MESS\_07: Verify Authentication Certificate
 
-**System**: Security server
+**System**: Connector
 
 **Level**: Subfunction
 
-**Component**: Security server
+**Component**: Connector
 
 **Actors**: -
 
-**Brief Description**: The system validates the authentication certificate and verifies that the peer security server is entitled to use the authentication certificate it presented and that it is entitled to send messages on behalf of the service client (in case the Provider SS performs the verification) or the service provider (in case the Client SS performs the verification).
+**Brief Description**: The system validates the authentication certificate and verifies that the peer Connector is entitled to use the authentication certificate it presented and that it is entitled to send messages on behalf of the service client (in case the Provider Connector performs the verification) or the service provider (in case the Client Connector performs the verification).
 
 **Preconditions**: -
 
@@ -851,7 +852,7 @@ The system receives a communication request from Client SS; verifies that the sy
 
 3.  System verifies the certificate chain: [3.13](#313-uc-mess_12-verify-certificate-chain).
 
-4.  System verifies (using global configuration) that the authentication certificate is registered for the security server who provided the authentication certificate and the security server is entitled to send messages on behalf of the service client/service provider (the service provider/service client is registered as a client of the security server).
+4.  System verifies (using global configuration) that the authentication certificate is registered for the Connector who provided the authentication certificate and the Connector is entitled to send messages on behalf of the service client/service provider (the service provider/service client is registered as a client of the Connector).
 
 **Extensions**:
 
@@ -863,7 +864,7 @@ The system receives a communication request from Client SS; verifies that the sy
 
   - 2a.1. System creates an exception message: “Chain must have at least user's certificate and root certificate authority“. The use case terminates.
 
-2b. System encounters an error while building the certificate path from the signature certificate to the trusted root certificate.
+2b. System encounters an error while building the certificate path from the signing certificate to the trusted root certificate.
 
   - 2b.1. System creates an exception message containing the details of the encountered error. The use case terminates.
 
@@ -871,11 +872,11 @@ The system receives a communication request from Client SS; verifies that the sy
 
   - 3a.1. The use case terminates with the exception message.
 
-4a. Security server is not entitled to send messages on behalf of the service client/service provider.
+4a. Connector is not entitled to send messages on behalf of the service client/service provider.
 
-  - 4a.1. System creates an exception message: “Client 'X' is not registered at security server Y” (where “X” is the identifier of the service client or service provider and “Y” is the identifier of the security server who provided the authentication certificate). The use case terminates.
+  - 4a.1. System creates an exception message: “Client 'X' is not registered at security server Y” (where “X” is the identifier of the service client or service provider and “Y” is the identifier of the Connector who provided the authentication certificate). The use case terminates.
 
-4b. The presented authentication certificate is not registered in the central server.
+4b. The presented authentication certificate is not registered in the Registry.
 
   - 4b.1. System creates an exception message: “Authentication certificate X is not associated with any security server” (where “X” is the subject name of the authentication certificate). The use case terminates.
 
@@ -884,15 +885,15 @@ The system receives a communication request from Client SS; verifies that the sy
 
 ### 3.9 UC MESS\_08: Create Signature
 
-**System**: Security server
+**System**: Connector
 
 **Level**: Subfunction
 
-**Component**: Security server
+**Component**: Connector
 
 **Actors**: -
 
-**Brief Description**: The system signs the message using the signature key and certificate of the service client (in case the Client SS creates the signature) or the service provider (in case the Provider SS creates the signature).
+**Brief Description**: The system signs the message using the signature key and certificate of the service client (in case the Client Connector creates the signature) or the service provider (in case the Provider Connector creates the signature).
 
 **Preconditions**: -
 
@@ -906,21 +907,21 @@ The system receives a communication request from Client SS; verifies that the sy
 
 **Main Success Scenario**:
 
-1.  System finds signing information (key, certificate, OCSP responses) for the X-Road member that sent the message to be signed.
+1.  System finds signing information (key, certificate, OCSP responses) for the Participant that sent the message to be signed.
 
 2.  System creates the signature. Please see documents “Profile for High-Perfomance Digital Signature” \[[HPDS](#Ref_HPDS)\] and “Using Batch Hashing for Signing and Time-Stamping” \[[BATCH](#Ref_BATCH)\] for detailed description of X-Road signatures.
 
 **Extensions**:
 
-1a. System could not find signing info for the X-Road member.
+1a. System could not find signing info for the Participant.
 
-  - 1a.1. System creates an exception message: “Failed to get signing info for member 'X': Y” (where “X” is the X-Road member's identifier and “Y” is the description of the encountered error). The use case terminates.
+  - 1a.1. System creates an exception message: “Failed to get signing info for member 'X': Y” (where “X” is the Participant's identifier and “Y” is the description of the encountered error). The use case terminates.
 
-1b. System could not find any usable (active, valid) signature certificates for the X-Road member.
+1b. System could not find any usable (active, valid) signing certificates for the Participant.
 
-  - 1b.1. System creates an exception message: “Failed to get signing info for member 'X': Member 'X' has no suitable certificates” (where “X” is the X-Road member's identifier). The use case terminates.
+  - 1b.1. System creates an exception message: “Failed to get signing info for member 'X': Member 'X' has no suitable certificates” (where “X” is the Participant's identifier). The use case terminates.
 
-2a. System could not build the certificate chain for the signature certificate.
+2a. System could not build the certificate chain for the signing certificate.
 
   - 2a.1. System creates an exception message: “Got empty certificate chain for certificate X” (where X is the certificate serial number). The use case terminates
 
@@ -933,11 +934,11 @@ The system receives a communication request from Client SS; verifies that the sy
 
 ### 3.10 UC MESS\_09: Log Message and Signature to Message Log
 
-**System**: Security server
+**System**: Connector
 
 **Level**: Subfunction
 
-**Component**: Security server
+**Component**: Connector
 
 **Actors**: -
 
@@ -957,11 +958,11 @@ The system receives a communication request from Client SS; verifies that the sy
 
 1.  System verifies that at least one timestamping service exists in the system configuration.
 
-2.  System verifies that timestamping has not been failing for longer than the period set by the security server system parameter *acceptable-timestamp-failure-period*.
+2.  System verifies that timestamping has not been failing for longer than the period set by the Connector system parameter *acceptable-timestamp-failure-period*.
 
 3.  System creates a log record consisting of the SOAP message (attachments are not logged) and the signature and saves the record to message log.
 
-4.  System verifies that the log record should be timestamped synchronously to the messaging process (security server system parameter *timestamp-immediately* value is set to *true*).
+4.  System verifies that the log record should be timestamped synchronously to the messaging process (Connector system parameter *timestamp-immediately* value is set to *true*).
 
 5.  System timestamps the message log record: [3.11](#311-uc-mess_10-timestamp-message-log-records) from step 2.
 
@@ -979,9 +980,9 @@ The system receives a communication request from Client SS; verifies that the sy
 
   - 3a.1. System creates an exception message containing the details of the encountered error. The use case terminates.
 
-4a. The security server system parameter *timestamp-immediately* value is set to *false*.
+4a. The Connector system parameter *timestamp-immediately* value is set to *false*.
 
-  - 4a.1. System timestamps the log record asynchronously, at the next time timestamping is triggered by the timer defined by central server system parameter *timeStampingIntervalSeconds*. The use case terminates.
+  - 4a.1. System timestamps the log record asynchronously, at the next time timestamping is triggered by the timer defined by Registry system parameter *timeStampingIntervalSeconds*. The use case terminates.
 
 5a. Timestamping terminates with an exception message.
 
@@ -992,11 +993,11 @@ The system receives a communication request from Client SS; verifies that the sy
 
 ### 3.11 UC MESS\_10: Timestamp Message Log Records
 
-**System**: Security server
+**System**: Connector
 
 **Level**: Subfunction
 
-**Component**: Security server
+**Component**: Connector
 
 **Actor**: TSS
 
@@ -1008,9 +1009,9 @@ The system receives a communication request from Client SS; verifies that the sy
 
 **Triggers**:
 
--   Step 5 of [3.10](#310-uc-mess_09-log-message-and-signature-to-message-log) if the security server system parameter *timestamp-immediately* value is set to *true.*
+-   Step 5 of [3.10](#310-uc-mess_09-log-message-and-signature-to-message-log) if the Connector system parameter *timestamp-immediately* value is set to *true.*
 
--   Timer defined by central server system parameter *timeStampingIntervalSeconds* if the security server system parameter *timestamp-immediately* value is set to *false.*
+-   Timer defined by Registry system parameter *timeStampingIntervalSeconds* if the Connector system parameter *timestamp-immediately* value is set to *false.*
 
 **Main Success Scenario**:
 
@@ -1089,11 +1090,11 @@ The system receives a communication request from Client SS; verifies that the sy
 
 ### 3.12 UC MESS\_11: Verify Signature
 
-**System**: Security server
+**System**: Connector
 
 **Level**: Subfunction
 
-**Component**: Security server
+**Component**: Connector
 
 **Actors**: -
 
@@ -1115,15 +1116,15 @@ The system receives a communication request from Client SS; verifies that the sy
 
 2.  System verifies that the signature is a batch signature and verifies the hash chain (hash chain verification steps are described in document “Using Batch Hashing for Signing and Time-Stamping” \[[BATCH](#Ref_BATCH)\]).
 
-3.  System verifies that the signature contains a signature certificate (*keyUsage* extension of the certificate has *nonRepudiation* bit set).
+3.  System verifies that the signature contains a signing certificate (*keyUsage* extension of the certificate has *nonRepudiation* bit set).
 
-4.  System verifies that the signature certificate was issued by an approved certification service.
+4.  System verifies that the signing certificate was issued by an approved certification service.
 
-5.  System verifies that the signing certificate was issued to the X-Road member who (or whose subsystem) sent the message the signature was attached to.
+5.  System verifies that the signing certificate was issued to the Participant who (or whose subsystem) sent the message the signature was attached to.
 
 6.  System verifies the signature value.
 
-7.  System verifies the certificate chain using the signature certificate, OCSP responses and any extra certificates: [3.13](#313-uc-mess_12-verify-certificate-chain).
+7.  System verifies the certificate chain using the signing certificate, OCSP responses and any extra certificates: [3.13](#313-uc-mess_12-verify-certificate-chain).
 
 **Extensions**:
 
@@ -1143,7 +1144,7 @@ The system receives a communication request from Client SS; verifies that the sy
 
   - 3a.1. System creates an exception message: “Signature does not contain signing certificate“. The use case terminates.
 
-3b. The signing certificate does not qualify as a signature certificate.
+3b. The signing certificate does not qualify as a signing certificate.
 
   - 3b.1. System creates an exception message: “Certificate X is not a signing certificate” (where “X” is the subject name of the certificate). The use case terminates.
 
@@ -1151,13 +1152,13 @@ The system receives a communication request from Client SS; verifies that the sy
 
   - 4a.1. System creates an exception message: “Certificate is not issued by approved certification service provider“. The use case terminates.
 
-5a. System fails to read the identifier of the subject of the certificate from the signature certificate.
+5a. System fails to read the identifier of the subject of the certificate from the signing certificate.
 
   - 5a.1. System creates an exception message containing the encountered error. The use case terminates.
 
 5b. The subject common name does not match the identifier of the sender of the message.
 
-  - 5b.1. System creates an exception message: “Name in certificate (X) does not match name in message (Y)” (where “X” is the common name of the person the certificate was issued to and “Y” is the identifier of the X-Road member who sent the message). The use case terminates.
+  - 5b.1. System creates an exception message: “Name in certificate (X) does not match name in message (Y)” (where “X” is the common name of the person the certificate was issued to and “Y” is the identifier of the Participant who sent the message). The use case terminates.
 
 6a. Verification of the signature value failed.
 
@@ -1172,11 +1173,11 @@ The system receives a communication request from Client SS; verifies that the sy
 
 ### 3.13 UC MESS\_12: Verify Certificate Chain
 
-**System**: Security server
+**System**: Connector
 
 **Level**: Subfunction
 
-**Component**: Security server
+**Component**: Connector
 
 **Actors**: -
 
@@ -1219,11 +1220,11 @@ The system receives a communication request from Client SS; verifies that the sy
 
 ### 3.14 UC MESS\_13: Validate an OCSP Response
 
-**System**: Security server
+**System**: Connector
 
 **Level**: Subfunction
 
-**Component**: Security server
+**Component**: Connector
 
 **Actors**: -
 
@@ -1241,9 +1242,9 @@ The system receives a communication request from Client SS; verifies that the sy
 
 2.  System verifies that the signature on the OSCP response is valid.
 
-3.  System verifies that the signer is currently authorized to sign the OCSP responses for the certificate authority that has issued the certificate the OCSP response was given to.
+3.  System verifies that the signer is currently authorised to sign the OCSP responses for the Certification Authority that has issued the certificate the OCSP response was given to.
 
-4.  System verifies that the OCSP response is not older than allowed by the global configuration. The validity period of OCSP responses is defined by the central server system parameter *ocspFreshnessSeconds*.
+4.  System verifies that the OCSP response is not older than allowed by the global configuration. The validity period of OCSP responses is defined by the Registry system parameter *ocspFreshnessSeconds*.
 
 5.  System verifies (when available) that the time at or before which newer information will be available about the status of the certificate is greater than the current time.
 
@@ -1263,7 +1264,7 @@ The system receives a communication request from Client SS; verifies that the sy
 
   - 2b.1. System creates an exception message: “Signature on OCSP response is not valid“. The use case terminates.
 
-3a. The OCSP responder is not authorized to sign OCSP responses for the certificate authority that has issued the certificate.
+3a. The OCSP responder is not authorised to sign OCSP responses for the Certification Authority that has issued the certificate.
 
   - 3a.1. System creates an exception message: “OCSP responder is not authorized for given CA“. The use case terminates.
 
@@ -1284,11 +1285,11 @@ The system receives a communication request from Client SS; verifies that the sy
 
 ### 3.15 UC MESS\_14: Get OCSP Responses
 
-**System**: Security server
+**System**: Connector
 
 **Level**: Subfunction
 
-**Component**: Security server
+**Component**: Connector
 
 **Actors**: -
 
@@ -1298,7 +1299,7 @@ The system receives a communication request from Client SS; verifies that the sy
 
 **Postconditions**: -
 
-**Trigger**: Timer. The system calculates the timer interval by dividing the central server system parameter *ocspFreshnessSeconds* value by 10.
+**Trigger**: Timer. The system calculates the timer interval by dividing the Registry system parameter *ocspFreshnessSeconds* value by 10.
 
 The value of *ocspFreshnessSeconds* determines the validity period of the cached OCSP responses. To buffer against temporary OCSP responder service malfunctions or system failures, the refresh interval of the responses is set to 10 times less than the validity period.
 
@@ -1327,11 +1328,11 @@ The value of *ocspFreshnessSeconds* determines the validity period of the cached
 
 ### 3.16 UC MESS\_15: Get and Verify OCSP Response
 
-**System**: Security server
+**System**: Connector
 
 **Level**: Subfunction
 
-**Component**: Security server
+**Component**: Connector
 
 **Actor**: OCSP responder
 
@@ -1359,9 +1360,9 @@ The value of *ocspFreshnessSeconds* determines the validity period of the cached
 
     2.  System verifies that the signature on the OSCP response is valid.
 
-    3.  System verifies that the signer is currently authorized to sign the OCSP responses for the certificate authority that has issued the certificate the OCSP response was given to.
+    3.  System verifies that the signer is currently authorised to sign the OCSP responses for the Certification Authority that has issued the certificate the OCSP response was given to.
 
-    4.  System verifies that the OCSP response is not older than allowed by the global configuration. The validity period of OCSP responses is defined by the central server system parameter *ocspFreshnessSeconds.*
+    4.  System verifies that the OCSP response is not older than allowed by the global configuration. The validity period of OCSP responses is defined by the Registry system parameter *ocspFreshnessSeconds.*
 
     5.  System verifies (when available) that the time at or before which newer information will be available about the status of the certificate is greater than the current time.
 
@@ -1388,15 +1389,15 @@ The value of *ocspFreshnessSeconds* determines the validity period of the cached
 
 ### 3.17 UC MESS\_16: Store Operational Monitoring Data and Forward the Data to Operational Monitoring Daemon
 
-**System**: Security server
+**System**: Connector
 
 **Level**: Subfunction
 
-**Component**: Security server
+**Component**: Connector
 
 **Actors**: -
 
-**Brief Description**: Security server stores operational monitoring data in operational monitoring buffer. One operational monitoring data record is created for each request during the message exchange. Security server forwards operational data stored in operational monitoring buffer to operational monitoring daemon. Successfully forwarded records are removed from the operational monitoring buffer.
+**Brief Description**: Connector stores operational monitoring data in operational monitoring buffer. One operational monitoring data record is created for each request during the message exchange. Connector forwards operational data stored in operational monitoring buffer to operational monitoring daemon. Successfully forwarded records are removed from the operational monitoring buffer.
 
 **Preconditions**: -
 
@@ -1414,33 +1415,33 @@ The value of *ocspFreshnessSeconds* determines the validity period of the cached
 
 1.  System stores the following data in the operational monitoring buffer (the fields not marked as mandatory are optional):
 
-    -   the internal IP of the security server (mandatory);
+    -   the internal IP of the Connector (mandatory);
 
-    -   type of the security server (either *Client* or *Producer*, mandatory);
+    -   type of the Connector (either *Client* or *Producer*, mandatory);
 
-    -   request in timestamp (In the client's security server: the Unix timestamp in milliseconds when the request was received by the client's security server. In the service provider's security server: the Unix timestamp in milliseconds when the request was received by the service provider's security server. Mandatory.);
+    -   request in timestamp (In the client's Connector: the Unix timestamp in milliseconds when the request was received by the client's Connector. In the service provider's Connector: the Unix timestamp in milliseconds when the request was received by the service provider's Connector. Mandatory.);
 
-    -   request out timestamp (In the client's security server: the Unix timestamp in milliseconds when the request was sent out from the client's security server to the client's information system. In the service provider's security server: the Unix timestamp in milliseconds when the request was sent out from the service provider's security server. If the request is either a metadata request or a proxy monitoring data request the value of the parameter is equal to ‘request in timestamp’);
+    -   request out timestamp (In the client's Connector: the Unix timestamp in milliseconds when the request was sent out from the client's Connector to the client's Information System. In the service provider's Connector: the Unix timestamp in milliseconds when the request was sent out from the service provider's Connector. If the request is either a metadata request or a proxy monitoring data request the value of the parameter is equal to ‘request in timestamp’);
 
-    -   response in timestamp (In the client's security server: the Unix timestamp in milliseconds when the response was received by the client's security server. In the service provider's security server: the Unix timestamp in milliseconds when the response was received by the service provider's security server. If the request is either a metadata request or a proxy monitoring data request the value of the parameter is equal to ‘response out timestamp’);
+    -   response in timestamp (In the client's Connector: the Unix timestamp in milliseconds when the response was received by the client's Connector. In the service provider's Connector: the Unix timestamp in milliseconds when the response was received by the service provider's Connector. If the request is either a metadata request or a proxy monitoring data request the value of the parameter is equal to ‘response out timestamp’);
 
-    -   response out timestamp (In the client's security server: the Unix timestamp in milliseconds when the response was sent out from the client's security server to the client's information system. In the service provider's security server: the Unix timestamp in milliseconds when the response was sent out from the service provider's security server. Mandatory.);
+    -   response out timestamp (In the client's Connector: the Unix timestamp in milliseconds when the response was sent out from the client's Connector to the client's Information System. In the service provider's Connector: the Unix timestamp in milliseconds when the response was sent out from the service provider's Connector. Mandatory.);
 
-    -   the X-Road instance identifier of the instance used by the client;
+    -   the Dataspace Identifier of the Dataspace used by the client;
 
-    -   the member class of the X-Road member (client);
+    -   the Participant Class of the Participant (client);
 
-    -   the member code of the X-Road member (client);
+    -   the Participant Code of the Participant (client);
 
-    -   the subsystem code of the X-Road member (client);
+    -   the subsystem code of the Participant (client);
 
-    -   the X-Road instance identifier of the instance used by the service provider;
+    -   the Dataspace Identifier of the Dataspace used by the service provider;
 
-    -   the member class of the X-Road member (service provider);
+    -   the Participant Class of the Participant (service provider);
 
-    -   the member code of the X-Road member (service provider);
+    -   the Participant Code of the Participant (service provider);
 
-    -   the subsystem code of the X-Road member (service provider);
+    -   the subsystem code of the Participant (service provider);
 
     -   the code of the service;
 
@@ -1458,9 +1459,9 @@ The value of *ocspFreshnessSeconds* determines the validity period of the cached
 
     -   the version of the X-Road message protocol;
 
-    -   the external address of client's security server (IP or host name) defined in global configuration;
+    -   the external address of client's Connector (IP or host name) defined in global configuration;
 
-    -   the external address of service provider's security server (IP or host name) defined in global configuration;
+    -   the external address of service provider's Connector (IP or host name) defined in global configuration;
 
     -   the size of the request (bytes);
 
@@ -1518,7 +1519,7 @@ The value of *ocspFreshnessSeconds* determines the validity period of the cached
 
 3b. The gRPC connection to the operational monitoring daemon is secured with TLS.
 
-  - 3b.1. System uses the shared internal gRPC identity of the security server for the connection, and the operational monitoring daemon uses the same shared internal gRPC identity. Use case continues from step 4.
+  - 3b.1. System uses the shared internal gRPC identity of the Connector for the connection, and the operational monitoring daemon uses the same shared internal gRPC identity. Use case continues from step 4.
 
     - 3b.1a. The TLS connection cannot be established before the gRPC deadline expires.
 

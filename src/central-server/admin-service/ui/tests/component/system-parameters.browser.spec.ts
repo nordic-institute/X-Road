@@ -80,7 +80,7 @@ describe('0350 — CS System Parameters — invalid address inline error (Browse
     submitDialogForm();
 
     // Client-side 'address' rule fires for chars outside [a-zA-Z0-9-.].
-    await expect.element(page.getByText('The Central Server address field contains invalid characters')).toBeVisible();
+    await expect.element(page.getByText('The Registry address field contains invalid characters')).toBeVisible();
   });
 });
 

@@ -14,7 +14,7 @@
     "activate": "Aktiveeri",
     "add": "Lisa",
     "addClient": "Lisa klient",
-    "addMember": "Lisa liige",
+    "addMember": "Lisa osaleja",
     "addSubsystem": "Lisa alamsüsteem",
     "cancel": "Tühista",
     "close": "Sulge",
@@ -207,7 +207,7 @@
         "pin_incorrect": "Vale PIN-kood",
         "token_not_available": "Krüptomoodul pole saadaval",
         "token_not_found": " Krüptomoodulit ei leitud",
-        "unknown_member": "X-Road tarkvara - signeerija: Tundmatu liige"
+        "unknown_member": "X-Road tarkvara - signeerija: Tundmatu osaleja"
       }
     },
     "generate_backup_interrupted": "Varukoopia loomine katkestatud",
@@ -232,9 +232,9 @@
   "fields": {
     "code": "Kood",
     "description": "Kirjeldus",
-    "memberClass": "Liikmeklass",
+    "memberClass": "Osalejaklass",
     "password": "Parool",
-    "securityServerCode": "Turvaserveri kood",
+    "securityServerCode": "Connectori kood",
     "shared": "ühisteek",
     "subsystemName": "Alamsüsteemi Nimi",
     "username": "LIB-Kasutajanimi"

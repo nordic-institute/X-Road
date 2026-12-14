@@ -159,9 +159,10 @@ jobs:
         if: inputs.variant == 'lxd'
         run: |
           sudo iptables -S FORWARD | head -3
-          sudo iptables -I DOCKER-USER -i lxdbr0 -j ACCEPT \
-            && sudo iptables -I DOCKER-USER -o lxdbr0 -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT \
-            || sudo iptables -P FORWARD ACCEPT
+          if ! { sudo iptables -I DOCKER-USER -i lxdbr0 -j ACCEPT \
+            && sudo iptables -I DOCKER-USER -o lxdbr0 -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT; }; then
+            sudo iptables -P FORWARD ACCEPT
+          fi
 
       - name: Configure *.lxd host DNS
         if: inputs.variant == 'lxd'
