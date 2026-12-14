@@ -39,6 +39,7 @@ import org.junit.jupiter.api.parallel.Isolated;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.niis.xroad.e2e.AdminApi.AdminSession;
+import org.niis.xroad.e2e.capability.Capability;
 import org.niis.xroad.e2e.container.AuxStackSetup;
 import org.niis.xroad.e2e.container.E2eEnvSetup;
 import org.niis.xroad.e2e.container.SsStackSetup;
@@ -76,7 +77,6 @@ import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Stream;
 
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 import static org.niis.xroad.e2e.AdminApi.adminBaseUrl;
 import static org.niis.xroad.e2e.AdminApi.login;
 
@@ -99,7 +99,7 @@ import static org.niis.xroad.e2e.AdminApi.login;
  * must be the same.
  *
  * <p>Runs only when {@code -Pe2e.acl-mode} is set and the environment is the Compose stack, the only one that
- * applies the mode; otherwise the pool is not registered and every scenario is skipped. Before the pool is
+ * applies the mode; the class needs the {@code ACL_PARITY_RUN} capability. Before the pool is
  * registered, the Issuer Service binding of the Central Server and the {@code dataspace_ready} flag of ss0
  * and ss1 must match the configured mode, else the run fails. Single-threaded and ordered after every other
  * class, and a failing scenario does not stop the next one: the Gradle task sets the fail-fast threshold to
@@ -107,6 +107,7 @@ import static org.niis.xroad.e2e.AdminApi.login;
  */
 @Slf4j
 @Order(500)
+@RequiresCapability(Capability.ACL_PARITY_RUN)
 @Isolated
 @Execution(ExecutionMode.SAME_THREAD)
 @DisplayName("ACL parity - catalogue scenarios called from ss1 to ss0")
@@ -121,11 +122,7 @@ class AclParityTest extends E2eTest {
 
     @BeforeAll
     static void registerSubsystemPool(E2eEnvironment env) {
-        var mode = AclParityProperties.configuredMode();
-        assumeTrue(mode.isPresent(), "ACL parity runs only with -Pe2e.acl-mode");
-        assumeTrue(env instanceof E2eEnvSetup,
-                "ACL parity runs only with -Pe2e.env-mode=compose: only the Compose stack applies -Pe2e.acl-mode");
-        aclMode = mode.get();
+        aclMode = AclParityProperties.configuredMode().orElseThrow();
         var ss1BaseUrl = adminBaseUrl(env, SS1_ENV);
         var ss1Session = login(ss1BaseUrl);
         log.info(AclModeProbe.verify(aclMode, dataspaceState(env, ss1BaseUrl, ss1Session)));

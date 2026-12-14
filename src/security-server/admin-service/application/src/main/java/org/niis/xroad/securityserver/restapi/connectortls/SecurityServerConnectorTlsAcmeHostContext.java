@@ -84,6 +84,11 @@ class SecurityServerConnectorTlsAcmeHostContext implements ConnectorTlsAcmeHostC
     }
 
     @Override
+    public boolean reissueOnHostChange() {
+        return true;
+    }
+
+    @Override
     public String getConfiguredHostnameSource() {
         return adminServiceProperties.getDataspace().getIdentityHubUrl();
     }

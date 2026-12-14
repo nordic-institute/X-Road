@@ -1,7 +1,7 @@
 global:
   image:
     registry: artifactory.niis.org/xroad8-snapshot-image
-    tag: 8.0.0-beta2-SNAPSHOT
+    tag: 8.0.0-rc1-SNAPSHOT
     pullPolicy: IfNotPresent
   # Extra annotations applied to every X-Road service pod (spec.template.metadata.annotations).
   # Used e.g. for prometheus.io/scrape style annotations consumed by service-discovery
@@ -461,7 +461,7 @@ services:
       XROAD_OPENBAO_DB_DATABASE: "openbao"
       XROAD_OPENBAO_DB_SCHEMA: "public"
       XROAD_OPENBAO_DB_USER: "openbao"
-      SERVERCONF_INIT_IMAGE: "artifactory.niis.org/xroad8-snapshot-image/ss-db-init:8.0.0-beta2"
+      SERVERCONF_INIT_IMAGE: "artifactory.niis.org/xroad8-snapshot-image/ss-db-init:8.0.0-rc1-SNAPSHOT"
       DB_CONFIG_SOURCE_URL: "jdbc:postgresql://db-serverconf:5432/serverconf"
       DB_CONFIG_SOURCE_USERNAME: "serverconf"
     envFromSecrets:

@@ -73,9 +73,11 @@ class ConnectorTlsAcmeOrderProvider implements DsTlsCertificateAcmeProvider {
 
         byte[] certRequest = DsTlsCsrBuilder.buildDer(privateKey, publicKey, distinguishedName, subjectAltName);
 
-        List<X509Certificate> chain = currentCertificate == null
-                ? connectorTlsAcmeService.enroll(caInfo, subjectAltName, certRequest)
-                : connectorTlsAcmeService.renew(caInfo, subjectAltName, currentCertificate, certRequest);
+        boolean renewsCurrentCertificate = currentCertificate != null
+                && ConnectorTlsAcmeCertificateRenewalWorker.namesHost(currentCertificate, subjectAltName);
+        List<X509Certificate> chain = renewsCurrentCertificate
+                ? connectorTlsAcmeService.renew(caInfo, subjectAltName, currentCertificate, certRequest)
+                : connectorTlsAcmeService.enroll(caInfo, subjectAltName, certRequest);
         if (chain == null || chain.isEmpty()) {
             throw new IllegalStateException("The ACME server returned no certificate");
         }

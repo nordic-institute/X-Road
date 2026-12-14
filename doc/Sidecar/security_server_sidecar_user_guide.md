@@ -503,7 +503,7 @@ with `./entrypoint.d/10-seed-config.sh` executable on the host and containing th
 
 ### 2.13 Country Profile
 
-The profiles are part of the image. For the definition of a country profile, the order of precedence and the **Source** column of the admin user interface, see section [2.6.2](../Manuals/ig-ss_x-road_v8_security_server_installation_guide.md#262-country-profile) of the Security Server Installation Guide. A value that you save as a system parameter always wins over the country profile.
+The profiles are part of the image. For the definition of a country profile, the order of precedence and the **Source** column of the admin user interface, see section [2.7.2](../Manuals/ig-ss_x-road_v8_security_server_installation_guide.md#272-country-profile) of the Security Server Installation Guide. A value that you save as a system parameter always wins over the country profile.
 
 The profile files are in the X-Road source code, in the directory `src/lib/properties-core/src/main/resources/xroad-config/country-profile/`. There is one YAML file for each profile, named `<CC>.yaml`, where `<CC>` is the upper case country code.
 

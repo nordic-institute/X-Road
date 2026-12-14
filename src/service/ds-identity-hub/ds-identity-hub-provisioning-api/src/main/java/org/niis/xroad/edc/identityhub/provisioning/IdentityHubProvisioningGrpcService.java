@@ -37,7 +37,6 @@ import org.eclipse.edc.identityhub.spi.participantcontext.IdentityHubParticipant
 import org.eclipse.edc.identityhub.spi.participantcontext.model.KeyDescriptor;
 import org.eclipse.edc.identityhub.spi.participantcontext.model.ParticipantManifest;
 import org.eclipse.edc.identityhub.spi.verifiablecredentials.CredentialRequestManager;
-import org.eclipse.edc.identityhub.spi.verifiablecredentials.model.VcStatus;
 import org.eclipse.edc.spi.monitor.Monitor;
 import org.eclipse.edc.spi.result.ServiceFailure;
 import org.niis.xroad.common.rpc.server.RpcResponseHandler;
@@ -45,24 +44,23 @@ import org.niis.xroad.ds.identity.DspConventions;
 import org.niis.xroad.ds.identityhub.memberid.ParticipantMemberIdConfig;
 import org.niis.xroad.edc.identityhub.provisioning.proto.CreateParticipantContextReq;
 import org.niis.xroad.edc.identityhub.provisioning.proto.CreateParticipantContextResp;
-import org.niis.xroad.edc.identityhub.provisioning.proto.CredentialState;
 import org.niis.xroad.edc.identityhub.provisioning.proto.DeleteParticipantContextReq;
 import org.niis.xroad.edc.identityhub.provisioning.proto.DeleteParticipantContextResp;
-import org.niis.xroad.edc.identityhub.provisioning.proto.GetCredentialRequestStateReq;
-import org.niis.xroad.edc.identityhub.provisioning.proto.GetCredentialRequestStateResp;
-import org.niis.xroad.edc.identityhub.provisioning.proto.GetCredentialStateReq;
-import org.niis.xroad.edc.identityhub.provisioning.proto.GetCredentialStateResp;
+import org.niis.xroad.edc.identityhub.provisioning.proto.EnsureMembershipCredentialReq;
+import org.niis.xroad.edc.identityhub.provisioning.proto.EnsureMembershipCredentialResp;
+import org.niis.xroad.edc.identityhub.provisioning.proto.GetMembershipCredentialStatusReq;
+import org.niis.xroad.edc.identityhub.provisioning.proto.GetMembershipCredentialStatusResp;
 import org.niis.xroad.edc.identityhub.provisioning.proto.GetParticipantContextDidReq;
 import org.niis.xroad.edc.identityhub.provisioning.proto.GetParticipantContextDidResp;
 import org.niis.xroad.edc.identityhub.provisioning.proto.IdentityHubProvisioningServiceGrpc;
-import org.niis.xroad.edc.identityhub.provisioning.proto.RequestCredentialReq;
-import org.niis.xroad.edc.identityhub.provisioning.proto.RequestCredentialResp;
+import org.niis.xroad.edc.identityhub.provisioning.proto.MembershipCredentialStatus;
 
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutionException;
@@ -95,7 +93,8 @@ class IdentityHubProvisioningGrpcService extends IdentityHubProvisioningServiceG
     private final IdentityHubParticipantContextService participantContextService;
     private final ParticipantMemberIdConfig memberIdConfig;
     private final CredentialRequestManager credentialRequestManager;
-    private final CredentialStateLookup credentialStateLookup;
+    private final MembershipCredentialStatusLookup membershipCredentialStatusLookup;
+    private final MembershipCredentialBackoff membershipCredentialBackoff;
     private final HolderDataLeftovers holderDataLeftovers;
     private final DidResolverRegistry didResolverRegistry;
     private final RpcResponseHandler responseHandler;
@@ -122,25 +121,21 @@ class IdentityHubProvisioningGrpcService extends IdentityHubProvisioningServiceG
     }
 
     @Override
-    public void requestCredential(RequestCredentialReq request, StreamObserver<RequestCredentialResp> responseObserver) {
-        responseHandler.handleRequest(responseObserver, () -> requestCredentialInternal(request));
-    }
-
-    @Override
-    public void getCredentialRequestState(GetCredentialRequestStateReq request,
-                                          StreamObserver<GetCredentialRequestStateResp> responseObserver) {
-        responseHandler.handleRequest(responseObserver, () -> getCredentialRequestStateInternal(request));
-    }
-
-    @Override
-    public void getCredentialState(GetCredentialStateReq request, StreamObserver<GetCredentialStateResp> responseObserver) {
-        responseHandler.handleRequest(responseObserver, () -> getCredentialStateInternal(request));
-    }
-
-    @Override
     public void getParticipantContextDid(GetParticipantContextDidReq request,
                                          StreamObserver<GetParticipantContextDidResp> responseObserver) {
         responseHandler.handleRequest(responseObserver, () -> getParticipantContextDidInternal(request));
+    }
+
+    @Override
+    public void ensureMembershipCredential(EnsureMembershipCredentialReq request,
+                                           StreamObserver<EnsureMembershipCredentialResp> responseObserver) {
+        responseHandler.handleRequest(responseObserver, () -> ensureMembershipCredentialInternal(request));
+    }
+
+    @Override
+    public void getMembershipCredentialStatus(GetMembershipCredentialStatusReq request,
+                                              StreamObserver<GetMembershipCredentialStatusResp> responseObserver) {
+        responseHandler.handleRequest(responseObserver, () -> getMembershipCredentialStatusInternal(request));
     }
 
     private CreateParticipantContextResp createParticipantContextInternal(CreateParticipantContextReq request) {
@@ -165,18 +160,15 @@ class IdentityHubProvisioningGrpcService extends IdentityHubProvisioningServiceG
         requireSuccessOrConflict(result, DSP_PARTICIPANT_CONTEXT_FAILED, participantContextId);
         if (result.succeeded()) {
             saveMemberId(participantContextId, request.getMemberId());
-            return CreateParticipantContextResp.newBuilder().setMemberIdReanchored(true).build();
+            return CreateParticipantContextResp.getDefaultInstance();
         }
         requireExistingContext(participantContextId, result.getFailureDetail());
         if (request.getReanchorMemberIdOnConflict()) {
-            return CreateParticipantContextResp.newBuilder()
-                    .setMemberIdReanchored(tryReanchorMemberId(participantContextId, request.getMemberId()))
-                    .build();
-        }
-        if (memberIdConfig.find(participantContextId).isEmpty()) {
+            tryReanchorMemberId(participantContextId, request.getMemberId());
+        } else if (memberIdConfig.find(participantContextId).isEmpty()) {
             saveMemberId(participantContextId, request.getMemberId());
         }
-        return CreateParticipantContextResp.newBuilder().setMemberIdReanchored(true).build();
+        return CreateParticipantContextResp.getDefaultInstance();
     }
 
     /**
@@ -202,23 +194,19 @@ class IdentityHubProvisioningGrpcService extends IdentityHubProvisioningServiceG
      * matches, so repeated calls with the same member id do not write on every tick.
      *
      * <p>Every read or write failure, reported or thrown, is logged and absorbed: the caller's
-     * provisioning loop retries on its next tick. Returns whether the stored member id is confirmed
-     * to match.
+     * provisioning loop retries on its next tick.
      */
-    private boolean tryReanchorMemberId(String participantContextId, String memberId) {
+    private void tryReanchorMemberId(String participantContextId, String memberId) {
         try {
             if (memberId.equals(memberIdConfig.find(participantContextId).orElse(null))) {
-                return true;
+                return;
             }
             var result = memberIdConfig.save(participantContextId, memberId);
             if (result.failed()) {
                 logReanchorFailure(participantContextId, result.getFailureDetail());
-                return false;
             }
-            return true;
         } catch (RuntimeException e) {
             logReanchorFailure(participantContextId, e.getMessage());
-            return false;
         }
     }
 
@@ -253,33 +241,67 @@ class IdentityHubProvisioningGrpcService extends IdentityHubProvisioningServiceG
         }
     }
 
-    private RequestCredentialResp requestCredentialInternal(RequestCredentialReq request) {
+    private EnsureMembershipCredentialResp ensureMembershipCredentialInternal(EnsureMembershipCredentialReq request) {
+        var participantContextId = request.getParticipantContextId();
+        var status = membershipCredentialStatusLookup.statusOf(participantContextId, request.getMemberId(),
+                request.getCredentialDefinitionId(), request.getFormat());
+        if (isSubmitAllowed(status, request) && membershipCredentialBackoff.isRequestDue(participantContextId)) {
+            submitMembershipCredentialRequest(request);
+            status = membershipCredentialStatusLookup.statusOf(participantContextId, request.getMemberId(),
+                    request.getCredentialDefinitionId(), request.getFormat());
+        }
+        return EnsureMembershipCredentialResp.newBuilder().setStatus(status).build();
+    }
+
+    private boolean isSubmitAllowed(MembershipCredentialStatus status, EnsureMembershipCredentialReq request) {
+        return switch (status) {
+            case MEMBERSHIP_CREDENTIAL_STATUS_ERROR, MEMBERSHIP_CREDENTIAL_STATUS_ABSENT ->
+                    memberIdConfig.find(request.getParticipantContextId()).filter(request.getMemberId()::equals).isPresent();
+            default -> false;
+        };
+    }
+
+    private GetMembershipCredentialStatusResp getMembershipCredentialStatusInternal(
+            GetMembershipCredentialStatusReq request) {
+        var status = membershipCredentialStatusLookup.statusOf(request.getParticipantContextId(), request.getMemberId(),
+                request.getCredentialDefinitionId(), request.getFormat());
+        return GetMembershipCredentialStatusResp.newBuilder().setStatus(status).build();
+    }
+
+    private void submitMembershipCredentialRequest(EnsureMembershipCredentialReq request) {
         var requested = List.of(new RequestedCredential(
                 request.getCredentialDefinitionId(), request.getCredentialType(), request.getFormat()));
 
         var issuerDid = selectReachableIssuer(request.getIssuerDidsList())
-                .orElseThrow(() -> failure(DSP_PROVISIONING_FAILED, request.getHolderPid(),
+                .orElseThrow(() -> failure(DSP_PROVISIONING_FAILED, request.getParticipantContextId(),
                         "none of the %d candidate issuer DID(s) resolved to a reachable IssuerService endpoint"
                                 .formatted(request.getIssuerDidsCount())));
 
+        var lastRequestWasIssued = lastRequestWasIssued(request.getParticipantContextId());
+        var holderPid = UUID.randomUUID().toString();
         var result = credentialRequestManager.initiateRequest(
-                request.getParticipantContextId(), issuerDid, request.getHolderPid(), requested);
-
-        if (result.failed() && result.reason() != ServiceFailure.Reason.CONFLICT) {
-            throw failure(DSP_PROVISIONING_FAILED, request.getHolderPid(), result.getFailureDetail());
+                request.getParticipantContextId(), issuerDid, holderPid, requested);
+        if (result.failed()) {
+            throw failure(DSP_PROVISIONING_FAILED, request.getParticipantContextId(), result.getFailureDetail());
         }
-
-        var builder = RequestCredentialResp.newBuilder();
-        if (result.succeeded() && result.getContent() != null) {
-            builder.setRequestId(result.getContent());
+        monitor.info("Identity hub: created credential request %s of participant context %s for issuer %s"
+                .formatted(holderPid, request.getParticipantContextId(), issuerDid));
+        if (lastRequestWasIssued) {
+            monitor.warning(("Identity hub: participant context %s holds no credential for the member although its "
+                    + "last credential request was issued; a new credential request was created")
+                    .formatted(request.getParticipantContextId()));
         }
-        return builder.build();
+    }
+
+    private boolean lastRequestWasIssued(String participantContextId) {
+        var newest = membershipCredentialBackoff.newestRequests(participantContextId, 1);
+        return !newest.isEmpty() && newest.getFirst().stateAsEnum() == HolderRequestState.ISSUED;
     }
 
     /**
      * Picks the issuer DID to target for a credential request, done before any
-     * {@link org.eclipse.edc.identityhub.spi.credential.request.model.HolderCredentialRequest} is created so an
-     * unreachable issuer never burns a holder request slot.
+     * {@link org.eclipse.edc.identityhub.spi.credential.request.model.HolderCredentialRequest} is created.
+     * An empty result means that no candidate was chosen, and the caller creates no request.
      * <p>
      * A single candidate is returned as-is: with no alternative to fail over to, probing it can only add
      * latency, and a lone issuer being temporarily down is the credential-request state machine's retry
@@ -321,7 +343,7 @@ class IdentityHubProvisioningGrpcService extends IdentityHubProvisioningServiceG
     private Optional<String> probeConcurrently(List<String> candidateDids) {
         var winner = new CompletableFuture<String>();
         var probes = candidateDids.stream()
-                .map(did -> CompletableFuture.supplyAsync(() -> probe(did), resolveExecutor)
+                .map(did -> CompletableFuture.supplyAsync(() -> resolvesToIssuerService(did), resolveExecutor)
                         .whenComplete((reachable, throwable) -> recordOutcome(did, reachable, throwable, winner)))
                 .toList();
         CompletableFuture.allOf(probes.toArray(CompletableFuture[]::new))
@@ -350,57 +372,11 @@ class IdentityHubProvisioningGrpcService extends IdentityHubProvisioningServiceG
         unreachableUntil.put(did, Instant.now().plus(UNREACHABLE_BACKOFF));
     }
 
-    private boolean probe(String did) {
-        try {
-            return resolvesToIssuerService(did);
-        } catch (Exception e) {
-            if (e instanceof InterruptedException) {
-                Thread.currentThread().interrupt();
-            }
-            return false;
-        }
-    }
-
     private boolean resolvesToIssuerService(String did) {
         var resolved = didResolverRegistry.resolve(did);
         return resolved.succeeded() && resolved.getContent().getService().stream()
                 .anyMatch(service -> service.getType().equalsIgnoreCase(
                         CredentialRequestManager.ISSUER_SERVICE_ENDPOINT_TYPE));
-    }
-
-    private GetCredentialRequestStateResp getCredentialRequestStateInternal(GetCredentialRequestStateReq request) {
-        var holderRequest = credentialRequestManager.findById(request.getHolderPid());
-        if (holderRequest == null) {
-            return GetCredentialRequestStateResp.newBuilder().setFound(false).build();
-        }
-        return GetCredentialRequestStateResp.newBuilder()
-                .setFound(true)
-                .setStatus(holderRequest.stateAsString())
-                .build();
-    }
-
-    private GetCredentialStateResp getCredentialStateInternal(GetCredentialStateReq request) {
-        var state = Optional.ofNullable(credentialRequestManager.findById(request.getHolderPid()))
-                .filter(holderRequest -> holderRequest.stateAsEnum() == HolderRequestState.ISSUED)
-                .flatMap(credentialStateLookup::currentCredentialState)
-                .map(IdentityHubProvisioningGrpcService::toCredentialState)
-                .orElse(CredentialState.CREDENTIAL_STATE_UNSPECIFIED);
-        return GetCredentialStateResp.newBuilder().setState(state).build();
-    }
-
-    private static CredentialState toCredentialState(VcStatus status) {
-        return switch (status) {
-            case INITIAL -> CredentialState.INITIAL;
-            case REQUESTING -> CredentialState.REQUESTING;
-            case REQUESTED -> CredentialState.REQUESTED;
-            case ISSUING -> CredentialState.ISSUING;
-            case ISSUED -> CredentialState.ISSUED;
-            case REVOKED -> CredentialState.REVOKED;
-            case SUSPENDED -> CredentialState.SUSPENDED;
-            case EXPIRED -> CredentialState.EXPIRED;
-            case NOT_YET_VALID -> CredentialState.NOT_YET_VALID;
-            case ERROR -> CredentialState.ERROR;
-        };
     }
 
     private GetParticipantContextDidResp getParticipantContextDidInternal(GetParticipantContextDidReq request) {

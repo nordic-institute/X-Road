@@ -26,12 +26,11 @@
 package org.niis.xroad.e2e;
 
 import org.awaitility.Awaitility;
-import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.parallel.ResourceLock;
-import org.niis.xroad.e2e.container.E2eEnvSetup;
+import org.niis.xroad.e2e.capability.Capability;
 
 import java.time.Duration;
 
@@ -61,7 +60,7 @@ import static org.niis.xroad.test.apitest.core.junit.Step.then;
  *
  * <p>Runs after the other scenarios, so that most of the retention period has already passed when it starts.
  * The signing keys live in the secret store shared by the whole stack, so the test holds its lock for the whole
- * run. Only the multi-container Compose stack carries the short key settings; every other environment skips it.
+ * run. Only the multi-container Compose stack carries the short key settings.
  */
 @DisplayName("SS agreement-token signing key pruning")
 @Order(450)
@@ -71,20 +70,14 @@ class SsAgreementTokenKeyPruningTest extends E2eTest {
     private static final String PROVIDER_ENV = "ss0";
     private static final String CONSUMER_ENV = "ss1";
     private static final String CONSUMER_X_ROAD_CLIENT = "DEV/COM/4321/TestClient";
-    private static final String SS0_STACK_PROPERTY = "test-framework.ss0-stack";
-    private static final String SIDECAR_STACK = "sidecar";
     private static final int HTTP_OK = 200;
     private static final Duration PRUNE_POLL_INTERVAL = Duration.ofSeconds(5);
     private static final Duration PRUNE_TIMEOUT = Duration.ofMinutes(8);
 
     @Test
+    @RequiresCapability({Capability.ISSUER_SERVICE, Capability.MULTI_CONTAINER_SS0})
     @DisplayName("an old key is deleted and token verification keeps working")
     void oldKeyIsDeletedAndTokenVerificationKeepsWorking(E2eEnvironment env) {
-        Assumptions.assumeTrue(env instanceof E2eEnvSetup
-                        && !SIDECAR_STACK.equalsIgnoreCase(System.getProperty(SS0_STACK_PROPERTY)),
-                "only the multi-container Compose stack runs ss0 with the short agreement-token key settings");
-        Assumptions.assumeFalse(AclParityProperties.isLegacyRun(),
-                "automatic pruning runs only on a dataspace-ready server, and a legacy run has no Issuer Service");
         var baseUrl = adminBaseUrl(env, PROVIDER_ENV);
         var session = login(baseUrl);
 

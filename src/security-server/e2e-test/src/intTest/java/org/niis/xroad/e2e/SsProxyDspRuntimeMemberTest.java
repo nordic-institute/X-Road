@@ -29,7 +29,6 @@ import ee.ria.xroad.common.identifier.ClientId;
 
 import io.restassured.path.json.JsonPath;
 import org.awaitility.Awaitility;
-import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
@@ -37,14 +36,14 @@ import org.niis.xroad.ds.identity.DspConventions;
 import org.niis.xroad.ds.identity.ParticipantIdentifierScheme;
 import org.niis.xroad.e2e.AdminApi.AdminSession;
 import org.niis.xroad.e2e.DidResolutionOps.DidDocumentResponse;
-import org.niis.xroad.e2e.DspNegotiationDbAssertions.ProviderNegotiation;
+import org.niis.xroad.e2e.DspNegotiationDbAssertions.Negotiation;
+import org.niis.xroad.e2e.capability.Capability;
 
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.Arrays;
 import java.util.List;
-import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static java.net.HttpURLConnection.HTTP_OK;
@@ -53,7 +52,7 @@ import static org.niis.xroad.e2e.AdminApi.addLocalClient;
 import static org.niis.xroad.e2e.AdminApi.addRestServiceDescription;
 import static org.niis.xroad.e2e.AdminApi.adminBaseUrl;
 import static org.niis.xroad.e2e.AdminApi.awaitClientRegistered;
-import static org.niis.xroad.e2e.AdminApi.awaitMemberPublication;
+import static org.niis.xroad.e2e.AdminApi.awaitMemberCredentialIssuedAndDidPublished;
 import static org.niis.xroad.e2e.AdminApi.discoverBackendUrl;
 import static org.niis.xroad.e2e.AdminApi.dspBaseUrl;
 import static org.niis.xroad.e2e.AdminApi.enableServiceDescription;
@@ -62,6 +61,7 @@ import static org.niis.xroad.e2e.AdminApi.login;
 import static org.niis.xroad.e2e.AdminApi.registerClient;
 import static org.niis.xroad.e2e.DisabledServiceFault.awaitCallSucceeds;
 import static org.niis.xroad.e2e.DspNegotiationDbAssertions.NO_BASELINE;
+import static org.niis.xroad.e2e.DspNegotiationDbAssertions.TYPE_PROVIDER;
 import static org.niis.xroad.e2e.SignCertificateOps.provisionSignCertificate;
 import static org.niis.xroad.test.apitest.core.junit.Step.and;
 import static org.niis.xroad.test.apitest.core.junit.Step.given;
@@ -93,8 +93,8 @@ import static org.niis.xroad.test.apitest.core.junit.Step.when;
  * owning member has no provisioned context yet is not published anywhere at all (XRDADR-41's full
  * pre-provisioning discoverability remains a deferred follow-up). The consumer proxy reads the provider
  * member's published DID from global configuration, so it dials {@code DEV:COM:4321} directly;
- * {@link AdminApi#awaitMemberPublication} confirms that context's membership credential is ISSUED and its DID
- * PUBLISHED before any traffic flows. Without a published DID the call would go out unnegotiated, so this
+ * {@link AdminApi#awaitMemberCredentialIssuedAndDidPublished} confirms that context's membership credential is
+ * ISSUED and its DID PUBLISHED before any traffic flows. Without a published DID the call would go out unnegotiated, so this
  * scenario never exercises the pre-provisioning gap. The
  * exchange rides two member contexts: the consumer side negotiates on the sender member's context
  * ({@code DEV:COM:1234}), the provider side serves the offer on the new member's <b>own</b> context
@@ -117,10 +117,6 @@ import static org.niis.xroad.test.apitest.core.junit.Step.when;
  * <p>The new member's sign certificate comes from {@link SignCertificateOps}, which needs the test CA
  * reachable from the test JVM (see {@link E2eEnvironment}'s {@code "ca"} environment).
  *
- * <p>Only k8s and LXD run the dataspace protocol stack; the Compose facade implements neither
- * {@link DsControlPlaneDbOps} nor {@link DidResolutionOps}, so this scenario self-skips there via
- * {@link Assumptions}, exactly like {@link SsProxyDspSelfCallTest}.
- *
  * <p>Runs after {@link SsMessagelogArchiveTest} (its own traffic must not be counted by that class's
  * exact pre-archive messagelog assertions) and after {@link SsProxyDspSelfCallTest}, before
  * {@link SsMonitoringTest} (whose operational-data assertions accumulate over the whole run).
@@ -130,8 +126,6 @@ import static org.niis.xroad.test.apitest.core.junit.Step.when;
 class SsProxyDspRuntimeMemberTest extends E2eTest {
 
     private static final String SS0_ENV = "ss0";
-
-    private static final int DID_PORT = 7183;
 
     private static final String X_ROAD_INSTANCE = "DEV";
     private static final String NEW_MEMBER_CLASS = "COM";
@@ -152,9 +146,6 @@ class SsProxyDspRuntimeMemberTest extends E2eTest {
 
     /** The ctx-id {@code ParticipantIdentifierScheme.memberCtxId} derives for {@code DEV:COM:4321}. */
     private static final String NEW_MEMBER_CTX_ID = "DEV:COM:4321";
-
-    private static final String CREDENTIAL_STATUS_ISSUED = "ISSUED";
-    private static final String PUBLICATION_STATE_PUBLISHED = "PUBLISHED";
 
     private static final String DID_WEB_PREFIX = "did:web:";
     private static final ClientId.Conf NEW_MEMBER = ClientId.Conf.create(X_ROAD_INSTANCE, NEW_MEMBER_CLASS, NEW_MEMBER_CODE);
@@ -193,11 +184,9 @@ class SsProxyDspRuntimeMemberTest extends E2eTest {
     private static final Duration CATALOG_VISIBILITY_POLL_INTERVAL = Duration.ofSeconds(10);
 
     @Test
+    @RequiresCapability(Capability.ISSUER_SERVICE)
     @DisplayName("A member onboarded to ss0 at runtime serves an established member-context consumer, no restart")
     void memberOnboardedAtRuntimeServesAMemberContextConsumer(E2eEnvironment env) {
-        Assumptions.assumeTrue(env instanceof DsControlPlaneDbOps && env instanceof DidResolutionOps,
-                () -> "%s does not run the dataspace protocol stack; runtime member provisioning is only wired for k8s and LXD"
-                        .formatted(env.getClass().getSimpleName()));
         var didResolution = (DidResolutionOps) env;
         var dspAssertions = new DspNegotiationDbAssertions((DsControlPlaneDbOps) env,
                 SS0_ENV, ASSET_ID, CONSUMER_MEMBER_CTX_ID, NEW_MEMBER_CTX_ID);
@@ -237,7 +226,7 @@ class SsProxyDspRuntimeMemberTest extends E2eTest {
 
         then("the new member's own participant context has its membership credential ISSUED and its DID PUBLISHED, "
                 + "independent of which context the transfer below ends up riding, with no restart", () ->
-                awaitMemberCredentialIssuedAndDidPublished(ss0BaseUrl, ss0Session));
+                awaitMemberCredentialIssuedAndDidPublished(ss0BaseUrl, ss0Session, NEW_MEMBER_CTX_ID));
 
         and("the new member's DID now resolves with verification keys", () ->
                 awaitKeyedDidDocument(env, didResolution));
@@ -264,27 +253,9 @@ class SsProxyDspRuntimeMemberTest extends E2eTest {
                 dspAssertions.awaitTransferSucceeded(wireAgreementId));
     }
 
-    /**
-     * Waits for the new member context's membership credential to be ISSUED and its member DID to be PUBLISHED
-     * (the context's {@code publication_state}), as ss0's provisioning status reports them. The consumer and the
-     * provider are both on ss0, so this is the server whose global configuration the call mode is chosen from.
-     * Only a {@code REJECTED} publication is final and stops the wait at once. A credential {@code ERROR} is not
-     * final: the provisioning worker submits a new request on its next tick.
-     */
-    private void awaitMemberCredentialIssuedAndDidPublished(String ss0BaseUrl, AdminSession ss0) {
-        awaitMemberPublication(ss0BaseUrl, ss0, NEW_MEMBER_CTX_ID,
-                "credential of %s is ISSUED and its DID is PUBLISHED".formatted(NEW_MEMBER_CTX_ID),
-                SsProxyDspRuntimeMemberTest::isIssuedAndPublished);
-    }
-
-    private static boolean isIssuedAndPublished(Map<String, Object> member) {
-        return CREDENTIAL_STATUS_ISSUED.equals(member.get("credential_status"))
-                && PUBLICATION_STATE_PUBLISHED.equals(member.get("publication_state"));
-    }
-
     private String newMemberDid(E2eEnvironment env) {
         return ParticipantIdentifierScheme.memberDid(NEW_MEMBER,
-                DspConventions.didAuthority(env.securityServerAddress(SS0_ENV), DID_PORT)).toString();
+                DspConventions.didAuthority(env.securityServerAddress(SS0_ENV), DidResolutionOps.IDENTITY_HUB_DID_PORT)).toString();
     }
 
     /** The {@code did:web} resolution URL: the decoded authority, then the remaining DID segments as the path. */
@@ -322,11 +293,11 @@ class SsProxyDspRuntimeMemberTest extends E2eTest {
     private void assertProviderNegotiationCallbackAddress(String ss0BaseUrl, AdminSession ss0,
                                                           DspNegotiationDbAssertions dspAssertions) {
         var expectedPrefix = dspBaseUrl(ss0BaseUrl, ss0) + "/" + CONSUMER_MEMBER_CTX_ID + "/";
-        dspAssertions.awaitProviderNegotiations("%:v1:" + CONSUMER_MEMBER_CTX_ID, NO_BASELINE, negotiations -> {
+        dspAssertions.awaitNegotiations(TYPE_PROVIDER, "%:v1:" + CONSUMER_MEMBER_CTX_ID, NO_BASELINE, negotiations -> {
             assertThat(negotiations).as("PROVIDER negotiations with the consumer member's context").isNotEmpty();
             assertThat(negotiations)
                     .as("a FINALIZED negotiation whose callback address starts with %s; observed addresses: %s",
-                            expectedPrefix, negotiations.stream().map(ProviderNegotiation::counterpartyAddress).toList())
+                            expectedPrefix, negotiations.stream().map(Negotiation::counterpartyAddress).toList())
                     .anyMatch(negotiation -> negotiation.isFinalized()
                             && negotiation.counterpartyAddress().startsWith(expectedPrefix));
         });

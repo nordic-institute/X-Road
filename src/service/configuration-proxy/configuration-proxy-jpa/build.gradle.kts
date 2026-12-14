@@ -8,4 +8,6 @@ dependencies {
 
   implementation(libs.commons.codec)
   implementation(libs.quarkus.arc)
+
+  testImplementation(libs.assertj.core)
 }

@@ -6,6 +6,7 @@ plugins {
 dependencies {
   implementation(platform(libs.quarkus.bom))
 
+  implementation(project(":common:common-api-throttling"))
   implementation(project(":service:configuration-proxy:configuration-proxy-common"))
   implementation(project(":service:configuration-proxy:configuration-proxy-jpa"))
   implementation(project(":service:configuration-client:configuration-client-common"))
@@ -21,4 +22,7 @@ dependencies {
   implementation(libs.quarkus.security)
   implementation(libs.quarkus.smallrye.openapi)
   api(libs.jakarta.validationApi)
+
+  testImplementation(libs.assertj.core)
+  testImplementation(libs.junit.jupiter.params)
 }

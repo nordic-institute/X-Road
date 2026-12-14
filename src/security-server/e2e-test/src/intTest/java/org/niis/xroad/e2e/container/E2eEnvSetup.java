@@ -30,10 +30,14 @@ import lombok.extern.slf4j.Slf4j;
 import org.awaitility.core.ConditionTimeoutException;
 import org.niis.xroad.common.properties.config.keys.ProxyConfigKeys;
 import org.niis.xroad.e2e.AclParityProperties;
+import org.niis.xroad.e2e.DidResolutionOps;
+import org.niis.xroad.e2e.DsControlPlaneDbOps;
 import org.niis.xroad.e2e.E2eEnvironment;
 import org.niis.xroad.e2e.IssuerOutageOps;
 import org.niis.xroad.e2e.MessagelogArchiveOps;
 import org.niis.xroad.e2e.MessagelogDbOps;
+import org.niis.xroad.e2e.capability.Capability;
+import org.niis.xroad.e2e.capability.ComposeCapabilities;
 import org.niis.xroad.e2e.parity.acl.AclModeProbe;
 import org.niis.xroad.test.apitest.core.config.ApiTestCoreProperties;
 import org.niis.xroad.test.apitest.core.container.BaseComposeSetup;
@@ -60,7 +64,8 @@ import static org.awaitility.Awaitility.await;
  */
 @Slf4j
 public class E2eEnvSetup extends BaseComposeSetup
-        implements E2eEnvironment, MessagelogDbOps, MessagelogArchiveOps, IssuerOutageOps {
+        implements E2eEnvironment, MessagelogDbOps, MessagelogArchiveOps, DsControlPlaneDbOps, DidResolutionOps,
+        IssuerOutageOps {
 
     private static final Pattern PROCESSED_FILES_PATTERN = Pattern.compile("Processed (\\d+) files\\.");
     private static final String MESSAGELOG_ARCHIVES_FILE = "messagelog-archives.tar.gz";
@@ -75,6 +80,8 @@ public class E2eEnvSetup extends BaseComposeSetup
     private static final Duration SERVICE_RESTART_TIMEOUT = Duration.ofMinutes(5);
     private static final Duration SERVICE_RESTART_POLL_INTERVAL = Duration.ofSeconds(5);
     private static final String ISSUER_SERVICE_PROGRAM = "xroad-ds-issuer-service";
+    private static final String DS_CONTROL_PLANE_DB = "ds-control-plane";
+    private static final String DS_CONTROL_PLANE_SCHEMA = "ds_control_plane";
     private static final String CENTRAL_SERVER_DATABASE = "centerui_production";
     private static final String ISSUER_DATA_FRESHNESS_KEY = "issuerDataFreshnessSeconds";
     private static final String GLOBALCONF_DIRECTORY = "/etc/xroad/globalconf";
@@ -83,6 +90,7 @@ public class E2eEnvSetup extends BaseComposeSetup
     private AuxStackSetup aux;
     private AbstractSsStack ss0;
     private SsStackSetup ss1;
+    private Set<Capability> capabilities;
 
     public E2eEnvSetup(ApiTestCoreProperties coreProperties) {
         super(coreProperties);
@@ -90,8 +98,9 @@ public class E2eEnvSetup extends BaseComposeSetup
 
     @Override
     public void start() {
-        AclParityProperties.configuredMode().ifPresent(mode -> AclModeProbe.verifyProviderStack(mode,
-                coreProperties.ss0Stack() == ApiTestCoreProperties.Ss0Stack.SIDECAR));
+        AclParityProperties.configuredMode().ifPresent(mode -> AclModeProbe.verifyProviderStack(mode, ss0IsSidecar()));
+        capabilities = ComposeCapabilities.of(new ComposeCapabilities.Run(AclParityProperties.isLegacyRun(),
+                ss0IsSidecar(), AclParityProperties.configuredMode().isPresent()));
 
         aux = new AuxStackSetup(coreProperties);
         aux.start();
@@ -142,11 +151,6 @@ public class E2eEnvSetup extends BaseComposeSetup
     }
 
     @Override
-    public boolean ss0RunsSeparateDataspaceServices() {
-        return ss0 instanceof SsStackSetup;
-    }
-
-    @Override
     public void stopIssuerService() {
         if (issuerServiceRuns()) {
             superviseIssuerService("stop");
@@ -176,10 +180,19 @@ public class E2eEnvSetup extends BaseComposeSetup
 
     @Override
     public long countSs0ControlPlaneLogLines(Pattern pattern) {
+        return countSs0LogLines(SsStackSetup.DS_CONTROL_PLANE, pattern);
+    }
+
+    @Override
+    public long countSs0IdentityHubLogLines(Pattern pattern) {
+        return countSs0LogLines(SsStackSetup.DS_IDENTITY_HUB, pattern);
+    }
+
+    private long countSs0LogLines(String service, Pattern pattern) {
         if (!(ss0 instanceof SsStackSetup stack)) {
-            throw new IllegalStateException("the sidecar stack has no separate control plane container");
+            throw new IllegalStateException("the sidecar stack has no separate %s container".formatted(service));
         }
-        return stack.containerLogLines(SsStackSetup.DS_CONTROL_PLANE).filter(line -> pattern.matcher(line).find()).count();
+        return stack.containerLogLines(service).filter(line -> pattern.matcher(line).find()).count();
     }
 
     @Override
@@ -295,6 +308,11 @@ public class E2eEnvSetup extends BaseComposeSetup
     }
 
     @Override
+    public Set<Capability> capabilities() {
+        return capabilities;
+    }
+
+    @Override
     public boolean isInitialized() {
         return aux.isSetupFinished();
     }
@@ -333,33 +351,55 @@ public class E2eEnvSetup extends BaseComposeSetup
         return mapEnvironment(envName).execInContainer(container, command);
     }
 
-    /**
-     * Returns the container to exec into for {@code envName}'s identity hub: the dedicated
-     * {@code ds-identity-hub} container on the multi-container stack, or the single sidecar container,
-     * where the identity hub listens on its own loopback under the same alias.
-     */
-    public String identityHubContainer(String envName) {
-        return sidecarSs0(envName) != null ? SidecarSsStackSetup.SIDECAR : SsStackSetup.DS_IDENTITY_HUB;
-    }
-
     public void copyFileFromContainer(String envName, String container, String containerPath, String localPath) {
         mapEnvironment(envName).copyFileFromContainer(container, containerPath, localPath);
     }
 
     @Override
-    @SneakyThrows
     public String execMessagelogSql(String envName, String sql) {
         var sidecar = sidecarSs0(envName);
         if (sidecar != null) {
             return sidecar.execMessagelogSql(sql);
         }
-        var result = execInEnvContainer(envName, SsStackSetup.DB_MESSAGELOG,
-                "env", "PGOPTIONS=-c search_path=messagelog,public",
-                "psql", "-U", "postgres", "-d", "messagelog", "-tAX", "-c", sql);
+        return execPsql(envName, SsStackSetup.DB_MESSAGELOG, "messagelog", "messagelog", sql);
+    }
+
+    @Override
+    public String execDsControlPlaneSql(String envName, String sql) {
+        var sidecar = sidecarSs0(envName);
+        if (sidecar != null) {
+            return sidecar.execDsControlPlaneSql(sql);
+        }
+        return execPsql(envName, SsStackSetup.DB_DS_CONTROL_PLANE, DS_CONTROL_PLANE_DB, DS_CONTROL_PLANE_SCHEMA, sql);
+    }
+
+    private String execPsql(String envName, String container, String database, String schema, String sql) {
+        var result = execInEnvContainer(envName, container,
+                "env", "PGOPTIONS=-c search_path=" + schema + ",public",
+                "psql", "-U", "postgres", "-d", database, "-tAX", "-c", sql);
         if (result.getExitCode() != 0) {
-            throw new IllegalStateException("psql query on %s failed: %s".formatted(envName, result.getStderr()));
+            throw new IllegalStateException("psql query on the %s database of %s failed: %s"
+                    .formatted(database, envName, result.getStderr()));
         }
         return result.getStdout().trim();
+    }
+
+    /**
+     * Fetched from the Security Server's own container on the shared network, where the registered address
+     * {@code xrd-<env>} resolves to the {@code ds-gateway} that fans the DID port out to the identity hub.
+     */
+    @Override
+    public DidDocumentResponse resolveDidDocument(String envName, String url) {
+        var sidecar = sidecarSs0(envName);
+        if (sidecar != null) {
+            return sidecar.resolveDidDocument(url);
+        }
+        var result = execInEnvContainer(envName, SsStackSetup.PROXY, DidDocumentResponse.curlCommand(url));
+        if (result.getExitCode() != 0) {
+            throw new IllegalStateException("fetching %s from %s failed (exit %d): %s"
+                    .formatted(url, envName, result.getExitCode(), result.getStderr()));
+        }
+        return DidDocumentResponse.fromCurlOutput(result.getStdout());
     }
 
     @Override
@@ -434,6 +474,10 @@ public class E2eEnvSetup extends BaseComposeSetup
             case AUX_ENV, CA_ENV -> aux;
             default -> throw new IllegalArgumentException("Unknown environment: " + name);
         };
+    }
+
+    private boolean ss0IsSidecar() {
+        return coreProperties.ss0Stack() == ApiTestCoreProperties.Ss0Stack.SIDECAR;
     }
 
     private AbstractSsStack buildSs0Stack(ApiTestCoreProperties coreProperties) {

@@ -1,3 +1,10 @@
+xroad (8.0.0~rc1-0) stable; urgency=medium
+
+  * Change history is found at /usr/share/doc/xroad-
+    common/CHANGELOG.md.gz
+
+ -- NIIS <info@niis.org>  Thu, 10 Dec 2026 16:32:09 +0200
+
 xroad (8.0.0~beta1-0) stable; urgency=medium
 
   * Change history is found at /usr/share/doc/xroad-
