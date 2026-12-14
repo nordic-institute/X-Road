@@ -1,8 +1,8 @@
 # X-Road: Use Case Model for Service Management
 **Analysis**
 
-Version: 1.10  
-17.04.2023
+Version: 1.11  
+14.12.2026
 <!-- 45 pages -->
   
 Doc.ID: UC-SERVICE
@@ -31,6 +31,7 @@ Doc.ID: UC-SERVICE
 | 06.03.2018 | 1.8     | Moved terms to term doc, added term doc reference and link, added internal MD-doc links                               | Tatu Repo        |
 | 25.08.2021 | 1.9     | Update X-Road references from version 6 to 7                                                                          | Caro Hautamäki   |
 | 17.04.2023 | 1.10    | Remove central services support                                                                                       | Justas Samuolis  |
+| 14.12.2026 | 1.11    | Updated terminology: Connector, Registry, Registry Proxy, Participant and Dataspace                                   | Egidijus Milierius |
 
 <!-- toc -->
 
@@ -42,39 +43,39 @@ Doc.ID: UC-SERVICE
   * [1.3 References](#13-references)
 - [2 Overview](#2-overview)
 - [3 Use Case Model](#3-use-case-model)
-  * [3.1 Security server](#31-security-server)
+  * [3.1 Connector](#31-connector)
     * [3.1.1 Actors](#311-actors)
-    * [3.1.2 UC SERVICE\_01: View the Service Clients of a Security Server Client](#312-uc-service_01-view-the-service-clients-of-a-security-server-client)
+    * [3.1.2 UC SERVICE\_01: View the Service Clients of a Connector Client](#312-uc-service_01-view-the-service-clients-of-a-connector-client)
     * [3.1.3 UC SERVICE\_02: View the Access Rights of a Service Client](#313-uc-service_02-view-the-access-rights-of-a-service-client)
-    * [3.1.4 UC SERVICE\_03: Add a Service Client to a Security Server Client](#314-uc-service_03-add-a-service-client-to-a-security-server-client)
+    * [3.1.4 UC SERVICE\_03: Add a Service Client to a Connector Client](#314-uc-service_03-add-a-service-client-to-a-connector-client)
     * [3.1.5 UC SERVICE\_04: Add Access Rights for a Service Client](#315-uc-service_04-add-access-rights-for-a-service-client)
     * [3.1.6 UC SERVICE\_05: Remove Access Rights from a Service Client](#316-uc-service_05-remove-access-rights-from-a-service-client)
-    * [3.1.7 UC SERVICE\_06: View the WSDLs of a Security Server Client](#317-uc-service_06-view-the-wsdls-of-a-security-server-client)
-    * [3.1.8 UC SERVICE\_07: View the Services of a Security Server Client](#318-uc-service_07-view-the-services-of-a-security-server-client)
-    * [3.1.9 UC SERVICE\_08: Add a WSDL to a Security Server Client](#319-uc-service_08-add-a-wsdl-to-a-security-server-client)
-    * [3.1.10 UC SERVICE\_09: Edit the Address of a WSDL](#3110-uc-service_09-edit-the-address-of-a-wsdl)
-    * [3.1.11 UC SERVICE\_10: Download and Parse WSDL](#3111-uc-service_10-download-and-parse-wsdl)
-    * [3.1.12 UC SERVICE\_44: Validate a WSDL](#3112-uc-service_44-validate-a-wsdl)
+    * [3.1.7 UC SERVICE\_06: View the WSDLs and the RESTs of a Connector Client](#317-uc-service_06-view-the-wsdls-and-the-rests-of-a-connector-client)
+    * [3.1.8 UC SERVICE\_07: View the Services of a Connector Client](#318-uc-service_07-view-the-services-of-a-connector-client)
+    * [3.1.9 UC SERVICE\_08: Add a WSDL or REST to a Connector Client](#319-uc-service_08-add-a-wsdl-or-rest-to-a-connector-client)
+    * [3.1.10 UC SERVICE\_09: Edit the Address of a WSDL or REST](#3110-uc-service_09-edit-the-address-of-a-wsdl-or-rest)
+    * [3.1.11 UC SERVICE\_10: Download and Parse WSDL or REST](#3111-uc-service_10-download-and-parse-wsdl-or-rest)
+    * [3.1.12 UC SERVICE\_44: Validate a WSDL or REST](#3112-uc-service_44-validate-a-wsdl-or-rest)
     * [3.1.13 UC SERVICE\_11: Parse User Input](#3113-uc-service_11-parse-user-input)
-    * [3.1.14 UC SERVICE\_12: Enable a WSDL](#3114-uc-service_12-enable-a-wsdl)
-    * [3.1.15 UC SERVICE\_13: Disable a WSDL](#3115-uc-service_13-disable-a-wsdl)
-    * [3.1.16 UC SERVICE\_14: Refresh a WSDL](#3116-uc-service_14-refresh-a-wsdl)
-    * [3.1.17 UC SERVICE\_15: Delete a WSDL](#3117-uc-service_15-delete-a-wsdl)
+    * [3.1.14 UC SERVICE\_12: Enable a WSDL or REST](#3114-uc-service_12-enable-a-wsdl-or-rest)
+    * [3.1.15 UC SERVICE\_13: Disable a WSDL or REST](#3115-uc-service_13-disable-a-wsdl-or-rest)
+    * [3.1.16 UC SERVICE\_14: Refresh a WSDL or REST](#3116-uc-service_14-refresh-a-wsdl-or-rest)
+    * [3.1.17 UC SERVICE\_15: Delete a WSDL or REST](#3117-uc-service_15-delete-a-wsdl-or-rest)
     * [3.1.18 UC SERVICE\_16: View the Access Rights of a Service](#3118-uc-service_16-view-the-access-rights-of-a-service)
     * [3.1.19 UC SERVICE\_17: Add Access Rights to a Service](#3119-uc-service_17-add-access-rights-to-a-service)
     * [3.1.20 UC SERVICE\_18: Remove Access Rights from a Service](#3120-uc-service_18-remove-access-rights-from-a-service)
     * [3.1.21 UC SERVICE\_19: Edit the Address of a Service](#3121-uc-service_19-edit-the-address-of-a-service)
     * [3.1.22 UC SERVICE\_20: Set the Option to Verify TLS Certificate of a Service](#3122-uc-service_20-set-the-option-to-verify-tls-certificate-of-a-service)
     * [3.1.23 UC SERVICE\_21: Edit the Timeout Value of a Service](#3123-uc-service_21-edit-the-timeout-value-of-a-service)
-    * [3.1.24 UC SERVICE\_22: Apply the Parameter Value of a Service to All the Services in the WSDL](#3124-uc-service_22-apply-the-parameter-value-of-a-service-to-all-the-services-in-the-wsdl)
-    * [3.1.25 UC SERVICE\_23: View the Local Groups of a Security Server Client](#3125-uc-service_23-view-the-local-groups-of-a-security-server-client)
+    * [3.1.24 UC SERVICE\_22: Apply the Parameter Value of a Service to All the Services in the WSDL or REST](#3124-uc-service_22-apply-the-parameter-value-of-a-service-to-all-the-services-in-the-wsdl-or-rest)
+    * [3.1.25 UC SERVICE\_23: View the Local Groups of a Connector Client](#3125-uc-service_23-view-the-local-groups-of-a-connector-client)
     * [3.1.26 UC SERVICE\_24: View the Details of a Local Group](#3126-uc-service_24-view-the-details-of-a-local-group)
-    * [3.1.27 UC SERVICE\_25: Add a Local Group for a Security Server Client](#3127-uc-service_25-add-a-local-group-for-a-security-server-client)
+    * [3.1.27 UC SERVICE\_25: Add a Local Group for a Connector Client](#3127-uc-service_25-add-a-local-group-for-a-connector-client)
     * [3.1.28 UC SERVICE\_26: Add Members to a Local Group](#3128-uc-service_26-add-members-to-a-local-group)
     * [3.1.29 UC SERVICE\_27: Remove Members from a Local Group](#3129-uc-service_27-remove-members-from-a-local-group)
     * [3.1.30 UC SERVICE\_28: Edit the Description of a Local Group](#3130-uc-service_28-edit-the-description-of-a-local-group)
     * [3.1.31 UC SERVICE\_29: Delete a Local Group](#3131-uc-service_29-delete-a-local-group)
-  * [3.2 Central Server](#32-central-server)
+  * [3.2 Registry](#32-registry)
     * [3.2.1 Actors](#321-actors)
     * [3.2.2 UC SERVICE\_30: View Global Groups](#322-uc-service_30-view-global-groups)
     * [3.2.3 UC SERVICE\_31: View the Details of a Global Group](#323-uc-service_31-view-the-details-of-a-global-group)
@@ -82,9 +83,9 @@ Doc.ID: UC-SERVICE
     * [3.2.5 UC SERVICE\_33: Add Members to a Global Group](#325-uc-service_33-add-members-to-a-global-group)
     * [3.2.6 UC SERVICE\_34: Remove Members from a Global Group](#326-uc-service_34-remove-members-from-a-global-group)
     * [3.2.7 UC SERVICE\_35: Edit the Description of a Global Group](#327-uc-service_35-edit-the-description-of-a-global-group)
-    * [3.2.8 UC SERVICE\_36: View the Global Group Membership of an X-Road Member](#328-uc-service_36-view-the-global-group-membership-of-an-x-road-member)
-    * [3.2.9 UC SERVICE\_37: Add an X-Road Member or Subsystem to a Global Group](#329-uc-service_37-add-an-x-road-member-or-subsystem-to-a-global-group)
-    * [3.2.10 UC SERVICE\_38: Remove an X-Road Member or Subsystem from a Global Group](#3210-uc-service_38-remove-an-x-road-member-or-subsystem-from-a-global-group)
+    * [3.2.8 UC SERVICE\_36: View the Global Group Membership of a Participant](#328-uc-service_36-view-the-global-group-membership-of-a-participant)
+    * [3.2.9 UC SERVICE\_37: Add a Participant or Subsystem to a Global Group](#329-uc-service_37-add-a-participant-or-subsystem-to-a-global-group)
+    * [3.2.10 UC SERVICE\_38: Remove a Participant or Subsystem from a Global Group](#3210-uc-service_38-remove-a-participant-or-subsystem-from-a-global-group)
     * [3.2.11 UC SERVICE\_39: Delete a Global Group](#3211-uc-service_39-delete-a-global-group)
 
 <!-- tocstop -->
@@ -100,14 +101,14 @@ http://creativecommons.org/licenses/by-sa/3.0/.
 ### 1.1 Purpose
 
 The purpose of this document is to describe the management of services
-and access rights in X-Road security servers and central server,
+and access rights in Connectors and the Registry,
 including:
 
--   the management of the service clients of a security server client,
+-   the management of the service clients of a Connector client,
 
--   the management of the services of a security server client,
+-   the management of the services of a Connector client,
 
--   the management of the local groups of a security server client,
+-   the management of the local groups of a Connector client,
 
 -   the management of global groups and
 
@@ -130,11 +131,9 @@ See X-Road terms and abbreviations documentation \[[TA-TERMS](#Ref_TERMS)\].
 
 ### 1.3 References
 
-1\. <a id="Ref_IG-CS" class="anchor"></a>\[IG-CS\] X-Road 7. Central Server Installation
-Guide. Document ID: [IG-CS](../Manuals/ig-cs_x-road_6_central_server_installation_guide.md).
+1\. <a id="Ref_IG-CS" class="anchor"></a>\[IG-CS\] X-Road 7. Central Server Installation Guide. Document ID: [IG-CS](../Manuals/ig-cs_x-road_6_central_server_installation_guide.md).
 
-2\. <a id="Ref_IG-SS" class="anchor"></a>\[IG-SS\] X-Road 7. Security Server
-Installation Guide. Document ID: [IG-SS](../Manuals/ig-ss_x-road_v6_security_server_installation_guide.md).
+2\. <a id="Ref_IG-SS" class="anchor"></a>\[IG-SS\] X-Road 7. Security Server Installation Guide. Document ID: [IG-SS](../Manuals/ig-ss_x-road_v6_security_server_installation_guide.md).
 
 3\. <a id="Ref_SPEC-AL" class="anchor"></a>\[SPEC-AL\] X-Road:
 Audit Log Events. Document ID: SPEC-AL.
@@ -146,8 +145,7 @@ System Parameters. Document ID: [UG-SYSPAR](../Manuals/ug-syspar_x-road_v6_syste
 
 ## 2 Overview
 
-There are two possibilities for access rights management in a security
-server:
+There are two possibilities for access rights management in a Connector:
 
 -   access rights management based on service clients – it is possible
     to view, add and remove access rights granted for a local access
@@ -158,74 +156,73 @@ server:
 
 To facilitate the management of service access rights for a group of
 X-Road subsystems that use the same services, it is possible to create a
-local access rights group in a security server. The access rights
+local access rights group in a Connector. The access rights
 granted for a group apply for all the members of the group.
 
-Similarly, in central server, it is possible to create a global access
+Similarly, in the Registry, it is possible to create a global access
 rights group for a group of X-Road subsystems that use the same services
 (for example local authorities).
 
 A local group can only be used to manage the service access rights of
-one security server client in one security server. The global groups can
-be used by all the security server clients in all the security servers.
+one Connector client in one Connector. The global groups can
+be used by all the Connector clients in all the Connectors.
 
 ## 3 Use Case Model
 
-### 3.1 Security server
+### 3.1 Connector
 
 #### 3.1.1 Actors
 
-The X-Road security server service management use case model includes
+The Connector service management use case model includes
 the following actors:
 
--   **SS administrator** (security server administrator) – a person
-    responsible for managing the security server.
+-   **Connector administrator** – a person
+    responsible for managing the Connector.
 
 The relationships between the actor, system and use cases are described
 in Figure 1.
 
 ![](img/use_case_diagram_for_right_management_in_ss.png)
 
-Figure 1. Use case diagram for service and access rights management in the security server
+Figure 1. Use case diagram for service and access rights management in the Connector
 
-#### 3.1.2 UC SERVICE\_01: View the Service Clients of a Security Server Client
+#### 3.1.2 UC SERVICE\_01: View the Service Clients of a Connector Client
 
-**System**: Security server
+**System**: Connector
 
 **Level**: User task
 
-**Component**: Security server
+**Component**: Connector
 
-**Actors**: SS administrator
+**Actors**: Connector administrator
 
-**Brief** **Description**: SS administrator views the service clients of
-a security server client.
+**Brief** **Description**: Connector administrator views the service clients of
+a Connector client.
 
 **Preconditions**: -
 
-**Postconditions**: The list of the security server client's service
-clients has been displayed to SS administrator.
+**Postconditions**: The list of the Connector client's service
+clients has been displayed to Connector administrator.
 
-**Trigger**: SS administrator wants to view the service clients of a
-security server client.
+**Trigger**: Connector administrator wants to view the service clients of a
+Connector client.
 
 **Main** **Success** **Scenario**:
 
-1.  SS administrator selects to view the service clients of a security
-    server client.
+1.  Connector administrator selects to view the service clients of a Connector client.
 
 2.  System displays the list of service clients. For each service
     client, the following information is displayed:
 
-    -   the name of the X-Road member responsible for the subsystem if
+    -   the name of the Participant responsible for the subsystem if
         the service client is a subsystem, or the description of the
         group, if the service client is an access rights group;
 
     -   the X-Road identifier of the service client.
 
-    The SS administrator has a possibility to choose amongst the following actions:
+    The Connector administrator has a possibility to choose amongst the following actions:
 
-    -   add a service client to the security server client: 3.1.4;
+    -   add a service client to the Connector client: 3.1.4;
     
     -   view a service client's access rights: 3.1.3.
 
@@ -235,31 +232,31 @@ security server client.
 
 #### 3.1.3 UC SERVICE\_02: View the Access Rights of a Service Client
 
-**System**: Security server
+**System**: Connector
 
 **Level**: User task
 
-**Component**: Security server
+**Component**: Connector
 
-**Actors**: SS administrator
+**Actors**: Connector administrator
 
-**Brief** **Description**: SS administrator views the service access
+**Brief** **Description**: Connector administrator views the service access
 rights of a service client.
 
 **Preconditions**: -
 
 **Postconditions**: The list of service client's access rights has been
-displayed to SS administrator.
+displayed to Connector administrator.
 
-**Trigger**: SS administrator wants to view a service client's access
+**Trigger**: Connector administrator wants to view a service client's access
 rights.
 
 **Main** **Success** **Scenario**:
 
-1.  SS administrator selects to view the access rights of a service
+1.  Connector administrator selects to view the access rights of a service
     client.
 
-2.  System displays the list of security server client's services to
+2.  System displays the list of Connector client's services to
     which the service client has access rights for. For each service,
     the following information is displayed:
 
@@ -270,7 +267,7 @@ rights.
     -   the date of when the access right of this service was granted to
         the service client.
 
-    The SS administrator has a possibility to choose amongst the following actions:
+    The Connector administrator has a possibility to choose amongst the following actions:
 
     -   add service access rights for the service client: 3.1.5;
     
@@ -280,48 +277,46 @@ rights.
 
 **Related** **information**: -
 
-#### 3.1.4 UC SERVICE\_03: Add a Service Client to a Security Server Client
+#### 3.1.4 UC SERVICE\_03: Add a Service Client to a Connector Client
 
-**System**: Security server
+**System**: Connector
 
 **Level**: User task
 
-**Component**: Security server
+**Component**: Connector
 
-**Actors**: SS administrator
+**Actors**: Connector administrator
 
-**Brief** **Description**: SS administrator grants access rights to a
-security server client's services for a subject (a local access rights
-group, a global access rights group or an X-Road member's subsystem).
+**Brief** **Description**: Connector administrator grants access rights to a
+Connector client's services for a subject (a local access rights
+group, a global access rights group or a Participant's subsystem).
 
 **Preconditions**:
 
--   The subject has been registered in the central server (in case the
-    subject is a global access rights group or an X-Road member's
-    subsystem) or has been created in the security server (in case the
+-   The subject has been registered in the Registry (in case the
+    subject is a global access rights group or a Participant's
+    subsystem) or has been created in the Connector (in case the
     subject is a local access rights group).
 
--   The security server client has one or more services.
+-   The Connector client has one or more services.
 
--   The subject is not a service client of this security server client.
+-   The subject is not a service client of this Connector client.
 
 **Postconditions**:
 
--   The service client has been added to a security server client and
+-   The service client has been added to a Connector client and
     access rights have been granted for the service client.
 
 -   An audit log record for the event is created.
 
-**Trigger**: SS administrator wants to grant access rights to a security
-server client's services for a subject.
+**Trigger**: Connector administrator wants to grant access rights to a Connector client's services for a subject.
 
 **Main** **Success** **Scenario**:
 
-1.  SS administrator selects to add a service client for a security
-    server client.
+1.  Connector administrator selects to add a service client for a Connector client.
 
-2.  SS administrator selects the subject and the services to which to
-    grant access rights. SS administrator can only add subsystems, local
+2.  Connector administrator selects the subject and the services to which to
+    grant access rights. Connector administrator can only add subsystems, local
     groups or global groups as a service client.
 
 3.  System saves the access right records to the system configuration.
@@ -339,18 +334,18 @@ server client's services for a subject.
 
 #### 3.1.5 UC SERVICE\_04: Add Access Rights for a Service Client
 
-**System**: Security server
+**System**: Connector
 
 **Level**: User task
 
-**Component**: Security server
+**Component**: Connector
 
-**Actors**: SS administrator
+**Actors**: Connector administrator
 
-**Brief** **Description**: SS administrator adds access rights for a
+**Brief** **Description**: Connector administrator adds access rights for a
 service client.
 
-**Preconditions**: The security server client has one or more services
+**Preconditions**: The Connector client has one or more services
 whose access rights have not been granted for the service client.
 
 **Postconditions**:
@@ -360,15 +355,15 @@ whose access rights have not been granted for the service client.
 
 -   An audit log record for the event is created.
 
-**Trigger**: SS administrator wants to add access rights for a service
+**Trigger**: Connector administrator wants to add access rights for a service
 client.
 
 **Main** **Success** **Scenario**:
 
-1.  SS administrator selects to add access rights for a service client.
+1.  Connector administrator selects to add access rights for a service client.
 
-2.  SS administrator selects the services to which to grant access
-    rights for. SS administrator can only select the services to which
+2.  Connector administrator selects the services to which to grant access
+    rights for. Connector administrator can only select the services to which
     the service client does not already have access rights for.
 
 3.  System saves the access right records to the system configuration.
@@ -386,15 +381,15 @@ client.
 
 #### 3.1.6 UC SERVICE\_05: Remove Access Rights from a Service Client
 
-**System**: Security server
+**System**: Connector
 
 **Level**: User task
 
-**Component**: Security server
+**Component**: Connector
 
-**Actors**: SS administrator
+**Actors**: Connector administrator
 
-**Brief** **Description**: SS administrator removes access rights form a
+**Brief** **Description**: Connector administrator removes access rights form a
 service client.
 
 **Preconditions**: -
@@ -406,15 +401,15 @@ service client.
 
 -   An audit log record for the event is created.
 
-**Trigger**: SS administrator wants to remove access rights form a
+**Trigger**: Connector administrator wants to remove access rights form a
 service client.
 
 **Main** **Success** **Scenario**:
 
-1.  SS administrator selects to remove service access rights from a
+1.  Connector administrator selects to remove service access rights from a
     service client.
 
-2.  SS administrator selects the services to which to remove the access
+2.  Connector administrator selects the services to which to remove the access
     rights.
 
 3.  System deletes the access right records from the system
@@ -431,30 +426,29 @@ service client.
     of audit log records is described in the document “X-Road: Audit Log
     Events” \[[SPEC-AL](#Ref_SPEC-AL)\].
 
-#### 3.1.7 UC SERVICE\_06: View the WSDLs and the RESTs of a Security Server Client
+#### 3.1.7 UC SERVICE\_06: View the WSDLs and the RESTs of a Connector Client
 
-**System**: Security server
+**System**: Connector
 
 **Level**: User task
 
-**Component**: Security server
+**Component**: Connector
 
-**Actors**: SS administrator
+**Actors**: Connector administrator
 
-**Brief** **Description**: SS administrator views the list of security
-server client's WSDLs and RESTs.
+**Brief** **Description**: Connector administrator views the list of Connector client's WSDLs and RESTs.
 
 **Preconditions**: -
 
-**Postconditions**: The list of security server client's WSDLs and RESTs has been
-displayed to SS administrator.
+**Postconditions**: The list of Connector client's WSDLs and RESTs has been
+displayed to Connector administrator.
 
-**Trigger**: SS administrator wants to view the list of security server
+**Trigger**: Connector administrator wants to view the list of Connector
 client's WSDLs and RESTs.
 
 **Main** **Success** **Scenario**:
 
-1.  SS administrator selects to view the list of security server
+1.  Connector administrator selects to view the list of Connector
     client's WSDLs and RESTs.
 
 2.  System displays the list of WSDLs and RESTs. For each WSDL and RESTs, the following
@@ -467,11 +461,11 @@ client's WSDLs and RESTs.
     -   the status of the WSDL or REST– the inactive items are marked as
         “disabled”.
 
-    The SS administrator has a possibility to choose amongst the following actions:
+    The Connector administrator has a possibility to choose amongst the following actions:
 
-    -   view the services of the security server client: 3.1.8;
+    -   view the services of the Connector client: 3.1.8;
     
-    -   add a WSDL or REST to the security server client: 3.1.9;
+    -   add a WSDL or REST to the Connector client: 3.1.9;
     
     -   edit the address of a WSDL or REST: 3.1.10;
     
@@ -487,30 +481,28 @@ client's WSDLs and RESTs.
 
 **Related** **information**: -
 
-#### 3.1.8 UC SERVICE\_07: View the Services of a Security Server Client
+#### 3.1.8 UC SERVICE\_07: View the Services of a Connector Client
 
-**System**: Security server
+**System**: Connector
 
 **Level**: User task
 
-**Component**: Security server
+**Component**: Connector
 
-**Actors**: SS administrator
+**Actors**: Connector administrator
 
-**Brief** **Description**: SS administrator views the list of a security
-server client's services.
+**Brief** **Description**: Connector administrator views the list of a Connector client's services.
 
 **Preconditions**: -
 
-**Postconditions**: The list of a security server client's services has
-been displayed to SS administrator.
+**Postconditions**: The list of a Connector client's services has
+been displayed to Connector administrator.
 
-**Trigger**: SS administrator wants to view the list of a security
-server client's services.
+**Trigger**: Connector administrator wants to view the list of a Connector client's services.
 
 **Main** **Success** **Scenario**:
 
-1.  SS administrator selects to view the list of a security server
+1.  Connector administrator selects to view the list of a Connector
     client's services.
 
 2.  System displays the list of services. For each service, the
@@ -533,7 +525,7 @@ server client's services.
     -   the date of when the WSDL containing the description of the
         service was last refreshed.
 
-    The SS administrator has a possibility to choose amongst the following actions:
+    The Connector administrator has a possibility to choose amongst the following actions:
 
     -   view the access rights of a service: 3.1.18;
     
@@ -550,32 +542,31 @@ server client's services.
 
 **Related** **information**: -
 
-#### 3.1.9 UC SERVICE\_08: Add a WSDL or REST to a Security Server Client
+#### 3.1.9 UC SERVICE\_08: Add a WSDL or REST to a Connector Client
 
-**System**: Security server
+**System**: Connector
 
 **Level**: User task
 
-**Component**: Security server
+**Component**: Connector
 
-**Actors**: SS administrator
+**Actors**: Connector administrator
 
-**Brief** **Description**: SS administrator adds a WSDL or a REST to a security
-server client (a WSDL or a REST can only be added to a subsystem). System gets
+**Brief** **Description**: Connector administrator adds a WSDL or a REST to a Connector client (a WSDL or a REST can only be added to a subsystem). System gets
 service descriptions from the WSDL or the REST.
 
 **Preconditions**: -
 
 **Postconditions**: -
 
-**Trigger**: SS administrator wants to add WSDL or REST for a security server
+**Trigger**: Connector administrator wants to add WSDL or REST for a Connector
 client.
 
 **Main** **Success** **Scenario**:
 
-1.  SS administrator selects to add a WSDL or a REST.
+1.  Connector administrator selects to add a WSDL or a REST.
 
-2.  SS administrator inserts the URL of the WSDL or REST.
+2.  Connector administrator inserts the URL of the WSDL or REST.
 
 3.  System parses the user input: 3.1.13.
 
@@ -589,8 +580,7 @@ client.
     described by the system parameter *wsdl-validator-command* or *rest-validator-command* and
     validates the WSDL or REST file using the validator: 3.1.12.
 
-7.  System verifies that none of the services saved for this security
-    server client in the system configuration have the same service code
+7.  System verifies that none of the services saved for this Connector client in the system configuration have the same service code
     and service version value combination as any of the services read
     from the downloaded WSDL or REST file.
 
@@ -612,20 +602,20 @@ client.
 - 3a. The process of parsing the user input terminated with an error message.
     - 3a.1. System displays the error message “X” (where “X” is the termination message from the parsing process).
     - 3a.2. System logs the event “service description failed” to the audit log.
-    - 3a.3. SS administrator selects to reinsert the URL of the WSDL or REST. Use case continues from step 3.
-        - 3a.3a. SS administrator selects to terminate the use case.
+    - 3a.3. Connector administrator selects to reinsert the URL of the WSDL or REST. Use case continues from step 3.
+        - 3a.3a. Connector administrator selects to terminate the use case.
 
 - 4a. The inserted URL already exists.
     - 4a.1. System displays the error message “Failed to add WSDL: WSDL address already exists.” or “Failed to add REST: REST address already exists.”.
     - 4a.2. System logs the event “Add service description failed” to the audit log.
-    - 4a.3. SS administrator selects to reinsert the URL of the WSDL or REST. Use case continues from step 3.
-        - 4a.3a. SS administrator selects to terminate the use case.
+    - 4a.3. Connector administrator selects to reinsert the URL of the WSDL or REST. Use case continues from step 3.
+        - 4a.3a. Connector administrator selects to terminate the use case.
 
 - 5a. The process of downloading and parsing the WSDL or REST file terminated with an error message.
     - 5a.1. System displays the error message “Failed to add WSDL (or REST): X” (where “X” is the termination message from the downloading and parsing process).
     - 5a.2. System logs the event “Add service description failed” to the audit log.
-    - 5a.3. SS administrator selects to reinsert the URL of the WSDL or REST. Use case continues from step 3.
-        - 5a.3a. SS administrator selects to terminate the use case.
+    - 5a.3. Connector administrator selects to reinsert the URL of the WSDL or REST. Use case continues from step 3.
+        - 5a.3a. Connector administrator selects to terminate the use case.
 
 - 6a. The location of the WSDL or REST validator is not set.
     - 6a.1. System skips the process of validation.
@@ -634,32 +624,32 @@ client.
 - 6b. The process of validating the WSDL or REST file was terminated with an error message.
     - 6b.1. System displays the WSDL or REST validator output describing the reason of the failure, and the error message from the validation process.
     - 6b.2. System logs the event “Add service description failed” to the audit log.
-    - 6b.3. SS administrator selects to reinsert the URL of the WSDL or REST. Use case continues from step 3.
-        - 6b.3a. SS administrator selects to terminate the use case.
+    - 6b.3. Connector administrator selects to reinsert the URL of the WSDL or REST. Use case continues from step 3.
+        - 6b.3a. Connector administrator selects to terminate the use case.
 
 - 6c. The process of validating the WSDL or REST file was finished with a warning message.
     - 6c.1. System prompts the warning message from the validation process. “WSDL ('X') validation gave the following warnings: 'Y'. Do you want to continue? (where “X” is the URL of the WSDL or REST and “Y” is the message from the validation process).
     - 6b.2. System logs the event “Add service description failed” to the audit log.
-    - 6c.3. SS administrator chooses to continue with adding the WSDL or REST. Use case continues from step 7.
-        - 6c.2a. SS administrator selects to terminate the use case.
+    - 6c.3. Connector administrator chooses to continue with adding the WSDL or REST. Use case continues from step 7.
+        - 6c.2a. Connector administrator selects to terminate the use case.
 
 - 6d. The address of the WSDL or REST validator program is incorrect and system was not able to run the validation program.
     - 6d.1. System displays the error message “Running WSDL (or REST) validator failed. Command not found.”.
     - 6d.2. System logs the event “Add service description failed” to the audit log.
-    - 6b.3. SS administrator selects to reinsert the URL of the WSDL or REST. Use case continues from step 3.
-        - 6b.3a. SS administrator selects to terminate the use case.
+    - 6b.3. Connector administrator selects to reinsert the URL of the WSDL or REST. Use case continues from step 3.
+        - 6b.3a. Connector administrator selects to terminate the use case.
 
 - 6e. The address of the WSDL or REST validator refers to non-executable file and system was not able to run the validation program.
     - 6e.1. System displays the error message “Running WSDL (or REST) validator failed. Command not executable.”.
     - 6e.2. System logs the event “Add service description failed” to the audit log.
-    - 6b.3. SS administrator selects to reinsert the URL of the WSDL or REST. Use case continues from step 3.
-        - 6b.3a. SS administrator selects to terminate the use case.
+    - 6b.3. Connector administrator selects to reinsert the URL of the WSDL or REST. Use case continues from step 3.
+        - 6b.3a. Connector administrator selects to terminate the use case.
 
 - 7a. A service with the same service code and version values as a service read from the WSDL or REST file was found for this client in the system configuration.
     - 7a.1. System displays the error message "Failed to add WSDL (or REST): Duplicate service. Service 'X' already exists in WSDL or REST 'Y'" (where “X” is the code.version of the service and “Y” is the URL of the existing WSDL where the duplicate service was found).
     - 7a.2. System logs the event “Add service description failed” to the audit log.
-    - 7a.3. SS administrator selects to reinsert the URL of the WSDL OE REST. Use case continues from step 3.
-        - 7a.3a. SS administrator selects to terminate the use case.
+    - 7a.3. Connector administrator selects to reinsert the URL of the WSDL OE REST. Use case continues from step 3.
+        - 7a.3a. Connector administrator selects to terminate the use case.
 
 **Related** **information**:
 
@@ -672,27 +662,27 @@ client.
 
 #### 3.1.10 UC SERVICE\_09: Edit the Address of a WSDL or REST
 
-**System**: Security server
+**System**: Connector
 
 **Level**: User task
 
-**Component**: Security server
+**Component**: Connector
 
-**Actors**: SS administrator
+**Actors**: Connector administrator
 
-**Brief** **Description**: SS administrator changes the URL of a WSDL or REST.
+**Brief** **Description**: Connector administrator changes the URL of a WSDL or REST.
 
 **Preconditions**: -
 
 **Postconditions**: -
 
-**Trigger**: SS administrator wants to change the URL of a WSDL or REST.
+**Trigger**: Connector administrator wants to change the URL of a WSDL or REST.
 
 **Main** **Success** **Scenario**:
 
-1.  SS administrator selects to edit the URL of a WSDL or REST.
+1.  Connector administrator selects to edit the URL of a WSDL or REST.
 
-2.  SS administrator inserts the new URL of the WSDL or REST.
+2.  Connector administrator inserts the new URL of the WSDL or REST.
 
 3.  System parses the user input: 3.1.13.
 
@@ -708,20 +698,20 @@ client.
 - 3a. The process of parsing the user input terminated with an error message.
     - 3a.1. System displays the error message “X” (where “X” is the termination message from the parsing process).
     - 3a.2. System logs the event “Edit service description failed” to the audit log.
-    - 3a.3. SS administrator selects to reinsert the URL of the WSDL or REST. Use case continues from step 3.
-    - 3a.3a. SS administrator selects to terminate the use case.
+    - 3a.3. Connector administrator selects to reinsert the URL of the WSDL or REST. Use case continues from step 3.
+    - 3a.3a. Connector administrator selects to terminate the use case.
 
 - 4a. The inserted URL already exists.
     - 4a.1. System displays the error message “Failed to edit WSDL (or REST): WSDL (or REST) address already exists.”.
     - 4a.2. System logs the event “Edit service description failed” to the audit log.
-    - 4a.3. SS administrator selects to reinsert the URL of the WSDL or REST. Use case continues from step 3.
-        - 4a.3a. SS administrator selects to terminate the use case.
+    - 4a.3. Connector administrator selects to reinsert the URL of the WSDL or REST. Use case continues from step 3.
+        - 4a.3a. Connector administrator selects to terminate the use case.
 
 - 5a. The process of refreshing the WSDL or REST file terminated with an error message.
     - 5a.1. System displays the error message “Failed to edit WSDL (or REST): 'X'” (where “X” is the termination message from the refreshing process).
     - 5a.2. System logs the event “Edit service description failed” to the audit log.
-    - 5a.3. SS administrator selects to reinsert the URL of the WSDL or REST. Use case continues from step 3.
-        - 5a.3a. SS administrator selects to terminate the use case.
+    - 5a.3. Connector administrator selects to reinsert the URL of the WSDL or REST. Use case continues from step 3.
+        - 5a.3a. Connector administrator selects to terminate the use case.
 
 **Related** **information**:
 
@@ -731,11 +721,11 @@ client.
 
 #### 3.1.11 UC SERVICE\_10: Download and Parse WSDL or REST
 
-**System**: Security server
+**System**: Connector
 
 **Level**: Subfunction
 
-**Component**: Security server
+**Component**: Connector
 
 **Actors**: -
 
@@ -795,11 +785,11 @@ given URL and reads the service descriptions from the WSDL or REST file.
 
 #### 3.1.12 UC SERVICE\_44: Validate a WSDL or REST
 
-**System**: Security server
+**System**: Connector
 
 **Level**: Subfunction
 
-**Component**: Security server
+**Component**: Connector
 
 **Actors**: -
 
@@ -837,11 +827,11 @@ described by the system parameter *wsdl-validator-command* *rest-validator-comma
 
 #### 3.1.13 UC SERVICE\_11: Parse User Input
 
-**System**: Security server, central server
+**System**: Connector, Registry
 
 **Level**: Subfunction
 
-**Component**: Security server, central server
+**Component**: Connector, Registry
 
 **Actors**: -
 
@@ -896,15 +886,15 @@ that the input is well formatted.
 
 #### 3.1.14 UC SERVICE\_12: Enable a WSDL or REST
 
-**System**: Security server
+**System**: Connector
 
 **Level**: User task
 
-**Component**: Security server
+**Component**: Connector
 
-**Actors**: SS administrator
+**Actors**: Connector administrator
 
-**Brief** **Description**: SS administrator enables a WSDL or REST. The services
+**Brief** **Description**: Connector administrator enables a WSDL or REST. The services
 included in the WSDL or REST will be available for the service clients.
 
 **Preconditions**: The WSDL or REST is disabled.
@@ -915,12 +905,12 @@ included in the WSDL or REST will be available for the service clients.
 
 -   An audit log record for the event is created.
 
-**Trigger**: SS administrator wants make the services described in a
+**Trigger**: Connector administrator wants make the services described in a
 WSDL available for the service clients.
 
 **Main** **Success** **Scenario**:
 
-1.  SS administrator selects to enable a WSDL or REST.
+1.  Connector administrator selects to enable a WSDL or REST.
 
 2.  System activates the WSDL or REST.
 
@@ -936,34 +926,34 @@ WSDL available for the service clients.
 
 #### 3.1.15 UC SERVICE\_13: Disable a WSDL or REST
 
-**System**: Security server
+**System**: Connector
 
 **Level**: User task
 
-**Component**: Security server
+**Component**: Connector
 
-**Actors**: SS administrator
+**Actors**: Connector administrator
 
-**Brief** **Description**: SS administrator disables a WSDL or REST. The
+**Brief** **Description**: Connector administrator disables a WSDL or REST. The
 services included in the WSDL or REST will not be available for service clients.
 Clients who request to use these services will get the notice message
-inserted by SS administrator as a response.
+inserted by Connector administrator as a response.
 
 **Preconditions**: The WSDL or REST is not disabled.
 
 **Postconditions**: -
 
-**Trigger**: SS administrator wants make the services described in the
+**Trigger**: Connector administrator wants make the services described in the
 WSDL unavailable for the service clients.
 
 **Main** **Success** **Scenario**:
 
-1.  SS administrator selects to disable a WSDL or REST.
+1.  Connector administrator selects to disable a WSDL or REST.
 
 2.  System asks for notice message that will be sent as a response to
     service clients trying to access services described in the WSDL or REST.
 
-3.  SS administrator inserts the message.
+3.  Connector administrator inserts the message.
 
 4.  System parses user input: 3.1.13.
 
@@ -977,13 +967,13 @@ WSDL unavailable for the service clients.
 
 **Extensions**:
 
-- 3a. SS administrator terminates the use case.
+- 3a. Connector administrator terminates the use case.
 
 - 4a. The process of parsing the user input terminated with an error message.
     - 4a.1. System displays the error message “X” (where “X” is the termination message from the parsing process).
     - 4a.2. System logs the event “Disable service description failed” to the audit log.
-    - 4a.3. SS administrator selects to reinsert the message. Use case continues from step 4.
-        - 4a.3a. SS administrator selects to terminate the use case.
+    - 4a.3. Connector administrator selects to reinsert the message. Use case continues from step 4.
+        - 4a.3a. Connector administrator selects to terminate the use case.
 
 **Related** **information**:
 
@@ -993,15 +983,15 @@ WSDL unavailable for the service clients.
 
 #### 3.1.16 UC SERVICE\_14: Refresh a WSDL or REST
 
-**System**: Security server
+**System**: Connector
 
 **Level**: User task
 
-**Component**: Security server
+**Component**: Connector
 
-**Actors**: SS administrator
+**Actors**: Connector administrator
 
-**Brief** **Description**: SS administrator refreshes a WSDL or REST. System
+**Brief** **Description**: Connector administrator refreshes a WSDL or REST. System
 reloads the WSDL file from the WSDL or REST address.
 
 **Preconditions**: -
@@ -1010,13 +1000,13 @@ reloads the WSDL file from the WSDL or REST address.
 
 **Trigger**:
 
--   SS administrator wants to refresh a WSDL or REST.
+-   Connector administrator wants to refresh a WSDL or REST.
 
 -   Step 5 of 3.1.10.
 
 **Main** **Success** **Scenario**:
 
-1.  SS administrator selects to refresh the WSDL or REST.
+1.  Connector administrator selects to refresh the WSDL or REST.
 
 2.  System downloads the WSDL file from the WSDL or REST URL and reads service
     information from the downloaded file: 3.1.11.
@@ -1026,7 +1016,7 @@ reloads the WSDL file from the WSDL or REST address.
     validates the WSDL or REST file using the validator: 3.1.12.
 
 4.  System verifies that none of the services described for this
-    security server client in other WSDLs or RESTs than the one being refreshed
+    Connector client in other WSDLs or RESTs than the one being refreshed
     have the same service code and service version value combination as
     any of the services read from the downloaded WSDL or REST file.
 
@@ -1058,8 +1048,8 @@ reloads the WSDL file from the WSDL or REST address.
 
 - 3c. The process of validating the WSDL or REST file was finished with a warning message.
     - 3c.1. System prompts the warning message “WSDL (or REST) ('X') validation gave the following warnings: 'Y'. Do you want to continue?” (where “X” is the URL of the WSDL or REST and “Y” is the message from the validation process).
-    - 3c.2. SS administrator chooses to continue with the refreshing process. Use case continues from step 4.
-        - 3c.2a. SS administrator selects to terminate the use case.
+    - 3c.2. Connector administrator chooses to continue with the refreshing process. Use case continues from step 4.
+        - 3c.2a. Connector administrator selects to terminate the use case.
 
 - 3d. The address of the WSDL or REST validator program is incorrect and system was not able to run the validation program.
     - 3d.1. System displays the error message “Running WSDL (or REST) validator failed. Command not found.”.
@@ -1082,8 +1072,8 @@ reloads the WSDL file from the WSDL or REST address.
 - 5a. The composition of the services in the downloaded WSDL or REST differ from the current version.
     - 5a.1. System prompts the warning “Adding services: 'X' Deleting services: 'Y'” (where “X” and “Y” is the list of the service codes that have been added to or removed from the WSDL or REST) and asks for confirmation to continue.
     - 5a.2. System logs the event “Adding service description failed” to the audit log.
-    - 5a.3. SS administrator selects to continue with the refreshing process. Use case continues from step 6.
-        - 5a.3a. SS administrator selects to terminate the use case.
+    - 5a.3. Connector administrator selects to continue with the refreshing process. Use case continues from step 6.
+        - 5a.3a. Connector administrator selects to terminate the use case.
 
 **Related** **information**:
 
@@ -1096,31 +1086,30 @@ reloads the WSDL file from the WSDL or REST address.
 
 #### 3.1.17 UC SERVICE\_15: Delete a WSDL or REST
 
-**System**: Security server
+**System**: Connector
 
 **Level**: User task
 
-**Component**: Security server
+**Component**: Connector
 
-**Actors**: SS administrator
+**Actors**: Connector administrator
 
-**Brief** **Description**: SS administrator deletes a security server
+**Brief** **Description**: Connector administrator deletes a Connector
 client's WSDL or REST.
 
 **Preconditions**: -
 
 **Postconditions**: -
 
-**Trigger**: SS administrator wants to delete a WSDL from the security
-server client's list of WSDLs or RESTs.
+**Trigger**: Connector administrator wants to delete a WSDL from the Connector client's list of WSDLs or RESTs.
 
 **Main** **Success** **Scenario**:
 
-1.  SS administrator selects to delete a WSDL or REST.
+1.  Connector administrator selects to delete a WSDL or REST.
 
 2.  System prompts for confirmation.
 
-3.  SS administrator confirms.
+3.  Connector administrator confirms.
 
 4.  System deletes all information about the WSDL or REST, the services
     described in the WSDL or REST, and the access right records for the services
@@ -1130,7 +1119,7 @@ server client's list of WSDLs or RESTs.
 
 **Extensions**:
 
-- 3a. SS administrator terminates the use case.
+- 3a. Connector administrator terminates the use case.
 
 **Related** **information**:
 
@@ -1140,35 +1129,34 @@ server client's list of WSDLs or RESTs.
 
 #### 3.1.18 UC SERVICE\_16: View the Access Rights of a Service
 
-**System**: Security server
+**System**: Connector
 
 **Level**: User task
 
-**Component**: Security server
+**Component**: Connector
 
-**Actors**: SS administrator
+**Actors**: Connector administrator
 
-**Brief** **Description**: SS administrator views the access rights of a
-security server client's service.
+**Brief** **Description**: Connector administrator views the access rights of a
+Connector client's service.
 
 **Preconditions**: -
 
-**Postconditions**: The access rights of the security server client's
-service have been displayed to SS administrator.
+**Postconditions**: The access rights of the Connector client's
+service have been displayed to Connector administrator.
 
-**Trigger**: SS administrator wants to view the access rights of a
-security server client's service.
+**Trigger**: Connector administrator wants to view the access rights of a
+Connector client's service.
 
 **Main** **Success** **Scenario**:
 
-1.  SS administrator selects to view the access rights of a security
-    server client's service.
+1.  Connector administrator selects to view the access rights of a Connector client's service.
 
 2.  System displays the list of service clients that have been given
     access rights to the service. For each service client, the following
     information is displayed:
 
-    -   the name of the X-Road member responsible for the subsystem if
+    -   the name of the Participant responsible for the subsystem if
         the service client is a subsystem, or the description of the
         group, if the service client is an access rights group;
 
@@ -1176,7 +1164,7 @@ security server client's service.
 
     -   the date of when the access right to the service was granted.
 
-    The SS administrator has a possibility to choose amongst the following actions:
+    The Connector administrator has a possibility to choose amongst the following actions:
 
     -   add access rights to the service: 3.1.19;
     
@@ -1188,17 +1176,17 @@ security server client's service.
 
 #### 3.1.19 UC SERVICE\_17: Add Access Rights to a Service
 
-**System**: Security server
+**System**: Connector
 
 **Level**: User task
 
-**Component**: Security server
+**Component**: Connector
 
-**Actors**: SS administrator
+**Actors**: Connector administrator
 
-**Brief** **Description**: SS administrator changes the access rights to
-a security server client's service by adding subjects to the access
-rights list. Only X-Road member's subsystems, local groups or global
+**Brief** **Description**: Connector administrator changes the access rights to
+a Connector client's service by adding subjects to the access
+rights list. Only Participant's subsystems, local groups or global
 groups can be added to the access rights list.
 
 **Preconditions**: The subjects are not in the access rights list of
@@ -1207,20 +1195,20 @@ this service.
 **Postconditions**:
 
 -   The subjects have been added to the access rights list of the
-    security server client's service.
+    Connector client's service.
 
 -   An audit log record for the event is created.
 
-**Trigger**: SS administrator wants to change access rights for a
-security server client's service.
+**Trigger**: Connector administrator wants to change access rights for a
+Connector client's service.
 
 **Main** **Success** **Scenario**:
 
-1.  SS administrator selects to add subjects to the access rights list
+1.  Connector administrator selects to add subjects to the access rights list
     of a service.
 
-2.  SS administrator selects the subjects to add to the access rights
-    list. Only an X-Road member's subsystem, a local group or a global
+2.  Connector administrator selects the subjects to add to the access rights
+    list. Only a Participant's subsystem, a local group or a global
     group can be added to the access rights list.
 
 3.  System saves the access right records to the system configuration.
@@ -1238,15 +1226,15 @@ security server client's service.
 
 ### 3.1.20 UC SERVICE\_18: Remove Access Rights from a Service
 
-**System**: Security server
+**System**: Connector
 
 **Level**: User task
 
-**Component**: Security server
+**Component**: Connector
 
-**Actors**: SS administrator
+**Actors**: Connector administrator
 
-**Brief** **Description**: SS administrator removes subjects from the
+**Brief** **Description**: Connector administrator removes subjects from the
 access rights list of a service.
 
 **Preconditions**: -
@@ -1258,15 +1246,15 @@ access rights list of a service.
 
 -   An audit log record for the event is created.
 
-**Trigger**: SS administrator wants to remove subjects from the access
+**Trigger**: Connector administrator wants to remove subjects from the access
 rights list of a service.
 
 **Main** **Success** **Scenario**:
 
-1.  SS administrator selects to remove subjects from the access rights
+1.  Connector administrator selects to remove subjects from the access rights
     list of a service.
 
-2.  SS administrator selects the subjects to be removed.
+2.  Connector administrator selects the subjects to be removed.
 
 3.  System deletes the access right records from the system
     configuration.
@@ -1284,28 +1272,28 @@ rights list of a service.
 
 #### 3.1.21 UC SERVICE\_19: Edit the Address of a Service
 
-**System**: Security server
+**System**: Connector
 
 **Level**: User task
 
-**Component**: Security server
+**Component**: Connector
 
-**Actors**: SS administrator
+**Actors**: Connector administrator
 
-**Brief** **Description**: SS administrator changes the address of a
+**Brief** **Description**: Connector administrator changes the address of a
 service.
 
 **Preconditions**: -
 
 **Postconditions**: An audit log record for the event is created.
 
-**Trigger**: SS administrator wants to change the address of a service.
+**Trigger**: Connector administrator wants to change the address of a service.
 
 **Main** **Success** **Scenario**:
 
-1.  SS administrator selects to edit the address of a service.
+1.  Connector administrator selects to edit the address of a service.
 
-2.  SS administrator inserts the address.
+2.  Connector administrator inserts the address.
 
 3.  System parses the user input: 3.1.13.
 
@@ -1324,14 +1312,14 @@ service.
 - 3a. The process of parsing the user input terminated with an error message.
     - 3a.1. System displays the termination message from the parsing process.
     - 3a.2. System logs the event “Edit service parameters failed” to the audit log.
-    - 3a.3. SS administrator selects to reinsert the URL. Use case continues from step 3.
-    - 3a.3a. SS administrator selects to terminate the use case.
+    - 3a.3. Connector administrator selects to reinsert the URL. Use case continues from step 3.
+    - 3a.3a. Connector administrator selects to terminate the use case.
 
-- 4a. SS administrator inserted an invalid URL.
+- 4a. Connector administrator inserted an invalid URL.
     - 4a.1. System displays the error message “Invalid URL format, must begin with 'http' or 'https'”.
     - 4a.2. System logs the event “Edit service parameters failed” to the audit log.
-    - 4a.3. SS administrator selects to reinsert the URL. Use case continues from step 3.
-        - 4a.3a. SS administrator selects to terminate the use case.
+    - 4a.3. Connector administrator selects to reinsert the URL. Use case continues from step 3.
+        - 4a.3a. Connector administrator selects to terminate the use case.
 
 - 5a. The protocol part of the URL is “http”.
     - 5a.1. Use case continues from step 6.
@@ -1344,32 +1332,32 @@ service.
 
 #### 3.1.22 UC SERVICE\_20: Set the Option to Verify TLS Certificate of a Service
 
-**System**: Security server
+**System**: Connector
 
 **Level**: User task
 
-**Component**: Security server
+**Component**: Connector
 
-**Actors**: SS administrator
+**Actors**: Connector administrator
 
-**Brief** **Description**: SS administrator changes the TLS certificate
+**Brief** **Description**: Connector administrator changes the TLS certificate
 verification option of a service.
 
 **Preconditions**: The protocol part of the service address is “https”.
 
 **Postconditions**:
 
--   The SS administrator has changed the TLS certificate verification
+-   The Connector administrator has changed the TLS certificate verification
     option.
 
 -   An audit log record for the event is created.
 
-**Trigger**: SS administrator wants to change the TLS certificate
+**Trigger**: Connector administrator wants to change the TLS certificate
 verification option.
 
 **Main** **Success** **Scenario**:
 
-1.  SS administrator selects to change the TLS certificate verification
+1.  Connector administrator selects to change the TLS certificate verification
     option of a service.
 
 2.  System saves the change.
@@ -1381,9 +1369,8 @@ verification option.
 **Related** **information**:
 
 -   If the option to verify the TLS certificate is set to “true”, the
-    system will verify that the certificate that the client information
-    system presented when setting up the TLS connection is previously
-    saved in the system for the security server client providing the
+    system will verify that the certificate that the client Information System presented when setting up the TLS connection is previously
+    saved in the system for the Connector client providing the
     service.
 
 -   The audit log is located at /var/log/xroad/audit.log. The data set
@@ -1392,28 +1379,28 @@ verification option.
 
 #### 3.1.23 UC SERVICE\_21: Edit the Timeout Value of a Service
 
-**System**: Security server
+**System**: Connector
 
 **Level**: User task
 
-**Component**: Security server
+**Component**: Connector
 
-**Actors**: SS administrator
+**Actors**: Connector administrator
 
-**Brief** **Description**: SS administrator changes the service timeout
+**Brief** **Description**: Connector administrator changes the service timeout
 value.
 
 **Preconditions**: -
 
 **Postconditions**: -
 
-**Trigger**: SS administrator wants to change the service timeout value.
+**Trigger**: Connector administrator wants to change the service timeout value.
 
 **Main** **Success** **Scenario**:
 
-1.  SS administrator selects to edit the timeout value of a service.
+1.  Connector administrator selects to edit the timeout value of a service.
 
-2.  SS administrator inserts the timeout value.
+2.  Connector administrator inserts the timeout value.
 
 3.  System parses the user input: 3.1.13.
 
@@ -1429,21 +1416,21 @@ value.
 - 3a. The process of parsing the user input terminated with an error message.
     - 3a.1. System displays the termination message from the parsing process.
     - 3a.2. System logs the event “Edit service parameters failed” to the audit log.
-    - 3a.3. SS administrator selects to reinsert the timeout value. Use case continues from step 3.
-        - 3a.3a. SS administrator selects to terminate the use case.
+    - 3a.3. Connector administrator selects to reinsert the timeout value. Use case continues from step 3.
+        - 3a.3a. Connector administrator selects to terminate the use case.
 
 - 4a. The inserted timeout value is 0.
     - 4a.1. System displays a warning message “A timeout value of zero is interpreted as an infinite timeout.” and asks for confirmation for continuing.
-    - 4a.2. SS administrator selects to reinsert the timeout value. Use case continues from step 3.
-        - 4a.2a. SS administrator selects to terminate the use case.
-        - 4a.2b. SS administrator chooses to continue.
+    - 4a.2. Connector administrator selects to reinsert the timeout value. Use case continues from step 3.
+        - 4a.2a. Connector administrator selects to terminate the use case.
+        - 4a.2b. Connector administrator chooses to continue.
             - 4a.2b.1. Use case continues from step 5.
 
 - 4b. The inserted timeout value is not a positive integer.
     - 4b.1. System displays the error message “Timeout value must be a positive integer.”
     - 4b.2. System logs the event “Edit service parameters failed” to the audit log.
-    - 4a.3. SS administrator selects to reinsert the timeout value. Use case continues from step 3.
-        - 4a.3a. SS administrator selects to terminate the use case.
+    - 4a.3. Connector administrator selects to reinsert the timeout value. Use case continues from step 3.
+        - 4a.3a. Connector administrator selects to terminate the use case.
 
 **Related** **information**:
 
@@ -1453,15 +1440,15 @@ value.
 
 #### 3.1.24 UC SERVICE\_22: Apply the Parameter Value of a Service to All the Services in the WSDL or REST
 
-**System**: Security server
+**System**: Connector
 
 **Level**: User task
 
-**Component**: Security server
+**Component**: Connector
 
-**Actors**: SS administrator
+**Actors**: Connector administrator
 
-**Brief** **Description**: SS administrator applies the value of a
+**Brief** **Description**: Connector administrator applies the value of a
 service parameter (address, timeout, TLS certificate verification) of
 one service to all the services in the WSDL or REST where the service is
 described.
@@ -1477,12 +1464,12 @@ described.
 
 -   An audit log record for the event is created.
 
-**Trigger**: SS administrator wants to apply the parameter value of one
+**Trigger**: Connector administrator wants to apply the parameter value of one
 service to all the services in the WSDL or REST where the service is described.
 
 **Main** **Success** **Scenario**:
 
-1.  SS administrator selects to apply a service parameter value to all
+1.  Connector administrator selects to apply a service parameter value to all
     the services in the WSDL or REST.
 
 2.  System saves the parameter value for every service described in the
@@ -1498,31 +1485,30 @@ service to all the services in the WSDL or REST where the service is described.
     of audit log records is described in the document “X-Road: Audit Log
     Events” \[[SPEC-AL](#Ref_SPEC-AL)\].
 
-#### 3.1.25 UC SERVICE\_23: View the Local Groups of a Security Server Client
+#### 3.1.25 UC SERVICE\_23: View the Local Groups of a Connector Client
 
-**System**: Security server
+**System**: Connector
 
 **Level**: User task
 
-**Component**: Security server
+**Component**: Connector
 
-**Actors**: SS administrator
+**Actors**: Connector administrator
 
-**Brief** **Description**: SS administrator views the list of local
-groups of a security server client.
+**Brief** **Description**: Connector administrator views the list of local
+groups of a Connector client.
 
 **Preconditions**: -
 
-**Postconditions**: The list of local groups of a security server client
-has been displayed to SS administrator.
+**Postconditions**: The list of local groups of a Connector client
+has been displayed to Connector administrator.
 
-**Trigger**: SS administrator wants to view the local groups of a
-security server client.
+**Trigger**: Connector administrator wants to view the local groups of a
+Connector client.
 
 **Main** **Success** **Scenario**:
 
-1.  SS administrator selects to view the local groups of a security
-    server client.
+1.  Connector administrator selects to view the local groups of a Connector client.
 
 2.  System displays the list of local groups. For each local group, the
     following information is displayed:
@@ -1535,11 +1521,11 @@ security server client.
 
     -   the date of when the local group was last updated.
 
-    The SS administrator has a possibility to choose amongst the following actions:
+    The Connector administrator has a possibility to choose amongst the following actions:
 
     -   view the members of a local group: 3.1.26;
     
-    -   add a local group for the security server client: 3.1.27.
+    -   add a local group for the Connector client: 3.1.27.
 
 **Extensions**: -
 
@@ -1547,32 +1533,32 @@ security server client.
 
 #### 3.1.26 UC SERVICE\_24: View the Details of a Local Group
 
-**System**: Security server
+**System**: Connector
 
 **Level**: User task
 
-**Component**: Security server
+**Component**: Connector
 
-**Actors**: SS administrator
+**Actors**: Connector administrator
 
-**Brief** **Description**: SS administrator views the details of a local
+**Brief** **Description**: Connector administrator views the details of a local
 group.
 
 **Preconditions**: -
 
 **Postconditions**: The details of the local group have been displayed
-to SS administrator.
+to Connector administrator.
 
-**Trigger**: SS administrator wants to view the details of a local
+**Trigger**: Connector administrator wants to view the details of a local
 group.
 
 **Main** **Success** **Scenario**:
 
-1.  SS administrator selects to view the details of a local group.
+1.  Connector administrator selects to view the details of a local group.
 
 2.  System displays the details of the local group, including the
     description of the group, the number of group members and the list
-    of group members (X‑Road members' subsystems) of the local group.
+    of group members (Participants' subsystems) of the local group.
     For each member, the following information is displayed:
 
     -   the name of the group member;
@@ -1581,7 +1567,7 @@ group.
 
     -   the date of when the member was added to the local group.
 
-    The SS administrator has a possibility to choose amongst the followingactions:
+    The Connector administrator has a possibility to choose amongst the followingactions:
 
     -   add group members to the local group: 3.1.28;
     
@@ -1595,38 +1581,37 @@ group.
 
 **Related** **information**: -
 
-#### 3.1.27 UC SERVICE\_25: Add a Local Group for a Security Server Client
+#### 3.1.27 UC SERVICE\_25: Add a Local Group for a Connector Client
 
-**System**: Security server
+**System**: Connector
 
 **Level**: User task
 
-**Component**: Security server
+**Component**: Connector
 
-**Actors**: SS administrator
+**Actors**: Connector administrator
 
-**Brief** **Description**: SS administrator adds a local group to a
-security server client.
+**Brief** **Description**: Connector administrator adds a local group to a
+Connector client.
 
 **Preconditions**: -
 
 **Postconditions**: An audit log record for the event is created.
 
-**Trigger**: SS administrator wants to add a local group to a security
-server client.
+**Trigger**: Connector administrator wants to add a local group to a Connector client.
 
 **Main** **Success** **Scenario**:
 
-1.  SS administrator selects to add a local group to a security server
+1.  Connector administrator selects to add a local group to a Connector
     client.
 
-2.  SS administrator inserts the code and description for the local
+2.  Connector administrator inserts the code and description for the local
     group.
 
 3.  System parses the user input: 3.1.13.
 
 4.  System verifies that a local group with the inserted code does not
-    already exist for this security server client in the system
+    already exist for this Connector client in the system
     configuration.
 
 5.  System saves the information about the local group to the system
@@ -1639,14 +1624,14 @@ server client.
 - 3a. The process of parsing the user input terminated with an error message.
     - 3a.1. System displays the termination message of the parsing process.
     - 3a.2. System logs the event “Add group failed” to the audit log.
-    - 3a.3. SS administrator selects to reinsert the group information. Use case continues from step 3.
-        - 3a.3a. SS administrator selects to terminate the use case.
+    - 3a.3. Connector administrator selects to reinsert the group information. Use case continues from step 3.
+        - 3a.3a. Connector administrator selects to terminate the use case.
 
-- 4a. SS administrator inserted a group code that already exists.
+- 4a. Connector administrator inserted a group code that already exists.
     - 4a.1. System displays the error message “A group with code 'X' already exists” (where “X” is the group code).
     - 4a.2. System logs the event “Add group failed” to the audit log.
-    - 4a.3. SS administrator selects to reinsert the group code. Use case continues from step 3.
-        - 4a.3a. SS administrator selects to terminate the use case.
+    - 4a.3. Connector administrator selects to reinsert the group code. Use case continues from step 3.
+        - 4a.3a. Connector administrator selects to terminate the use case.
 
 **Related** **information**:
 
@@ -1656,16 +1641,15 @@ server client.
 
 #### 3.1.28 UC SERVICE\_26: Add Members to a Local Group
 
-**System**: Security server
+**System**: Connector
 
 **Level**: User task
 
-**Component**: Security server
+**Component**: Connector
 
-**Actors**: SS administrator
+**Actors**: Connector administrator
 
-**Brief** **Description**: SS administrator adds members (X-Road
-members' subsystems) to a security server client's local group. Added
+**Brief** **Description**: Connector administrator adds members (Participants' subsystems) to a Connector client's local group. Added
 group members will inherit all access rights granted for the group.
 
 **Preconditions**: The subjects to be added are not members of this
@@ -1677,15 +1661,15 @@ group.
 
 -   An audit log record for the event is created.
 
-**Trigger**: SS administrator wants to add group members to the local
+**Trigger**: Connector administrator wants to add group members to the local
 group.
 
 **Main** **Success** **Scenario**:
 
-1.  SS administrator selects to add group members to the local group.
+1.  Connector administrator selects to add group members to the local group.
 
-2.  SS administrator selects subsystems and adds them to the local
-    group. It is possible to add only X-Road members' subsystems to the
+2.  Connector administrator selects subsystems and adds them to the local
+    group. It is possible to add only Participants' subsystems to the
     group and it is possible to add only those subsystems that are not
     already members of this group.
 
@@ -1704,15 +1688,15 @@ group.
 
 #### 3.1.29 UC SERVICE\_27: Remove Members from a Local Group
 
-**System**: Security server
+**System**: Connector
 
 **Level**: User task
 
-**Component**: Security server
+**Component**: Connector
 
-**Actors**: SS administrator
+**Actors**: Connector administrator
 
-**Brief** **Description**: SS administrator removes group members from a
+**Brief** **Description**: Connector administrator removes group members from a
 local group. The access rights granted for the group will not be
 available for the removed group members.
 
@@ -1724,14 +1708,14 @@ available for the removed group members.
 
 -   An audit log record for the event is created.
 
-**Trigger**: SS administrator wants to remove group members from a local
+**Trigger**: Connector administrator wants to remove group members from a local
 group.
 
 **Main** **Success** **Scenario**:
 
-1.  SS administrator selects to remove subjects from a local group.
+1.  Connector administrator selects to remove subjects from a local group.
 
-2.  SS administrator selects group members and removes them from the
+2.  Connector administrator selects group members and removes them from the
     local group.
 
 3.  System removes group members from the local group. The access rights
@@ -1750,29 +1734,29 @@ group.
 
 #### 3.1.30 UC SERVICE\_28: Edit the Description of a Local Group
 
-**System**: Security server
+**System**: Connector
 
 **Level**: User task
 
-**Component**: Security server
+**Component**: Connector
 
-**Actors**: SS administrator
+**Actors**: Connector administrator
 
-**Brief** **Description**: SS administrator changes the description of a
+**Brief** **Description**: Connector administrator changes the description of a
 local group.
 
 **Preconditions**: A local group has been created.
 
 **Postconditions**: An audit log record for the event is created.
 
-**Trigger**: SS administrator wants to change the description of a local
+**Trigger**: Connector administrator wants to change the description of a local
 group.
 
 **Main** **Success** **Scenario**:
 
-1.  SS administrator selects to edit the description of a local group.
+1.  Connector administrator selects to edit the description of a local group.
 
-2.  SS administrator inserts the description.
+2.  Connector administrator inserts the description.
 
 3.  System parses the user input: 3.1.13.
 
@@ -1786,8 +1770,8 @@ group.
 - 3a. The process of parsing the user input terminated with an error message.
     - 3a.1. System displays the termination message from the parsing process.
     - 3a.2. System logs the event “Edit group description failed” to the audit log.
-    - 3a.3. SS administrator selects to reinsert the group description. Use case continues from step 3.
-        - 3a.3a. SS administrator selects to terminate the use case.
+    - 3a.3. Connector administrator selects to reinsert the group description. Use case continues from step 3.
+        - 3a.3a. Connector administrator selects to terminate the use case.
 
 **Related** **information**:
 
@@ -1797,15 +1781,15 @@ group.
 
 #### 3.1.31 UC SERVICE\_29: Delete a Local Group
 
-**System**: Security server
+**System**: Connector
 
 **Level**: User task
 
-**Component**: Security server
+**Component**: Connector
 
-**Actors**: SS administrator
+**Actors**: Connector administrator
 
-**Brief** **Description**: SS administrator deletes a local group. The
+**Brief** **Description**: Connector administrator deletes a local group. The
 access rights that were granted for the group will not be available for
 the X-Road subsystems that were the members of this group.
 
@@ -1813,15 +1797,15 @@ the X-Road subsystems that were the members of this group.
 
 **Postconditions**: -
 
-**Trigger**: SS administrator wants to delete a local group.
+**Trigger**: Connector administrator wants to delete a local group.
 
 **Main** **Success** **Scenario**:
 
-1.  SS administrator selects to delete a local group.
+1.  Connector administrator selects to delete a local group.
 
 2.  System prompts for confirmation to delete the local group.
 
-3.  SS administrator confirms.
+3.  Connector administrator confirms.
 
 4.  System deletes the local group from the system configuration. The
     access rights that were granted for the group will not be available
@@ -1831,7 +1815,7 @@ the X-Road subsystems that were the members of this group.
 
 **Extensions**:
 
-3a. SS administrator terminates the use case.
+3a. Connector administrator terminates the use case.
 
 **Related** **information**:
 
@@ -1839,46 +1823,46 @@ the X-Road subsystems that were the members of this group.
     of audit log records is described in the document “X-Road: Audit Log
     Events” \[[SPEC-AL](#Ref_SPEC-AL)\]
 
-### 3.2 Central Server
+### 3.2 Registry
 
 #### 3.2.1 Actors
 
-The X-Road central server service management use case model includes the
+The Registry service management use case model includes the
 following actor:
 
--   **CS administrator** (central server administrator) – a person
-    responsible for managing the central server.
+-   **Registry administrator** – a person
+    responsible for managing the Registry.
 
 The relationships between the actor, system and use cases are described
 in Figure 2.
 
 ![](img/central_server_use_case_diagram_for_service_and_access_right_management.png)
 
-Figure 2. Central server use case diagram for service and access rights management
+Figure 2. Registry use case diagram for service and access rights management
 
 #### 3.2.2 UC SERVICE\_30: View Global Groups
 
-**System**: Central server
+**System**: Registry
 
 **Level**: User task
 
-**Component**: Central server
+**Component**: Registry
 
-**Actors**: CS administrator
+**Actors**: Registry administrator
 
-**Brief** **Description**: CS administrator views the list of global
+**Brief** **Description**: Registry administrator views the list of global
 groups.
 
 **Preconditions**: -
 
-**Postconditions**: The list of global groups has been displayed to CS
+**Postconditions**: The list of global groups has been displayed to Registry
 administrator.
 
-**Trigger**: CS administrator wants to view the list of global groups.
+**Trigger**: Registry administrator wants to view the list of global groups.
 
 **Main** **Success** **Scenario**:
 
-1.  CS administrator selects to view the list of global groups.
+1.  Registry administrator selects to view the list of global groups.
 
 2.  System displays the list of global groups. For each global group,
     the following information is displayed:
@@ -1891,7 +1875,7 @@ administrator.
 
     -   the date and time of when the global group was last updated.
 
-    The CS administrator has a possibility to choose amongst the following actions:
+    The Registry administrator has a possibility to choose amongst the following actions:
 
     -   view the members of a global group: 3.2.3;
     
@@ -1903,28 +1887,28 @@ administrator.
 
 #### 3.2.3 UC SERVICE\_31: View the Details of a Global Group
 
-**System**: Central server
+**System**: Registry
 
 **Level**: User task
 
-**Component**: Central server
+**Component**: Registry
 
-**Actors**: CS administrator
+**Actors**: Registry administrator
 
-**Brief** **Description**: CS administrator views the details of a
+**Brief** **Description**: Registry administrator views the details of a
 global group.
 
 **Preconditions**: -
 
 **Postconditions**: The details of the global group has been displayed
-to CS administrator.
+to Registry administrator.
 
-**Trigger**: CS administrator wants to view the details of a global
+**Trigger**: Registry administrator wants to view the details of a global
 group.
 
 **Main** **Success** **Scenario**:
 
-1.  CS administrator selects to view the details of a global group.
+1.  Registry administrator selects to view the details of a global group.
 
 2.  System displays the details of the global group, including the
     description of the group, the number of group members and the list
@@ -1938,7 +1922,7 @@ group.
     -   the date and time of when the member was added to the global
         group.
 
-    The CS administrator has a possibility to choose amongst the following actions:
+    The Registry administrator has a possibility to choose amongst the following actions:
 
     -   add members to the global group: 3.2.5;
     
@@ -1954,28 +1938,28 @@ group.
 
 #### 3.2.4 UC SERVICE\_32: Add a Global Group
 
-**System**: Central server
+**System**: Registry
 
 **Level**: User task
 
-**Component**: Central server
+**Component**: Registry
 
-**Actors**: CS administrator
+**Actors**: Registry administrator
 
-**Brief** **Description**: CS administrator adds a global group to the
-central server.
+**Brief** **Description**: Registry administrator adds a global group to the
+Registry.
 
 **Preconditions**: -
 
 **Postconditions**: An audit log record for the event is created.
 
-**Trigger**: CS administrator wants to add a global group.
+**Trigger**: Registry administrator wants to add a global group.
 
 **Main** **Success** **Scenario**:
 
-1.  CS administrator selects to add a global group.
+1.  Registry administrator selects to add a global group.
 
-2.  CS administrator inserts the code and description of the group.
+2.  Registry administrator inserts the code and description of the group.
 
 3.  System parses the user input: 3.2.12.
 
@@ -1992,14 +1976,14 @@ central server.
 - 3a. The process of parsing the user input terminated with an error message.
     - 3a.1. System displays the error message “Failed to add global group: 'X'” (where “X” is the termination message from the parsing process).
     - 3a.2. System logs the event “Add global group failed” to the audit log.
-    - 3a.3. CS administrator selects to reinsert the group information. Use case continues from step 3.
-        - 3a.3a. CS administrator selects to terminate the use case.
+    - 3a.3. Registry administrator selects to reinsert the group information. Use case continues from step 3.
+        - 3a.3a. Registry administrator selects to terminate the use case.
 
-- 4a. CS administrator inserted a group code that already exists.
+- 4a. Registry administrator inserted a group code that already exists.
     - 4a.1. System displays the error message “Failed to add global group: group code 'X' has already been taken” (where “X” is the group code).
     - 4a.2. System logs the event “Add global group failed” to the audit log.
-    - 4a.3. CS administrator selects to reinsert the group code. Use case continues from step 3.
-        - 4a.3a. CS administrator selects to terminate the use case.
+    - 4a.3. Registry administrator selects to reinsert the group code. Use case continues from step 3.
+        - 4a.3a. Registry administrator selects to terminate the use case.
 
 **Related** **information**:
 
@@ -2009,15 +1993,15 @@ central server.
 
 #### 3.2.5 UC SERVICE\_33: Add Members to a Global Group
 
-**System**: Central server
+**System**: Registry
 
 **Level**: User task
 
-**Component**: Central server
+**Component**: Registry
 
-**Actors**: CS administrator
+**Actors**: Registry administrator
 
-**Brief** **Description**: CS administrator adds members (X-Road members
+**Brief** **Description**: Registry administrator adds members (Participants
 or subsystems) to the global group. Added group members will inherit all
 access rights granted for the group.
 
@@ -2029,13 +2013,13 @@ access rights granted for the group.
 
 -   An audit log record for the event is created.
 
-**Trigger**: CS administrator wants to add members to the global group.
+**Trigger**: Registry administrator wants to add members to the global group.
 
 **Main** **Success** **Scenario**:
 
-1.  CS administrator selects to add group members to the global group.
+1.  Registry administrator selects to add group members to the global group.
 
-2.  CS administrator selects subjects and adds them to the global group.
+2.  Registry administrator selects subjects and adds them to the global group.
     It is possible to add only those subjects that are not already
     members of this group.
 
@@ -2055,15 +2039,15 @@ access rights granted for the group.
 
 #### 3.2.6 UC SERVICE\_34: Remove Members from a Global Group
 
-**System**: Central server
+**System**: Registry
 
 **Level**: User task
 
-**Component**: Central server
+**Component**: Registry
 
-**Actors**: CS administrator
+**Actors**: Registry administrator
 
-**Brief** **Description**: CS administrator removes members from a
+**Brief** **Description**: Registry administrator removes members from a
 global group. The access rights granted for the group will not be
 available for the removed members.
 
@@ -2075,14 +2059,14 @@ available for the removed members.
 
 -   An audit log record for the event is created.
 
-**Trigger**: CS administrator wants to remove group members from a
+**Trigger**: Registry administrator wants to remove group members from a
 global group.
 
 **Main** **Success** **Scenario**:
 
-1.  CS administrator selects to remove subjects from global group.
+1.  Registry administrator selects to remove subjects from global group.
 
-2.  CS administrator selects the subjects to be removed from the group.
+2.  Registry administrator selects the subjects to be removed from the group.
 
 3.  System removes the selected members from the global group. The
     access rights granted for the group will not be available for the
@@ -2101,29 +2085,29 @@ global group.
 
 #### 3.2.7 UC SERVICE\_35: Edit the Description of a Global Group
 
-**System**: Central server
+**System**: Registry
 
 **Level**: User task
 
-**Component**: Central server
+**Component**: Registry
 
-**Actors**: CS administrator
+**Actors**: Registry administrator
 
-**Brief** **Description**: CS administrator changes the description of
+**Brief** **Description**: Registry administrator changes the description of
 the global group.
 
 **Preconditions**: -
 
 **Postconditions**: An audit log record for the event is created.
 
-**Trigger**: CS administrator wants to change the description of a
+**Trigger**: Registry administrator wants to change the description of a
 global group.
 
 **Main** **Success** **Scenario**:
 
-1.  CS administrator selects to edit the description of a global group.
+1.  Registry administrator selects to edit the description of a global group.
 
-2.  CS administrator inserts the description.
+2.  Registry administrator inserts the description.
 
 3.  System parses the user input: 3.1.13.
 
@@ -2138,8 +2122,8 @@ global group.
 - 3a. The process of parsing the user input terminated with an error message.
     - 3a.1. System displays the error message “'X'” (where “X” is the termination message from the parsing process).
     - 3a.2. System logs the event “Edit global group description failed” to the audit log.
-    - 3a.3. CS administrator selects to reinsert the group description. Use case continues from step 3.
-        - 3a.3a. CS administrator selects to terminate the use case.
+    - 3a.3. Registry administrator selects to reinsert the group description. Use case continues from step 3.
+        - 3a.3a. Registry administrator selects to terminate the use case.
 
 **Related** **information**:
 
@@ -2147,96 +2131,93 @@ global group.
     of audit log records is described in the document “X-Road: Audit Log
     Events” \[[SPEC-AL](#Ref_SPEC-AL)\]
 
-#### 3.2.8 UC SERVICE\_36: View the Global Group Membership of an X-Road Member
+#### 3.2.8 UC SERVICE\_36: View the Global Group Membership of a Participant
 
-**System**: Central server
+**System**: Registry
 
 **Level**: User task
 
-**Component**: Central server
+**Component**: Registry
 
-**Actor**: CS administrator
+**Actor**: Registry administrator
 
-**Brief** **Description**: CS administrator views the list of global
-groups to which an X-Road member belongs to (as a member or as a
+**Brief** **Description**: Registry administrator views the list of global
+groups to which a Participant belongs to (as a Participant or as a
 subsystem).
 
 **Preconditions**: -
 
-**Postconditions**: The list of global groups the X-Road member belongs
-to has been displayed to CS administrator.
+**Postconditions**: The list of global groups the Participant belongs
+to has been displayed to Registry administrator.
 
-**Trigger**: CS administrator wants to view the global groups an X-Road
-member belongs to.
+**Trigger**: Registry administrator wants to view the global groups a Participant belongs to.
 
 **Main** **Success** **Scenario**:
 
-1.  CS administrator selects to view the list of global groups an X-Road
-    member belongs to (as a member or as a subsystem).
+1.  Registry administrator selects to view the list of global groups a Participant belongs to (as a Participant or as a subsystem).
 
 2.  System displays the list of groups. For each group, the following
     information is displayed:
 
     -   the global group code;
 
-    -   the date and time of when the member was added to the group;
+    -   the date and time of when the Participant was added to the group;
 
-    -   the code of the member's subsystem, if the member has joined the
+    -   the code of the Participant's subsystem, if the Participant has joined the
         group as a subsystem.
 
-    The CS administrator has a possibility to choose amongst the following actions:
+    The Registry administrator has a possibility to choose amongst the following actions:
 
-    -   add the member or member's subsystem to a group: 3.2.9;
+    -   add the Participant or Participant's subsystem to a group: 3.2.9;
     
-    -   view the details of the global group the member or member's
+    -   view the details of the global group the Participant or Participant's
         subsystem belongs to: 3.2.3;
     
-    -   remove the member or a member's subsystem from a group: 3.2.10;
+    -   remove the Participant or a Participant's subsystem from a group: 3.2.10;
 
 **Extensions**: -
 
 **Related** **information**: -
 
-#### 3.2.9 UC SERVICE\_37: Add an X-Road Member or Subsystem to a Global Group
+#### 3.2.9 UC SERVICE\_37: Add a Participant or Subsystem to a Global Group
 
-**System**: Central server
+**System**: Registry
 
 **Level**: User task
 
-**Component**: Central server
+**Component**: Registry
 
-**Actor**: CS administrator
+**Actor**: Registry administrator
 
-**Brief** **Description**: CS administrator adds an X-Road member or a
-member's subsystem to a global group.
+**Brief** **Description**: Registry administrator adds a Participant or a
+Participant's subsystem to a global group.
 
 **Preconditions**: One or more global groups have been created in the
-central server.
+Registry.
 
 **Postconditions**:
 
--   The X-Road member or subsystem is a member of a global group and
-    inherits the access rights granted for this group in the security
-    servers.
+-   The Participant or subsystem is a member of a global group and
+    inherits the access rights granted for this group in the Connectors.
 
 -   An audit log record for the event is created.
 
-**Trigger**: CS administrator wants to add an X-Road member or a
-member's subsystem to a global group.
+**Trigger**: Registry administrator wants to add a Participant or a
+Participant's subsystem to a global group.
 
 **Main** **Success** **Scenario**:
 
-1.  CS administrator selects to add an X-Road member or a member's
+1.  Registry administrator selects to add a Participant or a Participant's
     subsystem to a global group.
 
-2.  CS administrator selects whether to add the X-Road member or the
-    subsystem of the member and selects the global group from the list
-    of global groups to which the member or selected subsystem does not
+2.  Registry administrator selects whether to add the Participant or the
+    subsystem of the Participant and selects the global group from the list
+    of global groups to which the Participant or selected subsystem does not
     already belong to.
 
-3.  System adds the member or member's subsystem to the selected global
-    group and displays the message: “Member 'X' successfully added to
-    global group 'Y'”, where “X” is the member code of the X-Road member
+3.  System adds the Participant or Participant's subsystem to the selected global
+    group and displays the message: “Participant 'X' successfully added to
+    global group 'Y'”, where “X” is the Participant Code of the Participant
     and “Y” is the global group code.
 
 4.  System logs the event “Add member to global group” to the audit log.
@@ -2249,41 +2230,39 @@ member's subsystem to a global group.
     of audit log records is described in the document “X-Road: Audit Log
     Events” \[[SPEC-AL](#Ref_SPEC-AL)\].
 
-#### 3.2.10 UC SERVICE\_38: Remove an X-Road Member or Subsystem from a Global Group
+#### 3.2.10 UC SERVICE\_38: Remove a Participant or Subsystem from a Global Group
 
-**System**: Central server
+**System**: Registry
 
 **Level**: User task
 
-**Component**: Central server
+**Component**: Registry
 
-**Actor**: CS administrator
+**Actor**: Registry administrator
 
-**Brief** **Description**: CS administrator removes an X-Road member or
-a member's subsystem from a global group.
+**Brief** **Description**: Registry administrator removes a Participant or
+a Participant's subsystem from a global group.
 
 **Preconditions**: -
 
 **Postconditions**:
 
--   The X-Road member or subsystem is removed from a global group and
-    loses the access rights granted for this group in the security
-    servers.
+-   The Participant or subsystem is removed from a global group and
+    loses the access rights granted for this group in the Connectors.
 
 -   An audit log record for the event is created.
 
-**Trigger**: CS administrator wants to remove an X-Road member or a
-member's subsystem from a global group.
+**Trigger**: Registry administrator wants to remove a Participant or a
+Participant's subsystem from a global group.
 
 **Main** **Success** **Scenario**:
 
-1.  CS administrator selects to remove an X-Road member or a subsystem
+1.  Registry administrator selects to remove a Participant or a subsystem
     from a global group.
 
-2.  System removes the member or member's subsystem from the global
-    group and displays the message: “Member 'X' successfully deleted
-    from global group 'Y'”, where “X” is the member code of the X-Road
-    member and “Y” is the global group code.
+2.  System removes the Participant or Participant's subsystem from the global
+    group and displays the message: “Participant 'X' successfully deleted
+    from global group 'Y'”, where “X” is the Participant Code of the Participant and “Y” is the global group code.
 
 3.  System logs the event “Remove member from global group” to the audit
     log.
@@ -2298,31 +2277,31 @@ member's subsystem from a global group.
 
 #### 3.2.11 UC SERVICE\_39: Delete a Global Group
 
-**System**: Central server
+**System**: Registry
 
 **Level**: User task
 
-**Component**: Central server
+**Component**: Registry
 
-**Actors**: CS administrator
+**Actors**: Registry administrator
 
-**Brief** **Description**: CS administrator deletes a global group. The
+**Brief** **Description**: Registry administrator deletes a global group. The
 access rights that were granted for the group will not be available for
-the X-Road members and subsystems that were the members of this group.
+the Participants and subsystems that were the members of this group.
 
 **Preconditions**: A global group has been created.
 
 **Postconditions**: -
 
-**Trigger**: CS administrator wants to delete a global group.
+**Trigger**: Registry administrator wants to delete a global group.
 
 **Main** **Success** **Scenario**:
 
-1.  CS administrator selects to delete a global group.
+1.  Registry administrator selects to delete a global group.
 
 2.  System prompts for confirmation.
 
-3.  CS administrator confirms.
+3.  Registry administrator confirms.
 
 4.  System deletes the global group from the system configuration.
 
@@ -2330,7 +2309,7 @@ the X-Road members and subsystems that were the members of this group.
 
 **Extensions**:
 
-- 3a. CS administrator terminates the use case.
+- 3a. Registry administrator terminates the use case.
 
 **Related** **information**:
 
