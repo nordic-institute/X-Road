@@ -271,10 +271,12 @@ Doc. ID: UG-SS
   - [13.5 Verifying Backup Archive Consistency](#135-verifying-backup-archive-consistency)
 - [14 Diagnostics](#14-diagnostics)
   - [14.1 Diagnostics Overview](#141-diagnostics-overview)
-    - [14.1.1 Examine Security Server services status information](#1411-examine-security-server-services-status-information)
-    - [14.1.2 Examine Security Server Java version information](#1412-examine-security-server-java-version-information)
-    - [14.1.3 Examine Security Server encryption status information](#1413-examine-security-server-encryption-status-information)
-    - [14.1.4 Download diagnostics report](#1414-download-diagnostics-report)
+    - [14.1.1 Examine Security Server Java version information](#1411-examine-security-server-java-version-information)
+    - [14.1.2 Examine Security Server mail notification status information](#1412-examine-security-server-mail-notification-status-information)
+    - [14.1.3 Examine Security Server services status information](#1413-examine-security-server-services-status-information)
+    - [14.1.4 Examine Security Server encryption status information](#1414-examine-security-server-encryption-status-information)
+    - [14.1.5 Examine Security Server proxy memory usage information](#1415-examine-security-server-proxy-memory-usage-information)
+    - [14.1.6 Download diagnostics report](#1416-download-diagnostics-report)
   - [14.2 Security Server Traffic](#142-security-server-traffic)
   - [14.3 Security Server Connection Testing](#143-security-server-connection-testing)
 - [14.3.1 Testing the connection to the Central Server](#1431-testing-the-connection-to-the-central-server)
@@ -2559,49 +2561,32 @@ for backup archive consistency verification.
 
 **Access rights:** [System Administrator](#xroad-system-administrator), [Security Server Observer](#xroad-securityserver-observer) (view only)
 
-Click on **DIAGNOSTICS** in the **Navigation tabs**.
+Click **Diagnostics** in the main menu.
 
-Diangostics view contains the following tabs:
+The Diagnostics view contains the following tabs:
 - **Overview** – overview of the Security Server status information
 - **Traffic** – visual overview of the Security Server traffic
 - **Connection Testing** – test connectivity to the Central Server and other Security Servers
 
 ### 14.1 Diagnostics Overview
 
-On the Diagnostics Overview page you can view the status information of:
+In the **Overview** tab of the **Diagnostics** view you can view the status information of:
 
+- Security Server Java version;
+- Security Server mail notification configuration and status;
 - Security Server services;
     - global configuration client;
     - timestamping operation;
-    - downloading OCSP responses from the OCSP-responder;
-- Security Server Java version;
+    - downloading OCSP responses from the OCSP responder;
 - Security Server encryption configuration;
     - backup encryption;
     - message log archive encryption and grouping;
-    - message log database encryption.
+    - message log database encryption;
+- Security Server proxy memory usage.
 
-#### 14.1.1 Examine Security Server services status information
+Each item is shown in its own card, in the order listed above.
 
-Security server services status information covers the following services:
-
-| Service              | Status           | Message        | Previous Update                                        | Next Update                                                      |
-|----------------------|------------------|----------------|--------------------------------------------------------|------------------------------------------------------------------|
-| Global configuration | Green/yellow/red | Status message | The time of the global configuration client's last run | The estimated time of the global configuration client's next run |
-| Timestamping         | Green/yellow/red | Status message | The time of the last timestamping operation            | Not used                                                         |
-| OCSP-responders      | Green/yellow/red | Status message | The time of the last contact with the OCSP-responder   | The latest possible time for the next OCSP-refresh               |
-
-To refresh the service statuses, refresh the page.
-
-The status colors indicate the following:
-- **Red indicator** – service cannot be contacted or is not operational
-- **Yellow indicator** – service has been contacted but is yet to have been used to verify its status
-- **Green indicator** – service has been successfully contacted and used to verify it is operational
-
-The status message offers more detailed information on the current status.
-
-If a section of the diagnostics view appears empty, it means that there either is no configured service available or that checking the service status has failed. If sections are empty, try refreshing the diagnostics view or check the service configuration.
-
-#### 14.1.2 Examine Security Server Java version information
+#### 14.1.1 Examine Security Server Java version information
 
 Security server Java version information provides the following details:
 
@@ -2620,78 +2605,158 @@ The status colors indicate the following:
 - **Red indicator** – Security Server's java version number isn't supported
 - **Green indicator** – Security Server's java version number is supported
 
-#### 14.1.3 Examine Security Server encryption status information
+#### 14.1.2 Examine Security Server mail notification status information
+
+Security Server mail notification status information covers:
+
+| Column                  | Description                                                                                 |
+|-------------------------|-----------------------------------------------------------------------------------------------|
+| Mail server configuration | **Configured** or **Configuration incomplete**                                              |
+| Mail notification types | Each notification type with its own status, **Enabled** or **Disabled**                       |
+| Recipients' emails      | The configured recipient addresses; a **Send test e-mail** button next to each address sends a test message to that address |
+
+The mail notification types are: **ACME certificate automatically activated notifications**, **ACME certificate automatic activation failure notifications**, **ACME failure notifications**, **ACME success notifications**, and **AUTH certificate registered notifications**.
+
+Mail notifications are sent automatically to the configured recipients for the following events, depending on the configuration: authentication certificate renewal over ACME succeeded or failed, signing certificate renewal over ACME succeeded or failed, and authentication certificate registration succeeded.
+
+#### 14.1.3 Examine Security Server services status information
+
+Security Server services status information is shown in three cards.
+
+**Global configuration**
+
+| Column              | Description                                                       |
+|---------------------|---------------------------------------------------------------------|
+| Status              | Green/blue/red                                                    |
+| Message              | Status message                                                    |
+| Last successful URL | The URL the global configuration was last downloaded from         |
+| Previous Update     | The time of the global configuration client's last run            |
+| Next Update         | The estimated time of the global configuration client's next run  |
+
+**Timestamping**
+
+One row per configured timestamping service:
+
+| Column           | Description                                   |
+|------------------|------------------------------------------------|
+| Status           | Green/blue/red                                |
+| Service URL      | The URL of the timestamping service            |
+| Cost Type        | The cost type of the timestamping service      |
+| Message          | Status message                                 |
+| Previous Update  | The time of the last timestamping operation    |
+
+**OCSP responders**
+
+Grouped by certification service (the distinguished name of the certification authority). One row per OCSP responder of that certification service:
+
+| Column          | Description                                            |
+|-----------------|-----------------------------------------------------------|
+| Status          | Green/blue/red                                         |
+| Service URL     | The URL of the OCSP responder                          |
+| Cost Type       | The cost type of the OCSP responder                    |
+| Message         | Status message                                         |
+| Previous Update | The time of the last contact with the OCSP responder   |
+| Next Update     | The latest possible time for the next OCSP refresh     |
+
+To refresh the service statuses, refresh the page.
+
+The status colors indicate the following:
+- **Red indicator** – service cannot be contacted or is not operational
+- **Blue indicator** – service has been contacted but is yet to have been used to verify its status
+- **Green indicator** – service has been successfully contacted and used to verify it is operational
+
+The status message offers more detailed information on the current status.
+
+If a section of the diagnostics view appears empty, it means that there either is no configured service available or that checking the service status has failed. If sections are empty, try refreshing the diagnostics view or check the service configuration.
+
+#### 14.1.4 Examine Security Server encryption status information
 
 **Backup encryption status**
 
-The status shows is the backup encryption `enabled` or `disabled`. The Configured key ID list contains all the additional encryption keys that are present in the configuration. If the list is empty, only the system generated default encryption key is used. When the backup encryption is `disabled`, the list is always empty.
+The status shows is the backup encryption **Enabled** or **Disabled**. The **Configured Key Id** list contains all the additional encryption keys that are present in the configuration. If the list is empty, only the system generated default encryption key is used. When the backup encryption is **Disabled**, the list is always empty.
 
 The status colors indicate the following:
 - **Red indicator** – there's an error with checking the backup encryption status
-- **Yellow indicator** – backup encryption is disabled
+- **Blue indicator** – backup encryption is disabled
 - **Green indicator** – backup encryption is enabled
 
 **Message log archive encryption status**
 
-The status shows is the message log archive encryption `enabled` or `disabled`. The Grouping rule shows the grouping level (`NONE`, `MEMBER`, `SUBSYSTEM`) of the message log archives.
+The status shows is the message log archive encryption **Enabled** or **Disabled**. The Grouping rule shows the grouping level (`NONE`, `MEMBER`, `SUBSYSTEM`) of the message log archives.
 
-The list of Member Identifier / Key ID pairs includes a list of members using the Security Server and the encryption key(s) associated with the member when the grouping level is `MEMBER` or `SUBSYSTEM`. When the grouping level is `NONE`, the list is always empty. If no member-specific key is associated with a member, there's a warning icon in the Key ID column. If the Key ID is missing and there's only the warning icon in the Key ID column, the member is using the system generated default encryption key. Instead, if the warning icon is after the Key ID, the member is using the user generated default encryption key (defined using the `archive-default-encryption-key` property). It's strongly recommended to use user generated member-specific encryption keys.
+The list of **Member identifier** / **Key id** pairs includes a list of members using the Security Server and the encryption key(s) associated with the member when the grouping level is `MEMBER` or `SUBSYSTEM`. When the grouping level is `NONE`, the list is always empty. If no member-specific key is associated with a member, there's a warning icon in the **Key id** column. If the key id is missing and there's only the warning icon in the **Key id** column, the member is using the system generated default encryption key. Instead, if the warning icon is after the key id, the member is using the user generated default encryption key, set with the configuration property `xroad.message-log-encryption.archive.default-key-id` in the **System Parameters** tab of the **Settings** view. It's strongly recommended to use user generated member-specific encryption keys.
 
 Each member can have multiple member-specific encryption keys configured. If multiple keys are configured for a single member, the key IDs are presented as a comma separated list.
 
 The status colors indicate the following:
 - **Red indicator** – there's an error with checking the message log archive encryption status
-- **Yellow indicator** – message log archive encryption is disabled
+- **Blue indicator** – message log archive encryption is disabled
 - **Green indicator** – message log archive encryption is enabled
 
 **Message log database encryption status**
 
-The status shows is the message log database encryption `enabled` or `disabled`.
+The status shows is the message log database encryption **Enabled** or **Disabled**.
 
 The status colors indicate the following:
 - **Red indicator** – there's an error with checking the message log database encryption status
-- **Yellow indicator** – message log database encryption is disabled
+- **Blue indicator** – message log database encryption is disabled
 - **Green indicator** – message log database encryption is enabled
 
-#### 14.1.4 Download diagnostics report
+#### 14.1.5 Examine Security Server proxy memory usage information
+
+Security Server proxy memory usage information provides the following details:
+
+| Column           | Description                                                     |
+|------------------|----------------------------------------------------------------|
+| Status           | Green/blue                                                      |
+| Message          | Status message                                                  |
+| Used memory (%)  | The proxy's used memory, and the used memory as a percentage of the maximum |
+| Maximum memory   | The proxy's maximum allocated memory                            |
+| Threshold        | The configured memory usage alert threshold, or "Not set." if no threshold is configured |
+
+The status colors indicate the following:
+- **Blue indicator** – the proxy's memory usage is above the configured threshold
+- **Green indicator** – the proxy's memory usage is below the configured threshold, or no threshold is configured
+
+#### 14.1.6 Download diagnostics report
 
 It is possible to download a diagnostics report file which can be included as additional information when registering issues for the Security Server.
 File includes following information:
 - X-Road and Java version
 - OS version
-- Configuration overrides from local.ini (just property names)
+- Configuration overrides from local.yaml (the full set of configured override values, not only the property names)
 - Authentication certificates (name, status, is it active)
 - Global configuration status
 - OCSP responders status
 - Timestamping status
-- Deployment mode (native / container)
+- Whether the Security Server runs in a container, and whether a cluster node configuration (`/etc/xroad/conf.d/node.ini`) exists
 - Installed X-Road packages
 - Running Java processes
 - Is maintenance mode enabled
 
-File is in JSON format and can be downloaded by clicking the **Download diagnostics report** button.
+File is in JSON format and can be downloaded by clicking the **Download Diagnostic Report** button.
 
 ### 14.2 Security Server Traffic
 
-The "Traffic" tab in Diagnostics page displays a graph representation of number of requests passed through the Security Server. 
+The **Traffic** tab of the **Diagnostics** view displays a graph representation of number of requests passed through the Security Server.
 
 **NOTE:** Security Server Traffic view depends on data collected by the operational monitoring add-on of the proxy. The add-on must be enabled by setting the system parameter `xroad.proxy.addon.op-monitor.enabled` to `true` (see section [15.1.2](#1512-enabling-operational-monitoring-on-a-security-server)).
 
-By default, the page displays all the requests handled during the last 7 days. The displayed data can be filtered using controls on top of the page:
+By default, the tab displays all the requests handled during the last 7 days. The displayed data can be filtered using controls on top of the tab:
 - **Period** - start and end date/time of the period to display.
 - **Party** - member, subsystem, or service participating in the message exchange. The service dropdown displays only the services defined by the selected subsystem. If no subsystem is selected or subsystem has no defined services, the service dropdown is disabled.
-- **Exchange role** - the role of this Security Server in the message exchange. The options are "Producer" and "Consumer".
+- **Exchange role** - the role of this Security Server in the message exchange. The options are **Producer** and **Client**.
 - **Status** - the status of the message exchange. The options are "Success" and "Failure".
 
-While the end of the period is before its start, the page sends no request and displays no data. A client of the Security Server REST API that sends such a request, or a request that is outside the supported limits, receives the HTTP status 400 with the error code `operational_data_intervals_out_of_range`. The limits are stated in the OpenAPI definition of the Security Server REST API.
+While the end of the period is before its start, the tab sends no request and displays no data. A client of the Security Server REST API that sends such a request, or a request that is outside the supported limits, receives the HTTP status 400 with the error code `operational_data_intervals_out_of_range`. The limits are stated in the OpenAPI definition of the Security Server REST API.
 
 ### 14.3 Security Server Connection Testing
 
-The "Connection Testing" tab in the Diagnostics page allows testing connectivity from the Security Server to the Central Server and other Security Servers.
+The **Connection Testing** tab of the **Diagnostics** view allows testing connectivity from the Security Server to the Central Server and other Security Servers.
 
-The page is divided into three logical blocks:
+The tab is divided into three logical blocks:
 - Central Server
-- Other Security Server 
+- Other Security Server
 - Management Security Server
 
 Each block contains predefined tests that validate communication with the corresponding service. Test results include a status indicator ("Green" or "Red") and a detailed message to assist troubleshooting.
@@ -2704,7 +2769,7 @@ A [Security Server Observer](#xroad-securityserver-observer) sees only the Centr
 
 This block allows verifying that the Security Server can reach the Central Server and download the configuration necessary for normal operation.
 
-**Global Configuration Download**
+**Global configuration download**
 
 Tests ports `80` and `443` to verify that the Global Configuration can be downloaded from the Central Server. If the Central Server is clustered, then all clustered node addresses are included in the test. For federated instances, if the `configuration-client.allowed-federations` property is enabled, the configuration download URLs for the allowed federated instances are also included. Note that even if the global configuration contains multiple federated instances, not all of them may be enabled on the Security Server.
 
@@ -2714,7 +2779,7 @@ Examples of error messages:
 - `Connection error, unknown host - cs: Name or service not known` — the Central Server hostname cannot be resolved. Check DNS configuration.
 - `IO error - (certificate_unknown) PKIX path building failed: sun.security.provider.certpath.SunCertPathBuilderException...` — the Security Server doesn't trust the CA that issued Central Server's TLS certificate. The root certificate of the CA that was used to issue Central Server's TLS certificate must be added to the Security Server's Java truststore. For the guidelines on Publish global configuration over HTTPS, please refer to [UG-SEC](ug-sec_x_road_security_hardening.md).
 
-**Authentication Certificate Registration Service**
+**Authentication certificate registration service**
 
 Tests connectivity to the Central Server on port `4001` (used by the registration service and must be accessible by every Security Server registered to the ecosystem).
 
@@ -2731,11 +2796,11 @@ Examples of error messages:
 This block enables testing communication with any other Security Server in the same X-Road instance (or federated instances). The functionality uses the `listMethods` meta service to test communication with other Security Servers. Passing the test requires that the target Security Server allows incoming connections to ports `5500` and `5577` from the source Security Server.
 
 Field descriptions:
-- **Source Client** — a list of members and subsystems registered on the client Security Server that can be used as a Source Client. 
-- **REST/SOAP** - the protocol (`REST` or `SOAP`) that's used to complete the connection test. 
-- **Target Instance** - the X-Road instance where the Target Client is registered. This can be the same instance where the Source Client is registered or a federated instance. 
-- **Target Client** - a list of clients registered on other Security Servers. Also, clients registered on the same Security Server with the Source Client are included to allow local testing. If federation is enabled and federated instances exist in the configuration, registered clients of federated instances are included as well. 
-- **Target Security Server** — a list of Security Servers where the Target Client is registered. If the Target Client is registered on multiple Security Servers, all of them are listed for selection.
+- **Source Client** — a list of members and subsystems registered on the client Security Server that can be used as a Source Client.
+- **REST** / **SOAP** — radio buttons for the protocol used to complete the connection test.
+- **Target** row, **Instance** dropdown — the X-Road instance where the Target Client is registered. This can be the same instance where the Source Client is registered or a federated instance.
+- **Target** row, **Target Client** — a list of clients registered on other Security Servers. Also, clients registered on the same Security Server with the Source Client are included to allow local testing. If federation is enabled and federated instances exist in the configuration, registered clients of federated instances are included as well.
+- **Target** row, **Security Server** — a list of Security Servers where the Target Client is registered. If the Target Client is registered on multiple Security Servers, all of them are listed for selection.
 
 ✔ `Everything ok` — indicates that there are no network, configuration, or certificate issues preventing communication between the two Security Server client.
 
@@ -2749,11 +2814,11 @@ Examples of error messages:
 This block tests communication with the Management Security Server, including capability to send management requests (such as client register, client disable, ...).
 
 Field descriptions:
-- **Source Client** - the owner member of the client Security Server. 
-- **REST/SOAP** - `SOAP` since management services only support `SOAP`. 
-- **Target Instance** - the same instance where the Source Client is registered. 
-- **Target Client** - the subsystem providing the management services. 
-- **Target Security Server** - if management services are registered on multiple Security Servers, the user is able to select the desired target Security Server.
+- **Source Client** - the owner member of the client Security Server (preset, cannot be changed).
+- **REST** / **SOAP** - disabled radio buttons; **SOAP** is selected, since management services only support `SOAP`.
+- **Target** row, **Instance** dropdown - the same instance where the Source Client is registered (preset, cannot be changed).
+- **Target** row, **Target Client** - the subsystem providing the management services (preset, cannot be changed).
+- **Target** row, **Security Server** - if management services are registered on multiple Security Servers, the user is able to select the desired target Security Server.
 
 ✔ `Everything ok` - indicates that there are no network, configuration, or certificate issues preventing communication with the management Security Server.
 
@@ -3244,7 +3309,7 @@ Monitoring extension schema is defined in \[[MONITORING_XSD](#Ref_MONITORING_XSD
 
 ### 16.2 Limiting environmental monitoring remote data set
 
-It is possibility to limit what allowed non-owners can request via environmental monotiring data request by changing monitor-env limit-remote-data-set parameter. By changing flag to be true non-owners who are allowed to query environmental monitoring data will get only certificate, operating system and xroad version information. This parameters is set by default false. Security server owner will always get full data set as requested.
+It is possible to limit what non-owners who are allowed to query environmental monitoring data can request, with the configuration property `xroad.env-monitor.limit-remote-data-set`. Use the **System Parameters** tab of the **Settings** view of the Security Server user interface, or `db_property.sh`. When the property is set to `true`, non-owners get only the certificate, operating system and X-Road version information. The default value is `false`. The Security Server owner always gets the full data set, regardless of this property.
 
 ## 17 Logs and System Services
 
