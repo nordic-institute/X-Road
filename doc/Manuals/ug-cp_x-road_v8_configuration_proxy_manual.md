@@ -1,4 +1,4 @@
-# X-Road 8: Configuration Proxy Manual
+# X-Road 8: Registry Proxy Manual
 
 Version: 1.0  
 Doc. ID: UG-CP-8
@@ -13,7 +13,7 @@ Doc. ID: UG-CP-8
 
 <!-- vim-markdown-toc GFM -->
 
-- [X-Road 8: Configuration Proxy Manual](#x-road-8-configuration-proxy-manual)
+- [X-Road 8: Registry Proxy Manual](#x-road-8-registry-proxy-manual)
   - [Version History](#version-history)
   - [Table of Contents](#table-of-contents)
   - [License](#license)
@@ -21,11 +21,11 @@ Doc. ID: UG-CP-8
     - [1.1 Target Audience](#11-target-audience)
     - [1.2 Terms and abbreviations](#12-terms-and-abbreviations)
     - [1.3 References](#13-references)
-    - [1.4 X-Road Configuration Proxy](#14-x-road-configuration-proxy)
+    - [1.4 X-Road Registry Proxy](#14-x-road-registry-proxy)
   - [2 Installation](#2-installation)
     - [2.1 Supported Platforms](#21-supported-platforms)
     - [2.2 Reference Data](#22-reference-data)
-    - [2.3 Requirements for the Configuration Proxy](#23-requirements-for-the-configuration-proxy)
+    - [2.3 Requirements for the Registry Proxy](#23-requirements-for-the-registry-proxy)
     - [2.4 Preparing OS](#24-preparing-os)
     - [2.5 Installation](#25-installation)
     - [2.6 Post-Installation Checks](#26-post-installation-checks)
@@ -58,7 +58,7 @@ This document is licensed under the Creative Commons Attribution-ShareAlike 3.0 
 
 ### 1.1 Target Audience
 
-The intended audience of this manual are X-Road system administrators responsible for installing and using the X-Road 8 Configuration Proxy software.
+The intended audience of this manual are X-Road system administrators responsible for installing and using the X-Road 8 Registry Proxy software.
 
 The document is intended for readers with a moderate knowledge of Linux server management, computer networks, and the X-Road working principles.
 
@@ -71,21 +71,21 @@ See X-Road terms and abbreviations documentation \[[TA-TERMS](#Ref_TERMS)\].
 1. <a id="Ref_TERMS" class="anchor"></a>\[TA-TERMS\] X-Road Terms and Abbreviations. Document ID: [TA-TERMS](../terms_x-road_docs.md).
 2. <a id="Ref_UG-SYSPAR" class="anchor"></a>\[UG-SYSPAR\] X-Road: System Parameters User Guide. Document ID: [UG-SYSPAR](ug-syspar_x-road_v6_system_parameters.md).
 
-### 1.4 X-Road Configuration Proxy
+### 1.4 X-Road Registry Proxy
 
-The Configuration Proxy acts as an intermediary between X-Road servers in the matters of global configuration exchange.
+The Registry Proxy acts as an intermediary between X-Road servers in the matters of global configuration exchange.
 
-The goal of the Configuration Proxy is to download an X-Road global configuration from a provided configuration source and further distribute it in a secure way. Optionally, the downloaded global configuration may be modified to suit the requirements of the Configuration Proxy owner.
+The goal of the Registry Proxy is to download an X-Road global configuration from a provided configuration source and further distribute it in a secure way. Optionally, the downloaded global configuration may be modified to suit the requirements of the Registry Proxy owner.
 
-The Configuration Proxy can be configured to mediate several global configurations (from multiple configuration sources).
+The Registry Proxy can be configured to mediate several global configurations (from multiple configuration sources).
 
-The Configuration Proxy keeps its service settings in a PostgreSQL database. The settings of each proxy instance are in the file `conf.ini` of the instance. The signing keys are managed by the X-Road signer service.
+The Registry Proxy keeps its service settings in a PostgreSQL database. The settings of each proxy instance are in the file `conf.ini` of the instance. The signing keys are managed by the X-Road signer service.
 
 ## 2 Installation
 
 ### 2.1 Supported Platforms
 
-The Configuration Proxy runs on the Ubuntu Server 24.04 and 26.04 LTS operating system on a 64-bit platform. Ubuntu is the only supported operating system, because the Configuration Proxy is distributed only as .deb packages.
+The Registry Proxy runs on the Ubuntu Server 24.04 and 26.04 LTS operating system on a 64-bit platform. Ubuntu is the only supported operating system, because the Registry Proxy is distributed only as .deb packages.
 
 The software can be installed both on physical and virtualized hardware.
 
@@ -101,17 +101,17 @@ The software can be installed both on physical and virtualized hardware.
 | 1.1 | https://artifactory.niis.org/xroad8-snapshot-deb | X-Road package repository. |
 | 1.2 | https://artifactory.niis.org/api/gpg/key/public | The repository key.<br /><br />Hash: `935CC5E7FA5397B171749F80D6E3973B`<br  />Fingerprint: `A01B FE41 B9D8 EAF4 872F  A3F1 FB0D 532C 10F6 EC5B`<br  />3rd party key server: [Ubuntu key server](https://keyserver.ubuntu.com/pks/lookup?search=0xfb0d532c10f6ec5b&fingerprint=on&op=index) |
 | 1.3 | https://pkgs.openbao.org/deb | OpenBao package repository. |
-| 1.4 | TCP 80, 443 | Global configuration distribution.<br>Ports for inbound connections (from the external network to the Configuration Proxy). |
-| 1.5 | TCP 80, 443 | Global configuration download and software updates.<br>Ports for outbound connections (from the Configuration Proxy to the external network). |
-| 1.6 | | Configuration proxy’s public IP address, NAT address or DNS name. |
-| 1.7 | TCP 4000 | HTTPS administration REST API, API key authentication.<br>Port for inbound connections (from the internal network to the Configuration Proxy only). **Must not be accessible from the internet!** |
-| 1.8 | PostgreSQL 15 or newer, TCP 5432 | The Configuration Proxy database. A local database accepts connections on the loopback interface only. |
+| 1.4 | TCP 80, 443 | Global configuration distribution.<br>Ports for inbound connections (from the external network to the Registry Proxy). |
+| 1.5 | TCP 80, 443 | Global configuration download and software updates.<br>Ports for outbound connections (from the Registry Proxy to the external network). |
+| 1.6 | | Registry Proxy’s public IP address, NAT address or DNS name. |
+| 1.7 | TCP 4000 | HTTPS administration REST API, API key authentication.<br>Port for inbound connections (from the internal network to the Registry Proxy only). **Must not be accessible from the internet!** |
+| 1.8 | PostgreSQL 15 or newer, TCP 5432 | The Registry Proxy database. A local database accepts connections on the loopback interface only. |
 | 1.9 | TCP 8200 | OpenBao secret store. A local secret store accepts connections on the loopback interface only. |
 | 1.10 | <by default, the server’s host name is the common name and its IP addresses and names are the alternative names; the installation asks for them> | The TLS certificate for the global configuration distribution. The same names are used in the TLS certificate of the administration REST API (reference data: 1.7). |
 
 The signer service listens on TCP 5560 on the loopback interface. The ports 5432, 5560 and 8200 are for the internal communication of the server and do not need a firewall rule.
 
-### 2.3 Requirements for the Configuration Proxy
+### 2.3 Requirements for the Registry Proxy
 
 Minimum recommended hardware parameters:
 
@@ -124,10 +124,10 @@ Minimum recommended hardware parameters:
 Requirements to software and settings:
 
 * an installed and configured supported version of Ubuntu x86-64 operating system;
-* a server that is used only for the Configuration Proxy. The Configuration Proxy cannot be installed together with a Central Server or a Security Server;
-* if the Configuration Proxy is separated from other networks by a firewall and/or NAT, the firewall must allow two connections. The clients of the Configuration Proxy connect to it (reference data: 1.4). The Configuration Proxy connects to the configuration source (reference data: 1.5). The enabling of auxiliary services which are necessary for the functioning and management of the operating system (such as DNS, NTP, and SSH) is outside the scope of this guide;
-* if the Configuration Proxy is separated from other networks by a firewall, administration REST API connections from the internal network must be allowed (reference data: 1.7);
-* if the Configuration Proxy has a private IP address, a corresponding NAT record must be created in the firewall (reference data: 1.6).
+* a server that is used only for the Registry Proxy. The Registry Proxy cannot be installed together with a Registry or a Connector;
+* if the Registry Proxy is separated from other networks by a firewall and/or NAT, the firewall must allow two connections. The clients of the Registry Proxy connect to it (reference data: 1.4). The Registry Proxy connects to the configuration source (reference data: 1.5). The enabling of auxiliary services which are necessary for the functioning and management of the operating system (such as DNS, NTP, and SSH) is outside the scope of this guide;
+* if the Registry Proxy is separated from other networks by a firewall, administration REST API connections from the internal network must be allowed (reference data: 1.7);
+* if the Registry Proxy has a private IP address, a corresponding NAT record must be created in the firewall (reference data: 1.6).
 
 ### 2.4 Preparing OS
 
@@ -145,7 +145,7 @@ Requirements to software and settings:
 
 ### 2.5 Installation
 
-To install the X-Road Configuration Proxy software, follow these steps.
+To install the X-Road Registry Proxy software, follow these steps.
 
 1.  Add the X-Road repository’s signing key to the list of trusted keys (**reference data: 1.2**):
 
@@ -166,7 +166,7 @@ To install the X-Road Configuration Proxy software, follow these steps.
     echo "deb [signed-by=/usr/share/keyrings/openbao-keyring.asc] https://pkgs.openbao.org/deb/ stable main" | sudo tee /etc/apt/sources.list.d/openbao.list > /dev/null
     ```
 
-4.  Update the package repository metadata and install the Configuration Proxy packages:
+4.  Update the package repository metadata and install the Registry Proxy packages:
 
     ```bash
     sudo apt update
@@ -181,11 +181,11 @@ To install the X-Road Configuration Proxy software, follow these steps.
     invoke-rc.d: initscript nginx, action "reload" failed.
     ```
 
-    The site configuration of the Configuration Proxy and its TLS certificate do not exist yet at that moment. Check the state of nginx as described in [2.6 Post-Installation Checks](#26-post-installation-checks).
+    The site configuration of the Registry Proxy and its TLS certificate do not exist yet at that moment. Check the state of nginx as described in [2.6 Post-Installation Checks](#26-post-installation-checks).
 
-Upon the first installation of the Configuration Proxy software, the system asks for the following information.
+Upon the first installation of the Registry Proxy software, the system asks for the following information.
 
-- The database server (reference data: 1.8). The package `xroad-secret-store-local` asks this question first. The prompt is "Insert database server connection string". The default value is `127.0.0.1:5432`. With the local database, accept the default value. OpenBao and the Configuration Proxy use this database server.
+- The database server (reference data: 1.8). The package `xroad-secret-store-local` asks this question first. The prompt is "Insert database server connection string". The default value is `127.0.0.1:5432`. With the local database, accept the default value. OpenBao and the Registry Proxy use this database server.
 
   The package `apt-utils` (part of a standard Ubuntu installation) must be installed for this question. Without `apt-utils`, the installation does not ask the question and can print the following warning:
 
@@ -193,7 +193,7 @@ Upon the first installation of the Configuration Proxy software, the system asks
   Warning: the database address question xroad-common/database-host is not available. OpenBao uses 127.0.0.1:5432 and the Central Server database checks are skipped. Install apt-utils or preseed xroad-common/database-host and xroad-common/skip-cs-db-migrations.
   ```
 
-  With the local database, the address `127.0.0.1:5432` is correct and the Central Server checks do not apply to the Configuration Proxy. Ignore the warning; no action is necessary.
+  With the local database, the address `127.0.0.1:5432` is correct and the Central Server checks do not apply to the Registry Proxy. Ignore the warning; no action is necessary.
 
 - The TLS certificate subject name for the global configuration distribution over HTTPS (reference data: 1.10). The prompt is "Insert TLS certificate subject name for Global configuration distribution over HTTPS". The host name detected from the operating system is suggested as the default value, in the format `/CN=<host name>`.
 
@@ -205,11 +205,11 @@ Upon the first installation of the Configuration Proxy software, the system asks
 
 The installer asks the two TLS questions at the first installation. It asks them again when you run `sudo dpkg-reconfigure xroad-confproxy`. The installation script stores the answers as the settings `xroad.configuration-proxy.tls.certificate-provisioning.common-name`, `xroad.configuration-proxy.tls.certificate-provisioning.alt-names` and `xroad.configuration-proxy.tls.certificate-provisioning.ip-subject-alt-names`. The OpenBao secret store issues the certificate of the administration REST API (TCP 4000) with these names. The same answers are also used for the self-signed certificate of the global configuration distribution.
 
-The Configuration Proxy issues the REST API certificate only when OpenBao has none. The installation script creates the self-signed certificate of the global configuration distribution only when one of its files `confproxy.crt`, `confproxy.key` or `confproxy.p12` is missing. New answers do not replace an existing certificate. To change the certificate of the global configuration distribution, see [2.8 Configuring TLS Certificates](#28-configuring-tls-certificates).
+The Registry Proxy issues the REST API certificate only when OpenBao has none. The installation script creates the self-signed certificate of the global configuration distribution only when one of its files `confproxy.crt`, `confproxy.key` or `confproxy.p12` is missing. New answers do not replace an existing certificate. To change the certificate of the global configuration distribution, see [2.8 Configuring TLS Certificates](#28-configuring-tls-certificates).
 
 ### 2.6 Post-Installation Checks
 
-The installation is successful if the `xroad-signer` and `xroad-confproxy` services are started, the supporting services are running, and the Configuration Proxy management utilities are available from the command line.
+The installation is successful if the `xroad-signer` and `xroad-confproxy` services are started, the supporting services are running, and the Registry Proxy management utilities are available from the command line.
 
 * Check from the command line that the X-Road, OpenBao, nginx and PostgreSQL services are in the expected state (example output follows). The services `xroad-base` and `xroad-secret-store-local` run once at the system start, therefore their state `exited` is normal. The line for `xroad-secret-store-remote.service` is expected, because the remote secret store is not installed.
 
@@ -332,13 +332,13 @@ Set the property with `db_property.sh`, installed at `/usr/share/xroad/scripts/d
 
 The signer reads only the property. The file is an input for the command; after a change to the file, run the `set` command again.
 
-The Configuration Proxy has no admin UI; `db_property.sh` is the supported way to read and write `xroad.signer.modules`. To read or remove the property, use the `get` and `remove` commands. [3.2 General Configuration](#32-general-configuration) shows both commands. The signer reads the module configuration once at startup.
+The Registry Proxy has no admin UI; `db_property.sh` is the supported way to read and write `xroad.signer.modules`. To read or remove the property, use the `get` and `remove` commands. [3.2 General Configuration](#32-general-configuration) shows both commands. The signer reads the module configuration once at startup.
 
 ### 2.8 Configuring TLS Certificates
 
-The installation process creates a self-signed TLS certificate for serving configurations over HTTPS. However, self-signed certificates are not recommended for production use, and should be substituted with a certificate issued by a trusted Certificate Authority (CA).
+The installation process creates a self-signed TLS certificate for serving configurations over HTTPS. However, self-signed certificates are not recommended for production use, and should be substituted with a certificate issued by a trusted Certification Authority (CA).
 
-To configure the Configuration Proxy to use a certificate issued by a trusted CA, replace the existing certificate file (`confproxy.crt`) and its associated private key (`confproxy.key`), located in the `/etc/xroad/ssl/` directory. This replaces only the certificate that nginx serves on port 443. The certificate of the administration REST API (TCP 4000) does not change.
+To configure the Registry Proxy to use a certificate issued by a trusted CA, replace the existing certificate file (`confproxy.crt`) and its associated private key (`confproxy.key`), located in the `/etc/xroad/ssl/` directory. This replaces only the certificate that nginx serves on port 443. The certificate of the administration REST API (TCP 4000) does not change.
 
 The certificate file must hold the full certificate chain. The private key must not be encrypted. Do not delete the file `confproxy.p12` in the same directory. If one of the files `confproxy.crt`, `confproxy.key` and `confproxy.p12` is missing, the package scripts create all three again.
 
@@ -365,7 +365,7 @@ subject=CN = cp.example.org
 
 ## 3 Configuration
 
-To start using the Configuration Proxy, a proxy instance needs to be created. Several proxy instances can be configured to mediate multiple global configurations.
+To start using the Registry Proxy, a proxy instance needs to be created. Several proxy instances can be configured to mediate multiple global configurations.
 
 **Note:** The sample outputs in this chapter omit the version banner, the `LogManager error ... audit-log-filter` line and the Java `WARNING` lines that the command line tools print before their own output.
 
@@ -373,7 +373,7 @@ To start using the Configuration Proxy, a proxy instance needs to be created. Se
 
 #### 3.1.1 Security Token Activation
 
-The Configuration Proxy uses a security token for storing the key that is used for signing the distributed configuration. The token can be a software token or a hardware token. The signer keeps the keys of the software token as PKCS#12 key stores in the database of the Configuration Proxy. Before the Configuration Proxy can be used, the security token must be initialized and activated.
+The Registry Proxy uses a security token for storing the key that is used for signing the distributed configuration. The token can be a software token or a hardware token. The signer keeps the keys of the software token as PKCS#12 key stores in the database of the Registry Proxy. Before the Registry Proxy can be used, the security token must be initialized and activated.
 
 Check the state of the tokens:
 
@@ -445,13 +445,13 @@ The setting does not initialize hardware tokens. A failure of the initialization
 
 #### 3.1.2 User Access Privileges
 
-The administrator must run the Configuration Proxy command line tools (`confproxy-*`, `signer-console`) as the `xroad` user, for example `sudo -u xroad confproxy-view-conf -p PROXY`. The configuration files of the proxy instances are owned by the `xroad` user.
+The administrator must run the Registry Proxy command line tools (`confproxy-*`, `signer-console`) as the `xroad` user, for example `sudo -u xroad confproxy-view-conf -p PROXY`. The configuration files of the proxy instances are owned by the `xroad` user.
 
-The settings of the Configuration Proxy are changed with `db_property.sh`, and the service is restarted with `systemctl`. Both need `sudo`.
+The settings of the Registry Proxy are changed with `db_property.sh`, and the service is restarted with `systemctl`. Both need `sudo`.
 
 ### 3.2 General Configuration
 
-The Configuration Proxy keeps its settings in the database, as rows with the key prefix `xroad.configuration-proxy.`. Set a value as root with `db_property.sh`:
+The Registry Proxy keeps its settings in the database, as rows with the key prefix `xroad.configuration-proxy.`. Set a value as root with `db_property.sh`:
 
 ```bash
 sudo /usr/share/xroad/scripts/db_property.sh set xroad.configuration-proxy.address cp.example.org --yes
@@ -487,15 +487,15 @@ Several more settings can be configured. The most commonly used are described in
 | `update-interval` | `60s` | Time between two runs of the job that downloads the global configurations and generates the distributed directories, for example `60s`. |
 | `signature-digest-algorithm-id` | `SHA-512` | Identifier of the digest algorithm used when computing global configuration signatures. The possible values are:<br>`SHA-256`,<br>`SHA-384`,<br>`SHA-512`. A value that is not the identifier of a known algorithm makes the generation of the global configuration fail. |
 | `hash-algorithm-uri` | `http://www.w3.org/2001/04/xmlenc#sha512` (SHA-512) | URI identifying the algorithm used to calculate hash values for the global configuration files. The possible values are:<br>`http://www.w3.org/2001/04/xmlenc#sha256`,<br>`http://www.w3.org/2001/04/xmldsig-more#sha384`,<br>`http://www.w3.org/2001/04/xmlenc#sha512`. A value that is not a URI of a known algorithm, for example `SHA-256`, makes the generation of the global configuration fail. |
-| `minimum-global-configuration-version` | `2` | The lowest global configuration version that the Configuration Proxy generates for its clients. The Configuration Proxy generates the versions from the newest one down to this one. The possible values are 1 to 7. A value below 2 works as 2. |
+| `minimum-global-configuration-version` | `2` | The lowest global configuration version that the Registry Proxy generates for its clients. The Registry Proxy generates the versions from the newest one down to this one. The possible values are 1 to 7. A value below 2 works as 2. |
 | `auto-init-soft-token` | not set | The initial PIN of the software token. The service initializes and activates the token with it at its start, if the token is not initialized (see [3.1.1](#311-security-token-activation)). |
 | `instances` | `{}` | A JSON object of the proxy instances that the service creates at its start (see [3.4](#34-proxy-instance-configuration)). |
 
 #### 3.2.1 Configuration Structure of the Instances
 
-Each global configuration that is to be mediated by the Configuration Proxy requires a proxy instance to be configured. The configuration of a proxy instance is stored in the directory `/etc/xroad/confproxy/<PROXY_NAME>` and consists of a set of configuration files, including
+Each global configuration that is to be mediated by the Registry Proxy requires a proxy instance to be configured. The configuration of a proxy instance is stored in the directory `/etc/xroad/confproxy/<PROXY_NAME>` and consists of a set of configuration files, including
 
-* a trusted anchor .xml of the configuration being mediated;
+* the configuration anchor .xml of the source of the configuration being mediated;
 * a configuration .ini file;
 * verification certificates for the configured signing keys.
 
@@ -515,7 +515,7 @@ The following example file tree shows configured proxy instances named PROXY1 an
 \-...
 ```
 
-The file `anchor.xml` is the trusted anchor of the mediated configuration. Each file `cert_<KEY_ID>.pem` is the self-signed verification certificate of the signing key `<KEY_ID>`. The file `conf.ini` holds the validity interval and the identifiers of the signing keys. For example, the file `conf.ini` of PROXY1, with two signing keys of which the first one is active:
+The file `anchor.xml` is the configuration anchor of the source of the mediated configuration. Each file `cert_<KEY_ID>.pem` is the self-signed verification certificate of the signing key `<KEY_ID>`. The file `conf.ini` holds the validity interval and the identifiers of the signing keys. For example, the file `conf.ini` of PROXY1, with two signing keys of which the first one is active:
 
 ```ini
 validity-interval-seconds = 600
@@ -528,15 +528,15 @@ The configuration of proxy instances is described in [3.4](#34-proxy-instance-co
 
 ### 3.3 Proxy Instance Reference Data
 
-**ATTENTION:** The names in the angle brackets &lt;&gt; are placeholders. Replace them with the values of your Configuration Proxy.
+**ATTENTION:** The names in the angle brackets &lt;&gt; are placeholders. Replace them with the values of your Registry Proxy.
 
 | Ref | | Explanation |
 |-----|---|-------------|
 | 2.1 | &lt;PROXY_NAME&gt; | Name of the proxy instance being configured. |
 | 2.2 | &lt;TOKEN_ID&gt; | ID of a security token (as defined by prerequisites [3.1](#31-prerequisites)). |
 | 2.3 | &lt;KEY_ID&gt; | ID of a signing key, as printed by `confproxy-add-signing-key` and `confproxy-view-conf`. |
-| 2.4 | &lt;SOURCE_ANCHOR_FILENAME&gt; | Filename of the trusted anchor .xml file of the global configuration that the proxy instance mediates. The anchor is downloaded from the source Central Server. |
-| 2.5 | &lt;ANCHOR_FILENAME&gt; | Filename of the generated anchor .xml file that the Configuration Proxy clients will need to use for downloading the global configuration. |
+| 2.4 | &lt;SOURCE_ANCHOR_FILENAME&gt; | Filename of the configuration anchor .xml file of the source of the global configuration that the proxy instance mediates. The anchor is downloaded from the source Registry. |
+| 2.5 | &lt;ANCHOR_FILENAME&gt; | Filename of the generated anchor .xml file that the Registry Proxy clients will need to use for downloading the global configuration. |
 
 ### 3.4 Proxy Instance Configuration
 
@@ -577,7 +577,7 @@ The configuration of proxy instances is described in [3.4](#34-proxy-instance-co
    sudo -u xroad confproxy-add-signing-key -p <PROXY_NAME> -t <TOKEN_ID> [-a <RSA|EC>] [-ak]
    ```
 
-   The `-a` option is optional and specifies the key algorithm. If it is not provided, the default value is RSA. If the keys use the EC algorithm and consumers of the Configuration Proxy use older X-Road instances, the consumers fail to verify the global configuration signatures. The `-ak` option marks the new key as the active key. The first key of a proxy instance is always marked as active. On a proxy instance that already has an active key, the option activates the new key before the clients can have an anchor that lists it. Clients with the old anchor then reject the configuration. Add such a key without `-ak` and activate it as described in [3.5.3](#353-changing-the-active-signing-key).
+   The `-a` option is optional and specifies the key algorithm. If it is not provided, the default value is RSA. If the keys use the EC algorithm and consumers of the Registry Proxy use older X-Road versions, the consumers fail to verify the global configuration signatures. The `-ak` option marks the new key as the active key. The first key of a proxy instance is always marked as active. On a proxy instance that already has an active key, the option activates the new key before the clients can have an anchor that lists it. Clients with the old anchor then reject the configuration. Add such a key without `-ak` and activate it as described in [3.5.3](#353-changing-the-active-signing-key).
 
    To add a key that already exists in the signer, give its ID with the `-k` (`--key-id`) option instead of the `-t` option. The command creates a self-signed certificate for the key.
 
@@ -592,7 +592,7 @@ The configuration of proxy instances is described in [3.4](#34-proxy-instance-co
    Added key to conf.ini
    ```
 
-4. To define which global configuration this proxy instance should distribute, download the source anchor from an X-Road Central Server and save it as `/etc/xroad/confproxy/<PROXY_NAME>/anchor.xml`. The anchor of the internal configuration source can be downloaded from the Central Server user interface, or with the `GET /api/v1/configuration-sources/INTERNAL/anchor/download` request of the Central Server REST API. The anchor file must be readable by the `xroad` user:
+4. To define which global configuration this proxy instance should distribute, download the source anchor from a Registry and save it as `/etc/xroad/confproxy/<PROXY_NAME>/anchor.xml`. The anchor of the internal configuration source can be downloaded from the Registry user interface, or with the `GET /api/v1/configuration-sources/INTERNAL/anchor/download` request of the Registry REST API. The anchor file must be readable by the `xroad` user:
 
    ```bash
    sudo cp <SOURCE_ANCHOR_FILENAME> /etc/xroad/confproxy/<PROXY_NAME>/anchor.xml
@@ -600,7 +600,7 @@ The configuration of proxy instances is described in [3.4](#34-proxy-instance-co
    sudo chmod 640 /etc/xroad/confproxy/<PROXY_NAME>/anchor.xml
    ```
 
-5. The Configuration Proxy should be operational at this point. To start the first download of the global configuration without waiting for the next update, restart the service. Then look for the lines `Successfully distributed global configuration version <N>` in the log file `/var/log/xroad/confproxy.log`:
+5. The Registry Proxy should be operational at this point. To start the first download of the global configuration without waiting for the next update, restart the service. Then look for the lines `Successfully distributed global configuration version <N>` in the log file `/var/log/xroad/confproxy.log`:
 
    ```bash
    sudo systemctl restart xroad-confproxy
@@ -675,7 +675,7 @@ Instead of steps 2 to 4, the `xroad-confproxy` service can create the proxy inst
 |----------|-------------|
 | `tokenId` | ID of the security token that holds the new signing key. The service generates the key and a self-signed certificate on this token. |
 | `signingKeyId` | ID of an existing key of the signer. Use it instead of `tokenId`. The service creates a self-signed certificate for the key. |
-| `sourceAnchorFileUri` | The location of the trusted anchor .xml file of the global configuration (reference data: 2.4). The value is an `http` or `https` URL, a `file` URI or a file path. |
+| `sourceAnchorFileUri` | The location of the configuration anchor .xml file of the source of the global configuration (reference data: 2.4). The value is an `http` or `https` URL, a `file` URI or a file path. |
 | `keyAlgorithm` | `RSA` or `EC`. The default is `RSA`. Used with `tokenId`. |
 | `validityInterval` | The validity interval of the proxy instance in seconds. The default is `600`. |
 
@@ -698,7 +698,7 @@ INFO  [main] [,] o.n.x.c.c.j.AutoInstanceCreator - [PROXY] Proxy anchor generate
 
 The log can also have `WARN` lines of `ConfigurationDownloader` about a connection failure. They also appear while the service distributes the global configuration successfully.
 
-The service creates the instance directory with the source anchor as `anchor.xml`, one signing key that is the active key, its certificate and `conf.ini`. It also generates the anchor for the clients of the Configuration Proxy as `proxy_anchor.xml` in the instance directory:
+The service creates the instance directory with the source anchor as `anchor.xml`, one signing key that is the active key, its certificate and `conf.ini`. It also generates the anchor for the clients of the Registry Proxy as `proxy_anchor.xml` in the instance directory:
 
 ```bash
 sudo ls -l /etc/xroad/confproxy/PROXY
@@ -829,7 +829,7 @@ Added key to conf.ini
 Before the new key becomes the active key, the clients must get a new anchor. The anchor lists the verification certificates of all keys of the proxy instance, active and inactive. The clients accept only the certificates that are listed in their anchor. A client with the old anchor rejects the configuration that is signed with the new key.
 
 1. Generate the new anchor with the command in step 6 of [3.4 Proxy Instance Configuration](#34-proxy-instance-configuration).
-2. Give the new anchor to the parties that download the configuration from this Configuration Proxy.
+2. Give the new anchor to the parties that download the configuration from this Registry Proxy.
 3. Make the new key the active key, as described below.
 
 To replace the active signing key with one of the additional keys, use the following command:
@@ -873,7 +873,7 @@ After the switch, the key `<OLD_KEY_ID>` may be deleted if necessary, as describ
 
 ### 3.6 Administration REST API
 
-The Configuration Proxy has an administration REST API for managing the signing keys of the proxy instances and for downloading their anchors. The API serves HTTPS only, on TCP port 4000, under the base path `/api` (reference data: 1.7). Every request needs an API key. Network access to the port must be limited to the internal network.
+The Registry Proxy has an administration REST API for managing the signing keys of the proxy instances and for downloading their anchors. The API serves HTTPS only, on TCP port 4000, under the base path `/api` (reference data: 1.7). Every request needs an API key. Network access to the port must be limited to the internal network.
 
 The API cannot create a proxy instance. Create instances with `confproxy-create-instance`, as described in [3.4 Proxy Instance Configuration](#34-proxy-instance-configuration).
 
@@ -881,7 +881,7 @@ The API cannot create a proxy instance. Create instances with `confproxy-create-
 
 Run the API key commands as the `xroad` user.
 
-The only role that can be given to an API key is `SYSTEM_ADMINISTRATOR`, and it gives access to all endpoints. Create an API key with the `confproxy-generate-api-key` command. The command prints the key once. The Configuration Proxy stores only a hash of the key, so the key cannot be shown again. Store it in a safe place.
+The only role that can be given to an API key is `SYSTEM_ADMINISTRATOR`, and it gives access to all endpoints. Create an API key with the `confproxy-generate-api-key` command. The command prints the key once. The Registry Proxy stores only a hash of the key, so the key cannot be shown again. Store it in a safe place.
 
 ```bash
 sudo -u xroad confproxy-generate-api-key -r SYSTEM_ADMINISTRATOR
@@ -925,11 +925,11 @@ Send the API key in the `Authorization` header:
 Authorization: X-Road-ApiKey token=<API_KEY>
 ```
 
-The OpenBao secret store of the server issues the TLS certificate of the API. The host names in the certificate come from the answers to the two TLS questions of the installation, see [2.5 Installation](#25-installation). The issuer is an internal certificate authority that curl does not trust. Without an option, curl stops with `SSL certificate problem: self-signed certificate in certificate chain`.
+The OpenBao secret store of the server issues the TLS certificate of the API. The host names in the certificate come from the answers to the two TLS questions of the installation, see [2.5 Installation](#25-installation). The issuer is an internal Certification Authority that curl does not trust. Without an option, curl stops with `SSL certificate problem: self-signed certificate in certificate chain`.
 
 Use `-k` to skip the verification of the certificate, as in the examples below. To verify the certificate, follow these rules:
 
-* Use `--cacert` with the certificate of the internal certificate authority.
+* Use `--cacert` with the certificate of the internal Certification Authority.
 * Use a host name from the certificate in the URL. A connection to `localhost` fails the verification, because the certificate does not contain that name.
 
 The following example lists the proxy instances. The request and the response of the other endpoints are in JSON, with the exception of the anchor download. The names of the JSON properties use the snake case form.
