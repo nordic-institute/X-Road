@@ -19,7 +19,7 @@ Doc. ID: IG-CS-8-UPGRADE
 | 27.11.2026 | 1.5     | Fix steps 11 and 13 and checks 2, 5 and 8; add step 14, a troubleshooting row and the autologin purge; move the cleanup after the verification | Andres Rosenthal   |
 | 30.11.2026 | 1.6     | Added the memberDidReg step                    | Justas Samuolis    |
 | 10.12.2026 | 1.7     | Add the cluster upgrade path and the known issues | Ričardas Bučiūnas  |
-| 11.12.2026 | 1.8     | Fix the cluster path: 7.8.3 only, node rows, rollback, Issuer Service restart, troubleshooting | Ričardas Bučiūnas  |
+| 11.12.2026 | 1.8     | Fix the cluster path: 7.8.3 only, node settings, rollback, Issuer Service restart, troubleshooting | Ričardas Bučiūnas  |
 | 12.12.2026 | 1.9     | Add the software token login and the Issuer Service set-up to the single-node path | Ričardas Bučiūnas  |
 
 ## License
@@ -198,7 +198,7 @@ java -jar /var/tmp/migration-cli.jar node-name --installation=cs /etc/xroad/conf
 [ -f /etc/xroad/conf.d/node.ini ] && chown xroad:xroad /etc/xroad/conf.d/node.ini
 ```
 
-Run the `node-name` sub-command before the package upgrade in step 9, so that the package scripts, the TLS step and the first start of the Central Server services see the node name. X-Road 7.8 keeps the node name in `[center] ha-node-name` of `/etc/xroad/conf.d/local.ini`. X-Road 8 reads it from the `name` key of the `[node]` section in `/etc/xroad/conf.d/node.ini`. The sub-command creates `node.ini` if it does not exist and keeps its other keys, such as `[node] type`. It changes nothing when `ha-node-name` is empty or missing, and when `node.ini` already holds the same name. It stops without writing anything when the name is not valid (it must start with a letter or a digit, contain only letters, digits, `_` and `-`, and be at most 63 characters long, so a host name with dots is not valid) or when `node.ini` holds a different name. If the name is not valid, choose a valid name and set it in `[node] name` of `node.ini` yourself. The database rows keyed by the old name stay behind under that name. The X-Road 7.8 package scripts give the `xroad` user ownership of the files in `/etc/xroad/conf.d`. The `chown` line gives a newly created `node.ini` the same owner.
+Run the `node-name` sub-command before the package upgrade in step 9, so that the package scripts, the TLS step and the first start of the Central Server services see the node name. X-Road 7.8 keeps the node name in `[center] ha-node-name` of `/etc/xroad/conf.d/local.ini`. X-Road 8 reads it from the `name` key of the `[node]` section in `/etc/xroad/conf.d/node.ini`. The sub-command creates `node.ini` if it does not exist and keeps its other keys, such as `[node] type`. It changes nothing when `ha-node-name` is empty or missing, and when `node.ini` already holds the same name. It stops without writing anything when the name is not valid (it must start with a letter or a digit, contain only letters, digits, `_` and `-`, and be at most 63 characters long, so a host name with dots is not valid) or when `node.ini` holds a different name. If the name is not valid, choose a valid name and set it in `[node] name` of `node.ini` yourself. The data stored under the old name is not moved. The X-Road 7.8 package scripts give the `xroad` user ownership of the files in `/etc/xroad/conf.d`. The `chown` line gives a newly created `node.ini` the same owner.
 
 **9. Upgrade the Central Server packages.** The package scripts may start the X-Road services. A service that starts now uses the node name from step 8. Stop these services again after the installation.
 
@@ -298,7 +298,7 @@ if [ -f /usr/share/xroad/autologin/custom-fetch-pin.sh ] \
 fi
 ```
 
-With `--node <node>`, `keyconf` writes the signer keys and certificates under the node name, so the signer on this node sees only its own rows, and `signer-token-pins` stores the PINs in the secret store under `signer/token-pins/<node>/<tokenId>`. Without `--node`, the node name is `node_0`. If the name is not valid, migration-CLI stops before it writes anything. Tokens that already have a PIN under this node name are skipped, so it is safe to run the step again.
+With `--node <node>`, `keyconf` writes the signer keys and certificates under the node name, so the signer on this node sees only its own keys and certificates, and `signer-token-pins` stores the PINs in the secret store under `signer/token-pins/<node>/<tokenId>`. Without `--node`, the node name is `node_0`. If the name is not valid, migration-CLI stops before it writes anything. Tokens that already have a PIN under this node name are skipped, so it is safe to run the step again.
 
 `signer-token-pins` needs the secret store settings in its environment. The subshell in the example sources `/etc/xroad/services/secret-store-local.conf` for this, so the secret store token does not stay in your root shell. The full form of the command is `signer-token-pins --installation=cs [--node <name>] [--db-properties <path>] [<script-path>]`. `--db-properties` defaults to `/etc/xroad/db.properties`, which on X-Road 8 holds the `spring.datasource.*` keys. The upgrade of the packages in step 9 removes `xroad-autologin` and its fetch-pin script, so the command does not depend on them. It reads the PIN from the first of these sources that exists:
 
@@ -477,23 +477,36 @@ Report each difference between this guide and your upgrade as a GitHub issue.
 
 ### Cluster prerequisites
 
-- All nodes run X-Road 7.8.3 and Ubuntu Server 24.04. The shared database is PostgreSQL 15 or newer.
-- The nodes reach each other on TCP ports 8200 and 8201 ([IG-CSHA section 4.3](ig-csha_x-road_6_ha_installation_guide.md#43-joining-the-openbao-cluster)).
-- Every node uses one database address, the write address of the database ([IG-CSHA section 3.1.1](ig-csha_x-road_6_ha_installation_guide.md#311-database-requirements)). Check this on every node:
-  ```bash
-  grep '^spring.datasource.url' /etc/xroad/db.properties
-  ```
-  The URL holds one `host:port`, without a comma, and it is the same on every node. A list of hosts, such as `db1:5432,db2:5432`, is not the write address: the upgrade continues with a list, but OpenBao uses only the first host and so does not follow a failover ([IG-CSHA section 3.1.3](ig-csha_x-road_6_ha_installation_guide.md#313-installer-checks-of-the-database)). Replace a list with the one write address before the window.
-- Every node has a valid node name in `[center] ha-node-name` of `/etc/xroad/conf.d/local.ini` (see step 8). The names are different on every node. Fix a name that does not follow the rule of step 8 before the window, for example to `node_1` and `node_2`.
-- `/etc/xroad.properties` on every node holds the database master user password and the Central Server database admin credentials ([IG-CSHA section 4](ig-csha_x-road_6_ha_installation_guide.md#4-general-installation-of-ha-support), item 4). Every package upgrade needs them.
+| Requirement | Notes |
+|---|---|
+| Operating system | Ubuntu Server 24.04 on every node |
+| Current X-Road version | 7.8.3 on every node |
+| PostgreSQL major version | 15 or newer for the shared database |
+| Node-to-node reachability | The nodes reach each other on TCP ports 8200 and 8201 ([IG-CSHA section 4.3](ig-csha_x-road_6_ha_installation_guide.md#43-joining-the-openbao-cluster)) |
+| Database address | Every node uses one database address, the write address of the database ([IG-CSHA section 3.1.1](ig-csha_x-road_6_ha_installation_guide.md#311-database-requirements)). Replace a list of hosts with the one write address before the window (see the check below). |
+| Node names | Every node has a valid node name in `[center] ha-node-name` of `/etc/xroad/conf.d/local.ini` (see step 8). The names are different on every node. Fix a name that does not follow the rule of step 8 before the window, for example to `node_1` and `node_2`. |
+| Database credentials | `/etc/xroad.properties` on every node holds the database master user password and the Central Server database admin credentials ([IG-CSHA section 4](ig-csha_x-road_6_ha_installation_guide.md#4-general-installation-of-ha-support), item 4). Every package upgrade needs them. |
+
+Check the database address on every node:
+
+```bash
+grep '^spring.datasource.url' /etc/xroad/db.properties
+```
+
+The URL holds one `host:port`, without a comma, and it is the same on every node. A list of hosts, such as `db1:5432,db2:5432`, is not the write address: the upgrade continues with a list, but OpenBao uses only the first host and so does not follow a failover ([IG-CSHA section 3.1.3](ig-csha_x-road_6_ha_installation_guide.md#313-installer-checks-of-the-database)).
 
 ### Before the window
 
-- The migration of step 11 runs on node 1 only, and it discards the local settings of the other nodes. Compare `/etc/xroad/conf.d/local.ini`, every `/etc/xroad/conf.d/override-*.ini` and `/etc/xroad/devices.ini` of node 1 with those of the other nodes, for example with `diff` on a copy of each file. For each value that differs on a node 2 or a further node, plan one node row, which you set in C5: `db_property.sh set --node <node_name> --yes -- <key> <value>`. `<key>` is the X-Road 8 property name: `xroad.` and the new path of the setting. It is not the INI name (`section.key`). The command stores the key as you give it, so an INI name creates a row that nothing reads. For example, `generated-conf-dir` in the `[center]` section becomes `xroad.admin-service.global-conf-generator.generated-conf-dir`. For a setting that node 1 also has, copy the name from the property list that `ini-to-db` prints in step 11. The list shows names and no values. Give `<value>` as it is in the INI file. A difference in `devices.ini` is not in that list: `signer-devices` writes all modules as one property, `xroad.signer.modules`, with a JSON value. For a node with other modules, set `xroad.signer.modules` to the JSON of the modules of that node, in the same form as the shared row that node 1 wrote (`db_property.sh get xroad.signer.modules` after step 11).
-- Take a backup of the shared `centerui` database once, and a backup of `/etc/xroad/` of every node. Take a snapshot of all nodes and of the database hosts at the same time, so that a restore brings back one consistent state ([Rollback of a cluster](#rollback-of-a-cluster)).
-- Stage the same `migration-cli.jar` on every node, as in [Before you start](#before-you-start).
-- Choose the DNS name of the cluster, for example `cs.example.org`. It is the host of the Issuer Service ([After the upgrade](#after-the-upgrade)). The name must lead to the Issuer Service ports 6183, 6185 and 6187 of the nodes, for example through a load balancer that forwards these three TCP ports to every node ([IG-CS](ig-cs_x-road_8_central_server_installation_guide.md) lists the ports).
-- Run steps 1 to 5 on every node. Do them before the window starts.
+1. **Compare the node settings.** The migration of step 11 runs on node 1 only, and it discards the local settings of the other nodes. Compare these files of node 1 with those of every other node, for example with `diff` on a copy of each file:
+   - `/etc/xroad/conf.d/local.ini`
+   - every `/etc/xroad/conf.d/override-*.ini`
+   - `/etc/xroad/devices.ini`
+
+   Write down each value that is different on a node. In step C5, you set each of these values for that node only.
+2. **Take backups and a snapshot.** Take a backup of the shared `centerui` database once, and a backup of `/etc/xroad/` of every node. Take a snapshot of all nodes and of the database hosts at the same time, so that a restore brings back one consistent state ([Rollback of a cluster](#rollback-of-a-cluster)).
+3. **Stage the migration-CLI artifact.** Stage the same `migration-cli.jar` on every node, as in [Before you start](#before-you-start).
+4. **Choose the DNS name of the cluster**, for example `cs.example.org`. It is the host of the Issuer Service ([After the upgrade](#after-the-upgrade)). The name must lead to the Issuer Service ports 6183, 6185 and 6187 of the nodes, for example through a load balancer that forwards these three TCP ports to every node ([IG-CS](ig-cs_x-road_8_central_server_installation_guide.md) lists the ports).
+5. **Run steps 1 to 5 on every node.** Do them before the window starts.
 
 ### In the window
 
@@ -508,7 +521,7 @@ Run all commands as root. Upgrade one node at a time. Node 1 is the node you upg
   debconf-set-selections <<< 'xroad-center xroad-common/skip-cs-db-migrations boolean false'
   debconf-set-selections <<< 'xroad-center xroad-common/database-host string <write_address_host>:<write_address_port>'
   ```
-- Run the migration-CLI script of step 11 as it is. Node 1 is the only node that runs `ini-to-db` and `signer-devices`: both write rows that all nodes share, and the last node that runs them wins. The values in `local.ini`, `override-*.ini` and `devices.ini` of the other nodes are not migrated and are lost when step 13 deletes the files. Set the values that differ as node rows in C5.
+- Run the migration-CLI script of step 11 as it is. Node 1 is the only node that runs `ini-to-db` and `signer-devices`: both write settings that all nodes share, and the last node that runs them wins. The values in `local.ini`, `override-*.ini` and `devices.ini` of the other nodes are not migrated and are lost when step 13 deletes the files. In C5, set the values that differ for each node only.
 
 **C3. Make OpenBao on node 1 reachable and export the cluster bundle.** Do this after step 12 on node 1. Replace `<node_address>` with the IPv4 address of node 1 and `<node_host>` with its DNS name. Follow steps 1 and 2 of [IG-CSHA section 4.3](ig-csha_x-road_6_ha_installation_guide.md#43-joining-the-openbao-cluster). The first script asks no question. It prints `Generating OpenBao TLS certificates for X-Road...` when it creates a certificate and `Updating OpenBao certificate trust...` when it installs the certificate as trusted, and it restarts OpenBao itself. After either line, restart the X-Road services of node 1 with `systemctl restart xroad-base`, as step 1 of section 4.3 says, and do the health check below after the restart:
 
@@ -570,9 +583,15 @@ Every line before the list must end with `active`, and the list must print nothi
 
 - Step 9 joins the OpenBao cluster of node 1 and creates no OpenBao database. Do not preseed the database questions of C2.
 - Step 10 uses the node name of node 2, so the keys go to `tls/admin-service/node_2` and `tls/management-service/node_2`. A Central Server has no `/etc/xroad/ssl/internal.crt` and `internal.key` files, so the script skips the `internal` pair and the shared path `tls/internal` does not change.
-- In the step 11 script, remove the `signer-devices` block and the `ini-to-db` loop. Node 1 already wrote these shared rows. Keep `validate`, `keyconf` and `signer-token-pins`. They use the node name of node 2.
+- In the step 11 script, remove the `signer-devices` block and the `ini-to-db` loop. Node 1 already wrote these shared settings. Keep `validate`, `keyconf` and `signer-token-pins`. They use the node name of node 2.
 - The management service certificate of node 2 is its own certificate. The management Security Server must trust it as well as the one of node 1 (see C8).
-- After step 12, set the values that you found in the files of node 2 before the window (see [Before the window](#before-the-window)) as rows of node 2, one command for each value: `/usr/share/xroad/scripts/db_property.sh set --node node_2 --yes -- <key> <value>`. Write `<key>` as the X-Road 8 property name, as [Before the window](#before-the-window) explains.
+- After step 12, set each value that you wrote down for node 2 ([Before the window](#before-the-window), item 1) for node 2 only, one command for each value:
+  ```bash
+  /usr/share/xroad/scripts/db_property.sh set --node node_2 --yes -- <key> <value>
+  ```
+  - `<key>` is the X-Road 8 property name: `xroad.` and the new path of the setting. It is not the INI name (`section.key`). The command stores the key as you give it, so an INI name creates a setting that nothing reads. For example, `generated-conf-dir` in the `[center]` section becomes `xroad.admin-service.global-conf-generator.generated-conf-dir`. For a setting that node 1 also has, copy the name from the property list that `ini-to-db` printed in step 11 on node 1. The list shows names and no values.
+  - `<value>` is the value as it is in the INI file.
+  - A difference in `devices.ini` is not in that list: `signer-devices` writes all modules as one property, `xroad.signer.modules`, with a JSON value. For a node with other modules, set `xroad.signer.modules` to the JSON of the modules of that node, in the same form as the shared setting that node 1 wrote (`db_property.sh get xroad.signer.modules`).
 
 **C6. Upgrade every further node.** Repeat C4 and C5 on each further node, one node after the other, with its own node name and address. C4 deletes the bundle file on node 1, and the export refuses to overwrite a file that exists. Before C4 for each further node, export the bundle on node 1 again, with the export command of C3:
 
@@ -582,7 +601,7 @@ Every line before the list must end with `active`, and the list must print nothi
 
 **C7. Log in the software token on every node that had no PIN source.** A node that had no PIN source in step 11 has no PIN in the secret store, so its signer starts with the software token logged out. After step 12, do [Log in the software token](#log-in-the-software-token) on every such node. A node that had a PIN source needs no login.
 
-**C8. Set the TLS names of every node.** Do this when Security Servers or users reach the nodes by the cluster DNS name. An upgraded node keeps the TLS names of its X-Road 7 installation, which hold the host name of the node and not the cluster name. Follow the steps of [IG-CS](ig-cs_x-road_8_central_server_installation_guide.md#262-provisioning-tls-certificates-for-management-services-and-user-interface) section 2.6.2 on every node, for both certificates (`admin-service` and `management-service`), with the rows of the node. Use the node name of the node as `<node_name>`, for example `node_2`:
+**C8. Set the TLS names of every node.** Do this when Security Servers or users reach the nodes by the cluster DNS name. An upgraded node keeps the TLS names of its X-Road 7 installation, which hold the host name of the node and not the cluster name. Follow the steps of [IG-CS](ig-cs_x-road_8_central_server_installation_guide.md#262-provisioning-tls-certificates-for-management-services-and-user-interface) section 2.6.2 on every node, for both certificates (`admin-service` and `management-service`), with the `--node` form of the commands. Use the node name of the node as `<node_name>`, for example `node_2`:
 
 ```bash
 for service in admin-service management-service; do
@@ -629,9 +648,9 @@ Use this way for a standalone 7.8.3 server, or when a node cannot be upgraded.
    [node]
    name=node_0
    ```
-   The name `node_0` is the name that the keys and the signer rows of the server already have ([IG-CSHA section 4](ig-csha_x-road_6_ha_installation_guide.md#4-general-installation-of-ha-support), item 2). Do not skip this: it turns the server into node 1 of the cluster.
-2. Install each further node as a new X-Road 8 node, with the workflow in [IG-CSHA section 3.3](ig-csha_x-road_6_ha_installation_guide.md#33-workflow-for-upgrading-an-existing-x-road-central-server-to-an-ha-configuration), from item 4 on. Give a node that replaces a retired X-Road 7 node the node name of that node. A new name leaves the old rows of the retired node in the database, with the old `centralServerAddress` value, and `all_nodes_ok` stays `false`.
-3. If the new node has the node name of a retired X-Road 7 node, activate its configuration signing keys. The database keeps the rows of the old node under that name, with the old keys as the active keys, so the new keys are created inactive. Activate each new key as in section 5.4.2 of the [Central Server User Guide](ug-cs_x-road_6_central_server_user_guide.md#542-activating-a-configuration-signing-key). The rows of the old keys stay in the database; removing them is optional.
+   The name `node_0` is the name that the keys and certificates of the server already have ([IG-CSHA section 4](ig-csha_x-road_6_ha_installation_guide.md#4-general-installation-of-ha-support), item 2). Do not skip this: it turns the server into node 1 of the cluster.
+2. Install each further node as a new X-Road 8 node, with the workflow in [IG-CSHA section 3.3](ig-csha_x-road_6_ha_installation_guide.md#33-workflow-for-upgrading-an-existing-x-road-central-server-to-an-ha-configuration), from item 4 on. Give a node that replaces a retired X-Road 7 node the node name of that node. A new name leaves the data of the retired node in the database, with the old `centralServerAddress` value, and `all_nodes_ok` stays `false`.
+3. If the new node has the node name of a retired X-Road 7 node, activate its configuration signing keys. The database keeps the data of the old node under that name. Its old keys are the active keys, so the new keys are created inactive. Activate each new key as in section 5.4.2 of the [Central Server User Guide](ug-cs_x-road_6_central_server_user_guide.md#542-activating-a-configuration-signing-key). The old keys stay in the database; removing them is optional.
 4. Set the TLS names of node 1 as in C8, and set up the Issuer Service as in [After the upgrade](#after-the-upgrade).
 5. Run the checks of C9 on every node.
 
@@ -652,8 +671,8 @@ If a managed database service has no snapshot that you can restore together with
 
 ## Known issues
 
-- **`ini-to-db` and `signer-devices` store shared rows.** On a cluster, they run on node 1 only. The values of the other nodes are not migrated ([Before the window](#before-the-window)).
-- **A 7.8.3 node name that breaks the X-Road 8 rule is not converted.** An example is a name with dots. Set a valid name in `[node] name` of `node.ini` yourself. The rows stored under the old name are not moved.
+- **`ini-to-db` and `signer-devices` store settings that all nodes share.** On a cluster, they run on node 1 only. The values of the other nodes are not migrated ([Before the window](#before-the-window)).
+- **A 7.8.3 node name that breaks the X-Road 8 rule is not converted.** An example is a name with dots. Set a valid name in `[node] name` of `node.ini` yourself. The data stored under the old name is not moved.
 - **Certificate renewal with ACME does not work on a cluster.** Every node tries to renew the certificate of the cluster DNS name, and the challenge can reach the wrong node. Get the certificate with a certificate signing request and import it on any node (section 4.5.3 of the [Central Server User Guide](ug-cs_x-road_6_central_server_user_guide.md#453-getting-a-connector-tls-certificate)). All nodes use it. Renew it by hand before it expires. If the approved CA has an ACME directory URL, turn off the renewal job and restart the admin service on every node:
   ```bash
   /usr/share/xroad/scripts/db_property.sh set --yes -- xroad.dataspace.issuer.acme-renewal-active false
