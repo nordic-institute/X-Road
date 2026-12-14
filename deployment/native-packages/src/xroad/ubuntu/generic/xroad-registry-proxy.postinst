@@ -3,6 +3,7 @@ set -e
 . /usr/share/debconf/confmodule
 
 . /usr/share/xroad/scripts/write_tls_config.sh
+. /usr/share/xroad/scripts/_previous_version.sh
 
 log () { echo >&2 "$@"; }
 
@@ -140,6 +141,8 @@ case "$1" in
     invoke-rc.d --quiet rsyslog try-restart || true
     invoke-rc.d --quiet nginx try-restart || true
     invoke-rc.d --quiet xroad-signer try-restart || true
+
+    forget_previous_version xroad-registry-proxy
     ;;
 
   abort-upgrade | abort-remove | abort-deconfigure) ;;

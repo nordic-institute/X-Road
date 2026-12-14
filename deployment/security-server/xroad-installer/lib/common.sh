@@ -390,9 +390,10 @@ COUNTRY_PACKAGES=(xroad-connector-ee xroad-connector-fi xroad-connector-is xroad
 # The X-Road 7 names of COUNTRY_PACKAGES, in the same order.
 LEGACY_COUNTRY_PACKAGES=(xroad-securityserver-ee xroad-securityserver-fi xroad-securityserver-is xroad-securityserver-fo)
 
-# Prints the current name of a Security Server package given by its current or its X-Road 7 name.
-current_package_name() {
-  local name="$1" i
+# Prints the Connector package to install or upgrade: XROAD_SS_PACKAGE, default xroad-connector, with an
+# X-Road 7 name mapped to its current name.
+resolve_ss_package() {
+  local name="${XROAD_SS_PACKAGE:-xroad-connector}" i
   if [[ "$name" == xroad-securityserver ]]; then
     echo xroad-connector
     return 0
