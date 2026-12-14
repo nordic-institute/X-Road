@@ -1,8 +1,8 @@
 # X-Road: Use Case Model for Global Configuration Distribution
 **Analysis**
 
-Version: 1.8  
-07.02.2023
+Version: 1.9  
+14.12.2026
 Doc. ID: UC-GCONF
 
 -----------------
@@ -27,6 +27,7 @@ Doc. ID: UC-GCONF
 | 06.03.2018 | 1.6     | Moved terms to term doc, added term doc reference and link, added internal MD-doc links                                                                                                                                                                                          | Tatu Repo          |
 | 25.08.2021 | 1.7     | Update X-Road references from version 6 to 7                                                                                                                                                                                                                                     | Caro Hautamäki     |
 | 07.02.2023 | 1.8     | Updates regarding the validation-program property for optional configuration parts                                                                                                                                                                                               | Justas Samuolis    |
+| 14.12.2026 | 1.9     | Updated terminology: Connector, Registry, Registry Proxy, Participant and Dataspace                                                                                                                                                                                              | Egidijus Milierius |
 
 
 ## Table of Contents
@@ -37,7 +38,7 @@ Doc. ID: UC-GCONF
     * [1.3 References](#13-references)
 - [2 Overview](#2-overview)
     * [2.1 Actors](#21-actors)
-    * [2.2 Central Server Use Cases](#22-central-server-use-cases)
+    * [2.2 Registry Use Cases](#22-registry-use-cases)
         * [2.2.1 UC GCONF\_01: View a Configuration Source](#221-uc-gconf_01-view-a-configuration-source)
         * [2.2.2 UC GCONF\_02: Download a Configuration Source Anchor File](#222-uc-gconf_02-download-a-configuration-source-anchor-file)
         * [2.2.3 UC GCONF\_03: Re-Create a Configuration Source Anchor](#223-uc-gconf_03-re-create-a-configuration-source-anchor)
@@ -52,12 +53,12 @@ Doc. ID: UC-GCONF
         * [2.2.12 UC GCONF\_12: Activate a Configuration Source Signing Key](#2212-uc-gconf_12-activate-a-configuration-source-signing-key)
         * [2.2.13 UC GCONF\_13: Delete a Configuration Source Signing Key](#2213-uc-gconf_13-delete-a-configuration-source-signing-key)
         * [2.2.14 UC GCONF\_14: View System Parameters](#2214-uc-gconf_14-view-system-parameters)
-        * [2.2.15 UC GCONF\_15: Edit the Address of the Central Server](#2215-uc-gconf_15-edit-the-address-of-the-central-server)
+        * [2.2.15 UC GCONF\_15: Edit the Address of the Registry](#2215-uc-gconf_15-edit-the-address-of-the-registry)
         * [2.2.16 UC GCONF\_16: Parse User Input](#2216-uc-gconf_16-parse-user-input)
         * [2.2.17 UC GCONF\_17: Generate a Configuration Anchor](#2217-uc-gconf_17-generate-a-configuration-anchor)
         * [2.2.18 UC GCONF\_18: Generate Configuration](#2218-uc-gconf_18-generate-configuration)
         * [2.2.19 UC GCONF\_19: Handle a Configuration Download Request](#2219-uc-gconf_19-handle-a-configuration-download-request)
-    * [2.3 Security Server Use Cases](#23-security-server-use-cases)
+    * [2.3 Connector Use Cases](#23-connector-use-cases)
         * [2.3.1 UC GCONF\_20: View the Configuration Anchor Information](#231-uc-gconf_20-view-the-configuration-anchor-information)
         * [2.3.2 UC GCONF\_21: Download the Configuration Anchor File](#232-uc-gconf_21-download-the-configuration-anchor-file)
         * [2.3.3 UC GCONF\_22: Upload a Configuration Anchor File](#233-uc-gconf_22-upload-a-configuration-anchor-file)
@@ -78,23 +79,22 @@ http://creativecommons.org/licenses/by-sa/3.0/.
 
 The purpose of this document is to describe:
 
--   the management of configuration sources in central server and
-    security server,
+-   the management of configuration sources in Registry and
+    Connector,
 
 -   the generation and distribution of the global configuration in
-    central server and
+    Registry and
 
 -   the downloading and verification of the global configuration in
-    security server.
+    Connector.
 
 This document does not include use cases for
 
 -   the federation of X-Road systems – these use cases are described in
     document “X-Road: Use Case Model for Federation” \[UC-FED\].
 
--   the functionality of the configuration proxy – these use cases are
-    described in document “X-Road: Use Case Model for the Configuration
-    Proxy” \[[UC-CP](#Ref_UC-CP)\].
+-   the functionality of the Registry Proxy – these use cases are
+    described in document “X-Road: Use Case Model for the Registry Proxy” \[[UC-CP](#Ref_UC-CP)\].
 
 The use cases include verifications that take place, and the main error
 conditions that may be encountered during the described process. The
@@ -134,8 +134,7 @@ See X-Road terms and abbreviations documentation \[[TA-TERMS](#Ref_TERMS)\].
 6.  <a id="Ref_SPEC-AL" class="anchor"></a>\[SPEC-AL\] X-Road:
     Audit Log Events. Document ID: SPEC-AL.
 
-7.  <a id="Ref_UC-CP" class="anchor"></a>\[UC-CP\] X-Road: Use Case Model for the
-    Configuration Proxy. Document ID: [UC-CP](uc-cp_x-road_configuration_proxy_use_case_model_1.2_Y-883-5.md).
+7.  <a id="Ref_UC-CP" class="anchor"></a>\[UC-CP\] X-Road: Use Case Model for the Registry Proxy. Document ID: [UC-CP](uc-cp_x-road_configuration_proxy_use_case_model_1.2_Y-883-5.md).
 
 8.  <a id="Ref_UC-FED" class="anchor"></a>\[UC-FED\] X-Road: Use Case Model for
     Federation. Document ID: [UC-FED](uc-fed_x-road_use_case_model_for_federation_1.1_Y-883-7.md).
@@ -147,16 +146,16 @@ See X-Road terms and abbreviations documentation \[[TA-TERMS](#Ref_TERMS)\].
 
 ## 2 Overview
 
-The X-Road security servers periodically download global configuration
+The Connectors periodically download global configuration
 distributed by the configuration providers. The global configuration is
 used to verify the parties communicating over the X-Road and to check
 the validity of various data items, such as authentication certificates,
 OCSP responses and timestamps.
 
-The information needed by the security servers for downloading and
+The information needed by the Connectors for downloading and
 verifying global configuration is contained in configuration anchors.
 The configuration anchors are distributed by the internal configuration
-providers to the security server owners via out of band means.
+providers to the Connector owners via out of band means.
 
 The configuration providers ensure the integrity of the distributed
 configuration by signing the configuration directory.
@@ -166,17 +165,17 @@ configuration by signing the configuration directory.
 The use case model for downloading configuration includes the following
 actors.
 
--   **SS administrator** (security server administrator) – a person
-    responsible for managing the security server.
+-   **Connector administrator** – a person
+    responsible for managing the Connector.
 
--   **CS administrator** (central server administrator) – a person
-    responsible for managing the central server.
+-   **Registry administrator** – a person
+    responsible for managing the Registry.
 
 -   **Configuration source** – a component (HTTP server) managed by the
-    central server or the configuration proxy that distributes global
+    Registry or the Registry Proxy that distributes global
     configuration.
 
--   **Configuration client** – security server that downloads
+-   **Configuration client** – Connector that downloads
     configuration from configuration source(s).
 
 Relationships between the actors, systems and use cases are described in
@@ -186,35 +185,34 @@ Figure 1.
 
 Figure 1. Use case diagram for distributing global configuration
 
-### 2.2 Central Server Use Cases
+### 2.2 Registry Use Cases
 
 #### 2.2.1 UC GCONF\_01: View a Configuration Source 
 
-**System**: Central server
+**System**: Registry
 
 **Level**: User task
 
-**Component:** Central server
+**Component:** Registry
 
-**Actor**: CS administrator
+**Actor**: Registry administrator
 
-**Brief Description**: CS administrator views the information about a
-configuration source provided by the central server.
+**Brief Description**: Registry administrator views the information about a
+configuration source provided by the Registry.
 
 **Preconditions**: -
 
 **Postconditions**: The configuration source information has been
-displayed to CS administrator.
+displayed to Registry administrator.
 
-**Trigger**: CS administrator wishes to view the configuration source
+**Trigger**: Registry administrator wishes to view the configuration source
 information.
 
 **Main Success Scenario**:
 
-1.  CS administrator selects to view a configuration source.
+1.  Registry administrator selects to view a configuration source.
 
-2.  System displays a configuration source provided by the central
-    server. The following information is displayed.
+2.  System displays a configuration source provided by the Registry. The following information is displayed.
 
     -   Type of the configuration source (internal/external).
 
@@ -227,7 +225,7 @@ information.
         downloaded. The system composes the download URL by adding
         */internalconf* or */externalconf*
         (depending on the type of the configuration source) to the
-        address of the central server.
+        address of the Registry.
 
     -   List of configuration signing keys. For each key, the following
         information is displayed:
@@ -279,33 +277,33 @@ information.
 
 #### 2.2.2 UC GCONF\_02: Download a Configuration Source Anchor File
 
-**System**: Central server
+**System**: Registry
 
 **Level**: User task
 
-**Component:** Central server
+**Component:** Registry
 
-**Actor**: CS administrator
+**Actor**: Registry administrator
 
-**Brief Description**: CS administrator downloads the configuration
+**Brief Description**: Registry administrator downloads the configuration
 anchor of a configuration source.
 
 **Preconditions**: The anchor file has been generated.
 
-**Postconditions**: CS administrator has downloaded the anchor file.
+**Postconditions**: Registry administrator has downloaded the anchor file.
 
-**Trigger**: CS administrator wishes to download the configuration
+**Trigger**: Registry administrator wishes to download the configuration
 anchor, either to view its contents or to distribute the anchor to
 configuration clients.
 
 **Main Success Scenario**:
 
-1.  CS administrator selects to download the configuration anchor of a
+1.  Registry administrator selects to download the configuration anchor of a
     configuration source (internal or external).
 
 2.  System presents the configuration anchor file for downloading.
 
-3.  CS administrator saves the anchor file to the file system of the
+3.  Registry administrator saves the anchor file to the file system of the
     local computer.
 
 **Extensions**: -
@@ -318,17 +316,17 @@ configuration clients.
 
 #### 2.2.3 UC GCONF\_03: Re-Create a Configuration Source Anchor
 
-**System**: Central server
+**System**: Registry
 
 **Level**: User task
 
-**Component:** Central server
+**Component:** Registry
 
-**Actor**: CS administrator
+**Actor**: Registry administrator
 
-**Brief Description**: CS administrator re-creates the configuration
+**Brief Description**: Registry administrator re-creates the configuration
 anchor of a configuration source. Under normal system behaviour,
-generation of the anchor file by CS administrator is unnecessary, as the
+generation of the anchor file by Registry administrator is unnecessary, as the
 system generates the anchor file automatically when needed. The
 re-creation allows to recover from system malfunctions.
 
@@ -336,12 +334,12 @@ re-creation allows to recover from system malfunctions.
 
 **Postconditions**: An audit log record for the event has been created.
 
-**Trigger**: CS administrator wishes to re-create the configuration
+**Trigger**: Registry administrator wishes to re-create the configuration
 anchor for a configuration source.
 
 **Main Success Scenario**:
 
-1.  CS administrator selects to re-create the configuration anchor.
+1.  Registry administrator selects to re-create the configuration anchor.
 
 2.  System generates the configuration anchor: 2.2.17.
 
@@ -369,17 +367,17 @@ anchor for a configuration source.
 
 #### 2.2.4 UC GCONF\_04: Describe Optional Configuration Part Data
 
-**System**: Central server
+**System**: Registry
 
 **Level**: User task
 
-**Component:** Central server
+**Component:** Registry
 
-**Actor**: CS administrator
+**Actor**: Registry administrator
 
-**Brief Description**: CS administrator creates a file in the system
+**Brief Description**: Registry administrator creates a file in the system
 configuration that contains information needed for the system to
-recognize, validate and distribute an optional configuration part.
+recognise, validate and distribute an optional configuration part.
 
 **Preconditions**: -
 
@@ -392,7 +390,7 @@ parameters parts needs to be added to the global configuration.
 
 **Main Success Scenario**:
 
-1.  CS administrator creates an INI file (see \[[INI](#Ref_INI)\]) in the
+1.  Registry administrator creates an INI file (see \[[INI](#Ref_INI)\]) in the
     /etc/xroad/configuration-parts directory containing the following
     key-value pairs:
 
@@ -400,7 +398,7 @@ parameters parts needs to be added to the global configuration.
 
     b.  file-name = &lt;value&gt; (e.g., foo.xml)
 
-2.  CS administrator saves the created file.
+2.  Registry administrator saves the created file.
 
 **Extensions**: -
 
@@ -418,22 +416,22 @@ parameters parts needs to be added to the global configuration.
     configuration part information in the GUI.
 
 -   Editing or deleting the INI file manually is currently not supported
-    and may result in inconsistent system behavior. The current solution
+    and may result in inconsistent system behaviour. The current solution
     assumes that the INI files describing optional configuration
     parameters are added, edited and deleted by software installation or
     update packages.
 
 #### 2.2.5 UC GCONF\_05: Upload an Optional Configuration Part File
 
-**System**: Central server
+**System**: Registry
 
 **Level**: User task
 
-**Component:** Central server
+**Component:** Registry
 
-**Actor**: CS administrator
+**Actor**: Registry administrator
 
-**Brief Description**: CS administrator uploads an optional
+**Brief Description**: Registry administrator uploads an optional
 configuration part file.
 
 **Preconditions**: Optional configuration part data is described in the
@@ -442,15 +440,15 @@ system (see 2.2.4).
 **Postconditions**: An audit log record for the event has been created.
 
 **Trigger**: The contents of the optional configuration part file have
-been changed and CS administrator wants to upload the updated file to
+been changed and Registry administrator wants to upload the updated file to
 the system.
 
 **Main Success Scenario**:
 
-1.  CS administrator selects to upload an optional configuration part
+1.  Registry administrator selects to upload an optional configuration part
     file.
 
-2.  CS administrator inserts the path to the configuration part file in
+2.  Registry administrator inserts the path to the configuration part file in
     the computer's file system.
 
 3.  System verifies that the uploaded file conforms to xsd schema for 
@@ -474,29 +472,29 @@ the system.
 - 3b. The system is unable to find the described validation program.
     - 3b.1. System displays the error message: “Failed to upload configuration part: Validation program 'X' does not exist in the file system.”, where “X” is the validation program path described for this configuration part.
     - 3b.2. System logs the event “Upload configuration part failed” to the audit log.
-    - 3b.3. CS administrator selects to reinsert the path to the configuration part file. Use case continues from step 3.
-        - 3b.3a. CS administrator selects to terminate the use case.
+    - 3b.3. Registry administrator selects to reinsert the path to the configuration part file. Use case continues from step 3.
+        - 3b.3a. Registry administrator selects to terminate the use case.
 
 - 3c. The communication with the validation program closed unexpectedly.
     - 3c.1. System displays the error message: “Validation program 'X' ended prematurely, make sure if it does the right thing.”, where “X” is the validation program path described for this configuration part.
     - 3c.2. System logs the event “Upload configuration part failed” to the audit log.
-    - 3c.3. CS administrator selects to reinsert the path to the configuration part file. Use case continues from step 3.
-        - 3c.3a. CS administrator selects to terminate the use case.
+    - 3c.3. Registry administrator selects to reinsert the path to the configuration part file. Use case continues from step 3.
+        - 3c.3a. Registry administrator selects to terminate the use case.
 
 - 3d. An error occurred while running the validation program.
     - 3d.1. System displays the error message: “IO error occurred when running validation program 'X', message: 'Y'”, where “X” is the validation program path described for this configuration part and “Y” is the description of the error.
     - 3d.2. System logs the event “Upload configuration part failed” to the audit log.
-    - 3d.3. CS administrator selects to reinsert the path to the configuration part file. Use case continues from step 3.
-        - 3d.3a. CS administrator selects to terminate the use case.
+    - 3d.3. Registry administrator selects to reinsert the path to the configuration part file. Use case continues from step 3.
+        - 3d.3a. Registry administrator selects to terminate the use case.
 
 - 4a. The validation succeeded with validation errors.
-    - 4a.1. System displays the error message: “Failed to upload configuration part: Validation of configuration file with content identifier 'X' failed.”, where “X” is the content identifier of the optional configuration part CS administrator chose to upload, and the validation errors.
+    - 4a.1. System displays the error message: “Failed to upload configuration part: Validation of configuration file with content identifier 'X' failed.”, where “X” is the content identifier of the optional configuration part Registry administrator chose to upload, and the validation errors.
     - 4a.2. System logs the event “Upload configuration part failed” to the audit log.
-    - 4a.3. CS administrator selects to reinsert the path to the configuration part file. Use case continues from step 3.
-        - 4a.3a. CS administrator selects to terminate the use case.
+    - 4a.3. Registry administrator selects to reinsert the path to the configuration part file. Use case continues from step 3.
+        - 4a.3a. Registry administrator selects to terminate the use case.
 
 - 4b. The validation succeeded with validation warnings.
-    - 4b.1. System displays the message: “Configuration file for content identifier 'X' uploaded with some warnings.”, where “X” is the content identifier of the optional configuration part CS administrator chose to upload, and the validation warnings.
+    - 4b.1. System displays the message: “Configuration file for content identifier 'X' uploaded with some warnings.”, where “X” is the content identifier of the optional configuration part Registry administrator chose to upload, and the validation warnings.
     - 4b.2. Use case continues from step 6.
 
 - 6a. No previous file for this optional part exists in the system's database.
@@ -513,33 +511,33 @@ the system.
 
 #### 2.2.6 UC GCONF\_06: Download a Configuration Part File
 
-**System**: Central server
+**System**: Registry
 
 **Level**: User task
 
-**Component:** Central server
+**Component:** Registry
 
-**Actor**: CS administrator
+**Actor**: Registry administrator
 
-**Brief Description**: CS administrator downloads a configuration part
+**Brief Description**: Registry administrator downloads a configuration part
 file.
 
 **Preconditions**: Configuration part file has been generated by the
 system or uploaded to the system.
 
-**Postconditions**: CS administrator has downloaded the configuration
+**Postconditions**: Registry administrator has downloaded the configuration
 part file.
 
-**Trigger**: CS administrator wishes to download a configuration part
+**Trigger**: Registry administrator wishes to download a configuration part
 file, e.g., to view the contents of the file.
 
 **Main Success Scenario**:
 
-1.  CS administrator selects to download a configuration part file.
+1.  Registry administrator selects to download a configuration part file.
 
 2.  System presents the configuration part file for downloading.
 
-3.  CS administrator saves the configuration part file to the computer's
+3.  Registry administrator saves the configuration part file to the computer's
     file system.
 
 **Extensions**: -
@@ -552,15 +550,15 @@ file, e.g., to view the contents of the file.
 
 #### 2.2.7 UC GCONF\_07: Log In to a Software Security Token
 
-**System**: Central server
+**System**: Registry
 
 **Level**: User task
 
-**Component:** Central server
+**Component:** Registry
 
-**Actor**: CS administrator
+**Actor**: Registry administrator
 
-**Brief Description**: CS administrator logs in to a software token by
+**Brief Description**: Registry administrator logs in to a software token by
 entering the token PIN code.
 
 **Preconditions**: The token is in logged out state.
@@ -569,16 +567,16 @@ entering the token PIN code.
 
 **Triggers**:
 
--   CS administrator wishes to make the functionality of the token
+-   Registry administrator wishes to make the functionality of the token
     available to the system.
 
 -   Step 4a.1. of 2.2.11.
 
 **Main Success Scenario**:
 
-1.  CS administrator selects log in to a software security token.
+1.  Registry administrator selects log in to a software security token.
 
-2.  CS administrator enters the token PIN code.
+2.  Registry administrator enters the token PIN code.
 
 3.  System parses the user input: 2.2.16.
 
@@ -591,14 +589,14 @@ entering the token PIN code.
 - 3a. The parsing of the user input terminated with an error message.
     - 3a.1. System displays the termination message of the parsing process.
     - 3a.2. System logs the event “Log in to token failed” to the audit log.
-    - 3a.3. CS administrator selects to re-enter the PIN code. Use case continues from step 3.
-        - 3a.3a. CS administrator selects to terminate the use case.
+    - 3a.3. Registry administrator selects to re-enter the PIN code. Use case continues from step 3.
+        - 3a.3a. Registry administrator selects to terminate the use case.
 
 - 4a. The entered PIN code is incorrect:
     - 4a.1. System displays the error message: “PIN incorrect”.
     - 4a.2. System logs the event “Log in to token failed” to the audit log.
-    - 4a.3. CS administrator selects to re-enter the PIN code. Use case continues from step 3.
-        - 4a.3a. CS administrator selects to terminate the use case.
+    - 4a.3. Registry administrator selects to re-enter the PIN code. Use case continues from step 3.
+        - 4a.3a. Registry administrator selects to terminate the use case.
 
 **Related information**:
 
@@ -608,20 +606,20 @@ entering the token PIN code.
 
 #### 2.2.8 UC GCONF\_08: Log In to a Hardware Security Token
 
-**System**: Central server
+**System**: Registry
 
 **Level**: User task
 
-**Component:** Central server
+**Component:** Registry
 
-**Actor**: CS administrator
+**Actor**: Registry administrator
 
-**Brief Description**: CS administrator logs in to a hardware token by
+**Brief Description**: Registry administrator logs in to a hardware token by
 entering the token PIN code.
 
 **Preconditions**:
 
--   The hardware security token is initialized and connected to the
+-   The hardware security token is initialised and connected to the
     system.
 
 -   The token is in logged out state.
@@ -630,17 +628,17 @@ entering the token PIN code.
 
 **Triggers**:
 
--   CS administrator wishes to make the functionality of the token
+-   Registry administrator wishes to make the functionality of the token
     available to the system.
 
 -   Step 4a.1. of 2.2.11.
 
 **Main Success Scenario**:
 
-1.  CS administrator selects log in to a hardware security token holding
+1.  Registry administrator selects log in to a hardware security token holding
     a configuration signing key.
 
-2.  CS administrator enters the token PIN code.
+2.  Registry administrator enters the token PIN code.
 
 3.  System parses the user input: 2.2.16.
 
@@ -659,44 +657,44 @@ entering the token PIN code.
 - 3a. The parsing of the user input terminated with an error message.
     - 3a.1. System displays the termination message of the parsing process.
     - 3a.2. System logs the event “Log in to token failed” to the audit log.
-    - 3a.3. CS administrator selects to re-enter the PIN code. Use case continues from step 3.
-        - 3a.3a. CS administrator selects to terminate the use case.
+    - 3a.3. Registry administrator selects to re-enter the PIN code. Use case continues from step 3.
+        - 3a.3a. Registry administrator selects to terminate the use case.
 
 - 4-6a. The login attempt failed (e.g., incorrect PIN was entered).
     - 4-6a.1. System displays the error message: “Login failed: X”, where “X” is the error code from the PKCS \#11 cryptographic token interface (see \[PKCS11\]).
     - 4-6a.2. System logs the event “Log in to token failed” to the audit log.
-    - 4-6a.3. CS administrator selects to re-enter the PIN code. Use case continues from step 3.
-        - 4-6a.3a. CS administrator selects to terminate the use case.
+    - 4-6a.3. Registry administrator selects to re-enter the PIN code. Use case continues from step 3.
+        - 4-6a.3a. Registry administrator selects to terminate the use case.
 
 - 4b. The token is inaccessible.
     - 4b.1. System displays the error message: “Token 'X' not available”, where “X” is the identifier of the security token.
     - 4b.2. System logs the event “Log in to token failed” to the audit log.
-    - 4-6a.3. CS administrator selects to re-enter the PIN code. Use case continues from step 3.
-        - 4-6a.3a. CS administrator selects to terminate the use case.
+    - 4-6a.3. Registry administrator selects to re-enter the PIN code. Use case continues from step 3.
+        - 4-6a.3a. Registry administrator selects to terminate the use case.
 
 - 4b. The security token is locked (too many incorrect PIN entries).
     - 4b.1. System displays the error message: “PIN locked”.
     - 4b.2. System logs the event “Log in to token failed” to the audit log.
-    - 4b.3. CS administrator selects to re-enter the PIN code. Use case continues from step 3.
-        - 4b.3a. CS administrator selects to terminate the use case.
+    - 4b.3. Registry administrator selects to re-enter the PIN code. Use case continues from step 3.
+        - 4b.3a. Registry administrator selects to terminate the use case.
 
 - 5b. The format of the entered PIN code is not acceptable for the token.
     - 5b.1. System displays the error message: “PIN format incorrect”.
     - 5b.2. System logs the event “Log in to token failed” to the audit log.
-    - 5b.3. CS administrator selects to re-enter the PIN code. Use case continues from step 3.
-        - 5b.3a. CS administrator selects to terminate the use case.
+    - 5b.3. Registry administrator selects to re-enter the PIN code. Use case continues from step 3.
+        - 5b.3a. Registry administrator selects to terminate the use case.
 
 - 6b. The entered PIN code is incorrect and one login attempt is left.
     - 6b.1. System displays the error message: “Login failed: CKR\_PIN\_INCORRECT, tries left: 1”.
     - 6b.2. System logs the event “Log in to token failed” to the audit log.
-    - 6b.3. CS administrator selects to re-enter the PIN code. Use case continues from step 3.
-        - 6b.3a. CS administrator selects to terminate the use case.
+    - 6b.3. Registry administrator selects to re-enter the PIN code. Use case continues from step 3.
+        - 6b.3a. Registry administrator selects to terminate the use case.
 
 - 6c. The entered PIN code is incorrect and no login attempts are left (i.e., the token is locked).
     - 6c.1. System displays the error message: “Login failed: CKR\_PIN\_INCORRECT. PIN locked.”.
     - 6c.2. System logs the event “Log in to token failed” to the audit log.
-    - 6c.3. CS administrator selects to re-enter the PIN code. Use case continues from step 3.
-        - 6b.3a. CS administrator selects to terminate the use case.
+    - 6c.3. Registry administrator selects to re-enter the PIN code. Use case continues from step 3.
+        - 6b.3a. Registry administrator selects to terminate the use case.
 
 **Related information**:
 
@@ -706,15 +704,15 @@ entering the token PIN code.
 
 #### 2.2.9 UC GCONF\_09: Log Out of a Software Security Token
 
-**System**: Central server
+**System**: Registry
 
 **Level**: User task
 
-**Component:** Central server
+**Component:** Registry
 
-**Actor**: CS administrator
+**Actor**: Registry administrator
 
-**Brief Description**: CS administrator logs out of a software security
+**Brief Description**: Registry administrator logs out of a software security
 token.
 
 **Preconditions**:
@@ -733,12 +731,12 @@ token.
 
 -   An audit log record for the event has been created.
 
-**Trigger**: CS administrator wishes to log out of a software security
+**Trigger**: Registry administrator wishes to log out of a software security
 token.
 
 **Main Success Scenario**:
 
-1.  CS administrator selects to log out of a token.
+1.  Registry administrator selects to log out of a token.
 
 2.  System logs out of the token.
 
@@ -754,15 +752,15 @@ token.
 
 #### 2.2.10 UC GCONF\_10: Log Out of a Hardware Security Token
 
-**System**: Central server
+**System**: Registry
 
 **Level**: User task
 
-**Component:** Central server
+**Component:** Registry
 
-**Actor**: CS administrator
+**Actor**: Registry administrator
 
-**Brief Description**: CS administrator logs out of a hardware security
+**Brief Description**: Registry administrator logs out of a hardware security
 token.
 
 **Preconditions**:
@@ -779,12 +777,12 @@ token.
 
 -   An audit log record for the event has been created.
 
-**Trigger**: CS administrator wishes to log out of a software security
+**Trigger**: Registry administrator wishes to log out of a software security
 token.
 
 **Main Success Scenario**:
 
-1.  CS administrator selects to log out of a security token.
+1.  Registry administrator selects to log out of a security token.
 
 2.  System logs out of the token.
 
@@ -805,15 +803,15 @@ token.
 
 #### 2.2.11 UC GCONF\_11: Add a Configuration Source Signing Key
 
-**System**: Central server
+**System**: Registry
 
 **Level**: User task
 
-**Component:** Central server
+**Component:** Registry
 
-**Actor**: CS administrator
+**Actor**: Registry administrator
 
-**Brief Description**: CS administrator generates a configuration source
+**Brief Description**: Registry administrator generates a configuration source
 signing key on a security token. System creates a self-signed
 certificate containing the public key part of the generated key and
 generates the configuration anchor containing the created certificate.
@@ -823,18 +821,18 @@ system.
 
 **Postconditions**: -
 
-**Trigger**: CS administrator wishes to add a signing key for a
+**Trigger**: Registry administrator wishes to add a signing key for a
 configuration source (e.g., as a part of performing a regular key
 change).
 
 **Main Success Scenario**:
 
-1.  CS administrator selects to add a configuration source signing key
+1.  Registry administrator selects to add a configuration source signing key
     for a configuration source (either internal or external).
 
 2.  System displays the list of available security tokens.
 
-3.  CS administrator selects a security token and enters the label of
+3.  Registry administrator selects a security token and enters the label of
     the key.
 
 4.  System generates a new configuration signing key with the inserted
@@ -859,20 +857,20 @@ change).
 **Extensions**:
 
 - 3a. The desired token is not on the list:
-    - 3a.1. CS administrator terminates the use case.
+    - 3a.1. Registry administrator terminates the use case.
 
 - 4a. Key generation fails because the token is not logged in to.
     - 4a.1. System initiates the use case 2.2.7 or 2.2.8, depending on the type of the selected token.
     - 4a.2. System verifies that the log in process ended successfully. Use case continues from step 4.
         - 4a.2a. The log in process terminated with an error condition.
-            - 4a.2a.1. CS administrator selects to reselect a security token. Use case continues from step 4.
-                - 4a.2a.1a. CS administrator selects to terminate the use case.
+            - 4a.2a.1. Registry administrator selects to reselect a security token. Use case continues from step 4.
+                - 4a.2a.1a. Registry administrator selects to terminate the use case.
 
 - 4b. Key generation fails.
     - 4b.1. System displays an error message: “Failed to generate signing key: X”, where “X” is the description of the error. If the key generation failed on a hardware security token, then “X” is the error code from the PKCS \#11 cryptographic token interface \[PKCS11\].
     - 4b.2. System logs the event “Generate internal configuration signing key failed” or “Generate external configuration signing key failed”, depending of the configuration source, to the audit log.
-    - 4b.3. CS administrator selects to reselect a security token. Use case continues from step 4.
-        - 4b.3a. CS administrator selects to terminate the use case.
+    - 4b.3. Registry administrator selects to reselect a security token. Use case continues from step 4.
+        - 4b.3a. Registry administrator selects to terminate the use case.
 
 - 5a. Generation of the self-signed certificate fails:
     - 5a.1. System deletes the generated key.
@@ -880,8 +878,8 @@ change).
             - 5a.1a.1. Use case continues from step 5a.2.
     - 5a.2. System displays the error message: “Failed to generate signing key: X”, where “X” is the description of the error.
     - 5a.3. System logs the event “Generate internal configuration signing key failed” or “Generate external configuration signing key failed”, depending of the configuration source, to the audit log.
-    - 5a.4. CS administrator selects to reselect a security token. Use case continues from step 4.
-        - 5a.4a. CS administrator selects to terminate the use case.
+    - 5a.4. Registry administrator selects to reselect a security token. Use case continues from step 4.
+        - 5a.4a. Registry administrator selects to terminate the use case.
 
 - 7a. The selected source does not have an active key.
     - 7a.1. System marks the key as active and starts using the key for signing the configuration provided by the source.
@@ -895,15 +893,15 @@ change).
 
 #### 2.2.12 UC GCONF\_12: Activate a Configuration Source Signing Key
 
-**System**: Central server
+**System**: Registry
 
 **Level**: User task
 
-**Component:** Central server
+**Component:** Registry
 
-**Actor**: CS administrator
+**Actor**: Registry administrator
 
-**Brief Description**: CS administrator activates a configuration
+**Brief Description**: Registry administrator activates a configuration
 signing key. System uses the active key to sign configuration provided
 by the configuration source.
 
@@ -912,17 +910,17 @@ associated with the configuration source is connected to the system.
 
 **Postconditions**: -
 
-**Trigger**: CS administrator wishes to change the key that the system
+**Trigger**: Registry administrator wishes to change the key that the system
 uses for signing configuration provided by the source.
 
 **Main Success Scenario**:
 
-1.  CS administrator selects to activate an inactive configuration
+1.  Registry administrator selects to activate an inactive configuration
     source signing key.
 
 2.  System prompts for confirmation.
 
-3.  CS administrator confirms.
+3.  Registry administrator confirms.
 
 4.  System verifies that the key to be activated is accessible, marks
     the key as active and starts using the key for signing the
@@ -934,7 +932,7 @@ uses for signing configuration provided by the source.
 
 **Extensions**:
 
-- 3a. CS administrator cancels the key activation.
+- 3a. Registry administrator cancels the key activation.
     - 3a.1. System terminates use case.
 
 - 4a. The key to be activated is not accessible.
@@ -950,15 +948,15 @@ uses for signing configuration provided by the source.
 
 #### 2.2.13 UC GCONF\_13: Delete a Configuration Source Signing Key
 
-**System**: Central server
+**System**: Registry
 
 **Level**: User task
 
-**Component:** Central server
+**Component:** Registry
 
-**Actor**: CS administrator
+**Actor**: Registry administrator
 
-**Brief Description**: CS administrator deletes a configuration source
+**Brief Description**: Registry administrator deletes a configuration source
 signing key and the associated certificate. System generates the
 configuration anchor that contains updated certificates for the
 configuration source.
@@ -968,21 +966,21 @@ system is using another key for signing the configuration).
 
 **Postconditions**: -
 
-**Trigger**: CS administrator wishes to delete a configuration signing
+**Trigger**: Registry administrator wishes to delete a configuration signing
 key.
 
 **Main Success Scenario**:
 
-1.  CS administrator selects to delete a configuration source signing
+1.  Registry administrator selects to delete a configuration source signing
     key.
 
 2.  System prompts for confirmation.
 
-3.  CS administrator confirms.
+3.  Registry administrator confirms.
 
 4.  System deletes the selected configuration signing key information
     and the associated certificate from system configuration and
-    displays the message: “Key successfully deleted from central server
+    displays the message: “Key successfully deleted from Registry
     configuration”.
 
 5.  System generates the configuration anchor for the configuration
@@ -997,7 +995,7 @@ key.
 
 **Extensions**:
 
-- 3a. CS administrator cancels the key deletion.
+- 3a. Registry administrator cancels the key deletion.
     - 3a1. System terminates use case.
 
 - 7a. System fails to delete the signing key form the security token.
@@ -1011,69 +1009,68 @@ key.
 
 #### 2.2.14 UC GCONF\_14: View System Parameters
 
-**System**: Central server
+**System**: Registry
 
 **Level**: User task
 
-**Component:** Central server
+**Component:** Registry
 
-**Actor**: CS administrator
+**Actor**: Registry administrator
 
-**Brief Description**: CS administrator views the system parameters of
-the central server.
+**Brief Description**: Registry administrator views the system parameters of
+the Registry.
 
 **Preconditions**: -
 
-**Postconditions**: The system parameters have been displayed to the CS
+**Postconditions**: The system parameters have been displayed to the Registry
 administrator.
 
-**Trigger**: CS administrator wishes to view the system parameters.
+**Trigger**: Registry administrator wishes to view the system parameters.
 
 **Main Success Scenario**:
 
-1.  CS administrator selects to view the system parameters.
+1.  Registry administrator selects to view the system parameters.
 
 2.  System displays the following information:
 
-    -   the instance identifier of this X-Road instance;
+    -   the Dataspace Identifier of this Dataspace;
 
-    -   the address of the central server.
+    -   the address of the Registry.
 
     The following user action options are displayed:
 
-    -   edit the address of the central server: 2.2.15.
+    -   edit the address of the Registry: 2.2.15.
 
 **Extensions**: -
 
 **Related information**: -
 
-#### 2.2.15 UC GCONF\_15: Edit the Address of the Central Server
+#### 2.2.15 UC GCONF\_15: Edit the Address of the Registry
 
-**System**: Central server
+**System**: Registry
 
 **Level**: User task
 
-**Component:** Central server
+**Component:** Registry
 
-**Actor**: CS administrator
+**Actor**: Registry administrator
 
-**Brief Description**: CS administrator changes the address of the
-central server.
+**Brief Description**: Registry administrator changes the address of the
+Registry.
 
 **Preconditions**: -
 
 **Postconditions**: An audit log record for the event has been created.
 
-**Trigger**: CS administrator wishes to change the address on which the
-central server is available for incoming requests (e.g., management
+**Trigger**: Registry administrator wishes to change the address on which the
+Registry is available for incoming requests (e.g., management
 service requests, configuration download requests).
 
 **Main Success Scenario**:
 
-1.  CS administrator selects to change the public address of the central
-    server.
+1.  Registry administrator selects to change the public address of the Registry.
 
-2.  CS administrator inserts the address.
+2.  Registry administrator inserts the address.
 
 3.  System parses the user input 2.2.16.
 
@@ -1097,7 +1094,7 @@ service requests, configuration download requests).
         - 3a.3a. User selects to terminate the use case.
 
 - 4a. The inserted address is not valid.
-    - 4a.1. System displays the error message: “Central server address must be DNS name or IP address”.
+    - 4a.1. System displays the error message: “Registry address must be DNS name or IP address”.
     - 4a.2. System logs the event “Edit central server address failed” to the audit log.
     - 4a.3. User selects to reinsert the address. Use case continues from step 3.
         - 4a.3a. User selects to terminate the use case.
@@ -1110,11 +1107,11 @@ service requests, configuration download requests).
 
 #### 2.2.16 UC GCONF\_16: Parse User Input
 
-**System**: Central server
+**System**: Registry
 
 **Level**: Subfunction
 
-**Component:** Central server
+**Component:** Registry
 
 **Actors**: -
 
@@ -1154,11 +1151,11 @@ are not empty.
 
 #### 2.2.17 UC GCONF\_17: Generate a Configuration Anchor
 
-**System**: Central server
+**System**: Registry
 
 **Level**: Subfunction
 
-**Component:** Central server
+**Component:** Registry
 
 **Actor**: -
 
@@ -1167,7 +1164,7 @@ configuration anchor containing the information needed for the
 configuration clients for downloading and verifying configuration from
 the configuration source.
 
-**Preconditions**: The instance identifier and central server address
+**Preconditions**: The Dataspace Identifier and Registry address
 are saved in the system configuration.
 
 **Postconditions**: -
@@ -1210,11 +1207,11 @@ are saved in the system configuration.
 
 #### 2.2.18 UC GCONF\_18: Generate Configuration
 
-**System**: Central server
+**System**: Registry
 
 **Level**: System task
 
-**Component:** Central server
+**Component:** Registry
 
 **Actor**: -
 
@@ -1227,8 +1224,7 @@ configuration clients.
 
 **Postconditions**: -
 
-**Trigger**: Configuration generation timer defined in the central
-server configuration file /etc/cron.d/xroad-center*.*
+**Trigger**: Configuration generation timer defined in the Registry configuration file /etc/cron.d/xroad-center*.*
 
 **Main Success Scenario**:
 
@@ -1243,11 +1239,11 @@ server configuration file /etc/cron.d/xroad-center*.*
 3.  System
 
     -   calculates the configuration expiry time (by adding the value of
-        the central server system parameter *confExpireIntervalSeconds*
+        the Registry system parameter *confExpireIntervalSeconds*
         to current time);
 
     -   calculates the hash values of the generated configuration files
-        using the algorithm defined by the value of the central server
+        using the algorithm defined by the value of the Registry
         system parameter *confHashAlgoUri*; and
 
     -   builds the internal and external configuration directories.
@@ -1261,7 +1257,7 @@ server configuration file /etc/cron.d/xroad-center*.*
 
 **Extensions**:
 
-- 1a. The generation of the configuration part files failed because the central server address is not configured.
+- 1a. The generation of the configuration part files failed because the Registry address is not configured.
     - 1a.1. System logs the error message “Failed to generate valid global configuration: No authentication service registration URL present. Central server may have not been initialized”.
     - 1a.2. System displays the error message “Global configuration generation failing since 'X'”, where “X” is the time and date since when the system has not been able to generate distributable global configuration.
     - 1a.3. Use case terminates.
@@ -1298,11 +1294,11 @@ server configuration file /etc/cron.d/xroad-center*.*
 
 #### 2.2.19 UC GCONF\_19: Handle a Configuration Download Request 
 
-**System**: Central server
+**System**: Registry
 
 **Level**: System task
 
-**Component:** Central server, security server, configuration proxy
+**Component:** Registry, Connector, Registry Proxy
 
 **Actor**: Configuration client
 
@@ -1332,19 +1328,19 @@ configuration part file) or an error message.
 
 **Related information**: -
 
-### 2.3 Security Server Use Cases 
+### 2.3 Connector Use Cases 
 
 #### 2.3.1 UC GCONF\_20: View the Configuration Anchor Information
 
-**System**: Security server
+**System**: Connector
 
 **Level**: User task
 
-**Component:** Security server
+**Component:** Connector
 
-**Actor**: SS administrator
+**Actor**: Connector administrator
 
-**Brief Description**: SS administrator views the information regarding
+**Brief Description**: Connector administrator views the information regarding
 the configuration anchor used by the system to download global
 configuration.
 
@@ -1352,15 +1348,15 @@ configuration.
 configuration (see 2.3.3).
 
 **Postconditions**: The configuration anchor information is displayed to
-SS administrator.
+Connector administrator.
 
-**Trigger**: SS administrator wishes to view the configuration anchor
+**Trigger**: Connector administrator wishes to view the configuration anchor
 information e.g., to verify that the system is using the latest anchor
-provided by the governing agency.
+provided by the Dataspace Operator.
 
 **Main Success Scenario**:
 
-1.  SS administrator selects to view the configuration anchor.
+1.  Connector administrator selects to view the configuration anchor.
 
 2.  System displays the following information.
 
@@ -1380,33 +1376,33 @@ provided by the governing agency.
 
 #### 2.3.2 UC GCONF\_21: Download the Configuration Anchor File
 
-**System**: Security server
+**System**: Connector
 
 **Level**: User task
 
-**Component:** Security server
+**Component:** Connector
 
-**Actor**: SS administrator
+**Actor**: Connector administrator
 
-**Brief Description**: SS administrator downloads the configuration
+**Brief Description**: Connector administrator downloads the configuration
 anchor file used by the system to download configuration.
 
 **Preconditions**: A configuration anchor is saved in the system
 configuration.
 
 **Postconditions**: The configuration anchor file used by the system has
-been downloaded by the SS administrator.
+been downloaded by the Connector administrator.
 
-**Trigger**: SS administrator wishes to view the contents of the
+**Trigger**: Connector administrator wishes to view the contents of the
 configuration anchor file or to store the file to an external location.
 
 **Main Success Scenario**:
 
-1.  SS administrator selects to download the configuration anchor file.
+1.  Connector administrator selects to download the configuration anchor file.
 
 2.  System presents the configuration anchor file for downloading.
 
-3.  SS administrator saves the anchor file to the local file system.
+3.  Connector administrator saves the anchor file to the local file system.
 
 **Extensions**: -
 
@@ -1414,21 +1410,21 @@ configuration anchor file or to store the file to an external location.
 
 #### 2.3.3 UC GCONF\_22: Upload a Configuration Anchor File
 
-**System**: Security server
+**System**: Connector
 
 **Level**: User task
 
-**Component:** Security server
+**Component:** Connector
 
-**Actor**: SS administrator
+**Actor**: Connector administrator
 
-**Brief Description**: SS administrator uploads the configuration anchor
+**Brief Description**: Connector administrator uploads the configuration anchor
 file to the system. System displays the details of the anchor and asks
-for SS administrator to confirm the upload. After confirmation, the
+for Connector administrator to confirm the upload. After confirmation, the
 system verifies that the configuration downloaded from the source
 pointed by this anchor is usable and starts using the uploaded anchor.
 
-**Preconditions**: SS administrator has received a configuration anchor
+**Preconditions**: Connector administrator has received a configuration anchor
 file form the internal configuration provider and validated the
 integrity of the anchor.
 
@@ -1436,30 +1432,30 @@ integrity of the anchor.
 
 **Trigger**: The configuration anchor needs to be uploaded
 
--   on system initialization or
+-   on system initialisation or
 
--   when the X-Road governing agency has notified SS administrator that
+-   when the Dataspace Operator has notified Connector administrator that
     the configuration anchor needs to be updated.
 
 **Main Success Scenario**:
 
-1.  SS administrator selects to upload a configuration anchor file.
+1.  Connector administrator selects to upload a configuration anchor file.
 
-2.  SS administrator inserts the path to the anchor file in the local
+2.  Connector administrator inserts the path to the anchor file in the local
     file system.
 
 3.  System verifies that the file is a valid configuration anchor file
     by validating the uploaded file against the configuration anchor
     schema.
 
-4.  System verifies that the instance identifier in the anchor file
-    corresponds to the instance identifier of the security server.
+4.  System verifies that the Dataspace Identifier in the anchor file
+    corresponds to the Dataspace Identifier of the Connector.
 
 5.  System calculates and displays the SHA-224 hash value and the
     generation time of the selected anchor file and prompts for
     confirmation.
 
-6.  SS administrator confirms.
+6.  Connector administrator confirms.
 
 7.  System verifies that the anchor file is functional by downloading
     configuration from the source pointed by the anchor: 2.3.4.
@@ -1474,47 +1470,47 @@ integrity of the anchor.
 
 - 3a. The selected file is not a valid configuration anchor file.
     - 3a.1. System displays the error message: “Configuration anchor import failed: invalid anchor file”.
-    - 3a.2. SS administrator selects to reinsert the path to the configuration anchor file. Use case continues from step 3.
-        - 3a.2a. SS administrator selects to terminate the use case.
+    - 3a.2. Connector administrator selects to reinsert the path to the configuration anchor file. Use case continues from step 3.
+        - 3a.2a. Connector administrator selects to terminate the use case.
 
-- 4a. The instance identifier in the anchor file does not correspond to the instance identifier of the security server.
-    - 4a.1. System displays the error message: “Configuration anchor upload failed: unexpected instance identifier found in anchor”.
+- 4a. The Dataspace Identifier in the anchor file does not correspond to the Dataspace Identifier of the Connector.
+    - 4a.1. System displays the error message: “Configuration anchor upload failed: unexpected Dataspace Identifier found in anchor”.
     - 4a.2. System logs the event “Upload configuration anchor failed” to the audit log.
-    - 4a.3. SS administrator selects to reinsert the path to the configuration anchor file. Use case continues from step 3.
-        - 4a.3a. SS administrator selects to terminate the use case.
+    - 4a.3. Connector administrator selects to reinsert the path to the configuration anchor file. Use case continues from step 3.
+        - 4a.3a. Connector administrator selects to terminate the use case.
 
-- 6a. SS administrator cancels the import.
+- 6a. Connector administrator cancels the import.
     - 6a.2. Use case terminates.
 
 - 7a. Downloading of the internal configuration fails.
     - 7a.1. System displays the error message: “Configuration source cannot be reached, check source URL in uploaded anchor file”.
     - 7a.2. System logs the event “Upload configuration anchor failed” to the audit log.
-    - 7a.3. SS administrator selects to reinsert the path to the configuration anchor file. Use case continues from step 3.
-        - 7a.3a. SS administrator selects to terminate the use case.
+    - 7a.3. Connector administrator selects to reinsert the path to the configuration anchor file. Use case continues from step 3.
+        - 7a.3a. Connector administrator selects to terminate the use case.
 
 - 7b. The downloaded internal configuration is expired.
     - 7b.1. System displays the error message: “Configuration from source is out of date”.
     - 7b.2. System logs the event “Upload configuration anchor failed” to the audit log.
-    - 7b.3. SS administrator selects to reinsert the path to the configuration anchor file. Use case continues from step 3.
-        - 7b.3a. SS administrator selects to terminate the use case.
+    - 7b.3. Connector administrator selects to reinsert the path to the configuration anchor file. Use case continues from step 3.
+        - 7b.3a. Connector administrator selects to terminate the use case.
 
 - 7c. Verification of the signature value of the downloaded internal configuration failed.
     - 7c.1. System displays the error message: “Signature of configuration cannot be verified”.
     - 7c.2. System logs the event “Upload configuration anchor failed” to the audit log.
-    - 7c.3. SS administrator selects to reinsert the path to the configuration anchor file. Use case continues from step 3.
-        - 7c.3a. SS administrator selects to terminate the use case.
+    - 7c.3. Connector administrator selects to reinsert the path to the configuration anchor file. Use case continues from step 3.
+        - 7c.3a. Connector administrator selects to terminate the use case.
 
 - 7d. The downloaded internal configuration directory does not contain private parameters.
     - 7d.1. System displays the error message: “Configuration anchor import failed: invalid anchor file”.
     - 7d.2. System logs the event “Upload configuration anchor failed” to the audit log.
-    - 7d.3. SS administrator selects to reinsert the path to the configuration anchor file. Use case continues from step 3.
-        - 7d.3a. SS administrator selects to terminate the use case.
+    - 7d.3. Connector administrator selects to reinsert the path to the configuration anchor file. Use case continues from step 3.
+        - 7d.3a. Connector administrator selects to terminate the use case.
 
 - 7e. The verification of the downloaded internal configuration fails for reasons other than the ones listed in extensions 7b-d.
     - 7e.1. System displays the error message: “Configuration from source failed verification”.
     - 7e.2. System logs the event “Upload configuration anchor failed” to the audit log.
-    - 7e.3. SS administrator selects to reinsert the path to the configuration anchor file. Use case continues from step 3.
-        - 7e.3a. SS administrator selects to terminate the use case.
+    - 7e.3. Connector administrator selects to reinsert the path to the configuration anchor file. Use case continues from step 3.
+        - 7e.3a. Connector administrator selects to terminate the use case.
 
 **Related information**:
 
@@ -1529,11 +1525,11 @@ integrity of the anchor.
 
 #### 2.3.4 UC GCONF\_23: Update Configuration 
 
-**System**: Security server
+**System**: Connector
 
 **Level**: System task
 
-**Component:** Security server
+**Component:** Connector
 
 **Actor**: -
 
@@ -1551,7 +1547,7 @@ configuration.
 
 -   Step 7 of 2.3.3.
 
--   Timer defined by the security server system parameter
+-   Timer defined by the Connector system parameter
     *configuration-client.update-interval*.
 
 **Main Success Scenario**:
@@ -1564,15 +1560,14 @@ configuration.
     pointed by the anchors: 2.3.5.
 
 3.  System verifies that the state values of one or more system
-    configuration objects (i.e. authentication certificates, security
-    server clients) need to be updated and updates the values.
+    configuration objects (i.e. authentication certificates, Connector clients) need to be updated and updates the values.
 
 **Extensions**:
 
 - 1a. Internal configuration download terminates with an error.
     - 1a.1. Use case terminates.
 
-- 2a. System did not find any configuration anchors pointing to external configuration sources from the private parameters part (i.e., the X-Road instance is not currently federated with any other X-Road instances).
+- 2a. System did not find any configuration anchors pointing to external configuration sources from the private parameters part (i.e., the Dataspace is not currently federated with any other Dataspaces).
     - 2a.1. Use case continues from step 3.
 
 - 2b. Downloading configuration from one or more external configuration sources terminated with an error.
@@ -1590,11 +1585,11 @@ configuration.
 
 #### 2.3.5 UC GCONF\_24: Download Configuration from a Configuration Source
 
-**System**: Security server
+**System**: Connector
 
 **Level**: Subfunction
 
-**Component:** Security server, central server, configuration proxy
+**Component:** Connector, Registry, Registry Proxy
 
 **Actor**: Configuration source
 
@@ -1661,13 +1656,13 @@ files.
     - 4a.1. System logs the error message. Use case terminates.
 
 - 4b. The configuration directory is missing the *Expire-date* header.
-    - 4b.1. System logs the error message: “Configuration instance X is missing signed data expiration date” (where “X” is the instance identifier of the configuration). Use case terminates.
+    - 4b.1. System logs the error message: “Configuration instance X is missing signed data expiration date” (where “X” is the Dataspace Identifier of the configuration). Use case terminates.
 
 - 4c. The downloaded configuration is not signed.
-    - 4c.1. System logs the error message: “Configuration instance X is missing signed data” (where “X” is the instance identifier of the configuration). Use case terminates.
+    - 4c.1. System logs the error message: “Configuration instance X is missing signed data” (where “X” is the Dataspace Identifier of the configuration). Use case terminates.
 
 - 4d. The downloaded configuration is expired.
-    - 4d.1. System logs the error message: “Configuration instance X expired on Y” (where “X” is the instance identifier of the configuration and “Y” is the expiration date and time of the downloaded configuration directory). Use case terminates.
+    - 4d.1. System logs the error message: “Configuration instance X expired on Y” (where “X” is the Dataspace Identifier of the configuration and “Y” is the expiration date and time of the downloaded configuration directory). Use case terminates.
 
 - 5a. The signature verification process terminated with an error condition.
     - 5a.1. Use case terminates.
@@ -1691,11 +1686,11 @@ files.
 
 #### 2.3.6 UC GCONF\_25: Verify the Signature of the Configuration Directory
 
-**System**: Security server
+**System**: Connector
 
 **Level**: Subfunction
 
-**Component:** Security server
+**Component:** Connector
 
 **Actor**: -
 
@@ -1725,10 +1720,10 @@ configuration directory using the configuration source anchor.
 **Extensions**:
 
 - 2a. System cannot find the verification certificate needed to verify the signature.
-    - 2a.1. System logs the error message: “Cannot verify signature of configuration instance X: could not find verification certificate for certificate hash Y” (where “X” is the instance identifier of the configuration and “Y” is the hash value of the verification certificate that was used to sign the configuration directory). Use case terminates.
+    - 2a.1. System logs the error message: “Cannot verify signature of configuration instance X: could not find verification certificate for certificate hash Y” (where “X” is the Dataspace Identifier of the configuration and “Y” is the hash value of the verification certificate that was used to sign the configuration directory). Use case terminates.
 
 - 3a. Signature verification fails.
-    - 3a.1. System logs the error message: “Failed to verify signature of configuration instance X” (where “X” is the instance identifier of the configuration directory). Use case terminates.
+    - 3a.1. System logs the error message: “Failed to verify signature of configuration instance X” (where “X” is the Dataspace Identifier of the configuration directory). Use case terminates.
 
 **Related information**:
 
@@ -1737,11 +1732,11 @@ configuration directory using the configuration source anchor.
 
 #### 2.3.7 UC GCONF\_26: Handle a Configuration Part of the Configuration Directory
 
-**System**: Security server
+**System**: Connector
 
 **Level**: Subfunction
 
-**Component:** Security server, central server, configuration proxy
+**Component:** Connector, Registry, Registry Proxy
 
 **Actor**: Configuration source
 
@@ -1782,8 +1777,7 @@ the latest version of the file from the configuration source.
 
 5.  In case the *Content-identifier* MIME header value of the downloaded
     configuration part is either *PRIVATE-PARAMETERS* or
-    *SHARED-PARAMETERS*, the system verifies that the instance
-    identifier stated in the downloaded file matches the *instance*
+    *SHARED-PARAMETERS*, the system verifies that the Dataspace Identifier stated in the downloaded file matches the *instance*
     parameter value of the *Content-identifier* MIME header.
 
 **Extensions**:
@@ -1803,8 +1797,8 @@ the latest version of the file from the configuration source.
 - 5a. The *Content-identifier* value is neither *PRIVATE-PARAMETERS* nor *SHARED-PARAMETERS*.
     - 5a.1. Use-case terminates.
 
-- 5b. The instance identifier value in the downloaded configuration file differs from the *instance* parameter value of the *Content-identifier* MIME header.
-    - 5b.1. System logs the error message: “Content part X has invalid instance identifier (expected Y, but was Z)” (where “X” is the *Content-identifier* or *Content-location* MIME header value of the configuration part; “Y” is the *instance* parameter value; and “Z” is the instance identifier value in the downloaded configuration file). Use case terminates.
+- 5b. The Dataspace Identifier value in the downloaded configuration file differs from the *instance* parameter value of the *Content-identifier* MIME header.
+    - 5b.1. System logs the error message: “Content part X has invalid instance identifier (expected Y, but was Z)” (where “X” is the *Content-identifier* or *Content-location* MIME header value of the configuration part; “Y” is the *instance* parameter value; and “Z” is the Dataspace Identifier value in the downloaded configuration file). Use case terminates.
 
 **Related information**:
 
