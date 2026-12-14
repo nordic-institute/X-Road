@@ -26,11 +26,11 @@
 package org.niis.xroad.e2e;
 
 import lombok.extern.slf4j.Slf4j;
-import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.parallel.Isolated;
+import org.niis.xroad.e2e.capability.Capability;
 import org.niis.xroad.e2e.parity.acl.Verdict;
 import org.niis.xroad.e2e.parity.acl.VerdictPoller;
 
@@ -68,8 +68,8 @@ import static org.niis.xroad.test.apitest.core.junit.Step.when;
  *
  * <p>The scenario changes the Central Server's global configuration and stops a service, so it is {@link Isolated}
  * (the suite runs serially in {@link Order} order) and restores the Issuer Service and the default maximum age
- * when it ends, also on failure. It needs {@link IssuerOutageOps}, which only the compose adapter implements,
- * and self-skips elsewhere via {@link Assumptions}. It also skips in a legacy ACL run, which has no Issuer Service.
+ * when it ends, also on failure. It needs {@link IssuerOutageOps}, which only the compose adapter implements, and
+ * the Issuer Service, which a legacy ACL run does not have.
  */
 @DisplayName("SS dataspace - verification survives a short Issuer Service outage")
 @Slf4j
@@ -114,15 +114,10 @@ class SsIssuerOutageTest extends E2eTest {
     private static final Duration RECOVERY_TIMEOUT = Duration.ofMinutes(5);
 
     @Test
+    @RequiresCapability({Capability.ISSUER_SERVICE, Capability.SEPARATE_DATASPACE_SERVICES,
+            Capability.ISSUER_OUTAGE_CONTROL})
     @DisplayName("Calls survive the outage and a restart, fail once the maximum age is 0 and recover")
     void callsSurviveTheOutageAcrossARestart(E2eEnvironment env) {
-        Assumptions.assumeFalse(AclParityProperties.isLegacyRun(),
-                "a legacy run has no Issuer Service to stop, and every call is unnegotiated, so the provider verifies "
-                        + "no credential");
-        Assumptions.assumeTrue(env instanceof IssuerOutageOps candidate && candidate.ss0RunsSeparateDataspaceServices(),
-                () -> "%s cannot stop the Issuer Service and restart ss0's dataspace services"
-                        .formatted(env.getClass().getSimpleName()));
-
         var ops = (IssuerOutageOps) env;
 
         given("the environment is initialized", () -> assertThat(env.isInitialized()).isTrue());

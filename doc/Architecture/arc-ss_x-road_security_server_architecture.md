@@ -1,9 +1,9 @@
-# X-Road: Security Server Architecture <!-- omit in toc -->
+# X-Road: Connector Architecture <!-- omit in toc -->
 
 **Technical Specification** <!-- omit in toc -->
 
-Version: 1.21
-19.10.2026
+Version: 1.22
+14.12.2026
 <!-- 15 pages -->
 Doc. ID: ARC-SS
 
@@ -41,6 +41,7 @@ Doc. ID: ARC-SS
 | 21.03.2025 | 1.19    | Syntax and styling                                                                                   | Pauline Dimmek     |
 | 11.11.2025 | 1.20    | Drop JMX interfaces                                                                                  | Justas Samuolis    |
 | 19.10.2026 | 1.21    | Operational monitoring store and query over gRPC                                                     | Eneli Reimets      |
+| 14.12.2026 | 1.22    | Updated terminology: Connector, Registry, Registry Proxy, Participant and Dataspace                  | Egidijus Milierius |
 
 
 
@@ -140,22 +141,22 @@ This document is licensed under the Creative Commons Attribution-ShareAlike 3.0 
 
 ## 1 Introduction
 
-This document describes the architecture of the X-Road security server. For more information about X-Road and the role of the security server see \[[ARC-G](#Ref_ARC-G)\].
+This document describes the architecture of the X-Road Connector. For more information about X-Road and the role of the Connector see \[[ARC-G](#Ref_ARC-G)\].
 
-This document presents an overview of the components of the security server and the interfaces between these components. It is aimed at technical readers who want to acquire an overview of inner workings of the security server.
+This document presents an overview of the components of the Connector and the interfaces between these components. It is aimed at technical readers who want to acquire an overview of inner workings of the Connector.
 
-Only the technical specification of the security server components is provided, for specific examples of interoperability between these components see \[[UC-MESS](#Ref_UC-MESS)\].
+Only the technical specification of the Connector components is provided, for specific examples of interoperability between these components see \[[UC-MESS](#Ref_UC-MESS)\].
 
 
 ### 1.1 Overview
 
-The main function of a security server is to mediate requests between a service client and a service provider. Both the client and the provider communicate with the security server that is connected to their information system and the secure message exchange between the two parties is then handled by the security servers.
+The main function of a Connector is to mediate requests between a service client and a service provider. Both the client and the provider communicate with the Connector that is connected to their Information System and the secure message exchange between the two parties is then handled by the Connectors.
 
 -   Messages transmitted over the public Internet are secured using digital signatures and encryption.
 
--   The service provider's security server applies access control to incoming messages, thus ensuring that only those users that have signed an appropriate agreement with the service provider can access the data.
+-   The service provider's Connector applies access control to incoming messages, thus ensuring that only those users that have signed an appropriate agreement with the service provider can access the data.
 
-The security server also depends on a central server, which provides the global configuration.
+The Connector also depends on a Registry, which provides the global configuration.
 
 
 ### 1.2 Terms and Abbreviations
@@ -170,7 +171,7 @@ See X-Road terms and abbreviations documentation \[[TA-TERMS](#Ref_TERMS)\].
 
 3. <a id="Ref_BATCH-TS" class="anchor"></a>\[BATCH-TS\] Freudenthal, Margus. Using Batch Hashing for Signing and Time-Stamping. Cybernetica Research Reports, T-4-20, 2013.
 
-4. <a id="Ref_DM-SS" class="anchor"></a>\[DM-SS\] X-Road: Security Server Configuration. Document ID: [DM-SS](../DataModels/dm-ss_x-road_security_server_configuration_data_model.md).
+4. <a id="Ref_DM-SS" class="anchor"></a>\[DM-SS\] X-Road: Connector Configuration. Document ID: [DM-SS](../DataModels/dm-ss_x-road_security_server_configuration_data_model.md).
 
 5. <a id="Ref_SPEC-AL" class="anchor"></a>\[SPEC-AL\] X-Road: Audit log events. Document ID: [SPEC-AL](https://github.com/nordic-institute/X-Road/blob/master/doc/Architecture/spec-al_x-road_audit_log_events.md).
 
@@ -194,7 +195,7 @@ See X-Road terms and abbreviations documentation \[[TA-TERMS](#Ref_TERMS)\].
 
 15. <a id="Ref_UG-SIGDOC" class="anchor"></a>\[UG-SIGDOC\] X-Road: Signed Document Download and Verification Manual. Document ID: [UG-SIGDOC](../Manuals/ug-sigdoc_x-road_signed_document_download_and_verification_manual.md).
 
-16. <a id="Ref_UC-MESS" class="anchor"></a>\[UC-MESS\] X-Road: Member Communication Use Case Model. Document ID: [UC-MESS](../UseCases/uc-mess_x-road_member_communication_use_case_model.md).
+16. <a id="Ref_UC-MESS" class="anchor"></a>\[UC-MESS\] X-Road: Participant Communication Use Case Model. Document ID: [UC-MESS](../UseCases/uc-mess_x-road_member_communication_use_case_model.md).
 
 17. <a id="Ref_ARC-ENVMON" class="anchor"></a>\[ARC-ENVMON\] X-Road: Monitoring Architecture. Document ID: [ARC-ENVMON](../EnvironmentalMonitoring/Monitoring-architecture.md).
 
@@ -214,21 +215,21 @@ See X-Road terms and abbreviations documentation \[[TA-TERMS](#Ref_TERMS)\].
 
 25. <a id="Ref_OPENAPI" class="anchor"></a>\[OPENAPI\] OpenAPI Specification 3.0.0. 26th July 2017.
 
-26. <a id="Ref_REST_UI-API" class="anchor"></a>\[REST_UI-API\] X-Road Security Server Admin API OpenAPI Specification, <https://github.com/nordic-institute/X-Road/blob/develop/src/security-server/openapi-model/src/main/resources/META-INF/openapi-definition.yaml>.
+26. <a id="Ref_REST_UI-API" class="anchor"></a>\[REST_UI-API\] X-Road Connector Admin API OpenAPI Specification, <https://github.com/nordic-institute/X-Road/blob/develop/src/security-server/openapi-model/src/main/resources/META-INF/openapi-definition.yaml>.
 
 27. <a id="Ref_ACME" class="anchor"></a>\[ACME\] RFC8555: Automatic Certificate Management Environment (ACME), <https://datatracker.ietf.org/doc/html/rfc8555>
 
 ## 2 Component View
 
-[Figure 1](#Ref_Security_server_component_diagram) shows the main components and interfaces of the X-Road security server. The components and the interfaces are described in detail in the following sections.
+[Figure 1](#Ref_Security_server_component_diagram) shows the main components and interfaces of the X-Road Connector. The components and the interfaces are described in detail in the following sections.
 
 
 <a id="Ref_Security_server_component_diagram" class="anchor"></a>
 ![](img/arc-ss_security_server_component_diagram.svg?2)
 
-Figure 1. Security server component diagram
+Figure 1. Connector component diagram
 
-Technologies used in the security server can be found here: \[[ARC-TEC](#Ref_ARC-TEC)\]
+Technologies used in the Connector can be found here: \[[ARC-TEC](#Ref_ARC-TEC)\]
 
 ### 2.1 Proxy
 
@@ -239,9 +240,9 @@ The component is a standalone Java daemon application.
 
 ### 2.2 Message Log
 
-Records all regular messages passing through the security server into the database. The messages are stored together with their signatures and signatures are timestamped. The purpose of the message log is to provide means to prove the reception of a request/response message to a third party.
+Records all regular messages passing through the Connector into the database. The messages are stored together with their signatures and signatures are timestamped. The purpose of the message log is to provide means to prove the reception of a request/response message to a third party.
 
-Archives periodically log records from database as signed documents on the disk and purges archived log records from database. By default, all the signed documents on the disk are grouped together, but grouping them by member or subsystem is also supported.
+Archives periodically log records from database as signed documents on the disk and purges archived log records from database. By default, all the signed documents on the disk are grouped together, but grouping them by Participant or subsystem is also supported.
 
 Both the records in the messagelog database and the message archives can be optionally encrypted (opt-in).
 
@@ -252,14 +253,14 @@ The component is a proxy addon.
 
 ### 2.3 Metadata Services
 
-Provides methods that can be used by X-Road participants to discover what services are available from the security server.
+Provides methods that can be used by X-Road participants to discover what services are available from the Connector.
 
 The component is a proxy addon.
 
 
 ### 2.4 Operational Monitoring Services
 
-Provides methods that can be used by X-Road participants to get operational monitoring information of the security server.
+Provides methods that can be used by X-Road participants to get operational monitoring information of the Connector.
 It requests the data from the local opmonitor service over gRPC and mediates the SOAP XML response to the caller.
 
 The component is a proxy addon.
@@ -268,7 +269,7 @@ The component is a proxy addon.
 ### 2.5 Opmonitor
 
 Opmonitor component collects operational monitoring information such as which services have been called, how many times, what was the size of the response, etc. 
-The monitoring data is stored and queried over gRPC. The Security Server publishes it to external monitoring systems via SOAP XML.
+The monitoring data is stored and queried over gRPC. The Connector publishes it to external monitoring systems via SOAP XML.
 
 The component is a separate daemon process.
 
@@ -281,7 +282,7 @@ The component is a standalone Java daemon application.
 
 ### 2.7 Database
 
-The security server configuration is held in a PostgreSQL\[[1](#Ref_1)\] database. For a detailed description of the security server configuration refer to \[[DM-SS](#Ref_DM-SS)\]. The configuration can be modified through the security server user interface.
+The Connector configuration is held in a PostgreSQL\[[1](#Ref_1)\] database. For a detailed description of the Connector configuration refer to \[[DM-SS](#Ref_DM-SS)\]. The configuration can be modified through the Connector user interface.
 
 
 <a id="Ref_1" class="anchor"></a>
@@ -290,7 +291,7 @@ The security server configuration is held in a PostgreSQL\[[1](#Ref_1)\] databas
 
 ### 2.8 User Interface Frontend
 
-The security server user interface allows a user to manage the security server configuration. 
+The Connector user interface allows a user to manage the Connector configuration. 
 
 The user interface is a single page web application that makes requests to the management REST API to read and modify configuration.
 
@@ -299,7 +300,7 @@ hosts the management REST API.
 
 ### 2.9 Management REST API
 
-The management REST API offers endpoints that can be used to read and modify the security server configuration.
+The management REST API offers endpoints that can be used to read and modify the Connector configuration.
 These endpoints are used by the user interface frontend, and can be used by standalone API clients.
 The management REST API is packaged in an executable Spring Boot\[[2](#Ref_2)\] *jar* archive.
 This Spring Boot application starts an embedded Tomcat\[[3](#Ref_3)\] servlet engine, which also serves the resources for the user interface frontend.
@@ -310,7 +311,7 @@ Management REST API endpoints are documented using an OpenAPI 3 definition: \[[R
 For more information on OpenAPI 3, see \[[OPENAPI](#Ref_OPENAPI)\].
 
 
-Certain API operations attempt to modify the X-Road global configuration and require management requests to be sent to the X-Road central server. These requests need to be approved by the central server administrator before they are reflected in the global configuration.
+Certain API operations attempt to modify the X-Road global configuration and require management requests to be sent to the X-Road Registry. These requests need to be approved by the Registry administrator before they are reflected in the global configuration.
 
 Some operations might also trigger sending an e-mail notification to the mail server which must be configured beforehand in /etc/xroad/conf.d/mail.yml (e.g. host, port, username etc.).
 
@@ -325,26 +326,26 @@ User action events that change the system state or configuration are logged into
 
 ### 2.10 Configuration Client
 
-The configuration client is responsible for downloading remote global configuration files. The source location of the global configuration is taken from the anchor file that was uploaded from the security server user interface.
+The configuration client is responsible for downloading remote global configuration files. The source location of the global configuration is taken from the anchor file that was uploaded from the Connector user interface.
 
 The component is a standalone Java daemon application.
 
 
 ### 2.11 Password Store
 
-Stores security token passwords in a shared memory segment of the operating system that can be accessed by the security server interface and signer. Allows security token logins to persist, until the security server is restarted, without compromising the passwords.
+Stores security token passwords in a shared memory segment of the operating system that can be accessed by the Connector interface and signer. Allows security token logins to persist, until the Connector is restarted, without compromising the passwords.
 
 
 ### 2.12 SSCD
 
 The SSCD (Secure Signature Creation Device) is an optional hardware component that provides secure cryptographic signature creation capability to the signer.
 
-The SSCD needs to be a PKCS \#11 (see \[[PKCS11](#Ref_PKCS11)\]) compliant hardware device that can be optionally used by the security server for signing messages that it exchanges. The use of the interface requires that a PKCS \#11 compliant device driver is installed and configured in the security server system.
+The SSCD needs to be a PKCS \#11 (see \[[PKCS11](#Ref_PKCS11)\]) compliant hardware device that can be optionally used by the Connector for signing messages that it exchanges. The use of the interface requires that a PKCS \#11 compliant device driver is installed and configured in the Connector system.
 
 
 ### 2.13 Environmental Monitoring Service
 
-Provides methods that can be used by X-Road participants to get environmental data of the security server. It requests the data from the local monitoring service via gRPC interface and translates it to a SOAP XML response.
+Provides methods that can be used by X-Road participants to get environmental data of the Connector. It requests the data from the local monitoring service via gRPC interface and translates it to a SOAP XML response.
 
 The component is a proxy addon.
 
@@ -359,19 +360,19 @@ The component is a separate daemon process.
 <a id="Ref_Security_Server_process_diagram" class="anchor"></a>
 ![](img/arc-ss_security_server_process_diagram.svg)
 
-Figure 2. Security server process diagram
+Figure 2. Connector process diagram
 
 ### 3.1 xroad-proxy-ui-api
 
 #### 3.1.1 Role and responsibilities
 
-Xroad-proxy-ui-api provides the Security Server user interface. It also provides the REST API that can be used for management operations. In addition, it provides the \[[ACME](#Ref_ACME)\] interface for receiving incoming ACME challenge requests from the ACME server.
+Xroad-proxy-ui-api provides the Connector user interface. It also provides the REST API that can be used for management operations. In addition, it provides the \[[ACME](#Ref_ACME)\] interface for receiving incoming ACME challenge requests from the ACME server.
 
 #### 3.1.2 Encapsulated data
 
 Xroad-proxy-ui-api reads and writes some data from filesystem. This includes configuration anchor, configuration backups, and internal TLS certificate.
 
-Xroad-proxy-ui-api reads and modifies Security Server configuration using postgresql database serverconf. 
+Xroad-proxy-ui-api reads and modifies Connector configuration using postgresql database serverconf. 
 The database model is specified in \[[DM-SS](#Ref_DM-SS)\].
 
 Xroad-proxy-ui-api reads global configuration from filesystem.
@@ -385,19 +386,19 @@ Interface A handles both requests to serve content for the UI and requests for R
 Interface A is directly exposed to outside world.
 
 Xroad-proxy-ui-api accepts http traffic to interface E in \[[Figure 2](#Ref_Security_Server_process_diagram)\].
-Interface E handles incoming ACME challenge requests from the Certificate Authority's ACME server (see \[[ACME](#Ref_ACME)\]).
+Interface E handles incoming ACME challenge requests from the Certification Authority's ACME server (see \[[ACME](#Ref_ACME)\]).
 Interface E is directly exposed to outside world.
 
-Xroad-proxy-ui-api communicates with certificate authority's ACME interface R (see \[[ACME](#Ref_ACME)\]).
+Xroad-proxy-ui-api communicates with Certification Authority's ACME interface R (see \[[ACME](#Ref_ACME)\]).
 
 Xroad-proxy-ui-api communicates with a mail server interface Q when sending notifications about ACME automatic certificate renewal process. The connection can use either STARTTLS or SSL/TLS protocol for added security.
 
-Xroad-proxy-ui-api communicates with Central Server's management services interface M (see \[[PR-MSERV](#Ref_PR-MSERV)\]).
+Xroad-proxy-ui-api communicates with Registry's management services interface M (see \[[PR-MSERV](#Ref_PR-MSERV)\]).
 
-Global configuration is downloaded from Central Server (or Configuration Proxy in some cases) utilizing xroad-confclient and stored on disk.
+Global configuration is downloaded from Registry (or Registry Proxy in some cases) utilizing xroad-confclient and stored on disk.
 
 Xroad-proxy-ui-api communicates with xroad-confclient in three different scenarios:
-- When configuration anchor is uploaded to Security Server, it launches fetching of global conf using admin port interface C of xroad-confclient.
+- When configuration anchor is uploaded to Connector, it launches fetching of global conf using admin port interface C of xroad-confclient.
 - To get the status of global configuration fetching for diagnostics, it accesses xroad-confclient admin port interface C.
 - Xroad-proxy-ui-api also reads the global configuration files on disk directly.
 
@@ -408,7 +409,7 @@ Finally Xroad-proxy-ui-api reads/writes data to postgresql interface D.
 
 #### 3.1.4 Input/output ports
 
-Xroad-proxy-ui-api has listening ports for incoming https traffic. The Security Server ports are described in \[[IG-SS](#Ref_IG-SS)\] and \[[IG-SS-RHEL](#Ref_IG-SS-RHEL)\].
+Xroad-proxy-ui-api has listening ports for incoming https traffic. The Connector ports are described in \[[IG-SS](#Ref_IG-SS)\] and \[[IG-SS-RHEL](#Ref_IG-SS-RHEL)\].
 
 Xroad-proxy-ui-api accesses xroad-confclient's admin port to command it to download global configuration. The output port is internal and specified in xroad-confclient's source code.
 
@@ -416,7 +417,7 @@ Xroad-proxy-ui-api accesses xroad-signer's admin and signer protocol ports. Both
 
 Xroad-proxy-ui-api accesses postgresql using the port specified in /etc/xroad/db.properties.
 
-Xroad-proxy-ui-api accesses certificate authority's ACME interface R (see \[[ACME](#Ref_ACME)\]) to manage authentication and sign certificates. The output port is defined on the Central Server and distributed to the Security Servers using global configuration.
+Xroad-proxy-ui-api accesses Certification Authority's ACME interface R (see \[[ACME](#Ref_ACME)\]) to manage authentication and signing certificates. The output port is defined on the Registry and distributed to the Connectors using global configuration.
 
 Xroad-proxy-ui-api accesses mail server interface Q when sending notifications about ACME automatic certificate renewal process. The output port is specified in the /etc/xroad/conf.d/mail.yml configuration file.
 
@@ -424,7 +425,7 @@ Xroad-proxy-ui-api accesses mail server interface Q when sending notifications a
 
 Xroad-proxy-ui-api reads and writes some data from filesystem. This includes configuration anchor, configuration backups, and internal TLS certificate.
 
-Xroad-proxy-ui-api reads and modifies Security Server configuration using postgresql database serverconf. 
+Xroad-proxy-ui-api reads and modifies Connector configuration using postgresql database serverconf. 
 The database model is specified in \[[DM-SS](#Ref_DM-SS)\].
 
 Xroad-proxy-ui-api reads global configuration from filesystem.
@@ -439,13 +440,13 @@ Xroad-signer is responsible for managing tokens, keys and certificates.
 
 #### 3.2.2 Encapsulated data
 
-Xroad-signer encapsulates keystore, where the Security Server's secret keys are stored.
+Xroad-signer encapsulates keystore, where the Connector's secret keys are stored.
 
 Xroad-signer encapsulates keyconf, which tracks the configuration related to tokens, keys and certificates.
 
 #### 3.2.3 Messaging
 
-Xroad-signer fetches information from certificate authority's OCSP responder using interface U.
+Xroad-signer fetches information from Certification Authority's OCSP responder using interface U.
 
 Xroad-signer offers interface S in \[[Figure 2](#Ref_Security_Server_process_diagram)\] for signing requests. It is used by xroad-proxy-ui-api and xroad-proxy. Additionally xroad-proxy is accessing directly the keyconf.xml encapsulated by xroad-signer.
 
@@ -455,7 +456,7 @@ Xroad-signer offers interface B which is admin interface for commanding xroad-si
 
 Xroad-signer has two input ports for interfaces B and S. The ports are internal and not documented elsewhere than the source code.
 
-Xroad-signer has output port for accessing OCSP responder. The port number is configured in Central Server and xroad-signer reads it from the global configuration.
+Xroad-signer has output port for accessing OCSP responder. The port number is configured in Registry and xroad-signer reads it from the global configuration.
 
 #### 3.2.5 Persistent data
 
@@ -467,7 +468,7 @@ Xroad-signer persists the secret keys in keystore that can be a file in the disk
 
 #### 3.3.1 Role and responsibilities
 
-Xroad-confclient is responsible for fetching global configuration from a configuration source. Configuration source can be Central Server or Configuration Proxy.
+Xroad-confclient is responsible for fetching global configuration from a configuration source. Configuration source can be Registry or Registry Proxy.
 
 #### 3.3.2 Encapsulated data
 
@@ -475,7 +476,7 @@ Xroad-confclient downloads the global configuration and stores it to local disk.
 
 #### 3.3.3 Messaging
 
-Xroad-confclient downloads global configuration from a configuration source, namely Central Server or Configuration Proxy, through interface G in \[[Figure 2](#Ref_Security_Server_process_diagram)\]. The protocol used in downloading configuration is specified in \[[PR-GCONF](#Ref_PR-GCONF)\].
+Xroad-confclient downloads global configuration from a configuration source, namely Registry or Registry Proxy, through interface G in \[[Figure 2](#Ref_Security_Server_process_diagram)\]. The protocol used in downloading configuration is specified in \[[PR-GCONF](#Ref_PR-GCONF)\].
 
 Xroad-confclient offers admin interface C for commands and queries. This is used by xroad-proxy-ui-api to fetch diagnostics information.
 
@@ -491,7 +492,7 @@ Xroad-confclient downloads and persists global configuration on disk.
 
 #### 3.4.1 Role and responsibilities
 
-Xroad-proxy is the most significant process on the Security Server. It is responsible for transmitting messages.
+Xroad-proxy is the most significant process on the Connector. It is responsible for transmitting messages.
 
 Also, xroad-proxy process handles message logging and timestamping. Instead, message log archiving and cleaning of the message logs is handled by the xroad-addon-messagelog process.
 
@@ -503,13 +504,13 @@ Xroad-proxy configuration is stored in postgresql database.
 
 Xroad-proxy accepts messages from local trusted network through interface C in \[[Figure 2](#Ref_Security_Server_process_diagram)\].
 
-Xroad-proxy accepts messages from untrusted network through interface S. Related to this interface there is another interface O that allows downloading of OCSP responses from Security Server.
+Xroad-proxy accepts messages from untrusted network through interface S. Related to this interface there is another interface O that allows downloading of OCSP responses from Connector.
 
-Additionally xroad-proxy offers interface P for admin commands and queries. It is used by xroad-proxy-ui-api diagnostics to query timestamping status and can be used to set Security Server in maintenance mode during cluster rolling upgrade.
+Additionally xroad-proxy offers interface P for admin commands and queries. It is used by xroad-proxy-ui-api diagnostics to query timestamping status and can be used to set Connector in maintenance mode during cluster rolling upgrade.
 
 #### 3.4.4 Input/output ports
 
-Xroad-proxy has input ports for message exchange from internal and external network (C and S) and one input port meant for uploading OCSP responses (O). The Security Server ports are described in \[[IG-SS](#Ref_IG-SS)\] and \[[IG-SS-RHEL](#Ref_IG-SS-RHEL)\].
+Xroad-proxy has input ports for message exchange from internal and external network (C and S) and one input port meant for uploading OCSP responses (O). The Connector ports are described in \[[IG-SS](#Ref_IG-SS)\] and \[[IG-SS-RHEL](#Ref_IG-SS-RHEL)\].
 
 Additionally there is an input port for admin queries and commands (P). The port number is specified in \[[IG-XLB](#Ref_IG-XLB)\].
 
@@ -521,7 +522,7 @@ Xroad-proxy uses postgresql for persistent data storage. The database model is s
 
 #### 3.5.1 Role and responsibilities
 
-Postgresql is the primary persistent data storage used by Security Server.
+Postgresql is the primary persistent data storage used by Connector.
 
 #### 3.5.2 Encapsulated data
 
@@ -533,7 +534,7 @@ Postgresql is used by xroad-proxy-ui-api, xroad-proxy and xroad-opmonitor for pe
 
 #### 3.5.4 Input/output ports
 
-Postgresql has single input port for querying and storing data. The Security Server installation uses the default port of PostgreSQL, but it is possible to customize.
+Postgresql has single input port for querying and storing data. The Connector installation uses the default port of PostgreSQL, but it is possible to customize.
 
 #### 3.5.5 Persistent data
 
@@ -543,7 +544,7 @@ Postgresql persists databases, tables, and triggers based on the needs of its cl
 
 #### 3.6.1 Role and responsibilities
 
-Xroad-monitor is responsible for environmental monitoring of Security Server. It gathers statistics about different things like running processes, memory usage, certificate statuses etc. using its sensors.
+Xroad-monitor is responsible for environmental monitoring of Connector. It gathers statistics about different things like running processes, memory usage, certificate statuses etc. using its sensors.
 
 #### 3.6.2 Encapsulated data
 
@@ -565,7 +566,7 @@ Xroad-monitor doesn't persist the sensor data, but rather stores it in the proce
 
 #### 3.7.1 Role and responsibilities
 
-Xroad-opmonitor is responsible for operational monitoring of Security Server. Operational monitoring means gathering statistics about service calls, successes and failures etc.
+Xroad-opmonitor is responsible for operational monitoring of Connector. Operational monitoring means gathering statistics about service calls, successes and failures etc.
 
 #### 3.7.2 Encapsulated data
 
@@ -602,61 +603,61 @@ Xroad-addon-messagelog persists data on the disk and to postgresql messagelog da
 
 ### 4.1 Management Services
 
-The management services are called by security servers to perform management tasks such as registering a security server client or deleting an authentication certificate.
+The management services are called by Connectors to perform management tasks such as registering a Connector client or deleting an authentication certificate.
 
-The management service interface is a synchronous RPC-style interface that is required by the security server. The service is provided by central servers.
+The management service interface is a synchronous RPC-style interface that is required by the Connector. The service is provided by Registries.
 
 The interface is described in more detail in \[[ARC-G](#Ref_ARC-G)\], \[[PR-MSERV](#Ref_PR-MSERV)\].
 
 
 ### 4.2 Download Configuration
 
-The security server downloads the generated global configuration files from a configuration source.
+The Connector downloads the generated global configuration files from a configuration source.
 
-The configuration download interface is a synchronous interface that is required by the security server. It is provided by a configuration source such as a central server or a configuration proxy.
+The configuration download interface is a synchronous interface that is required by the Connector. It is provided by a configuration source such as a Registry or a Registry Proxy.
 
 The interface is described in more detail in \[[ARC-G](#Ref_ARC-G)\], \[[PR-GCONF](#Ref_PR-GCONF)\].
 
 
 ### 4.3 Message Protocol
 
-The X-Road Message Protocol is used by service client and service provider information systems for communicating with the X-Road security server.
+The X-Road Message Protocol is used by service client and service provider Information Systems for communicating with the X-Road Connector.
 
-X-Road supports two message protocols: message protocol for SOAP and message protocol for REST. Both protocols are synchronous, and they're initiated by the client IS or by the service provider's security server.
+X-Road supports two message protocols: message protocol for SOAP and message protocol for REST. Both protocols are synchronous, and they're initiated by the client Information System or by the service provider's Connector.
 
 The interface is described in more detail in \[[ARC-G](#Ref_ARC-G)\], \[[PR-MESS](#Ref_PR-MESS)\], \[[PR-REST](#Ref_PR-REST)\].
 
 
 ### 4.4 Message Transport Protocol
 
-The X-Road Message Transport Protocol is used by security server to exchange service requests and service responses.
+The X-Road Message Transport Protocol is used by Connector to exchange service requests and service responses.
 
-The protocol is synchronous RPC style protocol that is initiated by the security server of the service client.
+The protocol is synchronous RPC style protocol that is initiated by the Connector of the service client.
 
 The interface is described in more detail in \[[ARC-G](#Ref_ARC-G)\], \[[PR-MESSTRANSP](#Ref_PR-MESSTRANSP)\].
 
 
 ### 4.5 Service Metadata Protocol
 
-The X-Road Service Metadata Protocol can be used by the service client information systems to gather information about the X-Road instance. In particular, the protocol can be used to find X-Road members, services offered by these members and the WSDL service descriptions.
+The X-Road Service Metadata Protocol can be used by the service client Information Systems to gather information about the Dataspace. In particular, the protocol can be used to find Participants, services offered by these Participants and the WSDL service descriptions.
 
-The protocol is synchronous RPC style protocol that is initiated by the service client IS.
+The protocol is synchronous RPC style protocol that is initiated by the service client Information System.
 
 The interface is described in more detail in \[[ARC-G](#Ref_ARC-G)\], \[[PR-META](#Ref_PR-META)\].
 
 
 ### 4.6 Downloading Signed Documents
 
-The service for downloading signed documents can be used by the information systems to download signed containers from the security server's message log. The containers can be transferred to third parties and verified offline. In addition, the service provides a convenience method for downloading global configuration that can be used to verify the signed containers.
+The service for downloading signed documents can be used by the Information Systems to download signed containers from the Connector's message log. The containers can be transferred to third parties and verified offline. In addition, the service provides a convenience method for downloading global configuration that can be used to verify the signed containers.
 
-The protocol is a synchronous RPC-style protocol that is initiated by the IS.
+The protocol is a synchronous RPC-style protocol that is initiated by the Information System.
 
 The interface is described in more detail in \[[ARC-G](#Ref_ARC-G)\].
 
 
 ### 4.7 TSP
 
-The Time-Stamp Protocol (see \[[TSP](#Ref_TSP)\]) is used by security servers to ensure long-term proof value of the exchanged messages. The security servers log all the messages and their signatures. These logs are periodically time-stamped to create long-term proof.
+The Time-Stamp Protocol (see \[[TSP](#Ref_TSP)\]) is used by Connectors to ensure long-term proof value of the exchanged messages. The Connectors log all the messages and their signatures. These logs are periodically time-stamped to create long-term proof.
 
 The Time-Stamp Protocol is a synchronous protocol provided by the timestamp authority.
 
@@ -665,7 +666,7 @@ The interface is described in more detail in \[[ARC-G](#Ref_ARC-G)\].
 
 ### 4.8 OCSP
 
-The OCSP protocol (see \[[OCSP](#Ref_OCSP)\]) is used by the security servers to query the validity information about the signing and authentication certificates.
+The OCSP protocol (see \[[OCSP](#Ref_OCSP)\]) is used by the Connectors to query the validity information about the signing and authentication certificates.
 
 The OCSP protocol is synchronous protocol provided by the OCSP responder belonging to a certification authority.
 
@@ -674,28 +675,28 @@ The interface is described in more detail in \[[ARC-G](#Ref_ARC-G)\].
 
 ### 4.9 Operational Monitoring Protocol
 
-The X-Road Operational Monitoring Protocol can be used by the external monitoring systems to gather operational information of the security server. The protocol is synchronous RPC style protocol that is initiated by the external monitoring system.
+The X-Road Operational Monitoring Protocol can be used by the external monitoring systems to gather operational information of the Connector. The protocol is synchronous RPC style protocol that is initiated by the external monitoring system.
 
 The protocol is described in more detail in \[[PR-OPMON](#Ref_PR-OPMON)\].
 
 
 ### 4.10 Store Operational Monitoring Data
 
-The security server uses this protocol to store operational monitoring data into the operational monitoring daemon. The protocol is synchronous RPC style protocol based on gRPC that is initiated by the security server.
+The Connector uses this protocol to store operational monitoring data into the operational monitoring daemon. The protocol is synchronous RPC style protocol based on gRPC that is initiated by the Connector.
 
 The interface is described in more detail in \[[ARC-OPMOND](#Ref_ARC-OPMOND)\].
 
 
 ### 4.11 Operational Monitoring Query
 
-The security server uses this protocol to mediate operational monitoring requests to the operational monitoring daemon. The protocol is synchronous RPC style protocol based on gRPC that is initiated by the security server when it receives a request from the external monitoring system.
+The Connector uses this protocol to mediate operational monitoring requests to the operational monitoring daemon. The protocol is synchronous RPC style protocol based on gRPC that is initiated by the Connector when it receives a request from the external monitoring system.
 
 The interface is described in more detail in \[[ARC-OPMOND](#Ref_ARC-OPMOND)\].
 
 
 ### 4.12 Environmental Monitoring Protocol
 
-The Environmental Monitoring Protocol can be used by the external monitoring systems to gather environmental monitoring information about the security server.
+The Environmental Monitoring Protocol can be used by the external monitoring systems to gather environmental monitoring information about the Connector.
 
 
 ## 5 Deployment View
@@ -703,16 +704,16 @@ The Environmental Monitoring Protocol can be used by the external monitoring sys
 
 ### 5.1 Simple Deployment
 
-In scenarios where availability is not a critical concern (such as testing environments) a single security server can be used. The authentication and signing keys are stored on a HSM device. [Figure 2](#Ref_Simple_security_server_deployment) shows the corresponding deployment diagram.
+In scenarios where availability is not a critical concern (such as testing environments) a single Connector can be used. The authentication and signing keys are stored on a HSM device. [Figure 2](#Ref_Simple_security_server_deployment) shows the corresponding deployment diagram.
 
 <a id="Ref_Simple_security_server_deployment" class="anchor"></a>
 ![](img/arc-ss_simple_security_server_deployment.svg)
 
-Figure 3. Simple security server deployment
+Figure 3. Simple Connector deployment
 
-Optionally, an SSCD can be connected with the security server if message signatures are to be provided by a cryptographic hardware device.
+Optionally, an SSCD can be connected with the Connector if message signatures are to be provided by a cryptographic hardware device.
 
 
 ### 5.2 Redundant Deployment
 
-The availability of the entire system can be increased with the use of redundancy. The information system can be connected to multiple security servers through a load balancer to evenly distribute the load. If multiple security servers provide the service requested by the service client, then the service client's security server will choose the first available service provider's security server when forwarding the request. Thus, redundancy is inherent to the X-Road message transport protocol, provided that there are multiple security servers configured to offer the same service.
+The availability of the entire system can be increased with the use of redundancy. The Information System can be connected to multiple Connectors through a load balancer to evenly distribute the load. If multiple Connectors provide the service requested by the service client, then the service client's Connector will choose the first available service provider's Connector when forwarding the request. Thus, redundancy is inherent to the X-Road message transport protocol, provided that there are multiple Connectors configured to offer the same service.

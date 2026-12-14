@@ -30,12 +30,11 @@ import ee.ria.xroad.common.util.MimeUtils;
 import io.restassured.RestAssured;
 import io.restassured.response.ValidatableResponse;
 import org.awaitility.Awaitility;
-import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
 import org.niis.xroad.common.core.exception.ErrorCode;
-import org.niis.xroad.e2e.container.E2eEnvSetup;
+import org.niis.xroad.e2e.capability.Capability;
 import org.niis.xroad.e2e.container.SsStackSetup;
 import org.niis.xroad.test.apitest.core.restassured.RestAssuredFactory;
 
@@ -72,9 +71,7 @@ import static org.niis.xroad.test.apitest.core.junit.Step.when;
  * not two subsystems of one member, because credentials and DIDs belong to members. No cleanup step:
  * each CI run recreates the environment.
  *
- * <p>Wired for the Compose facade ({@link E2eEnvSetup}), the Kubernetes adapter ({@link K8sEnvSetup}) and
- * the LXD adapter ({@link LxdEnvSetup}), the environments that publish the Issuer Service's provisioning
- * gRPC port to the test runner; this scenario self-skips on every other environment via {@link Assumptions}.
+ * <p>Runs only where the environment has an Issuer Service ({@link RequiresCapability}).
  */
 @DisplayName("SS dataspace - revoking a member's credential denies it and leaves another member unaffected")
 @Order(396)
@@ -153,16 +150,9 @@ class SsCredentialRevocationTest extends E2eTest {
     private static final Duration DENIAL_POLL_INTERVAL = Duration.ofSeconds(2);
 
     @Test
+    @RequiresCapability(Capability.ISSUER_SERVICE)
     @DisplayName("Revoking one member's credential denies its calls through ss0 and leaves the control member unaffected")
     void revokingACredentialDeniesOnlyThatMember(E2eEnvironment env) {
-        Assumptions.assumeFalse(AclParityProperties.isLegacyRun(),
-                "a legacy run starts the stack with SKIP_ISSUER_SERVICE, so no membership credential is ever "
-                        + "issued and the dedicated member registration would time out");
-        Assumptions.assumeTrue(env instanceof DidResolutionOps,
-                () -> ("%s does not publish the Issuer Service's provisioning gRPC port; credential "
-                        + "revocation is only wired for the Compose, Kubernetes and LXD e2e lanes")
-                        .formatted(env.getClass().getSimpleName()));
-
         given("the environment is initialized", () -> assertThat(env.isInitialized()).isTrue());
 
         var ss0BaseUrl = adminBaseUrl(env, SS0_ENV);

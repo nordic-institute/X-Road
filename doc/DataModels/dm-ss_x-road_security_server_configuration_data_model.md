@@ -1,6 +1,6 @@
-# X-Road: Security Server Configuration Data Model
+# X-Road: Connector Configuration Data Model
 
-Version: 1.17
+Version: 1.18
 Doc. ID: DM-SS
 
 ## Version history
@@ -28,6 +28,7 @@ Doc. ID: DM-SS
 | 01.04.2026 | 1.15    | Update minimum PostgreSQL version to 15                                                                        | Egidijus M                      |
 | 23.09.2026 | 1.16    | Table "dataflow_state" added                                                                                   | Eneli Reimets                   |
 | 19.11.2026 | 1.17    | Table "pending_address_change" added                                                                           | Justas Samuolis                 |
+| 14.12.2026 | 1.18    | Updated terminology: Connector, Registry, Registry Proxy, Participant and Dataspace                            | Egidijus Milierius              |
 
 ## Table of Contents
 <!-- vim-markdown-toc GFM -->
@@ -107,7 +108,7 @@ This work is licensed under the Creative Commons Attribution-ShareAlike 3.0 Unpo
 
 ### 1.1 Preamble
 
-This document describes database model of X-Road security server. 
+This document describes database model of X-Road Connector. 
 
 ### 1.2 Database Version
 
@@ -115,14 +116,14 @@ This database assumes PostgreSQL version 15 or later.
 
 ### 1.3 Creating, Backing Up and Restoring the Database
 
-This database is integrated into X-Road security server application. The database management functions are embedded into the application user interface.
+This database is integrated into X-Road Connector application. The database management functions are embedded into the application user interface.
 The database, the database user and the data model is created by the application's installer. The database updates are packaged as application updates and are applied when the application is upgraded. From the technical point of view, the database structure is created and updated using [Liquibase](http://www.liquibase.org/) tool. The migration scripts can be found both in application source and in file system of the installed application.
-Database backup functionality is built into the application. The backup operation can be invoked from the web-based user interface or from the command line. The backup contains dump of all the database structure and contents. When restoring the application, first the software is installed and then the configuration database is restored together with all the other necessary files. This produces a working security server. 
-Note: backing up of security server does not include message log that is managed using different tools.
+Database backup functionality is built into the application. The backup operation can be invoked from the web-based user interface or from the command line. The backup contains dump of all the database structure and contents. When restoring the application, first the software is installed and then the configuration database is restored together with all the other necessary files. This produces a working Connector. 
+Note: backing up of Connector does not include message log that is managed using different tools.
 
 ### 1.4 Saving Database History
 
-This section describes a general mechanism for storing history of the database tables. All the history-aware tables have associated trigger update_history that records all the modifications to data. All the tables of security server database are history-aware, except for
+This section describes a general mechanism for storing history of the database tables. All the history-aware tables have associated trigger update_history that records all the modifications to data. All the tables of Connector database are history-aware, except for
 
   * history
   * databasechangelog
@@ -148,7 +149,7 @@ When a row is created, updated or deleted in one of the history-aware tables, th
 
 ### 2.1 ACCESSRIGHT
 
-Access right of a security server client or a group of clients to use a particular service. An access right record is created when an access right for a service is granted. The record is deleted when the service is removed from the system configuration or the access right is forfeited. The record is never modified.
+Access right of a Connector client or a group of clients to use a particular service. An access right record is created when an access right for a service is granted. The record is deleted when the service is removed from the system configuration or the access right is forfeited. The record is never modified.
 
 #### 2.1.1 Indexes
 
@@ -162,8 +163,8 @@ Access right of a security server client or a group of clients to use a particul
 | Name        | Type           | Modifiers        | Description          |
 |:----------- |:--------------:|:----------------:|:--------------------|
 | id [PK]     | bigint         | NOT NULL         | Primary key          |
-| client_id [FK] | bigint         |         | The security server client who provides the service. References id attribute of CLIENT entity.          |
-| subjectid [FK]     | bigint         | NOT NULL         | Identifier of a subject that is authorized to access the service. Can be either a member, a subsystem, global group or local group. References id attribute of IDENTIFIER entity.          |
+| client_id [FK] | bigint         |         | The Connector client who provides the service. References id attribute of CLIENT entity.          |
+| subjectid [FK]     | bigint         | NOT NULL         | Identifier of a subject that is authorized to access the service. Can be either a Participant, a subsystem, global group or local group. References id attribute of IDENTIFIER entity.          |
 | rightsgiven     | timestamp without time zone         | NOT NULL         | The time when the access right was granted.           |
 | endpoint_id [FK]     | bigint         |         | The authorized endpoint. References id attribute of ENDPOINT entity. |
 
@@ -198,7 +199,7 @@ Roles linked to one API key.
 
 ### 2.4 CERTIFICATE
 
-Trusted authentication certificate associated with an information system belonging to a particular security server client. A certificate record is created when a certificate is uploaded for a security server client. The record is deleted when the certificate is deleted from the system configuration. The record is never modified.
+Trusted authentication certificate associated with an information system belonging to a particular Connector client. A certificate record is created when a certificate is uploaded for a Connector client. The record is deleted when the certificate is deleted from the system configuration. The record is never modified.
 
 #### 2.4.1 Attributes
 
@@ -206,24 +207,24 @@ Trusted authentication certificate associated with an information system belongi
 |:----------- |:-----------------:|:----------- |:-----------------|
 | id [PK] | bigint | NOT NULL | Primary key |
 | data | oid |  | X.509 public key certificate in binary DER form. |
-| client_id [FK] | bigint | | The security server client whose information system server uses this authentication certificate. References id attribute of CLIENT entity. |
+| client_id [FK] | bigint | | The Connector client whose information system server uses this authentication certificate. References id attribute of CLIENT entity. |
 
 ### 2.5 CLIENT
 
-Member or subsystem that is using this security server. The security server owner is also registered as a client.
-For owner, the record is created when the administrator initializes the security server. For security server users, the record is created when the administrator adds new client in the user interface.
+Participant or subsystem that is using this Connector. The Connector owner is also registered as a client.
+For owner, the record is created when the administrator initializes the Connector. For Connector users, the record is created when the administrator adds new client in the user interface.
 The client record is deleted when the administrator removes the client in the user interface. The client record corresponding to the owner cannot be deleted.
 The client record is modified when administrator changes parameters in the user interface or when automatic status update occurs (see below).
-The field clientstatus shows the progress of registering in central server the connection between this security server client and this security server. Only in “registered” state can the security server exchange messages on behalf of this client.
+The field clientstatus shows the progress of registering in Registry the connection between this Connector client and this Connector. Only in “registered” state can the Connector exchange messages on behalf of this client.
 
-* _saved_ -- initial state. Client enters it immediately after creation. From this state the administrator can send registration request to the central server.
-* _registration in progress_ -- the administrator has successfully sent registration request to the central server. In this state the security server is waiting for approval of the client registration request. When the security server receives a global configuration that contains connection between the security server and the client, it enters the “registered” state.
-* _registered_ -- the registration request sent to the central server is approved and the connection between the client and the security server is registered in the global configuration. In this state the security server can exchange messages on behalf of the client.
-* _deletion in progress_ -- the security server has successfully sent client deletion request to the central server. From this state, the only possible action is to delete the client from security server configuration.
-* _global error_ -- the client was in state “registered”, but the connection between the client and the security server has been deleted from the global configuration. From this state the administrator can either wait for updated global configuration (in case the deletion was caused by an error), contact the systems administrator of the central server or delete the client.
+* _saved_ -- initial state. Client enters it immediately after creation. From this state the administrator can send registration request to the Registry.
+* _registration in progress_ -- the administrator has successfully sent registration request to the Registry. In this state the Connector is waiting for approval of the client registration request. When the Connector receives a global configuration that contains connection between the Connector and the client, it enters the “registered” state.
+* _registered_ -- the registration request sent to the Registry is approved and the connection between the client and the Connector is registered in the global configuration. In this state the Connector can exchange messages on behalf of the client.
+* _deletion in progress_ -- the Connector has successfully sent client deletion request to the Registry. From this state, the only possible action is to delete the client from Connector configuration.
+* _global error_ -- the client was in state “registered”, but the connection between the client and the Connector has been deleted from the global configuration. From this state the administrator can either wait for updated global configuration (in case the deletion was caused by an error), contact the systems administrator of the Registry or delete the client.
 * _disabled_ -- the client is temporarily disabled
-* _disabling in progress__ -- the administrator has successfully sent clientDisable request. When the security server receives updated global configuration, it enters the "disabled" state. 
-* _enabling in progress__ -- the administrator has successfully sent clientEnable request. When the security server receives updated global configuration, it returns to "registered" state.
+* _disabling in progress__ -- the administrator has successfully sent clientDisable request. When the Connector receives updated global configuration, it enters the "disabled" state. 
+* _enabling in progress__ -- the administrator has successfully sent clientEnable request. When the Connector receives updated global configuration, it returns to "registered" state.
 
 #### 2.5.1 Indexes
 
@@ -238,7 +239,7 @@ The field clientstatus shows the progress of registering in central server the c
 |:----------- |:-----------------:|:----------- |:-----------------|
 | id [PK] | bigint | NOT NULL | Primary key |
 | conf_id [FK] | bigint |  | Identifies the serverconf. References id attribute of SERVERCONF entity. |
-| identifier [FK] | bigint |  | Identifies the security server client. References id attribute of IDENTIFIER entity. |
+| identifier [FK] | bigint |  | Identifies the Connector client. References id attribute of IDENTIFIER entity. |
 | clientstatus | character varying(255) |  | Current status of the client. Possible values are “saved”, “registration in progress”, “registered”, “deletion in progress”, “global error” |
 | isauthentication | character varying(255) |  | Type of HTTPS authentication that is used with the client's information systems. Possible values are the following <ul><li>“NOSSL” -- the client can connect with HTTP or HTTPS protocol. For HTTPS connection, no authentication is used.</li><li>“SSLNOAUTH” -- the client can only connect with HTTPS protocol. No certificate-based authentication is used.</li><li>“SSLAUTH” -- the client can only connect with HTTPS protocol. The client must authenticate the connection with certificate.</li></ul>|
 
@@ -280,7 +281,7 @@ Lock used by Liquibase to allow only one migration of the database to run at a t
 
 ### 2.8 GROUPMEMBER
 
-Member of a local group. A group membership record is created when the administrator adds a new subsystem to a local group. The record is deleted when the administrator removes the subsystem from the local group. The record is never modified. 
+Entry of a subsystem in a local group. A group membership record is created when the administrator adds a new subsystem to a local group. The record is deleted when the administrator removes the subsystem from the local group. The record is never modified. 
 
 #### 2.8.1 Indexes
 
@@ -294,8 +295,8 @@ Member of a local group. A group membership record is created when the administr
 | Name               |            Type             | Modifiers | Description                                                                                                                 |
 |:-------------------|:---------------------------:|:----------|:----------------------------------------------------------------------------------------------------------------------------|
 | id [PK]            |           bigint            | NOT NULL  | Primary key.                                                                                                                |
-| groupmemberid [FK] |           bigint            | NOT NULL  | Identifier of the member or the subsystem who is a member of the local group. References id attribute of IDENTIFIER entity. |
-| added              | timestamp without time zone | NOT NULL  | The time when the group member  was added.                                                                                  |
+| groupmemberid [FK] |           bigint            | NOT NULL  | Identifier of the Participant or the subsystem that belongs to the local group. References id attribute of IDENTIFIER entity. |
+| added              | timestamp without time zone | NOT NULL  | The time when the subsystem was added to the group.                                                                                  |
 | localgroup_id [FK] |           bigint            |           | The local group. References id attribute of LOCALGROUP entity.                                                              |
 
 ### 2.9 HISTORY
@@ -318,7 +319,7 @@ Operations (insertions, updates and deletions of records) on the tables of this 
 
 ### 2.10 IDENTIFIER
 
-Identifier that can be used to identify various objects on X-Road. An identifier record is only created together with records of other entities and only one record of each identifier is ever created. For example, if a security server client record is created and its identifier is not found among identifier records, a new one is created.
+Identifier that can be used to identify various objects on X-Road. An identifier record is only created together with records of other entities and only one record of each identifier is ever created. For example, if a Connector client record is created and its identifier is not found among identifier records, a new one is created.
 
 #### 2.10.1 Indexes and Constraints
 
@@ -337,18 +338,18 @@ The unique index `identifier_unique_object_index` applies only to rows where`obj
 |:---------------|:---------------------------:|:----------|:----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | id [PK]        |           bigint            | NOT NULL  | Primary key.                                                                                                                                                                                        |
 | object_type    |   character varying(255)    | NOT NULL  | Specifies the type of the object that the identifier identifies. Possible values, defined in enum `ee.ria.xroad.common.identifier.XroadObjectType`, are MEMBER, SUBSYSTEM, GLOBALGROUP, LOCALGROUP. |
-| xroad_instance |   character varying(255)    |           | X-Road instance identifier. Present in identifiers of all types, except LOCALGROUP.                                                                                                                 |
-| member_class   |   character varying(255)    |           | Member class. Present in identifiers of MEMBER and SUBSYSTEM type.                                                                                                                                  |
-| member_code    |   character varying(255)    |           | Member code. Present in identifiers of MEMBER and SUBSYSTEM type.                                                                                                                                   |
+| xroad_instance |   character varying(255)    |           | Dataspace Identifier. Present in identifiers of all types, except LOCALGROUP.                                                                                                                 |
+| member_class   |   character varying(255)    |           | Participant Class. Present in identifiers of MEMBER and SUBSYSTEM type.                                                                                                                                  |
+| member_code    |   character varying(255)    |           | Participant Code. Present in identifiers of MEMBER and SUBSYSTEM type.                                                                                                                                   |
 | subsystem_code |   character varying(255)    |           | Subsystem code. Present in identifiers of SUBSYSTEM type.                                                                                                                                           |
 | group_code     |   character varying(255)    |           | Group code. Present in identifiers of GLOBALGROUP and LOCALGROUP type.                                                                                                                              |
-| server_code    |   character varying(255)    |           | Empty, used to keep the same identifier table structure as in Central Server.                                                                                                                       |
+| server_code    |   character varying(255)    |           | Empty, used to keep the same identifier table structure as in Registry.                                                                                                                       |
 | created_at     | timestamp without time zone | NOT NULL  | Record creation time, managed automatically.                                                                                                                                                        |
 | updated_at     | timestamp without time zone | NOT NULL  | Record last modified time, managed automatically.                                                                                                                                                   |
 
 ### 2.11 LOCALGROUP
 
-Group of members and/or subsystems. The group is local to a security server client and is used in access rights management. Local groups are connected to a security server client and can only be used for services belonging to that client. A local group record is created when the administrator adds a new local group to a security server client. The record is modified when the administrator changes the description of the group. The record is deleted when the administrator deletes the group or the security server client for whom the group is defined.
+Group of Participants and/or subsystems. The group is local to a Connector client and is used in access rights management. Local groups are connected to a Connector client and can only be used for services belonging to that client. A local group record is created when the administrator adds a new local group to a Connector client. The record is modified when the administrator changes the description of the group. The record is deleted when the administrator deletes the group or the Connector client for whom the group is defined.
 
 #### 2.11.1 Indexes
 
@@ -364,11 +365,11 @@ Group of members and/or subsystems. The group is local to a security server clie
 | groupcode]     |   character varying(255)    | NOT NULL  | The code of the group.                                                                                    |
 | description    |   character varying(255)    | NOT NULL  | The description of the group.                                                                             |
 | updated        | timestamp without time zone | NOT NULL  | The time when the description of the group was last updated.                                              |
-| client_id [FK] |           bigint            |           | The security server client for whom the local group is defined. References id attribute of CLIENT entity. |
+| client_id [FK] |           bigint            |           | The Connector client for whom the local group is defined. References id attribute of CLIENT entity. |
 
 ### 2.12 SERVERCONF
 
-The top-level configuration of the security server, specifying the owner and the code of this security server. This table contains only one record that is created when the security server is initialized. The record is never modified or deleted.
+The top-level configuration of the Connector, specifying the owner and the code of this Connector. This table contains only one record that is created when the Connector is initialized. The record is never modified or deleted.
 
 #### 2.12.1 Indexes
 
@@ -381,12 +382,12 @@ The top-level configuration of the security server, specifying the owner and the
 | Name        | Type           | Modifiers        | Description           |
 |:----------- |:-----------------:|:----------- |:-----------------|
 | id [PK] | bigint | NOT NULL | Primary key. |
-| servercode  | character varying(255) |  | The code of this security server.  |
-| owner [FK]  | bigint |  | The security server client who is the owner of this security server. References id attribute of CLIENT entity. |
+| servercode  | character varying(255) |  | The code of this Connector.  |
+| owner [FK]  | bigint |  | The Connector client who is the owner of this Connector. References id attribute of CLIENT entity. |
 
 ### 2.13 SERVICE
 
-Service provided by a security server client. A service record is created when the administrator adds or refreshes a WSDL of a security server client, and a new service description is found in the WSDL. The record is modified if the administrator edits the service parameters in the user interface. The record is deleted when the administrator deletes the WSDL containing the service description or when the administrator deletes the security server client owning the WSDL.
+Service provided by a Connector client. A service record is created when the administrator adds or refreshes a WSDL of a Connector client, and a new service description is found in the WSDL. The record is modified if the administrator edits the service parameters in the user interface. The record is deleted when the administrator deletes the WSDL containing the service description or when the administrator deletes the Connector client owning the WSDL.
 
 #### 2.13.1 Indexes
 
@@ -409,7 +410,7 @@ Service provided by a security server client. A service record is created when t
 
 ### 2.14 TSP
 
-Timestamping service provider (TSP) that is used by the security server to time-stamp messages stored in the message log. Only connection parameters to the TSP are included. The data needed for verifying time stamps is read from the global configuration. A TSP record is created when the administrator adds a new TSP in the user interface. The record is deleted when the administrator deletes the TSP in the user interface. The record is never modified.
+Timestamping service provider (TSP) that is used by the Connector to time-stamp messages stored in the message log. Only connection parameters to the TSP are included. The data needed for verifying time stamps is read from the global configuration. A TSP record is created when the administrator adds a new TSP in the user interface. The record is deleted when the administrator deletes the TSP in the user interface. The record is never modified.
 
 #### 2.14.1 Indexes
 
@@ -424,7 +425,7 @@ Timestamping service provider (TSP) that is used by the security server to time-
 | id [PK]      |         bigint         | NOT NULL  | Primary key.                                                                                                                        |
 | conf_id [FK] |         bigint         |           | Identifies the serverconf. References the id in SERVERCONF table.                                                                   |
 | name         | character varying(255) |           | The name of the TSP. Used for displaying in the user interface.                                                                     |
-| url          | character varying(255) | NOT NULL  | The URL of the TSP. The security server will send time-stamping request using HTTP POST method.                                     |
+| url          | character varying(255) | NOT NULL  | The URL of the TSP. The Connector will send time-stamping request using HTTP POST method.                                     |
 | cost_type    | character varying(255) | NOT NULL  | The cost  type of the TSP, either FREE, PAID or UNDEFINED. Can be used to prioritize the usage of one type of services or the other |
 
 ### 2.15 UIUSER
@@ -441,7 +442,7 @@ Preferences of the user interface user. A record is created when the user change
 
 ### 2.16 SERVICEDESCRIPTION
 
-Pointer to a SERVICEDESCRIPTION containing the descriptions of services provided by a security server client. A SERVICEDESCRIPTION record is created when the administrator adds a new service description to a security server client in the user interface. The record is modified when the administrator refreshes, enables or disables the service description. The record is deleted when the administrator deletes the service description or the security server client owning the service description.
+Pointer to a SERVICEDESCRIPTION containing the descriptions of services provided by a Connector client. A SERVICEDESCRIPTION record is created when the administrator adds a new service description to a Connector client in the user interface. The record is modified when the administrator refreshes, enables or disables the service description. The record is deleted when the administrator deletes the service description or the Connector client owning the service description.
 
 #### 2.16.1 Indexes
 
@@ -454,8 +455,8 @@ Pointer to a SERVICEDESCRIPTION containing the descriptions of services provided
 | Name           |            Type             | Modifiers | Description                                                                                                                       |
 |:---------------|:---------------------------:|:----------|:----------------------------------------------------------------------------------------------------------------------------------|
 | id [PK]        |           bigint            | NOT NULL  | Primary key.                                                                                                                      |
-| client_id [FK] |           bigint            |           | The security server client providing the services described in this SERVICEDESCRIPTION. References id attribute of CLIENT entity. |
-| url            |   character varying(255)    | NOT NULL  | The URL of the SERVICEDESCRIPTION. The URL points to the information system of the security server client.                        |
+| client_id [FK] |           bigint            |           | The Connector client providing the services described in this SERVICEDESCRIPTION. References id attribute of CLIENT entity. |
+| url            |   character varying(255)    | NOT NULL  | The URL of the SERVICEDESCRIPTION. The URL points to the information system of the Connector client.                        |
 | disabled       |           boolean           | NOT NULL  | A flag indicating whether the SERVICEDESCRIPTION and all its services are disabled.                                               |
 | disablednotice |   character varying(255)    |           | The error message returned in response to a call to a service belonging to a disabled SERVICEDESCRIPTION.                         |
 | refresheddate  | timestamp without time zone |           | The time when the SERVICEDESCRIPTION was last refreshed.                                                                          |
@@ -475,7 +476,7 @@ Pointer to a SERVICEDESCRIPTION containing the descriptions of services provided
 | Name           | Type           | Modifiers   | Description     |
 |:-------------- |:--------------:|:----------- |:----------------|
 | id [PK]        | bigint         | NOT NULL    | Primary key.    |
-| client_id [FK] | bigint         |         | The security server client who provides the service. References id attribute of CLIENT entity.          |
+| client_id [FK] | bigint         |         | The Connector client who provides the service. References id attribute of CLIENT entity.          |
 | servicecode    | character varying(255)  | NOT NULL | The service code part of the service identifier. |
 | method         | character varying(255)  | NOT NULL | The allowed HTTP method (REST services) |
 | path           | character varying(2048) | NOT NULL | Allowed URL path (REST services) |
@@ -502,7 +503,7 @@ Table to store configuration client data.
 
 ### 2.19 DATAFLOW_STATE
 
-Proxy data-plane flow lifecycle state, shared by every proxy node of a clustered Security Server: a flow created or transitioned through one node is immediately visible to the others.
+Proxy data-plane flow lifecycle state, shared by every proxy node of a clustered Connector: a flow created or transitioned through one node is immediately visible to the others.
 
 On the first `prepare` or `start` signal, one row is created. The flow's process ID is stored in `flow_id`, and `state` is set to `PROVISIONED` for `prepare` or `STARTED` for `start`. Later lifecycle calls for the same flow update the same row: `started` sets the state to `STARTED`, `suspend` to `SUSPENDED`, `terminate` to `TERMINATED`, and `completed` to `COMPLETED`. A second row is never created for the same `flow_id`.
 
@@ -533,9 +534,9 @@ The proxy and the control plane must run in the same time zone, because `updated
 
 ### 2.20 PENDING_ADDRESS_CHANGE
 
-The table stores the Security Server address change that the administrator requested and global configuration does not yet show. It holds at most one row, with the fixed `id` 1, and all nodes of a clustered Security Server share it.
+The table stores the Connector address change that the administrator requested and global configuration does not yet show. It holds at most one row, with the fixed `id` 1, and all nodes of a clustered Connector share it.
 
-The row is stored before the address change request is sent to the Central Server, and is removed again if the request cannot be sent. While the row exists, a new address change request is refused. The primary or standalone node deletes the row in two cases: when global configuration shows the requested address, and when the request has waited for the configured expiry. In the first case the node deletes the row before it re-identifies the participants once. The result of the re-identification does not keep the row. The expiry is measured from `requested_at`.
+The row is stored before the address change request is sent to the Registry, and is removed again if the request cannot be sent. While the row exists, a new address change request is refused. The primary or standalone node deletes the row in two cases: when global configuration shows the requested address, and when the request has waited for the configured expiry. In the first case the node deletes the row before it re-identifies the participants once. The result of the re-identification does not keep the row. The expiry is measured from `requested_at`.
 
 #### 2.20.1 Indexes
 

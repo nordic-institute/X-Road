@@ -32,6 +32,7 @@ import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
 import org.niis.xroad.e2e.AdminApi.AdminSession;
 import org.niis.xroad.e2e.DspNegotiationDbAssertions.Negotiation;
+import org.niis.xroad.e2e.capability.Capability;
 
 import java.time.Duration;
 
@@ -66,8 +67,9 @@ import static org.niis.xroad.test.apitest.core.junit.Step.when;
  * <p>The member's DID keeps the escape in its path segment, and every component that resolves or serves it
  * must keep it too.
  *
- * <p>The test is skipped when a finalized negotiation for the member context already exists, because the
- * consumer then reuses the stored agreement and no negotiation takes place.
+ * <p>When a finalized negotiation for the member context already exists, the consumer reuses the stored
+ * agreement and no negotiation takes place. The test then stops on an assumption, and {@code SkipGuardTest}
+ * fails the run on a reused environment: rebuild the environment.
  */
 @DisplayName("SS proxy - consumer member with a percent-encoded context id negotiates with ss1")
 @Order(360)
@@ -96,12 +98,10 @@ class SsProxyDspEncodedMemberTest extends E2eTest {
     private static final Duration CALL_POLL_INTERVAL = Duration.ofSeconds(10);
 
     @Test
+    @RequiresCapability(Capability.ISSUER_SERVICE)
     @DisplayName("A runtime-registered consumer member with a percent-encoded context id completes a "
             + "negotiation with ss1")
     void encodedConsumerMemberCompletesNegotiation(E2eEnvironment env) {
-        Assumptions.assumeFalse(AclParityProperties.isLegacyRun(),
-                "a legacy run starts the stack with SKIP_ISSUER_SERVICE, so no membership credential is "
-                        + "ever issued and no DSP negotiation happens");
         var ss1Assertions = new DspNegotiationDbAssertions((DsControlPlaneDbOps) env,
                 SS1_ENV, PROVIDER_ASSET_ID, MEMBER_CTX_ID, PROVIDER_CTX_ID);
 

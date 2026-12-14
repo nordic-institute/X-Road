@@ -46,9 +46,6 @@ public interface IssuerOutageOps {
 
     Duration ISSUER_DATA_FRESHNESS_POLL_INTERVAL = Duration.ofSeconds(5);
 
-    /** Whether ss0 runs its control plane and Identity Hub as containers of their own that can be restarted. */
-    boolean ss0RunsSeparateDataspaceServices();
-
     /** Stops the Issuer Service, and does nothing when it is stopped already. */
     void stopIssuerService();
 

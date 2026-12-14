@@ -26,11 +26,11 @@
 package org.niis.xroad.e2e;
 
 import org.awaitility.Awaitility;
-import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.parallel.ResourceLock;
+import org.niis.xroad.e2e.capability.Capability;
 import org.niis.xroad.e2e.container.E2eEnvSetup;
 import org.niis.xroad.e2e.container.SsStackSetup;
 import org.testcontainers.containers.Container;
@@ -66,8 +66,7 @@ import static org.niis.xroad.test.apitest.core.junit.Step.when;
  * TLS 1.3 the server's rejection arrives as a fatal alert after the client has finished its handshake, so the
  * connection is kept open for a few seconds to read it.
  *
- * <p>Only the multi-container Compose stack runs ss0 with op-monitor as a separate service; every other
- * environment skips the test.
+ * <p>Only the multi-container Compose stack runs ss0 with op-monitor as a separate service.
  */
 @DisplayName("SS op-monitor RPC client-name allow-list")
 @Order(395)
@@ -78,8 +77,6 @@ class SsOpMonitorAllowListTest extends E2eTest {
     private static final String PROVIDER_ENV = "ss0";
     private static final String CONSUMER_ENV = "ss1";
     private static final String CONSUMER_X_ROAD_CLIENT = "DEV/COM/4321/TestClient";
-    private static final String SS0_STACK_PROPERTY = "test-framework.ss0-stack";
-    private static final String SIDECAR_STACK = "sidecar";
     private static final String OP_MONITOR_RPC_ADDRESS = "op-monitor:2081";
     private static final String DB_OPMONITOR = "db-opmonitor";
     private static final int HTTP_OK = 200;
@@ -128,11 +125,9 @@ class SsOpMonitorAllowListTest extends E2eTest {
             """;
 
     @Test
+    @RequiresCapability(Capability.MULTI_CONTAINER_SS0)
     @DisplayName("op-monitor uses TLS and admits the proxy and admin-service names only")
     void opMonitorAdmitsOnlyListedClientNames(E2eEnvironment env) {
-        Assumptions.assumeTrue(env instanceof E2eEnvSetup
-                        && !SIDECAR_STACK.equalsIgnoreCase(System.getProperty(SS0_STACK_PROPERTY)),
-                "only the multi-container Compose stack runs ss0 with a separate op-monitor service");
         var stack = (E2eEnvSetup) env;
 
         given("the environment is initialized", () -> assertThat(env.isInitialized()).isTrue());

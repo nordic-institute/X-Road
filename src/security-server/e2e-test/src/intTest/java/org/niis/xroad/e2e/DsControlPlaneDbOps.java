@@ -27,7 +27,7 @@ package org.niis.xroad.e2e;
 
 /**
  * Access to the ds-control-plane database, available wherever the environment runs the dataspace
- * protocol stack: the Compose, k8s and LXD adapters all implement it.
+ * protocol stack: the Compose, k8s and native-host (LXD and remote) adapters all implement it.
  */
 public interface DsControlPlaneDbOps {
 
