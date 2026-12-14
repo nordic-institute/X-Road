@@ -1,8 +1,8 @@
-# X-Road: Use Case Model for Central Server Management
+# X-Road: Use Case Model for Registry Management
 **Analysis**
 
-Version: 1.6  
-25.08.2021
+Version: 1.7  
+14.12.2026
 <!-- 38 pages -->
 Doc. ID: UC-CS
 ------------------------------------------------------
@@ -21,6 +21,7 @@ Date       | Version | Description                                              
 19.02.2018 |  1.4    |   Updated the negative case extension for backing up the central server | Tatu Repo
 06.03.2018 |  1.5    |   Added term doc reference and link, added reference links | Tatu Repo
 25.08.2021 |  1.6    | Update X-Road references from version 6 to 7 | Caro Hautamäki
+14.12.2026 |  1.7    | Updated terminology: Connector, Registry, Registry Proxy, Participant and Dataspace | Egidijus Milierius 
 
 ## Table of Contents
 
@@ -49,19 +50,17 @@ http://creativecommons.org/licenses/by-sa/3.0/.
 
 ## 1 Introduction
 
-The purpose of this document is to describe the general central server
+The purpose of this document is to describe the general Registry
 use cases that do not fall under any of the following topics.
 
 -   The use cases for global configuration management and distribution
     are described in the document “X-Road: Use Case Model for Global
     Configuration Distribution” \[[UC-GCONF](#Ref_UC-GCONF)\].
 
--   The use cases for federating X-Road instances are described in the
+-   The use cases for federating Dataspaces are described in the
     document “X-Road: Use Case Model for Federation” \[UC-FED\].
 
--   The use cases for the management of X-Road members and security
-    servers are described in the document “X-Road: Use Case Model for
-    Member Management” \[[UC-MEMBER](#Ref_UC-MEMBER)\].
+-   The use cases for the management of Participants and Connectors are described in the document “X-Road: Use Case Model for Participant Management” \[[UC-MEMBER](#Ref_UC-MEMBER)\].
 
 -   The use cases for the management of global groups and central
     services are described in the document “X-Road: Use Case Model for
@@ -102,8 +101,7 @@ See X-Road terms and abbreviations documentation \[[TA-TERMS](#Ref_TERMS)\].
 4.  <a id="Ref_UC-FED" class="anchor"></a>\[UC-FED\] X-Road: Use Case Model for
     Federation. Document ID: [UC-FED](uc-fed_x-road_use_case_model_for_federation_1.1_Y-883-7.md).
 
-5.  <a id="Ref_UC-MEMBER" class="anchor"></a>\[UC-MEMBER\] X-Road: Use Case Model for
-    Member Management. Document ID: [UC-MEMBER](uc-member_x-road_use_case_model_for_member_management.md).
+5.  <a id="Ref_UC-MEMBER" class="anchor"></a>\[UC-MEMBER\] X-Road: Use Case Model for Participant Management. Document ID: [UC-MEMBER](uc-member_x-road_use_case_model_for_member_management.md).
 
 6.  <a id="Ref_UC-SERVICE" class="anchor"></a>\[UC-SERVICE\] X-Road: Use Case Model for
     Service Management. Document ID: [UC-SERVICE](uc-service_x-road_use_case_model_for_service_management_1.6_Y-883-3.md).
@@ -117,50 +115,50 @@ See X-Road terms and abbreviations documentation \[[TA-TERMS](#Ref_TERMS)\].
 
 ### 2.1 Actors
 
-The use case model for central server management includes the following
+The use case model for Registry management includes the following
 actor.
 
--   **CS administrator** (central server administrator) – a person
-    responsible for managing the central server.
+-   **Registry administrator** – a person
+    responsible for managing the Registry.
 
 Relationships between the actor, the system and the use cases are
 described in Figure 1.
 
 ![](img/use_case_diagram_for_central_server_manangement.png)
 
-Figure 1. Use case diagram for central server management
+Figure 1. Use case diagram for Registry management
 
 ### 2.2 UC CS\_01: Log In to the Graphical User Interface
 
-**System**: Central server
+**System**: Registry
 
 **Level**: User task
 
-**Component:** Central server
+**Component:** Registry
 
-**Actor**: CS administrator
+**Actor**: Registry administrator
 
-**Brief Description**: CS administrator logs in to the graphical user
-interface (GUI) of the central server.
+**Brief Description**: Registry administrator logs in to the graphical user
+interface (GUI) of the Registry.
 
 **Preconditions**: -
 
 **Postconditions**: An audit log record for the event has been created.
 
-**Trigger**: CS administrator wants to log in to the GUI to view or
-manage the central server configuration.
+**Trigger**: Registry administrator wants to log in to the GUI to view or
+manage the Registry configuration.
 
 **Main Success Scenario**:
 
-1.  CS administrator selects to log in to the GUI.
+1.  Registry administrator selects to log in to the GUI.
 
-2.  CS administrator inserts the username and password.
+2.  Registry administrator inserts the username and password.
 
 3.  System verifies that the system is not currently undergoing the
     system restore process.
 
 4.  System verifies that a user with the inserted username and password
-    is configured in the system configuration and logs CS administrator
+    is configured in the system configuration and logs Registry administrator
     in to the GUI.
 
 5.  System logs the event “Log in user” to the audit log.
@@ -170,14 +168,14 @@ manage the central server configuration.
 - 3a. The system is currently undergoing the system restore process.
     - 3a.1. System displays the error message “Restore in progress, try again later”.
     - 3a.2. System logs the event “Log in user failed” to the audit log.
-    - 3a.3. CS administrator selects to reinsert the username and/or the password. Use case continues from step 3.
-    - 3a.3a. CS administrator selects to terminate the use case.
+    - 3a.3. Registry administrator selects to reinsert the username and/or the password. Use case continues from step 3.
+    - 3a.3a. Registry administrator selects to terminate the use case.
 
 - 4a. The user with the inserted username does not exist or the password is incorrect.
     - 4a.1. System displays the error message “Authentication failed. Please try again”. The text fields are emptied.
     - 4a.2. System logs the event “Log in user failed” to the audit log.
-    - 4a.3. CS administrator selects to reinsert the username and/or the password. Use case continues from step 3.
-    - 4a.3a. CS administrator selects to terminate the use case.
+    - 4a.3. Registry administrator selects to reinsert the username and/or the password. Use case continues from step 3.
+    - 4a.3a. Registry administrator selects to terminate the use case.
 
 **Related information**:
 
@@ -187,31 +185,31 @@ manage the central server configuration.
 
 ### 2.3 UC CS\_02: Log Out of the Graphical User Interface
 
-**System**: Central server
+**System**: Registry
 
 **Level**: User task
 
-**Component:** Central server
+**Component:** Registry
 
-**Actor**: CS administrator
+**Actor**: Registry administrator
 
-**Brief Description**: CS administrator logs out of the GUI.
+**Brief Description**: Registry administrator logs out of the GUI.
 
 **Preconditions**: -
 
 **Postconditions**:
 
--   CS administrator is logged out of the GUI.
+-   Registry administrator is logged out of the GUI.
 
 -   An audit log record for the event has been created.
 
-**Trigger**: CS administrator wants to log out of the GUI.
+**Trigger**: Registry administrator wants to log out of the GUI.
 
 **Main Success Scenario**:
 
-1.  CS administrator selects to log out of the GUI.
+1.  Registry administrator selects to log out of the GUI.
 
-2.  System logs CS administrator out of the GUI.
+2.  System logs Registry administrator out of the GUI.
 
 3.  System logs the event “Log out user” to the audit log.
 
@@ -225,11 +223,11 @@ manage the central server configuration.
 
 ### 2.4 UC CS\_03: Log a User Out of the Graphical User Interface
 
-**System**: Central server
+**System**: Registry
 
 **Level**: System task
 
-**Component:** Central server
+**Component:** Registry
 
 **Actor**: -
 
@@ -254,31 +252,31 @@ logged in user has been idle for 30 minutes.
 
 ### 2.5 UC CS\_04: Change the Graphical User Interface Language
 
-**System**: Central server
+**System**: Registry
 
 **Level**: User task
 
-**Component:** Central server
+**Component:** Registry
 
-**Actor**: CS administrator
+**Actor**: Registry administrator
 
-**Brief Description**: CS administrator changes the language of the GUI.
+**Brief Description**: Registry administrator changes the language of the GUI.
 
 **Preconditions**: -
 
 **Postconditions**: An audit log record for the event has been created.
 
-**Trigger**: CS administrator wants to change the language of the GUI.
+**Trigger**: Registry administrator wants to change the language of the GUI.
 
 **Main Success Scenario**:
 
-1.  CS administrator selects to change the language of the GUI.
+1.  Registry administrator selects to change the language of the GUI.
 
 2.  System displays the list of supported languages.
 
-3.  CS administrator selects a language.
+3.  Registry administrator selects a language.
 
-4.  System saves the CS administrator's choice and displays the GUI in
+4.  System saves the Registry administrator's choice and displays the GUI in
     the language in the selected language.
 
 5.  System logs the event “Set UI language” to the audit log.
@@ -293,28 +291,28 @@ logged in user has been idle for 30 minutes.
 
 ### 2.6 UC CS\_05: View the Installed Software Version
 
-**System**: Central server
+**System**: Registry
 
 **Level**: User task
 
-**Component:** Central server
+**Component:** Registry
 
-**Actor**: CS administrator
+**Actor**: Registry administrator
 
-**Brief Description**: CS administrator views the version of the
+**Brief Description**: Registry administrator views the version of the
 installed software.
 
 **Preconditions**: -
 
-**Postconditions**: The version of the software has been displayed to CS
+**Postconditions**: The version of the software has been displayed to Registry
 administrator.
 
-**Trigger**: CS administrator wants to view the version of the installed
+**Trigger**: Registry administrator wants to view the version of the installed
 software.
 
 **Main Success Scenario**:
 
-1.  CS administrator selects to view the version of the installed
+1.  Registry administrator selects to view the version of the installed
     software.
 
 2.  System displays the version information.
@@ -325,28 +323,28 @@ software.
 
 ### 2.7 UC CS\_06: View the List of Configuration Backup Files
 
-**System**: Central server
+**System**: Registry
 
 **Level**: User task
 
-**Component:** Central server
+**Component:** Registry
 
-**Actors:** CS administrator
+**Actors:** Registry administrator
 
-**Brief Description**: CS administrator views the list of configuration
+**Brief Description**: Registry administrator views the list of configuration
 backup files.
 
 **Preconditions**: *-*
 
 **Postconditions**: The list of configuration backup files has been
-displayed to CS administrator.
+displayed to Registry administrator.
 
-**Trigger**: CS administrator wants to view the list of configuration
+**Trigger**: Registry administrator wants to view the list of configuration
 backup files.
 
 **Main Success Scenario**:
 
-1.  CS administrator selects to view the list of configuration backup
+1.  Registry administrator selects to view the list of configuration backup
     files.
 
 2.  System displays the list of backup files. For each file, the
@@ -372,33 +370,33 @@ backup files.
 
 ### 2.8 UC CS\_07: Back Up Configuration
 
-**System**: Central server
+**System**: Registry
 
 **Level**: User task
 
-**Component:** Central server
+**Component:** Registry
 
-**Actor**: CS administrator
+**Actor**: Registry administrator
 
-**Brief Description**: CS administrator backs up the central server
+**Brief Description**: Registry administrator backs up the Registry
 configuration.
 
 **Preconditions**: -
 
 **Postconditions**: An audit log record for the event has been created.
 
-**Triggers**: CS administrator wants to back up the central server
+**Triggers**: Registry administrator wants to back up the Registry
 configuration.
 
 **Main Success Scenario**:
 
-1.  CS administrator selects to back up the central server
+1.  Registry administrator selects to back up the Registry
     configuration.
 
 2.  System runs the backup script that
 
     a.  creates the database dump file (to /var/lib/xroad/dbdump.dat)
-        containing the contents of the central server database. The
+        containing the contents of the Registry database. The
         schema\_migrations table and the database schema are excluded
         from the database dump;
 
@@ -411,13 +409,13 @@ configuration.
     
     and includes the following information as a label in the created .tar file:
 
-    -   the type of the server (“central” for central servers),
+    -   the type of the server (“central” for Registries),
     
-    -   the version of the central server software,
+    -   the version of the Registry software,
     
-    -   the X-Road instance identifier,
+    -   the Dataspace Identifier,
     
-    -   the node name if the central server is a part of a high availability
+    -   the node name if the Registry is a part of a high availability
     
         cluster;
 
@@ -431,7 +429,7 @@ configuration.
 
 **Extensions**:
 
-- 3a. Backing up the central server configuration failed.
+- 3a. Backing up the Registry configuration failed.
     - 3a.1  Backup script produces an error code that prompts the error handling to remove any incomplete backup archives
     - 3a.2. System displays the error message “Error making configuration backup, script exited with status code 'X'” (where “X” is the exit code of the backup script) and the output of the backup script.
     - 3a.3. System logs the event “Back up configuration failed” to the audit log.
@@ -445,32 +443,32 @@ configuration.
 
 ### 2.9 UC CS\_08: Restore Configuration from a Backup File
 
-**System**: Central server
+**System**: Registry
 
 **Level**: User task
 
-**Component:** Central server
+**Component:** Registry
 
-**Actor**: CS administrator
+**Actor**: Registry administrator
 
-**Brief Description**: CS administrator restores the central server
+**Brief Description**: Registry administrator restores the Registry
 configuration from a backup file.
 
 **Preconditions**: A backup file is saved in the system configuration.
 
 **Postconditions**: -
 
-**Trigger**: CS administrator wants to restore the central server
+**Trigger**: Registry administrator wants to restore the Registry
 configuration to a previously backed up state.
 
 **Main Success Scenario**:
 
-1.  CS administrator selects to restore the central server configuration
+1.  Registry administrator selects to restore the Registry configuration
     from a backup file saved in the system configuration.
 
 2.  System prompts for confirmation.
 
-3.  CS administrator confirms.
+3.  Registry administrator confirms.
 
 4.  System runs the restore script that
 
@@ -487,12 +485,12 @@ configuration to a previously backed up state.
         with the installed software version of the server that is being
         restored;
         
-    -   verifies that the instance identifier in the label corresponds to
-        the instance identifier of the central server that is being
+    -   verifies that the Dataspace Identifier in the label corresponds to
+        the Dataspace Identifier of the Registry that is being
         restored;
         
     -   verifies that the node name in the label corresponds to the node
-        name of the central server that is being restored if the restored
+        name of the Registry that is being restored if the restored
         server is a part of a high availability cluster.
             
     c.  Clears the shared memory;
@@ -527,10 +525,10 @@ configuration to a previously backed up state.
 
 **Extensions**:
 
-- 3a. CS administrator cancels the restoring of the configuration from the backup file.
+- 3a. Registry administrator cancels the restoring of the configuration from the backup file.
     - 3a.1. Use case terminates.
 
-- 4a. Restoring the central server configuration failed.
+- 4a. Restoring the Registry configuration failed.
     - 4a.1. System displays the error message “Restoring configuration from file 'X' failed.” (where “X” is the file name of the backup file) and the output of the restore script.
     - 4a.2. System logs the event “Restore configuration failed” to the audit log.
     - 4a.3. Use case terminates.
@@ -545,29 +543,29 @@ configuration to a previously backed up state.
 
 ### 2.10 UC CS\_09: Download a Backup File
 
-**System**: Central server
+**System**: Registry
 
 **Level**: User task
 
-**Component:** Central server
+**Component:** Registry
 
-**Actor**: CS administrator
+**Actor**: Registry administrator
 
-**Brief Description**: CS administrator downloads a backup file.
+**Brief Description**: Registry administrator downloads a backup file.
 
 **Preconditions**: A backup file is saved in the system configuration.
 
 **Postconditions**: The backup file has been downloaded.
 
-**Trigger**: CS administrator wants to download a backup file.
+**Trigger**: Registry administrator wants to download a backup file.
 
 **Main Success Scenario**:
 
-1.  CS administrator selects to download a backup file.
+1.  Registry administrator selects to download a backup file.
 
 2.  System prompts the file for downloading.
 
-3.  CS administrator saves the file to the local file system.
+3.  Registry administrator saves the file to the local file system.
 
 **Extensions**: -
 
@@ -575,29 +573,29 @@ configuration to a previously backed up state.
 
 ### 2.11 UC CS\_10: Delete a Backup File
 
-**System**: Central server
+**System**: Registry
 
 **Level**: User task
 
-**Component:** Central server
+**Component:** Registry
 
-**Actor**: CS administrator
+**Actor**: Registry administrator
 
-**Brief Description**: CS administrator deletes a backup file.
+**Brief Description**: Registry administrator deletes a backup file.
 
 **Preconditions**: A backup file is saved in the system configuration.
 
 **Postconditions**: -
 
-**Trigger**: CS administrator wants to delete a backup file.
+**Trigger**: Registry administrator wants to delete a backup file.
 
 **Main Success Scenario**:
 
-1.  CS administrator selects to delete a backup file.
+1.  Registry administrator selects to delete a backup file.
 
 2.  System prompts for confirmation.
 
-3.  CS administrator confirms.
+3.  Registry administrator confirms.
 
 4.  System deletes the backup file and displays the message “Selected
     backup deleted successfully”.
@@ -606,7 +604,7 @@ configuration to a previously backed up state.
 
 **Extensions**:
 
-- 3a. CS administrator cancels the deleting of the backup file.
+- 3a. Registry administrator cancels the deleting of the backup file.
     - 3a.1. Use case terminates.
 
 **Related information**:
@@ -617,28 +615,28 @@ configuration to a previously backed up state.
 
 ### 2.12 UC CS\_11: Upload a Backup File
 
-**System**: Central server
+**System**: Registry
 
 **Level**: User task
 
-**Component:** Central server
+**Component:** Registry
 
-**Actor**: CS administrator
+**Actor**: Registry administrator
 
-**Brief Description**: CS administrator uploads a backup file to the
-central server.
+**Brief Description**: Registry administrator uploads a backup file to the
+Registry.
 
 **Preconditions**: -
 
 **Postconditions**: -
 
-**Trigger**: CS administrator wants to upload a backup file.
+**Trigger**: Registry administrator wants to upload a backup file.
 
 **Main Success Scenario**:
 
-1.  CS administrator selects to upload a backup file.
+1.  Registry administrator selects to upload a backup file.
 
-2.  CS administrator selects the file from the local file system.
+2.  Registry administrator selects the file from the local file system.
 
 3.  System verifies that the file name contains valid characters.
 
@@ -659,27 +657,27 @@ central server.
 - 3a. The file name contains invalid characters.
     - 3a.1. System displays the error message “Failed to upload new backup file: Filename 'X' contains invalid characters. Valid characters include: (A-Z), (a-z), (0-9), (\_), (.), (-).'” (where “X” is the file name of the uploaded file).
     - 3a.2. System logs the event “Upload backup file failed” to the audit log.
-    - 3a.3. CS administrator selects to reselect the backup file. Use casecontinues from step 3.
-    - 3a.3a. CS administrator selects to terminate the use case.
+    - 3a.3. Registry administrator selects to reselect the backup file. Use casecontinues from step 3.
+    - 3a.3a. Registry administrator selects to terminate the use case.
 
 - 4a. The file extension is not .tar.
     - 4a.1. System displays the error message “Failed to upload new backup file: Uploaded file name 'X' has an invalid extension, the only valid one is 'tar'” (where “X” is the file name of the uploaded file).
     - 4a.2. System logs the event “Upload backup file failed” to the audit log.
-    - 4a.3. CS administrator selects to reselect the backup file. Use case continues from step 3.
-    - 4a.3a. CS administrator selects to terminate the use case.
+    - 4a.3. Registry administrator selects to reselect the backup file. Use case continues from step 3.
+    - 4a.3a. Registry administrator selects to terminate the use case.
 
 - 5a. The content of the file is not in valid format.
     - 5a.1. System displays the error message “Failed to upload new backup file: Content of uploaded file must be in tar format”.
     - 5a.2. System logs the event “Upload backup file failed” to the audit log.
-    - 5a.3. CS administrator selects to reselect the backup file. Use casecontinues from step 3.
-    - 5a.3a. CS administrator selects to terminate the use case.
+    - 5a.3. Registry administrator selects to reselect the backup file. Use casecontinues from step 3.
+    - 5a.3a. Registry administrator selects to terminate the use case.
 
 - 6a. A backup file with the same file name is saved in the system configuration.
     - 6a.1. System displays the message “Backup file with name 'X' alreadyexists, do you want to overwrite it?” (where “X” is the file name ofthe uploaded file) and prompts for confirmation.
-    - 6a.2. CS administrator confirms. Use case continues from step 7.
-    - 6a.2a. CS administrator cancels the upload.
-    - 6a.2a.1. CS administrator selects to reselect the backup file. Use case continues from step 3.
-    - 6a.2a.1a. CS administrator selects to terminate the use case.
+    - 6a.2. Registry administrator confirms. Use case continues from step 7.
+    - 6a.2a. Registry administrator cancels the upload.
+    - 6a.2a.1. Registry administrator selects to reselect the backup file. Use case continues from step 3.
+    - 6a.2a.1a. Registry administrator selects to terminate the use case.
 
 **Related information**:
 

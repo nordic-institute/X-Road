@@ -1,7 +1,7 @@
 # Signed Document Download and Verification Manual
 **X-ROAD 7**
 
-Version: 1.11  
+Version: 1.12  
 Doc. ID: UG-SIGDOC
 
 ---
@@ -26,6 +26,7 @@ Doc. ID: UG-SIGDOC
  03.09.2021 | 1.9     | Minor updates | Ilkka Seppälä
  08.10.2021 | 1.10    | Updates about encryption | Jarkko Hyöty
  29.09.2026 | 1.11    | ASIC verifier moved to NIIS Artifactory; usage example updated to use the versioned filename | Eneli Reimets
+ 14.12.2026 | 1.12    | Updated terminology: Connector, Registry, Registry Proxy, Participant and Dataspace          | Egidijus Milierius 
 
 ## Table of Contents
 
@@ -55,7 +56,7 @@ This document is licensed under the Creative Commons Attribution-ShareAlike 3.0 
 
 ## 1 Introduction
 
-Messages exchanged between the X-Road security servers are signed and encrypted. For every regular request and response, the security server produces a signed document. The signatures are time-stamped either synchronously, immediately after the message has been processed by the security server, or asynchronously in periodic batches for a better performance.
+Messages exchanged between the X-Road Connectors are signed and encrypted. For every regular request and response, the Connector produces a signed document. The signatures are time-stamped either synchronously, immediately after the message has been processed by the Connector, or asynchronously in periodic batches for a better performance.
 
 This document describes the retrieving and verification process of the signed and time-stamped document [PR-SIGDOC].
 
@@ -63,20 +64,20 @@ This document describes the retrieving and verification process of the signed an
 ### 1.1 References
 
 1.	[PR-SIGDOC]	Freudenthal, M. Profile for High-Perfomance Digital Signature. T-4-23, 2015. <https://cyber.ee/research/reports/>
-2.  [UG-SS] Security Server User Guide. Document ID: [UG-SS](ug-ss_x-road_6_security_server_user_guide.md)
+2.  [UG-SS] Connector User Guide. Document ID: [UG-SS](ug-ss_x-road_6_security_server_user_guide.md)
 
 
 ## 2 Signed Document Download Service
 
-The security server offers the asic web service for downloading its signed documents. The service is used via HTTP GET requests to the service URL: 
+The Connector offers the asic web service for downloading its signed documents. The service is used via HTTP GET requests to the service URL: 
 
 ```
 http://SECURITYSERVER/asic
 ```
 
-where `SECURITYSERVER` is the actual address of the security server.
+where `SECURITYSERVER` is the actual address of the Connector.
 
-Signed documents are available via the service until they are archived and removed from the message log database (by default 30 days). This time period is configurable in the security server (messagelog parameter `keep-records-for`). If messagelog parameter `archive-encryption-enabled` is true, the messages are returned in encrypted format (OpenPGP/GnuPG, see [UG-SS] for archive encryption details).
+Signed documents are available via the service until they are archived and removed from the message log database (by default 30 days). This time period is configurable in the Connector (messagelog parameter `keep-records-for`). If messagelog parameter `archive-encryption-enabled` is true, the messages are returned in encrypted format (OpenPGP/GnuPG, see [UG-SS] for archive encryption details).
 
 
 ### 2.1 Retrieving Signed Documents of the Entire Transaction
@@ -84,18 +85,18 @@ Signed documents are available via the service until they are archived and remov
 The service requires the identifier of the corresponding message and the X-Road client identifier to determine which signed documents to return. These can be provided with the following mandatory parameters:
 
 * `queryId` –  the X-Road message transaction identifier, which is a part of the SOAP message header;
-* `xRoadInstance` – the X-Road instance of the client identifier;
-* `memberClass` – the member class of the client identifier;
-* `memberCode` – the member code of the client identifier;
+* `xRoadInstance` – the Dataspace of the client identifier;
+* `memberClass` – the Participant Class of the client identifier;
+* `memberCode` – the Participant Code of the client identifier;
 * `subsystemCode` – the subsystem code of the client identifier.
 
-Thus, in order to retrieve the signed document for a message with transaction identifier *abc12345* exchanged by security server *sec1.gov* by client *EE/ENT/CLIENT1/SUB*, the request URL is
+Thus, in order to retrieve the signed document for a message with transaction identifier *abc12345* exchanged by Connector *sec1.gov* by client *EE/ENT/CLIENT1/SUB*, the request URL is
 
 ```
 http://sec1.gov/asic?queryId=abc12345&xRoadInstance=EE&memberClass=ENT&memberCode=CLIENT1&subsystemCode=SUB
 ```
 
-If a message with the given identifier was indeed exchanged by the security server and by the specified client, the server would respond with a ZIP archive (content-type `application/zip`, filename `queryId.zip`), which contains signed documents for all requests and responses that match the specified parameters.
+If a message with the given identifier was indeed exchanged by the Connector and by the specified client, the server would respond with a ZIP archive (content-type `application/zip`, filename `queryId.zip`), which contains signed documents for all requests and responses that match the specified parameters.
 
 The signed documents provided by the asic service are named `queryId-request-Z.asice[.gpg]` and `queryId-response-Z.asice.[gpg]` for requests and responses, respectively, where `queryId` is the identifier (URL encoded) of the message and `Z` is a up to 13-character alphanumeric string. The `.gpg` suffix is added if the file is encrypted.
 
@@ -111,30 +112,30 @@ The aforementioned parameters make the service return a (possibly encrypted) ZIP
 
 * `unique` – specifies that the only a single signed document is expected in the response, must be used in combination with either `requestOnly` or `responseOnly` parameter.
 
-If this parameter is used and, indeed, the query identifier is unique, then the security server responds with a single signed document (content-type `application/vnd.etsi.asic-e+zip`, or `application/octet-stream` if the archive is encrypted) which represents the corresponding message.
+If this parameter is used and, indeed, the query identifier is unique, then the Connector responds with a single signed document (content-type `application/vnd.etsi.asic-e+zip`, or `application/octet-stream` if the archive is encrypted) which represents the corresponding message.
 
 
 ### 2.3 Forcing Missing Timestamps To Be Created
 
-If the security server was configured to timestamp messages asynchronously it may be possible that there is no timestamp associated with one or more signatures of the requested documents. In this case the request will fail with an internal error and return an appropriate error message string - "Some message signatures have not been timestamped yet!" (or "Message signature has not been timestamped yet!" if requesting a single document only).
+If the Connector was configured to timestamp messages asynchronously it may be possible that there is no timestamp associated with one or more signatures of the requested documents. In this case the request will fail with an internal error and return an appropriate error message string - "Some message signatures have not been timestamped yet!" (or "Message signature has not been timestamped yet!" if requesting a single document only).
 
 If this behavior is not desired the following parameter can be used:
 
 * `force` – specifies that the timestamping procedure should be executed explicitly in case any of the requested document signatures have no associated timestamps.
 
-Thus, in order to retrieve the signed document for a message with transaction identifier *abc12345* exchanged by the security server *sec1.gov* by the client *EE/ENT/CLIENT1/SUB* and force any missing timestamps to be created, the request URL is
+Thus, in order to retrieve the signed document for a message with transaction identifier *abc12345* exchanged by the Connector *sec1.gov* by the client *EE/ENT/CLIENT1/SUB* and force any missing timestamps to be created, the request URL is
 
 ```
 http://sec1.gov/asic?queryId=abc12345&xRoadInstance=EE&memberClass=ENT&memberCode=CLIENT1&subsystemCode=SUB&force
 ```
 
-Should there be no working time-stamping provider available to the security server, the signed document retrieval service will respond with the error message "Failed to get timestamp from any time-stamping providers".
+Should there be no working time-stamping provider available to the Connector, the signed document retrieval service will respond with the error message "Failed to get timestamp from any time-stamping providers".
 
 ### 2.4 Authentication
 
-In case the security server administrator has configured the connection between the service client and the security server to require authentication, requests to the *asic* service would need to be made via HTTPS.
+In case the Connector administrator has configured the connection between the service client and the Connector to require authentication, requests to the *asic* service would need to be made via HTTPS.
 
-The security server would need the certificate of the service client to be provided as part of the session, when the user makes the request to download a signed document for a message associated with this service client.
+The Connector would need the certificate of the service client to be provided as part of the session, when the user makes the request to download a signed document for a message associated with this service client.
 
 ### 2.5 Error Conditions
 
@@ -143,13 +144,13 @@ The *asic* service responds with the HTTP error code and plain text error messag
 1. *400 Bad Request* – the combination of received parameters is invalid or some required parameter is missing.
 2. *401 Unauthorized* – the connection was made via HTTPS and the user failed to provide the correct certificate.
 3. *404 Not Found* – no signed documents matching the provided parameters were found. Also, the signed document may be not time-stamped yet.
-4. *500 Internal Server Error* – an unexpected internal error occurred (e.g., the provided service client identifier does not match any registered client on the security server). 
+4. *500 Internal Server Error* – an unexpected internal error occurred (e.g., the provided service client identifier does not match any registered client on the Connector). 
 
 ## 3 Signed Document Verification Tool
 
 Verification of signed documents is done by the asicverifier utility tool. The tool is written in the Java programming language and therefore requires Java 25 Runtime Environment (JRE) or newer to be installed on the user's workstation. On Unix-like operating systems the JRE can be installed using package management software or downloaded from the Oracle website.
 
-The asicverifier utility is no longer bundled with the Security Server. Download the version matching your X-Road release from the NIIS Artifactory:
+The asicverifier utility is no longer bundled with the Connector. Download the version matching your X-Road release from the NIIS Artifactory:
 
 ```
 https://artifactory.niis.org/artifactory/xroad-maven-releases/org/niis/xroad/asicverifier/
@@ -228,13 +229,13 @@ Verification failed: Signature is not valid
 
 ### 3.2 Verification Configuration
 
-The asicverifier tool requires the proper verification configuration containing certificates needed by the verification process. The verification configuration can be downloaded from the same security server by making a HTTP GET request to the URL:
+The asicverifier tool requires the proper verification configuration containing certificates needed by the verification process. The verification configuration can be downloaded from the same Connector by making a HTTP GET request to the URL:
 
 ```
 http://SECURITYSERVER/verificationconf
 ```
 
-where `SECURITYSERVER` is the actual address of the security server.
+where `SECURITYSERVER` is the actual address of the Connector.
 
 The *verificationconf* service has no parameters and responds with a ZIP archive (content-type `application/zip`, filename `verificationconf.zip`). This archive needs to be extracted and the location of it's contents used as an argument to the asicverifier tool.
 
