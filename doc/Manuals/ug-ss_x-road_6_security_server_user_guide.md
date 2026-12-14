@@ -1993,7 +1993,7 @@ Full logging and metadata logging can be configured on Connector and subsystem l
 
 Regardless of how logging is configured, messages exchanged between Connectors are always signed and encrypted. Also, when full logging or metadata logging is enabled, the Connector produces a signed and timestamped document (Associated Signature Container [ASiC]) for regular requests and responses.
 
-Message log data is stored to the database of the Connector during message exchange. When storing messages to the database, the message body can be optionally encrypted, but by default the encryption is switched off. According to the configuration ([11.1.4 Timestamping Parameters](#1114-timestamping-parameters)), the timestamping of the signatures of the exchanged messages is either synchronous to the message exchange process or is done asynchronously using the time period set by the X-Road governing agency. In case message logging is fully disabled, timestamping doesn't occur at all.
+Message log data is stored to the database of the Connector during message exchange. When storing messages to the database, the message body can be optionally encrypted, but by default the encryption is switched off. According to the configuration ([11.1.4 Timestamping Parameters](#1114-timestamping-parameters)), the timestamping of the signatures of the exchanged messages is either synchronous to the message exchange process or is done asynchronously using the time period set by the Dataspace Governance Authority. In case message logging is fully disabled, timestamping doesn't occur at all.
 
 In case of synchronous timestamping, the timestamping is an integral part of the message exchange process (one timestamp is taken for the request and another for the response). If the timestamping fails, the message exchange fails as well and the Connector responds with an error message.
 
@@ -2058,7 +2058,7 @@ To view the encrypted messages at some later stage, use the ASIC web service doc
 
 #### 11.1.4 Timestamping Parameters
 
-1.  `xroad.proxy.message-log.timestamper.timestamp-immediately` – if set to true, the timestamps are created synchronously with the message exchange, i.e., one timestamp is created for a request and another for a response. This is a security policy to guarantee the timestamp at the time of logging the message, but if the timestamping fails, the message exchange fails as well, and if load to the Connector increases, then the load to the timestamping service increases as well. The value of this parameter defaults to `false` for better performance and availability. In case the value of the parameter is false then the timestamping is performed as a periodic background process (the time period is determined in the X-Road governing agency and propagated to the Connectors by global configuration) and signatures stored during the time period (see parameter `records-limit`) are timestamped in one batch.
+1.  `xroad.proxy.message-log.timestamper.timestamp-immediately` – if set to true, the timestamps are created synchronously with the message exchange, i.e., one timestamp is created for a request and another for a response. This is a security policy to guarantee the timestamp at the time of logging the message, but if the timestamping fails, the message exchange fails as well, and if load to the Connector increases, then the load to the timestamping service increases as well. The value of this parameter defaults to `false` for better performance and availability. In case the value of the parameter is false then the timestamping is performed as a periodic background process (the time period is determined in the Dataspace Governance Authority and propagated to the Connectors by global configuration) and signatures stored during the time period (see parameter `records-limit`) are timestamped in one batch.
 
 2.  `xroad.proxy.message-log.timestamper.records-limit` – maximum number of signed messages that can be timestamped in one batch. The message exchanging load (messages per minute) and the timestamping interval of the Connector must be taken into account when changing the default value of this parameter. Do not modify this parameter without a good reason. Defaults to `10000`.
 
@@ -2772,7 +2772,7 @@ This block allows verifying that the Connector can reach the Registry and downlo
 
 **Global configuration download**
 
-Tests ports `80` and `443` to verify that the Global Configuration can be downloaded from the Registry. If the Registry is clustered, then all clustered node addresses are included in the test. For federated Dataspaces, if the `configuration-client.allowed-federations` property is enabled, the configuration download URLs for the allowed federated Dataspaces are also included. Note that even if the global configuration contains multiple federated instances, not all of them may be enabled on the Connector.
+Tests ports `80` and `443` to verify that the Global Configuration can be downloaded from the Registry. If the Registry is clustered, then all clustered node addresses are included in the test. For federated Dataspaces, if the `configuration-client.allowed-federations` property is enabled, the configuration download URLs for the allowed federated Dataspaces are also included. Note that even if the global configuration contains multiple federated Dataspaces, not all of them may be enabled on the Connector.
 
 ✔ `Everything ok` — indicates that the Registry global configuration access via `HTTP`/`HTTPS` on ports `80`/`443` is reachable.
 
@@ -3393,7 +3393,7 @@ In case a Connector encounters an error condition during the message exchange, t
 
 ## 18 Federation
 
-Federation allows Connectors of two different Dataspaces to exchange messages with each other. The instances
+Federation allows Connectors of two different Dataspaces to exchange messages with each other. The Dataspaces
 are federated at the Registry level. After this, Connectors can be configured to opt-in to the federation.
 By default, federation is disabled and configuration data for other Dataspaces will not be downloaded.
 
