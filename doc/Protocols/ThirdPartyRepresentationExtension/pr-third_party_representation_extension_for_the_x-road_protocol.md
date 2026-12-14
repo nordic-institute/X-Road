@@ -1,6 +1,8 @@
 # Third Party Representation Extension for the X-Road Message Protocol
 
-Version: 1.1  
+> **Names on the wire.** Message protocol version 4 does not change in X-Road 8. It keeps the X-Road 7 names on the wire: Security Server, member, subsystem and X-Road instance. This document uses the X-Road 8 names for components in the text (Connector for Security Server, Participant for member, Dataspace for X-Road instance) and the X-Road 7 names where it describes a protocol element.
+
+Version: 1.2  
 Doc. ID: PR-THIRDPARTY
 
 ## Version history
@@ -10,12 +12,13 @@ Doc. ID: PR-THIRDPARTY
 |            | 1.0.1   | Initial version                                                           |                  |
 | 11.06.2018 | 1.0.2   | Converted to MD and updated references                                    | Jürgen Šuvalov   |
 | 17.06.2022 | 1.1     | Copy from `ria-ee/X-Road-EE-docs` to `nordic-institute/X-Road` repository | Petteri Kivimäki |
+| 14.12.2026 | 1.2     | Updated terminology: Participant and Dataspace; fixed section links; added note on names kept on the wire | Egidijus Milierius |
 
 ## Table of Contents
 
 <!-- toc -->
 
-- [X-Road: Third Party Representation Extension](#x-road--third-party-representation-extension)
+- [X-Road: Third Party Representation Extension](#third-party-representation-extension-for-the-x-road-message-protocol)
     - [Version history](#version-history)
     - [Table of Contents](#table-of-contents)
     - [License](#license)
@@ -43,7 +46,7 @@ This specification describes an extension to the X-Road Message Protocol 4.0 \[[
 
 The purpose of this extension is to allow sending of additional information to the X-Road service providers in case when service client represents third party while issuing a query. The query is initiated by a third party and the results are also forwarded to that third party, but the request itself is signed by service client.
 
-The described scenario can be used by MISP and other portals that offer X-Road services to various types of institutions. These institutions may not be X-Road members and even may not be eligible for becoming ones, but the service agreements between service providers and service clients may allow service clients to forward data received from X-Road services to these institutions.
+The described scenario can be used by MISP and other portals that offer X-Road services to various types of institutions. These institutions may not be Participants of the Dataspace and even may not be eligible for becoming ones, but the service agreements between service providers and service clients may allow service clients to forward data received from X-Road services to these institutions.
 
 ### 1.1 Terms and abbreviations
 
@@ -87,7 +90,7 @@ The `XRoadRepresentedPartyType` complex type is used to describe represented par
 </xs:complexType>
 ```
 
-Next, the elements used in the `XRoadRepresentedPartyType` are defined. Element `partyClass` is similar to the element `memberClass` described in the X-Road Message Protocol 4.0 \[[PR-MESS](#Ref_PR-MESS)\], but can additionally identify institutions that can not become members of X-Road.
+Next, the elements used in the `XRoadRepresentedPartyType` are defined. Element `partyClass` is similar to the element `memberClass` described in the X-Road Message Protocol 4.0 \[[PR-MESS](#Ref_PR-MESS)\], but can additionally identify institutions that can not become Participants of the Dataspace.
 
 Element `partyCode` is used to uniquely identify represented parties.
 

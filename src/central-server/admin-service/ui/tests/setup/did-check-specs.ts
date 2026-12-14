@@ -89,12 +89,12 @@ function sharedCases(subject: string): DidCheckCase[] {
     refusalCase('WRONG_SCHEME', 'The DID must be a did:web DID of version v1'),
     refusalCase('DID_TOO_LONG', 'The DID is too long'),
     refusalCase('NOT_CANONICAL', 'The DID is not in its canonical form'),
-    refusalCase('HOST_DIFFERS', 'The host of the DID must match the security server address'),
-    refusalCase('UNPARSEABLE_REGISTERED_ADDRESS', 'The security server address cannot be read as a host'),
-    refusalCase('NON_ASCII_HOST', 'The host of the DID and the security server address must be ASCII'),
+    refusalCase('HOST_DIFFERS', 'The host of the DID must match the Connector address'),
+    refusalCase('UNPARSEABLE_REGISTERED_ADDRESS', 'The Connector address cannot be read as a host'),
+    refusalCase('NON_ASCII_HOST', 'The host of the DID and the Connector address must be ASCII'),
     refusalCase('UNDECODABLE_DID', 'The DID cannot be decoded'),
-    refusalCase('DID_HELD_BY_ANOTHER_SERVER', 'The DID is already used by another security server'),
-    refusalCase('NO_STORED_VALUE', 'The security server has no stored DID to replace'),
+    refusalCase('DID_HELD_BY_ANOTHER_SERVER', 'The DID is already used by another Connector'),
+    refusalCase('NO_STORED_VALUE', 'The Connector has no stored DID to replace'),
   ];
 }
 
