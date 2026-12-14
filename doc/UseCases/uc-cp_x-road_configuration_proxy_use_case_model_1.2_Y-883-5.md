@@ -1,8 +1,8 @@
-# X-Road: Configuration Proxy Use Case Model
+# X-Road: Registry Proxy Use Case Model
 **Analysis**
 
-Version: 1.4  
-07.03.2018
+Version: 1.5  
+14.12.2026
 <!-- 20 pages -->
 Doc. ID: UC-CP
 --------------------------------------------
@@ -20,6 +20,7 @@ Date       | Version | Description                                              
 14.12.2015 |  1.2    |   UC CP\_06 fixed                                                                                               | Riin Saarmäe
 29.08.2017 |  1.3    |   Changed documentation type from docx to md file |   Lasse Matikainen
 07.03.2018 |  1.4    |   Moved terms to term doc, added term doc reference and link | Tatu Repo
+14.12.2026 |  1.5    |   Updated terminology: Connector, Registry, Registry Proxy, Participant and Dataspace | Egidijus Milierius 
 
 ## Table of Contents
 
@@ -59,14 +60,14 @@ http://creativecommons.org/licenses/by-sa/3.0/.
 ### 1.1 Purpose
 
 The purpose of this document is to describe the use cases concerning the
-configuration proxy.
+Registry Proxy.
 
 The use cases include verifications that take place, and the main error
 conditions that may be encountered during the described process. The
 general system errors that may be encountered in most of the use cases
 (e.g., out of memory errors) are not described in this document.
 
-The use cases assume that the configuration proxy software is installed
+The use cases assume that the Registry Proxy software is installed
 (see UG-CP).
 
 The use cases including a human actor (the *level* of the use case is
@@ -85,7 +86,7 @@ See X-Road terms and abbreviations documentation \[[TA-TERMS](#Ref_TERMS)]\.
 2.  <a id="Ref_PR-GCONF" class="anchor"></a>\[PR-GCONF\] X-Road: Protocol for
     Downloading Configuration. Document ID: [PR-GCONF](../Protocols/pr-gconf_x-road_protocol_for_downloading_configuration.md).
 
-3.  <a id="Ref_UG-CP" class="anchor"></a>\[UG-CP\] X-Road: Configuration Proxy Manual.
+3.  <a id="Ref_UG-CP" class="anchor"></a>\[UG-CP\] X-Road: Registry Proxy Manual.
     Document ID: [UG-CP](../Manuals/ug-cp_x-road_v6_configuration_proxy_manual.md).
 
 4.  <a id="Ref_UC-GCONF" class="anchor"></a>\[UC-GCONF\] X-Road: Use Case Model for
@@ -95,62 +96,61 @@ See X-Road terms and abbreviations documentation \[[TA-TERMS](#Ref_TERMS)]\.
 
 ## 2 Overview
 
-The configuration proxy acts as an intermediary between X-Road servers
+The Registry Proxy acts as an intermediary between X-Road servers
 in the matters of global configuration exchange.
 
-The goal of the configuration proxy is to download an X-Road global
+The goal of the Registry Proxy is to download an X-Road global
 configuration from a provided configuration source and further
 distribute it in a secure way.
 
-The configuration proxy can be configured to mediate several global
+The Registry Proxy can be configured to mediate several global
 configurations (from multiple configuration sources).
 
 ## 3 Use Case Model
 
 ### 3.1 Actors
 
-The use case model for the X-Road configuration proxy includes the
+The use case model for the X-Road Registry Proxy includes the
 following actors.
 
--   **CP administrator** – Configuration proxy administrator – a person
-    responsible for managing the configuration proxy.
+-   **Registry Proxy administrator** – Registry Proxy administrator – a person
+    responsible for managing the Registry Proxy.
 
 -   **Configuration client** – System acting as a configuration client.
-    Can either be a security server or another configuration proxy.
+    Can either be a Connector or another Registry Proxy.
 
 -   **Configuration source** – a component (HTTP server) that
-    distributes global configuration and is managed by the central
-    server or another configuration proxy.
+    distributes global configuration and is managed by the Registry or another Registry Proxy.
 
 Relationships between the actors, the system and the use cases are
 described in Figure 1.
 
 ![](img/use_case_diagram_for_the_conf_proxy.png)
 
-Figure 1. Use case diagram for the configuration proxy
+Figure 1. Use case diagram for the Registry Proxy
 
 ### 3.2 UC CP\_01: View Proxy Settings
 
-**System**: Configuration proxy
+**System**: Registry Proxy
 
 **Level**: User task
 
-**Component**: Configuration proxy
+**Component**: Registry Proxy
 
-**Actor**: CP administrator
+**Actor**: Registry Proxy administrator
 
-**Brief Description**: CP administrator views the settings of the
-configured configuration proxy instances.
+**Brief Description**: Registry Proxy administrator views the settings of the
+configured Registry Proxy instances.
 
 **Preconditions**: -
 
-**Postconditions**: The settings are displayed to CP administrator.
+**Postconditions**: The settings are displayed to Registry Proxy administrator.
 
 **Trigger**: -
 
 **Main Success Scenario**:
 
-1.  CP administrator selects to view all proxy instance settings.
+1.  Registry Proxy administrator selects to view all proxy instance settings.
 
 2.  System displays list of proxy instances. For each instance, the
     following information is displayed:
@@ -168,14 +168,14 @@ configured configuration proxy instances.
 
 **Extensions**:
 
--  1a. CP administrator selects to view the settings for a specific proxy instance.
+-  1a. Registry Proxy administrator selects to view the settings for a specific proxy instance.
     - 1a.1. System displays information from step 2 for the requested instance only.
 
--  1b. CP administrator selects to view the settings for a proxy instance that does not exist.
-    - 1b.1. System notifies CP administrator with the error message “Configuration for proxy instance '&lt;INSTANCE&gt;' does not exist.”, &lt;INSTANCE&gt; being the identifier of the proxy instance.
+-  1b. Registry Proxy administrator selects to view the settings for a proxy instance that does not exist.
+    - 1b.1. System notifies Registry Proxy administrator with the error message “Configuration for proxy instance '&lt;INSTANCE&gt;' does not exist.”, &lt;INSTANCE&gt; being the identifier of the proxy instance.
 
--  1c. The configuration file for a configuration proxy instance is missing:
-    -  1c.1. System notifies CP administrator with the error message “'conf.ini' could not be loaded for proxy '&lt;INSTANCE&gt;': 'conf.ini' does not exist.”, &lt;INSTANCE&gt; being the identifier of the proxy instance.
+-  1c. The configuration file for a Registry Proxy instance is missing:
+    -  1c.1. System notifies Registry Proxy administrator with the error message “'conf.ini' could not be loaded for proxy '&lt;INSTANCE&gt;': 'conf.ini' does not exist.”, &lt;INSTANCE&gt; being the identifier of the proxy instance.
 
 -  2a. Only partial configuration information for a proxy instance is available.
     -  2a.1. The settings are displayed with additional error messages. The settings information may contain one or more of the following messages:
@@ -188,16 +188,15 @@ configured configuration proxy instances.
 
 ### 3.3 UC CP\_02: Create Proxy Instance
 
-**System**: Configuration proxy
+**System**: Registry Proxy
 
 **Level**: User task
 
-**Component**: Configuration proxy
+**Component**: Registry Proxy
 
-**Actor**: CP administrator
+**Actor**: Registry Proxy administrator
 
-**Brief Description**: CP administrator creates a new configuration
-proxy instance for distributing configuration from a configuration
+**Brief Description**: Registry Proxy administrator creates a new Registry Proxy instance for distributing configuration from a configuration
 source.
 
 **Preconditions**: -
@@ -209,7 +208,7 @@ specified identifier are available on the file system.
 
 **Main Success Scenario**:
 
-1.  CP administrator selects to create a new proxy instance with the
+1.  Registry Proxy administrator selects to create a new proxy instance with the
     specified identifier.
 
 2.  System creates the settings directory for the new proxy instance and
@@ -220,40 +219,40 @@ specified identifier are available on the file system.
 **Extensions**:
 
 - 1a. Proxy instance with the specified identifier already exists:
-    - 1a.1. System notifies CP administrator with the error message “Configuration for instance '&lt;INSTANCE&gt;' already exists, aborting.”, &lt;INSTANCE&gt; being the provided instance identifier, and terminates the use case.
+    - 1a.1. System notifies Registry Proxy administrator with the error message “Configuration for instance '&lt;INSTANCE&gt;' already exists, aborting.”, &lt;INSTANCE&gt; being the provided proxy instance name, and terminates the use case.
 
 **Related information**:
 
 -   By default the settings directory is located at
     /etc/xroad/confproxy/&lt;INSTANCE&gt;, where &lt;INSTANCE&gt; is the
-    provided instance identifier. See \[[UG-CP](#Ref_UG-CP)\] for details.
+    provided proxy instance name. See \[[UG-CP](#Ref_UG-CP)\] for details.
 
 ### 3.4 UC CP\_03: Edit Settings File
 
-**System**: Configuration proxy
+**System**: Registry Proxy
 
 **Level**: User task
 
-**Component**: Configuration proxy
+**Component**: Registry Proxy
 
-**Actor**: CP administrator
+**Actor**: Registry Proxy administrator
 
-**Brief Description**: CP administrator modifies settings of a
-configuration proxy instance.
+**Brief Description**: Registry Proxy administrator modifies settings of a
+Registry Proxy instance.
 
-**Preconditions**: The given configuration proxy instance has been
+**Preconditions**: The given Registry Proxy instance has been
 created.
 
-**Postconditions**: Changes made by CP administrator are reflected in
-the operation of the configuration proxy.
+**Postconditions**: Changes made by Registry Proxy administrator are reflected in
+the operation of the Registry Proxy.
 
 **Trigger**: Step 1 of 3.11.
 
 **Main Success Scenario**:
 
-1.  CP administrator selects to edit a proxy instance settings file.
+1.  Registry Proxy administrator selects to edit a proxy instance settings file.
 
-2.  CP administrator modifies the proxy instance settings file content.
+2.  Registry Proxy administrator modifies the proxy instance settings file content.
     Possible setting keys are:
 
     -   validity-interval-seconds;
@@ -262,9 +261,9 @@ the operation of the configuration proxy.
 
     -   signing-key-id-\*.
 
-3.  CP administrator saves the edited file.
+3.  Registry Proxy administrator saves the edited file.
 
-4.  CP administrator generates configuration anchor file (see 3.5), in
+4.  Registry Proxy administrator generates configuration anchor file (see 3.5), in
     case signing keys were added or deleted.
 
 **Extensions**: -
@@ -273,23 +272,23 @@ the operation of the configuration proxy.
 
 -   By default the settings file is located at
     /etc/xroad/confproxy/&lt;INSTANCE&gt;/conf.ini, where
-    &lt;INSTANCE&gt; is the name of the configuration proxy instance.
+    &lt;INSTANCE&gt; is the name of the Registry Proxy instance.
     See \[[UG-CP](#Ref_UG-CP)\] for details.
 
 ### 3.5 UC CP\_04: Generate Configuration Source Anchor
 
-**System**: Configuration proxy
+**System**: Registry Proxy
 
 **Level**: User task
 
-**Component**: Configuration proxy
+**Component**: Registry Proxy
 
-**Actor**: CP administrator
+**Actor**: Registry Proxy administrator
 
-**Brief Description**: CP administrator generates a configuration source
-anchor for a configuration proxy instance.
+**Brief Description**: Registry Proxy administrator generates a configuration source
+anchor for a Registry Proxy instance.
 
-**Preconditions**: The configuration proxy instance has been configured.
+**Preconditions**: The Registry Proxy instance has been configured.
 
 **Postconditions**: -
 
@@ -305,7 +304,7 @@ anchor for a configuration proxy instance.
 
 **Main Success Scenario**:
 
-1.  CP administrator selects to generate a configuration anchor (as a
+1.  Registry Proxy administrator selects to generate a configuration anchor (as a
     file with the given name) for the specified proxy instance.
 
 2.  System verifies that the information needed to generate the anchor
@@ -313,7 +312,7 @@ anchor for a configuration proxy instance.
 
     -   configuration provider's source anchor is present;
 
-    -   configuration proxy server address is configured;
+    -   Registry Proxy server address is configured;
 
     -   at least one signing key with corresponding certificate is
         configured.
@@ -322,20 +321,20 @@ anchor for a configuration proxy instance.
 
 **Extensions**:
 
-- 1b. CP administrator selects to generate a configuration anchor for a proxy instance that does not exist:
-    - 1b.1. System notifies CP administrator with the error message “Configuration for proxy instance '&lt;INSTANCE&gt;' does not exist.”, &lt;INSTANCE&gt; being the identifier of the proxy instance. The use case terminates.
+- 1b. Registry Proxy administrator selects to generate a configuration anchor for a proxy instance that does not exist:
+    - 1b.1. System notifies Registry Proxy administrator with the error message “Configuration for proxy instance '&lt;INSTANCE&gt;' does not exist.”, &lt;INSTANCE&gt; being the identifier of the proxy instance. The use case terminates.
 
 - 2a. The source anchor for the proxy instance does not exist:
-    - 2a.1. System notifies CP administrator with the error message “Could not load source anchor: IOError: /etc/xroad/confproxy/&lt;INSTANCE&gt;/anchor.xml (No such file or directory)”, &lt;INSTANCE&gt; being the identifier of the proxy instance. The use case terminates.
+    - 2a.1. System notifies Registry Proxy administrator with the error message “Could not load source anchor: IOError: /etc/xroad/confproxy/&lt;INSTANCE&gt;/anchor.xml (No such file or directory)”, &lt;INSTANCE&gt; being the identifier of the proxy instance. The use case terminates.
 
-- 2b. The configuration proxy address has not been configured:
-    - 2b.1. System notifies CP administrator with the error message “configuration-proxy.address has not been configured in 'local.ini'!”. The use case terminates.
+- 2b. The Registry Proxy address has not been configured:
+    - 2b.1. System notifies Registry Proxy administrator with the error message “configuration-proxy.address has not been configured in 'local.ini'!”. The use case terminates.
 
 - 2c. No signing keys have been configured for the proxy instance:
-    - 2c.1. System notifies CP administrator with the error message “No signing keys configured!”. The use case terminates.
+    - 2c.1. System notifies Registry Proxy administrator with the error message “No signing keys configured!”. The use case terminates.
 
-- 3a. CP administrator does not have permission to write to the file system:
-    - 3a.1. System notifies CP administrator with the error message “Cannot write anchor to '&lt;FILE&gt;', permission denied.”, &lt;FILE&gt; being the file path provided by CP administrator. The use case terminates.
+- 3a. Registry Proxy administrator does not have permission to write to the file system:
+    - 3a.1. System notifies Registry Proxy administrator with the error message “Cannot write anchor to '&lt;FILE&gt;', permission denied.”, &lt;FILE&gt; being the file path provided by Registry Proxy administrator. The use case terminates.
 
 **Related information:**
 
@@ -343,29 +342,29 @@ anchor for a configuration proxy instance.
 
 ### 3.6 UC CP\_05: Log In to a Software Security Token
 
-**System:** Configuration proxy
+**System:** Registry Proxy
 
 **Level:** User task
 
-**Component:** Configuration proxy
+**Component:** Registry Proxy
 
-**Actor:** CP administrator
+**Actor:** Registry Proxy administrator
 
-**Brief Description:** CP administrator logs in to the security token,
+**Brief Description:** Registry Proxy administrator logs in to the security token,
 making it usable for key generation.
 
 **Preconditions:** The token has not been logged in to.
 
 **Postconditions:** -
 
-**Trigger:** CP administrator wishes to make the functionality of the
+**Trigger:** Registry Proxy administrator wishes to make the functionality of the
 token available to the system.
 
 **Main Success Scenario:**
 
-1.  CP administrator selects log in to a software security token.
+1.  Registry Proxy administrator selects log in to a software security token.
 
-2.  CP administrator inserts the token PIN code.
+2.  Registry Proxy administrator inserts the token PIN code.
 
 3.  System verifies the PIN code is correct and logs in to the token.
 
@@ -378,35 +377,35 @@ token available to the system.
 
 ### 3.7 UC CP\_06: Log In to a Hardware Security Token
 
-**System**: Configuration proxy
+**System**: Registry Proxy
 
 **Level**: User task
 
-**Component:** Configuration proxy
+**Component:** Registry Proxy
 
-**Actor**: CP administrator
+**Actor**: Registry Proxy administrator
 
-**Brief Description**: CP administrator logs in to a hardware token by
+**Brief Description**: Registry Proxy administrator logs in to a hardware token by
 entering the token PIN code.
 
 **Preconditions**:
 
--   The hardware security token is initialized and connected to the
+-   The hardware security token is initialised and connected to the
     system.
 
 -   The token has not been logged in to.
 
 **Postconditions**: -
 
-**Trigger**: CP administrator wishes to make the functionality of the
+**Trigger**: Registry Proxy administrator wishes to make the functionality of the
 token available to the system.
 
 **Main Success Scenario**:
 
-1.  CP administrator selects log in to a hardware security token holding
+1.  Registry Proxy administrator selects log in to a hardware security token holding
     a configuration signing key.
 
-2.  CP administrator inserts the token PIN code.
+2.  Registry Proxy administrator inserts the token PIN code.
 
 3.  System verifies that the token is not locked.
 
@@ -422,15 +421,15 @@ token available to the system.
 
 ### 3.8 UC CP\_07: Log Out of Software Security Token
 
-**System:** Configuration proxy
+**System:** Registry Proxy
 
 **Level:** User task
 
-**Component:** Configuration proxy
+**Component:** Registry Proxy
 
-**Actor:** CP administrator
+**Actor:** Registry Proxy administrator
 
-**Brief Description:** CP administrator logs out of a software security
+**Brief Description:** Registry Proxy administrator logs out of a software security
 token.
 
 **Preconditions:**
@@ -443,12 +442,12 @@ token.
 **Postconditions:** The token is logged out of. The system cannot use
 the keys on the token for signing configuration.
 
-**Trigger:** CS administrator wishes to log out of a software security
+**Trigger:** Registry administrator wishes to log out of a software security
 token.
 
 **Main Success Scenario:**
 
-1.  CP administrator selects to log out of a token.
+1.  Registry Proxy administrator selects to log out of a token.
 
 2.  System logs out of the token.
 
@@ -458,27 +457,27 @@ token.
 
 ### 3.9 UC CP\_08: Log Out of a Hardware Security Token
 
-**System**: Configuration proxy
+**System**: Registry Proxy
 
 **Level**: User task
 
-**Component:** Configuration proxy
+**Component:** Registry Proxy
 
-**Actor**: CP administrator
+**Actor**: Registry Proxy administrator
 
-**Brief Description**: CP administrator logs out of a hardware security
+**Brief Description**: Registry Proxy administrator logs out of a hardware security
 token.
 
 **Preconditions**: The hardware security token is logged in to.
 
 **Postconditions**: -
 
-**Trigger**: CP administrator wishes to log out of a hardware security
+**Trigger**: Registry Proxy administrator wishes to log out of a hardware security
 token.
 
 **Main Success Scenario**:
 
-1.  CP administrator selects to log out of a security token.
+1.  Registry Proxy administrator selects to log out of a security token.
 
 2.  System logs out of the token.
 
@@ -491,29 +490,29 @@ token.
 
 ### 3.10 UC CP\_09: Add Configuration Source Signing Key
 
-**System**: Configuration proxy
+**System**: Registry Proxy
 
 **Level**: User task
 
-**Component**: Configuration proxy
+**Component**: Registry Proxy
 
-**Actor**: CP administrator
+**Actor**: Registry Proxy administrator
 
-**Brief Description**: CP administrator adds a configuration source
-signing key to a particular configuration proxy instance.
+**Brief Description**: Registry Proxy administrator adds a configuration source
+signing key to a particular Registry Proxy instance.
 
 **Preconditions**: A security token is connected to the system and is
 logged in to.
 
 **Postconditions**: -
 
-**Trigger**: CP administrator wishes to add a signing key for a proxy
+**Trigger**: Registry Proxy administrator wishes to add a signing key for a proxy
 instance (e.g., as a part of performing a regular key change).
 
 **Main Success Scenario**:
 
-1.  CP administrator selects to add a new configuration source signing
-    key to the specified configuration proxy instance from the given
+1.  Registry Proxy administrator selects to add a new configuration source signing
+    key to the specified Registry Proxy instance from the given
     security token.
 
 2.  System generates a new configuration signing key on the referred
@@ -522,9 +521,9 @@ instance (e.g., as a part of performing a regular key change).
 3.  System saves the generated key information and the certificate to
     the proxy instance settings file.
 
-4.  CP administrator activates the generated key (see 3.11), if needed.
+4.  Registry Proxy administrator activates the generated key (see 3.11), if needed.
 
-5.  CP administrator generates configuration anchor file (see 3.5).
+5.  Registry Proxy administrator generates configuration anchor file (see 3.5).
 
 **Extensions**:
 
@@ -541,16 +540,16 @@ instance (e.g., as a part of performing a regular key change).
 
 ### 3.11 UC CP\_10: Activate Configuration Source Signing Key
 
-**System**: Configuration proxy
+**System**: Registry Proxy
 
 **Level**: User task
 
-**Component**: Configuration proxy
+**Component**: Registry Proxy
 
-**Actor**: CP administrator
+**Actor**: Registry Proxy administrator
 
-**Brief Description**: CP administrator activates an existing
-configuration source signing key for a particular configuration proxy
+**Brief Description**: Registry Proxy administrator activates an existing
+configuration source signing key for a particular Registry Proxy
 instance.
 
 **Preconditions**: A security token containing an inactive signing key
@@ -561,15 +560,15 @@ configuration.
 
 **Triggers**:
 
--   CP administrator wishes to change the key that the system uses for
+-   Registry Proxy administrator wishes to change the key that the system uses for
     signing configuration provided by the source.
 
 -   Step 4 of 3.10.
 
 **Main Success Scenario**:
 
-1.  CP administrator edits the active key identifier in the
-    configuration proxy instance settings file (see 3.4).
+1.  Registry Proxy administrator edits the active key identifier in the
+    Registry Proxy instance settings file (see 3.4).
 
 2.  System starts using the activated key.
 
@@ -579,48 +578,48 @@ configuration.
 
 -   By default the settings file is located at
     /etc/xroad/confproxy/&lt;INSTANCE&gt;/conf.ini, where
-    &lt;INSTANCE&gt; is the name of the configuration proxy instance.
+    &lt;INSTANCE&gt; is the name of the Registry Proxy instance.
     See \[[UG-CP](#Ref_UG-CP)\] for details.
 
 ### 3.12 UC CP\_11: Delete Configuration Source Signing Key
 
-**System**: Configuration proxy
+**System**: Registry Proxy
 
 **Level**: User task
 
-**Component**: Configuration proxy
+**Component**: Registry Proxy
 
-**Actor**: CP administrator
+**Actor**: Registry Proxy administrator
 
-**Brief Description**: CP administrator deletes a configuration source
-signing key from a particular configuration proxy instance.
+**Brief Description**: Registry Proxy administrator deletes a configuration source
+signing key from a particular Registry Proxy instance.
 
 **Preconditions**: A security token containing an inactive signing key
 associated with the configuration source is connected to the system.
 
 **Postconditions**: -
 
-**Trigger**: CP administrator wishes to delete a configuration signing
+**Trigger**: Registry Proxy administrator wishes to delete a configuration signing
 key.
 
 **Main Success Scenario**:
 
-1.  CP administrator selects to delete an inactive configuration source
+1.  Registry Proxy administrator selects to delete an inactive configuration source
     signing key.
 
 2.  System deletes the selected configuration signing key from the
     security token and the corresponding certificate and key ID from the
-    configuration proxy instance settings file.
+    Registry Proxy instance settings file.
 
-3.  CP administrator generates configuration anchor file (see 3.5).
+3.  Registry Proxy administrator generates configuration anchor file (see 3.5).
 
 **Extensions**:
 
-- 1a. CP administrator selects to delete an active configuration source signing key.
-    - 1a.1. System notifies CP administrator with the error message “Not allowed to delete an active signing key!”. The use case terminates.
+- 1a. Registry Proxy administrator selects to delete an active configuration source signing key.
+    - 1a.1. System notifies Registry Proxy administrator with the error message “Not allowed to delete an active signing key!”. The use case terminates.
 
-- 1b. CP administrator selects to delete a key that does not belong to this proxy instance.
-    - 1b.1. System notifies CP administrator with the error message “The key ID '&lt;KEY\_ID&gt;' could not be found in 'conf.ini'.”, where &lt;KEY\_ID&gt; is the id of the key to be deleted. The use case terminates.
+- 1b. Registry Proxy administrator selects to delete a key that does not belong to this proxy instance.
+    - 1b.1. System notifies Registry Proxy administrator with the error message “The key ID '&lt;KEY\_ID&gt;' could not be found in 'conf.ini'.”, where &lt;KEY\_ID&gt; is the id of the key to be deleted. The use case terminates.
 
 **Related information**:
 
@@ -628,30 +627,30 @@ key.
 
 ### 3.13 UC CP\_12: View Trusted Anchor
 
-**System**: Configuration proxy
+**System**: Registry Proxy
 
 **Level**: User task
 
-**Component**: Configuration proxy
+**Component**: Registry Proxy
 
-**Actor**: CP administrator
+**Actor**: Registry Proxy administrator
 
-**Brief Description**: CP administrator views the content of the
-configuration anchor used by the configuration proxy to download the
+**Brief Description**: Registry Proxy administrator views the content of the
+configuration anchor used by the Registry Proxy to download the
 global configuration for a particular instance.
 
 **Preconditions**: Trusted anchor file exists.
 
-**Postconditions**: The anchor file content has been displayed to CP
+**Postconditions**: The anchor file content has been displayed to Registry Proxy
 administrator.
 
-**Trigger**: CP administrator wishes to view the configuration anchor
+**Trigger**: Registry Proxy administrator wishes to view the configuration anchor
 information e.g., to verify that the system is using the latest anchor
-provided by the governing agency.
+provided by the Dataspace Operator.
 
 **Main Success Scenario**:
 
-1.  CP administrator selects to view trusted anchor.
+1.  Registry Proxy administrator selects to view trusted anchor.
 
 2.  System displays the anchor file content.
 
@@ -661,33 +660,33 @@ provided by the governing agency.
 
 -   By default the anchor file is located at
     /etc/xroad/confproxy/&lt;INSTANCE&gt;/anchor.xml, where
-    &lt;INSTANCE&gt; is the name of the configuration proxy instance.
+    &lt;INSTANCE&gt; is the name of the Registry Proxy instance.
     See \[[UG-CP](#Ref_UG-CP)\] for details.
 
 ### 3.14 UC CP\_13: Upload Trusted Anchor
 
-**System**: Configuration proxy
+**System**: Registry Proxy
 
 **Level**: User task
 
-**Component**: Configuration proxy
+**Component**: Registry Proxy
 
-**Actor**: CP administrator
+**Actor**: Registry Proxy administrator
 
-**Brief Description**: CP administrator places the configuration
-provider's anchor file into the configuration proxy instance settings
+**Brief Description**: Registry Proxy administrator places the configuration
+provider's anchor file into the Registry Proxy instance settings
 directory.
 
 **Preconditions**: -
 
 **Postconditions**: An anchor file has been saved to the system.
 
-**Trigger**: Configuration proxy initialization; trusted configuration
+**Trigger**: Registry Proxy initialisation; trusted configuration
 provider sends updated configuration anchor.
 
 **Main Success Scenario**:
 
-1.  CP administrator copies the anchor file to configuration proxy
+1.  Registry Proxy administrator copies the anchor file to Registry Proxy
     instance settings directory.
 
 **Extensions**: -
@@ -696,36 +695,35 @@ provider sends updated configuration anchor.
 
 -   By default the anchor file is located at
     /etc/xroad/confproxy/&lt;INSTANCE&gt;/anchor.xml, where
-    &lt;INSTANCE&gt; is the name of the configuration proxy instance.
+    &lt;INSTANCE&gt; is the name of the Registry Proxy instance.
     See \[[UG-CP](#Ref_UG-CP)\] for details.
 
 ### 3.15 UC CP\_14: Test Configuration
 
-**System**: Configuration proxy
+**System**: Registry Proxy
 
 **Level**: User task
 
-**Component**: Configuration proxy
+**Component**: Registry Proxy
 
-**Actor**: CP administrator
+**Actor**: Registry Proxy administrator
 
-**Brief Description**: CP administrator executes a number of console
-commands that let him verify the correctness of the configuration proxy
+**Brief Description**: Registry Proxy administrator executes a number of console
+commands that let him verify the correctness of the Registry Proxy
 instance settings.
 
-**Preconditions**: CP administrator has tested the system setup.
+**Preconditions**: Registry Proxy administrator has tested the system setup.
 
 **Postconditions**: -
 
-**Trigger**: CP administrator wishes to verify that a configuration
-proxy instance has been setup correctly.
+**Trigger**: Registry Proxy administrator wishes to verify that a Registry Proxy instance has been setup correctly.
 
 **Main Success Scenario**:
 
-1.  CP administrator generates the proxy instance anchor file. (see
+1.  Registry Proxy administrator generates the proxy instance anchor file. (see
     3.5).
 
-2.  CP administrator runs the configuration download script providing it
+2.  Registry Proxy administrator runs the configuration download script providing it
     with the generated anchor and a directory for placing the downloaded
     configuration (see \[[UG-CP](#Ref_UG-CP)\] for details).
 
@@ -733,7 +731,7 @@ proxy instance has been setup correctly.
     GCONF\_21: Download Configuration from a Configuration Source
    \[[UC-GCONF](#Ref_UC-GCONF)\].
 
-4.  CP administrator verifies that configuration download (see 3.16) and
+4.  Registry Proxy administrator verifies that configuration download (see 3.16) and
     configuration directory generation (see 3.17) were successful.
 
 **Extensions:** -
@@ -741,15 +739,15 @@ proxy instance has been setup correctly.
 **Related information**:
 
 -   The specific commands used to test the configuration of a proxy
-    instance are described in the configuration proxy manual \[UG-CP\].
+    instance are described in the Registry Proxy manual \[UG-CP\].
 
 ### 3.16 UC CP\_15: Update Configuration
 
-**System**: Configuration proxy
+**System**: Registry Proxy
 
 **Level**: System
 
-**Component**: Configuration proxy
+**Component**: Registry Proxy
 
 **Actor**: -
 
@@ -790,18 +788,17 @@ the configuration directory distributed to the configuration clients.
 
 ### 3.17 UC CP\_16: Generate Configuration Directory
 
-**System**: Configuration
-proxy
+**System**: Registry Proxy
 
 **Level**: Subfunction
 
-**Component**: Configuration proxy
+**Component**: Registry Proxy
 
 **Actor**: -
 
-**Brief Description**: The configuration proxy generates the
+**Brief Description**: The Registry Proxy generates the
 configuration directory that will be distributed to configuration
-clients for a particular configuration proxy instance.
+clients for a particular Registry Proxy instance.
 
 **Preconditions**: Active configuration signing key and downloaded
 configuration files exist, downloaded configuration is not expired.
@@ -822,7 +819,7 @@ is being distributed to configuration clients.
     algorithm id, file digest) about configuration part files to
     configuration directory.
 
-2.  System adds parameters (instance identifier, expire date) to the
+2.  System adds parameters (Dataspace Identifier, expire date) to the
     configuration directory.
 
 3.  System signs the configuration directory.
@@ -836,11 +833,11 @@ is being distributed to configuration clients.
 
 ### 3.18 UC CP\_17: Handle a Configuration Download Request
 
-**System**: Configuration proxy
+**System**: Registry Proxy
 
 **Level**: System task
 
-**Component:** Configuration proxy, security server, central server
+**Component:** Registry Proxy, Connector, Registry
 
 **Actor**: Configuration client
 

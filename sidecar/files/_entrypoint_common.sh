@@ -188,8 +188,100 @@ run_migration_phase() {
   "/usr/share/xroad/scripts/sidecar/migration/migration_$1.sh" || exit $?
 }
 
+NODE_INI=/etc/xroad/conf.d/node.ini
+
+# Normalizes XROAD_NODE_TYPE into standalone, primary or secondary, matching
+# the case-insensitive matching and the master/slave legacy aliases of
+# org.niis.xroad.common.properties.NodeProperties$NodeType. Unset or any
+# other value resolves to standalone.
+resolve_node_type() {
+  local raw="${XROAD_NODE_TYPE:-}"
+  case "${raw,,}" in
+    primary|master) echo primary ;;
+    secondary|slave) echo secondary ;;
+    *) echo standalone ;;
+  esac
+}
+
+# True when the host (name or address, without a port) is this container itself,
+# which means the embedded local database.
+is_local_db_host() {
+  case "$1" in
+    127.*|localhost|::1) return 0 ;;
+    *) return 1 ;;
+  esac
+}
+
+# Cluster mode (primary or secondary) requires a shared database and a shared
+# secret store: the embedded PostgreSQL and the embedded OpenBao cannot be
+# shared between the nodes of a cluster.
+require_cluster_mode_hosts() {
+  local node_type="$1"
+  [[ "$node_type" == "standalone" ]] && return 0
+  if [ -z "${XROAD_DB_HOST:-}" ]; then
+    warn "XROAD_NODE_TYPE=$node_type requires XROAD_DB_HOST to be set"
+    exit 1
+  fi
+  if is_local_db_host "${XROAD_DB_HOST}"; then
+    warn "XROAD_NODE_TYPE=$node_type cannot use a local database: XROAD_DB_HOST must name the shared database host (got \"$XROAD_DB_HOST\")"
+    exit 1
+  fi
+  if [ -z "${XROAD_SECRET_STORE_HOST:-}" ]; then
+    warn "XROAD_NODE_TYPE=$node_type requires XROAD_SECRET_STORE_HOST to be set"
+    exit 1
+  fi
+}
+
+# Keeps $NODE_INI in agreement with the resolved node type on every start: the
+# serverconf database setup reads only this file, and a readable node.ini
+# overrides XROAD_NODE_TYPE for every service at launch (global.conf's
+# set_server_node_type), so a stale file would outlive the variable that is
+# supposed to control it. Standalone removes the file rather than writing it,
+# so a cluster node demoted back to standalone is not held cluster-mode by a
+# leftover file.
+write_node_ini() {
+  local node_type
+  node_type=$(resolve_node_type)
+  if [[ "$node_type" == "standalone" ]]; then
+    rm -f "$NODE_INI"
+    return 0
+  fi
+  log "Setting node type \"$node_type\" in \"$NODE_INI\""
+  mkdir -p "$(dirname "$NODE_INI")"
+  crudini --set "$NODE_INI" node type "$node_type"
+  chown xroad:xroad "$NODE_INI"
+}
+
+# The auxiliary service applies the node-scoped database property overrides
+# only for the node named in XROAD_NODE_NAME. Without this name, the
+# "secondary" node row that disable_secondary_message_log_archival writes has
+# no effect on this node.
+configure_secondary_auxiliary_service_node_name() {
+  log "Setting node name \"secondary\" for xroad-auxiliary-service"
+  if ! crudini --set --existing=section /etc/supervisor/conf.d/xroad.conf program:xroad-auxiliary-service \
+      environment 'HOME="/var/lib/xroad",XROAD_NODE_NAME="secondary"'; then
+    warn "Could not set node name for xroad-auxiliary-service"
+    exit 1
+  fi
+}
+
+# Keeps the 7.8 Sidecar cluster behaviour: secondary nodes do not archive the
+# message log. The primary and the secondaries share one database, so the
+# setting goes to the "secondary" node row; a shared row would also turn off
+# archival on the primary.
+disable_secondary_message_log_archival() {
+  log "Turning off message log archival for node \"secondary\""
+  if ! /usr/share/xroad/scripts/db_property.sh set xroad.auxiliary-service.message-log.archive-cron off \
+      --node secondary -y 2>&1 | sed 's/^/    /'; then
+    warn "Could not turn off message log archival for node \"secondary\""
+    exit 1
+  fi
+}
+
 XROAD_SCRIPT_LOCATION=/usr/share/xroad/scripts
 DB_PROPERTIES=/etc/xroad/db.properties
+
+DB_PROPERTIES_RSYNC_CMD="rsync -q -e 'ssh -i /etc/.ssh/id_rsa -o BatchMode=yes -o StrictHostKeyChecking=no -o ConnectTimeout=5' -az --timeout=10 xroad-sync@${XROAD_PRIMARY_DNS:-}:$DB_PROPERTIES $DB_PROPERTIES"
 
 if [ -f /etc/xroad.properties ]; then
   # makes it possible to "mount" a file to /etc/xroad.properties
@@ -224,6 +316,30 @@ log "Starting X-Road Security Server version $INSTALLED_VERSION"
 
 mkdir -p -m 1750 /var/tmp/xroad
 chown xroad:xroad /etc/xroad /var/lib/xroad /var/tmp/xroad
+
+NODE_TYPE=$(resolve_node_type)
+require_cluster_mode_hosts "$NODE_TYPE"
+write_node_ini
+
+# Fails before package reconfiguration, so a secondary started before its
+# primary keeps its one-time reconfigure; the restart policy retries.
+if [[ "$NODE_TYPE" == "secondary" ]]; then
+  if [ "${XROAD_MIGRATION_MODE:-}" = "true" ]; then
+    warn "A secondary is not migrated: start it on an empty /etc/xroad volume after the primary is migrated"
+    exit 1
+  fi
+  if [ -z "${XROAD_PRIMARY_DNS:-}" ]; then
+    warn "XROAD_NODE_TYPE=secondary requires XROAD_PRIMARY_DNS to be set"
+    exit 1
+  fi
+  log "Copying db.properties from $XROAD_PRIMARY_DNS"
+  if ! su -c "$DB_PROPERTIES_RSYNC_CMD" xroad |& sed 's/^/    /'; then
+    warn "Copying db.properties from $XROAD_PRIMARY_DNS failed"
+    exit 1
+  fi
+  configure_secondary_auxiliary_service_node_name
+  disable_secondary_message_log_archival
+fi
 
 if [[ -n "$XROAD_ADMIN_USER" ]] && ! getent passwd "$XROAD_ADMIN_USER" &>/dev/null; then
   # Configure admin user with user-supplied username and password
@@ -309,6 +425,13 @@ if [ ! -f ${DB_PROPERTIES} ]; then
   fi
 fi
 
+if [[ "$NODE_TYPE" == "secondary" ]]; then
+  # Only the primary creates and migrates the shared database and seeds its
+  # configuration; a secondary joins a cluster whose primary has already done
+  # this. serverconf's own setup script skips through node.ini already.
+  export XROAD_IGNORE_DATABASE_SETUP=1
+fi
+
 if [[ "$RECONFIG_REQUIRED" == "true" ]]; then
   # reconfigure packages (also runs database migrations)
 
@@ -328,10 +451,26 @@ if [[ "$RECONFIG_REQUIRED" == "true" ]]; then
     fi
     if [[ -n "$db_host" && "$db_host" != 127.* ]]; then
       LOCAL_DB=false
+      echo "xroad-proxy xroad-common/database-host string ${db_host}" | debconf-set-selections
     else
       LOCAL_DB=true
     fi
   fi
+
+  # A cluster node (primary or secondary) must use the shared database. The
+  # 127.*-only test above misses a saved "localhost", so the node
+  # type gets its own check against the effective host, after every writer of
+  # db.properties (migration-mode rewrite, the copy from the primary) has run
+  # and before the embedded database could start.
+  if [[ "$NODE_TYPE" != "standalone" ]]; then
+    IFS=',' read -ra cluster_db_hosts <<<"$db_host"
+    cluster_db_addr="${cluster_db_hosts[0]%%:*}"
+    if is_local_db_host "$cluster_db_addr"; then
+      warn "XROAD_NODE_TYPE=$NODE_TYPE cannot use a local database: /etc/xroad/db.properties points to \"$cluster_db_addr\"; it must name the shared database host"
+      exit 1
+    fi
+  fi
+
   if [[ "$LOCAL_DB" == "true" ]]; then
     init_db_dir
     pg_ctlcluster 18 main start
@@ -358,8 +497,10 @@ if [[ "$RECONFIG_REQUIRED" == "true" ]]; then
   log "Reconfiguring packages"
   if dpkg-reconfigure -fnoninteractive "${RECONFIG[@]}" 2>&1 | sed 's/^/    /'; then
     RECONFIGURED=true
-    seed_dsp_config
-    seed_signer_autologin_enabled
+    if [[ "$NODE_TYPE" != "secondary" ]]; then
+      seed_dsp_config
+      seed_signer_autologin_enabled
+    fi
   fi
   # The local database, if any, is left running until the provisioning steps
   # below (and the first-boot hooks that follow them) are done with it.
@@ -380,11 +521,40 @@ configure_secret_store
 configure_secret_store_trust_env
 create_backup_dir_if_not_exists
 
-if [[ "${XROAD_MIGRATION_MODE:-}" == "true" && "$RECONFIG_REQUIRED" == "true" && "$RECONFIGURED" != "true" ]]; then
-  warn "Package reconfiguration failed, migration not finished"
+case "$NODE_TYPE" in
+primary)
+  mkdir -p /run/sshd && chmod 0755 /run/sshd
+  ssh-keygen -A >/dev/null
+  if [ -f "$DB_PROPERTIES" ]; then
+    chown xroad:xroad "$DB_PROPERTIES" && chmod 640 "$DB_PROPERTIES"
+  fi
+  if [ -f /etc/.ssh/id_rsa.pub ]; then
+    ln -f -s /etc/.ssh/id_rsa.pub /home/xroad-sync/.ssh/authorized_keys
+  fi
+  /usr/sbin/sshd
+  ;;
+secondary)
+  echo "* * * * * xroad $DB_PROPERTIES_RSYNC_CMD 2>&1" >/etc/cron.d/xroad-db-properties-sync
+  chmod 644 /etc/cron.d/xroad-db-properties-sync
+  ;;
+esac
+
+if [[ "$RECONFIG_REQUIRED" == "true" && "$RECONFIGURED" != "true" ]]; then
+  [[ "$LOCAL_DB" == "true" ]] && pg_ctlcluster 18 main stop
+  if [[ "${XROAD_MIGRATION_MODE:-}" == "true" ]]; then
+    warn "Package reconfiguration failed, migration not finished"
+  else
+    warn "Package reconfiguration failed, not starting services"
+  fi
   exit 1
 fi
 run_migration_phase finish
+
+# The 7.8.3 cleanup above deletes conf.d/*.ini, including the node.ini written
+# earlier, so it is written again here; this call runs on every start, not
+# only during migration.
+write_node_ini
+
 unset XROAD_MIGRATION_SOFTTOKEN_PIN
 
 # The configuration is only recorded as provisioned once the operator's hooks

@@ -1,8 +1,10 @@
 # X-Road: Message Protocol for REST
 
+> **Names on the wire.** The REST message protocol (`r1`) does not change in X-Road 8. It keeps the X-Road 7 names on the wire: Security Server, member, subsystem and X-Road instance. This document uses the X-Road 8 names for components in the text (Connector for Security Server, Participant for member, Dataspace for X-Road instance) and the X-Road 7 names where it describes a protocol element.
+
 **Technical Specification**
 
-Version: 1.0.5    
+Version: 1.0.6    
 Doc. ID: PR-REST
 
 ---
@@ -23,6 +25,7 @@ Doc. ID: PR-REST
 | 15.06.2023 | 1.0.3   | Stricter identifier character restrictions                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | Madis Loitmaa                                                                                          |
 | 17.03.2025 | 1.0.4   | Syntax and styling                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | Pauline Dimmek                                                                                         | 
 | 23.10.2026 | 1.0.5   | Added the `client.legacy_call_refused` error to 4.6 Error handling                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | Ričardas Bučiūnas                                                                                      |
+| 14.12.2026 | 1.0.6   | Updated terminology: Connector and Dataspace; added note on names kept on the wire                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | Egidijus Milierius                                                                                     |
 
 ## License
 
@@ -88,8 +91,8 @@ independent as long as they know the format of messages to send each
 other.
 
 This document describes the X-Road Message Protocol for \[[REST](#Ref_RFC2119)\]. The protocol is used in X-Road
-infrastructure between information systems and X-Road Security Servers to consume and produce REST
-services. Between the Security Servers there is another protocol called X-Road Message Transport
+infrastructure between information systems and X-Road Connectors to consume and produce REST
+services. Between the Connectors there is another protocol called X-Road Message Transport
 Protocol which is described in its own document \[[PR-MESSTRANSP](#Ref_XMESSTP)\].
 
 ![](img/message-protocol-for-rest.png)
@@ -224,9 +227,9 @@ Abbreviations [TA-TERMS](https://github.com/nordic-institute/X-Road/blob/develop
 - Only synchronous request-response messages SHALL be supported. Asynchronous or one-way operations SHALL NOT be
   possible.
 - Any payload type over REST SHALL be supported. The payload MUST NOT be restricted to just JSON or XML.
-- The protocol SHALL support any message size. In practice the message size is limited by the Security Server's memory
+- The protocol SHALL support any message size. In practice the message size is limited by the Connector's memory
   and disk sizes. For security reasons it is RECOMMENDED to introduce a configurable "maximum message size" parameter in
-  the Security Server implementation.
+  the Connector implementation.
 - HTTP/1.1 SHALL be supported.
 
 ### 3.2 Objectives
@@ -269,7 +272,7 @@ X-Road-Client: {client}
   {serviceId} contains the following parts:
     - `[X-Road instance]/[member class]/[member code]/[subsystem code]/[service code]`. Including the subsystem code is
       OPTIONAL.
-    - The **{serviceId}** is mapped to an actual service URL by the Security Server (see the example below).
+    - The **{serviceId}** is mapped to an actual service URL by the Connector (see the example below).
 - **\[path\]** contains the relative path to the service to be called
 - **\[query-parameters\]** contains the query parameters to be sent to the service
 
@@ -324,15 +327,15 @@ Valid:
 INSTANCE/CLASS/MEMBER/SUBSYSTEM/BAR%2FSERVICE  (where the service code is "BAR/SERVICE")
 ```
 
-On the Security Server side the incoming request URIs MUST be strictly validated. Input strings from the user can't be
+On the Connector side the incoming request URIs MUST be strictly validated. Input strings from the user can't be
 trusted. Lengths of the strings need to be checked and maximum length or the request URI needs to be limited. Although
 the URI standard does not specify a maximum size of the URL, most clients enforce an arbitrary limit of 2000 characters.
-The Security Server implementation MAY do this as well. Sending data that is difficult to express in a hierarchical
+The Connector implementation MAY do this as well. Sending data that is difficult to express in a hierarchical
 manner, and especially data that is larger than this 2000 character limit, should be transmitted in the body of the
 request.
 
 The REST URI parsing scenario is particularly vulnerable to \[[HPPP](#Ref_HPPP)\] (HTTP Parameter Pollution) and
-\[[SSRF](#Ref_SSRF)\] (Server-Side Request Forgery) attacks. The Security Server SHOULD explicitly be prepared for them.
+\[[SSRF](#Ref_SSRF)\] (Server-Side Request Forgery) attacks. The Connector SHOULD explicitly be prepared for them.
 
 ### 4.3 Use of HTTP Headers
 
@@ -349,7 +352,7 @@ Note. HTTP headers are not case-sensitive. `X-Road-Client` and `x-road-client` a
   parts: `[X-Road instance]/[member class]/[member code]/[subsystem code]`. Including the subsystem code is OPTIONAL.
   The identifier parts MUST be represented as UTF-8 and encoded using \[[PERCENT-ENCODING](#Ref_PERCENTENC)\].
     - The service client MUST NOT generate multiple `X-Road-Client` headers in the request. If multiple `X-Road-Client`
-      headers are present in the request, the Security Server SHOULD use the last defined header as the initiator of the
+      headers are present in the request, the Connector SHOULD use the last defined header as the initiator of the
       service call.
   ```http
   X-Road-Client: INSTANCE/CLASS/MEMBER/SUBSYSTEM
@@ -357,7 +360,7 @@ Note. HTTP headers are not case-sensitive. `X-Road-Client` and `x-road-client` a
 
 **X-Road specific headers returned in the response**
 
-The response contains some X-Road specific headers that are set by the provider Security Server. The provider service
+The response contains some X-Road specific headers that are set by the provider Connector. The provider service
 SHOULD NOT set these headers since in that case they will be overwritten.
 
 - **X-Road-Client**:  Specifies the member/subsystem that is used as a service client
@@ -365,7 +368,7 @@ SHOULD NOT set these headers since in that case they will be overwritten.
 - **X-Road-Id**: Unique identifier for this message
 - **X-Road-Request-Hash**: For responses, this field contains sha-512 encoded hash of the request message
 - **X-Road-Error**: This header is provided in case there was an error processing the request and it occurred somewhere
-  in X-Road (on the consumer or provider Security Server)
+  in X-Road (on the consumer or provider Connector)
 - **X-Road-Request-Id**: Unique identifier for the request
   ```http
   X-Road-Client: INSTANCE/CLASS/MEMBER/SUBSYSTEM
@@ -379,14 +382,14 @@ SHOULD NOT set these headers since in that case they will be overwritten.
 
 - **X-Road-Request-Hash**: For responses, this field SHALL contain the base-64 encoded SHA512(SHA512(headers)+SHA512(
   body)). If there is no body, then only the headers are included in the calculation i.e. the field contains the base-64
-  encoded SHA512(headers). This field is automatically filled in by the service provider's Security Server. The field is
+  encoded SHA512(headers). This field is automatically filled in by the service provider's Connector. The field is
   used to create a strong connection between a request and a response. Thus, it is possible to prove, for example, that
   a certain registry record is returned in response to a certain query.
-- The request hash header MUST be automatically created by the service provider's Security Server
-  and it MUST be verified by the service client's Security Server
+- The request hash header MUST be automatically created by the service provider's Connector
+  and it MUST be verified by the service client's Connector
 - The request message SHOULD NOT contain the request hash header.
 - The response message returned by a service provider SHOULD NOT contain the request hash header. If the response
-  message contains the request hash header, the service provider's Security Server MUST ignore the field and replace it
+  message contains the request hash header, the service provider's Connector MUST ignore the field and replace it
   with the created field.
   ```http
   X-Road-Request-Hash: 14sEri8SmLNy/DJyTob0ZddAskmdRy5ZUyhbr33iLkaA+gLpWcivUH16fzbuIs7hhs2AnA4lJDloyIihXMlVQA== 
@@ -397,7 +400,7 @@ SHOULD NOT set these headers since in that case they will be overwritten.
 - With REST messages that include the request body it is RECOMMENDED that the content's media type is indicated with
   this header. Additionally it is RECOMMENDED to use the charset parameter to indicate the character encoding used the
   REST message.
-- The REST messages originating from the Security Server (e.g. error messages) MUST include the header and indicate the
+- The REST messages originating from the Connector (e.g. error messages) MUST include the header and indicate the
   content's type and character encoding with it.
 - If Content-Type header is included in the request message by the consumer information system, it MUST be transported
   unmodified through X-Road to the provider information system
@@ -421,12 +424,12 @@ is anyhow passed to the provider service which can decide what to do with it.
   Accept: application/xml
   ```
 
-In case the service consumer does not provide the Accept header, the Security Server MUST use the default
+In case the service consumer does not provide the Accept header, the Connector MUST use the default
 content-type `application/json`.
 
-**Security Server, Represented Party and X-Road extension headers**
+**Connector, Represented Party and X-Road extension headers**
 
-- **X-Road-Security-Server**: To send the request to a specific Security Server this header needs to be included. It
+- **X-Road-Security-Server**: To send the request to a specific Connector this header needs to be included. It
   contains the following parts:
     - `[X-Road instance]/[member class]/[member code]/[server code]`
 - **X-Road-Represented-Party**: The purpose of this header is to allow sending of additional information to the X-Road
@@ -446,8 +449,8 @@ content-type `application/json`.
 **Optional X-Road headers**
 
 - **X-Road-Id**: Unique identifier for this message. It is RECOMMENDED to use universally unique identifiers
-  \[[UUID](#Ref_UUID)\]. If `X-Road-Id` is not provided, it SHALL be generated by the consumer Security Server. The
-  provider Security Server SHALL include the `X-Road-Id` header in the response message.
+  \[[UUID](#Ref_UUID)\]. If `X-Road-Id` is not provided, it SHALL be generated by the consumer Connector. The
+  provider Connector SHALL include the `X-Road-Id` header in the response message.
 - **X-Road-UserId**: User whose action initiated the request. The user ID should be prefixed with two-letter ISO country
   code (e.g., EE12345678901).
 - **X-Road-Issue**: Identifies received application, issue or document that was the cause of the service request. This
@@ -461,8 +464,8 @@ content-type `application/json`.
 **X-Road error header**
 
 - X-Road-Error: This header is provided in case there was an error processing the request and it occurred somewhere in
-  X-Road (on the consumer or provider Security Server). With it the client can easily distinguish between the errors
-  occurring on provider services and errors on X-Road Security Servers. Note that the header does not contain detailed
+  X-Road (on the consumer or provider Connector). With it the client can easily distinguish between the errors
+  occurring on provider services and errors on X-Road Connectors. Note that the header does not contain detailed
   error information but is more like a flag indicator to the interested parties. The header contains only the error type
   and the more detailed information such as the HTTP response code, error message body etc. need to be read from the
   response body.
@@ -473,7 +476,7 @@ content-type `application/json`.
 **User defined headers**
 
 - User defined HTTP headers (i.e. the headers not mentioned in \[[LIST-OF-HTTP-HEADERS](#Ref_HTTPHEADERS)\] or this
-  document) MUST be passed to recipient unmodified by X-Road Security Server.
+  document) MUST be passed to recipient unmodified by X-Road Connector.
   ```http
   X-Powered-By: PHP/5.2.17
   X-Pingback: https://example.com/xmlrpc.php
@@ -490,13 +493,13 @@ content-type `application/json`.
 
 **Cross-origin resource sharing**
 
-- Security Server is not designed to be a direct proxy for a web front-end. It does not do anything specific to enable
+- Connector is not designed to be a direct proxy for a web front-end. It does not do anything specific to enable
   cross-origin resource sharing (CORS).
 
 **Filtered headers**
 
-Some HTTP headers MUST be rewritten by the Security Server. The original value, if any, will not be passed through. The
-Security Server will either provide a new value or not send the header at all.
+Some HTTP headers MUST be rewritten by the Connector. The original value, if any, will not be passed through. The
+Connector will either provide a new value or not send the header at all.
 
 - Hop-by-hop headers
     - Connection, Keep-Alive, Proxy-Authenticate, Proxy-Authorization, TE, Trailer, Transfer-Encoding, Upgrade
@@ -507,15 +510,15 @@ Security Server will either provide a new value or not send the header at all.
 
 **Specially handled headers**
 
-Some HTTP headers are handled by the Security Server and the user should not expect that they are passed through X-Road
+Some HTTP headers are handled by the Connector and the user should not expect that they are passed through X-Road
 unmodified.
 
 - Expect
-    - Expectation `100 Continue`  MAY be handled locally at the consumer Security Server. Support for other expectations
+    - Expectation `100 Continue`  MAY be handled locally at the consumer Connector. Support for other expectations
       is OPTIONAL.
     - (`100 Continue` is the only expectation defined by \[[RFC7231](#Ref_RFC7231)\])
 - Content-Length
-    - The Security Server MAY change the transfer encoding, thus removing or adding a content-length header as
+    - The Connector MAY change the transfer encoding, thus removing or adding a content-length header as
       necessary.
 
 ### 4.4 HTTP Redirects
@@ -530,58 +533,58 @@ followed. The default setting for following redirects is recommended to be off.
 
 The use of query parameters in the X-Road REST service calls is supported. The query parameters need be encoded
 \[[PERCENT-ENCODING](#Ref_PERCENTENC)\] by the consumer information system as described in \[[RFC3986](#Ref_RFC3986)\].
-The query parameters MUST be passed unmodified through the X-Road Security Servers to the provider service.
+The query parameters MUST be passed unmodified through the X-Road Connectors to the provider service.
 
 ### 4.6 Error handling
 
 In a normal situation the request reaches the provider service and it returns the response back to the consumer
-information system. However, the Security Server may encounter technical errors and in these cases it must respond in a
-predictable manner. When a technical error occurs, the Security Server MUST use HTTP status codes as defined in
+information system. However, the Connector may encounter technical errors and in these cases it must respond in a
+predictable manner. When a technical error occurs, the Connector MUST use HTTP status codes as defined in
 \[[RFC7231](#Ref_RFC7231)\] to communicate it back to the consumer information system.
 
 \[[RFC7231](#Ref_RFC7231)\] defines over 70 HTTP status codes. Most of the developers do not have them memorized so they
 have to go to the Internet and look them up. To make it simpler for the developers the X-Road Message Protocol for REST
 uses only a small subset of HTTP status codes.
 
-When it is boiled down, there are really 4 categories of errors between the client and the Security Server.
+When it is boiled down, there are really 4 categories of errors between the client and the Connector.
 
-1. Everything worked in the Security Server's perspective but the provider information system returns an error response.
+1. Everything worked in the Connector's perspective but the provider information system returns an error response.
 2. The provider information system encounters a technical error and is not able to return a response.
 3. The consumer information system sends a request that does not comply with the X-Road Message Protocol for REST.
-4. The Security Server encounters a technical error.
+4. The Connector encounters a technical error.
 
 We map these categories to the HTTP status codes and response bodies.
 
 1. The status code, response body and HTTP headers are generated by the provider information system and they are
    returned as-is.
-2. 500 - The status code, response body and HTTP headers are returned by the Security Server.
-3. 400 - Bad Request. The status code, response body and HTTP headers are returned by the Security Server.
-4. 500 - Internal Server Error. The status code, response body and HTTP headers are returned by the Security Server.
+2. 500 - The status code, response body and HTTP headers are returned by the Connector.
+3. 400 - Bad Request. The status code, response body and HTTP headers are returned by the Connector.
+4. 500 - Internal Server Error. The status code, response body and HTTP headers are returned by the Connector.
 
-Using only the HTTP status codes it is impossible to know if the error occurred on X-Road Security Servers or on the
+Using only the HTTP status codes it is impossible to know if the error occurred on X-Road Connectors or on the
 provider service. The `type` field in the response body gives some tools since the X-Road errors start with `Client` (
-consumer service), `Server.ClientProxy` (consumer Security Server) or `Server.ServerProxy` (provider Security Server).
-To make it easier to distinguish between the errors coming from the X-Road Security Server and the provider service, the
-Security Server MUST add an additional HTTP header to the response when the error occurs on the Security Server.
+consumer service), `Server.ClientProxy` (consumer Connector) or `Server.ServerProxy` (provider Connector).
+To make it easier to distinguish between the errors coming from the X-Road Connector and the provider service, the
+Connector MUST add an additional HTTP header to the response when the error occurs on the Connector.
 The `X-Road-Error` header is specified in chapter [4.3](#43-use-of-http-headers).
 
-When the error occurs on the Security Server, the Security Server implementation SHOULD respect the `Accept` header
+When the error occurs on the Connector, the Connector implementation SHOULD respect the `Accept` header
 specified by the consumer information system and return the X-Road error response using the suggested content type,
-defaulting to `application/json`. Additionally, the Security Server MUST include `Content-Type` header in the response
+defaulting to `application/json`. Additionally, the Connector MUST include `Content-Type` header in the response
 to indicate the media type of the response.
 
-The following error is returned by the consumer Security Server when it refuses to make a call.
+The following error is returned by the consumer Connector when it refuses to make a call.
 
 | HTTP status | `X-Road-Error` header and `type` field | Meaning |
 |:------------|:---------------------------------------|:--------|
-| 400         | `client.legacy_call_refused`           | The call would be made without negotiation (unnegotiated call), but legacy calls are refused, either by the setting of the consumer Security Server or by the setting published for the provider's X-Road instance. Nothing is sent to the provider Security Server. |
+| 400         | `client.legacy_call_refused`           | The call would be made without negotiation (unnegotiated call), but legacy calls are refused, either by the setting of the consumer Connector or by the setting published for the provider's Dataspace. Nothing is sent to the provider Connector. |
 
-This error differs from `server.serverproxy.agreement_token_rejected`, which the provider Security Server returns when
+This error differs from `server.serverproxy.agreement_token_rejected`, which the provider Connector returns when
 it rejects a request without a valid agreement token.
 
 #### Example 1 (Category 1)
 
-Everything worked in the Security Server's perspective, but the service returned an error. Status code, response body
+Everything worked in the Connector's perspective, but the service returned an error. Status code, response body
 and HTTP headers are generated by the provider information system and they are returned as-is.
 
 HTTP status code:
@@ -617,8 +620,8 @@ Content-Length: 159
 
 #### Example 2 (Category 2)
 
-Everything worked in the Security Server's perspective, but the service timed out. The status code, response body and
-HTTP headers are returned by the Security Server.
+Everything worked in the Connector's perspective, but the service timed out. The status code, response body and
+HTTP headers are returned by the Connector.
 
 HTTP status code:
 
@@ -648,7 +651,7 @@ Content-Length: 199
 #### Example 3 (Category 3)
 
 The consumer information system sends a request that doesn't conform to the X-Road Message Protocol for REST. The status
-code, response body and HTTP headers are returned by the Security Server.
+code, response body and HTTP headers are returned by the Connector.
 
 HTTP status code:
 
@@ -677,8 +680,8 @@ Content-Length: 167
 
 #### Example 4 (Category 4)
 
-Error occurred on the provider Security Server. The status code, response body and HTTP headers are returned by the
-Security Server.
+Error occurred on the provider Connector. The status code, response body and HTTP headers are returned by the
+Connector.
 
 HTTP status code:
 
@@ -710,27 +713,27 @@ Content-Length: 141
 When an error occurs it is important to be able to track the component that is causing the error. One of the most
 confusing error responses can be HTTP 500 Internal Error.
 
-HTTP 500 can come from the service provider or from the Security Servers.
+HTTP 500 can come from the service provider or from the Connectors.
 
 **A)** If the response does not contain the `X-Road-Error` header, the source of the error is the provider information
 system.
 
 **B)** If the response contains the `X-Road-Error` header the source of the error is X-Road and the more specific
 component can be deduced from the `type` field in the response body. For example `Server.ServerProxy.ServiceFailed`
-means that the provider Security Server did not get answer from the provider service. `Server.ServerProxy.DatabaseError`
-means that provider Security Server encountered internal error. `Server.ClientProxy.OutdatedGlobalConf` points to
-consumer Security Server's problem.
+means that the provider Connector did not get answer from the provider service. `Server.ServerProxy.DatabaseError`
+means that provider Connector encountered internal error. `Server.ClientProxy.OutdatedGlobalConf` points to
+consumer Connector's problem.
 
 ### 4.7 Security
 
-Secure REST services should only provide HTTPS endpoints. This concerns both the consumer Security Server and the
+Secure REST services should only provide HTTPS endpoints. This concerns both the consumer Connector and the
 provider service. HTTPS protects authentication credentials in transit, for example passwords, API keys or JSON Web
 Tokens. It also allows clients to authenticate the service and guarantees integrity of the transmitted data.
 
-It is RECOMMENDED to use mutually authenticated client-side certificates in the connections between the Security Server
+It is RECOMMENDED to use mutually authenticated client-side certificates in the connections between the Connector
 and information systems - both service consumers and service providers, to provide additional protection for highly
-privileged web services. Security Server MUST support mutually authenticated client-side certificates on both consumer
-and provider side. Use of JWT tokens as an authentication method between the Security Server and information system is
+privileged web services. Connector MUST support mutually authenticated client-side certificates on both consumer
+and provider side. Use of JWT tokens as an authentication method between the Connector and information system is
 not supported. Instead, sending JWT tokens in HTTP headers from the service consumer to the service provider is
 supported - X-Road passes the headers unmodified.
 
@@ -756,7 +759,7 @@ Only the following characters MUST be used in the identifier values:
 
 ### 5.1 Describing Services
 
-The REST services that are going to be connected to Security Server SHOULD be described with \[[OPENAPI3](#Ref_OPENAPI3)
+The REST services that are going to be connected to Connector SHOULD be described with \[[OPENAPI3](#Ref_OPENAPI3)
 \]. It is a specification for machine-readable interface files for describing, producing, consuming, and visualizing
 RESTful web services. The OpenAPI Specification is a community-driven open specification within the
 \[[OPENAPI-INITIATIVE](#Ref_OPENAPIINIT)\], a Linux Foundation Collaborative Project.

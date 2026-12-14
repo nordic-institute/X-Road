@@ -1,8 +1,10 @@
 # X-Road: Operational Monitoring Protocol <!-- omit in toc -->
 
+> **Names on the wire.** Message protocol version 4 does not change in X-Road 8. It keeps the X-Road 7 names on the wire: Security Server, member, subsystem and X-Road instance. This document uses the X-Road 8 names for components in the text (Connector for Security Server, Participant for member, Dataspace for X-Road instance) and the X-Road 7 names where it describes a protocol element.
+
 **Technical Specification**
 
-Version: 1.8  
+Version: 1.9  
 Doc. ID: PR-OPMON
 
 | Date       | Version | Description                                                          | Author           |
@@ -22,6 +24,7 @@ Doc. ID: PR-OPMON
 | 19.03.2025 | 1.6     | Added new optional field: xRoadVersion                               | Eneli Reimets    |
 | 26.03.2025 | 1.7     | Syntax and styling                                                   | Pauline Dimmek   |
 | 23.11.2026 | 1.8     | Stated that the time window uses the clock of the operational monitoring daemon | Eneli Reimets    |
+| 14.12.2026 | 1.9     | Updated terminology: Connector; added note on names kept on the wire            | Egidijus Milierius |
 
 ## Table of Contents <!-- omit in toc -->
 
@@ -31,8 +34,8 @@ Doc. ID: PR-OPMON
 - [1 Introduction](#1-introduction)
     - [1.1 Terms and abbreviations](#11-terms-and-abbreviations)
     - [1.2 References](#12-references)
-- [2 Retrieving Operational Data of Security Server](#2-retrieving-operational-data-of-security-server)
-- [3 Retrieving Health Data of Security Server](#3-retrieving-health-data-of-security-server)
+- [2 Retrieving Operational Data of Connector](#2-retrieving-operational-data-of-connector)
+- [3 Retrieving Health Data of Connector](#3-retrieving-health-data-of-connector)
 - [Annex A WSDL for Operational Monitoring Messages](#annex-a-wsdl-for-operational-monitoring-messages)
 - [Annex B JSON-Schema for Payload of getSecurityServerOperationalData Response](#annex-b-json-schema-for-payload-of-getsecurityserveroperationaldata-response)
 - [Annex C Example Messages](#annex-c-example-messages)
@@ -50,13 +53,13 @@ This document is licensed under the Creative Commons Attribution-ShareAlike 3.0 
 
 ## 1 Introduction
 
-This specification describes services that can be used by X-Road participants to gather operational monitoring information of the security servers. The operational monitoring information contains data about request exchange (such as which services or endpoints have been called, how many times, what was the size of the response, etc.) of the security servers. The X-Road operational monitoring protocol is intended to support external monitoring systems and other software that can monitor service level agreements, make service statistics, etc.
+This specification describes services that can be used by X-Road participants to gather operational monitoring information of the Connectors. The operational monitoring information contains data about request exchange (such as which services or endpoints have been called, how many times, what was the size of the response, etc.) of the Connectors. The X-Road operational monitoring protocol is intended to support external monitoring systems and other software that can monitor service level agreements, make service statistics, etc.
 
 The operational monitoring services are the following:
-* *getSecurityServerOperationalData* - downloading operational data of the specified time period of the security server.
-* *getSecurityServerHealthData* - downloading health data of the security server.
+* *getSecurityServerOperationalData* - downloading operational data of the specified time period of the Connector.
+* *getSecurityServerHealthData* - downloading health data of the Connector.
 
-The operational monitoring services are implemented as standard X-Road services (see \[[PR-MESS](#PR-MESS)\] for detailed description of the protocol) that are offered by the owner of the security servers.
+The operational monitoring services are implemented as standard X-Road services (see \[[PR-MESS](#PR-MESS)\] for detailed description of the protocol) that are offered by the owner of the Connectors.
 
 This protocol builds on existing transport and message encoding mechanisms. Therefore, this specification does not cover the technical details and error conditions related to making HTTP(S) requests together with processing MIME-encoded messages. These concerns are discussed in detail in their respective standards.
 
@@ -81,11 +84,11 @@ See X-Road terms and abbreviations documentation \[[TA-TERMS](#Ref_TERMS)\].
 <a name="RFC2119"/>**RFC2119** -- Key words for use in RFCs to Indicate Requirement Levels. Request for Comments 2119, Internet Engineering Task Force, March 1997, https://www.ietf.org/rfc/rfc2119.txt  
 <a name="Ref_TERMS" class="anchor"/>**TA-TERMS** -- X-Road Terms and Abbreviations. Document ID: [TA-TERMS](../../terms_x-road_docs.md).
 
-## 2 Retrieving Operational Data of Security Server
+## 2 Retrieving Operational Data of Connector
 
-Security server clients can retrieve operational data of the specified time period of the security server. Method is invoked as regular X-Road service.
+Connector clients can retrieve operational data of the specified time period of the Connector. Method is invoked as regular X-Road service.
 
-The *service* SOAP header MUST contain the identifier of the target service provider (owner of the security server) and the value of the *serviceCode* element MUST be *"getSecurityServerOperationalData"*. Additionally *securityServer* SOAP header SHOULD be used to identify the security server that is the target of the request. This is needed to uniquely determine the target security server in a clustered security server configuration. The SOAP header *securityServer* MUST be used in case the sender of the request is the owner of target security server. This header is used to perform correct authentication of the sender.  
+The *service* SOAP header MUST contain the identifier of the target service provider (owner of the Connector) and the value of the *serviceCode* element MUST be *"getSecurityServerOperationalData"*. Additionally *securityServer* SOAP header SHOULD be used to identify the Connector that is the target of the request. This is needed to uniquely determine the target Connector in a clustered Connector configuration. The SOAP header *securityServer* MUST be used in case the sender of the request is the owner of target Connector. This header is used to perform correct authentication of the sender.  
 
 The body of the request MUST contain an XML element *getSecurityServerOperationalData* which contains the following XML elements.
 * *searchCriteria* (mandatory) -- Determines the search criteria of the requested monitoring data records. This element contains the following XML elements.
@@ -188,11 +191,11 @@ The XML schema fragment of the operational data response body is shown below. Fo
 
 The example response message is presented in \[[Annex C.2](#AnnexC.2)\].
 
-## 3 Retrieving Health Data of Security Server
+## 3 Retrieving Health Data of Connector
 
-Security server clients can retrieve health data of the specified security server. Method is invoked as regular X-Road service.
+Connector clients can retrieve health data of the specified Connector. Method is invoked as regular X-Road service.
 
-The *service* SOAP header MUST contain the identifier of the target service provider (owner of the security server) and the value of the *serviceCode* element MUST be *"getSecurityServerHealthData"*. Additionally *securityServer* SOAP header SHOULD contain the identifier of the security server retrieving data from. The last one determines the security server uniquely in a clustered security server configuration.
+The *service* SOAP header MUST contain the identifier of the target service provider (owner of the Connector) and the value of the *serviceCode* element MUST be *"getSecurityServerHealthData"*. Additionally *securityServer* SOAP header SHOULD contain the identifier of the Connector retrieving data from. The last one determines the Connector uniquely in a clustered Connector configuration.
 
 The body of the request MUST contain an XML element *getSecurityServerHealthData*.
 This element MAY contain XML element *filterCriteria* to determine a client (service provider). In this case filtering health data by a client MUST be performed.
@@ -214,10 +217,10 @@ The XML schema fragment of the health data request body is shown below. For clar
 
 The example request message is presented in \[[Annex C.3](#AnnexC.3)\].
 
-The response message MUST contain health data of the queried security server:
+The response message MUST contain health data of the queried Connector:
  * *monitoringStartupTimestamp* -- The Unix timestamp in milliseconds when the monitoring system was started.
  * *statisticsPeriodSeconds* -- Duration of the statistics period in seconds.
- * *servicesEvents* -- Health data of all (filtered) services of the security server.
+ * *servicesEvents* -- Health data of all (filtered) services of the Connector.
 
   The XML element *servicesEvents* MUST contain list of items (*serviceEvents*) representing service statistics, where item contains following elements.
   * *service* (mandatory) -- The service identifier.

@@ -166,7 +166,7 @@ jobs:
           if [[ "$BUILD_STATUS" == "success" ]]; then BUILD_ICON="✅"; else BUILD_ICON="❌"; fi
           if [[ "$MANIFEST_STATUS" == "success" ]]; then MANIFEST_ICON="✅"; else MANIFEST_ICON="❌"; fi
 
-          cat >> $GITHUB_STEP_SUMMARY << EOF
+          cat >> "$GITHUB_STEP_SUMMARY" << EOF
           # Package Builder Images Build
 
           **Trigger:** ${GITHUB_EVENT_NAME}

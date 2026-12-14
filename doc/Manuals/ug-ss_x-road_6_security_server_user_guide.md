@@ -1,8 +1,8 @@
-# SECURITY SERVER USER GUIDE <!-- omit in toc -->
+# CONNECTOR USER GUIDE <!-- omit in toc -->
 
-**X-ROAD 7**
+**X-ROAD 8**
 
-Version: 2.123
+Version: 2.126
 Doc. ID: UG-SS
 
 ---
@@ -32,8 +32,8 @@ Doc. ID: UG-SS
 | 07.10.2015 | 2.1     | Default value of the parameter *acceptable-timestamp-failure-period* set to 14400                                                                                                                                                                                                                                                                                                                           |                      |
 | 14.10.2015 | 2.2     | Instructions for using an external database for the message log corrected                                                                                                                                                                                                                                                                                                                                   |                      |
 | 05.11.2015 | 2.3     | Updates related to backup and restore (Chapter [13](#13-back-up-and-restore))                                                                                                                                                                                                                                                                                                                               |                      |
-| 30.11.2015 | 2.4     | X-Road concepts updated (Section [1.2](#12-x-road-concepts)). Security server registration updated (Chapter [3](#3-security-server-registration)). Security server clients updated (Chapter [4](#4-security-server-clients)); only subsystems (and not members) can be registered as Security Server clients and have services or access rights configured. Cross-references fixed. Editorial changes made. |                      |
-| 09.12.2015 | 2.5     | Security server client deletion updated (Section [4.5.2](#452-deleting-a-client)). Editorial changes made.                                                                                                                                                                                                                                                                                                  |                      |
+| 30.11.2015 | 2.4     | X-Road concepts updated (Section [1.2](#12-x-road-concepts)). Security server registration updated (Chapter [3](#3-connector-registration)). Security server clients updated (Chapter [4](#4-connector-clients)); only subsystems (and not members) can be registered as Security Server clients and have services or access rights configured. Cross-references fixed. Editorial changes made. |                      |
+| 09.12.2015 | 2.5     | Security server client deletion updated (Section [4.5.2](#462-deleting-a-client)). Editorial changes made.                                                                                                                                                                                                                                                                                                  |                      |
 | 14.12.2015 | 2.6     | Message log updated (Chapter [11](#11-message-log))                                                                                                                                                                                                                                                                                                                                                         |                      |
 | 14.01.2016 | 2.7     | Logs updated (Chapter [16](#17-logs-and-system-services))                                                                                                                                                                                                                                                                                                                                                   |                      |
 | 08.02.2016 | 2.8     | Corrections in chapter [16](#17-logs-and-system-services)                                                                                                                                                                                                                                                                                                                                                   |                      |
@@ -41,8 +41,8 @@ Doc. ID: UG-SS
 | 29.11.2016 | 2.10    | User Management updated (Chapter [2](#2-user-management)). XTE-297: Internal Servers tab is displayed to Security Server owner (Chapter [9](#9-communication-with-the-client-information-systems)).                                                                                                                                                                                                         |                      |
 | 19.12.2016 | 2.11    | Added Chapter [15](#15-operational-monitoring) Operational Monitoring                                                                                                                                                                                                                                                                                                                                       |                      |
 | 20.12.2016 | 2.12    | Minor corrections in Chapter [15](#15-operational-monitoring)                                                                                                                                                                                                                                                                                                                                               |                      |
-| 22.12.2016 | 2.13    | Corrections in Chapter 15.2.5                                                                                                                                                                                                                                                                          |                      |
-| 04.01.2016 | 2.14    | Corrections in Chapter 15.2.5                                                                                                                                                                                                                                                                          |                      |
+| 22.12.2016 | 2.13    | Corrections in Chapter 15.2.5                                                                                                                                                                                                                                                                                                                                                                               |                      |
+| 04.01.2016 | 2.14    | Corrections in Chapter 15.2.5                                                                                                                                                                                                                                                                                                                                                                               |                      |
 | 20.02.2017 | 2.15    | Converted to Github flavoured Markdown, added license text, adjusted tables for better output in PDF                                                                                                                                                                                                                                                                                                        | Toomas Mölder        |
 | 16.03.2017 | 2.16    | Added observer role to Chapters [2.1](#21-user-roles) and [2.2](#22-managing-the-users)                                                                                                                                                                                                                                                                                                                     | Tatu Repo            |
 | 15.06.2017 | 2.17    | Added [Chapter 17](#18-federation) on federation                                                                                                                                                                                                                                                                                                                                                            | Olli Lindgren        |
@@ -57,7 +57,7 @@ Doc. ID: UG-SS
 | 26.03.2019 | 2.26    | Added chapter on API keys [19](#19-management-rest-api)                                                                                                                                                                                                                                                                                                                                                     | Janne Mattila        |
 | 16.04.2019 | 2.27    | Minor updates regarding REST services in chapter [6]                                                                                                                                                                                                                                                                                                                                                        | Petteri Kivimäki     |
 | 30.06.2019 | 2.28    | Update the default connection type from HTTP to HTTPS in chapter [9]                                                                                                                                                                                                                                                                                                                                        | Petteri Kivimäki     |
-| 01.07.2019 | 2.29    | Changing the Security Server Owner chapter added (Chapter [3.4](#34-changing-the-security-server-owner))                                                                                                                                                                                                                                                                                                    | Petteri Kivimäki     |
+| 01.07.2019 | 2.29    | Changing the Security Server Owner chapter added (Chapter [3.4](#34-changing-the-connector-owner))                                                                                                                                                                                                                                                                                                    | Petteri Kivimäki     |
 | 14.08.2019 | 2.30    | Added automatic backups                                                                                                                                                                                                                                                                                                                                                                                     | Ilkka Seppälä        |
 | 29.09.2019 | 2.31    | Added chapter [19.3](#193-correlation-id-http-header) on REST API correlation id                                                                                                                                                                                                                                                                                                                            | Janne Mattila        |
 | 30.09.2019 | 2.32    | Added remote database migration guide                                                                                                                                                                                                                                                                                                                                                                       | Ilkka Seppälä        |
@@ -76,8 +76,8 @@ Doc. ID: UG-SS
 | 30.07.2020 | 2.45    | Added mention about proxy_ui_api.log to [17 Logs and System Services](#17-logs-and-system-services)                                                                                                                                                                                                                                                                                                         | Janne Mattila        |
 | 10.08.2020 | 2.46    | Added mention about unit start rate limits to [17.1 System Services](#171-system-services)                                                                                                                                                                                                                                                                                                                  | Janne Mattila        |
 | 21.09.2020 | 2.47    | Added a validation error example to [19.4 Validation errors](#194-validation-errors)                                                                                                                                                                                                                                                                                                                        | Caro Hautamäki       |
-| 29.09.2020 | 2.48    | Update chapters [3](#3-security-server-registration), [4](#4-security-server-clients), [6](#6-x-road-services), [7](#7-access-rights), [8](#8-local-access-right-groups) and [13](#13-back-up-and-restore) to match the new management API                                                                                                                                                                  | Tapio Jaakkola       |
-| 30.09.2020 | 2.49    | Update chapters [3](#3-security-server-registration), [5](#5-security-tokens-keys-and-certificates), [9](#9-communication-with-the-client-information-systems), [10](#10-system-parameters), [14](#14-diagnostics) and [17](#17-logs-and-system-services) to match the new management API                                                                                                                   | Caro Hautamäki       |
+| 29.09.2020 | 2.48    | Update chapters [3](#3-connector-registration), [4](#4-connector-clients), [6](#6-x-road-services), [7](#7-access-rights), [8](#8-local-access-right-groups) and [13](#13-back-up-and-restore) to match the new management API                                                                                                                                                                  | Tapio Jaakkola       |
+| 30.09.2020 | 2.49    | Update chapters [3](#3-connector-registration), [5](#5-security-tokens-keys-and-certificates), [9](#9-communication-with-the-client-information-systems), [10](#10-system-parameters), [14](#14-diagnostics) and [17](#17-logs-and-system-services) to match the new management API                                                                                                                   | Caro Hautamäki       |
 | 10.10.2020 | 2.50    | Corrections in Chapter [19 Management REST API](#19-management-rest-api)                                                                                                                                                                                                                                                                                                                                    | Janne Mattila        |
 | 13.10.2020 | 2.51    | Added a section about the warning responses [19.5 Warning responses](#195-warning-responses)                                                                                                                                                                                                                                                                                                                | Caro Hautamäki       |
 | 15.10.2020 | 2.52    | Added chapter [2.3 Managing API Keys](#23-managing-api-keys)                                                                                                                                                                                                                                                                                                                                                | Caro Hautamäki       |
@@ -85,7 +85,7 @@ Doc. ID: UG-SS
 | 01.12.2020 | 2.54    | Added endpoint for getting one API key to [19.1.2 Listing API keys](#1912-listing-api-keys)                                                                                                                                                                                                                                                                                                                 | Janne Mattila        |
 | 25.02.2020 | 2.55    | Added information to find X-Road ID from conf backup file in chapter [13.2 Restore from the Command Line](#132-restore-from-the-command-line)                                                                                                                                                                                                                                                               | Karl Talumäe         |
 | 31.05.2021 | 2.56    | Added information about backup archive contents and encryption                                                                                                                                                                                                                                                                                                                                              | Andres Allkivi       |
-| 23.06.2021 | 2.57    | Fix incorrect link in Chapter [3.1](#31-configuring-the-signing-key-and-certificate-for-the-security-server-owner)                                                                                                                                                                                                                                                                                          | Petteri Kivimäki     |
+| 23.06.2021 | 2.57    | Fix incorrect link in Chapter [3.1](#31-configuring-the-signing-key-and-certificate-for-the-connector-owner)                                                                                                                                                                                                                                                                                          | Petteri Kivimäki     |
 | 11.08.2021 | 2.58    | Minor updates to backup archive contents and encryption                                                                                                                                                                                                                                                                                                                                                     | Petteri Kivimäki     |
 | 13.08.2021 | 2.59    | Add documentation about message log archive grouping and encryption                                                                                                                                                                                                                                                                                                                                         | Jarkko Hyöty         |
 | 25.08.2021 | 2.60    | Update X-Road references from version 6 to 7                                                                                                                                                                                                                                                                                                                                                                | Caro Hautamäki       |
@@ -138,20 +138,23 @@ Doc. ID: UG-SS
 | 02.03.2026 | 2.107   | Fix broken link                                                                                                                                                                                                                                                                                                                                                                                             | Petteri Kivimäki     |
 | 13.05.2026 | 2.108   | Correct tab placement for managing services                                                                                                                                                                                                                                                                                                                                                                 | Urmet Jänes          |
 | 22.05.2026 | 2.109   | Added ACME automatic certificate renewal clarification in a clustered setup                                                                                                                                                                                                                                                                                                                                 | Mikk-Erik Bachmann   |
-| 24.08.2026 | 2.110   | Removed the ACME account keystore password: the account key pair is now generated and stored in OpenBao automatically                                                                                                                                                                                                                                                                                      | Stefan Cvetkovski    |
-| 29.09.2026 | 2.111   | Message log archive upload example script demo-upload.pl is no longer included in the Security Server packages                                                                                                                                                                                                                                                                                             | Eneli Reimets        |
-| 13.10.2026 | 2.112   | Added the CA certificate exchange with an external operational monitoring daemon in section [15.3.3](#1533-exchanging-ca-certificates-with-an-external-operational-monitoring-daemon). Removed the outdated TLS certificate and gRPC keystore steps from section [15.3.1](#1531-installing-and-configuring-an-external-operational-monitoring-daemon)                                                      | Stefan Cvetkovski    |
-| 19.10.2026 | 2.113   | Updated the Diagnostics traffic limits and the operational monitoring daemon endpoint parameters for gRPC                                                                                                                                                                                                                                                                                                  | Eneli Reimets        |
-| 19.10.2026 | 2.114   | Added chapter [26](#26-managing-the-agreement-token-signing-key) on viewing and rotating the agreement token signing key                                                                                                                                                                                                                                                                                   | Andres Rosenthal     |
-| 20.10.2026 | 2.115   | Added automatic rotation, key retention and the remote secret store requirements to chapter [26](#26-managing-the-agreement-token-signing-key)                                                                                                                                                                                                                                                             | Andres Rosenthal     |
-| 05.11.2026 | 2.116   | Added section [7.4](#74-access-rights-over-the-dataspace-protocol) on when local group membership changes take effect over the dataspace protocol                                                                                                                                                                                                                                                          | Andres Rosenthal     |
-| 06.11.2026 | 2.117   | Added section [15.2.3](#1523-connection-and-trust-between-the-security-server-and-the-operational-monitoring-daemon) on the trust settings of the operational monitoring connection                                                                                                                                                                                                                        | Eneli Reimets        |
-| 11.11.2026 | 2.118   | Added section [15.3.2](#1532-generating-the-tls-identity-of-an-external-operational-monitoring-daemon) on the file-based TLS identity of an external operational monitoring daemon.                                                                                                                                                                                                                        | Eneli Reimets        |
-| 23.11.2026 | 2.119   | Restructured chapter [15](#15-operational-monitoring)                                                                                                                                                                                                                                                                                                                                                      | Eneli Reimets        |
-| 30.11.2026 | 2.120   | Corrected the file name of the management UI and REST API log in [17 Logs and System Services](#17-logs-and-system-services)                                                                                                                                                                                                                                                                               | Justas Samuolis      |
-| 01.12.2026 | 2.121   | Added chapter [27](#27-dataspace-publication) on publication states, host and mismatch status and re-identification, and the effect of an address change on the published values in section [10.1](#101-managing-the-security-server-address)                                                                                                                                                              | Justas Samuolis      |
-| 07.12.2026 | 2.122   | Updated the access rights of chapter [14](#14-diagnostics) and described the view without the connection test right in section [14.3](#143-security-server-connection-testing)                                                                                                                                                                                                                             | Eneli Reimets        |
-| 09.12.2026 | 2.123   | Described how the dataspace TLS certificate follows an address change in section [10.1](#101-managing-the-security-server-address)                                                                                                                                                                                                                                                                         | Andres Rosenthal     |
+| 24.08.2026 | 2.110   | Removed the ACME account keystore password: the account key pair is now generated and stored in OpenBao automatically                                                                                                                                                                                                                                                                                       | Stefan Cvetkovski    |
+| 29.09.2026 | 2.111   | Message log archive upload example script demo-upload.pl is no longer included in the Security Server packages                                                                                                                                                                                                                                                                                              | Eneli Reimets        |
+| 13.10.2026 | 2.112   | Added the CA certificate exchange with an external operational monitoring daemon in section [15.3.3](#1533-exchanging-ca-certificates-with-an-external-operational-monitoring-daemon). Removed the outdated TLS certificate and gRPC keystore steps from section [15.3.1](#1531-installing-and-configuring-an-external-operational-monitoring-daemon)                                                       | Stefan Cvetkovski    |
+| 19.10.2026 | 2.113   | Updated the Diagnostics traffic limits and the operational monitoring daemon endpoint parameters for gRPC                                                                                                                                                                                                                                                                                                   | Eneli Reimets        |
+| 19.10.2026 | 2.114   | Added chapter [26](#26-managing-the-agreement-token-signing-key) on viewing and rotating the agreement token signing key                                                                                                                                                                                                                                                                                    | Andres Rosenthal     |
+| 20.10.2026 | 2.115   | Added automatic rotation, key retention and the remote secret store requirements to chapter [26](#26-managing-the-agreement-token-signing-key)                                                                                                                                                                                                                                                              | Andres Rosenthal     |
+| 05.11.2026 | 2.116   | Added section [7.4](#74-access-rights-over-the-dataspace-protocol) on when local group membership changes take effect over the dataspace protocol                                                                                                                                                                                                                                                           | Andres Rosenthal     |
+| 06.11.2026 | 2.117   | Added section [15.2.3](#1523-connection-and-trust-between-the-connector-and-the-operational-monitoring-daemon) on the trust settings of the operational monitoring connection                                                                                                                                                                                                                         | Eneli Reimets        |
+| 11.11.2026 | 2.118   | Added section [15.3.2](#1532-generating-the-tls-identity-of-an-external-operational-monitoring-daemon) on the file-based TLS identity of an external operational monitoring daemon.                                                                                                                                                                                                                         | Eneli Reimets        |
+| 23.11.2026 | 2.119   | Restructured chapter [15](#15-operational-monitoring)                                                                                                                                                                                                                                                                                                                                                       | Eneli Reimets        |
+| 30.11.2026 | 2.120   | Corrected the file name of the management UI and REST API log in [17 Logs and System Services](#17-logs-and-system-services)                                                                                                                                                                                                                                                                                | Justas Samuolis      |
+| 01.12.2026 | 2.121   | Added chapter [27](#27-dataspace-publication) on publication states, host and mismatch status and re-identification, and the effect of an address change on the published values in section [10.1](#101-managing-the-connector-address)                                                                                                                                                               | Justas Samuolis      |
+| 07.12.2026 | 2.122   | Updated the access rights of chapter [14](#14-diagnostics) and described the view without the connection test right in section [14.3](#143-connector-connection-testing)                                                                                                                                                                                                                              | Eneli Reimets        |
+| 09.12.2026 | 2.123   | Described how the dataspace TLS certificate follows an address change in section [10.1](#101-managing-the-connector-address)                                                                                                                                                                                                                                                                          | Andres Rosenthal     |
+| 11.12.2026 | 2.124   | Corrected the backup encryption settings in section [13.4](#134-backup-encryption-configuration): they are system parameters changed in the user interface, the REST API or with `db_property.sh`, not `local.ini` settings                                                                                                                                                                                 | Petteri Kivimäki     |
+| 13.12.2026 | 2.125   | Updated the system services in [17.1 System Services](#171-system-services) to match X-Road 8. Updated [17.2 Logging configuration](#172-logging-configuration) and removed the remaining references to `xroad-addon-messagelog`                                                                                                                                                                         | Petteri Kivimäki     |
+| 14.12.2026 | 2.126   | Updated terminology: Connector, Registry, Registry Proxy, Participant and Dataspace, and the quoted user interface labels                                                                                                                                                                                                                                                                                | Egidijus Milierius   |
 ## Table of Contents <!-- omit in toc -->
 
 <!-- toc -->
@@ -159,7 +162,7 @@ Doc. ID: UG-SS
 
 - [License](#license)
 - [1 Introduction](#1-introduction)
-  - [1.1 The X-Road Security Server](#11-the-x-road-security-server)
+  - [1.1 The X-Road Connector](#11-the-x-road-connector)
   - [1.2 Terms and abbreviations](#12-terms-and-abbreviations)
   - [1.3 References](#13-references)
 - [2 User Management](#2-user-management)
@@ -167,33 +170,33 @@ Doc. ID: UG-SS
   - [2.2 Managing the Users](#22-managing-the-users)
     - [2.2.1 Adding and Removing Users](#221-adding-and-removing-users)
   - [2.3 LDAP user authentication](#23-ldap-user-authentication)
-    - [2.3.1 Setting up LDAP User Authentication for X-Road Security Server using SSSD](#231-setting-up-ldap-user-authentication-for-x-road-security-server-using-sssd)
+    - [2.3.1 Setting up LDAP User Authentication for X-Road Connector using SSSD](#231-setting-up-ldap-user-authentication-for-x-road-connector-using-sssd)
   - [2.4 Managing API Keys](#24-managing-api-keys)
     - [2.4.1 Creating a new API key](#241-creating-a-new-api-key)
     - [2.4.2 Editing the roles of an API key](#242-editing-the-roles-of-an-api-key)
     - [2.4.3 Revoking an API key](#243-revoking-an-api-key)
-- [3 Security Server Registration](#3-security-server-registration)
-  - [3.1 Configuring the Signing Key and Certificate for the Security Server Owner](#31-configuring-the-signing-key-and-certificate-for-the-security-server-owner)
+- [3 Connector Registration](#3-connector-registration)
+  - [3.1 Configuring the Signing Key and Certificate for the Connector Owner](#31-configuring-the-signing-key-and-certificate-for-the-connector-owner)
     - [3.1.1 Generating a Signing Key and Certificate Signing Request](#311-generating-a-signing-key-and-certificate-signing-request)
     - [3.1.2 Importing a Certificate from the Local File System](#312-importing-a-certificate-from-the-local-file-system)
     - [3.1.3 Importing a Certificate from a Security Token](#313-importing-a-certificate-from-a-security-token)
     - [3.1.4 Ordering the Signing Certificate from the ACME server](#314-ordering-the-signing-certificate-from-the-acme-server)
-  - [3.2 Configuring the Authentication Key and Certificate for the Security Server](#32-configuring-the-authentication-key-and-certificate-for-the-security-server)
+  - [3.2 Configuring the Authentication Key and Certificate for the Connector](#32-configuring-the-authentication-key-and-certificate-for-the-connector)
     - [3.2.1 Generating an Authentication Key](#321-generating-an-authentication-key)
     - [3.2.2 Generating a Certificate Signing Request for an Authentication Key](#322-generating-a-certificate-signing-request-for-an-authentication-key)
     - [3.2.3 Importing an Authentication Certificate from the Local File System](#323-importing-an-authentication-certificate-from-the-local-file-system)
     - [3.2.4 Ordering the Authentication Certificate from the ACME server](#324-ordering-the-authentication-certificate-from-the-acme-server)
-  - [3.3 Registering the Security Server in the X-Road Governing Authority](#33-registering-the-security-server-in-the-x-road-governing-authority)
+  - [3.3 Registering the Connector in the Dataspace Governance Authority](#33-registering-the-connector-in-the-dataspace-governance-authority)
     - [3.3.1 Registering an Authentication Certificate](#331-registering-an-authentication-certificate)
-  - [3.4 Changing the Security Server Owner](#34-changing-the-security-server-owner)
-- [4 Security Server Clients](#4-security-server-clients)
-  - [4.1 Security Server Client States](#41-security-server-client-states)
-  - [4.2 Adding a Security Server Client](#42-adding-a-security-server-client)
-  - [4.3 Adding a Security Server Member Subsystem](#43-adding-a-security-server-member-subsystem)
-  - [4.4 Configuring a Signing Key and Certificate for a Security Server Client](#44-configuring-a-signing-key-and-certificate-for-a-security-server-client)
-  - [4.5 Registering a Security Server Client in the X-Road Governing Authority](#45-registering-a-security-server-client-in-the-x-road-governing-authority)
-    - [4.5.1 Registering a Security Server Client](#451-registering-a-security-server-client)
-  - [4.6 Deleting a Client from the Security Server](#46-deleting-a-client-from-the-security-server)
+  - [3.4 Changing the Connector Owner](#34-changing-the-connector-owner)
+- [4 Connector Clients](#4-connector-clients)
+  - [4.1 Connector Client States](#41-connector-client-states)
+  - [4.2 Adding a Connector Client](#42-adding-a-connector-client)
+  - [4.3 Adding a Connector Participant Subsystem](#43-adding-a-connector-participant-subsystem)
+  - [4.4 Configuring a Signing Key and Certificate for a Connector Client](#44-configuring-a-signing-key-and-certificate-for-a-connector-client)
+  - [4.5 Registering a Connector Client in the Dataspace Governance Authority](#45-registering-a-connector-client-in-the-dataspace-governance-authority)
+    - [4.5.1 Registering a Connector Client](#451-registering-a-connector-client)
+  - [4.6 Deleting a Client from the Connector](#46-deleting-a-client-from-the-connector)
     - [4.6.1 Unregistering a Client](#461-unregistering-a-client)
     - [4.6.2 Deleting a Client](#462-deleting-a-client)
   - [4.7 Disabling Client Subsystem Temporarily](#47-disabling-client-subsystem-temporarily)
@@ -224,7 +227,7 @@ Doc. ID: UG-SS
   - [6.5 Deleting a service description](#65-deleting-a-service-description)
   - [6.6 Changing the Parameters of a Service](#66-changing-the-parameters-of-a-service)
   - [6.7 Managing REST Endpoints](#67-managing-rest-endpoints)
-  - [6.8 Configuring a Minimum Required Client Security Server Version](#68-configuring-a-minimum-required-client-security-server-version)
+  - [6.8 Configuring a Minimum Required Client Connector Version](#68-configuring-a-minimum-required-client-connector-version)
 - [7 Access Rights](#7-access-rights)
   - [7.1 Changing the Access Rights of a Service](#71-changing-the-access-rights-of-a-service)
   - [7.2 Adding a Service Client](#72-adding-a-service-client)
@@ -240,12 +243,12 @@ Doc. ID: UG-SS
   - [9.2 Communication with Service Provider Information Systems](#92-communication-with-service-provider-information-systems)
   - [9.3 Managing Information System TLS Certificates](#93-managing-information-system-tls-certificates)
 - [10 System Parameters](#10-system-parameters)
-  - [10.1 Managing the Security Server address](#101-managing-the-security-server-address)
+  - [10.1 Managing the Connector address](#101-managing-the-connector-address)
   - [10.2 Managing the Configuration Anchor](#102-managing-the-configuration-anchor)
   - [10.3 Managing the Timestamping Services](#103-managing-the-timestamping-services)
   - [10.4 Changing the Internal TLS Key and Certificate](#104-changing-the-internal-tls-key-and-certificate)
-  - [10.5 Approved Certificate Authorities](#105-approved-certificate-authorities)
-  - [10.6 Enable/Disable maintenance mode for the Security Server](#106-enabledisable-maintenance-mode-for-the-security-server)
+  - [10.5 Approved Certification Authorities](#105-approved-certification-authorities)
+  - [10.6 Enable/Disable maintenance mode for the Connector](#106-enabledisable-maintenance-mode-for-the-connector)
 - [11 Message Log](#11-message-log)
   - [11.1 Changing the Configuration of the Message Log](#111-changing-the-configuration-of-the-message-log)
     - [11.1.1 Common Parameters](#1111-common-parameters)
@@ -255,7 +258,7 @@ Doc. ID: UG-SS
     - [11.1.5 Archiving Parameters](#1115-archiving-parameters)
     - [11.1.6 Archive Files](#1116-archive-files)
     - [11.1.7 Archive Encryption and Grouping](#1117-archive-encryption-and-grouping)
-  - [11.2 Transferring the Archive Files from the Security Server](#112-transferring-the-archive-files-from-the-security-server)
+  - [11.2 Transferring the Archive Files from the Connector](#112-transferring-the-archive-files-from-the-connector)
   - [11.3 Using a Remote Database](#113-using-a-remote-database)
 - [12 Audit Log](#12-audit-log)
   - [12.1 Changing the Configuration of the Audit Log](#121-changing-the-configuration-of-the-audit-log)
@@ -268,23 +271,23 @@ Doc. ID: UG-SS
   - [13.5 Verifying Backup Archive Consistency](#135-verifying-backup-archive-consistency)
 - [14 Diagnostics](#14-diagnostics)
   - [14.1 Diagnostics Overview](#141-diagnostics-overview)
-    - [14.1.1 Examine Security Server services status information](#1411-examine-security-server-services-status-information)
-    - [14.1.2 Examine Security Server Java version information](#1412-examine-security-server-java-version-information)
-    - [14.1.3 Examine Security Server encryption status information](#1413-examine-security-server-encryption-status-information)
+    - [14.1.1 Examine Connector services status information](#1411-examine-connector-services-status-information)
+    - [14.1.2 Examine Connector Java version information](#1412-examine-connector-java-version-information)
+    - [14.1.3 Examine Connector encryption status information](#1413-examine-connector-encryption-status-information)
     - [14.1.4 Download diagnostics report](#1414-download-diagnostics-report)
-  - [14.2 Security Server Traffic](#142-security-server-traffic)
-  - [14.3 Security Server Connection Testing](#143-security-server-connection-testing)
-- [14.3.1 Testing the connection to the Central Server](#1431-testing-the-connection-to-the-central-server)
-- [14.3.2 Testing the connection to other Security Servers](#1432-testing-the-connection-to-other-security-servers)
-- [14.3.3 Testing the connection to Management Security Server](#1433-testing-the-connection-to-management-security-server)
+  - [14.2 Connector Traffic](#142-connector-traffic)
+  - [14.3 Connector Connection Testing](#143-connector-connection-testing)
+- [14.3.1 Testing the connection to the Registry](#1431-testing-the-connection-to-the-registry)
+- [14.3.2 Testing the connection to other Connectors](#1432-testing-the-connection-to-other-connectors)
+- [14.3.3 Testing the connection to Management Connector](#1433-testing-the-connection-to-management-connector)
 - [15 Operational Monitoring](#15-operational-monitoring)
   - [15.1 Operational Monitoring Buffer](#151-operational-monitoring-buffer)
     - [15.1.1 Stopping the Collecting of Operational Data](#1511-stopping-the-collecting-of-operational-data)
-    - [15.1.2 Enabling Operational Monitoring on a Security Server](#1512-enabling-operational-monitoring-on-a-security-server)
+    - [15.1.2 Enabling Operational Monitoring on a Connector](#1512-enabling-operational-monitoring-on-a-connector)
   - [15.2 Operational Monitoring Daemon](#152-operational-monitoring-daemon)
     - [15.2.1 Configuring the Health Statistics Period](#1521-configuring-the-health-statistics-period)
     - [15.2.2 Configuring the Parameters Related to Database Cleanup](#1522-configuring-the-parameters-related-to-database-cleanup)
-    - [15.2.3 Connection and Trust Between the Security Server and the Operational Monitoring Daemon](#1523-connection-and-trust-between-the-security-server-and-the-operational-monitoring-daemon)
+    - [15.2.3 Connection and Trust Between the Connector and the Operational Monitoring Daemon](#1523-connection-and-trust-between-the-connector-and-the-operational-monitoring-daemon)
   - [15.3 External Operational Monitoring Daemon](#153-external-operational-monitoring-daemon)
     - [15.3.1 Installing and Configuring an External Operational Monitoring Daemon](#1531-installing-and-configuring-an-external-operational-monitoring-daemon)
     - [15.3.2 Generating the TLS Identity of an External Operational Monitoring Daemon](#1532-generating-the-tls-identity-of-an-external-operational-monitoring-daemon)
@@ -339,30 +342,30 @@ This document is licensed under the Creative Commons Attribution-ShareAlike 3.0 
 
 ## 1 Introduction
 
-This document describes the management and maintenance of an X-Road version 7 Security Server.
+This document describes the management and maintenance of an X-Road version 7 Connector.
 
 
-### 1.1 The X-Road Security Server
+### 1.1 The X-Road Connector
 
-The main function of a Security Server is to mediate requests in a way that preserves their evidential value.
+The main function of a Connector is to mediate requests in a way that preserves their evidential value.
 
-The Security Server is connected to the public Internet from one side and to the information system within the organization's internal network from the other side. In a sense, the Security Server can be seen as a specialized application-level firewall that supports the SOAP and REST protocols; hence, it should be set up in parallel with the organization's firewall, which mediates other protocols.
+The Connector is connected to the public Internet from one side and to the information system within the organization's internal network from the other side. In a sense, the Connector can be seen as a specialized application-level firewall that supports the SOAP and REST protocols; hence, it should be set up in parallel with the organization's firewall, which mediates other protocols.
 
-The Security Server is equipped with the functionality needed to secure the message exchange between a client and a service provider.
+The Connector is equipped with the functionality needed to secure the message exchange between a client and a service provider.
 
 -   Messages transmitted over the public Internet are secured using digital signatures and encryption.
 
--   The service provider's Security Server applies access control to incoming messages, thus ensuring that only those users that have signed an appropriate agreement with the service provider can access the data.
+-   The service provider's Connector applies access control to incoming messages, thus ensuring that only those users that have signed an appropriate agreement with the service provider can access the data.
 
-To increase the availability of the entire system, the service user's and service provider's Security Servers can be set up in a redundant configuration as follows.
+To increase the availability of the entire system, the service user's and service provider's Connectors can be set up in a redundant configuration as follows.
 
--   One service user can use multiple Security Servers in parallel to perform requests.
+-   One service user can use multiple Connectors in parallel to perform requests.
 
--   If a service provider connects multiple Security Servers to the network to provide the same services, the requests are load-balanced between the Security Servers.
+-   If a service provider connects multiple Connectors to the network to provide the same services, the requests are load-balanced between the Connectors.
 
--   If one of the service provider's Security Servers goes offline, the requests are automatically redirected to other available Security Servers.
+-   If one of the service provider's Connectors goes offline, the requests are automatically redirected to other available Connectors.
 
-The Security Server also depends on a Central Server, which provides the global configuration.
+The Connector also depends on a Registry, which provides the global configuration.
 
 ### 1.2 Terms and abbreviations
 
@@ -406,7 +409,7 @@ See X-Road terms and abbreviations documentation \[[TA-TERMS](#Ref_TERMS)\].
 
 16. <a id="Ref_UG-SYSPAR" class="anchor"></a>\[UG-SYSPAR\] X-Road: System Parameters User Guide. Document ID: [UG-SYSPAR](../Manuals/ug-syspar_x-road_v6_system_parameters.md).
 
-17. <a id="Ref_REST_UI-API" class="anchor"></a>\[REST_UI-API\] X-Road Security Server Admin API OpenAPI Specification, <https://github.com/nordic-institute/X-Road/blob/develop/src/security-server/openapi-model/src/main/resources/META-INF/openapi-definition.yaml>.
+17. <a id="Ref_REST_UI-API" class="anchor"></a>\[REST_UI-API\] X-Road Connector Admin API OpenAPI Specification, <https://github.com/nordic-institute/X-Road/blob/develop/src/security-server/openapi-model/src/main/resources/META-INF/openapi-definition.yaml>.
 
 18. <a id="Ref_GnuPG" class="anchor"></a>\[GnuPG\] The GNU Privacy Guard, <https://gnupg.org>.
 
@@ -421,17 +424,17 @@ See X-Road terms and abbreviations documentation \[[TA-TERMS](#Ref_TERMS)\].
 
 ### 2.1 User Roles
 
-Security servers support the following user roles:
+Connectors support the following user roles:
 
 -   <a id="xroad-security-officer" class="anchor"></a>**Security Officer** (`xroad-security-officer`) is responsible for the application of the security policy and security requirements, including the management of key settings, keys, and certificates.
 
--   <a id="xroad-registration-officer" class="anchor"></a>**Registration Officer** (`xroad-registration-officer`) is responsible for the registration and removal of Security Server clients.
+-   <a id="xroad-registration-officer" class="anchor"></a>**Registration Officer** (`xroad-registration-officer`) is responsible for the registration and removal of Connector clients.
 
 -   <a id="xroad-service-administrator" class="anchor"></a>**Service Administrator** (`xroad-service-administrator`) manages the data of and access rights to services
 
--   <a id="xroad-system-administrator" class="anchor"></a>**System Administrator** (`xroad-system-administrator`) is responsible for the installation, configuration, and maintenance of the Security Server.
+-   <a id="xroad-system-administrator" class="anchor"></a>**System Administrator** (`xroad-system-administrator`) is responsible for the installation, configuration, and maintenance of the Connector.
 
--   <a id="xroad-securityserver-observer" class="anchor"></a>**Security Server Observer** (`xroad-securityserver-observer`) can view the status of the Security Server without having access rights to edit the configuration. This role can be used to offer users read-only access to the Security Server admin user interface.
+-   <a id="xroad-securityserver-observer" class="anchor"></a>**Connector Observer** (`xroad-securityserver-observer`) can view the status of the Connector without having access rights to edit the configuration. This role can be used to offer users read-only access to the Connector admin user interface.
 
 One user can have multiple roles and multiple users can be in the same role. Each role has a corresponding system group, created upon the installation of the system.
 
@@ -484,11 +487,11 @@ X-Road leverages PAM (Pluggable Authentication Modules) for user authentication,
 
 **Prerequisites:**
 - The LDAP server is properly configured and operational.
-- The LDAP server is reachable from the Security Server.
+- The LDAP server is reachable from the Connector.
 
-#### 2.3.1 Setting up LDAP User Authentication for X-Road Security Server using SSSD
+#### 2.3.1 Setting up LDAP User Authentication for X-Road Connector using SSSD
 
-To configure LDAP user authentication on the X-Road Security Server using SSSD, follow these steps:
+To configure LDAP user authentication on the X-Road Connector using SSSD, follow these steps:
 
 1. **Install the SSSD Package**:
    - On Ubuntu systems, use the following command:
@@ -553,7 +556,7 @@ To configure LDAP user authentication on the X-Road Security Server using SSSD, 
 
 ### 2.4 Managing API Keys
 
-API keys are used to authenticate API calls to Security Server's management REST API. API keys are associated with roles that define the permissions granted to the API key. If the API key is lost, it can be revoked.
+API keys are used to authenticate API calls to Connector's management REST API. API keys are associated with roles that define the permissions granted to the API key. If the API key is lost, it can be revoked.
 
 #### 2.4.1 Creating a new API key
 
@@ -600,16 +603,16 @@ API keys are used to authenticate API calls to Security Server's management REST
 3.  In the opening view, in the API key list, locate the API key you want to revoke and click **Revoke Key** at the end of the API key row. In the dialog that opens click **YES**.
 
 
-## 3 Security Server Registration
+## 3 Connector Registration
 
-To use a Security Server for mediating (exchanging) messages, the Security Server and its owner must be certified by a certification service provider approved by the X-Road governing authority, and the Security Server has to be registered in the X-Road governing authority.
+To use a Connector for mediating (exchanging) messages, the Connector and its owner must be certified by a certification service provider approved by the Dataspace Governance Authority, and the Connector has to be registered in the Dataspace Governance Authority.
 
 
-### 3.1 Configuring the Signing Key and Certificate for the Security Server Owner
+### 3.1 Configuring the Signing Key and Certificate for the Connector Owner
 
-The signing keys used by the Security Servers for signing X-Road messages can be stored on software or hardware based (a Hardware Security Module or a smartcard) security tokens, according to the security policy of the X-Road instance.
+The signing keys used by the Connectors for signing X-Road messages can be stored on software or hardware based (a Hardware Security Module or a smartcard) security tokens, according to the security policy of the Dataspace.
 
-Depending on the certification policy, the signing keys are generated either in the Security Server or by the certification service provider. Sections [3.1.1](#311-generating-a-signing-key-and-certificate-signing-request) and [3.1.2](#312-importing-a-certificate-from-the-local-file-system) describe the actions necessary to configure the signing key and certificate in case the key is generated in the Security Server. Section [3.1.3](#313-importing-a-certificate-from-a-security-token) describes the importing of the signing key and certificate in case the key is generated by the certification service provider.
+Depending on the certification policy, the signing keys are generated either in the Connector or by the certification service provider. Sections [3.1.1](#311-generating-a-signing-key-and-certificate-signing-request) and [3.1.2](#312-importing-a-certificate-from-the-local-file-system) describe the actions necessary to configure the signing key and certificate in case the key is generated in the Connector. Section [3.1.3](#313-importing-a-certificate-from-a-security-token) describes the importing of the signing key and certificate in case the key is generated by the certification service provider.
 
 The **background colors** of the devices, keys and certificate are explained in Section [5.1](#51-availability-states-of-security-tokens).
 
@@ -628,7 +631,7 @@ To generate a Signing key and a Certificate Signing Request, follow these steps.
 
 1.  In the **Navigation tabs**, select **KEYS AND CERTIFICATES**.
 
-2.  If you are using a hardware security token, ensure that the device is connected to the Security Server. The device information must be displayed in the **SIGN AND AUTH KEYS** table.
+2.  If you are using a hardware security token, ensure that the device is connected to the Connector. The device information must be displayed in the **SIGN AND AUTH KEYS** table.
 
 3.  To log in to the token, click **LOG IN** on the token's row in the table and enter the PIN code. Once the correct PIN is entered, the **LOG IN** button changes to **LOG OUT**.
 
@@ -640,7 +643,7 @@ To generate a Signing key and a Certificate Signing Request, follow these steps.
 
        1. Select the certificate usage policy from the **Usage** drop down list (SIGNING for signing certificates)
 
-       2. Select the X-Road member the certificate will be issued for from the **Client** drop-down list
+       2. Select the Participant the certificate will be issued for from the **Client** drop-down list
 
        3. Select the issuer of the certificate from the **Certification Service** drop-down list
 
@@ -667,7 +670,7 @@ After the generation of the CSR, a "Request" record is added under the key's row
 
 **Access rights:** [Security Officer](#xroad-security-officer), [Registration Officer](#xroad-registration-officer)
 
-To import the signing certificate to the Security Server, follow these steps.
+To import the signing certificate to the Connector, follow these steps.
 
 1.  In the **Navigation tabs**, select **KEYS AND CERTIFICATES**.
 
@@ -688,7 +691,7 @@ To import a certificate from a security token, follow these steps.
 
 2.  Show more details about a token by clicking the caret next to the token name.
 
-3.  Make sure that a key device containing the signing key and the signing certificate is connected to the Security Server. The device and the keys and certificates stored on the device must be displayed in the **SIGN AND AUTH KEYS** view.
+3.  Make sure that a key device containing the signing key and the signing certificate is connected to the Connector. The device and the keys and certificates stored on the device must be displayed in the **SIGN AND AUTH KEYS** view.
 
 4.  To log in to the security token, click **LOG IN** on the token's row in the table and enter the PIN. Once the correct PIN is entered, the **LOG IN** button changes to **LOG OUT**.
 
@@ -704,7 +707,7 @@ If an approved CA supports ACME, then an alternative to creating the CSR, sendin
 
 3. Some Certification Services require their ACME Server account to be bound to an external account for added security. If that is the case, the chosen **Client** in step 4.ii.b needs to have external accounts credentials configured in `/etc/xroad/conf.d/acme.yml` (more info on how to configure ACME can be found in section [24. Configuring ACME](#24-configuring-acme)).
 
-4. In step 4.iii make sure the **SAN** field has the correct DNS name. This is used by the ACME server to check that the member owns the domain the certificate is ordered for.
+4. In step 4.iii make sure the **SAN** field has the correct DNS name. This is used by the ACME server to check that the Participant owns the domain the certificate is ordered for.
 
 5. Press the **Order certificate** button. This will generate the CSR similarly to the **Generate CSR** button and also order the certificate from the ACME Server. When the order is successful, then certificate is returned and imported to the new key automatically.
 
@@ -714,14 +717,14 @@ Signing Certificate can also be ordered with an already existing CSR. For that f
 
 2. Show more details about a token by clicking the caret next to the token name.
 
-3. On the row of the desired signing key, click **Order Certificate**. This link is only shown if the CSR has been generated beforehand and there are Certificate Authorities available that support ACME and use the same Certificate Profile that the CSR was created with.
+3. On the row of the desired signing key, click **Order Certificate**. This link is only shown if the CSR has been generated beforehand and there are Certification Authorities available that support ACME and use the same Certificate Profile that the CSR was created with.
 
 4. In the dialog that opens select the issuer of the certificate from the **Certification Service** drop-down list.
 
 5. Click **Order**. When the order succeeds, the certificate is downloaded and imported to the chosen key automatically.
 
 
-### 3.2 Configuring the Authentication Key and Certificate for the Security Server
+### 3.2 Configuring the Authentication Key and Certificate for the Connector
 
 The **background colors** of the devices, keys and certificate are explained in Section [5.1](#51-availability-states-of-security-tokens).
 
@@ -734,7 +737,7 @@ The **background colors** of the devices, keys and certificate are explained in 
 
 -   Logging in to the key device: [System Administrator](#xroad-system-administrator)
 
-**The Security Server's authentication keys can only be generated on software security tokens.**
+**The Connector's authentication keys can only be generated on software security tokens.**
 
 1.  In the **Navigation tabs**, select **KEYS AND CERTIFICATES**.
 
@@ -797,7 +800,7 @@ To generate a certificate signing request (CSR) for the authentication key, foll
 
 6. Click **DONE**
 
-After the generation of the CSR, a "Request" record is added under the key's row in the table, indicating that a certificate signing request has been created for this key. The record is added even if the request file was not saved to the local file system. (In case of a successful ACME order, the certificate will also be imported to the Security Server and be shown under the key's row instead of the CSR.)
+After the generation of the CSR, a "Request" record is added under the key's row in the table, indicating that a certificate signing request has been created for this key. The record is added even if the request file was not saved to the local file system. (In case of a successful ACME order, the certificate will also be imported to the Connector and be shown under the key's row instead of the CSR.)
 
 **To certify the authentication key, transmit the certificate signing request to the approved certification service provider and accept the authentication certificate created from the certificate signing request.**
 
@@ -806,7 +809,7 @@ After the generation of the CSR, a "Request" record is added under the key's row
 
 **Access rights:** [Security Officer](#xroad-security-officer)
 
-To import the authentication certificate to the Security Server, follow these steps.
+To import the authentication certificate to the Connector, follow these steps.
 
 1.  In the **Navigation tabs**, select Keys and Certificates.
 
@@ -825,9 +828,9 @@ If an approved CA supports ACME, then an alternative to creating the CSR, sendin
 
 2. Choose a **Certification Service** that supports ACME.
 
-3. Some Certification Services require their ACME Server account to be bound an external account for added security. If that is the case, the Security Server owner needs to have external accounts credentials configured in `/etc/xroad/conf.d/acme.yml` (more info on how to configure ACME can be found in section [24. Configuring ACME](#24-configuring-acme)).
+3. Some Certification Services require their ACME Server account to be bound an external account for added security. If that is the case, the Connector owner needs to have external accounts credentials configured in `/etc/xroad/conf.d/acme.yml` (more info on how to configure ACME can be found in section [24. Configuring ACME](#24-configuring-acme)).
 
-4. On the CSR fields page make sure the **CN** field (and **SAN** if present) field has the correct DNS name. This is used by the ACME server to check that the member owns the domain the certificate is ordered for.
+4. On the CSR fields page make sure the **CN** field (and **SAN** if present) field has the correct DNS name. This is used by the ACME server to check that the Participant owns the domain the certificate is ordered for.
 
 5. Press the **Order certificate** button. This will generate the CSR similarly to the **Generate CSR** button and also order the certificate from the ACME Server. When the order is successful, then certificate is returned and imported to the new key automatically.
 
@@ -837,28 +840,28 @@ Authentication Certificate can also be ordered with an already existing CSR. For
 
 2. Show more details about a token by clicking the caret next to the token name.
 
-3. On the row of the desired authentication key, click **Order Certificate**. This link is only shown if the CSR has been generated beforehand and there are Certificate Authorities available that support ACME and use the same Certificate Profile that the CSR was created with.
+3. On the row of the desired authentication key, click **Order Certificate**. This link is only shown if the CSR has been generated beforehand and there are Certification Authorities available that support ACME and use the same Certificate Profile that the CSR was created with.
 
 4. In the dialog that opens select the issuer of the certificate from the **Certification Service** drop-down list.
 
 5. Click **Order**. When the order succeeds, the certificate is downloaded and imported to the chosen key automatically.
 
-### 3.3 Registering the Security Server in the X-Road Governing Authority
+### 3.3 Registering the Connector in the Dataspace Governance Authority
 
-To register the Security Server in the X-Road governing authority, the following actions must be completed.
+To register the Connector in the Dataspace Governance Authority, the following actions must be completed.
 
--   The authentication certificate registration request must be submitted from the Security Server (see [3.3.1](#331-registering-an-authentication-certificate)).
+-   The authentication certificate registration request must be submitted from the Connector (see [3.3.1](#331-registering-an-authentication-certificate)).
 
--   A request for registering the Security Server must be submitted to the X-Road governing authority according to the organizational procedures of the X-Road instance.
+-   A request for registering the Connector must be submitted to the Dataspace Governance Authority according to the organizational procedures of the Dataspace.
 
--   The registration request must be approved by the X-Road governing authority.
+-   The registration request must be approved by the Dataspace Governance Authority.
 
 
 #### 3.3.1 Registering an Authentication Certificate
 
 **Access rights:** [Security Officer](#xroad-security-officer)
 
-The Security Server's registration request is signed in the Security Server with the server owner's signing key and the server's authentication key. Therefore, ensure that the corresponding certificates are imported to the Security Server and are in a usable state (the tokens holding the keys are in logged in state and the OCSP status of the certificates is "good").
+The Connector's registration request is signed in the Connector with the server owner's signing key and the server's authentication key. Therefore, ensure that the corresponding certificates are imported to the Connector and are in a usable state (the tokens holding the keys are in logged in state and the OCSP status of the certificates is "good").
 
 To submit an authentication certificate registration request, follow these steps.
 
@@ -868,13 +871,13 @@ To submit an authentication certificate registration request, follow these steps
 
 3.  Click **Register** at the end of the desired certificate row. Note that the certificate must be in "Saved" state.
 
-4.  In the dialog that opens, enter the Security Server's public DNS name or its external IP address and click **ADD**.
+4.  In the dialog that opens, enter the Connector's public DNS name or its external IP address and click **ADD**.
 
-On submitting the request, the message "Certificate registration request successful" is displayed, and the authentication certificate's state is set to "Registration in process".
+On submitting the request, the message "Certificate registration request sent successfully" is displayed, and the authentication certificate's state is set to "Registration in progress".
 
-After the X-Road governing authority has accepted the registration, the registration state of the authentication certificate is set to "Registered" and the registration process is completed.
+After the Dataspace Governance Authority has accepted the registration, the registration state of the authentication certificate is set to "Registered" and the registration process is completed.
 
-**Note:** If the registration request is rejected by the X-Road governing authority, no automatic notification is sent to the Security Server administrator and the authentication certificate remains in the "Registration in process" state on the Security Server. The X-Road governing authority must notify the Security Server administrator about the rejection of the request through an external channel, e.g., email.
+**Note:** If the registration request is rejected by the Dataspace Governance Authority, no automatic notification is sent to the Connector administrator and the authentication certificate remains in the "Registration in progress" state on the Connector. The Dataspace Governance Authority must notify the Connector administrator about the rejection of the request through an external channel, e.g., email.
 
 After a rejected authentication certificate registration request, complete the following steps to send a new authentication certificate registration request:
 
@@ -883,116 +886,116 @@ After a rejected authentication certificate registration request, complete the f
 3.  Import an authentication certificate from the local file system (see [3.2.3](#323-importing-an-authentication-certificate-from-the-local-file-system)).
 4.  Register the authentication certificate (see [3.3.1](#331-registering-an-authentication-certificate)).
 
-### 3.4 Changing the Security Server Owner
+### 3.4 Changing the Connector Owner
 
 **Access rights:** [Registration Officer](#xroad-registration-officer)
 
-To change the Security Server owner, two registered Owner members must be available. If a registered member is already available, jump directly to step 3.
+To change the Connector owner, two registered Owner Participants must be available. If a registered Participant is already available, jump directly to step 3.
 
-To add a new member and change it to Owner member, the following actions must be completed.
+To add a new Participant and change it to Owner Participant, the following actions must be completed.
 
-1.  Add a new Owner member to the Security Server
+1.  Add a new Owner Participant to the Connector
 
-    1.1 On the **CLIENTS** view, select **ADD MEMBER**.
+    1.1 On the **CLIENTS** view, select **ADD PARTICIPANT**.
 
-    1.2 In the opening wizard, Select the new Owner member from the list of Security Server clients
+    1.2 In the opening wizard, Select the new Owner Participant from the list of Connector clients
 
-    1.3 Add the selected member
+    1.3 Add the selected Participant
 
-    Note: Signing Key and Certificate must be configured for the new Owner member. If needed, the wizard will automatically show the dedicated steps for Key and Certificate configuration to collect the needed information.
+    Note: Signing Key and Certificate must be configured for the new Owner Participant. If needed, the wizard will automatically show the dedicated steps for Key and Certificate configuration to collect the needed information.
 
-2.  Register the new member
+2.  Register the new Participant
 
-    2.1 On the **CLIENTS** view, locate the new member in the Clients list and click **Register** in the corresponding row
+    2.1 On the **CLIENTS** view, locate the new Participant in the Clients list and click **Register** in the corresponding row
 
-    2.2 In the opening dialog, click **Register**. A registeration request is sent to the X-Road Governing Authority
+    2.2 In the opening dialog, click **Register**. A registeration request is sent to the Dataspace Governance Authority
 
-    Note: Once the request is approved, the new member appears as "Registered" - it can be set as Owner member.
+    Note: Once the request is approved, the new Participant appears as "Registered" - it can be set as Owner Participant.
 
-3.  Request a change of the Security Server owner
+3.  Request a change of the Connector owner
 
-    3.1 On the **CLIENTS** view, locate the new member and click its name to open the member's detail view
+    3.1 On the **CLIENTS** view, locate the new Participant and click its name to open the Participant's detail view
 
     3.2 In the detail view, click **MAKE OWNER**
 
-    1.3 In the opening dialog, click **MAKE OWNER**. An owner change request is sent to the X-Road Governing Authority
+    1.3 In the opening dialog, click **MAKE OWNER**. An owner change request is sent to the Dataspace Governance Authority
 
-Once the owner change request is approved, the new member will be automatically shown as the Security Server Owner member.
+Once the owner change request is approved, the new Participant will be automatically shown as the Connector Owner Participant.
 
-- A new member must be added to the Security Server (see [4.2](#42-adding-a-security-server-client)). If needed, specify the token on which the member is configured
+- A new Participant must be added to the Connector (see [4.2](#42-adding-a-connector-client)). If needed, specify the token on which the Participant is configured
 
-- If not yet available, a Signing Key and Certificate must be configured for the new member (see [4.4](#44-configuring-a-signing-key-and-certificate-for-a-security-server-client)).
+- If not yet available, a Signing Key and Certificate must be configured for the new Participant (see [4.4](#44-configuring-a-signing-key-and-certificate-for-a-connector-client)).
 
-- The new member must be registered in the X-Road Governing Authority (see [4.5](#45-registering-a-security-server-client-in-the-x-road-governing-authority)).
+- The new Participant must be registered in the Dataspace Governance Authority (see [4.5](#45-registering-a-connector-client-in-the-dataspace-governance-authority)).
 
-- The Security Server owner change request must be submitted from the Security Server. To submit an owner change request follow these steps.
+- The Connector owner change request must be submitted from the Connector. To submit an owner change request follow these steps.
 
-  1. In the **Member Detail view** click **MAKE OWNER**.
+  1. In the **Participant Detail view** click **MAKE OWNER**.
 
   2. Click **MAKE OWNER** to submit a change request.
 
-- The change request is sent to the X-Road governing authority according to the organizational procedures of the X-Road instance.
+- The change request is sent to the Dataspace Governance Authority according to the organizational procedures of the Dataspace.
 
-- Once the owner change request is approved by the X-Road governing authority, the member will automatically become the Owner Member.
+- Once the owner change request is approved by the Dataspace Governance Authority, the Participant will automatically become the Owner Participant.
 
-- New Authentication Key and Certificate should be configured for the new Security Server owner (see [3.2](#32-configuring-the-authentication-key-and-certificate-for-the-security-server)).
+- New Authentication Key and Certificate should be configured for the new Connector owner (see [3.2](#32-configuring-the-authentication-key-and-certificate-for-the-connector)).
 
-## 4 Security Server Clients
+## 4 Connector Clients
 
-**Important: to use or provide X-Road services, a Security Server client needs to be certified by a certification service provider approved by the X-Road governing authority, and the association between the client and the Security Server used by the client must be registered at the X-Road governing authority.**
+**Important: to use or provide X-Road services, a Connector client needs to be certified by a certification service provider approved by the Dataspace Governance Authority, and the association between the client and the Connector used by the client must be registered at the Dataspace Governance Authority.**
 
-**This section does not address managing the owner to a Security Server.** The owner's information has been already added to the Security Server upon the installation, and registered upon the Security Server's registration. The owner's registration status can be looked up by selecting **CLIENTS** on the main menu. In the list the item with text "(Owner)" after the name is Security Server's owner. Before the registration of the Security Server, the owner is in the "Saved" state and after the completion of the registration process, in the "Registered" state.
+**This section does not address managing the owner to a Connector.** The owner's information has been already added to the Connector upon the installation, and registered upon the Connector's registration. The owner's registration status can be looked up by selecting **CLIENTS** on the main menu. In the list the item with text "(Owner)" after the name is Connector's owner. Before the registration of the Connector, the owner is in the "Saved" state and after the completion of the registration process, in the "Registered" state.
 
-The registration of the Security Server's owner does not extend to the owner's subsystems. The subsystems must be registered as individual clients.
-
-
-### 4.1 Security Server Client States
-
-The Security Server distinguishes between the following client states.
-
-![](img/ug-ss_saved.svg) **Saved** – the client's information has been entered and saved into the Security Server's configuration (see [4.2](#42-adding-a-security-server-client)), but the association between the client and the Security Server is not registered in the X-Road governing authority. (If the association is registered in the Central Server prior to the entry of data, the client will move to the "Registered" state upon data entry.) From this state, the client can move to the following states:
-
--   "Registration in progress", if a registration request for the client is submitted from the Security Server (see [4.5.1](#451-registering-a-security-server-client));
-
--   "Deleted", if the client's information is deleted from the Security Server configuration (see [4.6.2](#462-deleting-a-client)).
-
-![](img/ug-ss_registration_in_progress.svg) **Registration in progress** – a registration request for the client is submitted from the Security Server to the Central Server, but the association between the client and the Security Server is not yet approved by the X-Road governing authority. From this state, the client can move to the following states:
-
--   "Registered", if the association between the client and the Security Server is approved by the X-Road governing authority (see [4.4.1](#441-registering-a-security-server-client));
-
--   "Deletion in progress", if a client deletion request is submitted from the Security Server (see [4.6.1](#461-unregistering-a-client)).
-
-![](img/ug-ss_registered.svg) **Registered** – the association between the client and the Security Server has been approved in the X-Road governing authority. In this state, the client can provide and use X-Road services (assuming all other prerequisites are fulfilled). From this state, the client can move to the following states:
-
--   "Global error", if the association between the client and the Security Server has been revoked by the X-Road governing authority;
-
--   "Deletion in progress", if a client deletion request is submitted from the Security Server (see [4.6.1](#461-unregistering-a-client)).
-
--   "Disabling in progress", if a client disabling request is submitted from the Security Server (see [4.7.1](#471-disabling-client-substystem))
-
-![](img/ug-ss_disabled.svg) **Disabled** - The association between the client and the Security server is disabled temporarily (see [4.7](#47-disabling-client-subsystem-temporarily)). From this state the client can move to the following states:
-
-- "Enabling in progress", if client enabling request is submitted from the Security Server (see [4.7.2](#472-enabling-client-subsystem))
-- "Deletion in progress", if a client deletion request is submitted from the Security Server (see [4.6.1](#461-unregistering-a-client)).
-
-![](img/ug-ss_disabling_in_progress.svg) **Disabling in progress** - a request is made from Security Server to disable client subsystem temporarily, but it has not propagated yet through global configuration. Once the configuration is propagated, client enters the "Disabled" state.
-
-![](img/ug-ss_enabling_in_progress.svg)  **Enabling in progress** - a request is made from Security Server to enable client subsystem, but it has not propagated yet through global configuration. Once the configuration is propagated, client returns to "Registered" state.
-
-![](img/ug-ss_global_error.svg) **Global error** – the association between the client and the Security Server has been revoked in the Central Server. From this state, the client can move to the following states:
-
--   "Registered", if the association between the client and the Security Server has been restored in the Central Server (e.g., the association between the client and the Security Server was lost due to an error);
-
--   "Deleted", if the client's information is deleted from the Security Server's configuration (see [4.6.2](#452-deleting-a-client)).
-
-![](img/ug-ss_deletion_in_progress.svg) **Deletion in progress** – a client deletion request has been submitted from the Security Server. From this state, the client can move to the following state:
-
--   "Deleted", if the client's information is deleted from the Security Server's configuration (see [4.6.2](#452-deleting-a-client)).
-
-**Deleted** – the client's information has been deleted from the Security Server's configuration.
+The registration of the Connector's owner does not extend to the owner's subsystems. The subsystems must be registered as individual clients.
 
 
-### 4.2 Adding a Security Server Client
+### 4.1 Connector Client States
+
+The Connector distinguishes between the following client states.
+
+![](img/ug-ss_saved.svg) **Saved** – the client's information has been entered and saved into the Connector's configuration (see [4.2](#42-adding-a-connector-client)), but the association between the client and the Connector is not registered in the Dataspace Governance Authority. (If the association is registered in the Registry prior to the entry of data, the client will move to the "Registered" state upon data entry.) From this state, the client can move to the following states:
+
+-   "Registration in progress", if a registration request for the client is submitted from the Connector (see [4.5.1](#451-registering-a-connector-client));
+
+-   "Deleted", if the client's information is deleted from the Connector configuration (see [4.6.2](#462-deleting-a-client)).
+
+![](img/ug-ss_registration_in_progress.svg) **Registration in progress** – a registration request for the client is submitted from the Connector to the Registry, but the association between the client and the Connector is not yet approved by the Dataspace Governance Authority. From this state, the client can move to the following states:
+
+-   "Registered", if the association between the client and the Connector is approved by the Dataspace Governance Authority (see [4.4.1](#451-registering-a-connector-client));
+
+-   "Deletion in progress", if a client deletion request is submitted from the Connector (see [4.6.1](#461-unregistering-a-client)).
+
+![](img/ug-ss_registered.svg) **Registered** – the association between the client and the Connector has been approved in the Dataspace Governance Authority. In this state, the client can provide and use X-Road services (assuming all other prerequisites are fulfilled). From this state, the client can move to the following states:
+
+-   "Global error", if the association between the client and the Connector has been revoked by the Dataspace Governance Authority;
+
+-   "Deletion in progress", if a client deletion request is submitted from the Connector (see [4.6.1](#461-unregistering-a-client)).
+
+-   "Disabling in progress", if a client disabling request is submitted from the Connector (see [4.7.1](#471-disabling-client-subsystem))
+
+![](img/ug-ss_disabled.svg) **Disabled** - The association between the client and the Connector is disabled temporarily (see [4.7](#47-disabling-client-subsystem-temporarily)). From this state the client can move to the following states:
+
+- "Enabling in progress", if client enabling request is submitted from the Connector (see [4.7.2](#472-enabling-client-subsystem))
+- "Deletion in progress", if a client deletion request is submitted from the Connector (see [4.6.1](#461-unregistering-a-client)).
+
+![](img/ug-ss_disabling_in_progress.svg) **Disabling in progress** - a request is made from Connector to disable client subsystem temporarily, but it has not propagated yet through global configuration. Once the configuration is propagated, client enters the "Disabled" state.
+
+![](img/ug-ss_enabling_in_progress.svg)  **Enabling in progress** - a request is made from Connector to enable client subsystem, but it has not propagated yet through global configuration. Once the configuration is propagated, client returns to "Registered" state.
+
+![](img/ug-ss_global_error.svg) **Global error** – the association between the client and the Connector has been revoked in the Registry. From this state, the client can move to the following states:
+
+-   "Registered", if the association between the client and the Connector has been restored in the Registry (e.g., the association between the client and the Connector was lost due to an error);
+
+-   "Deleted", if the client's information is deleted from the Connector's configuration (see [4.6.2](#462-deleting-a-client)).
+
+![](img/ug-ss_deletion_in_progress.svg) **Deletion in progress** – a client deletion request has been submitted from the Connector. From this state, the client can move to the following state:
+
+-   "Deleted", if the client's information is deleted from the Connector's configuration (see [4.6.2](#462-deleting-a-client)).
+
+**Deleted** – the client's information has been deleted from the Connector's configuration.
+
+
+### 4.2 Adding a Connector Client
 
 **Access rights:** [Registration Officer](#xroad-registration-officer)
 
@@ -1018,15 +1021,15 @@ Follow these steps.
 
     6. Finish page: click **SUBMIT** and the new client will be added to the Clients list and the new key and CSR (or certificate in case of ACME) will appear in the Keys and Certificates view.
 
-The new client is added to the list of Security Server clients in the "Saved" state.
+The new client is added to the list of Connector clients in the "Saved" state.
 
-### 4.3 Adding a Security Server Member Subsystem
+### 4.3 Adding a Connector Participant Subsystem
 
 **Access rights:** [Registration Officer](#xroad-registration-officer)
 
 Follow these steps.
 
-1.  In the **CLIENTS** view in the client list, locate the X-Road member you want to add a subsystem to and click **Add Subsystem** at the end of the row.
+1.  In the **CLIENTS** view in the client list, locate the Participant you want to add a subsystem to and click **Add Subsystem** at the end of the row.
 
 2.  In the wizard that opens
 
@@ -1036,33 +1039,33 @@ Follow these steps.
 
     (2.3.) If you checked the **Register subsystem** checkbox, a popup will appear asking whether you wish to register the subsystem immediately. In the popup, click **YES**.
 
-The new subsystem is added to the list of Security Server clients in the "Saved" state.
+The new subsystem is added to the list of Connector clients in the "Saved" state.
 
-### 4.4 Configuring a Signing Key and Certificate for a Security Server Client
+### 4.4 Configuring a Signing Key and Certificate for a Connector Client
 
-A signing key and certificate must be configured for the Security Server client to sign messages exchanged over the X-Road. In addition, a signing key and certificate are required for registering a Security Server client.
+A signing key and certificate must be configured for the Connector client to sign messages exchanged over the X-Road. In addition, a signing key and certificate are required for registering a Connector client.
 
-Certificates are not issued to subsystems; therefore, the certificate of the subsystem's owner (that is, an X-Road member) is used for the subsystem.
+Certificates are not issued to subsystems; therefore, the certificate of the subsystem's owner (that is, a Participant) is used for the subsystem.
 
-All particular X-Road member's subsystems that are registered in the same Security Server use the same signing certificate for signing messages. Hence, if the Security Server already contains the member's signing certificate, it is not necessary to configure a new signing key and/or certificate when adding a subsystem of that member.
+All particular Participant's subsystems that are registered in the same Connector use the same signing certificate for signing messages. Hence, if the Connector already contains the Participant's signing certificate, it is not necessary to configure a new signing key and/or certificate when adding a subsystem of that Participant.
 
-The process of configuring the signing key and certificate for a Security Server client is the same as for the Security Server owner. The process is described in Section [3.1](#31-configuring-the-signing-key-and-certificate-for-the-security-server-owner).
-
-
-### 4.5 Registering a Security Server Client in the X-Road Governing Authority
-
-To register a Security Server client in the X-Road governing authority, the following actions must be completed.
-
--   A signing key and certificate must be configured for the member that owns the subsystem to be registered as a the Security Server client (see [4.4](#44-configuring-a-signing-key-and-certificate-for-a-security-server-client)).
-
--   The Security Server client registration request must be submitted from the Security Server (see [4.5.1](#451-registering-a-security-server-client)).
-
--   A request for registering the client must be submitted to the X-Road governing authority according to the organizational procedures of the X-Road instance.
-
--   The registration request must be approved by the X-Road governing authority.
+The process of configuring the signing key and certificate for a Connector client is the same as for the Connector owner. The process is described in Section [3.1](#31-configuring-the-signing-key-and-certificate-for-the-connector-owner).
 
 
-#### 4.5.1 Registering a Security Server Client
+### 4.5 Registering a Connector Client in the Dataspace Governance Authority
+
+To register a Connector client in the Dataspace Governance Authority, the following actions must be completed.
+
+-   A signing key and certificate must be configured for the Participant that owns the subsystem to be registered as a the Connector client (see [4.4](#44-configuring-a-signing-key-and-certificate-for-a-connector-client)).
+
+-   The Connector client registration request must be submitted from the Connector (see [4.5.1](#451-registering-a-connector-client)).
+
+-   A request for registering the client must be submitted to the Dataspace Governance Authority according to the organizational procedures of the Dataspace.
+
+-   The registration request must be approved by the Dataspace Governance Authority.
+
+
+#### 4.5.1 Registering a Connector Client
 
 **Access rights:** [Registration Officer](#xroad-registration-officer)
 
@@ -1074,26 +1077,26 @@ To submit a client registration request follow these steps.
 
 3.  Click **YES** to submit the request.
 
-On submitting the request, the message "Request sent" is displayed, and the client's state is set to "Registration in process".
+On submitting the request, the message "Client registration request sent successfully" is displayed, and the client's state is set to "Registration in progress".
 
-After the X-Road governing authority has accepted the registration, the state of the client is set to "Registered" and the registration process is completed.
+After the Dataspace Governance Authority has accepted the registration, the state of the client is set to "Registered" and the registration process is completed.
 
-**Note:** If the registration request is rejected by the X-Road governing authority, no automatic notification is sent to the Security Server administrator and the client remains in the "Registration in process" state on the Security Server. The X-Road governing authority must notify the Security Server administrator about the rejection of the request through an external channel, e.g., email.
+**Note:** If the registration request is rejected by the Dataspace Governance Authority, no automatic notification is sent to the Connector administrator and the client remains in the "Registration in progress" state on the Connector. The Dataspace Governance Authority must notify the Connector administrator about the rejection of the request through an external channel, e.g., email.
 
 After a rejected client registration request, complete the following steps to send a new client registration request:
 
 1.  Unregister the client (see [4.6.1](#461-unregistering-a-client)).
 2.  Delete the client (see [4.6.2](#462-deleting-a-client)).
-3.  Add a client (see [4.2](#42-adding-a-security-server-client)) or a subsystem (see [4.3](#43-adding-a-security-server-member-subsystem)).
-4.  Register the client (see [4.5.1](#451-registering-a-security-server-client)).
+3.  Add a client (see [4.2](#42-adding-a-connector-client)) or a subsystem (see [4.3](#43-adding-a-connector-participant-subsystem)).
+4.  Register the client (see [4.5.1](#451-registering-a-connector-client)).
 
-### 4.6 Deleting a Client from the Security Server
+### 4.6 Deleting a Client from the Connector
 
-If a client is deleted from the Security Server, all the information related to the client is deleted from the server as well – that is, the WSDLs, services, access rights, and, if necessary, the certificates.
+If a client is deleted from the Connector, all the information related to the client is deleted from the server as well – that is, the WSDLs, services, access rights, and, if necessary, the certificates.
 
-When one of the clients is deleted, it is not advisable to delete the signing certificate if the certificate is used by other clients registered to the Security Server, e.g., other subsystems belonging the same X-Road member as the deleted subsystem.
+When one of the clients is deleted, it is not advisable to delete the signing certificate if the certificate is used by other clients registered to the Connector, e.g., other subsystems belonging the same Participant as the deleted subsystem.
 
-A client registered or submitted for registration in the X-Road governing authority (indicated by the "Registered", "Registration in progress" or "Disabled" state) must be unregistered before it can be deleted. The unregistering event sends a Security Server client deletion request from the Security Server to the Central Server.
+A client registered or submitted for registration in the Dataspace Governance Authority (indicated by the "Registered", "Registration in progress" or "Disabled" state) must be unregistered before it can be deleted. The unregistering event sends a Connector client deletion request from the Connector to the Registry.
 
 
 #### 4.6.1 Unregistering a Client
@@ -1104,33 +1107,33 @@ To unregister a client, follow these steps.
 
 1.  In the **CLIENTS** view click the name of client that you wish to remove from the server
 
-2.  In the window that opens, click **UNREGISTER** and then click **YES**. The Security Server automatically sends a client deletion request to the X-Road Central Server, upon the receipt of which the association between the Security Server and the client is revoked.
+2.  In the window that opens, click **UNREGISTER** and then click **YES**. The Connector automatically sends a client deletion request to the X-Road Registry, upon the receipt of which the association between the Connector and the client is revoked.
 
-3.  Next, a notification is displayed about unregistering client. Now the client is moved to the "Deletion in progress" state, wherein the client cannot mediate messages and cannot be registered again in the X-Road governing authority.
+3.  Next, a notification is displayed about unregistering client. Now the client is moved to the "Deletion in progress" state, wherein the client cannot mediate messages and cannot be registered again in the Dataspace Governance Authority.
 
-**Note:** It is possible to unregister a registered client from the Central Server without sending a deletion request through the Security Server. In this case, the Security Server's administrator responsible for the client must transmit a request containing information about the client to be unregistered to the Central Server's administrator. If the client has been deleted from the Central Server without a prior deletion request from the Security Server, the client is shown in the "Global error" state in the Security Server.
+**Note:** It is possible to unregister a registered client from the Registry without sending a deletion request through the Connector. In this case, the Connector's administrator responsible for the client must transmit a request containing information about the client to be unregistered to the Registry's administrator. If the client has been deleted from the Registry without a prior deletion request from the Connector, the client is shown in the "Global error" state in the Connector.
 
 
 #### 4.6.2 Deleting a Client
 
 **Access rights:** [Registration Officer](#xroad-registration-officer)
 
-A Security Server client can be deleted if its state is "Saved", "Global error" or "Deletion in progress". Clients that are in states "Registered" or "Registration in progress" need to be unregistered before they can be deleted (see Section [4.6.1](#461-unregistering-a-client)).
+A Connector client can be deleted if its state is "Saved", "Global error" or "Deletion in progress". Clients that are in states "Registered" or "Registration in progress" need to be unregistered before they can be deleted (see Section [4.6.1](#461-unregistering-a-client)).
 
 To delete a client, follow these steps.
 
-1.  In the **CLIENTS** view click the name of the client you wish to remove from the Security Server.
+1.  In the **CLIENTS** view click the name of the client you wish to remove from the Connector.
 
 2.  In the window that opens, click **DELETE** and then click **YES**. If there are no users for the signature key nor for the certificate associated then an option is presented to delete the client's certificates. To delete the certificates, click **YES** again.
 
 
 ### 4.7 Disabling Client Subsystem Temporarily
 
-Security Server client subsystem in "Registered" state may be disabled temporarily for maintenance purposes.
+Connector client subsystem in "Registered" state may be disabled temporarily for maintenance purposes.
 
-When client subsystem is disabled in Security Server it first enters "Disabling in progress" state. Once the state change is propagated through the global configuration, client subsystem enters the "Disabled" state.
+When client subsystem is disabled in Connector it first enters "Disabling in progress" state. Once the state change is propagated through the global configuration, client subsystem enters the "Disabled" state.
 
-Client subsystem in "Disabled" state may be enabled again. When it is enabled in the Security Server it first enters "Enabling in progress" state.
+Client subsystem in "Disabled" state may be enabled again. When it is enabled in the Connector it first enters "Enabling in progress" state.
 
 Subsystem can use and provide X-Road services only in "Registered" state. Subsystem cannot be used while in "Disabled", "Disabling in progress" or "Enabling in progress" states.
 
@@ -1138,7 +1141,7 @@ Subsystem can use and provide X-Road services only in "Registered" state. Subsys
 
 **Access rights:** [Registration Officer](#xroad-registration-officer)
 
-Security Server client subsystem can be disabled only in "Registered" state.
+Connector client subsystem can be disabled only in "Registered" state.
 
 To disable client subsystem, follow these steps.
 
@@ -1152,7 +1155,7 @@ Notice that if the Client Subsystem is provider of management services, then **D
 
 **Access rights:** [Registration Officer](#xroad-registration-officer)
 
-Security Server client subsystem can be enabled only in "Disabled" state.
+Connector client subsystem can be enabled only in "Disabled" state.
 
 To enable client subsystem, follow these steps.
 
@@ -1169,7 +1172,7 @@ To rename a client subsystem, follow these steps.
 
 1.  In the **CLIENTS** view click the name of subsystem that you wish to rename
 
-2.  In the window that opens, click **Edit** and then enter name for subsystem and click **Save**. The Security Server automatically sends a client rename request to the X-Road Central Server.
+2.  In the window that opens, click **Edit** and then enter name for subsystem and click **Save**. The Connector automatically sends a client rename request to the X-Road Registry.
 
 3.  Next, a subsystem is put into "Name change is submitted" state, which doesn't affect the subsystem functionality. Once the name change is propagated through the global configuration, subsystem name is updated.
 
@@ -1177,7 +1180,7 @@ To rename a client subsystem, follow these steps.
 
 ### 4.9 Deleting Client Subsystem
 
-Deleting a client subsystem can be completed by following the steps described in section [4.6 Deleting a Client from the Security Server](#46-deleting-a-client-from-the-security-server). In this context, the subsystem is treated as a client (i.e., a client subsystem).
+Deleting a client subsystem can be completed by following the steps described in section [4.6 Deleting a Client from the Connector](#46-deleting-a-client-from-the-connector). In this context, the subsystem is treated as a client (i.e., a client subsystem).
 
 ## 5 Security Tokens, Keys, and Certificates
 
@@ -1188,17 +1191,17 @@ Deleting a client subsystem can be completed by following the steps described in
 
 To display the availability of tokens, the following colors and labels are used in the "Keys and Certificates" view.
 
--   **Red** text and a label **Not saved** – the token is available to the Security Server, but it's information has not been saved to the Security Server configuration. For example, a smartcard could be connected to the server, but the certificates on the smartcard may not have been imported to the server. The user cannot interact with the token or it's content.
+-   **Red** text and a label **Not saved** – the token is available to the Connector, but it's information has not been saved to the Connector configuration. For example, a smartcard could be connected to the server, but the certificates on the smartcard may not have been imported to the server. The user cannot interact with the token or it's content.
 
--   **Red** text and a label **Blocked** – the token is available to the Security Server and it's information has been saved to the Security Server's configuration but the token is unavailable. The user cannot interact with the token or it's content.
+-   **Red** text and a label **Blocked** – the token is available to the Connector and it's information has been saved to the Connector's configuration but the token is unavailable. The user cannot interact with the token or it's content.
 
--   **Gray** text and a label **Inactive** – the token is not available for the Security Server. The user cannot interact with the token or it's content.
+-   **Gray** text and a label **Inactive** – the token is not available for the Connector. The user cannot interact with the token or it's content.
 
 -   **Black** text and a **LOG IN** button – the token is logged out. The user must log in the token before interacting the content.
 
 -   **Black** text and a **LOG OUT** button – the token is logged in. The user can interact with the token and it's content.
 
-**Caution:** The key device's and key's information is automatically saved to the configuration when a certificate associated with either of them is imported to the Security Server, or when a certificate signing request is generated for the key. Similarly, the key device's and key's information is deleted from the Security Server configuration automatically upon the deletion of the last associated certificate and/or certificate signing request.
+**Caution:** The key device's and key's information is automatically saved to the configuration when a certificate associated with either of them is imported to the Connector, or when a certificate signing request is generated for the key. Similarly, the key device's and key's information is deleted from the Connector configuration automatically upon the deletion of the last associated certificate and/or certificate signing request.
 
 
 ### 5.2 Registration States of Certificates
@@ -1208,55 +1211,55 @@ Registration states indicate if and how a certificate can be used in the X-Road 
 
 #### 5.2.1 Registration States of the Signing Certificate
 
-A Security Server signing certificate can be in one of the following registration states.
+A Connector signing certificate can be in one of the following registration states.
 
--   **Registered** – the certificate has been imported to the Security Server and saved to its configuration. A signing certificate in a "Registered" state can be used for signing X-Road messages.
+-   **Registered** – the certificate has been imported to the Connector and saved to its configuration. A signing certificate in a "Registered" state can be used for signing X-Road messages.
 
--   **Deleted** – the certificate has been deleted from the server configuration. If the certificate is in the "Deleted" state and stored on a soft token key, the certificate will not be displayed in the table. If the certificate is in the "Deleted" state and stored on a hardware key device connected to the Security Server, the certificate status will be displayed with a **red circle** and a text **ONLY IN TOKEN**.
+-   **Deleted** – the certificate has been deleted from the server configuration. If the certificate is in the "Deleted" state and stored on a soft token key, the certificate will not be displayed in the table. If the certificate is in the "Deleted" state and stored on a hardware key device connected to the Connector, the certificate status will be displayed with a **red circle** and a text **ONLY IN TOKEN**.
 
 
 #### 5.2.2 Registration States of the Authentication Certificate
 
-A Security Server authentication certificate can be in one of the following registration states.
+A Connector authentication certificate can be in one of the following registration states.
 
-**Saved** – the certificate has been imported to the Security Server and saved to its configuration, but the certificate has not been submitted for registration. From this state, the certificate can move to the following states:
+**Saved** – the certificate has been imported to the Connector and saved to its configuration, but the certificate has not been submitted for registration. From this state, the certificate can move to the following states:
 
--   "Registration in progress", if the authentication certificate registration request is sent from the Security Server to the Central Server (see [3.3.1](#331-registering-an-authentication-certificate));
+-   "Registration in progress", if the authentication certificate registration request is sent from the Connector to the Registry (see [3.3.1](#331-registering-an-authentication-certificate));
 
--   "Deleted", if the authentication certificate's information is deleted from the Security Server configuration (see Section [5.6](#56-deleting-a-certificate)). Notice that after the certificate is deleted, it will not be displayed in the table anymore.
+-   "Deleted", if the authentication certificate's information is deleted from the Connector configuration (see Section [5.6](#56-deleting-a-certificate)). Notice that after the certificate is deleted, it will not be displayed in the table anymore.
 
-**Registration in progress** – an authentication certificate registration request has been created and sent to the Central Server, but the association between the certificate and the Security Server has not yet been approved. From this state, the certificate can move to the following states:
+**Registration in progress** – an authentication certificate registration request has been created and sent to the Registry, but the association between the certificate and the Connector has not yet been approved. From this state, the certificate can move to the following states:
 
--   "Registered", if the association between the authentication certificate and the Security Server is approved by the X-Road governing authority (see [3.3](#33-registering-the-security-server-in-the-x-road-governing-authority));
+-   "Registered", if the association between the authentication certificate and the Connector is approved by the Dataspace Governance Authority (see [3.3](#33-registering-the-connector-in-the-dataspace-governance-authority));
 
--   "Deletion in progress", if the certificate deletion request has been submitted to the Central Server (see [5.6.1](#561-unregistering-an-authentication-certificate)). The user can force this state transition even if the sending of the authentication certificate deletion request fails.
+-   "Deletion in progress", if the certificate deletion request has been submitted to the Registry (see [5.6.1](#561-unregistering-an-authentication-certificate)). The user can force this state transition even if the sending of the authentication certificate deletion request fails.
 
-**Registered** – the association between the authentication certificate and the Security Server has been approved in the Central Server. An authentication certificate in this state can be used to establish a secure data exchange channel for exchanging X-Road messages. From this state, the certificate can move to the following states:
+**Registered** – the association between the authentication certificate and the Connector has been approved in the Registry. An authentication certificate in this state can be used to establish a secure data exchange channel for exchanging X-Road messages. From this state, the certificate can move to the following states:
 
--   "Global error", if the association between the authentication certificate and the Security Server has been revoked in the Central Server;
+-   "Global error", if the association between the authentication certificate and the Connector has been revoked in the Registry;
 
--   "Deletion in progress", if the certificate deletion request has been transmitted to the Central Server (see [5.6.1](#561-unregistering-an-authentication-certificate)). The user can force this state transition even if the sending of the authentication certificate deletion request fails.
+-   "Deletion in progress", if the certificate deletion request has been transmitted to the Registry (see [5.6.1](#561-unregistering-an-authentication-certificate)). The user can force this state transition even if the sending of the authentication certificate deletion request fails.
 
-**Global error** – the association between the authentication certificate and the Security Server has been revoked in the Central Server. From this state, the certificate can move to the following states:
+**Global error** – the association between the authentication certificate and the Connector has been revoked in the Registry. From this state, the certificate can move to the following states:
 
--   "Registered", if the association between the authentication certificate and the Security Server has been restored in the Central Server (e.g., the association between the client and the Security Server was lost due to an error);
+-   "Registered", if the association between the authentication certificate and the Connector has been restored in the Registry (e.g., the association between the client and the Connector was lost due to an error);
 
--   "Deleted", if the authentication certificate's information is deleted from the Security Server configuration (see [5.6](#56-deleting-a-certificate)). Notice that after the certificate is deleted, it will not be displayed in the table anymore.
+-   "Deleted", if the authentication certificate's information is deleted from the Connector configuration (see [5.6](#56-deleting-a-certificate)). Notice that after the certificate is deleted, it will not be displayed in the table anymore.
 
-**Deletion in progress** – an authentication certificate registration request has been created for the certificate and sent to the Central Server. From this state, the certificate can be deleted. If the certificate has been deleted from the Security Server configuration, it will not be displayed in the table anymore.
+**Deletion in progress** – an authentication certificate registration request has been created for the certificate and sent to the Registry. From this state, the certificate can be deleted. If the certificate has been deleted from the Connector configuration, it will not be displayed in the table anymore.
 
 
 ### 5.3 Validity States of Certificates
 
 Validity states indicate if and how a certificate can be used independent of the X-Road system. In the "Keys and Certificates" view, the certificate's validity states are displayed in the "OCSP" column. Validity states (except "Disabled") are displayed for certificates that are in the "Registered" registration state.
 
-A Security Server certificate can be in one of the following validity states.
+A Connector certificate can be in one of the following validity states.
 
--   **Unknown** (validity information missing) – the certificate does not have a valid OCSP response (the OCSP response validity period is set by the X-Road governing authority) or the last OCSP response was either "unknown" (the responder doesn't know about the certificate being requested) or an error.
+-   **Unknown** (validity information missing) – the certificate does not have a valid OCSP response (the OCSP response validity period is set by the Dataspace Governance Authority) or the last OCSP response was either "unknown" (the responder doesn't know about the certificate being requested) or an error.
 
 -   **Suspended** – the last OCSP response about the certificate was "suspended".
 
--   **Good** (valid) – the last OCSP response about the certificate was "good". Only certificates in the "good" (valid) state can be used to sign messages or establish a connection between Security Servers.
+-   **Good** (valid) – the last OCSP response about the certificate was "good". Only certificates in the "good" (valid) state can be used to sign messages or establish a connection between Connectors.
 
 -   **Expired** – the certificate's validity end date has passed. The certificate is not active and OCSP queries are not performed about it.
 
@@ -1273,7 +1276,7 @@ A Security Server certificate can be in one of the following validity states.
 
 -   For signing certificates: [Security Officer](#xroad-security-officer), [Registration Officer](#xroad-registration-officer)
 
-Disabled certificates are not used for signing messages or for establishing secure channels between Security Servers (authentication). If a certificate is disabled, its status in the "OCSP" column in the "Keys and Certificates" table is "Disabled". Certificate can be activated only when OCSP responses are valid.
+Disabled certificates are not used for signing messages or for establishing secure channels between Connectors (authentication). If a certificate is disabled, its status in the "OCSP" column in the "Keys and Certificates" table is "Disabled". Certificate can be activated only when OCSP responses are valid.
 
 To activate or disable a certificate, follow these steps.
 
@@ -1288,16 +1291,16 @@ To activate or disable a certificate, follow these steps.
 
 ### 5.5 Configuring and Registering an Authentication key and Certificate
 
-A Security server can have multiple authentication keys and certificates (e.g., during authentication key change).
+A Connector can have multiple authentication keys and certificates (e.g., during authentication key change).
 
-The process of configuring another authentication key and certificate is described in Section [3.2](#32-configuring-the-authentication-key-and-certificate-for-the-security-server).
+The process of configuring another authentication key and certificate is described in Section [3.2](#32-configuring-the-authentication-key-and-certificate-for-the-connector).
 
 The process of registering an authentication certificate is described in Section [3.3.1](#331-registering-an-authentication-certificate).
 
 
 ### 5.6 Deleting a Certificate
 
-An authentication certificate registered or submitted for registration in the X-Road governing authority (indicated by the "Registered" or "Registration in progress" state) must be unregistered before it can be deleted. The unregistering event sends an authentication certificate deletion request from the Security Server to the Central Server.
+An authentication certificate registered or submitted for registration in the Dataspace Governance Authority (indicated by the "Registered" or "Registration in progress" state) must be unregistered before it can be deleted. The unregistering event sends an authentication certificate deletion request from the Connector to the Registry.
 
 
 #### 5.6.1 Unregistering an Authentication Certificate
@@ -1314,9 +1317,9 @@ To unregister an authentication certificate, follow these steps.
 
     3.1 In the opening **Certificate** dialog, click **UNREGISTER**.
 
-    Next, an authentication certificate deletion request is automatically sent to the X-Road Central Server, upon the receipt of which the associated authentication certificate is deleted from the Central Server. If the request was successfully sent, the message "Certificate unregistration request sent successfully" is displayed and the authentication certificate is moved to the "Deletion in progress" state.
+    Next, an authentication certificate deletion request is automatically sent to the X-Road Registry, upon the receipt of which the associated authentication certificate is deleted from the Registry. If the request was successfully sent, the message "Certificate unregistration request sent successfully" is displayed and the authentication certificate is moved to the "Deletion in progress" state.
 
-A registered authentication certificate can be deleted from the Central Server without sending a deletion request through the Security Server. In this case, the Security Server's administrator must transmit a request containing information about the authentication certificate to be deleted to the Central Server's administrator. If the authentication certificate has been deleted from the Central Server without a deletion request from the Security Server, the certificate is shown in the "Global error" state in the Security Server.
+A registered authentication certificate can be deleted from the Registry without sending a deletion request through the Connector. In this case, the Connector's administrator must transmit a request containing information about the authentication certificate to be deleted to the Registry's administrator. If the authentication certificate has been deleted from the Registry without a deletion request from the Connector, the certificate is shown in the "Global error" state in the Connector.
 
 
 #### 5.6.2 Deleting a Certificate or a certificate Signing Request notice
@@ -1404,7 +1407,7 @@ X-Road supports both SOAP and REST services. The services are managed on two lev
 
 #### 6.1.1 SOAP
 
-When a new WSDL file is added, the Security Server reads service information from it and displays the information in the table of services. The service code, title and address are read from the WSDL.
+When a new WSDL file is added, the Connector reads service information from it and displays the information in the table of services. The service code, title and address are read from the WSDL.
 
 **To add a WSDL**, follow these steps.
 
@@ -1418,7 +1421,7 @@ When a new WSDL file is added, the Security Server reads service information fro
 
 #### 6.1.2 REST
 
-After a new REST service is added, the Security Server displays text "REST" and url for that service.
+After a new REST service is added, the Connector displays text "REST" and url for that service.
 
 **To add a REST service**, follow these steps.
 
@@ -1436,7 +1439,7 @@ After a new REST service is added, the Security Server displays text "REST" and 
 
 **Access rights:** [Service Administrator](#xroad-service-administrator)
 
-Upon refreshing, the Security Server reloads the service description file from the service description URL to the Security Server and checks the service information in the reloaded file against existing services. If the composition of services in the new service description has changed compared to the current version, a warning is displayed and you can either continue with the refresh or cancel.
+Upon refreshing, the Connector reloads the service description file from the service description URL to the Connector and checks the service information in the reloaded file against existing services. If the composition of services in the new service description has changed compared to the current version, a warning is displayed and you can either continue with the refresh or cancel.
 
 To refresh the service description, follow these steps.
 
@@ -1444,7 +1447,7 @@ To refresh the service description, follow these steps.
 
 2.  Click the arrow symbol in front of the WSDL or REST to be refreshed and click the **Refresh** button.
 
-3.  If the new service description contains changes compared to the current service description in the Security Server, a warning is displayed. To proceed with the refresh, click **CONTINUE**.
+3.  If the new service description contains changes compared to the current service description in the Connector, a warning is displayed. To proceed with the refresh, click **CONTINUE**.
 
 When the service description is refreshed, the existing services' settings are not overwritten.
 
@@ -1455,7 +1458,7 @@ When the service description is refreshed, the existing services' settings are n
 
 A disabled service description is displayed in the services' list with a disabled switch icon on the same row.
 
-Services described by a disabled service description cannot be accessed by the service clients – if an attempt is made to access the service, an error message is returned, containing the information entered by the Security Server's administrator when the service description was disabled.
+Services described by a disabled service description cannot be accessed by the service clients – if an attempt is made to access the service, an error message is returned, containing the information entered by the Connector's administrator when the service description was disabled.
 
 If a service description is enabled, the services described there become accessible to users. Therefore it is necessary to ensure that before enabling the service description, the parameters of all its services are correctly configured (see [6.6](#66-changing-the-parameters-of-a-service)).
 
@@ -1506,8 +1509,8 @@ Service parameters are
 -   "Timeout (s)" – the maximum duration of a request to the database, in seconds;
 
 -   "Verify TLS certificate" – toggles the verification of the certificate when a TLS connection is established. This option is used for two different scenarios:
-    -   Between Security Server and service endpoint.
-    -   Between Security Server and service description URL, when metaservices getWsdl or getOpenAPI are used for this subsystem and service. See \[[PR-META](#Ref_PR-META)\] and \[[PR-MREST](#Ref_PR-MREST)\].
+    -   Between Connector and service endpoint.
+    -   Between Connector and service description URL, when metaservices getWsdl or getOpenAPI are used for this subsystem and service. See \[[PR-META](#Ref_PR-META)\] and \[[PR-MREST](#Ref_PR-MREST)\].
 
 To change service parameters, follow these steps.
 
@@ -1532,13 +1535,13 @@ To create API endpoint manually, follow these steps
 
 2.  Click the arrow symbol in front of a REST service and click the service code that is displayed.
 
-3.  Click the **ENDPOINTS** tab and in the following view click **ADD ENDPOINTS**.
+3.  Click the **ENDPOINTS** tab and in the following view click **ADD ENDPOINT**.
 
 4.  In the dialog that opens fill in the HTTP Request method and path for the endpoint and click **ADD**
 
-### 6.8 Configuring a Minimum Required Client Security Server Version
+### 6.8 Configuring a Minimum Required Client Connector Version
 
-Service providers can configure a minimum required X-Road software version for client Security Servers. It means that client Security Servers older than the configured version cannot access the services.
+Service providers can configure a minimum required X-Road software version for client Connectors. It means that client Connectors older than the configured version cannot access the services.
 
 Service providers can configure the required minimum version in the `/etc/xroad/conf.d/local.ini` configuration file using the `proxy.server-min-supported-client-version` system property. For example:
 
@@ -1553,13 +1556,13 @@ The property has no value by default, meaning a minimum version hasn't been set.
 
 Access rights can be granted to the following access right subjects.
 
--   **An X-Road member's subsystem.**
+-   **A Participant's subsystem.**
 
--   **A global access rights group.** Global groups are created in the X-Road governing authority. If a group is granted an access right, it extends to all group members.
+-   **A global access rights group.** Global groups are created in the Dataspace Governance Authority. If a group is granted an access right, it extends to all group members.
 
--   **A local access rights group.** To simplify access rights management, each client in the Security Server can create local access rights groups (see section [8](#8-local-access-right-groups)). If a group is granted an access right, it extends to all group members.
+-   **A local access rights group.** To simplify access rights management, each client in the Connector can create local access rights groups (see section [8](#8-local-access-right-groups)). If a group is granted an access right, it extends to all group members.
 
-There are two options for managing access rights in a Security Server.
+There are two options for managing access rights in a Connector.
 
 -   Service-based access rights management – if a single service needs to be opened/closed to multiple service clients (see [7.1](#71-changing-the-access-rights-of-a-service)).
 
@@ -1585,7 +1588,7 @@ To change the access rights to a **service**, follow these steps.
 
 3.  In the window that opens, the access rights table displays information about all X-Road subsystems and groups that have access to the selected service.
 
-4.  To add one or more access right subjects to the service, click **ADD SUBJECTS**. The subject search window appears. You can search among    all subsystems and global groups registered in the X-Road governing authority and among the Security Server client's local groups. Fill in optional filters for subjects and click **SEARCH**. Select one or more subjects from the list and click **ADD SELECTED**.
+4.  To add one or more access right subjects to the service, click **ADD SUBJECTS**. The subject search window appears. You can search among    all subsystems and global groups registered in the Dataspace Governance Authority and among the Connector client's local groups. Fill in optional filters for subjects and click **SEARCH**. Select one or more subjects from the list and click **ADD SELECTED**.
 
 5.  To remove service access rights subjects, click **Remove** button on the respective row in the access rights table. To clear the access rights list (that is, remove all subjects), click **REMOVE ALL**.
 
@@ -1597,7 +1600,7 @@ To change access rights to an **endpoint**, follow there steps.
 
 3.  Click the **ENDPOINTS** tab and in the following views endpoints list click **Access Rights** on the respective row of an endpoint.
 
-4.  To add one or more access right subjects to the endpoint, click **ADD SUBJECTS**. The subject search window appears. You can search among all subsystems and global groups registered in the X-Road governing authority and among the Security Server client's local groups. Fill in optional filters for subjects and click **SEARCH**. Select one or more subjects from the list and click **ADD SELECTED**.
+4.  To add one or more access right subjects to the endpoint, click **ADD SUBJECTS**. The subject search window appears. You can search among all subsystems and global groups registered in the Dataspace Governance Authority and among the Connector client's local groups. Fill in optional filters for subjects and click **SEARCH**. Select one or more subjects from the list and click **ADD SELECTED**.
 
 5. To remove endpoint access rights subjects, click **Remove** button on the respective row in the access rights table and click **YES** in the confirmation dialog. To clear the access rights list (that is, remove all subjects), click **REMOVE ALL** and click **YES** in the confirmation dialog.
 
@@ -1606,7 +1609,7 @@ To change access rights to an **endpoint**, follow there steps.
 
 **Access rights:** [Service Administrator](#xroad-service-administrator)
 
-The service client view (**CLIENTS** -&gt; **CLIENT SUBSYSTEM** -&gt; **SERVICE CLIENTS**) displays all the service level access rights subjects of the services mediated by this Security Server client subsystem. In other words, if an X-Road subsystem or group has been granted a service level access right to a service of this client subsystem, then the subject is shown in this view. Subjects that have been granted an endpoint level access right to a REST service, are not shown in the view.
+The service client view (**CLIENTS** -&gt; **CLIENT SUBSYSTEM** -&gt; **SERVICE CLIENTS**) displays all the service level access rights subjects of the services mediated by this Connector client subsystem. In other words, if an X-Road subsystem or group has been granted a service level access right to a service of this client subsystem, then the subject is shown in this view. Subjects that have been granted an endpoint level access right to a REST service, are not shown in the view.
 
 To add a service client, follow these steps.
 
@@ -1631,7 +1634,7 @@ To change the service client's access rights, follow these steps.
 
 2.  In the view that opens click the name of a subject (a subsystem, or a local or global group) whose access rights you want to change
 
-3.  In the window that opens, a list of services opened in the Security Server to the selected subject is displayed.
+3.  In the window that opens, a list of services opened in the Connector to the selected subject is displayed.
 
     - To add access rights to a service client, start by clicking **ADD SERVICE**. In the window that opens, select the service(s) that you wish to grant to the subject and click **ADD**. Note that access rights to REST API endpoints can not be added using this view, those need to be added on **SERVICES** tab as described in [7.1](#71-changing-the-access-rights-of-a-service).
 
@@ -1644,21 +1647,21 @@ To change the service client's access rights, follow these steps.
 
 ### 7.4 Access Rights over the Dataspace Protocol
 
-When the dataspace protocol is enabled on the Security Server, the access rights granted to subsystems and to local and global groups also apply to data exchange in a dataspace. The Security Server keeps the service catalog and the group memberships it publishes in a cache. A change to the access rights or to the members of a local group is therefore not visible in a dataspace immediately.
+When the dataspace protocol is enabled on the Connector, the access rights granted to subsystems and to local and global groups also apply to data exchange in a dataspace. The Connector keeps the service catalog and the group memberships it publishes in a cache. A change to the access rights or to the members of a local group is therefore not visible in a dataspace immediately.
 
-Adding or removing a member of a local group (see section [8.2](#82-displaying-and-changing-the-members-of-a-local-group)) sends a signal, in the background after the change is saved, to the control plane instance that the Security Server administration service is connected to. When the signal is delivered, that instance clears these caches and the change takes effect there at once. If delivery fails, the failure is only logged, and that instance refreshes its caches when the cache period expires. Other control plane instances and the proxy do not receive the signal and always refresh their caches when the cache period expires. The worst-case time until a removal of a local group member takes effect on every instance is about 120 seconds (the membership cache period `xroad.common-server-conf.cache-period` plus the service catalog cache period `xroad.dsp.catalog.cache.ttl-seconds`, 60 seconds each by default).
+Adding or removing a member of a local group (see section [8.2](#82-displaying-and-changing-the-members-of-a-local-group)) sends a signal, in the background after the change is saved, to the control plane instance that the Connector administration service is connected to. When the signal is delivered, that instance clears these caches and the change takes effect there at once. If delivery fails, the failure is only logged, and that instance refreshes its caches when the cache period expires. Other control plane instances and the proxy do not receive the signal and always refresh their caches when the cache period expires. The worst-case time until a removal of a local group member takes effect on every instance is about 120 seconds (the membership cache period `xroad.common-server-conf.cache-period` plus the service catalog cache period `xroad.dsp.catalog.cache.ttl-seconds`, 60 seconds each by default).
 
 
 ## 8 Local Access Right Groups
 
-A local access rights group can be created for a Security Server client in order to facilitate the management of service access rights for a group of X-Road subsystems that use the same services. The access rights granted for a group apply for all the members of the group. Local groups are client-based, that is, a local group can only be used to manage the service access rights of one Security Server client in one Security Server.
+A local access rights group can be created for a Connector client in order to facilitate the management of service access rights for a group of X-Road subsystems that use the same services. The access rights granted for a group apply for all the members of the group. Local groups are client-based, that is, a local group can only be used to manage the service access rights of one Connector client in one Connector.
 
 
 ### 8.1 Adding a Local Group
 
 **Access rights:** [Service Administrator](#xroad-service-administrator)
 
-To create a local group for a Security Server client subsystem, follow these steps.
+To create a local group for a Connector client subsystem, follow these steps.
 
 1.  Navigate to **CLIENTS** tab, click the name of the client subsystem and click the **LOCAL GROUPS** tab. In the view that opens, a list of the client subsystem's local groups is displayed.
 
@@ -1719,43 +1722,43 @@ To delete a local group, follow these steps.
 
 ### 9.1 Communication with Service Consumer Information Systems
 
-A Security Server can be configured to require either the HTTP, HTTPS, or HTTPS with Client Authentication (i.e. HTTP over mTLS) protocol from the consumer role information systems for communication.
+A Connector can be configured to require either the HTTP, HTTPS, or HTTPS with Client Authentication (i.e. HTTP over mTLS) protocol from the consumer role information systems for communication.
 
-- HTTP protocol should be used if the consumer information system and the Security Server communicate in a private network segment where no other computers are connected to. Furthermore, the information system must not allow interactive log-in.
-
-
-- HTTPS NOAUTH - a.k.a plain HTTPS protocol should be used if it is not possible to provide a separate network segment for the communication between the information system and the Security Server. In that case, cryptographic methods are used to protect their communication against potential eavesdropping and interception.
+- HTTP protocol should be used if the consumer information system and the Connector communicate in a private network segment where no other computers are connected to. Furthermore, the information system must not allow interactive log-in.
 
 
-- HTTPS - a.k.a. HTTPS with Client Authentication protocol (**default for new clients**) should be used to protect against unauthorised communication in addition to potential eavesdropping and interception. Before HTTPS can be used, internal TLS certificates must be created for the information systems and uploaded to the Security Server.
+- HTTPS NOAUTH - a.k.a plain HTTPS protocol should be used if it is not possible to provide a separate network segment for the communication between the information system and the Connector. In that case, cryptographic methods are used to protect their communication against potential eavesdropping and interception.
 
-**By default the connection type for all the Security Server clients is set to HTTPS to prevent unauthorised use of the clients.**
 
-**It is strongly recommended to keep the connection type of the Security Server owner as HTTPS to prevent Security Server clients from making operational monitoring data requests as a Security Server owner.**
+- HTTPS - a.k.a. HTTPS with Client Authentication protocol (**default for new clients**) should be used to protect against unauthorised communication in addition to potential eavesdropping and interception. Before HTTPS can be used, internal TLS certificates must be created for the information systems and uploaded to the Connector.
+
+**By default the connection type for all the Connector clients is set to HTTPS to prevent unauthorised use of the clients.**
+
+**It is strongly recommended to keep the connection type of the Connector owner as HTTPS to prevent Connector clients from making operational monitoring data requests as a Connector owner.**
 
 To set the connection method for information systems in the **service consumer role**, follow these steps:
 
-1. In the **Navigation tabs**, select **CLIENTS**, select a Security Server owner or a client from the table
+1. In the **Navigation tabs**, select **CLIENTS**, select a Connector owner or a client from the table
 
 2. In the view that opens, select the **INTERNAL SERVERS** tab
 
 3. On the **Connection type** drop-down, select the connection method between HTTP, HTTPS NOAUTH or HTTPS. The changes will be saved immediately on selecting the new method and a "Connection type updated" message is displayed.
 
 
-   **Note:** If the HTTP connection method is selected, but the information system connects to the Security Server over HTTPS, then the connection is accepted, but the client's internal TLS certificate is not verified (same behavior as with HTTPS NOAUTH).
+   **Note:** If the HTTP connection method is selected, but the information system connects to the Connector over HTTPS, then the connection is accepted, but the client's internal TLS certificate is not verified (same behavior as with HTTPS NOAUTH).
 
-   **Note:** If HTTPS NOAUTH method is selected keep in mind that the consumer information system must trust the Security Server's TLS certificate. This can be achieved by exporting Security Server's internal TLS certificate into information system's truststore (see section [9.3](#93-managing-information-system-tls-certificates)).
+   **Note:** If HTTPS NOAUTH method is selected keep in mind that the consumer information system must trust the Connector's TLS certificate. This can be achieved by exporting Connector's internal TLS certificate into information system's truststore (see section [9.3](#93-managing-information-system-tls-certificates)).
 
-   **Note:** If HTTPS method is selected then additionally the client information system's TLS certificate must be trusted. In order to accomplish that the certificate must be added into Security Server's **Information System TLS certificate** list (see section [9.3](#93-managing-information-system-tls-certificates)).
+   **Note:** If HTTPS method is selected then additionally the client information system's TLS certificate must be trusted. In order to accomplish that the certificate must be added into Connector's **Information System TLS certificate** list (see section [9.3](#93-managing-information-system-tls-certificates)).
 
-Depending on the configured connection method, the request URL for information system is **`http://SECURITYSERVER/`** or **`https://SECURITYSERVER/`**. When making the request, the address `SECURITYSERVER` must be replaced with the actual address of the Security Server.
+Depending on the configured connection method, the request URL for information system is **`http://SECURITYSERVER/`** or **`https://SECURITYSERVER/`**. When making the request, the address `SECURITYSERVER` must be replaced with the actual address of the Connector.
 
 ### 9.2 Communication with Service Provider Information Systems
 
 
 The connection method for information systems in the **service provider role** is determined by the protocol in the URL. To change the connection method, follow these steps.
 
-1.  In the **Navigation tabs**, select **CLIENTS**, select a Security Server owner or a client from the table.
+1.  In the **Navigation tabs**, select **CLIENTS**, select a Connector owner or a client from the table.
 
 2.  In the view that opens, select the **SERVICES** tab.
 
@@ -1769,14 +1772,14 @@ The connection method for information systems in the **service provider role** i
 
 - HTTPS – the service/adapter URL begins with "**https:**//...".
   - If **Verify TLS certificate** checkbox is left unchecked it means that service provider information system's TLS certificate is not verified and trusted by default.
-  - If **Verify TLS certificate** checkbox is checked it means that service provider information system's TLS certificate is verified. In order to make the information system's TLS certificate trusted, it must be added into Security Server's **Information System TLS certificate** list (see section [9.3](#93-managing-information-system-tls-certificates)).
-  - When the service provider information system needs to verify the Security Server's internal TLS certificate, the certificate must be first exported and then imported into the service provider information system's truststore (see section [9.3](#93-managing-information-system-tls-certificates)).
+  - If **Verify TLS certificate** checkbox is checked it means that service provider information system's TLS certificate is verified. In order to make the information system's TLS certificate trusted, it must be added into Connector's **Information System TLS certificate** list (see section [9.3](#93-managing-information-system-tls-certificates)).
+  - When the service provider information system needs to verify the Connector's internal TLS certificate, the certificate must be first exported and then imported into the service provider information system's truststore (see section [9.3](#93-managing-information-system-tls-certificates)).
 
 ### 9.3 Managing Information System TLS Certificates
 
-To add an internal TLS certificate for a Security Server owner or Security Server client (for HTTPS connections), follow these steps.
+To add an internal TLS certificate for a Connector owner or Connector client (for HTTPS connections), follow these steps.
 
-1.  In the **Navigation tabs**, select **CLIENTS**, select a Security Server owner or a client from the table
+1.  In the **Navigation tabs**, select **CLIENTS**, select a Connector owner or a client from the table
 
 2.  In the view that opens, select the **INTERNAL SERVERS** tab
 
@@ -1784,7 +1787,7 @@ To add an internal TLS certificate for a Security Server owner or Security Serve
 
 To display the detailed information of an internal TLS certificate, follow these steps.
 
-1.  In the **Navigation tabs**, select **CLIENTS**, select a Security Server owner or a client from the table
+1.  In the **Navigation tabs**, select **CLIENTS**, select a Connector owner or a client from the table
 
 2.  In the view that opens, select the **INTERNAL SERVERS** tab
 
@@ -1792,7 +1795,7 @@ To display the detailed information of an internal TLS certificate, follow these
 
 To delete an internal TLS certificate, follow these steps.
 
-1.  In the **Navigation tabs**, select **CLIENTS**, select a Security Server owner or a client from the table
+1.  In the **Navigation tabs**, select **CLIENTS**, select a Connector owner or a client from the table
 
 2.  In the view that opens, select the **INTERNAL SERVERS** tab
 
@@ -1800,48 +1803,48 @@ To delete an internal TLS certificate, follow these steps.
 
 4. In the **Certificate** view that opens, click **DELETE**. Confirm deletion by clicking **YES**.
 
-To export the Security Server's internal TLS certificate, follow these steps.
+To export the Connector's internal TLS certificate, follow these steps.
 
-1.  In the **Navigation tabs**, select **CLIENTS**, select a Security Server owner or a client from the table
+1.  In the **Navigation tabs**, select **CLIENTS**, select a Connector owner or a client from the table
 
 2.  In the view that opens, select the **INTERNAL SERVERS** tab
 
-2.  Click **Export** at the end of a certificate row in the "Security Server certificate" table and save the prompted file to the local file system.
+2.  Click **Export** at the end of a certificate row in the "Internal TLS certificate" table and save the prompted file to the local file system.
 
 
 ## 10 System Parameters
 
-The Security Server system parameters are:
+The Connector system parameters are:
 
--   **Security Server address.** The Security Server address.
+-   **Connector address.** The Connector address.
 
--   **Configuration anchor's information.** The configuration anchor contains data that is used to periodically download signed configuration from the Central Server and to verify the signature of the downloaded configuration.
+-   **Configuration anchor's information.** The configuration anchor contains data that is used to periodically download signed configuration from the Registry and to verify the signature of the downloaded configuration.
 
 -   **Timestamping service information.** Timestamping is used to preserve the evidential value of messages exchanged over X-Road.
 
--   **Approved Certificate Authorities.** A read-only list of approved certificate authorities (defined in the global configuration). The Security Server trusts authentication and signing certificates signed by the listed authorities.
+-   **Approved Certification Authorities.** A read-only list of approved Certification Authorities (defined in the global configuration). The Connector trusts authentication and signing certificates signed by the listed authorities.
 
--   **The internal TLS key and certificate.** The internal TLS certificate is used to establish a TLS connection with the Security Server client's information system if the "HTTPS" connection method is chosen for the client's servers.
+-   **The internal TLS key and certificate.** The internal TLS certificate is used to establish a TLS connection with the Connector client's information system if the "HTTPS" connection method is chosen for the client's servers.
 
-### 10.1 Managing the Security Server address
+### 10.1 Managing the Connector address
 
 **Access rights:** System Administrator](#xroad-system-administrator)
 
-To change the Security Server address, follow these steps.
+To change the Connector address, follow these steps.
 
 1. In the **Navigation tabs**, select **SETTINGS**.
 
 2. In the opening view select **SYSTEM PARAMETERS** tab.
 
-3. In the **Security Server** section, click **EDIT** at the end of a row.
+3. In the **Connector** section, click **EDIT** at the end of a row.
 
-4. Enter the new Security Server address and click **SAVE**.
+4. Enter the new Connector address and click **SAVE**.
 
-*Note*: The updated Security Server address will come into effect after the global configuration refresh.
+*Note*: The updated Connector address will come into effect after the global configuration refresh.
 
-The address change also affects the published values of the Security Server, that is, its DIDs and its DSP base URL (see chapter [27](#27-dataspace-publication)). After the global configuration carries the new address, the Security Server re-identifies and publishes new values; section [27.4](#274-re-identification) describes the steps and when the Security Server starts them by itself. Section [2.6](../Protocols/pr-mserv_x-road_protocol_for_management_services.md#26-addresschange---security-server-address-change) of the management services protocol describes how the Central Server replaces the old values.
+The address change also affects the published values of the Connector, that is, its DIDs and its DSP base URL (see chapter [27](#27-dataspace-publication)). After the global configuration carries the new address, the Connector re-identifies and publishes new values; section [27.4](#274-re-identification) describes the steps and when the Connector starts them by itself. Section [2.6](../Protocols/pr-mserv_x-road_protocol_for_management_services.md#26-addresschange---connector-address-change) of the management services protocol describes how the Registry replaces the old values.
 
-The dataspace TLS certificate of the Security Server must name the host that other parties use to reach the Security Server, because they check the host name of the certificate. This host is the registered address, or the host of the system parameter `dataspace.identity-hub-url` when it is set. When the certificate was issued by an approved dataspace TLS certification authority that has an ACME server, the Security Server orders a new certificate for the host by itself. It does this right after it moves its data space identifiers to the new address (see section [27.4](#274-re-identification)), and otherwise at its next certificate check, which runs once an hour by default (see the parameter `acme-renewal-interval` in \[[UG-SYSPAR](#Ref_UG-SYSPAR)\]). If the order fails, the Security Server tries again after `acme-renewal-retry-delay` (60 seconds by default). The Security Server keeps a certificate that already names the host. In all other cases the Security Server orders no certificate: order a certificate for the new address, or upload one, as described in the [Security Server upgrade guide](ig-ss_x-road_v8_security_server_upgrade_guide.md#post-upgrade-dataspace). The same applies when `dataspace.identity-hub-url` is set to another host, because the Security Server then does not follow the registered address.
+The dataspace TLS certificate of the Connector must name the host that other parties use to reach the Connector, because they check the host name of the certificate. This host is the registered address, or the host of the system parameter `dataspace.identity-hub-url` when it is set. When the certificate was issued by an approved dataspace TLS certification authority that has an ACME server, the Connector orders a new certificate for the host by itself. It does this right after it moves its Dataspace identifiers to the new address (see section [27.4](#274-re-identification)), and otherwise at its next certificate check, which runs once an hour by default (see the parameter `acme-renewal-interval` in \[[UG-SYSPAR](#Ref_UG-SYSPAR)\]). If the order fails, the Connector tries again after `acme-renewal-retry-delay` (60 seconds by default). The Connector keeps a certificate that already names the host. In all other cases the Connector orders no certificate: order a certificate for the new address, or upload one, as described in the [Connector upgrade guide](ig-ss_x-road_v8_security_server_upgrade_guide.md#post-upgrade-dataspace). The same applies when `dataspace.identity-hub-url` is set to another host, because the Connector then does not follow the registered address.
 
 ### 10.2 Managing the Configuration Anchor
 
@@ -1861,7 +1864,7 @@ To upload the configuration anchor, follow these steps.
 
 4.  Find the anchor file from the local file system and click **Open**.
 
-5.  Ensure that the anchor file you are uploading is valid by comparing the hash value of the uploaded file with the hash value of the currently valid anchor published by the X-Road governing authority. If the hash values match, confirm the upload by clicking **CONFIRM**.
+5.  Ensure that the anchor file you are uploading is valid by comparing the hash value of the uploaded file with the hash value of the currently valid anchor published by the Dataspace Governance Authority. If the hash values match, confirm the upload by clicking **CONFIRM**.
 
 To download the configuration anchor, follow these steps.
 
@@ -1894,72 +1897,72 @@ To delete a timestamping service, follow these steps.
 
 3.  In the **Timestamping Services** section, click **DELETE** at the end of the row of the service you wish to delete.
 
-*Note*: If more than one timestamping service is configured, the Security Server will try to get a timestamp from the topmost service in the table, moving down to the next service if the try was unsuccessful. The failover covers both connection and timestamp response verification issues. For example, Security Server is not able to establish a connection to a timestamping service because of a misconfigured firewall, or verification of a timestamp response fails because of the sign certificate of the timestamping service is changed.
+*Note*: If more than one timestamping service is configured, the Connector will try to get a timestamp from the topmost service in the table, moving down to the next service if the try was unsuccessful. The failover covers both connection and timestamp response verification issues. For example, Connector is not able to establish a connection to a timestamping service because of a misconfigured firewall, or verification of a timestamp response fails because of the signing certificate of the timestamping service is changed.
 
 
 ### 10.4 Changing the Internal TLS Key and Certificate
 
 **Access rights:** [Security Officer](#xroad-security-officer), [System Administrator](#xroad-system-administrator)
 
-_To change the Security Server's internal TLS key and certificate_, follow these steps.
+_To change the Connector's internal TLS key and certificate_, follow these steps.
 
 1. On the **Navigation tabs**, select **Keys and Certificates**
 
-2. In the opening view, select **SECURITY SERVER TLS KEY** tab
+2. In the opening view, select **INTERNAL TLS KEY** tab
 
 3. In the opening view, click **GENERATE KEY** and in the dialog that opens, click **CONFIRM**.
 
-   The Security Server generates a key used for communication with the client information systems, and the corresponding self-signed certificate. The Security Server's certificate fingerprint will also change. The Security Server's domain name is saved to the certificate's **Common Name** field, and the internal IP address to the **subjectAltName** extension field.
+   The Connector generates a key used for communication with the client information systems, and the corresponding self-signed certificate. The Connector's certificate fingerprint will also change. The Connector's domain name is saved to the certificate's **Common Name** field, and the internal IP address to the **subjectAltName** extension field.
 
 _To generate a new certificate request_, follow these steps.
 
 1. On the **Navigation tabs**, select **KEYS AND CERTIFICATES**
 
-2. In the opening view, select **SECURITY SERVER TLS KEY** tab
+2. In the opening view, select **INTERNAL TLS KEY** tab
 
 3. In the "TLS Key and Certificate" section, at the end of the key row, click **Generate CSR**
 
 4. In the opening view, input the **Distinguished Name** and click **GENERATE CSR**. Save the certificate request file to the local file system and click **DONE**.
 
-   The Security Server generates a certificate request using the current key and the provided **Distinguished Name**.
+   The Connector generates a certificate request using the current key and the provided **Distinguished Name**.
 
 _To import a new TLS certificate_, follow these steps.
 
 1. On the **Navigation tabs**, select **KEYS AND CERTIFICATES**
 
-2. In the opening view, select **SECURITY SERVER TLS KEY** tab
+2. In the opening view, select **INTERNAL TLS KEY** tab
 
 3. In the opening view, click **IMPORT CERT.** and point to the file to be imported.
 
    The imported certificate must be in PEM-format to be accepted. Certificate chains are supported; concatenate possible intermediate certificate(s) to the server certificate before importing the file.
 
-_To export the Security Server's internal TLS certificate_, follow these steps.
+_To export the Connector's internal TLS certificate_, follow these steps.
 
 1. On the **Navigation tabs**, select **KEYS AND CERTIFICATES**
 
-2. In the opening view, select **SECURITY SERVER TLS KEY** tab
+2. In the opening view, select **INTERNAL TLS KEY** tab
 
 3. In the opening view, click **EXPORT CERT.** and save the prompted file to the local file system.
 
    Note that only the internal server certificate is exported, not the possible intermediate certificates.
 
-_To view the detailed information of the Security Server's internal TLS certificate_, follow these steps.
+_To view the detailed information of the Connector's internal TLS certificate_, follow these steps.
 
 1. On the **Navigation tabs**, select **Keys and Certificates**
 
-2. In the opening view, select **SECURITY SERVER TLS KEY** tab
+2. In the opening view, select **INTERNAL TLS KEY** tab
 
 3. In the "TLS Key and Certificate" section, click on the certificate hash.
 
-### 10.5 Approved Certificate Authorities
+### 10.5 Approved Certification Authorities
 
-_To list the approved certificate authorities_, follow these steps.
+_To list the approved Certification Authorities_, follow these steps.
 
 1.  In the **Navigation tabs**, select **SETTINGS**.
 
-2.  In the opening view select **SYSTEM PARAMETERS** tab. Approved certificate authorities are listed in the "Approved Certificate Authorities" section.
+2.  In the opening view select **SYSTEM PARAMETERS** tab. Approved Certification Authorities are listed in the "Approved Certification Authorities" section.
 
-Lists approved certificate authorities. The listing contains the following information:
+Lists approved Certification Authorities. The listing contains the following information:
 
 * CA certificate subject distinguished name. Top-level CAs are **emphasized**.
 * OCSP response status (not applicable to top-level CAs, shown as N/A). See [5.3 Validity States of Certificates](#53-validity-states-of-certificates) for explanation, with the following exceptions:
@@ -1967,23 +1970,23 @@ Lists approved certificate authorities. The listing contains the following infor
   * Additional status "not available" if the OCSP response is not available at all, e.g. due to an error.
 * Certificate expiration date.
 
-### 10.6 Enable/Disable maintenance mode for the Security Server
+### 10.6 Enable/Disable maintenance mode for the Connector
 
 **Access rights:** [System Administrator](#xroad-system-administrator)
 
-To enable or disable maintenance mode for the Security Server, follow these steps.
+To enable or disable maintenance mode for the Connector, follow these steps.
 1. In the **Navigation tabs**, select **SETTINGS**.
 2. In the opening view select **SYSTEM PARAMETERS** tab.
 3. At the top of the **SYSTEM PARAMETERS** tab, click the switch for Maintenance mode to turn it on or off.
 4. The confirmation dialog will open with an optional field for message (only when enabling maintenance mode) which will be included in error messages returned to clients when they try to access services when the maintenance mode is enabled.
 5. Click **Confirm** to proceed.
-6. Next, the maintenance mode request is submitted to the Central Server. This does not affect the Security Server functionality until the change is propagated through the global configuration - the Security Server downloads a new version of the global configuration where the maintenance mode is enabled. Once propagated, the Security Server will have the maintenance mode set to "On" or "Off." Other Security Servers will recognize the change and start/stop sending requests to the Security Server depending on the maintenance mode status.
+6. Next, the maintenance mode request is submitted to the Registry. This does not affect the Connector functionality until the change is propagated through the global configuration - the Connector downloads a new version of the global configuration where the maintenance mode is enabled. Once propagated, the Connector will have the maintenance mode set to "On" or "Off." Other Connectors will recognize the change and start/stop sending requests to the Connector depending on the maintenance mode status.
 
-Notice that if the Security Server is provider of management services, then the maintenance mode is disabled without possibility to enable it.
+Notice that if the Connector is provider of management services, then the maintenance mode is disabled without possibility to enable it.
 
 ## 11 Message Log
 
-The purpose of the message log is to provide means to prove the reception of a regular request or response message to a third party. The Security Server supports three options for configuring message log:
+The purpose of the message log is to provide means to prove the reception of a regular request or response message to a third party. The Connector supports three options for configuring message log:
 
 - Full logging
   - The whole message including both message body and metadata is logged. The log records can be verified afterwards and they can be used as evidence.
@@ -1992,21 +1995,21 @@ The purpose of the message log is to provide means to prove the reception of a r
 - No message logging
   - Message logging is fully disabled, neither message body nor metadata is logged. No log records are generated.
 
-Full logging and metadata logging can be configured on Security Server and subsystem level. When the Security Server level configuration is used, the same configuration is applied to all the subsystems. Instead, when the subsystem level configuration is used, the configuration is applied to specific subsystems only. In addition, combining the Security Server and subsystem level configurations is also possible, e.g., set metadata logging on the Security Server level and enable full logging for specific subsystems only. Instead, message logging is fully disabled on a Security Server level. Therefore, a subsystem that requires full or metadata logging should not be registered on the same Security Server with a subsystem that requires fully disabling message logging.
+Full logging and metadata logging can be configured on Connector and subsystem level. When the Connector level configuration is used, the same configuration is applied to all the subsystems. Instead, when the subsystem level configuration is used, the configuration is applied to specific subsystems only. In addition, combining the Connector and subsystem level configurations is also possible, e.g., set metadata logging on the Connector level and enable full logging for specific subsystems only. Instead, message logging is fully disabled on a Connector level. Therefore, a subsystem that requires full or metadata logging should not be registered on the same Connector with a subsystem that requires fully disabling message logging.
 
-Regardless of how logging is configured, messages exchanged between Security Servers are always signed and encrypted. Also, when full logging or metadata logging is enabled, the Security Server produces a signed and timestamped document (Associated Signature Container [ASiC]) for regular requests and responses.
+Regardless of how logging is configured, messages exchanged between Connectors are always signed and encrypted. Also, when full logging or metadata logging is enabled, the Connector produces a signed and timestamped document (Associated Signature Container [ASiC]) for regular requests and responses.
 
-Message log data is stored to the database of the Security Server during message exchange. When storing messages to the database, the message body can be optionally encrypted, but by default the encryption is switched off. According to the configuration ([11.1.4 Timestamping Parameters](#1114-timestamping-parameters)), the timestamping of the signatures of the exchanged messages is either synchronous to the message exchange process or is done asynchronously using the time period set by the X-Road governing agency. In case message logging is fully disabled, timestamping doesn't occur at all.
+Message log data is stored to the database of the Connector during message exchange. When storing messages to the database, the message body can be optionally encrypted, but by default the encryption is switched off. According to the configuration ([11.1.4 Timestamping Parameters](#1114-timestamping-parameters)), the timestamping of the signatures of the exchanged messages is either synchronous to the message exchange process or is done asynchronously using the time period set by the X-Road governing agency. In case message logging is fully disabled, timestamping doesn't occur at all.
 
-In case of synchronous timestamping, the timestamping is an integral part of the message exchange process (one timestamp is taken for the request and another for the response). If the timestamping fails, the message exchange fails as well and the Security Server responds with an error message.
+In case of synchronous timestamping, the timestamping is an integral part of the message exchange process (one timestamp is taken for the request and another for the response). If the timestamping fails, the message exchange fails as well and the Connector responds with an error message.
 
-In case of asynchronous timestamping, all the messages (maximum limit is determined in the configuration, see [11.1.4 Timestamping Parameters](#1114-timestamping-parameters)) stored in the message log since the last periodical timestamping event are timestamped with a single (batch) timestamp. By default, the Security Server uses asynchronous timestamping for better performance and availability.
+In case of asynchronous timestamping, all the messages (maximum limit is determined in the configuration, see [11.1.4 Timestamping Parameters](#1114-timestamping-parameters)) stored in the message log since the last periodical timestamping event are timestamped with a single (batch) timestamp. By default, the Connector uses asynchronous timestamping for better performance and availability.
 
-The Security Server periodically composes signed (and timestamped) documents from the (optionally encrypted) message log data and archives them in the local file system. Archive files are ZIP containers containing one or more signed documents and a special linking information file for additional integrity verification purpose. Message log archive encryption and grouping can be enabled and configured separately. By default, both are disabled. Message grouping can be configured by member or subsystem. By default, all archive files go to the same default group. Grouping and encryption are enabled/disabled on a Security Server level - they are either enabled or disabled for all the members and subsystems. It's not possible to enable/disable neither of them for selected members or subsystems only.
+The Connector periodically composes signed (and timestamped) documents from the (optionally encrypted) message log data and archives them in the local file system. Archive files are ZIP containers containing one or more signed documents and a special linking information file for additional integrity verification purpose. Message log archive encryption and grouping can be enabled and configured separately. By default, both are disabled. Message grouping can be configured by Participant or subsystem. By default, all archive files go to the same default group. Grouping and encryption are enabled/disabled on a Connector level - they are either enabled or disabled for all the Participants and subsystems. It's not possible to enable/disable neither of them for selected Participants or subsystems only.
 
 ### 11.1 Changing the Configuration of the Message Log
 
-Configuration parameters are defined in INI files \[[INI](#Ref_INI)\], where each section contains the parameters for a particular Security Server component. The default message log configuration is located in the file
+Configuration parameters are defined in INI files \[[INI](#Ref_INI)\], where each section contains the parameters for a particular Connector component. The default message log configuration is located in the file
 
 ```
 /etc/xroad/conf.d/addons/message-log.ini
@@ -2089,11 +2092,11 @@ To view the encrypted messages at some later stage, use the ASIC web service doc
 
 #### 11.1.4 Timestamping Parameters
 
-1.  `timestamp-immediately` – if set to true, the timestamps are created synchronously with the message exchange, i.e., one timestamp is created for a request and another for a response. This is a security policy to guarantee the timestamp at the time of logging the message, but if the timestamping fails, the message exchange fails as well, and if load to the Security Server increases, then the load to the timestamping service increases as well. The value of this parameter defaults to false for better performance and availability. In case the value of the parameter is false then the timestamping is performed as a periodic background process (the time period is determined in the X-Road governing agency and propagated to the Security Servers by global configuration) and signatures stored during the time period (see parameter `timestamp-records-limit`) are timestamped in one batch.
+1.  `timestamp-immediately` – if set to true, the timestamps are created synchronously with the message exchange, i.e., one timestamp is created for a request and another for a response. This is a security policy to guarantee the timestamp at the time of logging the message, but if the timestamping fails, the message exchange fails as well, and if load to the Connector increases, then the load to the timestamping service increases as well. The value of this parameter defaults to false for better performance and availability. In case the value of the parameter is false then the timestamping is performed as a periodic background process (the time period is determined in the X-Road governing agency and propagated to the Connectors by global configuration) and signatures stored during the time period (see parameter `timestamp-records-limit`) are timestamped in one batch.
 
-2.  `timestamp-records-limit` – maximum number of signed messages that can be timestamped in one batch. The message exchanging load (messages per minute) and the timestamping interval of the Security Server must be taken into account when changing the default value of this parameter. Do not modify this parameter without a good reason. Defaults to `10000`.
+2.  `timestamp-records-limit` – maximum number of signed messages that can be timestamped in one batch. The message exchanging load (messages per minute) and the timestamping interval of the Connector must be taken into account when changing the default value of this parameter. Do not modify this parameter without a good reason. Defaults to `10000`.
 
-3.  `acceptable-timestamp-failure-period` – time period in seconds, for how long the asynchronous timestamping is allowed to fail before message exchange between Security Servers is stopped. Set to `0` to disable this check. Defaults to `14400`.
+3.  `acceptable-timestamp-failure-period` – time period in seconds, for how long the asynchronous timestamping is allowed to fail before message exchange between Connectors is stopped. Set to `0` to disable this check. Defaults to `14400`.
 
 
 #### 11.1.5 Archiving Parameters
@@ -2103,17 +2106,17 @@ To view the encrypted messages at some later stage, use the ASIC web service doc
 3. `archive-interval` – time interval as Cron expression \[[CRON](#Ref_CRON)\] for archiving timestamped records. Defaults to `0 0 0/6 1/1 * ? *` (fire every 6 hours).
 4. `archive-path` – the directory where the timestamped log records are archived. Defaults to `/var/lib/xroad/`.
 5. `clean-interval` – time interval as Cron expression \[[CRON](#Ref_CRON)\] for cleaning archived records from the database. Defaults to `0 0 0/12 1/1 * ? *` (fire every 12 hours).
-6. `archive-transfer-command` – the command executed after the (periodic) archiving process. This enables one to configure an external script to transfer archive files automatically from the Security Server. Defaults to no operation.
+6. `archive-transfer-command` – the command executed after the (periodic) archiving process. This enables one to configure an external script to transfer archive files automatically from the Connector. Defaults to no operation.
 7. `archive-grouping` - archive file grouping; `none` (default), by `member` or, by `subsystem`.
 8.  `archive-encryption-enabled` - archive file encryption enabled: false (default) or true.
 9.  `archive-gpg-home-directory` - GPG home directory for archive file signing and encryption keyring (default `/etc/xroad/gpghome`).
-10. `archive-encryption-keys-config` - Configuration file for member gpg keys.
+10. `archive-encryption-keys-config` - Configuration file for Participant gpg keys.
 11. `archive-default-encryption-key` - Default archive encryption key id.
 
 
 #### 11.1.6 Archive Files
 
-Archive files (ZIP containers) are located in the directory specified by the configuration parameter `archive-path`. File names are in the format `mlog[-grouping]-X-Y-Z.zip[.gpg]`, where X is the timestamp (UTC time in the format `YYYYMMDDHHmmss`) of the first message log record, Y is the timestamp of the last message log record (records are processed in chronological order) and Z is the first 16 characters of the last linking info digest entry. If grouping is enabled, [-grouping] is a (possibly truncated and filename safe) member identifier. If encryption is enabled, the `[.gpg]` suffix is added. Creating archive files is deterministic -- given the same input (grouping, message records, previous archive linking info digest), the output (file name and contents) is the same after possible encryption is removed.
+Archive files (ZIP containers) are located in the directory specified by the configuration parameter `archive-path`. File names are in the format `mlog[-grouping]-X-Y-Z.zip[.gpg]`, where X is the timestamp (UTC time in the format `YYYYMMDDHHmmss`) of the first message log record, Y is the timestamp of the last message log record (records are processed in chronological order) and Z is the first 16 characters of the last linking info digest entry. If grouping is enabled, [-grouping] is a (possibly truncated and filename safe) Participant identifier. If encryption is enabled, the `[.gpg]` suffix is added. Creating archive files is deterministic -- given the same input (grouping, message records, previous archive linking info digest), the output (file name and contents) is the same after possible encryption is removed.
 
 The most basic example of an archive file name when the encryption and grouping are switched off:
 
@@ -2127,7 +2130,7 @@ When the archive encryption switched on:
 mlog-20210901101923-20210901101926-95b1f27097524105.zip.gpg
 ```
 
-Switching on archive grouping by member produces the following:
+Switching on archive grouping by Participant produces the following:
 
 ```bash
 mlog-INSTANCE_CLASS_CODE-20210901102251-20210901102254-95b1f27097524105.zip.gpg
@@ -2142,17 +2145,17 @@ mlog-INSTANCE_CLASS_CODE_PROVIDERSUBSYSTEM-20210901102521-20210901102524-b1f2709
 
 #### 11.1.7 Archive Encryption and Grouping
 
-Archive files can be encrypted (when `archive-encryption-enabled = true`) using GnuPG ("gpg") which implements the OpenPGP (RFC 4880) specification. Please see e.g. [RFC 4880](https://www.ietf.org/rfc/rfc4880.txt) and [GnuPG](https://gnupg.org/) for more infomation. The encryption is enabled/disabled on a Security Server level - it's not possible to enable/disable it for specific subsystems only.
+Archive files can be encrypted (when `archive-encryption-enabled = true`) using GnuPG ("gpg") which implements the OpenPGP (RFC 4880) specification. Please see e.g. [RFC 4880](https://www.ietf.org/rfc/rfc4880.txt) and [GnuPG](https://gnupg.org/) for more infomation. The encryption is enabled/disabled on a Connector level - it's not possible to enable/disable it for specific subsystems only.
 
-By default, the produced archive files contain messages from all the Security Server's members, but it's possible to group the archives by member or by subsystem if needed. The grouping is controlled by the setting `archive-grouping`. The grouping is enabled/disabled on a Security Server level - it is either enabled or disabled for all the members and subsystems.
+By default, the produced archive files contain messages from all the Connector's Participants, but it's possible to group the archives by Participant or by subsystem if needed. The grouping is controlled by the setting `archive-grouping`. The grouping is enabled/disabled on a Connector level - it is either enabled or disabled for all the Participants and subsystems.
 
 Message log archive encryption and grouping can be configured separately. For example, the archives can be encrypted but not grouped (or vice versa). By default, both features are disabled.
 
 When encryption is enabled, the archiving process expects to find a GnuPG keyring containing the server signing keypair in `archive-gpg-home-directory` (by default `/etc/xroad/gpghome`). When the default value is used the server signing keypair is the same as the backup signing and encryption keypair. This keypair is used to sign the generated archive files, and as a fallback encryption key if no other keys are configured.
 
-The `archive-default-encryption-key` can be used to override the default encryption key id, which is used when `archive-grouping` is `none` or no member gpg key is defined. Changing this parameter requires restarting the xroad-addon-messagelog service.
+The `archive-default-encryption-key` can be used to override the default encryption key id, which is used when `archive-grouping` is `none` or no Participant gpg key is defined. The message log archiver reads the parameter each time it runs, so a change takes effect on the next archiving run.
 
-In case `archive-grouping` is `member` or `subsystem`, gpg keys defined in file `archive-encryption-keys-config` are used (if no key is defined for the member, the default encryption key is used). This file maps member identifiers to gpg key identifiers and has the following format:
+In case `archive-grouping` is `member` or `subsystem`, gpg keys defined in file `archive-encryption-keys-config` are used (if no key is defined for the Participant, the default encryption key is used). This file maps Participant identifiers to gpg key identifiers and has the following format:
 ```
 # This is a comment (ignored)
 # One mapping per line (leading, trailing, and around `=` white space is ignored)
@@ -2165,7 +2168,7 @@ In case `archive-grouping` is `member` or `subsystem`, gpg keys defined in file 
    \#42/CLASS/\#123 = ABCD....
    \#42/CLASS/\#123 = EF12....
 ```
-* There can be several mappings (keys) per member (one mapping per line)
+* There can be several mappings (keys) per Participant (one mapping per line)
 * Lines _starting with_ `#` are ignored
 * Escaping special characters in the _member identifier_ part:
   * `=` is written as `\=` (a literal `\=` becomes `\\=`)
@@ -2217,9 +2220,9 @@ To decrypt the encrypted archives, use the following syntax:
 gpg [--homedir <gpghome>] --decrypt <archive name> --output <output file name>
 ```
 
-### 11.2 Transferring the Archive Files from the Security Server
+### 11.2 Transferring the Archive Files from the Connector
 
-In order to save hard disk space, it is recommended to transfer archive files periodically from the Security Server (manually or automatically) to an external location.
+In order to save hard disk space, it is recommended to transfer archive files periodically from the Connector (manually or automatically) to an external location.
 
 The message log package provides a helper script `/usr/share/xroad/scripts/archive-http-transporter.sh` for transferring archive files. This script uses the HTTP/HTTPS protocol (the POST method, the form name is file) to transfer archive files to an archiving server.
 
@@ -2248,7 +2251,7 @@ An example CGI script for a demo archiving server, for testing or development pu
 
 ### 11.3 Using a Remote Database
 
-The message log database can be located outside of the Security Server. The following guide describes how to configure and populate a remote database schema for the message log. It is assumed that access to the database from the Security Server has been configured. For detailed information about the configuration of database connections, refer to \[[JDBC](#Ref_JDBC)\].
+The message log database can be located outside of the Connector. The following guide describes how to configure and populate a remote database schema for the message log. It is assumed that access to the database from the Connector has been configured. For detailed information about the configuration of database connections, refer to \[[JDBC](#Ref_JDBC)\].
 
 1.  Create a database user at remote database host:
 
@@ -2264,7 +2267,7 @@ The message log database can be located outside of the Security Server. The foll
     postgres@db_host:~$ createdb messagelog_dbname -O messagelog_user -E UTF-8
     ```
 
-3.  Verify connectivity from Security Server to the remote database:
+3.  Verify connectivity from Connector to the remote database:
 
     ```bash
     user@security_server:~$ psql -h db_host -U messagelog_user messagelog_dbname
@@ -2275,33 +2278,36 @@ The message log database can be located outside of the Security Server. The foll
     messagelog_dbname=>
     ```
 
-4.  Stop xroad-proxy service for reconfiguration:
+4.  Stop the services that use the message log database, `xroad-proxy` and `xroad-auxiliary-service` (which runs the message log archiver):
 
     ```bash
-    root@security_server:~# service xroad-proxy stop
+    root@security_server:~# systemctl stop xroad-proxy xroad-auxiliary-service
     ```
 
 5.  Configure the database connection parameters to achieve encrypted connections, in `/etc/xroad/db.properties`:
 
     ```properties
-    messagelog.hibernate.jdbc.use_streams_for_binary = true
-    messagelog.hibernate.dialect = ee.ria.xroad.common.db.CustomPostgreSQLDialect
-    messagelog.hibernate.connection.driver_class = org.postgresql.Driver
-    messagelog.hibernate.connection.url = jdbc:postgresql://db_host:5432/messagelog_dbname?ssl=true&sslfactory=org.postgresql.ssl.NonValidatingFactory
-    messagelog.hibernate.connection.username = messagelog_user
-    messagelog.hibernate.connection.password = messagelog_password
+    xroad.db.messagelog.hibernate.jdbc.use_streams_for_binary = true
+    xroad.db.messagelog.hibernate.connection.driver_class = org.postgresql.Driver
+    xroad.db.messagelog.hibernate.connection.url = jdbc:postgresql://db_host:5432/messagelog_dbname?ssl=true&sslfactory=org.postgresql.ssl.NonValidatingFactory
+    xroad.db.messagelog.hibernate.connection.username = messagelog_user
+    xroad.db.messagelog.hibernate.connection.password = messagelog_password
     ```
 
-6.  Populate database schema by reinstalling messagelog addon package and start xroad-proxy
+    The property names are listed in [Annex A of the Connector Installation Guide](ig-ss_x-road_v8_security_server_installation_guide.md#annex-a-security-server-default-database-properties).
 
-    Ubuntu: `apt-get install --reinstall xroad-addon-messagelog`  
-    RHEL: `yum reinstall xroad-addon-messagelog`
+6.  Populate the database schema and start the services:
 
-    `service xroad-proxy start`
+    ```bash
+    root@security_server:~# /usr/share/xroad/scripts/setup_messagelog_db.sh
+    root@security_server:~# systemctl start xroad-proxy xroad-auxiliary-service
+    ```
+
+    The script connects with the user in `/etc/xroad/db.properties` and creates the schema. When the database has a separate admin user, add it to `/etc/xroad.properties` (`messagelog.database.admin_user` and `messagelog.database.admin_password`) before running the script.
 
 ## 12 Audit Log
 
-The Security Server keeps an audit log. The audit log events are generated by the user interface and the management REST API when the user changes the system's state or configuration. The user actions are logged regardless of whether the outcome was a success or a failure. The complete list of the audit log events is described in \[[SPEC-AL](#Ref_SPEC-AL)\].
+The Connector keeps an audit log. The audit log events are generated by the user interface and the management REST API when the user changes the system's state or configuration. The user actions are logged regardless of whether the outcome was a success or a failure. The complete list of the audit log events is described in \[[SPEC-AL](#Ref_SPEC-AL)\].
 
 Actions that change the system state or configuration but are not carried out using the user interface or the management REST API are not logged (for example, X-Road software installation and upgrade, user creation and permission granting, and changing the configuration files).
 
@@ -2324,7 +2330,7 @@ An audit log record also contains:
 
 -   the data related to the event.
 
-For example, registering a new client in the Security Server produces the following log record:
+For example, registering a new client in the Connector produces the following log record:
 
   `2020-06-03T11:00:51+00:00 my-security-server-host correlation-id: [24b47d04dc6e1c49] INFO  [X-Road Proxy Admin REST API] 2020-06-03T11:00:51.944Z - {"event":"Register client","user":"admin1","auth":"Session","url":"/api/v1/clients/LXD:GOV:M1:audit-test/register","data":{"clientIdentifier":{"xRoadInstance":"LXD","memberClass":"GOV","memberCode":"M1","subsystemCode":"audit-test","clientStatus":"registration in progress"}}}`
 
@@ -2377,23 +2383,23 @@ The audit log is rotated monthly by *logrotate*. To configure the audit log rota
 
 ### 12.2 Archiving the Audit Log
 
-In order to save hard disk space and avoid loss of the audit log records during Security Server crash, it is recommended to archive the audit log files periodically to an external storage or a log server.
+In order to save hard disk space and avoid loss of the audit log records during Connector crash, it is recommended to archive the audit log files periodically to an external storage or a log server.
 
 The X-Road software does not offer special tools for archiving the audit log. The `rsyslog` can be configured to redirect the audit log to an external location.
 
 
 ## 13 Back up and restore
 
-It is possible to back up and later restore Security Server configuration. A backup archive file contains the
+It is possible to back up and later restore Connector configuration. A backup archive file contains the
 following configuration:
 
 - copy of serverconf database
 - user modifiable configuration files
 - keys and certificates
-  - Security Server's auth key and certificate
-  - members' sign keys and certificates (that are stored in soft token)
-  - Security Server's internal TLS key and certificate
-  - Security Server's UI key and certificate
+  - Connector's auth key and certificate
+  - Participants' sign keys and certificates (that are stored in soft token)
+  - Connector's internal TLS key and certificate
+  - Connector's UI key and certificate
 - database credentials
 
 Notice that starting from X-Road v7.0, the backup archive file no longer contains the local override file `/etc/xroad/services/local.conf`, but instead `/etc/xroad/services/local.properties` file will be included.
@@ -2401,19 +2407,19 @@ Notice that starting from X-Road v7.0, the backup archive file no longer contain
 **N.B.** Message log database encryption keys, and message log archives encryption and signing keys are included in the backups only if they are stored under the `/etc/xroad` directory. However, they should not be stored in the `/etc/xroad/gpghome` subdirectory since it is excluded from the backups.
 
 Backups contain sensitive information that must be kept secret (for example, private keys and database credentials).
-In other words, leaking this information could easily lead to full compromise of Security Server. Therefore, it is
+In other words, leaking this information could easily lead to full compromise of Connector. Therefore, it is
 highly recommended that backup archives are encrypted and stored securely. Should the information still leak for whatever
-reason the Security Server should be considered as compromised and reinstalled from scratch.
+reason the Connector should be considered as compromised and reinstalled from scratch.
 
-Security server backups are signed and optionally encrypted. The GNU Privacy Guard [GnuPG] is used for encryption and signing.
-Security server's backup encryption key is generated during Security Server initialisation. In addition to the
+Connector backups are signed and optionally encrypted. The GNU Privacy Guard [GnuPG] is used for encryption and signing.
+Connector's backup encryption key is generated during Connector initialisation. In addition to the
 automatically generated backup encryption key, additional public keys can be used to encrypt backups.
 
 ### 13.1 Back up and Restore in the User Interface
 
 **Access rights:** [System Administrator](#xroad-system-administrator)
 
-The backup and restore view can be accessed from the **Navigation tabs** by selecting **Back Up and Restore**.
+The backup and restore view can be accessed from the **Navigation tabs** by selecting **Backup And Restore**.
 
 To **back up configuration**, follow these steps.
 
@@ -2432,13 +2438,13 @@ To **restore configuration**, follow these steps.
 2.  A popup notification shows after the restore whether the restoring was successful or not.
 
 If something goes wrong while restoring the configuration it is possible to revert back to the old configuration.
-Security Server stores so called pre-restore configuration automatically to `/var/lib/xroad/conf_prerestore_backup.tar`. Either move it to `/var/lib/xroad/backup/` folder and utilize the user interface to restore it or use the command line interaface described in the next chapter.
+Connector stores so called pre-restore configuration automatically to `/var/lib/xroad/conf_prerestore_backup.tar`. Either move it to `/var/lib/xroad/backup/` folder and utilize the user interface to restore it or use the command line interaface described in the next chapter.
 
 To **delete a configuration backup file**, click **Delete** on the appropriate row in the configuration backup file list and then click **YES**.
 
-To **upload a configuration backup file** from the local file system to the Security Server, click **UPLOAD BACKUP**,
+To **upload a configuration backup file** from the local file system to the Connector, click **UPLOAD BACKUP**,
 select a file and click **YES**. The uploaded configuration file appears in the list of configuration files. Bear in mind
-that only files signed with current Security Server encryption key can be restored via user interface. All other archives
+that only files signed with current Connector encryption key can be restored via user interface. All other archives
 can be restored only from command line.
 
 As long as original keypair is intact no additional steps are needed even when backup encryption is turned on.
@@ -2447,9 +2453,9 @@ As long as original keypair is intact no additional steps are needed even when b
 
 To restore configuration from the command line, the following data must be available:
 
--   The X-Road ID of the Security Server
+-   The X-Road ID of the Connector
 
-To find the X-Road ID of the Security Server, the following command can be used:
+To find the X-Road ID of the Connector, the following command can be used:
 
 ```bash
 cat /etc/xroad/gpghome/openpgp-revocs.d/<file-name>.rev | grep uid
@@ -2476,14 +2482,14 @@ In case original backup encryption and signing key is lost additional parameters
 signature verification. Use `-P` command line switch when backup archive is already decrypted externally and `-N` switch to
 skip checking archive signature.
 
-If a backup is restored on a new uninitialized (the initial configuration hasn't been completed) Security Server, the
-Security Server's gpg key must be manually created before restoring the backup:
+If a backup is restored on a new uninitialized (the initial configuration hasn't been completed) Connector, the
+Connector's gpg key must be manually created before restoring the backup:
 
 ```bash
 /usr/share/xroad/scripts/generate_gpg_keypair.sh /etc/xroad/gpghome <Security Server ID>
 ```
 
-If it is absolutely necessary to restore the system from a backup made on a different Security Server, the forced mode
+If it is absolutely necessary to restore the system from a backup made on a different Connector, the forced mode
 of the restore command can be used with the –F option together with unencrypted backup archive flags. For example (all on one line):
 
 ```bash
@@ -2492,11 +2498,11 @@ of the restore command can be used with the –F option together with unencrypte
 ```
 
 In case backup archives were encrypted they have to be first unencrypted in external safe environment and then securely
-transported to Security Server filesystem.
+transported to Connector filesystem.
 
 ### 13.3 Automatic Backups
 
-By default the Security Server backs up its configuration automatically once every day. Backups older than 30 days are
+By default the Connector backs up its configuration automatically once every day. Backups older than 30 days are
 automatically removed from the server. If needed, backup removal policies can be adjusted by editing the
 `/etc/cron.d/xroad-proxy` file.
 
@@ -2513,22 +2519,33 @@ it is suggested to disable it by using cron expression that will never trigger. 
 
 ### 13.4 Backup Encryption Configuration
 
-Backups are always signed, but backup encryption is initially turned off. To turn encryption on, please override the
-default configuration in the file `/etc/xroad/conf.d/local.ini`, in the `[proxy]` section (add or edit this section).
+Backups are always signed, but backup encryption is initially turned off. The backup encryption settings are X-Road
+system parameters:
 
-```ini
-[proxy]
+- `xroad.auxiliary-service.backup.encryption-enabled`: backup encryption enabled, false (default) or true.
+- `xroad.auxiliary-service.backup.encryption-keyids`: a comma-separated list of the key ids of additional encryption keys.
 
-backup-encryption-enabled = true
-backup-encryption-keyids = <keyid1>, <keyid2>, ...
+Change them in the **SYSTEM PARAMETERS** tab of the **SETTINGS** view of the Connector user interface, through
+the management REST API, or with the script `/usr/share/xroad/scripts/db_property.sh`, e.g.:
+
+```bash
+sudo /usr/share/xroad/scripts/db_property.sh set --yes -- xroad.auxiliary-service.backup.encryption-enabled true
+sudo /usr/share/xroad/scripts/db_property.sh set --yes -- xroad.auxiliary-service.backup.encryption-keyids <keyid1>,<keyid2>,...
 ```
 
-To turn backup encryption on, change the `backup-encryption-enabled` property to true. Additional
-encryption keys can be imported in the `/etc/xroad/gpghome` keyring and key identifiers listed using the `backup-encryption-keyids` parameter. It is recommended to set up at least one additional key, otherwise the backups will be unusable in case Security Servers private key is lost. It is up to Security Servers administrator to check that keys used are sufficiently strong, there are no automatic checks.
+The settings are not read from `/etc/xroad/conf.d/local.ini`. After a change, restart the `xroad-auxiliary-service`
+service on the command line:
 
-Warning. All keys listed in `backup-encryption-keyids` must be present in the gpg keyring or backup fails.
+```bash
+sudo systemctl restart xroad-auxiliary-service
+```
 
-Additional keys for backup encryption should be generated and stored outside Security Server in a secure environment.
+To turn backup encryption on, set the `xroad.auxiliary-service.backup.encryption-enabled` parameter to true. Additional
+encryption keys can be imported in the `/etc/xroad/gpghome` keyring and key identifiers listed using the `xroad.auxiliary-service.backup.encryption-keyids` parameter. It is recommended to set up at least one additional key, otherwise the backups will be unusable in case Connectors private key is lost. It is up to Connectors administrator to check that keys used are sufficiently strong, there are no automatic checks.
+
+Warning. All keys listed in `xroad.auxiliary-service.backup.encryption-keyids` must be present in the gpg keyring or backup fails.
+
+Additional keys for backup encryption should be generated and stored outside Connector in a secure environment.
 After gpg keypair has been generated, public key can be exported to a file (backupadmin@example.org is the name of the
 key being exported) using this command:
 
@@ -2536,10 +2553,10 @@ key being exported) using this command:
 gpg --output backupadmin.publickey --armor --export backupadmin@example.org
 ```
 
-Resulting file `backupadmin.publickey` should be moved to Security Server and imported to backup gpg keyring. Administrator should make sure that the key has not been changed during transfer, for example by validating the key fingerprint.
+Resulting file `backupadmin.publickey` should be moved to Connector and imported to backup gpg keyring. Administrator should make sure that the key has not been changed during transfer, for example by validating the key fingerprint.
 
 Private keys corresponding to additional backup encryption public keys must be handled safely and kept in secret. Any of
-them can be used to decrypt backups and thus mount attacks on the Security Servers.
+them can be used to decrypt backups and thus mount attacks on the Connectors.
 
 **Configuration example**
 
@@ -2564,12 +2581,13 @@ gpg --homedir /etc/xroad/gpghome/ --edit-key <key id>
 
 At the `gpg>` prompt, type `trust`, then type `5` for ultimate trust, then `y` to confirm, then `quit`.
 
-Add the key id to `/etc/xroad/conf.d/local.ini` file (editing the file requires restarting X-Road services), e.g.:
+Turn encryption on and add the key id to the backup encryption parameters, in the user interface, through
+the management REST API, or with `db_property.sh`, and restart the `xroad-auxiliary-service` service, e.g.:
 
 ```bash
-[proxy]
-backup-encryption-enabled = true
-backup-encryption-keyids = 96F20FF6578A5EF90DFBA18D8C003019508B5637
+sudo /usr/share/xroad/scripts/db_property.sh set --yes -- xroad.auxiliary-service.backup.encryption-enabled true
+sudo /usr/share/xroad/scripts/db_property.sh set --yes -- xroad.auxiliary-service.backup.encryption-keyids 96F20FF6578A5EF90DFBA18D8C003019508B5637
+sudo systemctl restart xroad-auxiliary-service
 ```
 
 To decrypt the encrypted backups, use the following syntax:
@@ -2580,57 +2598,57 @@ gpg --homedir /etc/xroad/gpghome --decrypt <backup name> --output <output file n
 
 ### 13.5 Verifying Backup Archive Consistency
 
-During restore Security Server verifies consistency of backup archives automatically, archives are not checked during upload.
+During restore Connector verifies consistency of backup archives automatically, archives are not checked during upload.
 Also, it is possible to verify the consistency of the archives externally. For verifying the consistency externally,
-Security Server's public key is needed. When backups are encrypted, then a private key for decrypting archive is also needed.
+Connector's public key is needed. When backups are encrypted, then a private key for decrypting archive is also needed.
 GPG uses "sign then encrypt" scheme, so it is not possible to verify encrypted archives without decrypting them.
 
-Automatic backup verification is only possible when original Security Server keypair is available. Should keypair on the
-Security Server be lost for whatever reason, automatic verification is no longer possible. Therefore, it is recommended
+Automatic backup verification is only possible when original Connector keypair is available. Should keypair on the
+Connector be lost for whatever reason, automatic verification is no longer possible. Therefore, it is recommended
 to export backup encryption public key and import it into separate secure environment. If backups are encrypted,
-Security Server public key should be imported to keyrings holding additional encryption keys, so that backups can be
+Connector public key should be imported to keyrings holding additional encryption keys, so that backups can be
 decrypted and verified in these separate environments.
 
-To export Security Servers backup encryption public key use the following command:
+To export Connectors backup encryption public key use the following command:
 
 ```bash
 gpg --homedir /etc/xroad/gpghome --armor --output server-public-key.gpg --export <instanceIdentifier>/<memberClass>/<memberCode>/<serverCode>
 ```
 
-where `<instanceIdentifier>/<memberClass>/<memberCode>/<serverCode>` is the Security Server id,
+where `<instanceIdentifier>/<memberClass>/<memberCode>/<serverCode>` is the Connector id,
 for example, `AA/GOV/TS1OWNER/TS1`.
 
-Resulting file (`server-public-key.gpg`) should then be exported from Security Server and imported to GPG keystore used
+Resulting file (`server-public-key.gpg`) should then be exported from Connector and imported to GPG keystore used
 for backup archive consistency verification.
 
 ## 14 Diagnostics
 
-**Access rights:** [System Administrator](#xroad-system-administrator), [Security Server Observer](#xroad-securityserver-observer) (view only)
+**Access rights:** [System Administrator](#xroad-system-administrator), [Connector Observer](#xroad-securityserver-observer) (view only)
 
 Click on **DIAGNOSTICS** in the **Navigation tabs**.
 
 Diangostics view contains the following tabs:
-- **Overview** – overview of the Security Server status information
-- **Traffic** – visual overview of the Security Server traffic
-- **Connection Testing** – test connectivity to the Central Server and other Security Servers
+- **Overview** – overview of the Connector status information
+- **Traffic** – visual overview of the Connector traffic
+- **Connection Testing** – test connectivity to the Registry and other Connectors
 
 ### 14.1 Diagnostics Overview
 
 On the Diagnostics Overview page you can view the status information of:
 
-- Security Server services;
+- Connector services;
     - global configuration client;
     - timestamping operation;
     - downloading OCSP responses from the OCSP-responder;
-- Security Server Java version;
-- Security Server encryption configuration;
+- Connector Java version;
+- Connector encryption configuration;
     - backup encryption;
     - message log archive encryption and grouping;
     - message log database encryption.
 
-#### 14.1.1 Examine Security Server services status information
+#### 14.1.1 Examine Connector services status information
 
-Security server services status information covers the following services:
+Connector services status information covers the following services:
 
 | Service              | Status           | Message        | Previous Update                                        | Next Update                                                      |
 |----------------------|------------------|----------------|--------------------------------------------------------|------------------------------------------------------------------|
@@ -2649,26 +2667,26 @@ The status message offers more detailed information on the current status.
 
 If a section of the diagnostics view appears empty, it means that there either is no configured service available or that checking the service status has failed. If sections are empty, try refreshing the diagnostics view or check the service configuration.
 
-#### 14.1.2 Examine Security Server Java version information
+#### 14.1.2 Examine Connector Java version information
 
-Security server Java version information provides the following details:
+Connector Java version information provides the following details:
 
 | Column                     | Description                                           |
 |----------------------------|-------------------------------------------------------|
 | Status                     | Green/red                                             |
 | Message                    | Status message                                        |
-| Vendor name                | Vendor name of Java that the Security Server is using |
-| Java version               | Java version number that the Security Server is using |
+| Vendor name                | Vendor name of Java that the Connector is using |
+| Java version               | Java version number that the Connector is using |
 | Earliest supported version | Earliest supported Java version number                |
 | Latest supported version   | Latest supported Java version number                  |
 
 To refresh the status, refresh the page.
 
 The status colors indicate the following:
-- **Red indicator** – Security Server's java version number isn't supported
-- **Green indicator** – Security Server's java version number is supported
+- **Red indicator** – Connector's java version number isn't supported
+- **Green indicator** – Connector's java version number is supported
 
-#### 14.1.3 Examine Security Server encryption status information
+#### 14.1.3 Examine Connector encryption status information
 
 **Backup encryption status**
 
@@ -2683,9 +2701,9 @@ The status colors indicate the following:
 
 The status shows is the message log archive encryption `enabled` or `disabled`. The Grouping rule shows the grouping level (`NONE`, `MEMBER`, `SUBSYSTEM`) of the message log archives.
 
-The list of Member Identifier / Key ID pairs includes a list of members using the Security Server and the encryption key(s) associated with the member when the grouping level is `MEMBER` or `SUBSYSTEM`. When the grouping level is `NONE`, the list is always empty. If no member-specific key is associated with a member, there's a warning icon in the Key ID column. If the Key ID is missing and there's only the warning icon in the Key ID column, the member is using the system generated default encryption key. Instead, if the warning icon is after the Key ID, the member is using the user generated default encryption key (defined using the `archive-default-encryption-key` property). It's strongly recommended to use user generated member-specific encryption keys.
+The list of Participant Identifier / Key ID pairs includes a list of Participants using the Connector and the encryption key(s) associated with the Participant when the grouping level is `MEMBER` or `SUBSYSTEM`. When the grouping level is `NONE`, the list is always empty. If no Participant-specific key is associated with a Participant, there's a warning icon in the Key ID column. If the Key ID is missing and there's only the warning icon in the Key ID column, the Participant is using the system generated default encryption key. Instead, if the warning icon is after the Key ID, the Participant is using the user generated default encryption key (defined using the `archive-default-encryption-key` property). It's strongly recommended to use user generated Participant-specific encryption keys.
 
-Each member can have multiple member-specific encryption keys configured. If multiple keys are configured for a single member, the key IDs are presented as a comma separated list.
+Each Participant can have multiple Participant-specific encryption keys configured. If multiple keys are configured for a single Participant, the key IDs are presented as a comma separated list.
 
 The status colors indicate the following:
 - **Red indicator** – there's an error with checking the message log archive encryption status
@@ -2703,7 +2721,7 @@ The status colors indicate the following:
 
 #### 14.1.4 Download diagnostics report
 
-It is possible to download a diagnostics report file which can be included as additional information when registering issues for the Security Server.
+It is possible to download a diagnostics report file which can be included as additional information when registering issues for the Connector.
 File includes following information:
 - X-Road and Java version
 - OS version
@@ -2717,114 +2735,114 @@ File includes following information:
 - Running Java processes
 - Is maintenance mode enabled
 
-File is in JSON format and can be downloaded by clicking the **Download diagnostics report** button.
+File is in JSON format and can be downloaded by clicking the **Download Diagnostic Report** button.
 
-### 14.2 Security Server Traffic
+### 14.2 Connector Traffic
 
-The "Traffic" tab in Diagnostics page displays a graph representation of number of requests passed through the Security Server. 
+The "Traffic" tab in Diagnostics page displays a graph representation of number of requests passed through the Connector. 
 
-**NOTE:** Security Server Traffic view depends on data collected by the operational monitoring add-on of the proxy. The add-on must be enabled by setting the system parameter `xroad.proxy.addon.op-monitor.enabled` to `true` (see section [15.1.2](#1512-enabling-operational-monitoring-on-a-security-server)).
+**NOTE:** Connector Traffic view depends on data collected by the operational monitoring add-on of the proxy. The add-on must be enabled by setting the system parameter `xroad.proxy.addon.op-monitor.enabled` to `true` (see section [15.1.2](#1512-enabling-operational-monitoring-on-a-connector)).
 
 By default, the page displays all the requests handled during the last 7 days. The displayed data can be filtered using controls on top of the page:
 - **Period** - start and end date/time of the period to display.
-- **Party** - member, subsystem, or service participating in the message exchange. The service dropdown displays only the services defined by the selected subsystem. If no subsystem is selected or subsystem has no defined services, the service dropdown is disabled.
-- **Exchange role** - the role of this Security Server in the message exchange. The options are "Producer" and "Consumer".
+- **Party** - Participant, subsystem, or service participating in the message exchange. The service dropdown displays only the services defined by the selected subsystem. If no subsystem is selected or subsystem has no defined services, the service dropdown is disabled.
+- **Exchange role** - the role of this Connector in the message exchange. The options are "Producer" and "Consumer".
 - **Status** - the status of the message exchange. The options are "Success" and "Failure".
 
-While the end of the period is before its start, the page sends no request and displays no data. A client of the Security Server REST API that sends such a request, or a request that is outside the supported limits, receives the HTTP status 400 with the error code `operational_data_intervals_out_of_range`. The limits are stated in the OpenAPI definition of the Security Server REST API.
+While the end of the period is before its start, the page sends no request and displays no data. A client of the Connector REST API that sends such a request, or a request that is outside the supported limits, receives the HTTP status 400 with the error code `operational_data_intervals_out_of_range`. The limits are stated in the OpenAPI definition of the Connector REST API.
 
-### 14.3 Security Server Connection Testing
+### 14.3 Connector Connection Testing
 
-The "Connection Testing" tab in the Diagnostics page allows testing connectivity from the Security Server to the Central Server and other Security Servers.
+The "Connection Testing" tab in the Diagnostics page allows testing connectivity from the Connector to the Registry and other Connectors.
 
 The page is divided into three logical blocks:
-- Central Server
-- Other Security Server 
-- Management Security Server
+- Registry
+- Other Connector 
+- Management Connector
 
 Each block contains predefined tests that validate communication with the corresponding service. Test results include a status indicator ("Green" or "Red") and a detailed message to assist troubleshooting.
 
 A **Test** button next to each row allows re-running the specific connection test.
 
-A [Security Server Observer](#xroad-securityserver-observer) sees only the Central Server block.
+A [Connector Observer](#xroad-securityserver-observer) sees only the Registry block.
 
-## 14.3.1 Testing the connection to the Central Server
+## 14.3.1 Testing the connection to the Registry
 
-This block allows verifying that the Security Server can reach the Central Server and download the configuration necessary for normal operation.
+This block allows verifying that the Connector can reach the Registry and download the configuration necessary for normal operation.
 
 **Global Configuration Download**
 
-Tests ports `80` and `443` to verify that the Global Configuration can be downloaded from the Central Server. If the Central Server is clustered, then all clustered node addresses are included in the test. For federated instances, if the `configuration-client.allowed-federations` property is enabled, the configuration download URLs for the allowed federated instances are also included. Note that even if the global configuration contains multiple federated instances, not all of them may be enabled on the Security Server.
+Tests ports `80` and `443` to verify that the Global Configuration can be downloaded from the Registry. If the Registry is clustered, then all clustered node addresses are included in the test. For federated Dataspaces, if the `configuration-client.allowed-federations` property is enabled, the configuration download URLs for the allowed federated Dataspaces are also included. Note that even if the global configuration contains multiple federated instances, not all of them may be enabled on the Connector.
 
-✔ `Everything ok` — indicates that the Central Server global configuration access via `HTTP`/`HTTPS` on ports `80`/`443` is reachable.
+✔ `Everything ok` — indicates that the Registry global configuration access via `HTTP`/`HTTPS` on ports `80`/`443` is reachable.
 
 Examples of error messages:
-- `Connection error, unknown host - cs: Name or service not known` — the Central Server hostname cannot be resolved. Check DNS configuration.
-- `IO error - (certificate_unknown) PKIX path building failed: sun.security.provider.certpath.SunCertPathBuilderException...` — the Security Server doesn't trust the CA that issued Central Server's TLS certificate. The root certificate of the CA that was used to issue Central Server's TLS certificate must be added to the Security Server's Java truststore. For the guidelines on Publish global configuration over HTTPS, please refer to [UG-SEC](ug-sec_x_road_security_hardening.md).
+- `Connection error, unknown host - cs: Name or service not known` — the Registry hostname cannot be resolved. Check DNS configuration.
+- `IO error - (certificate_unknown) PKIX path building failed: sun.security.provider.certpath.SunCertPathBuilderException...` — the Connector doesn't trust the CA that issued Registry's TLS certificate. The root certificate of the CA that was used to issue Registry's TLS certificate must be added to the Connector's Java truststore. For the guidelines on Publish global configuration over HTTPS, please refer to [UG-SEC](ug-sec_x_road_security_hardening.md).
 
 **Authentication Certificate Registration Service**
 
-Tests connectivity to the Central Server on port `4001` (used by the registration service and must be accessible by every Security Server registered to the ecosystem).
+Tests connectivity to the Registry on port `4001` (used by the registration service and must be accessible by every Connector registered to the ecosystem).
 
-✔ `Everything ok` — indicates that the Authentication Certificate Registration Service is reachable and that the Security Server’s authentication certificate has been added. However, only the existence of the authentication certificate is checked, not its validity.
+✔ `Everything ok` — indicates that the Authentication Certificate Registration Service is reachable and that the Connector’s authentication certificate has been added. However, only the existence of the authentication certificate is checked, not its validity.
 
 Examples of error messages:
-- `Connection error, unknown host - cs: Name or service not known | Certificate not found - No auth cert found` — the Central Server hostname cannot be resolved, and the Security Server has no authentication certificate added.
-- `Certificate not found - No auth cert found` —  there are no connection issues, but the Security Server's authentication certificate has not been added.
+- `Connection error, unknown host - cs: Name or service not known | Certificate not found - No auth cert found` — the Registry hostname cannot be resolved, and the Connector has no authentication certificate added.
+- `Certificate not found - No auth cert found` —  there are no connection issues, but the Connector's authentication certificate has not been added.
 
-## 14.3.2 Testing the connection to other Security Servers
+## 14.3.2 Testing the connection to other Connectors
 
 **Access rights:** [System Administrator](#xroad-system-administrator)
 
-This block enables testing communication with any other Security Server in the same X-Road instance (or federated instances). The functionality uses the `listMethods` meta service to test communication with other Security Servers. Passing the test requires that the target Security Server allows incoming connections to ports `5500` and `5577` from the source Security Server.
+This block enables testing communication with any other Connector in the same Dataspace (or federated Dataspaces). The functionality uses the `listMethods` meta service to test communication with other Connectors. Passing the test requires that the target Connector allows incoming connections to ports `5500` and `5577` from the source Connector.
 
 Field descriptions:
-- **Source Client** — a list of members and subsystems registered on the client Security Server that can be used as a Source Client. 
+- **Source Client** — a list of Participants and subsystems registered on the client Connector that can be used as a Source Client. 
 - **REST/SOAP** - the protocol (`REST` or `SOAP`) that's used to complete the connection test. 
-- **Target Instance** - the X-Road instance where the Target Client is registered. This can be the same instance where the Source Client is registered or a federated instance. 
-- **Target Client** - a list of clients registered on other Security Servers. Also, clients registered on the same Security Server with the Source Client are included to allow local testing. If federation is enabled and federated instances exist in the configuration, registered clients of federated instances are included as well. 
-- **Target Security Server** — a list of Security Servers where the Target Client is registered. If the Target Client is registered on multiple Security Servers, all of them are listed for selection.
+- **Target Dataspace** - the Dataspace where the Target Client is registered. This can be the same Dataspace where the Source Client is registered or a federated Dataspace. 
+- **Target Client** - a list of clients registered on other Connectors. Also, clients registered on the same Connector with the Source Client are included to allow local testing. If federation is enabled and federated Dataspaces exist in the configuration, registered clients of federated Dataspaces are included as well. 
+- **Target Connector** — a list of Connectors where the Target Client is registered. If the Target Client is registered on multiple Connectors, all of them are listed for selection.
 
-✔ `Everything ok` — indicates that there are no network, configuration, or certificate issues preventing communication between the two Security Server client.
+✔ `Everything ok` — indicates that there are no network, configuration, or certificate issues preventing communication between the two Connector client.
 
 Examples of error messages:
 - `server.clientproxy.ssl_authentication_failed - Security server has no valid authentication certificate`.
 
-## 14.3.3 Testing the connection to Management Security Server
+## 14.3.3 Testing the connection to Management Connector
 
 **Access rights:** [System Administrator](#xroad-system-administrator)
 
-This block tests communication with the Management Security Server, including capability to send management requests (such as client register, client disable, ...).
+This block tests communication with the Management Connector, including capability to send management requests (such as client register, client disable, ...).
 
 Field descriptions:
-- **Source Client** - the owner member of the client Security Server. 
+- **Source Client** - the owner Participant of the client Connector. 
 - **REST/SOAP** - `SOAP` since management services only support `SOAP`. 
-- **Target Instance** - the same instance where the Source Client is registered. 
+- **Target Dataspace** - the same Dataspace where the Source Client is registered. 
 - **Target Client** - the subsystem providing the management services. 
-- **Target Security Server** - if management services are registered on multiple Security Servers, the user is able to select the desired target Security Server.
+- **Target Connector** - if management services are registered on multiple Connectors, the user is able to select the desired target Connector.
 
-✔ `Everything ok` - indicates that there are no network, configuration, or certificate issues preventing communication with the management Security Server.
+✔ `Everything ok` - indicates that there are no network, configuration, or certificate issues preventing communication with the management Connector.
 
 ## 15 Operational Monitoring
 
-**Operational monitoring data** contains data about request exchange (such as the ID-s of the client and the service, various attributes of the message read from the message header, request and response timestamps, SOAP sizes etc.) of the X-Road Security Server(s).
+**Operational monitoring data** contains data about request exchange (such as the ID-s of the client and the service, various attributes of the message read from the message header, request and response timestamps, SOAP sizes etc.) of the X-Road Connector(s).
 
-**The operational monitoring daemon** collects and shares operational monitoring data of the X-Road Security Server(s) as part of request exchange, shares this data, calculates and shares health statistics (the timestamps and number of successful/unsuccessful requests, various metrics of the duration and the SOAP message size of the requests, etc.). The data fields that are stored and shared are described in \[[PR-OPMON](#Ref_PR-OPMON)\].
+**The operational monitoring daemon** collects and shares operational monitoring data of the X-Road Connector(s) as part of request exchange, shares this data, calculates and shares health statistics (the timestamps and number of successful/unsuccessful requests, various metrics of the duration and the SOAP message size of the requests, etc.). The data fields that are stored and shared are described in \[[PR-OPMON](#Ref_PR-OPMON)\].
 
-The Security Server caches operational monitoring data in the **operational monitoring buffer**. One operational data record is created for each request during the message exchange. Security server forwards operational data cached in the operational monitoring buffer to the operational monitoring daemon. Successfully forwarded records are removed from the operational monitoring buffer.
+The Connector caches operational monitoring data in the **operational monitoring buffer**. One operational data record is created for each request during the message exchange. Connector forwards operational data cached in the operational monitoring buffer to the operational monitoring daemon. Successfully forwarded records are removed from the operational monitoring buffer.
 
-The operational monitoring daemon makes operational and health data available to the owner of the Security Server, regular clients and the central monitoring client via the Security Server.
+The operational monitoring daemon makes operational and health data available to the owner of the Connector, regular clients and the central monitoring client via the Connector.
 
-The owner of the Security Server and the central monitoring client are able to query the records of all clients. For a regular client, only the records associated with that client are available. The internal IP of the Security Server is included in the response only for the owner of the Security Server and central monitoring client.
+The owner of the Connector and the central monitoring client are able to query the records of all clients. For a regular client, only the records associated with that client are available. The internal IP of the Connector is included in the response only for the owner of the Connector and central monitoring client.
 
 **NOTE:** All the commands in the following sections must be carried out using root permissions.
 
-**NOTE:** The operational monitoring parameters are X-Road system parameters. Change them in the System Parameters view of the Security Server user interface or with the script `/usr/share/xroad/scripts/db_property.sh`. The services to restart after a change are listed in \[[UG-OPMONSYSPAR](#Ref_UG-OPMONSYSPAR)\].
+**NOTE:** The operational monitoring parameters are X-Road system parameters. Change them in the System Parameters view of the Connector user interface or with the script `/usr/share/xroad/scripts/db_property.sh`. The services to restart after a change are listed in \[[UG-OPMONSYSPAR](#Ref_UG-OPMONSYSPAR)\].
 
 
 ### 15.1 Operational Monitoring Buffer
 
-In general, the operational monitoring buffer is an internal component of the Security Server and thus being not directly used by the end user.
+In general, the operational monitoring buffer is an internal component of the Connector and thus being not directly used by the end user.
 
 The parameters of the operational monitoring buffer are X-Road system parameters. Their names start with `xroad.proxy.addon.op-monitor.`. They have been documented in \[[UG-OPMONSYSPAR](#Ref_UG-OPMONSYSPAR)\].
 
@@ -2852,9 +2870,9 @@ systemctl disable --now xroad-opmonitor
 ```
 
 
-#### 15.1.2 Enabling Operational Monitoring on a Security Server
+#### 15.1.2 Enabling Operational Monitoring on a Connector
 
-The Security Server sends operational data to the operational monitoring daemon only when the parameter `xroad.proxy.addon.op-monitor.enabled` is *true*. The default value is *false*. The country profiles EE, FI, IS and FO set it to *true*.
+The Connector sends operational data to the operational monitoring daemon only when the parameter `xroad.proxy.addon.op-monitor.enabled` is *true*. The default value is *false*. The country profiles EE, FI, IS and FO set it to *true*.
 
 1. Install the package `xroad-opmonitor`. On Ubuntu:
 
@@ -2868,7 +2886,7 @@ The Security Server sends operational data to the operational monitoring daemon 
    dnf install xroad-opmonitor
    ```
 
-2. Set the parameter `xroad.proxy.addon.op-monitor.enabled` to *true*. Use the System Parameters view of the Security Server user interface (the user must have the System Administrator role), or run the script:
+2. Set the parameter `xroad.proxy.addon.op-monitor.enabled` to *true*. Use the System Parameters view of the Connector user interface (the user must have the System Administrator role), or run the script:
 
    ```bash
    /usr/share/xroad/scripts/db_property.sh set --yes -- xroad.proxy.addon.op-monitor.enabled true
@@ -2893,7 +2911,7 @@ The Security Server sends operational data to the operational monitoring daemon 
    systemctl is-active xroad-opmonitor
    ```
 
-   Then open the "Traffic" tab of the Diagnostics page (see section [14.2](#142-security-server-traffic)). The tab shows the requests that the Security Server handles after the restart.
+   Then open the "Traffic" tab of the Diagnostics page (see section [14.2](#142-connector-traffic)). The tab shows the requests that the Connector handles after the restart.
 
 Keep the default values of the parameters `xroad.common-rpc.channel.op-monitor.host` and `xroad.common-rpc.channel.op-monitor.port`.
 
@@ -2920,9 +2938,9 @@ Depending on the load and resources of the system, it may be necessary to change
 
 The parameter `xroad.op-monitor.keep-records-for-days` should be edited, for instance if the disk fills up before cleanup occurs, or alternatively, if the default period of 7 days is too short. The parameter `xroad.op-monitor.clean-interval` (a Cron expression \[[CRON](#Ref_CRON)\]) defines how often the system checks whether cleanup should be done. If the default period of 12 hours is too long or short it should be edited according to your needs.
 
-#### 15.2.3 Connection and Trust Between the Security Server and the Operational Monitoring Daemon
+#### 15.2.3 Connection and Trust Between the Connector and the Operational Monitoring Daemon
 
-The Security Server communicates with the operational monitoring daemon over gRPC. The connection is secured with TLS. For configuring the endpoint, the following parameters are available.
+The Connector communicates with the operational monitoring daemon over gRPC. The connection is secured with TLS. For configuring the endpoint, the following parameters are available.
 
 In the configuration of the operational monitoring daemon (the listener):
 
@@ -2930,7 +2948,7 @@ In the configuration of the operational monitoring daemon (the listener):
 
 `xroad.op-monitor.rpc.port` – listening port (by default the value is set to *2081*).
 
-In the configuration of the Security Server (the channel to the daemon):
+In the configuration of the Connector (the channel to the daemon):
 
 `xroad.common-rpc.channel.op-monitor.host` – host of the daemon (by default the value is set to *127.0.0.1*).
 
@@ -2938,40 +2956,40 @@ In the configuration of the Security Server (the channel to the daemon):
 
 **How the trust is chosen**
 
-The proxy and the admin-service connect to the operational monitoring daemon and present the shared internal gRPC certificate of the Security Server. What they trust depends on the Operational Monitoring CA (see section [15.3.3](#1533-exchanging-ca-certificates-with-an-external-operational-monitoring-daemon)):
+The proxy and the admin-service connect to the operational monitoring daemon and present the shared internal gRPC certificate of the Connector. What they trust depends on the Operational Monitoring CA (see section [15.3.3](#1533-exchanging-ca-certificates-with-an-external-operational-monitoring-daemon)):
 
 - When an Operational Monitoring CA is stored, the connections trust only this CA and verify the host name of the daemon against its certificate.
-- When no Operational Monitoring CA is stored, the connections trust the Security Server RPC CA.
+- When no Operational Monitoring CA is stored, the connections trust the Connector RPC CA.
 
 The trust is chosen when a connection is created, on its first use. Therefore, after the Operational Monitoring CA is uploaded, replaced or deleted, restart the proxy and the admin-service. If the Operational Monitoring CA cannot be read from the secret store (OpenBao) or is not a valid certificate, the call fails with the error code `op_monitor_trust_failure`. Check the secret store and the stored CA.
 
 
 ### 15.3 External Operational Monitoring Daemon
 
-By default, the operational monitoring daemon runs on the Security Server host. It can run on a separate host instead. A daemon on a separate host is an external operational monitoring daemon.
+By default, the operational monitoring daemon runs on the Connector host. It can run on a separate host instead. A daemon on a separate host is an external operational monitoring daemon.
 
-One operational monitoring daemon serves one Security Server. Do not connect several Security Servers to the same daemon.
+One operational monitoring daemon serves one Connector. Do not connect several Connectors to the same daemon.
 
 
 #### 15.3.1 Installing and Configuring an External Operational Monitoring Daemon
 
-Install the package `xroad-opmonitor` on the external host. On Ubuntu, follow section 2.10 of the [Security Server Installation Guide](ig-ss_x-road_v8_security_server_installation_guide.md#210-installing-an-external-operational-monitoring-daemon). On RHEL, follow section 2.10 of the [Security Server Installation Guide for RHEL](ig-ss_x-road_v8_security_server_installation_guide_for_rhel.md#210-installing-an-external-operational-monitoring-daemon).
+Install the package `xroad-opmonitor` on the external host. On Ubuntu, follow section 2.10 of the [Connector Installation Guide](ig-ss_x-road_v8_security_server_installation_guide.md#210-installing-an-external-operational-monitoring-daemon). On RHEL, follow section 2.10 of the [Connector Installation Guide for RHEL](ig-ss_x-road_v8_security_server_installation_guide_for_rhel.md#210-installing-an-external-operational-monitoring-daemon).
 
-The external host and the Security Server must run the same X-Road version. The external host needs no configuration client and no configuration anchor.
+The external host and the Connector must run the same X-Road version. The external host needs no configuration client and no configuration anchor.
 
-The daemon uses the clock of its own host for the time windows of the queries. Before you start, synchronise the clocks of the external host and the Security Server host, for example with NTP.
+The daemon uses the clock of its own host for the time windows of the queries. Before you start, synchronise the clocks of the external host and the Connector host, for example with NTP.
 
-To make a Security Server use an external operational monitoring daemon, follow these steps. Steps 2, 4 and 5 are on the external host, steps 6 to 8 on the Security Server host. Step 3 has parts on both hosts.
+To make a Connector use an external operational monitoring daemon, follow these steps. Steps 2, 4 and 5 are on the external host, steps 6 to 8 on the Connector host. Step 3 has parts on both hosts.
 
 1. Install the package `xroad-opmonitor` as described above.
 
-2. Generate the TLS identity of the daemon as described in section [15.3.2](#1532-generating-the-tls-identity-of-an-external-operational-monitoring-daemon). Give the host that the Security Server connects to as the DNS name or IP address, so that the certificate carries it as a subject alternative name.
+2. Generate the TLS identity of the daemon as described in section [15.3.2](#1532-generating-the-tls-identity-of-an-external-operational-monitoring-daemon). Give the host that the Connector connects to as the DNS name or IP address, so that the certificate carries it as a subject alternative name.
 
-3. Exchange the CA certificates as described in section [15.3.3](#1533-exchanging-ca-certificates-with-an-external-operational-monitoring-daemon): install the Security Server RPC CA on the external host and upload the CA of the daemon to the Security Server. Restart the daemon and the Security Server services only as step 5 and step 7 say.
+3. Exchange the CA certificates as described in section [15.3.3](#1533-exchanging-ca-certificates-with-an-external-operational-monitoring-daemon): install the Connector RPC CA on the external host and upload the CA of the daemon to the Connector. Restart the daemon and the Connector services only as step 5 and step 7 say.
 
 4. Write the settings file of the daemon, as described in **The settings file** below.
 
-5. Open the firewall of the external host for the listening port of the daemon (by default *2081*) from the Security Server. Then start the daemon and check that it is active:
+5. Open the firewall of the external host for the listening port of the daemon (by default *2081*) from the Connector. Then start the daemon and check that it is active:
 
    ```bash
    service xroad-opmonitor restart
@@ -2980,9 +2998,9 @@ To make a Security Server use an external operational monitoring daemon, follow 
 
    The second command must print `active`. The first start after the installation fails until the host is configured (see **Startup failures** below).
 
-6. On the Security Server, set the parameters `xroad.common-rpc.channel.op-monitor.host` and `xroad.common-rpc.channel.op-monitor.port` to the address and the listening port of the external daemon. Set the parameter `xroad.proxy.addon.op-monitor.enabled` to *true*. Use the System Parameters view of the Security Server user interface or the script `/usr/share/xroad/scripts/db_property.sh`.
+6. On the Connector, set the parameters `xroad.common-rpc.channel.op-monitor.host` and `xroad.common-rpc.channel.op-monitor.port` to the address and the listening port of the external daemon. Set the parameter `xroad.proxy.addon.op-monitor.enabled` to *true*. Use the System Parameters view of the Connector user interface or the script `/usr/share/xroad/scripts/db_property.sh`.
 
-7. Restart the proxy and the admin-service on the Security Server. A change of the channel host, the channel port or the Operational Monitoring CA takes effect only after this restart:
+7. Restart the proxy and the admin-service on the Connector. A change of the channel host, the channel port or the Operational Monitoring CA takes effect only after this restart:
 
    ```bash
    service xroad-proxy restart
@@ -2991,7 +3009,7 @@ To make a Security Server use an external operational monitoring daemon, follow 
 
    The proxy restart loses the operational monitoring records that are buffered in its memory and not yet stored (see the note in section [15.3.3](#1533-exchanging-ca-certificates-with-an-external-operational-monitoring-daemon)).
 
-8. If the package `xroad-opmonitor` is installed on the Security Server host, stop the local operational monitoring daemon and keep it from starting again, also after a reboot:
+8. If the package `xroad-opmonitor` is installed on the Connector host, stop the local operational monitoring daemon and keep it from starting again, also after a reboot:
 
    ```bash
    systemctl disable --now xroad-opmonitor
@@ -2999,14 +3017,14 @@ To make a Security Server use an external operational monitoring daemon, follow 
 
 **Settings that must agree on both hosts**
 
-- `xroad.common-rpc.channel.op-monitor.host` (Security Server) is an address on which the daemon listens (`xroad.op-monitor.rpc.listen-address`), and it is in the subject alternative names of the certificate of the daemon.
-- `xroad.common-rpc.channel.op-monitor.port` (Security Server) is the same as `xroad.op-monitor.rpc.port` (daemon).
+- `xroad.common-rpc.channel.op-monitor.host` (Connector) is an address on which the daemon listens (`xroad.op-monitor.rpc.listen-address`), and it is in the subject alternative names of the certificate of the daemon.
+- `xroad.common-rpc.channel.op-monitor.port` (Connector) is the same as `xroad.op-monitor.rpc.port` (daemon).
 
 **The settings file**
 
 An external operational monitoring daemon reads its parameters from the file `/etc/xroad/conf.d/op-monitor-settings.yaml`. The system user `xroad` must be able to read the file. The daemon reads the file once, at startup. After a change, restart the daemon.
 
-The file has one YAML document. Each line has one parameter, written as a full parameter name, a colon and a value. The daemon reads every value as text. Example of a file for an external host that the Security Server reaches at 192.0.2.10:
+The file has one YAML document. Each line has one parameter, written as a full parameter name, a colon and a value. The daemon reads every value as text. Example of a file for an external host that the Connector reaches at 192.0.2.10:
 
 ```yaml
 xroad.op-monitor.rpc.listen-address: 192.0.2.10
@@ -3023,7 +3041,7 @@ A file that is not valid or a value that cannot be parsed stops the daemon at st
 
 **Loading the identity**
 
-The daemon loads its identity from files when `xroad.op-monitor.rpc.identity-source` is `file`. The default value is `openbao`. In file mode, op-monitor does not use or connect to OpenBao for its TLS identity. The files are the private key and the certificate that the tool described in section [15.3.2](#1532-generating-the-tls-identity-of-an-external-operational-monitoring-daemon) creates, and the trusted CA file, which is the Security Server RPC CA file `external-rpc-ca.pem` downloaded as described in section [15.3.3](#1533-exchanging-ca-certificates-with-an-external-operational-monitoring-daemon). The system user `xroad` must have permission to read the three files.
+The daemon loads its identity from files when `xroad.op-monitor.rpc.identity-source` is `file`. The default value is `openbao`. In file mode, op-monitor does not use or connect to OpenBao for its TLS identity. The files are the private key and the certificate that the tool described in section [15.3.2](#1532-generating-the-tls-identity-of-an-external-operational-monitoring-daemon) creates, and the trusted CA file, which is the Connector RPC CA file `external-rpc-ca.pem` downloaded as described in section [15.3.3](#1533-exchanging-ca-certificates-with-an-external-operational-monitoring-daemon). The system user `xroad` must have permission to read the three files.
 
 **Startup failures**
 
@@ -3031,13 +3049,13 @@ With `xroad.op-monitor.rpc.identity-source` set to *file*, the daemon does not s
 
 **Backup**
 
-A standalone external host has no X-Road backup tool. Include in its backup process the settings file `/etc/xroad/conf.d/op-monitor-settings.yaml`, `/etc/xroad/db.properties`, the file with the database administrator credentials `/etc/xroad.properties` (or `/etc/xroad/xroad.properties` if that file exists), the directory `/etc/xroad-opmonitor/ssl`, the Security Server RPC CA file and the operational monitoring database. The backup holds private keys: protect it as carefully as the keys themselves.
+A standalone external host has no X-Road backup tool. Include in its backup process the settings file `/etc/xroad/conf.d/op-monitor-settings.yaml`, `/etc/xroad/db.properties`, the file with the database administrator credentials `/etc/xroad.properties` (or `/etc/xroad/xroad.properties` if that file exists), the directory `/etc/xroad-opmonitor/ssl`, the Connector RPC CA file and the operational monitoring database. The backup holds private keys: protect it as carefully as the keys themselves.
 
 #### 15.3.2 Generating the TLS Identity of an External Operational Monitoring Daemon
 
-An external operational monitoring daemon takes its private key, certificate and trusted Security Server RPC CA from files (see section [15.3.1](#1531-installing-and-configuring-an-external-operational-monitoring-daemon)).
+An external operational monitoring daemon takes its private key, certificate and trusted Connector RPC CA from files (see section [15.3.1](#1531-installing-and-configuring-an-external-operational-monitoring-daemon)).
 
-The identity files are not part of the Security Server configuration. The administrator creates them with the tool described below, and installs the Security Server RPC CA downloaded as described in section [15.3.3](#1533-exchanging-ca-certificates-with-an-external-operational-monitoring-daemon).
+The identity files are not part of the Connector configuration. The administrator creates them with the tool described below, and installs the Connector RPC CA downloaded as described in section [15.3.3](#1533-exchanging-ca-certificates-with-an-external-operational-monitoring-daemon).
 
 **Creating the identity files**
 
@@ -3056,9 +3074,9 @@ The package `xroad-opmonitor` contains the tool `/usr/share/xroad/scripts/genera
 
 Each value of `--days` and `--ca-days` must be a positive whole number of at most six digits. A server certificate must be shorter-lived than its CA: when the tool creates a CA, it refuses `--days` that is not smaller than `--ca-days`, and when it keeps the CA, it refuses `--days` that reaches past the end of the CA validity.
 
-The tool needs at least one DNS name or IP address (IPv4 or IPv6) and refuses to run without one. The names become the subject alternative names (SAN) of the server certificate. The SAN must contain the exact host that the Security Server connects to, which is the value of `xroad.common-rpc.channel.op-monitor.host`: a DNS name needs a DNS SAN, and an IP address needs an IP SAN. Give all names on every run. The new certificate holds only the names given in that run.
+The tool needs at least one DNS name or IP address (IPv4 or IPv6) and refuses to run without one. The names become the subject alternative names (SAN) of the server certificate. The SAN must contain the exact host that the Connector connects to, which is the value of `xroad.common-rpc.channel.op-monitor.host`: a DNS name needs a DNS SAN, and an IP address needs an IP SAN. Give all names on every run. The new certificate holds only the names given in that run.
 
-Example of creating the identity for an external operational monitoring daemon host that the Security Server reaches by a name and by an address:
+Example of creating the identity for an external operational monitoring daemon host that the Connector reaches by a name and by an address:
 
 ```bash
 sudo /usr/share/xroad/scripts/generate_opmonitor_rpc_identity.sh opmonitor.example.org 192.0.2.10
@@ -3077,7 +3095,7 @@ The tool writes the files into the directory `/etc/xroad-opmonitor/ssl`, which i
 
 Both keys are RSA 2048 and the certificates are signed with SHA-256. The key algorithm is fixed; the tool has no option to change it. The op-monitor CA certificate has the basic constraint CA:TRUE and the key usages for signing certificates. The server certificate has the SAN given on the command line and the extended key usages for both server authentication and client authentication.
 
-Only `ca.crt` is sent to the Security Server: the administrator uploads it to the Security Server as the Operational Monitoring CA (see section [15.3.3](#1533-exchanging-ca-certificates-with-an-external-operational-monitoring-daemon)). It holds a single certificate and no private key, so the Security Server accepts it. Never copy `ca.key` or `server.key` to the Security Server.
+Only `ca.crt` is sent to the Connector: the administrator uploads it to the Connector as the Operational Monitoring CA (see section [15.3.3](#1533-exchanging-ca-certificates-with-an-external-operational-monitoring-daemon)). It holds a single certificate and no private key, so the Connector accepts it. Never copy `ca.key` or `server.key` to the Connector.
 
 The daemon does not use `ca.key` while it runs. The tool needs it to issue a replacement server certificate under the existing CA. The tool stores it as `root:root` with mode `0400`. Protecting the CA private key, and any backup that contains it, is the administrator's responsibility.
 
@@ -3091,7 +3109,7 @@ Run the tool again, with the SAN, to renew or change the server certificate. The
 
 - keeps `ca.crt` and `ca.key` unchanged;
 - creates a new server private key and a new server certificate, signed by the same CA. The tool never reuses the current server key;
-- needs no new import of the CA into the Security Server.
+- needs no new import of the CA into the Connector.
 
 Restart the operational monitoring daemon to load the new key and certificate:
 
@@ -3099,47 +3117,47 @@ Restart the operational monitoring daemon to load the new key and certificate:
 service xroad-opmonitor restart
 ```
 
-Renewing the server certificate under the existing CA requires `ca.key`. If only one of `ca.crt` and `ca.key` exists, the tool stops without changing anything. If `ca.key` is lost, the only way to issue a new server certificate is a new CA: run the tool with `--force-new-ca` and import the new CA into the Security Server (see below). If neither file exists, the tool creates a new CA, which also needs a new import.
+Renewing the server certificate under the existing CA requires `ca.key`. If only one of `ca.crt` and `ca.key` exists, the tool stops without changing anything. If `ca.key` is lost, the only way to issue a new server certificate is a new CA: run the tool with `--force-new-ca` and import the new CA into the Connector (see below). If neither file exists, the tool creates a new CA, which also needs a new import.
 
 *A run with `--force-new-ca`* replaces the op-monitor CA with a new one, together with the server key and certificate. After the run:
 
-1. Upload the new `ca.crt` to the Security Server as the Operational Monitoring CA (see section [15.3.3](#1533-exchanging-ca-certificates-with-an-external-operational-monitoring-daemon)), and restart the proxy and admin-service as described there.
+1. Upload the new `ca.crt` to the Connector as the Operational Monitoring CA (see section [15.3.3](#1533-exchanging-ca-certificates-with-an-external-operational-monitoring-daemon)), and restart the proxy and admin-service as described there.
 2. Restart the operational monitoring daemon to load the replaced identity.
 
-Until the new CA has been imported into the Security Server and the proxy, admin-service and op-monitor have been restarted, the Security Server cannot connect to the operational monitoring daemon.
+Until the new CA has been imported into the Connector and the proxy, admin-service and op-monitor have been restarted, the Connector cannot connect to the operational monitoring daemon.
 
 
 #### 15.3.3 Exchanging CA Certificates with an External Operational Monitoring Daemon
 
 
-The Security Server and an operational monitoring daemon on a separate host connect over TLS. Each side must trust the certificate authority (CA) that issued the other side's certificate. Two CA certificates are exchanged:
+The Connector and an operational monitoring daemon on a separate host connect over TLS. Each side must trust the Certification Authority (CA) that issued the other side's certificate. Two CA certificates are exchanged:
 
-- The **Security Server RPC CA** is the CA of the Security Server host. It signs the certificates of the Security Server's RPC connections and is kept in the Security Server's secret store (OpenBao). The administrator downloads it from the Security Server and installs it on the operational monitoring daemon host.
-- The **Operational Monitoring CA** is the CA that issued the certificate of the operational monitoring daemon. The administrator uploads it to the Security Server.
+- The **Connector RPC CA** is the CA of the Connector host. It signs the certificates of the Connector's RPC connections and is kept in the Connector's secret store (OpenBao). The administrator downloads it from the Connector and installs it on the operational monitoring daemon host.
+- The **Operational Monitoring CA** is the CA that issued the certificate of the operational monitoring daemon. The administrator uploads it to the Connector.
 
 Only CA certificates are exchanged. No private key is uploaded or downloaded.
 
-Both CAs are managed in the Security Server user interface and in the management REST API (see chapter [19](#19-management-rest-api)).
+Both CAs are managed in the Connector user interface and in the management REST API (see chapter [19](#19-management-rest-api)).
 
 **Access rights:**
 
-- View the CAs: [Security Officer](#xroad-security-officer), [Registration Officer](#xroad-registration-officer), [Service Administrator](#xroad-service-administrator), [System Administrator](#xroad-system-administrator), [Security Server Observer](#xroad-securityserver-observer)
-- Download the Security Server RPC CA: [Security Officer](#xroad-security-officer), [Registration Officer](#xroad-registration-officer), [Service Administrator](#xroad-service-administrator), [System Administrator](#xroad-system-administrator)
+- View the CAs: [Security Officer](#xroad-security-officer), [Registration Officer](#xroad-registration-officer), [Service Administrator](#xroad-service-administrator), [System Administrator](#xroad-system-administrator), [Connector Observer](#xroad-securityserver-observer)
+- Download the Connector RPC CA: [Security Officer](#xroad-security-officer), [Registration Officer](#xroad-registration-officer), [Service Administrator](#xroad-service-administrator), [System Administrator](#xroad-system-administrator)
 - Upload, replace and delete the Operational Monitoring CA: [Security Officer](#xroad-security-officer), [System Administrator](#xroad-system-administrator)
 
-**NOTE:** A change to the Operational Monitoring CA takes effect only after the proxy and admin-service are restarted. See **Applying the changes** below and section [15.2.3](#1523-connection-and-trust-between-the-security-server-and-the-operational-monitoring-daemon).
+**NOTE:** A change to the Operational Monitoring CA takes effect only after the proxy and admin-service are restarted. See **Applying the changes** below and section [15.2.3](#1523-connection-and-trust-between-the-connector-and-the-operational-monitoring-daemon).
 
 **NOTE:** The proxy keeps operational monitoring records in memory until it stores them in the operational monitoring daemon. When the proxy restarts, the records that are not yet stored are lost. This holds for a graceful restart too. By default the buffer holds 20000 records. When the buffer is full, the oldest records are dropped.
 
-**NOTE:** One download covers one Security Server RPC CA. An external operational monitoring daemon with the file-based identity (see section [15.3.1](#1531-installing-and-configuring-an-external-operational-monitoring-daemon)) trusts exactly one configured Security Server RPC CA.
+**NOTE:** One download covers one Connector RPC CA. An external operational monitoring daemon with the file-based identity (see section [15.3.1](#1531-installing-and-configuring-an-external-operational-monitoring-daemon)) trusts exactly one configured Connector RPC CA.
 
-_To view the Security Server RPC CA and the Operational Monitoring CA_, follow these steps.
+_To view the Connector RPC CA and the Operational Monitoring CA_, follow these steps.
 
 1. On the **Navigation tabs**, select **Keys and Certificates**.
 
 2. In the opening view, select the **Operational Monitoring Trust** tab.
 
-   The **Security Server RPC CA** section shows the SHA-256 hash (fingerprint) of the Security Server RPC CA. The **Operational Monitoring CA** section shows the SHA-256 hash of the stored Operational Monitoring CA, or "No Operational Monitoring CA is stored".
+   The **Connector RPC CA** section shows the SHA-256 hash (fingerprint) of the Connector RPC CA. The **Operational Monitoring CA** section shows the SHA-256 hash of the stored Operational Monitoring CA, or "No Operational Monitoring CA is stored".
 
 3. To see all details of a CA, click its hash.
 
@@ -3153,11 +3171,11 @@ _To upload the Operational Monitoring CA_, follow these steps.
 
 3. In the **Operational Monitoring CA** section, click **Upload** and select the CA certificate file.
 
-   The Security Server stores the certificate and shows its hash. The view reminds you to restart the proxy and admin-service to apply the change.
+   The Connector stores the certificate and shows its hash. The view reminds you to restart the proxy and admin-service to apply the change.
 
 The file must hold exactly one CA certificate, in PEM or DER format. The CA can be a root CA or an intermediate CA, and it must be valid at the time of the upload. In a PEM file, text outside the certificate block is ignored.
 
-The Security Server rejects any other file with HTTP status 400 and one of the following error codes. The user interface shows the message in the second column.
+The Connector rejects any other file with HTTP status 400 and one of the following error codes. The user interface shows the message in the second column.
 
 | Error code                          | Message                                                                                                 | Cause                                                                                                     |
 |-------------------------------------|---------------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------|
@@ -3172,7 +3190,7 @@ The Security Server rejects any other file with HTTP status 400 and one of the f
 
 A rejected upload leaves the stored Operational Monitoring CA unchanged. Uploading the stored certificate again succeeds and changes nothing.
 
-_To replace the Operational Monitoring CA_, follow the steps for uploading. When a CA is stored, the button is named **Replace**. The new certificate replaces the stored one. The Security Server keeps one Operational Monitoring CA at a time.
+_To replace the Operational Monitoring CA_, follow the steps for uploading. When a CA is stored, the button is named **Replace**. The new certificate replaces the stored one. The Connector keeps one Operational Monitoring CA at a time.
 
 _To delete the Operational Monitoring CA_, follow these steps.
 
@@ -3184,23 +3202,23 @@ _To delete the Operational Monitoring CA_, follow these steps.
 
    The view reminds you to restart the proxy and admin-service to apply the change.
 
-After the restart, the Security Server trusts only the Security Server RPC CA again, as for an operational monitoring daemon on the same host. Deleting does not change the host and port settings of the operational monitoring daemon connection. Deleting when no Operational Monitoring CA is stored succeeds and changes nothing.
+After the restart, the Connector trusts only the Connector RPC CA again, as for an operational monitoring daemon on the same host. Deleting does not change the host and port settings of the operational monitoring daemon connection. Deleting when no Operational Monitoring CA is stored succeeds and changes nothing.
 
-_To download the Security Server RPC CA_, follow these steps.
+_To download the Connector RPC CA_, follow these steps.
 
 1. On the **Navigation tabs**, select **Keys and Certificates**.
 
 2. In the opening view, select the **Operational Monitoring Trust** tab.
 
-3. In the **Security Server RPC CA** section, click **Download** and save the file `external-rpc-ca.pem` to the local file system.
+3. In the **Connector RPC CA** section, click **Download** and save the file `external-rpc-ca.pem` to the local file system.
 
    The file contains exactly one certificate, in PEM format, and no private key. Downloading again returns the same file.
 
-_To install the Security Server RPC CA on the operational monitoring daemon host_, follow these steps.
+_To install the Connector RPC CA on the operational monitoring daemon host_, follow these steps.
 
-1. Copy the file `external-rpc-ca.pem` to the operational monitoring daemon host by hand. The Security Server does not deliver it.
+1. Copy the file `external-rpc-ca.pem` to the operational monitoring daemon host by hand. The Connector does not deliver it.
 
-2. Check that the file is the right one by comparing its SHA-256 fingerprint with the hash shown in the **Security Server RPC CA** section. The two values must be the same:
+2. Check that the file is the right one by comparing its SHA-256 fingerprint with the hash shown in the **Connector RPC CA** section. The two values must be the same:
 
    ```bash
    openssl x509 -in external-rpc-ca.pem -noout -fingerprint -sha256
@@ -3216,7 +3234,7 @@ _To install the Security Server RPC CA on the operational monitoring daemon host
 
 **Applying the changes**
 
-The Security Server uses the Operational Monitoring CA when it creates its connections to the operational monitoring daemon. After the Operational Monitoring CA is uploaded, replaced or deleted, restart the proxy and admin-service on the Security Server. During the setup in section 15.3.1, step 7 does this restart:
+The Connector uses the Operational Monitoring CA when it creates its connections to the operational monitoring daemon. After the Operational Monitoring CA is uploaded, replaced or deleted, restart the proxy and admin-service on the Connector. During the setup in section 15.3.1, step 7 does this restart:
 
 ```bash
 service xroad-proxy restart
@@ -3233,15 +3251,15 @@ The same operations are available in the management REST API (see chapter [19](#
 
 | Operation                                       | Request                                                                                      | Response                                                                                 |
 |-------------------------------------------------|----------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------|
-| View the Security Server RPC CA                 | `GET /api/v1/system/external-rpc-ca`                                                         | `200` with the certificate details                                                       |
-| Download the Security Server RPC CA             | `GET /api/v1/system/external-rpc-ca/download`                                                | `200` with one PEM certificate, content type `application/x-pem-file`                    |
+| View the Connector RPC CA                 | `GET /api/v1/system/external-rpc-ca`                                                         | `200` with the certificate details                                                       |
+| Download the Connector RPC CA             | `GET /api/v1/system/external-rpc-ca/download`                                                | `200` with one PEM certificate, content type `application/x-pem-file`                    |
 | View the Operational Monitoring CA              | `GET /api/v1/system/op-monitor-ca`                                                           | `200` with the certificate details, or `204` when no Operational Monitoring CA is stored |
 | Upload or replace the Operational Monitoring CA | `POST /api/v1/system/op-monitor-ca`, multipart form with the file in the field `certificate` | `200` with the certificate details, or `400` with one of the error codes                 |
 | Delete the Operational Monitoring CA            | `DELETE /api/v1/system/op-monitor-ca`                                                        | `204`, also when no Operational Monitoring CA is stored                                  |
 
-A request without the required role returns `403`. If the Security Server RPC CA is not available, the two Security Server RPC CA requests return `404` with the error code `external_rpc_ca_not_available`. If the secret store cannot be read or written, the requests return `500`.
+A request without the required role returns `403`. If the Connector RPC CA is not available, the two Connector RPC CA requests return `404` with the error code `external_rpc_ca_not_available`. If the secret store cannot be read or written, the requests return `500`.
 
-Examples of uploading the Operational Monitoring CA and downloading the Security Server RPC CA:
+Examples of uploading the Operational Monitoring CA and downloading the Connector RPC CA:
 
 ```bash
 curl -X POST --header "Authorization: X-Road-ApiKey token=<api key>" -F "certificate=@op-monitor-ca.pem" "https://localhost:4000/api/v1/system/op-monitor-ca" -k
@@ -3253,16 +3271,16 @@ curl -X GET --header "Authorization: X-Road-ApiKey token=<api key>" "https://loc
 
 Both CAs are stored in the secret store (OpenBao).
 
-- When the secret store is installed on the Security Server host, the OpenBao data is included in the configuration backup described in chapter [13](#13-back-up-and-restore). The backup archive then contains both CAs.
+- When the secret store is installed on the Connector host, the OpenBao data is included in the configuration backup described in chapter [13](#13-back-up-and-restore). The backup archive then contains both CAs.
 - When the secret store is remote, the configuration backup does not include it. Back up the remote secret store separately.
 
 #### 15.3.4 Switching Back to a Local Operational Monitoring Daemon
 
-To make the Security Server use the operational monitoring daemon on its own host again, follow these steps on the Security Server host.
+To make the Connector use the operational monitoring daemon on its own host again, follow these steps on the Connector host.
 
 1. Delete the Operational Monitoring CA, as described in section [15.3.3](#1533-exchanging-ca-certificates-with-an-external-operational-monitoring-daemon).
 
-2. Set the parameters `xroad.common-rpc.channel.op-monitor.host` and `xroad.common-rpc.channel.op-monitor.port` to their default values, *127.0.0.1* and *2081*. Use the System Parameters view of the Security Server user interface or the script `/usr/share/xroad/scripts/db_property.sh`.
+2. Set the parameters `xroad.common-rpc.channel.op-monitor.host` and `xroad.common-rpc.channel.op-monitor.port` to their default values, *127.0.0.1* and *2081*. Use the System Parameters view of the Connector user interface or the script `/usr/share/xroad/scripts/db_property.sh`.
 
 3. Restart the proxy and the admin-service. The proxy restart loses the operational monitoring records that are buffered in its memory and not yet stored (see the note in section [15.3.3](#1533-exchanging-ca-certificates-with-an-external-operational-monitoring-daemon)):
 
@@ -3271,7 +3289,7 @@ To make the Security Server use the operational monitoring daemon on its own hos
    service xroad-proxy-ui-api restart
    ```
 
-4. Make sure that the package `xroad-opmonitor` is installed (see section [15.1.2](#1512-enabling-operational-monitoring-on-a-security-server), step 1). Then enable and start the local service:
+4. Make sure that the package `xroad-opmonitor` is installed (see section [15.1.2](#1512-enabling-operational-monitoring-on-a-connector), step 1). Then enable and start the local service:
 
    ```bash
    systemctl enable --now xroad-opmonitor
@@ -3281,7 +3299,7 @@ The records stored in the database of the external daemon stay on the external h
 
 ## 16 Environmental Monitoring
 
-Environmental monitoring provides details of the Security Servers such as operating system, memory, disk space, CPU load, running processes and installed packages, etc.
+Environmental monitoring provides details of the Connectors such as operating system, memory, disk space, CPU load, running processes and installed packages, etc.
 
 
 ### 16.1 Usage via SOAP API
@@ -3292,7 +3310,7 @@ Monitoring extension schema is defined in \[[MONITORING_XSD](#Ref_MONITORING_XSD
 
 ### 16.2 Limiting environmental monitoring remote data set
 
-It is possibility to limit what allowed non-owners can request via environmental monotiring data request by changing monitor-env limit-remote-data-set parameter. By changing flag to be true non-owners who are allowed to query environmental monitoring data will get only certificate, operating system and xroad version information. This parameters is set by default false. Security server owner will always get full data set as requested.
+It is possibility to limit what allowed non-owners can request via environmental monotiring data request by changing monitor-env limit-remote-data-set parameter. By changing flag to be true non-owners who are allowed to query environmental monitoring data will get only certificate, operating system and xroad version information. This parameters is set by default false. Connector owner will always get full data set as requested.
 
 ## 17 Logs and System Services
 
@@ -3301,30 +3319,55 @@ It is possibility to limit what allowed non-owners can request via environmental
 
 ### 17.1 System Services
 
-The most important system services of a Security Server are as follows.
+The most important system services of a Connector are as follows.
 
-| **Service**              | **Purpose**                                             | **Log**                                                                             |
-|--------------------------|---------------------------------------------------------|-------------------------------------------------------------------------------------|
-| `xroad-addon-messagelog` | Message log archiving and cleaning of the message logs  | `/var/log/xroad/messagelog-archiver.log`                                            |
-| `xroad-confclient`       | Client process for the global configuration distributor | `/var/log/xroad/configuration_client.log`                                           |
-| `xroad-proxy`            | Message exchanger                                       | `/var/log/xroad/proxy.log`                                                          |
-| `xroad-signer`           | Manager process for key settings                        | `/var/log/xroad/signer.log`                                                         |
-| `xroad-proxy-ui-api`     | Management UI and REST API                              | `/var/log/xroad/proxy-ui-api.log` and <br/>`/var/log/xroad/proxy_ui_api_access.log` |
-| `xroad-monitor`          | Environmental monitoring                                | `/var/log/xroad/monitor.log`                                                        |
-| `xroad-opmonitor`        | Operational monitoring                                  | `/var/log/xroad/op-monitor.log`                                                     |
+| **Service**                | **Purpose**                                                                                                                                                        | **Log**                                                                                                                  |
+|----------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------|
+| `xroad-proxy`              | Message exchanger. Also the data plane that the dataspace control plane calls.                                                                                     | `/var/log/xroad/proxy.log`, <br/>`/var/log/xroad/clientproxy_access.log` and <br/>`/var/log/xroad/serverproxy_access.log` |
+| `xroad-signer`             | Manager process for keys and certificates                                                                                                                          | `/var/log/xroad/signer.log`                                                                                              |
+| `xroad-confclient`         | Client process for the global configuration distributor                                                                                                            | `/var/log/xroad/configuration_client.log`                                                                                |
+| `xroad-proxy-ui-api`       | Management UI and REST API                                                                                                                                         | `/var/log/xroad/proxy-ui-api.log` and <br/>`/var/log/xroad/proxy_ui_api_access.log`                                      |
+| `xroad-auxiliary-service`  | Backups of the configuration (manual and automatic) and removal of old automatic backups. Scheduled message log archiving and cleaning of the message logs.         | `/var/log/xroad/auxiliary_service.log` and <br/>`/var/log/xroad/message-log-archiver.log`                                |
+| `xroad-ds-control-plane`   | Dataspace control plane: Dataspace Protocol catalog requests, contract negotiations and transfer processes with other Connectors                            | `/var/log/xroad/ds-control-plane.log`                                                                                    |
+| `xroad-ds-identity-hub`    | Dataspace identity hub: the DID documents of the Connector, the Security Token Service and the Credentials API                                               | `/var/log/xroad/ds-identity-hub.log`                                                                                     |
+| `xroad-monitor`            | Environmental monitoring                                                                                                                                           | `/var/log/xroad/monitor.log`                                                                                             |
+| `xroad-opmonitor`          | Operational monitoring. Present only when the package `xroad-opmonitor` is installed.                                                                              | `/var/log/xroad/op-monitor.log`                                                                                          |
+| `openbao`                  | Secret store. Present only when the local secret store (package `xroad-secret-store-local`) is installed.                                                          | systemd journal (`journalctl -u openbao`)                                                                                |
+| `xroad-secret-store-local` | Sets up the local secret store at every start: initializes and unseals OpenBao when needed, and then exits. Its state is `active (exited)` after a successful run.  | systemd journal (`journalctl -u xroad-secret-store-local`)                                                               |
+
+The message log archiver (`/usr/share/xroad/bin/xroad-message-log-archiver`, package `xroad-message-log-archiver`) is not a system service. The service `xroad-auxiliary-service` runs it on the schedules set by the parameters `xroad.auxiliary-service.message-log.archive-cron` and `xroad.auxiliary-service.message-log.clean-cron`, and the archiver writes its own log `/var/log/xroad/message-log-archiver.log`. When the message log is disabled (`xroad.proxy.message-log.enabled` is `false`), the archiving and cleaning do not run.
+
+Starting `xroad-proxy` also starts other services, and the set depends on the operating system:
+
+- On Ubuntu, it starts `xroad-signer`, `xroad-confclient`, `xroad-monitor` and, when installed, `xroad-opmonitor`.
+- On RHEL, it starts the same services and also `xroad-proxy-ui-api` and `xroad-auxiliary-service`. Starting `xroad-proxy` therefore also brings back the user interface and the scheduled backup and message log jobs, if they were stopped.
+
+On both, it does not start the dataspace services `xroad-ds-control-plane` and `xroad-ds-identity-hub`. Start, stop and restart services by name.
 
 System services are managed through the *systemd* facility.
 
 **To start a service**, issue the following command as a `root` user:
 
 ```bash
-service <service> start
+systemctl start <service>
 ```
 
 **To stop a service**, enter:
 
 ```bash
-service <service> stop
+systemctl stop <service>
+```
+
+**To restart a service**, enter:
+
+```bash
+systemctl restart <service>
+```
+
+**To list the X-Road services and their states**, enter:
+
+```bash
+systemctl list-units "xroad-*" openbao.service
 ```
 
 Services use the [default unit start rate limits](https://www.freedesktop.org/software/systemd/man/systemd-system.conf.html#DefaultStartLimitIntervalSec=).
@@ -3333,27 +3376,29 @@ to prevent infinite restart-loop in some specific error situations.
 
 ### 17.2 Logging configuration
 
-For logging, the **Logback** system is used. Logback configuration files are stored in the directory `/etc/xroad/conf.d/`.
+The default logging configuration is packaged in the services. Changes to it are stored in the file `/etc/xroad/conf.d/local.yaml`, which all the services read. Restart the services after changing the file. The log files of the services are listed in [17.1 System Services](#171-system-services).
 
 Default settings for logging are the following:
 
 -   logging level: INFO;
 
--   rolling policy: whenever the file size reaches 100 MB.
+-   rolling policy: whenever the file size reaches 100 MB. The rotated files are compressed.
+
+The audit log events are sent to the local syslog and written by `rsyslog` to `/var/log/xroad/audit.log` (see [12 Audit Log](#12-audit-log)).
 
 
 ### 17.3 Fault Detail UUID
 
-In case a Security Server encounters an error condition during the message exchange, the Security Server returns a SOAP Fault message \[[PR-MESS](#Ref_PR-MESS)\] containing a UUID (a universally unique identifier, e.g. `1328e974-4fe5-412c-a4c4-f1ac36f20b14`) as the fault detail to the service client's information system. The UUID can be used to find the details of the occurred error from the `xroad-proxy` log.
+In case a Connector encounters an error condition during the message exchange, the Connector returns a SOAP Fault message \[[PR-MESS](#Ref_PR-MESS)\] containing a UUID (a universally unique identifier, e.g. `1328e974-4fe5-412c-a4c4-f1ac36f20b14`) as the fault detail to the service client's information system. The UUID can be used to find the details of the occurred error from the `xroad-proxy` log.
 
 ## 18 Federation
 
-Federation allows Security Servers of two different X-Road instances to exchange messages with each other. The instances
-are federated at the Central Server level. After this, Security Servers can be configured to opt-in to the federation.
-By default, federation is disabled and configuration data for other X-Road instances will not be downloaded.
+Federation allows Connectors of two different Dataspaces to exchange messages with each other. The instances
+are federated at the Registry level. After this, Connectors can be configured to opt-in to the federation.
+By default, federation is disabled and configuration data for other Dataspaces will not be downloaded.
 
-The federation can be allowed for all X-Road instances that the Central Server offers, or a list of specific
-(comma-separated) instances. The default is to allow none. The values are case-insensitive.
+The federation can be allowed for all Dataspaces that the Registry offers, or a list of specific
+(comma-separated) Dataspaces. The default is to allow none. The values are case-insensitive.
 
 To override the default value, edit the file `/etc/xroad/conf.d/local.ini` and add or change the value of the system
 parameter `allowed-federations` for the server component `configuration-client`. To restore the default, either remove
@@ -3362,13 +3407,13 @@ be restarted (in that order) for any setting changes to take effect.
 
 Below are some examples for `/etc/xroad/conf.d/local.ini`.
 
-To allow federation with all offered X-Road instances:
+To allow federation with all offered Dataspaces:
 ```ini
 [configuration-client]
 allowed-federations=all
 ```
 
-To allow federation with specific instances `xe-test` and `ee-test`:
+To allow federation with specific Dataspaces `xe-test` and `ee-test`:
 ```ini
 [configuration-client]
 allowed-federations=xe-test,ee-test
@@ -3381,7 +3426,7 @@ allowed-federations=none
 ```
 
 Please note that if the keyword `all` is present in the comma-separated list, it will override the single allowed
-instances. The keyword `none` will override all other values. This means that the following setting will allow all
+Dataspaces. The keyword `none` will override all other values. This means that the following setting will allow all
 federations:
 ```ini
 [configuration-client]
@@ -3395,7 +3440,7 @@ allowed-federations=xe-test, all, none, ee-test
 
 ## 19 Management REST API
 
-Security server has a REST API that can be used to do all the same server configuration operations that can be done
+Connector has a REST API that can be used to do all the same server configuration operations that can be done
 using the web UI.
 
 Management REST API is protected with an API key based authentication. To execute REST calls, API keys need to be created.
@@ -3523,14 +3568,14 @@ curl -X DELETE -u <user>:<password> https://localhost:4000/api/v1/api-keys/60  -
 
 #### 19.1.5 API key caching
 
-API keys are cached in memory, which is typically not a problem in standard Security Server configurations.
-However, if you have multiple Security Servers configured to share the same `serverconf` database
+API keys are cached in memory, which is typically not a problem in standard Connector configurations.
+However, if you have multiple Connectors configured to share the same `serverconf` database
 and use multiple nodes to access the REST API and execute API key management operations, the caches of different nodes can become out of sync.
 
 For instance, revoking an API key from `node 1` may not be recognized by `node 2`, which can still grant access to REST API endpoints with the revoked API key. To address this issue, there are a few potential solutions:
 
 - **Option A:** Consider decreasing [time-to-live](ug-syspar_x-road_v6_system_parameters.md#39-management-rest-api-parameters-proxy-ui-api) value for API key cache from the default of **60 seconds** to a more lenient value. Doing so will reduce the risk of stale values being returned, thus improving security.
-- **Option B:** Direct all REST API operations to the same Security Server node.
+- **Option B:** Direct all REST API operations to the same Connector node.
 - **Option C:** Always restart REST API modules when API key operations are executed.
 - **Option D:** Disable Api key cache. (See [proxy-ui-api parameters](ug-syspar_x-road_v6_system_parameters.md#39-management-rest-api-parameters-proxy-ui-api) for more details). This option will degrade API throughput and should only be used when other options do not work.
 
@@ -3658,7 +3703,7 @@ Note that when you are using the admin UI and you encounter warnings, you will a
 
 ## 20 Migrating to Remote Database Host
 
-Since version `6.22.0` Security Server supports using remote databases. In case you have an already running Security Server with local database, it is possible to migrate it to use remote database host instead. The instructions for this process are listed below.
+Since version `6.22.0` Connector supports using remote databases. In case you have an already running Connector with local database, it is possible to migrate it to use remote database host instead. The instructions for this process are listed below.
 
 1. Shutdown X-Road processes.
 
@@ -3706,7 +3751,7 @@ Since version `6.22.0` Security Server supports using remote databases. In case 
     GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA serverconf to serverconf;
     ```
 
-    **messagelog** (required by xroad-addon-messagelog)
+    **messagelog** (required)
     ```bash
     psql -h <remote-db-url> -p <remote-db-port> -U postgres
     CREATE DATABASE messagelog ENCODING 'UTF8';
@@ -3799,7 +3844,7 @@ Since version `6.22.0` Security Server supports using remote databases. In case 
     xroad.db.op-monitor.hibernate.hikari.dataSource.currentSchema = opmonitor,public
     ```
 
-    The property names are listed in [Annex A of the Security Server Installation Guide](ig-ss_x-road_v8_security_server_installation_guide.md#annex-a-security-server-default-database-properties).
+    The property names are listed in [Annex A of the Connector Installation Guide](ig-ss_x-road_v8_security_server_installation_guide.md#annex-a-security-server-default-database-properties).
 
 9. Start again the X-Road services.
 
@@ -3809,7 +3854,7 @@ Since version `6.22.0` Security Server supports using remote databases. In case 
 
 ## 21 Adding command line arguments
 
-If you need to add command line arguments for the Security Server, for example if you wish to increase Java's maximum heap size, you can do it with the properties file `/etc/xroad/services/local.properties`. The file is also included in the backup archive file when taking a backup of the Security Server's configuration.
+If you need to add command line arguments for the Connector, for example if you wish to increase Java's maximum heap size, you can do it with the properties file `/etc/xroad/services/local.properties`. The file is also included in the backup archive file when taking a backup of the Connector's configuration.
 
 Example of `/etc/xroad/services/local.properties` with modifications that override the default Java memory parameters:
 
@@ -3914,17 +3959,17 @@ In case it is needed to pass additional flags to internally initialized `PGOPTIO
 
 ## 24 Configuring ACME
 
-Automated Certificate Management Environment \[[ACME](#Ref_ACME)\] protocol enables automated certificate management of the authentication and sign certificates on the Security Server. The Security Server supports automating the certificate request process, but the process has to be initiated manually when applying for a certificate for the first time.
+Automated Certificate Management Environment \[[ACME](#Ref_ACME)\] protocol enables automated certificate management of the authentication and signing certificates on the Connector. The Connector supports automating the certificate request process, but the process has to be initiated manually when applying for a certificate for the first time.
 
-The ACME protocol can be used only if the Certificate Authority (CA) issuing the certificates supports it and the X-Road operator has enabled the use of the protocol on the Central Server. Therefore, also the communication between the CA's ACME server and the Security Server is disabled by default. In addition, some member-specific configuration is required on the Security Server.
+The ACME protocol can be used only if the Certification Authority (CA) issuing the certificates supports it and the Dataspace Operator has enabled the use of the protocol on the Registry. Therefore, also the communication between the CA's ACME server and the Connector is disabled by default. In addition, some Participant-specific configuration is required on the Connector.
 
 **Automatic certificate renewal**
 
-Authentication and sign certificates issued by a CA that supports ACME can be automatically renewed. Automatic renewal is enabled by default, but the Security Server administrator can turn it off.
+Authentication and signing certificates issued by a CA that supports ACME can be automatically renewed. Automatic renewal is enabled by default, but the Connector administrator can turn it off.
 
-The Security Server runs an automatic renewal job periodically and tries to renew certificates ready for renewal. If the server supports the ACME ARI extension (\[[ACME-ARI](#Ref_ACME-ARI)\]), the time when a certificate is ready for renewal is determined by the ACME server. Otherwise, the time is defined by the `proxy-ui-api.acme-renewal-time-before-expiration-date` system property. The default value of the property is 14 days, which means that the Security Server starts trying to renew a certificate 14 days before it expires. The renewal job configuration can be managed by the `proxy-ui-api.acme-renewal-*` configuration properties.
+The Connector runs an automatic renewal job periodically and tries to renew certificates ready for renewal. If the server supports the ACME ARI extension (\[[ACME-ARI](#Ref_ACME-ARI)\]), the time when a certificate is ready for renewal is determined by the ACME server. Otherwise, the time is defined by the `proxy-ui-api.acme-renewal-time-before-expiration-date` system property. The default value of the property is 14 days, which means that the Connector starts trying to renew a certificate 14 days before it expires. The renewal job configuration can be managed by the `proxy-ui-api.acme-renewal-*` configuration properties.
 
-In a clustered Security Server setup, the automatic certificate renewal job runs only on the primary node. Secondary nodes skip the job to avoid parallel renewal attempts. Renewed certificates and keys reach the secondaries through the regular cluster state replication.
+In a clustered Connector setup, the automatic certificate renewal job runs only on the primary node. Secondary nodes skip the job to avoid parallel renewal attempts. Renewed certificates and keys reach the secondaries through the regular cluster state replication.
 
 The renewal status of ACME supported certificates can be seen on the Keys and certificates page:
 * **"N/A"** - certificate is not `REGISTERED` or not issued by ACME supported CA and therefore, it is ignored by the automatic certificate renewal job.
@@ -3932,23 +3977,23 @@ The renewal status of ACME supported certificates can be seen on the Keys and ce
 * **"Renewal error:"** followed by an error message - indicates that the last renewal attempt has failed, also showing the reason for the failure.
 * **"Next planned renewal on"** followed by a date - indicates when the next renewal should happen. Note that this date might change in the future when the information is received from the ACME Server.
 
-When an authentication certificate is automatically renewed using ACME, the authentication certificate registration request is automatically sent to the Central Server for approval. In all other situations, the authentication certificate registration request must be sent manually.
+When an authentication certificate is automatically renewed using ACME, the authentication certificate registration request is automatically sent to the Registry for approval. In all other situations, the authentication certificate registration request must be sent manually.
 
 The certificate renewal process can be fully automated by enabling automatic certificate activation. In that case, all the steps of the renewal process are automated and email notifications are sent to a defined email address to notify about the success or failure of different phases.
 
 **Automatic certificate activation**
 
-The Security Server supports automatic activation of new certificates that have been ordered using ACME. Sign certificates are automatically activated when they're imported to the Security Server while authentication certificates are activated once they've been registered on the Central Server. By default, automatic activation is disabled. This behaviour can be controlled by the `proxy-ui-api.automatic-activate-auth-certificate` and `proxy-ui-api.automatic-activate-acme-sign-certificate` system properties. The properties can be changed by following the [System Parameters guide](ug-syspar_x-road_v6_system_parameters.md#39-management-rest-api-parameters-proxy-ui-api).
+The Connector supports automatic activation of new certificates that have been ordered using ACME. Signing certificates are automatically activated when they're imported to the Connector while authentication certificates are activated once they've been registered on the Registry. By default, automatic activation is disabled. This behaviour can be controlled by the `proxy-ui-api.automatic-activate-auth-certificate` and `proxy-ui-api.automatic-activate-acme-sign-certificate` system properties. The properties can be changed by following the [System Parameters guide](ug-syspar_x-road_v6_system_parameters.md#39-management-rest-api-parameters-proxy-ui-api).
 
 **E-mail notifications**
 
-The Security Server supports sending email notifications on ACME-related events. Notifications are sent in the following cases and they can be turned on and off separately with [system paramaters](ug-syspar_x-road_v6_system_parameters.md#39-management-rest-api-parameters-proxy-ui-api):
+The Connector supports sending email notifications on ACME-related events. Notifications are sent in the following cases and they can be turned on and off separately with [system paramaters](ug-syspar_x-road_v6_system_parameters.md#39-management-rest-api-parameters-proxy-ui-api):
 
-* Authentication and sign certificate renewal success and failure.
+* Authentication and signing certificate renewal success and failure.
 * Authentication certificate registration success.
 * Signing and authentication certificate automatic activation success and failure.
 
-A member-specific e-mail address defined in the `mail.yml` configuration file is used as the recipient. The same email address is also used as a member-specific contact information when a certificate is ordered from the ACME Server. Therefore, defining the email address is mandatory even if the email notifications are disabled. If the member-specific email address is missing from the `mail.yml` configuration file, ordering a certificate from the ACME Server will fail.
+A Participant-specific e-mail address defined in the `mail.yml` configuration file is used as the recipient. The same email address is also used as a Participant-specific contact information when a certificate is ordered from the ACME Server. Therefore, defining the email address is mandatory even if the email notifications are disabled. If the Participant-specific email address is missing from the `mail.yml` configuration file, ordering a certificate from the ACME Server will fail.
 
 For the e-mail notifications to work, an external mail server needs to be configured beforehand in the `/etc/xroad/conf.d/mail.yml` configuration file. The configuration include:
 
@@ -3983,20 +4028,20 @@ contacts:
 
 **Enable connections from the ACME server**
 
-The Security Server has a `[proxy-ui-api]` parameter [acme-challenge-port-enabled](ug-syspar_x-road_v6_system_parameters.md#39-management-rest-api-parameters-proxy-ui-api) that defines whether the Security Server listens to incoming ACME challenge requests on port 80. The default value for this parameter is `false` which means that  the Security Server does not listen on port 80. The parameter can be changed by following the [System Parameters guide](ug-syspar_x-road_v6_system_parameters.md#21-changing-the-system-parameter-values-in-configuration-files).
+The Connector has a `[proxy-ui-api]` parameter [acme-challenge-port-enabled](ug-syspar_x-road_v6_system_parameters.md#39-management-rest-api-parameters-proxy-ui-api) that defines whether the Connector listens to incoming ACME challenge requests on port 80. The default value for this parameter is `false` which means that  the Connector does not listen on port 80. The parameter can be changed by following the [System Parameters guide](ug-syspar_x-road_v6_system_parameters.md#21-changing-the-system-parameter-values-in-configuration-files).
 This parameter can be overridden by an environment variable `XROAD_PROXY_UI_API_ACME_CHALLENGE_PORT_ENABLED` which takes precedence when both are set.
 
-**Member-specific configuration**
+**Participant-specific configuration**
 
-Although the main ACME-related configuration is managed on the Central Server and distributed to the Security Servers over the Global Configuration, in order to use the ACME standard, some of the member-specific configurations have to be set on the Security Server side as well. These configurations go in the file `acme.yml`, that is in the configurations folder on the file system (default `/etc/xroad/conf.d`). The configurations to be added are:
+Although the main ACME-related configuration is managed on the Registry and distributed to the Connectors over the Global Configuration, in order to use the ACME standard, some of the Participant-specific configurations have to be set on the Connector side as well. These configurations go in the file `acme.yml`, that is in the configurations folder on the file system (default `/etc/xroad/conf.d`). The configurations to be added are:
 
-1. Credentials (kid and hmac secret) for external account binding. Some CAs require these for added security. They tie the X-Road member to an external account on the Certificate Authority's side and so need to be acquired externally from the CA.
+1. Credentials (kid and hmac secret) for external account binding. Some CAs require these for added security. They tie the Participant to an external account on the Certification Authority's side and so need to be acquired externally from the CA.
 
-The ACME account key pair itself is generated automatically by the Security Server the first time ACME is used for a given member, and is stored in OpenBao together with a rotation timestamp; no keystore or password needs to be configured or managed by the administrator.
+The ACME account key pair itself is generated automatically by the Connector the first time ACME is used for a given Participant, and is stored in OpenBao together with a rotation timestamp; no keystore or password needs to be configured or managed by the administrator.
 
-**Note:** In addition, the member-specific e-mail address must be defined in the `/etc/xroad/conf.d/mail.yml` configuration file. See the E-mail notifications section for more detailed information.
+**Note:** In addition, the Participant-specific e-mail address must be defined in the `/etc/xroad/conf.d/mail.yml` configuration file. See the E-mail notifications section for more detailed information.
 
-There are currently two ways to let the ACME server know which type of certificate (authentication or sign certificate) to return. The way that should be used depends on the ACME Server and the options it supports. The first one, which sends profile ids for authentication and signing certificates in http header, does not require any certificate type-specific configuration on the Security Server side. Instead, the second one uses certificate type-specific external account credentials. For the authentication certificate add "**auth-**" prefix to the external account binding credentials property names in the `/etc/xroad/conf.d/acme.yml` file. For the signing certificate add the prefix "**sign-**". If you are not sure which configuration option should be used, please contact your X-Road Operator or CA for assistance.
+There are currently two ways to let the ACME server know which type of certificate (authentication or signing certificate) to return. The way that should be used depends on the ACME Server and the options it supports. The first one, which sends profile ids for authentication and signing certificates in http header, does not require any certificate type-specific configuration on the Connector side. Instead, the second one uses certificate type-specific external account credentials. For the authentication certificate add "**auth-**" prefix to the external account binding credentials property names in the `/etc/xroad/conf.d/acme.yml` file. For the signing certificate add the prefix "**sign-**". If you are not sure which configuration option should be used, please contact your Dataspace Operator or CA for assistance.
 
 Example of the `/etc/xroad/conf.d/acme.yml` file contents (can be found from `/etc/xroad/conf.d/acme.example.yml`):
 
@@ -4035,7 +4080,7 @@ eab-credentials:
 
 ### 25.1 Steps to Enable EC Based Certificates
 
-Since version 7.6.0 Security Server supports ECDSA based authentication and signing keys. By default, both authentication and signing keys use the RSA algorithm as in previous versions. The EC algorithm can be enabled separately for authentication and/or signing keys so migration can be done in a gradual way. The instructions on how to start using EC based keys are listed below.
+Since version 7.6.0 Connector supports ECDSA based authentication and signing keys. By default, both authentication and signing keys use the RSA algorithm as in previous versions. The EC algorithm can be enabled separately for authentication and/or signing keys so migration can be done in a gradual way. The instructions on how to start using EC based keys are listed below.
 
 1. Update the configuration to use EC based keys. This can be done by updating the configuration file `/etc/xroad/conf.d/local.ini` and adding the following lines:
 
@@ -4046,33 +4091,33 @@ signing-key-algorithm = EC
 ```
 
 2. Restart the `xroad-proxy-ui-api` service to apply the changes made to the configuration file.
-3. - Follow the instructions in Section [3.1](#31-configuring-the-signing-key-and-certificate-for-the-security-server-owner) to create new Signing certificate, which will be using EC algorithm now.
-   - Follow the instructions in Section [3.2](#32-configuring-the-authentication-key-and-certificate-for-the-security-server) to create new Authentication certificate, which will be using EC algorithm now.
+3. - Follow the instructions in Section [3.1](#31-configuring-the-signing-key-and-certificate-for-the-connector-owner) to create new Signing certificate, which will be using EC algorithm now.
+   - Follow the instructions in Section [3.2](#32-configuring-the-authentication-key-and-certificate-for-the-connector) to create new Authentication certificate, which will be using EC algorithm now.
 
 ### 25.2 Backwards Compatibility
 
-EC based keys are supported starting from X-Road version 7.6.0 (=> 7.6.0). If an X-Road instance contains Security Servers prior to version 7.6.0 (< 7.6.0), then:
-A Security Server prior to version 7.6.0 (< 7.6.0) is able to verify requests signed with EC keys from a Security Server version 7.6.0 or later (=> 7.6.0).
-If a Security Server prior to version 7.6.0 (< 7.6.0) makes a request to a Security Server version 7.6.0 or later (=> 7.6.0), which uses EC based authentication certificate, then "TLS handshake failed" error may occur. To fix this without upgrading the older Security Server, update the Security Server's `xroad-tls-ciphers` property to include EC compatible TLS cipher, e.g.: `TLS_ECDHE_ECDSA_WITH_AES_256_CBC_SHA384`, please see [UG-SYSPAR](../Manuals/ug-syspar_x-road_v6_system_parameters.md) for details.
+EC based keys are supported starting from X-Road version 7.6.0 (=> 7.6.0). If a Dataspace contains Connectors prior to version 7.6.0 (< 7.6.0), then:
+A Connector prior to version 7.6.0 (< 7.6.0) is able to verify requests signed with EC keys from a Connector version 7.6.0 or later (=> 7.6.0).
+If a Connector prior to version 7.6.0 (< 7.6.0) makes a request to a Connector version 7.6.0 or later (=> 7.6.0), which uses EC based authentication certificate, then "TLS handshake failed" error may occur. To fix this without upgrading the older Connector, update the Connector's `xroad-tls-ciphers` property to include EC compatible TLS cipher, e.g.: `TLS_ECDHE_ECDSA_WITH_AES_256_CBC_SHA384`, please see [UG-SYSPAR](../Manuals/ug-syspar_x-road_v6_system_parameters.md) for details.
 
 ## 26 Managing the Agreement Token Signing Key
 
-When the Security Server takes part in data exchange in a dataspace, it signs agreement tokens. An agreement token is a short-lived signed token that a provider Security Server issues to a consumer for a contract agreement; the consumer sends it with each data request, and the provider checks it before serving the request. The Security Server signs the tokens with an agreement token signing key and verifies them with the signing keys it keeps. The keys are stored in the secret store of the Security Server. The Security Server creates the signing key automatically, rotates it automatically when it gets old (see section [26.3](#263-automatic-rotation)) and deletes the old keys that are no longer needed (see section [26.4](#264-key-retention)). The Security Server administrator can view the key status and rotate the key at any time, for example if the key may have leaked.
+When the Connector takes part in data exchange in a dataspace, it signs agreement tokens. An agreement token is a short-lived signed token that a provider Connector issues to a consumer for a contract agreement; the consumer sends it with each data request, and the provider checks it before serving the request. The Connector signs the tokens with an agreement token signing key and verifies them with the signing keys it keeps. The keys are stored in the secret store of the Connector. The Connector creates the signing key automatically, rotates it automatically when it gets old (see section [26.3](#263-automatic-rotation)) and deletes the old keys that are no longer needed (see section [26.4](#264-key-retention)). The Connector administrator can view the key status and rotate the key at any time, for example if the key may have leaked.
 
 The key status and the rotation are also available in the Management REST API (see chapter [19](#19-management-rest-api)) as the operations `GET /dataspace/agreement-token-key` and `POST /dataspace/agreement-token-key/rotate`.
 
 ### 26.1 Viewing the Signing Key Status
 
-To view the status, open the **Keys and Certificates** page and select the **Agreement Token Key** tab. The tab is available to the roles [Security Officer](#xroad-security-officer), [System Administrator](#xroad-system-administrator) and [Security Server Observer](#xroad-securityserver-observer).
+To view the status, open the **Keys and Certificates** page and select the **Agreement Token Key** tab. The tab is available to the roles [Security Officer](#xroad-security-officer), [System Administrator](#xroad-system-administrator) and [Connector Observer](#xroad-securityserver-observer).
 
 The tab shows the following information:
 
 * **Signing key ID** - the identifier of the key that signs new tokens now.
 * **Created** - the time when the key was created. The value is **Unknown** if the key was stored without a creation time.
-* **Previous keys retained** - the number of earlier keys that the Security Server keeps. Tokens signed with these keys can still be verified.
+* **Previous keys retained** - the number of earlier keys that the Connector keeps. Tokens signed with these keys can still be verified.
 * A note that a new key is waiting to start signing. The note is shown after a rotation, until the new key starts signing. While the note is shown, the tab reads the status again every 10 seconds, and it stops when the note is gone.
 
-If the Security Server has not loaded any signing key yet, the tab shows a message instead, and the signing key cannot be rotated.
+If the Connector has not loaded any signing key yet, the tab shows a message instead, and the signing key cannot be rotated.
 
 ### 26.2 Rotating the Signing Key
 
@@ -4080,25 +4125,25 @@ To rotate the signing key, select **Rotate key** on the **Agreement Token Key** 
 
 The rotation works as follows:
 
-* The Security Server generates a new signing key and stores it in the secret store. If the new key cannot be stored, the rotation fails and the current key stays in use.
+* The Connector generates a new signing key and stores it in the secret store. If the new key cannot be stored, the rotation fails and the current key stays in use.
 * The new key starts signing within two key refresh intervals. The key refresh interval is 30 seconds by default, so by default the new key starts signing within 60 seconds. Until then, the current key keeps signing.
-* If the Security Server has several proxy replicas, every replica of the same Security Server switches to the new key within the same time.
+* If the Connector has several proxy replicas, every replica of the same Connector switches to the new key within the same time.
 * Tokens signed with the previous key stay valid until they expire. By default, a token is valid for 60 seconds, and the verifier accepts it for another 5 seconds after that (the expiry leeway).
-* The rotation does not delete the previous key. The Security Server keeps it for the key retention period after it stops signing, that is, after the new key starts signing, and then deletes it as described in section [26.4](#264-key-retention).
+* The rotation does not delete the previous key. The Connector keeps it for the key retention period after it stops signing, that is, after the new key starts signing, and then deletes it as described in section [26.4](#264-key-retention).
 
 The rotation is recorded in the audit log as the event **Rotate agreement token signing key** (see \[[SPEC-AL](#Ref_SPEC-AL)\]).
 
 ### 26.3 Automatic Rotation
 
-The Security Server rotates the signing key by itself when the newest key is older than the maximum key age. The automatic rotation works as the rotation described in section [26.2](#262-rotating-the-signing-key). It runs only when the dataspace protocol is enabled on the Security Server.
+The Connector rotates the signing key by itself when the newest key is older than the maximum key age. The automatic rotation works as the rotation described in section [26.2](#262-rotating-the-signing-key). It runs only when the dataspace protocol is enabled on the Connector.
 
-If the Security Server has several proxy replicas, each replica waits for a random time of up to two key refresh intervals before it rotates, and checks again whether the rotation is still needed. Therefore the replicas rarely rotate the key at the same time.
+If the Connector has several proxy replicas, each replica waits for a random time of up to two key refresh intervals before it rotates, and checks again whether the rotation is still needed. Therefore the replicas rarely rotate the key at the same time.
 
 The maximum key age is set with the property `xroad.proxy.agreement-token.max-key-age`. The value is a duration in the ISO 8601 format, for example `P30D` for 30 days. The default value is 30 days. The value `0` disables the automatic rotation. A non-zero value must be longer than the key refresh interval (`xroad.proxy.agreement-token.key-refresh-interval`, 30 seconds by default). Otherwise the proxy does not start.
 
 ### 26.4 Key Retention
 
-The Security Server deletes the previous signing keys that can no longer be needed to verify a valid token. A key is kept for the key retention period after it stops signing, that is, after the next key (the key with the next higher ID) starts signing. After each key refresh, the Security Server deletes the keys for which this period has passed. It never deletes the key that signs now or the key with the highest ID. A proxy also deletes a key only after it has itself seen the key stop signing at least the token validity period plus the expiry leeway earlier. The proxy sees a key stop signing in the first key refresh in which the key is no longer the signing key. The proxy keeps this observation in memory only, so after a proxy restart the period starts again and the first deletion waits that much longer. The deletion runs only when the dataspace protocol is enabled on the Security Server. Each deleted key is written to the proxy log with its ID.
+The Connector deletes the previous signing keys that can no longer be needed to verify a valid token. A key is kept for the key retention period after it stops signing, that is, after the next key (the key with the next higher ID) starts signing. After each key refresh, the Connector deletes the keys for which this period has passed. It never deletes the key that signs now or the key with the highest ID. A proxy also deletes a key only after it has itself seen the key stop signing at least the token validity period plus the expiry leeway earlier. The proxy sees a key stop signing in the first key refresh in which the key is no longer the signing key. The proxy keeps this observation in memory only, so after a proxy restart the period starts again and the first deletion waits that much longer. The deletion runs only when the dataspace protocol is enabled on the Connector. Each deleted key is written to the proxy log with its ID.
 
 The key retention period is set with the property `xroad.proxy.agreement-token.key-retention`. The value is a duration in the ISO 8601 format, for example `P1D` for one day. The default value is one day. The value `0` keeps all keys. A non-zero value must be at least 10 times the token validity period (`xroad.proxy.agreement-token.token-ttl`, 60 seconds by default) and at least 3 times the key refresh interval plus the token validity period plus the expiry leeway (`xroad.proxy.agreement-token.expiry-leeway`, 5 seconds by default). Otherwise the proxy does not start, and the proxy log tells which property is wrong.
 
@@ -4109,11 +4154,11 @@ The proxy log shows the state of this limit:
 * When the proxy first refuses to issue an agreement token, it writes one warning: `Agreement-token signing key material has not been refreshed for <time>, longer than the limit of <limit>; refusing to mint agreement tokens until a refresh succeeds`. The warning is not repeated for each refused token. If no token is requested while the limit is exceeded, neither line is written.
 * When the next key refresh succeeds, the proxy writes one info line: `Agreement-token signing key material refreshed; minting agreement tokens again`.
 
-If a key cannot be deleted, the Security Server keeps using the key material it has and tries again on the next key refresh. The failure is written to the proxy log as a warning, and the warning is repeated at most once in every 20 key refreshes. The usual cause is that the secret store access policy does not allow deleting the keys (see section [26.5](#265-secret-store-requirements)).
+If a key cannot be deleted, the Connector keeps using the key material it has and tries again on the next key refresh. The failure is written to the proxy log as a warning, and the warning is repeated at most once in every 20 key refreshes. The usual cause is that the secret store access policy does not allow deleting the keys (see section [26.5](#265-secret-store-requirements)).
 
 ### 26.5 Secret Store Requirements
 
-If the Security Server uses a remote secret store (package `xroad-secret-store-remote`), the operator of the remote secret store must give the token of the Security Server the following access to the signing keys. The signing keys are stored in the key-value secrets engine (version 1) mounted at `xrd-secret`.
+If the Connector uses a remote secret store (package `xroad-secret-store-remote`), the operator of the remote secret store must give the token of the Connector the following access to the signing keys. The signing keys are stored in the key-value secrets engine (version 1) mounted at `xrd-secret`.
 
 ```
 path "xrd-secret/agreement-token/signing-keys/*" {
@@ -4121,68 +4166,68 @@ path "xrd-secret/agreement-token/signing-keys/*" {
 }
 ```
 
-Without the `delete` capability the Security Server works normally but never deletes the old keys, and it writes the warning described in section [26.4](#264-key-retention).
+Without the `delete` capability the Connector works normally but never deletes the old keys, and it writes the warning described in section [26.4](#264-key-retention).
 
 ## 27 Dataspace Publication
 
-In X-Road 8, a Security Server sends its identities in the dataspace to the Central Server. These are the published values: the DIDs and the DSP base URL of the Security Server. They are one DID for each member that the Security Server serves, the SYSTEM DID of the Security Server, and one DSP base URL. The Security Server sends them with the management requests *systemDidReg* and *memberDidReg* (see sections [2.12](../Protocols/pr-mserv_x-road_protocol_for_management_services.md#212-systemdidreg---security-server-system-did-and-dsp-base-url-registration) and [2.13](../Protocols/pr-mserv_x-road_protocol_for_management_services.md#213-memberdidreg---security-server-member-did-registration) of the management services protocol). The Central Server stores the values and puts them in the global configuration, where the other Security Servers read them.
+In X-Road 8, a Connector sends its identities in the dataspace to the Registry. These are the published values: the DIDs and the DSP base URL of the Connector. They are one DID for each Participant that the Connector serves, the SYSTEM DID of the Connector, and one DSP base URL. The Connector sends them with the management requests *systemDidReg* and *memberDidReg* (see sections [2.12](../Protocols/pr-mserv_x-road_protocol_for_management_services.md#212-systemdidreg---connector-system-did-and-dsp-base-url-registration) and [2.13](../Protocols/pr-mserv_x-road_protocol_for_management_services.md#213-memberdidreg---connector-participant-did-registration) of the management services protocol). The Registry stores the values and puts them in the global configuration, where the other Connectors read them.
 
-In X-Road version 8.0.0, the publication status and the re-identification action are available only in the Management REST API (see chapter [19](#19-management-rest-api) and \[[REST_UI-API](#Ref_REST_UI-API)\]). The Security Server user interface has no page for them. The operations are:
+In X-Road version 8.0.0, the publication status and the re-identification action are available only in the Management REST API (see chapter [19](#19-management-rest-api) and \[[REST_UI-API](#Ref_REST_UI-API)\]). The Connector user interface has no page for them. The operations are:
 
 * `GET /api/v1/dataspace/provisioning-status` - shows the publication status (see section [27.3](#273-viewing-the-publication-status));
-* `POST /api/v1/dataspace/re-identify` - re-identifies the Security Server (see section [27.4](#274-re-identification)).
+* `POST /api/v1/dataspace/re-identify` - re-identifies the Connector (see section [27.4](#274-re-identification)).
 
 Only the primary node or a standalone node sends the published values. A secondary node does not send them.
 
 ### 27.1 Publication States
 
-The Security Server keeps a publication state for the SYSTEM values and a publication state for the DID of each member that it serves. The SYSTEM DID and the DSP base URL are sent and stored together, so they have one state. The state is one of the following:
+The Connector keeps a publication state for the SYSTEM values and a publication state for the DID of each Participant that it serves. The SYSTEM DID and the DSP base URL are sent and stored together, so they have one state. The state is one of the following:
 
 | State (REST value) | Meaning                                                                                                 |
 |--------------------|---------------------------------------------------------------------------------------------------------|
-| Not sent (`NOT_SENT`)   | The value is not sent yet, or the last attempt did not succeed and the Security Server will try again. |
-| Submitted (`SUBMITTED`) | The Central Server accepted and stored the value. The global configuration does not carry it yet.      |
+| Not sent (`NOT_SENT`)   | The value is not sent yet, or the last attempt did not succeed and the Connector will try again. |
+| Submitted (`SUBMITTED`) | The Registry accepted and stored the value. The global configuration does not carry it yet.      |
 | Published (`PUBLISHED`) | The global configuration carries the value.                                                            |
-| Rejected (`REJECTED`)   | The Central Server refused the value with a final reason. The Security Server does not send it again.  |
+| Rejected (`REJECTED`)   | The Registry refused the value with a final reason. The Connector does not send it again.  |
 
 The following events move a value between the states:
 
-* A value is sent only when the dataspace is ready (a valid global configuration lists a credential issuer for the X-Road instance), the authentication certificate of the Security Server is registered and usable, the registered address is known, and the participant is bound and provisioned. The DIDs of the members are sent after the SYSTEM values are submitted or published, and only while the member context of the Security Server owner holds an issued credential.
-* Not sent to submitted: the Central Server accepts the value and answers that it is stored.
-* Not sent to rejected: the Central Server answers with a final conflict.
-* Not sent stays not sent: the Central Server answers with a fixable conflict or with "not resolved", or the request cannot be sent. The Security Server sends the value again after a pause. The pause grows after each failed attempt. The reason is in the field `publication_reason` (see section [27.3](#273-viewing-the-publication-status)). The reason codes of the Central Server are listed in sections [2.12](../Protocols/pr-mserv_x-road_protocol_for_management_services.md#212-systemdidreg---security-server-system-did-and-dsp-base-url-registration) and [2.13](../Protocols/pr-mserv_x-road_protocol_for_management_services.md#213-memberdidreg---security-server-member-did-registration) of the management services protocol.
-* Member DIDs are sent in batches. One send has at most the provisioning batch size of entries, 100 by default. When the Central Server refuses a request as too large, the Security Server sends the request again at once with half of its entries, until the Central Server accepts it or only one entry is left. Later sends start with no more entries than the smallest size that the Central Server accepted after a refusal. Only a single entry that the Central Server still refuses as too large stays not sent.
+* A value is sent only when the dataspace is ready (a valid global configuration lists a credential issuer for the Dataspace), the authentication certificate of the Connector is registered and usable, the registered address is known, and the participant is bound and provisioned. The DIDs of the Participants are sent after the SYSTEM values are submitted or published, and only while the Participant context of the Connector owner holds an issued credential.
+* Not sent to submitted: the Registry accepts the value and answers that it is stored.
+* Not sent to rejected: the Registry answers with a final conflict.
+* Not sent stays not sent: the Registry answers with a fixable conflict or with "not resolved", or the request cannot be sent. The Connector sends the value again after a pause. The pause grows after each failed attempt. The reason is in the field `publication_reason` (see section [27.3](#273-viewing-the-publication-status)). The reason codes of the Registry are listed in sections [2.12](../Protocols/pr-mserv_x-road_protocol_for_management_services.md#212-systemdidreg---connector-system-did-and-dsp-base-url-registration) and [2.13](../Protocols/pr-mserv_x-road_protocol_for_management_services.md#213-memberdidreg---connector-participant-did-registration) of the management services protocol.
+* Participant DIDs are sent in batches. One send has at most the provisioning batch size of entries, 100 by default. When the Registry refuses a request as too large, the Connector sends the request again at once with half of its entries, until the Registry accepts it or only one entry is left. Later sends start with no more entries than the smallest size that the Registry accepted after a refusal. Only a single entry that the Registry still refuses as too large stays not sent.
 * Submitted to published: the global configuration carries the same value.
-* Submitted to not sent: the global configuration still carries no value for it after a waiting time. The Security Server sends the value again.
-* Published to not sent: the global configuration carries no value for it any more. The Security Server sends the value again.
-* A different or stale value in the global configuration changes no state. The Security Server does not send the value again. A different value shows as a mismatch signal (see section [27.2](#272-host-status-and-mismatch-signals)). A stale value does not.
-* Rejected stays rejected. A new binding, made by re-identification (see section [27.4](#274-re-identification)), starts as not sent. Re-identification does not retire a binding whose DID host is the registered address, and nothing on the Security Server clears the rejected state. Contact the Central Server administrator about the conflict.
+* Submitted to not sent: the global configuration still carries no value for it after a waiting time. The Connector sends the value again.
+* Published to not sent: the global configuration carries no value for it any more. The Connector sends the value again.
+* A different or stale value in the global configuration changes no state. The Connector does not send the value again. A different value shows as a mismatch signal (see section [27.2](#272-host-status-and-mismatch-signals)). A stale value does not.
+* Rejected stays rejected. A new binding, made by re-identification (see section [27.4](#274-re-identification)), starts as not sent. Re-identification does not retire a binding whose DID host is the registered address, and nothing on the Connector clears the rejected state. Contact the Registry administrator about the conflict.
 
 ### 27.2 Host Status and Mismatch Signals
 
-The Security Server shows two kinds of signals that tell if the published values are right. The signals only report. They do not change any value.
+The Connector shows two kinds of signals that tell if the published values are right. The signals only report. They do not change any value.
 
-**Host status** compares the bound DIDs with the registered address of the Security Server. A DID contains the host of the address. The host status is one of the following:
+**Host status** compares the bound DIDs with the registered address of the Connector. A DID contains the host of the address. The host status is one of the following:
 
 | Host status | Meaning                                                                                                                                   |
 |-------------|-------------------------------------------------------------------------------------------------------------------------------------------|
-| `OK`        | The host of every bound DID, the SYSTEM DID and the member DIDs, is the registered address.                                              |
+| `OK`        | The host of every bound DID, the SYSTEM DID and the Participant DIDs, is the registered address.                                              |
 | `DIFFERS`   | The host of at least one bound DID is not the registered address. Re-identification is due (see section [27.4](#274-re-identification)). |
 | `UNKNOWN`   | The registered address is not known or cannot be used. Nothing is compared.                                                               |
 
-**Mismatch signals** compare the bound values with the values that the global configuration announces for the Security Server. A mismatch is reported only for a value that is submitted or published. The signals are:
+**Mismatch signals** compare the bound values with the values that the global configuration announces for the Connector. A mismatch is reported only for a value that is submitted or published. The signals are:
 
 * `system_did_mismatch` - the global configuration announces a SYSTEM DID that is not the bound SYSTEM DID;
-* `dsp_base_url_mismatch` - the global configuration announces a DSP base URL that is not the DSP base URL that the Security Server builds from its registered address and the stored DSP port;
-* `globalconf_mismatch` of a member context - the global configuration announces a DID for the member that is not the bound DID of the member. The field is absent for the SYSTEM context.
+* `dsp_base_url_mismatch` - the global configuration announces a DSP base URL that is not the DSP base URL that the Connector builds from its registered address and the stored DSP port;
+* `globalconf_mismatch` of a Participant context - the global configuration announces a DID for the Participant that is not the bound DID of the Participant. The field is absent for the SYSTEM context.
 
 A stale value does not count as a mismatch. A value is stale when the global configuration announces it for another host than the registered address, for example after an address change. The SYSTEM DID and the DSP base URL are stale together when either of them is announced for another host. All mismatch signals are false while the host status is `UNKNOWN`.
 
-A mismatch means that the Central Server holds another value than the Security Server has bound. For example, an administrator of the Central Server replaced the stored value. Contact the administrator of the Central Server to find out which value is correct.
+A mismatch means that the Registry holds another value than the Connector has bound. For example, an administrator of the Registry replaced the stored value. Contact the administrator of the Registry to find out which value is correct.
 
 ### 27.3 Viewing the Publication Status
 
-**Access rights:** [System Administrator](#xroad-system-administrator), [Security Server Observer](#xroad-securityserver-observer)
+**Access rights:** [System Administrator](#xroad-system-administrator), [Connector Observer](#xroad-securityserver-observer)
 
 To view the publication status, call `GET /api/v1/dataspace/provisioning-status`. For example:
 
@@ -4218,40 +4263,40 @@ The status has the following fields for the publication:
 | Field                                                | Meaning                                                                                                                                                               |
 |------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `server.publication_state`                           | The publication state of the SYSTEM values (see section [27.1](#271-publication-states)).                                                                             |
-| `server.publication_reason`                          | The reason for the state, for example the reason of a conflict that the Central Server returned. The field is absent when there is no reason.                         |
-| `server.dsp_base_url`                                | The DSP base URL that the Security Server builds from its registered address and the stored DSP port. The field is absent while the address is not known.              |
+| `server.publication_reason`                          | The reason for the state, for example the reason of a conflict that the Registry returned. The field is absent when there is no reason.                         |
+| `server.dsp_base_url`                                | The DSP base URL that the Connector builds from its registered address and the stored DSP port. The field is absent while the address is not known.              |
 | `server.host_status`                                 | The host status (see section [27.2](#272-host-status-and-mismatch-signals)).                                                                                          |
 | `server.system_did_mismatch`, `server.dsp_base_url_mismatch` | The mismatch signals of the SYSTEM values (see section [27.2](#272-host-status-and-mismatch-signals)).                                                                |
-| `participant_contexts[].publication_state`           | The publication state of the DID of a member context. The field is absent for the SYSTEM context.                                                                     |
-| `participant_contexts[].publication_reason`          | The reason for the state of a member context. The field is absent for the SYSTEM context.                                                                             |
-| `participant_contexts[].globalconf_mismatch`         | The mismatch signal of a member context. The field is absent for the SYSTEM context.                                                                                  |
+| `participant_contexts[].publication_state`           | The publication state of the DID of a Participant context. The field is absent for the SYSTEM context.                                                                     |
+| `participant_contexts[].publication_reason`          | The reason for the state of a Participant context. The field is absent for the SYSTEM context.                                                                             |
+| `participant_contexts[].globalconf_mismatch`         | The mismatch signal of a Participant context. The field is absent for the SYSTEM context.                                                                                  |
 
 ### 27.4 Re-identification
 
 **Access rights:** [System Administrator](#xroad-system-administrator)
 
-Re-identification is needed when the host status is `DIFFERS`. This happens after the registered address of the Security Server changed. A DID contains the host of the address, so the old DIDs cannot be used for the new address. In re-identification, the Security Server:
+Re-identification is needed when the host status is `DIFFERS`. This happens after the registered address of the Connector changed. A DID contains the host of the address, so the old DIDs cannot be used for the new address. In re-identification, the Connector:
 
-1. retires every active binding whose DID host is not the registered address. The Security Server stops serving the DID of a retired binding. The credentials of the old DID are not revoked. A binding whose DID cannot be decoded is left as it is;
+1. retires every active binding whose DID host is not the registered address. The Connector stops serving the DID of a retired binding. The credentials of the old DID are not revoked. A binding whose DID cannot be decoded is left as it is;
 2. creates new DIDs for the registered address;
 3. binds the new DIDs;
 4. provisions the participants, that is, creates their contexts and requests their credentials;
-5. publishes the new values: it sends the *systemDidReg* and *memberDidReg* requests again. The Central Server replaces the stale stored values with the new values, and keeps the old values until then (see section [2.6](../Protocols/pr-mserv_x-road_protocol_for_management_services.md#26-addresschange---security-server-address-change) of the management services protocol).
+5. publishes the new values: it sends the *systemDidReg* and *memberDidReg* requests again. The Registry replaces the stale stored values with the new values, and keeps the old values until then (see section [2.6](../Protocols/pr-mserv_x-road_protocol_for_management_services.md#26-addresschange---connector-address-change) of the management services protocol).
 
-The re-identification action does the first step in one database transaction and starts steps 2 to 4 in the background. The Security Server carries out step 5 as described in section [27.1](#271-publication-states). The action sends no request to the Central Server. When the new DIDs are bound, the host status is `OK` and the new values start as not sent.
+The re-identification action does the first step in one database transaction and starts steps 2 to 4 in the background. The Connector carries out step 5 as described in section [27.1](#271-publication-states). The action sends no request to the Registry. When the new DIDs are bound, the host status is `OK` and the new values start as not sent.
 
-The Security Server starts the re-identification by itself after its own address change (see section [10.1](#101-managing-the-security-server-address)). It does so only on the primary node or on a standalone node, and only when the global configuration carries the new address before the address change request expires. The request expires after the time set by the parameter `management-requests.address-change-expiry` (3 hours by default, see \[[UG-SYSPAR](#Ref_UG-SYSPAR)\]). After the request has expired, the Security Server drops it and does not start the re-identification. It does not repeat an automatic start that failed or was refused. Use the re-identification action when the host status is `DIFFERS` and the Security Server has not started it, for example because the address change request expired or because the address was changed in the Central Server.
+The Connector starts the re-identification by itself after its own address change (see section [10.1](#101-managing-the-connector-address)). It does so only on the primary node or on a standalone node, and only when the global configuration carries the new address before the address change request expires. The request expires after the time set by the parameter `management-requests.address-change-expiry` (3 hours by default, see \[[UG-SYSPAR](#Ref_UG-SYSPAR)\]). After the request has expired, the Connector drops it and does not start the re-identification. It does not repeat an automatic start that failed or was refused. Use the re-identification action when the host status is `DIFFERS` and the Connector has not started it, for example because the address change request expired or because the address was changed in the Registry.
 
-To start the re-identification, call `POST /api/v1/dataspace/re-identify` without a request body. The Security Server answers with the HTTP status 204 when it retired the bindings. The action is recorded in the audit log as the event **Re-identify data space participants** (see \[[SPEC-AL](#Ref_SPEC-AL)\]).
+To start the re-identification, call `POST /api/v1/dataspace/re-identify` without a request body. The Connector answers with the HTTP status 204 when it retired the bindings. The action is recorded in the audit log as the event **Re-identify data space participants** (see \[[SPEC-AL](#Ref_SPEC-AL)\]).
 
-The action runs only on the primary node or on a standalone node, because only these nodes run the provisioning of the participants. The Security Server refuses the action with the HTTP status 409 and an error code in the response body in the following cases:
+The action runs only on the primary node or on a standalone node, because only these nodes run the provisioning of the participants. The Connector refuses the action with the HTTP status 409 and an error code in the response body in the following cases:
 
 | Error code                                  | Meaning                                                                                                                                                                                                                                                          |
 |---------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `re_identification_provisioning_inactive`   | The node is a secondary node, or the provisioning of the participants is switched off. Call the action on the primary node.                                                                                                                                       |
-| `re_identification_address_unknown`         | The registered address of the Security Server is not known or cannot be used as a host.                                                                                                                                                                          |
-| `re_identification_cannot_bind`             | The Security Server could not bind new DIDs now. New DIDs can be bound only when the dataspace is ready and the authentication certificate is registered.                                                                                                         |
-| `re_identification_cannot_mint`             | A new DID cannot be created. The cause is one of the following: the registered address includes a port, the DID would be too long, the registered host is not ASCII or is not a valid host, or a member identifier cannot be encoded.                              |
+| `re_identification_address_unknown`         | The registered address of the Connector is not known or cannot be used as a host.                                                                                                                                                                          |
+| `re_identification_cannot_bind`             | The Connector could not bind new DIDs now. New DIDs can be bound only when the dataspace is ready and the authentication certificate is registered.                                                                                                         |
+| `re_identification_cannot_mint`             | A new DID cannot be created. The cause is one of the following: the registered address includes a port, the DID would be too long, the registered host is not ASCII or is not a valid host, or a Participant identifier cannot be encoded.                              |
 | `re_identification_not_needed`              | No bound DID has a host that differs from the registered address. A DID that cannot be decoded is not re-identified, even when the host status is `DIFFERS`.                                                                                                     |
 
 An example of a refused action:
