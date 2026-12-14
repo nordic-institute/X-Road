@@ -387,7 +387,7 @@ Do these steps in this order, before you install the Security Server packages in
    postgres.connection.password=<master password>
    ```
 
-   **Keep these properties after the installation.** Upgrades and the reconfiguration of the packages run the database setup with the master user.
+   For additional security, remove the `postgres.connection.*` properties from `/etc/xroad.properties` after the installation. Keep the other properties that the installation added (see [Annex B](#annex-b-default-database-users)). Add the master user properties back before an upgrade that creates a database and before you install a new component.
 
    To pass TLS or other libpq options to the database connection, create the file `/etc/xroad/db_libpq.env` with the owner `xroad:xroad` and the mode 0640. Write one line `export <variable>="<value>"` for each libpq environment variable, for example `export PGSSLMODE="verify-full"`. See section [23](ug-ss_x-road_6_security_server_user_guide.md#23-passing-additional-parameters-to-psql) of the Security Server User Guide \[[UG-SS](#Ref_UG-SS)\]. The `psql` command in step 4 does not read this file. Only root and the user `xroad` can read it. Open a root shell with `sudo -i`, run `source /etc/xroad/db_libpq.env` in it, and run the step 4 commands in the same shell.
 
@@ -611,7 +611,7 @@ XROAD_REPO_URL_OVERRIDE='https://artifactory.niis.org/xroad8-snapshot-rpm/rhel/<
 EOF
 ```
 
-For a remote database, replace the line `XROAD_DB_TYPE=local` with the following lines. The password follows the rule for single quotes above. The installer keeps the master user in `/etc/xroad.properties` after the installation.
+For a remote database, replace the line `XROAD_DB_TYPE=local` with the following lines. The password follows the rule for single quotes above. The installer stores the master user in `/etc/xroad.properties`. You can remove it after the installation (see step 3 in [2.6.2](#262-remote-database-setup)).
 
 ```bash
 XROAD_DB_TYPE=remote
@@ -895,6 +895,8 @@ If a database role already exists and its password differs from the one stored i
 For the role `openbao`, the stored password is not in `db.properties`. It is in `/etc/openbao/xroad-openbao.env` (see [Annex C](#annex-c-xroad-secret-store-local-default-configuration)).
 
 The master user is the database role named by `postgres.connection.user` in `/etc/xroad.properties`. The default is `postgres`. The package setup scripts and the installer use it to create the databases, the roles and the schemas above. It needs the role attributes CREATEDB and CREATEROLE. It does not need to be a superuser, and no role named `postgres` is required. If the roles already exist, on PostgreSQL 16 and later the master user also needs ADMIN OPTION on them. A superuser grants it with `GRANT "<role>" TO "<master user>" WITH ADMIN OPTION;`.
+
+The installation stores the name and the password of each `_admin` user in `/etc/xroad.properties`, in the properties `<database>.database.admin_user` and `<database>.database.admin_password`, for example `serverconf.database.admin_user`. This applies to a local and to a remote database. The file is the only copy of these passwords, and the Security Server backup does not include it. The package upgrades run the database migrations as these users, and the backup and the restore of the database `serverconf` use them. Keep these properties.
 
 ## Annex C `xroad-secret-store-local` default configuration
 
