@@ -3370,7 +3370,7 @@ systemctl list-units "xroad-*" openbao.service
 ```
 
 Services use the [default unit start rate limits](https://www.freedesktop.org/software/systemd/man/systemd-system.conf.html#DefaultStartLimitIntervalSec=).
-An exception to this is `xroad-proxy-ui-api`, which uses a longer start rate limit ([5 starts / 40 seconds](https://github.com/nordic-institute/X-Road/blob/master/deployment/native-packages/src/xroad/ubuntu/generic/xroad-proxy-ui-api.service#L5-6))
+An exception to this is `xroad-proxy-ui-api`, which uses a longer start rate limit ([5 starts / 40 seconds](https://github.com/nordic-institute/X-Road/blob/develop/deployment/native-packages/src/xroad/ubuntu/generic/xroad-proxy-ui-api.service#L6-7))
 to prevent infinite restart-loop in some specific error situations.
 
 ### 17.2 Logging configuration
@@ -3399,42 +3399,44 @@ By default, federation is disabled and configuration data for other X-Road insta
 The federation can be allowed for all X-Road instances that the Central Server offers, or a list of specific
 (comma-separated) instances. The default is to allow none. The values are case-insensitive.
 
-To override the default value, edit the file `/etc/xroad/conf.d/local.ini` and add or change the value of the system
-parameter `allowed-federations` for the server component `configuration-client`. To restore the default, either remove
-the system parameter entirely or set the value to `none`. X-Road services `xroad-confclient` and `xroad-proxy` need to
-be restarted (in that order) for any setting changes to take effect.
+To override the default value, set the configuration property `xroad.configuration-client.allowed-federations`. Change
+it in the **Configurable System Properties** panel of the **System Parameters** tab of the **Settings** view, through
+the management REST API, or with the script `/usr/share/xroad/scripts/db_property.sh`, e.g.:
 
-Below are some examples for `/etc/xroad/conf.d/local.ini`.
+```bash
+sudo /usr/share/xroad/scripts/db_property.sh set --yes -- xroad.configuration-client.allowed-federations all
+```
+
+To restore the default, set the value to `none`, or remove the row with `db_property.sh remove` (the user interface and
+the management REST API can only change the value, not remove the row). X-Road services `xroad-confclient` and
+`xroad-proxy` need to be restarted (in that order) for any setting changes to take effect.
+
+Below are some examples for the value of `xroad.configuration-client.allowed-federations`.
 
 To allow federation with all offered X-Road instances:
-```ini
-[configuration-client]
-allowed-federations=all
+```
+all
 ```
 
 To allow federation with specific instances `xe-test` and `ee-test`:
-```ini
-[configuration-client]
-allowed-federations=xe-test,ee-test
+```
+xe-test,ee-test
 ```
 
-To disable federation, just remove the `allowed-federations` system parameter entirely or use:
-```ini
-[configuration-client]
-allowed-federations=none
+To disable federation, set the value to:
+```
+none
 ```
 
 Please note that if the keyword `all` is present in the comma-separated list, it will override the single allowed
 instances. The keyword `none` will override all other values. This means that the following setting will allow all
 federations:
-```ini
-[configuration-client]
-allowed-federations=xe-test, all, ee-test
+```
+xe-test, all, ee-test
 ```
 And the following will allow none:
-```ini
-[configuration-client]
-allowed-federations=xe-test, all, none, ee-test
+```
+xe-test, all, none, ee-test
 ```
 
 ## 19 Management REST API
@@ -3462,18 +3464,21 @@ Limits are
 - 600 requests per minute
 - 20 requests per second
 
-If the default limits are too restricting (or too loose), they can be overridden with [proxy-ui-api](ug-syspar_x-road_v6_system_parameters.md#39-management-rest-api-parameters-proxy-ui-api) parameters:
-- `request-sizelimit-regular`
-- `request-sizelimit-binary-upload`
-- `rate-limit-requests-per-second`
-- `rate-limit-requests-per-minute`
+If the default limits are too restricting (or too loose), they can be overridden with these configuration properties:
+- `xroad.proxy-ui-api.request-size-limit-regular`
+- `xroad.proxy-ui-api.request-size-limit-binary-upload`
+- `xroad.proxy-ui-api.rate-limit-requests-per-second`
+- `xroad.proxy-ui-api.rate-limit-requests-per-minute`
 
-Size limit parameters support formats from Formats from [DataSize](https://docs.spring.io/spring/docs/current/javadoc-api/org/springframework/util/unit/DataSize.html),
+Change them in the **Configurable System Properties** panel of the **System Parameters** tab of the **Settings** view,
+through the management REST API, or with the script `/usr/share/xroad/scripts/db_property.sh`. Then restart the `xroad-proxy-ui-api` service.
+
+Size limit parameters support formats from [DataSize](https://docs.spring.io/spring/docs/current/javadoc-api/org/springframework/util/unit/DataSize.html),
 for example `5MB`.
 
 ### 19.1 API key management operations
 
-**Access rights:** [System Administrator](#xroad-system-administrator)
+**Access rights:** [System Administrator](#xroad-system-administrator). A [Security Server Observer](#xroad-securityserver-observer) can list API keys.
 
 An API key is linked to a role or roles, and grants access to the operations that are allowed for that role/roles.
 Separate REST endpoints exist for API key management.
@@ -3573,10 +3578,13 @@ and use multiple nodes to access the REST API and execute API key management ope
 
 For instance, revoking an API key from `node 1` may not be recognized by `node 2`, which can still grant access to REST API endpoints with the revoked API key. To address this issue, there are a few potential solutions:
 
-- **Option A:** Consider decreasing [time-to-live](ug-syspar_x-road_v6_system_parameters.md#39-management-rest-api-parameters-proxy-ui-api) value for API key cache from the default of **60 seconds** to a more lenient value. Doing so will reduce the risk of stale values being returned, thus improving security.
+- **Option A:** Consider decreasing the configuration property `xroad.proxy-ui-api.cache-api-key-ttl` (seconds) from its default of **60** to a shorter value. Doing so will reduce the risk of stale values being returned, thus improving security.
 - **Option B:** Direct all REST API operations to the same Security Server node.
 - **Option C:** Always restart REST API modules when API key operations are executed.
-- **Option D:** Disable Api key cache. (See [proxy-ui-api parameters](ug-syspar_x-road_v6_system_parameters.md#39-management-rest-api-parameters-proxy-ui-api) for more details). This option will degrade API throughput and should only be used when other options do not work.
+- **Option D:** Disable the API key cache by setting `xroad.proxy-ui-api.cache-api-key-ttl` to `-1`. This option will degrade API throughput and should only be used when other options do not work.
+
+Change the property in the **Configurable System Properties** panel of the **System Parameters** tab of the
+**Settings** view, through the management REST API, or with `db_property.sh`. Then restart the `xroad-proxy-ui-api` service.
 
 ### 19.2 Executing REST calls
 
@@ -3589,12 +3597,13 @@ header in the REST calls. For example
 curl --header "Authorization: X-Road-ApiKey token=ff6f55a8-cc63-4e83-aa4c-55f99dc77bbf" "https://localhost:4000/api/v1/clients" -k
 [
   {
-    "id": "XRD2:GOV:999:foobar",
-    "member_name": Foo Name,
-    "member_class": "GOV",
-    "member_code": "999",
-    "subsystem_code": "SUBS_1",
-    "status": "saved
+    "id": "DEV:COM:222:SUBSYSTEM_1",
+    "member_name": "Example Member",
+    "member_class": "COM",
+    "member_code": "222",
+    "subsystem_code": "SUBSYSTEM_1",
+    "status": "SAVED"
+  }
 ...
 ```
 
@@ -3621,18 +3630,17 @@ For example, these log messages are related to an API call with correlation ID `
 ### 19.4 Validation errors
 
 An error response from the REST API can include validation errors if an unsupported parameter was provided with the request.
-When
 
 Example request and response of adding a new subsystem with illegal characters:
 ```
-POST https://ss1:4100/api/v1/clients
+POST https://ss1:4000/api/v1/clients
 
 Request body:
 {
   "client": {
-    "member_class": "ORG",
-    "member_code": "0/1234",
-    "subsystem_code": "Subsystem%Code"
+    "member_class": "COM",
+    "member_code": "2/22",
+    "subsystem_code": "Subsystem%1"
   },
   "ignore_warnings": false
 }
@@ -3642,11 +3650,11 @@ Response body:
   "error": {
     "code": "validation_failure",
     "validation_errors": {
-      "clientAdd.client.memberCode": [
-        "NoForwardslashes"
+      "clientAddDto.client.memberCode": [
+        "IdentifierChars"
       ],
-      "clientAdd.client.subsystemCode": [
-        "NoPercents"
+      "clientAddDto.client.subsystemCode": [
+        "IdentifierChars"
       ]
     }
   },
@@ -3654,16 +3662,12 @@ Response body:
 }
 ```
 
-In addition to the validation messages declared in [Java Validation API](https://javaee.github.io/javaee-spec/javadocs/javax/validation/constraints/package-summary.html), the following validation errors are possible:
+In addition to the validation messages declared in the [Jakarta Validation API](https://jakarta.ee/specifications/bean-validation/), the following validation errors are possible:
 
 | Error              | Explanation                                                                                                                 |
 |--------------------|-----------------------------------------------------------------------------------------------------------------------------|
 | `NoControlChars`   | The provided string contains [ISO control characters](https://en.wikipedia.org/wiki/Control_character) or zero-width spaces |
-| `NoColons`         | The provided string contains colons `:`                                                                                     |
-| `NoSemicolons`     | The provided string contains semicolons `;`                                                                                 |
-| `NoForwardslashes` | The provided string contains slashes `/`                                                                                    |
-| `NoBackslashes`    | The provided string contains backslashes `\`                                                                                |
-| `NoPercents`       | The provided string contains percent symbol `%`                                                                             |
+| `IdentifierChars`  | The provided string contains a colon `:`, semicolon `;`, forward slash `/`, backslash `\`, percent sign `%`, or a control character |
 
 ### 19.5 Warning responses
 
@@ -3698,7 +3702,7 @@ Warning example when trying to register a WSDL that produces non-fatal validatio
 }
 ```
 
-Note that when you are using the admin UI and you encounter warnings, you will always be provided with a popup window with a `CONTINUE` button in it. When you click the `CONTINUE` button in the popup, the request is sent again but this time warnings will be ignored.
+Note that when you are using the admin UI and you encounter warnings, you will always be provided with a dialog with a **Continue** button in it. When you click **Continue**, the request is sent again but this time warnings will be ignored.
 
 ## 20 Migrating to Remote Database Host
 
