@@ -1,6 +1,6 @@
 # Security Server Sidecar User Guide <!-- omit in toc -->
 
-Version: 1.33
+Version: 1.34
 Doc. ID: UG-SS-SIDECAR
 
 ## Version history <!-- omit in toc -->
@@ -41,6 +41,7 @@ Doc. ID: UG-SS-SIDECAR
 | 12.11.2026 | 1.31    | Document the 7.8.3 to 8.0.0 migration                            | Marc David                |
 | 17.11.2026 | 1.32    | Document country profile selection and precedence                | Ričardas Bučiūnas         |
 | 01.12.2026 | 1.33    | Documented the ACME account key and token PIN migration steps    | Andres Rosenthal          |
+| 14.12.2026 | 1.34    | Use the image name `xroad-connector-sidecar`                     | Egidijus Milierius        |
 
 ## License
 

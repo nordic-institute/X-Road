@@ -2,7 +2,7 @@
 
 **X-ROAD 8**
 
-Version: 1.9
+Version: 1.11
 Doc. ID: IG-SS-8-UPGRADE
 
 ---
@@ -22,6 +22,7 @@ Doc. ID: IG-SS-8-UPGRADE
 | 02.12.2026 | 1.8     | Preflight, resume, PIN migration and cleanup behaviour, memory, disk and port prerequisites, dataspace post-upgrade steps, identity hub host, dataspace TLS certificate and ACME challenge port, rollback, log files, release-neutral wording, identity hub host and PostgreSQL host rules, migration-CLI jar download and check on every resume | Andres Rosenthal   |
 | 08.12.2026 | 1.9     | Meaning of the credential status values `PENDING` and `ERROR`: retries without an attempt limit | Justas Samuolis    |
 | 08.12.2026 | 1.10    | Added the appendix [X-Road 8 artifact names](#x-road-8-artifact-names); the Registry Proxy unit name in the unit lists | Egidijus Milierius |
+| 14.12.2026 | 1.11    | Corrected the appendix [X-Road 8 artifact names](#x-road-8-artifact-names): the upgrade on Debian and on Red Hat, and the command `xroad-registry-proxy` | Egidijus Milierius |
 
 ## License
 
@@ -1156,7 +1157,11 @@ X-Road is an open source project. Open a GitHub issue at <https://github.com/nor
 
 X-Road 8 renames the Security Server, the Central Server and the Configuration Proxy. The `xroad-` package prefix stays, so repository filters and `xroad-*` patterns keep working. Country suffixes stay ISO codes.
 
-On an upgrade from X-Road 7.x, each old package name is shipped once more in X-Road 8.0 as an empty transitional package. It depends on the renamed package at the same version, so a plain upgrade installs the renamed package. Remove the transitional package after the upgrade. The renamed systemd units keep their old names as aliases through X-Road 8.x, so `systemctl restart xroad-center` and similar commands still work. Use the new names in your own scripts and documentation.
+On an upgrade from X-Road 7.x on Debian and Ubuntu, each old package name is shipped once more in X-Road 8.0 as an empty transitional package. It depends on the renamed package at the same version. `apt upgrade` installs the renamed package. `apt-get upgrade` never installs a new package, so it holds the transitional package back; install the renamed package by name instead. Remove the transitional package after the upgrade.
+
+On Red Hat Enterprise Linux, there are no transitional packages. The renamed package obsoletes the old package, so `yum update` replaces it.
+
+The renamed systemd units keep their old names as aliases through X-Road 8.x, so `systemctl restart xroad-center` and similar commands still work. The command `/usr/bin/xroad-confproxy` has no alias. Use the new names in your own scripts and documentation.
 
 | Kind | Old name | New name |
 |---|---|---|
@@ -1172,6 +1177,7 @@ On an upgrade from X-Road 7.x, each old package name is shipped once more in X-R
 | systemd unit | `xroad-center-management-service.service` | `xroad-registry-management-service.service` |
 | systemd unit | `xroad-center-registration-service.service` | `xroad-registry-registration-service.service` |
 | systemd unit | `xroad-confproxy.service` | `xroad-registry-proxy.service` |
+| Command | `/usr/bin/xroad-confproxy` | `/usr/bin/xroad-registry-proxy` |
 | Container image | `ss-<component>` | `connector-<component>` |
 | Container image | `ss-baseline-*` | `connector-baseline-*` |
 | Container image | `configuration-proxy` | `registry-proxy` |

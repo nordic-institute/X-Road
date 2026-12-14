@@ -1,6 +1,6 @@
 # X-Road: System Parameters User Guide
 
-Version: 2.118
+Version: 2.119
 Doc. ID: UG-SYSPAR
 
 
@@ -129,6 +129,7 @@ Doc. ID: UG-SYSPAR
 | 01.12.2026 | 2.116   | Added the *management-requests.member-did-reg-max-entries* parameter to the Central Server `[admin-service]` parameters                                                                                                                                                                                                                                                                                        | Justas Samuolis            |
 | 08.12.2026 | 2.117   | Documented the *soapProtocolVersions* and *legacyProtocolDisabled* system parameters, distributed in global configuration version 7                                                                                                                                                                                                                                                                            | Egidijus Milierius         |
 | 08.12.2026 | 2.118   | Added the Configuration Proxy administration REST API rate limit parameters *rate-limit-enabled*, *rate-limit-requests-per-second*, *rate-limit-requests-per-minute*, *rate-limit-cache-size* and *rate-limit-expire-after-access-minutes*                                                                                                                                                                     | Ričardas Bučiūnas          |
+| 14.12.2026 | 2.119   | Use the Connector package names in the introduction                                                                                                                                                                                                                                                                                                                                                            | Egidijus Milierius         |
 
 ## Table of Contents
 
@@ -184,7 +185,7 @@ This document is licensed under the Creative Commons Attribution-ShareAlike 3.0 
 ## 1 Introduction
 
 This document describes the system parameters of the X-Road components – of the security server, the central server and the configuration proxy. Additionally, changing the default values of the system parameters are explained.
-Please note the term 'vanilla' in the documentation. In X-Road context vanilla means the X-Road without any of the country specific customizations, settings etc. The vanilla version of X-Road security server is installed with xroad-securityserver package. The country specific versions are installed with xroad-securityserver-XX where XX is the country code f.ex. FI or EE.
+Please note the term 'vanilla' in the documentation. In X-Road context vanilla means the X-Road without any of the country specific customizations, settings etc. The vanilla version of X-Road security server is installed with xroad-connector package. The country specific versions are installed with xroad-connector-XX where XX is the country code f.ex. FI or EE.
 
 ### 1.1 Terms and abbreviations
 

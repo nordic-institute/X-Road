@@ -2,7 +2,7 @@
 
 **X-ROAD 8**
 
-Version: 1.7
+Version: 1.9
 Doc. ID: IG-CS-8-UPGRADE
 
 ---
@@ -20,6 +20,7 @@ Doc. ID: IG-CS-8-UPGRADE
 | 30.11.2026 | 1.6     | Added the memberDidReg step                    | Justas Samuolis    |
 | 08.12.2026 | 1.7     | Added the appendix [X-Road 8 artifact names](#x-road-8-artifact-names) | Egidijus Milierius |
 | 08.12.2026 | 1.8     | Used the Registry package and unit names after the package upgrade | Egidijus Milierius |
+| 14.12.2026 | 1.9     | Corrected the appendix [X-Road 8 artifact names](#x-road-8-artifact-names): the upgrade on Debian and on Red Hat, and the command `xroad-registry-proxy`; marked the X-Road 7.8 names in the version checks and in the service stop step | Egidijus Milierius |
 
 ## License
 
@@ -84,7 +85,7 @@ Verify the current version:
 dpkg-query -W -f='${Version}\n' xroad-center
 ```
 
-The output must begin with `7.8.`.
+The output must begin with `7.8.`. The package `xroad-center` is the 7.8 name of `xroad-registry-core`.
 
 ## Before you start
 
@@ -113,7 +114,7 @@ Run all commands as root.
 dpkg-query -W -f='${Version}\n' xroad-center
 ```
 
-Confirm the output begins with `7.8.`. Stop here if it does not.
+Confirm the output begins with `7.8.`. Stop here if it does not. `xroad-center` is the 7.8 name of the package `xroad-registry-core`.
 
 **2. Snapshot /etc/xroad.**
 
@@ -161,7 +162,7 @@ for s in "${SERVICES[@]}"; do
 done
 ```
 
-The Central Server service set typically includes `xroad-center`, `xroad-center-management-service`, `xroad-center-registration-service` and `xroad-signer`. nginx runs as `nginx`, not as an `xroad-*` unit, so this step does not stop it.
+The Central Server service set of X-Road 7.8 typically includes `xroad-center`, `xroad-center-management-service`, `xroad-center-registration-service` and `xroad-signer`. These are the 7.8 unit names. nginx runs as `nginx`, not as an `xroad-*` unit, so this step does not stop it.
 
 **7. Switch the X-Road package repository from V7 to V8.**
 
@@ -476,7 +477,11 @@ X-Road is an open source project. Open a GitHub issue at <https://github.com/nor
 
 X-Road 8 renames the Security Server, the Central Server and the Configuration Proxy. The `xroad-` package prefix stays, so repository filters and `xroad-*` patterns keep working. Country suffixes stay ISO codes.
 
-On an upgrade from X-Road 7.x, each old package name is shipped once more in X-Road 8.0 as an empty transitional package. It depends on the renamed package at the same version, so a plain upgrade installs the renamed package. Remove the transitional package after the upgrade. The renamed systemd units keep their old names as aliases through X-Road 8.x, so `systemctl restart xroad-center` and similar commands still work. Use the new names in your own scripts and documentation.
+On an upgrade from X-Road 7.x on Debian and Ubuntu, each old package name is shipped once more in X-Road 8.0 as an empty transitional package. It depends on the renamed package at the same version. `apt upgrade` installs the renamed package. `apt-get upgrade` never installs a new package, so it holds the transitional package back; install the renamed package by name instead. Remove the transitional package after the upgrade.
+
+On Red Hat Enterprise Linux, there are no transitional packages. The renamed package obsoletes the old package, so `yum update` replaces it.
+
+The renamed systemd units keep their old names as aliases through X-Road 8.x, so `systemctl restart xroad-center` and similar commands still work. The command `/usr/bin/xroad-confproxy` has no alias. Use the new names in your own scripts and documentation.
 
 | Kind | Old name | New name |
 |---|---|---|
@@ -492,6 +497,7 @@ On an upgrade from X-Road 7.x, each old package name is shipped once more in X-R
 | systemd unit | `xroad-center-management-service.service` | `xroad-registry-management-service.service` |
 | systemd unit | `xroad-center-registration-service.service` | `xroad-registry-registration-service.service` |
 | systemd unit | `xroad-confproxy.service` | `xroad-registry-proxy.service` |
+| Command | `/usr/bin/xroad-confproxy` | `/usr/bin/xroad-registry-proxy` |
 | Container image | `ss-<component>` | `connector-<component>` |
 | Container image | `ss-baseline-*` | `connector-baseline-*` |
 | Container image | `configuration-proxy` | `registry-proxy` |

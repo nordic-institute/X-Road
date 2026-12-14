@@ -252,6 +252,8 @@ helm install connector oci://artifactory.niis.org/xroad8-snapshot-helm/connector
 
 **Note:** The installation of the `connector` chart may take up to several minutes to complete.
 
+**Note:** The chart `connector` replaces the chart `security-server`. An existing Helm release named `security-server` upgrades in place: run `helm upgrade security-server oci://artifactory.niis.org/xroad8-snapshot-helm/connector` with the same `--version`, `--namespace` and values as the installation. The names of the Kubernetes resources follow the release name, so they do not change.
+
 >**Note:** On a fresh deployment the Security Server has no admin user. Open the Proxy UI in a browser to create the initial administrator account through the unauthenticated initialisation wizard before completing the rest of the configuration.
 
 ### Appendix

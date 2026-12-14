@@ -2,7 +2,7 @@
 
 **X-ROAD 8**
 
-Version: 1.0
+Version: 1.1
 Doc. ID: IG-SS-RHEL-8
 
 ---
@@ -12,6 +12,7 @@ Doc. ID: IG-SS-RHEL-8
 | Date       | Version | Description     | Author        |
 |------------|---------|-----------------|---------------|
 | 06.12.2026 | 1.0     | Initial version | Eneli Reimets |
+| 14.12.2026 | 1.1     | Use the Connector package names | Egidijus Milierius |
 
 ## License
 

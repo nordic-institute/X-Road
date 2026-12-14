@@ -2,7 +2,7 @@
 
 **X-ROAD 8**
 
-Version: 1.11
+Version: 1.12
 Doc. ID: IG-SS-8
 
 ---
@@ -23,6 +23,7 @@ Doc. ID: IG-SS-8
 | 01.12.2026 | 1.9     | Added the installer script port keys and the fixed-after-binding port rule                         | Justas Samuolis   |
 | 03.12.2026 | 1.10    | Add system DID registration request                                                                | Petteri Kivimäki  |
 | 09.12.2026 | 1.11    | Updated guide requirements and installation steps                                                  | Stefan Cvetkovski |
+| 14.12.2026 | 1.12    | Use the Connector package names                                                                    | Egidijus Milierius |
 
 ## License
 

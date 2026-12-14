@@ -1,6 +1,6 @@
 # registry-proxy Helm chart
 
-Deploys the X-Road Configuration Proxy with signer + nginx distribution sidecar.
+Deploys the X-Road Registry Proxy with signer + nginx distribution sidecar.
 
 ## Operator-supplied prerequisites
 
