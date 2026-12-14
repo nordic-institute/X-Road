@@ -1,8 +1,8 @@
 # X-Road: Use Case Model for Trust Service Management
 **Analysis**
 
-Version: 1.4  
-25.08.2021
+Version: 1.5  
+14.12.2026
 <!-- 23 pages-->
 Doc. ID: UC-TRUST
 
@@ -21,6 +21,7 @@ Doc. ID: UC-TRUST
 29.08.2017   | 1.2     |  Changed documentation type from docx to md file |   Lasse Matikainen
 06.03.2018   | 1.3     | Moved terms to term doc, added term doc reference and link, added internal MD-doc links | Tatu Repo
 25.08.2021   | 1.4     | Update X-Road references from version 6 to 7 | Caro Hautamäki
+14.12.2026   | 1.5     | Updated terminology: Connector, Registry, Registry Proxy, Participant and Dataspace | Egidijus Milierius 
 
 ## Table of Contents
 
@@ -63,7 +64,7 @@ http://creativecommons.org/licenses/by-sa/3.0/.
 ## 1 Introduction
 
 The purpose of this document is to describe the processes concerning the
-management of approved trust services in the X-Road central server.
+management of approved trust services in the X-Road Registry.
 
 The use cases include verifications that take place, and the main error
 conditions that may be encountered during the described process. The
@@ -90,7 +91,7 @@ See X-Road terms and abbreviations documentation \[[TA-TERMS](#Ref_TERMS)\].
 
 3.  <a id="Ref_UC-GCONF" class="anchor"></a>\[UC-GCONF\] Global Configuration Distribution. Document ID: [UC-GCONF](uc-gconf_x-road_use_case_model_for_global_configuration_distribution_1.4_Y-883-8.md).
 
-4.  <a id="Ref_UC-MESS" class="anchor"></a>\[UC-MESS\] Member Communication. Document ID: [UC-MESS](uc-mess_x-road_member_communication_use_case_model.md).
+4.  <a id="Ref_UC-MESS" class="anchor"></a>\[UC-MESS\] Participant Communication. Document ID: [UC-MESS](uc-mess_x-road_member_communication_use_case_model.md).
 
 5.  <a id="Ref_X509" class="anchor"></a>\[X509\] Internet X.509 Public Key Infrastructure Certificate and Certificate
     Revocation List (CRL) Profile, Internet Engineering Task
@@ -101,26 +102,26 @@ See X-Road terms and abbreviations documentation \[[TA-TERMS](#Ref_TERMS)\].
 ## 2 Overview
 
 The certification services and timestamping services approved by the
-X-Road governing agency provide trust services for the members of an
-X-Road instance.
+Dataspace Governance Authority provide trust services for the Participants of a
+Dataspace.
 
-The approved trust services are described in the central server. The
+The approved trust services are described in the Registry. The
 information on the approved trust services is distributed to the
-security servers as a part of the global configuration.
+Connectors as a part of the global configuration.
 
-The security servers verify that the certificates, OCSP responses and timestamps 
-used in the communication process between the X-Road members are provided 
+The Connectors verify that the certificates, OCSP responses and timestamps 
+used in the communication process between the Participants are provided 
 by approved trust services.
 
 ## 3 Use Case Model
 
 ### 3.1 Actors
 
-The use case model for trust service management in the central server
+The use case model for trust service management in the Registry
 includes the following actor.
 
--   **CS administrator** (central server administrator) – a person
-    responsible for managing the central server.
+-   **Registry administrator** – a person
+    responsible for managing the Registry.
 
 Relationships between the actor, system and use cases are described in
 Figure 1.
@@ -131,27 +132,27 @@ Figure 1. Use case diagram for trust service management
 
 ### 3.2 UC TRUST\_01: View Approved Certification Services
 
-**System**: Central server
+**System**: Registry
 
 **Level**: User task
 
-**Component:** Central server
+**Component:** Registry
 
-**Actor**: CS administrator
+**Actor**: Registry administrator
 
-**Brief Description**: CS administrator views the list of certification
-services that have been approved and described for this X-Road instance.
+**Brief Description**: Registry administrator views the list of certification
+services that have been approved and described for this Dataspace.
 
 **Preconditions**: -
 
 **Postconditions**: The list of approved certification services has been
-displayed to CS administrator.
+displayed to Registry administrator.
 
 **Trigger**: -
 
 **Main Success Scenario**:
 
-1.  CS administrator selects to view the list of approved certification
+1.  Registry administrator selects to view the list of approved certification
     services.
 
 2.  System displays the list of approved certification services. The
@@ -177,27 +178,27 @@ displayed to CS administrator.
 
 ### 3.3 UC TRUST\_02: View the Details of a Certification Service CA
 
-**System**: Central server
+**System**: Registry
 
 **Level**: User task
 
-**Component:** Central server
+**Component:** Registry
 
-**Actor**: CS administrator
+**Actor**: Registry administrator
 
-**Brief Description**: CS administrator views the details of an approved
+**Brief Description**: Registry administrator views the details of an approved
 certification service.
 
 **Preconditions**: -
 
 **Postconditions**: The certification service details have been
-displayed to CS administrator.
+displayed to Registry administrator.
 
 **Trigger**: -
 
 **Main Success Scenario**:
 
-1.  CS administrator selects to view the details of an approved
+1.  Registry administrator selects to view the details of an approved
     certification service.
 
 2.  System displays the following information:
@@ -228,27 +229,27 @@ displayed to CS administrator.
 
 ### 3.4 UC TRUST\_03: View Certificate Details
 
-**System**: Central server
+**System**: Registry
 
 **Level**: User task
 
-**Component:** Central server
+**Component:** Registry
 
-**Actor**: CS administrator
+**Actor**: Registry administrator
 
-**Brief Description**: CS administrator views the contents of a
+**Brief Description**: Registry administrator views the contents of a
 certificate.
 
 **Preconditions**: -
 
 **Postconditions**: The contents of the certificate have been displayed
-to CS administrator.
+to Registry administrator.
 
 **Trigger**: -
 
 **Main Success Scenario**:
 
-1.  CS administrator selects to view a certificate.
+1.  Registry administrator selects to view a certificate.
 
 2.  System displays the following information:
 
@@ -265,27 +266,27 @@ to CS administrator.
 
 ### 3.5 UC TRUST\_04: View the Settings of a Certification Service
 
-**System**: Central server
+**System**: Registry
 
 **Level**: User task
 
-**Component:** Central server
+**Component:** Registry
 
-**Actor**: CS administrator
+**Actor**: Registry administrator
 
-**Brief Description**: CS administrator views the settings of a
+**Brief Description**: Registry administrator views the settings of a
 certification service.
 
 **Preconditions**: -
 
 **Postconditions**: The settings of the certification service have been
-displayed to CS administrator.
+displayed to Registry administrator.
 
 **Trigger**: -
 
 **Main Success Scenario**:
 
-1.  CS administrator selects to view the settings of a certification
+1.  Registry administrator selects to view the settings of a certification
     service.
 
 2.  System displays the following settings.
@@ -309,27 +310,27 @@ displayed to CS administrator.
 
 ### 3.6 UC TRUST\_05: View the OCSP Responders of a CA
 
-**System**: Central server
+**System**: Registry
 
 **Level**: User task
 
-**Component:** Central server
+**Component:** Registry
 
-**Actor**: CS administrator
+**Actor**: Registry administrator
 
-**Brief Description**: CS administrator views the OCSP responders
+**Brief Description**: Registry administrator views the OCSP responders
 configured for a CA.
 
 **Preconditions**: -
 
 **Postconditions**: The OCSP responders configured for a CA have been
-displayed to CS administrator.
+displayed to Registry administrator.
 
 **Trigger**: -
 
 **Main Success Scenario**:
 
-1.  CS administrator selects to view the OCSP responders of a CA.
+1.  Registry administrator selects to view the OCSP responders of a CA.
 
 2.  System displays the list of configured OCSP responders. For each
     OCSP responder, the following information is displayed:
@@ -353,27 +354,27 @@ displayed to CS administrator.
 
 ### 3.7 UC TRUST\_06: View the Intermediate CAs of a Certification Service
 
-**System**: Central server
+**System**: Registry
 
 **Level**: User task
 
-**Component:** Central server
+**Component:** Registry
 
-**Actor**: CS administrator
+**Actor**: Registry administrator
 
-**Brief Description**: CS administrator views the intermediate CAs
+**Brief Description**: Registry administrator views the intermediate CAs
 configured for a certification service.
 
 **Preconditions**: -
 
 **Postconditions**: The list of intermediate CAs have been displayed to
-CS administrator.
+Registry administrator.
 
 **Trigger**: -
 
 **Main Success Scenario**:
 
-1.  CS administrator selects to view the intermediate CAs configured for
+1.  Registry administrator selects to view the intermediate CAs configured for
     a certification service.
 
 2.  System displays the list of intermediate CAs. The following
@@ -399,27 +400,27 @@ CS administrator.
 
 ### 3.8 UC TRUST\_07: View the Details of an Intermediate CA
 
-**System**: Central server
+**System**: Registry
 
 **Level**: User task
 
-**Component:** Central server
+**Component:** Registry
 
-**Actor**: CS administrator
+**Actor**: Registry administrator
 
-**Brief Description**: CS administrator views the details of an
+**Brief Description**: Registry administrator views the details of an
 intermediate CA.
 
 **Preconditions**: -
 
 **Postconditions**: The details of an intermediate CA have been
-displayed to CS administrator.
+displayed to Registry administrator.
 
 **Trigger**: -
 
 **Main Success Scenario**:
 
-1.  CS administrator selects to view the details of an intermediate CA.
+1.  Registry administrator selects to view the details of an intermediate CA.
 
 2.  System displays the following information:
 
@@ -443,39 +444,37 @@ displayed to CS administrator.
 
 ### 3.9 UC TRUST\_08: Add an Approved Certification Service
 
-**System**: Central server
+**System**: Registry
 
 **Level**: User task
 
-**Component:** Central server
+**Component:** Registry
 
-**Actor**: CS administrator
+**Actor**: Registry administrator
 
-**Brief Description**: CS administrator adds a certification service to
+**Brief Description**: Registry administrator adds a certification service to
 the list of approved certification services.
 
 **Preconditions**:
 
--   The certification service has been approved by the X-Road governing
-    agency.
+-   The certification service has been approved by the Dataspace Governance Authority.
 
--   CS administrator has received the certificates and OCSP responder
+-   Registry administrator has received the certificates and OCSP responder
     information from the certification service provider that are needed
-    to configure the certification service in the central server.
+    to configure the certification service in the Registry.
 
 -   A Java class that describes the certificate profile for the
     certification service has been developed.
 
 **Postconditions**: -
 
-**Trigger**: A certification service is approved by the X-Road governing
-agency for providing certification services to X-Road members.
+**Trigger**: A certification service is approved by the Dataspace Governance Authority for providing certification services to Participants.
 
 **Main Success Scenario**:
 
-1.  CS administrator selects to add an approved certification service.
+1.  Registry administrator selects to add an approved certification service.
 
-2.  CS administrator selects and uploads the certification service CA
+2.  Registry administrator selects and uploads the certification service CA
     certificate file from the local file system.
 
 3.  System verifies that the uploaded file is in DER or PEM format.
@@ -483,7 +482,7 @@ agency for providing certification services to X-Road members.
 4.  System displays the message “Certificate imported successfully” and
     prompts for certification service settings.
 
-5.  CS administrator
+5.  Registry administrator
 
     a.  selects whether the certificates issued by the certification
         service can be used only for authentication or also for signing;
@@ -502,39 +501,39 @@ agency for providing certification services to X-Road members.
 
 9.  System logs the event “Add certification service” to the audit log.
 
-10. CS administrator adds OCSP responders for the certification service
+10. Registry administrator adds OCSP responders for the certification service
     CA (if the OCSP responder information is not included in the
     certification service CA certificate): 3.11.
 
-11. CS administrator adds intermediate CAs for the certification
+11. Registry administrator adds intermediate CAs for the certification
     service: 3.13.
 
 **Extensions**:
 
 - 3a. The uploaded file is not in DER or PEM format.
     - 3a.1. System displays the error message: “Failed to upload service CA certificate: Incorrect file format. Only PEM and DER files allowed.”
-    - 3a.2. CS administrator selects to reselect and upload the certification service CA certificate. Use case continues from step 3.
-        - 3a.2a. CS administrator selects to terminate the use case.
+    - 3a.2. Registry administrator selects to reselect and upload the certification service CA certificate. Use case continues from step 3.
+        - 3a.2a. Registry administrator selects to terminate the use case.
 
-- 5a. CS administrator selects not to edit the certification service settings and terminates the use case.
+- 5a. Registry administrator selects not to edit the certification service settings and terminates the use case.
 
 - 6a. The parsing of the user input terminated with an error message.
     - 6a.1. System displays the termination message of the parsing process.
     - 6a.2. System logs the event “Add certification service failed” to the audit log.
-    - 6a.3. CS administrator selects to reinsert the certificate profile class name. Use case continues from step 6.
-        - 6a.3a. CS administrator selects to terminate the use case.
+    - 6a.3. Registry administrator selects to reinsert the certificate profile class name. Use case continues from step 6.
+        - 6a.3a. Registry administrator selects to terminate the use case.
 
 - 7a. System did not find the inserted certificate profile class on the classpath.
     - 7a.1. System displays the error message “Certificate profile with name 'X' does not exist.”, where “X” is the inserted class name.
     - 7a.2. System logs the event “Add certification service failed” to the audit log.
-    - 7a.3. CS administrator selects to reinsert the certificate profile class name. Use case continues from step 6.
-        - 7a.3a. CS administrator selects to terminate the use case.
+    - 7a.3. Registry administrator selects to reinsert the certificate profile class name. Use case continues from step 6.
+        - 7a.3a. Registry administrator selects to terminate the use case.
 
-- 10a. CS administrator selects not to add OCSP responders to the certification service CA (the OCSP responder information is included in the certification service CA certificate).
-    - 10a.1. CS administrator terminates the use case.
-        - 10a.1a. CS administrator selects to add intermediate CAs for the certification service. Use case continues from step 11.
+- 10a. Registry administrator selects not to add OCSP responders to the certification service CA (the OCSP responder information is included in the certification service CA certificate).
+    - 10a.1. Registry administrator terminates the use case.
+        - 10a.1a. Registry administrator selects to add intermediate CAs for the certification service. Use case continues from step 11.
 
-- 11a. CS administrator selects not to add intermediate CAs for the certification service and terminates the use case.
+- 11a. Registry administrator selects not to add intermediate CAs for the certification service and terminates the use case.
 
 **Related information**:
 
@@ -544,15 +543,15 @@ agency for providing certification services to X-Road members.
 
 ### 3.10 UC TRUST\_09: Edit the Settings of a Certification Service
 
-**System**: Central server
+**System**: Registry
 
 **Level**: User task
 
-**Component:** Central server
+**Component:** Registry
 
-**Actor**: CS administrator
+**Actor**: Registry administrator
 
-**Brief Description**: CS administrator edits the settings of a
+**Brief Description**: Registry administrator edits the settings of a
 certification service.
 
 **Preconditions**: -
@@ -565,10 +564,10 @@ profile for the certification service, need to be set or changed.
 
 **Main Success Scenario**:
 
-1.  CS administrator selects to edit the settings of a certification
+1.  Registry administrator selects to edit the settings of a certification
     service.
 
-2.  CS administrator
+2.  Registry administrator
 
     -   selects whether the certificates issued by the certification
         service can be used only for authentication or also for signing;
@@ -589,14 +588,14 @@ profile for the certification service, need to be set or changed.
 - 3a. The parsing of the user input terminated with an error message.
     - 3a.1. System displays the termination message of the parsing process.
     - 3a.2. System logs the event “Edit certification service settings failed” to the audit log.
-    - 3a.3. CS administrator selects to reinsert the certificate profile class name. Use case continues from step 3.
-        - 3a.3a. CS administrator selects to terminate the use case.
+    - 3a.3. Registry administrator selects to reinsert the certificate profile class name. Use case continues from step 3.
+        - 3a.3a. Registry administrator selects to terminate the use case.
 
 - 4a. System did not find the inserted certificate profile class on the classpath.
     - 4a.1. System displays the error message “Certificate profile with name 'X' does not exist.”, where “X” is the inserted class name.
     - 4a.2. System logs the event “Edit certification service settings failed” to the audit log.
-    - 4a.3. CS administrator selects to reinsert the certificate profile class name. Use case continues from step 3.
-        - 4a.3a. CS administrator selects to terminate the use case.
+    - 4a.3. Registry administrator selects to reinsert the certificate profile class name. Use case continues from step 3.
+        - 4a.3a. Registry administrator selects to terminate the use case.
 
 **Related information**:
 
@@ -606,18 +605,18 @@ profile for the certification service, need to be set or changed.
 
 ### 3.11 UC TRUST\_10: Add or Edit an OCSP Responder of a CA
 
-**System**: Central server
+**System**: Registry
 
 **Level**: User task
 
-**Component:** Central server
+**Component:** Registry
 
-**Actor**: CS administrator
+**Actor**: Registry administrator
 
-**Brief Description**: CS administrator describes an OCSP responder
+**Brief Description**: Registry administrator describes an OCSP responder
 service information for a CA.
 
-**Preconditions**: CS administrator has received the OCSP responder
+**Preconditions**: Registry administrator has received the OCSP responder
 information (URL and/or certificate) from the certification service
 provider.
 
@@ -633,11 +632,11 @@ provider.
 
 **Main Success Scenario**:
 
-1.  CS administrator selects to add or edit an OCSP responder of a CA.
+1.  Registry administrator selects to add or edit an OCSP responder of a CA.
 
-2.  CS administrator inserts the URL of the OCSP server.
+2.  Registry administrator inserts the URL of the OCSP server.
 
-3.  CS administrator selects and uploads the certificate file used by
+3.  Registry administrator selects and uploads the certificate file used by
     the OCSP server to sign OCSP responses from the local file system.
 
 4.  System verifies that the uploaded file is in DER or PEM format.
@@ -654,24 +653,24 @@ provider.
 
 **Extensions**:
 
-- 3a. CS administrator selects not to upload a certificate for the OCSP responder. Use case continues from step 5.
+- 3a. Registry administrator selects not to upload a certificate for the OCSP responder. Use case continues from step 5.
 
 - 4a. The uploaded file is not in DER or PEM format.
     - 4a.1. System displays the error message: “Failed to upload OCSP responder certificate: Incorrect file format. Only PEM and DER files allowed.”.
-    - 4a.2. CS administrator selects to reselect and upload the certificate file. Use case continues from step 4.
-        - 4a.2a. CS administrator selects to terminate the use case.
+    - 4a.2. Registry administrator selects to reselect and upload the certificate file. Use case continues from step 4.
+        - 4a.2a. Registry administrator selects to terminate the use case.
 
 - 5a. The parsing of the user input terminated with an error message.
     - 5a.1. System displays the termination message of the parsing process.
     - 5a.2. System logs the event “Add OCSP responder of certification service failed” or “Edit OCSP responder failed”, depending on whether the OCSP responder was added or edited, to the audit log.
-    - 5a.3. CS administrator selects to reinsert the URL. Use case continues from step 3.
-        - 5a.3a. CS administrator selects to terminate the use case.
+    - 5a.3. Registry administrator selects to reinsert the URL. Use case continues from step 3.
+        - 5a.3a. Registry administrator selects to terminate the use case.
 
 - 6a. The URL is malformed.
     - 6a.1. System displays the error message: “'X' is an invalid URL, examples of valid URL-s: 'http://www.example.com', 'https://www.example.com' ”, where “X” is the inserted URL.
     - 6a.2. System logs the event “Add OCSP responder of certification service failed” or “Edit OCSP responder failed”, depending on whether the OCSP responder was added or edited, to the audit log.
-    - 6a.3. CS administrator selects to reinsert the URL. Use case continues from step 3.
-        - 6a.3a. CS administrator selects to terminate the use case.
+    - 6a.3. Registry administrator selects to reinsert the URL. Use case continues from step 3.
+        - 6a.3a. Registry administrator selects to terminate the use case.
 
 **Related information**:
 
@@ -681,15 +680,15 @@ provider.
 
 ### 3.12 UC TRUST\_11: Delete an OCSP Responder of a CA
 
-**System**: Central server
+**System**: Registry
 
 **Level**: User task
 
-**Component:** Central server
+**Component:** Registry
 
-**Actor**: CS administrator
+**Actor**: Registry administrator
 
-**Brief Description**: CS administrator removes OCSP responder
+**Brief Description**: Registry administrator removes OCSP responder
 information from a CA.
 
 **Preconditions**: -
@@ -705,7 +704,7 @@ from the configuration of an approved certification service.
 
 **Main Success Scenario**:
 
-1.  CS administrator selects to delete an OCSP responder of a CA.
+1.  Registry administrator selects to delete an OCSP responder of a CA.
 
 2.  System deletes the OCSP responder information from the system
     configuration.
@@ -722,15 +721,15 @@ from the configuration of an approved certification service.
 
 ### 3.13 UC TRUST\_12: Add an Intermediate CA to a Certification Service
 
-**System**: Central server
+**System**: Registry
 
 **Level**: User task
 
-**Component:** Central server
+**Component:** Registry
 
-**Actor**: CS administrator
+**Actor**: Registry administrator
 
-**Brief Description**: CS administrator configures an intermediate CA
+**Brief Description**: Registry administrator configures an intermediate CA
 for a certification service.
 
 **Preconditions**: -
@@ -746,10 +745,10 @@ for a certification service.
 
 **Main Success Scenario**:
 
-1.  CS administrator selects to add an intermediate CA to a
+1.  Registry administrator selects to add an intermediate CA to a
     certification service.
 
-2.  CS administrator selects and uploads the intermediate CA certificate
+2.  Registry administrator selects and uploads the intermediate CA certificate
     file from the local file system.
 
 3.  System verifies that the selected file is in DER or PEM format.
@@ -760,7 +759,7 @@ for a certification service.
 
 5.  System logs the event “Add intermediate CA” to the audit log.
 
-6.  CS administrator adds OCSP responders for the intermediate CA (if
+6.  Registry administrator adds OCSP responders for the intermediate CA (if
     the OCSP responder information is not included in the intermediate
     CA certificate): 3.11.
 
@@ -769,10 +768,10 @@ for a certification service.
 - 3a. The selected file is not in DER or PEM format.
     - 3a.1. System displays the error message: “Failed to upload intermediate CA certificate: Incorrect file format. Only PEM and DER files allowed.”
     - 3a.2. System logs the event “Add intermediate CA failed” to the audit log.
-    - 3a.2. CS administrator selects to reselect and upload the intermediate CA certificate. Use case continues from step 3.
-        - 3a.2a. CS administrator selects to terminate the use case.
+    - 3a.2. Registry administrator selects to reselect and upload the intermediate CA certificate. Use case continues from step 3.
+        - 3a.2a. Registry administrator selects to terminate the use case.
 
-- 6a. CS administrator selects not to add OCSP responders to the intermediate CA (the OCSP responder information is included in the intermediate CA certificate) and terminates the use case.
+- 6a. Registry administrator selects not to add OCSP responders to the intermediate CA (the OCSP responder information is included in the intermediate CA certificate) and terminates the use case.
 
 **Related information**:
 
@@ -782,15 +781,15 @@ for a certification service.
 
 ### 3.14 UC TRUST\_13: Delete an Intermediate CA
 
-**System**: Central server
+**System**: Registry
 
 **Level**: User task
 
-**Component:** Central server
+**Component:** Registry
 
-**Actor**: CS administrator
+**Actor**: Registry administrator
 
-**Brief Description**: CS administrator deletes an intermediate CA from
+**Brief Description**: Registry administrator deletes an intermediate CA from
 a certification service.
 
 **Preconditions**: -
@@ -806,7 +805,7 @@ service.
 
 **Main Success Scenario**:
 
-1.  CS administrator selects to delete an intermediate CA from a
+1.  Registry administrator selects to delete an intermediate CA from a
     certification service.
 
 2.  System deletes the intermediate CA information from the system
@@ -824,15 +823,15 @@ service.
 
 ### 3.15 UC TRUST\_14: Delete an Approved Certification Service
 
-**System**: Central server
+**System**: Registry
 
 **Level**: User task
 
-**Component:** Central server
+**Component:** Registry
 
-**Actor**: CS administrator
+**Actor**: Registry administrator
 
-**Brief Description**: CS administrator deletes an approved
+**Brief Description**: Registry administrator deletes an approved
 certification service.
 
 **Preconditions**: -
@@ -844,12 +843,12 @@ the system configuration.
 
 **Main Success Scenario**:
 
-1.  CS administrator selects to delete an approved certification
+1.  Registry administrator selects to delete an approved certification
     service.
 
 2.  System prompts for confirmation.
 
-3.  CS administrator confirms.
+3.  Registry administrator confirms.
 
 4.  System deletes the approved certification service information from
     the system configuration.
@@ -859,7 +858,7 @@ the system configuration.
 
 **Extensions**:
 
-- 3a. CS administrator selects not to delete the approved certification service and terminates the use case.
+- 3a. Registry administrator selects not to delete the approved certification service and terminates the use case.
 
 **Related information**:
 
@@ -872,27 +871,27 @@ the system configuration.
 
 ### 3.16 UC TRUST\_15: View Approved Timestamping Services
 
-**System**: Central server
+**System**: Registry
 
 **Level**: User task
 
-**Component:** Central server
+**Component:** Registry
 
-**Actor**: CS administrator
+**Actor**: Registry administrator
 
-**Brief Description**: CS administrator views the approved timestamping
-services configured for this X-Road instance.
+**Brief Description**: Registry administrator views the approved timestamping
+services configured for this Dataspace.
 
 **Preconditions**: -
 
 **Postconditions**: The list of approved timestamping services has been
-displayed to CS administrator.
+displayed to Registry administrator.
 
 **Trigger**: -
 
 **Main Success Scenario**:
 
-1.  CS administrator selects to view approved timestamping services.
+1.  Registry administrator selects to view approved timestamping services.
 
 2.  System displays the list of timstamping services. The following
     information is displayed for each timestamping service.
@@ -920,38 +919,36 @@ displayed to CS administrator.
 
 ### 3.17 UC TRUST\_16: Add an Approved Timestamping Service
 
-**System**: Central server
+**System**: Registry
 
 **Level**: User task
 
-**Component:** Central server
+**Component:** Registry
 
-**Actor**: CS administrator
+**Actor**: Registry administrator
 
-**Brief Description**: CS administrator adds a timestamping service to
+**Brief Description**: Registry administrator adds a timestamping service to
 the list of approved timestamping services.
 
 **Preconditions**:
 
--   The timestamping service has been approved by the X-Road governing
-    agency.
+-   The timestamping service has been approved by the Dataspace Governance Authority.
 
--   CS administrator has received the information from the timestamping
+-   Registry administrator has received the information from the timestamping
     service provider that is needed to configure the timestamping
-    service in the central server.
+    service in the Registry.
 
 **Postconditions**: -
 
-**Trigger**: A timestamping service is approved by the X-Road governing
-agency for providing timestamping services to X‑Road members.
+**Trigger**: A timestamping service is approved by the Dataspace Governance Authority for providing timestamping services to Participants.
 
 **Main Success Scenario**:
 
-1.  CS administrator selects to add an approved timestamping service.
+1.  Registry administrator selects to add an approved timestamping service.
 
-2.  CS administrator inserts the URL of the timestamping server.
+2.  Registry administrator inserts the URL of the timestamping server.
 
-3.  CS administrator selects and uploads the TSA certificate file from
+3.  Registry administrator selects and uploads the TSA certificate file from
     the local file system.
 
 4.  System verifies that the uploaded file is in DER or PEM format and
@@ -973,27 +970,27 @@ agency for providing timestamping services to X‑Road members.
 
 - 4a. The uploaded file is not in DER or PEM format.
     - 4a.1. System displays the error message: “Failed to upload approved TSA certificate: Incorrect file format. Only PEM and DER files allowed.”.
-    - 4a.2. CS administrator selects to reselect and upload the certificate file. Use case continues from step 4.
-        - 4a.2a. CS administrator selects to terminate the use case.
+    - 4a.2. Registry administrator selects to reselect and upload the certificate file. Use case continues from step 4.
+        - 4a.2a. Registry administrator selects to terminate the use case.
 
 - 5a. The parsing of the user input terminated with an error message.
     - 5a.1. System displays the termination message of the parsing process.
     - 5a.2. System logs the event “Add timestamping service failed” to the audit log.
-    - 5a.3. CS administrator selects to reinsert the URL. Use case continues  from step 5.
-        - 5a.3a. CS administrator selects to terminate the use case.
+    - 5a.3. Registry administrator selects to reinsert the URL. Use case continues  from step 5.
+        - 5a.3a. Registry administrator selects to terminate the use case.
 
 - 6a. The URL is malformed.
     - 6a.1. System displays the error message: “Timestamping server URL 'X' is an invalid URL, examples of valid URL-s: 'http://www.example.com', 'https://www.example.com'”, where “X” is the inserted URL.
     - 6a.2. System logs the event “Add timestamping service failed” to the audit log.
-    - 6a.3. CS administrator selects to reinsert the URL. Use case continues from step 5.
-        - 6a.3a. CS administrator selects to terminate the use case.
+    - 6a.3. Registry administrator selects to reinsert the URL. Use case continues from step 5.
+        - 6a.3a. Registry administrator selects to terminate the use case.
 
 - 7a. An approved timestamping service with the inserted URL and certificate already exists.
     - 7a.1. System displays the error message “An approved timestamping service with the inserted URL and certificate already exists”.
     - 7a.2. System logs the event “Add timestamping service failed” to the audit log.
-    - 7a.3. CS administrator selects to reinsert the URL. Use case continues from step 5.
-        - 7a.3a. CS administrator selects to reselect and upload the certificate file. Use case continues from step 4.
-        - 7a.3b. CS administrator selects to terminate the use case.
+    - 7a.3. Registry administrator selects to reinsert the URL. Use case continues from step 5.
+        - 7a.3a. Registry administrator selects to reselect and upload the certificate file. Use case continues from step 4.
+        - 7a.3b. Registry administrator selects to terminate the use case.
 
 **Related information**:
 
@@ -1003,15 +1000,15 @@ agency for providing timestamping services to X‑Road members.
 
 ### 3.18 UC TRUST\_17: Edit the URL of a Timestamping Server
 
-**System**: Central server
+**System**: Registry
 
 **Level**: User task
 
-**Component:** Central server
+**Component:** Registry
 
-**Actor**: CS administrator
+**Actor**: Registry administrator
 
-**Brief Description**: CS administrator edits the URL of a timestamping
+**Brief Description**: Registry administrator edits the URL of a timestamping
 server.
 
 **Preconditions**: -
@@ -1023,9 +1020,9 @@ has changed.
 
 **Main Success Scenario**:
 
-1.  CS administrator selects to edit the URL of a timestamping server.
+1.  Registry administrator selects to edit the URL of a timestamping server.
 
-2.  CS administrator inserts the URL.
+2.  Registry administrator inserts the URL.
 
 3.  System parses the user input: 3.20.
 
@@ -1040,14 +1037,14 @@ has changed.
 - 3a. The parsing of the user input terminated with an error message.
     - 3a.1. System displays the termination message of the parsing process.
     - 3a.2. System logs the event “Edit timestamping service failed” to the audit log.
-    - 3a.3. CS administrator selects to reinsert the URL. Use case continues from step 3.
-        - 3a.3a. CS administrator selects to terminate the use case.
+    - 3a.3. Registry administrator selects to reinsert the URL. Use case continues from step 3.
+        - 3a.3a. Registry administrator selects to terminate the use case.
 
 - 4a. The URL is malformed.
     - 4a.1. System displays the error message: “Timestamping server URL 'X' is an invalid URL, examples of valid URL-s: 'http://www.example.com', 'https://www.example.com'”, where “X” is the inserted URL.
     - 4a.2. System logs the event “Edit timestamping service failed” to the audit log.
-    - 4a.3. CS administrator selects to reinsert the URL. Use case continues from step 3.
-        - 4a.3a. CS administrator selects to terminate the use case.
+    - 4a.3. Registry administrator selects to reinsert the URL. Use case continues from step 3.
+        - 4a.3a. Registry administrator selects to terminate the use case.
 
 **Related information**:
 
@@ -1057,15 +1054,15 @@ has changed.
 
 ### 3.19 UC TRUST\_18: Delete an Approved Timestamping Service
 
-**System**: Central server
+**System**: Registry
 
 **Level**: User task
 
-**Component:** Central server
+**Component:** Registry
 
-**Actor**: CS administrator
+**Actor**: Registry administrator
 
-**Brief Description**: CS administrator deletes an approved timestamping
+**Brief Description**: Registry administrator deletes an approved timestamping
 service.
 
 **Preconditions**: -
@@ -1077,11 +1074,11 @@ the system configuration.
 
 **Main Success Scenario**:
 
-1.  CS administrator selects to delete an approved timestamping service.
+1.  Registry administrator selects to delete an approved timestamping service.
 
 2.  System prompts for confirmation.
 
-3.  CS administrator confirms.
+3.  Registry administrator confirms.
 
 4.  System deletes the approved timestamping service information from
     the system configuration.
@@ -1091,7 +1088,7 @@ the system configuration.
 
 **Extensions**:
 
-- 3a. CS administrator selects not to delete the approved timestamping service and terminates the use case.
+- 3a. Registry administrator selects not to delete the approved timestamping service and terminates the use case.
 
 **Related information**:
 
@@ -1101,11 +1098,11 @@ the system configuration.
 
 ### 3.20 UC TRUST\_19: Parse User Input
 
-**System**: Central server
+**System**: Registry
 
 **Level**: Subfunction
 
-**Component:** Central server
+**Component:** Registry
 
 **Actors**: -
 

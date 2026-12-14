@@ -1,6 +1,6 @@
 # X-Road: Environmental Monitoring Messages
 
-Version: 1.5  
+Version: 1.6  
 Doc. ID: PR-ENVMONMES
 
 | Date       | Version     | Description                                                | Author          |
@@ -11,6 +11,7 @@ Doc. ID: PR-ENVMONMES
 | 23.02.2017 | 1.3         | Added reference to security server targeting extension     | Olli Lindgren   |
 | 24.08.2017 | 1.4         | Added outputSpec parameter to getSecurityServerMetrics     | Tomi Tolvanen   |
 | 06.03.2018 | 1.5         | Added terms and abbreviations references, numbering and Introduction chapter structure | Tatu Repo |
+| 14.12.2026 | 1.6         | Updated terminology: Connector, Registry, Registry Proxy, Participant and Dataspace    | Egidijus Milierius |
 
 ## Table of Contents
 
@@ -20,7 +21,7 @@ Doc. ID: PR-ENVMONMES
 - [1 Introduction](#1-introduction)
   * [1.1 Terms and abbreviations](#11-terms-and-abbreviations)
   * [1.2 References](#12-references)
-- [2 Fetching security server metrics](#2-fetching-security-server-metrics)
+- [2 Fetching Connector metrics](#2-fetching-connector-metrics)
   * [2.1 Request](#21-request)
   * [2.2 Response](#22-response)
   * [2.3 Response Schema](#23-response-schema)
@@ -43,15 +44,15 @@ See X-Road terms and abbreviations documentation \[[TA-TERMS](#Ref_TERMS)\].
 
 | Document ID||
 | ------------- |-------------|
-| <a name="Ref_PR-TARGETSS"></a>\[PR-TARGETSS\] | [Security server targeting extension for the X-Road message protocol](../Protocols/SecurityServerExtension/pr-targetss_security_server_targeting_extension_for_the_x-road_protocol.md)  |
+| <a name="Ref_PR-TARGETSS"></a>\[PR-TARGETSS\] | [Connector targeting extension for the X-Road message protocol](../Protocols/SecurityServerExtension/pr-targetss_security_server_targeting_extension_for_the_x-road_protocol.md)  |
 | <a name="Ref_TERMS"></a>\[TA-TERMS\] | [X-Road Terms and Abbreviations](../terms_x-road_docs.md)
 
 
-## 2 Fetching security server metrics
+## 2 Fetching Connector metrics
 
 ### 2.1 Request
 
-Fetching security server metrics uses the X-Road protocol. The `getSecurityServerMetrics` request requires a `securityServer` header element as specified by the security server targeting extension for the X-Road message protocol \[[PR-TARGETSS](#Ref_PR-TARGETSS)\] so that the request can be routed to a specific security server.
+Fetching Connector metrics uses the X-Road protocol. The `getSecurityServerMetrics` request requires a `securityServer` header element as specified by the Connector targeting extension for the X-Road message protocol \[[PR-TARGETSS](#Ref_PR-TARGETSS)\] so that the request can be routed to a specific Connector.
 
 `Body` element must contain the `getSecurityServerMetrics` element.
 
@@ -103,7 +104,7 @@ An optional `outputSpec` child element can be used to request a subset of the me
 
 ### 2.2 Response
 
-The response `Body` contains one `getSecurityServerMetricsResponse` element which contains one `metricSet` as direct child. The name of the top level set is the security server identifier. The set contains a _proxyVersion_ `stringMetric` and a _systemMetrics_ `metricSet`. The _systemMetrics_ set contains the requested metrics.
+The response `Body` contains one `getSecurityServerMetricsResponse` element which contains one `metricSet` as direct child. The name of the top level set is the Connector identifier. The set contains a _proxyVersion_ `stringMetric` and a _systemMetrics_ `metricSet`. The _systemMetrics_ set contains the requested metrics.
 
 ```xml
 <SOAP-ENV:Envelope

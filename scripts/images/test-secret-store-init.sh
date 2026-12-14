@@ -1211,8 +1211,11 @@ scenario_join_node() {
   check "export: exit 0" test "${RC}" -eq 0
   check_eq "export: archive mode" 600 "$(file_mode /tmp/cluster-bundle.tar)"
   check_eq "export: archive owner" root:root "$(file_owner /tmp/cluster-bundle.tar)"
-  check_eq "export: archive holds the three files and no client token" root-token,unseal-keys,xroad-openbao.env \
+  check_eq "export: archive holds the three files and the script, and no client token" \
+    root-token,secret-store-cluster-bundle.sh,unseal-keys,xroad-openbao.env \
     "$(in_container tar -tf /tmp/cluster-bundle.tar | sort | paste -sd, -)"
+  check "export: the archived script is the installed script" \
+    in_container sh -c "tar -xOf /tmp/cluster-bundle.tar secret-store-cluster-bundle.sh | cmp -s - ${BUNDLE_SCRIPT}"
   check_no_issued_secrets_in_output "export"
   run_bundle export /tmp/cluster-bundle.tar
   check "export over an existing archive: exit non-zero" test "${RC}" -ne 0
@@ -1223,7 +1226,7 @@ scenario_join_node() {
   check "export without the unseal keys file: stderr names it" grep -qF -- "${UNSEAL_KEYS_FILE}" "${ERR_FILE}"
   check "export without the unseal keys file: no archive written" file_absent /tmp/missing-file.tar
   in_container mv "${UNSEAL_KEYS_FILE}.saved" "${UNSEAL_KEYS_FILE}"
-  in_container sh -c 'mkdir /tmp/bad && cp /etc/openbao/xroad-openbao.env /etc/openbao/unseal-keys /etc/openbao/root-token /tmp/bad/ && printf x > /tmp/bad/extra && cd /tmp/bad && tar -cf /tmp/bad-bundle.tar xroad-openbao.env unseal-keys root-token extra && mkdir /tmp/old && cp /etc/openbao/xroad-openbao.env /tmp/old/openbao.env && cp /etc/openbao/unseal-keys /etc/openbao/root-token /tmp/old/ && tar -cf /tmp/old-bundle.tar -C /tmp/old openbao.env unseal-keys root-token'
+  in_container sh -c 'mkdir /tmp/bad && cp /etc/openbao/xroad-openbao.env /etc/openbao/unseal-keys /etc/openbao/root-token /tmp/bad/ && printf x > /tmp/bad/extra && cd /tmp/bad && cp /usr/share/xroad/scripts/secret-store-cluster-bundle.sh /tmp/bad/ && tar -cf /tmp/bad-bundle.tar xroad-openbao.env unseal-keys root-token secret-store-cluster-bundle.sh extra && mkdir /tmp/old && cp /etc/openbao/xroad-openbao.env /tmp/old/openbao.env && cp /etc/openbao/unseal-keys /etc/openbao/root-token /tmp/old/ && tar -cf /tmp/old-bundle.tar -C /tmp/old openbao.env unseal-keys root-token'
 
   log_info "Scenario: import on the second node"
   CONTAINER="${NODE2_CONTAINER}"
@@ -1240,7 +1243,7 @@ scenario_join_node() {
   check "import with an unknown entry: nothing imported" file_absent "${ENV_FILE}"
   run_bundle import /tmp/old-bundle.tar
   check "import of an old-format bundle: exit non-zero" test "${RC}" -ne 0
-  check "import of an old-format bundle: stderr lists the expected names" grep -qF "must hold exactly: xroad-openbao.env unseal-keys root-token" "${ERR_FILE}"
+  check "import of an old-format bundle: stderr lists the expected names" grep -qF "must hold exactly: xroad-openbao.env unseal-keys root-token secret-store-cluster-bundle.sh" "${ERR_FILE}"
   check "import of an old-format bundle: the environment file is not written" file_absent "${ENV_FILE}"
   check "import of an old-format bundle: no upstream environment file is written" file_absent /etc/openbao/openbao.env
   check "import of an old-format bundle: the unseal keys file is not written" file_absent "${UNSEAL_KEYS_FILE}"
@@ -1263,6 +1266,8 @@ scenario_join_node() {
   run_bundle import /tmp/cluster-bundle.tar
   check "import: exit 0" test "${RC}" -eq 0
   check_eq "import: the three files equal the first node's" "${first_hashes}" "$(bundle_hashes)"
+  check_eq "import: only the three files are installed" root-token,unseal-keys,xroad-openbao.env \
+    "$(in_container ls /etc/openbao | paste -sd, -)"
   for file in "${ENV_FILE}" "${UNSEAL_KEYS_FILE}" "${ROOT_TOKEN_FILE}"; do
     check_eq "import: ${file} mode" 600 "$(file_mode "${file}")"
     check_eq "import: ${file} owner" root:root "$(file_owner "${file}")"
@@ -1480,6 +1485,37 @@ scenario_default_db_host_lookup() {
   second="$(in_container bash -c '. /usr/share/xroad/scripts/_setup_db.sh; get_default_db_host ""')"
   check_eq "second lookup: the same answer as the first" "${first}" "${second}"
   check_eq "lookups: db.properties is unchanged" "${checksum_before}" "$(in_container sha256sum /etc/xroad/db.properties)"
+  CONTAINER="${NODE1_CONTAINER}"
+}
+scenario_import_from_bundle() {
+  log_info "Scenario: check and import with the script read from the bundle"
+  local file first_hashes
+  CONTAINER="${NODE1_CONTAINER}"
+  if ! file_exists /tmp/cluster-bundle.tar; then
+    log_error "scenario_import_from_bundle imports the bundle that scenario_join_node exports on the first node; run scenario_join_node first"
+    exit 1
+  fi
+  first_hashes="$(bundle_hashes)"
+  docker cp "${NODE1_CONTAINER}:/tmp/cluster-bundle.tar" "${WORK_DIR}/transfer" >/dev/null || exit 1
+  docker rm -f "${BASE_ONLY_CONTAINER}" >/dev/null 2>&1
+  docker run -d --init --name "${BASE_ONLY_CONTAINER}" \
+    --entrypoint sh "${IMAGE}" -c 'exec tail -f /dev/null' >/dev/null || exit 1
+  docker cp "${WORK_DIR}/transfer" "${BASE_ONLY_CONTAINER}:/tmp/cluster-bundle.tar" >/dev/null || exit 1
+  CONTAINER="${BASE_ONLY_CONTAINER}"
+  check "from bundle: the script is not installed" file_absent "${BUNDLE_SCRIPT}"
+  run_in_container -- bash -c 'tar -xOf /tmp/cluster-bundle.tar secret-store-cluster-bundle.sh | bash -s -- check'
+  check "from bundle: check fails before the import" test "${RC}" -ne 0
+  run_in_container -- bash -c 'tar -xOf /tmp/cluster-bundle.tar secret-store-cluster-bundle.sh | bash -s -- import /tmp/cluster-bundle.tar'
+  check "from bundle: import exit 0" test "${RC}" -eq 0
+  check_eq "from bundle: the three files equal the first node's" "${first_hashes}" "$(bundle_hashes)"
+  for file in "${ENV_FILE}" "${UNSEAL_KEYS_FILE}" "${ROOT_TOKEN_FILE}"; do
+    check_eq "from bundle: ${file} mode" 600 "$(file_mode "${file}")"
+    check_eq "from bundle: ${file} owner" root:root "$(file_owner "${file}")"
+  done
+  check_eq "from bundle: only the three files are installed" root-token,unseal-keys,xroad-openbao.env \
+    "$(in_container ls /etc/openbao | paste -sd, -)"
+  run_in_container -- bash -c 'tar -xOf /tmp/cluster-bundle.tar secret-store-cluster-bundle.sh | bash -s -- check'
+  check "from bundle: check passes after the import" test "${RC}" -eq 0
   CONTAINER="${NODE1_CONTAINER}"
 }
 put_env_file() {
@@ -2444,6 +2480,7 @@ scenario_postinst_join
 scenario_restore_keeps_node_config
 scenario_postrm_purge
 scenario_import_base_only
+scenario_import_from_bundle
 scenario_env_file_parsing
 scenario_default_db_host_lookup
 scenario_central_server_host_list

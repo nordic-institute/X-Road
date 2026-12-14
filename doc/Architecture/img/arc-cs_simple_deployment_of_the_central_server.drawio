@@ -7,7 +7,7 @@
         <mxCell id="wIwhckQGx-ROeFQ368TF-8" style="edgeStyle=none;curved=1;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;fontSize=12;startSize=8;endSize=8;endArrow=none;endFill=0;strokeColor=#663CDC;" parent="1" source="wIwhckQGx-ROeFQ368TF-6" target="wIwhckQGx-ROeFQ368TF-7" edge="1">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="wIwhckQGx-ROeFQ368TF-6" value="&lt;span&gt;Central Server&lt;/span&gt;" style="verticalAlign=top;align=center;spacingTop=8;spacingLeft=2;spacingRight=12;shape=cube;size=10;direction=south;fontStyle=1;html=1;whiteSpace=wrap;fontSize=12;fillColor=#EFEBFB;strokeColor=#663CDC;" parent="1" vertex="1">
+        <mxCell id="wIwhckQGx-ROeFQ368TF-6" value="&lt;span&gt;Registry&lt;/span&gt;" style="verticalAlign=top;align=center;spacingTop=8;spacingLeft=2;spacingRight=12;shape=cube;size=10;direction=south;fontStyle=1;html=1;whiteSpace=wrap;fontSize=12;fillColor=#EFEBFB;strokeColor=#663CDC;" parent="1" vertex="1">
           <mxGeometry x="-300" y="340" width="180" height="170" as="geometry" />
         </mxCell>
         <mxCell id="wIwhckQGx-ROeFQ368TF-7" value="SSCD" style="verticalAlign=top;align=center;spacingTop=8;spacingLeft=2;spacingRight=12;shape=cube;size=10;direction=south;fontStyle=1;html=1;whiteSpace=wrap;fontSize=12;fillColor=#EFEBFB;strokeColor=#663CDC;" parent="1" vertex="1">
