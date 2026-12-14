@@ -1,5 +1,7 @@
 # X-Road: Central Server Installation Guide <!-- omit in toc -->
 
+> **X-Road 7 only.** This guide describes X-Road 7 and does not apply to X-Road 8.
+
 Version: 2.50
 Doc. ID: IG-CS
 

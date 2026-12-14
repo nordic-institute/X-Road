@@ -1,7 +1,10 @@
 # X-Road: Service Metadata Protocol <!-- omit in toc --> 
+
+> **Names on the wire.** Message protocol version 4 does not change in X-Road 8. It keeps the X-Road 7 names on the wire: Security Server, member, subsystem and X-Road instance. This document uses the X-Road 8 names for components in the text (Connector for Security Server, Participant for member, Dataspace for X-Road instance) and the X-Road 7 names where it describes a protocol element.
+
 **Technical Specification**
 
-Version: 2.16  
+Version: 2.17  
 Doc. ID: PR-META
 
 ---
@@ -31,6 +34,7 @@ Doc. ID: PR-META
 | 06.03.2025 | 2.14    | Update XML Schema for Messages                                    | Ovidijus Narkevičius |
 | 29.04.2025 | 2.15    | Update JSON Schema for *listClients* and XML and JSON examples    | Ovidijus Narkevičius |
 | 22.08.2025 | 2.16    | Update Security Server default HTTP and HTTPS ports               | Petteri Kivimäki     |
+| 14.12.2026 | 2.17    | Updated terminology: Connector, Participant and Dataspace; fixed section links; added note on names kept on the wire | Egidijus Milierius   |
 
 ## Table of Contents <!-- omit in toc --> 
 
@@ -42,8 +46,8 @@ Doc. ID: PR-META
   - [1.1 Terms and abbreviations](#11-terms-and-abbreviations)
   - [1.2 References](#12-references)
 - [2 Retrieving List of Service Providers](#2-retrieving-list-of-service-providers)
-- [3 Retrieving List of Services](#4-retrieving-list-of-services)
-- [4 Retrieving the WSDL of a Service](#5-retrieving-the-wsdl-of-a-service)
+- [3 Retrieving List of Services](#3-retrieving-list-of-services)
+- [4 Retrieving the WSDL of a Service](#4-retrieving-the-wsdl-of-a-service)
     - [WSDL-information modifications](#wsdl-information-modifications)
 - [Annex A XML Schema for Messages](#annex-a-xml-schema-for-messages)
 - [Annex B listMethods, allowedMethods, and getWsdl service descriptions](#annex-b-listmethods-allowedmethods-and-getwsdl-service-descriptions)
@@ -53,13 +57,13 @@ Doc. ID: PR-META
   - [C.1 listClients Response](#c1-listclients-response)
     - [XML Response](#xml-response)
     - [JSON Response](#json-response)
-  - [C.2 listMethods Request](#c3-listmethods-request)
-  - [C.3 listMethods Response](#c4-listmethods-response)
-  - [C.4 allowedMethods Request](#c5-allowedmethods-request)
-  - [C.5 allowedMethods Response](#c6-allowedmethods-response)
-  - [C.6 getWsdl Request](#c7-getwsdl-request)
-  - [C.7 getWsdl Response](#c8-getwsdl-response)
-  - [C.8 getWsdl Response attachment](#c9-getwsdl-response-attachment)
+  - [C.2 listMethods Request](#c2-listmethods-request)
+  - [C.3 listMethods Response](#c3-listmethods-response)
+  - [C.4 allowedMethods Request](#c4-allowedmethods-request)
+  - [C.5 allowedMethods Response](#c5-allowedmethods-response)
+  - [C.6 getWsdl Request](#c6-getwsdl-request)
+  - [C.7 getWsdl Response](#c7-getwsdl-response)
+  - [C.8 getWsdl Response attachment](#c8-getwsdl-response-attachment)
 
 <!-- vim-markdown-toc -->
 <!-- tocstop -->
@@ -72,15 +76,15 @@ This document is licensed under the Creative Commons Attribution-ShareAlike 3.0 
 
 This specification describes methods that can be used by X-Road participants to discover what services are available to them and download the WSDL files describing these services. The X-Road service metadata protocol is intended to support portals and other software that can discover the available services and then automatically generate user interfaces based on their descriptions. In order to accomplish this, the portal can use the following steps.
 
-1. Download a list of X-Road members and subsystems (see Section [2](#2-retrieving-list-of-service-providers)). This results in a list of (potential) service provides who can be further be queried.
+1. Download a list of Participants and subsystems (see Section [2](#2-retrieving-list-of-service-providers)). This results in a list of (potential) service provides who can be further be queried.
 
-2. Connect to the service provider and acquire a list of services offered by this provider (see Section [4](#4-retrieving-list-of-services)). This service has two forms: `listMethods` returns a list of services provided by a given service provider, `allowedMethods` constrains the returned list by only including services that are allowed for the client.
+2. Connect to the service provider and acquire a list of services offered by this provider (see Section [4](#3-retrieving-list-of-services)). This service has two forms: `listMethods` returns a list of services provided by a given service provider, `allowedMethods` constrains the returned list by only including services that are allowed for the client.
 
-3. Download the description of the service in WSDL format (see Section [5](#5-retrieving-the-wsdl-of-a-service)).
+3. Download the description of the service in WSDL format (see Section [5](#4-retrieving-the-wsdl-of-a-service)).
 
 This specification is based on the X-Road protocol \[[PR-MESS](#Ref_PR-MESS)\]. The X-Road protocol specification also defines important concepts used in this text (for example X-Road identifier). Because this protocol uses HTTP and X-Road protocol as transport mechanisms, the details of message transport and error conditions are not described in this specification.
 
-Chapters [2](#2-retrieving-list-of-service-providers), [3](#4-retrieving-list-of-services) and [4](#5-retrieving-the-wsdl-of-a-service) together with annexes [A](#annex-a-xml-schema-for-messages) and [B](#annex-b-listmethods-allowedmethods-and-getwsdl-service-descriptions) contain normative information. All the other sections are informative in nature. All the references are normative.
+Chapters [2](#2-retrieving-list-of-service-providers), [3](#3-retrieving-list-of-services) and [4](#4-retrieving-the-wsdl-of-a-service) together with annexes [A](#annex-a-xml-schema-for-messages) and [B](#annex-b-listmethods-allowedmethods-and-getwsdl-service-descriptions) contain normative information. All the other sections are informative in nature. All the references are normative.
 
 This specification does not include option for partially implementing the protocol – the conformant implementation must implement the entire specification.
 
@@ -102,14 +106,14 @@ See X-Road terms and abbreviations documentation \[[TA-TERMS](#Ref_TERMS)\].
 
 ## 2 Retrieving List of Service Providers
 
-Security server clients can retrieve a list of all the potential service providers (i.e., members and subsystems) of an X-Road instance. This can be accomplished by making a HTTP GET request to the Security Server. The request URL is `http://SECURITYSERVER:8080/listClients` or `https://SECURITYSERVER:8443/listClients` depending on whether the HTTPS protocol is configured for interaction between the Security Server and the information system. When making the request, the address `SECURITYSERVER` must be replaced with the actual address of the Security Server. The default port for the HTTP protocol is 8080 and for the HTTPS protocol is 8443.
-In addition, it is possible to retrieve a list of clients in other, federated X-Road instances by adding the following HTTP parameter:
+Connector clients can retrieve a list of all the potential service providers (i.e., Participants and subsystems) of a Dataspace. This can be accomplished by making a HTTP GET request to the Connector. The request URL is `http://SECURITYSERVER:8080/listClients` or `https://SECURITYSERVER:8443/listClients` depending on whether the HTTPS protocol is configured for interaction between the Connector and the information system. When making the request, the address `SECURITYSERVER` must be replaced with the actual address of the Connector. The default port for the HTTP protocol is 8080 and for the HTTPS protocol is 8443.
+In addition, it is possible to retrieve a list of clients in other, federated Dataspaces by adding the following HTTP parameter:
 
 * `xRoadInstance` – code that identifies the X-Road instance.
 
 Thus, in order to retrieve a list of clients defined in the X-Road instance `AA`, the request URL is `http://SECURITYSERVER:8080/listClients?xRoadInstance=AA`.
 
-It is possible to control the response content type using HTTP `Accept` header. If the header value is `application/json`, the Security Server must produce an application/json response, as defined in Annex B, [OpenAPI definition](#openapi-definition). Otherwise, Security Server MUST respond with content-type `text/xml` and the response MUST contain the `clientList` XML element defined in Annex [A](#annex-a-xml-schema-for-messages)).
+It is possible to control the response content type using HTTP `Accept` header. If the header value is `application/json`, the Connector must produce an application/json response, as defined in Annex B, [OpenAPI definition](#openapi-definition). Otherwise, Connector MUST respond with content-type `text/xml` and the response MUST contain the `clientList` XML element defined in Annex [A](#annex-a-xml-schema-for-messages)).
 
 Annex [C.1](#c1-listclients-response) contains an example XML and JSON response messages
 
@@ -127,10 +131,10 @@ Both methods are invoked as regular X-Road SOAP services (see specification \[[P
 
 The service SOAP header MUST contain the identifier of the target service provider and the value of the serviceCode element MUST be either `listMethods` or `allowedMethods`.
 The body of the request MUST contain an appropriately named empty XML element (either `listMethods` or `allowedMethods`).
-Annexes [C.3](#c3-listmethods-request) and [C.5](#c5-allowedmethods-request) contain example request messages for services, respectively.
+Annexes [C.3](#c2-listmethods-request) and [C.5](#c4-allowedmethods-request) contain example request messages for services, respectively.
 
 The body of the response message MUST contain a list of services provided by the service provider (in case of listMethods) or open to the given client (in case of allowedMethods). The response SHALL NOT contain names of the metainfo services. The following snippet contains XML schema of the response body.
-Annexes [C.4](#c4-listmethods-response) and [C.6](#c6-allowedmethods-response) contain example response messages for listMethods and allowedMethods services, respectively.
+Annexes [C.4](#c3-listmethods-response) and [C.6](#c5-allowedmethods-response) contain example response messages for listMethods and allowedMethods services, respectively.
 ```xml
     <xs:element name="listMethodsResponse" type="MethodListType"/>
     <xs:element name="allowedMethodsResponse" type="MethodListType"/>
@@ -153,14 +157,14 @@ Service clients are able to download WSDL-files that contain the definition of a
 The service SOAP header MUST contain the identifier of the target service provider and the value of the serviceCode element MUST be `getWsdl`.
 The body of the request MUST contain an appropriately named XML element (`getWsdl`) which contains one or two child elements (`serviceCode`, `serviceVersion`) that define the service which service description is returned. The `serviceCode` element is mandatory and the `serviceVersion` element is optional.
 
-An example of a `getWsdl` request to the client Security Server is documented in annex [C.7](#c7-getwsdl-request) and the corresponding response in annexes [C.8](#c8-getwsdl-response) and [C.9](#c9-getwsdl-response-attachment).
+An example of a `getWsdl` request to the client Connector is documented in annex [C.7](#c6-getwsdl-request) and the corresponding response in annexes [C.8](#c7-getwsdl-response) and [C.9](#c8-getwsdl-response-attachment).
 
 #### WSDL-information modifications
 
-Security server MUST replace endpoint location with value `http://example.org/xroad-endpoint`.
+Connector MUST replace endpoint location with value `http://example.org/xroad-endpoint`.
 This is done for security reasons, to hide the endpoint addresses which often point
 to information systems which should be hidden from the clients, and be accessed only through
-the provider Security Server.
+the provider Connector.
 
 The replaced endpoint locations are:
 

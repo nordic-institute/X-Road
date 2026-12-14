@@ -1,5 +1,7 @@
 # Security Server Installation Guide for Red Hat Enterprise Linux <!-- omit in toc -->
 
+> **X-Road 7 only.** This guide describes X-Road 7 and does not apply to X-Road 8.
+
 **X-ROAD 7**
 
 Version: 1.40
