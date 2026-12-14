@@ -1,6 +1,6 @@
-# X-Road: Central Server Configuration Data Model
+# X-Road: Registry Configuration Data Model
 
-Version: 1.21
+Version: 1.22
 Doc. ID: DM-CS
 
 | Date       | Version | Description                                                                                                    | Author               |
@@ -35,11 +35,12 @@ Doc. ID: DM-CS
 | 28.11.2025 | 1.19    | Updated default csr format column to be nullable for approved_cas, reformatted markdown tables                 | Marc David           |
 | 30.03.2026 | 1.20    | Added unique constraints to identifier tables and removed unnnecessary columns (service_code, service_version) | Eneli Reimets        |
 | 01.04.2026 | 1.21    | Update minimum PostgreSQL version to 15                                                                        | Egidijus M           |
+| 14.12.2026 | 1.22    | Updated terminology: Connector, Registry, Registry Proxy, Participant and Dataspace                            | Egidijus Milierius   |
 
 
 ## Table of Contents
 
-- [X-Road: Central Server Configuration Data Model](#x-road-central-server-configuration-data-model)
+- [X-Road: Registry Configuration Data Model](#x-road-registry-configuration-data-model)
 	- [Table of Contents](#table-of-contents)
 	- [License](#license)
 - [1 General](#1-general)
@@ -91,12 +92,12 @@ Doc. ID: DM-CS
 		- [2.13.1 Attributes](#2131-attributes)
 	- [2.14 HISTORY](#214-history)
 		- [2.14.1 Attributes](#2141-attributes)
-	- [2.15 IDENTIFIERS](#215-identifiers)
+	- [2.15 IDENTIFIER](#215-identifier)
         - [2.15.1 Indexes and Constraints](#2151-indexes-and-constraints)
-		- [2.15.2 Attributes](#2151-attributes)
+		- [2.15.2 Attributes](#2152-attributes)
 	- [2.16 MEMBER_CLASSES](#216-member_classes)
 		- [2.16.1 Attributes](#2161-attributes)
-	- [2.17 OCSP_INFOS](#217-ocspinfos)
+	- [2.17 OCSP_INFOS](#217-ocsp_infos)
 		- [2.17.1 Indexes](#2171-indexes)
 		- [2.17.2 Attributes](#2172-attributes)
 	- [2.18 REQUEST_PROCESSINGS](#218-request_processings)
@@ -128,7 +129,7 @@ This document is licensed under the Creative Commons Attribution-ShareAlike 3.0 
 
 ### 1.1 Preamble
 
-This document describes the database model of the X-Road Central Server.
+This document describes the database model of the X-Road Registry.
 
 ### 1.2 Terms and abbreviations
 
@@ -144,9 +145,9 @@ This database assumes PostgreSQL version 15 or later. Default settings are used 
 
 ### 1.5 Creating, Backing Up and Restoring the Database
 
-This database is integrated into X-Road Central Server application. The database management functions are embedded into the application user interface.
+This database is integrated into X-Road Registry application. The database management functions are embedded into the application user interface.
 The database, the database user and the data model is created by the application's installer. The database updates are packaged as application updates and are applied when the application is upgraded. From the technical point of view, the database structure is created and updated using [Liquibase](http://www.liquibase.org/) tool. The migration scripts can be found both in application source and in file system of the installed application.
-Database backup functionality is built into the application. The backup operation can be invoked from the web-based user interface or from the command line. The backup contains dump of all the database structure and contents. When restoring the application, first the software is installed and then the configuration database is restored together with all the other necessary files. This produces a working Central Server.
+Database backup functionality is built into the application. The backup operation can be invoked from the web-based user interface or from the command line. The backup contains dump of all the database structure and contents. When restoring the application, first the software is installed and then the configuration database is restored together with all the other necessary files. This produces a working Registry.
 
 ### 1.6 Saving Database History
 
@@ -159,9 +160,9 @@ When a row is created, updated or deleted in one of the history-aware tables, th
 
 ### 1.7 High Availability Support
 
-The High Availability (HA) solution for the X-Road Central Server relies on a shared, optionally highly available database. There can be multiple Central Server nodes each connecting to the same database instance. Furthermore, the database can be set up in high-availability mode where there is the primary node with read/write access and one or more secondary read-only nodes replicating the primary data as it changes.
+The High Availability (HA) solution for the X-Road Registry relies on a shared, optionally highly available database. There can be multiple Registry nodes each connecting to the same database instance. Furthermore, the database can be set up in high-availability mode where there is the primary node with read/write access and one or more secondary read-only nodes replicating the primary data as it changes.
 
-In order to support high availability (HA) setup of the X-Road Central Server, some database tables have the ha_node_name field. In an HA setup, the name of the node of the cluster that initiated the insertion of a given record, is stored in that field. In ordinary setup, a default value is used. In both cases, this is done at the level of stored procedures as described in section 1.9.
+In order to support high availability (HA) setup of the X-Road Registry, some database tables have the ha_node_name field. In an HA setup, the name of the node of the cluster that initiated the insertion of a given record, is stored in that field. In ordinary setup, a default value is used. In both cases, this is done at the level of stored procedures as described in section 1.9.
 
 The logic of taking into account the value of ha_node_name where applicable, has been implemented at the application level.
 
@@ -169,15 +170,15 @@ Database history records are aware of the node name in an HA setup and are repli
 
 ### 1.8 Entity-Relationship Diagram
 
-The data model is described in two entity relationship diagrams (ERD). The first diagram contains tables related to Security Servers and Security Server clients. The second diagram contains the rest of the tables.
+The data model is described in two entity relationship diagrams (ERD). The first diagram contains tables related to Connectors and Connector clients. The second diagram contains the rest of the tables.
 
 ![Entity-Relationship Diagram](img/dm-cs-central-server-database-diagram.svg)
 
-Figure 1. ERD describing the database tables in the Central Server database
+Figure 1. ERD describing the database tables in the Registry database
 
 ### 1.9 List of Stored Procedures
 
-The following stored procedures are present in the database, regardless of whether a given Central Server has been installed in standalone or HA setup.
+The following stored procedures are present in the database, regardless of whether a given Registry has been installed in standalone or HA setup.
 
 1. add_history_rows: Detects the changes made as a result of the operation it is invoked on, and calls the insert_history_row stored procedure to insert a row to the history table, for each changed field. For insertions and deletions, a history record is inserted for each field of the original table.
 2. insert_history_row: Inserts a single row with values corresponding to a changed field in one of the database tables. Invoked by the add_history_rows stored procedure.
@@ -187,7 +188,7 @@ The following stored procedures are present in the database, regardless of wheth
 
 ### 1.10 List of Triggers
 
-The following triggers are present in the database, regardless of whether a given Central Server has been installed in standalone or HA setup.
+The following triggers are present in the database, regardless of whether a given Registry has been installed in standalone or HA setup.
 
 1. `update_history`: Invokes the `add_history_rows` stored procedure upon insertions, updates and deletions of records. Created for each history-aware table.
 2. `insert_node_name`: Invokes the `insert_node_name` stored procedure upon insertions. Created for each table with the ha_node_name field.
@@ -198,7 +199,7 @@ The following triggers are present in the database, regardless of whether a give
 
 Certificate belonging to a configuration source that is represented in database by an anchor URL. The certificates are used to verify signed configuration downloaded from a given URL.
 
-The record is created when an X-Road security officer has received trusted anchor from federation partner and uploads it in the user interface. The record is deleted when the federation contract between two X-Road instances has come to an end and an X-Road security officer deletes the anchor associated with the record in the user interface. The record is never modified. Records in tables trusted_anchors and anchor_urls are created and deleted in exactly the same way. See also documentation of these tables.
+The record is created when an X-Road security officer has received trusted anchor from federation partner and uploads it in the user interface. The record is deleted when the federation contract between two Dataspaces has come to an end and an X-Road security officer deletes the anchor associated with the record in the user interface. The record is never modified. Records in tables trusted_anchors and anchor_urls are created and deleted in exactly the same way. See also documentation of these tables.
 
 #### 2.1.1 Indexes
 
@@ -269,7 +270,7 @@ Roles linked to one API key.
 
 Approved certification authority (CA) that is used when verifying authentication and signing certificates. Exactly one top-level CA certificate is associated with each approved CA. Multiple intermediate CA certificates can be associated with each approved CA. The intermediate CA certificates form a hierarchy with top-level CA used as a trust anchor. The intermediate CAs are used for certificate path building and for finding OCSP responders.
 
-New record creation process starts when an X-Road system administrator receives a certificate from a CA which is going to be trusted by the X-Road instance. Having received the certificate, an X-Road system administrator uploads it in the user interface. The record is deleted when for any reason the governing authority of the X-Road instance does not trust the CA any more. Then an X-Road system administrator deletes the approved CA in the user interface. The record is modified when the user changes parameters of the approved CA. Parameters that can be changed, are following:
+New record creation process starts when an X-Road system administrator receives a certificate from a CA which is going to be trusted by the Dataspace. Having received the certificate, an X-Road system administrator uploads it in the user interface. The record is deleted when for any reason the Dataspace Governance Authority of the Dataspace does not trust the CA any more. Then an X-Road system administrator deletes the approved CA in the user interface. The record is modified when the user changes parameters of the approved CA. Parameters that can be changed, are following:
 
 1. Flag “authentication only”, see also documentation of the column authentication_only of this table.
 2. Certificate profile info class name, see also documentation of the column cert_profile_info of this table.
@@ -288,7 +289,7 @@ New record creation process starts when an X-Road system administrator receives 
 | name                |   character varying(255)    |           |                                                                                 Name of the CA, used in user interfaces. Technically this is the subject name of the top level certification authority certificate.                                                                                  |
 | top_ca_id [FK]      |           integer           |           |                                                                                        ID of the top level CA certificate entry of the record. See also documentation of the table ca_infos. Cannot be NULL.                                                                                         |
 | authentication_only |           boolean           |           |                                                                                              If true, this CA can only issue authentication certificates. If false, this CA can issue all certificates.                                                                                              |                                                                                                          |
-| cert_profile_info   |   character varying(255)    |           | Fully qualified Java class name that implements the CertificateProfileInfoProvider interface. The implementing class is used for extracting subject information from certificates. The implementing class must be present in classpath of both Central Server and securitys servers. Cannot be NULL. |
+| cert_profile_info   |   character varying(255)    |           | Fully qualified Java class name that implements the CertificateProfileInfoProvider interface. The implementing class is used for extracting subject information from certificates. The implementing class must be present in classpath of both Registry and securitys servers. Cannot be NULL. |
 | created_at          | timestamp without time zone | NOT NULL  |                                                                                                                             Record creation time, managed automatically.                                                                                                                             |
 | updated_at          | timestamp without time zone | NOT NULL  |                                                                                                                          Record last modified time, managed automatically.                                                                                                                           |
 | default_csr_format  |   character varying(255)    |           |                                                                                                                                 The default CSR format (PEM or DER).                                                                                                                                 |
@@ -297,7 +298,7 @@ New record creation process starts when an X-Road system administrator receives 
 
 Approved time-stamping authority (TSA). The certificate of the approved CA is used for time-stamping signed messages.
 
-New record creation process starts when an X-Road system administrator receives a certificate from a TSA which is going to be trusted by the X‑Road instance. Having received the certificate, an X-Road system administrator uploads it in the user interface. The record is created when the user adds new approved TSA in the user interface. The record is deleted when for any reason the governing authority of the X-Road instance does not trust the TSA any more. Then an X-Road system administrator deletes the approved TSA in the user interface. The record is modified when the user changes URL or uploads new certificate.
+New record creation process starts when an X-Road system administrator receives a certificate from a TSA which is going to be trusted by the Dataspace. Having received the certificate, an X-Road system administrator uploads it in the user interface. The record is created when the user adds new approved TSA in the user interface. The record is deleted when for any reason the Dataspace Governance Authority of the Dataspace does not trust the TSA any more. Then an X-Road system administrator deletes the approved TSA in the user interface. The record is modified when the user changes URL or uploads new certificate.
 
 #### 2.6.1 Attributes
 
@@ -315,9 +316,9 @@ New record creation process starts when an X-Road system administrator receives 
 
 ### 2.7 AUTH_CERTS
 
-Authentication certificate that is used by a Security Server to establish secure connection. Each authentication certificate belongs to a particular Security Server.
+Authentication certificate that is used by a Connector to establish secure connection. Each authentication certificate belongs to a particular Connector.
 
-The record is created when X-Road registration officer approves the request in the user interface. The record is removed whenever there is need to remove the Security Server the record belongs to or when the authentication certificate cannot be used any more. An X-Road registration officer can either remove Security Server or send authentication certificate deletion request for the Security Server in the user interface. The latter is done when only authentication certificate (without Security Server) is going to be deleted. The record is never modified. See also documentation of table security_servers.
+The record is created when X-Road registration officer approves the request in the user interface. The record is removed whenever there is need to remove the Connector the record belongs to or when the authentication certificate cannot be used any more. An X-Road registration officer can either remove Connector or send authentication certificate deletion request for the Connector in the user interface. The latter is done when only authentication certificate (without Connector) is going to be deleted. The record is never modified. See also documentation of table security_servers.
 
 #### 2.7.1 Indexes
 
@@ -330,7 +331,7 @@ The record is created when X-Road registration officer approves the request in t
 | Name                    |            Type             | Modifiers |                                                               Description                                                                |
 |:------------------------|:---------------------------:|:----------|:----------------------------------------------------------------------------------------------------------------------------------------:|
 | id [PK]                 |           integer           | NOT NULL  |                                                               Primary key                                                                |
-| security_server_id [FK] |           integer           |           | ID of the Security Server the authentication certificate belongs to. References id attribute of security_servers entity. Cannot be NULL. |
+| security_server_id [FK] |           integer           |           | ID of the Connector the authentication certificate belongs to. References id attribute of security_servers entity. Cannot be NULL. |
 | cert                    |            bytea            |           |                                  Authentication certificate contents (in DER encoding). Cannot be NULL.                                  |
 | created_at              | timestamp without time zone | NOT NULL  |                                               Record creation time, managed automatically.                                               |
 | updated_at              | timestamp without time zone | NOT NULL  |                                            Record last modified time, managed automatically.                                             |
@@ -388,7 +389,7 @@ The record is created when a new key for signing global configuration is needed 
 
 ### 2.10 CONFIGURATION_SOURCES
 
-Configuration source that the Central Server uses to distribute the global configuration. Stores (with associated configuration_signing_keys table) all the data necessary to generate configuration anchors for the Central Server. The configuration distributed by the source can be either internal configuration or external configuration. The internal configuration is distributed to Security Servers of this X-Road instance. The external configuration is distributed to the other X-Road instances (federation partners).
+Configuration source that the Registry uses to distribute the global configuration. Stores (with associated configuration_signing_keys table) all the data necessary to generate configuration anchors for the Registry. The configuration distributed by the source can be either internal configuration or external configuration. The internal configuration is distributed to Connectors of this Dataspace. The external configuration is distributed to the other Dataspaces (federation partners).
 
 The configuration source is associated with several configuration signing keys. When generating a configuration anchor for the source, all the keys are included. One of the keys is marked active. Technically, the active key (in configuration_signing_keys table) is referred by the attribute active_key_id. The active key is used for signing configuration distributed by this source.
 
@@ -415,16 +416,16 @@ The record is created when the configuration source tab (either for internal or 
 
 ### 2.11 DISTRIBUTED_FILES
 
-Stores global configuration files that are distributed to the X-Road members. There are three kinds of distributed files:
+Stores global configuration files that are distributed to the Participants. There are three kinds of distributed files:
 
-- private parameters (distributed to only members of this X-Road instance),
-- shared parameters (distributed to members of this X-Road instance and to members of federation partners),
-- other configuration files (optional, depends on the configuration of the instance. The supported optional configuration files are described in the system configuration).
+- private parameters (distributed to only Participants of this Dataspace),
+- shared parameters (distributed to Participants of this Dataspace and to Participants of federation partners),
+- other configuration files (optional, depends on the configuration of the Registry. The supported optional configuration files are described in the system configuration).
 
 The record can be created in two different ways:
 
 - The record corresponding to either private or shared parameters is created when a new global configuration is generated. Global configuration is triggered periodically (every minute) by a cron job.
-- The record corresponding to other configuration file is created when there is a need to distribute new version of a configuration file specific to the X-Road instance. Then an X-Road security officer on an X-Road registration officer uploads a new configuration part file in the user interface.
+- The record corresponding to other configuration file is created when there is a need to distribute new version of a configuration file specific to the Dataspace. Then an X-Road security officer on an X-Road registration officer uploads a new configuration part file in the user interface.
 
 The record is always deleted before new record with particular file name is created. The record is never modified.
 
@@ -435,16 +436,16 @@ The record is always deleted before new record with particular file name is crea
 | id [PK]            |           integer           | NOT NULL  |                                                                                           Primary key                                                                                            |
 | file_name          |   character varying(255)    |           |                                                                Name of the distributed file. Any valid file name. Cannot be NULL.                                                                |
 | file_data          |            bytea            |           |                                                                        Contents of the distributed file. Cannot be NULL.                                                                         |
-| content_identifier |   character varying(255)    |           | Content identifier of the distributed file. The content identifier is used by Security Server to determine the exact type of the file. Must be unique inside an X-Road instance. Cannot be NULL. |
+| content_identifier |   character varying(255)    |           | Content identifier of the distributed file. The content identifier is used by Connector to determine the exact type of the file. Must be unique inside a Dataspace. Cannot be NULL. |
 | file_updated_at    | timestamp without time zone |           |                                                                         Time when the distributed file was last updated.                                                                         |
 | ha_node_name       |   character varying(255)    |           |                                           Name of the cluster node that initiated the insertion in an HA setup; the default value in standalone setup.                                           |
 | version            |           integer           | NOT NULL  |                        Version of the distributed file. Cannot be NULL. Default is 0 which means it is not versioned and belongs to all versions of global configuration.                        |
 
 ### 2.12 GLOBAL_GROUP_MEMBERS
 
-Join table that associates global group member identifier with the global group the member belongs to. See also documentation of the table global_groups.
+Join table that associates the identifier of a Participant or a Subsystem with the global group it belongs to. See also documentation of the table global_groups.
 
-The record is created when a new member needs to be added to a global group. Then an X-Road registration officer adds global group member in the user interface. The record is deleted when a global group member or the group where the member belongs to is deleted in the user interface. The record is never modified.
+The record is created when a new Participant or Subsystem needs to be added to a global group. Then an X-Road registration officer adds the Participant or Subsystem to the global group in the user interface. The record is deleted when the Participant or Subsystem is removed from the global group or the group it belongs to is deleted in the user interface. The record is never modified.
 
 #### 2.12.1 Indexes
 
@@ -458,23 +459,23 @@ The record is created when a new member needs to be added to a global group. The
 | Name                 |            Type             | Modifiers |                                                                 Description                                                                  |
 |:---------------------|:---------------------------:|:----------|:--------------------------------------------------------------------------------------------------------------------------------------------:|
 | id [PK]              |           integer           | NOT NULL  |                                                                 Primary key                                                                  |
-| group_member_id [FK] |           integer           |           |        ID of the member identifier that belongs to this global group. References id attribute of identifiers entity. Cannot be NULL.         |
+| group_member_id [FK] |           integer           |           |        ID of the Participant or Subsystem Identifier that belongs to this global group. References id attribute of identifiers entity. Cannot be NULL.         |
 | created_at           | timestamp without time zone | NOT NULL  |                                                 Record creation time, managed automatically.                                                 |
 | updated_at           | timestamp without time zone | NOT NULL  |                                              Record last modified time, managed automatically.                                               |
-| global_group_id [FK] |           integer           |           | ID of the global group the member referenced by group_member_id belongs to. References id attribute of global_groups entity. Cannot be NULL. |
+| global_group_id [FK] |           integer           |           | ID of the global group the Participant or Subsystem referenced by group_member_id belongs to. References id attribute of global_groups entity. Cannot be NULL. |
 
 ### 2.13 GLOBAL_GROUPS
 
-Global group of access rights subjects that can be added to access control lists at Security Servers.
+Global group of access rights subjects that can be added to access control lists at Connectors.
 
-The record is created when a new global group needs to be added to the X-Road instance. Then an X-Road registration officer adds new global group in the user interface. The record is modified when the group description is edited or members are added to or removed from the group by an X‑Road registration officer in the user interface. The record is deleted when the global group is deleted in the user interface by an X-Road registration officer.
+The record is created when a new global group needs to be added to the Dataspace. Then an X-Road registration officer adds new global group in the user interface. The record is modified when the group description is edited or Participants or Subsystems are added to or removed from the group by an X‑Road registration officer in the user interface. The record is deleted when the global group is deleted in the user interface by an X-Road registration officer.
 
 #### 2.13.1 Attributes
 
 | Name        |            Type             | Modifiers |                                                         Description                                                          |
 |:------------|:---------------------------:|:----------|:----------------------------------------------------------------------------------------------------------------------------:|
 | id [PK]     |           integer           | NOT NULL  |                                                         Primary key                                                          |
-| group_code  |   character varying(255)    |           | Global group code that is unique inside the X-Road instance. Cannot be modified after the record is created. Cannot be NULL. |
+| group_code  |   character varying(255)    |           | Global group code that is unique inside the Dataspace. Cannot be modified after the record is created. Cannot be NULL. |
 | description |   character varying(255)    |           |                Longer, human-readable description of the group. Can be modified after the record is created.                 |
 | created_at  | timestamp without time zone | NOT NULL  |                                         Record creation time, managed automatically.                                         |
 | updated_at  | timestamp without time zone | NOT NULL  |                                      Record last modified time, managed automatically.                                       |
@@ -518,28 +519,28 @@ Identifier that can be used to identify various objects on X-Road. An identifier
 |:---------------|:---------------------------:|:----------|:--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------:|
 | id [PK]        |           integer           | NOT NULL  |                                                                                      Primary key                                                                                       |
 | object_type    |   character varying(255)    | NOT NULL  | Specifies the type of the object that the identifier identifies. Possible values, defined in enum ee.ria.xroad.common.identifier.XroadObjectType, are 'MEMBER', 'SUBSYSTEM', 'SERVER'. |
-| xroad_instance |   character varying(255)    | NOT NULL  |                                                                              X-Road instance identifier.                                                                               |
-| member_class   |   character varying(255)    | NOT NULL  |                                                                                     Member class.                                                                                      |
-| member_code    |   character varying(255)    | NOT NULL  |                                                                                      Member code.                                                                                      |
+| xroad_instance |   character varying(255)    | NOT NULL  |                                                                              Dataspace Identifier.                                                                               |
+| member_class   |   character varying(255)    | NOT NULL  |                                                                                     Participant Class.                                                                                      |
+| member_code    |   character varying(255)    | NOT NULL  |                                                                                      Participant Code.                                                                                      |
 | subsystem_code |   character varying(255)    |           |                                                              Subsystem code. Present in identifiers of 'SUBSYSTEM' type.                                                               |
-| server_code    |   character varying(255)    |           |                                                             Security Server code. Present in identifiers of 'SERVER' type.                                                             |
-| group_code     |   character varying(255)    |           |                                                     Empty, used to keep the same identifier table structure as in Security Server.                                                     |
+| server_code    |   character varying(255)    |           |                                                             Connector code. Present in identifiers of 'SERVER' type.                                                             |
+| group_code     |   character varying(255)    |           |                                                     Empty, used to keep the same identifier table structure as in Connector.                                                     |
 | created_at     | timestamp without time zone | NOT NULL  |                                                                      Record creation time, managed automatically.                                                                      |
 | updated_at     | timestamp without time zone | NOT NULL  |                                                                   Record last modified time, managed automatically.                                                                    |
 
 ### 2.16 MEMBER_CLASSES
 
-Member class supported by this X-Road instance. Member class has the purpose of grouping members with similar properties. A member class must have unique code inside the X-Road instance.
+Participant Class supported by this Dataspace. Participant Class has the purpose of grouping Participants with similar properties. A Participant Class must have unique code inside the Dataspace.
 
-The record is added when the X-Road instance needs new member class. Then an X-Road system administrator adds a new member class in the user interface. The record is deleted when the member class is no longer necessary for this X-Road instance. Then an X-Road system administrator deletes the member class in the user interface. The description of the member class can be edited in the user interface.
+The record is added when the Dataspace needs new Participant Class. Then an X-Road system administrator adds a new Participant Class in the user interface. The record is deleted when the Participant Class is no longer necessary for this Dataspace. Then an X-Road system administrator deletes the Participant Class in the user interface. The description of the Participant Class can be edited in the user interface.
 
 #### 2.16.1 Attributes
 
 | Name        |            Type             | Modifiers |                             Description                              |
 |:------------|:---------------------------:|:----------|:--------------------------------------------------------------------:|
 | id [PK]     |           integer           | NOT NULL  |                             Primary key                              |
-| code        |   character varying(255)    |           | Member class code, unique inside an X-Road instance. Cannot be NULL. |
-| description |   character varying(255)    |           |                      Member class description.                       |
+| code        |   character varying(255)    |           | Participant Class code, unique inside a Dataspace. Cannot be NULL. |
+| description |   character varying(255)    |           |                      Participant Class description.                       |
 | created_at  | timestamp without time zone | NOT NULL  |             Record creation time, managed automatically.             |
 | updated_at  | timestamp without time zone | NOT NULL  |          Record last modified time, managed automatically.           |
 
@@ -569,19 +570,19 @@ The record is created when a new OCSP responder needs to be registered for eithe
 
 ### 2.18 REQUEST_PROCESSINGS
 
-Processing status of the management request. Management requests are means of managing clients and authentication certificates of Security Servers. See also documentation of the table requests. 
-- In older version request processing binds together two management requests that refer to the same data but have different origin (Security Server or user interface of the Central Server). If one request associated with the processing is from Central Server, the other one must be from Security Server and vice versa. 
+Processing status of the management request. Management requests are means of managing clients and authentication certificates of Connectors. See also documentation of the table requests. 
+- In older version request processing binds together two management requests that refer to the same data but have different origin (Connector or user interface of the Registry). If one request associated with the processing is from Registry, the other one must be from Connector and vice versa. 
 - Starting in X-Road version 7.3.0 request_processing table contain only one record per request, there is no complementary request anymore.
 
 Request processing can have one of following statuses:
 
-- WAITING – Central Server has received a request. From this state, the user must either approve or decline the request.
-- SUBMITTED FOR APPROVAL – Central Server has received two complementary requests from different sources. From this state, the user must either approve or decline the request. Starting in X-Road version 7.3.0 not used anymore.
-- APPROVED – when the user approves the request, the processing enters APPROVED state. When entering this state the requested action (such as adding a client to a Security Server) is performed.
-- REVOKED – when the processing is in WAITING state, respective deletion request can be sent to revoke the request. Deletion request can be sent from Security Server.
+- WAITING – Registry has received a request. From this state, the user must either approve or decline the request.
+- SUBMITTED FOR APPROVAL – Registry has received two complementary requests from different sources. From this state, the user must either approve or decline the request. Starting in X-Road version 7.3.0 not used anymore.
+- APPROVED – when the user approves the request, the processing enters APPROVED state. When entering this state the requested action (such as adding a client to a Connector) is performed.
+- REVOKED – when the processing is in WAITING state, respective deletion request can be sent to revoke the request. Deletion request can be sent from Connector.
 - DECLINED – when the processing is in WAITING state, it can be declined from the user interface if X-Road registration officer decides so.
 
-Request processing record is created (registration requests for X-Road client and Security Server authentication certificate) from Security Server. Modifications to the record are related to changes of the request processing status and are described above in this section. The record is never deleted.
+Request processing record is created (registration requests for X-Road client and Connector authentication certificate) from Connector. Modifications to the record are related to changes of the request processing status and are described above in this section. The record is never deleted.
 
 #### 2.18.1 Attributes
 
@@ -595,13 +596,13 @@ Request processing record is created (registration requests for X-Road client an
 
 ### 2.19 REQUESTS
 
-Management request for creating or deleting association between X-Road member and Security Server. Management requests are divided into registration and deletion requests.
+Management request for creating or deleting association between Participant and Connector. Management requests are divided into registration and deletion requests.
 
-- Registration requests are submitted through X-Road Security Server. The request can be either approved or declined in the user interface of the Central Server. There are two types of registration requests: registration of a Security Server client and registration of Security Server's authentication certificate.
-- Deletion requests are there to delete associations between X-Road clients, Security Servers and authentication certificates. Deletion requests are not associated with request processing. There are two types of deletion requests: deletion of Security Server's authentication certificate and  deletion of Security Server' client. Deletion request can be sent for following purposes:
-  - if a registration request is mistakenly sent (from user interface of the Security Server), respective (with the same client, Security Server and/or authentication certificate data) deletion request can be sent to delete the bad registration request;
-  - if authentication certificate of Central Server needs to be deleted, respective authentication certificate deletion request is sent either from user interface of the Central Server or Security Server;
-  - if client of a Security Server needs to be removed, respective deletion request can be sent.
+- Registration requests are submitted through X-Road Connector. The request can be either approved or declined in the user interface of the Registry. There are two types of registration requests: registration of a Connector client and registration of Connector's authentication certificate.
+- Deletion requests are there to delete associations between X-Road clients, Connectors and authentication certificates. Deletion requests are not associated with request processing. There are two types of deletion requests: deletion of Connector's authentication certificate and  deletion of Connector' client. Deletion request can be sent for following purposes:
+  - if a registration request is mistakenly sent (from user interface of the Connector), respective (with the same client, Connector and/or authentication certificate data) deletion request can be sent to delete the bad registration request;
+  - if authentication certificate of Registry needs to be deleted, respective authentication certificate deletion request is sent either from user interface of the Registry or Connector;
+  - if client of a Connector needs to be removed, respective deletion request can be sent.
 
 The record is created in the manner described above in this section. Starting in X-Road version 7.3.0 the record is never modified.
 The record is never deleted.
@@ -621,10 +622,10 @@ The record is never deleted.
 | id [PK]                    |           integer           | NOT NULL  |                                                                                                                            Primary key                                                                                                                             |
 | request_processing_id [FK] |           integer           |           |                        ID of the registration processing object that manages this request. Applicable if type has value 'AuthCertRegRequest' or 'ClientRegRequest', otherwise NULL. References id attribute of request_processings entity.                         |
 | type                       |   character varying(255)    |           |                                             Application model class type, managed automatically. Possible values are 'AuthCertRegRequest', 'ClientRegRequest', 'AuthCertDeletionRequest' and 'ClientDeletionRequest'.                                              |
-| security_server_id [FK]    |           integer           |           |                                                                          ID of the Security Server related to the request. References id attribute of identifiers entity. Cannot be NULL.                                                                          |
-| sec_serv_user_id [FK]      |           integer           |           |                              ID of the Security Server client related to the request. Applicable when type is client registration request or client deletion request, otherwise NULL. References id attribute of identifiers entity.                               |
+| security_server_id [FK]    |           integer           |           |                                                                          ID of the Connector related to the request. References id attribute of identifiers entity. Cannot be NULL.                                                                          |
+| sec_serv_user_id [FK]      |           integer           |           |                              ID of the Connector client related to the request. Applicable when type is client registration request or client deletion request, otherwise NULL. References id attribute of identifiers entity.                               |
 | auth_cert                  |            bytea            |           |                                                     Applicable for authentication certificate registration or deletion request, otherwise NULL. Contents of the authentication certificate (in DER encoding).                                                      |
-| address                    |   character varying(255)    |           | Security Server address for helping X-Road clients to locate the Security Server. Added into the global configuration when authentication certificate registration request is approved. Applicable only for requests of type 'AuthCertRegRequest', otherwise NULL. |
+| address                    |   character varying(255)    |           | Connector address for helping X-Road clients to locate the Connector. Added into the global configuration when authentication certificate registration request is approved. Applicable only for requests of type 'AuthCertRegRequest', otherwise NULL. |
 | origin                     |   character varying(255)    |           |                                                                                             Specifies where the request is from either CENTER or from SECURITY_SERVER.                                                                                             |
 | comments                   |            text             |           |                                                                                                  Comments related to creating this request. Currently not in use.                                                                                                  |
 | created_at                 | timestamp without time zone | NOT NULL  |                                                                                                            Record creation time, managed automatically.                                                                                                            |
@@ -632,17 +633,17 @@ The record is never deleted.
 
 ### 2.20 SECURITY_SERVER_CLIENTS
 
-Contains X-Road members or subsystems. The subject that can be associated with a Security Server. There are two types of associations:
+Contains Participants or subsystems. The subject that can be associated with a Connector. There are two types of associations:
 
-- X-Road members can be Security Server owners. Members cannot provide and consume regular X-Road services (but can consume the X-Road management services).
-- X-Road subsystems can be Security Server clients and can provide or consume X-Road services.
+- Participants can be Connector owners. Participants cannot provide and consume regular X-Road services (but can consume the X-Road management services).
+- X-Road subsystems can be Connector clients and can provide or consume X-Road services.
 
-The way records are added depends on whether the record holds a member or a subsystem:
+The way records are added depends on whether the record holds a Participant or a subsystem:
 
-- members can be added in the user interface by the X-Road registration officer;
+- Participants can be added in the user interface by the X-Road registration officer;
 - subsystem can be added in the user interface by the X-Road registration officer and are also added when a client registration request for registering a subsystem that does not previously exist in this table is approved. See also documentation for tables requests and request_processings.
 
-The record is modified when the X-Road registration officer edits the member's name in the user interface.
+The record is modified when the X-Road registration officer edits the Participant's name in the user interface.
 
 The record can be deleted in the user interface by an X-Road registration officer.
 
@@ -659,22 +660,22 @@ The record can be deleted in the user interface by an X-Road registration office
 | Name                   |            Type             | Modifiers |                                                                                Description                                                                                 |
 |:-----------------------|:---------------------------:|:----------|:--------------------------------------------------------------------------------------------------------------------------------------------------------------------------:|
 | id [PK]                |           integer           | NOT NULL  |                                                                                Primary key                                                                                 |
-| member_code            |   character varying(255)    |           |                                                   Member code, unique inside member class. NULL if type is 'Subsystem'.                                                    |
-| subsystem_code         |   character varying(255)    |           |                                    Subsystem code, unique inside member, filled if type is 'Subsystem'. NULL if type is 'XroadMember'.                                     |
-| name                   |   character varying(255)    |           |                                                                       Member (human-readable) name.                                                                        |
-| xroad_member_id [FK]   |           integer           |           | ID of the member the subsystem record belongs to. Filled if type is 'Subsystem'. NULL if type is 'XroadMember'. References id attribute of security_server_clients entity. |
-| member_class_id [FK]   |           integer           |           |                ID of the the member record belongs to. Filled if type is 'XroadMember'.  References id attribute of member_classes entity. Cannot be NULL.                 |
+| member_code            |   character varying(255)    |           |                                                   Participant Code, unique inside Participant Class. NULL if type is 'Subsystem'.                                                    |
+| subsystem_code         |   character varying(255)    |           |                                    Subsystem code, unique inside Participant, filled if type is 'Subsystem'. NULL if type is 'XroadMember'.                                     |
+| name                   |   character varying(255)    |           |                                                                       Participant (human-readable) name.                                                                        |
+| xroad_member_id [FK]   |           integer           |           | ID of the Participant the subsystem record belongs to. Filled if type is 'Subsystem'. NULL if type is 'XroadMember'. References id attribute of security_server_clients entity. |
+| member_class_id [FK]   |           integer           |           |                ID of the the Participant record belongs to. Filled if type is 'XroadMember'.  References id attribute of member_classes entity. Cannot be NULL.                 |
 | server_client_id [FK]  |           integer           |           |                                       Full identifier of the client. References id attribute of identifiers entity. Cannot be NULL.                                        |
 | type                   |   character varying(255)    |           |                                  Application model class type, managed automatically. Possible values are 'XroadMember' and 'Subsystem'.                                   |
-| administrative_contact |   character varying(255)    |           |                                        Administrative contact of the member, may be e-mail, phone etc. NB! Not used at the moment!                                         |
+| administrative_contact |   character varying(255)    |           |                                        Administrative contact of the Participant, may be e-mail, phone etc. NB! Not used at the moment!                                         |
 | created_at             | timestamp without time zone | NOT NULL  |                                                                Record creation time, managed automatically.                                                                |
 | updated_at             | timestamp without time zone | NOT NULL  |                                                             Record last modified time, managed automatically.                                                              |
 
 ### 2.21 SECURITY_SERVERS
 
-Information about a Security Server registered in this X-Road instance. Security Server always belongs to a particular X-Road member. For Security Server to function properly, it needs at least one authentication certificate. Security Server may have clients (subsystems).
+Information about a Connector registered in this Dataspace. Connector always belongs to a particular Participant. For Connector to function properly, it needs at least one authentication certificate. Connector may have clients (subsystems).
 
-A prerequisite for creating the record is that the authentication certificate registration request for not yet existing Security Server are approved (see also documentation of tables requests and request_processings). The record is created when request is approved by an X-Road registration officer in the user interface. The record is modified when an X-Road registration officer edits Security Server address in the user interface. The record can be deleted in the user interface by an X-Road registration officer.
+A prerequisite for creating the record is that the authentication certificate registration request for not yet existing Connector are approved (see also documentation of tables requests and request_processings). The record is created when request is approved by an X-Road registration officer in the user interface. The record is modified when an X-Road registration officer edits Connector address in the user interface. The record can be deleted in the user interface by an X-Road registration officer.
 
 #### 2.21.1 Indexes
 
@@ -687,10 +688,10 @@ A prerequisite for creating the record is that the authentication certificate re
 | Name                     |            Type             | Modifiers | Description                                                                                                                       |
 |:-------------------------|:---------------------------:|:----------|:----------------------------------------------------------------------------------------------------------------------------------|
 | id [PK]                  |           integer           | NOT NULL  | Primary key                                                                                                                       |
-| server_code              |   character varying(255)    |           | Security Server code, unique between Security Servers belonging to the same owner. Cannot be NULL.                                |
-| owner_id [FK]            |           integer           |           | ID of the X-Road member that owns the Security Server. References id attribute of security_server_clients entity. Cannot be NULL. |
-| address                  |   character varying(255)    |           | DNS name or IP-address of the Security Server.                                                                                    |
-| in_maintenance_mode      |           boolean           | NOT NULL  | Indicates whether Security server is in maintenance mode (true) or not (false)                                                    |
+| server_code              |   character varying(255)    |           | Connector code, unique between Connectors belonging to the same owner. Cannot be NULL.                                |
+| owner_id [FK]            |           integer           |           | ID of the Participant that owns the Connector. References id attribute of security_server_clients entity. Cannot be NULL. |
+| address                  |   character varying(255)    |           | DNS name or IP-address of the Connector.                                                                                    |
+| in_maintenance_mode      |           boolean           | NOT NULL  | Indicates whether Connector is in maintenance mode (true) or not (false)                                                    |
 | maintenance_mode_message |   character varying(255)    |           | Optional short message when in maintenance mod.                                                                                   |
 | created_at               | timestamp without time zone | NOT NULL  | Record creation time, managed automatically.                                                                                      |
 | updated_at               | timestamp without time zone | NOT NULL  | Record last modified time, managed automatically.                                                                                 |
@@ -698,9 +699,9 @@ A prerequisite for creating the record is that the authentication certificate re
 
 ### 2.22 SERVER_CLIENTS
 
-Join table enabling many-to-many relationship between Security Servers and Security Server clients. In other words, associates Security Servers with its clients.
+Join table enabling many-to-many relationship between Connectors and Connector clients. In other words, associates Connectors with its clients.
 
-The record is created when a new client is added to the Security Server. It requires approval of a client registration request (see documentation of tables requests and request_processings for details). An X-Road registration officer can do it in the user interface. The record is deleted when a client of a Security Server is deleted in the user interface by an X-Road registration officer. The record is never modified.
+The record is created when a new client is added to the Connector. It requires approval of a client registration request (see documentation of tables requests and request_processings for details). An X-Road registration officer can do it in the user interface. The record is deleted when a client of a Connector is deleted in the user interface by an X-Road registration officer. The record is never modified.
 
 #### 2.22.1 Indexes
 
@@ -714,28 +715,28 @@ The record is created when a new client is added to the Security Server. It requ
 | Name                           |  Type   | Modifiers | Description                                                                                          |
 |:-------------------------------|:-------:|:----------|:-----------------------------------------------------------------------------------------------------|
 | id [PK]                        | integer | NOT NULL  | Primary key                                                                                          |
-| security_server_id [FK]        | integer | NOT NULL  | ID of the Security Server. References id attribute of security_servers entity.                       |
-| security_server_client_id [FK] | integer | NOT NULL  | ID of the client the Security Server has. References id attribute of security_server_clients entity. |
+| security_server_id [FK]        | integer | NOT NULL  | ID of the Connector. References id attribute of security_servers entity.                       |
+| security_server_client_id [FK] | integer | NOT NULL  | ID of the client the Connector has. References id attribute of security_server_clients entity. |
 | enabled                        | boolean | NOT NULL  | Indicates whether client (subsystem) is enabled (true) or temporarily disabled (false)               |
 
 ### 2.23 SYSTEM_PARAMETERS
 
-System configuration parameter necessary for proper functioning of Central Server and entire X-Road for that matter. System parameters are stored as key-value pairs. Following is the list of supported system parameters. In an HA setup, the name of the node that initiated a particular insertion, is not significant, except for where stated explicitly.
+System configuration parameter necessary for proper functioning of Registry and entire X-Road for that matter. System parameters are stored as key-value pairs. Following is the list of supported system parameters. In an HA setup, the name of the node that initiated a particular insertion, is not significant, except for where stated explicitly.
 
-1. managementServiceProviderClass – Member class part of the identifier pointing to the Security Server client that provides management services. The value can be changed in the user interface.
-2. managementServiceProviderCode – Member code part of the identifier pointing to the Security Server client that provides management services. The value can be changed in the user interface.
-3. managementServiceProviderSubsystem – Subsystem code part of the identifier pointing to the Security Server client that provides management services. The value can be changed in the user interface.
-4. centralServerAddress – the DNS name of this Central Server. The value can be changed in the user interface. In an HA setup, the value is local to each node of the cluster.
-5. instanceIdentifier – the instance identifier of this X-Road instance. Must be globally unique. The value is assigned during the initialization of the Central Server in the user interface.
-6. authCertRegUrl – URL where Security Servers can send their authentication certificate registration requests. May contain placeholder %{centralServerAddress} which will be replaced with value of the centralServerAddress system parameter.
+1. managementServiceProviderClass – Participant Class part of the identifier pointing to the Connector client that provides management services. The value can be changed in the user interface.
+2. managementServiceProviderCode – Participant Code part of the identifier pointing to the Connector client that provides management services. The value can be changed in the user interface.
+3. managementServiceProviderSubsystem – Subsystem code part of the identifier pointing to the Connector client that provides management services. The value can be changed in the user interface.
+4. centralServerAddress – the DNS name of this Registry. The value can be changed in the user interface. In an HA setup, the value is local to each node of the cluster.
+5. instanceIdentifier – the Dataspace Identifier of this Dataspace. Must be globally unique. The value is assigned during the initialization of the Registry in the user interface.
+6. authCertRegUrl – URL where Connectors can send their authentication certificate registration requests. May contain placeholder %{centralServerAddress} which will be replaced with value of the centralServerAddress system parameter.
 7. confSignDigestAlgoId  – identifier of the digest algorithm that is used for signing the global configuration. Supported values are 'SHA-512', 'SHA-384' and 'SHA-256'.
 8. confHashAlgoUri – URI of the algorithm that is used to hash distributable global configuration files. Supported values are http://www.w3.org/2001/04/xmlenc#sha512 and http://www.w3.org/2001/04/xmlenc#sha256.
 9. confSignCertHashAlgoUri – URI of the algorithm that is used to hash global configuration signing certificate. Supported values are http://www.w3.org/2001/04/xmlenc#sha512 and http://www.w3.org/2001/04/xmlenc#sha256.
-10. securityServerOwnersGroup – name of the global group where all the members that get ownership of any Security Server are automatically added.
+10. securityServerOwnersGroup – name of the global group where all the Participants that get ownership of any Connector are automatically added.
 11. confExpireIntervalSeconds – time (in seconds)  during which generated global configuration is considered valid.
-12. ocspFreshnessSeconds – time (in seconds) during which Security Servers should consider validity information to be usable. After that time, cached OCSP responses must be discarded. This configuration parameter is distributed to Security Servers as part of global configuration.
+12. ocspFreshnessSeconds – time (in seconds) during which Connectors should consider validity information to be usable. After that time, cached OCSP responses must be discarded. This configuration parameter is distributed to Connectors as part of global configuration.
 
-Some system parameters can be modified by an X-Road security officer in the user interface. All the system parameters that cannot be changed in the user interface, are assigned default values during the initialization of the Central Server. Later these can only be changed from the database. As these parameters are critical for functioning of entire X-Road instance, these must be modified with extreme care.
+Some system parameters can be modified by an X-Road security officer in the user interface. All the system parameters that cannot be changed in the user interface, are assigned default values during the initialization of the Registry. Later these can only be changed from the database. As these parameters are critical for functioning of entire Dataspace, these must be modified with extreme care.
 
 #### 2.23.1 Attributes
 
@@ -759,7 +760,7 @@ The record is created or modified exactly the same way as described in the docum
 | Name                |            Type             | Modifiers |                        Description                         |
 |:--------------------|:---------------------------:|:----------|:----------------------------------------------------------:|
 | id [PK]             |           integer           | NOT NULL  |                        Primary key                         |
-| instance_identifier |   character varying(255)    |           | Instance identifier of the trusted anchor. Cannot be NULL. |
+| instance_identifier |   character varying(255)    |           | Dataspace Identifier of the trusted anchor. Cannot be NULL. |
 | trusted_anchor_file |            bytea            |           |    Trusted anchor file (in XML format). Cannot be NULL.    |
 | trusted_anchor_hash |            text             |           |      Hash of the trusted anchor file. Cannot be NULL.      |
 | created_at          | timestamp without time zone |           |        Record creation time, managed automatically.        |

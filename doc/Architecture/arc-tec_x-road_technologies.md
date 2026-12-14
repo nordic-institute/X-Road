@@ -2,8 +2,8 @@
 
 **Technical Specification**
 
-Version: 1.15<br/>
-25.02.2026
+Version: 1.16<br/>
+14.12.2026
 <!-- 3 pages -->
 Doc. ID: ARC-TEC
 
@@ -29,6 +29,7 @@ Doc. ID: ARC-TEC
 | 19.12.2023 | 1.13    | Added RHEL 9                                           | Justas Samuolis      |
 | 17.07.2024 | 1.14    | Update to Java 21                                      | Ovidijus Narkevičius |
 | 25.02.2026 | 1.15    | Update PostgreSQL to version 15 on RHEL                 | Ričardas Bučiūnas    |
+| 14.12.2026 | 1.16    | Updated terminology: Connector, Registry, Registry Proxy, Participant and Dataspace | Egidijus Milierius   |
  
 ## Table of Contents
 
@@ -42,9 +43,9 @@ Doc. ID: ARC-TEC
     - [1.1 Terms and abbreviations](#11-terms-and-abbreviations)
     - [1.2 References](#12-references)
   - [2 Overview matrix of the X-Road technology](#2-overview-matrix-of-the-x-road-technology)
-  - [3 Central Server technologies](#3-central-server-technologies)
-  - [4 Configuration proxy technologies](#4-configuration-proxy-technologies)
-  - [5 Security Server technologies](#5-security-server-technologies)
+  - [3 Registry technologies](#3-registry-technologies)
+  - [4 Registry Proxy technologies](#4-registry-proxy-technologies)
+  - [5 Connector technologies](#5-connector-technologies)
   - [6 Operational monitoring daemon technologies](#6-operational-monitoring-daemon-technologies)
 
 <!-- tocstop -->
@@ -66,9 +67,9 @@ See X-Road terms and abbreviations documentation \[[TA-TERMS](#Ref_TERMS)\].
 
 ## 1.2 References
 
-1. <a name="ARC-CP"></a>**ARC-CP** -- X-Road: Configuration Proxy Architecture. Document ID: [ARC-CP](../Architecture/arc-cp_x-road_configuration_proxy_architecture.md).  
-2. <a name="ARC-CS"></a>**ARC-CS** -- X-Road: Central Server Architecture. Document ID: [ARC-CS](../Architecture/arc-cs_x-road_central_server_architecture.md).  
-3. <a name="ARC-SS"></a>**ARC-SS** -- X-Road: Security Server Architecture. Document ID: [ARC-SS](../Architecture/arc-ss_x-road_security_server_architecture.md).
+1. <a name="ARC-CP"></a>**ARC-CP** -- X-Road: Registry Proxy Architecture. Document ID: [ARC-CP](../Architecture/arc-cp_x-road_configuration_proxy_architecture.md).  
+2. <a name="ARC-CS"></a>**ARC-CS** -- X-Road: Registry Architecture. Document ID: [ARC-CS](../Architecture/arc-cs_x-road_central_server_architecture.md).  
+3. <a name="ARC-SS"></a>**ARC-SS** -- X-Road: Connector Architecture. Document ID: [ARC-SS](../Architecture/arc-ss_x-road_security_server_architecture.md).
 4. <a name="ARC-OPMOND"></a>**ARC-OPMOND** -- X-Road: Operational Monitoring Daemon Architecture. Document ID: [ARC-OPMOND](../OperationalMonitoring/Architecture/arc-opmond_x-road_operational_monitoring_daemon_architecture_Y-1096-1.md).
 5. <a name="ARC-G"></a>**ARC-G** --  X-Road Architecture. Document ID: [ARC-G](../Architecture/arc-g_x-road_arhitecture.md).   
 1. <a name="Ref_TERMS" class="anchor"></a>**TA-TERMS** -- X-Road Terms and Abbreviations. Document ID: [TA-TERMS](../terms_x-road_docs.md).
@@ -81,7 +82,7 @@ See X-Road terms and abbreviations documentation \[[TA-TERMS](#Ref_TERMS)\].
 <a id="Ref_Technology_matrix_of_the_X_Road" class="anchor"></a>
 Table 1. Technology matrix of the X-Road
 
-| **Technology**                     | **Security Server** | **Central Server** | **Configuration proxy** | **Operational Monitoring Daemon** |
+| **Technology**                     | **Connector** | **Registry** | **Registry Proxy** | **Operational Monitoring Daemon** |
 |------------------------------------|:-------------------:|:------------------:|:-----------------------:|:---------------------------------:|
 | Java 21                            |          X          |         X          |            X            |                 X                 |
 | C                                  |          X          |         X          |                         |                                   |
@@ -113,20 +114,20 @@ See [[ARC-G]](#ARC-G) for general X-Road architecture details.
 \[2\] The use of hardware cryptographic devices requires that a PKCS \#11 driver is installed and configured in the system.
 
 <a id="Ref_3" class="anchor"></a>
-\[3\] Security Server uses embedded Jetty for clientproxy, serverproxy and OCSP responder.
+\[3\] Connector uses embedded Jetty for clientproxy, serverproxy and OCSP responder.
 
 <a id="Ref_4" class="anchor"></a>
-\[4\] Central Server uses embedded Jetty for management service and registration service.
+\[4\] Registry uses embedded Jetty for management service and registration service.
 
 <a id="Ref_5" class="anchor"></a>
 \[5\] Minimum supported PostgreSQL version is 15. By default, RHEL8 and RHEL9 use version 15, Ubuntu 22.04 - 14 (must be upgraded to 15+). User may also use external PostgreSQL server.
 
-## 3 Central Server technologies
+## 3 Registry technologies
 
-[Table 2](#Ref_Technology_matrix_of_the_central_server) presents the list of technologies used in the Central Server and the mapping between technologies and Central Server components.
+[Table 2](#Ref_Technology_matrix_of_the_central_server) presents the list of technologies used in the Registry and the mapping between technologies and Registry components.
 
 <a id="Ref_Technology_matrix_of_the_central_server" class="anchor"></a>
-Table 2. Technology matrix of the Central Server
+Table 2. Technology matrix of the Registry
 
 | **Technology**                | **Signer** | **Password Store** | **Management/Registration Service** | **Database** | **User Interface** | **Rest API** | **Backend Scripts** | **Configuration Client** |
 |-------------------------------|:----------:|:------------------:|:-----------------------------------:|:------------:|:------------------:|:------------:|:-------------------:|:------------------------:|
@@ -156,14 +157,14 @@ Table 2. Technology matrix of the Central Server
 <a id="Ref_3" class="anchor"></a>
 \[3\] Minimum supported PostgreSQL version is 15. By default, Ubuntu 22.04 ships version 14 (must be upgraded to 15+). User may also use external PostgreSQL server.
 
-See [[ARC-CS]](#ARC-CS) for the Central Server details.
+See [[ARC-CS]](#ARC-CS) for the Registry details.
 
-## 4 Configuration proxy technologies
+## 4 Registry Proxy technologies
 
-[Table 3](#Ref_Technology_matrix_of_the_configuration) presents the list of technologies used in the configuration proxy and the mapping between technologies and configuration proxy components.
+[Table 3](#Ref_Technology_matrix_of_the_configuration) presents the list of technologies used in the Registry Proxy and the mapping between technologies and Registry Proxy components.
 
 <a id="Ref_Technology_matrix_of_the_configuration" class="anchor"></a>
-Table 3. Technology matrix of the configuration proxy
+Table 3. Technology matrix of the Registry Proxy
 
 | **Technology**           | **Web Server** | **Configuration Processor** | **Signer** | **Configuration Client** |
 |--------------------------|:--------------:|:---------------------------:|:----------:|:------------------------:|
@@ -177,14 +178,14 @@ Table 3. Technology matrix of the configuration proxy
 <a id="Ref_2" class="anchor"></a>
 \[2\] The use of hardware cryptographic devices requires that a PKCS \#11 driver is installed and configured in the system.
 
-See [[ARC-CP]](#ARC-CP) for the configuration proxy details.
+See [[ARC-CP]](#ARC-CP) for the Registry Proxy details.
 
-## 5 Security Server technologies
+## 5 Connector technologies
 
-[Table 4](#Ref_Technology_matrix_of_the_security_server) presents the list of technologies used in the Security Server and the mapping between technologies and Security Server components.
+[Table 4](#Ref_Technology_matrix_of_the_security_server) presents the list of technologies used in the Connector and the mapping between technologies and Connector components.
 
 <a id="Ref_Technology_matrix_of_the_security_server" class="anchor"></a>
-Table 4. Technology matrix of the Security Server
+Table 4. Technology matrix of the Connector
 
 | **Technology**                | **Signer** | **Proxy** | **Password Store** | **Message Log** | **Metadata Services** | **Database** | **Configuration Client** | **User Interface frontend** | **REST API** | **Monitor** | **Environmental Monitoring Service** | **Operational Monitoring Buffer** | **Operational Monitoring Services** |
 |-------------------------------|:----------:|:---------:|:------------------:|:---------------:|:---------------------:|:------------:|:------------------------:|:---------------------------:|:------------:|:-----------:|:------------------------------------:|:---------------------------------:|:-----------------------------------:|
@@ -215,7 +216,7 @@ Table 4. Technology matrix of the Security Server
 <a id="Ref_3" class="anchor"></a>
 \[3\] Minimum supported PostgreSQL version is 15. By default, RHEL8 and RHEL9 use version 15, Ubuntu 22.04 - 14 (must be upgraded to 15+). User may also use external PostgreSQL server.
 
-See [[ARC-SS]](#ARC-SS) for the Security Server details.
+See [[ARC-SS]](#ARC-SS) for the Connector details.
 
 ## 6 Operational monitoring daemon technologies
 
