@@ -300,11 +300,11 @@ For each threat scenario, the table below records the required controls, where t
 
 ### 6.2 Verification Evidence in CI
 
-The tests listed in section 6.1 are executed by the X-Road continuous integration pipeline on every push to `develop` and every non-draft pull request that changes files under `src`, `.github`, `deployment` or `development`; pushes and pull requests that change no such files, such as documentation-only changes, do not run the tests. Test results are published as workflow reports and uploaded as build artefacts, and constitute the verification evidence for this threat model.
+The tests listed in section 6.1 are executed by the X-Road continuous integration pipeline on every non-draft pull request that changes more than documentation and on every push to `develop` that changes files under `src`, `.github`, `deployment` or `development`; documentation-only changes do not run the tests. Test results are published as workflow reports and uploaded as build artefacts, and constitute the verification evidence for this threat model.
 
  Workflow | Contents
  -------- | --------
- [`.github/workflows/build.yaml`](https://github.com/nordic-institute/X-Road/blob/develop/.github/workflows/build.yaml) | Orchestrates the build and test workflows below and produces the build summary
+ [`.github/workflows/build.yaml`](https://github.com/nordic-institute/X-Road/blob/develop/.github/workflows/build.yaml) | Orchestrates the build and test workflows below, checks the links of changed documentation, runs the SonarCloud quality gate, and ends in the `CI gate` job that fails the run when a job fails or a non-draft code change ran without a Sonar analysis
  [`.github/workflows/_build-and-package.yml`](https://github.com/nordic-institute/X-Road/blob/develop/.github/workflows/_build-and-package.yml) | Builds all components and runs the unit and in-process integration tests, including the proxy test suite, signature, OCSP, certificate chain, input validation and administration service authorisation tests; runs static analysis; publishes the JUnit results as the "Unit and integration tests" report
  [`.github/workflows/_test-security-server.yml`](https://github.com/nordic-institute/X-Road/blob/develop/.github/workflows/_test-security-server.yml) | Runs the Connector administration API system tests, including the endpoint authentication sweep and the API key privilege tests
  [`.github/workflows/_test-central-server.yml`](https://github.com/nordic-institute/X-Road/blob/develop/.github/workflows/_test-central-server.yml) | Runs the Registry administration API system tests, including the endpoint authentication sweep and the trusted anchor upload tests
