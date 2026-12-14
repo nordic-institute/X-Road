@@ -533,13 +533,15 @@ To configure LDAP user authentication on the X-Road Security Server using SSSD, 
    Note: This step is typically automated by the installation process.
 
 4. **Map LDAP Groups to X-Road Roles** (Optional):
-    - If LDAP groups do not align with X-Road's requirements, you can map them accordingly in the `/etc/xroad/conf.d/local.ini` file:
-      ```ini
-      [proxy-ui-api.complementary-user-role-mappings]
-      XROAD_SECURITY_OFFICER=ldap_group1,ldap_group2
-      XROAD_SERVICE_ADMINISTRATOR=ldap_group3,ldap_group4
+    - If LDAP groups do not align with X-Road's requirements, map them to X-Road roles with one role mapping configuration property per role. These properties do not appear in the **System Parameters** view, so set them with the script `/usr/share/xroad/scripts/db_property.sh`, for example:
+      ```bash
+      sudo /usr/share/xroad/scripts/db_property.sh set --yes -- xroad.proxy-ui-api.complementary-user-role-mappings.xroad-security-officer ldap_group1,ldap_group2
+      sudo /usr/share/xroad/scripts/db_property.sh set --yes -- xroad.proxy-ui-api.complementary-user-role-mappings.xroad-service-administrator ldap_group3,ldap_group4
       ```
-    - Replace `ldap_group1`, `ldap_group2`, etc., with actual LDAP group names that correspond to X-Road roles.
+    - Replace `ldap_group1`, `ldap_group2`, etc., with actual LDAP group names that correspond to X-Road roles. The setting is not read from `/etc/xroad/conf.d/local.ini`. After a change, restart the `xroad-proxy-ui-api` service on the command line:
+      ```bash
+      sudo systemctl restart xroad-proxy-ui-api
+      ```
 
 5. **Enable and Start SSSD Service**:
     - Enable and start the SSSD service to apply the changes:
@@ -564,17 +566,15 @@ API keys are used to authenticate API calls to Security Server's management REST
 
 -   All activities: [System Administrator](#xroad-system-administrator)
 
-1.  In the **Navigation tabs**, select **KEYS AND CERTIFICATES**.
+1.  In the main menu, select **Keys and certificates**.
 
-2.  In the opening view, select **API KEYS** tab.
+2.  In the opening view, select **API Keys**.
 
-3.  In the opening view, click **CREATE API KEY**. In the wizard that opens
+3.  In the opening view, click **Create API key**. In the wizard that opens:
 
-    1. Select the roles you want to be associated with the API key. Click **NEXT**.
+    1. Select the roles to associate with the API key. Click **Create Key**.
 
-    2. Click **CREATE KEY**. The API key, API key id and assigned roles will be displayed in the view. **The API key will only be displayed this once so save it in a secure location**.
-
-    3. Click **FINISH**.
+    2. The API key, API key ID and assigned roles appear in the view. **The API key appears only this once, so save it in a secure location**. Click **Finish**.
 
 #### 2.4.2 Editing the roles of an API key
 
@@ -582,13 +582,13 @@ API keys are used to authenticate API calls to Security Server's management REST
 
 -   All activities: [System Administrator](#xroad-system-administrator)
 
-1.  In the **Navigation tabs**, select **KEYS AND CERTIFICATES**.
+1.  In the main menu, select **Keys and certificates**.
 
-2.  In the opening view, select **API KEYS** tab.
+2.  In the opening view, select **API Keys**.
 
-3.  In the opening view, in the API key list, locate the API key you want to edit and click **Edit** at the end of the API key row. In the popup that opens
+3.  In the opening view, in the API key list, locate the API key you want to edit and click **Edit** at the end of the API key row. In the dialog that opens
 
-    1. Select the roles you want to be associated with the API key. Click **SAVE**.
+    1. Select the roles to associate with the API key. Click **Save**.
 
 #### 2.4.3 Revoking an API key
 
@@ -596,11 +596,11 @@ API keys are used to authenticate API calls to Security Server's management REST
 
 -   All activities: [System Administrator](#xroad-system-administrator)
 
-1.  In the **Navigation tabs**, select **KEYS AND CERTIFICATES**.
+1.  In the main menu, select **Keys and certificates**.
 
-2.  In the opening view, select **API KEYS** tab.
+2.  In the opening view, select **API Keys**.
 
-3.  In the opening view, in the API key list, locate the API key you want to revoke and click **Revoke Key** at the end of the API key row. In the dialog that opens click **YES**.
+3.  In the opening view, in the API key list, locate the API key you want to revoke and click **Revoke key** at the end of the API key row. In the dialog that opens click **Yes**.
 
 
 ## 3 Security Server Registration
@@ -629,15 +629,15 @@ The **background colors** of the devices, keys and certificate are explained in 
 
 To generate a Signing key and a Certificate Signing Request, follow these steps.
 
-1.  In the **Navigation tabs**, select **KEYS AND CERTIFICATES**.
+1.  In the main menu, select **Keys and certificates**.
 
-2.  If you are using a hardware security token, ensure that the device is connected to the Security Server. The device information must be displayed in the **SIGN AND AUTH KEYS** table.
+2.  If you are using a hardware security token, ensure that the device is connected to the Security Server. The device information must be displayed in the **SIGN and AUTH Keys** table.
 
-3.  To log in to the token, click **LOG IN** on the token's row in the table and enter the PIN code. Once the correct PIN is entered, the **LOG IN** button changes to **LOG OUT**.
+3.  To log in to the token, click **Log in** on the token's row in the table and enter the PIN code. Once the correct PIN is entered, the **Log in** button changes to **Log out**.
 
-4.  To generate a signing key and CSR for it, expand the token's information by clicking the caret next to the token name and click **ADD KEY**. In the wizard that opens
+4.  To generate a signing key and CSR for it, expand the token's information by clicking the caret next to the token name and click **Add key**. In the wizard that opens
 
-    1. Define a label for the newly created signing key (not mandatory) and click **NEXT**.
+    1. Define a label for the newly created signing key (not mandatory) and click **Next**.
 
     2. In the dialog page that opens
 
@@ -651,15 +651,15 @@ To generate a Signing key and a Certificate Signing Request, follow these steps.
 
           Note: If the global configuration specifies a preferred CSR format for the selected Certification Service, that format is preselected and the CSR Format field is read-only.
 
-       5. Click **CONTINUE**
+       5. Click **Next**
 
     3. In the dialog that opens
 
        1. Review the certificate owner's information that will be included in the CSR and fill in the empty fields, if needed
 
-       2. Click **GENERATE CSR**
+       2. Click **Generate CSR**
 
-       3. Click **DONE**
+       3. Click **Done**
 
 After the generation of the CSR, a "Request" record is added under the key's row in the table, indicating that a certificate signing request has been created for this key. The record is added even if the request file was not saved to the local file system.
 
@@ -672,11 +672,11 @@ After the generation of the CSR, a "Request" record is added under the key's row
 
 To import the signing certificate to the Security Server, follow these steps.
 
-1.  In the **Navigation tabs**, select **KEYS AND CERTIFICATES**.
+1.  In the main menu, select **Keys and certificates**.
 
 2.  Show more details about a token by clicking the caret next to the token name.
 
-3.  Click **IMPORT CERT.**.
+3.  Click **Import cert.**.
 
 4.  Locate the certificate file from the local file system and click **OK**. After importing the certificate, the "Request" record under the signing key's row is replaced with the information from the imported certificate. By default, the signing certificate is imported in the "Registered" state.
 
@@ -687,33 +687,33 @@ To import the signing certificate to the Security Server, follow these steps.
 
 To import a certificate from a security token, follow these steps.
 
-1.  In the **Navigation tabs**, select **KEYS AND CERTIFICATES**.
+1.  In the main menu, select **Keys and certificates**.
 
 2.  Show more details about a token by clicking the caret next to the token name.
 
-3.  Make sure that a key device containing the signing key and the signing certificate is connected to the Security Server. The device and the keys and certificates stored on the device must be displayed in the **SIGN AND AUTH KEYS** view.
+3.  Make sure that a key device containing the signing key and the signing certificate is connected to the Security Server. The device and the keys and certificates stored on the device must be displayed in the **SIGN and AUTH Keys** view.
 
-4.  To log in to the security token, click **LOG IN** on the token's row in the table and enter the PIN. Once the correct PIN is entered, the **LOG IN** button changes to **LOG OUT**.
+4.  To log in to the security token, click **Log in** on the token's row in the table and enter the PIN. Once the correct PIN is entered, the **Log in** button changes to **Log out**.
 
-5.  Click the **Import** button on the row of the certificate. By default, the certificate is imported in the "Registered" state.
+5.  Click the **Import cert.** button on the row of the certificate. By default, the certificate is imported in the "Registered" state.
 
 #### 3.1.4 Ordering the Signing Certificate from the ACME server
 
 If an approved CA supports ACME, then an alternative to creating the CSR, sending it to be signed by the CA by some outside means and later importing it manually, is to order the certificate from the ACME server of the CA. In this case all these steps are done automatically. To do this:
 
-1. Start the same way as in Section [3.1.1](#331-registering-an-authentication-certificate)
+1. Start the same way as in Section [3.1.1](#311-generating-a-signing-key-and-certificate-signing-request)
 
-2. In step 4.ii.d choose a **Certification Service** that supports ACME.
+2. In step 4.ii.c choose a **Certification Service** that supports ACME.
 
 3. Some Certification Services require their ACME Server account to be bound to an external account for added security. If that is the case, the chosen **Client** in step 4.ii.b needs to have external accounts credentials configured in `/etc/xroad/conf.d/acme.yml` (more info on how to configure ACME can be found in section [24. Configuring ACME](#24-configuring-acme)).
 
 4. In step 4.iii make sure the **SAN** field has the correct DNS name. This is used by the ACME server to check that the member owns the domain the certificate is ordered for.
 
-5. Press the **Order certificate** button. This will generate the CSR similarly to the **Generate CSR** button and also order the certificate from the ACME Server. When the order is successful, then certificate is returned and imported to the new key automatically.
+5. Press the **Order Certificate** button. This will generate the CSR similarly to the **Generate CSR** button and also order the certificate from the ACME Server. When the order is successful, then certificate is returned and imported to the new key automatically.
 
 Signing Certificate can also be ordered with an already existing CSR. For that follow these steps.
 
-1. On the **Navigation tabs**, select **Keys and Certificates**
+1. In the main menu, select **Keys and certificates**
 
 2. Show more details about a token by clicking the caret next to the token name.
 
@@ -739,15 +739,15 @@ The **background colors** of the devices, keys and certificate are explained in 
 
 **The Security Server's authentication keys can only be generated on software security tokens.**
 
-1.  In the **Navigation tabs**, select **KEYS AND CERTIFICATES**.
+1.  In the main menu, select **Keys and certificates**.
 
-2.  To log in to the software token, click **LOG IN** on the token's row in the table and enter the token's PIN code. Once the correct PIN is entered, the **LOG IN** button changes to **LOG OUT**.
+2.  To log in to the software token, click **Log in** on the token's row in the table and enter the token's PIN code. Once the correct PIN is entered, the **Log in** button changes to **Log out**.
 
 3.  Show more details about the token by clicking the caret next to the token name.
 
-4.  To generate an authentication key and CSR for it, click the **ADD KEY** button below the token row. In the wizard that opens
+4.  To generate an authentication key and CSR for it, click the **Add key** button below the token row. In the wizard that opens
 
-    1. Define a label for the newly created authentication key (not mandatory) and click **NEXT**.
+    1. Define a label for the newly created authentication key (not mandatory) and click **Next**.
 
     2. In the dialog page that opens
 
@@ -759,15 +759,15 @@ The **background colors** of the devices, keys and certificate are explained in 
 
           Note: If the global configuration specifies a preferred CSR format for the selected Certification Service, that format is preselected and the CSR Format field is read-only.
 
-       4. Click **CONTINUE**
+       4. Click **Next**
 
     3. In the dialog that opens
 
        1. Review the certificate owner's information that will be included in the CSR and fill in the empty fields, if needed
 
-       2. Click **GENERATE CSR**
+       2. Click **Generate CSR**
 
-       3. Click **DONE**
+       3. Click **Done**
 
 
 #### 3.2.2 Generating a Certificate Signing Request for an Authentication Key
@@ -776,7 +776,7 @@ The **background colors** of the devices, keys and certificate are explained in 
 
 To generate a certificate signing request (CSR) for the authentication key, follow these steps.
 
-1.  In the **Navigation tabs**, select **KEYS AND CERTIFICATES**.
+1.  In the main menu, select **Keys and certificates**.
 
 2.  Show more details about a token by clicking the caret next to the token name.
 
@@ -790,15 +790,15 @@ To generate a certificate signing request (CSR) for the authentication key, foll
 
         Note: If the global configuration specifies a preferred CSR format for the selected Certification Service, that format is preselected and the CSR Format field is read-only.
 
-    4.  click **CONTINUE**;
+    4.  click **Next**;
 
 4.  In the form that opens, review the information that will be included in the CSR and fill in the empty fields, if needed.
 
-5.  Click **GENERATE CSR** to complete the generation of the CSR and save the prompted file to the local file system.
+5.  Click **Generate CSR** to complete the generation of the CSR and save the prompted file to the local file system.
 
-    1. Or click **ORDER CERTIFICATE** to also use the CSR to immediately make an order to the ACME server if the chosen Certification Service supports it.
+    1. Or click **Order Certificate** to also use the CSR to immediately make an order to the ACME server if the chosen Certification Service supports it.
 
-6. Click **DONE**
+6. Click **Done**
 
 After the generation of the CSR, a "Request" record is added under the key's row in the table, indicating that a certificate signing request has been created for this key. The record is added even if the request file was not saved to the local file system. (In case of a successful ACME order, the certificate will also be imported to the Security Server and be shown under the key's row instead of the CSR.)
 
@@ -811,11 +811,11 @@ After the generation of the CSR, a "Request" record is added under the key's row
 
 To import the authentication certificate to the Security Server, follow these steps.
 
-1.  In the **Navigation tabs**, select Keys and Certificates.
+1.  In the main menu, select **Keys and certificates**.
 
 2.  Show more details about a token by clicking the caret next to the token name.
 
-3.  Click **Import certificate**.
+3.  Click **Import cert.**.
 
 4.  Locate the certificate file from the local file system and click **OK**. After importing the certificate, the "Request" record under the authentication key's row is replaced with the information from the imported certificate. By default, the certificate is imported in the "Saved" (see Section [5.2.2](#522-registration-states-of-the-authentication-certificate)) and "Disabled" states (see Section [5.3](#53-validity-states-of-certificates)).
 
@@ -832,11 +832,11 @@ If an approved CA supports ACME, then an alternative to creating the CSR, sendin
 
 4. On the CSR fields page make sure the **CN** field (and **SAN** if present) field has the correct DNS name. This is used by the ACME server to check that the member owns the domain the certificate is ordered for.
 
-5. Press the **Order certificate** button. This will generate the CSR similarly to the **Generate CSR** button and also order the certificate from the ACME Server. When the order is successful, then certificate is returned and imported to the new key automatically.
+5. Press the **Order Certificate** button. This will generate the CSR similarly to the **Generate CSR** button and also order the certificate from the ACME Server. When the order is successful, then certificate is returned and imported to the new key automatically.
 
 Authentication Certificate can also be ordered with an already existing CSR. For that follow these steps.
 
-1. On the **Navigation tabs**, select **Keys and Certificates**
+1. In the main menu, select **Keys and certificates**
 
 2. Show more details about a token by clicking the caret next to the token name.
 
@@ -865,13 +865,13 @@ The Security Server's registration request is signed in the Security Server with
 
 To submit an authentication certificate registration request, follow these steps.
 
-1.  In the **Navigation tabs**, select **KEYS AND CERTIFICATES**.
+1.  In the main menu, select **Keys and certificates**.
 
 2.  Show more details about a token by clicking the caret next to the token name.
 
 3.  Click **Register** at the end of the desired certificate row. Note that the certificate must be in "Saved" state.
 
-4.  In the dialog that opens, enter the Security Server's public DNS name or its external IP address and click **ADD**.
+4.  In the dialog that opens, enter the Security Server's public DNS name or its external IP address and click **Add**.
 
 On submitting the request, the message "Certificate registration request successful" is displayed, and the authentication certificate's state is set to "Registration in process".
 
@@ -896,49 +896,31 @@ To add a new member and change it to Owner member, the following actions must be
 
 1.  Add a new Owner member to the Security Server
 
-    1.1 On the **CLIENTS** view, select **ADD MEMBER**.
+    1.1 On the **Clients** view, select **Add member**.
 
-    1.2 In the opening wizard, Select the new Owner member from the list of Security Server clients
+    1.2 In the opening wizard, select the new Owner member from the list of Security Server clients.
 
-    1.3 Add the selected member
+    1.3 Add the selected member.
 
-    Note: Signing Key and Certificate must be configured for the new Owner member. If needed, the wizard will automatically show the dedicated steps for Key and Certificate configuration to collect the needed information.
+    Note: a Signing Key and Certificate must be configured for the new Owner member. If needed, the wizard automatically shows the dedicated steps for Key and Certificate configuration (see [3.1](#31-configuring-the-signing-key-and-certificate-for-the-security-server-owner)) to collect the needed information.
 
 2.  Register the new member
 
-    2.1 On the **CLIENTS** view, locate the new member in the Clients list and click **Register** in the corresponding row
+    2.1 On the **Clients** view, locate the new member in the Clients list and click **Register** in the corresponding row.
 
-    2.2 In the opening dialog, click **Register**. A registeration request is sent to the X-Road Governing Authority
+    2.2 In the opening dialog, click **Yes**. A registration request is sent to the X-Road Governing Authority.
 
-    Note: Once the request is approved, the new member appears as "Registered" - it can be set as Owner member.
+    Note: once the request is approved, the new member appears as "Registered" - it can be set as Owner member.
 
 3.  Request a change of the Security Server owner
 
-    3.1 On the **CLIENTS** view, locate the new member and click its name to open the member's detail view
+    3.1 On the **Clients** view, locate the new member and click its name to open the member's detail view.
 
-    3.2 In the detail view, click **MAKE OWNER**
+    3.2 In the detail view, click **Make Owner**.
 
-    1.3 In the opening dialog, click **MAKE OWNER**. An owner change request is sent to the X-Road Governing Authority
+    3.3 In the opening dialog, click **Make Owner**. An owner change request is sent to the X-Road Governing Authority.
 
-Once the owner change request is approved, the new member will be automatically shown as the Security Server Owner member.
-
-- A new member must be added to the Security Server (see [4.2](#42-adding-a-security-server-client)). If needed, specify the token on which the member is configured
-
-- If not yet available, a Signing Key and Certificate must be configured for the new member (see [4.4](#44-configuring-a-signing-key-and-certificate-for-a-security-server-client)).
-
-- The new member must be registered in the X-Road Governing Authority (see [4.5](#45-registering-a-security-server-client-in-the-x-road-governing-authority)).
-
-- The Security Server owner change request must be submitted from the Security Server. To submit an owner change request follow these steps.
-
-  1. In the **Member Detail view** click **MAKE OWNER**.
-
-  2. Click **MAKE OWNER** to submit a change request.
-
-- The change request is sent to the X-Road governing authority according to the organizational procedures of the X-Road instance.
-
-- Once the owner change request is approved by the X-Road governing authority, the member will automatically become the Owner Member.
-
-- New Authentication Key and Certificate should be configured for the new Security Server owner (see [3.2](#32-configuring-the-authentication-key-and-certificate-for-the-security-server)).
+Once the owner change request is approved, the new member is automatically shown as the Security Server Owner member. A new authentication key and certificate must then be configured for the new Security Server owner (see [3.2](#32-configuring-the-authentication-key-and-certificate-for-the-security-server)).
 
 ## 4 Security Server Clients
 
@@ -961,7 +943,7 @@ The Security Server distinguishes between the following client states.
 
 ![](img/ug-ss_registration_in_progress.svg) **Registration in progress** – a registration request for the client is submitted from the Security Server to the Central Server, but the association between the client and the Security Server is not yet approved by the X-Road governing authority. From this state, the client can move to the following states:
 
--   "Registered", if the association between the client and the Security Server is approved by the X-Road governing authority (see [4.4.1](#441-registering-a-security-server-client));
+-   "Registered", if the association between the client and the Security Server is approved by the X-Road governing authority (see [4.5.1](#451-registering-a-security-server-client));
 
 -   "Deletion in progress", if a client deletion request is submitted from the Security Server (see [4.6.1](#461-unregistering-a-client)).
 
@@ -971,7 +953,7 @@ The Security Server distinguishes between the following client states.
 
 -   "Deletion in progress", if a client deletion request is submitted from the Security Server (see [4.6.1](#461-unregistering-a-client)).
 
--   "Disabling in progress", if a client disabling request is submitted from the Security Server (see [4.7.1](#471-disabling-client-substystem))
+-   "Disabling in progress", if a client disabling request is submitted from the Security Server (see [4.7.1](#471-disabling-client-subsystem))
 
 ![](img/ug-ss_disabled.svg) **Disabled** - The association between the client and the Security server is disabled temporarily (see [4.7](#47-disabling-client-subsystem-temporarily)). From this state the client can move to the following states:
 
@@ -986,11 +968,11 @@ The Security Server distinguishes between the following client states.
 
 -   "Registered", if the association between the client and the Security Server has been restored in the Central Server (e.g., the association between the client and the Security Server was lost due to an error);
 
--   "Deleted", if the client's information is deleted from the Security Server's configuration (see [4.6.2](#452-deleting-a-client)).
+-   "Deleted", if the client's information is deleted from the Security Server's configuration (see [4.6.2](#462-deleting-a-client)).
 
 ![](img/ug-ss_deletion_in_progress.svg) **Deletion in progress** – a client deletion request has been submitted from the Security Server. From this state, the client can move to the following state:
 
--   "Deleted", if the client's information is deleted from the Security Server's configuration (see [4.6.2](#452-deleting-a-client)).
+-   "Deleted", if the client's information is deleted from the Security Server's configuration (see [4.6.2](#462-deleting-a-client)).
 
 **Deleted** – the client's information has been deleted from the Security Server's configuration.
 
@@ -1543,11 +1525,16 @@ To create API endpoint manually, follow these steps
 
 Service providers can configure a minimum required X-Road software version for client Security Servers. It means that client Security Servers older than the configured version cannot access the services.
 
-Service providers can configure the required minimum version in the `/etc/xroad/conf.d/local.ini` configuration file using the `proxy.server-min-supported-client-version` system property. For example:
+Service providers can configure the required minimum version with the `xroad.proxy.server.min-supported-client-version` system parameter. Open the **Settings** view from the main menu, open the **System Parameters** tab, find the property, click **Edit**, set the value and click **Save**. The setting is not read from `/etc/xroad/conf.d/local.ini`; after a change, restart the `xroad-proxy` service on the command line:
 
-```ini
-[proxy]
-server-min-supported-client-version=7.0.0
+```bash
+sudo systemctl restart xroad-proxy
+```
+
+The management REST API and the script `/usr/share/xroad/scripts/db_property.sh` are alternative ways to set the same property, for example:
+
+```bash
+sudo /usr/share/xroad/scripts/db_property.sh set --yes -- xroad.proxy.server.min-supported-client-version 7.0.0
 ```
 
 The property has no value by default, meaning a minimum version hasn't been set. Instead, when the value is set, all the minor and patch versions starting from the configured version are approved.
