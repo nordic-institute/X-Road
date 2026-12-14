@@ -1,6 +1,6 @@
 apiVersion: v2
-name: configuration-proxy
-description: X-Road Configuration Proxy
+name: registry-proxy
+description: X-Road Registry Proxy
 version: 0.1.0
 appVersion: 1.0.0
 dependencies:

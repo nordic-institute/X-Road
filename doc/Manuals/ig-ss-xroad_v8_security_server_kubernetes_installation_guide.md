@@ -182,7 +182,7 @@ helm install opmonitor-db bitnami/postgresql \
 ### 6. Deploy Security Server
 
 ```bash
-helm install security-server oci://artifactory.niis.org/xroad8-snapshot-helm/security-server \
+helm install connector oci://artifactory.niis.org/xroad8-snapshot-helm/connector \
   --version 8.0.0-beta2 \
   --namespace security-server \
   --wait \
@@ -250,7 +250,7 @@ helm install security-server oci://artifactory.niis.org/xroad8-snapshot-helm/sec
   --set 'services.auxiliary-service.extraVolumeMounts[0].name=auxiliary-service-openbao-tls-certificate'
 ```
 
-**Note:** The installation of the `security-server` chart may take up to several minutes to complete.
+**Note:** The installation of the `connector` chart may take up to several minutes to complete.
 
 >**Note:** On a fresh deployment the Security Server has no admin user. Open the Proxy UI in a browser to create the initial administrator account through the unauthenticated initialisation wizard before completing the rest of the configuration.
 

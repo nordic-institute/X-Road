@@ -1,4 +1,4 @@
-# central-server Helm chart
+# registry Helm chart
 
 > **NOT production-ready.** This chart deploys the single all-in-one
 > `registry-dev` image — the same image docker-compose uses for
@@ -10,7 +10,7 @@
 
 ## 1. Overview
 
-The chart mirrors the Security Server chart's structure (`deployment/security-server/k8s/charts/security-server`):
+The chart mirrors the Connector chart's structure (`deployment/security-server/k8s/charts/connector`):
 a values-driven `services` map, the same `xroad.labels` / `xroad.service` /
 `xroad.deployment` / `xroad.serviceaccount` helper templates, and
 `global.image.registry` / `global.image.tag` for image coordinates. Today the
@@ -34,7 +34,7 @@ production deployment should imitate.
 Because it runs postgres/supervisord/nginx as root and writes across its own
 filesystem (`/etc/postgresql`, `/var/lib/postgresql`, `/etc/xroad`, …), this
 chart's `securityContext.pod` / `securityContext.container` values default to
-`{}` rather than the Security Server chart's rootless/read-only-rootfs
+`{}` rather than the Connector chart's rootless/read-only-rootfs
 profile — faking that hardening posture here would be actively misleading.
 
 ## 3. Ports
@@ -58,7 +58,7 @@ Verified against the `cs` service in
 ## 4. Image coordinates and `imagePullSecrets`
 
 Image ref is `{{ .Values.global.image.registry }}/{{ .Values.services.central-server.imageName }}:{{ .Values.global.image.tag }}`,
-same composition rule as the Security Server chart. Default registry points
+same composition rule as the Connector chart. Default registry points
 at the GHCR path the CI build uses (`ghcr.io/nordic-institute/x-road`).
 
 The `registry-dev` GHCR package is **private** — anonymous pulls are
@@ -83,7 +83,7 @@ cluster bring-up) is out of scope for this chart.
 ## 6. Rendering
 
 Local `helm lint` is broken under the installed Helm version even against the
-unmodified Security Server chart (`invalid Yaml document separator`) — a
+unmodified Connector chart (`invalid Yaml document separator`) — a
 known local tooling issue, not specific to this chart. Use `helm template`
 for render verification:
 

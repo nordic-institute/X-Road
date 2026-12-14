@@ -1,4 +1,4 @@
-# security-server Helm chart
+# connector Helm chart
 
 ## 1. Overview
 

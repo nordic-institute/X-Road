@@ -19,7 +19,7 @@ source "${ROOT_DIR}/scripts/lib/base-script.sh"
 # (test fixtures, stop-gaps) under development/k8s/charts.
 chart_dir() {
     case "$1" in
-        central-server) echo "${ROOT_DIR}/deployment/central-server/k8s/charts/central-server" ;;
+        registry) echo "${ROOT_DIR}/deployment/central-server/k8s/charts/registry" ;;
         e2e-fixtures) echo "${ROOT_DIR}/development/k8s/charts/$1" ;;
         *) echo "${ROOT_DIR}/deployment/security-server/k8s/charts/$1" ;;
     esac
@@ -162,13 +162,13 @@ log_info "Helm template render assertions"
 echo "========================================"
 echo ""
 
-render_and_assert "central-server" Deployment Service ConfigMap ServiceAccount || STATUS=1
+render_and_assert "registry" Deployment Service ConfigMap ServiceAccount || STATUS=1
 echo ""
 
 render_and_assert "e2e-fixtures" Deployment Job ConfigMap || STATUS=1
 echo ""
 
-render_and_assert_snapshot "security-server" \
+render_and_assert_snapshot "connector" \
     ConfigMap=7 Deployment=6 Job=3 PersistentVolumeClaim=4 \
     Role=7 RoleBinding=7 Service=6 ServiceAccount=7 || STATUS=1
 echo ""

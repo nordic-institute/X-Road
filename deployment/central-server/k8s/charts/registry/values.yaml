@@ -1,5 +1,5 @@
 # NOT production-ready — wraps the all-in-one `registry-dev` image. See README.md.
-# The `services` map follows the Security Server chart's shape so a later
+# The `services` map follows the Connector chart's shape so a later
 # decomposition only adds map entries, not a templates rewrite.
 
 global:
@@ -13,7 +13,7 @@ global:
 imagePullSecrets: []
 
 # Empty on purpose: the dev image runs postgres/supervisord/nginx as root and
-# cannot honor the Security Server chart's rootless/read-only-rootfs posture.
+# cannot honor the Connector chart's rootless/read-only-rootfs posture.
 securityContext:
   pod: {}
   container: {}
@@ -63,5 +63,5 @@ services:
       # The path is already baked into the registry-dev image by
       # xroad-secret-store-local's postinst (install /opt/openbao/tls/tls.crt →
       # /usr/local/share/ca-certificates/openbao.crt), so no extra mount is needed.
-      # The security-server chart covers its services via secretStore.tls instead.
+      # The connector chart covers its services via secretStore.tls instead.
       QUARKUS_VAULT_TLS_CA_CERT: "/usr/local/share/ca-certificates/openbao.crt"

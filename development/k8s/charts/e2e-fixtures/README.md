@@ -10,9 +10,9 @@
 
 ## 1. Overview
 
-Kept as a separate chart from `central-server` (`deployment/central-server/k8s/charts/central-server`)
+Kept as a separate chart from `registry` (`deployment/central-server/k8s/charts/registry`)
 so the CS chart stays on a clean production track while these fixtures stay
-unambiguously dev/E2E-only. Structure mirrors the central-server chart: a
+unambiguously dev/E2E-only. Structure mirrors the registry chart: a
 values-driven `services` map for the four simple test-double workloads
 (`testca`, `isopenapi`, `issoap`, `isrest`, `mailpit`), using the same
 `xroad.labels` / `xroad.service` / `xroad.deployment` helper templates. None
@@ -104,7 +104,7 @@ against, so `setup.hurl` is the only scenario this chart runs.
 ## 6. Rendering
 
 Local `helm lint` is broken under the installed Helm version even against
-the unmodified security-server chart (`invalid Yaml document separator`) —
+the unmodified connector chart (`invalid Yaml document separator`) —
 a known local tooling issue, not specific to this chart. Use `helm template`:
 
 ```bash
