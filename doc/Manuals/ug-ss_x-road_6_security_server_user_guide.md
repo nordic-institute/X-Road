@@ -3974,7 +3974,7 @@ The Security Server runs an automatic renewal job periodically and tries to rene
 
 In a clustered Security Server setup, the automatic certificate renewal job runs only on the primary node. Secondary nodes skip the job to avoid parallel renewal attempts. Renewed certificates and keys reach the secondaries through the regular cluster state replication.
 
-The renewal status of ACME supported certificates can be seen on the Keys and certificates page:
+The renewal status of ACME supported certificates can be seen on the **Keys and certificates** view:
 * **"N/A"** - certificate is not `REGISTERED` or not issued by ACME supported CA and therefore, it is ignored by the automatic certificate renewal job.
 * **"Renewal in progress"** - Renewal has started, but is not yet finished. Once the new certificate is registered and enabled, this certificate can be removed.
 * **"Renewal error:"** followed by an error message - indicates that the last renewal attempt has failed, also showing the reason for the failure.
@@ -4007,7 +4007,7 @@ For the e-mail notifications to work, an external mail server needs to be config
 * **use-ssl-tls** - if `true`, then full SSL/TLS protocol is used for connection. If `false` or missing, then STARTTLS protocol is used instead.
 * **contacts** - contact emails for each Member, used for notifications and when ordering certificates from the ACME Servers. The key is the Member ID in the form `<instance_id>:<member_class>:<member_code>` and should be surrounded by quotation marks to allow for `:` (both single and double work). When ordering Authentication Certificates, Security Server owner's Member ID is used.
 
-The **host**, **port**, **username** and **password** properties are mandatory. The mail server configuration status can be viewed in the Diagnostics page. If the Diagnostics page shows that the configuration is incomplete, it means that at least one of the required properties is missing. Instead, if all the required configuration are in-place, a test email can be sent from the Diagnostics page. It's strongly recommended to use the test email feature to validate the mail server's configuration.
+The **host**, **port**, **username** and **password** properties are mandatory. The mail server configuration status can be viewed in the **Diagnostics** view. If the **Diagnostics** view shows that the configuration is incomplete, it means that at least one of the required properties is missing. Instead, if all the required configuration are in-place, a test email can be sent from the **Diagnostics** view. It's strongly recommended to use the test email feature to validate the mail server's configuration.
 
 `xroad.mail-notification` is not exposed in the Security Server admin UI's System Parameters view; `db_property.sh`, installed at `/usr/share/xroad/scripts/db_property.sh`, is the supported way to set it, for example:
 
@@ -4110,7 +4110,7 @@ If a Security Server prior to version 7.6.0 (< 7.6.0) makes a request to a Secur
 
 ## 26 Managing the Agreement Token Signing Key
 
-When the Security Server takes part in data exchange in a dataspace, it signs agreement tokens. An agreement token is a short-lived signed token that a provider Security Server issues to a consumer for a contract agreement; the consumer sends it with each data request, and the provider checks it before serving the request. The Security Server signs the tokens with an agreement token signing key and verifies them with the signing keys it keeps. The keys are stored in the secret store of the Security Server. The Security Server creates the signing key automatically, rotates it automatically when it gets old (see section [26.3](#263-automatic-rotation)) and deletes the old keys that are no longer needed (see section [26.4](#264-key-retention)). The Security Server administrator can view the key status and rotate the key at any time, for example if the key may have leaked.
+When the Security Server takes part in data exchange in a dataspace, it signs agreement tokens. An agreement token is a short-lived signed token that a provider Security Server issues to a consumer for a contract agreement; the consumer sends it with each data request, and the provider checks it before serving the request. The Security Server signs the tokens with an agreement token signing key and verifies them with the signing keys it keeps. The keys are stored in the secret store (OpenBao) of the Security Server. The Security Server creates the signing key automatically, rotates it automatically when it gets old (see section [26.3](#263-automatic-rotation)) and deletes the old keys that are no longer needed (see section [26.4](#264-key-retention)). The Security Server administrator can view the key status and rotate the key at any time, for example if the key may have leaked.
 
 The key status and the rotation are also available in the Management REST API (see chapter [19](#19-management-rest-api)) as the operations `GET /dataspace/agreement-token-key` and `POST /dataspace/agreement-token-key/rotate`.
 
@@ -4204,7 +4204,7 @@ Without the `delete` capability the Security Server works normally but never del
 
 In X-Road 8, a Security Server sends its identities in the dataspace to the Central Server. These are the published values: the DIDs and the DSP base URL of the Security Server. They are one DID for each member that the Security Server serves, the SYSTEM DID of the Security Server, and one DSP base URL. The Security Server sends them with the management requests *systemDidReg* and *memberDidReg* (see sections [2.12](../Protocols/pr-mserv_x-road_protocol_for_management_services.md#212-systemdidreg---security-server-system-did-and-dsp-base-url-registration) and [2.13](../Protocols/pr-mserv_x-road_protocol_for_management_services.md#213-memberdidreg---security-server-member-did-registration) of the management services protocol). The Central Server stores the values and puts them in the global configuration, where the other Security Servers read them.
 
-In X-Road version 8.0.0, the publication status and the re-identification action are available only in the Management REST API (see chapter [19](#19-management-rest-api) and \[[REST_UI-API](#Ref_REST_UI-API)\]). The Security Server user interface has no page for them. The operations are:
+In X-Road version 8.0.0, the publication status and the re-identification action are available only in the Management REST API (see chapter [19](#19-management-rest-api) and \[[REST_UI-API](#Ref_REST_UI-API)\]). The Security Server user interface has no view for them. The operations are:
 
 * `GET /api/v1/dataspace/provisioning-status` - shows the publication status (see section [27.3](#273-viewing-the-publication-status));
 * `POST /api/v1/dataspace/re-identify` - re-identifies the Security Server (see section [27.4](#274-re-identification)).
