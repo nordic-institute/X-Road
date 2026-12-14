@@ -3714,7 +3714,7 @@ Since version `6.22.0` Security Server supports using remote databases. In case 
     systemctl stop "xroad*"
     ```
 
-2. Dump the local databases to be migrated. You can find the passwords of users `serverconf_admin`, `messagelog_admin` and `opmonitor_admin` in `/etc/xroad.properties`.Notice that the versions of the local PostgreSQL client and remote PostgreSQL server must match. Also take into account that on a busy system the messagelog database can be quite large and therefore dump and restore can take considerable amount of time and disk space. Notice that the versions of the local PostgreSQL client and remote PostgreSQL server must match.
+2. Dump the local databases to be migrated. You can find the passwords of users `serverconf_admin`, `messagelog_admin` and `opmonitor_admin` in `/etc/xroad.properties`. Also take into account that on a busy system the messagelog database can be quite large and therefore dump and restore can take considerable amount of time and disk space. Notice that the versions of the local PostgreSQL client and remote PostgreSQL server must match.
 
     ```bash
     pg_dump -F t -h 127.0.0.1 -p 5432 -U serverconf_admin -f serverconf.dat serverconf
@@ -3867,17 +3867,17 @@ XROAD_PROXY_PARAMS=-Xms150m -Xmx1024m
 
 All possible properties to adjust in this file are:
 ```
-XROAD_SIGNER_PARAMS
-XROAD_ADDON_PARAMS
+XROAD_AUXILIARY_SERVICE_PARAMS
 XROAD_CONFCLIENT_PARAMS
-XROAD_CONFPROXY_PARAMS
-XROAD_JETTY_PARAMS
-XROAD_MESSAGELOG_ARCHIVER_PARAMS
+XROAD_DS_CONTROL_PLANE_PARAMS
+XROAD_DS_IDENTITY_HUB_PARAMS
+XROAD_MESSAGE_LOG_ARCHIVER_PARAMS
 XROAD_MONITOR_PARAMS
 XROAD_OPMON_PARAMS
 XROAD_PROXY_PARAMS
 XROAD_PROXY_UI_API_PARAMS
 XROAD_SIGNER_CONSOLE_PARAMS
+XROAD_SIGNER_PARAMS
 ```
 
 ### 21.1 Updating Proxy Service's memory allocation command line arguments
@@ -3970,7 +3970,7 @@ The ACME protocol can be used only if the Certificate Authority (CA) issuing the
 
 Authentication and sign certificates issued by a CA that supports ACME can be automatically renewed. Automatic renewal is enabled by default, but the Security Server administrator can turn it off.
 
-The Security Server runs an automatic renewal job periodically and tries to renew certificates ready for renewal. If the server supports the ACME ARI extension (\[[ACME-ARI](#Ref_ACME-ARI)\]), the time when a certificate is ready for renewal is determined by the ACME server. Otherwise, the time is defined by the `proxy-ui-api.acme-renewal-time-before-expiration-date` system property. The default value of the property is 14 days, which means that the Security Server starts trying to renew a certificate 14 days before it expires. The renewal job configuration can be managed by the `proxy-ui-api.acme-renewal-*` configuration properties.
+The Security Server runs an automatic renewal job periodically and tries to renew certificates ready for renewal. If the server supports the ACME ARI extension (\[[ACME-ARI](#Ref_ACME-ARI)\]), the time when a certificate is ready for renewal is determined by the ACME server. Otherwise, the time is defined by the `xroad.proxy-ui-api.acme-renewal-time-before-expiration-date` configuration property. The default value of the property is 14 days, which means that the Security Server starts trying to renew a certificate 14 days before it expires. The renewal job configuration can be managed by the `xroad.proxy-ui-api.acme-renewal-*` configuration properties.
 
 In a clustered Security Server setup, the automatic certificate renewal job runs only on the primary node. Secondary nodes skip the job to avoid parallel renewal attempts. Renewed certificates and keys reach the secondaries through the regular cluster state replication.
 
@@ -3986,98 +3986,99 @@ The certificate renewal process can be fully automated by enabling automatic cer
 
 **Automatic certificate activation**
 
-The Security Server supports automatic activation of new certificates that have been ordered using ACME. Sign certificates are automatically activated when they're imported to the Security Server while authentication certificates are activated once they've been registered on the Central Server. By default, automatic activation is disabled. This behaviour can be controlled by the `proxy-ui-api.automatic-activate-auth-certificate` and `proxy-ui-api.automatic-activate-acme-sign-certificate` system properties. The properties can be changed by following the [System Parameters guide](ug-syspar_x-road_v6_system_parameters.md#39-management-rest-api-parameters-proxy-ui-api).
+The Security Server supports automatic activation of new certificates that have been ordered using ACME. Sign certificates are automatically activated when they're imported to the Security Server while authentication certificates are activated once they've been registered on the Central Server. By default, automatic activation is disabled. This behaviour is controlled by the `xroad.proxy-ui-api.automatic-activate-auth-certificate` and `xroad.proxy-ui-api.automatic-activate-acme-sign-certificate` configuration properties. Change them in the **System Parameters** tab of the **Settings** view of the Security Server user interface, through the management REST API, or with the script `/usr/share/xroad/scripts/db_property.sh`; after a change, restart the `xroad-proxy-ui-api` service.
 
 **E-mail notifications**
 
-The Security Server supports sending email notifications on ACME-related events. Notifications are sent in the following cases and they can be turned on and off separately with [system paramaters](ug-syspar_x-road_v6_system_parameters.md#39-management-rest-api-parameters-proxy-ui-api):
+The Security Server supports sending email notifications on ACME-related events. Notifications are sent in the following cases, and each can be turned on and off separately with the `xroad.proxy-ui-api.acme-renewal-success-notification-enabled`, `xroad.proxy-ui-api.acme-renewal-failure-notification-enabled`, `xroad.proxy-ui-api.auth-cert-registered-notification-enabled`, `xroad.proxy-ui-api.cert-auto-activation-notification-enabled` and `xroad.proxy-ui-api.cert-auto-activation-failure-notification-enabled` configuration properties (all enabled by default), changed in the **System Parameters** tab of the **Settings** view of the Security Server user interface, through the management REST API, or with the script `/usr/share/xroad/scripts/db_property.sh`:
 
 * Authentication and sign certificate renewal success and failure.
 * Authentication certificate registration success.
 * Signing and authentication certificate automatic activation success and failure.
 
-A member-specific e-mail address defined in the `mail.yml` configuration file is used as the recipient. The same email address is also used as a member-specific contact information when a certificate is ordered from the ACME Server. Therefore, defining the email address is mandatory even if the email notifications are disabled. If the member-specific email address is missing from the `mail.yml` configuration file, ordering a certificate from the ACME Server will fail.
+A member-specific e-mail address configured in the `xroad.mail-notification` configuration property is used as the recipient. The same email address is also used as a member-specific contact information when a certificate is ordered from the ACME Server. Therefore, defining the email address is mandatory even if the email notifications are disabled. If the member-specific email address is missing from the `xroad.mail-notification` configuration property, ordering a certificate from the ACME Server will fail.
 
-For the e-mail notifications to work, an external mail server needs to be configured beforehand in the `/etc/xroad/conf.d/mail.yml` configuration file. The configuration include:
+For the e-mail notifications to work, an external mail server needs to be configured in the `xroad.mail-notification` configuration property, which holds the whole mail server and contact configuration as a single YAML document. The document's properties are:
 
 * **host** - host name used to connect to the mail server.
 * **port** - port number used to connect to the mail server.
 * **username** - used for authentication to the mail server.
 * **password** - used for authentication to the mail server.
-* **use-ssl-tls** - if "true", then full `ssl/tls` protocol is used for connection. If "false" or missing, then `starttls` protocol is used instead.
+* **use-ssl-tls** - if `true`, then full SSL/TLS protocol is used for connection. If `false` or missing, then STARTTLS protocol is used instead.
+* **contacts** - contact emails for each Member, used for notifications and when ordering certificates from the ACME Servers. The key is the Member ID in the form `<instance_id>:<member_class>:<member_code>` and should be surrounded by quotation marks to allow for `:` (both single and double work). When ordering Authentication Certificates, Security Server owner's Member ID is used.
 
-The **host**, **port**, **username** and **password** properties are mandatory. The mail server configuration status can be viewed in the Diagnostics page. If the Diagnostics page shows that the configuration is incomplete, it means that at least one of required configuration properties is missing. Instead, if all the required configuration are in-place, a test email can be sent from the Diagnostics page. It's strongly recommended to use the test email feature to validate the mail server's configuration.
+The **host**, **port**, **username** and **password** properties are mandatory. The mail server configuration status can be viewed in the Diagnostics page. If the Diagnostics page shows that the configuration is incomplete, it means that at least one of the required properties is missing. Instead, if all the required configuration are in-place, a test email can be sent from the Diagnostics page. It's strongly recommended to use the test email feature to validate the mail server's configuration.
 
-Example of the `/etc/xroad/conf.d/mail.yml` file contents (can be found from `/etc/xroad/conf.d/mail.example.yml`):
+`xroad.mail-notification` is not exposed in the Security Server admin UI's System Parameters view; `db_property.sh`, installed at `/usr/share/xroad/scripts/db_property.sh`, is the supported way to set it, for example:
 
-```yaml
-# host name and port number used to connect to the mail server
+```bash
+sudo /usr/share/xroad/scripts/db_property.sh set --yes -- xroad.mail-notification "$(cat <<'YAML'
 host: mail.example.org
 port: 587
-# credentials used for authentication to the mail server
 username: testuser
 password: secret
-# if "true", then full `SSL/TLS` protocol is used for connection. If "false" or missing, then `STARTTLS` protocol is used instead.
 use-ssl-tls: true
-
-# Contact emails for each Member used for notifications and when ordering certificates from the ACME Servers.
-# The key is the Member ID in the form <instance_id>:<member_class>:<member_code> and
-# should also be surrounded by quotation marks to allow for ':' (both single and double work).
-# When ordering Authentication Certificates, Security Server owner's Member ID is used.
 contacts:
-  'EU:COM:1234567-8': member1@example.com
-  'EU:GOV:9090909-1': member2@example.com
+  'DEV:COM:222': member1@example.com
+YAML
+)"
 ```
+
+The new value takes effect on the next `xroad-proxy-ui-api` restart:
+
+```bash
+sudo systemctl restart xroad-proxy-ui-api
+```
+
+**Migrating from a pre-version-8 `mail.yml`:** versions of X-Road before 8 configured e-mail notifications in a file at `/etc/xroad/conf.d/mail.yml`. On X-Road 8 this file is no longer read — do not create it. When upgrading, `migration-cli file-to-db` converts an existing `mail.yml` into the `xroad.mail-notification` document described above; see the [Security Server upgrade guide](ig-ss_x-road_v8_security_server_upgrade_guide.md#migration-cli-sub-steps) for details.
 
 **Enable connections from the ACME server**
 
-The Security Server has a `[proxy-ui-api]` parameter [acme-challenge-port-enabled](ug-syspar_x-road_v6_system_parameters.md#39-management-rest-api-parameters-proxy-ui-api) that defines whether the Security Server listens to incoming ACME challenge requests on port 80. The default value for this parameter is `false` which means that  the Security Server does not listen on port 80. The parameter can be changed by following the [System Parameters guide](ug-syspar_x-road_v6_system_parameters.md#21-changing-the-system-parameter-values-in-configuration-files).
-This parameter can be overridden by an environment variable `XROAD_PROXY_UI_API_ACME_CHALLENGE_PORT_ENABLED` which takes precedence when both are set.
+The Security Server has a configuration property `xroad.proxy-ui-api.acme-challenge-port-enabled` that defines whether the Security Server listens to incoming ACME challenge requests on port 80. The default value for this property is `false`, which means that the Security Server does not listen on port 80. Change it in the **System Parameters** tab of the **Settings** view of the Security Server user interface, through the management REST API, or with the script `/usr/share/xroad/scripts/db_property.sh`; after a change, restart the `xroad-proxy-ui-api` service.
 
 **Member-specific configuration**
 
-Although the main ACME-related configuration is managed on the Central Server and distributed to the Security Servers over the Global Configuration, in order to use the ACME standard, some of the member-specific configurations have to be set on the Security Server side as well. These configurations go in the file `acme.yml`, that is in the configurations folder on the file system (default `/etc/xroad/conf.d`). The configurations to be added are:
+Although the main ACME-related configuration is managed on the Central Server and distributed to the Security Servers over the Global Configuration, in order to use the ACME standard, some member-specific configuration has to be set on the Security Server side as well. This configuration is the `xroad.acme` configuration property, which holds the external account binding credentials as a single YAML document. The configuration to be added is:
 
 1. Credentials (kid and hmac secret) for external account binding. Some CAs require these for added security. They tie the X-Road member to an external account on the Certificate Authority's side and so need to be acquired externally from the CA.
 
 The ACME account key pair itself is generated automatically by the Security Server the first time ACME is used for a given member, and is stored in OpenBao together with a rotation timestamp; no keystore or password needs to be configured or managed by the administrator.
 
-**Note:** In addition, the member-specific e-mail address must be defined in the `/etc/xroad/conf.d/mail.yml` configuration file. See the E-mail notifications section for more detailed information.
+**Note:** In addition, the member-specific e-mail address must be defined in the `xroad.mail-notification` configuration property. See the E-mail notifications section for more detailed information.
 
-There are currently two ways to let the ACME server know which type of certificate (authentication or sign certificate) to return. The way that should be used depends on the ACME Server and the options it supports. The first one, which sends profile ids for authentication and signing certificates in http header, does not require any certificate type-specific configuration on the Security Server side. Instead, the second one uses certificate type-specific external account credentials. For the authentication certificate add "**auth-**" prefix to the external account binding credentials property names in the `/etc/xroad/conf.d/acme.yml` file. For the signing certificate add the prefix "**sign-**". If you are not sure which configuration option should be used, please contact your X-Road Operator or CA for assistance.
+There are currently two ways to let the ACME server know which type of certificate (authentication or sign certificate) to return. The way that should be used depends on the ACME Server and the options it supports. The first one, which sends profile ids for authentication and signing certificates in http header, does not require any certificate type-specific configuration on the Security Server side. Instead, the second one uses certificate type-specific external account credentials. For the authentication certificate add a "**auth-**" prefix to the external account binding credentials property names in the `xroad.acme` document. For the signing certificate add the prefix "**sign-**". If you are not sure which configuration option should be used, please contact your X-Road Operator or CA for assistance.
 
-Example of the `/etc/xroad/conf.d/acme.yml` file contents (can be found from `/etc/xroad/conf.d/acme.example.yml`):
+`xroad.acme` is not exposed in the Security Server admin UI's System Parameters view; `db_property.sh`, installed at `/usr/share/xroad/scripts/db_property.sh`, is the supported way to set it, for example:
 
-```yaml
-# Example acme.yml file that has properties related to Automatic Certificate Management Environment (ACME)
-# that is used to automate acquiring certificates from Certificate Authorities. To use this file
-# remove '.example' form the file name and replace with correct values as needed or create a new file named 'acme.yml'.
-
-# ACME external account binding credentials grouped by Certification Authorities(CA-s) and Members,
-# where CAs have their name as key and should be surrounded by quotation marks to allow spaces.
-# For Members the key is the Member ID in the form <instance_id>:<member_class>:<member_code> and
-# should also be surrounded by quotation marks to allow for ':'. They have two properties: kid and mac-key, which should be
-# acquired externally from the CA. If the CA supports kid-based certificate type selection, then credentials starting
-# with the prefix "auth-" can be used to order authentication certificate and credentials starting with "sign-" can
-# be used to order signing certificates.
-# Property mac-key-base64-encoded should be true if the provided mac-keys are encoded in base64.
+```bash
+sudo /usr/share/xroad/scripts/db_property.sh set --yes -- xroad.acme "$(cat <<'YAML'
 eab-credentials:
   certificate-authorities:
     'Example Root CA':
       mac-key-base64-encoded: true
       members:
-        'EU:COM:1234567-8':
+        'DEV:COM:222':
           auth-kid: key_2
           auth-mac-key: YXV0aGVudGljYXRpb25zZWNyZXRtYWNrZXk=
           sign-kid: key_3
           sign-mac-key: c2VjcmV0X21hY19rZXlfZm9yX3NpZ25pbmc=
-    'Some Other CA':
-      mac-key-base64-encoded: false
-      members:
-        'EU:GOV:9090909-1':
-          kid: kid123
-          mac-key: goodlongsecretwordthatisnotshort
+YAML
+)"
 ```
+
+The document's properties are:
+
+* **eab-credentials.certificate-authorities** - ACME external account binding credentials grouped by Certification Authority and Member. The key is the CA's name and should be surrounded by quotation marks to allow spaces.
+* **mac-key-base64-encoded** - `true` if the provided `mac-key` values are encoded in base64.
+* **members** - the key is the Member ID in the form `<instance_id>:<member_class>:<member_code>` and should be surrounded by quotation marks to allow for `:` (both single and double work). Each member has `kid` and `mac-key` properties, acquired externally from the CA, or the `auth-`/`sign-`-prefixed equivalents described above.
+
+The new value takes effect on the next `xroad-proxy-ui-api` restart:
+
+```bash
+sudo systemctl restart xroad-proxy-ui-api
+```
+
+**Migrating from a pre-version-8 `acme.yml`:** versions of X-Road before 8 configured member-specific ACME settings in a file at `/etc/xroad/conf.d/acme.yml`. On X-Road 8 this file is no longer read — do not create it. When upgrading, `migration-cli file-to-db` converts an existing `acme.yml` into the `xroad.acme` document described above, with the `account-keystore-password` line stripped first (X-Road 8 has no code path that reads it back out); see the [Security Server upgrade guide](ig-ss_x-road_v8_security_server_upgrade_guide.md#migration-cli-sub-steps) for details.
 
 ## 25 Migrating to EC Based Authentication and Signing Certificates
 
@@ -4085,15 +4086,19 @@ eab-credentials:
 
 Since version 7.6.0 Security Server supports ECDSA based authentication and signing keys. By default, both authentication and signing keys use the RSA algorithm as in previous versions. The EC algorithm can be enabled separately for authentication and/or signing keys so migration can be done in a gradual way. The instructions on how to start using EC based keys are listed below.
 
-1. Update the configuration to use EC based keys. This can be done by updating the configuration file `/etc/xroad/conf.d/local.ini` and adding the following lines:
+1. Update the configuration to use EC based keys. The key algorithm is set with the `xroad.proxy-ui-api.authentication-key-algorithm` and `xroad.proxy-ui-api.signing-key-algorithm` configuration properties (default `RSA`). Change them to `EC` in the **System Parameters** tab of the **Settings** view of the Security Server user interface, through the management REST API, or with the script `/usr/share/xroad/scripts/db_property.sh`, e.g.:
 
-```ini
-[proxy-ui-api]
-authentication-key-algorithm = EC
-signing-key-algorithm = EC
+```bash
+sudo /usr/share/xroad/scripts/db_property.sh set --yes -- xroad.proxy-ui-api.authentication-key-algorithm EC
+sudo /usr/share/xroad/scripts/db_property.sh set --yes -- xroad.proxy-ui-api.signing-key-algorithm EC
 ```
 
-2. Restart the `xroad-proxy-ui-api` service to apply the changes made to the configuration file.
+2. Restart the `xroad-proxy-ui-api` service to apply the changes.
+
+    ```bash
+    sudo systemctl restart xroad-proxy-ui-api
+    ```
+
 3. - Follow the instructions in Section [3.1](#31-configuring-the-signing-key-and-certificate-for-the-security-server-owner) to create new Signing certificate, which will be using EC algorithm now.
    - Follow the instructions in Section [3.2](#32-configuring-the-authentication-key-and-certificate-for-the-security-server) to create new Authentication certificate, which will be using EC algorithm now.
 
@@ -4101,7 +4106,7 @@ signing-key-algorithm = EC
 
 EC based keys are supported starting from X-Road version 7.6.0 (=> 7.6.0). If an X-Road instance contains Security Servers prior to version 7.6.0 (< 7.6.0), then:
 A Security Server prior to version 7.6.0 (< 7.6.0) is able to verify requests signed with EC keys from a Security Server version 7.6.0 or later (=> 7.6.0).
-If a Security Server prior to version 7.6.0 (< 7.6.0) makes a request to a Security Server version 7.6.0 or later (=> 7.6.0), which uses EC based authentication certificate, then "TLS handshake failed" error may occur. To fix this without upgrading the older Security Server, update the Security Server's `xroad-tls-ciphers` property to include EC compatible TLS cipher, e.g.: `TLS_ECDHE_ECDSA_WITH_AES_256_CBC_SHA384`, please see [UG-SYSPAR](../Manuals/ug-syspar_x-road_v6_system_parameters.md) for details.
+If a Security Server prior to version 7.6.0 (< 7.6.0) makes a request to a Security Server version 7.6.0 or later (=> 7.6.0), which uses EC based authentication certificate, then "TLS handshake failed" error may occur. To fix this without upgrading the older Security Server, update the Security Server's `xroad.proxy.xroad-tls-ciphers` configuration property to include an EC compatible TLS cipher, e.g.: `TLS_ECDHE_ECDSA_WITH_AES_256_CBC_SHA384`, please see [UG-SYSPAR](../Manuals/ug-syspar_x-road_v6_system_parameters.md) for details.
 
 ## 26 Managing the Agreement Token Signing Key
 
@@ -4111,7 +4116,7 @@ The key status and the rotation are also available in the Management REST API (s
 
 ### 26.1 Viewing the Signing Key Status
 
-To view the status, open the **Keys and Certificates** page and select the **Agreement Token Key** tab. The tab is available to the roles [Security Officer](#xroad-security-officer), [System Administrator](#xroad-system-administrator) and [Security Server Observer](#xroad-securityserver-observer).
+To view the status, open the **Keys and certificates** view and select the **Agreement Token Key** tab. The tab is available to the roles [Security Officer](#xroad-security-officer), [System Administrator](#xroad-system-administrator) and [Security Server Observer](#xroad-securityserver-observer).
 
 The tab shows the following information:
 
@@ -4144,11 +4149,35 @@ If the Security Server has several proxy replicas, each replica waits for a rand
 
 The maximum key age is set with the property `xroad.proxy.agreement-token.max-key-age`. The value is a duration in the ISO 8601 format, for example `P30D` for 30 days. The default value is 30 days. The value `0` disables the automatic rotation. A non-zero value must be longer than the key refresh interval (`xroad.proxy.agreement-token.key-refresh-interval`, 30 seconds by default). Otherwise the proxy does not start.
 
+Change the property in the **System Parameters** tab of the **Settings** view of the Security Server user interface, through the management REST API, or with the script `/usr/share/xroad/scripts/db_property.sh`, e.g.:
+
+```bash
+sudo /usr/share/xroad/scripts/db_property.sh set --yes -- xroad.proxy.agreement-token.max-key-age P30D
+```
+
+After a change, restart the `xroad-proxy` service:
+
+```bash
+sudo systemctl restart xroad-proxy
+```
+
 ### 26.4 Key Retention
 
 The Security Server deletes the previous signing keys that can no longer be needed to verify a valid token. A key is kept for the key retention period after it stops signing, that is, after the next key (the key with the next higher ID) starts signing. After each key refresh, the Security Server deletes the keys for which this period has passed. It never deletes the key that signs now or the key with the highest ID. A proxy also deletes a key only after it has itself seen the key stop signing at least the token validity period plus the expiry leeway earlier. The proxy sees a key stop signing in the first key refresh in which the key is no longer the signing key. The proxy keeps this observation in memory only, so after a proxy restart the period starts again and the first deletion waits that much longer. The deletion runs only when the dataspace protocol is enabled on the Security Server. Each deleted key is written to the proxy log with its ID.
 
 The key retention period is set with the property `xroad.proxy.agreement-token.key-retention`. The value is a duration in the ISO 8601 format, for example `P1D` for one day. The default value is one day. The value `0` keeps all keys. A non-zero value must be at least 10 times the token validity period (`xroad.proxy.agreement-token.token-ttl`, 60 seconds by default) and at least 3 times the key refresh interval plus the token validity period plus the expiry leeway (`xroad.proxy.agreement-token.expiry-leeway`, 5 seconds by default). Otherwise the proxy does not start, and the proxy log tells which property is wrong.
+
+Change the property in the **System Parameters** tab of the **Settings** view of the Security Server user interface, through the management REST API, or with the script `/usr/share/xroad/scripts/db_property.sh`, e.g.:
+
+```bash
+sudo /usr/share/xroad/scripts/db_property.sh set --yes -- xroad.proxy.agreement-token.key-retention P1D
+```
+
+After a change, restart the `xroad-proxy` service:
+
+```bash
+sudo systemctl restart xroad-proxy
+```
 
 A proxy that cannot reach the secret store keeps signing with the keys it loaded last, but not for longer than a limit. When the last successful key refresh is older than the key retention period minus the key refresh interval, the token validity period and the expiry leeway, the proxy stops issuing agreement tokens, because a token it signed after that time could still be valid when another proxy replica deletes the key. The limit is at least two key refresh intervals, so a proxy that misses one key refresh normally keeps issuing tokens. The proxy still verifies tokens with the keys it has, and data exchange falls back to endpoint-only access without an agreement token. With the default values the limit is 1 day minus 95 seconds. The limit does not apply when the key retention period is `0`. A successful key refresh, or a successful key rotation, lifts the limit again.
 
@@ -4288,7 +4317,7 @@ Re-identification is needed when the host status is `DIFFERS`. This happens afte
 
 The re-identification action does the first step in one database transaction and starts steps 2 to 4 in the background. The Security Server carries out step 5 as described in section [27.1](#271-publication-states). The action sends no request to the Central Server. When the new DIDs are bound, the host status is `OK` and the new values start as not sent.
 
-The Security Server starts the re-identification by itself after its own address change (see section [10.1](#101-managing-the-security-server-address)). It does so only on the primary node or on a standalone node, and only when the global configuration carries the new address before the address change request expires. The request expires after the time set by the parameter `management-requests.address-change-expiry` (3 hours by default, see \[[UG-SYSPAR](#Ref_UG-SYSPAR)\]). After the request has expired, the Security Server drops it and does not start the re-identification. It does not repeat an automatic start that failed or was refused. Use the re-identification action when the host status is `DIFFERS` and the Security Server has not started it, for example because the address change request expired or because the address was changed in the Central Server.
+The Security Server starts the re-identification by itself after its own address change (see section [10.1](#101-managing-the-security-server-address)). It does so only on the primary node or on a standalone node, and only when the global configuration carries the new address before the address change request expires. The request expires after the time set by the configuration property `xroad.proxy-ui-api.management-requests.address-change-expiry` (3 hours by default, see \[[UG-SYSPAR](#Ref_UG-SYSPAR)\]). After the request has expired, the Security Server drops it and does not start the re-identification. It does not repeat an automatic start that failed or was refused. Use the re-identification action when the host status is `DIFFERS` and the Security Server has not started it, for example because the address change request expired or because the address was changed in the Central Server.
 
 To start the re-identification, call `POST /api/v1/dataspace/re-identify` without a request body. The Security Server answers with the HTTP status 204 when it retired the bindings. The action is recorded in the audit log as the event **Re-identify data space participants** (see \[[SPEC-AL](#Ref_SPEC-AL)\]).
 
