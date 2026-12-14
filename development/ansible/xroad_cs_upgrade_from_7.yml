@@ -93,7 +93,7 @@
         quiet: true
         fail_msg: "{{ xroad_migration_cli_jar }} is not a file on the controller"
 
-# A 7.8 service must not run against the shared database while node 1 changes it (guide step C1).
+# A 7.8 service must not run against the shared database while node 1 changes it (guide, cluster step 1).
 - name: Stop the X-Road services of every node on X-Road 7.8
   hosts: cs_nodes
   become: true
@@ -492,7 +492,7 @@
           delay: 2
           changed_when: false
 
-        # Node 1 after step 12, when a further node of the scope is on 7.8 (guide step C3): OpenBao listens on the
+        # Node 1 after step 12, when a further node of the scope is on 7.8 (guide, cluster step 3): OpenBao listens on the
         # address of the node, and the cluster bundle goes to the further nodes through the controller memory.
         - name: Make OpenBao reachable and export the cluster bundle
           include_tasks: "{{ playbook_dir }}/roles/xroad-cs/tasks/openbao-cluster-member.yml"
