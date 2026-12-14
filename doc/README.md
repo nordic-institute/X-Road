@@ -31,10 +31,10 @@
 
 ## Manuals
 
-- [\[IG-SS\] Connector Installation Guide](Manuals/ig-ss_x-road_v6_security_server_installation_guide.md)
-- [\[IG-SS-RHEL\] Connector Installation Guide for RHEL](Manuals/ig-ss_x-road_v6_security_server_installation_guide_for_rhel.md)
+- [\[IG-SS\] Security Server Installation Guide (X-Road 7)](Manuals/ig-ss_x-road_v6_security_server_installation_guide.md)
+- [\[IG-SS-RHEL\] Security Server Installation Guide for RHEL (X-Road 7)](Manuals/ig-ss_x-road_v6_security_server_installation_guide_for_rhel.md)
 - [\[IG-SS-RHEL-8\] Connector Installation Guide for RHEL](Manuals/ig-ss_x-road_v8_security_server_installation_guide_for_rhel.md)
-- [\[IG-CS\] Registry Installation Guide](Manuals/ig-cs_x-road_6_central_server_installation_guide.md)
+- [\[IG-CS\] Central Server Installation Guide (X-Road 7)](Manuals/ig-cs_x-road_6_central_server_installation_guide.md)
 - [\[IG-CS-8\] X-Road 8 Registry Installation Guide](Manuals/ig-cs_x-road_8_central_server_installation_guide.md)
 - [\[UG-SEC\] Security Hardening Guide](Manuals/ug-sec_x_road_security_hardening.md)
 - [\[IG-CSHA\] HA Installation Guide](Manuals/ig-csha_x-road_6_ha_installation_guide.md)
