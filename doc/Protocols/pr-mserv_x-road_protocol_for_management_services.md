@@ -83,7 +83,7 @@ This work is licensed under the Creative Commons Attribution-ShareAlike 3.0 Unpo
 
 ## 1 Introduction
 
-Management services are services provided by the X-Road governing organization to manage Connectors and Connector clients. They are called by Connectors to register in Registry the configuration changes made by the Connector administrator. The management services are the following:
+Management services are services provided by the Dataspace Operator to manage Connectors and Connector clients. They are called by Connectors to register in the Registry the configuration changes made by the Connector administrator. The management services are the following:
 
 * *clientReg* – registering an X-Road subsystem as a client of the Connector;
 
@@ -112,7 +112,7 @@ Management services are services provided by the X-Road governing organization t
 * *memberDidReg* - registering the DIDs of the Participants that the Connector serves.
 
 
-The management services are implemented as standard X-Road services (see \[[PR-MESS](#Ref_PR-MESS)\] for detailed description of the protocol) that are offered by the Dataspace Governance Authority. The exceptions are the *authCertReg* and *systemDidReg* services that, for technical reasons, are implemented as HTTPS POST (see below for details).
+The management services are implemented as standard X-Road services (see \[[PR-MESS](#Ref_PR-MESS)\] for detailed description of the protocol) that are offered by the Dataspace Operator. The exceptions are the *authCertReg* and *systemDidReg* services that, for technical reasons, are implemented as HTTPS POST (see below for details).
 
 This protocol builds on existing transport and message encoding mechanisms. Therefore, this specification does not cover the technical details and error conditions related to making HTTPS requests together with processing MIME-encoded messages. These concerns are discussed in detail in their respective standards.
 
