@@ -1171,33 +1171,33 @@ Deleting a client subsystem can be completed by following the steps described in
 
 **Notice that the colors were introduced in version 6.25.0**
 
-To display the availability of tokens, the following colors and labels are used in the "Keys and Certificates" view.
+To show the availability of a token, the **Keys and certificates** view colors the token's name and, for some states, adds a status chip with a label.
 
--   **Red** text and a label **Not saved** – the token is available to the Security Server, but it's information has not been saved to the Security Server configuration. For example, a smartcard could be connected to the server, but the certificates on the smartcard may not have been imported to the server. The user cannot interact with the token or it's content.
+-   **Red** text and a status chip labeled **Not saved** – the token is connected to the Security Server, but it has not been initialized and its information has not been saved to the Security Server configuration. For example, a smartcard could be connected to the server, but the certificates on the smartcard may not have been imported to the server. The user cannot interact with the token or its content.
 
--   **Red** text and a label **Blocked** – the token is available to the Security Server and it's information has been saved to the Security Server's configuration but the token is unavailable. The user cannot interact with the token or it's content.
+-   **Red** text and a status chip labeled **Blocked** – the token is available to the Security Server and its information has been saved to the Security Server's configuration, but the token is unavailable. The user cannot interact with the token or its content.
 
--   **Gray** text and a label **Inactive** – the token is not available for the Security Server. The user cannot interact with the token or it's content.
+-   **Gray** text and a status chip labeled **Inactive** – the token is not available to the Security Server. The user cannot interact with the token or its content.
 
--   **Black** text and a **LOG IN** button – the token is logged out. The user must log in the token before interacting the content.
+-   **Black** text and a **Log in** button – the token is logged out. The user must log in to the token before interacting with its content.
 
--   **Black** text and a **LOG OUT** button – the token is logged in. The user can interact with the token and it's content.
+-   **Black** text and a **Log out** button – the token is logged in. The user can interact with the token and its content.
 
 **Caution:** The key device's and key's information is automatically saved to the configuration when a certificate associated with either of them is imported to the Security Server, or when a certificate signing request is generated for the key. Similarly, the key device's and key's information is deleted from the Security Server configuration automatically upon the deletion of the last associated certificate and/or certificate signing request.
 
 
 ### 5.2 Registration States of Certificates
 
-Registration states indicate if and how a certificate can be used in the X-Road system. In the "Keys and Certificates" view, a certificate's registration states (except "Deleted"  for certificates stored on soft token key) are displayed in the "Status" column.
+Registration states indicate if and how a certificate can be used in the X-Road system. In the **Keys and certificates** view, a certificate's registration state is displayed in the **Status** column. A certificate that has been deleted from the server configuration no longer appears in the table; if it is still stored on a hardware token, the **Status** column instead shows **Only in token**.
 
 
 #### 5.2.1 Registration States of the Signing Certificate
 
-A Security Server signing certificate can be in one of the following registration states.
+A Security Server signing certificate is saved to the server configuration already in the **Registered** state; unlike an authentication certificate, it is never submitted to the X-Road Central Server for registration.
 
 -   **Registered** – the certificate has been imported to the Security Server and saved to its configuration. A signing certificate in a "Registered" state can be used for signing X-Road messages.
 
--   **Deleted** – the certificate has been deleted from the server configuration. If the certificate is in the "Deleted" state and stored on a soft token key, the certificate will not be displayed in the table. If the certificate is in the "Deleted" state and stored on a hardware key device connected to the Security Server, the certificate status will be displayed with a **red circle** and a text **ONLY IN TOKEN**.
+If the signing certificate is deleted from the server configuration and it was stored on a soft token key, it no longer appears in the table. If it was stored on a hardware key device connected to the Security Server, the certificate status shows a **red circle** and the text **Only in token**.
 
 
 #### 5.2.2 Registration States of the Authentication Certificate
@@ -1208,7 +1208,7 @@ A Security Server authentication certificate can be in one of the following regi
 
 -   "Registration in progress", if the authentication certificate registration request is sent from the Security Server to the Central Server (see [3.3.1](#331-registering-an-authentication-certificate));
 
--   "Deleted", if the authentication certificate's information is deleted from the Security Server configuration (see Section [5.6](#56-deleting-a-certificate)). Notice that after the certificate is deleted, it will not be displayed in the table anymore.
+-   it is removed from the table, if the authentication certificate's information is deleted from the Security Server configuration (see Section [5.6](#56-deleting-a-certificate)).
 
 **Registration in progress** – an authentication certificate registration request has been created and sent to the Central Server, but the association between the certificate and the Security Server has not yet been approved. From this state, the certificate can move to the following states:
 
@@ -1226,14 +1226,14 @@ A Security Server authentication certificate can be in one of the following regi
 
 -   "Registered", if the association between the authentication certificate and the Security Server has been restored in the Central Server (e.g., the association between the client and the Security Server was lost due to an error);
 
--   "Deleted", if the authentication certificate's information is deleted from the Security Server configuration (see [5.6](#56-deleting-a-certificate)). Notice that after the certificate is deleted, it will not be displayed in the table anymore.
+-   it is removed from the table, if the authentication certificate's information is deleted from the Security Server configuration (see [5.6](#56-deleting-a-certificate)).
 
-**Deletion in progress** – an authentication certificate registration request has been created for the certificate and sent to the Central Server. From this state, the certificate can be deleted. If the certificate has been deleted from the Security Server configuration, it will not be displayed in the table anymore.
+**Deletion in progress** – an authentication certificate deletion request has been created for the certificate and sent to the Central Server. From this state, the certificate can be deleted. Once the certificate has been deleted from the Security Server configuration, it no longer appears in the table; if it is still stored on a hardware token, the **Status** column shows **Only in token** instead.
 
 
 ### 5.3 Validity States of Certificates
 
-Validity states indicate if and how a certificate can be used independent of the X-Road system. In the "Keys and Certificates" view, the certificate's validity states are displayed in the "OCSP" column. Validity states (except "Disabled") are displayed for certificates that are in the "Registered" registration state.
+Validity states indicate if and how a certificate can be used independent of the X-Road system. In the **Keys and certificates** view, the certificate's validity states are displayed in the **OCSP** column. Validity states (except "Disabled") are displayed for certificates that are in the "Registered" registration state.
 
 A Security Server certificate can be in one of the following validity states.
 
@@ -1258,17 +1258,17 @@ A Security Server certificate can be in one of the following validity states.
 
 -   For signing certificates: [Security Officer](#xroad-security-officer), [Registration Officer](#xroad-registration-officer)
 
-Disabled certificates are not used for signing messages or for establishing secure channels between Security Servers (authentication). If a certificate is disabled, its status in the "OCSP" column in the "Keys and Certificates" table is "Disabled". Certificate can be activated only when OCSP responses are valid.
+Disabled certificates are not used for signing messages or for establishing secure channels between Security Servers (authentication). If a certificate is disabled, its status in the **OCSP** column in the **Keys and certificates** table is "Disabled". Certificate can be activated only when OCSP responses are valid.
 
 To activate or disable a certificate, follow these steps.
 
-1.  In the **Navigation tabs**, select **KEYS AND CERTIFICATES**.
+1.  In the main menu, select **Keys and certificates**.
 
 2.  Show more details about a token by clicking the caret next to the token name.
 
 3.  To activate a certificate, click on the desired certificate's name.
 
-    3.1 In the opening **Certificate** dialog, click **Activate**. To deactivate a certificate, click **DISABLE** in the **Certificate** dialog.
+    3.1 In the opening **Certificate** view, click **Activate**. To deactivate a certificate, click **Disable** in the **Certificate** view.
 
 
 ### 5.5 Configuring and Registering an Authentication key and Certificate
@@ -1291,15 +1291,15 @@ An authentication certificate registered or submitted for registration in the X-
 
 To unregister an authentication certificate, follow these steps.
 
-1.  In the **Navigation tabs**, select **KEYS AND CERTIFICATES**.
+1.  In the main menu, select **Keys and certificates**.
 
 2.  Show more details about a token by clicking the caret next to the token name.
 
 3.  Click on an authentication certificate that is in the state "Registered" or "Registration in progress".
 
-    3.1 In the opening **Certificate** dialog, click **UNREGISTER**.
+    3.1 In the opening **Certificate** view, click **Unregister**. In the opening **Unregister certificate** dialog, click **Yes**.
 
-    Next, an authentication certificate deletion request is automatically sent to the X-Road Central Server, upon the receipt of which the associated authentication certificate is deleted from the Central Server. If the request was successfully sent, the message "Certificate unregistration request sent successfully" is displayed and the authentication certificate is moved to the "Deletion in progress" state.
+    Next, an authentication certificate deletion request is automatically sent to the X-Road Central Server, upon the receipt of which the associated authentication certificate is deleted from the Central Server. If the request was successfully sent, the message "Certificate unregistration request sent successfully" is displayed and the authentication certificate is moved to the "Deletion in progress" state. If the request cannot be sent, a dialog warns that unregistering the certificate failed and asks whether to continue with deleting the certificate anyway; click **Yes** to mark the certificate for deletion.
 
 A registered authentication certificate can be deleted from the Central Server without sending a deletion request through the Security Server. In this case, the Security Server's administrator must transmit a request containing information about the authentication certificate to be deleted to the Central Server's administrator. If the authentication certificate has been deleted from the Central Server without a deletion request from the Security Server, the certificate is shown in the "Global error" state in the Security Server.
 
@@ -1318,25 +1318,25 @@ An authentication certificate saved in the system configuration can be deleted i
 
 -   if the certificate is saved in the server configuration, then the deletion **deletes the certificate from server configuration**, but not from the security token;
 
--   if the certificate is not saved in the server configuration (certificate's status has a red circle and status is "STORED IN TOKEN"), then the deletion deletes the certificate from the security token (assuming the token supports this operation).
+-   if the certificate is not saved in the server configuration (the certificate's status shows a **red circle** and the text **Only in token**), then the deletion deletes the certificate from the security token (assuming the token supports this operation).
 
 **To delete a certificate, follow these steps.**
 
-1.  In the **Navigation tabs**, select **KEYS AND CERTIFICATES**.
+1.  In the main menu, select **Keys and certificates**.
 
 2.  Show more details about a token by clicking the caret next to the token name.
 
 3.  Click on the certificate that you want to delete.
 
-    3.1 In the opening **Certificate** dialog, click **DELETE**. Confirm the deletion by clicking **YES**.
+    3.1 In the opening **Certificate** view, click **Delete**. Confirm the deletion by clicking **Yes**.
 
 **To delete a certificate signing request notice (CSR), follow these steps.**
 
-1.  In the **Navigation tabs**, select **KEYS AND CERTIFICATES**.
+1.  In the main menu, select **Keys and certificates**.
 
 2.  Show more details about a token by clicking the caret next to the token name.
 
-3.  At the end of the desired CSR row click **Delete CSR**. Confirm the deletion by clicking **YES**.
+3.  At the end of the desired CSR row click **Delete CSR**. Confirm the deletion by clicking **Yes**.
 
 ### 5.7 Deleting a Key
 
@@ -1352,13 +1352,13 @@ An authentication certificate saved in the system configuration can be deleted i
 
 To delete a key, follow these steps.
 
-1.  In the **Navigation tabs**, select **KEYS AND CERTIFICATES**.
+1.  In the main menu, select **Keys and certificates**.
 
 2.  Show more details about a token by clicking the caret next to the token name.
 
-3.  Click on the desired Key.
+3.  Click on the desired key.
 
-    3.1 In the opening **Key** dialog, click **DELETE**. Confirm the deletion of the key (and its associated certificates) by clicking **YES**.
+    3.1 In the opening **Key details** view (titled **SIGN Key details** or **AUTH Key details** for a signing or authentication key), click **Delete**. Confirm the deletion of the key (and its associated certificates) by clicking **Yes**.
 
 ### 5.8 Deleting an inactive Token
 
@@ -1368,11 +1368,11 @@ To delete a key, follow these steps.
 
 To delete a token, follow these steps.
 
-1.  In the **Navigation tabs**, select **KEYS AND CERTIFICATES**.
+1.  In the main menu, select **Keys and certificates**.
 
-2.  Select the inactive token, then end of the token name click **Edit** icon.
+2.  Select the inactive token, then at the end of the token name click the edit icon.
 
-3.  In the opening **Edit** dialog, click **DELETE**. Confirm the deletion of the token (and its associated information) by clicking **YES**.
+3.  In the opening **Token details** dialog, click **Delete**. Confirm the deletion of the token (and its associated information) by clicking **Yes**.
 
 ## 6 X-Road Services
 
@@ -1393,9 +1393,9 @@ When a new WSDL file is added, the Security Server reads service information fro
 
 **To add a WSDL**, follow these steps.
 
-1.  Navigate to **CLIENTS** tab, click the name of the client subsystem for which you wish to add WSDL to and click the **SERVICES** tab.
+1.  In the main menu, select **Clients**. Click the name of the client subsystem for which you want to add a WSDL, then select the **Services** tab.
 
-3.  Click **ADD WSDL**, enter the WSDL address in the dialog that opens and click **ADD**. Once the window is closed, the WSDL and the information about the services it contains are added to the client subsystem. By default, the WSDL is added in disabled state (see [6.3](#63-enabling-and-disabling-a-service-description)).
+3.  Click **Add WSDL**, enter the URL in the dialog that opens and click **Add**. Once the dialog is closed, the WSDL and the information about the services it contains are added to the client subsystem. By default, the WSDL is added in disabled state (see [6.3](#63-enabling-and-disabling-a-service-description)).
 
 **To see a list of services contained in the WSDL**
 
@@ -1403,15 +1403,15 @@ When a new WSDL file is added, the Security Server reads service information fro
 
 #### 6.1.2 REST
 
-After a new REST service is added, the Security Server displays text "REST" and url for that service.
+After a new REST service is added, the Security Server displays the service description type ("REST" or "OPENAPI3") and the URL for that service description.
 
 **To add a REST service**, follow these steps.
 
-1.  Navigate to **CLIENTS** tab, click the name of the client subsystem for which you wish to add REST service to and click the **SERVICES** tab.
+1.  In the main menu, select **Clients**. Click the name of the client subsystem for which you want to add a REST service, then select the **Services** tab.
 
-3.  Click **ADD REST**. Select whether the URL type is "REST API Base Path" or "OpenAPI 3 Description". Enter the url and service code in the window that opens and click **ADD**.
+3.  Click **Add REST**. Select whether the **URL type** is **REST API Base Path** or **OpenAPI 3 Description**. Enter the **URL** and **Service Code** in the dialog that opens and click **Add**.
 
-4.  Once the window is closed, the url and the service code are added to the service list. If the added URL type was OpenAPI 3 description, the service description is parsed and endpoints are added under the service. By default, the REST service is added in disabled state (see [6.3](#63-enabling-and-disabling-a-service-description)).
+4.  Once the dialog is closed, the URL and the service code are added to the service list. If the added URL type was **OpenAPI 3 Description**, the service description is parsed and endpoints are added under the service. By default, the REST service is added in disabled state (see [6.3](#63-enabling-and-disabling-a-service-description)).
 
 **To see the service details under the REST service**
 
@@ -1425,20 +1425,20 @@ Upon refreshing, the Security Server reloads the service description file from t
 
 To refresh the service description, follow these steps.
 
-1.  Navigate to **CLIENTS** tab, click the name of the client subsystem containing the service you wish to refresh and click the **SERVICES** tab.
+1.  In the main menu, select **Clients**. Click the name of the client subsystem containing the service you want to refresh, then select the **Services** tab.
 
 2.  Click the arrow symbol in front of the WSDL or REST to be refreshed and click the **Refresh** button.
 
-3.  If the new service description contains changes compared to the current service description in the Security Server, a warning is displayed. To proceed with the refresh, click **CONTINUE**.
+3.  If the new service description contains changes compared to the current service description in the Security Server, a warning is displayed. To proceed with the refresh, click **Continue**.
 
-When the service description is refreshed, the existing services' settings are not overwritten.
+When the service description is refreshed, the existing services' settings (URL, timeout, verify TLS certificate) are not overwritten.
 
 
 ### 6.3 Enabling and Disabling a service description
 
 **Access rights:** [Service Administrator](#xroad-service-administrator)
 
-A disabled service description is displayed in the services' list with a disabled switch icon on the same row.
+A disabled service description is shown in the services list with a **Disabled** status and an **Enable** button on the same row; an enabled service description shows **Enabled** and a **Disable** button.
 
 Services described by a disabled service description cannot be accessed by the service clients – if an attempt is made to access the service, an error message is returned, containing the information entered by the Security Server's administrator when the service description was disabled.
 
@@ -1446,11 +1446,11 @@ If a service description is enabled, the services described there become accessi
 
 To **enable** or **disable** a service description, follow these steps.
 
-1.  Navigate to **CLIENTS** tab, click the name of the client subsystem containing the service you wish to view and click the **SERVICES** tab.
+1.  In the main menu, select **Clients**. Click the name of the client subsystem containing the service you want to view, then select the **Services** tab.
 
-2. Click the switch icon on the same row with service WSDL or REST service you wish to enable or disable
+2. Click the **Enable** or **Disable** button on the same row as the WSDL or REST service description you want to enable or disable.
 
-(3.) If the service was disabled a popup will appear. In the popup, enter a Disable notice which is shown to clients who try to access any of the services in the service description, and click **OK**.
+(3.) If you disable the service description, the **Disable?** dialog opens. Enter a **Disable notice**, which is shown to clients who try to access any of the services in the service description, and click **Ok**.
 
 
 ### 6.4 Changing the Address of a service description
@@ -1459,11 +1459,11 @@ To **enable** or **disable** a service description, follow these steps.
 
 To change the service description address, follow these steps.
 
-1.  Navigate to **CLIENTS** tab, click the name of the client subsystem containing the service you wish to view and click the **SERVICES** tab.
+1.  In the main menu, select **Clients**. Click the name of the client subsystem containing the service you want to view, then select the **Services** tab.
 
-2. Click the link text containing the type of the service and its url in paranthesis
+2. Click the edit icon next to the service description type and URL.
 
-3.  In the dialog that opens you can edit the URL for all types of services and for REST services the service code can also be changed. Click **SAVE**. The service information updates accordingly (see section [6.2](#62-refreshing-a-service-description)).
+3.  In the **WSDL details** (or **REST details** / **OpenAPI 3 details**) view that opens, edit the **Edit URL** field; for REST and OpenAPI 3 service descriptions the **Service Code** field can also be changed. Click **Save**. The service information updates accordingly (see section [6.2](#62-refreshing-a-service-description)).
 
 
 ### 6.5 Deleting a service description
@@ -1474,11 +1474,11 @@ When a service description is deleted, all information related to the services d
 
 To delete a service description, follow these steps.
 
-1.  Navigate to **CLIENTS** tab, click the name of the client subsystem containing the service you wish to view and click the **SERVICES** tab.
+1.  In the main menu, select **Clients**. Click the name of the client subsystem containing the service you want to view, then select the **Services** tab.
 
-2. Click the link text containing the type of the service and its url in paranthesis.
+2. Click the edit icon next to the service description type and URL. The **WSDL details** (or **REST details** / **OpenAPI 3 details**) view opens.
 
-3. Click **DELETE** and confirm the deletion by clicking **YES** in the dialog that opens.
+3. Click **Delete** and confirm the deletion by clicking **Yes** in the **Delete service description?** dialog that opens.
 
 ### 6.6 Changing the Parameters of a Service
 
@@ -1486,21 +1486,21 @@ To delete a service description, follow these steps.
 
 Service parameters are
 
--   "Service URL" – the URL where requests targeted at the service are directed;
+-   **Service URL** – the URL where requests targeted at the service are directed;
 
--   "Timeout (s)" – the maximum duration of a request to the database, in seconds;
+-   **Timeout (s)** – the maximum duration of a request to the service, in seconds;
 
--   "Verify TLS certificate" – toggles the verification of the certificate when a TLS connection is established. This option is used for two different scenarios:
+-   **Verify TLS certificate** – toggles the verification of the certificate when a TLS connection is established. This option is used for two different scenarios:
     -   Between Security Server and service endpoint.
     -   Between Security Server and service description URL, when metaservices getWsdl or getOpenAPI are used for this subsystem and service. See \[[PR-META](#Ref_PR-META)\] and \[[PR-MREST](#Ref_PR-MREST)\].
 
 To change service parameters, follow these steps.
 
-1.  Navigate to **CLIENTS** tab, click the name of the client subsystem containing the service you wish to view and click the **SERVICES** tab.
+1.  In the main menu, select **Clients**. Click the name of the client subsystem containing the service you want to view, then select the **Services** tab.
 
-2.  Click the arrow symbol in front of a REST or WSDL service and in the list that is displayed click the service code which you wish to edit.
+2.  Click the arrow symbol in front of a REST or WSDL service and in the list that is displayed click the service code you want to edit. A view titled with the full service code opens. For REST and OpenAPI 3 services it has a **Service Parameters** tab and an **Endpoints** tab (see [6.7](#67-managing-rest-endpoints)).
 
-3.  In the view that opens, configure the service parameters. To apply the selected parameter to all services described in the same service description, select the checkbox adjacent to this parameter in the **Apply to All in WSDL** column. To apply the configured parameters, click **SAVE**.
+3.  In the view that opens, configure the service parameters. To apply the selected parameter to all services described in the same service description, select the checkbox adjacent to this parameter in the **Apply to all in WSDL** column. To apply the configured parameters, click **Save**.
 
 
 ### 6.7 Managing REST Endpoints
@@ -1513,13 +1513,13 @@ When URL type of the REST service is an OpenAPI 3 description, endpoints are par
 
 To create API endpoint manually, follow these steps
 
-1.  Navigate to **CLIENTS** tab, click the name of the client subsystem containing the service you wish to view and click the **SERVICES** tab.
+1.  In the main menu, select **Clients**. Click the name of the client subsystem containing the service you want to view, then select the **Services** tab.
 
 2.  Click the arrow symbol in front of a REST service and click the service code that is displayed.
 
-3.  Click the **ENDPOINTS** tab and in the following view click **ADD ENDPOINTS**.
+3.  Click the **Endpoints** tab and in the following view click **Add Endpoint**.
 
-4.  In the dialog that opens fill in the HTTP Request method and path for the endpoint and click **ADD**
+4.  In the dialog that opens fill in the **HTTP Request Method** and **Path** fields for the endpoint and click **Add**.
 
 ### 6.8 Configuring a Minimum Required Client Security Server Version
 
