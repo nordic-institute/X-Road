@@ -470,12 +470,12 @@ This section upgrades an X-Road 7.8.3 Central Server cluster to an X-Road 8 clus
 
 There are two ways to get an X-Road 8 cluster:
 
-- **Upgrade all nodes in one maintenance window** (this section, from [Before the window](#before-the-window)). Every node is upgraded from its 7.8.3 installation.
+- **Upgrade all nodes in one maintenance window** (this section, from [Cluster prerequisites](#cluster-prerequisites)). Every node is upgraded from its 7.8.3 installation.
 - **Upgrade one node and join fresh nodes** ([Join a fresh node to an upgraded node](#join-a-fresh-node-to-an-upgraded-node)). Use it for a standalone 7.8.3 server that you want to grow into a cluster. It is also the fallback when a node cannot be upgraded: the new node then has the node name of the node that it replaces.
 
 Report each difference between this guide and your upgrade as a GitHub issue.
 
-### Before the window
+### Cluster prerequisites
 
 - All nodes run X-Road 7.8.3 and Ubuntu Server 24.04. The shared database is PostgreSQL 15 or newer.
 - The nodes reach each other on TCP ports 8200 and 8201 ([IG-CSHA section 4.3](ig-csha_x-road_6_ha_installation_guide.md#43-joining-the-openbao-cluster)).
@@ -486,6 +486,9 @@ Report each difference between this guide and your upgrade as a GitHub issue.
   The URL holds one `host:port`, without a comma, and it is the same on every node. A list of hosts, such as `db1:5432,db2:5432`, is not the write address: the upgrade continues with a list, but OpenBao uses only the first host and so does not follow a failover ([IG-CSHA section 3.1.3](ig-csha_x-road_6_ha_installation_guide.md#313-installer-checks-of-the-database)). Replace a list with the one write address before the window.
 - Every node has a valid node name in `[center] ha-node-name` of `/etc/xroad/conf.d/local.ini` (see step 8). The names are different on every node. Fix a name that does not follow the rule of step 8 before the window, for example to `node_1` and `node_2`.
 - `/etc/xroad.properties` on every node holds the database master user password and the Central Server database admin credentials ([IG-CSHA section 4](ig-csha_x-road_6_ha_installation_guide.md#4-general-installation-of-ha-support), item 4). Every package upgrade needs them.
+
+### Before the window
+
 - The migration of step 11 runs on node 1 only, and it discards the local settings of the other nodes. Compare `/etc/xroad/conf.d/local.ini`, every `/etc/xroad/conf.d/override-*.ini` and `/etc/xroad/devices.ini` of node 1 with those of the other nodes, for example with `diff` on a copy of each file. For each value that differs on a node 2 or a further node, plan one node row, which you set in C5: `db_property.sh set --node <node_name> --yes -- <key> <value>`. `<key>` is the X-Road 8 property name: `xroad.` and the new path of the setting. It is not the INI name (`section.key`). The command stores the key as you give it, so an INI name creates a row that nothing reads. For example, `generated-conf-dir` in the `[center]` section becomes `xroad.admin-service.global-conf-generator.generated-conf-dir`. For a setting that node 1 also has, copy the name from the property list that `ini-to-db` prints in step 11. The list shows names and no values. Give `<value>` as it is in the INI file. A difference in `devices.ini` is not in that list: `signer-devices` writes all modules as one property, `xroad.signer.modules`, with a JSON value. For a node with other modules, set `xroad.signer.modules` to the JSON of the modules of that node, in the same form as the shared row that node 1 wrote (`db_property.sh get xroad.signer.modules` after step 11).
 - Take a backup of the shared `centerui` database once, and a backup of `/etc/xroad/` of every node. Take a snapshot of all nodes and of the database hosts at the same time, so that a restore brings back one consistent state ([Rollback of a cluster](#rollback-of-a-cluster)).
 - Stage the same `migration-cli.jar` on every node, as in [Before you start](#before-you-start).
