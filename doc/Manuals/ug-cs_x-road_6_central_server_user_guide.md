@@ -1,6 +1,6 @@
 # X-Road: Central Server User Guide <!-- omit in toc -->
 
-Version: 2.64  
+Version: 2.65  
 Doc. ID: UG-CS
 
 ## Version history <!-- omit in toc -->
@@ -90,6 +90,7 @@ Doc. ID: UG-CS
 | 08.12.2026 | 2.62    | Added the setting of the enabled SOAP message protocol versions                                                                                                                                                                                                                                                                                                                                                                         | Egidijus Milierius   |
 | 08.12.2026 | 2.63    | Removed the access rights line from section 5.10                                                                                                                                                                                                                                                                                                                                                                                        | Egidijus Milierius   |
 | 11.12.2026 | 2.64    | Corrected the backup encryption settings in section 12.6: they are database properties set with `db_property.sh`, not `local.ini` settings                                                                                                                                                                                                                                                                                             | Petteri Kivimäki     |
+| 14.12.2026 | 2.65    | Use the Registry file names for the automatic backup cron job and the audit log rotation                                                                                                                                                                                                                                                                                                                                               | Egidijus Milierius   |
 
 ## Table of Contents <!-- omit in toc -->
 
@@ -1502,7 +1503,7 @@ To upload a configuration file from the local file system to the Central Server:
 
 ### 12.5 Automatic Backups
 
-By default the Central Server backs up its configuration automatically once every day. Backups older than 30 days are automatically removed from the server. If needed, the automatic backup policies can be adjusted by editing the `/etc/cron.d/xroad-center` file.
+By default the Central Server backs up its configuration automatically once every day. Backups older than 30 days are automatically removed from the server. If needed, the automatic backup policies can be adjusted by editing the `/etc/cron.d/xroad-registry-core` file.
 
 ### 12.6 Backup Encryption Configuration
 
@@ -1648,7 +1649,7 @@ Restart the rsyslog service to apply the changes made to the configuration file
 
 The audit log is rotated monthly by logrotate. To configure the audit log rotation, edit the logrotate configuration file
 
-`/etc/logrotate.d/xroad-center`
+`/etc/logrotate.d/xroad-registry-core`
 
 ### 13.2 Archiving the Audit Log
 

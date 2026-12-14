@@ -1,6 +1,6 @@
 # X-Road 8: Central Server Installation Guide <!-- omit in toc -->
 
-Version: 1.10
+Version: 1.12
 Doc. ID: IG-CS-8
 
 ---
@@ -20,6 +20,7 @@ Doc. ID: IG-CS-8
 | 03.12.2026 | 1.9     | Add system DID registration request                                                                                                                                                                                          | Petteri Kivimäki  |
 | 08.12.2026 | 1.10    | Raise the recommended RAM to 4 GB, add the initial configuration, the installation error handling and the manual database migrations, correct the database properties                                                        | Justas Samuolis   |
 | 08.12.2026 | 1.11    | Use the Registry package and unit names                                                                                                                                                                                      | Egidijus Milierius |
+| 14.12.2026 | 1.12    | List the services in alphabetical order in the post-installation check                                                                                                                                                       | Egidijus Milierius |
 
 ## Table of Contents <!-- omit in toc -->
 
@@ -519,10 +520,10 @@ The installation is successful if the system services are started and the user i
 
     UNIT                                        LOAD   ACTIVE SUB     DESCRIPTION
     xroad-base.service                          loaded active exited  X-Road initialization
+    xroad-ds-issuer-service.service             loaded active running X-Road DS Issuer Service
+    xroad-registry-core.service                 loaded active running X-Road Registry
     xroad-registry-management-service.service   loaded active running X-Road Registry Management Service
     xroad-registry-registration-service.service loaded active running X-Road Registry Registration Service
-    xroad-registry-core.service                 loaded active running X-Road Registry
-    xroad-ds-issuer-service.service             loaded active running X-Road DS Issuer Service
     xroad-secret-store-local.service            loaded active exited  X-Road OpenBao Auto Init Service
     xroad-signer.service                        loaded active running X-Road signer
     ```

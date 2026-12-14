@@ -1895,7 +1895,7 @@ SHIM
   check "fresh install, read-only for the master user: the message says the database does not accept writes" grep -qF "The database at '${address}' does not accept writes" "${ERR_FILE}"
 }
 
-# start_host_list_database CONTAINER ALIAS: a PostgreSQL with the xroad-registry-core role and database, reachable as ALIAS.
+# start_host_list_database CONTAINER ALIAS: a PostgreSQL with the centerui role and database, reachable as ALIAS.
 start_host_list_database() {
   docker run -d --name "$1" --network "${HL_NETWORK}" --network-alias "$2" \
     -e "POSTGRES_PASSWORD=${PG_PASSWORD}" "${PG_IMAGE}" >/dev/null || exit 1

@@ -22,7 +22,7 @@ USAGE:
 
 CHARTS:
     connector               Connector chart
-    openbao-init           OpenBao initialization chart
+    openbao-init            OpenBao initialization chart
     external-service-bridge External service bridge chart
     registry-proxy          Registry Proxy chart
     xroad-common            Shared helpers library chart
