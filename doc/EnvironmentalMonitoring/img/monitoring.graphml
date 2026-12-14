@@ -31,7 +31,7 @@
           <y:Geometry height="318.0625" width="397.61187499999994" x="240.0889999999996" y="-638.84176816"/>
           <y:Fill color="#FFFFFF" transparent="false"/>
           <y:BorderStyle color="#000000" type="line" width="2.0"/>
-          <y:NodeLabel alignment="center" autoSizePolicy="content" fontFamily="Liberation Sans" fontSize="10" fontStyle="bold" hasBackgroundColor="false" hasLineColor="false" height="15.171875" modelName="internal" modelPosition="b" textColor="#000000" visible="true" width="75.162109375" x="161.22488281250003" y="298.890625">security server</y:NodeLabel>
+          <y:NodeLabel alignment="center" autoSizePolicy="content" fontFamily="Liberation Sans" fontSize="10" fontStyle="bold" hasBackgroundColor="false" hasLineColor="false" height="15.171875" modelName="internal" modelPosition="b" textColor="#000000" visible="true" width="75.162109375" x="161.22488281250003" y="298.890625">connector</y:NodeLabel>
           <y:Shape type="roundrectangle"/>
         </y:ShapeNode>
       </data>
@@ -144,7 +144,7 @@
           <y:Geometry height="318.0625" width="414.0728749999996" x="251.375" y="-89.77926816000002"/>
           <y:Fill color="#FFFFFF" transparent="false"/>
           <y:BorderStyle color="#000000" type="line" width="2.0"/>
-          <y:NodeLabel alignment="center" autoSizePolicy="content" fontFamily="Liberation Sans" fontSize="10" fontStyle="bold" hasBackgroundColor="false" hasLineColor="false" height="15.171875" modelName="internal" modelPosition="b" textColor="#000000" visible="true" width="75.162109375" x="169.4553828124998" y="298.890625">security server</y:NodeLabel>
+          <y:NodeLabel alignment="center" autoSizePolicy="content" fontFamily="Liberation Sans" fontSize="10" fontStyle="bold" hasBackgroundColor="false" hasLineColor="false" height="15.171875" modelName="internal" modelPosition="b" textColor="#000000" visible="true" width="75.162109375" x="169.4553828124998" y="298.890625">connector</y:NodeLabel>
           <y:Shape type="roundrectangle"/>
         </y:ShapeNode>
       </data>

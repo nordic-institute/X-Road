@@ -262,7 +262,7 @@ defined once in `.github/workflows/_test-e2e.yml` and invoked once from
 `build.yaml` — the Actions UI shows a single "e2e" group with one leg per
 substrate, not separate jobs. The lxd leg is limited to pull requests and
 manual dispatch by a guard inside `_test-e2e.yml` itself (compose and k8s run
-on every trigger `build.yaml` runs for).
+on every `build.yaml` run that changes code from a branch of this repository).
 
 The matrix has no `needs: build-and-package` edge. Each leg starts with the
 pipeline and runs its package-independent prep immediately — lxd tooling

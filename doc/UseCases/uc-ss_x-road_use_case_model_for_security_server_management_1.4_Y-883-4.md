@@ -1,8 +1,8 @@
-# X-Road: Use Case Model for Security Server Management
+# X-Road: Use Case Model for Connector Management
 **Analysis**
 
-Version: 1.14
-09.11.2021
+Version: 1.15
+14.12.2026
 <!-- 49 pages -->
 Doc. ID: UC-SS
 
@@ -34,6 +34,7 @@ Date       | Version | Description                                              
 25.08.2021 | 1.12    | Update X-Road references from version 6 to 7 | Caro Hautamäki
 09.11.2021 | 1.13    | Update key deletion use cases to match current implementation | Janne Mattila
 17.03.2025 | 1.14    | Syntax and styling | Pauline Dimmek
+14.12.2026 | 1.15    | Updated terminology: Connector, Registry, Registry Proxy, Participant and Dataspace | Egidijus Milierius 
 
 <!-- tocstop -->
 
@@ -57,9 +58,9 @@ Date       | Version | Description                                              
   * [3.8 UC SS\_07: Add a Timestamping Service](#38-uc-ss_07-add-a-timestamping-service)
   * [3.9 UC SS\_08: Delete a Timestamping Service](#39-uc-ss_08-delete-a-timestamping-service)
   * [3.10 UC SS\_09: View Certificate Details](#310-uc-ss_09-view-certificate-details)
-  * [3.11 UC SS\_10: View the Internal TLS Certificate of the Security Server](#311-uc-ss_10-view-the-internal-tls-certificate-of-the-security-server)
-  * [3.12 UC SS\_11: Generate a New TLS Key and Certificate for the Security Server](#312-uc-ss_11-generate-a-new-tls-key-and-certificate-for-the-security-server)
-  * [3.13 UC SS\_12: Export the Internal TLS Certificate of the Security Server](#313-uc-ss_12-export-the-internal-tls-certificate-of-the-security-server)
+  * [3.11 UC SS\_10: View the TLS Certificate of the Connector](#311-uc-ss_10-view-the-tls-certificate-of-the-connector)
+  * [3.12 UC SS\_11: Generate a New TLS Key and Certificate for the Connector](#312-uc-ss_11-generate-a-new-tls-key-and-certificate-for-the-connector)
+  * [3.13 UC SS\_12: Export the TLS Certificate of the Connector](#313-uc-ss_12-export-the-tls-certificate-of-the-connector)
   * [3.14 UC SS\_13: View the List of Configuration Backup Files](#314-uc-ss_13-view-the-list-of-configuration-backup-files)
   * [3.15 UC SS\_14: Back Up Configuration](#315-uc-ss_14-back-up-configuration)
   * [3.16 UC SS\_15: Restore Configuration from a Backup File](#316-uc-ss_15-restore-configuration-from-a-backup-file)
@@ -109,17 +110,17 @@ http://creativecommons.org/licenses/by-sa/3.0/.
 ### 1.1 Purpose
 
 The purpose of this document is to describe the management of the
-security server including:
+Connector including:
 
 -   the management of the graphical user interface;
 
 -   the management of timestamping services,
 
--   the management of the security server's internal TLS certificate,
+-   the management of the Connector's internal TLS certificate,
 
 -   the management of keys and certificates and
 
--   the backing up and restoring the security server configuration.
+-   the backing up and restoring the Connector configuration.
 
 The use cases include verifications that take place, and the main error
 conditions that may be encountered during the described process. The
@@ -154,10 +155,9 @@ See X-Road terms and abbreviations documentation \[[TA-TERMS](#Ref_TERMS)\].
     Infrastructure Certificate and Certificate Revocation List (CRL)
     Profile, Internet Engineering Task Force, 2008.
 
-5.  <a id="Ref_UC-MESS" class="anchor"/>\[UC-MESS\] X-Road: Use Case Model for
-    Member Communication. Document ID: [UC-MESS](uc-mess_x-road_member_communication_use_case_model.md).
+5.  <a id="Ref_UC-MESS" class="anchor"/>\[UC-MESS\] X-Road: Use Case Model for Participant Communication. Document ID: [UC-MESS](uc-mess_x-road_member_communication_use_case_model.md).
 
-6.  <a id="Ref_UC-MEMBER" class="anchor"/>\[UC-MEMBER\] X-Road: Use Case Model for Member Management. Document
+6.  <a id="Ref_UC-MEMBER" class="anchor"/>\[UC-MEMBER\] X-Road: Use Case Model for Participant Management. Document
     ID: [UC-MEMBER](uc-member_x-road_use_case_model_for_member_management.md).
 
 7.  <a id="Ref_PR-MSERV" class="anchor"/>\[PR-MSERV\]
@@ -171,16 +171,16 @@ See X-Road terms and abbreviations documentation \[[TA-TERMS](#Ref_TERMS)\].
 
 Timestamping services are used to preserve the evidence value of the
 messages exchanged over the X-Road (see \[UC-MESS\]). The timestamping
-services used in a security server must be approved by the X-Road
-governing agency.
+services used in a Connector must be approved by the
+Dataspace Governance Authority.
 
 TLS certificates are used for establishing TLS connections with the
-security server client's information systems if the “HTTPS” connection
+Connector client's Information Systems if the “HTTPS” connection
 method is chosen for the client's servers.
 
 Signing certificates are used for signing X-Road messages.
 Authentication certificates are used for establishing secure data
-exchange channels between the security servers.
+exchange channels between the Connectors.
 
 Backing up the system configuration ensures that in case of system
 failure, the system configuration can be restored to a previously backed
@@ -190,62 +190,61 @@ up state.
 
 ### 3.1 Actors
 
-The X-Road security server management use case model includes the
+The Connector management use case model includes the
 following actor:
 
--   **SS administrator** (security server administrator) – a person
-    responsible for managing the security server.
+-   **Connector administrator** – a person
+    responsible for managing the Connector.
 
--   **Central server** – the central server of the X-Road instance. The
-    central server provides management services for the security servers
-    of this X-Road instance. The authentication certificate deletion
-    requests are forwarded to the central server by the management
-    services' security server. The authentication certificate
-    registration request is sent directly to the central server by the
-    security server that the certificate is to be registered for.
+-   **Registry** – the Registry of the Dataspace. The
+    Registry provides management services for the Connectors
+    of this Dataspace. The authentication certificate deletion
+    requests are forwarded to the Registry by the Management Connector. The authentication certificate
+    registration request is sent directly to the Registry by the
+    Connector that the certificate is to be registered for.
 
--   **Management services' security server** – a security server that
-    has the management services' provider for this X-Road instance
-    registered as a security server client.
+-   **Management Connector** – a Connector that
+    has the management services' provider for this Dataspace
+    registered as a Connector client.
 
 The relationships between actors, systems and use cases are described in
 Figure 1.
 
 ![](img/use_case_diagram_for_security_server_management.png)
 
-Figure 1. Use case diagram for security server management
+Figure 1. Use case diagram for Connector management
 
 ### 3.2 UC SS\_01: Log In to the Graphical User Interface
 
-**System**: Security server
+**System**: Connector
 
 **Level**: User task
 
-**Component:** Security server
+**Component:** Connector
 
-**Actor:** SS administrator
+**Actor:** Connector administrator
 
-**Brief Description:** SS administrator logs in to the graphical user
-interface (GUI) of the security server.
+**Brief Description:** Connector administrator logs in to the graphical user
+interface (GUI) of the Connector.
 
 **Preconditions**: -
 
 **Postconditions**: An audit log record for the event is created.
 
-**Trigger**: SS administrator wishes to log in to the GUI to view or
-manage the security server configuration.
+**Trigger**: Connector administrator wishes to log in to the GUI to view or
+manage the Connector configuration.
 
 **Main Success Scenario**:
 
-1.  SS administrator selects to log in to the GUI.
+1.  Connector administrator selects to log in to the GUI.
 
-2.  SS administrator inserts the user name and password.
+2.  Connector administrator inserts the user name and password.
 
 3.  System verifies that the system is not currently undergoing the
     system restore process.
 
 4.  System verifies that a user with the inserted user name and password
-    is configured in the system configuration and logs the SS
+    is configured in the system configuration and logs the Connector
     administrator in to the GUI.
 
 5.  System logs the event “Log in user” to the audit log.
@@ -255,14 +254,14 @@ manage the security server configuration.
 - 3a. The system is currently undergoing the system restore process.
     - 3a.1. System displays the error message “Restore in progress, try again later”.
     - 3a.2. System logs the event “Log out user” to the audit log.
-    - 3a.3. SS administrator selects to reinsert the user name and/or the password. Use case continues from step 3.
-        - 3a.3a. SS administrator selects to terminate the use case.
+    - 3a.3. Connector administrator selects to reinsert the user name and/or the password. Use case continues from step 3.
+        - 3a.3a. Connector administrator selects to terminate the use case.
 
 - 4a. The user with the inserted user name does not exist or the password is incorrect.
     - 4a.1. System displays the error message “Authentication failed. Please try again”. The text fields are emptied.
     - 4a.2. System logs the event “Log in user failed” to the audit log.
-    - 4a.3. SS administrator selects to reinsert the user name and/or the password. Use case continues from step 3.
-        - 4a.3a. SS administrator selects to terminate the use case.
+    - 4a.3. Connector administrator selects to reinsert the user name and/or the password. Use case continues from step 3.
+        - 4a.3a. Connector administrator selects to terminate the use case.
 
 **Related information**:
 
@@ -272,31 +271,31 @@ manage the security server configuration.
 
 ### 3.3 UC SS\_02: Log Out of the Graphical User Interface
 
-**System**: Security server
+**System**: Connector
 
 **Level**: User task
 
-**Component:** Security server
+**Component:** Connector
 
-**Actor**: SS administrator
+**Actor**: Connector administrator
 
-**Brief Description**: SS administrator logs out of the GUI.
+**Brief Description**: Connector administrator logs out of the GUI.
 
 **Preconditions**: -
 
 **Postconditions**:
 
--   SS administrator is logged out of the GUI.
+-   Connector administrator is logged out of the GUI.
 
 -   An audit log record for the event is created.
 
-**Triggers**: SS administrator wishes to log out of the GUI.
+**Triggers**: Connector administrator wishes to log out of the GUI.
 
 **Main Success Scenario**:
 
-1.  SS administrator selects to log out of the GUI (Profile Menu > Log out).
+1.  Connector administrator selects to log out of the GUI (Profile Menu > Log out).
 
-2.  System logs the SS administrator out of the GUI and redirects the user to the Log-in view.
+2.  System logs the Connector administrator out of the GUI and redirects the user to the Log-in view.
 
 3.  System logs the event “Log out user” to the audit log.
 
@@ -310,11 +309,11 @@ manage the security server configuration.
 
 ### 3.4 UC SS\_03: Log a User Out of the Graphical User Interface
 
-**System**: Security server
+**System**: Connector
 
 **Level**: System task
 
-**Component:** Security server
+**Component:** Connector
 
 **Actor**: -
 
@@ -333,7 +332,7 @@ logged in user has been idle for 30 minutes.
 
 2.  System displays the dialog “Session expired - You have been idle for 30 minutes and your session has expired. For security reasons, you will be logged out.”
  
-3.  System logs the SS administrator out of the GUI and redirects the user to the Log-in view.
+3.  System logs the Connector administrator out of the GUI and redirects the user to the Log-in view.
 
 **Extensions**: -
 
@@ -345,15 +344,15 @@ logged in user has been idle for 30 minutes.
 
 ### 3.5 UC SS\_04: Change the Graphical User Interface Language
 
-**System**: Security server
+**System**: Connector
 
 **Level**: User task
 
-**Component:** Security server
+**Component:** Connector
 
-**Actor**: SS administrator
+**Actor**: Connector administrator
 
-**Brief Description**: SS administrator changes the language of the GUI.
+**Brief Description**: Connector administrator changes the language of the GUI.
 
 **Preconditions**: -
 
@@ -363,18 +362,18 @@ logged in user has been idle for 30 minutes.
 
 -   An audit log record for the event is created.
 
-**Trigger**: SS administrator wishes to change the language of the GUI.
+**Trigger**: Connector administrator wishes to change the language of the GUI.
 
 **Main Success Scenario**:
 
-1.  SS administrator selects to change the language of the GUI.
+1.  Connector administrator selects to change the language of the GUI.
 
 2.  System displays the list of supported languages.
 
-3.  SS administrator selects a language.
+3.  Connector administrator selects a language.
 
-4.  System saves the SS administrator's choice and displays the GUI in
-    the language the SS administrator selected.
+4.  System saves the Connector administrator's choice and displays the GUI in
+    the language the Connector administrator selected.
 
 5.  System logs the event “Set UI language” to the audit log.
 
@@ -388,28 +387,28 @@ logged in user has been idle for 30 minutes.
 
 ### 3.6 UC SS\_05: View the Installed Software Version
 
-**System**: Security server
+**System**: Connector
 
 **Level**: User task
 
-**Component:** Security server
+**Component:** Connector
 
-**Actor**: SS administrator
+**Actor**: Connector administrator
 
-**Brief Description**: SS administrator views the version of the
+**Brief Description**: Connector administrator views the version of the
 installed software.
 
 **Preconditions**: -
 
-**Postconditions**: The version of the software has been displayed to SS
+**Postconditions**: The version of the software has been displayed to Connector
 administrator.
 
-**Trigger**: SS administrator wishes to view the version of the
+**Trigger**: Connector administrator wishes to view the version of the
 installed software.
 
 **Main Success Scenario**:
 
-1.  SS administrator selects to view the version of the installed
+1.  Connector administrator selects to view the version of the installed
     software.
 
 2.  System displays the version information.
@@ -420,28 +419,28 @@ installed software.
 
 ### 3.7 UC SS\_06: View Timestamping Services
 
-**System**: Security server
+**System**: Connector
 
 **Level**: User task
 
-**Component:** Security server
+**Component:** Connector
 
-**Actors:** SS administrator
+**Actors:** Connector administrator
 
-**Brief Description**: SS administrator views the list of timestamping
-services configured for the security server.
+**Brief Description**: Connector administrator views the list of timestamping
+services configured for the Connector.
 
 **Preconditions**: -
 
 **Postconditions**: The list of timestamping services used by the
-security server has been displayed to SS administrator.
+Connector has been displayed to Connector administrator.
 
-**Trigger**: SS administrator wants to view the list of timestamping
+**Trigger**: Connector administrator wants to view the list of timestamping
 services.
 
 **Main Success Scenario**:
 
-1.  SS administrator selects to view the list of timestamping services.
+1.  Connector administrator selects to view the list of timestamping services.
 
 2.  System displays the list of timestamping services. For each service,
     the following information is displayed:
@@ -450,7 +449,7 @@ services.
     
     -   the URL of the timestamping service.
 
-    The SS administrator has a possibility to choose amongst the following actions:
+    The Connector administrator has a possibility to choose amongst the following actions:
 
     -   add a timestamping service: 3.8;
     
@@ -462,31 +461,31 @@ services.
 
 ### 3.8 UC SS\_07: Add a Timestamping Service
 
-**System**: Security server
+**System**: Connector
 
 **Level**: User task
 
-**Component:** Security server
+**Component:** Connector
 
-**Actors:** SS administrator
+**Actors:** Connector administrator
 
-**Brief Description**: SS administrator adds a timestamping service to
-be used by the security server.
+**Brief Description**: Connector administrator adds a timestamping service to
+be used by the Connector.
 
 **Preconditions**: One or more timestamping services have been approved
-by the X-Road governing agency.
+by the Dataspace Governance Authority.
 
 **Postconditions**: An audit log record for the event is created.
 
-**Trigger**: SS administrator wants to add a timestamping service to be
-used by the security server to timestamp message log records.
+**Trigger**: Connector administrator wants to add a timestamping service to be
+used by the Connector to timestamp message log records.
 
 **Main Success Scenario**:
 
-1.  SS administrator selects to add a timestamping service.
+1.  Connector administrator selects to add a timestamping service.
 
-2.  SS administrator selects the timestamping service that he wants to
-    add to the security server from the list of approved timestamping
+2.  Connector administrator selects the timestamping service that he wants to
+    add to the Connector from the list of approved timestamping
     services.
 
 3.  System verifies that the selected timestamping service is not
@@ -499,7 +498,7 @@ used by the security server to timestamp message log records.
 
 **Extensions**:
 
-- 3a. SS administrator selected a timestamping service that already exists in the security server.
+- 3a. Connector administrator selected a timestamping service that already exists in the Connector.
     - 3a.1. System displays an error message “Failed to add timestamping service: timestamping service already exists”.
     - 3a.2. System logs the event “Add timestamping service failed” to the audit log.
     - 3a.3. Use case terminates.
@@ -512,31 +511,31 @@ used by the security server to timestamp message log records.
 
 ### 3.9 UC SS\_08: Delete a Timestamping Service
 
-**System**: Security server
+**System**: Connector
 
 **Level**: User task
 
-**Component:** Security server
+**Component:** Connector
 
-**Actors:** SS administrator
+**Actors:** Connector administrator
 
-**Brief Description**: SS administrator deletes a timestamping service
-from the security server.
+**Brief Description**: Connector administrator deletes a timestamping service
+from the Connector.
 
 **Preconditions**: -
 
 **Postconditions**:
 
--   The security server can no longer use the deleted timestamping
+-   The Connector can no longer use the deleted timestamping
     service to timestamp message log records.
 
 -   An audit log record for the event is created.
 
-**Trigger**: SS administrator wants to delete a timestamping service.
+**Trigger**: Connector administrator wants to delete a timestamping service.
 
 **Main Success Scenario**:
 
-1.  SS administrator selects to delete a timestamping service.
+1.  Connector administrator selects to delete a timestamping service.
 
 2.  System deletes the selected timestamping service from the list of
     usable timestamping services.
@@ -554,28 +553,28 @@ from the security server.
 
 ### 3.10 UC SS\_09: View Certificate Details
 
-**System**: Security server
+**System**: Connector
 
 **Level**: User task
 
-**Component:** Security server
+**Component:** Connector
 
-**Actors:** SS administrator
+**Actors:** Connector administrator
 
-**Brief Description**: SS administrator views the contents of a
+**Brief Description**: Connector administrator views the contents of a
 certificate.
 
 **Preconditions**: -
 
-**Postconditions**: Certificate details have been displayed to SS
+**Postconditions**: Certificate details have been displayed to Connector
 administrator.
 
-**Trigger**: SS administrator wants to view the details of a
+**Trigger**: Connector administrator wants to view the details of a
 certificate.
 
 **Main Success Scenario**:
 
-1.  SS administrator selects to view the details of a certificate.
+1.  Connector administrator selects to view the details of a certificate.
 
 2.  System displays the contents and the SHA-1 hash value of the
     certificate.
@@ -587,74 +586,74 @@ certificate.
 -   See \[[X509](#Ref_X509)\] for detailed information on the contents of
     certificates.
 
-### 3.11 UC SS\_10: View the Security Server TLS Certificate
+### 3.11 UC SS\_10: View the TLS Certificate of the Connector
 
-**System**: Security server
+**System**: Connector
 
 **Level**: User task
 
-**Component:** Security server
+**Component:** Connector
 
-**Actors:** SS administrator
+**Actors:** Connector administrator
 
-**Brief Description**: SS administrator views the information about the the security server's TLS certificate.
+**Brief Description**: Connector administrator views the information about the the Connector's TLS certificate.
 
 **Preconditions**: -
 
-**Postconditions**: The Security Server's TLS certificate information has been
-displayed to SS administrator.
+**Postconditions**: The Connector's TLS certificate information has been
+displayed to Connector administrator.
 
-**Trigger**: SS administrator wants to view the security server's TLS certificate
+**Trigger**: Connector administrator wants to view the Connector's TLS certificate
 information.
 
 **Main Success Scenario**:
 
-1.  SS administrator selects to view the Security Server's TLS certificate.
+1.  Connector administrator selects to view the Connector's TLS certificate.
 
-2.  System displays the SHA-1 hash value of the Security Server's TLS certificate. The SS administrator has a possibility to choose amongst the following actions:
+2.  System displays the SHA-1 hash value of the Connector's TLS certificate. The Connector administrator has a possibility to choose amongst the following actions:
 
-    -   generate a new TLS key and certificate for the security server:
+    -   generate a new TLS key and certificate for the Connector:
         3.12 ;
         
     -   generate a new TLS certificate request: 3.12 ;
   
     -   import a TLS certificate request: 3.12 ;
 
-    -   view the details of the security server's TLS certificate: 3.10 ;
+    -   view the details of the Connector's TLS certificate: 3.10 ;
 
-    -   export the security server's TLS certificate: 3.13 .
+    -   export the Connector's TLS certificate: 3.13 .
 
 **Extensions**: -
 
 **Related information**: -
 
-### 3.12 UC SS\_11: Generate a New TLS Key and Certificate for the Security Server
+### 3.12 UC SS\_11: Generate a New TLS Key and Certificate for the Connector
 
-**System**: Security server
+**System**: Connector
 
 **Level**: User task
 
-**Component:** Security server
+**Component:** Connector
 
-**Actors:** SS administrator
+**Actors:** Connector administrator
 
-**Brief Description**: SS administrator generates a TLS key
-and respective self-signed certificate for the security server.
+**Brief Description**: Connector administrator generates a TLS key
+and respective self-signed certificate for the Connector.
 
 **Preconditions**: -
 
 **Postconditions**: -
 
-**Trigger**: SS administrator wants to change the key and certificate
-used for TLS connections with the client information systems.
+**Trigger**: Connector administrator wants to change the key and certificate
+used for TLS connections with the client Information Systems.
 
 **Main Success Scenario**:
 
-1.  SS administrator selects to generate a new TLS key.
+1.  Connector administrator selects to generate a new TLS key.
 
 2.  System prompts for confirmation.
 
-3.  SS administrator confirms.
+3.  Connector administrator confirms.
 
 4.  System generates and saves the new TLS key and the respective
     self-signed certificate, replacing the existing key and certificate
@@ -666,23 +665,23 @@ used for TLS connections with the client information systems.
 6.  System logs the event “Generate new internal TLS key and
     certificate” to the audit log.
 
-7. SS administrator selects to generate a new TLS certificate request.
+7. Connector administrator selects to generate a new TLS certificate request.
 
 8. System prompts for defining a Distinguished name.
 
-9. SS administrator inserts a Distinguished name.
+9. Connector administrator inserts a Distinguished name.
 
 10. System prompts a request to download the generated certificate request.
 
-11. The security server generates a certificate request using the current key and the provided Distinguished Name.
+11. The Connector generates a certificate request using the current key and the provided Distinguished Name.
 
-12. SS administrator downloads and saves the certificate request file to the local file system.
+12. Connector administrator downloads and saves the certificate request file to the local file system.
 
-13. After a Certification Authority has issued a TLS certificate, SS administrator imports and saves the certificate file to the local file system.
+13. After a Certification Authority has issued a TLS certificate, Connector administrator imports and saves the certificate file to the local file system.
 
 **Extensions**:
 
-- 3a. SS administrator cancels the generating of the new TLS key.
+- 3a. Connector administrator cancels the generating of the new TLS key.
     - 3a.1. Use case terminates.
 
 - 4a. System failed to generate the key or the respective self-signed certificate.
@@ -694,35 +693,35 @@ used for TLS connections with the client information systems.
     of audit log records is described in the document “X-Road: Audit Log
     Events” \[[SPEC-AL](#Ref_SPEC-AL)\].
 
-### 3.13 UC SS\_12: Export the TLS Certificate of the Security Server
+### 3.13 UC SS\_12: Export the TLS Certificate of the Connector
 
-**System**: Security server
+**System**: Connector
 
 **Level**: User task
 
-**Component:** Security server
+**Component:** Connector
 
-**Actors:** SS administrator
+**Actors:** Connector administrator
 
-**Brief Description**: SS administrator exports the internal TLS
-certificate of the security server to the local file system.
+**Brief Description**: Connector administrator exports the internal TLS
+certificate of the Connector to the local file system.
 
 **Preconditions**: An internal TLS certificate has been created.
 
 **Postconditions**: The internal TLS certificate has been exported.
 
-**Trigger**: SS administrator wants to export an internal TLS
+**Trigger**: Connector administrator wants to export an internal TLS
 certificate.
 
 **Main Success Scenario**:
 
-1.  SS administrator selects to export the internal TLS certificate of
-    the security server.
+1.  Connector administrator selects to export the internal TLS certificate of
+    the Connector.
 
 2.  System prompts a tar.qz file for downloading, that contains the TLS
     certificate in PEM and CER format.
 
-3.  SS administrator saves the file to the local file system.
+3.  Connector administrator saves the file to the local file system.
 
 **Extensions**: -
 
@@ -730,28 +729,28 @@ certificate.
 
 ### 3.14 UC SS\_13: View the List of Configuration Backup Files
 
-**System**: Security server
+**System**: Connector
 
 **Level**: User task
 
-**Component:** Security server
+**Component:** Connector
 
-**Actors:** SS administrator
+**Actors:** Connector administrator
 
-**Brief Description**: SS administrator views the list of configuration
+**Brief Description**: Connector administrator views the list of configuration
 backup files saved in the system configuration.
 
 **Preconditions**: *-*
 
 **Postconditions**: The list of configuration backup files has been
-displayed to SS administrator.
+displayed to Connector administrator.
 
-**Trigger**: SS administrator wants to view the list of configuration
+**Trigger**: Connector administrator wants to view the list of configuration
 backup files.
 
 **Main Success Scenario**:
 
-1.  SS administrator selects to view the list of configuration backup
+1.  Connector administrator selects to view the list of configuration backup
     files.
 
 2.  System displays the list of backup files. For each file, the
@@ -759,7 +758,7 @@ backup files.
 
     -   the file name of the backup file.
 
-    The SS administrator has a possibility to choose amongst the following actions:
+    The Connector administrator has a possibility to choose amongst the following actions:
 
     -   back up configuration: 3.15;
     
@@ -777,34 +776,34 @@ backup files.
 
 ### 3.15 UC SS\_14: Back Up Configuration
 
-**System**: Security server
+**System**: Connector
 
 **Level**: User task
 
-**Component:** Security server
+**Component:** Connector
 
-**Actors:** SS administrator
+**Actors:** Connector administrator
 
-**Brief Description**: SS administrator backs up the security server
+**Brief Description**: Connector administrator backs up the Connector
 configuration.
 
 **Preconditions**: -
 
 **Postconditions**: An audit log record for the event is created.
 
-**Trigger**: SS administrator wants to back up the security server
+**Trigger**: Connector administrator wants to back up the Connector
 configuration.
 
 **Main Success Scenario**:
 
-1.  SS administrator selects to back up the security server
+1.  Connector administrator selects to back up the Connector
     configuration.
 
 2.  System runs the backup script, that
 
     a.  creates a dump file of the database (including the schema) to
         the location /var/lib/xroad/dbdump.dat, that contains the
-        contents of the security server database;
+        contents of the Connector database;
 
     b.  creates the backup file containing the database dump file and
         the following directory:
@@ -813,22 +812,22 @@ configuration.
     
     and includes the following information as a label in the created .tar file:
     
-    -   the type of the server (“security” for security servers),
+    -   the type of the server (“security” for Connectors),
     
-    -   the version of the security server software,
+    -   the version of the Connector software,
     
-    -   the X-Road identifier of the security server;
+    -   the X-Road identifier of the Connector;
 
     c.  saves the created backup file to /var/lib/xroad/backup.
 
 3.  System displays the message “Configuration backup created” and the
-    backup script output to the SS administrator.
+    backup script output to the Connector administrator.
 
 4.  System logs the event “Back up configuration” to the audit log.
 
 **Extensions**:
 
-- 3a. Backing up the security server configuration failed.
+- 3a. Backing up the Connector configuration failed.
     - 3a.1  Backup script produces an error code that prompts the error handling to remove any incomplete backup archives
     - 3a.2. System displays the error message “Error making configuration backup, script exited with status code 'X'” (where “X” is the exit code of the backup script) and the output of the backup script.
     - 3a.3. System logs the event “Back up configuration failed” to the audit log.
@@ -842,32 +841,32 @@ configuration.
 
 ### 3.16 UC SS\_15: Restore Configuration from a Backup File
 
-**System**: Security server
+**System**: Connector
 
 **Level**: User task
 
-**Component:** Security server
+**Component:** Connector
 
-**Actors:** SS administrator
+**Actors:** Connector administrator
 
-**Brief Description**: SS administrator restores the security server
+**Brief Description**: Connector administrator restores the Connector
 configuration from a backup file stored in the system configuration.
 
 **Preconditions**: The backup file exists in the system configuration.
 
 **Postconditions**: -
 
-**Trigger**: SS administrator wants to restore the security server
+**Trigger**: Connector administrator wants to restore the Connector
 configuration to a previously backed up state.
 
 **Main Success Scenario**:
 
-1.  SS administrator selects to restore security server configuration
+1.  Connector administrator selects to restore Connector configuration
     from a backup file saved in the system configuration.
 
 2.  System prompts for confirmation.
 
-3.  SS administrator confirms.
+3.  Connector administrator confirms.
 
 4.  System runs the script, that
 
@@ -884,8 +883,8 @@ configuration to a previously backed up state.
         with the installed software version of the server that is being
         restored;
     
-    -   verifies that the security server identifier in the label
-        corresponds to the identifier of the security server that is being
+    -   verifies that the Connector identifier in the label
+        corresponds to the identifier of the Connector that is being
         restored;
     
     c.  clears shared memory;
@@ -912,19 +911,19 @@ configuration to a previously backed up state.
 
 5.  System displays the message “Configuration restored successfully
     from file 'X'.” (where “X” is the name of the backup file) and the
-    restore script output to the SS administrator.
+    restore script output to the Connector administrator.
 
-6.  System notifies the SS administrator: “During restore, security
+6.  System notifies the Connector administrator: “During restore, security
     tokens were logged out from.”
 
 7.  System logs the event “Restore configuration” to the audit log.
 
 **Extensions**:
 
-- 3a. SS administrator cancels the restoring of the configuration from the backup file.
+- 3a. Connector administrator cancels the restoring of the configuration from the backup file.
     - 3a.1. Use case terminates.
 
-- 4a. Restoring the security server configuration failed.
+- 4a. Restoring the Connector configuration failed.
     - 4a.1. System displays the error message “Restoring configuration from file 'X' failed.” (where X is the file name of the backup file) and the output of the restore script.
     - 4a.2. System logs the event “Restore configuration failed” to the audit log.
     - 4a.3. Use case terminates.
@@ -939,29 +938,29 @@ configuration to a previously backed up state.
 
 ### 3.17 UC SS\_16: Download a Backup File
 
-**System**: Security server
+**System**: Connector
 
 **Level**: User task
 
-**Component:** Security server
+**Component:** Connector
 
-**Actors:** SS administrator
+**Actors:** Connector administrator
 
-**Brief Description**: SS administrator downloads a backup file.
+**Brief Description**: Connector administrator downloads a backup file.
 
 **Preconditions**: A backup file is saved in the system configuration.
 
 **Postconditions**: A backup file has been downloaded.
 
-**Trigger**: SS administrator wants to download a backup file.
+**Trigger**: Connector administrator wants to download a backup file.
 
 **Main Success Scenario**:
 
-1.  SS administrator selects to download a backup file.
+1.  Connector administrator selects to download a backup file.
 
 2.  System prompts the file for downloading.
 
-3.  SS administrator saves the file to the local file system.
+3.  Connector administrator saves the file to the local file system.
 
 **Extensions**: -
 
@@ -969,38 +968,38 @@ configuration to a previously backed up state.
 
 ### 3.18 UC SS\_17: Delete a Backup File
 
-**System**: Security server
+**System**: Connector
 
 **Level**: User task
 
-**Component:** Security server
+**Component:** Connector
 
-**Actors:** SS administrator
+**Actors:** Connector administrator
 
-**Brief Description**: SS administrator deletes a backup file.
+**Brief Description**: Connector administrator deletes a backup file.
 
 **Preconditions**: A backup file is saved in the system configuration.
 
 **Postconditions**: -
 
-**Trigger**: SS administrator wants to delete a backup file.
+**Trigger**: Connector administrator wants to delete a backup file.
 
 **Main Success Scenario**:
 
-1.  SS administrator selects to delete a backup file.
+1.  Connector administrator selects to delete a backup file.
 
 2.  System prompts for confirmation.
 
-3.  SS administrator confirms.
+3.  Connector administrator confirms.
 
 4.  System deletes the backup file and displays the message “Selected
-    backup deleted successfully” to the SS administrator.
+    backup deleted successfully” to the Connector administrator.
 
 5.  System logs the event “Delete backup file” to the audit log.
 
 **Extensions**:
 
-- 3a. SS administrator cancels the deleting of the backup file.
+- 3a. Connector administrator cancels the deleting of the backup file.
     - 3a.1. Use case terminates.
 
 **Related information**: -
@@ -1011,28 +1010,28 @@ configuration to a previously backed up state.
 
 ### 3.19 UC SS\_18: Upload a Backup File
 
-**System**: Security server
+**System**: Connector
 
 **Level**: User task
 
-**Component:** Security server
+**Component:** Connector
 
-**Actors:** SS administrator
+**Actors:** Connector administrator
 
-**Brief Description**: SS administrator uploads a backup file to the
-security server.
+**Brief Description**: Connector administrator uploads a backup file to the
+Connector.
 
 **Preconditions**: -
 
 **Postconditions**: An audit log record for the event is created.
 
-**Trigger**: SS administrator wants to upload a backup file.
+**Trigger**: Connector administrator wants to upload a backup file.
 
 **Main Success Scenario**:
 
-1.  SS administrator selects to upload a backup file.
+1.  Connector administrator selects to upload a backup file.
 
-2.  SS administrator inserts the path to the file.
+2.  Connector administrator inserts the path to the file.
 
 3.  System verifies that the name of the file contains valid characters.
 
@@ -1046,7 +1045,7 @@ security server.
 
 7.  System saves the backup file to the system configuration and
     displays the message “New backup file uploaded successfully” to the
-    SS administrator.
+    Connector administrator.
 
 8.  System logs the event “Upload backup file” to the audit log.
 
@@ -1055,27 +1054,27 @@ security server.
 - 3a. The file name contains invalid characters.
     - 3a.1. System displays the error message “Failed to upload new backup file: Filename 'X' contains invalid characters. Valid characters include: (A-Z), (a-z), (0-9), (\_), (.), (-).'” (where “X” is the file name of the uploaded file).
     - 3a.2. System logs the event “Upload backup file failed” to the audit log.
-    - 3a.3. SS administrator selects to reinsert the path to the backup file. Use case continues from step 3.
-        - 3a.3a. SS administrator selects to terminate the use case.
+    - 3a.3. Connector administrator selects to reinsert the path to the backup file. Use case continues from step 3.
+        - 3a.3a. Connector administrator selects to terminate the use case.
 
 - 4a. The file has invalid extension.
     - 4a.1. System displays an error message “Failed to upload new backup file: Uploaded file name 'X' has invalid extension, valid one is 'tar'” (where “X” is the name of the uploaded file).
     - 4a.2. System logs the event “Upload backup file failed” to the audit log.
-    - 4a.3. SS administrator selects to reinsert the path to the backup file. Use case continues from step 3.
-        - 4a.3a. SS administrator selects to terminate the use case.
+    - 4a.3. Connector administrator selects to reinsert the path to the backup file. Use case continues from step 3.
+        - 4a.3a. Connector administrator selects to terminate the use case.
 
 - 5a. The content of the file is not in tar format.
     - 5a.1. System displays the error message “Failed to upload new backup file: Content of uploaded file must be in tar format”.
     - 5a.2. System logs the event “Upload backup file failed” to the audit log.
-    - 5a.3. SS administrator selects to reinsert the path to the backup file. Use case continues from step 3.
-        - 5a.3a. SS administrator selects to terminate the use case.
+    - 5a.3. Connector administrator selects to reinsert the path to the backup file. Use case continues from step 3.
+        - 5a.3a. Connector administrator selects to terminate the use case.
 
 - 6a. A backup file with the same file name is saved in the system configuration.
     - 6a.1. System displays the message “Backup file with name 'X' already exists, do you want to overwrite it?” (where “X” is the file name of the uploaded file) and prompts for confirmation.
-    - 6a.2. SS administrator confirms. Use case continues from step 7.
-        - 6a.2a. SS administrator cancels the upload.
-            - 6a.2a.1. SS administrator selects to reinsert the path to the backup file. Use case continues from step 3.
-                - 6a.2a.1a. SS administrator selects to terminate the use case.
+    - 6a.2. Connector administrator confirms. Use case continues from step 7.
+        - 6a.2a. Connector administrator cancels the upload.
+            - 6a.2a.1. Connector administrator selects to reinsert the path to the backup file. Use case continues from step 3.
+                - 6a.2a.1a. Connector administrator selects to terminate the use case.
 
 **Related information**:
 
@@ -1087,28 +1086,28 @@ security server.
 
 ### 3.20 UC SS\_19: View the List of Tokens, Keys and Certificates
 
-**System**: Security server
+**System**: Connector
 
 **Level**: User task
 
-**Component:** Security server
+**Component:** Connector
 
-**Actors:** SS administrator
+**Actors:** Connector administrator
 
-**Brief Description**: SS administrator views the list of tokens, keys,
+**Brief Description**: Connector administrator views the list of tokens, keys,
 certificates and certificate signing request notices.
 
 **Preconditions**: -
 
 **Postconditions**: The list of tokens, keys and certificates has been
-displayed to SS administrator.
+displayed to Connector administrator.
 
-**Trigger**: SS administrator wants to view the list of tokens, keys and
+**Trigger**: Connector administrator wants to view the list of tokens, keys and
 certificates.
 
 **Main Success Scenario**:
 
-1.  SS administrator selects to view the list of tokens, keys and
+1.  Connector administrator selects to view the list of tokens, keys and
     certificates that are saved in the system configuration and/or
     visible to the system.
 
@@ -1132,7 +1131,7 @@ certificates.
     
     -   the serial number of the certificate;
     
-    -   the identifier of the X-Road member the certificate was issued for in the format *member class : member code* for signing certificates (if a certificate has not been imported to a hardware token the identifier of the X-Road member is not displayed);
+    -   the identifier of the Participant the certificate was issued for in the format *Participant Class : Participant Code* for signing certificates (if a certificate has not been imported to a hardware token the identifier of the Participant is not displayed);
     
     -   the last OCSP response for certificates in the registered state, or the disabled status notice if the certificate is disabled;
     
@@ -1142,9 +1141,9 @@ certificates.
 
     For each certificate signing request notice, the following information is displayed:
 
-    -   the identifier of the X-Road member the certificate signing request was generated for in the format *member class : member code* (only displayed for signing CSRs)*.*
+    -   the identifier of the Participant the certificate signing request was generated for in the format *Participant Class : Participant Code* (only displayed for signing CSRs)*.*
 
-    The SS administrator has a possibility to choose amongst the following actions:
+    The Connector administrator has a possibility to choose amongst the following actions:
 
     -   view the details of a token: 3.21;
     
@@ -1185,28 +1184,28 @@ certificates.
 
 ### 3.21 UC SS\_20: View the Details of a Token
 
-**System**: Security server
+**System**: Connector
 
 **Level**: User task
 
-**Component:** Security server
+**Component:** Connector
 
-**Actors:** SS administrator
+**Actors:** Connector administrator
 
-**Brief Description**: SS administrator views the details of a security
+**Brief Description**: Connector administrator views the details of a security
 token.
 
 **Preconditions**: -
 
 **Postconditions**: The details of the security token are displayed to
-SS administrator.
+Connector administrator.
 
-**Trigger**: SS administrator wants to view the details of a security
+**Trigger**: Connector administrator wants to view the details of a security
 token.
 
 **Main Success Scenario**:
 
-1.  SS administrator selects to view the details of a token.
+1.  Connector administrator selects to view the details of a token.
 
 2.  System displays the details of the token:
 
@@ -1216,7 +1215,7 @@ token.
 
     -   the technical token status information.
 
-    The SS administrator has a possibility to choose amongst the following actions:
+    The Connector administrator has a possibility to choose amongst the following actions:
 
     -   edit the friendly name of the token: 3.23.
 
@@ -1229,26 +1228,26 @@ token.
 
 ### 3.22 UC SS\_21: View the Details of a Key
 
-**System**: Security server
+**System**: Connector
 
 **Level**: User task
 
-**Component:** Security server
+**Component:** Connector
 
-**Actors:** SS administrator
+**Actors:** Connector administrator
 
-**Brief Description**: SS administrator views the details of a key.
+**Brief Description**: Connector administrator views the details of a key.
 
 **Preconditions**: -
 
-**Postconditions**: The details of the key are displayed to SS
+**Postconditions**: The details of the key are displayed to Connector
 administrator.
 
-**Trigger**: SS administrator wants to view the details of a key.
+**Trigger**: Connector administrator wants to view the details of a key.
 
 **Main Success Scenario**:
 
-1.  SS administrator selects to view the details of a key.
+1.  Connector administrator selects to view the details of a key.
 
 2.  System displays the following information:
 
@@ -1260,7 +1259,7 @@ administrator.
     
     -   the information, whether the key is read-only or not.
 
-    The SS administrator has a possibility to choose amongst the following actions:
+    The Connector administrator has a possibility to choose amongst the following actions:
 
     -   edit the friendly name of the key: 3.24.
 
@@ -1273,15 +1272,15 @@ administrator.
 
 ### 3.23 UC SS\_22: Edit the Friendly Name of a Token
 
-**System**: Security server
+**System**: Connector
 
 **Level**: User task
 
-**Component:** Security server
+**Component:** Connector
 
-**Actors:** SS administrator
+**Actors:** Connector administrator
 
-**Brief Description**: SS administrator changes the friendly name of a
+**Brief Description**: Connector administrator changes the friendly name of a
 security token.
 
 **Preconditions**: The token information is saved in the system
@@ -1289,12 +1288,12 @@ configuration.
 
 **Postconditions**: An audit log record for the event is created.
 
-**Trigger**: SS administrator wants to change the friendly name of a
+**Trigger**: Connector administrator wants to change the friendly name of a
 security token.
 
 **Main Success Scenario**:
 
-1.  SS administrator selects to change the friendly name of a security
+1.  Connector administrator selects to change the friendly name of a security
     token and changes the name.
 
 2.  System parses the user input: 3.42.
@@ -1308,7 +1307,7 @@ security token.
 - 2a. The process of parsing the user input terminated with an error message.
     - 2a.1. System displays the termination message from the parsing process.
     - 2a.2. System logs the event “Set friendly name to token failed” to the audit log.
-    - 2a.3. SS administrator selects to reinsert the friendly name. Use case continues form step 2.
+    - 2a.3. Connector administrator selects to reinsert the friendly name. Use case continues form step 2.
         - 2a.3a. User selects to terminate the use case.
 
 **Related information**:
@@ -1322,15 +1321,15 @@ security token.
 
 ### 3.24 UC SS\_23: Edit the Friendly Name of a Key
 
-**System**: Security server
+**System**: Connector
 
 **Level**: User task
 
-**Component:** Security server
+**Component:** Connector
 
-**Actors:** SS administrator
+**Actors:** Connector administrator
 
-**Brief Description**: SS administrator changes the friendly name of a
+**Brief Description**: Connector administrator changes the friendly name of a
 key.
 
 **Preconditions**: The key information is saved in the system
@@ -1338,12 +1337,12 @@ configuration.
 
 **Postconditions**: An audit log record for the event is created.
 
-**Trigger**: SS administrator wants to change the friendly name of a
+**Trigger**: Connector administrator wants to change the friendly name of a
 key.
 
 **Main Success Scenario**:
 
-1.  SS administrator selects to change the friendly name of a key and
+1.  Connector administrator selects to change the friendly name of a key and
     changes the name.
 
 2.  System parses the user input: 3.42.
@@ -1357,8 +1356,8 @@ key.
 - 2a. The process of parsing the user input terminated with an error message.
     - 2a.1. System displays the termination message from the parsing process.
     - 2a.2. System logs the event “Set friendly name to key failed” to the audit log.
-    - 2a.3. SS administrator selects to reinsert the friendly name. Use case continues form step 2.
-        - 2a.3a. SS administrator selects to terminate the use case.
+    - 2a.3. Connector administrator selects to reinsert the friendly name. Use case continues form step 2.
+        - 2a.3a. Connector administrator selects to terminate the use case.
 
 **Related information**:
 
@@ -1371,29 +1370,29 @@ key.
 
 ### 3.25 UC SS\_24: Log In to a Software Token
 
-**System**: Security server
+**System**: Connector
 
 **Level**: User task
 
-**Component:** Security server
+**Component:** Connector
 
-**Actors:** SS administrator
+**Actors:** Connector administrator
 
-**Brief Description**: SS administrator logs in to a software token by
+**Brief Description**: Connector administrator logs in to a software token by
 entering the PIN code of the token.
 
 **Preconditions**: The token is in logged out state.
 
 **Postconditions**: An audit log record for the event is created.
 
-**Trigger**: SS administrator wants to make the functionality of the
+**Trigger**: Connector administrator wants to make the functionality of the
 token available to the system.
 
 **Main Success Scenario**:
 
-1.  SS administrator selects to log in to a software token.
+1.  Connector administrator selects to log in to a software token.
 
-2.  SS administrator enters the PIN code of the token.
+2.  Connector administrator enters the PIN code of the token.
 
 3.  System parses the user input: 3.42.
 
@@ -1407,14 +1406,14 @@ token available to the system.
 - 3a. The process of parsing the user input terminated with an error message.
     - 3a.1. System displays the termination message from the parsing process.
     - 3a.2. System logs the event “Log in to token failed” to the audit log.
-    - 3a.3. SS administrator selects to re-enter the PIN code. Use case continues form step 3.
-    - 3a.3a. SS administrator selects to terminate the use case.
+    - 3a.3. Connector administrator selects to re-enter the PIN code. Use case continues form step 3.
+    - 3a.3a. Connector administrator selects to terminate the use case.
 
 - 4a. The entered PIN code is incorrect.
     - 4a.1. System displays the error message: “PIN incorrect”.
     - 4a.2. System logs the event “Log in to token failed” to the audit log.
-    - 4a.3. SS administrator selects to re-enter the PIN code. Use case continues from step 3.
-        - 4a.3a. SS administrator selects to terminate the use case.
+    - 4a.3. Connector administrator selects to re-enter the PIN code. Use case continues from step 3.
+        - 4a.3a. Connector administrator selects to terminate the use case.
 
 **Related information**:
 
@@ -1427,33 +1426,33 @@ token available to the system.
 
 ### 3.26 UC SS\_25: Log In to a Hardware Token
 
-**System**: Security server
+**System**: Connector
 
 **Level**: User task
 
-**Component:** Security server
+**Component:** Connector
 
-**Actors:** SS administrator
+**Actors:** Connector administrator
 
-**Brief Description**: SS administrator logs in to a hardware token by
+**Brief Description**: Connector administrator logs in to a hardware token by
 entering the PIN code of the token.
 
 **Preconditions**:
 
--   The hardware token is initialized and connected to the system.
+-   The hardware token is initialised and connected to the system.
 
 -   The token is in logged out state.
 
 **Postconditions**: An audit log record for the event is created.
 
-**Trigger**: SS administrator wants to make the functionality of the
+**Trigger**: Connector administrator wants to make the functionality of the
 token available to the system.
 
 **Main Success Scenario**:
 
-1.  SS administrator selects to log in to a hardware token.
+1.  Connector administrator selects to log in to a hardware token.
 
-2.  SS administrator enters the PIN code of the token.
+2.  Connector administrator enters the PIN code of the token.
 
 3.  System parses the user input: 3.42.
 
@@ -1471,44 +1470,44 @@ token available to the system.
 - 3a. The process of parsing the user input terminated with an error´message.
     - 3a.1. System displays the termination message from the parsing process.
     - 3a.2. System logs the event “Log in to token failed” to the audit log.
-    - 3a.3. SS administrator selects to re-enter the PIN code. Use case continues form step 3.
-        - 3a.3a. SS administrator selects to terminate the use case.
+    - 3a.3. Connector administrator selects to re-enter the PIN code. Use case continues form step 3.
+        - 3a.3a. Connector administrator selects to terminate the use case.
 
 - 4-6a. The login attempt failed (e.g., token is inaccessible).
     - 4-6a.1. System displays the error message: ”Login failed: X”, where “X” is the error code from the PKCS \#11 cryptographic token interface (see \[PKCS11\]).
     - 4-6a.2. System logs the event “Log in to token failed” to the auditlog.
-    - 4-6a.3. SS administrator selects to re-enter the PIN code. Use casecontinues from step 3.
-        - 4-6a.3a. SS administrator selects to terminate the use case.
+    - 4-6a.3. Connector administrator selects to re-enter the PIN code. Use casecontinues from step 3.
+        - 4-6a.3a. Connector administrator selects to terminate the use case.
 
 - 4b. The security token is locked.
     - 4b.1. System displays the error message: “PIN locked”.
     - 4b.2. System logs the event “Log in to token failed” to the audit log.
-    - 4b.3. SS administrator selects to re-enter the PIN code. Use case continues from step 3.
-        - 4b.3a. SS administrator selects to terminate the use case.
+    - 4b.3. Connector administrator selects to re-enter the PIN code. Use case continues from step 3.
+        - 4b.3a. Connector administrator selects to terminate the use case.
 
 - 5b. The format of the entered PIN code is incorrect.
     - 5b.1. System displays the error message: “PIN format incorrect”.
     - 5b.2. System logs the event “Log in to token failed” to the audit log.
-    - 5b.3. SS administrator selects to re-enter the PIN code. Use case continues from step 3.
-        - 5b.3a. SS administrator selects to terminate the use case.
+    - 5b.3. Connector administrator selects to re-enter the PIN code. Use case continues from step 3.
+        - 5b.3a. Connector administrator selects to terminate the use case.
 
 - 6b. The entered PIN code is incorrect.
     - 6b.1. System displays the error message: “Login failed: CKR\_PIN\_INCORRECT”.
     - 6b.2. System logs the event “Log in to token failed” to the audit log.
-    - 6b.3. SS administrator selects to re-enter the PIN code. Use case continues from step 3.
-        - 6b.3a. SS administrator selects to terminate the use case.
+    - 6b.3. Connector administrator selects to re-enter the PIN code. Use case continues from step 3.
+        - 6b.3a. Connector administrator selects to terminate the use case.
 
 - 6c. The entered PIN code is incorrect and one login attempt is left.
     - 6c.1. System displays the error message: ”Login failed: CKR\_PIN\_INCORRECT, tries left: 1”.
     - 6c.2. System logs the event “Log in to token failed” to the audit log.
-    - 6c.3. SS administrator selects to re-enter the PIN code. Use case continues from step 3.
-        - 6c.3a. SS administrator selects to terminate the use case.
+    - 6c.3. Connector administrator selects to re-enter the PIN code. Use case continues from step 3.
+        - 6c.3a. Connector administrator selects to terminate the use case.
 
 - 6d. The entered PIN code is incorrect and no login attempts are left.
     - 6d.1. System displays the error message: ”Login failed: CKR\_PIN\_INCORRECT. PIN locked.”.
     - 6d.2. System logs the event “Log in to token failed” to the audit log.
-    - 6d.3. SS administrator selects to re-enter the PIN code. Use case continues from step 3.
-        - 6d.3a. SS administrator selects to terminate the use case.
+    - 6d.3. Connector administrator selects to re-enter the PIN code. Use case continues from step 3.
+        - 6d.3a. Connector administrator selects to terminate the use case.
 
 **Related information**:
 
@@ -1521,26 +1520,26 @@ token available to the system.
 
 ### 3.27 UC SS\_26: Log Out of a Software Token
 
-**System**: Security server
+**System**: Connector
 
 **Level**: User task
 
-**Component:** Security server
+**Component:** Connector
 
-**Actors:** SS administrator
+**Actors:** Connector administrator
 
-**Brief Description**: SS administrator logs out of a software token.
+**Brief Description**: Connector administrator logs out of a software token.
 
 **Preconditions**: The token is in logged in state.
 
 **Postconditions**: The token in logged out state. The system cannot use
 the keys and certificates on the token.
 
-**Trigger**: SS administrator wants to log out of a software token.
+**Trigger**: Connector administrator wants to log out of a software token.
 
 **Main Success Scenario**:
 
-1.  SS administrator selects to log out of a software token.
+1.  Connector administrator selects to log out of a software token.
 
 2.  System logs out of the token.
 
@@ -1559,26 +1558,26 @@ the keys and certificates on the token.
 
 ### 3.28 UC SS\_27: Log Out of a Hardware Token
 
-**System**: Security server
+**System**: Connector
 
 **Level**: User task
 
-**Component:** Security server
+**Component:** Connector
 
-**Actors:** SS administrator
+**Actors:** Connector administrator
 
-**Brief Description**: SS administrator logs out of a hardware token.
+**Brief Description**: Connector administrator logs out of a hardware token.
 
 **Preconditions**: The token is in logged in state.
 
 **Postconditions**: The token is in logged out state. The system cannot
 use the keys and certificates on the token.
 
-**Trigger**: SS administrator wants to log out of a hardware token.
+**Trigger**: Connector administrator wants to log out of a hardware token.
 
 **Main Success Scenario**:
 
-1.  SS administrator selects to log out of a hardware token.
+1.  Connector administrator selects to log out of a hardware token.
 
 2.  System logs out of the token.
 
@@ -1602,44 +1601,44 @@ use the keys and certificates on the token.
 
 ### 3.29 UC SS\_28: Generate a Key
 
-**System**: Security server
+**System**: Connector
 
 **Level**: User task
 
-**Component:** Security server
+**Component:** Connector
 
-**Actors:** SS administrator
+**Actors:** Connector administrator
 
-**Brief Description**: SS administrator generates a key on a security
+**Brief Description**: Connector administrator generates a key on a security
 token.
 
 **Preconditions**: The token is in logged in state.
 
 **Postconditions**: -
 
-**Trigger**: SS administrator wants to generate a key on a security
+**Trigger**: Connector administrator wants to generate a key on a security
 token.
 
 **Main Success Scenario**:
 
-1.  SS administrator selects to generate a key on a security token.
+1.  Connector administrator selects to generate a key on a security token.
 
 2.  System prompts for the label of the key.
 
-3.  SS administrator inserts the label value (not required, may be left
+3.  Connector administrator inserts the label value (not required, may be left
     blank).
 
 4.  System parses the user input: 3.42.
 
-5.  SS administrator
+5.  Connector administrator
 
     -   selects the intended usage of the certificate (signing or
         authentication) if the usage of the key the CSR is generated for
         has not been assigned before,
 
-    -   selects the security server client the certificate will be
+    -   selects the Connector client the certificate will be
         issued for (only for signing certificates) from the list of this
-        security server's clients,
+        Connector's clients,
 
     -   selects the certification service from the list of approved
         certification services that will issue the certificate and
@@ -1656,7 +1655,7 @@ token.
 
 8.  System parses the user input: 3.42.
 
-9.  SS administrator either
+9.  Connector administrator either
 
     -   selects to cancel the key creation: process aborted
     
@@ -1681,7 +1680,7 @@ token.
 15.  System generates the certificate signing request and prompts the
     request file for downloading.
 
-16. SS administrator saves the CSR file to the local file system.
+16. Connector administrator saves the CSR file to the local file system.
 
 
 **Extensions**:
@@ -1689,14 +1688,14 @@ token.
 - 4a. The process of parsing the user input terminated with an error message.
     - 4a.1. System displays the termination message from the parsing process.
     - 4a.2. System logs the event “Generate key failed” to the audit log.
-    - 4a.3. SS administrator selects to reinsert the label. Use case continues form step 2.
-    - 4a.3a. SS administrator selects to terminate the use case.
+    - 4a.3. Connector administrator selects to reinsert the label. Use case continues form step 2.
+    - 4a.3a. Connector administrator selects to terminate the use case.
     
 - 8a. The process of parsing the user input terminated with an error message.
     - 8a.1. System displays the termination message from the parsing process.
     - 8a.2. System logs the event “Generate CSR failed” to the audit log.
-    - 8a.3. SS administrator selects to reinsert the distinguished name. Use case continues form step 5.
-        - 5a.3a. SS administrator selects to terminate the use case.
+    - 8a.3. Connector administrator selects to reinsert the distinguished name. Use case continues form step 5.
+        - 5a.3a. Connector administrator selects to terminate the use case.
 
 - 10a. The generation of the key failed (e.g., token is inaccessible).
     - 10a.1. System displays the error message describing the encountered error. If the key generation failed on a hardware token, then the error message is an error code from the PKCS \#11 cryptographic token interface (see \[PKCS11\]).
@@ -1717,15 +1716,15 @@ token.
 
 ### 3.30 UC SS\_29: Generate a Certificate Signing Request for a Key
 
-**System**: Security server
+**System**: Connector
 
 **Level**: User task
 
-**Component:** Security server
+**Component:** Connector
 
-**Actors**: SS administrator
+**Actors**: Connector administrator
 
-**Brief Description**: SS administrator generates a certificate signing
+**Brief Description**: Connector administrator generates a certificate signing
 request for a key and saves the request file to the local file system.
 The token, key (if not already saved to the system configuration) and a
 notice about the certificate signing request is saved to the system
@@ -1736,23 +1735,23 @@ holding the key is in logged in state.
 
 **Postconditions**: -
 
-**Trigger**: SS administrator wants to generate a certificate signing
+**Trigger**: Connector administrator wants to generate a certificate signing
 request.
 
 **Main Success Scenario**:
 
-1.  SS administrator selects to generate a certificate signing request
+1.  Connector administrator selects to generate a certificate signing request
     for a key.
 
-2.  SS administrator
+2.  Connector administrator
 
     -   selects the intended usage of the certificate (signing or
         authentication) if the usage of the key the CSR is generated for
         has not been assigned before,
 
-    -   selects the security server client the certificate will be
+    -   selects the Connector client the certificate will be
         issued for (only for signing certificates) from the list of this
-        security server's clients,
+        Connector's clients,
 
     -   selects the certification service from the list of approved
         certification services that will issue the certificate and
@@ -1786,19 +1785,19 @@ request.
 
 10. System logs the event “Generate CSR” to the audit log.
 
-11. SS administrator saves the CSR file to the local file system.
+11. Connector administrator saves the CSR file to the local file system.
 
 **Extensions**:
 
 - 4a. All the required fields of the distinguished name are prefilled by the system. Use case continues from step 6.
 
-- 4b. SS administrator cancels the generation of the CSR. Use case terminates.
+- 4b. Connector administrator cancels the generation of the CSR. Use case terminates.
 
 - 5a. The process of parsing the user input terminated with an error message.
     - 5a.1. System displays the termination message from the parsing process.
     - 5a.2. System logs the event “Generate CSR failed” to the audit log.
-    - 5a.3. SS administrator selects to reinsert the distinguished name. Use case continues form step 5.
-        - 5a.3a. SS administrator selects to terminate the use case.
+    - 5a.3. Connector administrator selects to reinsert the distinguished name. Use case continues form step 5.
+        - 5a.3a. Connector administrator selects to terminate the use case.
 
 - 6a. The generation of the CSR failed (e.g., token is inaccessible).
     - 6a.1. System displays the error message describing the encountered error. If the key which the CSR was to be generated for is stored on a hardware token, then the error message might be an error code from the PKCS \#11 cryptographic token interface (see \[PKCS11\]).
@@ -1821,38 +1820,38 @@ request.
 -   The filename of the CSR is in the following format:
     &lt;usage&gt;\_csr\_&lt;date&gt;\_&lt;identifier&gt;.pem/.der. For
     an authentication certificate signing request the identifier of the
-    security server the CSR was generated for in the format
+    Connector the CSR was generated for in the format
     securityserver\_&lt;*instance identifier&gt;\_&lt;owner
     class&gt;\_&lt;owner code&gt;\_&lt;security server code&gt;*; for a
-    signing certificate signing request the identifier of the X-Road
-    member the CSR was generated for in the format member\_&lt;*instance
+    signing certificate signing request the identifier of the Participant
+    the CSR was generated for in the format member\_&lt;*instance
     identifier&gt;\_&lt;member class&gt;\_&lt;member code&gt;*.
 
 ### 3.31 UC SS\_30: Import a Certificate from Local File System
 
-**System**: Security server
+**System**: Connector
 
 **Level**: User task
 
-**Component:** Security server
+**Component:** Connector
 
-**Actors**: SS administrator
+**Actors**: Connector administrator
 
-**Brief Description**: SS administrator imports a certificate from the
+**Brief Description**: Connector administrator imports a certificate from the
 local file system.
 
 **Preconditions**: -
 
 **Postconditions**: An audit log record for the event is created.
 
-**Trigger**: SS administrator wants to import a certificate from the
+**Trigger**: Connector administrator wants to import a certificate from the
 local file system.
 
 **Main Success Scenario**:
 
-1.  SS administrator selects to import a certificate file.
+1.  Connector administrator selects to import a certificate file.
 
-2.  SS administrator selects the file from the local file system.
+2.  Connector administrator selects the file from the local file system.
 
 3.  System verifies that the global configuration is not expired.
 
@@ -1861,12 +1860,12 @@ local file system.
 5.  System verifies that the imported certificate is a signing
     certificate and uses the identifier decoder described for the
     certification service that issued the certificate to decode the
-    X-Road identifier of the security server client the certificate was
+    X-Road identifier of the Connector client the certificate was
     issued for.
 
-6.  System verifies that the member, whom the certificate is issued to,
-    is the owner of the security server or has a subsystem registered as
-    a client of the security server.
+6.  System verifies that the Participant, whom the certificate is issued to,
+    is the owner of the Connector or has a subsystem registered as
+    a client of the Connector.
 
 7.  System verifies that the private key, associated with the public key
     in the certificate, is not deleted from token.
@@ -1905,67 +1904,67 @@ local file system.
 - 3a. Global configuration is expired.
     - 3a.1. System displays the error message “Global configuration is expired”.
     - 3a.2. System logs the event “Import certificate from file failed” to the audit log.
-    - 3a.3. SS administrator selects to reselect the file. Use case continues from step 3.
-        - 3a.3a. SS administrator selects to terminate the use case.
+    - 3a.3. Connector administrator selects to reselect the file. Use case continues from step 3.
+        - 3a.3a. Connector administrator selects to terminate the use case.
 
 - 4a. The file is not in valid format.
     - 4a.1. System displays the error message “Failed to import certificate: Incorrect file format. Only PEM and DER files allowed.”.
     - 4a.2. System logs the event “Import certificate from file failed” to the audit log.
-    - 4a.3. SS administrator selects to reselect the file. Use case continues from step 3.
-        - 4a.3a. SS administrator selects to terminate the use case.
+    - 4a.3. Connector administrator selects to reselect the file. Use case continues from step 3.
+        - 4a.3a. Connector administrator selects to terminate the use case.
 
 - 5a. Identifier decoder encountered an error.
     - 5a.1. System displays the error message describing the encountered error.
     - 5a.2. System logs the event “Import certificate from file failed” to the audit log.
-    - 5a.3. SS administrator selects to reselect the file. Use case continues from step 3.
-        - 5a.3a. SS administrator selects to terminate the use case.
+    - 5a.3. Connector administrator selects to reselect the file. Use case continues from step 3.
+        - 5a.3a. Connector administrator selects to terminate the use case.
 
 - 5b. The imported certificate is an authentication certificate. Use case continues from step 7.
 
-- 6a. The member, whom the certificate is issued to, is not a client of the security server.
-    - 6a.1. System displays the error message “Failed to import certificate: Certificate issued to an unknown member 'X'” (where “X” is the identifier of the member).
+- 6a. The Participant, whom the certificate is issued to, is not a client of the Connector.
+    - 6a.1. System displays the error message “Failed to import certificate: Certificate issued to an unknown Participant 'X'” (where “X” is the identifier of the Participant).
     - 6a.2. System logs the event “Import certificate from file failed” to the audit log.
-    - 6a.3. SS administrator selects to reselect the file. Use case continues from step 3.
-        - 6a.3a. SS administrator selects to terminate the use case.
+    - 6a.3. Connector administrator selects to reselect the file. Use case continues from step 3.
+        - 6a.3a. Connector administrator selects to terminate the use case.
 
 - 7a. System could not find key corresponding to the certificate
     - 7a.1. System displays the error message “Failed to import certificate: Could not find key corresponding to the certificate.”.
     - 7a.2. System logs the event “Import certificate from file failed” to the audit log.
-    - 7a.3. SS administrator selects to reselect the file. Use case continues from step 3.
-        - 7a.3a. SS administrator selects to terminate the use case.
+    - 7a.3. Connector administrator selects to reselect the file. Use case continues from step 3.
+        - 7a.3a. Connector administrator selects to terminate the use case.
 
 - 8a. The certificate already exists under the key.
     - 8a.1. System displays the error message “Failed to import certificate: Certificate already exists under key 'X'” (where “X” is the friendly name of the key).
     - 8a.2. System logs the event “Import certificate from file failed” to the audit log.
-    - 8a.3. SS administrator selects to reselect the file. Use case continues from step 3.
-    - 8a.3a. SS administrator selects to terminate the use case.
+    - 8a.3. Connector administrator selects to reselect the file. Use case continues from step 3.
+    - 8a.3a. Connector administrator selects to terminate the use case.
 
-- 9a. SS administrator tried to import an authentication certificate for a signing key.
+- 9a. Connector administrator tried to import an authentication certificate for a signing key.
     - 9a.1. System displays the error message “Failed to import certificate: Authentication certificate cannot be imported to signing keys”.
     - 9a.2. System logs the event “Import certificate from file failed” to the audit log.
-    - 9a.3. SS administrator selects to reselect the file. Use case continuesfrom step 3.
-        - 9a.3a. SS administrator selects to terminate the use case.
+    - 9a.3. Connector administrator selects to reselect the file. Use case continuesfrom step 3.
+        - 9a.3a. Connector administrator selects to terminate the use case.
 
-- 9b. SS administrator tried to import a signing certificate for an authentication key.
+- 9b. Connector administrator tried to import a signing certificate for an authentication key.
     - 9b.1. System displays the error message “Failed to import certificate: 'X'” (where 'X' is the reason of the failure).
     - 9b.2. System logs the event “Import certificate from token failed” to the audit log.
-    - 9b.3. SS administrator selects to reselect the file. Use case continues from step 3.
-    - 9b.3a. SS administrator selects to terminate the use case.
+    - 9b.3. Connector administrator selects to reselect the file. Use case continues from step 3.
+    - 9b.3a. Connector administrator selects to terminate the use case.
     
 - 9c. The usage of the key is undefined.
     - 9c.2. Use case continues from step 10.
 
-- 10a. SS administrator tried to import a certificate that is not issued by an approved certification service.
+- 10a. Connector administrator tried to import a certificate that is not issued by an approved certification service.
     - 10a.1. System displays the error message “Failed to import certificate: Certificate is not issued by approved certification service provider.”.
     - 10a.2. System logs the event “Import certificate from file failed” tothe audit log.
-    - 10a.3. SS administrator selects to reselect the file. Use case continuesfrom step 3.
-        - 10a.3a. SS administrator selects to terminate the use case.
+    - 10a.3. Connector administrator selects to reselect the file. Use case continuesfrom step 3.
+        - 10a.3a. Connector administrator selects to terminate the use case.
 
 - 11a. The certificate is expired.
     - 11a.1. System displays the error message “Failed to import certificate: Certificate is not valid”.
     - 11a.2. System logs the event “Import certificate from file failed” to the audit log.
-    - 11a.3. SS administrator selects to reselect the file. Use case continues from step 3.
-        - 11a.3a. SS administrator selects to terminate the use case.
+    - 11a.3. Connector administrator selects to reselect the file. Use case continues from step 3.
+        - 11a.3a. Connector administrator selects to terminate the use case.
 
 - 13a. The usage of the key is undefined.
     - 13a.1. System assigns the usage of the key according to the usage of the imported certificate and saves the certificate to the system configuration.
@@ -1988,27 +1987,27 @@ local file system.
 
 ### 3.32 UC SS\_31: Import a Certificate from a Security Token
 
-**System**: Security server
+**System**: Connector
 
 **Level**: User task
 
-**Component:** Security server
+**Component:** Connector
 
-**Actors**: SS administrator
+**Actors**: Connector administrator
 
-**Brief Description**: SS administrator imports a certificate from a
+**Brief Description**: Connector administrator imports a certificate from a
 security token.
 
 **Preconditions**: -
 
 **Postconditions**: An audit log record for the event is created.
 
-**Trigger**: SS administrator wants to import a certificate from the
+**Trigger**: Connector administrator wants to import a certificate from the
 security token.
 
 **Main Success Scenario**:
 
-1.  SS administrator selects to import a certificate from a security
+1.  Connector administrator selects to import a certificate from a security
     token.
 
 2.  System verifies that the global configuration is not expired.
@@ -2016,12 +2015,12 @@ security token.
 3.  System verifies that the imported certificate is a signing
     certificate and uses the identifier decoder described for the
     certification service that issued the certificate to decode the
-    X-Road identifier of the security server client the certificate was
+    X-Road identifier of the Connector client the certificate was
     issued for.
 
-4.  System verifies that the member, whom the certificate is issued to,
-    is the owner of the security server or has a subsystem registered as
-    a client of the security server.
+4.  System verifies that the Participant, whom the certificate is issued to,
+    is the owner of the Connector or has a subsystem registered as
+    a client of the Connector.
 
 5.  System verifies that the private key, associated with the public key
     in the certificate, is not deleted from token.
@@ -2060,61 +2059,61 @@ security token.
 - 2a. Global configuration is expired.
     - 2a.1. System displays the error message “Global configuration is expired”.
     - 2a.2. System logs the event “Import certificate from token failed” to the audit log.
-    - 2a.3. SS administrator selects to reselect the file. Use case continues from step 3.
-        - 2a.3a. SS administrator selects to terminate the use case.
+    - 2a.3. Connector administrator selects to reselect the file. Use case continues from step 3.
+        - 2a.3a. Connector administrator selects to terminate the use case.
 
 - 3a. Identifier decoder encountered an error.
     - 3a.1. System displays the error message describing the encountered error.
     - 3a.2. System logs the event “Import certificate from token failed” to the audit log.
-    - 3a.3. SS administrator selects to reselect the file. Use case continues from step 3.
-       - 3a.3a. SS administrator selects to terminate the use case.
+    - 3a.3. Connector administrator selects to reselect the file. Use case continues from step 3.
+       - 3a.3a. Connector administrator selects to terminate the use case.
 
 - 3b. The imported certificate is an authentication certificate. Use case continues from step 5.
 
-- 4a. The member, whom the certificate is issued to, is not a client of the security server.
-    - 4a.1. System displays the error message “Failed to import certificate: Certificate issued to an unknown member 'X'” (where “X” is the identifier of the member).
+- 4a. The Participant, whom the certificate is issued to, is not a client of the Connector.
+    - 4a.1. System displays the error message “Failed to import certificate: Certificate issued to an unknown Participant 'X'” (where “X” is the identifier of the Participant).
     - 4a.2. System logs the event “Import certificate from token failed” to the audit log.
-    - 4a.3. SS administrator selects to reselect the file. Use case continues from step 3.
-        - 4a.3a. SS administrator selects to terminate the use case.
+    - 4a.3. Connector administrator selects to reselect the file. Use case continues from step 3.
+        - 4a.3a. Connector administrator selects to terminate the use case.
 
 - 5a. System could not find key corresponding to the certificate.
     - 5a.1. System displays the error message “Failed to import certificate: Could not find key corresponding to the certificate.”.
     - 5a.2. System logs the event “Import certificate from token failed” to the audit log.
-    - 5a.3. SS administrator selects to reselect the file. Use case continues from step 3.
-        - 5a.3a. SS administrator selects to terminate the use case.
+    - 5a.3. Connector administrator selects to reselect the file. Use case continues from step 3.
+        - 5a.3a. Connector administrator selects to terminate the use case.
 
 - 6a. The certificate already exists under the key.
     - 6a.1. System displays the error message “Failed to import certificate: Certificate already exists under key 'X'” (where “X” is the friendly name of the key).
     - 6a.2. System logs the event “Import certificate from token failed” to the audit log.
-    - 6a.3. SS administrator selects to reselect the file. Use case continues from step 3.
-        - 6a.3a. SS administrator selects to terminate the use case.
+    - 6a.3. Connector administrator selects to reselect the file. Use case continues from step 3.
+        - 6a.3a. Connector administrator selects to terminate the use case.
 
-- 7a. SS administrator tried to import an authentication certificate for a signing key.
+- 7a. Connector administrator tried to import an authentication certificate for a signing key.
     - 7a.1. System displays the error message “Failed to import certificate: Authentication certificate cannot be imported to signing keys”.
     - 7a.2. System logs the event “Import certificate from token failed” to the audit log.
-    - 7a.3. SS administrator selects to reselect the file. Use case continues from step 3.
-        - 7a.3a. SS administrator selects to terminate the use case.
+    - 7a.3. Connector administrator selects to reselect the file. Use case continues from step 3.
+        - 7a.3a. Connector administrator selects to terminate the use case.
 
-- 7b. SS administrator tried to import a signing certificate for an authentication key.
+- 7b. Connector administrator tried to import a signing certificate for an authentication key.
     - 7b.1. System displays the error message “Failed to import certificate: 'X'” (where 'X' is the reason of the failure).
     - 7b.2. System logs the event “Import certificate from token failed” to the audit log.
-    - 7b.3. SS administrator selects to reselect the file. Use case continues from step 3.
-        - 7b.3a. SS administrator selects to terminate the use case.
+    - 7b.3. Connector administrator selects to reselect the file. Use case continues from step 3.
+        - 7b.3a. Connector administrator selects to terminate the use case.
 
 - 7c. The usage of the key is undefined.
     - 7c.2. Use case continues from step 8.
 
-- 8a. SS administrator tried to import a certificate that is not issued by an approved certification service.
+- 8a. Connector administrator tried to import a certificate that is not issued by an approved certification service.
     - 8a.1. System displays the error message “Failed to import certificate: Certificate is not issued by approved certification service provider.”.
     - 8a.2. System logs the event “Import certificate from token failed” to the audit log.
-    - 8a.3. SS administrator selects to reselect the file. Use case continues from step 3.
-        - 8a.3a. SS administrator selects to terminate the use case.
+    - 8a.3. Connector administrator selects to reselect the file. Use case continues from step 3.
+        - 8a.3a. Connector administrator selects to terminate the use case.
 
 - 9a. The certificate is expired.
     - 9a.1. System displays the error message “Failed to import certificate: Certificate is not valid”.
     - 9a.2. System logs the event “Import certificate from token failed” to the audit log.
-    - 9a.3. SS administrator selects to reselect the file. Use case continues from step 3.
-        - 9a.3a. SS administrator selects to terminate the use case.
+    - 9a.3. Connector administrator selects to reselect the file. Use case continues from step 3.
+        - 9a.3a. Connector administrator selects to terminate the use case.
 
 - 10a. The usage of the key is undefined.
     - 10a.1. System assigns the usage of the key according to the usage of the imported certificate and saves the certificate to the system configuration.
@@ -2137,28 +2136,28 @@ security token.
 
 ### 3.33 UC SS\_32: Activate a Certificate
 
-**System**: Security server
+**System**: Connector
 
 **Level**: User task
 
-**Component:** Security server
+**Component:** Connector
 
-**Actors**: SS administrator
+**Actors**: Connector administrator
 
-**Brief Description**: SS administrator activates a certificate. The
-security server can use active certificates for establishing a secure
-data exchange channel between security servers (authentication
+**Brief Description**: Connector administrator activates a certificate. The
+Connector can use active certificates for establishing a secure
+data exchange channel between Connectors (authentication
 certificates) or for signing messages (signing certificates).
 
 **Preconditions**: The certificate is in disabled state.
 
 **Postconditions**: The certificate is activated.
 
-**Trigger**: SS administrator wants to activate a certificate.
+**Trigger**: Connector administrator wants to activate a certificate.
 
 **Main Success Scenario**:
 
-1.  SS administrator selects to activate a certificate.
+1.  Connector administrator selects to activate a certificate.
 
 2.  System activates the certificate and displays the latest OCSP
     response value (if such exists, otherwise the value “unknown”) for
@@ -2179,15 +2178,15 @@ certificates) or for signing messages (signing certificates).
 
 ### 3.34 UC SS\_33: Disable a Certificate
 
-**System**: Security server
+**System**: Connector
 
 **Level**: User task
 
-**Component:** Security server
+**Component:** Connector
 
-**Actors**: SS administrator
+**Actors**: Connector administrator
 
-**Brief Description**: SS administrator disables a certificate.
+**Brief Description**: Connector administrator disables a certificate.
 Certificates in disabled state are not used for signing or
 authentication.
 
@@ -2195,11 +2194,11 @@ authentication.
 
 **Postconditions**: The certificate is disabled.
 
-**Trigger**: SS administrator wants to disable a certificate.
+**Trigger**: Connector administrator wants to disable a certificate.
 
 **Main Success Scenario**:
 
-1.  SS administrator selects to disable a certificate.
+1.  Connector administrator selects to disable a certificate.
 
 2.  System disables the certificate and sets the status of OCSP response
     to “disabled”. OCSP responders are not queried for disabled
@@ -2220,33 +2219,32 @@ authentication.
 
 ### 3.35 UC SS\_34: Register an Authentication Certificate
 
-**System**: Security server
+**System**: Connector
 
 **Level**: User task
 
-**Component:** Security server, central server
+**Component:** Connector, Registry
 
-**Actors**: SS administrator, central server
+**Actors**: Connector administrator, Registry
 
-**Brief Description**: SS administrator sends an authentication
-certificate registration request to the central server.
+**Brief Description**: Connector administrator sends an authentication
+certificate registration request to the Registry.
 
 **Preconditions**: The certificate is in “saved” state.
 
 **Postconditions**: An audit log record for the event is created.
 
-**Trigger**: SS administrator wants to register an authentication
-certificate for the security server.
+**Trigger**: Connector administrator wants to register an authentication
+certificate for the Connector.
 
 **Main Success Scenario**:
 
-1.  SS administrator selects to register an unregistered authentication
+1.  Connector administrator selects to register an unregistered authentication
     certificate.
 
-2.  System prompts for DNS name/IP address of the security server.
+2.  System prompts for DNS name/IP address of the Connector.
 
-3.  SS administrator inserts the DNS name or IP address of the security
-    server.
+3.  Connector administrator inserts the DNS name or IP address of the Connector.
 
 4.  System parses the user input: 3.42.
 
@@ -2254,13 +2252,13 @@ certificate for the security server.
 
 6.  System creates the registration request, finds the management
     service address from the global configuration and sends the request
-    to the central server. The contents of the request is described in
+    to the Registry. The contents of the request is described in
     \[[PR-MSERV](#Ref_PR-MSERV)\].
 
-7.  System receives the response message from central server and
+7.  System receives the response message from Registry and
     verifies that the response is not an error message.
 
-8.  System displays the message “Request sent” to the SS administrator
+8.  System displays the message “Request sent” to the Connector administrator
     and sets the registration state of the certificate to “registration
     in progress”.
 
@@ -2272,22 +2270,22 @@ certificate for the security server.
 - 4a. The process of parsing the user input terminated with an error message.
     - 4a.1. System displays the termination message from the parsing process.
     - 4a.2. System logs the event “Register authentication certificate failed” to the audit log.
-    - 4a.3. SS administrator selects to reinsert DNS name or IP address. Use case continues form step 2.
-        - 4a.3a. SS administrator selects to terminate the use case.
+    - 4a.3. Connector administrator selects to reinsert DNS name or IP address. Use case continues form step 2.
+        - 4a.3a. Connector administrator selects to terminate the use case.
 
 - 5a. The DNS name or IP address is not valid.
     - 5a.1. System displays the error message “Failed to register certificate: Invalid host address”.
     - 5a.2. System logs the event “Register authentication certificate failed” to the audit log.
-    - 5a.3. SS administrator selects to reinsert the DNS name or IP address. Use case continues form step 2.
-        - 5a.3a. SS administrator selects to terminate the use case.
+    - 5a.3. Connector administrator selects to reinsert the DNS name or IP address. Use case continues form step 2.
+        - 5a.3a. Connector administrator selects to terminate the use case.
 
 - 6a. Creating or sending the error message failed.
     - 6a.1. System displays the error message “Failed to register certificate: X”, where “X” is the error message.
     - 6a.2. System logs the event “Register authentication certificate failed” to the audit log.
     - 6a.3. Use case terminates.
 
-- 7a. Central server responded with an error message.
-    - 7a.1. System displays the error message “Failed to register certificate: X”, where “X” is the error message received from the central server.
+- 7a. Registry responded with an error message.
+    - 7a.1. System displays the error message “Failed to register certificate: X”, where “X” is the error message received from the Registry.
     - 7a.2. System logs the event “Register authentication certificate failed” to the audit log.
     - 7a.3. Use case terminates.
 
@@ -2302,15 +2300,15 @@ certificate for the security server.
 
 ### 3.36 UC SS\_35: Delete a Key from the System Configuration and from a Token
 
-**System**: Security server
+**System**: Connector
 
 **Level**: User task
 
-**Component:** Security server
+**Component:** Connector
 
-**Actors:** SS administrator
+**Actors:** Connector administrator
 
-**Brief Description**: SS administrator deletes a key including the
+**Brief Description**: Connector administrator deletes a key including the
 associated certificates and/or certificate signing request notices, if
 there are any, from the system configuration, and from a token.
 
@@ -2319,11 +2317,11 @@ configuration.
 
 **Postconditions**: -
 
-**Trigger**: SS administrator wants to delete a key.
+**Trigger**: Connector administrator wants to delete a key.
 
 **Main Success Scenario**:
 
-1.  SS administrator selects to delete a key from the system
+1.  Connector administrator selects to delete a key from the system
     configuration.
 
 2.  System checks whether the key is associated with authentication certificates that have
@@ -2331,7 +2329,7 @@ configuration.
     imported for the key and if so, prompts for confirmation to continue with
     unregistration and deletion of associated certificates, certificate signing request notices, and the key.
 
-3.  SS administrator confirms the unregistration and deletion actions.
+3.  Connector administrator confirms the unregistration and deletion actions.
 
 4.  System unregisters each of the authentication certificates: see
     3.43.
@@ -2346,11 +2344,11 @@ configuration.
 
 - 2a. There are no authentication certificates that have registration state “registered” or “registration in progress” imported for the key.
     - 2a.1. System prompts for confirmation of deletion.
-    - 2a.2. SS administrator confirms.
-        - 2a.2a. SS administrator terminates the use case.
+    - 2a.2. Connector administrator confirms.
+        - 2a.2a. Connector administrator terminates the use case.
     - 2a.3. Use case continues from step 5.
 
-- 3a. SS administrator terminates the use case.
+- 3a. Connector administrator terminates the use case.
 
 - 4a. The process of unregistering authentication certificates terminated with an error message.
     - 4a.1. System displays the message: “Failed to delete key: X”, where “X” is the termination message from the unregistration process.
@@ -2368,15 +2366,15 @@ configuration.
 
 ### 3.37 UC SS\_36: Delete a Key from a Software Token
 
-**System**: Security server
+**System**: Connector
 
 **Level**: User task
 
-**Component:** Security server
+**Component:** Connector
 
-**Actors:** SS administrator
+**Actors:** Connector administrator
 
-**Brief Description**: SS administrator deletes a key from a software
+**Brief Description**: Connector administrator deletes a key from a software
 token.
 
 **Preconditions**: The key information is not saved to the system
@@ -2384,15 +2382,15 @@ configuration.
 
 **Postconditions**: -
 
-**Trigger**: SS administrator wants to delete a key.
+**Trigger**: Connector administrator wants to delete a key.
 
 **Main Success Scenario**:
 
-1.  SS administrator selects to delete a key.
+1.  Connector administrator selects to delete a key.
 
 2.  System prompts for confirmation.
 
-3.  SS administrator confirms.
+3.  Connector administrator confirms.
 
 4.  System deletes the key and associated certificates and certificate signing request notices from token.
 
@@ -2400,7 +2398,7 @@ configuration.
 
 **Extensions**:
 
-- 3a. SS administrator terminates the use case.
+- 3a. Connector administrator terminates the use case.
 
 **Related information**:
 
@@ -2413,15 +2411,15 @@ configuration.
 
 ### 3.38 UC SS\_37: Delete a Key from a Hardware Token
 
-**System**: Security server
+**System**: Connector
 
 **Level**: User task
 
-**Component:** Security server
+**Component:** Connector
 
-**Actors:** SS administrator
+**Actors:** Connector administrator
 
-**Brief Description**: SS administrator deletes a key from a hardware
+**Brief Description**: Connector administrator deletes a key from a hardware
 token.
 
 **Preconditions**:
@@ -2433,15 +2431,15 @@ token.
 
 **Postconditions**: -
 
-**Trigger**: SS administrator wants to delete a key.
+**Trigger**: Connector administrator wants to delete a key.
 
 **Main Success Scenario**:
 
-1.  SS administrator selects to delete a key.
+1.  Connector administrator selects to delete a key.
 
 2.  System prompts for confirmation.
 
-3.  SS administrator confirms.
+3.  Connector administrator confirms.
 
 4.  System deletes the key and associated certificates and certificate signing request notices from token.
 
@@ -2449,7 +2447,7 @@ token.
 
 **Extensions**:
 
-- 3a. SS administrator terminates the use case.
+- 3a. Connector administrator terminates the use case.
 
 - 4a. The deletion failed (e.g., key deletion is not supported by the token).
     - 4a.1. System displays the error message: “Failed to delete key: 'X'”, where “X” is the error code from the PKCS \#11 cryptographic token interface (see \[PKCS11\]).
@@ -2467,15 +2465,15 @@ token.
 
 ### 3.39 UC SS\_38: Unregister an Authentication Certificate
 
-**System**: Security server
+**System**: Connector
 
 **Level**: User task
 
-**Component:** Security server
+**Component:** Connector
 
-**Actors:** SS administrator, management service's security server
+**Actors:** Connector administrator, management service's Connector
 
-**Brief Description**: SS administrator unregisters a registered
+**Brief Description**: Connector administrator unregisters a registered
 authentication certificate.
 
 **Preconditions**: The registration status of the authentication
@@ -2485,38 +2483,36 @@ certificate is “registered” or “registration in progress”.
 
 **Trigger**:
 
--   SS administrator wants to unregister the registered authentication
+-   Connector administrator wants to unregister the registered authentication
     certificate.
 
--   SS administrator wants to delete a key from the system
+-   Connector administrator wants to delete a key from the system
     configuration.
 
 **Main Success Scenario**:
 
-1.  SS administrator selects to unregister an authentication
+1.  Connector administrator selects to unregister an authentication
     certificate.
 
 2.  System prompts for confirmation.
 
-3.  SS administrator confirms.
+3.  Connector administrator confirms.
 
 4.  System verifies that there is a valid authentication certificate for
-    the security server.
+    the Connector.
 
 5.  System creates an X-Road SOAP request containing the authentication
     certificate deletion request for the certificate. The contents of
     the request is described in \[PR-MSERV\].
 
-6.  System sends the request to the management services' security
-    server: see UC MESS\_02 \[UC-MESS\], where this system acts as both
-    the Client IS and the System; the owner of this security server acts
-    as the service client; and the central server acts as the Provider
-    IS.
+6.  System sends the request to the Management Connector: see UC MESS\_02 \[UC-MESS\], where this system acts as both
+    the Client Information System and the System; the owner of this Connector acts
+    as the service client; and the Registry acts as the Provider
+    Information System.
 
-7.  System receives the response from the management services' security
-    server and verifies that the response is not an error message.
+7.  System receives the response from the Management Connector and verifies that the response is not an error message.
 
-8.  System displays the message “Request sent” to the SS administrator.
+8.  System displays the message “Request sent” to the Connector administrator.
 
 9.  System sets the registration status of the authentication
     certificate to “deletion in progress”.
@@ -2526,9 +2522,9 @@ certificate is “registered” or “registration in progress”.
 
 **Extensions**:
 
-- 3a. SS administrator terminates the use case.
+- 3a. Connector administrator terminates the use case.
 
-- 4a. There is no valid authentication certificate for the security server.
+- 4a. There is no valid authentication certificate for the Connector.
     - 4a.1. System displays the error message “Failed to unregister certificate: Security server has no valid authentication certificate”
     - 4a.2. System logs the event “Unregister authentication certificate failed” to the audit log.
     - 4a.3. Use case terminates.
@@ -2536,8 +2532,8 @@ certificate is “registered” or “registration in progress”.
 - 5-7a. The creating or sending of the deletion request failed, or the response was an error message.
     - 5-7a.1. System displays the warning message: “Failed to send certificate deletion request. Continue with certificate deletion anyway?” and the error message “Failed to unregister certificate: 'X'”, where “X” is the description of the encountered error, and prompts for confirmation.
     - 5-7a.2. System logs the event “Unregister authentication certificate failed” to the audit log.
-    - 5-7a.3. SS administrator confirms.
-        - 5-7a.3a. SS administrator terminates the use case.
+    - 5-7a.3. Connector administrator confirms.
+        - 5-7a.3a. Connector administrator terminates the use case.
     - 5-7a.4. System sets the registration status of the authentication certificate to “deletion in progress”.
     - 5-7a.5. System logs the event “Skip unregistration of authentication certificate” to the audit log.
     - 5-7a.6. Use case terminates.
@@ -2553,15 +2549,15 @@ certificate is “registered” or “registration in progress”.
 
 ### 3.40 UC SS\_39: Delete Certificate or a Certificate Signing Request Notice from System Configuration
 
-**System**: Security server
+**System**: Connector
 
 **Level**: User task
 
-**Component:** Security server
+**Component:** Connector
 
-**Actors**: SS administrator
+**Actors**: Connector administrator
 
-**Brief Description**: SS administrator deletes a certificate or
+**Brief Description**: Connector administrator deletes a certificate or
 certificate signing request notice from the system configuration.
 
 **Preconditions**:
@@ -2574,17 +2570,17 @@ certificate signing request notice from the system configuration.
 
 **Postconditions**: -
 
-**Trigger**: SS administrator wants to delete a certificate or
+**Trigger**: Connector administrator wants to delete a certificate or
 certificate signing request notice from system configuration.
 
 **Main Success Scenario**:
 
-1.  SS administrator selects to delete a certificate or a certificate
+1.  Connector administrator selects to delete a certificate or a certificate
     signing request notice.
 
 2.  System prompts for confirmation.
 
-3.  SS administrator confirms.
+3.  Connector administrator confirms.
 
 4.  System verifies that the key has more certificates and/or
     certificate signing request notices that are saved in system
@@ -2596,7 +2592,7 @@ certificate signing request notice from system configuration.
 
 **Extensions**:
 
-- 3a. SS administrator terminates the use case.
+- 3a. Connector administrator terminates the use case.
 
 - 4a. The key has no more certificates and/or certificate signing request notices that are saved in system configuration.
     - 4a.1. System deletes the certificate or CSR and key from system configuration.
@@ -2617,15 +2613,15 @@ certificate signing request notice from system configuration.
 
 ### 3.41 UC SS\_40: Delete a Certificate from Hardware Token
 
-**System**: Security server
+**System**: Connector
 
 **Level**: User task
 
-**Component:** Security server
+**Component:** Connector
 
-**Actors**: SS administrator
+**Actors**: Connector administrator
 
-**Brief Description**: SS administrator deletes a certificate from a
+**Brief Description**: Connector administrator deletes a certificate from a
 hardware token.
 
 **Preconditions**:
@@ -2636,17 +2632,17 @@ hardware token.
 
 **Postconditions**: -
 
-**Trigger**: SS administrator wants to delete a certificate from a
+**Trigger**: Connector administrator wants to delete a certificate from a
 hardware token.
 
 **Main Success Scenario**:
 
-1.  SS administrator selects to delete a certificate from a hardware
+1.  Connector administrator selects to delete a certificate from a hardware
     token.
 
 2.  System prompts for confirmation.
 
-3.  SS administrator confirms.
+3.  Connector administrator confirms.
 
 4.  System deletes the certificate from the token.
 
@@ -2655,7 +2651,7 @@ hardware token.
 
 **Extensions**:
 
-- 3a. SS administrator terminates the use case.
+- 3a. Connector administrator terminates the use case.
 
 - 4a. The deletion failed (e.g., certification deletion operation is not supported by the token).
     - 4a.1. System displays the error message: “Failed to delete certificate: 'X'”, where “X” is the error code from the PKCS \#11 cryptographic token interface (see \[PKCS11\]).
@@ -2673,11 +2669,11 @@ hardware token.
 
 ### 3.42 UC SS\_41: Parse User Input
 
-**System**: Security server
+**System**: Connector
 
 **Level**: Subfunction
 
-**Component:** Security server
+**Component:** Connector
 
 **Actors**: -
 
@@ -2725,17 +2721,16 @@ are not empty.
 
 ### 3.43 UC SS\_42: Unregister an Authentication Certificate on Key Deletion
 
-**System**: Security server
+**System**: Connector
 
 **Level**: Subfunction
 
-**Component:** Security server
+**Component:** Connector
 
 **Actors**: -
 
 **Brief Description**: System creates and sends an authentication
-certificate deletion request to the management services' security
-server, waits for the response and sets the state of the authentication
+certificate deletion request to the Management Connector, waits for the response and sets the state of the authentication
 certificate to “deletion in progress”.
 
 **Preconditions**: -
@@ -2750,14 +2745,12 @@ certificate to “deletion in progress”.
     certificate deletion request for the certificate. The contents of
     the request is described in \[[PR-MSERV](#Ref_PR-MSERV)\].
 
-2.  System sends the request to the management services' security
-    server: see UC MESS\_02 \[[UC-MESS](#Ref_UC-MESS)\], where this system acts as both
-    the Client IS and the System; the owner of this security server acts
-    as the service client; and the central server acts as the Provider
-    IS.
+2.  System sends the request to the Management Connector: see UC MESS\_02 \[[UC-MESS](#Ref_UC-MESS)\], where this system acts as both
+    the Client Information System and the System; the owner of this Connector acts
+    as the service client; and the Registry acts as the Provider
+    Information System.
 
-3.  System receives the response from the management services' security
-    server and verifies that the response is not an error message.
+3.  System receives the response from the Management Connector and verifies that the response is not an error message.
 
 4.  System sets the registration status of the authentication
     certificate to “deletion in progress”.
@@ -2774,13 +2767,13 @@ certificate to “deletion in progress”.
 
 ### 3.44 UC SS\_43: Create a new API key
 
-**System**: Security server
+**System**: Connector
 
 **Level**: User task
 
-**Component:** Security server
+**Component:** Connector
 
-**Actors**: SS administrator
+**Actors**: Connector administrator
 
 **Brief Description**: Administrator creates a new API key, to be used
 for authentication when executing REST API calls to update server configuration.
@@ -2789,23 +2782,23 @@ for authentication when executing REST API calls to update server configuration.
 
 **Postconditions**: -
 
-**Trigger**: SS administrator wants to create a new API key.
+**Trigger**: Connector administrator wants to create a new API key.
 
 **Main Success Scenario**:
 
-1.  SS administrator decides which roles the new API key should be linked to. Possible roles are
+1.  Connector administrator decides which roles the new API key should be linked to. Possible roles are
     - XROAD_SECURITY_OFFICER
     - XROAD_REGISTRATION_OFFICER
     - XROAD_SERVICE_ADMINISTRATOR
     - XROAD_SYSTEM_ADMINISTRATOR
     - XROAD_SECURITYSERVER_OBSERVER
 
-2.  SS administrator sends HTTP POST request to create a new API key. REST client should
-    - 2.1 Send request locally from the security server, remote access is forbidden (by default)
+2.  Connector administrator sends HTTP POST request to create a new API key. REST client should
+    - 2.1 Send request locally from the Connector, remote access is forbidden (by default)
       - see UG-SYSPAR for how to override this \[[UG-SYSPAR](#Ref_UG-SYSPAR)\]
     - 2.2 Send request to URL `https://localhost:4000/api/v1/api-keys`
     - 2.3 Accept REST API's self-signed SSL certificate
-    - 2.4 Provide credentials of an SS administrator with role XROAD_SYSTEM_ADMINISTRATOR,
+    - 2.4 Provide credentials of a Connector administrator with role XROAD_SYSTEM_ADMINISTRATOR,
     using [basic authentication](https://en.wikipedia.org/wiki/Basic_access_authentication)
     - 2.5 Provide roles to link to API key, with message body containing the role names in a JSON array of strings
     - 2.6 Define correct content type with HTTP header `Content-Type: application/json`
@@ -2827,28 +2820,28 @@ for authentication when executing REST API calls to update server configuration.
   "key": "4366c766-cfd0-423f-84d5-ae1932d00b6a"
 }
 ```
-4.  SS administrator stores the API key in safe place. Key is shown only in this response, and cannot be retrieved
+4.  Connector administrator stores the API key in safe place. Key is shown only in this response, and cannot be retrieved
     later. API key should be kept safe, as it provides access to all REST API users who know the key.
 
 **Extensions**:
 
-- 2a. SS administrator provides invalid credentials or credentials for a user who does not have XROAD_SYSTEM_ADMINISTRATOR
+- 2a. Connector administrator provides invalid credentials or credentials for a user who does not have XROAD_SYSTEM_ADMINISTRATOR
   role
     - 2a.1. System responds with HTTP 401 or HTTP 403
-- 2b. SS administrator sends request from a remote server
+- 2b. Connector administrator sends request from a remote server
     - 2b.1. System responds with HTTP 401 (unless remote access is allowed, see \[[UG-SYSPAR](#Ref_UG-SYSPAR)\])
 
 **Related information:** -
 
 ### 3.45 UC SS\_44: List API keys
 
-**System**: Security server
+**System**: Connector
 
 **Level**: User task
 
-**Component:** Security server
+**Component:** Connector
 
-**Actors**: SS administrator
+**Actors**: Connector administrator
 
 **Brief Description**: Administrator lists existing API keys using a REST API.
 
@@ -2856,16 +2849,16 @@ for authentication when executing REST API calls to update server configuration.
 
 **Postconditions**: -
 
-**Trigger**: SS administrator wants to list existing new API keys.
+**Trigger**: Connector administrator wants to list existing new API keys.
 
 **Main Success Scenario**:
 
-1.  SS administrator sends HTTP GET request to list all API keys. REST client should
-    - 2.1 Send request locally from the security server, remote access is forbidden (by default)
+1.  Connector administrator sends HTTP GET request to list all API keys. REST client should
+    - 2.1 Send request locally from the Connector, remote access is forbidden (by default)
       - see UG-SYSPAR for how to override this \[[UG-SYSPAR](#Ref_UG-SYSPAR)\]
     - 2.2 Send request to URL `https://localhost:4000/api/v1/api-keys`
     - 2.3 Accept REST API's self-signed SSL certificate
-    - 2.4 Provide credentials of an SS administrator with role XROAD_SYSTEM_ADMINISTRATOR,
+    - 2.4 Provide credentials of a Connector administrator with role XROAD_SYSTEM_ADMINISTRATOR,
     using [basic authentication](https://en.wikipedia.org/wiki/Basic_access_authentication)
     - Example using "curl" command: `curl -X GET -u <username>:<password> https://localhost:4000/api/v1/api-keys -k`
 
@@ -2897,23 +2890,23 @@ for authentication when executing REST API calls to update server configuration.
 
 **Extensions**:
 
-- 1a. SS administrator provides invalid credentials or credentials for a user who does not have XROAD_SYSTEM_ADMINISTRATOR
+- 1a. Connector administrator provides invalid credentials or credentials for a user who does not have XROAD_SYSTEM_ADMINISTRATOR
   role
     - 1a.1. System responds with HTTP 401 or HTTP 403
-- 1b. SS administrator sends request from a remote server
+- 1b. Connector administrator sends request from a remote server
     - 2b.1. System responds with HTTP 401 (unless remote access is allowed, see \[[UG-SYSPAR](#Ref_UG-SYSPAR)\])
 
 **Related information:** -
 
 ### 3.46 UC SS\_45: Edit an API key
 
-**System**: Security server
+**System**: Connector
 
 **Level**: User task
 
-**Component:** Security server
+**Component:** Connector
 
-**Actors**: SS administrator
+**Actors**: Connector administrator
 
 **Brief Description**: Administrator edits an existing API key using a REST API.
 
@@ -2921,23 +2914,23 @@ for authentication when executing REST API calls to update server configuration.
 
 **Postconditions**: -
 
-**Trigger**: SS administrator wants to update roles associated with an existing API key.
+**Trigger**: Connector administrator wants to update roles associated with an existing API key.
 
 **Main Success Scenario**:
 
-1.  SS administrator decides which roles the new API key should be linked to. Possible roles are
+1.  Connector administrator decides which roles the new API key should be linked to. Possible roles are
     - XROAD_SECURITY_OFFICER
     - XROAD_REGISTRATION_OFFICER
     - XROAD_SERVICE_ADMINISTRATOR
     - XROAD_SYSTEM_ADMINISTRATOR
     - XROAD_SECURITYSERVER_OBSERVER
 
-2.  SS administrator sends HTTP PUT request to update an API key. REST client should
-    - 2.1 Send request locally from the security server, remote access is forbidden
+2.  Connector administrator sends HTTP PUT request to update an API key. REST client should
+    - 2.1 Send request locally from the Connector, remote access is forbidden
     - 2.2 Send request to URL `https://localhost:4000/api/v1/api-keys/{id}`,
     where `{id}` is the id of the key to be updated.
     - 2.3 Accept REST API's self-signed SSL certificate
-    - 2.4 Provide credentials of an SS administrator with role XROAD_SYSTEM_ADMINISTRATOR,
+    - 2.4 Provide credentials of a Connector administrator with role XROAD_SYSTEM_ADMINISTRATOR,
     using [basic authentication](https://en.wikipedia.org/wiki/Basic_access_authentication)
     - 2.5 Provide roles to link to API key, with message body containing the role names in a JSON array of strings
     - 2.6 Define correct content type with HTTP header `Content-Type: application/json`
@@ -2960,25 +2953,25 @@ for authentication when executing REST API calls to update server configuration.
 
 **Extensions**:
 
-- 1a. SS administrator provides invalid credentials or credentials for a user who does not have XROAD_SYSTEM_ADMINISTRATOR
+- 1a. Connector administrator provides invalid credentials or credentials for a user who does not have XROAD_SYSTEM_ADMINISTRATOR
   role
     - 1a.1. System responds with HTTP 401 or HTTP 403
-- 1b. SS administrator sends request from a remote server
+- 1b. Connector administrator sends request from a remote server
     - 1b.1. System responds with HTTP 403
-- 1c. SS administrator tries to update a key that does not exist
+- 1c. Connector administrator tries to update a key that does not exist
     - 1c.1. System responds with HTTP 404
 
 **Related information:** -
 
 ### 3.47 UC SS\_46: Revoke an API key
 
-**System**: Security server
+**System**: Connector
 
 **Level**: User task
 
-**Component:** Security server
+**Component:** Connector
 
-**Actors**: SS administrator
+**Actors**: Connector administrator
 
 **Brief Description**: Administrator revokes an existing API key using a REST API.
 
@@ -2986,17 +2979,17 @@ for authentication when executing REST API calls to update server configuration.
 
 **Postconditions**: -
 
-**Trigger**: SS administrator wants to revoke an API key.
+**Trigger**: Connector administrator wants to revoke an API key.
 
 **Main Success Scenario**:
 
-1.  SS administrator sends HTTP DELETE request to delete one API key. REST client should
-    - 2.1 Send request locally from the security server, remote access is forbidden (by default)
+1.  Connector administrator sends HTTP DELETE request to delete one API key. REST client should
+    - 2.1 Send request locally from the Connector, remote access is forbidden (by default)
       - see UG-SYSPAR for how to override this \[[UG-SYSPAR](#Ref_UG-SYSPAR)\]
     - 2.2 Send request to URL `https://localhost:4000/api/v1/api-keys/{id}`,
     where `{id}` is the id of the key to be deleted.
     - 2.3 Accept REST API's self-signed SSL certificate
-    - 2.4 Provide credentials of an SS administrator with role XROAD_SYSTEM_ADMINISTRATOR,
+    - 2.4 Provide credentials of a Connector administrator with role XROAD_SYSTEM_ADMINISTRATOR,
     using [basic authentication](https://en.wikipedia.org/wiki/Basic_access_authentication)
     - Example using "curl" command: `curl -X DELETE -u <username>:<password> https://localhost:4000/api/v1/api-keys/63 -k`
 
@@ -3004,25 +2997,25 @@ for authentication when executing REST API calls to update server configuration.
 
 **Extensions**:
 
-- 1a. SS administrator provides invalid credentials or credentials for a user who does not have XROAD_SYSTEM_ADMINISTRATOR
+- 1a. Connector administrator provides invalid credentials or credentials for a user who does not have XROAD_SYSTEM_ADMINISTRATOR
   role
     - 1a.1. System responds with HTTP 401 or HTTP 403
-- 1b. SS administrator sends request from a remote server
+- 1b. Connector administrator sends request from a remote server
     - 1b.1. System responds with HTTP 401 (unless remote access is allowed, see \[[UG-SYSPAR](#Ref_UG-SYSPAR)\])
-- 1c. SS administrator tries to revoke a key that does not exist
+- 1c. Connector administrator tries to revoke a key that does not exist
     - 1c.1. System responds with HTTP 404
 
 **Related information:** -
 
 ### 3.48 UC SS\_47: Call a REST API
 
-**System**: Security server
+**System**: Connector
 
 **Level**: User task
 
-**Component:** Security server
+**Component:** Connector
 
-**Actors**: SS administrator
+**Actors**: Connector administrator
 
 **Brief Description**: Administrator performs a configuration action using a REST API.
 
@@ -3030,11 +3023,11 @@ for authentication when executing REST API calls to update server configuration.
 
 **Postconditions**: -
 
-**Trigger**: SS administrator wants to read or update configuration using a REST API.
+**Trigger**: Connector administrator wants to read or update configuration using a REST API.
 
 **Main Success Scenario**:
 
-1.  SS administrator sends a REST request to perform some kind of configuration action. REST client should
+1.  Connector administrator sends a REST request to perform some kind of configuration action. REST client should
     - 2.1 Send request from anywhere, remote access is not forbidden (by default)
       - see UG-SYSPAR for how to override this \[[UG-SYSPAR](#Ref_UG-SYSPAR)\]
     - 2.2 Send request to URL corresponding to the desired action,
@@ -3053,9 +3046,9 @@ for authentication when executing REST API calls to update server configuration.
 
 **Extensions**:
 
-- 1a. SS administrator provides an invalid or revoked API key
+- 1a. Connector administrator provides an invalid or revoked API key
     - 1a.1. System responds with HTTP 401
-- 1b. SS administrator provides an API key which is not linked to roles that are required to execute the operation
+- 1b. Connector administrator provides an API key which is not linked to roles that are required to execute the operation
     - 1b.1. System responds with HTTP 403
 - 1c. There is a problem when executing the operation
     - 1c.1. System responds with a HTTP status corresponding to the failure (documented in OpenAPI specification)

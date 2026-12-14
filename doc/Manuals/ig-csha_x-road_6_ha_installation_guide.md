@@ -793,7 +793,7 @@ The `status` should be _streaming_ and `sent_lsn` on master should be close to `
 
 ### Configuring Central Servers
 
-See [Central Server User Guide](ug-cs_x-road_6_central_server_user_guide.md#17-migrating-to-remote-database-host) for instructions about migrating an existing Central Server database to an external database.
+See [Central Server User Guide](ug-cs_x-road_6_central_server_user_guide.md#18-migrating-to-remote-database-host) for instructions about migrating an existing Central Server database to an external database.
 
 Set the write address of the database at the first installation of the Central Server: give it as the database server URL of the installation (see section [3.1.3](#313-installer-checks-of-the-database) for the preconfiguration). The write address must be a stable name or a virtual IP address that leads to the primary server and follows a failover (see section [3.1.1](#311-database-requirements)). Use one host. Do not use a list of hosts.
 
@@ -840,7 +840,7 @@ Since version 6.23.0 it is possible to use an external database for the Central 
 
 1. Take a backup of the Central Server.
 
-2. Follow the instructions in [Central Server User Guide](ug-cs_x-road_6_central_server_user_guide.md#17-migrating-to-remote-database-host) to migrate the Central Server database from local to remote.
+2. Follow the instructions in [Central Server User Guide](ug-cs_x-road_6_central_server_user_guide.md#18-migrating-to-remote-database-host) to migrate the Central Server database from local to remote.
 
 3. Follow the instructions in [General Installation of HA Support](#4-general-installation-of-ha-support)
 

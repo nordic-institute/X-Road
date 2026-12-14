@@ -1,8 +1,10 @@
 # X-Road: Protocol for Management Services <!-- omit in toc -->
 
+> **Names on the wire.** Message protocol version 4 does not change in X-Road 8. It keeps the X-Road 7 names on the wire: Security Server, member, subsystem and X-Road instance. This document uses the X-Road 8 names for components in the text (Connector for Security Server, Participant for member, Dataspace for X-Road instance) and the X-Road 7 names where it describes a protocol element.
+
 **Technical Specification**
 
-Version: 1.21  
+Version: 1.22  
 Doc. ID: PR-MSERV
 
 | Date       | Version | Description                                                                  | Author               |
@@ -36,6 +38,7 @@ Doc. ID: PR-MSERV
 | 29.04.2025 | 1.19    | Add *maintenanceModeEnable* and *maintenanceModeDisable* management services | Ovidijus Narkevičius |
 | 29.04.2025 | 1.20    | Update Introduction section                                                  | Mohamed Elbeltagy    |
 | 01.12.2026 | 1.21    | Add *systemDidReg* and *memberDidReg* management services                    | Justas Samuolis      |
+| 14.12.2026 | 1.22    | Updated terminology: Connector, Registry and Participant; added note on names kept on the wire | Egidijus Milierius   |
 
 ## Table of Contents <!-- omit in toc -->
 
@@ -44,19 +47,19 @@ Doc. ID: PR-MSERV
   - [1.1 Terms and abbreviations](#11-terms-and-abbreviations)
   - [1.2 References](#12-references)
 - [2 Format of the Messages](#2-format-of-the-messages)
-  - [2.1 *clientReg* - Security Server Client Registration](#21-clientreg---security-server-client-registration)
-  - [2.2 *clientDeletion* - Security Server Client Deletion](#22-clientdeletion---security-server-client-deletion)
-  - [2.3 *authCertReg* - Security Server Authentication Certificate Registration](#23-authcertreg---security-server-authentication-certificate-registration)
-  - [2.4 *authCertDeletion* - Security Server Authentication Certificate Deletion](#24-authcertdeletion---security-server-authentication-certificate-deletion)
-  - [2.5 *ownerChange* - Security Server Owner Change](#25-ownerchange---security-server-owner-change)
-  - [2.6 *addressChange* - Security Server address change](#26-addresschange---security-server-address-change)
-  - [2.7 *clientDisable* - Disable Security Server Client Subsystem Temporarily](#27-clientdisable---disable-security-server-client-subsystem-temporarily)
-  - [2.8 *clientEnable* - Enable Security Server Client Subsystem](#28-clientenable---enable-security-server-client-subsystem)
-  - [2.9 *clientRename* - Rename Security Server Client Subsystem](#29-clientrename---rename-security-server-client-subsystem)
-  - [2.10 *maintenanceModeEnable* - Enable Maintenance Mode for the Security Server](#210-maintenancemodeenable---enable-maintenance-mode-for-the-security-server)
-  - [2.11 *maintenanceModeDisable* - Disable Maintenance Mode for the Security Server](#211-maintenancemodedisable---disable-maintenance-mode-for-the-security-server)
-  - [2.12 *systemDidReg* - Security Server SYSTEM DID and DSP Base URL Registration](#212-systemdidreg---security-server-system-did-and-dsp-base-url-registration)
-  - [2.13 *memberDidReg* - Security Server Member DID Registration](#213-memberdidreg---security-server-member-did-registration)
+  - [2.1 *clientReg* - Connector Client Registration](#21-clientreg---connector-client-registration)
+  - [2.2 *clientDeletion* - Connector Client Deletion](#22-clientdeletion---connector-client-deletion)
+  - [2.3 *authCertReg* - Connector Authentication Certificate Registration](#23-authcertreg---connector-authentication-certificate-registration)
+  - [2.4 *authCertDeletion* - Connector Authentication Certificate Deletion](#24-authcertdeletion---connector-authentication-certificate-deletion)
+  - [2.5 *ownerChange* - Connector Owner Change](#25-ownerchange---connector-owner-change)
+  - [2.6 *addressChange* - Connector address change](#26-addresschange---connector-address-change)
+  - [2.7 *clientDisable* - Disable Connector Client Subsystem Temporarily](#27-clientdisable---disable-connector-client-subsystem-temporarily)
+  - [2.8 *clientEnable* - Enable Connector Client Subsystem](#28-clientenable---enable-connector-client-subsystem)
+  - [2.9 *clientRename* - Rename Connector Client Subsystem](#29-clientrename---rename-connector-client-subsystem)
+  - [2.10 *maintenanceModeEnable* - Enable Maintenance Mode for the Connector](#210-maintenancemodeenable---enable-maintenance-mode-for-the-connector)
+  - [2.11 *maintenanceModeDisable* - Disable Maintenance Mode for the Connector](#211-maintenancemodedisable---disable-maintenance-mode-for-the-connector)
+  - [2.12 *systemDidReg* - Connector SYSTEM DID and DSP Base URL Registration](#212-systemdidreg---connector-system-did-and-dsp-base-url-registration)
+  - [2.13 *memberDidReg* - Connector Participant DID Registration](#213-memberdidreg---connector-participant-did-registration)
   - [2.14 Size Limits of Management Requests](#214-size-limits-of-management-requests)
 - [Annex A. Example messages](#annex-a-example-messages)
   - [A.1 clientReg](#a1-clientreg)
@@ -80,36 +83,36 @@ This work is licensed under the Creative Commons Attribution-ShareAlike 3.0 Unpo
 
 ## 1 Introduction
 
-Management services are services provided by the X-Road governing organization to manage Security Servers and Security Server clients. They are called by Security Servers to register in Central Server the configuration changes made by the Security Server administrator. The management services are the following:
+Management services are services provided by the Dataspace Operator to manage Connectors and Connector clients. They are called by Connectors to register in the Registry the configuration changes made by the Connector administrator. The management services are the following:
 
-* *clientReg* – registering an X-Road subsystem as a client of the Security Server;
+* *clientReg* – registering an X-Road subsystem as a client of the Connector;
 
-* *clientDeletion* – removing a client from the Security Server;
+* *clientDeletion* – removing a client from the Connector;
 
-* *authCertReg* – adding an authentication certificate to the Security Server;
+* *authCertReg* – adding an authentication certificate to the Connector;
 
-* *authCertDeletion* – removing an authentication certificate from the Security Server.
+* *authCertDeletion* – removing an authentication certificate from the Connector.
   
-* *ownerChange* - changing the owner member of the Security Server.
+* *ownerChange* - changing the owner Participant of the Connector.
   
-* *addressChange* - changing Security Server's address.
+* *addressChange* - changing Connector's address.
 
-* *clientDisable* - disabling Security Server's client subsystem temporarily.
+* *clientDisable* - disabling Connector's client subsystem temporarily.
 
-* *clientEnable* - enabling disabled Security Server's client subsystem.
+* *clientEnable* - enabling disabled Connector's client subsystem.
 
-* *clientRename* - renaming Security Server's client subsystem.
+* *clientRename* - renaming Connector's client subsystem.
 
-* *maintenanceModeEnable* - enabling Security Server's maintenance mode.
+* *maintenanceModeEnable* - enabling Connector's maintenance mode.
 
-* *maintenanceModeDisable* - disabling Security Server's maintenance mode.
+* *maintenanceModeDisable* - disabling Connector's maintenance mode.
 
-* *systemDidReg* - registering the SYSTEM DID and the DSP base URL of the Security Server.
+* *systemDidReg* - registering the SYSTEM DID and the DSP base URL of the Connector.
 
-* *memberDidReg* - registering the DIDs of the members that the Security Server serves.
+* *memberDidReg* - registering the DIDs of the Participants that the Connector serves.
 
 
-The management services are implemented as standard X-Road services (see \[[PR-MESS](#Ref_PR-MESS)\] for detailed description of the protocol) that are offered by the X-Road governing authority. The exceptions are the *authCertReg* and *systemDidReg* services that, for technical reasons, are implemented as HTTPS POST (see below for details).
+The management services are implemented as standard X-Road services (see \[[PR-MESS](#Ref_PR-MESS)\] for detailed description of the protocol) that are offered by the Dataspace Operator. The exceptions are the *authCertReg* and *systemDidReg* services that, for technical reasons, are implemented as HTTPS POST (see below for details).
 
 This protocol builds on existing transport and message encoding mechanisms. Therefore, this specification does not cover the technical details and error conditions related to making HTTPS requests together with processing MIME-encoded messages. These concerns are discussed in detail in their respective standards.
 
@@ -126,7 +129,7 @@ See X-Road terms and abbreviations documentation \[[TA-TERMS](#Ref_TERMS)\].
 ### 1.2 References
 
 - <a name="Ref_REQ"></a>[REQUIREMENT] Key words for use in RFCs to Indicate Requirement Levels. Request for Comments 2119, Internet Engineering Task Force, March 1997.
-- <a name="Ref_DM-CS"></a>[DM-CS] X-Road: Central Server Data Model. Document ID: [DM-CS](../DataModels/dm-cs_x-road_central_server_configuration_data_model.md)
+- <a name="Ref_DM-CS"></a>[DM-CS] X-Road: Registry Data Model. Document ID: [DM-CS](../DataModels/dm-cs_x-road_central_server_configuration_data_model.md)
 - <a name="Ref_PR-MESS"></a>[PR-MESS] X-Road: Message Protocol v4.0. Document ID: [PR-MESS](../Protocols/pr-mess_x-road_message_protocol.md)
 - <a name="Ref_WSDL"></a>[WSDL] Web Services Description Language (WSDL) 1.1. World Wide Web Consortium. 15 March 2001.
 - <a name="Ref_DER"></a>[DER] DER encoding. ITU-T X.690. July 2002.
@@ -136,19 +139,19 @@ See X-Road terms and abbreviations documentation \[[TA-TERMS](#Ref_TERMS)\].
 
 This section describes the input and output parameters of the management services. The low-level technical details of the services are specified using the WSDL \[[WSDL](#Ref_WSDL)\] syntax. See [Annex  B](#annex-b-wsdl-file-for-management-services) for management services WSDL file.
 
-### 2.1 *clientReg* - Security Server Client Registration
+### 2.1 *clientReg* - Connector Client Registration
 
-The client registration service is invoked by the Security Server when a new client is added to the server.
+The client registration service is invoked by the Connector when a new client is added to the server.
 
 The body of the client registration message (request or response) contains the following fields:
 
-* **client** – identifier of the subsystem to be added to the Security Server;
+* **client** – identifier of the subsystem to be added to the Connector;
 
 * **subsystemName** – optional new name of the subsystem if client is subsystem;
 
-* **server** – identifier of the Security Server where the client is added;
+* **server** – identifier of the Connector where the client is added;
 
-* **requestId** – for responses only, unique identifier of the request that is stored in the Central Server database \[[DM-CS](#Ref_DM-CS)\].
+* **requestId** – for responses only, unique identifier of the request that is stored in the Registry database \[[DM-CS](#Ref_DM-CS)\].
 
 The XML Schema fragment of the client registration request body is shown below. For clarity, documentation in the schema fragment is omitted.
 
@@ -167,7 +170,7 @@ The request is sent using HTTP POST method. The content type of the request MUST
 
 1. X-Road SOAP request message. The message MUST contain the regular X-Road headers and the two data fields (*server*, *client*). The content type of this part MUST be *text/xml*.
 
-2. Signature of the member that owns the subsystem to be registered as a Security Server client. The MIME part must contain signature of the SOAP request message, created with the private key corresponding to a **signing certificate** of the subsystem's owner. The content type of this part must be *application/octet-stream*. Additionally, the part MUST include header field *signature-algorithm-ID* that identifies the signature algorithm. Currently supported signature algorithms are *SHA256withRSA*, *SHA384withRSA*, *SHA512withRSA*, *SHA256withRSAandMGF1*, *SHA384withRSAandMGF1*, and *SHA512withRSAandMGF1*.
+2. Signature of the Participant that owns the subsystem to be registered as a Connector client. The MIME part must contain signature of the SOAP request message, created with the private key corresponding to a **signing certificate** of the subsystem's owner. The content type of this part must be *application/octet-stream*. Additionally, the part MUST include header field *signature-algorithm-ID* that identifies the signature algorithm. Currently supported signature algorithms are *SHA256withRSA*, *SHA384withRSA*, *SHA512withRSA*, *SHA256withRSAandMGF1*, *SHA384withRSAandMGF1*, and *SHA512withRSAandMGF1*.
 
 3. Signing certificate of the subsystem's owner that was used to create the second MIME part. The content type of this part MUST be *application/octet-stream*.
 
@@ -177,17 +180,17 @@ The response echoes back the subsystemName, the client and the server fields of 
 
 An example of the client registration request and response is given in [Annex A.1](#a1-clientreg).
 
-### 2.2 *clientDeletion* - Security Server Client Deletion
+### 2.2 *clientDeletion* - Connector Client Deletion
 
-The *clientDeletion* service is invoked by the Security Server when a client is unregistered.
+The *clientDeletion* service is invoked by the Connector when a client is unregistered.
 
 The body of the client deletion message (request or response) contains following fields:
 
-* **client** – identifier of the subsystem to be removed from the Security Server;
+* **client** – identifier of the subsystem to be removed from the Connector;
 
-* **server** – identifier of the Security Server where the client is removed;
+* **server** – identifier of the Connector where the client is removed;
 
-* **requestId** – for responses only, unique identifier of the request that is stored in the Central Server database \[[DM-CS](#Ref_DM-CS)\].
+* **requestId** – for responses only, unique identifier of the request that is stored in the Registry database \[[DM-CS](#Ref_DM-CS)\].
 
 The XML Schema fragment of the client deletion request body shown below.
 
@@ -205,19 +208,19 @@ The response echoes back the client and the server fields of the request and add
 
 An example of the client deletion request and response is given in [Annex A.2](#a2-clientdeletion).
 
-### 2.3 *authCertReg* - Security Server Authentication Certificate Registration
+### 2.3 *authCertReg* - Connector Authentication Certificate Registration
 
-The *authCertReg* service is invoked by the Security Server when a new authentication certificate is added to the server.
+The *authCertReg* service is invoked by the Connector when a new authentication certificate is added to the server.
 
 The body of the authentication certificate registration message (request or response) contains the following fields:
 
-* **server** – identifier of the Security Server where the authentication certificate is added;
+* **server** – identifier of the Connector where the authentication certificate is added;
 
-* **address** – DNS address of the Security Server;
+* **address** – DNS address of the Connector;
 
-* **authCert** – contents (in DER encoding \[[DER](#Ref_DER)\]) of the authentication certificate that will be added to the Security Server;
+* **authCert** – contents (in DER encoding \[[DER](#Ref_DER)\]) of the authentication certificate that will be registered for the Connector;
 
-* **requestId** – for responses only, unique identifier of the request that is stored in the Central Server database \[[DM-CS](#Ref_DM-CS)\].
+* **requestId** – for responses only, unique identifier of the request that is stored in the Registry database \[[DM-CS](#Ref_DM-CS)\].
 
 The XML Schema fragment of the authentication certificate registration request body is shown below. For clarity, documentation in the schema fragment is omitted.
 
@@ -232,11 +235,11 @@ The XML Schema fragment of the authentication certificate registration request b
 </xsd:complexType>
 ```
 
-Unlike the other requests, the authentication certificate registration request cannot be sent as a regular X-Road request. This is caused by a bootstrapping problem – sending an X‑Road message requires that the authentication certificate of the Security Server is registered at the Central Server. However, the certificate is registered only as a result of invoking this service. Therefore, another mechanism is needed.
+Unlike the other requests, the authentication certificate registration request cannot be sent as a regular X-Road request. This is caused by a bootstrapping problem – sending an X‑Road message requires that the authentication certificate of the Connector is registered at the Registry. However, the certificate is registered only as a result of invoking this service. Therefore, another mechanism is needed.
 
-The authentication certificate registration request is sent to the Central Server directly via HTTPS. When making the HTTPS connection the client MUST verify that the server uses the TLS certificate that is given in the global configuration.
+The authentication certificate registration request is sent to the Registry directly via HTTPS. When making the HTTPS connection the client MUST verify that the server uses the TLS certificate that is given in the global configuration.
 
-If the Central Server encounters an error, it responds with a SOAP fault message.
+If the Registry encounters an error, it responds with a SOAP fault message.
 
 The request is sent using HTTP POST method. The content type of the request MUST be *multipart/related* and the request must contain the following MIME parts.
 
@@ -244,27 +247,27 @@ The request is sent using HTTP POST method. The content type of the request MUST
 
 2. Proof of possession of the authentication key. The MIME part must contain signature of the SOAP request message (the body of the first MIME part). The signature MUST be given using the private key corresponding to the **authentication certificate** that is being registered (*authCert* field of the SOAP message). The content type of this part must be *application/octet-stream*. Additionally, the part MUST include header field *signature-algorithm-ID* that identifies the signature algorithm. Currently supported signature algorithms are *SHA256withRSA*, *SHA384withRSA*, and *SHA512withRSA*.
 
-3. Signature of the Security Server's owner. The MIME part must contain signature of the SOAP request message, created with the private key corresponding to a **signing certificate** of the Security Server's owner. The content type of this part must be *application/octet-stream*. Additionally, the part MUST include header field *signature-algorithm-ID* that identifies the signature algorithm. Currently supported signature algorithms are *SHA256withRSA*, *SHA384withRSA*, *SHA512withRSA*, *SHA256withRSAandMGF1*, *SHA384withRSAandMGF1*, and *SHA512withRSAandMGF1*.
+3. Signature of the Connector's owner. The MIME part must contain signature of the SOAP request message, created with the private key corresponding to a **signing certificate** of the Connector's owner. The content type of this part must be *application/octet-stream*. Additionally, the part MUST include header field *signature-algorithm-ID* that identifies the signature algorithm. Currently supported signature algorithms are *SHA256withRSA*, *SHA384withRSA*, *SHA512withRSA*, *SHA256withRSAandMGF1*, *SHA384withRSAandMGF1*, and *SHA512withRSAandMGF1*.
 
 4. Authentication certificate that is being registered (*authCert* field of the SOAP message). The content type of this part MUST be *application/octet-stream*.
 
-5. Signing certificate of the Security Server's owner that was used to create the third MIME part. The content type of this part MUST be *application/octet-stream*.
+5. Signing certificate of the Connector's owner that was used to create the third MIME part. The content type of this part MUST be *application/octet-stream*.
 
 6. OCSP response certifying that the signing certificate was valid at the time of creation of the request. The content type of this part MUST be *application/octet-stream*.
 
-The Central Server sends responds with X-Road response message (content type MUST be *text/xml*). The response echoes back the three fields of the SOAP request and adds the field *requestId*.
+The Registry sends responds with X-Road response message (content type MUST be *text/xml*). The response echoes back the three fields of the SOAP request and adds the field *requestId*.
 
 An example of the authentication certificate registration request and response is given in [Annex A.3](#a3-authcertreg).
 
-### 2.4 *authCertDeletion* - Security Server Authentication Certificate Deletion
+### 2.4 *authCertDeletion* - Connector Authentication Certificate Deletion
 
-The *authCertDeletion* service is invoked by the Security Server when an authentication certificate is deleted from the server. The body of the authentication certificate deletion message (request or response) contains the following fields:
+The *authCertDeletion* service is invoked by the Connector when an authentication certificate is deleted from the server. The body of the authentication certificate deletion message (request or response) contains the following fields:
 
-* **server** – identifier of the Security Server where the authentication certificate is removed;
+* **server** – identifier of the Connector where the authentication certificate is removed;
 
-* **authCert** – contents (in DER encoding) of the authentication certificate that is removed from the Security Server;
+* **authCert** – contents (in DER encoding) of the authentication certificate that is removed from the Connector;
 
-* **requestId** – for responses only, unique identifier of the request that is stored in the Central Server database \[[DM-CS](#Ref_DM-CS)\].
+* **requestId** – for responses only, unique identifier of the request that is stored in the Registry database \[[DM-CS](#Ref_DM-CS)\].
 
 The XML Schema fragment of the authentication certificate deletion request body is shown below.
 
@@ -282,17 +285,17 @@ The response echoes back the client and the server fields of the request and add
 
 An example of the authentication certificate deletion request and response is given in [Annex A.4](#a4-authcertdeletion).
 
-### 2.5 *ownerChange* - Security Server Owner Change
+### 2.5 *ownerChange* - Connector Owner Change
 
-The owner change service is invoked by the Security Server when the owner member of the Security Server is changed.
+The owner change service is invoked by the Connector when the owner Participant of the Connector is changed.
 
 The body of the owner change message (request or response) contains the following fields:
 
-* **server** – identifier of the Security Server where the owner is changed;
+* **server** – identifier of the Connector where the owner is changed;
 
-* **client** – identifier of the new owner member of the Security Server;
+* **client** – identifier of the new owner Participant of the Connector;
 
-* **requestId** – for responses only, unique identifier of the request that is stored in the Central Server database \[[DM-CS](#Ref_DM-CS)\].
+* **requestId** – for responses only, unique identifier of the request that is stored in the Registry database \[[DM-CS](#Ref_DM-CS)\].
 
 The XML Schema fragment of the client registration request body is shown below. For clarity, documentation in the schema fragment is omitted.
 
@@ -310,25 +313,25 @@ The request is sent using HTTP POST method. The content type of the request MUST
 
 1. X-Road SOAP request message. The message MUST contain the regular X-Road headers and the two data fields (*server*, *client*). The content type of this part MUST be *text/xml*.
 
-2. Signature of the new owner member of the Security Server. The MIME part must contain signature of the SOAP request message, created with the private key corresponding to a **signing certificate** of the new owner member. The content type of this part must be *application/octet-stream*. Additionally, the part MUST include header field *signature-algorithm-ID* that identifies the signature algorithm. Currently supported signature algorithms are *SHA256withRSA*, *SHA384withRSA*, *SHA512withRSA*, *SHA256withRSAandMGF1*, *SHA384withRSAandMGF1*, and *SHA512withRSAandMGF1*.
+2. Signature of the new owner Participant of the Connector. The MIME part must contain signature of the SOAP request message, created with the private key corresponding to a **signing certificate** of the new owner Participant. The content type of this part must be *application/octet-stream*. Additionally, the part MUST include header field *signature-algorithm-ID* that identifies the signature algorithm. Currently supported signature algorithms are *SHA256withRSA*, *SHA384withRSA*, *SHA512withRSA*, *SHA256withRSAandMGF1*, *SHA384withRSAandMGF1*, and *SHA512withRSAandMGF1*.
 
-3. Signing certificate of the new owner member that was used to create the second MIME part. The content type of this part MUST be *application/octet-stream*.
+3. Signing certificate of the new owner Participant that was used to create the second MIME part. The content type of this part MUST be *application/octet-stream*.
 
-4. OCSP response certifying that the new owner member's signing certificate was valid at the time of creation of the request. The content type of this part MUST be *application/octet-stream*.
+4. OCSP response certifying that the new owner Participant's signing certificate was valid at the time of creation of the request. The content type of this part MUST be *application/octet-stream*.
 
 The response echoes back the server and the client fields of the request and adds the field *requestId*.
 
 An example of the owner change request and response is given in [Annex A.5](#a5-ownerchange).
 
-### 2.6 *addressChange* - Security Server address change
+### 2.6 *addressChange* - Connector address change
 
-The service is used to change the Security Server address from Security Server.
+The service is used to change the Connector address from Connector.
 
 The body of the address change message (request or response) contains the following fields:
 
-* **server** – identifier of the Security Server where the owner is changed;
-* **address** – new Security Server DNS address;
-* **requestId** – for responses only, unique identifier of the request that is stored in the Central Server database \[[DM-CS](#Ref_DM-CS)\].
+* **server** – identifier of the Connector where the owner is changed;
+* **address** – new Connector DNS address;
+* **requestId** – for responses only, unique identifier of the request that is stored in the Registry database \[[DM-CS](#Ref_DM-CS)\].
 
 The XML Schema fragment of the address change request body is shown below. For clarity, documentation in the schema fragment is omitted.
 
@@ -346,45 +349,45 @@ The request is sent using HTTP POST method. The content type of the request MUST
 
 1. X-Road SOAP request message. The message MUST contain the regular X-Road headers and the two data fields (*server*, *client*). The content type of this part MUST be *text/xml*.
  
-2. Signature of owner member of the Security Server. The MIME part must contain signature of the SOAP request message, created with the private key corresponding to a **signing certificate** of the owner member. The content type of this part must be *application/octet-stream*. Additionally, the part MUST include header field *signature-algorithm-ID* that identifies the signature algorithm. Currently supported signature algorithms are *SHA256withRSA*, *SHA384withRSA*, *SHA512withRSA*, *SHA256withRSAandMGF1*, *SHA384withRSAandMGF1*, and *SHA512withRSAandMGF1*.
+2. Signature of owner Participant of the Connector. The MIME part must contain signature of the SOAP request message, created with the private key corresponding to a **signing certificate** of the owner Participant. The content type of this part must be *application/octet-stream*. Additionally, the part MUST include header field *signature-algorithm-ID* that identifies the signature algorithm. Currently supported signature algorithms are *SHA256withRSA*, *SHA384withRSA*, *SHA512withRSA*, *SHA256withRSAandMGF1*, *SHA384withRSAandMGF1*, and *SHA512withRSAandMGF1*.
  
-3. Signing certificate of the owner member that was used to create the second MIME part. The content type of this part MUST be *application/octet-stream*.
+3. Signing certificate of the owner Participant that was used to create the second MIME part. The content type of this part MUST be *application/octet-stream*.
  
-4. OCSP response certifying that the owner member's signing certificate was valid at the time of creation of the request. The content type of this part MUST be *application/octet-stream*.
+4. OCSP response certifying that the owner Participant's signing certificate was valid at the time of creation of the request. The content type of this part MUST be *application/octet-stream*.
 
 The response echoes back the server and the client fields of the request and adds the field *requestId*.
 
-The *addressChange* request does not change. An address change also affects the DIDs and the DSP base URL that the Security Server has published with the *systemDidReg* and *memberDidReg* requests (see sections [2.12](#212-systemdidreg---security-server-system-did-and-dsp-base-url-registration) and [2.13](#213-memberdidreg---security-server-member-did-registration)). The Security Server handles this in the following way.
+The *addressChange* request does not change. An address change also affects the DIDs and the DSP base URL that the Connector has published with the *systemDidReg* and *memberDidReg* requests (see sections [2.12](#212-systemdidreg---connector-system-did-and-dsp-base-url-registration) and [2.13](#213-memberdidreg---connector-participant-did-registration)). The Connector handles this in the following way.
 
-1. The Security Server waits until the global configuration carries the new address.
+1. The Connector waits until the global configuration carries the new address.
 
-2. The Security Server re-identifies. It retires each binding that has a host other than the new address, and it creates and binds new DIDs for the new address. The re-identification sends no request.
+2. The Connector re-identifies. It retires each binding that has a host other than the new address, and it creates and binds new DIDs for the new address. The re-identification sends no request.
 
-3. After the new DIDs are bound, the publication of the Security Server sends the *systemDidReg* request and the *memberDidReg* requests again with the new values.
+3. After the new DIDs are bound, the publication of the Connector sends the *systemDidReg* request and the *memberDidReg* requests again with the new values.
 
-The Security Server starts the re-identification by itself only on the primary node or on a standalone node, and only while the address change request has not expired. Otherwise the Security Server administrator starts it. The steps of the Security Server, the refusals and the expiry are described in section [27.4](../Manuals/ug-ss_x-road_6_security_server_user_guide.md#274-re-identification) of the Security Server User Guide.
+The Connector starts the re-identification by itself only on the primary node or on a standalone node, and only while the address change request has not expired. Otherwise the Connector administrator starts it. The steps of the Connector, the refusals and the expiry are described in section [27.4](../Manuals/ug-ss_x-road_6_security_server_user_guide.md#274-re-identification) of the Connector User Guide.
 
-The Central Server compares each sent value with the value that it has stored. The SYSTEM DID and the DSP base URL are one pair and are compared and replaced together. Each member DID is compared alone. The Central Server applies the following rules.
+The Registry compares each sent value with the value that it has stored. The SYSTEM DID and the DSP base URL are one pair and are compared and replaced together. Each Participant DID is compared alone. The Registry applies the following rules.
 
-* If the sent value is equal to the stored value, the Central Server accepts the request and changes nothing.
+* If the sent value is equal to the stored value, the Registry accepts the request and changes nothing.
 
-* If the stored value is stale, the Central Server replaces it with the sent value. A stored value is stale when its host differs from the registered address of the Security Server. The SYSTEM values are stale when the host of the stored SYSTEM DID or of the stored DSP base URL differs from the registered address.
+* If the stored value is stale, the Registry replaces it with the sent value. A stored value is stale when its host differs from the registered address of the Connector. The SYSTEM values are stale when the host of the stored SYSTEM DID or of the stored DSP base URL differs from the registered address.
 
-* If the stored value is not stale and differs from the sent value, the Central Server does not replace it. It refuses the sent value as a fixable conflict with the reason *VALUE_DIFFERS*.
+* If the stored value is not stale and differs from the sent value, the Registry does not replace it. It refuses the sent value as a fixable conflict with the reason *VALUE_DIFFERS*.
 
-Before the comparison, the Central Server validates the sent value. For example, it refuses a DID whose host is not the registered address, with the reason *HOST_DIFFERS*. When the registered address cannot be read as a host, the validation refuses every sent value, so the stale rule is not applied. The reasons are listed in sections 2.12 and 2.13. Only an administrator of the Central Server can replace a stored value that is not stale.
+Before the comparison, the Registry validates the sent value. For example, it refuses a DID whose host is not the registered address, with the reason *HOST_DIFFERS*. When the registered address cannot be read as a host, the validation refuses every sent value, so the stale rule is not applied. The reasons are listed in sections 2.12 and 2.13. Only an administrator of the Registry can replace a stored value that is not stale.
 
 An example of the address change request and response is given in [Annex A.6](#a6-addresschange)).
 
-### 2.7 *clientDisable* - Disable Security Server Client Subsystem Temporarily
+### 2.7 *clientDisable* - Disable Connector Client Subsystem Temporarily
 
-The *clientDisable* service is used to disable Security Server client subsystem temporarily.
+The *clientDisable* service is used to disable Connector client subsystem temporarily.
 
 The body of the client disabling message (request or response) contains following fields:
 
 * **client** – identifier of the subsystem to be disabled;
-* **server** – identifier of the Security Server where the client is disabled;
-* **requestId** – for responses only, unique identifier of the request that is stored in the Central Server database \[[DM-CS](#Ref_DM-CS)\].
+* **server** – identifier of the Connector where the client is disabled;
+* **requestId** – for responses only, unique identifier of the request that is stored in the Registry database \[[DM-CS](#Ref_DM-CS)\].
 
 The XML Schema fragment of the client disable request body shown below.
 
@@ -402,26 +405,26 @@ The request is sent using HTTP POST method. The content type of the request MUST
 
 1. X-Road SOAP request message. The message MUST contain the regular X-Road headers and the two data fields (*server*, *client*). The content type of this part MUST be *text/xml*.
  
-2. Signature of the member that owns the subsystem to be disabled. The MIME part must contain signature of the SOAP request message, created with the private key corresponding to a **signing certificate** of the owner member. The content type of this part must be *application/octet-stream*. Additionally, the part MUST include header field *signature-algorithm-ID* that identifies the signature algorithm. Currently supported signature algorithms are *SHA256withRSA*, *SHA384withRSA*, *SHA512withRSA*, *SHA256withRSAandMGF1*, *SHA384withRSAandMGF1*, and *SHA512withRSAandMGF1*.
+2. Signature of the Participant that owns the subsystem to be disabled. The MIME part must contain signature of the SOAP request message, created with the private key corresponding to a **signing certificate** of the owner Participant. The content type of this part must be *application/octet-stream*. Additionally, the part MUST include header field *signature-algorithm-ID* that identifies the signature algorithm. Currently supported signature algorithms are *SHA256withRSA*, *SHA384withRSA*, *SHA512withRSA*, *SHA256withRSAandMGF1*, *SHA384withRSAandMGF1*, and *SHA512withRSAandMGF1*.
  
-3. Signing certificate of the subsystem's owner member that was used to create the second MIME part. The content type of this part MUST be *application/octet-stream*.
+3. Signing certificate of the subsystem's owner Participant that was used to create the second MIME part. The content type of this part MUST be *application/octet-stream*.
  
-4. OCSP response certifying that the subsystem's owner member's signing certificate was valid at the time of creation of the request. The content type of this part MUST be *application/octet-stream*.
+4. OCSP response certifying that the subsystem's owner Participant's signing certificate was valid at the time of creation of the request. The content type of this part MUST be *application/octet-stream*.
 
 The response echoes back the client and the server fields of the request and adds the field *requestId*.
 
 An example of the client disabling request and response is given in [Annex A.7](#a7-clientdisable).
 
 
-### 2.8 *clientEnable* - Enable Security Server Client Subsystem
+### 2.8 *clientEnable* - Enable Connector Client Subsystem
 
-The *clientEnable* service is used to enable disabled Security Server client subsystem.
+The *clientEnable* service is used to enable disabled Connector client subsystem.
 
 The body of the client enabling message (request or response) contains following fields:
 
 * **client** – identifier of the subsystem to be enabled;
-* **server** – identifier of the Security Server where the client is enabled;
-* **requestId** – for responses only, unique identifier of the request that is stored in the Central Server database \[[DM-CS](#Ref_DM-CS)\].
+* **server** – identifier of the Connector where the client is enabled;
+* **requestId** – for responses only, unique identifier of the request that is stored in the Registry database \[[DM-CS](#Ref_DM-CS)\].
 
 The XML Schema fragment of the client enable request body shown below.
 
@@ -439,26 +442,26 @@ The request is sent using HTTP POST method. The content type of the request MUST
 
 1. X-Road SOAP request message. The message MUST contain the regular X-Road headers and the two data fields (*server*, *client*). The content type of this part MUST be *text/xml*.
  
-2. Signature of the member that owns the subsystem to be enabled. The MIME part must contain signature of the SOAP request message, created with the private key corresponding to a **signing certificate** of the owner member. The content type of this part must be *application/octet-stream*. Additionally, the part MUST include header field *signature-algorithm-ID* that identifies the signature algorithm. Currently supported signature algorithms are *SHA256withRSA*, *SHA384withRSA*, *SHA512withRSA*, *SHA256withRSAandMGF1*, *SHA384withRSAandMGF1*, and *SHA512withRSAandMGF1*.
+2. Signature of the Participant that owns the subsystem to be enabled. The MIME part must contain signature of the SOAP request message, created with the private key corresponding to a **signing certificate** of the owner Participant. The content type of this part must be *application/octet-stream*. Additionally, the part MUST include header field *signature-algorithm-ID* that identifies the signature algorithm. Currently supported signature algorithms are *SHA256withRSA*, *SHA384withRSA*, *SHA512withRSA*, *SHA256withRSAandMGF1*, *SHA384withRSAandMGF1*, and *SHA512withRSAandMGF1*.
  
-3. Signing certificate of the subsystem's owner member that was used to create the second MIME part. The content type of this part MUST be *application/octet-stream*.
+3. Signing certificate of the subsystem's owner Participant that was used to create the second MIME part. The content type of this part MUST be *application/octet-stream*.
  
-4. OCSP response certifying that the subsystem's owner member's signing certificate was valid at the time of creation of the request. The content type of this part MUST be *application/octet-stream*.
+4. OCSP response certifying that the subsystem's owner Participant's signing certificate was valid at the time of creation of the request. The content type of this part MUST be *application/octet-stream*.
 
 The response echoes back the client and the server fields of the request and adds the field *requestId*.
 
 An example of the client enabling request and response is given in [Annex A.8](#a8-clientenable).
 
-### 2.9 *clientRename* - Rename Security Server Client Subsystem
+### 2.9 *clientRename* - Rename Connector Client Subsystem
 
-The *clientRename* service is used to rename subsystem registered as Security Server client.
+The *clientRename* service is used to rename subsystem registered as Connector client.
 
 The body of the client rename message (request or response) contains following fields:
 
 * **client** – identifier of the subsystem to be renamed;
 * **subsystemName** – new name for the subsystem;
-* **server** – identifier of the Security Server where the client is registered;
-* **requestId** – for responses only, unique identifier of the request that is stored in the Central Server database \[[DM-CS](#Ref_DM-CS)\].
+* **server** – identifier of the Connector where the client is registered;
+* **requestId** – for responses only, unique identifier of the request that is stored in the Registry database \[[DM-CS](#Ref_DM-CS)\].
 
 The XML Schema fragment of the client rename request body shown below.
 
@@ -477,25 +480,25 @@ The request is sent using HTTP POST method. The content type of the request MUST
 
 1. X-Road SOAP request message. The message MUST contain the regular X-Road headers and the two data fields (*server*, *client*). The content type of this part MUST be *text/xml*.
 
-2. Signature of the member that owns the subsystem to be renamed. The MIME part must contain signature of the SOAP request message, created with the private key corresponding to a **signing certificate** of the owner member. The content type of this part must be *application/octet-stream*. Additionally, the part MUST include header field *signature-algorithm-ID* that identifies the signature algorithm. Currently supported signature algorithms are *SHA256withRSA*, *SHA384withRSA*, *SHA512withRSA*, *SHA256withRSAandMGF1*, *SHA384withRSAandMGF1*, and *SHA512withRSAandMGF1*.
+2. Signature of the Participant that owns the subsystem to be renamed. The MIME part must contain signature of the SOAP request message, created with the private key corresponding to a **signing certificate** of the owner Participant. The content type of this part must be *application/octet-stream*. Additionally, the part MUST include header field *signature-algorithm-ID* that identifies the signature algorithm. Currently supported signature algorithms are *SHA256withRSA*, *SHA384withRSA*, *SHA512withRSA*, *SHA256withRSAandMGF1*, *SHA384withRSAandMGF1*, and *SHA512withRSAandMGF1*.
 
-3. Signing certificate of the subsystem's owner member that was used to create the second MIME part. The content type of this part MUST be *application/octet-stream*.
+3. Signing certificate of the subsystem's owner Participant that was used to create the second MIME part. The content type of this part MUST be *application/octet-stream*.
 
-4. OCSP response certifying that the subsystem's owner member's signing certificate was valid at the time of creation of the request. The content type of this part MUST be *application/octet-stream*.
+4. OCSP response certifying that the subsystem's owner Participant's signing certificate was valid at the time of creation of the request. The content type of this part MUST be *application/octet-stream*.
 
 The response echoes back the subsystemName, the client and the server fields of the request and adds the field *requestId*.
 
 An example of the client rename request and response is given in [Annex A.9](#a9-clientrename).
 
-### 2.10 *maintenanceModeEnable* - Enable Maintenance Mode for the Security Server
+### 2.10 *maintenanceModeEnable* - Enable Maintenance Mode for the Connector
 
-The *maintenanceModeEnable* service is used to enable maintenance mode for the Security Server. When the maintenance mode is enabled, the Security Server does not receive requests from other Security Servers.
+The *maintenanceModeEnable* service is used to enable maintenance mode for the Connector. When the maintenance mode is enabled, the Connector does not receive requests from other Connectors.
 
 The body of the maintenance mode enable message (request or response) contains following fields:
 
-* **message** – optional message explaining reason or end time for maintenance mode or etc. This message will be displayed to the client when the client tries to access the Security Server during maintenance mode.
-* **server** – identifier of the Security Server where the client is registered;
-* **requestId** – for responses only, unique identifier of the request that is stored in the Central Server database \[[DM-CS](#Ref_DM-CS)\].
+* **message** – optional message explaining reason or end time for maintenance mode or etc. This message will be displayed to the client when the client tries to access the Connector during maintenance mode.
+* **server** – identifier of the Connector where the client is registered;
+* **requestId** – for responses only, unique identifier of the request that is stored in the Registry database \[[DM-CS](#Ref_DM-CS)\].
 
 The XML Schema fragment of the client rename request body shown below.
 
@@ -514,24 +517,24 @@ The request is sent using HTTP POST method. The content type of the request MUST
 
 1. X-Road SOAP request message. The message MUST contain the regular X-Road headers and the two data fields (*server*, *client*). The content type of this part MUST be *text/xml*.
 
-2. Signature of owner member of the Security Server. The MIME part must contain signature of the SOAP request message, created with the private key corresponding to a **signing certificate** of the owner member. The content type of this part must be *application/octet-stream*. Additionally, the part MUST include header field *signature-algorithm-ID* that identifies the signature algorithm. Currently supported signature algorithms are *SHA256withRSA*, *SHA384withRSA*, *SHA512withRSA*, *SHA256withRSAandMGF1*, *SHA384withRSAandMGF1*, and *SHA512withRSAandMGF1*.
+2. Signature of owner Participant of the Connector. The MIME part must contain signature of the SOAP request message, created with the private key corresponding to a **signing certificate** of the owner Participant. The content type of this part must be *application/octet-stream*. Additionally, the part MUST include header field *signature-algorithm-ID* that identifies the signature algorithm. Currently supported signature algorithms are *SHA256withRSA*, *SHA384withRSA*, *SHA512withRSA*, *SHA256withRSAandMGF1*, *SHA384withRSAandMGF1*, and *SHA512withRSAandMGF1*.
 
-3. Signing certificate of the owner member that was used to create the second MIME part. The content type of this part MUST be application/octet-stream.
+3. Signing certificate of the owner Participant that was used to create the second MIME part. The content type of this part MUST be application/octet-stream.
 
-4. OCSP response certifying that the owner member's signing certificate was valid at the time of creation of the request. The content type of this part MUST be application/octet-stream.
+4. OCSP response certifying that the owner Participant's signing certificate was valid at the time of creation of the request. The content type of this part MUST be application/octet-stream.
 
 The response echoes back the message, the client and the server fields of the request and adds the field *requestId*.
 
 An example of the maintenance mode enable request and response is given in [Annex A.10](#a10-maintenanceModeEnable).
 
-### 2.11 *maintenanceModeDisable* - Disable Maintenance Mode for the Security Server
+### 2.11 *maintenanceModeDisable* - Disable Maintenance Mode for the Connector
 
-The *maintenanceModeDisable* service is used to disable maintenance mode for the Security Server. When the maintenance mode is disabled, the Security Server receives requests from other Security Servers.
+The *maintenanceModeDisable* service is used to disable maintenance mode for the Connector. When the maintenance mode is disabled, the Connector receives requests from other Connectors.
 
 The body of the maintenance enable message (request or response) contains following fields:
 
-* **server** – identifier of the Security Server where the client is registered;
-* **requestId** – for responses only, unique identifier of the request that is stored in the Central Server database \[[DM-CS](#Ref_DM-CS)\].
+* **server** – identifier of the Connector where the client is registered;
+* **requestId** – for responses only, unique identifier of the request that is stored in the Registry database \[[DM-CS](#Ref_DM-CS)\].
 
 The XML Schema fragment of the client rename request body shown below.
 
@@ -549,29 +552,29 @@ The request is sent using HTTP POST method. The content type of the request MUST
 
 1. X-Road SOAP request message. The message MUST contain the regular X-Road headers and the two data fields (*server*, *client*). The content type of this part MUST be *text/xml*.
 
-2. Signature of owner member of the Security Server. The MIME part must contain signature of the SOAP request message, created with the private key corresponding to a **signing certificate** of the owner member. The content type of this part must be *application/octet-stream*. Additionally, the part MUST include header field *signature-algorithm-ID* that identifies the signature algorithm. Currently supported signature algorithms are *SHA256withRSA*, *SHA384withRSA*, *SHA512withRSA*, *SHA256withRSAandMGF1*, *SHA384withRSAandMGF1*, and *SHA512withRSAandMGF1*.
+2. Signature of owner Participant of the Connector. The MIME part must contain signature of the SOAP request message, created with the private key corresponding to a **signing certificate** of the owner Participant. The content type of this part must be *application/octet-stream*. Additionally, the part MUST include header field *signature-algorithm-ID* that identifies the signature algorithm. Currently supported signature algorithms are *SHA256withRSA*, *SHA384withRSA*, *SHA512withRSA*, *SHA256withRSAandMGF1*, *SHA384withRSAandMGF1*, and *SHA512withRSAandMGF1*.
 
-3. Signing certificate of the owner member that was used to create the second MIME part. The content type of this part MUST be application/octet-stream.
+3. Signing certificate of the owner Participant that was used to create the second MIME part. The content type of this part MUST be application/octet-stream.
 
-4. OCSP response certifying that the owner member's signing certificate was valid at the time of creation of the request. The content type of this part MUST be application/octet-stream.
+4. OCSP response certifying that the owner Participant's signing certificate was valid at the time of creation of the request. The content type of this part MUST be application/octet-stream.
 
 The response echoes back the client and the server fields of the request and adds the field *requestId*.
 
 An example of the maintenance mode disable request and response is given in [Annex A.11](#a11-maintenanceModeDisable).
 
-### 2.12 *systemDidReg* - Security Server SYSTEM DID and DSP Base URL Registration
+### 2.12 *systemDidReg* - Connector SYSTEM DID and DSP Base URL Registration
 
-The *systemDidReg* service is invoked by the Security Server to register its SYSTEM DID and its DSP base URL at the Central Server. The two values are stored together as one pair.
+The *systemDidReg* service is invoked by the Connector to register its SYSTEM DID and its DSP base URL at the Registry. The two values are stored together as one pair.
 
 The body of the SYSTEM DID registration message (request or response) contains the following fields:
 
-* **server** – identifier of the Security Server that the values belong to;
+* **server** – identifier of the Connector that the values belong to;
 
-* **systemDid** – SYSTEM DID of the Security Server;
+* **systemDid** – SYSTEM DID of the Connector;
 
-* **dspBaseUrl** – DSP base URL of the Security Server;
+* **dspBaseUrl** – DSP base URL of the Connector;
 
-* **requestId** – for responses only, unique identifier of the request that is stored in the Central Server database \[[DM-CS](#Ref_DM-CS)\].
+* **requestId** – for responses only, unique identifier of the request that is stored in the Registry database \[[DM-CS](#Ref_DM-CS)\].
 
 The XML Schema fragment of the SYSTEM DID registration request body is shown below. For clarity, documentation in the schema fragment is omitted. The WSDL in [Annex B](#annex-b-wsdl-file-for-management-services) has no operation for this service, as it has none for *authCertReg*.
 
@@ -586,27 +589,27 @@ The XML Schema fragment of the SYSTEM DID registration request body is shown bel
 </xsd:complexType>
 ```
 
-Like the *authCertReg* request, the SYSTEM DID registration request is not sent as a regular X-Road request and is not negotiated over the data space protocol (DSP). The Security Server sends it directly to the registration service of the Central Server with HTTPS POST. When making the HTTPS connection the client MUST verify that the server uses the TLS certificate that is given in the global configuration.
+Like the *authCertReg* request, the SYSTEM DID registration request is not sent as a regular X-Road request and is not negotiated over the Dataspace protocol (DSP). The Connector sends it directly to the registration service of the Registry with HTTPS POST. When making the HTTPS connection the client MUST verify that the server uses the TLS certificate that is given in the global configuration.
 
-The request is sent using HTTP POST method. The content type of the request MUST be *multipart/related* and the request MUST contain the same six MIME parts as the *authCertReg* request (see section [2.3](#23-authcertreg---security-server-authentication-certificate-registration)), with the following differences.
+The request is sent using HTTP POST method. The content type of the request MUST be *multipart/related* and the request MUST contain the same six MIME parts as the *authCertReg* request (see section [2.3](#23-authcertreg---connector-authentication-certificate-registration)), with the following differences.
 
 1. The SOAP request message MUST contain the three data fields (*server*, *systemDid*, *dspBaseUrl*).
 
-2. The authentication key signs the SOAP request message, and the authentication certificate in the fourth MIME part MUST be an authentication certificate that is registered to the Security Server named in the *server* field.
+2. The authentication key signs the SOAP request message, and the authentication certificate in the fourth MIME part MUST be an authentication certificate that is registered to the Connector named in the *server* field.
 
-3. The Security Server's owner signs the SOAP request message in the third MIME part, as in the *authCertReg* request. The client in the SOAP header MUST be the owner of the Security Server.
+3. The Connector's owner signs the SOAP request message in the third MIME part, as in the *authCertReg* request. The client in the SOAP header MUST be the owner of the Connector.
 
-If the request is accepted, the Central Server responds with an X-Road response message (content type MUST be *text/xml*). The response echoes back the three fields of the SOAP request and adds the field *requestId*.
+If the request is accepted, the Registry responds with an X-Road response message (content type MUST be *text/xml*). The response echoes back the three fields of the SOAP request and adds the field *requestId*.
 
-If the Central Server refuses the request, it responds with a SOAP fault message. When the Central Server refuses the values, the *faultcode* is one of the following codes and the *faultstring* is the reason of the refusal. The HTTP status of a SOAP fault is 500.
+If the Registry refuses the request, it responds with a SOAP fault message. When the Registry refuses the values, the *faultcode* is one of the following codes and the *faultstring* is the reason of the refusal. The HTTP status of a SOAP fault is 500.
 
 | Fault code                    | Meaning                                                                     |
 | ----------------------------- | --------------------------------------------------------------------------- |
 | *system_did_final_conflict*   | A final conflict. See the final reasons below.                              |
 | *system_did_fixable_conflict* | A fixable conflict. See the fixable reasons below.                          |
-| *system_did_not_resolved*     | The Central Server could not resolve the SYSTEM DID. See the reasons below. |
+| *system_did_not_resolved*     | The Registry could not resolve the SYSTEM DID. See the reasons below. |
 
-The Central Server validates the values and then compares them with the values that it has stored (see section [2.6](#26-addresschange---security-server-address-change) for the replacement rules). An equal resend is accepted. If the SYSTEM DID is new for the Security Server, the Central Server also resolves it. The reasons are grouped as follows.
+The Registry validates the values and then compares them with the values that it has stored (see section [2.6](#26-addresschange---connector-address-change) for the replacement rules). An equal resend is accepted. If the SYSTEM DID is new for the Connector, the Registry also resolves it. The reasons are grouped as follows.
 
 *Final conflict.* The value itself is not valid, or the request does not belong to the server. The same value is refused again.
 
@@ -615,25 +618,25 @@ The Central Server validates the values and then compares them with the values t
 | *WRONG_SCHEME*                 | The DID is not a *did:web* DID of scheme version *v1*.                        |
 | *DID_TOO_LONG*                 | The DID is longer than 4000 characters.                                       |
 | *NOT_CANONICAL*                | The authority in the DID is not in its canonical form.                        |
-| *NON_ASCII_HOST*               | The host in the DID, or the registered address, is not ASCII. This is a fixable conflict when the registered address of the Security Server is not ASCII. |
+| *NON_ASCII_HOST*               | The host in the DID, or the registered address, is not ASCII. This is a fixable conflict when the registered address of the Connector is not ASCII. |
 | *UNDECODABLE_DID*              | The DID has the shape of a *v1* DID but cannot be decoded.                    |
-| *FOREIGN_SYSTEM_DID*           | The SYSTEM DID is not the own *v1:system* DID of the Security Server.         |
+| *FOREIGN_SYSTEM_DID*           | The SYSTEM DID is not the own *v1:system* DID of the Connector.         |
 | *DSP_BASE_URL_NOT_HTTPS*       | The DSP base URL does not use *https*.                                        |
 | *DSP_BASE_URL_MALFORMED*       | The DSP base URL is not a URL, or has an invalid port, user information, a query or a fragment. |
 | *DSP_BASE_URL_NOT_CANONICAL*   | The authority in the DSP base URL is not in its canonical form.               |
 | *DSP_BASE_URL_NON_ASCII_HOST*  | The host in the DSP base URL is not ASCII.                                    |
-| *CERTIFICATE_OF_ANOTHER_SERVER* | The authentication certificate belongs to a Security Server other than the one in the *server* field. |
+| *CERTIFICATE_OF_ANOTHER_SERVER* | The authentication certificate belongs to a Connector other than the one in the *server* field. |
 
-*Fixable conflict.* The Central Server state decides the answer. The same value can be accepted after the state changes, for example after an address change.
+*Fixable conflict.* The Registry state decides the answer. The same value can be accepted after the state changes, for example after an address change.
 
 | Reason                         | Meaning                                                                       |
 | ------------------------------ | ----------------------------------------------------------------------------- |
-| *HOST_DIFFERS*                 | The host in the DID is not the registered address of the Security Server.     |
+| *HOST_DIFFERS*                 | The host in the DID is not the registered address of the Connector.     |
 | *DSP_BASE_URL_HOST_DIFFERS*    | The host in the DSP base URL is not the registered address.                   |
 | *UNPARSEABLE_REGISTERED_ADDRESS* | The registered address cannot be read as a host.                            |
 | *VALUE_DIFFERS*                | The stored pair is not stale and differs from the sent pair.                  |
-| *DID_HELD_BY_ANOTHER_SERVER*   | The DID is stored for another Security Server.                                |
-| *OWNER_CHANGED*                | The Security Server named in the request does not exist under this owner, and the certificate belongs to a Security Server that has the same instance and server code under another owner. |
+| *DID_HELD_BY_ANOTHER_SERVER*   | The DID is stored for another Connector.                                |
+| *OWNER_CHANGED*                | The Connector named in the request does not exist under this owner, and the certificate belongs to a Connector that has the same instance and server code under another owner. |
 
 *Not resolved.* The reason is one of the following.
 
@@ -643,30 +646,30 @@ The Central Server validates the values and then compares them with the values t
 | *NO_DOCUMENT*           | No DID document was found for the DID.                               |
 | *ID_MISMATCH*           | The DID document has an identifier other than the DID.               |
 | *FETCH_FAILURE*         | The DID document could not be fetched.                               |
-| *RESOLVER_UNAVAILABLE*  | The Central Server could not get an answer from the DID resolver.    |
+| *RESOLVER_UNAVAILABLE*  | The Registry could not get an answer from the DID resolver.    |
 
 An example of the SYSTEM DID registration request, response and SOAP fault is given in [Annex A.12](#a12-systemdidreg).
 
-### 2.13 *memberDidReg* - Security Server Member DID Registration
+### 2.13 *memberDidReg* - Connector Participant DID Registration
 
-The *memberDidReg* service is invoked by the Security Server to register the DIDs of the members that it serves. The Security Server may send several requests, each within the entry cap (see section [2.14](#214-size-limits-of-management-requests)). It sends at most the provisioning batch size of the Security Server per request. The default batch size is 100 entries.
+The *memberDidReg* service is invoked by the Connector to register the DIDs of the Participants that it serves. The Connector may send several requests, each within the entry cap (see section [2.14](#214-size-limits-of-management-requests)). It sends at most the provisioning batch size of the Connector per request. The default batch size is 100 entries.
 
-The body of the member DID registration message (request or response) contains the following fields:
+The body of the Participant DID registration message (request or response) contains the following fields:
 
-* **server** – identifier of the Security Server that serves the members;
+* **server** – identifier of the Connector that serves the Participants;
 
 * **entry** – one or more entries. Each entry contains the following fields:
-  * **member** – identifier of a member that the Security Server serves;
-  * **did** – DID of that member;
+  * **member** – identifier of a Participant that the Connector serves;
+  * **did** – DID of that Participant;
 
-* **requestId** – for responses only, unique identifier of the request that is stored in the Central Server database \[[DM-CS](#Ref_DM-CS)\];
+* **requestId** – for responses only, unique identifier of the request that is stored in the Registry database \[[DM-CS](#Ref_DM-CS)\];
 
 * **result** – for responses only, the result of one entry. Each result contains the following fields:
-  * **member** – identifier of the member of the entry;
+  * **member** – identifier of the Participant of the entry;
   * **status** – status of the entry;
   * **reason** – optional, the reason when the status is not *STORED*.
 
-The XML Schema fragment of the member DID registration request and response body is shown below. For clarity, documentation in the schema fragment is omitted. The type of the response extends the type of the request. The WSDL in [Annex B](#annex-b-wsdl-file-for-management-services) contains the operation of this service.
+The XML Schema fragment of the Participant DID registration request and response body is shown below. For clarity, documentation in the schema fragment is omitted. The type of the response extends the type of the request. The WSDL in [Annex B](#annex-b-wsdl-file-for-management-services) contains the operation of this service.
 
 ```xml
 <xsd:complexType name="MemberDidRegRequestType">
@@ -703,49 +706,49 @@ The XML Schema fragment of the member DID registration request and response body
 </xsd:complexType>
 ```
 
-The request is a regular X-Road message, signed by the owner of the Security Server. Like the other management requests except *authCertReg* and *systemDidReg*, it goes through the Security Server's own proxy to the management Security Server. The call is negotiated over the data space protocol (DSP) when the management Security Server has published its SYSTEM DID in the global configuration. Otherwise it is an unnegotiated X-Road call. The request is sent using HTTP POST method. The content type of the request MUST be *multipart/related* and the request MUST contain the following MIME parts.
+The request is a regular X-Road message, signed by the owner of the Connector. Like the other management requests except *authCertReg* and *systemDidReg*, it goes through the Connector's own proxy to the management Connector. The call is negotiated over the Dataspace protocol (DSP) when the management Connector has published its SYSTEM DID in the global configuration. Otherwise it is an unnegotiated X-Road call. The request is sent using HTTP POST method. The content type of the request MUST be *multipart/related* and the request MUST contain the following MIME parts.
 
 1. X-Road SOAP request message. The message MUST contain the regular X-Road headers and the data fields (*server* and one or more *entry*). The content type of this part MUST be *text/xml*.
 
-2. Signature of the owner member of the Security Server. The MIME part must contain signature of the SOAP request message, created with the private key corresponding to a **signing certificate** of the owner member. The content type of this part must be *application/octet-stream*. Additionally, the part MUST include header field *signature-algorithm-ID* that identifies the signature algorithm. Currently supported signature algorithms are *SHA256withRSA*, *SHA384withRSA*, *SHA512withRSA*, *SHA256withRSAandMGF1*, *SHA384withRSAandMGF1*, and *SHA512withRSAandMGF1*.
+2. Signature of the owner Participant of the Connector. The MIME part must contain signature of the SOAP request message, created with the private key corresponding to a **signing certificate** of the owner Participant. The content type of this part must be *application/octet-stream*. Additionally, the part MUST include header field *signature-algorithm-ID* that identifies the signature algorithm. Currently supported signature algorithms are *SHA256withRSA*, *SHA384withRSA*, *SHA512withRSA*, *SHA256withRSAandMGF1*, *SHA384withRSAandMGF1*, and *SHA512withRSAandMGF1*.
 
-3. Signing certificate of the owner member that was used to create the second MIME part. The content type of this part MUST be *application/octet-stream*.
+3. Signing certificate of the owner Participant that was used to create the second MIME part. The content type of this part MUST be *application/octet-stream*.
 
-4. OCSP response certifying that the owner member's signing certificate was valid at the time of creation of the request. The content type of this part MUST be *application/octet-stream*.
+4. OCSP response certifying that the owner Participant's signing certificate was valid at the time of creation of the request. The content type of this part MUST be *application/octet-stream*.
 
-The client in the SOAP header and the subject of the signing certificate MUST be the owner of the Security Server.
+The client in the SOAP header and the subject of the signing certificate MUST be the owner of the Connector.
 
-The Central Server answers each entry separately. The response echoes back the server and the entries of the request and adds the field *requestId* and one *result* for each entry. The results are in the same order as the entries in the request. The response is a normal response message, also when some or all of the entries are refused.
+The Registry answers each entry separately. The response echoes back the server and the entries of the request and adds the field *requestId* and one *result* for each entry. The results are in the same order as the entries in the request. The response is a normal response message, also when some or all of the entries are refused.
 
 The status of a result is one of the following.
 
 | Status              | Meaning                                                                                  |
 | ------------------- | ---------------------------------------------------------------------------------------- |
-| *STORED*            | The Central Server stored the DID, or it already had the same DID. There is no reason.   |
+| *STORED*            | The Registry stored the DID, or it already had the same DID. There is no reason.   |
 | *FINAL_CONFLICT*    | The DID is refused and the same DID is refused again. The result has a reason.           |
-| *FIXABLE_CONFLICT*  | The DID is refused because of the Central Server state. The result has a reason.         |
-| *NOT_RESOLVED*      | The Central Server could not resolve the DID. The result has a reason.                   |
+| *FIXABLE_CONFLICT*  | The DID is refused because of the Registry state. The result has a reason.         |
+| *NOT_RESOLVED*      | The Registry could not resolve the DID. The result has a reason.                   |
 
-The reasons are the reasons that section [2.12](#212-systemdidreg---security-server-system-did-and-dsp-base-url-registration) lists, with the following differences. The reasons that are only for the SYSTEM values (*FOREIGN_SYSTEM_DID*, *CERTIFICATE_OF_ANOTHER_SERVER* and the reasons that start with *DSP_BASE_URL_*) do not occur in a member result. The reasons *DID_OF_OTHER_MEMBER*, *CONFLICTING_DUPLICATE*, *MEMBER_NOT_SERVED* and *SYSTEM_VALUES_NOT_STORED* occur only in a member result.
+The reasons are the reasons that section [2.12](#212-systemdidreg---connector-system-did-and-dsp-base-url-registration) lists, with the following differences. The reasons that are only for the SYSTEM values (*FOREIGN_SYSTEM_DID*, *CERTIFICATE_OF_ANOTHER_SERVER* and the reasons that start with *DSP_BASE_URL_*) do not occur in a Participant result. The reasons *DID_OF_OTHER_MEMBER*, *CONFLICTING_DUPLICATE*, *MEMBER_NOT_SERVED* and *SYSTEM_VALUES_NOT_STORED* occur only in a Participant result.
 
 | Status              | Reason                        | Meaning                                                                          |
 | ------------------- | ----------------------------- | -------------------------------------------------------------------------------- |
-| *FINAL_CONFLICT*    | *DID_OF_OTHER_MEMBER*         | The DID decodes to a participant other than the member of the entry: another member or a SYSTEM participant. |
-| *FINAL_CONFLICT*    | *CONFLICTING_DUPLICATE*       | The request names the same member with more than one different DID. All entries of that member get this result. |
-| *FIXABLE_CONFLICT*  | *MEMBER_NOT_SERVED*           | The member is neither the owner nor a client of the Security Server.             |
-| *FIXABLE_CONFLICT*  | *SYSTEM_VALUES_NOT_STORED*    | The Central Server has not yet stored the SYSTEM DID and the DSP base URL of the Security Server. Send the *systemDidReg* request first. |
+| *FINAL_CONFLICT*    | *DID_OF_OTHER_MEMBER*         | The DID decodes to a participant other than the Participant of the entry: another Participant or a SYSTEM participant. |
+| *FINAL_CONFLICT*    | *CONFLICTING_DUPLICATE*       | The request names the same Participant with more than one different DID. All entries of that Participant get this result. |
+| *FIXABLE_CONFLICT*  | *MEMBER_NOT_SERVED*           | The Participant is neither the owner nor a client of the Connector.             |
+| *FIXABLE_CONFLICT*  | *SYSTEM_VALUES_NOT_STORED*    | The Registry has not yet stored the SYSTEM DID and the DSP base URL of the Connector. Send the *systemDidReg* request first. |
 
-The other reasons keep the status and the meaning that they have in section 2.12. The reason *OWNER_CHANGED* is given to every entry when the Security Server does not exist under the owner that sent the request. The reasons *WRONG_SCHEME*, *DID_TOO_LONG*, *NOT_CANONICAL*, *NON_ASCII_HOST* and *UNDECODABLE_DID* are final conflicts, with the same exception for *NON_ASCII_HOST*. The reasons *HOST_DIFFERS*, *UNPARSEABLE_REGISTERED_ADDRESS*, *VALUE_DIFFERS* and *DID_HELD_BY_ANOTHER_SERVER* are fixable conflicts. A *NOT_RESOLVED* result has one of the not resolved reasons of section 2.12. The replacement rules for a stored member DID are in section [2.6](#26-addresschange---security-server-address-change).
+The other reasons keep the status and the meaning that they have in section 2.12. The reason *OWNER_CHANGED* is given to every entry when the Connector does not exist under the owner that sent the request. The reasons *WRONG_SCHEME*, *DID_TOO_LONG*, *NOT_CANONICAL*, *NON_ASCII_HOST* and *UNDECODABLE_DID* are final conflicts, with the same exception for *NON_ASCII_HOST*. The reasons *HOST_DIFFERS*, *UNPARSEABLE_REGISTERED_ADDRESS*, *VALUE_DIFFERS* and *DID_HELD_BY_ANOTHER_SERVER* are fixable conflicts. A *NOT_RESOLVED* result has one of the not resolved reasons of section 2.12. The replacement rules for a stored Participant DID are in section [2.6](#26-addresschange---connector-address-change).
 
 A problem with the whole request is a SOAP fault, not a result. For example, a request with no entries is refused with the fault *invalid_request*. A request that is too large is refused with the fault *request_too_large* (see section [2.14](#214-size-limits-of-management-requests)).
 
-An example of the member DID registration request and response is given in [Annex A.13](#a13-memberdidreg).
+An example of the Participant DID registration request and response is given in [Annex A.13](#a13-memberdidreg).
 
 ### 2.14 Size Limits of Management Requests
 
-The Central Server limits the size of a management request in two ways. Both refusals use the SOAP fault code *request_too_large*.
+The Registry limits the size of a management request in two ways. Both refusals use the SOAP fault code *request_too_large*.
 
-* **Number of entries.** A *memberDidReg* request MUST NOT have more entries than the entry cap. The default cap is 100 entries. The Central Server administrator sets it with the Central Server system parameter *management-requests.member-did-reg-max-entries* in the *[admin-service]* section (full key *xroad.admin-service.management-requests.member-did-reg-max-entries*). The allowed values are from 1 to 1000. When a request has more entries, the *faultstring* is the number of the cap, for example *100*.
+* **Number of entries.** A *memberDidReg* request MUST NOT have more entries than the entry cap. The default cap is 100 entries. The Registry administrator sets it with the Registry system parameter *management-requests.member-did-reg-max-entries* in the *[admin-service]* section (full key *xroad.admin-service.management-requests.member-did-reg-max-entries*). The allowed values are from 1 to 1000. When a request has more entries, the *faultstring* is the number of the cap, for example *100*.
 
 * **Size of the request.** The request body, with all its MIME parts, MUST NOT be larger than 100,000 bytes. This limit is fixed and applies to every management request, including the *authCertReg* and *systemDidReg* requests. A larger body is refused with the *faultstring* *Request size limit 100000 exceeded*. A high entry cap does not raise this limit, so a request with many entries can reach it before it reaches the cap.
 
@@ -2134,7 +2137,7 @@ Response message
 
 ## Annex B WSDL File for Management Services
 
-The WSDL has no operation for the *authCertReg* and *systemDidReg* services. They are sent as HTTPS POST requests to the registration service of the Central Server (see sections [2.3](#23-authcertreg---security-server-authentication-certificate-registration) and [2.12](#212-systemdidreg---security-server-system-did-and-dsp-base-url-registration)). The schema of the *systemDidReg* request is shown in section 2.12.
+The WSDL has no operation for the *authCertReg* and *systemDidReg* services. They are sent as HTTPS POST requests to the registration service of the Registry (see sections [2.3](#23-authcertreg---connector-authentication-certificate-registration) and [2.12](#212-systemdidreg---connector-system-did-and-dsp-base-url-registration)). The schema of the *systemDidReg* request is shown in section 2.12.
 
 ```xml
 <?xml version="1.0" encoding="UTF-8" standalone="no"?>
