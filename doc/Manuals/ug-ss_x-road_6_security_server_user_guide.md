@@ -2830,7 +2830,7 @@ The owner of the Security Server and the central monitoring client are able to q
 
 **NOTE:** All the commands in the following sections must be carried out using root permissions.
 
-**NOTE:** The operational monitoring parameters are X-Road system parameters. Change them in the System Parameters view of the Security Server user interface or with the script `/usr/share/xroad/scripts/db_property.sh`. The services to restart after a change are listed in \[[UG-OPMONSYSPAR](#Ref_UG-OPMONSYSPAR)\].
+**NOTE:** The operational monitoring parameters are X-Road system parameters. Change them in the **System Parameters** tab of the **Settings** view, through the management REST API, or with the script `/usr/share/xroad/scripts/db_property.sh`. The services to restart after a change are listed in \[[UG-OPMONSYSPAR](#Ref_UG-OPMONSYSPAR)\].
 
 
 ### 15.1 Operational Monitoring Buffer
@@ -2879,7 +2879,7 @@ The Security Server sends operational data to the operational monitoring daemon 
    dnf install xroad-opmonitor
    ```
 
-2. Set the parameter `xroad.proxy.addon.op-monitor.enabled` to *true*. Use the System Parameters view of the Security Server user interface (the user must have the System Administrator role), or run the script:
+2. Set the parameter `xroad.proxy.addon.op-monitor.enabled` to *true*. Use the **System Parameters** tab of the **Settings** view (the user must have the System Administrator role), the management REST API, or run the script:
 
    ```bash
    /usr/share/xroad/scripts/db_property.sh set --yes -- xroad.proxy.addon.op-monitor.enabled true
@@ -2991,7 +2991,7 @@ To make a Security Server use an external operational monitoring daemon, follow 
 
    The second command must print `active`. The first start after the installation fails until the host is configured (see **Startup failures** below).
 
-6. On the Security Server, set the parameters `xroad.common-rpc.channel.op-monitor.host` and `xroad.common-rpc.channel.op-monitor.port` to the address and the listening port of the external daemon. Set the parameter `xroad.proxy.addon.op-monitor.enabled` to *true*. Use the System Parameters view of the Security Server user interface or the script `/usr/share/xroad/scripts/db_property.sh`.
+6. On the Security Server, set the parameters `xroad.common-rpc.channel.op-monitor.host` and `xroad.common-rpc.channel.op-monitor.port` to the address and the listening port of the external daemon. Set the parameter `xroad.proxy.addon.op-monitor.enabled` to *true*. Use the **System Parameters** tab of the **Settings** view, the management REST API, or the script `/usr/share/xroad/scripts/db_property.sh`.
 
 7. Restart the proxy and the admin-service on the Security Server. A change of the channel host, the channel port or the Operational Monitoring CA takes effect only after this restart:
 
@@ -3146,7 +3146,7 @@ Both CAs are managed in the Security Server user interface and in the management
 
 _To view the Security Server RPC CA and the Operational Monitoring CA_, follow these steps.
 
-1. On the **Navigation tabs**, select **Keys and Certificates**.
+1. In the main menu, select **Keys and certificates**.
 
 2. In the opening view, select the **Operational Monitoring Trust** tab.
 
@@ -3158,7 +3158,7 @@ _To view the Security Server RPC CA and the Operational Monitoring CA_, follow t
 
 _To upload the Operational Monitoring CA_, follow these steps.
 
-1. On the **Navigation tabs**, select **Keys and Certificates**.
+1. In the main menu, select **Keys and certificates**.
 
 2. In the opening view, select the **Operational Monitoring Trust** tab.
 
@@ -3187,7 +3187,7 @@ _To replace the Operational Monitoring CA_, follow the steps for uploading. When
 
 _To delete the Operational Monitoring CA_, follow these steps.
 
-1. On the **Navigation tabs**, select **Keys and Certificates**.
+1. In the main menu, select **Keys and certificates**.
 
 2. In the opening view, select the **Operational Monitoring Trust** tab.
 
@@ -3199,7 +3199,7 @@ After the restart, the Security Server trusts only the Security Server RPC CA ag
 
 _To download the Security Server RPC CA_, follow these steps.
 
-1. On the **Navigation tabs**, select **Keys and Certificates**.
+1. In the main menu, select **Keys and certificates**.
 
 2. In the opening view, select the **Operational Monitoring Trust** tab.
 
@@ -3273,7 +3273,7 @@ To make the Security Server use the operational monitoring daemon on its own hos
 
 1. Delete the Operational Monitoring CA, as described in section [15.3.3](#1533-exchanging-ca-certificates-with-an-external-operational-monitoring-daemon).
 
-2. Set the parameters `xroad.common-rpc.channel.op-monitor.host` and `xroad.common-rpc.channel.op-monitor.port` to their default values, *127.0.0.1* and *2081*. Use the System Parameters view of the Security Server user interface or the script `/usr/share/xroad/scripts/db_property.sh`.
+2. Set the parameters `xroad.common-rpc.channel.op-monitor.host` and `xroad.common-rpc.channel.op-monitor.port` to their default values, *127.0.0.1* and *2081*. Use the **System Parameters** tab of the **Settings** view, the management REST API, or the script `/usr/share/xroad/scripts/db_property.sh`.
 
 3. Restart the proxy and the admin-service. The proxy restart loses the operational monitoring records that are buffered in its memory and not yet stored (see the note in section [15.3.3](#1533-exchanging-ca-certificates-with-an-external-operational-monitoring-daemon)):
 
