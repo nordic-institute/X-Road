@@ -2363,6 +2363,7 @@ scenario_openbao_host_follows_serverconf_url() {
   check_openbao_host "serverconf URL" "${address}"
   check_eq "serverconf URL: the database exists" 1 "$(psql_count database openbao)"
   check "serverconf URL: no psql call goes to the loopback address" cmdlines_lack " -h 127.0.0.1 "
+  check_eq "serverconf URL: no host-list warning" 0 "$(grep -cF "is a host list" "${ERR_FILE}")"
   env_hash="$(in_container sha256sum "${ENV_FILE}")"
   clear_psql_shim_logs
   run_in_container -- bash "${INIT_DB_SCRIPT}"
@@ -2370,6 +2371,15 @@ scenario_openbao_host_follows_serverconf_url() {
   check "serverconf URL, rerun: the existing database and user are kept" grep -qF "Database and user exists" "${OUT_FILE}"
   check_eq "serverconf URL, rerun: the env file is unchanged" "${env_hash}" "$(in_container sha256sum "${ENV_FILE}")"
   check "serverconf URL, rerun: no psql call goes to the loopback address" cmdlines_lack " -h 127.0.0.1 "
+
+  log_info "  no argument, no env file, serverconf URL with a host list"
+  reset_openbao_state
+  write_serverconf_url "${address}:5432,db2.example.test"
+  clear_psql_shim_logs
+  run_in_container -- bash "${INIT_DB_SCRIPT}"
+  check_eq "serverconf host list: exit 0" 0 "${RC}"
+  check "serverconf host list: the warning names the list" grep -qF "Warning: the database address '${address}:5432,db2.example.test:5432' is a host list" "${ERR_FILE}"
+  check_openbao_host "serverconf host list" "${address}"
 
   log_info "  explicit host argument, serverconf URL with another host"
   reset_openbao_state

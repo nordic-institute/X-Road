@@ -193,6 +193,8 @@ setup_openbao_database() {
       host_state=existing
     fi
     check_db_host_answer "$db_host" "$host_state"
+  else
+    check_db_host_answer "$db_host" existing
   fi
 
   local db_master_conn_user=$(get_prop ${root_properties} postgres.connection.user 'postgres')
