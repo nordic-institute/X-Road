@@ -2,7 +2,9 @@
 # signer autologin. Every step tolerates a rerun on an initialized node.
 #
 # Variables:  cs_node_host (admin API host of the node, also stored as its Central Server address),
-#             cs_admin_user, cs_instance_identifier
+#             cs_admin_user, cs_instance_identifier,
+#             skip_autologin (true or false: true skips the signer autologin property, which the X-Road 7
+#             admin API does not have)
 # Secrets:    cs_admin_password, cs_token_pin (the PIN must be safe inside a JSON string: no " or \)
 #
 # This file is not part of the combined scenario that run-hurl.sh builds from the scenario directory.
@@ -80,6 +82,8 @@ HTTP *
 PATCH https://{{cs_node_host}}:4000/api/v1/system/property
 X-XSRF-TOKEN: {{cs_xsrf_token}}
 Content-Type: application/json
+[Options]
+skip: {{skip_autologin}}
 {
   "property_name": "xroad.signer.autologin.enabled",
   "property_value": "true"

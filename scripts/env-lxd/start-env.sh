@@ -13,6 +13,7 @@ SKIP_TESTS=false
 SKIP_BUILD=false
 SKIP_INITIALIZE=false
 SKIP_HOST_NETWORKING=false
+CS_UPGRADED=false
 BUST_CACHE=false
 SNAPSHOT_EMPTY=false
 PROFILE="single"
@@ -33,6 +34,7 @@ function parse_arguments() {
     --skip-build) SKIP_BUILD=true ;;
     --skip-init) SKIP_INITIALIZE=true ;;
     --skip-host-networking) SKIP_HOST_NETWORKING=true ;;
+    --cs-upgraded) CS_UPGRADED=true ;;
     --bust-cache) BUST_CACHE=true ;;
     --snapshot-empty-containers) SNAPSHOT_EMPTY=true ;;
     --profile=*)
@@ -65,6 +67,16 @@ function parse_arguments() {
     exit 1
   fi
 
+  if [ "$CS_UPGRADED" = true ]; then
+    if [ "$PROFILE" != cluster ]; then
+      log_error "--cs-upgraded needs --profile=cluster"
+      exit 1
+    fi
+    if [ "$RECREATE" = true ] || [ "$BUST_CACHE" = true ]; then
+      log_error "--cs-upgraded keeps the Central Server nodes: do not use it with --recreate or --bust-cache"
+      exit 1
+    fi
+  fi
   if [ "$PROFILE" = cluster ]; then
     if [ "$SNAPSHOT_EMPTY" = true ]; then
       log_error "--profile=cluster does not support --snapshot-empty-containers"
@@ -82,6 +94,7 @@ function parse_arguments() {
   log_kv "Skip build" "$SKIP_BUILD" 2 5
   log_kv "Skip Initialize with Hurl" "$SKIP_INITIALIZE" 2 5
   log_kv "Skip host networking apply" "$SKIP_HOST_NETWORKING" 2 5
+  log_kv "Central Server nodes upgraded" "$CS_UPGRADED" 2 5
   log_kv "Bust cached images" "$BUST_CACHE" 2 5
   log_kv "Snapshot empty containers" "$SNAPSHOT_EMPTY" 2 5
   log_kv "Using inventory" "$INVENTORY_PATH" 2 5
@@ -99,6 +112,9 @@ usage() {
   echo " --recreate                Recreate containers"
   echo " --initialize              Initialize with Hurl"
   echo " --skip-host-networking    Skip host network apply (no sudo password prompt)"
+  echo " --cs-upgraded            With --profile=cluster: the Central Server nodes are already upgraded from X-Road 7."
+  echo "                           Apply the dev env configuration to them instead of building the cluster, and skip"
+  echo "                           their initialisation and signing keys. Needs the nodes and the database layer running."
   echo " --bust-cache              Delete cached LXD images and refill"
   echo " --snapshot-empty-containers  Take 'empty' snapshot of all containers before hurl init"
   echo " --custom-inventory=PATH   Use custom inventory file instead of default"
@@ -360,7 +376,14 @@ function handleAnsible() {
 }
 
 function handleCluster() {
-  if [ "$PROFILE" = cluster ]; then
+  if [ "$PROFILE" != cluster ]; then
+    return 0
+  fi
+  if [ "$CS_UPGRADED" = true ]; then
+    ANSIBLE_CONFIG="config/ansible.cfg" ansible-playbook -i "$CLUSTER_INVENTORY" \
+      ../../development/ansible/xroad_cs_upgrade_from_7_dev_env.yml \
+      -e cs_ds_tls_throwaway=false -e xroad_cs_dev_configuration=true -e xroad_cs_issuer_provisioning_exposed=true
+  else
     ./cluster/start-cluster.sh --skip-init-nodes -e cs_ds_tls_throwaway=false -e xroad_cs_dev_configuration=true -e xroad_cs_issuer_provisioning_exposed=true
   fi
 }
@@ -397,7 +420,11 @@ function handleBuild() {
 
 function handleInitialize() {
   if [ "$SKIP_INITIALIZE" = false ]; then
-    ./init-env.sh --profile="$PROFILE"
+    local init_args=(--profile="$PROFILE")
+    if [ "$CS_UPGRADED" = true ]; then
+      init_args+=(--skip-cs-init)
+    fi
+    ./init-env.sh "${init_args[@]}"
   fi
 }
 

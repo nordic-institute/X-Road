@@ -1,0 +1,15 @@
+---
+# Stops the active xroad-* services of the node, except the units named in the space-separated variable
+# stop_keep_units (default: none).
+- name: Stop the active X-Road services
+  shell: |
+    set -euo pipefail
+    mapfile -t SERVICES < <(systemctl list-units --type=service --state=active 'xroad-*' --no-legend --plain \
+      | awk -v keep=" $KEEP_UNITS " 'index(keep, " " $1 " ") == 0 {print $1}')
+    for s in "${SERVICES[@]}"; do
+      systemctl stop "$s"
+    done
+  args:
+    executable: /bin/bash
+  environment:
+    KEEP_UNITS: "{{ stop_keep_units | default('') }}"
