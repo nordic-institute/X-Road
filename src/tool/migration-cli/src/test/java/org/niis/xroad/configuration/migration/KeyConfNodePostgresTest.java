@@ -71,6 +71,10 @@ class KeyConfNodePostgresTest {
     private static final String TEMPLATE_DATABASE = "keyconf_template";
     private static final String SOFT_TOKEN_PIN = "Secret1234";
     private static final String SOFT_TOKEN_PIN_ENV = "XROAD_MIGRATION_SOFTTOKEN_PIN";
+    private static final String SOFT_TOKEN_DIR = "softtoken";
+    private static final String SOFT_TOKEN_FILE = ".softtoken.p12";
+    private static final String SIGNER_FIXTURE = "signer/";
+    private static final String DEFAULT_NODE = "node_0";
     private static final int PIN_HASH_LENGTH = 48;
     private static final List<String> SIGNER_TABLES = List.of(
             "signer_tokens", "signer_keys", "signer_certificates", "signer_certificate_requests");
@@ -113,7 +117,7 @@ class KeyConfNodePostgresTest {
         database = "keyconf_" + DATABASE_COUNTER.incrementAndGet();
         execute(POSTGRES.getDatabaseName(), "CREATE DATABASE " + database + " TEMPLATE " + TEMPLATE_DATABASE);
 
-        keyconfDir = Paths.get(getClass().getClassLoader().getResource("signer/").toURI()).toString();
+        keyconfDir = Paths.get(getClass().getClassLoader().getResource(SIGNER_FIXTURE).toURI()).toString();
         Path propertiesFile = tempDir.resolve("db.properties");
         Files.writeString(propertiesFile, """
                 xroad.db.serverconf.hibernate.connection.url=%s
@@ -128,7 +132,7 @@ class KeyConfNodePostgresTest {
         runKeyconf("--node", "node_b");
 
         assertThat(rowCountsByNode("node_b")).containsExactly(2, 3, 3, 1);
-        assertThat(rowCountsByNode("node_0")).containsExactly(0, 0, 0, 0);
+        assertThat(rowCountsByNode(DEFAULT_NODE)).containsExactly(0, 0, 0, 0);
     }
 
     @Test
@@ -142,7 +146,7 @@ class KeyConfNodePostgresTest {
     void shouldWriteUnderNode0WhenNoNodeIsGiven() {
         runKeyconf();
 
-        assertThat(rowCountsByNode("node_0")).containsExactly(2, 3, 3, 1);
+        assertThat(rowCountsByNode(DEFAULT_NODE)).containsExactly(2, 3, 3, 1);
     }
 
     @Test
@@ -256,6 +260,29 @@ class KeyConfNodePostgresTest {
         assertThat(totalRowCount()).isZero();
     }
 
+    @Test
+    void shouldStoreNullUsageWhenTheKeyHasNoUsageAndNoCertificate() throws Exception {
+        keyconfDir = keyconfWithKeyWithoutUsage();
+
+        runKeyconf();
+
+        assertThat(rowCountsByNode(DEFAULT_NODE)).containsExactly(1, 1, 0, 0);
+        assertThat(queryInt("SELECT count(*) FROM signer_keys WHERE ha_node_name = 'node_0' AND usage IS NULL"))
+                .isEqualTo(1);
+    }
+
+    private String keyconfWithKeyWithoutUsage() throws Exception {
+        Path fixture = Paths.get(getClass().getClassLoader().getResource("signer-key-without-usage/").toURI());
+        Path signer = Paths.get(getClass().getClassLoader().getResource(SIGNER_FIXTURE).toURI());
+        Path target = tempDir.resolve("keyconf-key-without-usage");
+        Path softtoken = Files.createDirectories(target.resolve(SOFT_TOKEN_DIR));
+        Files.copy(fixture.resolve("keyconf.xml"), target.resolve("keyconf.xml"));
+        Files.copy(signer.resolve(SOFT_TOKEN_DIR).resolve(SOFT_TOKEN_FILE), softtoken.resolve(SOFT_TOKEN_FILE));
+        String keyFile = "E67CCA8E9B3DA52DB740CDCDC0926F356F431063.p12";
+        Files.copy(signer.resolve(SOFT_TOKEN_DIR).resolve(keyFile), softtoken.resolve(keyFile));
+        return target.toString();
+    }
+
     private void insertSignerCreatedSoftToken(String node) throws SQLException {
         execute(database, "INSERT INTO signer_tokens(ha_node_name, external_id, type, friendly_name) "
                 + "VALUES ('" + node + "', '0', 'softToken', 'signer-default-name')");
@@ -282,7 +309,7 @@ class KeyConfNodePostgresTest {
     }
 
     private String copyKeyconfWithoutSoftTokenKeystore() throws Exception {
-        Path source = Paths.get(getClass().getClassLoader().getResource("signer/").toURI());
+        Path source = Paths.get(getClass().getClassLoader().getResource(SIGNER_FIXTURE).toURI());
         Path target = tempDir.resolve("keyconf-without-keystore");
         try (var paths = Files.walk(source)) {
             for (Path path : paths.toList()) {
@@ -294,7 +321,7 @@ class KeyConfNodePostgresTest {
                 }
             }
         }
-        Files.delete(target.resolve("softtoken").resolve(".softtoken.p12"));
+        Files.delete(target.resolve(SOFT_TOKEN_DIR).resolve(SOFT_TOKEN_FILE));
         return target.toString();
     }
 
