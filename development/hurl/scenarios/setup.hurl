@@ -17,6 +17,8 @@ cs_xsrf_token: cookie "XSRF-TOKEN"
 POST https://{{cs_host}}:4000/api/v1/initialization
 X-XSRF-TOKEN: {{cs_xsrf_token}}
 Content-Type: application/json
+[Options]
+skip: {{skip_cs_node_init}}
 {
   "software_token_pin": "{{token_pin}}",
   "instance_identifier": "{{xroad_instance}}",
@@ -80,6 +82,8 @@ HTTP *
 POST https://{{cs_host}}:4000/api/v1/configuration-sources/INTERNAL/signing-keys
 X-XSRF-TOKEN: {{cs_xsrf_token}}
 Content-Type: application/json
+[Options]
+skip: {{skip_cs_node_init}}
 {
   "key_label": "Internal signing key",
   "token_id": 0
@@ -93,6 +97,8 @@ HTTP 200
 POST https://{{cs_host}}:4000/api/v1/configuration-sources/EXTERNAL/signing-keys
 X-XSRF-TOKEN: {{cs_xsrf_token}}
 Content-Type: application/json
+[Options]
+skip: {{skip_cs_node_init}}
 {
   "key_label": "External signing key",
   "token_id": 0
@@ -198,7 +204,7 @@ cost_type: FREE
 certificate: file,ca/tsa.pem;
 
 
-# Register the DataSpace TLS CA in globalconf's approvedConnectorTlsCA — a list separate from the
+# Register the DataSpace TLS CA in globalconf's approvedDataspaceTlsCA — a list separate from the
 # certification-services (member approvedCA) registration above; ds-* outbound HTTPS trust is never
 # derived from the member CA list. `ds_tls_ca_file` is environment-supplied (compose/ansible variable)
 # since the right trust anchor differs per environment: a self-signed leaf in Docker e2e, the shared

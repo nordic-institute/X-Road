@@ -28,16 +28,10 @@ package org.niis.xroad.edc.identityhub.provisioning;
 
 import io.grpc.stub.StreamObserver;
 import org.eclipse.edc.iam.did.spi.resolution.DidResolverRegistry;
-import org.eclipse.edc.iam.verifiablecredentials.spi.model.CredentialFormat;
-import org.eclipse.edc.iam.verifiablecredentials.spi.model.VerifiableCredential;
-import org.eclipse.edc.iam.verifiablecredentials.spi.model.VerifiableCredentialContainer;
-import org.eclipse.edc.identityhub.spi.credential.request.model.HolderCredentialRequest;
-import org.eclipse.edc.identityhub.spi.credential.request.model.HolderRequestState;
-import org.eclipse.edc.identityhub.spi.credential.request.model.RequestedCredential;
+import org.eclipse.edc.identityhub.spi.credential.request.store.HolderCredentialRequestStore;
 import org.eclipse.edc.identityhub.spi.participantcontext.IdentityHubParticipantContextService;
 import org.eclipse.edc.identityhub.spi.verifiablecredentials.CredentialRequestManager;
 import org.eclipse.edc.identityhub.spi.verifiablecredentials.model.VcStatus;
-import org.eclipse.edc.identityhub.spi.verifiablecredentials.model.VerifiableCredentialResource;
 import org.eclipse.edc.identityhub.spi.verifiablecredentials.store.CredentialStore;
 import org.eclipse.edc.participantcontext.spi.config.service.ParticipantContextConfigService;
 import org.eclipse.edc.spi.monitor.Monitor;
@@ -50,10 +44,10 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.niis.xroad.edc.extension.rpc.GrpcServiceRegistry;
-import org.niis.xroad.edc.identityhub.provisioning.proto.CredentialState;
-import org.niis.xroad.edc.identityhub.provisioning.proto.GetCredentialStateReq;
-import org.niis.xroad.edc.identityhub.provisioning.proto.GetCredentialStateResp;
+import org.niis.xroad.edc.identityhub.provisioning.proto.GetMembershipCredentialStatusResp;
+import org.niis.xroad.edc.identityhub.provisioning.proto.MembershipCredentialStatus;
 
+import java.time.Clock;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThatCode;
@@ -61,13 +55,14 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.niis.xroad.edc.identityhub.provisioning.MembershipCredentialTestFixtures.MEMBER_CLASS;
+import static org.niis.xroad.edc.identityhub.provisioning.MembershipCredentialTestFixtures.MEMBER_CODE;
+import static org.niis.xroad.edc.identityhub.provisioning.MembershipCredentialTestFixtures.MEMBER_INSTANCE;
+import static org.niis.xroad.edc.identityhub.provisioning.MembershipCredentialTestFixtures.memberCredential;
+import static org.niis.xroad.edc.identityhub.provisioning.MembershipCredentialTestFixtures.statusRequest;
 
 @ExtendWith(MockitoExtension.class)
 class IdentityHubProvisioningExtensionTest {
-    private static final String PARTICIPANT_CONTEXT_ID = "ctx-1";
-    private static final String HOLDER_PID = "holder-pid-1";
-    private static final String ISSUER_DID = "did:web:issuer.example.com";
-
     @Mock
     private IdentityHubParticipantContextService participantContextService;
     @Mock
@@ -76,6 +71,8 @@ class IdentityHubProvisioningExtensionTest {
     private CredentialRequestManager credentialRequestManager;
     @Mock
     private CredentialStore credentialStore;
+    @Mock
+    private HolderCredentialRequestStore holderCredentialRequestStore;
     @Mock
     private DidResolverRegistry didResolverRegistry;
     @Mock
@@ -94,6 +91,8 @@ class IdentityHubProvisioningExtensionTest {
         setField(extension, "participantContextConfigService", participantContextConfigService);
         setField(extension, "credentialRequestManager", credentialRequestManager);
         setField(extension, "credentialStore", credentialStore);
+        setField(extension, "holderCredentialRequestStore", holderCredentialRequestStore);
+        setField(extension, "clock", Clock.systemUTC());
         setField(extension, "didResolverRegistry", didResolverRegistry);
         setField(extension, "grpcServiceRegistry", grpcServiceRegistry);
         setField(extension, "monitor", monitor);
@@ -108,28 +107,19 @@ class IdentityHubProvisioningExtensionTest {
 
     @Test
     @SuppressWarnings("unchecked")
-    void registeredServiceAnswersCredentialStateFromTheInjectedCredentialStore() {
-        var holderRequest = mock(HolderCredentialRequest.class);
-        when(holderRequest.stateAsEnum()).thenReturn(HolderRequestState.ISSUED);
-        when(holderRequest.getParticipantContextId()).thenReturn(PARTICIPANT_CONTEXT_ID);
-        when(holderRequest.getIssuerDid()).thenReturn(ISSUER_DID);
-        when(holderRequest.getIdsAndFormats()).thenReturn(List.of(
-                new RequestedCredential("definition-1", "MembershipCredential", "vc11-sl2021/jwt")));
-        when(credentialRequestManager.findById(HOLDER_PID)).thenReturn(holderRequest);
-        var verifiableCredential = mock(VerifiableCredential.class);
-        var container = new VerifiableCredentialContainer("raw", CredentialFormat.VC1_0_JWT, verifiableCredential);
-        var credential = mock(VerifiableCredentialResource.class);
-        when(credential.getStateAsEnum()).thenReturn(VcStatus.ISSUED);
-        when(credential.getVerifiableCredential()).thenReturn(container);
+    void registeredServiceAnswersMembershipCredentialStatusFromTheInjectedCredentialStore() {
+        var credential = memberCredential(1L, VcStatus.ISSUED, false, MEMBER_INSTANCE, MEMBER_CLASS, MEMBER_CODE);
         when(credentialStore.query(any())).thenReturn(StoreResult.success(List.of(credential)));
-        StreamObserver<GetCredentialStateResp> observer = mock(StreamObserver.class);
+        StreamObserver<GetMembershipCredentialStatusResp> observer = mock(StreamObserver.class);
         extension.initialize(context);
         var registered = ArgumentCaptor.forClass(IdentityHubProvisioningGrpcService.class);
         verify(grpcServiceRegistry).register(registered.capture());
 
-        registered.getValue().getCredentialState(GetCredentialStateReq.newBuilder().setHolderPid(HOLDER_PID).build(), observer);
+        registered.getValue().getMembershipCredentialStatus(statusRequest(), observer);
 
-        verify(observer).onNext(GetCredentialStateResp.newBuilder().setState(CredentialState.ISSUED).build());
+        verify(observer).onNext(GetMembershipCredentialStatusResp.newBuilder()
+                .setStatus(MembershipCredentialStatus.MEMBERSHIP_CREDENTIAL_STATUS_ISSUED)
+                .build());
         verify(observer).onCompleted();
     }
 

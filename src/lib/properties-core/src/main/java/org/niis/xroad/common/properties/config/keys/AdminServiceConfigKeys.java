@@ -516,11 +516,6 @@ public final class AdminServiceConfigKeys implements ConfigKeyProvider {
             .withDefaultValue(2000)
             .build();
 
-    public static final ConfigKey<Integer> DATASPACE_MAX_HOLDER_PID_SLOTS = DATASPACE
-            .integer("max-holder-pid-slots")
-            .withDefaultValue(20)
-            .build();
-
     /** {@code xroad.proxy-ui-api.dataspace.provisioning-tick-ms} */
     public static final ConfigKey<Integer> DATASPACE_PROVISIONING_TICK_MS = DATASPACE
             .integer("provisioning-tick-ms")

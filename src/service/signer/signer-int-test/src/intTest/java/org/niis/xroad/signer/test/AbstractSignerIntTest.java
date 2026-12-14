@@ -54,6 +54,7 @@ import static ee.ria.xroad.common.crypto.identifier.SignAlgorithm.SHA256_WITH_EC
 import static ee.ria.xroad.common.crypto.identifier.SignAlgorithm.SHA256_WITH_RSA;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.fail;
 import static org.awaitility.Awaitility.await;
 import static org.niis.xroad.common.properties.NodeProperties.NodeType.PRIMARY;
 
@@ -157,7 +158,7 @@ abstract class AbstractSignerIntTest {
         return tokenInfoByFriendlyName(friendlyName, nodeType).getKeyInfo().stream()
                 .filter(keyInfo -> keyName.equals(keyInfo.getFriendlyName()))
                 .findFirst()
-                .orElseThrow();
+                .orElseGet(() -> fail("Key '%s' not found in token '%s' on %s node".formatted(keyName, friendlyName, nodeType)));
     }
 
     protected static ClientId.Conf clientId(String client) {

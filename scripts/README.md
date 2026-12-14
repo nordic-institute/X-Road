@@ -111,11 +111,29 @@ env-k8s/dev.sh -b -d -m <service>
 
 | Script | Purpose |
 |---|---|
-| `release/set-version.sh` | Interactive version-bump tool (human-operated) |
+| `release/set-version.sh <x.y.z[-qualifier]> --build-type SNAPSHOT\|RELEASE [--last-supported x.y.z] [--release-date] [--dry-run]` | Sets the product version in every file that carries a copy: Gradle `xroadVersion` and `xroadBuildType`, the Debian changelog, the Helm values and the Security Server and configuration proxy Compose environment templates; `CHANGELOG.md` and the sidecar files change only when `x.y.z` changes. The qualifier is lowercase letters and digits (`rc1`, `beta2`). `--build-type` is required on every write run, also on a `--dry-run`, so that a re-run cannot change the build type by accident; image and chart tags carry `-SNAPSHOT` only for `SNAPSHOT`. After writing, the script runs the `--check` comparison and exits 2, naming the file, when a copy still differs. `--last-supported` also updates the last supported version in the package build scripts and `min-supported-client-version` in the country profiles; without it these stay unchanged. `--release-date` stamps the date on the `CHANGELOG.md` heading and finalises the Debian stanza. `--dry-run` prints the changes and writes none. A second run with the same arguments changes nothing. Non-interactive; runs on macOS and Linux |
+| `release/set-version.sh --check` | Takes no other option. Checks every copy against the Gradle `xroadVersion` and `xroadBuildType`: exits 1 and prints one line per copy that disagrees, exits 2 when a Gradle property is missing or invalid, exits 0 when all agree. This check and the test below run in CI as `CI: Version Copies Check` |
+| `release/test-set-version.sh` | Shell test of `set-version.sh` and `lib/version-format.sh` on a temporary copy of the real guarded files; the working tree is never changed |
 | `release/installer-s3.sh` | Publish installer bundle to S3 |
 | `release/installer-artifactory.sh` | Publish installer bundle to Artifactory |
 
 `release/_installer-common.sh` is shared by the two publish scripts; not run directly.
+
+### Version procedure
+
+1. develop: `release/set-version.sh <next> --build-type SNAPSHOT`, for example `8.0.0-rc1`.
+2. Release branch `release-<xroadVersion>`: `release/set-version.sh <version> --build-type RELEASE`, for example `8.0.0-rc1`. The branch name must equal `release-<xroadVersion>`, because the verifier-tools publish pipeline compares the two.
+3. Right after the cut, develop moves to the next pre-release with the same command as step 1; after RC1 that is `8.0.0-rc2`.
+4. Publication, on the release branch: `release/set-version.sh <version> --build-type RELEASE --release-date`, for example `8.0.0`. Add `--last-supported x.y.z` when the oldest supported X-Road 7 version changes.
+5. Release checklist, for text the script does not own:
+   - for a base version change (`x.y.z`) only: the default `version` in `sidecar/verify.sh` (and its `--version` help text), and the default image tag in `src/security-server/e2e-test/src/intTest/resources/compose.ss0-sidecar.e2e.yaml`;
+   - the release link in the core `README.md`;
+   - the chart version in the Kubernetes installation guide of the Security Server;
+   - the migration note in the Central Server upgrade guide;
+   - the decision on the installer `xroad-scripts` folder;
+   - `publiccode.yml`, at the final release.
+
+Pre-release package versions use the tilde form (`8.0.0~rc1`), which sorts below the final `8.0.0`. `packages/build-rpm.sh --print-version` prints the RPM version derived from `xroadVersion` and exits.
 
 ---
 
@@ -123,4 +141,6 @@ env-k8s/dev.sh -b -d -m <service>
 
 `lib/base-script.sh` is sourced by all scripts (logging, registry guard, module lookup).
 `lib/service-config.csv` is the single module→image/Gradle-path map.
-Neither is run directly.
+`lib/version-format.sh` holds the version rules of the release scripts (validation and the Debian, RPM and image forms).
+`lib/test-helpers.sh` holds the result helpers of the shell tests.
+None is run directly.

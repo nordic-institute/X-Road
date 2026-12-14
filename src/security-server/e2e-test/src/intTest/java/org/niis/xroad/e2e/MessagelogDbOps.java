@@ -26,7 +26,7 @@
 package org.niis.xroad.e2e;
 
 /**
- * Environment-neutral access to the messagelog database, available in both Compose and LXD modes.
+ * Environment-neutral access to the messagelog database, available in Compose and the native-host (LXD and remote) modes.
  */
 public interface MessagelogDbOps {
 

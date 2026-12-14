@@ -26,11 +26,11 @@
 package org.niis.xroad.e2e;
 
 import lombok.extern.slf4j.Slf4j;
-import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.parallel.Isolated;
+import org.niis.xroad.e2e.capability.Capability;
 import org.niis.xroad.e2e.parity.acl.Verdict;
 import org.niis.xroad.e2e.parity.acl.VerdictPoller;
 
@@ -56,17 +56,20 @@ import static org.niis.xroad.test.apitest.core.junit.Step.when;
  * the deadlines is covered by unit tests; the maximum age keeps its default during the outage and is set to 0 only
  * to end it.
  *
- * <p>Once the maximum age reaches 0, the provider's control plane cannot verify the consumer's request token and
- * answers the same way it would for a rejected one, so the scenario expects the client to see {@code access_denied}.
- * It reads the actual cause from ss0's control plane log: ss0 is its own provider, so its control plane warns once
- * for each 503 caused by unusable issuer data. The restart empties every in-memory copy of issuer data, so a call
- * after it counts as a new verification when the provider's control plane logs an incoming transfer request during
- * that call; the Issuer Service is stopped, so the stored copies served it.
+ * <p>Once the maximum age reaches 0, no stale copy of the issuer data is usable any more. Either the provider's
+ * control plane cannot verify the consumer's request token (it answers 503, the same way as for a rejected token) or
+ * the consumer's Identity Hub drops its own credential. Both come from the maximum age 0, and the scenario expects
+ * the client to see {@code access_denied}.
+ * It reads the actual cause from ss0's logs: ss0 is its own provider, so its control plane warns once for each 503
+ * caused by unusable issuer data, unless ss0's Identity Hub has already dropped its own credential because its status
+ * list copy expired, which it logs. Either line proves the stale copies were refused. The restart empties every
+ * in-memory copy of issuer data, so a call after it counts as a new verification when the provider's control plane
+ * logs an incoming transfer request during that call; the Issuer Service is stopped, so the stored copies served it.
  *
  * <p>The scenario changes the Central Server's global configuration and stops a service, so it is {@link Isolated}
  * (the suite runs serially in {@link Order} order) and restores the Issuer Service and the default maximum age
- * when it ends, also on failure. It needs {@link IssuerOutageOps}, which only the compose adapter implements,
- * and self-skips elsewhere via {@link Assumptions}. It also skips in a legacy ACL run, which has no Issuer Service.
+ * when it ends, also on failure. It needs {@link IssuerOutageOps}, which only the compose adapter implements, and
+ * the Issuer Service, which a legacy ACL run does not have.
  */
 @DisplayName("SS dataspace - verification survives a short Issuer Service outage")
 @Slf4j
@@ -88,6 +91,14 @@ class SsIssuerOutageTest extends E2eTest {
                     + "(DID document of|statuslist credential from) ");
 
     /**
+     * The warning of ss0's Identity Hub when it drops its own credential from a presentation because the status list
+     * copy it holds has expired and cannot be downloaded again. The provider's control plane then fails on the
+     * credential count and answers 404 instead of 503.
+     */
+    private static final Pattern HUB_STATUS_LIST_REFUSED = Pattern.compile(
+            "\\[Credential Query] Credential '.*' not valid: Failed to download the statuslist credential");
+
+    /**
      * The latest moment, counted from the start of the outage, at which a call that must succeed may begin. It is far
      * below the 600 s default maximum age, so a slow environment fails with its own message instead of a product
      * assertion.
@@ -103,15 +114,10 @@ class SsIssuerOutageTest extends E2eTest {
     private static final Duration RECOVERY_TIMEOUT = Duration.ofMinutes(5);
 
     @Test
+    @RequiresCapability({Capability.ISSUER_SERVICE, Capability.SEPARATE_DATASPACE_SERVICES,
+            Capability.ISSUER_OUTAGE_CONTROL})
     @DisplayName("Calls survive the outage and a restart, fail once the maximum age is 0 and recover")
     void callsSurviveTheOutageAcrossARestart(E2eEnvironment env) {
-        Assumptions.assumeFalse(AclParityProperties.isLegacyRun(),
-                "a legacy run has no Issuer Service to stop, and every call is unnegotiated, so the provider verifies "
-                        + "no credential");
-        Assumptions.assumeTrue(env instanceof IssuerOutageOps candidate && candidate.ss0RunsSeparateDataspaceServices(),
-                () -> "%s cannot stop the Issuer Service and restart ss0's dataspace services"
-                        .formatted(env.getClass().getSimpleName()));
-
         var ops = (IssuerOutageOps) env;
 
         given("the environment is initialized", () -> assertThat(env.isInitialized()).isTrue());
@@ -144,13 +150,15 @@ class SsIssuerOutageTest extends E2eTest {
             timeline(outageStart, "maximum age 0 delivered to ss0");
 
             var unavailableAnswersBefore = ops.countSs0ControlPlaneLogLines(ISSUER_DATA_UNAVAILABLE);
-            then("the call fails with access_denied because the provider cannot verify the token and answers like a "
-                            + "rejection",
+            var hubRefusalsBefore = ops.countSs0IdentityHubLogLines(HUB_STATUS_LIST_REFUSED);
+            then("the call fails with access_denied because no usable issuer data remains: either the provider "
+                            + "cannot verify the token and answers like a rejection, or the consumer's Identity Hub "
+                            + "dropped its own credential",
                     () -> awaitVerdict(env, outageStart, "call after the maximum age 0", Verdict.ACCESS_DENIED,
                             FAILURE_TIMEOUT, FAILURE_POLL_INTERVAL));
             timeline(outageStart, "first consumer failure seen");
-            and("the provider answered 503 because no usable copy of the issuer data remains",
-                    () -> awaitIssuerDataUnavailableAnswer(ops, unavailableAnswersBefore));
+            and("the stale issuer data was refused: the provider answered 503 or the Identity Hub dropped its credential",
+                    () -> awaitStaleIssuerDataRefused(ops, unavailableAnswersBefore, hubRefusalsBefore));
 
             when("the Issuer Service is started again", ops::startIssuerService);
             timeline(outageStart, "Issuer Service started");
@@ -175,10 +183,12 @@ class SsIssuerOutageTest extends E2eTest {
         return allowed && ops.countSs0ControlPlaneLogLines(INCOMING_TRANSFER_REQUEST) > requestsBefore;
     }
 
-    private static void awaitIssuerDataUnavailableAnswer(IssuerOutageOps ops, long answersBefore) {
-        await().alias("the provider answered 503 because no usable copy of the issuer data remains")
+    private static void awaitStaleIssuerDataRefused(IssuerOutageOps ops, long answersBefore, long hubRefusalsBefore) {
+        await().alias("the provider answered 503 or the Identity Hub dropped its credential because no usable copy of "
+                        + "the issuer data remains")
                 .pollDelay(Duration.ZERO).atMost(FAILURE_CAUSE_TIMEOUT).pollInterval(Duration.ofSeconds(1))
-                .until(() -> ops.countSs0ControlPlaneLogLines(ISSUER_DATA_UNAVAILABLE) > answersBefore);
+                .until(() -> ops.countSs0ControlPlaneLogLines(ISSUER_DATA_UNAVAILABLE) > answersBefore
+                        || ops.countSs0IdentityHubLogLines(HUB_STATUS_LIST_REFUSED) > hubRefusalsBefore);
     }
 
     private static void awaitCallsSucceedAgainQuietly(E2eEnvironment env) {

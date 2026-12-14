@@ -27,10 +27,19 @@ RUN --mount=type=secret,id=mirror_netrc,target=/etc/apt/auth.conf.d/mirror.conf 
   && adduser --quiet --system --uid 999 --home /var/lib/xroad \
     --no-create-home --shell /bin/bash --group xroad \
   && adduser xroad sudo \
-  && apt-get -qq install postgresql-18 \
+  && apt-get -qq install postgresql-18 openssh-server rsync cron \
   && apt-get -qq clean \
   # Do not exclude man pages & other documentation from the X-Road packages
-  && rm -f /etc/dpkg/dpkg.cfg.d/excludes
+  && rm -f /etc/dpkg/dpkg.cfg.d/excludes \
+  # db.properties sync user for the cluster-mode primary's SSH server: the
+  # operator's authorized key reaches this account's shell, as in the X-Road 7
+  # balancer images, not a single forced command.
+  && adduser --system --shell /bin/bash --home /home/xroad-sync --ingroup xroad xroad-sync \
+  && mkdir -m 550 -p /home/xroad-sync/.ssh \
+  && chown xroad-sync /home/xroad-sync/.ssh \
+  && printf '%s\n' 'StrictModes no' 'PasswordAuthentication no' 'X11Forwarding no' \
+    >/etc/ssh/sshd_config.d/10-xroad-sidecar.conf \
+  && rm -f /etc/ssh/ssh_host*key*
 
 # Add OpenBao repo
 RUN --mount=type=bind,from=mirror-scripts,source=configure-mirror-openbao-deb.sh,target=/tmp/configure-mirror-openbao-deb.sh \
@@ -154,7 +163,7 @@ RUN --mount=type=bind,from=mirror-scripts,source=cleanup-mirror-apt.sh,target=/t
 
 CMD ["/root/entrypoint.sh"]
 
-EXPOSE 8080 8443 4000 5500 5577 5588
+EXPOSE 22 8080 8443 4000 5500 5577 5588
 
 # Liveness only: readiness includes the globalconf/serverconf checks, which are
 # down by design before an anchor is imported, so it must not gate container health.

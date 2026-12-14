@@ -42,6 +42,8 @@ import org.niis.xroad.common.rpc.server.RpcResponseHandler;
 import org.niis.xroad.ds.identityhub.memberid.ParticipantMemberIdConfig;
 import org.niis.xroad.edc.extension.rpc.GrpcServiceRegistry;
 
+import java.time.Clock;
+
 /**
  * EDC ServiceExtension that registers the IdentityHub provisioning gRPC service onto the runtime's shared gRPC server.
  */
@@ -66,6 +68,9 @@ public class IdentityHubProvisioningExtension implements ServiceExtension {
     private HolderCredentialRequestStore holderCredentialRequestStore;
 
     @Inject
+    private Clock clock;
+
+    @Inject
     private CredentialOfferStore credentialOfferStore;
 
     @Inject
@@ -86,11 +91,16 @@ public class IdentityHubProvisioningExtension implements ServiceExtension {
 
     @Override
     public void initialize(ServiceExtensionContext context) {
+        var credentialStateLookup = new CredentialStateLookup(credentialStore);
+        var membershipCredentialBackoff = new MembershipCredentialBackoff(holderCredentialRequestStore, clock);
         grpcService = new IdentityHubProvisioningGrpcService(
                 participantContextService, new ParticipantMemberIdConfig(participantContextConfigService),
-                credentialRequestManager, new CredentialStateLookup(credentialStore, monitor),
-                new HolderDataLeftovers(holderCredentialRequestStore, credentialOfferStore), didResolverRegistry,
-                new RpcResponseHandler(), monitor);
+                credentialRequestManager,
+                new MembershipCredentialStatusLookup(holderCredentialRequestStore, credentialStateLookup,
+                        membershipCredentialBackoff, monitor),
+                membershipCredentialBackoff,
+                new HolderDataLeftovers(holderCredentialRequestStore, credentialOfferStore),
+                didResolverRegistry, new RpcResponseHandler(), monitor);
         grpcServiceRegistry.register(grpcService);
         monitor.info("Initialized extension: " + EXTENSION_NAME);
     }

@@ -30,7 +30,6 @@ import io.restassured.response.ValidatableResponse;
 import lombok.extern.slf4j.Slf4j;
 import org.awaitility.Awaitility;
 import org.awaitility.core.ConditionTimeoutException;
-import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.MethodOrderer;
 import org.junit.jupiter.api.Order;
@@ -92,8 +91,6 @@ class SsMonitoringTest extends E2eTest {
     private static final Duration CONNECTION_TYPE_PROPAGATION_TIMEOUT = Duration.ofSeconds(90);
     private static final Duration CONNECTION_TYPE_PROPAGATION_POLL_INTERVAL = Duration.ofSeconds(2);
     private static final String SSL_AUTH_FAILED_FAULT_CODE = "server.clientproxy.ssl_authentication_failed";
-    private static final String ADMIN_USERNAME = "xrd";
-    private static final String ADMIN_PASSWORD = "secret123!";
     private static final Duration OP_DATA_VISIBILITY_TIMEOUT = Duration.ofSeconds(90);
     private static final Duration OP_DATA_VISIBILITY_POLL_INTERVAL = Duration.ofSeconds(2);
     private static final OpDataClient TEST_SAVED = new OpDataClient("1234", "TestSaved");
@@ -163,11 +160,6 @@ class SsMonitoringTest extends E2eTest {
     @Order(4)
     @DisplayName("Proxymonitor responds with correct response from management Security Server")
     void proxymonitorRespondsWithCorrectResponseFromManagementSecurityServer(E2eEnvironment env) {
-        Assumptions.assumeTrue(env instanceof DsControlPlaneDbOps,
-                () -> "%s does not run the dataspace protocol stack; case-5 self-targeted built-ins on the "
-                        + "management Security Server are only wired for k8s and LXD"
-                        .formatted(env.getClass().getSimpleName()));
-
         given("ss0 owner client internal connection type is set to HTTP", () ->
                 setOwnerClientConnectionType(env, "ss0", "HTTP"));
 
@@ -357,14 +349,9 @@ class SsMonitoringTest extends E2eTest {
         var mapping = env.getContainerMapping(envName, SsStackSetup.UI, SsStackSetup.Port.UI);
         var baseUrl = "https://%s:%s".formatted(mapping.host(), mapping.port());
 
-        var loginResponse = RestAssuredFactory.given()
-                .formParam("username", ADMIN_USERNAME)
-                .formParam("password", ADMIN_PASSWORD)
-                .post(baseUrl + "/login");
-        assertThat(loginResponse.getStatusCode()).isEqualTo(200);
-
-        var xsrfToken = loginResponse.getCookie("XSRF-TOKEN");
-        var sessionCookies = loginResponse.getCookies();
+        var session = AdminApi.login(baseUrl);
+        var xsrfToken = session.xsrfToken();
+        var sessionCookies = session.cookies();
         var clientUrl = baseUrl + "/api/v1/clients/" + ownerClientId;
 
         var currentResponse = RestAssuredFactory.given()

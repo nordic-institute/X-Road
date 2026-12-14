@@ -119,6 +119,15 @@ all:
           ansible_connection: lxd
           ubuntu_releasever: noble
 
+    # The Security Servers of the dev env that wait-xroad-ready.sh waits for. They are not cluster containers: the dev
+    # env owns them.
+    ss_servers:
+      hosts:
+        xrd-ss0:
+          ansible_connection: lxd
+        xrd-ss1:
+          ansible_connection: lxd
+
     cluster_containers:
       children:
         repo_servers:

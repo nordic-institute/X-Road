@@ -124,11 +124,12 @@ class IdentityHubParticipantActivationTest {
         context.registerService(ParticipantContextObservable.class, participantContextExtension.participantContextObservable());
         factory.constructInstance(ParticipantContextCoordinatorExtension.class).initialize(context);
 
-        var credentialStateLookup = mock(CredentialStateLookup.class);
+        var membershipCredentialStatusLookup = mock(MembershipCredentialStatusLookup.class);
+        var membershipCredentialBackoff = mock(MembershipCredentialBackoff.class);
         service = new IdentityHubProvisioningGrpcService(participantContextService,
                 new ParticipantMemberIdConfig(configService), mock(CredentialRequestManager.class),
-                credentialStateLookup, mock(HolderDataLeftovers.class), mock(DidResolverRegistry.class),
-                new RpcResponseHandler(), monitor);
+                membershipCredentialStatusLookup, membershipCredentialBackoff,
+                mock(HolderDataLeftovers.class), mock(DidResolverRegistry.class), new RpcResponseHandler(), monitor);
     }
 
     @Test

@@ -25,12 +25,12 @@
  */
 package org.niis.xroad.e2e;
 
-import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.parallel.Isolated;
 import org.niis.xroad.e2e.AdminApi.AdminSession;
+import org.niis.xroad.e2e.capability.Capability;
 
 import java.util.Map;
 import java.util.function.Predicate;
@@ -77,13 +77,9 @@ class SsCredentialStatusOutageTest extends E2eTest {
     private static final int SHORT_MAXIMUM_AGE_SECONDS = 15;
 
     @Test
+    @RequiresCapability({Capability.ISSUER_SERVICE, Capability.ISSUER_OUTAGE_CONTROL})
     @DisplayName("Every ss1 context shows UNUSABLE while the status list is unreachable and ISSUED again after")
     void credentialStatusFollowsTheStatusListOutage(E2eEnvironment env) throws Exception {
-        Assumptions.assumeFalse(AclParityProperties.isLegacyRun(), "a legacy run has no Issuer Service to stop");
-        Assumptions.assumeTrue(env instanceof IssuerOutageOps,
-                () -> "%s cannot stop the Issuer Service and recreate the identity hub"
-                        .formatted(env.getClass().getSimpleName()));
-
         var ops = (IssuerOutageOps) env;
         var baseUrl = adminBaseUrl(env, SS1_ENV);
 
@@ -91,7 +87,7 @@ class SsCredentialStatusOutageTest extends E2eTest {
         var session = given("an admin session is established on ss1", () -> login(baseUrl));
 
         try (AutoCloseable _ = () -> restoreIdentityHub(ops, baseUrl, session);
-             AutoCloseable _ = () -> awaitDefaultMaximumAge(ops);
+             AutoCloseable _ = () -> awaitDefaultMaximumAge(env, ops);
              AutoCloseable _ = ops::restoreIssuerServiceAndMaximumAge) {
             given("ss1's identity hub has a short status list cache and credential check period",
                     () -> ops.recreateIdentityHubWithShortStatusTimings(SS1_ENV));
@@ -124,8 +120,8 @@ class SsCredentialStatusOutageTest extends E2eTest {
                 hasCredentialStatus(ISSUED_CREDENTIAL_STATUS));
     }
 
-    private static void awaitDefaultMaximumAge(IssuerOutageOps ops) {
-        if (ops.ss0RunsSeparateDataspaceServices()) {
+    private static void awaitDefaultMaximumAge(E2eEnvironment env, IssuerOutageOps ops) {
+        if (env.capabilities().contains(Capability.SEPARATE_DATASPACE_SERVICES)) {
             ops.awaitIssuerDataFreshnessDelivered(SS0_ENV, DEFAULT_ISSUER_DATA_FRESHNESS_SECONDS);
         }
         ops.awaitIssuerDataFreshnessDelivered(SS1_ENV, DEFAULT_ISSUER_DATA_FRESHNESS_SECONDS);

@@ -245,7 +245,7 @@ Description: Meta-package for X-Road remote database dependencies
 
 Package: xroad-registry-registration-service
 Architecture: all
-Depends: ${misc:Depends}, xroad-confclient (=${binary:Version}), xroad-registry-management-service (=${binary:Version})
+Depends: ${misc:Depends}, xroad-registry-management-service (=${binary:Version})
 Pre-Depends: xroad-base (=${binary:Version}), xroad-registry-core (=${binary:Version})
 Replaces: xroad-center-registration-service (<< ${binary:Version})
 Breaks: xroad-center-registration-service (<< ${binary:Version})
@@ -264,7 +264,7 @@ Description: transitional package for xroad-registry-registration-service
 
 Package: xroad-registry-management-service
 Architecture: all
-Depends: ${misc:Depends}, xroad-confclient (=${binary:Version})
+Depends: ${misc:Depends}
 Pre-Depends: xroad-base (=${binary:Version}), xroad-registry-core (=${binary:Version})
 Replaces: xroad-center-management-service (<< ${binary:Version})
 Breaks: xroad-center-management-service (<< ${binary:Version})

@@ -152,7 +152,8 @@ public class InitializationService {
      * @param softwareTokenPin   pin code for the initial software token (softToken-0)
      * @param ignoreWarnings     whether to skip initialization warnings all in all
      * @param enableSoftwareTokenAutologin whether to enable software token autologin. {@code null} leaves the
-     *                           current autologin setting unchanged (skip)
+     *                           current autologin setting unchanged (skip). {@code true} also logs in to a
+     *                           software token that was initialized in the same call
      * @throws AnchorFileNotFoundException            if an anchor has not been imported
      * @throws UnhandledWarningsException             if a server code already initialized
      *                                                OR server owner already initialized
@@ -205,6 +206,9 @@ public class InitializationService {
         }
         if (enableSoftwareTokenAutologin != null) {
             updateSoftwareTokenAutologin(enableSoftwareTokenAutologin);
+            if (enableSoftwareTokenAutologin && !isSoftwareTokenInitialized) {
+                loginToSoftwareToken(softwareTokenPin);
+            }
         }
 
         // the same algorithm is used in get_security_server_id.sh script
@@ -321,6 +325,19 @@ public class InitializationService {
         String autologinKey = SignerConfigKeys.AUTOLOGIN_ENABLED.key();
         configurablePropertiesService.updateConfigurableProperty(
                 autologinKey, String.valueOf(enableSoftwareTokenAutologin));
+    }
+
+    /**
+     * Logs in to the software token so that the signer stores the pin for autologin. A failure is logged and does
+     * not fail the initialization. The token can be logged in manually.
+     */
+    private void loginToSoftwareToken(String softwareTokenPin) {
+        char[] pin = softwareTokenPin.toCharArray();
+        try {
+            signerRpcClient.activateToken(PossibleActionsRuleEngine.SOFTWARE_TOKEN_ID, pin);
+        } catch (Exception e) {
+            log.warn("Software token autologin was enabled, but logging in to the token failed", e);
+        }
     }
 
     /**

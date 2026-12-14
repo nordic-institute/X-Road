@@ -35,7 +35,6 @@ import org.awaitility.Awaitility;
 import org.awaitility.core.ConditionTimeoutException;
 import org.niis.xroad.ds.identity.DspConventions;
 import org.niis.xroad.e2e.container.AuxStackSetup;
-import org.niis.xroad.e2e.container.E2eEnvSetup;
 import org.niis.xroad.edc.issuer.provisioning.proto.IssuerProvisioningServiceGrpc;
 import org.niis.xroad.edc.issuer.provisioning.proto.RevokeCredentialReq;
 
@@ -51,10 +50,8 @@ import java.util.function.Supplier;
  * the DID it was actually issued to from the member's published {@code did:web} document rather than
  * rederiving it.
  *
- * <p>Wired for the Compose facade ({@link E2eEnvSetup}), the Kubernetes adapter ({@link K8sEnvSetup}) and
- * the LXD adapter ({@link LxdEnvSetup}); the holder DID fetch branches on the adapter, since only the
- * Compose facade can curl from inside the identity hub's own container, while the other adapters expose
- * the document through {@link DidResolutionOps}.
+ * <p>Wired for every environment that implements {@link DidResolutionOps}, through which the holder DID
+ * document is fetched.
  */
 @RequiredArgsConstructor(access = AccessLevel.PRIVATE)
 final class IssuerRevokeClient implements AutoCloseable {
@@ -64,8 +61,6 @@ final class IssuerRevokeClient implements AutoCloseable {
 
     private static final String SS0_ENV = "ss0";
     private static final String X_ROAD_INSTANCE = "DEV";
-    /** The identity hub's did:web serving port ({@code web.http.did.port} in its {@code application.yaml}). */
-    private static final int IDENTITY_HUB_DID_PORT = 7183;
     private static final Duration DID_POLL_TIMEOUT = Duration.ofSeconds(30);
     private static final Duration DID_POLL_INTERVAL = Duration.ofSeconds(2);
 
@@ -119,19 +114,16 @@ final class IssuerRevokeClient implements AutoCloseable {
 
     /**
      * Resolves {@code DEV:memberClass:memberCode}'s holder DID from its published {@code did:web} document's
-     * own {@code id}, never rederived from the member identifier, branching on the environment adapter
-     * for how the document is fetched.
+     * own {@code id}, never rederived from the member identifier.
      */
     private String awaitHolderDid(String memberClass, String memberCode) {
-        var didAuthority = DspConventions.didAuthority(env.securityServerAddress(SS0_ENV), IDENTITY_HUB_DID_PORT);
+        var didAuthority = DspConventions.didAuthority(env.securityServerAddress(SS0_ENV), DidResolutionOps.IDENTITY_HUB_DID_PORT);
         var didDocumentUrl = "https://%s/v1/%s/%s/%s/did.json"
                 .formatted(didAuthority, X_ROAD_INSTANCE, memberClass, memberCode);
-        return switch (env) {
-            case E2eEnvSetup composeEnv -> awaitHolderDidInContainer(composeEnv, didAuthority, didDocumentUrl, memberClass, memberCode);
-            case DidResolutionOps didResolution -> awaitHolderDidViaResolutionOps(didResolution, didDocumentUrl, memberClass, memberCode);
-            default -> throw new IllegalStateException(
-                    "No holder DID resolution wired for " + env.getClass().getSimpleName());
-        };
+        if (env instanceof DidResolutionOps didResolution) {
+            return awaitHolderDidViaResolutionOps(didResolution, didDocumentUrl, memberClass, memberCode);
+        }
+        throw new IllegalStateException("No holder DID resolution wired for " + env.getClass().getSimpleName());
     }
 
     /**
@@ -167,29 +159,6 @@ final class IssuerRevokeClient implements AutoCloseable {
                             .formatted(memberClass, memberCode, didDocumentUrl, lastDetail.get()), e);
         }
         return holderDid.get();
-    }
-
-    /**
-     * Curls the did:web endpoint from inside the container that serves it rather than through an exposed
-     * port: on the multi-container stack that is {@code ds-identity-hub}, which sits on both
-     * {@code xrd-ss-network} and {@code xroad-network}, and the Compose lane's Testcontainers ambassador
-     * cannot join a container that is on more than one network; on the sidecar stack the identity hub
-     * listens on the single container's own loopback, so the curl runs there instead.
-     * {@link E2eEnvSetup#identityHubContainer(String)} tells the two apart. {@code curl}'s
-     * {@code --resolve} option points the request at the hub's local loopback listener while still
-     * carrying the authority the hub published its document under.
-     */
-    private String awaitHolderDidInContainer(E2eEnvSetup composeEnv, String didAuthority, String didDocumentUrl,
-                                              String memberClass, String memberCode) {
-        var identityHubContainer = composeEnv.identityHubContainer(SS0_ENV);
-        return awaitHolderDid(() -> {
-            var result = composeEnv.execInEnvContainer(SS0_ENV, identityHubContainer,
-                    "curl", "-sSfk", "--resolve", didAuthority + ":127.0.0.1", didDocumentUrl);
-            if (result.getExitCode() != 0) {
-                return new DidFetchAttempt(null, result.getStderr());
-            }
-            return new DidFetchAttempt(JsonPath.from(result.getStdout()).getString("id"), "");
-        }, memberClass, memberCode, didDocumentUrl);
     }
 
     /**

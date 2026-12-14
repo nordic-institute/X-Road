@@ -87,10 +87,29 @@ is seeded here by scripts mounted into the sidecar's first-boot hook directory
 (`/etc/xroad/entrypoint.d`, see `core/sidecar/SIDECAR.md`), calling the native `db_property.sh` tool
 instead. Messagelog DB and archive operations exec into the single container (psql against the
 embedded PostgreSQL, the archiver CLI as the `xroad` user) in place of the multi-container stack's
-dedicated `db-messagelog`/`message-log-cli` containers. The full suite — bootstrap, registration,
-message exchange in both directions, monitoring, batch signing, op-monitor, and the ss0 archive
-scenario — passes against the variant with the same self-skips as the default compose run (the three
-scenarios gated on `DsControlPlaneDbOps`, which only `K8sEnvSetup` and `LxdEnvSetup` implement).
+dedicated `db-messagelog`/`message-log-cli` containers. The suite — bootstrap, registration,
+message exchange in both directions, monitoring, batch signing, and the ss0 archive scenario —
+passes against the variant. Some tests are skipped because the environment lacks a capability (see
+[Capabilities and skipped tests](#capabilities-and-skipped-tests)). Both compose shapes skip these:
+
+- `AclParityTest`: missing `ACL_PARITY_RUN`, unless the run sets an ACL mode with `-Pe2e.acl-mode`.
+- `OpMonitorHostSmokeTest` and `SsExternalOpMonitorTest`: missing `OP_MONITOR_HOST`. Only a native-host
+  environment (LXD or remote) with a bare op-monitor host has it.
+- `CsClusterTest`: missing `CS_CLUSTER`. Only a native-host environment run with
+  `TEST_FRAMEWORK_TOPOLOGY_CS_CLUSTER=true` has it.
+- `SsStatusListRolloverTest`: missing `CS_ISSUER_DB`. Only the native-host modes (LXD and remote) have it.
+- The revocation test in `SsMemberDeprovisioningTest`: `@Disabled` with a written reason.
+
+The sidecar variant also skips these tests, which need the multi-container stack:
+
+- `SsAgreementTokenKeyPruningTest` and `SsOpMonitorAllowListTest`: missing `MULTI_CONTAINER_SS0`. Only the
+  multi-container stack runs ss0 with the short agreement-token key settings and with a separate
+  op-monitor service.
+- `SsIssuerOutageTest`: missing `SEPARATE_DATASPACE_SERVICES`. The harness cannot restart ss0's dataspace
+  services in the single container.
+
+The dataspace scenarios that use `DsControlPlaneDbOps` and `DidResolutionOps` run on both compose
+shapes; the sidecar variant runs `psql` and `curl` inside its one container for them.
 
 Softtoken-signer coverage is dropped from this variant: the sidecar image has no split-signer
 process, so a stack running it can never carry the softtoken-signer feature overlay. The k8s e2e mode
@@ -136,24 +155,97 @@ supports the same `--tests` narrowing as the default run. Address defaults
 mirror the Ansible `vars.env` (`xrd-ss0.lxd`, `xrd-ss1.lxd`, etc.) and can be
 overridden via environment variables — see `test-framework.lxd.*` properties.
 
+The Central Server database hosts are set with `test-framework.topology.cs-db-hosts`
+(`TEST_FRAMEWORK_TOPOLOGY_CS_DB_HOSTS`; comma separated). Unset, the program uses the single
+Central Server host `xrd-cs`. With database hosts set, each Central Server database call goes to the
+host that is not in recovery, found again on every call. The cluster tests (`CsClusterTest`) need the
+`CS_CLUSTER` capability. A native-host environment declares it only when `test-framework.topology.cs-cluster`
+is `true` (`TEST_FRAMEWORK_TOPOLOGY_CS_CLUSTER=true`; default `false`). The property is not derived from the database hosts.
+Without it, the tests are skipped as missing `CS_CLUSTER`. With it, `CsClusterTest` reads the Central Server node
+addresses from the high-availability cluster status API and fails when it lists fewer than two nodes. The run command for the two-node cluster
+profile is in [`scripts/env-lxd/cluster/README.md`](../../../scripts/env-lxd/cluster/README.md#run-the-e2e-program).
+
+## Running against remote machines — remote mode
+
+`-Pe2e.env-mode=remote` attaches to pre-provisioned machines reached over SSH. It performs the same host
+operations as the LXD mode; the topology and Central Server database hosts are set as in LXD mode.
+The `test-framework.remote.*` properties (environment variable: upper case, dots and dashes as underscores):
+
+| Property | Meaning |
+|---|---|
+| `cs-host`, `ca-host`, `ss0-host`, `ss1-host` | required; address of the machine, for the test JVM and for SSH |
+| `opmon-host`, `is-host` | optional |
+| `ssh-user` | required; the user to log in as, every remote command runs through `sudo` |
+| `known-hosts-file` | required; the only source of host keys |
+| `identity-file` | optional; with none, the SSH agent (`SSH_AUTH_SOCK`) authenticates |
+| `ssh-config-file` | optional; with none, no SSH client configuration file is read |
+| `ssh-command` | optional; the `ssh` executable, default `ssh` |
+| `proxy-port` | Security Server proxy port, default `8080` |
+
+A missing required property stops the run at start with the list of missing properties. The test JVM
+dials only ports 80 (globalconf per node), 4000, 5460 (Issuer Service provisioning, Central Server), 8080, 8443, 7183 and 8888 on these machines; `-Pe2e.lxd-hosts-file` supplies a
+hosts file when its name resolution cannot use DNS.
+
+## Capabilities and skipped tests
+
+A capability names something an environment can offer and a test can need. The names are the constants of
+`Capability` (`src/main/java/org/niis/xroad/e2e/capability/Capability.java`). Each environment declares its set
+in `capabilities()`:
+
+| Environment | Where | Capabilities |
+|-------------|-------|--------------|
+| Compose | `ComposeCapabilities` | `ISSUER_SERVICE`, `ISSUER_OUTAGE_CONTROL`, `SEPARATE_DATASPACE_SERVICES`, `CS_CONTAINER_EXEC`, `MULTI_CONTAINER_SS0`; `ACL_PARITY_RUN` when the run sets an ACL mode |
+| Compose, sidecar ss0 | `ComposeCapabilities` | The Compose set without `SEPARATE_DATASPACE_SERVICES` and `MULTI_CONTAINER_SS0` |
+| Compose, legacy ACL run | `ComposeCapabilities` | The Compose set without `ISSUER_SERVICE` |
+| Native hosts (LXD, remote) | `NativeHostCapabilities`, set at start by `NativeHostEnvSetup` | `ISSUER_SERVICE`, `CS_ISSUER_DB`; `OP_MONITOR_HOST` when the op-monitor host exists; `CS_CLUSTER` when `test-framework.topology.cs-cluster` is `true`. The log shows the set at start. |
+| k8s | `K8sEnvSetup` | `ISSUER_SERVICE` |
+
+A test that needs a capability carries `@RequiresCapability(Capability.<NAME>)`. Put it on the test method.
+Put it on the class only when every test in the class needs the capability. When the environment lacks a
+capability, the test is skipped with the reason `Requires capability <NAME>`, or
+`Requires capabilities <NAME>, <NAME>` when more than one is missing. Never skip a test with an
+environment check, for example a system-property condition or `assumeFalse(...)` on the environment mode.
+The guard fails the run on such a skip.
+
+When a test casts the environment to an interface, the capability stands for that interface (for example
+`CS_ISSUER_DB` for `CsIssuerDbOps`, `OP_MONITOR_HOST` for `OpMonitorHostOps`; `CS_CLUSTER` stands for no interface). An environment may declare the
+capability only when it implements the interface. `CapabilityCondition` fails the test when it does not.
+When you add such a capability, add the pair to the capability-to-interface map in `CapabilityCondition`.
+
+A runtime assumption (`Assumptions.assumeTrue`) is only for leftover state, for example the freshly
+provisioned environment that `SsStatusListRolloverTest` needs.
+
+`SkipGuardTest` is the last test of the run. It fails the run when a test was skipped for any reason but
+a missing capability (`Requires capability …` / `Requires capabilities …`) or a `@Disabled` with a written
+reason. It names every other skip as `Class#method` with its reason. Two caveats:
+
+- A skip that comes from leftover state fails the guard. A second run on a reused environment fails:
+  rebuild the environment. Examples: `SsStatusListRolloverTest` on LXD, and `SsProxyDspEncodedMemberTest`
+  on LXD or k8s.
+- When another test failed, the guard passes and accepts every skip. It logs the skips it would have
+  rejected at WARN, so a red run shows the failure first.
+
+The guard runs only inside `E2eSuite` (the default `e2eTest`, and the packaged e2e program). A run narrowed
+with `--tests` does not run it. Inside the suite, the guard also fails when another test class of the run
+neither started nor was skipped before it, or when `SkipCollector` is not registered. The runner loads
+`SkipCollector` through the `TestExecutionListener` service file.
+
 ## Compose-only operations
 
 Tests never touch Docker or `lxc` directly: environment-specific operations go
 through the `E2eEnvironment` seam and the `MessagelogDbOps`/`MessagelogArchiveOps`
-interfaces, each implemented by both `E2eEnvSetup` (Compose) and `LxdEnvSetup`
-(LXD). Test methods declare these interfaces as parameters; the harness injects
+interfaces, each implemented by both `E2eEnvSetup` (Compose) and `NativeHostEnvSetup`
+(the base of `LxdEnvSetup` and `RemoteEnvSetup`). The op-monitor host interface (`OpMonitorHostOps`) is
+implemented by `NativeHostEnvSetup` only. Test methods declare these interfaces as parameters; the harness injects
 the active environment.
 
 **Maintenance rule:** if you add a test that needs an in-container operation or
 a Compose-only feature overlay (HSM, batch signatures), make it env-aware
-through those seams. If it genuinely cannot run on LXD, guard it with
-
-```java
-@DisabledIfSystemProperty(named = "test-framework.env-mode", matches = "lxd")
-```
-
-so both the Gradle task and the fat-jar CI run skip it. Without either, it will
-run in the LXD CI job and fail.
+through those seams. If it genuinely cannot run on LXD, declare a capability
+that the LXD environment does not offer with `@RequiresCapability`. Add a new
+capability to `Capability` when none fits, and add it to the set of every
+environment that offers it. Without the declaration, the test runs in the LXD CI
+job and fails.
 
 ### Op-monitor allowed client names in the Compose overlays
 
