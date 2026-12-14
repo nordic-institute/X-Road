@@ -435,7 +435,7 @@ To turn off standby reads, add `--disable-standby-reads` to the command. See the
 
 Do steps 2 to 4 for each new node, one node after the other.
 
-**2. Export the cluster bundle on node 1.** The cluster bundle is a file that holds what a new node needs to use the existing OpenBao: the OpenBao database connection (`xroad-openbao.env`), the unseal keys and the root token. It does not hold the database admin credentials and no client token. The target file must not exist, because the command refuses to overwrite it. Step 4 deletes the archive after the import. The directory `/run` is on a memory-backed file system, so the file is gone after a reboot:
+**2. Export the cluster bundle on node 1.** The cluster bundle is a file that holds what a new node needs to use the existing OpenBao: the OpenBao database connection (`xroad-openbao.env`), the unseal keys and the root token. It also holds the bundle script itself, so a node without the X-Road 8 packages can import it. It does not hold the database admin credentials and no client token. The target file must not exist, because the command refuses to overwrite it. Step 4 deletes the archive after the import. The directory `/run` is on a memory-backed file system, so the file is gone after a reboot:
 
 ```bash
 sudo /usr/share/xroad/scripts/secret-store-cluster-bundle.sh export /run/xroad-openbao-join.tar

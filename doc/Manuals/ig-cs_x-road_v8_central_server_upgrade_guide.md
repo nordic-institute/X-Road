@@ -569,15 +569,12 @@ Run these items on node 2, in this order.
    ```
    Then, on node 2, replace the lines with the same keys in `/etc/xroad.properties` by these two lines. Keep the owner `root:root` and the mode `600`. Edit the file in an editor, so that the values do not appear in a command line or the shell history.
 3. Copy the cluster bundle to node 2, as in step 3 of [IG-CSHA section 4.3](ig-csha_x-road_6_ha_installation_guide.md#43-joining-the-openbao-cluster).
-4. Import the bundle. The bundle script is part of the X-Road 8 package `xroad-base`, which node 2 does not have yet. Take the script from the package, without installing it, and run it in a new directory that only root can read. The last command deletes the directory. The commands use the repository of step 7. The import refuses to overwrite the files of an earlier import, so the `check` command runs first: when it succeeds, the node already holds the bundle files and you skip the import.
+4. Import the bundle. Node 2 does not have the X-Road 8 packages yet, so it runs the bundle script that the bundle carries. The import refuses to overwrite the files of an earlier import, so the `check` command runs first: when it succeeds, the node already holds the bundle files and you skip the import.
    ```bash
-   workdir=$(mktemp -d)
-   ( cd "$workdir" \
-     && apt-get download xroad-base \
-     && dpkg-deb --fsys-tarfile xroad-base_*.deb \
-          | tar -xOf - --wildcards '*/secret-store-cluster-bundle.sh' > bundle.sh \
-     && { bash bundle.sh check || bash bundle.sh import /run/xroad-openbao-join.tar; } )
-   rm -rf "$workdir" /run/xroad-openbao-join.tar
+   bundle=/run/xroad-openbao-join.tar
+   tar -xOf "$bundle" secret-store-cluster-bundle.sh | bash -s -- check \
+     || tar -xOf "$bundle" secret-store-cluster-bundle.sh | bash -s -- import "$bundle"
+   rm -f "$bundle"
    ```
    The bundle holds the root token of the cluster, so node 2 needs no copy of the root token file ([IG-CSHA section 4.2](ig-csha_x-road_6_ha_installation_guide.md#42-root-token-file-and-unseal-keys-on-every-node)). Delete `/run/xroad-openbao-join.tar` on node 1 as well.
 5. Answer the join questions, as in item 7 of step 4 of [IG-CSHA section 4.3](ig-csha_x-road_6_ha_installation_guide.md#43-joining-the-openbao-cluster). Replace `<node_address>` with the IPv4 address of node 2 and `<node_host>` with its DNS name:
