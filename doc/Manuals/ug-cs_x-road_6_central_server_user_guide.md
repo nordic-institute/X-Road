@@ -238,12 +238,12 @@ See X-Road terms and abbreviations documentation \[[TA-TERMS](#Ref_TERMS)\].
 
 ### 1.3 References
 
-1. [CSI] X-Road 7. Central Server Installation Guide. Document ID: [IG-CS](ig-cs_x-road_6_central_server_installation_guide.md)
-2. [IG-CSHA] X-Road 7. Central Server High Availability Installation Guide. Document ID: [IG-CSHA](ig-csha_x-road_6_ha_installation_guide.md)
+1. [CSI] X-Road 8. Central Server Installation Guide. Document ID: [IG-CS](ig-cs_x-road_8_central_server_installation_guide.md)
+2. [IG-CSHA] X-Road: Central Server High Availability Installation Guide. Document ID: [IG-CSHA](ig-csha_x-road_6_ha_installation_guide.md)
 3. [JSON] Introducing JSON, [http://json.org/](http://json.org/)
 4. [SPEC-AL] X-Road: Audit log events. Document ID: SPEC-AL
-5. [SSI] X-Road 7. Security Server Installation Guide. Document ID: [IG-SS](ig-ss_x-road_v6_security_server_installation_guide.md)
-6. [IG-CS] X-Road 7. Central Server Installation Guide. Document ID: [IG-CS](ig-cs_x-road_6_central_server_installation_guide.md)
+5. [SSI] X-Road 8. Security Server Installation Guide. Document ID: [IG-SS](ig-ss_x-road_v8_security_server_installation_guide.md)
+6. [IG-CS] X-Road 8. Central Server Installation Guide. Document ID: [IG-CS](ig-cs_x-road_8_central_server_installation_guide.md)
 7. [UC-GCONF] X-Road: Use Case Model for Global Configuration Distribution. Document ID: [UC-GCONF](../UseCases/uc-gconf_x-road_use_case_model_for_global_configuration_distribution_1.4_Y-883-8.md)
 8. [RFC-OCSP] Online Certificate Status Protocol – OCSP, [https://tools.ietf.org/html/rfc6960](https://tools.ietf.org/html/rfc6960)
 9. <a id="Ref_TERMS" class="anchor"></a>\[TA-TERMS\] X-Road Terms and Abbreviations. Document ID: [TA-TERMS](../terms_x-road_docs.md).
@@ -2122,15 +2122,21 @@ In case it is needed to pass additional flags to internally initialized `PGOPTIO
 
 Since version 7.6.0 Registry supports ECDSA based configuration signing keys. By default, both internal and external configuration signing keys use the RSA algorithm as in previous versions. The EC algorithm can be enabled separately for internal and external keys so migration can be done in steps, e.g., first internal and then external keys or vice versa. The instructions on how to start using internal and external signing EC keys are listed below.
 
-1. Update the configuration to use EC based keys. This can be done by updating the configuration file `/etc/xroad/conf.d/local.ini` and adding the following lines:
+1. Set the key algorithm properties to use EC based keys. The settings are stored in the Central Server database,
+and the admin service (`xroad-center`) reads them once, when it starts. Set them with `db_property.sh`, installed at
+`/usr/share/xroad/scripts/db_property.sh`:
 
-```ini
-[admin-service]
-internal-key-algorithm = EC
-external-key-algorithm = EC
+```bash
+sudo /usr/share/xroad/scripts/db_property.sh set --yes -- xroad.admin-service.internal-key-algorithm EC
+sudo /usr/share/xroad/scripts/db_property.sh set --yes -- xroad.admin-service.external-key-algorithm EC
 ```
 
-2. Restart the `xroad-center` service to apply the changes made to the configuration file.
+Set only the property for the key you are migrating; the two can be changed separately. The settings are not shown
+in the user interface. To check them, run `db_property.sh get <key>`. Without `--node`, the settings apply to every
+node of a Central Server cluster.
+
+2. Restart the `xroad-center` service to apply the changed properties. In a cluster, restart it on every node that
+   generates new configuration signing keys.
 3. Follow the instructions in the [Generating a Configuration Signing Key](#541-generating-a-configuration-signing-key) to generate new keys, which will be using EC algorithm now.
 
 ### 21.2 Backwards Compatibility
