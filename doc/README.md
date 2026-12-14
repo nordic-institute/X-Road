@@ -44,6 +44,7 @@
 - [\[UG-SC\] Signer Console Users Guide](Manuals/ug-sc_x-road_signer-console_user_guide.md)
 - [\[UG-SIGDOC\] Signed Document Download and Verification Manual](Manuals/ug-sigdoc_x-road_signed_document_download_and_verification_manual.md)
 - [\[UG-CP\] Registry Proxy Manual](Manuals/ug-cp_x-road_v6_configuration_proxy_manual.md)
+- [\[IG-CP-8-UPGRADE\] Registry Proxy Upgrade Guide: X-Road 7.8 to X-Road 8](Manuals/ig-cp_x-road_v8_configuration_proxy_upgrade_guide.md)
 - [\[UG-SYSPAR\] System Parameters](Manuals/ug-syspar_x-road_v6_system_parameters.md)
 - [\[UG-OPMONSYSPAR\] Operational Monitoring System Parameters](OperationalMonitoring/Manuals/ug-opmonsyspar_x-road_operational_monitoring_system_parameters_Y-1099-1.md)
 - [\[UG-SS-SIDECAR\] Connector Sidecar User Guide](Sidecar/security_server_sidecar_user_guide.md)
