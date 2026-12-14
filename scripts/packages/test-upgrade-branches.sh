@@ -14,11 +14,13 @@
 #     transitional package, and the conffiles of the old package belong to the new package. The old package
 #     stub owns every file of the new package, so the new package has to take over shared files. When the row
 #     names a nginx restart, the preinst asks for `nginx try-restart` on an upgrade (an invoke-rc.d shim logs the
-#     calls).
+#     calls). When the row names old units, the preinst stops each of them (a deb-systemd-invoke shim logs the
+#     calls), so no process started by the old package survives the upgrade.
 #   - the same upgrade with a locally modified old conffile: a conffile that the transitional package removes
 #     is kept as <file>.dpkg-bak, an unmodified one is deleted
-#   - upgrade from a version below the last supported version: the upgrade aborts
-#   - fresh install: no version is recorded, the install succeeds and nginx is not restarted
+#   - upgrade from a version below the last supported version: the upgrade aborts (rows with the previous-version
+#     helper only)
+#   - fresh install: no version is recorded, the install succeeds, nginx is not restarted and no unit is stopped
 #
 # Usage: ./test-upgrade-branches.sh <deb-dir> [image]
 #   deb-dir   directory with the built debs, for example deployment/native-packages/build/ubuntu24.04
@@ -31,16 +33,22 @@ ROOT_DIR="$(cd "${SCRIPT_DIR}/../../" && pwd)"
 source "${ROOT_DIR}/scripts/lib/base-script.sh"
 source "${ROOT_DIR}/scripts/lib/test-helpers.sh"
 
-# Each row is <old package>:<new package>:<old launcher>:<old conffiles>:<removed conffiles>:<nginx restart>
+# Each row is <old package>:<new package>:<old launcher>:<old conffiles>:<removed conffiles>:<nginx restart>:<old units>:<helper>
 #   old launcher       file name under /usr/share/xroad/bin that only the old package ships
 #   old conffiles      comma-separated conffiles that only the old package ships
 #   removed conffiles  comma-separated subset of the old conffiles that the transitional package removes with
 #                      dpkg-maintscript-helper rm_conffile; empty when it removes none
 #   nginx restart      yes when the preinst of the new package restarts nginx on an upgrade, else no
+#   old units          comma-separated units of the old package that the preinst of the new package stops on an
+#                      upgrade; empty when the old package ran no unit
+#   helper             yes when the new package records the previous version and refuses an upgrade from below the
+#                      last supported version, else no
 # Add a row for every package that is renamed.
 RENAMES=(
-  "xroad-confproxy:xroad-registry-proxy:confproxy:/etc/cron.d/xroad-confproxy::no"
-  "xroad-center:xroad-registry-core:xroad-centralserver-admin-service:/etc/cron.d/xroad-center,/etc/logrotate.d/xroad-center:/etc/cron.d/xroad-center,/etc/logrotate.d/xroad-center:yes"
+  "xroad-confproxy:xroad-registry-proxy:confproxy:/etc/cron.d/xroad-confproxy::no::yes"
+  "xroad-center:xroad-registry-core:xroad-centralserver-admin-service:/etc/cron.d/xroad-center,/etc/logrotate.d/xroad-center:/etc/cron.d/xroad-center,/etc/logrotate.d/xroad-center:yes:xroad-center.service:yes"
+  "xroad-center-management-service:xroad-registry-management-service:xroad-center-management-service:::no:xroad-center-management-service.service:no"
+  "xroad-center-registration-service:xroad-registry-registration-service:xroad-center-registration-service:::no:xroad-center-registration-service.service:no"
 )
 
 # Each entry is the version of the old package to upgrade from, besides the last supported version. Use a version
@@ -114,6 +122,8 @@ mkdir -p "${W}/r1" "${W}/r2" "${W}/new" /etc/xroad/ssl
 touch /etc/xroad/ssl/global-conf.crt /etc/xroad/ssl/global-conf.key /etc/xroad/ssl/global-conf.p12
 printf '#!/bin/sh\necho "$*" >>/var/log/invoke-rc.d.log\nexit 0\n' >/usr/sbin/invoke-rc.d
 chmod 755 /usr/sbin/invoke-rc.d
+printf '#!/bin/sh\necho "$*" >>/var/log/deb-systemd-invoke.log\nexit 0\n' >/usr/bin/deb-systemd-invoke
+chmod 755 /usr/bin/deb-systemd-invoke
 
 emit() { echo "$1=$2"; }
 
@@ -209,6 +219,9 @@ nginx_restarts() {
   count="$(grep -c 'nginx try-restart' /var/log/invoke-rc.d.log 2>/dev/null)"
   echo "${count:-0}"
 }
+unit_stops() {
+  sed -n 's/^stop //p' /var/log/deb-systemd-invoke.log 2>/dev/null | sed 's/ *$//' | sort | tr '\n' '|'
+}
 removed_still_present() {
   local conffile
   for conffile in ${REMOVED_CONFFILES}; do
@@ -252,6 +265,7 @@ case "${CASE}" in
     emit postinst-calls "$(postinst_calls)"
     emit conffile-owners "$(conffile_owners)"
     emit nginx-restarts "$(nginx_restarts)"
+    emit unit-stops "$(unit_stops)"
     emit removed-present "$(removed_still_present)"
     emit removed-backups "$(removed_kept_as_backup)"
     if [[ "${CASE}" == "below-supported" ]]; then
@@ -273,6 +287,7 @@ case "${CASE}" in
     emit recorded "$(recorded)"
     emit postinst-calls "$(postinst_calls)"
     emit nginx-restarts "$(nginx_restarts)"
+    emit unit-stops "$(unit_stops)"
     ;;
 esac
 
@@ -301,6 +316,11 @@ is_transitional_or_absent() {
   [[ "${status}" == "absent" || "${status}" == installed-8.* || "${status}" == unpacked-8.* ]]
 }
 
+expected_unit_stops() {
+  local unit
+  for unit in ${OLD_UNITS//,/ }; do echo -n "${unit}|"; done
+}
+
 scenario_upgrade() {
   local old="$1" new="$2" old_version="$3"
   log_info "Scenario: ${old} ${old_version} upgraded to ${new} through the transitional package"
@@ -308,7 +328,9 @@ scenario_upgrade() {
   check "container run completed" test "$?" -eq 0
   check_eq "old package installed before the upgrade" "installed-${old_version}" "$(field installed-old)"
   check_eq "upgrade exit code" 0 "$(field upgrade-rc)"
-  check_eq "preinst recorded the previous version" "${old_version}" "$(field recorded)"
+  if [[ "${HELPER}" == yes ]]; then
+    check_eq "preinst recorded the previous version" "${old_version}" "$(field recorded)"
+  fi
   check_eq "upgrade was not refused by the version gate" 0 "$(field upgrade-aborted)"
   check "new package is installed" test "$(field new-status | cut -d- -f1)" = installed
   if is_transitional_or_absent "$(field old-status)"; then
@@ -323,6 +345,7 @@ scenario_upgrade() {
   else
     check_eq "preinst does not restart nginx" 0 "$(field nginx-restarts)"
   fi
+  check_eq "preinst stops the units of the old package" "$(expected_unit_stops)" "$(field unit-stops)"
   if [[ -n "${REMOVED_CONFFILES}" ]]; then
     check_eq "unmodified obsolete conffiles are removed" "" "$(field removed-present)"
     check_eq "no backup of unmodified obsolete conffiles" "" "$(field removed-backups)"
@@ -368,6 +391,7 @@ scenario_fresh_install() {
   check_eq "old package is not installed" absent "$(field old-status)"
   check_eq "postinst runs as a first configure" "postinst configure;" "$(field postinst-calls)"
   check_eq "nginx is not restarted" 0 "$(field nginx-restarts)"
+  check_eq "no unit is stopped" "" "$(field unit-stops)"
 }
 
 if [[ -z "${DEB_DIR}" || ! -d "${DEB_DIR}" ]]; then
@@ -384,7 +408,7 @@ write_driver
 log_info "Image: ${IMAGE}, debs: ${DEB_DIR}, last supported version: ${LAST_SUPPORTED_VERSION}"
 
 for row in "${RENAMES[@]}"; do
-  IFS=: read -r OLD_PACKAGE NEW_PACKAGE OLD_LAUNCHER OLD_CONFFILES REMOVED_CONFFILES NGINX_RESTART <<<"${row}"
+  IFS=: read -r OLD_PACKAGE NEW_PACKAGE OLD_LAUNCHER OLD_CONFFILES REMOVED_CONFFILES NGINX_RESTART OLD_UNITS HELPER <<<"${row}"
   OLD_DEB="$(find_deb "${OLD_PACKAGE}")"
   NEW_DEB="$(find_deb "${NEW_PACKAGE}")"
   for old_version in "${LAST_SUPPORTED_VERSION}" "${SNAPSHOT_VERSIONS[@]}"; do
@@ -393,7 +417,9 @@ for row in "${RENAMES[@]}"; do
       scenario_upgrade_modified_conffiles "${OLD_PACKAGE}" "${NEW_PACKAGE}" "${old_version}"
     fi
   done
-  scenario_below_supported "${OLD_PACKAGE}" "${NEW_PACKAGE}"
+  if [[ "${HELPER}" == yes ]]; then
+    scenario_below_supported "${OLD_PACKAGE}" "${NEW_PACKAGE}"
+  fi
   scenario_fresh_install "${OLD_PACKAGE}" "${NEW_PACKAGE}"
 done
 

@@ -6,8 +6,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 source "$SCRIPT_DIR/../../lib/common.sh"
 
-XROAD_SS_PACKAGE="${XROAD_SS_PACKAGE:-xroad-connector}"
-XROAD_SS_PACKAGE=$(current_package_name "$XROAD_SS_PACKAGE")
+XROAD_SS_PACKAGE=$(resolve_ss_package)
 
 # Declared for consistency with other upgrade task files (e.g. run_migration_cli.sh).
 XROAD_MIGRATION_UNATTENDED="${XROAD_MIGRATION_UNATTENDED:-}"
@@ -72,10 +71,9 @@ installed_version_ubuntu() {
   dpkg-query -W -f='${Version}' "$1" 2>/dev/null || echo ""
 }
 
-# Matches by Provides, so a package name that a renamed package took over reports the renamed package's version.
 installed_version_rhel() {
   local version
-  version=$(rpm -q --whatprovides --queryformat '%{VERSION}\n' "$1" 2>/dev/null) || version=""
+  version=$(rpm -q --queryformat '%{VERSION}\n' "$1" 2>/dev/null) || version=""
   echo "${version%%$'\n'*}"
 }
 

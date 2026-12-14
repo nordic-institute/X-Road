@@ -7,8 +7,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$SCRIPT_DIR/../../lib/common.sh"
 source "$SCRIPT_DIR/../../lib/acme_keystore.sh"
 
-XROAD_SS_PACKAGE="${XROAD_SS_PACKAGE:-xroad-connector}"
-XROAD_SS_PACKAGE=$(current_package_name "$XROAD_SS_PACKAGE")
+XROAD_SS_PACKAGE=$(resolve_ss_package)
 XROAD_REPO_URL_OVERRIDE="${XROAD_REPO_URL_OVERRIDE:-}"
 XROAD_MIGRATION_UNATTENDED="${XROAD_MIGRATION_UNATTENDED:-}"
 XROAD_SKIP_RAM_CHECK="${XROAD_SKIP_RAM_CHECK:-}"

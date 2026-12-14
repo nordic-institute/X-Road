@@ -201,6 +201,10 @@ jobs:
           path: deployment/native-packages/build/ubuntu24.04
           compression-level: '0'
 
+      - name: Test package upgrade branches (Ubuntu 24.04)
+        if: ${{ !inputs.compose_e2e_only }}
+        run: ./scripts/packages/test-upgrade-branches.sh deployment/native-packages/build/ubuntu24.04 ubuntu:24.04
+
       - name: Free Ubuntu 24.04 (Noble) packages
         if: ${{ !inputs.compose_e2e_only }}
         run: rm -rf "${GITHUB_WORKSPACE}/deployment/native-packages/build/ubuntu24.04"

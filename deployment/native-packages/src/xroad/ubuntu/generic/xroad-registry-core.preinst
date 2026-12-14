@@ -93,3 +93,6 @@ db_stop
 if [[ -n "$previous" ]]; then
   invoke-rc.d --quiet nginx try-restart &>/dev/null || true
 fi
+if [[ "$1" == "install" && -z "${2:-}" && -n "$previous" ]]; then
+  deb-systemd-invoke stop xroad-center.service || true
+fi
