@@ -329,5 +329,3 @@ This section maps every step of the manual flow in the [Security Server Installa
 A Security Server cluster needs an external load balancer; see the [External Load Balancer Installation Guide](LoadBalancing/ig-xlb_x-road_external_load_balancer_installation_guide.md).
 
 The installation guide's [DID and DSP ports](ig-ss_x-road_v8_security_server_installation_guide.md#263-did-and-dsp-ports) section documents the switches for a secondary node, in its "Secondary nodes" paragraph.
-
-Installer-driven setup of primary and secondary nodes for X-Road 8 is tracked under XRDDEV-3088 and is not documented here yet.
