@@ -70,6 +70,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -397,6 +398,27 @@ class ConnectorTlsAcmeCertificateRenewalWorkerTest {
         verify(connectorTlsCertificateService, never()).storeRenewedCertificate(any(), any(), any(), any());
         verify(connectorTlsCertificateService).recordAcmeOutcome(anyString());
         verify(hostContext).notifyEnrollmentFailure(eq("ss.example.org"), anyString());
+        verify(scheduler).failure();
+    }
+
+    @Test
+    void executeShouldNotifyWithoutAnIdentifierWhenNoSanAndNoConfiguredHostnameSource() throws Exception {
+        KeyPair caKeyPair = generateRsaKeyPair();
+        X509Certificate caCert = selfSignedCertificate(caKeyPair, "CN=" + CA_NAME);
+        ApprovedConnectorTlsCAInfo caInfo = connectorTlsCaInfo(caCert, CA_NAME, CA_URL);
+        X509Certificate currentCertificate = certificateSignedBy(caKeyPair, "CN=" + CA_NAME, "CN=" + HOSTNAME,
+                generateRsaKeyPair());
+
+        when(connectorTlsCertificateService.getStatus()).thenReturn(new DsTlsCertificateStatus(true, currentCertificate));
+        when(hostContext.getConnectorTlsCertificationAuthorities()).thenReturn(List.of(caInfo));
+        when(connectorTlsAcmeService.getNextRenewalTime(eq(caInfo), eq(currentCertificate))).thenReturn(Instant.now().minusSeconds(1));
+        when(hostContext.getPublicHostname()).thenThrow(new IllegalArgumentException("bad hostname"));
+        when(hostContext.getConfiguredHostnameSource()).thenReturn(null);
+
+        worker.execute(scheduler);
+
+        verify(connectorTlsCertificateService, never()).storeRenewedCertificate(any(), any(), any(), any());
+        verify(hostContext).notifyEnrollmentFailure(isNull(), anyString());
         verify(scheduler).failure();
     }
 
