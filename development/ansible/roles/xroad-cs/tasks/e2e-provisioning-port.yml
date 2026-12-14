@@ -1,6 +1,8 @@
 ---
 # e2e: expose the Issuer Service's provisioning gRPC port to the test runner. Off by default; the
 # LXD e2e inventory turns it on for cs_servers (xroad_cs_issuer_provisioning_exposed).
+# TODO XRDDEV-3680: drop the use-tls row and the gRPC restarts below once the e2e revoke client
+# connects with mutual TLS.
 - name: read the common-rpc TLS configuration row
   become: true
   command:
