@@ -2412,31 +2412,31 @@ automatically generated backup encryption key, additional public keys can be use
 
 **Access rights:** [System Administrator](#xroad-system-administrator)
 
-The backup and restore view can be accessed from the **Navigation tabs** by selecting **Back Up and Restore**.
+The backup and restore view can be accessed from the main menu by selecting **Settings**, then the **Backup And Restore** tab.
 
 To **back up configuration**, follow these steps.
 
-1.  Navigate to **SETTINGS** tab and in the view that opens click **BACKUP AND RESTORE** tab.
+1.  In the main menu, select **Settings** and in the view that opens click the **Backup And Restore** tab.
 
-2.  Click **BACK UP CONFIG.**
+2.  Click **Back up config.**
 
 3.  The configuration backup file appears in the list of configuration backup files.
 
-4.  To save the configuration backup file to the local file system, click **DOWNLOAD** on the configuration file's row.
+4.  To save the configuration backup file to the local file system, click **Download** on the configuration file's row.
 
 To **restore configuration**, follow these steps.
 
-1.  Click **Restore** on the appropriate row in the list of configuration backup files and click **YES**.
+1.  Click **Restore** on the appropriate row in the list of configuration backup files and click **Yes**.
 
-2.  A popup notification shows after the restore whether the restoring was successful or not.
+2.  The Security Server restarts and a dialog explains that you will be redirected to the login page once the service is available again. If the restore request itself fails, an error notification is shown instead.
 
 If something goes wrong while restoring the configuration it is possible to revert back to the old configuration.
-Security Server stores so called pre-restore configuration automatically to `/var/lib/xroad/conf_prerestore_backup.tar`. Either move it to `/var/lib/xroad/backup/` folder and utilize the user interface to restore it or use the command line interaface described in the next chapter.
+Security Server stores so called pre-restore configuration automatically to `/var/lib/xroad/conf_prerestore_backup.tar`. The user interface lists only GPG-signed `.gpg` backups, so restore this file with the command line interface described in the next chapter. The restore script writes a new pre-restore archive to the same path before it extracts the backup, so first copy the file to another location, then restore the copy with the `-F` and `-P` options, for example `-F -P -f /root/conf_prerestore_backup.tar`.
 
-To **delete a configuration backup file**, click **Delete** on the appropriate row in the configuration backup file list and then click **YES**.
+To **delete a configuration backup file**, click **Delete** on the appropriate row in the configuration backup file list and then click **Yes**.
 
-To **upload a configuration backup file** from the local file system to the Security Server, click **UPLOAD BACKUP**,
-select a file and click **YES**. The uploaded configuration file appears in the list of configuration files. Bear in mind
+To **upload a configuration backup file** from the local file system to the Security Server, click **Upload backup**
+and select a file. If a backup file with the same name already exists, confirm the overwrite by clicking **Yes**. The uploaded configuration file appears in the list of configuration files. Bear in mind
 that only files signed with current Security Server encryption key can be restored via user interface. All other archives
 can be restored only from command line.
 
@@ -2463,12 +2463,12 @@ In order to restore configuration, the following command should be used:
 -s <Security Server ID> -f <path + filename> [-P -N]
 ```
 
-For example (all on one line):
+For example:
 
 ```bash
 /usr/share/xroad/scripts/restore_xroad_proxy_configuration.sh \
--s AA/GOV/TS1OWNER/TS1 \
-–f /var/lib/xroad/backup/conf_backup_20140703-110438.gpg
+-s DEV/COM/222/SS1 \
+-f /var/lib/xroad/backup/conf_backup_20140703-110438.gpg
 ```
 
 In case original backup encryption and signing key is lost additional parameters can be specified to skip decryption and/or
@@ -2483,11 +2483,11 @@ Security Server's gpg key must be manually created before restoring the backup:
 ```
 
 If it is absolutely necessary to restore the system from a backup made on a different Security Server, the forced mode
-of the restore command can be used with the –F option together with unencrypted backup archive flags. For example (all on one line):
+of the restore command can be used with the -F option together with unencrypted backup archive flags. For example:
 
 ```bash
 /usr/share/xroad/scripts/restore_xroad_proxy_configuration.sh \
--F -P –f /var/lib/xroad/backup/conf_backup_20140703-110438.tar
+-F -P -f /var/lib/xroad/backup/conf_backup_20140703-110438.tar
 ```
 
 In case backup archives were encrypted they have to be first unencrypted in external safe environment and then securely
@@ -2495,20 +2495,31 @@ transported to Security Server filesystem.
 
 ### 13.3 Automatic Backups
 
-By default the Security Server backs up its configuration automatically once every day. Backups older than 30 days are
-automatically removed from the server. If needed, backup removal policies can be adjusted by editing the
-`/etc/cron.d/xroad-proxy` file.
+By default the Security Server backs up its configuration automatically once every day, and removes automatic backups
+older than 30 days once every day. The schedule and the retention period are X-Road system parameters:
 
-Automatic backup schedule can be adjusted  in the file `/etc/xroad/conf.d/local.ini`,
-in the `[configuration-client]` section (add or edit this section).
+- `xroad.auxiliary-service.backup.autobackup-cron-expression`: cron expression for the automatic backup, `0 15 3 * * ?` (default).
+- `xroad.auxiliary-service.backup.autobackup-keep-for`: how long automatic backups are kept, 30 days (default, shown as `PT720H` in the UI).
+- `xroad.auxiliary-service.backup.autobackup-delete-old-backups-cron`: cron expression for the job that removes automatic backups older than the retention period, `0 0 4 * * ?` (default).
 
-```ini
-[configuration-client]
-proxy-configuration-backup-cron=0 15 3 * * ?
+Open the **Settings** view from the main menu, open the **System Parameters** tab, find the property, click **Edit**, set
+the value and click **Save**. The management REST API and the script `/usr/share/xroad/scripts/db_property.sh` are
+alternative ways to set the same properties, for example:
+
+```bash
+sudo /usr/share/xroad/scripts/db_property.sh set --yes -- xroad.auxiliary-service.backup.autobackup-cron-expression "0 15 3 * * ?"
 ```
 
-**Note:** In cases where automatic backup is not required (ex: extensions which rely on configuration-client)
-it is suggested to disable it by using cron expression that will never trigger. For example `* * * * * ? 2099`
+The settings are not read from `/etc/xroad/conf.d/local.ini`. After a change, restart the `xroad-auxiliary-service`
+service on the command line:
+
+```bash
+sudo systemctl restart xroad-auxiliary-service
+```
+
+**Note:** In cases where automatic backup is not required, it is suggested to disable it by setting
+`xroad.auxiliary-service.backup.autobackup-cron-expression` to `off`. The same applies to the backup removal job
+and `xroad.auxiliary-service.backup.autobackup-delete-old-backups-cron`.
 
 ### 13.4 Backup Encryption Configuration
 
@@ -2518,8 +2529,9 @@ system parameters:
 - `xroad.auxiliary-service.backup.encryption-enabled`: backup encryption enabled, false (default) or true.
 - `xroad.auxiliary-service.backup.encryption-keyids`: a comma-separated list of the key ids of additional encryption keys.
 
-Change them in the **SYSTEM PARAMETERS** tab of the **SETTINGS** view of the Security Server user interface, through
-the management REST API, or with the script `/usr/share/xroad/scripts/db_property.sh`, e.g.:
+Open the **Settings** view from the main menu, open the **System Parameters** tab, find the property, click **Edit**, set
+the value and click **Save**. The management REST API and the script `/usr/share/xroad/scripts/db_property.sh` are
+alternative ways to set the same properties, for example:
 
 ```bash
 sudo /usr/share/xroad/scripts/db_property.sh set --yes -- xroad.auxiliary-service.backup.encryption-enabled true
@@ -2609,7 +2621,7 @@ gpg --homedir /etc/xroad/gpghome --armor --output server-public-key.gpg --export
 ```
 
 where `<instanceIdentifier>/<memberClass>/<memberCode>/<serverCode>` is the Security Server id,
-for example, `AA/GOV/TS1OWNER/TS1`.
+for example, `DEV/COM/222/SS1`.
 
 Resulting file (`server-public-key.gpg`) should then be exported from Security Server and imported to GPG keystore used
 for backup archive consistency verification.
