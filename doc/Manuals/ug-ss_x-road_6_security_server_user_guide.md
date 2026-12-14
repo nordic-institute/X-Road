@@ -926,7 +926,7 @@ Once the owner change request is approved, the new member is automatically shown
 
 **Important: to use or provide X-Road services, a Security Server client needs to be certified by a certification service provider approved by the X-Road governing authority, and the association between the client and the Security Server used by the client must be registered at the X-Road governing authority.**
 
-**This section does not address managing the owner to a Security Server.** The owner's information has been already added to the Security Server upon the installation, and registered upon the Security Server's registration. The owner's registration status can be looked up by selecting **CLIENTS** on the main menu. In the list the item with text "(Owner)" after the name is Security Server's owner. Before the registration of the Security Server, the owner is in the "Saved" state and after the completion of the registration process, in the "Registered" state.
+**This section does not address managing the owner to a Security Server.** The owner's information has been already added to the Security Server upon the installation, and registered upon the Security Server's registration. The owner's registration status can be looked up by selecting **Clients** on the main menu. In the list the item with text "(Owner)" after the name is Security Server's owner. Before the registration of the Security Server, the owner is in the "Saved" state and after the completion of the registration process, in the "Registered" state.
 
 The registration of the Security Server's owner does not extend to the owner's subsystems. The subsystems must be registered as individual clients.
 
@@ -983,25 +983,25 @@ The Security Server distinguishes between the following client states.
 
 Follow these steps.
 
-1.  In the **CLIENTS** view, click **ADD CLIENT**.
+1.  In the **Clients** view, click **Add client**.
 
 2.  In the wizard that opens
 
-    1. Client details page: Select an existing client from the Global list by pressing **SELECT CLIENT** or specify the details of the Client to be added manually. Also renaming existing or adding name for new subsystem is possible by editing value in Subsystem name field. Click **NEXT**
+    1. Client details page: Select an existing client from the Global list by pressing **Select Client** or specify the details of the Client to be added manually. Also renaming existing or adding name for new subsystem is possible by editing the value in the **Subsystem Name** field. Click **Next**
 
-    2. Token page: Select the token where you want to add the SIGN key for the new Client. Click **NEXT**
+    2. Token page: Select the token where you want to add the SIGN key for the new Client. Click **Next**
 
-    3. Sign key page: Define a label (optional) for the newly created SIGN key and click **NEXT**
+    3. Sign Key page: Define a label (optional) for the newly created SIGN key and click **Next**
 
-    4. CSR details page: Select the Certification Authority (CA) that will issue the certificate in **Certification Service** field and format of the certificate signing request according to the CA's requirements in the **CSR Format** field. Click **NEXT**.
+    4. CSR details page: Select the Certification Authority (CA) that will issue the certificate in **Certification Service** field and format of the certificate signing request according to the CA's requirements in the **CSR Format** field. Click **Next**.
 
         Note: If the global configuration specifies a preferred CSR format for the selected Certification Service, that format is preselected and the CSR Format field is read-only.
 
-    5. Generate CSR page: Fill in empty CSR fields as needed (like **Organization Name (O)** and **Subject Alternative Name (SAN)**) that are based on the certificate profile that the chosen CA uses, and click **NEXT**
+    5. Generate CSR page: Fill in empty CSR fields as needed (like **Organization Name (O)** and **Subject Alternative Name (SAN)**) that are based on the certificate profile that the chosen CA uses, and click **Next**
 
        1. If the CA supports it, an ACME certificate order can be made with the generated CSR by checking the "**Order certificate from ACME Server with the generated CSR and import the returned certificate to the token.**" checkbox.
 
-    6. Finish page: click **SUBMIT** and the new client will be added to the Clients list and the new key and CSR (or certificate in case of ACME) will appear in the Keys and Certificates view.
+    6. Finish page: click **Submit** and the new client will be added to the Clients list and the new key and CSR (or certificate in case of ACME) will appear in the **Keys and certificates** view.
 
 The new client is added to the list of Security Server clients in the "Saved" state.
 
@@ -1011,17 +1011,17 @@ The new client is added to the list of Security Server clients in the "Saved" st
 
 Follow these steps.
 
-1.  In the **CLIENTS** view in the client list, locate the X-Road member you want to add a subsystem to and click **Add Subsystem** at the end of the row.
+1.  In the **Clients** view in the client list, locate the X-Road member you want to add a subsystem to and click **Add subsystem** at the end of the row.
 
 2.  In the wizard that opens
 
-    2.1. Select an existing subsystem from the Global list by pressing **SELECT SUBSYSTEM** or specify the **Subsystem Code** manually. Also renaming existing or adding name for new subsystem is possible by editing value in Subsystem name field
+    2.1. Select an existing subsystem from the Global list by pressing **Select Subsystem** or specify the **Subsystem Code** manually. Also renaming existing or adding name for new subsystem is possible by editing the value in the **Subsystem Name** field
 
-    2.2. If you wish to register the new subsystem immediately, check the **Register subsystem** checkbox and then click **ADD SUBSYSTEM**.
+    2.2. The **Register subsystem** checkbox is checked by default. Keep it checked to register the new subsystem at once, or clear it to only save the subsystem. Click **Add subsystem**.
 
-    (2.3.) If you checked the **Register subsystem** checkbox, a popup will appear asking whether you wish to register the subsystem immediately. In the popup, click **YES**.
+    (2.3.) If the **Register subsystem** checkbox is checked, a dialog will appear asking whether you wish to register the subsystem immediately. In the dialog, click **Yes**.
 
-The new subsystem is added to the list of Security Server clients in the "Saved" state.
+If you confirm the registration, the new subsystem is added to the list of Security Server clients in the "Registration in progress" state. If you do not register it, the new subsystem is added to the list in the "Saved" state.
 
 ### 4.4 Configuring a Signing Key and Certificate for a Security Server Client
 
@@ -1053,17 +1053,15 @@ To register a Security Server client in the X-Road governing authority, the foll
 
 To submit a client registration request follow these steps.
 
-1.  In the **CLIENTS** view.
+1.  In the **Clients** view, click **Register** on the row of the client you want to register.
 
-2.  Click **Register** button on the row that contains the client you wish to register.
+2.  Click **Yes** to submit the request.
 
-3.  Click **YES** to submit the request.
-
-On submitting the request, the message "Request sent" is displayed, and the client's state is set to "Registration in process".
+On submitting the request, the message "Client registration request sent successfully" is displayed, and the client's state is set to "Registration in progress".
 
 After the X-Road governing authority has accepted the registration, the state of the client is set to "Registered" and the registration process is completed.
 
-**Note:** If the registration request is rejected by the X-Road governing authority, no automatic notification is sent to the Security Server administrator and the client remains in the "Registration in process" state on the Security Server. The X-Road governing authority must notify the Security Server administrator about the rejection of the request through an external channel, e.g., email.
+**Note:** If the registration request is rejected by the X-Road governing authority, no automatic notification is sent to the Security Server administrator and the client remains in the "Registration in progress" state on the Security Server. The X-Road governing authority must notify the Security Server administrator about the rejection of the request through an external channel, e.g., email.
 
 After a rejected client registration request, complete the following steps to send a new client registration request:
 
@@ -1087,11 +1085,11 @@ A client registered or submitted for registration in the X-Road governing author
 
 To unregister a client, follow these steps.
 
-1.  In the **CLIENTS** view click the name of client that you wish to remove from the server
+1.  In the **Clients** view click the name of client that you wish to remove from the server
 
-2.  In the window that opens, click **UNREGISTER** and then click **YES**. The Security Server automatically sends a client deletion request to the X-Road Central Server, upon the receipt of which the association between the Security Server and the client is revoked.
+2.  In the view that opens, click **Unregister** and then click **Yes**. The Security Server automatically sends a client deletion request to the X-Road Central Server, upon the receipt of which the association between the Security Server and the client is revoked.
 
-3.  Next, a notification is displayed about unregistering client. Now the client is moved to the "Deletion in progress" state, wherein the client cannot mediate messages and cannot be registered again in the X-Road governing authority.
+3.  Next, the message "Client unregistered" is displayed. Now the client is moved to the "Deletion in progress" state, wherein the client cannot mediate messages and cannot be registered again in the X-Road governing authority.
 
 **Note:** It is possible to unregister a registered client from the Central Server without sending a deletion request through the Security Server. In this case, the Security Server's administrator responsible for the client must transmit a request containing information about the client to be unregistered to the Central Server's administrator. If the client has been deleted from the Central Server without a prior deletion request from the Security Server, the client is shown in the "Global error" state in the Security Server.
 
@@ -1104,9 +1102,9 @@ A Security Server client can be deleted if its state is "Saved", "Global error" 
 
 To delete a client, follow these steps.
 
-1.  In the **CLIENTS** view click the name of the client you wish to remove from the Security Server.
+1.  In the **Clients** view click the name of the client you wish to remove from the Security Server.
 
-2.  In the window that opens, click **DELETE** and then click **YES**. If there are no users for the signature key nor for the certificate associated then an option is presented to delete the client's certificates. To delete the certificates, click **YES** again.
+2.  In the view that opens, click **Delete** and then click **Yes**. If there are no users for the signature key nor for the certificate associated then an option is presented to delete the client's certificates. To delete the certificates, click **Yes** again.
 
 
 ### 4.7 Disabling Client Subsystem Temporarily
@@ -1127,11 +1125,11 @@ Security Server client subsystem can be disabled only in "Registered" state.
 
 To disable client subsystem, follow these steps.
 
-1.  In the **CLIENTS** view click the name of the subsystem you wish to disable.
+1.  In the **Clients** view click the name of the subsystem you wish to disable.
 
-2.  In the window that opens, click **DISABLE** and then click **YES** in the confirmation dialog.
+2.  In the view that opens, click **Disable** and then click **Yes** in the confirmation dialog.
 
-Notice that if the Client Subsystem is provider of management services, then **DISABLE** button is disabled. 
+Notice that if the Client Subsystem is provider of management services, then the **Disable** button is disabled.
 
 #### 4.7.2 Enabling Client Subsystem
 
@@ -1141,9 +1139,9 @@ Security Server client subsystem can be enabled only in "Disabled" state.
 
 To enable client subsystem, follow these steps.
 
-1.  In the **CLIENTS** view click the name of the subsystem you wish to enable.
+1.  In the **Clients** view click the name of the subsystem you wish to enable.
 
-2.  In the window that opens, click **ENABLE** and then click **YES** in the confirmation dialog.
+2.  In the view that opens, click **Enable** and then click **Yes** in the confirmation dialog.
 
 
 ### 4.8 Renaming Client Subsystem
@@ -1152,13 +1150,15 @@ To enable client subsystem, follow these steps.
 
 To rename a client subsystem, follow these steps.
 
-1.  In the **CLIENTS** view click the name of subsystem that you wish to rename
+1.  In the **Clients** view click the name of subsystem that you wish to rename.
 
-2.  In the window that opens, click **Edit** and then enter name for subsystem and click **Save**. The Security Server automatically sends a client rename request to the X-Road Central Server.
+2.  In the view that opens, click **Edit**.
 
-3.  Next, a subsystem is put into "Name change is submitted" state, which doesn't affect the subsystem functionality. Once the name change is propagated through the global configuration, subsystem name is updated.
+3.  In the dialog that opens, enter the name for the subsystem and click **Save**. The Security Server automatically sends a client rename request to the X-Road Central Server.
 
-**Note:** In case of "Registered" no additional renames are allowed for the subsystem while its rename isn't propagated through global configuration. Only exception is "Saved" subsystem in which case multiple renames are allowed, where the latest rename replaces the previous one and rename will be executed on client registration request using last provided name. 
+4.  Next, a subsystem is put into "Name change is submitted" state, which doesn't affect the subsystem functionality. Once the name change is propagated through the global configuration, subsystem name is updated.
+
+**Note:** In case of "Registered" no additional renames are allowed for the subsystem while its rename isn't propagated through global configuration. Only exception is "Saved" subsystem in which case multiple renames are allowed, where the latest rename replaces the previous one and rename will be executed on client registration request using last provided name.
 
 ### 4.9 Deleting Client Subsystem
 
