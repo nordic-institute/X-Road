@@ -219,13 +219,13 @@ specified identifier are available on the file system.
 **Extensions**:
 
 - 1a. Proxy instance with the specified identifier already exists:
-    - 1a.1. System notifies Registry Proxy administrator with the error message “Configuration for instance '&lt;INSTANCE&gt;' already exists, aborting.”, &lt;INSTANCE&gt; being the provided Dataspace Identifier, and terminates the use case.
+    - 1a.1. System notifies Registry Proxy administrator with the error message “Configuration for instance '&lt;INSTANCE&gt;' already exists, aborting.”, &lt;INSTANCE&gt; being the provided proxy instance name, and terminates the use case.
 
 **Related information**:
 
 -   By default the settings directory is located at
     /etc/xroad/confproxy/&lt;INSTANCE&gt;, where &lt;INSTANCE&gt; is the
-    provided Dataspace Identifier. See \[[UG-CP](#Ref_UG-CP)\] for details.
+    provided proxy instance name. See \[[UG-CP](#Ref_UG-CP)\] for details.
 
 ### 3.4 UC CP\_03: Edit Settings File
 
