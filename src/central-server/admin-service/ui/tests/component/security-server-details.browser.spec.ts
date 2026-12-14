@@ -199,9 +199,9 @@ describe('1000 — CS Security Server Details — edit dialog with SYSTEM pair (
   const NEW_URL = 'https://new-address.example.org:8183/api/dsp';
   const NEW_ADDRESS = 'new-address.example.org';
   const STALE_TEXT =
-    'The SYSTEM DID or DSP base URL does not match the Connector address. Other servers use the old values to reach this server. Edit the values, or ask the Connector administrator to re-identify the server.';
+    'The SYSTEM DID or DSP base URL does not match the Connector address. Other Connectors use the old values to reach this Connector. Edit the values, or ask the Connector administrator to re-identify the Connector.';
   const OLD_HOST_TEXT =
-    'The SYSTEM DID and DSP base URL may still use the old host. Change them too, or leave them for the Connector administrator to re-identify the server.';
+    'The SYSTEM DID and DSP base URL may still use the old host. Change them too, or leave them for the Connector administrator to re-identify the Connector.';
   const NOTIFY_TEXT =
     'Inform the Connector administrator about this change, for example by email. The Connector keeps its own values until the Connector administrator re-identifies it.';
 

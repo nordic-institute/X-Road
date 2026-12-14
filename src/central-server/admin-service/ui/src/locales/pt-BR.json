@@ -27,7 +27,7 @@
   },
   "error_code": {
     "backup_deletion_failed": "Falha ao excluir o backup",
-    "cannot_add_member_to_owners_group": "Não é possível adicionar membros ao grupo de proprietários do servidor",
+    "cannot_add_member_to_owners_group": "Não é possível adicionar membros ao grupo de proprietários do Connector",
     "cannot_convert_bytes_to_certificate": "Não foi possível converter os dados em certificado",
     "cannot_read_certificate": "Não foi possível ler o certificado TLS",
     "certificate_already_exists": "O certificado importado já existe",
@@ -96,7 +96,7 @@
     "malformed_anchor": "Arquivo de âncora com formato inválido",
     "management_request_cannot_register_owner": "Não é possível registrar o proprietário como cliente",
     "management_request_client_already_owner": "O cliente já é proprietário do Connector",
-    "management_request_client_already_registered": "Cliente já está registrado em um servidor",
+    "management_request_client_already_registered": "Cliente já está registrado em um Connector",
     "management_request_client_registration_not_found": "Registro de cliente não existe",
     "management_request_exists": "Já existe uma solicitação de gerenciamento pendente",
     "management_request_invalid_auth_certificate": "Certificado de autenticação inválido",
@@ -120,8 +120,8 @@
     "member_not_found": "Participante com o código ou ID especificado não encontrado",
     "no_configuration_signing_keys_configured": "Nenhuma chave de assinatura de configuração configurada",
     "ocsp_responder_not_found": "Responder OCSP não encontrado",
-    "owners_global_group_cannot_be_deleted": "Não é possível excluir o grupo de proprietários do servidor",
-    "owners_global_group_member_cannot_be_deleted": "Não é possível excluir um membro do grupo de proprietários do servidor",
+    "owners_global_group_cannot_be_deleted": "Não é possível excluir o grupo de proprietários do Connector",
+    "owners_global_group_member_cannot_be_deleted": "Não é possível excluir um membro do grupo de proprietários do Connector",
     "security_server_not_found": "Connector não encontrado",
     "signer_proxy_error": "Erro de proxy do assinador",
     "signing_key_action_not_possible": "Ação com a chave de assinatura não permitida",
@@ -293,8 +293,8 @@
       "deleteMember": {
         "confirmation": "Deseja excluir o membro com identificador \"{identifier}\" deste grupo global? Digite o código de participante para confirmar.",
         "placeholder": "Digite o código de participante",
-        "success": "Membro \"{identifier}\" excluído com sucesso deste grupo global",
-        "title": "Excluir membro"
+        "success": "Membro do grupo \"{identifier}\" excluído com sucesso deste grupo global",
+        "title": "Excluir membro do grupo"
       }
     },
     "editDescription": "Editar descrição",
@@ -416,15 +416,15 @@
     "clientEnable": "Ativar cliente",
     "dialog": {
       "approve": {
-        "addressChangedNotify": "O endereço do Connector {serverId} foi alterado para {address}. Informe o administrador do Connector, por exemplo por e-mail, para que ele possa identificar o servidor novamente.",
-        "bodyMessage": "Deseja realmente aprovar a solicitação de gerenciamento ID {id} do servidor {serverId}?",
+        "addressChangedNotify": "O endereço do Connector {serverId} foi alterado para {address}. Informe o administrador do Connector, por exemplo por e-mail, para que ele possa identificar o Connector novamente.",
+        "bodyMessage": "Deseja realmente aprovar a solicitação de gerenciamento ID {id} do Connector {serverId}?",
         "newMemberWarning": "O participante especificado ainda não existe. Ele será criado automaticamente ao aprovar esta solicitação.",
-        "successMessage": "Solicitação de gerenciamento ID {id} do servidor {serverId} aprovada",
+        "successMessage": "Solicitação de gerenciamento ID {id} do Connector {serverId} aprovada",
         "title": "Aprovar solicitação de gerenciamento"
       },
       "decline": {
-        "bodyMessage": "Deseja realmente recusar a solicitação de gerenciamento ID {id} do servidor {serverId}?",
-        "successMessage": "Solicitação de gerenciamento ID {id} do servidor {serverId} recusada",
+        "bodyMessage": "Deseja realmente recusar a solicitação de gerenciamento ID {id} do Connector {serverId}?",
+        "successMessage": "Solicitação de gerenciamento ID {id} do Connector {serverId} recusada",
         "title": "Recusar solicitação de gerenciamento"
       }
     },
@@ -448,7 +448,7 @@
     "member": {
       "details": {
         "addedToGroup": "Adicionado ao grupo",
-        "areYouSureUnregister": "Deseja realmente remover o Participante {memberCode} do servidor {serverCode} da configuração do sistema?",
+        "areYouSureUnregister": "Deseja realmente remover o Participante {memberCode} do Connector {serverCode} da configuração do sistema?",
         "confirmDelete": "Tem certeza de que deseja excluir o Participante {member} da configuração do sistema? Digite o código de participante para confirmar.",
         "deleteMember": "Excluir participante",
         "editDid": {
@@ -467,9 +467,9 @@
         "group": "Grupo",
         "memberDeleted": "Participante excluído com sucesso",
         "memberDid": "DID do participante",
-        "memberDidStaleWarning": "O DID do participante não corresponde ao endereço do Connector. Outros servidores usam o DID antigo para alcançar este participante.",
+        "memberDidStaleWarning": "O DID do participante não corresponde ao endereço do Connector. Outros Connectors usam o DID antigo para alcançar este participante.",
         "memberNameSaved": "Nome do participante salvo com sucesso",
-        "memberSuccessfullyUnregistered": "Participante {memberCode} do servidor {serverCode} removido com sucesso",
+        "memberSuccessfullyUnregistered": "Participante {memberCode} do Connector {serverCode} removido com sucesso",
         "ownedServers": "Connectors próprios",
         "server": "Connector",
         "unregisterMember": "Remover participante",
@@ -490,7 +490,7 @@
       "subsystems": {
         "addClient": "Adicionar subsistema",
         "areYouSureDelete": "Tem certeza de que deseja excluir o Subsistema {subsystemCode} do Participante {memberId} da configuração do sistema?",
-        "areYouSureUnregister": "Tem certeza de que deseja remover o Subsistema {subsystemCode} do servidor {serverCode} da configuração do sistema?",
+        "areYouSureUnregister": "Tem certeza de que deseja remover o Subsistema {subsystemCode} do Connector {serverCode} da configuração do sistema?",
         "deleteSubsystem": "Excluir Subsistema",
         "renameSubsystem": "Renomear Subsistema",
         "serverOwner": "Proprietário do Connector",
@@ -499,7 +499,7 @@
         "subsystemSuccessfullyAdded": "Subsistema {subsystemCode} adicionado à configuração do sistema",
         "subsystemSuccessfullyDeleted": "Subsistema {subsystemCode} excluído da configuração do sistema",
         "subsystemSuccessfullyRenamed": "Nome do subsistema salvo com sucesso",
-        "subsystemSuccessfullyUnregistered": "Subsistema {subsystemCode} do servidor {serverCode} removido",
+        "subsystemSuccessfullyUnregistered": "Subsistema {subsystemCode} do Connector {serverCode} removido",
         "subsystemcode": "Código do Subsistema",
         "subsystemname": "Nome do Subsistema"
       }
@@ -514,7 +514,7 @@
     "address": "Endereço",
     "dialogs": {
       "deleteAddress": {
-        "areYouSure": "Tem certeza de que deseja excluir o Connector {securityServer} da configuração do sistema? Digite o código do servidor para confirmar.",
+        "areYouSure": "Tem certeza de que deseja excluir o Connector {securityServer} da configuração do sistema? Digite o código do Connector para confirmar.",
         "enterCode": "Digite o Código do Connector",
         "success": "Connector excluído.",
         "title": "Excluir Connector"
@@ -529,9 +529,9 @@
         "checkDid": "Verificar DID",
         "dspBaseUrlField": "URL base do DSP",
         "notify": "Informe o administrador do Connector sobre esta alteração, por exemplo por e-mail. O Connector mantém seus próprios valores até que o administrador do Connector o identifique novamente.",
-        "oldHostWarning": "O SYSTEM DID e a URL base do DSP ainda podem usar o host antigo. Altere-os também, ou deixe-os para o administrador do Connector identificar o servidor novamente.",
+        "oldHostWarning": "O SYSTEM DID e a URL base do DSP ainda podem usar o host antigo. Altere-os também, ou deixe-os para o administrador do Connector identificar o Connector novamente.",
         "publishedValues": "Valores publicados",
-        "publishedValuesHint": "A configuração global anuncia esses valores a outros servidores.",
+        "publishedValuesHint": "A configuração global anuncia esses valores a outros Connectors.",
         "success": "Endereço do Connector atualizado com sucesso",
         "systemDidField": "SYSTEM DID",
         "title": "Editar endereço do Connector"
@@ -551,7 +551,7 @@
       "deleteServer": "Excluir Connector",
       "dialog": {
         "deleteAuthCertificate": {
-          "content": "Tem certeza de que deseja excluir o Certificado de Autenticação Test CA da configuração do sistema? Digite o código do servidor para confirmar.",
+          "content": "Tem certeza de que deseja excluir o Certificado de Autenticação Test CA da configuração do sistema? Digite o código do Connector para confirmar.",
           "securityServerCode": "Digite o Código do Connector",
           "success": "Certificado de autenticação do Connector excluído com sucesso",
           "title": "Excluir Certificado de Autenticação"
@@ -568,7 +568,7 @@
       }
     },
     "serverCode": "Código do Connector",
-    "staleValuesWarning": "O SYSTEM DID ou a URL base do DSP não corresponde ao endereço do Connector. Outros servidores usam os valores antigos para alcançar este servidor. Edite os valores ou peça ao administrador do Connector que identifique o servidor novamente.",
+    "staleValuesWarning": "O SYSTEM DID ou a URL base do DSP não corresponde ao endereço do Connector. Outros Connectors usam os valores antigos para alcançar este Connector. Edite os valores ou peça ao administrador do Connector que identifique o Connector novamente.",
     "systemDid": "SYSTEM DID",
     "unregistered": "Não registrado"
   },

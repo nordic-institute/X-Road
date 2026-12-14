@@ -44,7 +44,7 @@
   },
   "error_code": {
     "backup_deletion_failed": "Failed to delete backup",
-    "cannot_add_member_to_owners_group": "Cannot add members to server owner group",
+    "cannot_add_member_to_owners_group": "Cannot add members to Connector owners group",
     "cannot_convert_bytes_to_certificate": "Cannot convert bytes to certificate",
     "cannot_read_certificate": "Cannot read TLS certificate",
     "certificate_already_exists": "The imported certificate already exists",
@@ -127,7 +127,7 @@
     "malformed_anchor": "Malformed anchor file",
     "management_request_cannot_register_owner": "Cannot register owner as a client",
     "management_request_client_already_owner": "Client is already owner of the Connector",
-    "management_request_client_already_registered": "Client already registered to a server",
+    "management_request_client_already_registered": "Client already registered to a Connector",
     "management_request_client_registration_not_found": "Client registration does not exist",
     "management_request_exists": "A pending management request already exists.",
     "management_request_invalid_auth_certificate": "Invalid authentication certificate",
@@ -139,7 +139,7 @@
     "management_request_owner_must_be_client": "Owner is not registered as client on the Connector",
     "management_request_owner_must_be_member": "Owner must be a Participant",
     "management_request_security_server_exists": "Certificate is already registered.",
-    "management_request_server_code_exists": "Participant already owns a Connector with server code",
+    "management_request_server_code_exists": "Participant already owns a Connector with Connector Code",
     "management_request_server_not_found": "Connector not found",
     "management_request_server_owner_not_found": "Connector owner not found",
     "management_request_unknown_type": "Unknown request type",
@@ -151,8 +151,8 @@
     "member_not_found": "No Participant with the specified code/id found.",
     "no_configuration_signing_keys_configured": "No configuration signing keys configured",
     "ocsp_responder_not_found": "OCSP Responder not found",
-    "owners_global_group_cannot_be_deleted": "Cannot perform delete action on server owners group",
-    "owners_global_group_member_cannot_be_deleted": "Cannot perform delete action on server owners group member",
+    "owners_global_group_cannot_be_deleted": "Cannot perform delete action on Connector owners group",
+    "owners_global_group_member_cannot_be_deleted": "Cannot perform delete action on Connector owners group member",
     "security_server_not_found": "Connector not found",
     "signer_proxy_error": "Signer proxy exception",
     "signing_key_action_not_possible": "Signing key action not possible",
@@ -322,8 +322,8 @@
       "deleteMember": {
         "confirmation": "Are you sure you want to delete the group member with identifier \"{identifier}\" from this global group? Enter the Participant code to confirm.",
         "placeholder": "Enter Participant Code",
-        "success": "Member with identifier \"{identifier}\" is deleted from this global group",
-        "title": "Delete Member"
+        "success": "Group member with identifier \"{identifier}\" is deleted from this global group",
+        "title": "Delete Group Member"
       }
     },
     "editDescription": "Edit Description",
@@ -493,14 +493,14 @@
     "clientEnable": "Enable client",
     "dialog": {
       "approve": {
-        "addressChangedNotify": "The address of Connector {serverId} changed to {address}. Inform the Connector administrator, for example by email, so that they can re-identify the server.",
-        "bodyMessage": "Are you sure you want to approve the management request ID {id} from server {serverId}?",
+        "addressChangedNotify": "The address of Connector {serverId} changed to {address}. Inform the Connector administrator, for example by email, so that they can re-identify the Connector.",
+        "bodyMessage": "Are you sure you want to approve the management request ID {id} from Connector {serverId}?",
         "newMemberWarning": "The specified Participant does not currently exist. It will be created automatically when this request is approved.",
         "successMessage": "Management request ID {id} from {serverId} approved",
         "title": "Approve management request"
       },
       "decline": {
-        "bodyMessage": "Are you sure you want to decline the management request ID {id} from server {serverId}?",
+        "bodyMessage": "Are you sure you want to decline the management request ID {id} from Connector {serverId}?",
         "successMessage": "Management request ID {id} from {serverId} declined",
         "title": "Decline management request"
       }
@@ -527,7 +527,7 @@
     "member": {
       "details": {
         "addedToGroup": "Added to the group",
-        "areYouSureUnregister": "Are you sure you want to unregister the Participant {memberCode} from server {serverCode} from the system configuration?",
+        "areYouSureUnregister": "Are you sure you want to unregister the Participant {memberCode} from Connector {serverCode} from the system configuration?",
         "confirmDelete": "Are you sure you want to delete the Participant {member} from the system configuration? Enter the Participant code to confirm.",
         "deleteMember": "Delete Participant",
         "editDid": {
@@ -546,9 +546,9 @@
         "group": "Group",
         "memberDeleted": "Participant deleted successfully",
         "memberDid": "Participant DID",
-        "memberDidStaleWarning": "The Participant DID does not match the Connector address. Other servers use the old DID to reach this Participant.",
+        "memberDidStaleWarning": "The Participant DID does not match the Connector address. Other Connectors use the old DID to reach this Participant.",
         "memberNameSaved": "Participant name successfully saved",
-        "memberSuccessfullyUnregistered": "Participant {memberCode} from server {serverCode} has been unregistered",
+        "memberSuccessfullyUnregistered": "Participant {memberCode} from Connector {serverCode} has been unregistered",
         "ownedServers": "Owned Connectors",
         "server": "Connector",
         "unregisterMember": "Unregister Participant",
@@ -569,7 +569,7 @@
       "subsystems": {
         "addClient": "Add subsystem",
         "areYouSureDelete": "Are you sure you want to delete the Subsystem {subsystemCode} from the Participant {memberId} from the system configuration?",
-        "areYouSureUnregister": "Are you sure you want to delete the Subsystem {subsystemCode} from server {serverCode} from the system configuration?",
+        "areYouSureUnregister": "Are you sure you want to delete the Subsystem {subsystemCode} from Connector {serverCode} from the system configuration?",
         "deleteSubsystem": "Delete Subsystem",
         "renameSubsystem": "Rename Subsystem",
         "serverOwner": "Connector owner",
@@ -578,7 +578,7 @@
         "subsystemSuccessfullyAdded": "Subsystem {subsystemCode} is added to the system configuration",
         "subsystemSuccessfullyDeleted": "Subsystem {subsystemCode} has been deleted from the system configuration",
         "subsystemSuccessfullyRenamed": "Subsystem name successfully saved",
-        "subsystemSuccessfullyUnregistered": "Subsystem {subsystemCode} from server {serverCode} has been deleted",
+        "subsystemSuccessfullyUnregistered": "Subsystem {subsystemCode} from Connector {serverCode} has been deleted",
         "subsystemcode": "Subsystem code",
         "subsystemname": "Subsystem name"
       }
@@ -593,7 +593,7 @@
     "address": "Address",
     "dialogs": {
       "deleteAddress": {
-        "areYouSure": "Are you sure you want to delete the Connector {securityServer} from the system configuration? Enter the server code to confirm.",
+        "areYouSure": "Are you sure you want to delete the Connector {securityServer} from the system configuration? Enter the Connector Code to confirm.",
         "enterCode": "Enter Connector Code",
         "success": "Connector deleted.",
         "title": "Delete Connector"
@@ -608,9 +608,9 @@
         "checkDid": "Check DID",
         "dspBaseUrlField": "DSP base URL",
         "notify": "Inform the Connector administrator about this change, for example by email. The Connector keeps its own values until the Connector administrator re-identifies it.",
-        "oldHostWarning": "The SYSTEM DID and DSP base URL may still use the old host. Change them too, or leave them for the Connector administrator to re-identify the server.",
+        "oldHostWarning": "The SYSTEM DID and DSP base URL may still use the old host. Change them too, or leave them for the Connector administrator to re-identify the Connector.",
         "publishedValues": "Published values",
-        "publishedValuesHint": "Global configuration announces these values to other servers.",
+        "publishedValuesHint": "Global configuration announces these values to other Connectors.",
         "success": "Connector address successfully updated",
         "systemDidField": "SYSTEM DID",
         "title": "Edit Connector address"
@@ -630,7 +630,7 @@
       "deleteServer": "Delete Connector",
       "dialog": {
         "deleteAuthCertificate": {
-          "content": "Are you sure you want to delete the Authentication Certificate Test CA from the system configuration? Enter the server code to confirm.",
+          "content": "Are you sure you want to delete the Authentication Certificate Test CA from the system configuration? Enter the Connector Code to confirm.",
           "securityServerCode": "Enter Connector Code",
           "success": "Connector authentication certificate deleted successfully",
           "title": "Delete Authentication Certificate"
@@ -647,7 +647,7 @@
       }
     },
     "serverCode": "Connector Code",
-    "staleValuesWarning": "The SYSTEM DID or DSP base URL does not match the Connector address. Other servers use the old values to reach this server. Edit the values, or ask the Connector administrator to re-identify the server.",
+    "staleValuesWarning": "The SYSTEM DID or DSP base URL does not match the Connector address. Other Connectors use the old values to reach this Connector. Edit the values, or ask the Connector administrator to re-identify the Connector.",
     "systemDid": "SYSTEM DID",
     "unregistered": "Unregistered"
   },

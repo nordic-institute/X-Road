@@ -112,7 +112,7 @@
       },
       "removeOrphans": {
         "cancelButtonText": "Ei",
-        "confirmText": "Kustutatud kliendiga seotud allkirjavõtmel ja sertifikaadil puuduvad kasutajad. Kustutada võti ja sertifikaat?",
+        "confirmText": "Kustutatud kliendiga seotud allkirjastamisvõtmel ja -sertifikaadil puuduvad kasutajad. Kustutada võti ja sertifikaat?",
         "confirmTitle": "Kustuta võti ja sertifikaat",
         "success": "Sertifikaat kustutatud"
       },
@@ -771,7 +771,7 @@
     "globalErrors": "Globaalsed vead",
     "gotIt": "Selge",
     "helpTextApi": "API võtmeid kasutatakse Connectori halduse REST API API kõnede autentimiseks. API võtmed on seotud rollidega, mis määravad API võtmega antud load.",
-    "helpTextKeys": "Autentimisvõti ja -sertifikaat tõendavad Connectori autentsust. Neid kasutatakse autentimiseks Connectorite vahelistes ühendustes. Signeerimisvõti ja -sertifikaat tõendavad osaleja autentsust. Neid kasutatakse signeerimiseks ja edastatud sõnumite puutumatuse tõendamiseks.",
+    "helpTextKeys": "Autentimisvõti ja -sertifikaat tõendavad Connectori autentsust. Neid kasutatakse autentimiseks Connectorite vahelistes ühendustes. Allkirjastamisvõti ja -sertifikaat tõendavad osaleja autentsust. Neid kasutatakse signeerimiseks ja edastatud sõnumite puutumatuse tõendamiseks.",
     "helpTextSS": "Sisemist TLS sertifikaati kasutatakse Connectori ja infosüsteemi vahelistes ühendustes. Seda kasutatakse nii kliendi kui ka serveri sertifikaadina, olenevalt Connectori ja infosüsteemi rollidest.",
     "helpTitleApi": "API võtmed",
     "helpTitleKeys": "AUTH- ja SIGN-võtmed",

@@ -25,7 +25,7 @@
   },
   "error_code": {
     "backup_deletion_failed": "Не удалось удалить резервную копию",
-    "cannot_add_member_to_owners_group": "Невозможно добавить участников в группу владельцев сервера",
+    "cannot_add_member_to_owners_group": "Невозможно добавить членов группы в группу владельцев Connector",
     "cannot_convert_bytes_to_certificate": "Не удалось преобразовать байты в сертификат",
     "cannot_read_certificate": "Не удалось прочитать TLS сертификат",
     "certificate_already_exists": "Импортированный сертификат уже существует",
@@ -94,7 +94,7 @@
     "malformed_anchor": "Некорректный файл якоря",
     "management_request_cannot_register_owner": "Невозможно зарегистрировать владельца в качестве клиента",
     "management_request_client_already_owner": "Клиент уже является владельцем Connector",
-    "management_request_client_already_registered": "Клиент уже зарегистрирован на сервере",
+    "management_request_client_already_registered": "Клиент уже зарегистрирован на Connector",
     "management_request_client_registration_not_found": "Регистрация клиента не существует",
     "management_request_exists": "Ожидающий запрос управления уже существует.",
     "management_request_invalid_auth_certificate": "Неверный сертификат аутентификации",
@@ -106,7 +106,7 @@
     "management_request_owner_must_be_client": "Владелец не зарегистрирован как клиент на Connector",
     "management_request_owner_must_be_member": "Владелец должен быть участником",
     "management_request_security_server_exists": "Сертификат уже зарегистрирован.",
-    "management_request_server_code_exists": "Участник уже владеет Connector с кодом сервера",
+    "management_request_server_code_exists": "Участник уже владеет Connector с кодом Connector",
     "management_request_server_not_found": "Connector не найден",
     "management_request_server_owner_not_found": "Владелец Connector не найден",
     "management_request_unknown_type": "Неизвестный тип запроса",
@@ -118,8 +118,8 @@
     "member_not_found": "Участник с указанным кодом/идентификатором не найден.",
     "no_configuration_signing_keys_configured": "Не настроены ключи подписи конфигурации",
     "ocsp_responder_not_found": "OCSP-ответчик не найден",
-    "owners_global_group_cannot_be_deleted": "Невозможно выполнить действие удаления для группы владельцев сервера",
-    "owners_global_group_member_cannot_be_deleted": "Невозможно выполнить действие удаления для члена группы владельцев сервера",
+    "owners_global_group_cannot_be_deleted": "Невозможно выполнить действие удаления для группы владельцев Connector",
+    "owners_global_group_member_cannot_be_deleted": "Невозможно выполнить действие удаления для члена группы владельцев Connector",
     "security_server_not_found": "Connector не найден",
     "signer_proxy_error": "Ошибка прокси-подписчика",
     "signing_key_action_not_possible": "Действие с ключом подписи невозможно",
@@ -275,7 +275,7 @@
     "trustedAnchors": "Доверенные якоря"
   },
   "globalGroup": {
-    "addMembers": "Добавить участников",
+    "addMembers": "Добавить членов группы",
     "added": "Добавлено",
     "areYouSure": "Вы уверены, что хотите удалить глобальную группу {group}?",
     "class": "Класс",
@@ -285,19 +285,19 @@
     "descriptionSaved": "Описание успешно сохранено.",
     "dialog": {
       "addMembers": {
-        "success": "Участники с идентификаторами: {identifiers} добавлены в эту глобальную группу",
-        "title": "Добавить участников"
+        "success": "Члены группы с идентификаторами: {identifiers} добавлены в эту глобальную группу",
+        "title": "Добавить членов группы"
       },
       "deleteMember": {
-        "confirmation": "Вы уверены, что хотите удалить участника с идентификатором \"{identifier}\" из этой глобальной группы? Введите код участника для подтверждения.",
+        "confirmation": "Вы уверены, что хотите удалить члена группы с идентификатором \"{identifier}\" из этой глобальной группы? Введите код участника для подтверждения.",
         "placeholder": "Введите код участника",
-        "success": "Участник с идентификатором \"{identifier}\" удален из этой глобальной группы",
-        "title": "Удалить участника"
+        "success": "Член группы с идентификатором \"{identifier}\" удален из этой глобальной группы",
+        "title": "Удалить члена группы"
       }
     },
     "editDescription": "Изменить описание",
     "groupDeletedSuccessfully": "Глобальная группа успешно удалена.",
-    "groupMembers": "Участники группы  ({memberCount})",
+    "groupMembers": "Члены группы  ({memberCount})",
     "instance": "Dataspace",
     "memberName": "Имя участника",
     "subsystem": "Подсистема",
@@ -309,7 +309,7 @@
     "description": "Описание",
     "globalGroupSuccessfullyAdded": "Глобальная группа успешно добавлена.",
     "globalGroups": "Глобальные группы",
-    "memberCount": "Количество участников",
+    "memberCount": "Количество членов группы",
     "updated": "Обновлено"
   },
   "init": {
@@ -411,14 +411,14 @@
     "clientEnable": "Включить клиента",
     "dialog": {
       "approve": {
-        "addressChangedNotify": "Адрес Connector {serverId} изменён на {address}. Сообщите администратору Connector, например по электронной почте, чтобы он мог повторно идентифицировать сервер.",
-        "bodyMessage": "Вы уверены, что хотите одобрить запрос на управление с ID {id} от сервера {serverId}?",
+        "addressChangedNotify": "Адрес Connector {serverId} изменён на {address}. Сообщите администратору Connector, например по электронной почте, чтобы он мог повторно идентифицировать Connector.",
+        "bodyMessage": "Вы уверены, что хотите одобрить запрос на управление с ID {id} от Connector {serverId}?",
         "newMemberWarning": "Указанный участник в настоящее время не существует. Он будет создан автоматически при одобрении этого запроса.",
         "successMessage": "Запрос на управление с ID {id} от {serverId} одобрен",
         "title": "Одобрить запрос на управление"
       },
       "decline": {
-        "bodyMessage": "Вы уверены, что хотите отклонить запрос на управление с ID {id} от сервера {serverId}?",
+        "bodyMessage": "Вы уверены, что хотите отклонить запрос на управление с ID {id} от Connector {serverId}?",
         "successMessage": "Запрос на управление с ID {id} от {serverId} отклонен",
         "title": "Отклонить запрос на управление"
       }
@@ -458,7 +458,7 @@
         "group": "Группа",
         "memberDeleted": "Участник успешно удален",
         "memberDid": "DID участника",
-        "memberDidStaleWarning": "DID участника не совпадает с адресом Connector. Другие серверы используют старый DID, чтобы обратиться к этому участнику.",
+        "memberDidStaleWarning": "DID участника не совпадает с адресом Connector. Другие Connector используют старый DID, чтобы обратиться к этому участнику.",
         "memberNameSaved": "Имя участника успешно сохранено",
         "ownedServers": "Собственные Connector",
         "server": "Connector"
@@ -478,14 +478,14 @@
       "subsystems": {
         "addClient": "Добавить подсистему",
         "areYouSureDelete": "Вы уверены, что хотите удалить подсистему {subsystemCode} из конфигурации системы X-Road для участника {memberId}?",
-        "areYouSureUnregister": "Вы уверены, что хотите удалить подсистему {subsystemCode} из сервера {serverCode} из конфигурации системы?",
+        "areYouSureUnregister": "Вы уверены, что хотите удалить подсистему {subsystemCode} из Connector {serverCode} из конфигурации системы?",
         "deleteSubsystem": "Удалить подсистему",
         "serverOwner": "Владелец Connector",
         "servercode": "Код Connector",
         "status": "Статус",
         "subsystemSuccessfullyAdded": "Подсистема {subsystemCode} добавлена в конфигурацию системы",
         "subsystemSuccessfullyDeleted": "Подсистема {subsystemCode} была удалена из конфигурации системы",
-        "subsystemSuccessfullyUnregistered": "Подсистема {subsystemCode} из сервера {serverCode} была удалена",
+        "subsystemSuccessfullyUnregistered": "Подсистема {subsystemCode} из Connector {serverCode} была удалена",
         "subsystemcode": "Код подсистемы"
       }
     },
@@ -499,7 +499,7 @@
     "address": "Адрес",
     "dialogs": {
       "deleteAddress": {
-        "areYouSure": "Вы уверены, что хотите удалить Connector {securityServer} из конфигурации системы? Введите код сервера для подтверждения.",
+        "areYouSure": "Вы уверены, что хотите удалить Connector {securityServer} из конфигурации системы? Введите код Connector для подтверждения.",
         "enterCode": "Введите код Connector",
         "success": "Connector удален.",
         "title": "Удалить Connector"
@@ -514,9 +514,9 @@
         "checkDid": "Проверить DID",
         "dspBaseUrlField": "Базовый URL DSP",
         "notify": "Сообщите администратору Connector об этом изменении, например по электронной почте. Connector сохраняет свои значения, пока администратор Connector не выполнит его повторную идентификацию.",
-        "oldHostWarning": "SYSTEM DID и базовый URL DSP могут по-прежнему использовать старый хост. Измените и их или оставьте администратору Connector, чтобы он повторно идентифицировал сервер.",
+        "oldHostWarning": "SYSTEM DID и базовый URL DSP могут по-прежнему использовать старый хост. Измените и их или оставьте администратору Connector, чтобы он повторно идентифицировал Connector.",
         "publishedValues": "Опубликованные значения",
-        "publishedValuesHint": "Глобальная конфигурация сообщает эти значения другим серверам.",
+        "publishedValuesHint": "Глобальная конфигурация сообщает эти значения другим Connector.",
         "success": "Адрес Connector успешно обновлен",
         "systemDidField": "SYSTEM DID",
         "title": "Изменить адрес Connector"
@@ -535,7 +535,7 @@
       "deleteServer": "Удалить Connector",
       "dialog": {
         "deleteAuthCertificate": {
-          "content": "Вы уверены, что хотите удалить сертификат аутентификации Test CA из конфигурации системы? Введите код сервера для подтверждения.",
+          "content": "Вы уверены, что хотите удалить сертификат аутентификации Test CA из конфигурации системы? Введите код Connector для подтверждения.",
           "securityServerCode": "Введите код Connector",
           "success": "Сертификат аутентификации Connector успешно удален",
           "title": "Удалить сертификат аутентификации"
@@ -552,7 +552,7 @@
       }
     },
     "serverCode": "Код Connector",
-    "staleValuesWarning": "SYSTEM DID или базовый URL DSP не совпадает с адресом Connector. Другие серверы используют старые значения, чтобы обратиться к этому серверу. Измените значения или попросите администратора Connector повторно идентифицировать сервер.",
+    "staleValuesWarning": "SYSTEM DID или базовый URL DSP не совпадает с адресом Connector. Другие Connector используют старые значения, чтобы обратиться к этому Connector. Измените значения или попросите администратора Connector повторно идентифицировать Connector.",
     "systemDid": "SYSTEM DID",
     "unregistered": "Не зарегистрировано"
   },

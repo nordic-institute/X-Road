@@ -106,7 +106,7 @@
       },
       "removeOrphans": {
         "cancelButtonText": "Ýok",
-        "confirmText": "Pozulan müşderi bilen bagly goluň açary we şahadatnamasynyň ulanyjylary ýok. Açary we şahadatnamany pozmalymy?",
+        "confirmText": "Pozulan müşderi bilen bagly gol çekiş açary we şahadatnamasynyň ulanyjylary ýok. Açary we şahadatnamany pozmalymy?",
         "confirmTitle": "Açaryň we şahadatnamanyň pozulmagy",
         "success": "Şahadatnama pozuldy"
       },
@@ -642,7 +642,7 @@
     "globalErrors": "Global ýalňyşlyklar",
     "gotIt": "Got it",
     "helpTextApi": "API keys are used to authenticate API calls to Connector’s management REST API. API keys are associated with roles that define the permissions granted to the API key.",
-    "helpTextKeys": "Authentication key and certificate certify authenticity of a Connector. They are used for authentication in connections between Connectors. Signature key and certificate certify authenticity of a Participant. They are used for signing and verifying the integrity of mediated messages.",
+    "helpTextKeys": "Authentication key and certificate certify authenticity of a Connector. They are used for authentication in connections between Connectors. Signing key and certificate certify authenticity of a Participant. They are used for signing and verifying the integrity of mediated messages.",
     "helpTextSS": "The internal TLS certificate is used in connections between the Connector and an information system. It is used as both client and server certificate depending on the roles of the Connector and information system.",
     "helpTitleApi": "API Açarlary",
     "helpTitleKeys": "AUTH we SIGN açarlary",

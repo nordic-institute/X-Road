@@ -25,7 +25,7 @@
   },
   "error_code": {
     "backup_deletion_failed": "Ätiýaçlyk nusgasyny pozup bolmady",
-    "cannot_add_member_to_owners_group": "Serweriň eýesi toparyna agzalary goşup bolmaýar",
+    "cannot_add_member_to_owners_group": "Connector eýeleriniň toparyna agzalary goşup bolmaýar",
     "cannot_convert_bytes_to_certificate": "Baýgtlary şahadatnama öwürip bolmaýar",
     "cannot_read_certificate": "TLS şahadatnamasyny okap bolmaýar",
     "certificate_already_exists": "Import edilen şahadatnama eýýäm bar",
@@ -94,7 +94,7 @@
     "malformed_anchor": "Labyr nädogry döredildi",
     "management_request_cannot_register_owner": "Eýesini müşderi hökmünde hasaba alyp bolmaýar",
     "management_request_client_already_owner": "Müşderi eýýäm Connector-yň eýesi bolup dur",
-    "management_request_client_already_registered": "Müşderi eýýäm serwerde hasaba alyndy",
+    "management_request_client_already_registered": "Müşderi eýýäm Connector-da hasaba alyndy",
     "management_request_client_registration_not_found": "Müşderiniň hasaba alynanlygy ýok ",
     "management_request_exists": "Seredilmäge garaşýan dolandyryş talaby eýýäm bar.",
     "management_request_invalid_auth_certificate": "Tassyklama şahadatnamasy nädogry",
@@ -106,7 +106,7 @@
     "management_request_owner_must_be_client": "Eýesi Connector-da müşderi hökmünde hasaba alynmady",
     "management_request_owner_must_be_member": "Eýesi gatnaşyjy bolmaly",
     "management_request_security_server_exists": "Şahadatnama eýýäm hasaba alyndy.",
-    "management_request_server_code_exists": "Gatnaşyjy eýýäm serwer kody bilen Connector-a eýelik edýär",
+    "management_request_server_code_exists": "Gatnaşyjy eýýäm Connector-yň kody bilen Connector-a eýelik edýär",
     "management_request_server_not_found": "Connector tapylmady",
     "management_request_server_owner_not_found": "Connector-yň eýesi tapylmady",
     "management_request_unknown_type": "Talabyň näbelli görnüşi",
@@ -118,8 +118,8 @@
     "member_not_found": "Görkezilen kod/id bilen gatnaşyjy tapylmady.",
     "no_configuration_signing_keys_configured": "Konfigurasiýanyň gol çekme açarlary sazlanmady",
     "ocsp_responder_not_found": "OCSP jogap beriji tapylmady",
-    "owners_global_group_cannot_be_deleted": "Serwer eýeleriniň toparyny pozup bolmaýar",
-    "owners_global_group_member_cannot_be_deleted": "Serwer eýeleriniň toparynyň agzasyny pozup bolmaýar",
+    "owners_global_group_cannot_be_deleted": "Connector eýeleriniň toparyny pozup bolmaýar",
+    "owners_global_group_member_cannot_be_deleted": "Connector eýeleriniň toparynyň agzasyny pozup bolmaýar",
     "security_server_not_found": "Connector tapylmady",
     "signer_proxy_error": "Gol çekijiniň proksi kadadan çykmasy",
     "signing_key_action_not_possible": "Açara gol çekmek hereketi mümkin däl",
@@ -291,8 +291,8 @@
       "deleteMember": {
         "confirmation": "Siz dogurdanam \"{identifier}\" identifikatorly agzany şu global topardan pozmak isleýärsiňizmi? Tassyklamak üçin gatnaşyjynyň kodyny giriziň.",
         "placeholder": "Gatnaşyjynyň kodyny giriz",
-        "success": "\"{identifier}\" kesgitleýjili agza bu global topardan pozuldy",
-        "title": "Agzany poz"
+        "success": "\"{identifier}\" kesgitleýjili topar agzasy bu global topardan pozuldy",
+        "title": "Topar agzasyny poz"
       }
     },
     "editDescription": "Beýany redaktirle",
@@ -411,15 +411,15 @@
     "clientEnable": "Müşderini işe giriz",
     "dialog": {
       "approve": {
-        "addressChangedNotify": "{serverId} Connector-yň salgysy üýtgedildi: {address}. Connector administratory serweri täzeden kesgitläp bilmegi üçin, Connector administratoryna, meselem, e-poçta arkaly habar beriň.",
-        "bodyMessage": "Siz dogurdanam {serverId} serwerden gelen {id} ID-li dolandyryş talaby tassyklamak isleýärsiňizmi?",
+        "addressChangedNotify": "{serverId} Connector-yň salgysy üýtgedildi: {address}. Connector administratory Connector-y täzeden kesgitläp bilmegi üçin, Connector administratoryna, meselem, e-poçta arkaly habar beriň.",
+        "bodyMessage": "Siz dogurdanam {serverId} Connector-dan gelen {id} ID-li dolandyryş talaby tassyklamak isleýärsiňizmi?",
         "newMemberWarning": "Görkezilen gatnaşyjy häzirki wagtda ýok. Bu talap tassyklananda gatnaşyjy awtomatiki usulda dörediler.",
         "successMessage": "{serverId} -dan {id} ID-li dolandyryş talap tassyklandy",
         "title": "Dolandyryş talaby tassykla"
       },
       "decline": {
-        "bodyMessage": "Siz dogurdanam {serverId} serwerden gelen {id} ID-li dolandyryş talaby ret etmek isleýärsiňizmi?",
-        "successMessage": "{serverId} serwerden gelen {id} ID-li dolandyryş talaby ret edildi",
+        "bodyMessage": "Siz dogurdanam {serverId} Connector-dan gelen {id} ID-li dolandyryş talaby ret etmek isleýärsiňizmi?",
+        "successMessage": "{serverId} Connector-dan gelen {id} ID-li dolandyryş talaby ret edildi",
         "title": "Dolandyryş talaby ret et"
       }
     },
@@ -450,7 +450,7 @@
           },
           "checkDid": "DID-i barla",
           "success": "Gatnaşyjynyň DID-i üstünlikli täzelendi",
-          "title": "{server} serwerinde gatnaşyjynyň DID-ini üýtget"
+          "title": "{server} Connector-da gatnaşyjynyň DID-ini üýtget"
         },
         "editMemberName": "Gatnaşyjynyň adyny redaktirle",
         "enterCode": "Gatnaşyjynyň kodyny giriz",
@@ -458,7 +458,7 @@
         "group": "Topar",
         "memberDeleted": "Gatnaşyjy üstünlikli pozuldy",
         "memberDid": "Gatnaşyjynyň DID-i",
-        "memberDidStaleWarning": "Gatnaşyjynyň DID-i Connector-yň salgysy bilen gabat gelmeýär. Beýleki serwerler bu gatnaşyja ýetmek üçin köne DID-i ulanýar.",
+        "memberDidStaleWarning": "Gatnaşyjynyň DID-i Connector-yň salgysy bilen gabat gelmeýär. Beýleki Connector-lar bu gatnaşyja ýetmek üçin köne DID-i ulanýar.",
         "memberNameSaved": "Gatnaşyjynyň ady üstünlikli ýatda saklanyldy",
         "ownedServers": "Eýeli Connector-lar",
         "server": "Connector"
@@ -478,14 +478,14 @@
       "subsystems": {
         "addClient": "Kiçi ulgamlary goş",
         "areYouSureDelete": "Are you sure you want to delete the Subsystem {subsystemCode} from the Participant {memberId} from the system configuration?",
-        "areYouSureUnregister": "Are you sure you want to delete the Subsystem {subsystemCode} from server {serverCode} from the system configuration?",
+        "areYouSureUnregister": "Are you sure you want to delete the Subsystem {subsystemCode} from Connector {serverCode} from the system configuration?",
         "deleteSubsystem": "Kiçi ulgamlary poz",
         "serverOwner": "Connector-yň eýesi",
         "servercode": "Connector-yň kody",
         "status": "Status",
         "subsystemSuccessfullyAdded": "{subsystemCode} kiçi ulgamyny ulgamyň konfigurasiýasyna goşuldy",
         "subsystemSuccessfullyDeleted": "Subsystem {subsystemCode} has been deleted from the system configuration",
-        "subsystemSuccessfullyUnregistered": "Subsystem {subsystemCode} from server {serverCode} has been deleted",
+        "subsystemSuccessfullyUnregistered": "Subsystem {subsystemCode} from Connector {serverCode} has been deleted",
         "subsystemcode": "Kiçi ulgamyň kody"
       }
     },
@@ -499,7 +499,7 @@
     "address": "Salgy",
     "dialogs": {
       "deleteAddress": {
-        "areYouSure": "Are you sure you want to delete the Connector {securityServer} from the system configuration? Enter the server code to confirm.",
+        "areYouSure": "Are you sure you want to delete the Connector {securityServer} from the system configuration? Enter the Connector Code to confirm.",
         "enterCode": "Connector-yň kodyny giriz",
         "success": "Connector pozuldy.",
         "title": "Connector-y poz"
@@ -514,9 +514,9 @@
         "checkDid": "DID-i barla",
         "dspBaseUrlField": "DSP esasy URL-i",
         "notify": "Connector administratoryna bu üýtgeşme barada, meselem, e-poçta arkaly habar beriň. Connector administratory ony täzeden kesgitleýänçä, Connector öz bahalaryny saklaýar.",
-        "oldHostWarning": "SYSTEM DID we DSP esasy URL-i henizem köne hosty ulanyp bilerler. Olary hem üýtgediň ýa-da serweri täzeden kesgitlemek üçin Connector administratoryna goýuň.",
+        "oldHostWarning": "SYSTEM DID we DSP esasy URL-i henizem köne hosty ulanyp bilerler. Olary hem üýtgediň ýa-da Connector-y täzeden kesgitlemek üçin Connector administratoryna goýuň.",
         "publishedValues": "Neşir edilen bahalar",
-        "publishedValuesHint": "Global konfigurasiýa bu bahalary beýleki serwerlere habar berýär.",
+        "publishedValuesHint": "Global konfigurasiýa bu bahalary beýleki Connector-lara habar berýär.",
         "success": "Connector-yň salgysy üstünlikli täzelendi",
         "systemDidField": "SYSTEM DID",
         "title": "Connector-yň salgysyny üýtget"
@@ -535,7 +535,7 @@
       "deleteServer": "Connector-y poz",
       "dialog": {
         "deleteAuthCertificate": {
-          "content": "Siz dogurdanam Are you sure you want to delete the Authentication Certificate Test CA from the system configuration? Enter the server code to confirm.",
+          "content": "Siz dogurdanam Are you sure you want to delete the Authentication Certificate Test CA from the system configuration? Enter the Connector Code to confirm.",
           "securityServerCode": "Connector-yň kodyny giriz",
           "success": "Connector-yň hakykylyk şahadatnamasy üstünlikli pozuldy",
           "title": "Hakykylyk şahadatnamasyny poz"
@@ -552,7 +552,7 @@
       }
     },
     "serverCode": "Connector-yň kody",
-    "staleValuesWarning": "SYSTEM DID ýa-da DSP esasy URL-i Connector-yň salgysy bilen gabat gelmeýär. Beýleki serwerler bu serwere ýetmek üçin köne bahalary ulanýar. Bahalary üýtgediň ýa-da Connector administratoryndan serweri täzeden kesgitlemegi soraň.",
+    "staleValuesWarning": "SYSTEM DID ýa-da DSP esasy URL-i Connector-yň salgysy bilen gabat gelmeýär. Beýleki Connector-lar bu Connector-a ýetmek üçin köne bahalary ulanýar. Bahalary üýtgediň ýa-da Connector administratoryndan Connector-y täzeden kesgitlemegi soraň.",
     "systemDid": "SYSTEM DID",
     "unregistered": "Hasaba alynmadyk"
   },
