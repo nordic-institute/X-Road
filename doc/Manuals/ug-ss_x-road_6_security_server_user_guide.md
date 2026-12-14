@@ -2000,114 +2000,85 @@ The Security Server periodically composes signed (and timestamped) documents fro
 
 ### 11.1 Changing the Configuration of the Message Log
 
-Configuration parameters are defined in INI files \[[INI](#Ref_INI)\], where each section contains the parameters for a particular Security Server component. The default message log configuration is located in the file
+The message log settings are X-Road system parameters, each identified by a full dotted key. Change them in the **System Parameters** tab of the **Settings** view of the Security Server user interface, through the management REST API, or with the script `/usr/share/xroad/scripts/db_property.sh`, for example:
 
-```
-/etc/xroad/conf.d/addons/message-log.ini
-```
-
-In order to override default values, create or edit the file
-
-```
-/etc/xroad/conf.d/local.ini
+```bash
+sudo /usr/share/xroad/scripts/db_property.sh set --yes -- xroad.message-log-archiver.archive-path /my/archive/path/
+sudo /usr/share/xroad/scripts/db_property.sh set --yes -- xroad.message-log-archiver.max-filesize 67108864
 ```
 
-Create the `[message-log]` section (if not present) in the file. Below the start of the section, list the values of the parameters, one per line.
+The settings are not read from `/etc/xroad/conf.d/local.ini`. The keys described in this chapter fall into four groups, each with its own restart target:
 
-For example, to configure the parameters `archive-path` and `archive-max-filesize`, the following lines must be added to the configuration file:
-
-```ini
-[message-log]
-archive-path=/my/archive/path/
-archive-max-filesize=67108864
-```
-
+- `xroad.proxy.message-log.*`, including its `timestamper.*` keys ([11.1.1](#1111-common-parameters), [11.1.2](#1112-logging-parameters), [11.1.4](#1114-timestamping-parameters)): restart `xroad-proxy`.
+- `xroad.message-log-archiver.*` ([11.1.1](#1111-common-parameters), [11.1.5](#1115-archiving-parameters), [11.2](#112-transferring-the-archive-files-from-the-security-server)): read by the message log archiver each time it runs; no restart needed.
+- `xroad.message-log-encryption.*` ([11.1.3](#1113-message-log-encryption), [11.1.5](#1115-archiving-parameters), [11.1.7](#1117-archive-encryption-and-grouping)): restart all X-Road services.
+- `xroad.auxiliary-service.message-log.*` ([11.1.5](#1115-archiving-parameters)): restart `xroad-auxiliary-service`.
 
 #### 11.1.1 Common Parameters
 
-1.  `hash-algo-id` – the hash algorithm that is used for hashing in the message log. Possible choices are `SHA-256`, `SHA-384`, `SHA-512`. Defaults to `SHA-512`.
+1.  `xroad.proxy.message-log.hash-algo-id` – the hash algorithm used for hashing in the message log records. Possible choices are `SHA-256`, `SHA-384`, `SHA-512`. Defaults to `SHA-512`.
+2.  `xroad.message-log-archiver.hash-algo-id` – the hash algorithm used by the message log archiver for the archive linking info digests. Possible choices are `SHA-256`, `SHA-384`, `SHA-512`. Defaults to `SHA-512`.
 
 #### 11.1.2 Logging Parameters
 
-1.  `message-body-logging` - if set to true, the messages are logged in their original form. If false, the message body is emptied of its contents.
+1.  `xroad.proxy.message-log.message-body-logging` - if set to true, the messages are logged in their original form. If false, the message body is emptied of its contents. Defaults to `true`.
 
-2.  `enabled-body-logging-local-producer-subsystems` - when message-body-logging is set to false, this field contains the overrides for the local producer subsystems.
+2.  `xroad.proxy.message-log.enabled-body-logging-local-producer-subsystems` - when message-body-logging is set to false, this field contains the overrides for the local producer subsystems.
 
-3.  `enabled-body-logging-remote-producer-subsystems` - when message-body-logging is set to false, this field contains the overrides for the remote producer subsystems.
+3.  `xroad.proxy.message-log.enabled-body-logging-remote-producer-subsystems` - when message-body-logging is set to false, this field contains the overrides for the remote producer subsystems.
 
-4.  `disabled-body-logging-local-producer-subsystems` - when message-body-logging is set to true, this field contains the overrides for the local producer subsystems.
+4.  `xroad.proxy.message-log.disabled-body-logging-local-producer-subsystems` - when message-body-logging is set to true, this field contains the overrides for the local producer subsystems.
 
-5.  `disabled-body-logging-remote-producer-subsystems` - when message-body-logging is set to true, this field contains the overrides for the remote producer subsystems.
+5.  `xroad.proxy.message-log.disabled-body-logging-remote-producer-subsystems` - when message-body-logging is set to true, this field contains the overrides for the remote producer subsystems.
 
-6.  `max-loggable-message-body-size` - the maximum REST message body size that will be written to the messagelog.
+6.  `xroad.proxy.message-log.max-loggable-message-body-size` - the maximum REST message body size that will be written to the messagelog. Defaults to `10485760` (10 MB).
 
-7.  `truncated-body-allowed` - if the REST message body size exceeds the max-loggable-message-body-size truncate the body (true) or reject the message (false)
-
-8.  `messagelog-encryption-enabled` - if set to true, the message bodies are written to the database in an encrypted format
-
-9.  `messagelog-keystore` - path to the messagelog keystore
-
-10.  `messagelog-keystore-password` - messagelog keystore password
-
-11.  `messagelog-key-id` - messagelog keystore key id
-
+7.  `xroad.proxy.message-log.truncated-body-allowed` - if the REST message body size exceeds the max-loggable-message-body-size truncate the body (true) or reject the message (false). Defaults to `false`.
 
 #### 11.1.3 Message Log Encryption
 
-The message bodies can be encrypted (`messagelog-encryption-enabled = true`) when stored to the database. By default, the encryption is disabled. Also, the encryption is fully transparent to all the external interfaces, e.g., the signed document download service. The encryption is symmetric, the used cipher is AES-CTR, and the encryption is performed using Java code.
+The message bodies can be encrypted (`xroad.message-log-encryption.db.encryption-enabled = true`) when stored to the database. By default, the encryption is disabled. Also, the encryption is fully transparent to all the external interfaces, e.g., the signed document download service. The encryption is symmetric, the used cipher is AES-CTR, and the encryption is performed using Java code.
 
 In the message log database, there are two separate columns for plaintext (`message`) and encrypted (`ciphermessage`) message body. The message body is always stored in one of the two columns depending on the configuration. Instead, the other column that is not used is left empty. When message log database encryption is enabled/disabled, the change doesn't affect already existing records in the database. For example, when message log database encryption is enabled, all the records created after the configuration change will be encrypted and stored in the `ciphermessage` column. Instead, all the records stored before the change will remain in plaintext in the `message` column.
 
-When encryption is switched on, the implementation expects to find the keystore in the location pointed by `messagelog-keystore`. The keystore should contain an encryption key with the identifier/alias specified in `messagelog-key-id`. The keystore password is specified in `messagelog-keystore-password`.
+The encryption key is a 256-bit AES master key, identified by `xroad.message-log-encryption.db.key-id` (defaults to `default`). It is generated automatically and stored in the Security Server's secrets vault when the Security Server is initialized; there is no keystore file to create or manage.
 
-For example, add the following to `/etc/xroad/conf.d/local.ini`:
-
-```ini
-[message-log]
-messagelog-encryption-enabled=true
-messagelog-keystore=/etc/xroad/messagelog/messagelog.p12
-messagelog-keystore-password=somepassword
-messagelog-key-id=key1
-```
-
-Create the password store and import a key:
+Change `xroad.message-log-encryption.db.encryption-enabled` in the **System Parameters** tab of the **Settings** view of the Security Server user interface, through the management REST API, or with `db_property.sh`, for example:
 
 ```bash
-keytool -keystore /etc/xroad/messagelog/messagelog.p12 -storetype pkcs12 -importpassword -alias key1
+sudo /usr/share/xroad/scripts/db_property.sh set --yes -- xroad.message-log-encryption.db.encryption-enabled true
 ```
 
-Finally, restart `xroad-proxy` service.
+The setting is not read from `/etc/xroad/conf.d/local.ini`. After a change, restart all X-Road services on the Security Server.
 
 To view the encrypted messages at some later stage, use the ASIC web service documented in \[[UG-SIGDOC](#Ref_UG-SIGDOC)\]. The web service performs automatic decryption, where needed.
 
-
 #### 11.1.4 Timestamping Parameters
 
-1.  `timestamp-immediately` – if set to true, the timestamps are created synchronously with the message exchange, i.e., one timestamp is created for a request and another for a response. This is a security policy to guarantee the timestamp at the time of logging the message, but if the timestamping fails, the message exchange fails as well, and if load to the Security Server increases, then the load to the timestamping service increases as well. The value of this parameter defaults to false for better performance and availability. In case the value of the parameter is false then the timestamping is performed as a periodic background process (the time period is determined in the X-Road governing agency and propagated to the Security Servers by global configuration) and signatures stored during the time period (see parameter `timestamp-records-limit`) are timestamped in one batch.
+1.  `xroad.proxy.message-log.timestamper.timestamp-immediately` – if set to true, the timestamps are created synchronously with the message exchange, i.e., one timestamp is created for a request and another for a response. This is a security policy to guarantee the timestamp at the time of logging the message, but if the timestamping fails, the message exchange fails as well, and if load to the Security Server increases, then the load to the timestamping service increases as well. The value of this parameter defaults to `false` for better performance and availability. In case the value of the parameter is false then the timestamping is performed as a periodic background process (the time period is determined in the X-Road governing agency and propagated to the Security Servers by global configuration) and signatures stored during the time period (see parameter `records-limit`) are timestamped in one batch.
 
-2.  `timestamp-records-limit` – maximum number of signed messages that can be timestamped in one batch. The message exchanging load (messages per minute) and the timestamping interval of the Security Server must be taken into account when changing the default value of this parameter. Do not modify this parameter without a good reason. Defaults to `10000`.
+2.  `xroad.proxy.message-log.timestamper.records-limit` – maximum number of signed messages that can be timestamped in one batch. The message exchanging load (messages per minute) and the timestamping interval of the Security Server must be taken into account when changing the default value of this parameter. Do not modify this parameter without a good reason. Defaults to `10000`.
 
-3.  `acceptable-timestamp-failure-period` – time period in seconds, for how long the asynchronous timestamping is allowed to fail before message exchange between Security Servers is stopped. Set to `0` to disable this check. Defaults to `14400`.
-
+3.  `xroad.proxy.message-log.timestamper.acceptable-timestamp-failure-period` – time period in seconds, for how long the asynchronous timestamping is allowed to fail before message exchange between Security Servers is stopped. Set to `0` to disable this check. Defaults to `14400`.
 
 #### 11.1.5 Archiving Parameters
 
-1. `keep-records-for` – time in days for which to keep timestamped and archived records in the database. Defaults to `30`.
-2. `archive-max-filesize` – maximum size for archived files in bytes. Reaching the maximum value triggers the file rotation. Defaults to `33554432` (32 MB).
-3. `archive-interval` – time interval as Cron expression \[[CRON](#Ref_CRON)\] for archiving timestamped records. Defaults to `0 0 0/6 1/1 * ? *` (fire every 6 hours).
-4. `archive-path` – the directory where the timestamped log records are archived. Defaults to `/var/lib/xroad/`.
-5. `clean-interval` – time interval as Cron expression \[[CRON](#Ref_CRON)\] for cleaning archived records from the database. Defaults to `0 0 0/12 1/1 * ? *` (fire every 12 hours).
-6. `archive-transfer-command` – the command executed after the (periodic) archiving process. This enables one to configure an external script to transfer archive files automatically from the Security Server. Defaults to no operation.
-7. `archive-grouping` - archive file grouping; `none` (default), by `member` or, by `subsystem`.
-8.  `archive-encryption-enabled` - archive file encryption enabled: false (default) or true.
-9.  `archive-gpg-home-directory` - GPG home directory for archive file signing and encryption keyring (default `/etc/xroad/gpghome`).
-10. `archive-encryption-keys-config` - Configuration file for member gpg keys.
-11. `archive-default-encryption-key` - Default archive encryption key id.
+1. `xroad.message-log-archiver.clean-keep-records-for` – time in days for which to keep timestamped and archived records in the database. Defaults to `30`.
+2. `xroad.message-log-archiver.max-filesize` – maximum size for archived files in bytes. Reaching the maximum value triggers the file rotation. Defaults to `33554432` (32 MB).
+3. `xroad.auxiliary-service.message-log.archive-cron` – time interval as Cron expression \[[CRON](#Ref_CRON)\] for archiving timestamped records. Defaults to `0 0 0/6 1/1 * ?` (fire every 6 hours).
+4. `xroad.message-log-archiver.archive-path` – the directory where the timestamped log records are archived. Defaults to `/var/lib/xroad`.
+5. `xroad.auxiliary-service.message-log.clean-cron` – time interval as Cron expression \[[CRON](#Ref_CRON)\] for cleaning archived records from the database. Defaults to `0 0 0/12 1/1 * ?` (fire every 12 hours).
+6. `xroad.message-log-archiver.archive-transfer-command` – the command executed after the (periodic) archiving process. This enables one to configure an external script to transfer archive files automatically from the Security Server. No default value.
+7. `xroad.message-log-encryption.archive.grouping-strategy` - archive file grouping; `NONE` (default), by `MEMBER` or by `SUBSYSTEM`.
+8.  `xroad.message-log-encryption.archive.encryption-enabled` - archive file encryption enabled: `false` (default) or `true`.
+9.  `xroad.message-log-encryption.archive.grouping-keys` - member-to-key mapping for grouped encryption; see [11.1.7 Archive Encryption and Grouping](#1117-archive-encryption-and-grouping). Not shown in the **System Parameters** tab and not accepted by the management REST API; set it with `db_property.sh`.
+10. `xroad.message-log-encryption.archive.default-key-id` - fallback archive encryption key id, used when `grouping-strategy` is `MEMBER` or `SUBSYSTEM` and a member has no key configured. Not used when `grouping-strategy` is `NONE`. No default value.
 
+Parameters 1, 2, 4 and 6 are read by the message log archiver each time it runs; changing them needs no service restart. Parameters 3 and 5 restart `xroad-auxiliary-service` after a change. Parameters 7-10 are `xroad.message-log-encryption.*` system parameters and restart all X-Road services; see [11.1.7 Archive Encryption and Grouping](#1117-archive-encryption-and-grouping).
 
 #### 11.1.6 Archive Files
 
-Archive files (ZIP containers) are located in the directory specified by the configuration parameter `archive-path`. File names are in the format `mlog[-grouping]-X-Y-Z.zip[.gpg]`, where X is the timestamp (UTC time in the format `YYYYMMDDHHmmss`) of the first message log record, Y is the timestamp of the last message log record (records are processed in chronological order) and Z is the first 16 characters of the last linking info digest entry. If grouping is enabled, [-grouping] is a (possibly truncated and filename safe) member identifier. If encryption is enabled, the `[.gpg]` suffix is added. Creating archive files is deterministic -- given the same input (grouping, message records, previous archive linking info digest), the output (file name and contents) is the same after possible encryption is removed.
+Archive files (ZIP containers) are located in the directory specified by the configuration parameter `xroad.message-log-archiver.archive-path`. File names are in the format `mlog[-grouping]-X-Y-Z.zip[.gpg]`, where X is the timestamp (UTC time in the format `YYYYMMDDHHmmss`) of the first message log record, Y is the timestamp of the last message log record (records are processed in chronological order) and Z is the first 16 characters of the last linking info digest entry. If grouping is enabled, [-grouping] is a (possibly truncated and filename safe) member identifier. If encryption is enabled, the `[.gpg]` suffix is added. Creating archive files is deterministic -- given the same input (grouping, message records, previous archive linking info digest), the output (file name and contents) is the same after possible encryption is removed.
 
 The most basic example of an archive file name when the encryption and grouping are switched off:
 
@@ -2136,79 +2107,36 @@ mlog-INSTANCE_CLASS_CODE_PROVIDERSUBSYSTEM-20210901102521-20210901102524-b1f2709
 
 #### 11.1.7 Archive Encryption and Grouping
 
-Archive files can be encrypted (when `archive-encryption-enabled = true`) using GnuPG ("gpg") which implements the OpenPGP (RFC 4880) specification. Please see e.g. [RFC 4880](https://www.ietf.org/rfc/rfc4880.txt) and [GnuPG](https://gnupg.org/) for more infomation. The encryption is enabled/disabled on a Security Server level - it's not possible to enable/disable it for specific subsystems only.
+Archive files can be encrypted (when `xroad.message-log-encryption.archive.encryption-enabled = true`) using the OpenPGP \[RFC 4880\] format. Please see [RFC 4880](https://www.ietf.org/rfc/rfc4880.txt) for more information. The Security Server performs the signing and encryption itself (it does not invoke an external `gpg` binary); the resulting files can still be decrypted with GnuPG ("gpg") or any other OpenPGP-compliant tool. The encryption keys are managed in the Security Server's secrets vault, not in a local GnuPG keyring; there is no GPG home directory to configure. The encryption is enabled/disabled on a Security Server level - it's not possible to enable/disable it for specific subsystems only.
 
-By default, the produced archive files contain messages from all the Security Server's members, but it's possible to group the archives by member or by subsystem if needed. The grouping is controlled by the setting `archive-grouping`. The grouping is enabled/disabled on a Security Server level - it is either enabled or disabled for all the members and subsystems.
+By default, the produced archive files contain messages from all the Security Server's members, but it's possible to group the archives by member or by subsystem if needed. The grouping is controlled by the setting `xroad.message-log-encryption.archive.grouping-strategy`. The grouping is enabled/disabled on a Security Server level - it is either enabled or disabled for all the members and subsystems.
 
 Message log archive encryption and grouping can be configured separately. For example, the archives can be encrypted but not grouped (or vice versa). By default, both features are disabled.
 
-When encryption is enabled, the archiving process expects to find a GnuPG keyring containing the server signing keypair in `archive-gpg-home-directory` (by default `/etc/xroad/gpghome`). When the default value is used the server signing keypair is the same as the backup signing and encryption keypair. This keypair is used to sign the generated archive files, and as a fallback encryption key if no other keys are configured.
+When the Security Server is initialized, it generates its own archive signing keypair and stores it in the secrets vault; there is no manual key generation or import step. This keypair signs every generated archive file and, when `grouping-strategy` is `NONE`, is also used to encrypt it, so the server can always decrypt its own archives.
 
-The `archive-default-encryption-key` can be used to override the default encryption key id, which is used when `archive-grouping` is `none` or no member gpg key is defined. The message log archiver reads the parameter each time it runs, so a change takes effect on the next archiving run.
+The `xroad.message-log-encryption.archive.default-key-id` property names the fallback encryption key id for `MEMBER` and `SUBSYSTEM` grouping; it is used for a member that has no key configured in `grouping-keys`. It has no effect when `grouping-strategy` is `NONE`. Like the other `xroad.message-log-encryption.*` parameters, a change takes effect after all X-Road services are restarted.
 
-In case `archive-grouping` is `member` or `subsystem`, gpg keys defined in file `archive-encryption-keys-config` are used (if no key is defined for the member, the default encryption key is used). This file maps member identifiers to gpg key identifiers and has the following format:
+In case `grouping-strategy` is `MEMBER` or `SUBSYSTEM`, encryption keys are selected per member (subsystems of the same member share its keys). The mapping from member identifier to key ids is the `xroad.message-log-encryption.archive.grouping-keys` property: a single JSON object value where each key is a member identifier in `INSTANCE/CLASS/CODE` form (for example `DEV/COM/222`) and each value is an array of PGP long key ids (16 hexadecimal characters), for example:
+
+```json
+{"DEV/COM/222": ["E93952B01C2D2EA5"]}
 ```
-# This is a comment (ignored)
-# One mapping per line (leading, trailing, and around `=` white space is ignored)
-<member identifier> = <key id>
 
-# Escaping (applies only to the member identifier):
-## Member: test/member=class/\=code
-   test/member\=class/\\=code = ABCD....
-## Member #42/CLASS/#123 has two keys:
-   \#42/CLASS/\#123 = ABCD....
-   \#42/CLASS/\#123 = EF12....
-```
-* There can be several mappings (keys) per member (one mapping per line)
-* Lines _starting with_ `#` are ignored
-* Escaping special characters in the _member identifier_ part:
-  * `=` is written as `\=` (a literal `\=` becomes `\\=`)
-  * `#` is written as `\#` (a literal `\#` becomes `\\#`)
-
-Warning. The archiving process fails if a required key is not present in the gpg keyring. Therefore, it is important to verify that the mappings are correct.
-
-**Configuration example**
-
-Generate a keypair for encryption with defaults and no expiration and export the public key:
+This property is not shown in the **System Parameters** tab of the **Settings** view and is not accepted by the management REST API; set it with `db_property.sh`, for example:
 
 ```bash
-gpg [--homedir <member gpghome>] --quick-generate-key INSTANCE/memberClass/memberCode default default never
-gpg [--homedir <member gpghome>] --export INSTANCE/memberClass/memberCode >INSTANCE-memberClass-memberCode.pgp
+sudo /usr/share/xroad/scripts/db_property.sh set --yes -- xroad.message-log-encryption.archive.grouping-keys '{"DEV/COM/222": ["E93952B01C2D2EA5"]}'
 ```
 
-Import the public key to the gpg keyring in `archive-gpg-home-directory` and take note of the key id.
+The key ids named in `grouping-keys` and `default-key-id` must resolve to public keys known to the Security Server's secrets vault. Importing additional recipient public keys into the vault is not covered by this guide.
+
+Warning. If a member's configured key ids do not resolve to a known key, archiving for that member falls back to `default-key-id` (if set) and otherwise encrypts to all keys known to the server, rather than failing. Verify that `grouping-keys` and `default-key-id` are correct.
+
+To decrypt an encrypted archive, the holder of the matching private key uses the following syntax:
 
 ```bash
-gpg --homedir <archive-gpg-home-directory> --import INSTANCE-memberClass-memberCode.pgp
-```
-
-Edit the key and add ultimate trust.
-
-```bash
-gpg --homedir <archive-gpg-home-directory> --edit-key <key id>
-```
-
-At the `gpg>` prompt, type `trust`, then type `5` for ultimate trust, then `y` to confirm, then `quit`.
-
-Add the mapping to `archive-encryption-keys-config` file (mappings can be edited without restarting X-Road services), e.g.:
-
-```
-INSTANCE/memberClass/memberCode = 96F20FF6578A5EF90DFBA18D8C003019508B5637
-```
-
-Add the mapping file location (`archive-encryption-keys-config`) and grouping level (`archive-grouping`) to `/etc/xroad/conf.d/local.ini` file (editing the file requires restarting X-Road services), e.g.:
-
-```ini
-[message-log]
-archive-encryption-enabled = true
-archive-grouping = member
-archive-encryption-keys-config = /etc/xroad/messagelog/archive-encryption-mapping.ini
-```
-
-To decrypt the encrypted archives, use the following syntax:
-
-```bash
-gpg [--homedir <gpghome>] --decrypt <archive name> --output <output file name>
+gpg --decrypt <archive name> --output <output file name>
 ```
 
 ### 11.2 Transferring the Archive Files from the Security Server
@@ -2225,20 +2153,21 @@ Usage of the script:
 | `-r, --remove`    | Remove successfully transported files form the archive directory.                                                                      |
 | `-k, --key KEY`   | Private key file name in PEM format (TLS). Defaults to '/etc/xroad/ssl/internal.key'                                                   |
 | `-c, --cert CERT` | Client certificate file in PEM format (TLS). Defaults to '/etc/xroad/ssl/internal.crt'                                                 |
-| `-cacert FILE`    | CA certificate file to verify the peer (TLS). The file may contain multiple CA certificates. The certificate(s) must be in PEM format. |
+| `--cacert FILE`   | CA certificate file to verify the peer (TLS). The file may contain multiple CA certificates. The certificate(s) must be in PEM format. |
+| `--noauth`        | Skip TLS client authentication (key and cert not required).                                                                            |
 | `-h, --help`      | This help text.                                                                                                                        |
 
 The archive file has been successfully transferred when the archiving server returns the HTTP status code `200`.
 
-Override the configuration parameter archive-transfer-command (create or edit the file `etc/xroad/conf.d/local.ini`) to set up a transferring script. For example:
+Set the system parameter `xroad.message-log-archiver.archive-transfer-command` to set up a transferring script, in the **System Parameters** tab of the **Settings** view of the Security Server user interface, through the management REST API, or with `db_property.sh`, for example:
 
-```ini
-[message-log]
-archive-transfer-command=/usr/share/xroad/scripts/archive-http-transporter.sh -r http://my-archiving-server/cgi-bin/upload
+```bash
+sudo /usr/share/xroad/scripts/db_property.sh set --yes -- xroad.message-log-archiver.archive-transfer-command '/usr/share/xroad/scripts/archive-http-transporter.sh -r http://my-archiving-server/cgi-bin/upload'
 ```
 
-An example CGI script for a demo archiving server, for testing or development purposes, is available as [`demo-upload.pl`](https://github.com/nordic-institute/X-Road/blob/develop/src/service/message-log-archiver/scripts/demo-upload.pl) on GitHub.
+The setting is not read from `/etc/xroad/conf.d/local.ini`. The message log archiver reads the parameter each time it runs; no service restart is needed.
 
+An example CGI script for a demo archiving server, for testing or development purposes, is available as [`demo-upload.pl`](https://github.com/nordic-institute/X-Road/blob/develop/src/service/message-log-archiver/scripts/demo-upload.pl) on GitHub.
 
 ### 11.3 Using a Remote Database
 
@@ -2294,7 +2223,7 @@ The message log database can be located outside of the Security Server. The foll
     root@security_server:~# systemctl start xroad-proxy xroad-auxiliary-service
     ```
 
-    The script connects with the user in `/etc/xroad/db.properties` and creates the schema. When the database has a separate admin user, add it to `/etc/xroad.properties` (`messagelog.database.admin_user` and `messagelog.database.admin_password`) before running the script.
+    The script connects with the user in `/etc/xroad/db.properties` and creates the schema. When the database has a separate admin user, add it to `/etc/xroad.properties` (or `/etc/xroad/xroad.properties` if that file exists) (`messagelog.database.admin_user` and `messagelog.database.admin_password`) before running the script.
 
 ## 12 Audit Log
 
