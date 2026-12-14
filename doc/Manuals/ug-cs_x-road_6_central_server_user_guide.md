@@ -1,6 +1,6 @@
 # X-Road: Central Server User Guide <!-- omit in toc -->
 
-Version: 2.64  
+Version: 2.65  
 Doc. ID: UG-CS
 
 ## Version history <!-- omit in toc -->
@@ -90,6 +90,7 @@ Doc. ID: UG-CS
 | 08.12.2026 | 2.62    | Added the setting of the enabled SOAP message protocol versions                                                                                                                                                                                                                                                                                                                                                                         | Egidijus Milierius   |
 | 08.12.2026 | 2.63    | Removed the access rights line from section 5.10                                                                                                                                                                                                                                                                                                                                                                                        | Egidijus Milierius   |
 | 11.12.2026 | 2.64    | Corrected the backup encryption settings in section 12.6: they are database properties set with `db_property.sh`, not `local.ini` settings                                                                                                                                                                                                                                                                                             | Petteri Kivimäki     |
+| 13.12.2026 | 2.65    | Updated the system services and the logging configuration in [16](#16-logs-and-system-services) to match X-Road 8                                                                                                                                                                                                                                      | Petteri Kivimäki     |
 
 ## Table of Contents <!-- omit in toc -->
 
@@ -1718,13 +1719,20 @@ The value is the fetch interval in seconds for new OCSP responses.
 
 Most significant Central Server services are the following:
 
-| Service                           | Purpose                                                |                                                     Log |
-|-----------------------------------|--------------------------------------------------------|--------------------------------------------------------:|
-| xroad-center                      | X-Road Central Server admin UI and REST management API |        `/var/log/xroad/centralserver-admin-service.log` |
-| xroad-center-registration-service | X-Road Central Server Registration Service             | `/var/log/xroad/centralserver-registration-service.log` |
-| xroad-center-management-service   | X-Road Central Server Management Service               |   `/var/log/xroad/centralserver-management-service.log` |
-| xroad-signer                      | The service that manages key settings                  |                             `/var/log/xroad/signer.log` |
-| nginx                             | The Web server that distributes global configuration   |                                       `/var/log/nginx/` |
+| Service                             | Purpose                                                                                                                                                         | Log                                                                                                                  |
+|-------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------|
+| `xroad-center`                      | Central Server user interface and management REST API                                                                                                           | `/var/log/xroad/centralserver-admin-service.log`                                                                     |
+| `xroad-center-registration-service` | Registration service: authentication certificate and system DID registration requests from Security Servers                                                    | `/var/log/xroad/centralserver-registration-service.log` and <br/>`/var/log/xroad/centralserver-registration-service-access.log` |
+| `xroad-center-management-service`   | Management service: management requests from the management Security Server                                                                                     | `/var/log/xroad/centralserver-management-service.log` and <br/>`/var/log/xroad/centralserver-management-service-access.log`     |
+| `xroad-ds-issuer-service`           | Issuer Service: the DID document of the Central Server, issuing of credentials to Security Servers and the credential status lists                              | `/var/log/xroad/ds-issuer-service.log`                                                                               |
+| `xroad-signer`                      | Manager process for keys and certificates                                                                                                                       | `/var/log/xroad/signer.log`                                                                                          |
+| `nginx`                             | Web server that distributes the global configuration and forwards ACME challenge requests                                                                      | `/var/log/nginx/`                                                                                                    |
+| `openbao`                           | Secret store. Present only when the local secret store (package `xroad-secret-store-local`) is installed.                                                       | systemd journal (`journalctl -u openbao`)                                                                            |
+| `xroad-secret-store-local`          | Sets up the local secret store at every start: initializes and unseals OpenBao when needed, and then exits. Its state is `active (exited)` after a successful run. | systemd journal (`journalctl -u xroad-secret-store-local`)                                                           |
+
+The installation stops and disables the service `xroad-confclient` on the Central Server. The Central Server writes its local copy of the global configuration itself, and runs the configuration client only to verify an uploaded trusted anchor. The configuration client then writes to `/var/log/xroad/configuration_client.log`.
+
+The audit log events are sent to the local syslog and written by `rsyslog` to `/var/log/xroad/audit.log`.
 
 System services can be managed using the systemd facility.
 To start a service, issue the following command as a root user:
@@ -1735,15 +1743,21 @@ To stop a service, enter:
 
 `systemctl stop <service>`
 
+To restart a service, enter:
+
+`systemctl restart <service>`
+
+To list the X-Road services and their states, enter:
+
+`systemctl list-units "xroad-*" openbao.service nginx.service`
+
 To read logs, a user must have root user's rights or belong to the xroad system group.
 
-For logging, the Logback system is used.
-
-Logback configuration files are stored in the `/etc/xroad/conf.d/` directory.
+The logging configuration is stored in the `/etc/xroad/conf.d/` directory. Restart the service after changing its logging configuration.
 
 Default settings for logging are the following:
 - logging level: INFO;
-- rolling policy: whenever file size reaches 100 MB.
+- rolling policy: whenever file size reaches 100 MB. The rotated files are compressed.
 
 ## 17 Management REST API
 
@@ -2005,7 +2019,7 @@ Prerequisites
     pg_dump -F t -h 127.0.0.1 -p 5432 -U centerui_admin -f centerui_production.dat centerui_production
     ```
 
-3. Shut down and mask local postgresql so it won't start when xroad-proxy starts.
+3. Shut down and mask local postgresql so it won't start when `xroad-ds-issuer-service` starts.
 
     ```bash
     systemctl stop postgresql
