@@ -416,6 +416,22 @@ package_installed() {
   execute_by_os package_installed_ubuntu package_installed_rhel "$1"
 }
 
+# Returns 0 when the service is active, 1 when it is not active within 30 x 2s = 60s.
+# Args: service name.
+wait_for_service_active() {
+  local service="$1"
+  local max_retries=30
+  local retries=0
+  while ! systemctl is-active --quiet "$service"; do
+    if [[ $retries -ge $max_retries ]]; then
+      return 1
+    fi
+    sleep 2
+    retries=$(( retries + 1 ))
+  done
+  log_info "Service $service is active"
+}
+
 # Writes the key=value arguments atomically to the state file, creating its directory if needed.
 record_state() {
   local state_file="$1"
