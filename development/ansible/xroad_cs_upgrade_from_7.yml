@@ -341,18 +341,13 @@
                   - |
                     set -euo pipefail
                     archive="$1"
-                    workdir=$(mktemp -d)
-                    trap 'rm -rf "$workdir" "$archive"' EXIT
+                    trap 'rm -f "$archive"' EXIT
                     rm -f "$archive"
                     (umask 077; base64 -d >"$archive")
-                    cd "$workdir"
-                    apt-get download xroad-base >/dev/null
-                    dpkg-deb --fsys-tarfile xroad-base_*.deb \
-                      | tar -xOf - --wildcards '*/secret-store-cluster-bundle.sh' >bundle.sh
-                    if bash bundle.sh check 2>/dev/null; then
+                    if tar -xOf "$archive" secret-store-cluster-bundle.sh | bash -s -- check 2>/dev/null; then
                       echo unchanged
                     else
-                      bash bundle.sh import "$archive" >/dev/null
+                      tar -xOf "$archive" secret-store-cluster-bundle.sh | bash -s -- import "$archive" >/dev/null
                       echo changed
                     fi
                   - cluster-bundle-import
