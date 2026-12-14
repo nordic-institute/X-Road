@@ -1437,6 +1437,56 @@ scenario_import_base_only() {
   check "base only: a second import refuses" test "${RC}" -ne 0
   CONTAINER="${NODE1_CONTAINER}"
 }
+
+# check_db_host_lookup DESCRIPTION EXPECTED EXPLICIT [LINE...]: the database setup library's default host lookup,
+# run against a db.properties that holds LINEs. No LINE leaves the file absent.
+check_db_host_lookup() {
+  local description="$1" expected="$2" explicit="$3"
+  shift 3
+  in_container rm -f /etc/xroad/db.properties
+  if [[ $# -gt 0 ]]; then
+    printf '%s\n' "$@" | docker exec -i "${CONTAINER}" sh -c 'cat > /etc/xroad/db.properties' || exit 1
+  fi
+  check_eq "${description}" "${expected}" \
+    "$(in_container bash -c '. /usr/share/xroad/scripts/_setup_db.sh; get_default_db_host "$1"' _ "${explicit}")"
+}
+
+scenario_default_db_host_lookup() {
+  log_info "Scenario: helper default host for the dataspace scripts"
+  local serverconf_line="xroad.db.serverconf.hibernate.connection.url = jdbc:postgresql://serverconf.example.test:5434/serverconf?sslmode=require"
+  local checksum_before
+  start_central_server_container
+
+  check_db_host_lookup "no explicit host, serverconf URL given: the serverconf URL answers" \
+    serverconf.example.test:5434 "" "${serverconf_line}"
+  check_db_host_lookup "explicit host and serverconf URL present: the explicit host wins" \
+    explicit.example.test:5435 explicit.example.test:5435 "${serverconf_line}"
+  check_db_host_lookup "explicit host only: the explicit host answers" \
+    explicit.example.test:5435 explicit.example.test:5435
+  check_db_host_lookup "serverconf URL and another database's URL present: the serverconf URL answers" \
+    serverconf.example.test:5434 "" "${serverconf_line}" \
+    "xroad.db.ds-control-plane.hibernate.connection.url = jdbc:postgresql://own.example.test:5433/ds-control-plane"
+
+  check_db_host_lookup "serverconf URL without a port: the host with port 5432" \
+    serverconf.example.test:5432 "" \
+    "xroad.db.serverconf.hibernate.connection.url = jdbc:postgresql://serverconf.example.test/serverconf?sslmode=require"
+
+  check_db_host_lookup "no db.properties: 127.0.0.1:5432" 127.0.0.1:5432 ""
+  check_db_host_lookup "no serverconf key in the file: 127.0.0.1:5432" 127.0.0.1:5432 "" \
+    "xroad.db.messagelog.hibernate.connection.url = jdbc:postgresql://messagelog.example.test:5432/messagelog"
+  check_db_host_lookup "serverconf URL without a //host part: 127.0.0.1:5432" 127.0.0.1:5432 "" \
+    "xroad.db.serverconf.hibernate.connection.url = jdbc:postgresql:serverconf"
+
+  in_container rm -f /etc/xroad/db.properties
+  printf '%s\n' "${serverconf_line}" | docker exec -i "${CONTAINER}" sh -c 'cat > /etc/xroad/db.properties' || exit 1
+  checksum_before="$(in_container sha256sum /etc/xroad/db.properties)"
+  local first second
+  first="$(in_container bash -c '. /usr/share/xroad/scripts/_setup_db.sh; get_default_db_host ""')"
+  second="$(in_container bash -c '. /usr/share/xroad/scripts/_setup_db.sh; get_default_db_host ""')"
+  check_eq "second lookup: the same answer as the first" "${first}" "${second}"
+  check_eq "lookups: db.properties is unchanged" "${checksum_before}" "$(in_container sha256sum /etc/xroad/db.properties)"
+  CONTAINER="${NODE1_CONTAINER}"
+}
 scenario_import_from_bundle() {
   log_info "Scenario: check and import with the script read from the bundle"
   local file first_hashes
@@ -2319,6 +2369,92 @@ scenario_psql_admin_without_postgres_role() {
   PSQL_ADMIN_USER=postgres
   CONTAINER="${NODE1_CONTAINER}"
 }
+
+# write_serverconf_url HOST: a db.properties whose serverconf connection URL names HOST on port 5432.
+write_serverconf_url() {
+  printf 'xroad.db.serverconf.hibernate.connection.url = jdbc:postgresql://%s:5432/serverconf\n' "$1" |
+    docker exec -i "${CONTAINER}" sh -c 'cat > /etc/xroad/db.properties' || exit 1
+}
+# check_openbao_host DESCRIPTION HOST: the env file stores HOST on port 5432, and the bootstrap psql run connects to it.
+check_openbao_host() {
+  check_eq "$1: the env file stores the host" "$2" "$(env_file_value BAO_PG_HOST)"
+  check_eq "$1: the env file stores the port" 5432 "$(env_file_value BAO_PG_PORT)"
+  check "$1: the bootstrap psql run connects to the host" cmdlines_match "-h ${2//./\\.} -p 5432 "
+}
+
+scenario_openbao_host_follows_serverconf_url() {
+  log_info "Scenario: the OpenBao host follows the serverconf URL"
+  local address env_hash
+  start_pg_container "${PSQL_CONTAINER}" postgres
+  install_psql_shim
+  address="$(in_container hostname -i | cut -d' ' -f1)"
+  set_psql_mode remote
+
+  log_info "  no argument, no env file, serverconf URL with a non-loopback host"
+  reset_openbao_state
+  write_serverconf_url "${address}"
+  clear_psql_shim_logs
+  run_in_container -- bash "${INIT_DB_SCRIPT}"
+  check_eq "serverconf URL: exit 0" 0 "${RC}"
+  check_openbao_host "serverconf URL" "${address}"
+  check_eq "serverconf URL: the database exists" 1 "$(psql_count database openbao)"
+  check "serverconf URL: no psql call goes to the loopback address" cmdlines_lack " -h 127.0.0.1 "
+  check_eq "serverconf URL: no host-list warning" 0 "$(grep -cF "is a host list" "${ERR_FILE}")"
+  env_hash="$(in_container sha256sum "${ENV_FILE}")"
+  clear_psql_shim_logs
+  run_in_container -- bash "${INIT_DB_SCRIPT}"
+  check_eq "serverconf URL, rerun: exit 0" 0 "${RC}"
+  check "serverconf URL, rerun: the existing database and user are kept" grep -qF "Database and user exists" "${OUT_FILE}"
+  check_eq "serverconf URL, rerun: the env file is unchanged" "${env_hash}" "$(in_container sha256sum "${ENV_FILE}")"
+  check "serverconf URL, rerun: no psql call goes to the loopback address" cmdlines_lack " -h 127.0.0.1 "
+
+  log_info "  no argument, no env file, serverconf URL with a host list"
+  reset_openbao_state
+  write_serverconf_url "${address}:5432,db2.example.test"
+  clear_psql_shim_logs
+  run_in_container -- bash "${INIT_DB_SCRIPT}"
+  check_eq "serverconf host list: exit 0" 0 "${RC}"
+  check "serverconf host list: the warning names the list" grep -qF "Warning: the database address '${address}:5432,db2.example.test:5432' is a host list" "${ERR_FILE}"
+  check_openbao_host "serverconf host list" "${address}"
+
+  log_info "  explicit host argument, serverconf URL with another host"
+  reset_openbao_state
+  write_serverconf_url "${address}"
+  clear_psql_shim_logs
+  run_in_container -- bash "${INIT_DB_SCRIPT}" 127.0.0.1:5432
+  check_eq "explicit host: exit 0" 0 "${RC}"
+  check_openbao_host "explicit host" 127.0.0.1
+  check "explicit host: no psql call goes to the serverconf host" cmdlines_lack " -h ${address} "
+  env_hash="$(in_container sha256sum "${ENV_FILE}")"
+  clear_psql_shim_logs
+  run_in_container -- bash "${INIT_DB_SCRIPT}"
+  check_eq "explicit host, rerun with no argument: exit 0" 0 "${RC}"
+  check_eq "explicit host, rerun with no argument: the stored host stays" 127.0.0.1 "$(env_file_value BAO_PG_HOST)"
+  check_eq "explicit host, rerun with no argument: the env file is unchanged" "${env_hash}" "$(in_container sha256sum "${ENV_FILE}")"
+  check "explicit host, rerun with no argument: no psql call goes to the serverconf host" cmdlines_lack " -h ${address} "
+
+  log_info "  stored host in the env file, serverconf URL with another host"
+  reset_openbao_state
+  write_serverconf_url "${address}"
+  write_psql_env_file openbao stored-pw-8d4 127.0.0.1 5432 openbao openbao
+  clear_psql_shim_logs
+  run_in_container -- bash "${INIT_DB_SCRIPT}"
+  check_eq "stored host: exit 0" 0 "${RC}"
+  check_openbao_host "stored host" 127.0.0.1
+  check_eq "stored host: the database exists" 1 "$(psql_count database openbao)"
+  check "stored host: no psql call goes to the serverconf host" cmdlines_lack " -h ${address} "
+
+  log_info "  no argument, no env file, no serverconf URL"
+  reset_openbao_state
+  in_container rm -f /etc/xroad/db.properties
+  clear_psql_shim_logs
+  run_in_container -- bash "${INIT_DB_SCRIPT}"
+  check_eq "no serverconf URL: exit 0" 0 "${RC}"
+  check_openbao_host "no serverconf URL" 127.0.0.1
+
+  in_container rm -f /etc/xroad/db.properties
+  CONTAINER="${NODE1_CONTAINER}"
+}
 if ! command -v jq >/dev/null 2>&1; then
   log_error "jq is required on the host"
   exit 1
@@ -2346,11 +2482,13 @@ scenario_postrm_purge
 scenario_import_base_only
 scenario_import_from_bundle
 scenario_env_file_parsing
+scenario_default_db_host_lookup
 scenario_central_server_host_list
 scenario_central_server_check_role
 scenario_central_server_stored_hosts
 scenario_psql_values_not_executed
 scenario_psql_admin_without_postgres_role
+scenario_openbao_host_follows_serverconf_url
 scenario_supervisor_listener
 
 if [[ "${FAILURES}" -ne 0 ]]; then

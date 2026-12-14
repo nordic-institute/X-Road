@@ -129,6 +129,9 @@ configure_db_rhel() {
   fi
 
   # Remote DB setup
+  if postgresql_client_provider_missing; then
+    log_die "$(postgresql_client_stream_message)"
+  fi
   log_message "Installing remote database support packages..."
   if dnf install -y xroad-database-remote postgresql-contrib; then
       log_info "Remote database packages installed successfully"
