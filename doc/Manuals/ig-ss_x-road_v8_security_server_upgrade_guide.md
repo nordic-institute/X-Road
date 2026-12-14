@@ -21,7 +21,7 @@ Doc. ID: IG-SS-8-UPGRADE
 | 30.11.2026 | 1.7     | Added the note on member DID publication                                   | Justas Samuolis    |
 | 02.12.2026 | 1.8     | Preflight, resume, PIN migration and cleanup behaviour, memory, disk and port prerequisites, dataspace post-upgrade steps, identity hub host, dataspace TLS certificate and ACME challenge port, rollback, log files, release-neutral wording, identity hub host and PostgreSQL host rules, migration-CLI jar download and check on every resume | Andres Rosenthal   |
 | 08.12.2026 | 1.9     | Meaning of the credential status values `PENDING` and `ERROR`: retries without an attempt limit | Justas Samuolis    |
-| 14.12.2026 | 1.10    | PostgreSQL client 15 or newer for a remote database: on RHEL 9 enable the `postgresql:16` module stream before the upgrade, new preflight check | Eneli Reimets      |
+| 14.12.2026 | 1.10    | PostgreSQL client 15 or newer for a remote database: on RHEL 9 enable the `postgresql:16` module stream before the upgrade, new preflight check, master user prerequisite for a remote database | Eneli Reimets      |
 
 ## License
 
@@ -92,6 +92,7 @@ Before starting, confirm the following on the Security Server:
 | Current X-Road version   | 7.8.x (any patch level). Earlier versions must first be upgraded to 7.8.x.                                                                                                                                                                     |
 | PostgreSQL major version | 15 or newer. The wizard verifies this automatically. |
 | PostgreSQL client on RHEL 9 | Only for a host with a remote database (`xroad-database-remote`). The package must be version 15 or newer, and the default `postgresql` client package of RHEL 9 is version 13. Before the upgrade, enable the module stream: `sudo dnf module enable postgresql:16`. The wizard does not enable it, and the preflight stops when the client is missing, see [Preflight](#preflight). On RHEL 10 and Ubuntu the default client is new enough. |
+| Master user for a remote database | Only for a host with a remote database (`xroad-database-remote`). The upgrade creates the databases `openbao`, `ds-control-plane` and `ds-identity-hub` with the master user. `/etc/xroad.properties` must contain `postgres.connection.user` and `postgres.connection.password`. If you removed them after the X-Road 7 installation, add them back before the upgrade. |
 | Memory                   | At least 5 GiB of RAM. A 5 GiB virtual machine passes, because the check allows for the memory the kernel reserves. X-Road 8 runs more services than 7.8, and on a smaller host the kernel can stop services after the upgrade.                |
 | Disk space               | At least 3072 MiB free on `/` and on `/var`.                                                                                                                                                                                                   |
 | Network reachability     | Outbound HTTPS to `https://artifactory.niis.org` (X-Road 8 packages, GPG key, migration CLI, bootstrap script) and `https://pkgs.openbao.org` (OpenBao packages).                                                                              |
