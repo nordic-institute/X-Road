@@ -707,7 +707,7 @@ If an approved CA supports ACME, then an alternative to creating the CSR, sendin
 
 2. In step 4.ii.c choose a **Certification Service** that supports ACME.
 
-3. Some Certification Services require their ACME Server account to be bound to an external account for added security. If that is the case, the chosen **Client** in step 4.ii.b needs to have external accounts credentials configured in `/etc/xroad/conf.d/acme.yml` (more info on how to configure ACME can be found in section [24. Configuring ACME](#24-configuring-acme)).
+3. Some Certification Services require their ACME Server account to be bound to an external account for added security. If that is the case, the chosen **Client** in step 4.ii.b needs to have external account credentials configured in the `xroad.acme` configuration property (see section [24. Configuring ACME](#24-configuring-acme)).
 
 4. In step 4.iii make sure the **SAN** field has the correct DNS name. This is used by the ACME server to check that the member owns the domain the certificate is ordered for.
 
@@ -830,7 +830,7 @@ If an approved CA supports ACME, then an alternative to creating the CSR, sendin
 
 2. Choose a **Certification Service** that supports ACME.
 
-3. Some Certification Services require their ACME Server account to be bound an external account for added security. If that is the case, the Security Server owner needs to have external accounts credentials configured in `/etc/xroad/conf.d/acme.yml` (more info on how to configure ACME can be found in section [24. Configuring ACME](#24-configuring-acme)).
+3. Some Certification Services require their ACME Server account to be bound to an external account for added security. If that is the case, the Security Server owner needs to have external account credentials configured in the `xroad.acme` configuration property (see section [24. Configuring ACME](#24-configuring-acme)).
 
 4. On the CSR fields page make sure the **CN** field (and **SAN** if present) field has the correct DNS name. This is used by the ACME server to check that the member owns the domain the certificate is ordered for.
 
