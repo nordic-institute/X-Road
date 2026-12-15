@@ -1,6 +1,6 @@
 # X-Road: Registry User Guide <!-- omit in toc -->
 
-Version: 2.66  
+Version: 2.67  
 Doc. ID: UG-CS
 
 ## Version history <!-- omit in toc -->
@@ -92,6 +92,7 @@ Doc. ID: UG-CS
 | 11.12.2026 | 2.64    | Corrected the backup encryption settings in section 12.6: they are database properties set with `db_property.sh`, not `local.ini` settings                                                                                                                                                                                                                                                                                             | Petteri Kivimäki     |
 | 13.12.2026 | 2.65    | Updated the system services and the logging configuration in [16](#16-logs-and-system-services) to match X-Road 8                                                                                                                                                                                                                                      | Petteri Kivimäki     |
 | 14.12.2026 | 2.66    | Updated terminology: Connector, Registry, Registry Proxy, Participant and Dataspace; updated links to the Connector User Guide sections                                                                                                                                                                                                                | Egidijus Milierius   |
+| 15.12.2026 | 2.67    | Reviewed the whole guide against X-Road 8.0.0: corrected the EC signing key properties and references, documented ending X-Road 7 support, checked user roles, system settings, management requests, hardening, database parameters, server address, TLS certificates, statuslist capacity and the remaining sections; converted leftover Security Server, Central Server and member wording to the Registry, Connector and Participant vocabulary          | Ovidijus Narkevicius |
 
 ## Table of Contents <!-- omit in toc -->
 
@@ -150,7 +151,7 @@ Doc. ID: UG-CS
   - [5.11 Ending X-Road 7 Support](#511-ending-x-road-7-support)
     - [5.11.1 Legacy Global Configuration Cut-off](#5111-legacy-global-configuration-cut-off)
     - [5.11.2 Instance-Wide Refusal of Legacy Calls](#5112-instance-wide-refusal-of-legacy-calls)
-    - [5.11.3 Finding Security Servers Without Published Values](#5113-finding-security-servers-without-published-values)
+    - [5.11.3 Finding Connectors Without Published Values](#5113-finding-connectors-without-published-values)
 - [6. The Management Requests System](#6-the-management-requests-system)
   - [6.1 Registration Requests](#61-registration-requests)
     - [6.1.1 State Model for Registration Requests](#611-state-model-for-registration-requests)
@@ -674,7 +675,7 @@ The default values need no change. To override a value, set the same key in `/et
 
 #### 4.6.2 Statuslist Capacity
 
-Every credential holds one slot in a statuslist, which records whether the credential is revoked. A statuslist has at least 131072 slots. Each renewal of a credential takes a new slot. Credentials are valid for a fixed 30 days. By default, the Security Server renews a credential 7 days before it expires, so with this default a participant uses about 15.87 slots per year.
+Every credential holds one slot in a statuslist, which records whether the credential is revoked. A statuslist has at least 131072 slots. Each renewal of a credential takes a new slot. Credentials are valid for a fixed 30 days. By default, the Connector renews a credential 7 days before it expires, so with this default a participant uses about 15.87 slots per year.
 
 The number of participants N counts each Participant once for every Connector that hosts it, plus each Connector. A Participant has a separate dataspace identity on every Connector that hosts it. The number of statuslists needed after Y years is:
 
@@ -853,17 +854,17 @@ If the value is blank or not a list of integers, the Registry uses the default v
 ### 5.11 Ending X-Road 7 Support
 
 X-Road 8 lets the administrator end X-Road 7 support in the instance with two independent settings: a cut-off of
-the global configuration versions the Central Server generates, and a refusal of legacy (unnegotiated) calls that
-reaches every Security Server of the instance. An instance can use either setting, or both.
+the global configuration versions the Registry generates, and a refusal of legacy (unnegotiated) calls that
+reaches every Connector of the instance. An instance can use either setting, or both.
 
 #### 5.11.1 Legacy Global Configuration Cut-off
 
-The Central Server property *minimum-global-configuration-version* is the oldest global configuration version the
-Central Server still generates. Setting it to `7` ends X-Road 7 support:
+The Registry property *minimum-global-configuration-version* is the oldest global configuration version the
+Registry still generates. Setting it to `7` ends X-Road 7 support:
 
-- The Central Server then generates only global configuration version 7, for both its own and its federated
+- The Registry then generates only global configuration version 7, for both its own and its federated
   configuration.
-- X-Road 7 Security Servers of the instance refuse all traffic once their local copy of the global configuration
+- X-Road 7 Connectors of the instance refuse all traffic once their local copy of the global configuration
   expires.
 - Federation with X-Road 7 instances ends.
 
@@ -881,63 +882,63 @@ effect:
 sudo systemctl restart xroad-center
 ```
 
-In a cluster, the nodes share the Central Server database. Without `--node`, `db_property.sh` sets the value once
+In a cluster, the nodes share the Registry database. Without `--node`, `db_property.sh` sets the value once
 for every node. A node-specific value, set with `--node`, overrides the shared value on that node, and nothing in
 X-Road 8 checks that the nodes agree. To check that no node has its own value, run
 `db_property.sh get xroad.admin-service.global-conf-generator.minimum-global-configuration-version --node <node name>`
 for each node; exit status 1 means the node uses the shared value. Each node reads the property at its own startup,
 so restart `xroad-center` on every node.
 
-> **NOTE**: This cut-off has no guard and no warning. It cuts off every X-Road 7 Security Server of the instance, and
+> **NOTE**: This cut-off has no guard and no warning. It cuts off every X-Road 7 Connector of the instance, and
 > every federation with an X-Road 7 instance, as soon as the restarted admin service picks up the new value.
 
 #### 5.11.2 Instance-Wide Refusal of Legacy Calls
 
-An X-Road 8 Security Server can still accept a request without a negotiated Dataspace Protocol (DSP) agreement when
-the caller has not yet published its values, so that X-Road 7 Security Servers and not-yet-migrated X-Road 8
-Security Servers keep working during migration. The system parameter *legacyProtocolDisabled* closes this gap for
+An X-Road 8 Connector can still accept a request without a negotiated Dataspace Protocol (DSP) agreement when
+the caller has not yet published its values, so that X-Road 7 Connectors and not-yet-migrated X-Road 8
+Connectors keep working during migration. The system parameter *legacyProtocolDisabled* closes this gap for
 the whole instance. Once it is `true`:
 
-- As a service provider, every Security Server of the instance refuses a request that carries no valid DSP agreement
+- As a service provider, every Connector of the instance refuses a request that carries no valid DSP agreement
   token, including a token it cannot verify. Metaservice and monitoring requests are exempt and need no token.
-- As a service consumer, a Security Server does not make an unnegotiated call to a service provider in this
+- As a service consumer, a Connector does not make an unnegotiated call to a service provider in this
   instance. Only metaservice calls are exempt. The setting of the provider's instance decides: a call to a provider
   in another instance follows that instance's setting.
-- A call to a Security Server or a member that has not published its value fails with the error
+- A call to a Connector or a Participant that has not published its value fails with the error
   `legacy_call_refused`.
 
-This setting only adds to the per-Security-Server setting `xroad.proxy.legacy-protocol-disabled` (see the Security
-Server User Guide [UG-SS](#13-references)); it never lifts it. A legacy call is refused if either setting applies to
-it, and turning the instance-wide refusal back off does not lift a Security Server's own refusal.
+This setting only adds to the per-Connector setting `xroad.proxy.legacy-protocol-disabled` (see the Connector
+User Guide [UG-SS](#13-references)); it never lifts it. A legacy call is refused if either setting applies to
+it, and turning the instance-wide refusal back off does not lift a Connector's own refusal.
 
 The parameter has no user interface in X-Road 8.0.0. Set it the same way as the related parameter
 *soapProtocolVersions* in section [5.10](#510-enabled-soap-message-protocol-versions), by inserting or updating it
-in the *system_parameters* table of the Central Server database:
+in the *system_parameters* table of the Registry database:
 
 ```sql
 INSERT INTO system_parameters (key, value, created_at, updated_at) VALUES ('legacyProtocolDisabled', 'true', (now() at time zone 'utc'), (now() at time zone 'utc'));
 ```
 
-Each Security Server enforces the refusal itself, and the Central Server reads the parameter again on every global
-configuration generation cycle; no service restart is needed. The setting reaches every Security Server of the
+Each Connector enforces the refusal itself, and the Registry reads the parameter again on every global
+configuration generation cycle; no service restart is needed. The setting reaches every Connector of the
 instance within one global configuration refresh after the next generation cycle.
 
 > **NOTE**: X-Road 8.0.0 shows no warning before the refusal takes effect. Run the query in section
-> [5.11.3](#5113-finding-security-servers-without-published-values) first to find the Security Servers it would cut
+> [5.11.3](#5113-finding-connectors-without-published-values) first to find the Connectors it would cut
 > off.
 
 See "Legacy calls", under "Enable memberDidReg on the management Security Server" in the
 [Central Server Upgrade Guide](ig-cs_x-road_v8_central_server_upgrade_guide.md#enable-memberdidreg-on-the-management-security-server),
 for keeping legacy calls allowed during an upgrade window.
 
-#### 5.11.3 Finding Security Servers Without Published Values
+#### 5.11.3 Finding Connectors Without Published Values
 
-A Security Server publishes its SYSTEM Decentralized Identifier (DID) and its Dataspace Protocol (DSP) base URL, and
-one DID for each of its members, to the Central Server (see "SYSTEM values" in the
+A Connector publishes its SYSTEM Decentralized Identifier (DID) and its Dataspace Protocol (DSP) base URL, and
+one DID for each of its Participants, to the Registry (see "SYSTEM values" in the
 [Central Server Upgrade Guide](ig-cs_x-road_v8_central_server_upgrade_guide.md#enable-memberdidreg-on-the-management-security-server)).
-A Security Server that has not yet published these values is cut off as soon as the instance-wide refusal of legacy
-calls is turned on. Before turning it on, run this query against the Central Server database to list the affected
-Security Servers:
+A Connector that has not yet published these values is cut off as soon as the instance-wide refusal of legacy
+calls is turned on. Before turning it on, run this query against the Registry database to list the affected
+Connectors:
 
 ```sql
 WITH served_members AS (
@@ -970,12 +971,12 @@ WHERE ss.system_did IS NULL
 ORDER BY mc.code, owner.member_code, ss.server_code;
 ```
 
-Each listed row names a Security Server by its owner's member class and code and its own server code, for example
-`COM`, `222`, `server1` for a Security Server owned by `DEV/COM/222`, and shows which value is missing. The members of a Security Server are its owner and the members of its
+Each listed row names a Connector by its owner's Participant Class and code and its own server code, for example
+`COM`, `222`, `server1` for a Connector owned by `DEV/COM/222`, and shows which value is missing. The Participants of a Connector are its owner and the Participants of its
 clients; `member_without_did` is true when any of them has no published DID for that server. A server
 with `missing_system_did` and `missing_dsp_base_url` both true is X-Road 7, or X-Road 8 before its first
-publication. A registration that is no longer in use (a dead Security Server) also shows up here; the query does not
-tell the two apart, so confirm with the member or the Security Server list before relying on the result.
+publication. A registration that is no longer in use (a dead Connector) also shows up here; the query does not
+tell the two apart, so confirm with the Participant or the Connector list before relying on the result.
 
 ## 6. The Management Requests System
 ### 6.1 Registration Requests
@@ -1043,16 +1044,16 @@ These requests do not require any additional approvals on the Registry.
 
 ### 6.5 Client Subsystem Rename Request
 
-A Security Server sends a client rename request when its Registration Officer renames one of its registered client subsystems (see [UG-SS](ug-ss_x-road_6_security_server_user_guide.md#48-renaming-client-subsystem)). The request does not require any additional approvals on the Central Server: the Central Server stores the new subsystem name when it receives the request. A subsystem that is not registered yet sends no rename request: its latest name goes to the Central Server in its client registration request.
+A Connector sends a client rename request when its Registration Officer renames one of its registered client subsystems (see [UG-SS](ug-ss_x-road_6_security_server_user_guide.md#48-renaming-client-subsystem)). The request does not require any additional approvals on the Registry: the Registry stores the new subsystem name when it receives the request. A subsystem that is not registered yet sends no rename request: its latest name goes to the Registry in its client registration request.
 
 ### 6.6 Maintenance Mode Requests
 
-A Security Server sends a maintenance mode enable or disable request when its administrator turns maintenance mode on or off for the Security Server (see [UG-SS](ug-ss_x-road_6_security_server_user_guide.md#106-enabledisable-maintenance-mode-for-the-security-server)). These requests do not require any additional approvals on the Central Server.
+A Connector sends a maintenance mode enable or disable request when its administrator turns maintenance mode on or off for the Connector (see [UG-SS](ug-ss_x-road_6_security_server_user_guide.md#106-enabledisable-maintenance-mode-for-the-connector)). These requests do not require any additional approvals on the Registry.
 
-The Central Server refuses a maintenance mode request in these cases:
-- an enable request from a Security Server that has the management services provider as a client;
-- an enable request from a Security Server that is already in maintenance mode;
-- a disable request from a Security Server that is not in maintenance mode.
+The Registry refuses a maintenance mode request in these cases:
+- an enable request from a Connector that has the management services provider as a client;
+- an enable request from a Connector that is already in maintenance mode;
+- a disable request from a Connector that is not in maintenance mode.
 
 ### 6.7 Viewing the Management Request Details
 
@@ -1914,7 +1915,7 @@ using the web UI.
 
 Management REST API is protected with an API key based authentication. To execute REST calls, API keys need to be created.
 
-REST API is protected by TLS. The Central Server provisions this TLS certificate automatically from its OpenBao PKI (see
+REST API is protected by TLS. The Registry provisions this TLS certificate automatically from its OpenBao PKI (see
 [IG-CS](ig-cs_x-road_8_central_server_installation_guide.md#262-provisioning-tls-certificates-for-management-services-and-user-interface)).
 The certificate is not trusted by the caller by default, so the caller needs to accept it (for example with `curl` you
 might use `--insecure` or `-k` option).
@@ -2270,7 +2271,7 @@ In case it is needed to pass additional flags to internally initialized `PGOPTIO
 
 Since version 7.6.0 Registry supports ECDSA based configuration signing keys. By default, both internal and external configuration signing keys use the RSA algorithm as in previous versions. The EC algorithm can be enabled separately for internal and external keys so migration can be done in steps, e.g., first internal and then external keys or vice versa. The instructions on how to start using internal and external signing EC keys are listed below.
 
-1. Set the key algorithm properties to use EC based keys. The settings are stored in the Central Server database,
+1. Set the key algorithm properties to use EC based keys. The settings are stored in the Registry database,
 and the admin service (`xroad-center`) reads them once, when it starts. Set them with `db_property.sh`, installed at
 `/usr/share/xroad/scripts/db_property.sh`:
 
@@ -2281,7 +2282,7 @@ sudo /usr/share/xroad/scripts/db_property.sh set --yes -- xroad.admin-service.ex
 
 Set only the property for the key you are migrating; the two can be changed separately. The settings are not shown
 in the user interface. To check them, run `db_property.sh get <key>`. Without `--node`, the settings apply to every
-node of a Central Server cluster.
+node of a Registry cluster.
 
 2. Restart the `xroad-center` service to apply the changed properties. In a cluster, restart it on every node that
    generates new configuration signing keys.
