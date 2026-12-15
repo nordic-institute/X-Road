@@ -157,7 +157,9 @@ Doc. ID: UG-CS
   - [6.2 Deletion Requests](#62-deletion-requests)
   - [6.3 Address Change Request](#63-address-change-request)
   - [6.4 Temporarily Disabling Client Requests](#64-temporarily-disabling-client-requests)
-  - [6.5 Viewing the Management Request Details](#65-viewing-the-management-request-details)
+  - [6.5 Client Subsystem Rename Request](#65-client-subsystem-rename-request)
+  - [6.6 Maintenance Mode Requests](#66-maintenance-mode-requests)
+  - [6.7 Viewing the Management Request Details](#67-viewing-the-management-request-details)
 - [7. Managing the Participants](#7-managing-the-participants)
   - [7.1 Adding a Participant](#71-adding-a-participant)
   - [7.2 Viewing the Participant Details](#72-viewing-the-participant-details)
@@ -1039,7 +1041,20 @@ The request changes only the address and carries no published values. The DIDs a
 Connector can disable client subsystem temporarily by issuing "Disable client" request. Disabled client can be enabled again to with "Enable client" request.
 These requests do not require any additional approvals on the Registry.
 
-### 6.5 Viewing the Management Request Details
+### 6.5 Client Subsystem Rename Request
+
+A Security Server sends a client rename request when its Registration Officer renames one of its registered client subsystems (see [UG-SS](ug-ss_x-road_6_security_server_user_guide.md#48-renaming-client-subsystem)). The request does not require any additional approvals on the Central Server: the Central Server stores the new subsystem name when it receives the request. A subsystem that is not registered yet sends no rename request: its latest name goes to the Central Server in its client registration request.
+
+### 6.6 Maintenance Mode Requests
+
+A Security Server sends a maintenance mode enable or disable request when its administrator turns maintenance mode on or off for the Security Server (see [UG-SS](ug-ss_x-road_6_security_server_user_guide.md#106-enabledisable-maintenance-mode-for-the-security-server)). These requests do not require any additional approvals on the Central Server.
+
+The Central Server refuses a maintenance mode request in these cases:
+- an enable request from a Security Server that has the management services provider as a client;
+- an enable request from a Security Server that is already in maintenance mode;
+- a disable request from a Security Server that is not in maintenance mode.
+
+### 6.7 Viewing the Management Request Details
 
 Access rights: Registration Officer
 
@@ -1918,8 +1933,8 @@ Limits are
 - 20 requests per second
 
 If the default limits are too restricting (or too loose), they can be overridden with [admin-service](ug-syspar_x-road_v6_system_parameters.md#413-center-parameters-admin-service) parameters:
-- `request-sizelimit-regular`
-- `request-sizelimit-binary-upload`
+- `request-size-limit-regular`
+- `request-size-limit-binary-upload`
 - `rate-limit-requests-per-second`
 - `rate-limit-requests-per-minute`
 
@@ -1981,7 +1996,7 @@ curl -X GET -u <user>:<password> https://localhost:4000/api/v1/api-keys -k
 You can also retrieve a single API key with a `GET` request to `/api/v1/api-keys/{id}`.
 
 ```bash
-curl -X GET -u <user>:<password> https://localhost:4000/api/v1/api-keys/59 -k
+curl -X GET -u <user>:<password> https://localhost:4000/api/v1/api-keys/5 -k
 {
     "id": 5,
     "roles": [
@@ -1997,7 +2012,7 @@ An existing API key is updated with a `PUT` request to `/api/v1/api-keys/{id}`. 
 associated with the key. Server responds with data that contains the key id and roles associated with the key.
 
 ```bash
-curl -X PUT -u <user>:<password> https://localhost:4000/api/v1/api-keys/5 --data '["XROAD_SECURITY_OFFICER”,”XROAD_REGISTRATION_OFFICER"]' --header "Content-Type: application/json" -k
+curl -X PUT -u <user>:<password> https://localhost:4000/api/v1/api-keys/5 --data '["XROAD_SECURITY_OFFICER","XROAD_REGISTRATION_OFFICER"]' --header "Content-Type: application/json" -k
 {
   "id": 5,
   "roles": [
@@ -2031,11 +2046,11 @@ curl --header "Authorization: X-Road-ApiKey token=ff6f55a8-cc63-4e83-aa4c-55f99d
     "clients": [
         {
             "client_id": {
-                "instance_id": "CS",
+                "instance_id": "DEV",
                 "type": "MEMBER",
-                "member_class": "ORG",
-                "member_code": "999",
-                "encoded_id": "CS:ORG:999"
+                "member_class": "COM",
+                "member_code": "222",
+                "encoded_id": "DEV:COM:222"
             },
             "member_name": "Foo Name"
         },
@@ -2057,7 +2072,6 @@ The correlation ID header is returned for all requests, both successful and fail
 For example, these log messages are related to an API call with correlation ID `3d5f193102435242`:
 ```
 2019-08-26 13:16:23,611 [https-jsse-nio-4000-exec-10] correlation-id:[3d5f193102435242] DEBUG o.s.s.w.c.HttpSessionSecurityContextRepository - The HttpSession is currently null, and the HttpSessionSecurityContextRepository is prohibited from creating an HttpSession (because the allowSessionCreation property is false) - SecurityContext thus not stored for next request
-2019-08-26 13:16:23,611 [https-jsse-nio-4000-exec-10] correlation-id:[3d5f193102435242] WARN  o.s.w.s.m.m.a.ExceptionHandlerExceptionResolver - Resolved [org.niis.xroad.restapi.exceptions.ConflictException: local group with code koodi6 already added]
 2019-08-26 13:16:23,611 [https-jsse-nio-4000-exec-10] correlation-id:[3d5f193102435242] DEBUG o.s.s.w.a.ExceptionTranslationFilter - Chain processed normally
 ```
 
@@ -2074,8 +2088,8 @@ Request body:
 {
     "member_name": "Member",
     "member_id": {
-        "member_class": "ORG",
-        "member_code": "MemberCode"
+        "member_class": "COM",
+        "member_code": "222"
     }
 }
 
@@ -2085,7 +2099,7 @@ Response body:
     "error": {
         "code": "member_exists",
         "metadata": [
-            "CS/ORG/MemberCode"
+            "DEV/COM/222"
         ]
     }
 }
@@ -2236,13 +2250,13 @@ Example of file contents:
 
 ```
 export PGSSLMODE="verify-full"
-export PGSSLCERT="/etc/xroad/ssl/internal.crt"
-export PGSSLKEY="/etc/xroad/ssl/internal.key"
-export PGSSLROOTCERT="/etc/xroad/ssl/root.crt"
+export PGSSLCERT="/etc/xroad/db-ssl/client.crt"
+export PGSSLKEY="/etc/xroad/db-ssl/client.key"
+export PGSSLROOTCERT="/etc/xroad/db-ssl/root.crt"
 #export PGTARGETSESSIONATTRS="read-write"
 ```
 
-This example shows how SSL configurations for _psql_ could look like. List of possible environment variables can be found in [Postgres documentation](https://www.postgresql.org/docs/current/libpq-envars.html).
+This example shows how SSL configurations for _psql_ could look like. The administrator supplies the certificate and key files; X-Road does not create them. List of possible environment variables can be found in [Postgres documentation](https://www.postgresql.org/docs/current/libpq-envars.html).
 
 Some of the variables like `PGOPTIONS`, `PGDATABASE`, `PGUSER`, `PGPASSWORD` are already used by scripts(created and initialized with values from `/etc/xroad/db.properties` file) so adding same variables to `db_libpq.env` won't have any effect on script behaviour.
 
