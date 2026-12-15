@@ -2117,7 +2117,7 @@ By default, the produced archive files contain messages from all the Connector's
 
 Message log archive encryption and grouping can be configured separately. For example, the archives can be encrypted but not grouped (or vice versa). By default, both features are disabled.
 
-When the Connector is initialized, it generates its own archive signing keypair and stores it in the secrets vault; there is no manual key generation or import step. This keypair signs every generated archive file and, when `grouping-strategy` is `NONE`, is also used to encrypt it, so the server can always decrypt its own archives.
+When the Connector is initialized, it generates its own archive signing keypair and stores it in the secrets vault; there is no manual key generation or import step. When archive encryption is enabled, this keypair signs the generated archive files and, when `grouping-strategy` is `NONE`, is also used to encrypt them, so the server can always decrypt its own archives. With archive encryption disabled, the archiver writes plain archive files without an archive-wide signature.
 
 The `xroad.message-log-encryption.archive.default-key-id` property names the fallback encryption key id for `MEMBER` and `SUBSYSTEM` grouping; it is used for a Participant that has no key configured in `grouping-keys`. It has no effect when `grouping-strategy` is `NONE`. Like the other `xroad.message-log-encryption.*` parameters, a change takes effect after all X-Road services are restarted.
 
