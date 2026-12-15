@@ -251,6 +251,7 @@ Doc. ID: UG-SS
   - [10.4 Changing the Internal TLS Key and Certificate](#104-changing-the-internal-tls-key-and-certificate)
   - [10.5 Approved Certification Authorities](#105-approved-certification-authorities)
   - [10.6 Enable/Disable maintenance mode for the Connector](#106-enabledisable-maintenance-mode-for-the-connector)
+  - [10.7 Changing a System Parameter](#107-changing-a-system-parameter)
 - [11 Message Log](#11-message-log)
   - [11.1 Changing the Configuration of the Message Log](#111-changing-the-configuration-of-the-message-log)
     - [11.1.1 Common Parameters](#1111-common-parameters)
@@ -542,10 +543,7 @@ To configure LDAP user authentication on the X-Road Connector using SSSD, follow
       sudo /usr/share/xroad/scripts/db_property.sh set --yes -- xroad.proxy-ui-api.complementary-user-role-mappings.xroad-security-officer ldap_group1,ldap_group2
       sudo /usr/share/xroad/scripts/db_property.sh set --yes -- xroad.proxy-ui-api.complementary-user-role-mappings.xroad-service-administrator ldap_group3,ldap_group4
       ```
-    - Replace `ldap_group1`, `ldap_group2`, etc., with actual LDAP group names that correspond to X-Road roles. The setting is not read from `/etc/xroad/conf.d/local.ini`. After a change, restart the `xroad-proxy-ui-api` service on the command line:
-      ```bash
-      sudo systemctl restart xroad-proxy-ui-api
-      ```
+    - Replace `ldap_group1`, `ldap_group2`, etc., with actual LDAP group names that correspond to X-Road roles. Set the property as described in Section [10.7](#107-changing-a-system-parameter) and restart the `xroad-proxy-ui-api` service.
 
 5. **Enable and Start SSSD Service**:
     - Enable and start the SSSD service to apply the changes:
@@ -555,9 +553,9 @@ To configure LDAP user authentication on the X-Road Connector using SSSD, follow
       ```
 
 6. **Restart X-Road Services**:
-    - Restart the `xroad-proxy-ui` service to apply the changes:
+    - Restart the `xroad-proxy-ui-api` service to apply the changes:
       ```shell
-      sudo systemctl restart xroad-proxy-ui
+      sudo systemctl restart xroad-proxy-ui-api
       ```
 
 ### 2.4 Managing API Keys
@@ -1529,17 +1527,7 @@ To create API endpoint manually, follow these steps
 
 Service providers can configure a minimum required X-Road software version for client Connectors. It means that client Connectors older than the configured version cannot access the services.
 
-Service providers can configure the required minimum version with the `xroad.proxy.server.min-supported-client-version` system parameter. Open the **Settings** view from the main menu, open the **System Parameters** tab, find the property, click **Edit**, set the value and click **Save**. The setting is not read from `/etc/xroad/conf.d/local.ini`; after a change, restart the `xroad-proxy` service on the command line:
-
-```bash
-sudo systemctl restart xroad-proxy
-```
-
-The management REST API and the script `/usr/share/xroad/scripts/db_property.sh` are alternative ways to set the same property, for example:
-
-```bash
-sudo /usr/share/xroad/scripts/db_property.sh set --yes -- xroad.proxy.server.min-supported-client-version 7.0.0
-```
+Service providers can configure the required minimum version with the `xroad.proxy.server.min-supported-client-version` system parameter. Set the property as described in Section [10.7](#107-changing-a-system-parameter) and restart the `xroad-proxy` service.
 
 The property has no value by default, meaning a minimum version hasn't been set. Instead, when the value is set, all the minor and patch versions starting from the configured version are approved.
 
@@ -1979,6 +1967,31 @@ To enable or disable maintenance mode for the Connector, follow these steps.
 
 Notice that if the Connector is provider of management services, then the maintenance mode is disabled without possibility to enable it.
 
+### 10.7 Changing a System Parameter
+
+**Access rights:** [System Administrator](#xroad-system-administrator)
+
+The Connector stores system parameters in its `configuration_properties` database table, under keys of the form `xroad.<category>.<name>`. The Connector does not read system parameters from `/etc/xroad/conf.d/local.ini`. The system parameters are described in \[[UG-SYSPAR](#Ref_UG-SYSPAR)\].
+
+There are three channels for changing a system parameter.
+
+- **Admin UI:** In the main menu, select **Settings**, open the **System Parameters** tab, find the property, click **Edit**, set the value and click **Save**. Only the keys exposed in the UI appear there.
+- **Management REST API:** send `PATCH /api/v1/system/property` for the same keys; see chapter [19 Management REST API](#19-management-rest-api).
+- **Command line:** run `sudo /usr/share/xroad/scripts/db_property.sh set --yes -- <key> <value>` for any key. This is the only channel for a key that is not exposed in the UI. `sudo /usr/share/xroad/scripts/db_property.sh remove --yes -- <key>` deletes the row, so the default value applies again. Pass a multi-line value, such as a YAML document, as a quoted heredoc, for example:
+
+  ```bash
+  sudo /usr/share/xroad/scripts/db_property.sh set --yes -- <key> "$(cat <<'VALUE'
+  key: value
+  VALUE
+  )"
+  ```
+
+After a change, restart the service that owns the key, for example `xroad-proxy`, `xroad-proxy-ui-api`, `xroad-auxiliary-service`, `xroad-monitor` or `xroad-confclient`; a key shared by several services needs a restart of every X-Road service, and some keys, such as the message log archiver keys, need no restart. Each section of this guide names the service, or services, to restart for its keys. For example:
+
+```bash
+sudo systemctl restart xroad-proxy-ui-api
+```
+
 ## 11 Message Log
 
 The purpose of the message log is to provide means to prove the reception of a regular request or response message to a third party. The Connector supports three options for configuring message log:
@@ -2004,14 +2017,7 @@ The Connector periodically composes signed (and timestamped) documents from the 
 
 ### 11.1 Changing the Configuration of the Message Log
 
-The message log settings are X-Road system parameters, each identified by a full dotted key. Change them in the **System Parameters** tab of the **Settings** view of the Connector user interface, through the management REST API, or with the script `/usr/share/xroad/scripts/db_property.sh`, for example:
-
-```bash
-sudo /usr/share/xroad/scripts/db_property.sh set --yes -- xroad.message-log-archiver.archive-path /my/archive/path/
-sudo /usr/share/xroad/scripts/db_property.sh set --yes -- xroad.message-log-archiver.max-filesize 67108864
-```
-
-The settings are not read from `/etc/xroad/conf.d/local.ini`. The keys described in this chapter fall into four groups, each with its own restart target:
+The message log settings are X-Road system parameters, each identified by a full dotted key. Set a property as described in Section [10.7](#107-changing-a-system-parameter). The keys described in this chapter fall into four groups, each with its own restart target:
 
 - `xroad.proxy.message-log.*`, including its `timestamper.*` keys ([11.1.1](#1111-common-parameters), [11.1.2](#1112-logging-parameters), [11.1.4](#1114-timestamping-parameters)): restart `xroad-proxy`.
 - `xroad.message-log-archiver.*` ([11.1.1](#1111-common-parameters), [11.1.5](#1115-archiving-parameters), [11.2](#112-transferring-the-archive-files-from-the-connector)): read by the message log archiver each time it runs; no restart needed.
@@ -2047,13 +2053,7 @@ In the message log database, there are two separate columns for plaintext (`mess
 
 The encryption key is a 256-bit AES master key, identified by `xroad.message-log-encryption.db.key-id` (defaults to `default`). It is generated automatically and stored in the Connector's secrets vault when the Connector is initialized; there is no keystore file to create or manage.
 
-Change `xroad.message-log-encryption.db.encryption-enabled` in the **System Parameters** tab of the **Settings** view of the Connector user interface, through the management REST API, or with `db_property.sh`, for example:
-
-```bash
-sudo /usr/share/xroad/scripts/db_property.sh set --yes -- xroad.message-log-encryption.db.encryption-enabled true
-```
-
-The setting is not read from `/etc/xroad/conf.d/local.ini`. After a change, restart all X-Road services on the Connector.
+Change `xroad.message-log-encryption.db.encryption-enabled` as described in Section [10.7](#107-changing-a-system-parameter) and restart all X-Road services on the Connector.
 
 To view the encrypted messages at some later stage, use the ASIC web service documented in \[[UG-SIGDOC](#Ref_UG-SIGDOC)\]. The web service performs automatic decryption, where needed.
 
@@ -2075,7 +2075,7 @@ To view the encrypted messages at some later stage, use the ASIC web service doc
 6. `xroad.message-log-archiver.archive-transfer-command` – the command executed after the (periodic) archiving process. This enables one to configure an external script to transfer archive files automatically from the Connector. No default value.
 7. `xroad.message-log-encryption.archive.grouping-strategy` - archive file grouping; `NONE` (default), by `MEMBER` or by `SUBSYSTEM`.
 8.  `xroad.message-log-encryption.archive.encryption-enabled` - archive file encryption enabled: `false` (default) or `true`.
-9.  `xroad.message-log-encryption.archive.grouping-keys` - Participant-to-key mapping for grouped encryption; see [11.1.7 Archive Encryption and Grouping](#1117-archive-encryption-and-grouping). Not shown in the **System Parameters** tab and not accepted by the management REST API; set it with `db_property.sh`.
+9.  `xroad.message-log-encryption.archive.grouping-keys` - Participant-to-key mapping for grouped encryption; see [11.1.7 Archive Encryption and Grouping](#1117-archive-encryption-and-grouping). Not exposed in the **System Parameters** tab; set it as described in Section [10.7](#107-changing-a-system-parameter).
 10. `xroad.message-log-encryption.archive.default-key-id` - fallback archive encryption key id, used when `grouping-strategy` is `MEMBER` or `SUBSYSTEM` and a Participant has no key configured. Not used when `grouping-strategy` is `NONE`. No default value.
 
 Parameters 1, 2, 4 and 6 are read by the message log archiver each time it runs; changing them needs no service restart. Parameters 3 and 5 restart `xroad-auxiliary-service` after a change. Parameters 7-10 are `xroad.message-log-encryption.*` system parameters and restart all X-Road services; see [11.1.7 Archive Encryption and Grouping](#1117-archive-encryption-and-grouping).
@@ -2163,13 +2163,13 @@ Usage of the script:
 
 The archive file has been successfully transferred when the archiving server returns the HTTP status code `200`.
 
-Set the system parameter `xroad.message-log-archiver.archive-transfer-command` to set up a transferring script, in the **System Parameters** tab of the **Settings** view of the Connector user interface, through the management REST API, or with `db_property.sh`, for example:
+Set the system parameter `xroad.message-log-archiver.archive-transfer-command` to set up a transferring script, as described in Section [10.7](#107-changing-a-system-parameter), for example:
 
 ```bash
 sudo /usr/share/xroad/scripts/db_property.sh set --yes -- xroad.message-log-archiver.archive-transfer-command '/usr/share/xroad/scripts/archive-http-transporter.sh -r http://my-archiving-server/cgi-bin/upload'
 ```
 
-The setting is not read from `/etc/xroad/conf.d/local.ini`. The message log archiver reads the parameter each time it runs; no service restart is needed.
+The message log archiver reads the parameter each time it runs; no service restart is needed.
 
 An example CGI script for a demo archiving server, for testing or development purposes, is available as [`demo-upload.pl`](https://github.com/nordic-institute/X-Road/blob/develop/src/service/message-log-archiver/scripts/demo-upload.pl) on GitHub.
 
@@ -2436,19 +2436,11 @@ older than 30 days once every day. The schedule and the retention period are X-R
 - `xroad.auxiliary-service.backup.autobackup-keep-for`: how long automatic backups are kept, 30 days (default, shown as `PT720H` in the UI).
 - `xroad.auxiliary-service.backup.autobackup-delete-old-backups-cron`: cron expression for the job that removes automatic backups older than the retention period, `0 0 4 * * ?` (default).
 
-Open the **Settings** view from the main menu, open the **System Parameters** tab, find the property, click **Edit**, set
-the value and click **Save**. The management REST API and the script `/usr/share/xroad/scripts/db_property.sh` are
-alternative ways to set the same properties, for example:
+Set the property as described in Section [10.7](#107-changing-a-system-parameter) and restart the `xroad-auxiliary-service`
+service, for example:
 
 ```bash
 sudo /usr/share/xroad/scripts/db_property.sh set --yes -- xroad.auxiliary-service.backup.autobackup-cron-expression "0 15 3 * * ?"
-```
-
-The settings are not read from `/etc/xroad/conf.d/local.ini`. After a change, restart the `xroad-auxiliary-service`
-service on the command line:
-
-```bash
-sudo systemctl restart xroad-auxiliary-service
 ```
 
 In a clustered Connector setup, the automatic backup job and the backup removal job run only on the primary node. Secondary nodes skip both jobs.
@@ -2465,21 +2457,8 @@ system parameters:
 - `xroad.auxiliary-service.backup.encryption-enabled`: backup encryption enabled, false (default) or true.
 - `xroad.auxiliary-service.backup.encryption-keyids`: a comma-separated list of the key ids of additional encryption keys.
 
-Open the **Settings** view from the main menu, open the **System Parameters** tab, find the property, click **Edit**, set
-the value and click **Save**. The management REST API and the script `/usr/share/xroad/scripts/db_property.sh` are
-alternative ways to set the same properties, for example:
-
-```bash
-sudo /usr/share/xroad/scripts/db_property.sh set --yes -- xroad.auxiliary-service.backup.encryption-enabled true
-sudo /usr/share/xroad/scripts/db_property.sh set --yes -- xroad.auxiliary-service.backup.encryption-keyids <keyid1>,<keyid2>,...
-```
-
-The settings are not read from `/etc/xroad/conf.d/local.ini`. After a change, restart the `xroad-auxiliary-service`
-service on the command line:
-
-```bash
-sudo systemctl restart xroad-auxiliary-service
-```
+Set the properties as described in Section [10.7](#107-changing-a-system-parameter) and restart the `xroad-auxiliary-service`
+service.
 
 To turn backup encryption on, set the `xroad.auxiliary-service.backup.encryption-enabled` parameter to true. Additional
 encryption keys can be imported in the `/etc/xroad/gpghome` keyring and key identifiers listed using the `xroad.auxiliary-service.backup.encryption-keyids` parameter. It is recommended to set up at least one additional key, otherwise the backups will be unusable in case Connectors private key is lost. It is up to Connectors administrator to check that keys used are sufficiently strong, there are no automatic checks.
@@ -2522,14 +2501,7 @@ gpg --homedir /etc/xroad/gpghome/ --edit-key <key id>
 
 At the `gpg>` prompt, type `trust`, then type `5` for ultimate trust, then `y` to confirm, then `quit`.
 
-Turn encryption on and add the key id to the backup encryption parameters, in the user interface, through
-the management REST API, or with `db_property.sh`, and restart the `xroad-auxiliary-service` service, e.g.:
-
-```bash
-sudo /usr/share/xroad/scripts/db_property.sh set --yes -- xroad.auxiliary-service.backup.encryption-enabled true
-sudo /usr/share/xroad/scripts/db_property.sh set --yes -- xroad.auxiliary-service.backup.encryption-keyids 96F20FF6578A5EF90DFBA18D8C003019508B5637
-sudo systemctl restart xroad-auxiliary-service
-```
+Turn encryption on and add the key id to the backup encryption parameters as described in Section [10.7](#107-changing-a-system-parameter), and restart the `xroad-auxiliary-service` service.
 
 To decrypt the encrypted backups, use the following syntax:
 
@@ -2841,7 +2813,7 @@ The owner of the Connector and the central monitoring client are able to query t
 
 **NOTE:** All the commands in the following sections must be carried out using root permissions.
 
-**NOTE:** The operational monitoring parameters are X-Road system parameters. Change them in the **System Parameters** tab of the **Settings** view, through the management REST API, or with the script `/usr/share/xroad/scripts/db_property.sh`. The services to restart after a change are listed in \[[UG-OPMONSYSPAR](#Ref_UG-OPMONSYSPAR)\].
+**NOTE:** The operational monitoring parameters are X-Road system parameters. Set them as described in Section [10.7](#107-changing-a-system-parameter). The services to restart after a change are listed in \[[UG-OPMONSYSPAR](#Ref_UG-OPMONSYSPAR)\].
 
 
 ### 15.1 Operational Monitoring Buffer
@@ -2855,17 +2827,7 @@ The default values of the parameters have been chosen to be sufficient under exp
 
 #### 15.1.1 Stopping the Collecting of Operational Data
 
-If, for any reason, operational data should not be collected and forwarded to the operational monitoring daemon, the parameter `xroad.proxy.addon.op-monitor.buffer.size` can be set to 0:
-
-```bash
-/usr/share/xroad/scripts/db_property.sh set --yes -- xroad.proxy.addon.op-monitor.buffer.size 0
-```
-
-After the configuration change, the xroad-proxy service must be restarted:
-
-```bash
-service xroad-proxy restart
-```
+If, for any reason, operational data should not be collected and forwarded to the operational monitoring daemon, set the parameter `xroad.proxy.addon.op-monitor.buffer.size` to 0 as described in Section [10.7](#107-changing-a-system-parameter) and restart the `xroad-proxy` service.
 
 In addition, if the package `xroad-opmonitor` is installed, stop the operational monitoring daemon and keep it from starting again, also after a reboot:
 
@@ -2890,16 +2852,11 @@ The Connector sends operational data to the operational monitoring daemon only w
    dnf install xroad-opmonitor
    ```
 
-2. Set the parameter `xroad.proxy.addon.op-monitor.enabled` to *true*. Use the **System Parameters** tab of the **Settings** view (the user must have the System Administrator role), the management REST API, or run the script:
+2. Set the parameter `xroad.proxy.addon.op-monitor.enabled` to *true* as described in Section [10.7](#107-changing-a-system-parameter).
+
+3. If the collecting of operational data was stopped as described in section [15.1.1](#1511-stopping-the-collecting-of-operational-data), undo it. Remove the buffer size property as described in Section [10.7](#107-changing-a-system-parameter), so that the default value applies, and enable the daemon again:
 
    ```bash
-   /usr/share/xroad/scripts/db_property.sh set --yes -- xroad.proxy.addon.op-monitor.enabled true
-   ```
-
-3. If the collecting of operational data was stopped as described in section [15.1.1](#1511-stopping-the-collecting-of-operational-data), undo it. Remove the buffer size row, so that the default value applies, and enable the daemon again:
-
-   ```bash
-   /usr/share/xroad/scripts/db_property.sh remove --yes -- xroad.proxy.addon.op-monitor.buffer.size
    systemctl enable xroad-opmonitor
    ```
 
@@ -3002,7 +2959,7 @@ To make a Connector use an external operational monitoring daemon, follow these 
 
    The second command must print `active`. The first start after the installation fails until the host is configured (see **Startup failures** below).
 
-6. On the Connector, set the parameters `xroad.common-rpc.channel.op-monitor.host` and `xroad.common-rpc.channel.op-monitor.port` to the address and the listening port of the external daemon. Set the parameter `xroad.proxy.addon.op-monitor.enabled` to *true*. Use the **System Parameters** tab of the **Settings** view, the management REST API, or the script `/usr/share/xroad/scripts/db_property.sh`.
+6. On the Connector, set the parameters `xroad.common-rpc.channel.op-monitor.host` and `xroad.common-rpc.channel.op-monitor.port` to the address and the listening port of the external daemon, and set the parameter `xroad.proxy.addon.op-monitor.enabled` to *true*, as described in Section [10.7](#107-changing-a-system-parameter).
 
 7. Restart the proxy and the admin-service on the Connector. A change of the channel host, the channel port or the Operational Monitoring CA takes effect only after this restart:
 
@@ -3284,7 +3241,7 @@ To make the Connector use the operational monitoring daemon on its own host agai
 
 1. Delete the Operational Monitoring CA, as described in section [15.3.3](#1533-exchanging-ca-certificates-with-an-external-operational-monitoring-daemon).
 
-2. Set the parameters `xroad.common-rpc.channel.op-monitor.host` and `xroad.common-rpc.channel.op-monitor.port` to their default values, *127.0.0.1* and *2081*. Use the **System Parameters** tab of the **Settings** view, the management REST API, or the script `/usr/share/xroad/scripts/db_property.sh`.
+2. Set the parameters `xroad.common-rpc.channel.op-monitor.host` and `xroad.common-rpc.channel.op-monitor.port` to their default values, *127.0.0.1* and *2081*, as described in Section [10.7](#107-changing-a-system-parameter).
 
 3. Restart the proxy and the admin-service. The proxy restart loses the operational monitoring records that are buffered in its memory and not yet stored (see the note in section [15.3.3](#1533-exchanging-ca-certificates-with-an-external-operational-monitoring-daemon)):
 
@@ -3314,7 +3271,7 @@ Monitoring extension schema is defined in \[[MONITORING_XSD](#Ref_MONITORING_XSD
 
 ### 16.2 Limiting environmental monitoring remote data set
 
-It is possible to limit what non-owners who are allowed to query environmental monitoring data can request, with the configuration property `xroad.env-monitor.limit-remote-data-set`. Change `xroad.env-monitor.limit-remote-data-set` in the **System Parameters** tab of the **Settings** view of the Connector user interface, through the management REST API, or with `db_property.sh`. After a change, restart `xroad-monitor`. When the property is set to `true`, non-owners get only the certificate, operating system and X-Road version information. The default value is `false`. The Connector owner always gets the full data set, regardless of this property.
+It is possible to limit what non-owners who are allowed to query environmental monitoring data can request, with the configuration property `xroad.env-monitor.limit-remote-data-set`. Set the property as described in Section [10.7](#107-changing-a-system-parameter) and restart `xroad-monitor`. When the property is set to `true`, non-owners get only the certificate, operating system and X-Road version information. The default value is `false`. The Connector owner always gets the full data set, regardless of this property.
 
 ## 17 Logs and System Services
 
@@ -3404,9 +3361,8 @@ By default, federation is disabled and configuration data for other Dataspaces w
 The federation can be allowed for all Dataspaces that the Registry offers, or a list of specific
 (comma-separated) Dataspaces. The default is to allow none. The values are case-insensitive.
 
-To override the default value, set the configuration property `xroad.configuration-client.allowed-federations`. Change
-it in the **Configurable System Properties** panel of the **System Parameters** tab of the **Settings** view, through
-the management REST API, or with the script `/usr/share/xroad/scripts/db_property.sh`, e.g.:
+To override the default value, set the configuration property `xroad.configuration-client.allowed-federations` as
+described in Section [10.7](#107-changing-a-system-parameter), e.g.:
 
 ```bash
 sudo /usr/share/xroad/scripts/db_property.sh set --yes -- xroad.configuration-client.allowed-federations all
@@ -3475,8 +3431,7 @@ If the default limits are too restricting (or too loose), they can be overridden
 - `xroad.proxy-ui-api.rate-limit-requests-per-second`
 - `xroad.proxy-ui-api.rate-limit-requests-per-minute`
 
-Change them in the **Configurable System Properties** panel of the **System Parameters** tab of the **Settings** view,
-through the management REST API, or with the script `/usr/share/xroad/scripts/db_property.sh`. Then restart the `xroad-proxy-ui-api` service.
+Set them as described in Section [10.7](#107-changing-a-system-parameter) and restart the `xroad-proxy-ui-api` service.
 
 Size limit parameters support formats from [DataSize](https://docs.spring.io/spring/docs/current/javadoc-api/org/springframework/util/unit/DataSize.html),
 for example `5MB`.
@@ -3588,8 +3543,7 @@ For instance, revoking an API key from `node 1` may not be recognized by `node 2
 - **Option C:** Always restart REST API modules when API key operations are executed.
 - **Option D:** Disable the API key cache by setting `xroad.proxy-ui-api.cache-api-key-ttl` to `-1`. This option will degrade API throughput and should only be used when other options do not work.
 
-Change the property in the **Configurable System Properties** panel of the **System Parameters** tab of the
-**Settings** view, through the management REST API, or with `db_property.sh`. Then restart the `xroad-proxy-ui-api` service.
+Set the property as described in Section [10.7](#107-changing-a-system-parameter) and restart the `xroad-proxy-ui-api` service.
 
 ### 19.2 Executing REST calls
 
@@ -3991,11 +3945,11 @@ The certificate renewal process can be fully automated by enabling automatic cer
 
 **Automatic certificate activation**
 
-The Connector supports automatic activation of new certificates that have been ordered using ACME. Signing certificates are automatically activated when they're imported to the Connector while authentication certificates are activated once they've been registered on the Registry. By default, automatic activation is disabled. This behaviour is controlled by the `xroad.proxy-ui-api.automatic-activate-auth-certificate` and `xroad.proxy-ui-api.automatic-activate-acme-sign-certificate` configuration properties. Change them in the **System Parameters** tab of the **Settings** view of the Connector user interface, through the management REST API, or with the script `/usr/share/xroad/scripts/db_property.sh`; after a change, restart the `xroad-proxy-ui-api` service.
+The Connector supports automatic activation of new certificates that have been ordered using ACME. Signing certificates are automatically activated when they're imported to the Connector while authentication certificates are activated once they've been registered on the Registry. By default, automatic activation is disabled. This behaviour is controlled by the `xroad.proxy-ui-api.automatic-activate-auth-certificate` and `xroad.proxy-ui-api.automatic-activate-acme-sign-certificate` configuration properties. Set them as described in Section [10.7](#107-changing-a-system-parameter) and restart the `xroad-proxy-ui-api` service.
 
 **E-mail notifications**
 
-The Connector supports sending email notifications on ACME-related events. Each notification can be turned on and off separately with the `xroad.proxy-ui-api.acme-renewal-success-notification-enabled`, `xroad.proxy-ui-api.acme-renewal-failure-notification-enabled`, `xroad.proxy-ui-api.auth-cert-registered-notification-enabled`, `xroad.proxy-ui-api.cert-auto-activation-notification-enabled` and `xroad.proxy-ui-api.cert-auto-activation-failure-notification-enabled` configuration properties (all enabled by default), changed in the **System Parameters** tab of the **Settings** view of the Connector user interface, through the management REST API, or with the script `/usr/share/xroad/scripts/db_property.sh`. After a change, restart `xroad-proxy-ui-api`. Notifications are sent in the following cases:
+The Connector supports sending email notifications on ACME-related events. Each notification can be turned on and off separately with the `xroad.proxy-ui-api.acme-renewal-success-notification-enabled`, `xroad.proxy-ui-api.acme-renewal-failure-notification-enabled`, `xroad.proxy-ui-api.auth-cert-registered-notification-enabled`, `xroad.proxy-ui-api.cert-auto-activation-notification-enabled` and `xroad.proxy-ui-api.cert-auto-activation-failure-notification-enabled` configuration properties (all enabled by default), set as described in Section [10.7](#107-changing-a-system-parameter). After a change, restart `xroad-proxy-ui-api`. Notifications are sent in the following cases:
 
 * Authentication and signing certificate renewal success and failure.
 * Authentication certificate registration success.
@@ -4014,7 +3968,7 @@ For the e-mail notifications to work, an external mail server needs to be config
 
 The **host**, **port**, **username** and **password** properties are mandatory. The mail server configuration status can be viewed in the **Diagnostics** view. If the **Diagnostics** view shows that the configuration is incomplete, it means that at least one of the required properties is missing. Instead, if all the required configuration are in-place, a test email can be sent from the **Diagnostics** view. It's strongly recommended to use the test email feature to validate the mail server's configuration.
 
-`xroad.mail-notification` is not exposed in the Connector admin UI's System Parameters view; `db_property.sh`, installed at `/usr/share/xroad/scripts/db_property.sh`, is the supported way to set it, for example:
+`xroad.mail-notification` is not exposed in the Connector admin UI's System Parameters view; set it with `db_property.sh` as described in Section [10.7](#107-changing-a-system-parameter), for example:
 
 ```bash
 sudo /usr/share/xroad/scripts/db_property.sh set --yes -- xroad.mail-notification "$(cat <<'YAML'
@@ -4039,7 +3993,7 @@ sudo systemctl restart xroad-proxy-ui-api
 
 **Enable connections from the ACME server**
 
-The Connector has a configuration property `xroad.proxy-ui-api.acme-challenge-port-enabled` that defines whether the Connector listens to incoming ACME challenge requests on port 80. The default value for this property is `false`, which means that the Connector does not listen on port 80. Change it in the **System Parameters** tab of the **Settings** view of the Connector user interface, through the management REST API, or with the script `/usr/share/xroad/scripts/db_property.sh`; after a change, restart the `xroad-proxy-ui-api` service.
+The Connector has a configuration property `xroad.proxy-ui-api.acme-challenge-port-enabled` that defines whether the Connector listens to incoming ACME challenge requests on port 80. The default value for this property is `false`, which means that the Connector does not listen on port 80. Set it as described in Section [10.7](#107-changing-a-system-parameter) and restart the `xroad-proxy-ui-api` service.
 
 **Participant-specific configuration**
 
@@ -4053,7 +4007,7 @@ The ACME account key pair itself is generated automatically by the Connector the
 
 There are currently two ways to let the ACME server know which type of certificate (authentication or signing certificate) to return. The way that should be used depends on the ACME Server and the options it supports. The first one, which sends profile ids for authentication and signing certificates in http header, does not require any certificate type-specific configuration on the Connector side. Instead, the second one uses certificate type-specific external account credentials. For the authentication certificate add a "**auth-**" prefix to the external account binding credentials property names in the `xroad.acme` document. For the signing certificate add the prefix "**sign-**". If you are not sure which configuration option should be used, please contact your Dataspace Operator or CA for assistance.
 
-`xroad.acme` is not exposed in the Connector admin UI's System Parameters view; `db_property.sh`, installed at `/usr/share/xroad/scripts/db_property.sh`, is the supported way to set it, for example:
+`xroad.acme` is not exposed in the Connector admin UI's System Parameters view; set it with `db_property.sh` as described in Section [10.7](#107-changing-a-system-parameter), for example:
 
 ```bash
 sudo /usr/share/xroad/scripts/db_property.sh set --yes -- xroad.acme "$(cat <<'YAML'
@@ -4091,12 +4045,7 @@ sudo systemctl restart xroad-proxy-ui-api
 
 Since version 7.6.0 Connector supports ECDSA based authentication and signing keys. By default, both authentication and signing keys use the RSA algorithm as in previous versions. The EC algorithm can be enabled separately for authentication and/or signing keys so migration can be done in a gradual way. The instructions on how to start using EC based keys are listed below.
 
-1. Update the configuration to use EC based keys. The key algorithm is set with the `xroad.proxy-ui-api.authentication-key-algorithm` and `xroad.proxy-ui-api.signing-key-algorithm` configuration properties (default `RSA`). Change them to `EC` in the **System Parameters** tab of the **Settings** view of the Connector user interface, through the management REST API, or with the script `/usr/share/xroad/scripts/db_property.sh`, e.g.:
-
-```bash
-sudo /usr/share/xroad/scripts/db_property.sh set --yes -- xroad.proxy-ui-api.authentication-key-algorithm EC
-sudo /usr/share/xroad/scripts/db_property.sh set --yes -- xroad.proxy-ui-api.signing-key-algorithm EC
-```
+1. Update the configuration to use EC based keys. The key algorithm is set with the `xroad.proxy-ui-api.authentication-key-algorithm` and `xroad.proxy-ui-api.signing-key-algorithm` configuration properties (default `RSA`). Set them to `EC` as described in Section [10.7](#107-changing-a-system-parameter).
 
 2. Restart the `xroad-proxy-ui-api` service to apply the changes.
 
@@ -4154,16 +4103,10 @@ If the Connector has several proxy replicas, each replica waits for a random tim
 
 The maximum key age is set with the property `xroad.proxy.agreement-token.max-key-age`. The value is a duration in the ISO 8601 format, for example `P30D` for 30 days. The default value is 30 days. The value `0` disables the automatic rotation. A non-zero value must be longer than the key refresh interval (`xroad.proxy.agreement-token.key-refresh-interval`, 30 seconds by default). Otherwise the proxy does not start.
 
-Change the property in the **System Parameters** tab of the **Settings** view of the Connector user interface, through the management REST API, or with the script `/usr/share/xroad/scripts/db_property.sh`, e.g.:
+Set the property as described in Section [10.7](#107-changing-a-system-parameter) and restart the `xroad-proxy` service, e.g.:
 
 ```bash
 sudo /usr/share/xroad/scripts/db_property.sh set --yes -- xroad.proxy.agreement-token.max-key-age P30D
-```
-
-After a change, restart the `xroad-proxy` service:
-
-```bash
-sudo systemctl restart xroad-proxy
 ```
 
 ### 26.4 Key Retention
@@ -4172,17 +4115,7 @@ The Connector deletes the previous signing keys that can no longer be needed to 
 
 The key retention period is set with the property `xroad.proxy.agreement-token.key-retention`. The value is a duration in the ISO 8601 format, for example `P1D` for one day. The default value is one day. The value `0` keeps all keys. A non-zero value must be at least 10 times the token validity period (`xroad.proxy.agreement-token.token-ttl`, 60 seconds by default) and at least 3 times the key refresh interval plus the token validity period plus the expiry leeway (`xroad.proxy.agreement-token.expiry-leeway`, 5 seconds by default). Otherwise the proxy does not start, and the proxy log tells which property is wrong.
 
-Change the property in the **System Parameters** tab of the **Settings** view of the Connector user interface, through the management REST API, or with the script `/usr/share/xroad/scripts/db_property.sh`, e.g.:
-
-```bash
-sudo /usr/share/xroad/scripts/db_property.sh set --yes -- xroad.proxy.agreement-token.key-retention P1D
-```
-
-After a change, restart the `xroad-proxy` service:
-
-```bash
-sudo systemctl restart xroad-proxy
-```
+Set the property as described in Section [10.7](#107-changing-a-system-parameter) and restart the `xroad-proxy` service.
 
 A proxy that cannot reach the secret store keeps signing with the keys it loaded last, but not for longer than a limit. When the last successful key refresh is older than the key retention period minus the key refresh interval, the token validity period and the expiry leeway, the proxy stops issuing agreement tokens, because a token it signed after that time could still be valid when another proxy replica deletes the key. The limit is at least two key refresh intervals, so a proxy that misses one key refresh normally keeps issuing tokens. The proxy still verifies tokens with the keys it has, and data exchange falls back to endpoint-only access without an agreement token. With the default values the limit is 1 day minus 95 seconds. The limit does not apply when the key retention period is `0`. A successful key refresh, or a successful key rotation, lifts the limit again.
 
