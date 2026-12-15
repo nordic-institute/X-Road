@@ -9,8 +9,8 @@
 # upgrade preflight when RHEL 9 offers no PostgreSQL client of version 15 or newer. Further cases cover the
 # preflight stop of a remote serverconf database host with no master password in the effective properties file,
 # the Ubuntu stop when the stored apt answer xroad-common/database-host and the serverconf URL name different
-# databases or the answer has no port (real debconf in the container), and the stop of a serverconf, messagelog
-# or op-monitor URL whose first host has no port.
+# databases or the answer has no port (real debconf in the container), and the upgrade step that adds port 5432
+# to the first host of a serverconf, messagelog or op-monitor database URL in db.properties.
 # Two wiring checks read the preflight check list and the database type pass-through in xroad-installer.sh.
 # Only pass / fail and host names are printed, never the content of the file. All passwords are dummy values.
 #
@@ -642,8 +642,10 @@ expect "127.0.0.1:5432 and localhost:5432 match" same_database "127.0.0.1:5432" 
 expect "[::1]:5432 and LOCALHOST:5432 match" same_database "[::1]:5432" "LOCALHOST:5432"
 expect "[::1]:5432 and 127.0.0.2:5432 match" same_database "[::1]:5432" "127.0.0.2:5432"
 expect "equal remote values match" same_database "db.example.org:5432" "db.example.org:5432"
+expect "URL host without a port counts as port 5432" same_database "db.example.org:5432" "db.example.org"
 expect "a later URL host without a port counts as port 5432" same_database "db1.example.org:5432,db2.example.org:5432" "db1.example.org:5432,db2.example.org"
 expect "host names match in any case" same_database "DB.Example.ORG:5432" "db.example.org:5432"
+expect "bracketed IPv6 answer matches a bracketed URL host without a port" same_database "[2001:db8::1]:5432" "[2001:db8::1]"
 expect "a later bracketed IPv6 URL host without a port counts as port 5432" same_database "[2001:db8::1]:5432,[2001:db8::2]:5432" "[2001:db8::1]:5432,[2001:db8::2]"
 expect "bracketed IPv6 answer matches the bracketed URL host" same_database "[2001:DB8::1]:5433" "[2001:db8::1]:5433"
 
@@ -661,13 +663,24 @@ expect "check reports a problem" fails same_database "db.example.org:5432" "db.e
 expect "the fix command names the URL host and port" err_has "string db.example.org:5433' | debconf-set-selections"
 expect "problem does not print a dummy password" no_secrets_in_err
 
-log_info "Preflight database host answer check, Ubuntu, URL host without a port and a mismatching answer: the URL rule reports it"
-expect "the answer rule reports nothing" same_database "other.example.org:5432" "db.example.org"
-expect "nothing is written to stderr" test ! -s "${ERR_FILE}"
+log_info "Preflight database host answer check, Ubuntu, URL host without a port prints port 5432 in the fix command"
+expect "check reports a problem" fails same_database "other.example.org:5432" "db.example.org"
+expect "the fix command names the URL host with port 5432" err_has "string db.example.org:5432' | debconf-set-selections"
+expect "problem does not print a dummy password" no_secrets_in_err
 
-log_info "Preflight database host answer check, Ubuntu, answer without a port, URL host without a port: the URL rule reports it"
-expect "the answer rule reports nothing" same_database "db.example.org" "db.example.org"
-expect "nothing is written to stderr" test ! -s "${ERR_FILE}"
+log_info "Preflight database host answer check, Ubuntu, answer without a port, URL host without a port"
+expect "check reports a problem" fails same_database "db.example.org" "db.example.org"
+expect "problem names the stored answer" err_has "is db.example.org, which has no port"
+expect "problem says the packages need host:port" err_has "need host:port in the answer"
+expect "the fix command names the URL host with port 5432" err_has "string db.example.org:5432' | debconf-set-selections"
+expect "problem says to run the wizard again" err_has "run the wizard again"
+expect "only the answer problem is reported" test "$(err_line_count)" == 1
+expect "problem does not print a dummy password" no_secrets_in_err
+
+log_info "Preflight database host answer check, Ubuntu, URL host with an empty port"
+expect "answer db.example.org:5432 matches the URL host db.example.org:" same_database "db.example.org:5432" "db.example.org:"
+expect "a mismatching answer prints the URL host with port 5432" fails same_database "other.example.org:5432" "db.example.org:"
+expect "the fix command names the URL host with port 5432" err_has "string db.example.org:5432' | debconf-set-selections"
 
 log_info "Preflight database host answer check, Ubuntu, answer without a port, URL host with the same port"
 expect "check reports a problem" fails same_database "DB.example.org" "db.example.org:5432"
@@ -682,7 +695,7 @@ expect "the fix command names the URL host and port" err_has "string db.example.
 expect "problem does not print a dummy password" no_secrets_in_err
 
 log_info "Preflight database host answer check, Ubuntu, IPv6 answers without a port"
-for pair in "2001:db8::1 [2001:db8::1]:5432" "[2001:db8::1] [2001:db8::1]:5432" "::1 [::1]:5432"; do
+for pair in "2001:db8::1 [2001:db8::1]:5432" "[2001:db8::1] [2001:db8::1]:5432" "[2001:db8::1] [2001:db8::1]" "::1 [::1]:5432"; do
   read -r answer url_hostport <<<"${pair}"
   expect "answer ${answer} and URL ${url_hostport} stop" fails same_database "${answer}" "${url_hostport}"
   expect "problem says the answer has no port" err_has "which has no port"
@@ -722,9 +735,12 @@ expect "the fix command names the full URL host list" err_has "string ${LIST_URL
 expect "only the answer problem is reported" test "$(err_line_count)" == 1
 expect "problem does not print a dummy password" no_secrets_in_err
 
-log_info "Preflight database host answer check, Ubuntu, URL list whose first host has no port, mismatching answer: the URL rule reports it"
-expect "the answer rule reports nothing" same_database "other.example.org:5432" "db1.example.org,db2.example.org:5433"
-expect "nothing is written to stderr" test ! -s "${ERR_FILE}"
+log_info "Preflight database host answer check, Ubuntu, URL list whose first host has no port, mismatching answer"
+expect "check reports a problem" fails same_database "other.example.org:5432" "db1.example.org,db2.example.org:5433"
+expect "the fix command adds port 5432 to the first URL host only" \
+  err_has "string db1.example.org:5432,db2.example.org:5433' | debconf-set-selections"
+expect "only the answer problem is reported" test "$(err_line_count)" == 1
+expect "problem does not print a dummy password" no_secrets_in_err
 
 log_info "Preflight database host answer check, Ubuntu, the printed list fix command is applied"
 seed_answer "127.0.0.1:5432"
@@ -816,144 +832,6 @@ expect "check reports nothing" call_preflight_ubuntu
 expect "nothing is written to stderr" test ! -s "${ERR_FILE}"
 clear_answer
 
-DB_LIBPQ_ENV="/etc/xroad/db_libpq.env"
-
-# call_preflight_url_port [NAME=VALUE...]: runs the database URL first host port check of the upgrade preflight
-# on the OS family in the arguments (RHEL by default). The reported problems go to ERR_FILE.
-call_preflight_url_port() {
-  run_in_container 'source /opt/installer/tasks/migration/preflight_checks.sh
-    check_db_url_first_host_port
-    for failure in ${PREFLIGHT_FAILURES[@]+"${PREFLIGHT_FAILURES[@]}"}; do echo "${failure}" >&2; done
-    [[ ${#PREFLIGHT_FAILURES[@]} -eq 0 ]]' "$@"
-}
-
-# call_preflight_ubuntu_all: runs the URL port, database host answer and master user checks in the order of the
-# preflight list, on a Debian family host.
-call_preflight_ubuntu_all() {
-  run_in_container 'source /opt/installer/tasks/migration/preflight_checks.sh
-    check_db_url_first_host_port
-    check_db_host_answer
-    check_db_master_user
-    for failure in ${PREFLIGHT_FAILURES[@]+"${PREFLIGHT_FAILURES[@]}"}; do echo "${failure}" >&2; done
-    [[ ${#PREFLIGHT_FAILURES[@]} -eq 0 ]]' OS_FAMILY=debian
-}
-
-# seed_url_props LINE...: db.properties with the given lines and the dummy serverconf password line.
-seed_url_props() { seed_file root:xroad 640 "$@" "${PASSWORD_LINE}"; }
-
-# url_port_stops KEY URL FIRST_HOST SUGGESTED OS: db.properties with KEY set to URL stops the check on OS_FAMILY OS,
-# once, and the problem names KEY, the first host as written and the suggested host with a port. It prints no URL.
-url_port_stops() {
-  seed_url_props "$1 = $2"
-  ! call_preflight_url_port "OS_FAMILY=$5" && err_has "The key $1 in " && err_has "first database host $3 without a port" \
-    && err_has "for example $4, then run the wizard again" && err_lacks "jdbc:" \
-    && [[ "$(err_line_count)" == 1 ]] && no_secrets_in_err
-}
-
-# url_secret_stops URL_SUFFIX: the serverconf URL is db.example.org followed by URL_SUFFIX, which holds the dummy
-# password. The seeded file holds the URL with the password, and the check stops without printing it.
-url_secret_stops() {
-  local url="jdbc:postgresql://db.example.org$1"
-  seed_url_props "${URL_KEY} = ${url}"
-  file_content | grep -qF -- "${URL_KEY} = ${url}" \
-    && ! call_preflight_url_port OS_FAMILY=rhel && err_has "first database host db.example.org without a port" \
-    && err_has "for example db.example.org:5432, then" && no_secrets_in_err
-}
-
-# url_port_passes URL: db.properties with the serverconf URL set to URL passes the check on both OS families.
-url_port_passes() {
-  seed_url_props "${URL_KEY} = $1"
-  call_preflight_url_port OS_FAMILY=rhel && [[ ! -s "${ERR_FILE}" ]] \
-    && call_preflight_url_port OS_FAMILY=debian && [[ ! -s "${ERR_FILE}" ]]
-}
-
-for os_family in rhel debian; do
-  log_info "Preflight URL first host port check, ${os_family}, a port-less single host in each of the three URLs"
-  for database in serverconf messagelog op-monitor; do
-    expect "${database} stops and names the key and the host" url_port_stops "xroad.db.${database}.hibernate.connection.url" \
-      "jdbc:postgresql://db.example.org/${database}" "db.example.org" "db.example.org:5432" "${os_family}"
-  done
-
-  log_info "Preflight URL first host port check, ${os_family}, X-Road 7 keys without the xroad.db. prefix"
-  for database in serverconf messagelog op-monitor; do
-    expect "${database} stops and names the key and the host" url_port_stops "${database}.hibernate.connection.url" \
-      "jdbc:postgresql://db.example.org/${database}" "db.example.org" "db.example.org:5432" "${os_family}"
-    expect "the problem names the key without the prefix" err_lacks "xroad.db."
-  done
-done
-
-log_info "Preflight URL first host port check, host lists"
-expect "a first host without a port stops, only that host is named" url_port_stops "${URL_KEY}" \
-  "jdbc:postgresql://db1.example.org,db2.example.org:5432/serverconf" "db1.example.org" "db1.example.org:5432" rhel
-expect "a later entry without a port passes" url_port_passes "db1.example.org:5432,db2.example.org/serverconf"
-expect "a single host with a port passes" url_port_passes "db.example.org:5433/serverconf"
-
-log_info "Preflight URL first host port check, bracketed IPv6"
-expect "[2001:db8::1] stops, the suggested host is [2001:db8::1]:5432" url_port_stops "${URL_KEY}" \
-  "jdbc:postgresql://[2001:db8::1]/serverconf" "[2001:db8::1]" "[2001:db8::1]:5432" rhel
-expect "[2001:db8::1]:5432 passes" url_port_passes "[2001:db8::1]:5432/serverconf"
-
-log_info "Preflight URL first host port check, empty port"
-expect "db1.example.org: stops, the suggested host is db1.example.org:5432" url_port_stops "${URL_KEY}" \
-  "jdbc:postgresql://db1.example.org:/serverconf" "db1.example.org:" "db1.example.org:5432" rhel
-expect "[2001:db8::1]: stops, the suggested host is [2001:db8::1]:5432" url_port_stops "${URL_KEY}" \
-  "jdbc:postgresql://[2001:db8::1]:/serverconf" "[2001:db8::1]:" "[2001:db8::1]:5432" debian
-
-log_info "Preflight URL first host port check, the problem prints no path, options or password"
-expect "the path and the options are not printed" url_port_stops "${URL_KEY}" \
-  "jdbc:postgresql://db.example.org/serverconf?targetServerType=primary" "db.example.org" "db.example.org:5432" rhel
-expect "?password= is not printed" url_secret_stops "/serverconf?password=${SERVERCONF_SECRET}"
-expect "&PASSWORD= is not printed" url_secret_stops "/serverconf?user=stub-user&PASSWORD=${SERVERCONF_SECRET}"
-expect ";password= is not printed" url_secret_stops ";password=${SERVERCONF_SECRET}"
-expect "sslpassword= is not printed" url_secret_stops "?sslpassword=${SERVERCONF_SECRET}"
-
-log_info "Preflight URL first host port check, one problem per URL"
-seed_url_props "xroad.db.serverconf.hibernate.connection.url = jdbc:postgresql://db.example.org/serverconf" \
-  "xroad.db.messagelog.hibernate.connection.url = jdbc:postgresql://db.example.org/messagelog" \
-  "op-monitor.hibernate.connection.url = jdbc:postgresql://db.example.org/op-monitor"
-expect "check reports a problem" fails call_preflight_url_port
-expect "three problems are reported" test "$(err_line_count)" == 3
-expect "problem does not print a dummy password" no_secrets_in_err
-
-log_info "Preflight URL first host port check, the key with the xroad.db. prefix wins over the key without it"
-seed_url_props "xroad.db.serverconf.hibernate.connection.url = jdbc:postgresql://db.example.org:5432/serverconf" \
-  "serverconf.hibernate.connection.url = jdbc:postgresql://db.example.org/serverconf"
-expect "check passes" call_preflight_url_port
-
-log_info "Preflight URL first host port check, a PGPORT in db_libpq.env does not change the result"
-seed_props "${DB_LIBPQ_ENV}" "PGPORT=5432"
-seed_url_props "${URL_KEY} = jdbc:postgresql://db.example.org/serverconf"
-expect "check reports a problem" fails call_preflight_url_port
-expect "problem does not print a dummy password" no_secrets_in_err
-seed_props "${DB_LIBPQ_ENV}"
-
-log_info "Preflight URL first host port check, nothing to report"
-remove_file
-expect "db.properties missing: check reports nothing" call_preflight_url_port
-expect "nothing is written to stderr" test ! -s "${ERR_FILE}"
-seed_file root:xroad 640 "${PASSWORD_LINE}"
-expect "no URL key: check reports nothing" call_preflight_url_port
-expect "nothing is written to stderr" test ! -s "${ERR_FILE}"
-seed_url_props "${URL_KEY} = jdbc:mysql://db.example.org/serverconf" \
-  "xroad.db.messagelog.hibernate.connection.url = db.example.org/messagelog"
-expect "values that are not jdbc:postgresql:// URLs: check reports nothing" call_preflight_url_port
-expect "nothing is written to stderr" test ! -s "${ERR_FILE}"
-
-log_info "Preflight URL first host port check, Ubuntu, port-less serverconf URL with a stored answer"
-seed_answer "other.example.org:5432"
-seed_master_case "db.example.org" "${MASTER_USER_LINE}" "${MASTER_PASSWORD_LINE}"
-expect "check reports a problem" fails call_preflight_ubuntu_all
-expect "only the URL problem is reported" test "$(err_line_count)" == 1
-expect "the problem is the URL problem" err_has "need a port on the first host"
-expect "the answer problem is not reported" err_lacks "debconf-set-selections"
-expect "problem does not print a dummy password" no_secrets_in_err
-seed_master_case "db.example.org"
-expect "check reports a problem" fails call_preflight_ubuntu_all
-expect "the URL problem and the master user problem are reported" test "$(err_line_count)" == 2
-expect "the master user problem is reported" err_has "postgres.connection.password"
-expect "problem does not print a dummy password" no_secrets_in_err
-clear_answer
-
 # url_host_secret_fix SEPARATOR: the serverconf URL host is db.example.org:5432, SEPARATOR and the dummy password;
 # the stored answer names another database. The fix command names the URL host only.
 url_host_secret_fix() {
@@ -978,10 +856,154 @@ expect "check reports a problem" fails call_preflight_master
 expect "problem names the remote host only" err_has "database host db.example.org is not on this host"
 expect "problem does not print a dummy password" no_secrets_in_err
 
+BACKUP="${DB_PROPERTIES}.bak"
+INSTALLER_LOG="/tmp/installer.log"
+MIGRATE_OWNER="root:xroad"
+MIGRATE_MODE="640"
+
+# call_migrate: runs step 8a (migrate_db_properties.sh) with no backup and an empty installer log. The console
+# output goes to ERR_FILE.
+call_migrate() {
+  in_container rm -f "${BACKUP}" "${INSTALLER_LOG}"
+  run_in_container 'source /opt/installer/tasks/migration/migrate_db_properties.sh && migrate_db_properties'
+}
+
+installer_log() { in_container cat "${INSTALLER_LOG}" 2>/dev/null; }
+log_has() { installer_log | grep -qF -- "$1"; }
+log_lacks() { ! log_has "$1"; }
+owner_mode() { file_state | cut -d' ' -f1,2; }
+
+# migrate_lines KEY URL: the db.properties of the migrate cases. Every line except KEY has the xroad.db. prefix, and
+# the confproxy URL has no port and is not one of the three URLs the step changes.
+migrate_lines() {
+  printf '%s\n' "# db.properties" "xroad.db.other.key = a ; b # c" \
+    "xroad.db.serverconf.hibernate.connection.username = stub-user" \
+    "xroad.db.confproxy.hibernate.connection.url = jdbc:postgresql://db.example.org/confproxy" \
+    "$1 = $2" "${PASSWORD_LINE}"
+}
+
+# seed_migrate KEY URL: seeds db.properties with migrate_lines, owned by MIGRATE_OWNER with mode MIGRATE_MODE.
+seed_migrate() {
+  local line
+  local -a lines=()
+  while IFS= read -r line; do lines+=("${line}"); done < <(migrate_lines "$1" "$2")
+  seed_file "${MIGRATE_OWNER}" "${MIGRATE_MODE}" "${lines[@]}"
+}
+
+# url_becomes URL EXPECTED FIRST_HOST [SEED_KEY [KEY]]: the file seeded with SEED_KEY = URL (default URL_KEY; KEY, by
+# default SEED_KEY, is the key after the step) ends with KEY = EXPECTED and every other line as before. The seeded
+# file holds URL, owner and mode stay, the backup is the file as seeded, and the output and the installer log name
+# KEY and FIRST_HOST and hold no dummy password.
+url_becomes() {
+  local url="$1" expected="$2" first="$3" seed_key="${4:-${URL_KEY}}" key="${5:-${4:-${URL_KEY}}}" state
+  seed_migrate "${seed_key}" "${url}"
+  file_content | grep -qxF -- "${seed_key} = ${url}" || return 1
+  state="$(owner_mode)"
+  call_migrate \
+    && [[ "$(file_content)" == "$(migrate_lines "${key}" "${expected}")" ]] \
+    && [[ "$(owner_mode)" == "${state}" ]] \
+    && [[ "$(in_container cat "${BACKUP}")" == "$(migrate_lines "${seed_key}" "${url}")" ]] \
+    && err_has "first database host of ${key}: ${first}" && log_has "first database host of ${key}: ${first}" \
+    && no_secrets_in_err && log_lacks "${SERVERCONF_SECRET}"
+}
+
+# url_unchanged URL [KEY]: the file seeded with KEY = URL (default URL_KEY) is not changed, no backup is written
+# and no port is logged.
+url_unchanged() {
+  local key="${2:-${URL_KEY}}" state
+  seed_migrate "${key}" "$1"
+  state="$(file_state)"
+  call_migrate && [[ "$(file_state)" == "${state}" ]] && ! in_container test -e "${BACKUP}" \
+    && log_has "nothing to do" && log_lacks "Added the default port"
+}
+
+# state_is STATE: db.properties has the file_state STATE and there is no backup.
+state_is() { [[ "$(file_state)" == "$1" ]] && ! in_container test -e "${BACKUP}"; }
+
+# second_run_changes_nothing URL: after one step on the file seeded with URL, a second step changes nothing.
+second_run_changes_nothing() {
+  local state
+  seed_migrate "${URL_KEY}" "$1"
+  call_migrate && in_container test -e "${BACKUP}" || return 1
+  state="$(file_state)"
+  call_migrate && [[ "$(file_state)" == "${state}" ]] && ! in_container test -e "${BACKUP}" \
+    && log_lacks "Added the default port"
+}
+
+log_info "Migrate db.properties, a port-less single host in each of the three URLs"
+for database in serverconf messagelog op-monitor; do
+  expect "${database} gets port 5432 on the first host" url_becomes "jdbc:postgresql://db.example.org/${database}" \
+    "jdbc:postgresql://db.example.org:5432/${database}" "db.example.org:5432" "xroad.db.${database}.hibernate.connection.url"
+done
+
+log_info "Migrate db.properties, X-Road 7 keys get the prefix and the port in one run"
+for database in serverconf messagelog op-monitor; do
+  expect "${database} gets the prefix and port 5432" url_becomes "jdbc:postgresql://db.example.org/${database}" \
+    "jdbc:postgresql://db.example.org:5432/${database}" "db.example.org:5432" "${database}.hibernate.connection.url" \
+    "xroad.db.${database}.hibernate.connection.url"
+done
+
+log_info "Migrate db.properties, host lists"
+expect "only a port-less first host gets port 5432, the rest is kept" url_becomes \
+  "jdbc:postgresql://db1.example.org,db2.example.org:5433/serverconf?targetServerType=primary" \
+  "jdbc:postgresql://db1.example.org:5432,db2.example.org:5433/serverconf?targetServerType=primary" "db1.example.org:5432"
+expect "a later entry without a port is not changed" url_unchanged "jdbc:postgresql://db1.example.org:5432,db2.example.org/serverconf"
+expect "a first host with a port is not changed" url_unchanged "jdbc:postgresql://db1.example.org:5433,db2.example.org:5432/serverconf"
+expect "a single host with a port is not changed" url_unchanged "jdbc:postgresql://db.example.org:5433/serverconf"
+
+log_info "Migrate db.properties, empty port and bracketed IPv6"
+expect "an empty port gets 5432" url_becomes "jdbc:postgresql://db.example.org:/serverconf" \
+  "jdbc:postgresql://db.example.org:5432/serverconf" "db.example.org:5432"
+expect "[2001:db8::1] gets port 5432" url_becomes "jdbc:postgresql://[2001:db8::1]/serverconf" \
+  "jdbc:postgresql://[2001:db8::1]:5432/serverconf" "[2001:db8::1]:5432"
+expect "[2001:db8::1]: gets port 5432" url_becomes "jdbc:postgresql://[2001:db8::1]:/serverconf" \
+  "jdbc:postgresql://[2001:db8::1]:5432/serverconf" "[2001:db8::1]:5432"
+expect "[2001:db8::1]:5432 is not changed" url_unchanged "jdbc:postgresql://[2001:db8::1]:5432/serverconf"
+expect "a host without a path gets port 5432" url_becomes "jdbc:postgresql://db.example.org" \
+  "jdbc:postgresql://db.example.org:5432" "db.example.org:5432"
+
+log_info "Migrate db.properties, path, options and a password in the URL are kept and not printed"
+expect "path and options are kept, the log names only the host" url_becomes \
+  "jdbc:postgresql://db.example.org/stubpath?targetServerType=primary" \
+  "jdbc:postgresql://db.example.org:5432/stubpath?targetServerType=primary" "db.example.org:5432"
+expect "the log holds no path and no options" log_lacks "stubpath"
+expect "the output holds no options" err_lacks "targetServerType"
+expect "?password= is kept and not printed" url_becomes "jdbc:postgresql://db.example.org/serverconf?password=${SERVERCONF_SECRET}" \
+  "jdbc:postgresql://db.example.org:5432/serverconf?password=${SERVERCONF_SECRET}" "db.example.org:5432"
+expect "&PASSWORD= is kept and not printed" url_becomes \
+  "jdbc:postgresql://db.example.org/serverconf?user=stub-user&PASSWORD=${SERVERCONF_SECRET}" \
+  "jdbc:postgresql://db.example.org:5432/serverconf?user=stub-user&PASSWORD=${SERVERCONF_SECRET}" "db.example.org:5432"
+expect ";password= is kept and not printed" url_becomes "jdbc:postgresql://db.example.org;password=${SERVERCONF_SECRET}" \
+  "jdbc:postgresql://db.example.org:5432;password=${SERVERCONF_SECRET}" "db.example.org:5432"
+expect "a password after a host list is kept and not printed" url_becomes \
+  "jdbc:postgresql://db1.example.org,db2.example.org:5432/serverconf?password=${SERVERCONF_SECRET}" \
+  "jdbc:postgresql://db1.example.org:5432,db2.example.org:5432/serverconf?password=${SERVERCONF_SECRET}" "db1.example.org:5432"
+
+log_info "Migrate db.properties, owner and mode"
+MIGRATE_OWNER="xroad:xroad"
+MIGRATE_MODE="600"
+expect "owner xroad:xroad and mode 600 stay" url_becomes "jdbc:postgresql://db.example.org/serverconf" \
+  "jdbc:postgresql://db.example.org:5432/serverconf" "db.example.org:5432"
+MIGRATE_OWNER="root:xroad"
+MIGRATE_MODE="640"
+
+log_info "Migrate db.properties, a second run"
+expect "a port-less URL changes once" second_run_changes_nothing "jdbc:postgresql://db.example.org/serverconf"
+expect "a host list changes once" second_run_changes_nothing "jdbc:postgresql://db1.example.org,db2.example.org:5432/serverconf"
+
+log_info "Migrate db.properties, nothing to change"
+expect "a URL with a port is not changed" url_unchanged "jdbc:postgresql://db.example.org:5432/serverconf"
+expect "a mysql URL is not changed" url_unchanged "jdbc:mysql://db.example.org/serverconf"
+expect "a value that is no URL is not changed" url_unchanged "db.example.org/messagelog" "xroad.db.messagelog.hibernate.connection.url"
+seed_file "${MIGRATE_OWNER}" "${MIGRATE_MODE}" "${PASSWORD_LINE}"
+state="$(file_state)"
+expect "a file without a URL key is not changed" call_migrate
+expect "the file is as seeded and no backup is written" state_is "${state}"
+remove_file
+expect "a missing file is skipped" call_migrate
+expect "no file is created" test "$(file_state)" == absent
+
 log_info "Wiring: upgrade preflight list"
-expect "PREFLIGHT_CHECKS registers the database URL first host port check for the packages phase, before the answer check" \
-  run_in_container 'source /opt/installer/tasks/migration/preflight_checks.sh
-    [[ "${PREFLIGHT_CHECKS[*]}" == *"check_db_url_first_host_port:packages check_db_host_answer:packages"* ]]'
 expect "PREFLIGHT_CHECKS registers the PostgreSQL client check for the packages phase" \
   run_in_container 'source /opt/installer/tasks/migration/preflight_checks.sh
     printf "%s\n" "${PREFLIGHT_CHECKS[@]}" | grep -qx "check_postgresql_client:packages"'
