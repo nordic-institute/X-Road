@@ -118,13 +118,17 @@ class KeyConfNodePostgresTest {
         execute(POSTGRES.getDatabaseName(), "CREATE DATABASE " + database + " TEMPLATE " + TEMPLATE_DATABASE);
 
         keyconfDir = Paths.get(getClass().getClassLoader().getResource(SIGNER_FIXTURE).toURI()).toString();
+        dbProperties = writeDbProperties("xroad.db.serverconf");
+    }
+
+    private String writeDbProperties(String keyPrefix) throws Exception {
         Path propertiesFile = tempDir.resolve("db.properties");
         Files.writeString(propertiesFile, """
-                xroad.db.serverconf.hibernate.connection.url=%s
-                xroad.db.serverconf.hibernate.connection.username=%s
-                xroad.db.serverconf.hibernate.connection.password=%s
-                """.formatted(url(database), POSTGRES.getUsername(), POSTGRES.getPassword()));
-        dbProperties = propertiesFile.toString();
+                %1$s.hibernate.connection.url=%2$s
+                %1$s.hibernate.connection.username=%3$s
+                %1$s.hibernate.connection.password=%4$s
+                """.formatted(keyPrefix, url(database), POSTGRES.getUsername(), POSTGRES.getPassword()));
+        return propertiesFile.toString();
     }
 
     @Test
@@ -262,7 +266,7 @@ class KeyConfNodePostgresTest {
 
     @Test
     void shouldStoreNullUsageWhenTheKeyHasNoUsageAndNoCertificate() throws Exception {
-        keyconfDir = keyconfWithKeyWithoutUsage();
+        keyconfDir = keyconfFromFixture("signer-key-without-usage");
 
         runKeyconf();
 
@@ -271,10 +275,26 @@ class KeyConfNodePostgresTest {
                 .isEqualTo(1);
     }
 
-    private String keyconfWithKeyWithoutUsage() throws Exception {
-        Path fixture = Paths.get(getClass().getClassLoader().getResource("signer-key-without-usage/").toURI());
+    @Test
+    void shouldStoreTheSigningKeyAndTheMemberlessCertificateOfAConfigurationProxy() throws Exception {
+        keyconfDir = keyconfFromFixture("signer-configuration-proxy");
+        dbProperties = writeDbProperties("xroad.db.confproxy");
+
+        runKeyconf("--installation=cp");
+
+        assertThat(rowCountsByNode(DEFAULT_NODE)).containsExactly(1, 1, 1, 0);
+        assertThat(queryStrings("SELECT usage || '/' || type FROM signer_keys WHERE ha_node_name = 'node_0'"))
+                .containsExactly("SIGNING/SOFTWARE");
+        assertThat(queryStrings("SELECT c.status || '/' || c.active || '/' || coalesce(c.member_id::text, 'null')"
+                + " FROM signer_certificates c JOIN signer_keys k ON k.id = c.key_id"
+                + " WHERE k.ha_node_name = 'node_0'"))
+                .containsExactly("registered/true/null");
+    }
+
+    private String keyconfFromFixture(String fixtureDirectory) throws Exception {
+        Path fixture = Paths.get(getClass().getClassLoader().getResource(fixtureDirectory + "/").toURI());
         Path signer = Paths.get(getClass().getClassLoader().getResource(SIGNER_FIXTURE).toURI());
-        Path target = tempDir.resolve("keyconf-key-without-usage");
+        Path target = tempDir.resolve(fixtureDirectory);
         Path softtoken = Files.createDirectories(target.resolve(SOFT_TOKEN_DIR));
         Files.copy(fixture.resolve("keyconf.xml"), target.resolve("keyconf.xml"));
         Files.copy(signer.resolve(SOFT_TOKEN_DIR).resolve(SOFT_TOKEN_FILE), softtoken.resolve(SOFT_TOKEN_FILE));
@@ -325,9 +345,9 @@ class KeyConfNodePostgresTest {
         return target.toString();
     }
 
-    private void runKeyconf(String... nodeOption) {
+    private void runKeyconf(String... options) {
         List<String> args = new ArrayList<>(List.of("keyconf"));
-        args.addAll(List.of(nodeOption));
+        args.addAll(List.of(options));
         args.addAll(List.of(keyconfDir, dbProperties));
         LegacyConfigMigrationCLI.main(args.toArray(new String[0]));
     }
