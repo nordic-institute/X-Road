@@ -141,9 +141,9 @@ FILES="etc/xroad etc/cron.d/xroad-confproxy etc/apt/sources.list.d/xroad.list"
 if [ -e /usr/share/xroad/autologin/custom-fetch-pin.sh ]; then
   FILES="$FILES usr/share/xroad/autologin/custom-fetch-pin.sh"
 fi
-tar -czf "/var/tmp/xroad-pre-v8-backup-${TS}.tar.gz" -C / $FILES
-chmod 600 "/var/tmp/xroad-pre-v8-backup-${TS}.tar.gz"
-mv "/var/tmp/xroad-pre-v8-backup-${TS}.tar.gz" /var/lib/xroad/
+tar -czf "/var/tmp/xroad-pre-v8-backup-${TS}.tar.gz" -C / $FILES \
+  && chmod 600 "/var/tmp/xroad-pre-v8-backup-${TS}.tar.gz" \
+  && mv "/var/tmp/xroad-pre-v8-backup-${TS}.tar.gz" /var/lib/xroad/
 ```
 
 The archive holds `/etc/xroad`, `/etc/cron.d/xroad-confproxy`, `/etc/apt/sources.list.d/xroad.list` and, when it exists, `/usr/share/xroad/autologin/custom-fetch-pin.sh`.
@@ -240,7 +240,7 @@ for s in "${SERVICES[@]}"; do
 done
 ```
 
-**9. Run migration-CLI sub-steps.** The migration-CLI is shared between the Security Server, the Central Server and the Configuration Proxy. Pass `--installation=cp` to every sub-command. For a Configuration Proxy the tool accepts only the sub-commands `validate`, `ini-to-db`, `keyconf`, `signer-devices` and `signer-token-pins`. It refuses any other sub-command, and it refuses `--node`, before it does any work. A sub-command exits with an error when its source file is missing. The `if` checks in the script skip the optional ones. `keyconf` always needs `/etc/xroad/signer/keyconf.xml`.
+**9. Run migration-CLI sub-steps.** The migration-CLI is shared between the Security Server, the Central Server and the Configuration Proxy. Pass `--installation=cp` to every sub-command. For a Configuration Proxy the tool accepts only the sub-commands `validate`, `ini-to-db`, `keyconf`, `signer-devices` and `signer-token-pins`. It refuses any other sub-command, and it refuses `--node`, before it does any work. A sub-command exits with an error when its source file is missing. The `if` checks in the script below skip the optional ones. `keyconf` always needs `/etc/xroad/signer/keyconf.xml`.
 
 Run `validate` first, before the sub-commands that migrate data:
 
@@ -250,7 +250,7 @@ java -jar /var/tmp/migration-cli.jar validate --installation=cp
 
 `validate` prints two checks: `/etc/xroad/local.ini` (a missing file is not a failure) and `/etc/xroad/db.properties`. When `db.properties` is missing, it logs an error and still exits with status 0, so read its output. Continue only when the output has no error.
 
-`signer-devices` and `ini-to-db` print the list of properties they will write to the database. They then ask `Proceed with migration? [y/N]`. Without a terminal this prompt fails. The script sets `XROAD_MIGRATION_AUTO_CONFIRM=true`, which answers yes. The script prints the property lists so that you can check them afterwards. It writes the values right after it prints each list, so you cannot stop the write. A property that already exists in the database is overwritten, so running the script again overwrites the database values with the values from the files.
+`signer-devices` and `ini-to-db` print the list of properties they will write to the database. They then ask `Proceed with migration? [y/N]`. Without a terminal this prompt fails. The script below sets `XROAD_MIGRATION_AUTO_CONFIRM=true`, which answers yes. The script prints the property lists so that you can check them afterwards. It writes the values right after it prints each list, so you cannot stop the write. A property that already exists in the database is overwritten, so running the script again overwrites the database values with the values from the files.
 
 `ini-to-db` copies the keys of the `[configuration-proxy]` section as `xroad.configuration-proxy.*` and the keys of the `[signer]` section as `xroad.signer.*`, with three exceptions. It renames the key `signer.client-timeout` to its X-Road 8 name. It does not copy the keys `signer.device-configuration-file` and `configuration-proxy.download-script`.
 
@@ -399,7 +399,7 @@ sed -E 's|<generatedAt>[^<]*</generatedAt>||' \
 diff /var/tmp/anchor-<PROXY_NAME>-7.8.cmp /var/tmp/anchor-<PROXY_NAME>-8.cmp
 ```
 
-The `diff` command must print nothing. The two anchors differ only in the element `generatedAt`, which holds the time of generation, and the `sed` commands remove it before the comparison. If the `confproxy-generate-anchor` command fails with the message `xroad.configuration-proxy.address has not been configured`, go back to step 10 of the procedure.
+The `diff` command must print nothing. The two anchors differ only in the element `generatedAt`, which holds the time of generation, and the `sed` commands remove it before the comparison. If the `confproxy-generate-anchor` command fails with the message `xroad.configuration-proxy.address is not set.`, go back to step 10 of the procedure.
 
 **7. Delete the X-Road 7.8 files.** Do this only when checks 1 to 6 pass. X-Road 8 does not read these files.
 
@@ -436,7 +436,7 @@ The migration-CLI has read these files, and a second run of it needs them:
 /usr/share/xroad/autologin/custom-fetch-pin.sh
 ```
 
-The files under `/etc/xroad/signer` hold the keys of the software token, and `/etc/xroad/autologin` holds the PIN in plain text. Not every host has all of these files.
+The files under `/etc/xroad/signer` hold the keys of the software token, and `/etc/xroad/autologin` holds the PIN in plain text. Not every host has all of these files. The command below deletes `override-signer.ini` of the first list through its pattern `/etc/xroad/conf.d/override-*.ini`.
 
 ```bash
 rm -f /etc/xroad/conf.d/confproxy.ini \
@@ -465,7 +465,7 @@ There are two ways to go back. Use the way that matches the backup that you made
 
 **Snapshot restore.** Restore the instance snapshot that you took in [Before you start](#before-you-start).
 
-**Restore from the file backup.** This way works in place, on the upgraded host. Run all commands as root. The archive is the file `/var/lib/xroad/xroad-pre-v8-backup-<TS>.tar.gz` that step 2 created. If it is not on the host, copy it back from the place where you saved it.
+**Restore from the file backup.** This way works in place, on the upgraded host. Run all commands as root. The archive is the file `/var/lib/xroad/xroad-pre-v8-backup-<TS-of-step-2>.tar.gz` that step 2 created. If it is not on the host, copy it back from the place where you saved it.
 
 1. Stop the X-Road 8 services:
 
@@ -483,8 +483,8 @@ There are two ways to go back. Use the way that matches the backup that you made
    > **Note.** The X-Road 8 packages installed OpenBao in step 8. The first block removes it with the directory `/etc/openbao`, which holds its configuration, unseal keys and root token. If OpenBao ran on the host before the upgrade, run only `apt-get purge -y 'xroad-*'` from the first block.
 
    ```bash
-   apt-get purge -y 'xroad-*' openbao
-   rm -rf /etc/openbao
+   apt-get purge -y 'xroad-*' openbao \
+     && rm -rf /etc/openbao
    ```
 
    > **Note.** The X-Road 8 packages installed a PostgreSQL server in step 8. The second block removes it with all its data, including the databases `confproxy` and `openbao`. If PostgreSQL was installed on the host before the upgrade, run neither command of the second block: `apt-get purge` removes the server and `rm -rf` removes every database on it, not only the databases of X-Road 8.
@@ -492,20 +492,20 @@ There are two ways to go back. Use the way that matches the backup that you made
    If PostgreSQL was not installed on the host before the upgrade, remove it with its data:
 
    ```bash
-   apt-get purge -y 'postgresql*'
-   rm -rf /var/lib/postgresql
+   apt-get purge -y 'postgresql*' \
+     && rm -rf /var/lib/postgresql
    ```
 
-3. Put the X-Road 7.8 package repository back and remove the X-Road 8 and OpenBao repository files. Step 6 renamed the X-Road 7.8 file to `/etc/apt/sources.list.d/xroad.list.v7.bak.<TS>`. Use the name that `ls /etc/apt/sources.list.d/xroad.list.v7.bak.*` shows.
+3. Put the X-Road 7.8 package repository back and remove the X-Road 8 and OpenBao repository files. Step 6 renamed the X-Road 7.8 file to `/etc/apt/sources.list.d/xroad.list.v7.bak.<TS-of-step-6>`. Use the name that `ls /etc/apt/sources.list.d/xroad.list.v7.bak.*` shows.
 
    ```bash
    rm /etc/apt/sources.list.d/xroad.list /etc/apt/sources.list.d/openbao.list \
      /usr/share/keyrings/openbao-keyring.asc
-   mv /etc/apt/sources.list.d/xroad.list.v7.bak.<TS> /etc/apt/sources.list.d/xroad.list
+   mv /etc/apt/sources.list.d/xroad.list.v7.bak.<TS-of-step-6> /etc/apt/sources.list.d/xroad.list
    apt-get update
    ```
 
-4. Install the X-Road 7.8.3 packages of the Configuration Proxy with the version that begins with `7.8.3`. Run `apt-cache madison xroad-confproxy` to read it; on Ubuntu 24.04 it is `7.8.3-1.ubuntu24.04`. Add `xroad-autologin=$VER` to the command when the host had that package.
+4. Install the X-Road 7.8.3 packages of the Configuration Proxy with the version that begins with `7.8.3`. Run `apt-cache madison xroad-confproxy` to read it; on Ubuntu 24.04 it is `7.8.3-1.ubuntu24.04`. The upgrade removes the `xroad-autologin` package. Add `xroad-autologin=$VER` to the command when the host had that package.
 
    ```bash
    VER=7.8.3-1.ubuntu24.04
@@ -518,7 +518,7 @@ There are two ways to go back. Use the way that matches the backup that you made
 5. Stop the services again, because the installation can start them. Run the commands of step 1 of this list. Then restore the archive over the installed files:
 
    ```bash
-   tar -xzpf /var/lib/xroad/xroad-pre-v8-backup-<TS>.tar.gz -C /
+   tar -xzpf /var/lib/xroad/xroad-pre-v8-backup-<TS-of-step-2>.tar.gz -C /
    ```
 
 6. Start the signer, log in to the software token, and check the distribution:
@@ -548,10 +548,10 @@ There are two ways to go back. Use the way that matches the backup that you made
 |---|---|---|
 | `validate` logs an error about `/etc/xroad/db.properties` | The package upgrade in step 8 did not finish, so the file is missing | Finish the package installation, then run step 9 again |
 | The tool refuses to run a sub-command | A sub-command that does not apply to a Configuration Proxy, or the option `--node`, was used | Use only `validate`, `ini-to-db`, `keyconf`, `signer-devices` and `signer-token-pins`, each with `--installation=cp` and without `--node` |
-| `ini-to-db` or `signer-devices` fails because its file is missing | The script ran the sub-command on a host that has no such file | Run the script of step 9. Its `if` checks skip the files that do not exist |
+| `ini-to-db` or `signer-devices` fails because its file is missing | A sub-command was run by hand on a host that has no such file | Run the script of step 9. Its `if` checks skip the files that do not exist |
 | `signer-token-pins` exits with status 1 and no PIN source | The host has no PIN source | Skip the sub-command and log in to the token by hand (step 12) |
 | `signer-token-pins` reports a missing secret store setting | The secret store settings are not in the environment of the command | Run the command in the subshell of step 9 that sources `/etc/xroad/services/secret-store-local.conf` |
-| `xroad.configuration-proxy.address has not been configured` from `confproxy-generate-anchor` | The address is not set, or it is `0.0.0.0` | Do step 10 of the procedure |
+| `xroad.configuration-proxy.address is not set.` from `confproxy-generate-anchor` | The address is not set, or it is `0.0.0.0` | Do step 10 of the procedure |
 | `Failed to distribute global configuration version 7` in the log of `xroad-confproxy` | The source of the Configuration Proxy is still on X-Road 7.8 | Expected. See [Upgrade order and mixed versions](#upgrade-order-and-mixed-versions) |
 | `Error distributing any global configuration version: …` | The Configuration Proxy could not distribute any version | Read the `Failed to distribute global configuration version` lines before it, with their stack traces |
 | The signer does not sign after a start | The software token is logged out | Log in as in step 12 |
