@@ -27,6 +27,7 @@ PREFLIGHT_CHECKS=(
   "check_disk_space:packages"
   "check_v8_repository:packages"
   "check_postgresql_client:packages"
+  "check_db_master_user:packages"
   "check_memory:services-start"
   "check_postgresql:services-start"
   "check_acme_keystore:migration"
@@ -239,6 +240,41 @@ check_postgresql() {
 check_postgresql_client() {
   postgresql_client_stream_missing || return 0
   preflight_fail "$(postgresql_client_stream_message)"
+}
+
+# The package scripts create the openbao, ds-control-plane and ds-identity-hub databases with the master user of
+# the effective properties file. Without postgres.connection.password they use the local socket, whatever the
+# database host is. The URL host is parsed here because read_serverconf_pg_connection cannot read [::1]:5432.
+check_db_master_user() {
+  local jdbc_url rest first_host host props_file
+
+  [[ -f "$DB_PROPS" ]] || return 0
+  command -v crudini >/dev/null 2>&1 || return 0
+  jdbc_url=$(get_serverconf_prop 'hibernate.connection.url' | tr -d ' ') || return 0
+  [[ "$jdbc_url" == jdbc:postgresql://* ]] || return 0
+
+  rest="${jdbc_url#jdbc:postgresql://}"
+  rest="${rest%%[/?]*}"
+  first_host="${rest%%,*}"
+  if [[ "$first_host" == \[* ]]; then
+    host="${first_host#\[}"
+    host="${host%%\]*}"
+  else
+    host="${first_host%%:*}"
+  fi
+  [[ -n "$host" ]] || return 0
+
+  case "${host,,}" in
+    localhost|127.*|::1) return 0 ;;
+  esac
+
+  props_file=/etc/xroad.properties
+  [[ ! -f /etc/xroad/xroad.properties ]] || props_file=/etc/xroad/xroad.properties
+  if [[ -f "$props_file" && -n "$(get_db_prop "$props_file" postgres.connection.password)" ]]; then
+    return 0
+  fi
+
+  preflight_fail "The serverconf database host $host is not on this host, so the upgrade treats the database as remote. The upgrade creates the databases openbao, ds-control-plane and ds-identity-hub on it with the database master user, and $props_file has no postgres.connection.password. Add postgres.connection.user and postgres.connection.password for the master user to $props_file, then run the wizard again."
 }
 
 check_acme_keystore() {

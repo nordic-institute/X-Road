@@ -2,7 +2,7 @@
 
 **X-ROAD 8**
 
-Version: 1.10
+Version: 1.11
 Doc. ID: IG-SS-8-UPGRADE
 
 ---
@@ -22,6 +22,7 @@ Doc. ID: IG-SS-8-UPGRADE
 | 02.12.2026 | 1.8     | Preflight, resume, PIN migration and cleanup behaviour, memory, disk and port prerequisites, dataspace post-upgrade steps, identity hub host, dataspace TLS certificate and ACME challenge port, rollback, log files, release-neutral wording, identity hub host and PostgreSQL host rules, migration-CLI jar download and check on every resume | Andres Rosenthal   |
 | 08.12.2026 | 1.9     | Meaning of the credential status values `PENDING` and `ERROR`: retries without an attempt limit | Justas Samuolis    |
 | 11.12.2026 | 1.10    | Corrected step 2 of the dataspace post-upgrade steps: the registered address is the identity hub host, and the Security Server itself calls the Security Token Service; added the unusable registered address as a cause of the `UNKNOWN` host status | Andres Rosenthal   |
+| 15.12.2026 | 1.11    | Added the database master user preflight check for a remote database       | Eneli Reimets      |
 
 ## License
 
@@ -291,6 +292,7 @@ Step 1a runs right after the version gate and writes nothing. It lists all probl
 | V8 repository | The repository has 8.x of `xroad-securityserver` for the OS codename and architecture, and the repository GPG key is reachable. The same check covers `xroad-opmonitor` and the installed country package, when they are installed, and names each missing package. The key check and, on Ubuntu, the index check use plain `curl`, so an `apt` proxy is not used. On RHEL the index check runs `dnf repoquery` and uses the `dnf` proxy settings. |
 | Memory | At least 5 GiB. The wizard compares `MemTotal` with 95% of 5 GiB, so a 5 GiB virtual machine passes. An unreadable `/proc/meminfo` counts as low memory. The check belongs to the services-start phase: it runs on a fresh run and on a resume that has not started the services yet, so a resumed run checks the memory before the services start. |
 | PostgreSQL | Checked for the services-start phase only. Connects to the `serverconf` database with the full user name from the V7-format `db.properties` and the settings of `/etc/xroad/db_libpq.env`. Needs major version 15 or newer, the `psql` client and `crudini`. The wizard stops when PostgreSQL cannot be reached, because step 9 needs the same connection. |
+| Database master user | Checked for the packages phase only. When the first host in the `serverconf` URL of `/etc/xroad/db.properties` is not `localhost`, `127.*` or `::1`, the wizard treats the database as remote. The upgrade creates the databases `openbao`, `ds-control-plane` and `ds-identity-hub` on it with the database master user. The properties file must then have `postgres.connection.user` and a non-empty `postgres.connection.password`. The file is `/etc/xroad/xroad.properties` when it exists, otherwise `/etc/xroad.properties`. The check does not connect to the database. |
 | ACME keystore | Information or warning only. |
 | Operating system | Ubuntu 24.04 or 26.04, or RHEL 9 or 10 (RHEL-compatible Rocky Linux, AlmaLinux and Oracle Linux at the same major versions). Any other release is listed as a problem. |
 

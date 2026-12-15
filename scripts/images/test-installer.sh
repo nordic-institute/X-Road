@@ -1,12 +1,14 @@
 #!/usr/bin/env bash
-# Container test for the RHEL paths of the Security Server installer and the upgrade preflight's PostgreSQL client check.
+# Container test for the RHEL paths of the Security Server installer and the upgrade preflight's PostgreSQL client
+# and database master user checks.
 #
 # Sources the real installer scripts and common.sh (mounted read-only from this checkout) in a Linux container
 # with real crudini and stand-ins for dnf and rpm on PATH. The stand-ins log every dnf call; the cases read the
 # log. Cases cover the serverconf URL pre-seed (content, owner and mode of /etc/xroad/db.properties before the
 # call, database type and host), the install wiring, and the stop of the remote database path and of the
-# upgrade preflight when RHEL 9 offers no PostgreSQL client of version 15 or newer. Two wiring checks read the
-# preflight check list and the database type pass-through in xroad-installer.sh.
+# upgrade preflight when RHEL 9 offers no PostgreSQL client of version 15 or newer. Further cases cover the
+# preflight stop of a remote serverconf database host with no master password in the effective properties file.
+# Two wiring checks read the preflight check list and the database type pass-through in xroad-installer.sh.
 # Only pass / fail and host names are printed, never the content of the file. All passwords are dummy values.
 #
 # Usage: ./test-installer.sh [image]
@@ -160,6 +162,25 @@ call_preflight_client() {
     check_postgresql_client
     for failure in ${PREFLIGHT_FAILURES[@]+"${PREFLIGHT_FAILURES[@]}"}; do echo "${failure}" >&2; done
     [[ ${#PREFLIGHT_FAILURES[@]} -eq 0 ]]' "$@"
+}
+
+# call_preflight_master: runs the database master user check of the upgrade preflight. The status is non-zero
+# when the check reports a problem; the reported problems go to ERR_FILE.
+call_preflight_master() {
+  run_in_container 'source /opt/installer/tasks/migration/preflight_checks.sh
+    check_db_master_user
+    for failure in ${PREFLIGHT_FAILURES[@]+"${PREFLIGHT_FAILURES[@]}"}; do echo "${failure}" >&2; done
+    [[ ${#PREFLIGHT_FAILURES[@]} -eq 0 ]]' "$@"
+}
+
+# seed_props FILE LINE...: replaces the properties file FILE with the given lines; no line removes the file.
+seed_props() {
+  local file="$1" line
+  shift
+  in_container rm -f "${file}"
+  [[ $# -gt 0 ]] || return 0
+  { for line in "$@"; do printf '%s\n' "${line}"; done; } \
+    | docker exec -i "${CONTAINER}" sh -c "cat > ${file}"
 }
 
 # file_state: owner:group, mode and checksum of db.properties, or "absent".
@@ -400,10 +421,75 @@ expect "check passes" call_preflight_client FAKE_RPM_INSTALLED=xroad-database-re
 expect "dnf is not asked for a provider" dnf_log_lacks "repoquery"
 OS_VERSION="9.6"
 
+ETC_PROPS="/etc/xroad.properties"
+XROAD_PROPS="/etc/xroad/xroad.properties"
+MASTER_SECRET="stub-master-secret"
+MASTER_USER_LINE="postgres.connection.user=stub-master"
+MASTER_PASSWORD_LINE="postgres.connection.password=${MASTER_SECRET}"
+
+# seed_master_db HOSTPORT: db.properties with a serverconf URL on HOSTPORT and a dummy serverconf password.
+seed_master_db() {
+  seed_file root:xroad 640 "${URL_KEY} = jdbc:postgresql://$1/serverconf" "${PASSWORD_LINE}"
+}
+
+log_info "Preflight master user check, remote host, no properties file"
+seed_master_db "db.example.org:5432"
+seed_props "${ETC_PROPS}"
+seed_props "${XROAD_PROPS}"
+expect "check reports a problem" fails call_preflight_master
+expect "problem names the host" err_has "db.example.org"
+expect "problem names the effective file" err_has "${ETC_PROPS}"
+expect "problem names the user key" err_has "postgres.connection.user"
+expect "problem names the password key" err_has "postgres.connection.password"
+expect "problem says to run the wizard again" err_has "run the wizard again"
+expect "problem does not print the serverconf password" err_lacks "stub-serverconf-secret"
+
+log_info "Preflight master user check, remote host, empty master password"
+seed_props "${ETC_PROPS}" "${MASTER_USER_LINE}" "postgres.connection.password="
+expect "check reports a problem" fails call_preflight_master
+expect "problem names the effective file" err_has "${ETC_PROPS}"
+
+log_info "Preflight master user check, remote host, master password set"
+seed_props "${ETC_PROPS}" "${MASTER_USER_LINE}" "${MASTER_PASSWORD_LINE}"
+expect "check passes" call_preflight_master
+
+for local_host in "127.0.0.1:5432" "localhost:5432" "[::1]:5432"; do
+  log_info "Preflight master user check, loopback host ${local_host}, no master password"
+  seed_master_db "${local_host}"
+  seed_props "${ETC_PROPS}"
+  expect "check passes" call_preflight_master
+done
+
+log_info "Preflight master user check, bracketed IPv6 remote host, no master password"
+seed_master_db "[2001:db8::1]:5432"
+expect "check reports a problem" fails call_preflight_master
+expect "problem names the host" err_has "2001:db8::1"
+
+log_info "Preflight master user check, both properties files, password only in the older path"
+seed_master_db "db.example.org:5432"
+seed_props "${XROAD_PROPS}" "${MASTER_USER_LINE}"
+seed_props "${ETC_PROPS}" "${MASTER_USER_LINE}" "${MASTER_PASSWORD_LINE}"
+expect "check reports a problem" fails call_preflight_master
+expect "problem names the effective file" err_has "${XROAD_PROPS}"
+expect "problem does not print the master password" err_lacks "${MASTER_SECRET}"
+
+log_info "Preflight master user check, both properties files, password in the effective file"
+seed_props "${XROAD_PROPS}" "${MASTER_USER_LINE}" "${MASTER_PASSWORD_LINE}"
+seed_props "${ETC_PROPS}"
+expect "check passes" call_preflight_master
+
+log_info "Preflight master user check, db.properties missing"
+seed_props "${XROAD_PROPS}"
+remove_file
+expect "check reports nothing" call_preflight_master
+
 log_info "Wiring: upgrade preflight list"
 expect "PREFLIGHT_CHECKS registers the PostgreSQL client check for the packages phase" \
   run_in_container 'source /opt/installer/tasks/migration/preflight_checks.sh
     printf "%s\n" "${PREFLIGHT_CHECKS[@]}" | grep -qx "check_postgresql_client:packages"'
+expect "PREFLIGHT_CHECKS registers the database master user check for the packages phase" \
+  run_in_container 'source /opt/installer/tasks/migration/preflight_checks.sh
+    printf "%s\n" "${PREFLIGHT_CHECKS[@]}" | grep -qx "check_db_master_user:packages"'
 
 log_info "Wiring: installer call of the Security Server installation task"
 install_call="$(sed -n '/if ! XROAD_SS_PACKAGE=/,/tasks\/install_security_server\.sh"/p' "${INSTALLER_DIR}/xroad-installer.sh")"
