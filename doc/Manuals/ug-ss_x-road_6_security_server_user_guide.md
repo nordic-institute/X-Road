@@ -991,7 +991,7 @@ Follow these steps.
 
 2.  In the wizard that opens
 
-    1. Client details page: Select an existing client from the Global list by pressing **Select Client** or specify the details of the Client to be added manually. Also renaming existing or adding name for new subsystem is possible by editing the value in the **Subsystem Name** field. Click **Next**
+    1. Client details page: Select an existing client from the Global list by pressing **Select Client** or specify the details of the Client to be added manually. Also renaming existing or adding name for new subsystem is possible by editing the value in the **Subsystem Name** field. The **Subsystem Name** field is shown only when the global configuration version is 5 or later. Click **Next**
 
     2. Token page: Select the token where you want to add the SIGN key for the new Client. Click **Next**
 
@@ -1019,7 +1019,7 @@ Follow these steps.
 
 2.  In the wizard that opens
 
-    2.1. Select an existing subsystem from the Global list by pressing **Select Subsystem** or specify the **Subsystem Code** manually. Also renaming existing or adding name for new subsystem is possible by editing the value in the **Subsystem Name** field
+    2.1. Select an existing subsystem from the Global list by pressing **Select Subsystem** or specify the **Subsystem Code** manually. Also renaming existing or adding name for new subsystem is possible by editing the value in the **Subsystem Name** field. The **Subsystem Name** field is shown only when the global configuration version is 5 or later.
 
     2.2. The **Register subsystem** checkbox is checked by default. Keep it checked to register the new subsystem at once, or clear it to only save the subsystem. Click **Add subsystem**.
 
@@ -2327,6 +2327,7 @@ following configuration:
   - Connector's internal TLS key and certificate
   - Connector's UI key and certificate
 - database credentials
+- OpenBao secret store data: `/etc/openbao` without the root token and unseal keys, and a dump of the OpenBao database
 
 Notice that starting from X-Road v7.0, the backup archive file no longer contains the local override file `/etc/xroad/services/local.conf`, but instead `/etc/xroad/services/local.properties` file will be included.
 
@@ -2449,6 +2450,8 @@ service on the command line:
 ```bash
 sudo systemctl restart xroad-auxiliary-service
 ```
+
+In a clustered Connector setup, the automatic backup job and the backup removal job run only on the primary node. Secondary nodes skip both jobs.
 
 **Note:** In cases where automatic backup is not required, it is suggested to disable it by setting
 `xroad.auxiliary-service.backup.autobackup-cron-expression` to `off`. The same applies to the backup removal job
@@ -4108,7 +4111,7 @@ sudo /usr/share/xroad/scripts/db_property.sh set --yes -- xroad.proxy-ui-api.sig
 
 EC based keys are supported starting from X-Road version 7.6.0 (=> 7.6.0). If a Dataspace contains Connectors prior to version 7.6.0 (< 7.6.0), then:
 A Connector prior to version 7.6.0 (< 7.6.0) is able to verify requests signed with EC keys from a Connector version 7.6.0 or later (=> 7.6.0).
-If a Connector prior to version 7.6.0 (< 7.6.0) makes a request to a Connector version 7.6.0 or later (=> 7.6.0), which uses EC based authentication certificate, then "TLS handshake failed" error may occur. To fix this without upgrading the older Connector, update the Connector's `xroad.proxy.xroad-tls-ciphers` configuration property to include an EC compatible TLS cipher, e.g.: `TLS_ECDHE_ECDSA_WITH_AES_256_CBC_SHA384`, please see [UG-SYSPAR](../Manuals/ug-syspar_x-road_v6_system_parameters.md) for details.
+If a Connector prior to version 7.6.0 (< 7.6.0) makes a request to a Connector version 7.6.0 or later (=> 7.6.0), which uses EC based authentication certificate, then "TLS handshake failed" error may occur. To fix this without upgrading the older Connector, update the older Connector's `xroad-tls-ciphers` property in `/etc/xroad/conf.d/local.ini` to include an EC compatible TLS cipher, e.g.: `TLS_ECDHE_ECDSA_WITH_AES_256_CBC_SHA384`, please see [UG-SYSPAR](../Manuals/ug-syspar_x-road_v6_system_parameters.md) for details.
 
 ## 26 Managing the Agreement Token Signing Key
 
