@@ -14,6 +14,21 @@ source "$SCRIPT_DIR/../../lib/acme_keystore.sh"
 
 XROAD_MIGRATION_UNATTENDED="${XROAD_MIGRATION_UNATTENDED:-}"
 
+# The migration-CLI steps a secondary node always runs: validate reads only, signer-token-pins writes the PIN of
+# the node's own tokens.
+SECONDARY_NODE_STEPS=(validate signer-token-pins)
+
+# The steps that write only to OpenBao. A secondary runs them while its OpenBao is local, because the keys they
+# store are the node's own or the same as on the primary. With a shared OpenBao the primary stores them.
+SECONDARY_LOCAL_OPENBAO_STEPS=(pgp-keys messagelog-db-encryption-keys)
+
+# Every other step writes shared rows or shared secrets, so a secondary skips it.
+# Args: $1 - migration CLI step name
+secondary_runs_step() {
+  [[ " ${SECONDARY_NODE_STEPS[*]} " == *" $1 "* ]] && return 0
+  [[ " ${SECONDARY_LOCAL_OPENBAO_STEPS[*]} " == *" $1 "* ]] && ! secret_store_is_remote
+}
+
 # Prompt the operator for the soft token PIN before the keyconf migration step.
 # The migration-CLI keyconf step reads the PIN from XROAD_MIGRATION_SOFTTOKEN_PIN
 prompt_for_softtoken_pin() {
@@ -123,6 +138,10 @@ run_migration_step() {
   done
   local -a args=("$@")
 
+  if ! secondary_runs_step "$step" && skip_on_secondary "step '$sentinel'"; then
+    return 0
+  fi
+
   if is_step_done "$sentinel"; then
     log_info "Step '$sentinel' already completed (sentinel found) — skipping"
     return 0
@@ -173,6 +192,8 @@ main() {
   log_message ""
 
   require_root
+
+  load_node_guard
 
   if [[ ! -f "$MIGRATION_CLI_JAR" ]]; then
     log_die "Migration CLI JAR not found at $MIGRATION_CLI_JAR. Run download_migration_cli.sh first."
@@ -263,7 +284,9 @@ main() {
   # cancels at the confirmation dialog is never asked for the PIN. Then, since
   # confirmation has already been collected explicitly, run_migration_step is
   # invoked with --no-confirm to avoid a duplicate dialog.
-  if ! is_step_done "keyconf"; then
+  if skip_on_secondary "the keyconf migration and its soft token PIN question"; then
+    :
+  elif ! is_step_done "keyconf"; then
     if confirm_step "keyconf" "Migrate the signer keyconf (keys, certificates, soft token credentials)\n  from: /etc/xroad/signer\n  into: configuration database\n\nYou will be prompted for the soft token PIN next."; then
       prompt_for_softtoken_pin "/etc/xroad/signer"
       run_migration_step "keyconf" --no-confirm "/etc/xroad/signer" "/etc/xroad/db.properties"
@@ -320,7 +343,9 @@ main() {
   # configured in the serverconf database — hence the trailing db.properties
   # argument.
   local acme_p12="$ACME_KEYSTORE_FILE"
-  if [[ -f "$acme_p12" ]]; then
+  if skip_on_secondary "the acme-account-keys migration"; then
+    :
+  elif [[ -f "$acme_p12" ]]; then
     local acme_password
     acme_password=$(acme_keystore_password)
     if [[ -z "$acme_password" ]]; then
@@ -415,7 +440,9 @@ main() {
   # set-property; otherwise the default (disabled) stands. The sentinel is
   # written either way so reruns don't re-prompt.
   local batch_sentinel="batch-signing-prompt"
-  if is_step_done "$batch_sentinel"; then
+  if skip_on_secondary "the batch signing prompt"; then
+    :
+  elif is_step_done "$batch_sentinel"; then
     log_info "Step '$batch_sentinel' already completed (sentinel found) — skipping"
   elif [[ "$(captured_country_package)" == "xroad-securityserver-ee" ]]; then
     log_info "The EE profile keeps batch signing enabled — skipping the batch signing prompt"
@@ -440,7 +467,9 @@ main() {
   # (disabled) or accept the X-Road 8 default (enabled). Neither choice cancels
   # the migration — the sentinel is written either way.
   local strict_sentinel="strict-identifier-checks-prompt"
-  if is_step_done "$strict_sentinel"; then
+  if skip_on_secondary "the strict identifier checks prompt"; then
+    :
+  elif is_step_done "$strict_sentinel"; then
     log_info "Step '$strict_sentinel' already completed (sentinel found) — skipping"
   elif [[ "${XROAD_MIGRATION_UNATTENDED:-}" == "true" ]]; then
     log_info "Unattended mode: preserving X-Road 7 behavior (strict identifier checks disabled)"

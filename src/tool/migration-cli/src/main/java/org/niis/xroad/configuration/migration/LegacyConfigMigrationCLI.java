@@ -757,9 +757,12 @@ public class LegacyConfigMigrationCLI {
             log.warn("Failed tokens: {}", result.failedTokens());
         }
         if (!result.successfulTokens().isEmpty()) {
-            log.info("A PIN was stored; enabling signer autologin");
-            enableSignerAutologin(dbPropertiesPath, installation);
+            log.info("A PIN was stored; enabling signer autologin unless {} is already set",
+                    SIGNER_AUTOLOGIN_ENABLED_KEY);
+            enableSignerAutologinWhenUnset(dbPropertiesPath, installation);
         } else if (!result.skippedTokens().isEmpty() && result.failedTokens().isEmpty()) {
+            log.info("Every PIN was already stored; enabling signer autologin unless {} is already set",
+                    SIGNER_AUTOLOGIN_ENABLED_KEY);
             enableSignerAutologinWhenUnset(dbPropertiesPath, installation);
         }
         if (!result.isSuccessful()) {
@@ -779,10 +782,9 @@ public class LegacyConfigMigrationCLI {
 
     private static void enableSignerAutologinWhenUnset(String dbPropertiesPath, InstallationType installation) {
         if (new SinglePropertySetter(SIGNER_AUTOLOGIN_ENABLED_KEY, "true").hasStoredValue(dbPropertiesPath, installation)) {
-            log.info("No PIN was stored and {} already has a value; leaving it unchanged", SIGNER_AUTOLOGIN_ENABLED_KEY);
+            log.info("{} already has a value; leaving it unchanged", SIGNER_AUTOLOGIN_ENABLED_KEY);
             return;
         }
-        log.info("Every PIN was already stored and {} was never set; enabling signer autologin", SIGNER_AUTOLOGIN_ENABLED_KEY);
         enableSignerAutologin(dbPropertiesPath, installation);
     }
 

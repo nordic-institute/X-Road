@@ -4,6 +4,17 @@ Default: 127.0.0.1:5432
 Description: Insert database server connection string
  This will be used by the Security Server to connect to the database host.
 
+Template: xroad-proxy/messagelog-database-host
+Type: string
+Description: Insert message log database server connection string
+ This will be used by the Security Server to connect to the message log database host.
+ .
+ Leave empty to use the same database server as the Security Server configuration database.
+ .
+ Set host:port of the PostgreSQL server that holds the message log database of this node, for example db.example.com:5432.
+ .
+ An existing message log database connection is not changed.
+
 Template: xroad-common/proxy-memory
 Type: string
 Default: d

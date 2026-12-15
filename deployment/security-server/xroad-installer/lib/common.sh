@@ -327,6 +327,60 @@ normalize_bool() {
   esac
 }
 
+# Succeeds when crudini --get, run in a UTF-8, C or POSIX locale, would read the value back changed.
+# That is the case when the value
+#  - holds a CR or LF,
+#  - starts or ends with a character that crudini strips, or
+#  - has a first ';' that directly follows such a character, which crudini reads as the start of an inline comment.
+# crudini strips what Python str.strip() strips: tab, VT, FF, U+001C to U+001F, space, U+0085, U+00A0, U+1680,
+# U+2000 to U+200A, U+2028, U+2029, U+202F, U+205F and U+3000.
+# A ';' at the start of the value, a ';' after any other character, and '#' anywhere are stored as given.
+# Compares explicit UTF-8 byte sequences, so the check itself does not depend on the locale. Under a locale
+# with another charset, such as ISO-8859-1, crudini decodes the bytes differently and this check does not match it.
+# Args: value.
+crudini_get_alters_value() {
+  local -r value="$1"
+  local edge
+  local -ra edges=(
+    ' ' $'\t' $'\v' $'\f' $'\x1c' $'\x1d' $'\x1e' $'\x1f'
+    $'\xc2\x85' $'\xc2\xa0' $'\xe1\x9a\x80'
+    $'\xe2\x80\x80' $'\xe2\x80\x81' $'\xe2\x80\x82' $'\xe2\x80\x83' $'\xe2\x80\x84' $'\xe2\x80\x85'
+    $'\xe2\x80\x86' $'\xe2\x80\x87' $'\xe2\x80\x88' $'\xe2\x80\x89' $'\xe2\x80\x8a'
+    $'\xe2\x80\xa8' $'\xe2\x80\xa9' $'\xe2\x80\xaf' $'\xe2\x81\x9f' $'\xe3\x80\x80'
+  )
+
+  if [[ "$value" == *$'\r'* || "$value" == *$'\n'* ]]; then
+    return 0
+  fi
+  for edge in "${edges[@]}"; do
+    if [[ "$value" == "$edge"* || "$value" == *"$edge" ]]; then
+      return 0
+    fi
+    if [[ "$value" == *';'* && "${value%%;*}" == *"$edge" ]]; then
+      return 0
+    fi
+  done
+  return 1
+}
+
+# Writes a secret to a sectionless properties file exactly as crudini --set --inplace -- file '' key value does,
+# without putting the value on any command line, where other users could read it.
+# A short Python program reads the value from stdin and runs the crudini script with the value in its in-process
+# argument list. It relies on what the crudini package depends on: /usr/bin/python3, the interpreter named in the
+# first line of the crudini script, and python3-iniparse.
+# Args: file, key, value.
+set_secret_prop() {
+  local -r file="$1" key="$2" value="$3"
+
+  printf '%s' "$value" | /usr/bin/python3 -I -c '
+import os, runpy, sys
+crudini, file, key = sys.argv[1:4]
+value = os.fsdecode(sys.stdin.buffer.read())
+sys.argv = [crudini, "--set", "--inplace", "--", file, "", key, value]
+runpy.run_path(crudini, run_name="__main__")
+' "$(command -v crudini)" "$file" "$key"
+}
+
 # Helper function to write property if not already present
 set_prop() {
   local file="$1"
@@ -341,10 +395,11 @@ set_prop() {
   # Check if key is already set using crudini
   # For properties files without sections, we use an empty string for the section
   if ! crudini --get "$file" "" "$key" >/dev/null 2>&1; then
-    crudini --set "$file" "" "$key" "$value"
     if [[ "$is_secret" == "true" ]]; then
+      set_secret_prop "$file" "$key" "$value" || return 1
       log_info "Added ${key} to ${file}"
     else
+      crudini --set "$file" "" "$key" "$value"
       log_info "Added ${key} = ${value} to ${file}"
     fi
   else
@@ -402,6 +457,37 @@ TOKEN_PINS_SENTINEL="$UPGRADE_STATE_DIR/step-signer-token-pins.done"
 # OpenBao only for SUCCESS and PARTIAL_SUCCESS.
 token_pins_stored() {
   grep -qxE 'SUCCESS|PARTIAL_SUCCESS' "$TOKEN_PINS_SENTINEL" 2>/dev/null
+}
+
+INSTALLER_LIB_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SECRET_STORE_PROPERTIES_FILE="/etc/xroad/services/local.properties"
+
+# Loads is_secondary_node from the dsp_ports.sh staged next to this file. The wizard runs steps before the
+# package upgrade, when /usr/share/xroad/scripts holds no 8.x scripts yet.
+load_node_guard() {
+  local helper="$INSTALLER_LIB_DIR/dsp_ports.sh"
+  [[ -r "$helper" ]] || log_die "$helper not found. The release tarball of the installer contains it; use it instead of a source tree copy."
+  # shellcheck source=/dev/null
+  source "$helper"
+}
+
+# Returns 0 and logs the reason when node.ini marks this host as a secondary node. Needs load_node_guard.
+# Args: $1 - what is skipped
+skip_on_secondary() {
+  is_secondary_node || return 1
+  log_info "Skipping $1: node.ini marks this host as a secondary node, so the primary node does it"
+}
+
+# Returns 0 when OpenBao runs on another host: the last XROAD_SECRET_STORE_HOST in local.properties is set
+# and is not a loopback address. A missing or unreadable file, and a missing key, mean the local OpenBao.
+secret_store_is_remote() {
+  local host
+  host=$(sed -n 's/^[[:space:]]*XROAD_SECRET_STORE_HOST=//p' "$SECRET_STORE_PROPERTIES_FILE" 2>/dev/null \
+    | tail -n 1 | tr -d "[:space:]\"'" || true)
+  case "$host" in
+    "" | 127.* | localhost | ::1 | "[::1]") return 1 ;;
+    *) return 0 ;;
+  esac
 }
 
 package_installed_ubuntu() {

@@ -1,0 +1,6 @@
+---
+- name: restart xroad services
+  service:
+    name: "{{ item }}"
+    state: restarted
+  loop: "{{ xroad_units }}"

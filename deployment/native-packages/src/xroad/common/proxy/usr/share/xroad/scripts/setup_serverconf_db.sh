@@ -8,22 +8,24 @@ source /usr/share/xroad/scripts/_setup_db.sh
 
 setup_database() {
 
-  node_type=$(crudini --get '/etc/xroad/conf.d/node.ini' node type 2>/dev/null || echo standalone)
-  if [[ "$node_type" == "secondary" || "$node_type" == "slave" ]]; then
+  local -r db_properties=/etc/xroad/db.properties
+  local -r db_name=serverconf
+
+  if is_secondary_node; then
     log "Skipping database setup on cluster secondary node"
+    set_db_dialect "$db_properties" "$db_name"
     return 0
   fi
 
-  local -r db_properties=/etc/xroad/db.properties
   if [ -f /etc/xroad/xroad.properties ]; then
     local -r root_properties=/etc/xroad/xroad.properties
   else
     local -r root_properties=/etc/xroad.properties
   fi
-  local -r db_name=serverconf
 
-  local new_db_host="$1"
-  local db_host="${new_db_host:-127.0.0.1:5432}"
+  local db_url=$(get_prop ${db_properties} "xroad.db.${db_name}.hibernate.connection.url" "")
+  local db_host=$(resolve_db_host "$db_url" "$1")
+  db_url="${db_url:-jdbc:postgresql://$db_host/${db_name}}"
 
   local db_master_conn_user=$(get_prop ${root_properties} postgres.connection.user 'postgres')
   local db_master_user=${db_master_conn_user%%@*}
@@ -34,7 +36,6 @@ setup_database() {
   local db_schema=$(get_prop ${db_properties} "xroad.db.${db_name}.hibernate.hikari.dataSource.currentSchema" "${db_user},public")
   db_schema=${db_schema%%,*}
   local db_password=$(get_prop ${db_properties} "xroad.db.${db_name}.hibernate.connection.password" "$(gen_pw)")
-  local db_url=$(get_prop ${db_properties} "xroad.db.${db_name}.hibernate.connection.url" "jdbc:postgresql://$db_host/${db_name}")
   local db_database=${db_name}
   local db_options
 
@@ -61,8 +62,6 @@ setup_database() {
 
   pat='^jdbc:postgresql://([^/]*)($|/([^\?]*)(.*)$)'
   if [[ "$db_url" =~ $pat ]]; then
-    db_host=${new_db_host:-${BASH_REMATCH[1]}}
-    #match 2 unused
     db_database=${BASH_REMATCH[3]:-$db_database}
     db_options="${BASH_REMATCH[4]:-$db_options}"
   else
@@ -134,26 +133,23 @@ setup_database() {
 
     if [[ -w "$root_properties" ]]; then
       crudini --set --inplace "${root_properties}" '' "$db_name.database.admin_user" "${db_admin_conn_user}"
-      crudini --set --inplace "${root_properties}" '' "$db_name.database.admin_password" "${db_admin_password}"
+      set_secret_prop "${root_properties}" "$db_name.database.admin_password" "${db_admin_password}" ||
+        die "Writing the administrator password of '${db_name}' to ${root_properties} failed"
     else
       log "$root_properties is not writable"
     fi
   fi
 
-  if [ ! -f "$db_properties" ]; then
-    touch ${db_properties}
-    chown xroad:xroad ${db_properties}
-    chmod 640 ${db_properties}
-  fi
+  set_db_dialect "$db_properties" "$db_name"
 
   if [ -w "$db_properties" ]; then
     crudini --set ${db_properties} '' xroad.db.${db_name}.hibernate.jdbc.use_streams_for_binary true
-    crudini --set ${db_properties} '' xroad.db.${db_name}.hibernate.dialect org.hibernate.dialect.PostgreSQLDialect
     crudini --set ${db_properties} '' xroad.db.${db_name}.hibernate.connection.driver_class org.postgresql.Driver
     crudini --set ${db_properties} '' xroad.db.${db_name}.hibernate.connection.url "jdbc:postgresql://$db_host/$db_database$db_options"
     crudini --set ${db_properties} '' xroad.db.${db_name}.hibernate.hikari.dataSource.currentSchema "${db_schema},public"
     crudini --set ${db_properties} '' xroad.db.${db_name}.hibernate.connection.username "${db_conn_user}"
-    crudini --set ${db_properties} '' xroad.db.${db_name}.hibernate.connection.password "${db_password}"
+    set_secret_prop "${db_properties}" "xroad.db.${db_name}.hibernate.connection.password" "${db_password}" ||
+      die "Writing the database password of '${db_name}' to ${db_properties} failed"
   else
     log "$db_properties is not writable, not updating database properties"
   fi

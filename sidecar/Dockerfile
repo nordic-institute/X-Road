@@ -134,6 +134,8 @@ COPY --from=migration-tasks --chown=root:root lib/common.sh \
   /usr/share/xroad/scripts/sidecar/migration-tasks/lib/common.sh
 COPY --from=migration-tasks --chown=root:root lib/acme_keystore.sh \
   /usr/share/xroad/scripts/sidecar/migration-tasks/lib/acme_keystore.sh
+COPY --from=base-scripts --chown=root:root dsp_ports.sh \
+  /usr/share/xroad/scripts/sidecar/migration-tasks/lib/dsp_ports.sh
 COPY --from=migration-tasks --chown=root:root \
   tasks/migration/migrate_db_properties.sh \
   tasks/migration/cleanup_obsolete_files.sh \

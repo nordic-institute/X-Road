@@ -79,8 +79,6 @@ configure_remote_db() {
     if psql_error=$(PGPASSWORD="$XROAD_DB_PASSWORD" psql -h "$db_host" -p "$db_port" -U "$XROAD_DB_USER" -d postgres -c "SELECT 1" 2>&1); then
       log_info "Database connectivity verified successfully"
       check_pg_version "$db_host" "$db_port" "$XROAD_DB_USER" "$XROAD_DB_PASSWORD"
-
-      whiptail --msgbox "Database connectivity verified successfully." 8 78 --title "Database Connection"
     else
       log_error "Database connection failed: $psql_error"
       if whiptail --title "Database Connection Failed" --yesno "Could not connect to the remote database.\n\nError: $psql_error\n\nDo you want to continue with the installation anyway?" 14 78; then

@@ -11,7 +11,9 @@
 # the Ubuntu stop when the stored apt answer xroad-common/database-host and the serverconf URL name different
 # databases or the answer has no port (real debconf in the container), and the upgrade step that adds port 5432
 # to the first host of a serverconf, messagelog or op-monitor database URL in db.properties.
-# Two wiring checks read the preflight check list and the database type pass-through in xroad-installer.sh.
+# Wiring checks read the preflight check list and the database type and message log host pass-throughs in
+# xroad-installer.sh. One case runs the Ubuntu install function with stand-ins for apt-get and debconf and reads the
+# message log host preseed. One check compares the set_secret_prop bodies of the package and the installer copies.
 # Only pass / fail and host names are printed, never the content of the file. All passwords are dummy values.
 #
 # Usage: ./test-installer.sh [image]
@@ -31,6 +33,8 @@ ERR_FILE="${WORK_DIR}/call.err"
 
 DB_PROPERTIES="/etc/xroad/db.properties"
 DNF_LOG="/tmp/dnf.log"
+DEBCONF_LOG="/tmp/debconf.log"
+PACKAGE_SETUP_DB="${ROOT_DIR}/deployment/native-packages/src/xroad/common/base/usr/share/xroad/scripts/_setup_db.sh"
 URL_KEY="xroad.db.serverconf.hibernate.connection.url"
 HOST="db.example.com:5432"
 OTHER_HOST="other.example.com:5433"
@@ -151,6 +155,24 @@ call_install_rhel() {
   run_in_container 'source /opt/installer/tasks/install_security_server.sh && install_security_server_rhel' \
     "XROAD_DB_TYPE=$1" "XROAD_DB_CONNECTION_HOST_PORT=$2" XROAD_ADMIN_USERNAME= FAKE_PROVIDER=1
 }
+
+# call_install_ubuntu MESSAGELOG_HOST: runs the Ubuntu install function with stand-ins for apt-get and debconf; the
+# debconf selections go to DEBCONF_LOG.
+call_install_ubuntu() {
+  run_in_container 'rm -f '"${DEBCONF_LOG}"'
+    source /opt/installer/tasks/install_security_server.sh
+    ensure_debconf_utils() { :; }
+    apt-get() { :; }
+    debconf-set-selections() { cat >> '"${DEBCONF_LOG}"'; }
+    install_security_server_ubuntu' \
+    "XROAD_MESSAGELOG_DB_HOST_PORT=$1" XROAD_ADMIN_USERNAME=
+}
+
+debconf_log_has() { in_container grep -qF -- "$1" "${DEBCONF_LOG}"; }
+debconf_log_lacks() { ! in_container grep -qF -- "$1" "${DEBCONF_LOG}"; }
+
+# set_secret_prop_body FILE: the lines of the set_secret_prop function in FILE.
+set_secret_prop_body() { sed -n '/^set_secret_prop() {/,/^}/p' "$1"; }
 
 # call_configure_db_rhel [NAME=VALUE...]: runs the RHEL database configuration of the remote type.
 call_configure_db_rhel() {
@@ -1018,6 +1040,22 @@ log_info "Wiring: installer call of the Security Server installation task"
 install_call="$(sed -n '/if ! XROAD_SS_PACKAGE=/,/tasks\/install_security_server\.sh"/p' "${INSTALLER_DIR}/xroad-installer.sh")"
 expect "the call block is found" test -n "${install_call}"
 expect "the call passes XROAD_DB_TYPE" grep -qF 'XROAD_DB_TYPE="$XROAD_DB_TYPE"' <<<"${install_call}"
+expect "the call passes XROAD_MESSAGELOG_DB_HOST_PORT" \
+  grep -qF 'XROAD_MESSAGELOG_DB_HOST_PORT="$XROAD_MESSAGELOG_DB_HOST_PORT"' <<<"${install_call}"
+
+log_info "Ubuntu install: message log database host preseed"
+expect "a set value is preseeded" call_install_ubuntu "${HOST}"
+expect "the debconf stand-in ran" debconf_log_has "xroad-common/username"
+expect "the value is preseeded for the message log host question" \
+  debconf_log_has "xroad-proxy xroad-proxy/messagelog-database-host string ${HOST}"
+expect "an empty value is not preseeded" call_install_ubuntu ""
+expect "the debconf stand-in ran again" debconf_log_has "xroad-common/username"
+expect "the message log host question is not preseeded" debconf_log_lacks "xroad-proxy/messagelog-database-host"
+
+log_info "set_secret_prop: the package copy and the installer copy are the same"
+expect "the package copy is found" test -n "$(set_secret_prop_body "${PACKAGE_SETUP_DB}")"
+expect "the bodies are equal" \
+  test "$(set_secret_prop_body "${PACKAGE_SETUP_DB}")" == "$(set_secret_prop_body "${INSTALLER_DIR}/lib/common.sh")"
 
 if [[ "${FAILURES}" -ne 0 ]]; then
   log_error "${FAILURES} check(s) failed"

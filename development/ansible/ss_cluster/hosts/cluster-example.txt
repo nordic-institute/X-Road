@@ -1,9 +1,5 @@
-[master]
-master.example nodename=master
+[primary]
+ss1.example
 
-[slaves]
-slave1.example nodename=slave1
-slave2.example nodename=slave2
-
-[slaves:vars]
-master_host=master.example
+[secondary]
+ss2.example

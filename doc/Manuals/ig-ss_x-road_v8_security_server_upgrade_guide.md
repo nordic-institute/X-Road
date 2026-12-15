@@ -22,6 +22,7 @@ Doc. ID: IG-SS-8-UPGRADE
 | 02.12.2026 | 1.8     | Preflight, resume, PIN migration and cleanup behaviour, memory, disk and port prerequisites, dataspace post-upgrade steps, identity hub host, dataspace TLS certificate and ACME challenge port, rollback, log files, release-neutral wording, identity hub host and PostgreSQL host rules, migration-CLI jar download and check on every resume | Andres Rosenthal   |
 | 08.12.2026 | 1.9     | Meaning of the credential status values `PENDING` and `ERROR`: retries without an attempt limit | Justas Samuolis    |
 | 11.12.2026 | 1.10    | Corrected step 2 of the dataspace post-upgrade steps: the registered address is the identity hub host, and the Security Server itself calls the Security Token Service; added the unusable registered address as a cause of the `UNKNOWN` host status | Andres Rosenthal   |
+| 14.12.2026 | 1.11    | Cluster upgrades: the link to the External Load Balancer Installation Guide leads to the two-phase upgrade chapter | Stefan Cvetkovski  |
 
 ## License
 
@@ -74,7 +75,7 @@ This guide walks you through upgrading an existing X-Road 7.8 Security Server to
 ### What this guide does not cover
 
 - **Central Server upgrades** — see [Central Server Upgrade Guide](ig-cs_x-road_v8_central_server_upgrade_guide.md)
-- **Security Server cluster upgrades** — see chapter 7 "Upgrading a clustered X-Road Security Server installation" of the [External Load Balancer Installation Guide](LoadBalancing/ig-xlb_x-road_external_load_balancer_installation_guide.md). A clustered installation requires pausing replication between primary and secondaries, upgrading the primary first, then each secondary — running this single-host wizard on every node would conflict with the replicated `serverconf` database and the rsynced `/etc/xroad/signer/*`.
+- **Security Server cluster upgrades** — see chapter 7 "Upgrading a clustered X-Road Security Server installation" of the [External Load Balancer Installation Guide](LoadBalancing/ig-xlb_x-road_external_load_balancer_installation_guide.md#7-upgrading-a-clustered-x-road-security-server-installation). A cluster is upgraded in two phases. First, upgrade every node to X-Road 8, primary first. The nodes keep the X-Road 7 layout. Then move the nodes one by one to the shared database and OpenBao.
 - **Container or Kubernetes deployments** — not covered by this guide
 - Upgrade from X-Road versions older than 7.8.x — must first be brought to 7.8.x
 

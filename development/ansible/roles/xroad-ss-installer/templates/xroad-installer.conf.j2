@@ -10,6 +10,7 @@ XROAD_PROXY_MEM_SETTING={{ xroad_proxy_mem_setting | quote }}
 XROAD_DID_PORT={{ xroad_did_port | default(7183) | quote }}
 XROAD_DSP_PORT={{ xroad_dsp_port | default(8183) | quote }}
 XROAD_MESSAGELOG_ENABLED={{ xroad_messagelog_enabled | default(true) | string | lower }}
+XROAD_MESSAGELOG_DB_HOST_PORT={{ xroad_messagelog_db_host_port | quote }}
 {% if xroad_repo_url_override %}
 XROAD_REPO_URL_OVERRIDE={{ xroad_repo_url_override | quote }}
 {% endif %}

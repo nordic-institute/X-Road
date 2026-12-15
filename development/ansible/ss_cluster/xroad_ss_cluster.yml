@@ -1,26 +1,28 @@
 ---
 - hosts: localhost
+  gather_facts: false
   tasks:
-    - name: Require ansible version >=2.5
+    - name: Require ansible version >=2.14
       assert:
         that:
-          - "{{ ansible_version is defined }}"
-          - "{{ ansible_version.full is version(2.5,'>=') }}"
+          - ansible_version.full is version('2.14', '>=')
 
-- hosts: slaves
+    - name: Require exactly one primary node and at least one secondary node
+      assert:
+        that:
+          - groups['primary'] | default([]) | length == 1
+          - groups['secondary'] | default([]) | length >= 1
+
+- hosts: primary
   become: true
   roles:
-    - node
-    - ssh
+    - role: node
+      vars:
+        xroad_node_type: primary
 
-- hosts: master
+- hosts: secondary
   become: true
   roles:
-    - node
-    - ssh_server
-    - master
-
-- hosts: slaves
-  become: true
-  roles:
-    - slave
+    - role: node
+      vars:
+        xroad_node_type: secondary

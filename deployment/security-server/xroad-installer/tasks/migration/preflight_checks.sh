@@ -43,13 +43,10 @@ preflight_fail() {
 
 check_helper_scripts() {
   local lib_dir="$SCRIPT_DIR/../../lib"
-  local -a required=()
+  local -a required=(dsp_ports.sh)
   local -a missing=()
   local file
 
-  if upgrade_phase_pending dsp-ports; then
-    required+=(dsp_ports.sh)
-  fi
   if upgrade_phase_pending packages; then
     case "$OS_FAMILY" in
       debian) required+=(configure-mirror-openbao-deb.sh) ;;
@@ -393,6 +390,10 @@ check_db_master_user() {
 
 check_acme_keystore() {
   acme_keystore_password_missing || return 0
+  if [[ -r "$INSTALLER_LIB_DIR/dsp_ports.sh" ]]; then
+    load_node_guard
+    is_secondary_node && return 0
+  fi
   if [[ "$XROAD_MIGRATION_UNATTENDED" == "true" ]]; then
     log_warn "$ACME_KEYSTORE_FILE has no password in acme.yml or XROAD_MIGRATION_ACME_KEYSTORE_PASSWORD. The ACME account keys will not be migrated; X-Road 8 will register new ACME accounts with the EAB credentials from xroad.acme."
   else

@@ -17,6 +17,11 @@ main() {
 
   require_root
 
+  load_node_guard
+  if skip_on_secondary "the operational monitoring flag"; then
+    return 0
+  fi
+
   if [[ ! -f "$OP_MONITOR_STATE_FILE" ]]; then
     log_die "Operational monitoring state not found at $OP_MONITOR_STATE_FILE. Run capture_op_monitor_state.sh first."
   fi

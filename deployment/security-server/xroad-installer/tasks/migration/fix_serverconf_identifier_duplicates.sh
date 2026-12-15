@@ -34,6 +34,11 @@ run_migration() {
 }
 
 main() {
+  load_node_guard
+  if skip_on_secondary "the serverconf.identifier deduplication"; then
+    return 0
+  fi
+
   prepare_serverconf_db
   run_migration
 

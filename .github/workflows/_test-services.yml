@@ -493,3 +493,39 @@ jobs:
         env:
           TEST_IMAGE: ${{ matrix.image }}
         run: ./scripts/images/test-preflight-repository.sh "${TEST_IMAGE}"
+
+  test-setup-serverconf-db:
+    name: setup-serverconf-db-test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+
+      - name: Run setup-serverconf-db-test
+        run: ./scripts/images/test-setup-serverconf-db.sh
+
+  test-installer-node-guard:
+    name: installer-node-guard-test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+
+      - name: Run installer-node-guard-test
+        run: ./scripts/images/test-installer-node-guard.sh
+
+  test-installer-join:
+    name: installer-join-test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+
+      - name: Run installer-join-test
+        run: ./scripts/images/test-installer-join.sh

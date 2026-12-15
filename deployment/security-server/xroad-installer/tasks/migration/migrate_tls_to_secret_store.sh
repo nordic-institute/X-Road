@@ -115,6 +115,12 @@ main() {
 
   require_root
 
+  load_node_guard
+  if is_secondary_node && secret_store_is_remote; then
+    log_info "Skipping the TLS migration: this host is a secondary node and OpenBao is remote, so the primary node stores the certificates"
+    return 0
+  fi
+
   load_secret_store_env
   migrate_certificates
   mark_phase_done tls

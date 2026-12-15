@@ -316,7 +316,9 @@ main() {
     preflight_failure_hint
 
   # The ACME keystore password question runs in this process; the answer reaches only the migration step.
-  if upgrade_phase_pending migration; then
+  # A secondary node does not migrate the ACME account keys, so it is not asked.
+  load_node_guard
+  if upgrade_phase_pending migration && ! skip_on_secondary "the ACME keystore password question"; then
     prompt_acme_keystore_password
   fi
 

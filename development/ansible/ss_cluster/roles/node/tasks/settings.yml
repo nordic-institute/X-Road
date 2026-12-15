@@ -1,0 +1,34 @@
+---
+- name: read shared settings
+  command:
+    argv:
+      - /usr/share/xroad/scripts/db_property.sh
+      - get
+      - --
+      - "{{ item.key }}"
+  register: xroad_setting_current
+  changed_when: false
+  failed_when: xroad_setting_current.rc not in [0, 1]
+  loop: "{{ xroad_cluster_settings }}"
+  loop_control:
+    label: "{{ item.key }}"
+
+- name: write shared settings
+  command:
+    argv:
+      - /usr/share/xroad/scripts/db_property.sh
+      - set
+      - --yes
+      - --
+      - "{{ item.item.key }}"
+      - "{{ item.item.value }}"
+  loop: "{{ xroad_setting_current.results }}"
+  loop_control:
+    label: "{{ item.item.key }}"
+  when: item.rc == 1 or item.stdout != (item.item.value | string)
+  register: xroad_setting_write
+  notify: restart xroad services
+
+- name: record whether the shared settings changed
+  set_fact:
+    xroad_settings_changed: "{{ xroad_setting_write is changed }}"

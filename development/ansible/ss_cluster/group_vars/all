@@ -1,16 +1,25 @@
 ---
-# serverconf database password for local connections
-serverconf_password: serverconf
-
-# serverconf_admin database password for local connections
-serverconf_admin_password: serverconf_admin
-
-# postgresql port for the separate serverconf instance
-serverconf_db_port: 5433
-
-# ssh user for configuration replication
-xroad_slave_ssh_user: xroad-slave
-
-# proxy health check interface port (0 disables)
+# Proxy health check port. The health check endpoints are served on this port.
 xroad_proxy_health_check_port: 5588
 
+# Wait until the primary reports ready before the secondaries are configured.
+# The primary needs a configuration anchor for the global configuration check to pass.
+xroad_wait_for_primary_ready: true
+
+# Rows written to the shared configuration_properties table, from the primary only.
+xroad_cluster_settings:
+  - { key: "xroad.proxy.health-check-enabled", value: "true" }
+  - { key: "xroad.proxy.health-check-port", value: "{{ xroad_proxy_health_check_port }}" }
+  - { key: "xroad.proxy.server.support-clients-pooled-connections", value: "false" }
+
+# Units that are started and restarted, in this order. Units that are not installed are skipped.
+xroad_cluster_services:
+  - xroad-signer
+  - xroad-confclient
+  - xroad-proxy
+  - xroad-proxy-ui-api
+  - xroad-ds-control-plane
+  - xroad-ds-identity-hub
+  - xroad-auxiliary-service
+  - xroad-monitor
+  - xroad-opmonitor

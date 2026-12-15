@@ -93,6 +93,7 @@ MIRROR_BUILD_ARGS=(--build-context "mirror-scripts=$dir/../deployment/.scripts")
 SHARED_SCRIPT_BUILD_ARGS=(
   --build-context "secret-store-scripts=$dir/../deployment/native-packages/src/xroad/common/secret-store-local/usr/share/xroad/scripts"
   --build-context "migration-tasks=$dir/../deployment/security-server/xroad-installer"
+  --build-context "base-scripts=$dir/../deployment/native-packages/src/xroad/common/base/usr/share/xroad/scripts"
 )
 
 if [[ -n "${XROAD_MIGRATION_CLI_URL:-}" ]]; then

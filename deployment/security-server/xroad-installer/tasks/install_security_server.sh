@@ -12,6 +12,7 @@ source "$SCRIPT_DIR/../lib/common.sh"
 XROAD_SS_PACKAGE="${XROAD_SS_PACKAGE:-xroad-securityserver}"
 XROAD_DB_TYPE="${XROAD_DB_TYPE:-local}"
 XROAD_DB_CONNECTION_HOST_PORT="${XROAD_DB_CONNECTION_HOST_PORT:-}"
+export XROAD_MESSAGELOG_DB_HOST_PORT="${XROAD_MESSAGELOG_DB_HOST_PORT:-}"
 XROAD_TLS_HOSTNAME="${XROAD_TLS_HOSTNAME:-}"
 XROAD_TLS_ALT_NAMES="${XROAD_TLS_ALT_NAMES:-}"
 XROAD_PROXY_MEM_SETTING="${XROAD_PROXY_MEM_SETTING:-}"
@@ -76,6 +77,11 @@ install_security_server_ubuntu() {
   # Preseed database host
   if [[ -n "$XROAD_DB_CONNECTION_HOST_PORT" ]]; then
     set_debconf "xroad-proxy" "xroad-common/database-host" "string" "$XROAD_DB_CONNECTION_HOST_PORT"
+  fi
+
+  # Preseed message log database host
+  if [[ -n "$XROAD_MESSAGELOG_DB_HOST_PORT" ]]; then
+    set_debconf "xroad-proxy" "xroad-proxy/messagelog-database-host" "string" "$XROAD_MESSAGELOG_DB_HOST_PORT"
   fi
 
   # Preseed proxy memory

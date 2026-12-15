@@ -28,6 +28,8 @@ XROAD_PROXY_MEM_SETTING="${XROAD_PROXY_MEM_SETTING:-}"
 XROAD_DID_PORT="${XROAD_DID_PORT:-}"
 XROAD_DSP_PORT="${XROAD_DSP_PORT:-}"
 XROAD_MESSAGELOG_ENABLED="${XROAD_MESSAGELOG_ENABLED:-}"
+XROAD_MESSAGELOG_DB_HOST_PORT="${XROAD_MESSAGELOG_DB_HOST_PORT:-}"
+XROAD_DB_JOIN_CREDENTIALS_FILE="${XROAD_DB_JOIN_CREDENTIALS_FILE:-}"
 XROAD_INSTALLER_CONFIG_FILE="${XROAD_INSTALLER_CONFIG_FILE:-}"
 
 parse_args() {
@@ -71,6 +73,15 @@ CONFIGURATION FILE KEYS (set with --config-file) for the dataspace ports:
     XROAD_DSP_PORT              Port for the Dataspace Protocol (DSP), 1024-65535 (default: $DSP_DEFAULT_DSP_PORT)
                                 The two ports must differ. A key that is not set is asked for interactively.
                                 A secondary node (node.ini type secondary) is not asked.
+
+CONFIGURATION FILE KEY (set with --config-file) for the message log database:
+    XROAD_MESSAGELOG_DB_HOST_PORT   Host and port of the message log database server (default: empty).
+                                    Empty: the message log uses the same server as the configuration database.
+
+CONFIGURATION FILE KEY (set with --config-file) for a second node on a shared database:
+    XROAD_DB_JOIN_CREDENTIALS_FILE  Credential file that tasks/export_db_credentials.sh wrote on the first node (default: empty).
+                                    Needs XROAD_DB_TYPE=remote. The file must be a regular file owned by root with mode 600.
+                                    The file holds passwords in clear text: delete it after the installation.
 
 EXAMPLES:
     sudo ./xroad-installer.sh
@@ -499,6 +510,19 @@ main() {
   fi
   log_message ""
 
+  if [[ -n "$XROAD_DB_JOIN_CREDENTIALS_FILE" ]]; then
+    if [[ -f "$SCRIPT_DIR/tasks/join_shared_database.sh" ]]; then
+      if ! XROAD_DB_TYPE="$XROAD_DB_TYPE" \
+         XROAD_DB_JOIN_CREDENTIALS_FILE="$XROAD_DB_JOIN_CREDENTIALS_FILE" \
+         bash "$SCRIPT_DIR/tasks/join_shared_database.sh"; then
+        log_die "Joining the shared database failed"
+      fi
+    else
+      log_die "join_shared_database.sh not found"
+    fi
+    log_message ""
+  fi
+
   # Step: Configure Secret Store
   select_secret_store_type
 
@@ -588,6 +612,7 @@ main() {
        XROAD_ADMIN_USERNAME="$XROAD_ADMIN_USERNAME" \
        XROAD_DB_TYPE="$XROAD_DB_TYPE" \
        XROAD_DB_CONNECTION_HOST_PORT="$XROAD_DB_CONNECTION_HOST_PORT" \
+       XROAD_MESSAGELOG_DB_HOST_PORT="$XROAD_MESSAGELOG_DB_HOST_PORT" \
        XROAD_TLS_HOSTNAME="$XROAD_TLS_HOSTNAME" \
        XROAD_TLS_ALT_NAMES="$XROAD_TLS_ALT_NAMES" \
        XROAD_PROXY_MEM_SETTING="$XROAD_PROXY_MEM_SETTING" \

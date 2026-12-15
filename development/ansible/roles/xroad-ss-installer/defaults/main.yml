@@ -43,6 +43,8 @@ xroad_secret_store_type: local
 xroad_tls_hostname: "{{ inventory_hostname }}"
 xroad_tls_alt_names: "IP:127.0.0.1,DNS:localhost,DNS:{{ inventory_hostname }}"
 xroad_proxy_mem_setting: "d"
+# Message log database host:port. Empty: the message log follows the configuration database host.
+xroad_messagelog_db_host_port: ""
 
 # Pass --skip-requirements-check to the installer (OS/RAM/CPU bypass).
 skip_requirements_check: false

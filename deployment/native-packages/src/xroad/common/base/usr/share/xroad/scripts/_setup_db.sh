@@ -81,20 +81,50 @@ get_prop() {
   crudini --get "$1" '' "$2" 2>/dev/null || echo -n "$3"
 }
 
+# Prints the host[:port] of a connection URL property in /etc/xroad/db.properties, or nothing.
+# A URL host without a port gets the PostgreSQL default port 5432.
+# A missing file, key or a URL without a host prints nothing.
+# Arguments: $1 - property name
+get_db_url_host() {
+  local host url
+  local -r pat='^jdbc:postgresql://([^/]*).*'
+
+  url=$(get_prop /etc/xroad/db.properties "$1" '')
+  if [[ "$url" =~ $pat ]]; then
+    host="${BASH_REMATCH[1]}"
+    [[ -z "$host" || "$host" == *:* ]] || host="$host:5432"
+  fi
+
+  echo "${host:-}"
+}
+
+# Succeeds when a host[:port] value names the local machine.
+# Arguments: $1 - host[:port]
+is_loopback_db_host() {
+  [[ "${1%%:*}" == localhost || "${1%%:*}" == 127.0.0.1 ]]
+}
+
 # Prints the database address, host[:port], that a setup script uses when it creates a database.
-# Order: the explicit host, the host of the serverconf connection URL, 127.0.0.1:5432.
+# Order:
+#   1. the explicit host;
+#   2. the host of the messagelog connection URL, when it and the serverconf connection URL both name the local
+#      machine on different ports, as on a node with a separate local serverconf instance;
+#   3. the host of the serverconf connection URL;
+#   4. 127.0.0.1:5432.
 # A URL host without a port gets the PostgreSQL default port 5432.
 # A missing file, key or a URL without a host falls through to the next step. Only reads /etc/xroad/db.properties.
 # Arguments: $1 - explicit host, may be empty
 get_default_db_host() {
-  local host="${1:-}" url
-  local -r pat='^jdbc:postgresql://([^/]*).*'
+  local host="${1:-}" serverconf_host messagelog_host
 
   if [[ -z "$host" ]]; then
-    url=$(get_prop /etc/xroad/db.properties xroad.db.serverconf.hibernate.connection.url '')
-    if [[ "$url" =~ $pat ]]; then
-      host="${BASH_REMATCH[1]}"
-      [[ -z "$host" || "$host" == *:* ]] || host="$host:5432"
+    serverconf_host=$(get_db_url_host xroad.db.serverconf.hibernate.connection.url)
+    messagelog_host=$(get_db_url_host xroad.db.messagelog.hibernate.connection.url)
+    host="$serverconf_host"
+    if [[ -n "$serverconf_host" && -n "$messagelog_host" ]] \
+      && is_loopback_db_host "$serverconf_host" && is_loopback_db_host "$messagelog_host" \
+      && [[ "${serverconf_host##*:}" != "${messagelog_host##*:}" ]]; then
+      host="$messagelog_host"
     fi
   fi
 
@@ -103,6 +133,63 @@ get_default_db_host() {
 
 gen_pw() {
   head -c 24 /dev/urandom | base64 | tr "/+" "_-"
+}
+
+# Writes a secret to a sectionless properties file exactly as crudini --set --inplace -- file '' key value does,
+# without putting the value on any command line, where other users could read it.
+# A short Python program reads the value from stdin and runs the crudini script with the value in its in-process
+# argument list. It relies on what the crudini package depends on: /usr/bin/python3, the interpreter named in the
+# first line of the crudini script, and python3-iniparse.
+# Args: file, key, value.
+set_secret_prop() {
+  local -r file="$1" key="$2" value="$3"
+
+  printf '%s' "$value" | /usr/bin/python3 -I -c '
+import os, runpy, sys
+crudini, file, key = sys.argv[1:4]
+value = os.fsdecode(sys.stdin.buffer.read())
+sys.argv = [crudini, "--set", "--inplace", "--", file, "", key, value]
+runpy.run_path(crudini, run_name="__main__")
+' "$(command -v crudini)" "$file" "$key"
+}
+
+# Succeeds when node.ini marks this host as a cluster secondary (secondary or slave).
+is_secondary_node() {
+  local node_type
+  node_type=$(crudini --get /etc/xroad/conf.d/node.ini node type 2>/dev/null || echo standalone)
+  [[ "$node_type" == "secondary" || "$node_type" == "slave" ]]
+}
+
+# Prints the host part, host[:port][,host[:port]], of the database address to use.
+# A stored PostgreSQL JDBC URL wins, so that an upgrade keeps the existing database. The installer answer only seeds a
+# new database and falls back to 127.0.0.1:5432.
+# Arguments: $1 - stored JDBC URL, may be empty, $2 - installer answer, may be empty
+resolve_db_host() {
+  local -r stored_url="$1" answer="$2"
+  local -r pat='^jdbc:postgresql://([^/?]+)'
+  if [[ "$stored_url" =~ $pat ]]; then
+    echo "${BASH_REMATCH[1]}"
+  else
+    echo "${answer:-127.0.0.1:5432}"
+  fi
+}
+
+# Creates the properties file, readable only by root and the xroad group, when it does not exist.
+# Arguments: $1 - properties file
+ensure_db_properties_file() {
+  [[ -f "$1" ]] || install -m 640 -o xroad -g xroad /dev/null "$1"
+}
+
+# Writes the Hibernate dialect of a database to the properties file.
+# Arguments: $1 - properties file, $2 - database name
+set_db_dialect() {
+  local -r db_properties="$1" db_name="$2"
+  ensure_db_properties_file "$db_properties"
+  if [ -w "$db_properties" ]; then
+    crudini --set "$db_properties" '' "xroad.db.${db_name}.hibernate.dialect" org.hibernate.dialect.PostgreSQLDialect
+  else
+    log "$db_properties is not writable, not updating the database dialect"
+  fi
 }
 
 DB_SQL_DIR=/usr/share/xroad/db
@@ -286,7 +373,8 @@ setup_database() {
 
     if [ -w "$root_properties" ]; then
       crudini --set --inplace "${root_properties}" '' "$db_name.database.admin_user" "${db_admin_conn_user}"
-      crudini --set --inplace "${root_properties}" '' "$db_name.database.admin_password" "${db_admin_password}"
+      set_secret_prop "${root_properties}" "$db_name.database.admin_password" "${db_admin_password}" ||
+        die "Writing the administrator password of '${db_name}' to ${root_properties} failed"
     fi
   fi
 
@@ -304,7 +392,8 @@ setup_database() {
       crudini --set ${db_properties} '' "xroad.db.$db_name.hibernate.hikari.dataSource.currentSchema" "${db_schema},public"
     fi
     crudini --set ${db_properties} '' "xroad.db.$db_name.hibernate.connection.username" "${db_conn_user}"
-    crudini --set ${db_properties} '' "xroad.db.$db_name.hibernate.connection.password" "${db_password}"
+    set_secret_prop "${db_properties}" "xroad.db.$db_name.hibernate.connection.password" "${db_password}" ||
+      die "Writing the database password of '${db_name}' to ${db_properties} failed"
   fi
 
   check_runtime_login "$db_user" "$db_properties" || exit 1

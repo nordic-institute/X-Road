@@ -27,6 +27,17 @@
 # Example: "PGSSLMODE=verify-full\nPGSSLROOTCERT=/path/to/ca.crt"
 #XROAD_DB_LIBPQ_CONTENT=
 
+# Message log database host and port: the PostgreSQL server that holds the message log database of this node (e.g., "db.example.com:5432").
+# Empty (the default): the message log uses the same database server as the configuration database.
+# An existing message log database connection is not changed.
+#XROAD_MESSAGELOG_DB_HOST_PORT=
+
+# Second node on a shared database: the credential file that tasks/export_db_credentials.sh wrote on the first node.
+# Empty (the default): the installer creates the database roles as it does for a first node.
+# Needs XROAD_DB_TYPE=remote. The file must be a regular file owned by root with mode 600.
+# It holds passwords in clear text: delete it after the installation.
+#XROAD_DB_JOIN_CREDENTIALS_FILE=
+
 # 3. Secret Store Configuration
 # Select secret store type: "local" (default) or "remote".
 XROAD_SECRET_STORE_TYPE=local

@@ -1471,6 +1471,25 @@ scenario_default_db_host_lookup() {
     serverconf.example.test:5432 "" \
     "xroad.db.serverconf.hibernate.connection.url = jdbc:postgresql://serverconf.example.test/serverconf?sslmode=require"
 
+  local serverconf_5433="xroad.db.serverconf.hibernate.connection.url = jdbc:postgresql://127.0.0.1:5433/serverconf"
+  local messagelog_5432="xroad.db.messagelog.hibernate.connection.url = jdbc:postgresql://127.0.0.1:5432/messagelog"
+  check_db_host_lookup "loopback serverconf on 5433, loopback messagelog on 5432: the messagelog host and port" \
+    127.0.0.1:5432 "" "${serverconf_5433}" "${messagelog_5432}"
+  check_db_host_lookup "same layout with localhost for both: the messagelog host and port" \
+    localhost:5432 "" "xroad.db.serverconf.hibernate.connection.url = jdbc:postgresql://localhost:5433/serverconf" \
+    "xroad.db.messagelog.hibernate.connection.url = jdbc:postgresql://localhost:5432/messagelog"
+  check_db_host_lookup "loopback layout and an explicit host: the explicit host wins" \
+    explicit.example.test:5435 explicit.example.test:5435 "${serverconf_5433}" "${messagelog_5432}"
+  check_db_host_lookup "both URLs on the same loopback host and port: the serverconf URL answers" \
+    127.0.0.1:5432 "" "xroad.db.serverconf.hibernate.connection.url = jdbc:postgresql://127.0.0.1:5432/serverconf" \
+    "${messagelog_5432}"
+  check_db_host_lookup "remote serverconf, loopback messagelog: the serverconf URL answers" \
+    serverconf.example.test:5433 "" \
+    "xroad.db.serverconf.hibernate.connection.url = jdbc:postgresql://serverconf.example.test:5433/serverconf" \
+    "${messagelog_5432}"
+  check_db_host_lookup "loopback serverconf on 5433, no messagelog URL: the serverconf URL answers" \
+    127.0.0.1:5433 "" "${serverconf_5433}"
+
   check_db_host_lookup "no db.properties: 127.0.0.1:5432" 127.0.0.1:5432 ""
   check_db_host_lookup "no serverconf key in the file: 127.0.0.1:5432" 127.0.0.1:5432 "" \
     "xroad.db.messagelog.hibernate.connection.url = jdbc:postgresql://messagelog.example.test:5432/messagelog"

@@ -1,59 +1,57 @@
-# Security server cluster setup
+# Security Server cluster setup
 
-This ansible playbook configures a master (1) - replica (n) security server cluster. In addition, setting up a load balancer (out of scope) is needed.
+This Ansible playbook configures a Security Server cluster for development and testing: one primary node and one or more secondary nodes. A load balancer in front of the nodes is out of scope.
 
-The playbook has been tested in AWS EC2 using stock RHEL 7, Ubuntu 20.04 and Ubuntu 22.04 AMIs running default X-Road security server installation. Other environments might require modifications to the playbook.
+The cluster follows the X-Road 8 layout:
+
+* All nodes share one remote PostgreSQL server (`serverconf`, `ds-control-plane` and `ds-identity-hub` databases) and one remote OpenBao secret store. No database is replicated and no file is copied between nodes.
+* Each node keeps its message log in its own database, `messagelog_<node>`, with its own roles, on the shared PostgreSQL server.
+* The primary node runs the jobs that must run only once: participant provisioning, TLS key creation, ACME renewal, backups and cleaners. The node type is set in `/etc/xroad/conf.d/node.ini`.
+* The settings rows in the `configuration_properties` table are cluster-wide.
+
+The playbook does not install packages. It does not set up the shared database, the secret store or the load balancer. To install the nodes, follow [chapter 3 of the External Load Balancer Installation Guide (IG-XLB)](../../../doc/Manuals/LoadBalancing/ig-xlb_x-road_external_load_balancer_installation_guide.md#3-x-road-installation-and-configuration). Run the playbook after the installation.
 
 ## Prerequisites
 
-* One security server that acts as primary
-* One or more replica security servers.
-* The replica server(s) have network access to primary ssh port (tcp/22)
-* The replica server(s) have network access to primary serverconf database (default: tcp/5433)
-* X-Road security server packages have been installed on each server
-    * It is not necessary to configure the servers
-    * The primary server configuration is preserved, so it is possible to create a cluster using an existing security server that is already attached to an X-Road instance.
-* The control host executing this playbook has ssh access with sudo privileges on all the hosts.
-    * Ansible version >2.1 required
-    * The control host can be one of the cluster servers (e.g. the primary node), but a separate control host is recommended.
-* Decide names for the cluster members and configure the nodes in the ansible inventory. 
-    * See hosts/cluster-example.txt for an example (nodename parameter)
-    * Node names are related to certificate DN's, see "Set up SSL keys" for specifics
-* Change the serverconf_password in group_vars/all and preferably encrypt the file using ansible vault. 
-    * The serverconf_password is used to authenticate the local connections to the serverconf database. The default is 'serverconf'.
-
-All the servers in a cluster should have the same operating system (Ubuntu 20.04, Ubuntu 22.04 or RHEL 7). The setup also assumes that the servers are in the same subnet. If that is not the case, one needs to modify primary's pg_hba.nconf so that it accepts replication configurations from the correct network(s).
-
-## Set up SSL keys certificates for PostgreSQL replication connections
-
-Create a CA certificate and store it in PEM format as ca.crt in the "ca" folder. Create TLS key and certificate (PEM) signed by the CA for each node and store those as ca/"nodename"/server.key and ca/"nodename"/server.crt. The server keys must not have a passphrase, but one can and should use ansible-vault to protect
-the keys.
-
-Note that the common name (CN) part of the certificate subject's DN must be the *nodename* defined in the host inventory file.
-
-The ca directory contains two scripts that can be used to generate the keys and certificates.
-* init.sh creates a CA key and self-signed certificate.
-* add-node.sh creates a key and a certificate signed by the CA.
+* A remote PostgreSQL server and a remote OpenBao that every node can reach.
+* The Security Server packages are installed on every node as described in IG-XLB, chapter 3. This means that:
+    * all nodes use the shared database, and the first node created the database users;
+    * the message log host answer is empty, and each node has its own message log database URL and user in `/etc/xroad/db.properties` before `xroad-proxy` is installed;
+    * the second node and the later nodes are installed in join mode, with the credential file exported from the first node;
+    * every node uses the shared OpenBao.
+* The control host that runs the playbook has SSH access with sudo privileges on all nodes. The control host can be one of the nodes, but a separate control host is recommended. Ansible 2.14 or later is required.
+* The inventory has exactly one host in the `primary` group and at least one host in the `secondary` group. See `hosts/cluster-example.txt`.
 
 ## Running the playbook
 
-Remember to back up the servers before proceeding.
+Back up the servers before you start the playbook.
 
 ```
-ansible-playbook --ask-vault-pass -i hosts/example.txt xroad_ss_cluster.yml
-```
-If testing the setup in a lxd container:
-```
-ansible-playbook --ask-vault-pass -c lxd --become-method=su -i hosts/example.txt xroad_ss_cluster.yml
+ansible-playbook -i hosts/cluster-example.txt xroad_ss_cluster.yml
 ```
 
-The playbook does the following operations
-* sets up a separate serverconf database on the primary hosts and configures it
-  for streaming replication
-* sets up a separate serverconf hot-standby database on the replica hosts
-* configures the security servers to use the serverconf database
-* creates ssh keys for the xroad user on the replica hosts
-* creates an user account (xroad-slave) on the primary host and allows ssh access from replicas using public key authentication
-* installs upstart/systemd tasks on the replicas that replicates /etc/xroad from the primary to replicas (using rsync over ssh)
-* installs /etc/xroad/conf.d/node.ini file and sets replica or primary mode on each node
-* restarts xroad securityserver
+To test the playbook in LXD containers, name the containers in the inventory. LXD cannot use the dotted names of `hosts/cluster-example.txt`.
+
+```
+ansible-playbook -c lxd --become-method=su -i <inventory with the container names> xroad_ss_cluster.yml
+```
+
+The playbook does the following:
+
+* It writes `type = primary` or `type = secondary` to `node.ini` on each node.
+* It writes the health check and keep-alive rows to the shared database with `db_property.sh`. Only the primary writes them, because every node reads the same rows. A row that already has the wanted value is not written again.
+* It restarts the X-Road units on a node when the node type or the shared rows changed. It starts the units that are not running.
+* It waits until the primary reports ready on the health check port (`/q/health/ready`), and only then configures the secondaries. The global configuration check needs a configuration anchor on the primary. To skip the wait, set `xroad_wait_for_primary_ready: false` in `group_vars/all`.
+
+A second run changes nothing.
+
+The restart happens only in the run that changed something. After a failed or stopped run, restart the X-Road units of that node by hand, because a second run changes nothing. Do not stop a run while the restart handler runs. When a node was set up by following IG-XLB, the first run restarts its units once. This takes about 1 to 1.5 minutes for each node.
+
+## Settings
+
+The file `group_vars/all` holds the settings:
+
+* `xroad_proxy_health_check_port`: the health check port. The default is 5588.
+* `xroad_wait_for_primary_ready`: wait for the primary before the secondaries are configured. The default is `true`.
+* `xroad_cluster_settings`: the rows that the primary writes to the shared database.
+* `xroad_cluster_services`: the units that are started and restarted. Units that are not installed are skipped.

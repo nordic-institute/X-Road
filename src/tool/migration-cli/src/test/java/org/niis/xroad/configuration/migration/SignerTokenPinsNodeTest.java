@@ -52,14 +52,16 @@ import uk.org.webcompere.systemstubs.stream.SystemOut;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.ArrayList;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Consumer;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(SystemStubsExtension.class)
@@ -107,7 +109,7 @@ class SignerTokenPinsNodeTest {
     }
 
     @Test
-    void shouldStorePinsUnderTheNodeGivenAndSucceedWhenEveryPinIsAlreadyStoredOnRerun() throws IOException {
+    void shouldStorePinsUnderTheNodeGivenWithoutWritingAnExistingAutologinRowAndSucceedOnRerun() throws IOException {
         String[] args = {"signer-token-pins", "--node", "node_b", "--db-properties", ssDbProperties.toString(),
                 fetchPinScript().toString()};
 
@@ -118,6 +120,50 @@ class SignerTokenPinsNodeTest {
 
             assertThat(afterFirstRun).containsOnlyKeys("signer/token-pins/node_b/0");
             assertThat(store).isEqualTo(afterFirstRun);
+            assertThat(autologinWrites(dbRepositories)).isZero();
+        }
+    }
+
+    @Test
+    void shouldWriteTheAutologinRowOnceWhenANewPinIsStoredAndNoRowExists() throws IOException {
+        Path pinFile = Files.writeString(tempDir.resolve("autologin"), PIN_FIXTURE + "\n");
+
+        try (MockedConstruction<DbRepository> dbRepositories = Mockito.mockConstruction(DbRepository.class)) {
+            migrate(InstallationType.SECURITY_SERVER, ssDbProperties, locations(null, pinFile));
+
+            assertThat(autologinWrites(dbRepositories)).isEqualTo(1);
+        }
+    }
+
+    @Test
+    void shouldLeaveAnExistingFalseAutologinRowUnchangedWhenANewPinIsStored() throws IOException {
+        Path pinFile = Files.writeString(tempDir.resolve("autologin"), PIN_FIXTURE + "\n");
+
+        try (MockedConstruction<DbRepository> dbRepositories = mockRepositoriesHoldingAutologinFlag("false")) {
+            migrate(InstallationType.SECURITY_SERVER, ssDbProperties, locations(null, pinFile));
+
+            assertThat(autologinWrites(dbRepositories)).isZero();
+        }
+    }
+
+    @Test
+    void shouldWriteTheAutologinRowAtMostOnceWhenTheStepRunsTwiceAgainstTheSameDatabase() throws IOException {
+        Path pinFile = Files.writeString(tempDir.resolve("autologin"), PIN_FIXTURE + "\n");
+        AtomicBoolean rowExists = new AtomicBoolean();
+        Consumer<DbRepository> statefulDatabase = repository -> {
+            when(repository.findProperty(AUTOLOGIN_KEY))
+                    .thenAnswer(_ -> rowExists.get() ? Optional.of("true") : Optional.empty());
+            doAnswer(_ -> {
+                rowExists.set(true);
+                return null;
+            }).when(repository).saveProperty(AUTOLOGIN_KEY, "true");
+        };
+
+        try (MockedConstruction<DbRepository> dbRepositories = Mockito.mockConstruction(DbRepository.class,
+                (repository, _) -> statefulDatabase.accept(repository))) {
+            migrate(InstallationType.SECURITY_SERVER, ssDbProperties, locations(null, pinFile));
+            migrate(InstallationType.SECURITY_SERVER, ssDbProperties, locations(null, pinFile));
+
             assertThat(autologinWrites(dbRepositories)).isEqualTo(1);
         }
     }
@@ -265,20 +311,20 @@ class SignerTokenPinsNodeTest {
     void shouldEnableAutologinInTheConfigurationDatabaseOfEachInstallationWhenAPinIsStored() throws IOException {
         Path csDbProperties = writeCentralServerDbProperties();
         Path pinFile = Files.writeString(tempDir.resolve("autologin"), PIN_FIXTURE + "\n");
-        List<List<Object>> constructorArguments = new ArrayList<>();
+        List<Object> ssDatabase = List.of(ssDbProperties.toString(), InstallationType.SECURITY_SERVER);
+        List<Object> csDatabase = List.of(csDbProperties.toString(), InstallationType.CENTRAL_SERVER);
+        Map<DbRepository, List<Object>> databaseOfRepository = new IdentityHashMap<>();
 
-        try (MockedConstruction<DbRepository> dbRepositories = Mockito.mockConstruction(DbRepository.class,
-                (_, context) -> constructorArguments.add(List.copyOf(context.arguments())))) {
+        try (MockedConstruction<DbRepository> ignored = Mockito.mockConstruction(DbRepository.class,
+                (repository, context) -> databaseOfRepository.put(repository, List.copyOf(context.arguments())))) {
             migrate(InstallationType.SECURITY_SERVER, ssDbProperties, locations(null, pinFile));
             migrate(InstallationType.CENTRAL_SERVER, csDbProperties, locations(null, pinFile),
                     new NodeIdentity("node_c", true));
 
-            assertThat(dbRepositories.constructed()).hasSize(2);
-            dbRepositories.constructed().forEach(repository -> verify(repository).saveProperty(AUTOLOGIN_KEY, "true"));
+            assertThat(databaseOfRepository.values()).containsOnly(ssDatabase, csDatabase);
+            assertThat(autologinWritesInto(databaseOfRepository, ssDatabase)).isEqualTo(1);
+            assertThat(autologinWritesInto(databaseOfRepository, csDatabase)).isEqualTo(1);
         }
-        assertThat(constructorArguments).containsExactly(
-                List.of(ssDbProperties.toString(), InstallationType.SECURITY_SERVER),
-                List.of(csDbProperties.toString(), InstallationType.CENTRAL_SERVER));
     }
 
     @Test
@@ -368,7 +414,20 @@ class SignerTokenPinsNodeTest {
 
     private static long autologinWrites(MockedConstruction<DbRepository> dbRepositories) {
         return dbRepositories.constructed().stream()
-                .flatMap(repository -> Mockito.mockingDetails(repository).getInvocations().stream())
+                .mapToLong(SignerTokenPinsNodeTest::autologinWrites)
+                .sum();
+    }
+
+    private static long autologinWritesInto(Map<DbRepository, List<Object>> databaseOfRepository,
+                                            List<Object> database) {
+        return databaseOfRepository.entrySet().stream()
+                .filter(entry -> entry.getValue().equals(database))
+                .mapToLong(entry -> autologinWrites(entry.getKey()))
+                .sum();
+    }
+
+    private static long autologinWrites(DbRepository repository) {
+        return Mockito.mockingDetails(repository).getInvocations().stream()
                 .filter(invocation -> invocation.getMethod().getName().equals("saveProperty"))
                 .filter(invocation -> invocation.getArgument(0).equals(AUTOLOGIN_KEY))
                 .count();

@@ -9,6 +9,7 @@
 #   normalize_port "<value>"            # Prints the port without leading zeros; returns 1 when it is not a valid port
 #   ports_differ "<did port>" "<dsp port>"   # Returns 0 when the two valid ports are different numbers
 #   node_type                           # Prints the [node] type of node.ini; prints nothing when there is none
+#   is_secondary_node                   # Returns 0 when node.ini marks this host as a secondary node (secondary or slave)
 #   dsp_port_rows_skip_reason           # Why this host asks for and stores no ports (returns 1 when it does)
 #   read_effective_dsp_port "<key>" "<port>"   # Prints the port the services use: the existing row, else the given port
 #   store_dsp_port_rows "<did port>" "<dsp port>"   # Stores the ports that differ from the default, keeps existing rows
@@ -18,7 +19,7 @@
 #
 # The Security Server installer stages this file into its lib/ directory and uses it for the port checks.
 # xroad-proxy.config runs before this package is unpacked and carries a copy of normalize_port,
-# ports_differ and dsp_port_rows_skip_reason; the copy must stay identical to those functions below.
+# ports_differ, is_secondary_node and dsp_port_rows_skip_reason; the copy must stay identical to those functions below.
 # Its node_type differs on purpose: it reads node.ini with awk, as crudini is not installed yet.
 #
 
@@ -61,6 +62,14 @@ node_type() {
   crudini --get "$node_ini" node type 2> /dev/null || true
 }
 
+# Returns 0 when node.ini marks this host as a secondary node (type secondary or slave).
+# The upgrade wizard guards its steps that write shared state with this predicate.
+is_secondary_node() {
+  local type
+  type=$(node_type)
+  [[ "$type" == "secondary" || "$type" == "slave" ]]
+}
+
 # Prints why this host asks for and stores no DID and DSP ports, and returns 0; returns 1 when it does.
 # A secondary node shares or replicates the primary's database, so the primary owns the port rows;
 # an image build or a container reconfigure has no deployment to store them for.
@@ -69,9 +78,7 @@ dsp_port_rows_skip_reason() {
     echo "XROAD_IGNORE_DATABASE_SETUP is set"
     return 0
   fi
-  local node_type
-  node_type=$(node_type)
-  if [[ "$node_type" == "secondary" || "$node_type" == "slave" ]]; then
+  if is_secondary_node; then
     echo "node.ini marks this host as a secondary node"
     return 0
   fi

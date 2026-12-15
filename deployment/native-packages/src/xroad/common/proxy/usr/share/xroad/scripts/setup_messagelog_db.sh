@@ -6,13 +6,15 @@ fi
 
 source /usr/share/xroad/scripts/_setup_db.sh
 
-default_host=$1
-if [[ -z "$default_host" ]]; then
-    url=$(get_prop '/etc/xroad/db.properties' 'xroad.db.serverconf.hibernate.connection.url' '')
-    pat='^jdbc:postgresql://([^/]*).*'
-    if [[ "$url" =~ $pat ]]; then
-        default_host="${BASH_REMATCH[1]}"
-    fi
+# The message log database host is the first argument (Debian family) or XROAD_MESSAGELOG_DB_HOST_PORT (RPM).
+# Without an answer, the message log follows the host of the serverconf database. A stored message log URL
+# in db.properties wins over both.
+answer="${1:-${XROAD_MESSAGELOG_DB_HOST_PORT:-}}"
+if [[ -n "$answer" ]]; then
+  default_host="$answer"
+else
+  serverconf_url=$(get_prop '/etc/xroad/db.properties' 'xroad.db.serverconf.hibernate.connection.url' '')
+  default_host=$(resolve_db_host "$serverconf_url" "")
 fi
 
 setup_database "messagelog" "messagelog" "$default_host"
