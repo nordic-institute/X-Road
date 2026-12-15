@@ -193,6 +193,7 @@ Class, `memberCode` is the X-Road Participant Code and `subsystemCode` is the X-
 (`objectType` is `MEMBER`), the value of `subsystemCode` is `null`. These fields use this form:
 
 * `clientIdentifier`, except in the Registry event "Register management service provider as security server client";
+* `ownerIdentifier` in the Connector event "Initialize server configuration";
 * the items of `memberIdentifiers` in the Registry event "Add members to global group".
 
 **Encoded string.** The value is the Dataspace, the Participant Class, the Participant Code and, for a subsystem, the
