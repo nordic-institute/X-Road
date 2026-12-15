@@ -134,8 +134,8 @@
         - (container_states.stdout_lines | select('match', '^' ~ item ~ ',') | list | length) == 1
         - (container_states.stdout_lines | select('match', '^' ~ item ~ ',RUNNING$') | list | length) == 0
 
-- name: Prepare cluster containers
-  hosts: cluster_containers
+- name: Prepare cluster containers and the hurl host
+  hosts: cluster_containers:hurl_servers
   gather_facts: false
   strategy: free
   become: true
