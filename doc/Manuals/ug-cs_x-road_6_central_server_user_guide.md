@@ -92,7 +92,7 @@ Doc. ID: UG-CS
 | 11.12.2026 | 2.64    | Corrected the backup encryption settings in section 12.6: they are database properties set with `db_property.sh`, not `local.ini` settings                                                                                                                                                                                                                                                                                             | Petteri Kivimäki     |
 | 13.12.2026 | 2.65    | Updated the system services and the logging configuration in [16](#16-logs-and-system-services) to match X-Road 8                                                                                                                                                                                                                                      | Petteri Kivimäki     |
 | 14.12.2026 | 2.66    | Updated terminology: Connector, Registry, Registry Proxy, Participant and Dataspace; updated links to the Connector User Guide sections                                                                                                                                                                                                                | Egidijus Milierius   |
-| 15.12.2026 | 2.67    | Reviewed the whole guide against X-Road 8.0.0: corrected the EC signing key properties and references, documented ending X-Road 7 support, checked user roles, system settings, management requests, hardening, database parameters, server address, TLS certificates, statuslist capacity, the Management REST API and the remaining sections; converted leftover Security Server, Central Server and member wording to the Registry, Connector and Participant vocabulary          | Ovidijus Narkevicius |
+| 15.12.2026 | 2.67    | Reviewed the guide against X-Road 8.0.0 and corrected outdated content; added section 5.11 on ending X-Road 7 support                                                                                                                                                                                                                                  | Ovidijus Narkevicius |
 
 ## Table of Contents <!-- omit in toc -->
 
@@ -557,7 +557,7 @@ In the Navigation tabs, select Settings --> Issuer Service. The tab lists the se
 
 #### 4.5.2 Setting the Issuer Host
 
-Click Edit next to the Issuer host row. The dialog explains the host's two constraints: a cluster needs the cluster DNS name; on a single server, use a dedicated DNS name instead of the node's own host name, because the host cannot change once the issuer identity is bound, and a dedicated name keeps a later move to a cluster possible.
+Click Edit next to the Issuer host row. The dialog explains the host's two constraints: a cluster needs the cluster DNS name; on a single server, use a dedicated DNS name instead of the node's own host name, because the host cannot change once the issuer identity is bound, and a dedicated name keeps a later move to a cluster possible. Enter the host and click Save.
 
 Only a valid DNS name is accepted: not an IP address, not `localhost` or a name ending in `.localhost`, and not a name ending in a dot. The host is stored in lower case. If the host is rejected, the dialog shows the error returned by the API, and nothing is stored. The Issuer host row stays editable until the issuer identity is bound; after that, it is read-only.
 
@@ -569,7 +569,7 @@ Once the host is set, click View certificate on the Dataspace TLS certificate ro
 
 #### 4.5.4 Initializing the Issuer Service
 
-Once the Issuer host and Dataspace TLS certificate rows are both green, no issuer identity is bound and no initialization is running, the Initialize button is enabled. Clicking it shows the DID to be bound and warns that the host and the DID cannot change afterwards; accepting starts the one-time initialization.
+Once the Issuer host and Dataspace TLS certificate rows are both green, no issuer identity is bound and no initialization is running, the Initialize button is enabled. Clicking it shows the DID to be bound and warns that the host and the DID cannot change afterwards; clicking Initialize in the dialog starts the one-time initialization.
 
 The tab shows "Initialization in progress" and keeps refreshing until the run ends. If a run stopped before the identity was bound, for example after a restart, clicking Initialize again resumes it. Once the identity is bound, the button stays disabled, whether or not the Issuer Service can currently sign.
 
@@ -645,7 +645,7 @@ Below the set-up rows, the Issuer Service tab shows a Trusted issuers card. It l
 
 To remove a trusted issuer, click Remove on its row. A "Remove trusted issuer?" dialog opens. It warns that Connectors refuse new access with the issuer's credentials within a few minutes (up to four refresh intervals of about 60 seconds each by default). Access already authorized before the Connector refuses new access can continue until its agreement token expires (60 seconds by default, set on the providing Connector). If the issuer is the last one left on the list, the dialog gives a stronger warning instead: removing it stops all Dataspace Protocol (DSP) traffic, because no Connector would then have any trusted issuer left.
 
-Confirming the removal takes the issuer off the list at once. Connectors refuse new access with the issuer's credentials within a few minutes. Access already authorized before the Connector refuses new access can continue until its agreement token expires (60 seconds by default, set on the providing Connector).
+Clicking Yes takes the issuer off the list at once. Connectors refuse new access with the issuer's credentials within a few minutes. Access already authorized before the Connector refuses new access can continue until its agreement token expires (60 seconds by default, set on the providing Connector).
 
 **ATTENTION!** Removal cannot be undone, except by restoring an earlier configuration backup (see below). Once an issuer is removed:
 - its host stays locked, the same as for a bound issuer that was never removed;
@@ -1585,7 +1585,7 @@ To back up the configuration, follow these steps.
 To restore configuration, follow these steps.
 1. In the Settings tab, select Back Up and Restore sub-tab.
 2. Select a file from the list of configuration backup files and click Restore.
-3. Confirm to proceed.
+3. Click Yes to proceed.
 4. A popup notification shows after the restore whether the restoring was successful or not.
 
 If something goes wrong while restoring the configuration it is possible to revert back to the old configuration. The Registry stores so called pre-restore configuration automatically to `/var/lib/xroad/conf_prerestore_backup.tar`. Move it to `/var/lib/xroad/backup/` folder and use the command line interface described in the next chapter (some specific switches with the restore command is required).
