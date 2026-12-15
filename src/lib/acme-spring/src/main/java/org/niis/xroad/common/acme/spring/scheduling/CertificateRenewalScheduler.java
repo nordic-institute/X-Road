@@ -84,6 +84,20 @@ public class CertificateRenewalScheduler implements DisposableBean {
         reschedule(INITIAL_DELAY);
     }
 
+    /**
+     * Asks for one renewal cycle as soon as the scheduler thread is free: right away when idle, straight after the
+     * running cycle otherwise. After the cycle the schedule continues as after any other cycle. Does nothing after
+     * {@link #destroy()}. The request is queued on the task scheduler, so it relies on the single thread of the
+     * scheduler that {@link #withDedicatedScheduler} creates to never overlap a cycle. Do not use it with an injected
+     * multi-thread scheduler.
+     */
+    public void runNow() {
+        if (shuttingDown) {
+            return;
+        }
+        taskScheduler.schedule(this::runJob, taskScheduler.getClock().instant());
+    }
+
     @Override
     public void destroy() {
         shuttingDown = true;

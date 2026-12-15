@@ -28,12 +28,12 @@ package org.niis.xroad.e2e;
 import io.restassured.path.json.JsonPath;
 import lombok.extern.slf4j.Slf4j;
 import org.awaitility.Awaitility;
-import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.MethodOrderer;
 import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestMethodOrder;
+import org.niis.xroad.e2e.capability.Capability;
 import org.niis.xroad.e2e.container.AuxStackSetup;
 import org.niis.xroad.e2e.container.E2eEnvSetup;
 import org.testcontainers.containers.Container;
@@ -67,8 +67,8 @@ import static org.niis.xroad.test.apitest.core.junit.Step.when;
  * restore cannot affect them. PostgreSQL is not stopped here: it is OpenBao's storage and the Central Server's
  * database.
  *
- * <p>Only the multi-container Compose environment can exec into {@code cs}; every other environment skips the
- * class. The OpenBao case also skips in a legacy ACL run, which never initializes the Issuer Service.
+ * <p>Only the multi-container Compose environment can exec into {@code cs}. The OpenBao case also needs the
+ * Issuer Service, which a legacy ACL run never initializes.
  */
 @Slf4j
 @DisplayName("CS Issuer Service health endpoint")
@@ -104,9 +104,10 @@ class CsIssuerHealthTest extends E2eTest {
 
     @Test
     @Order(1)
+    @RequiresCapability(Capability.CS_CONTAINER_EXEC)
     @DisplayName("health endpoint listens on the loopback address only")
     void healthEndpointListensOnLoopbackOnly(E2eEnvironment env) {
-        var stack = composeStack(env);
+        var stack = (E2eEnvSetup) env;
 
         given("the environment is initialized", () -> assertThat(env.isInitialized()).isTrue());
 
@@ -121,11 +122,10 @@ class CsIssuerHealthTest extends E2eTest {
 
     @Test
     @Order(2)
+    @RequiresCapability({Capability.ISSUER_SERVICE, Capability.CS_CONTAINER_EXEC})
     @DisplayName("node stays ready and serves the DID document and status list while OpenBao is down")
     void nodeServesWhileOpenBaoIsDown(E2eEnvironment env) {
-        Assumptions.assumeFalse(AclParityProperties.isLegacyRun(),
-                "a legacy run never initializes the Issuer Service, so it has no published status list to serve");
-        var stack = composeStack(env);
+        var stack = (E2eEnvSetup) env;
 
         given("the environment is initialized", () -> assertThat(env.isInitialized()).isTrue());
         var statusListUrl = and("the published status list URL is read from the issuer database", () ->
@@ -155,11 +155,6 @@ class CsIssuerHealthTest extends E2eTest {
         then("OpenBao answers unsealed again", () -> assertThat(isUnsealed(stack)).isTrue());
         and("the node is ready and serves the DID document and the status list", () ->
                 assertReadyAndServing(stack, statusListUrl));
-    }
-
-    private static E2eEnvSetup composeStack(E2eEnvironment env) {
-        Assumptions.assumeTrue(env instanceof E2eEnvSetup, "only the Compose environment can exec into cs");
-        return (E2eEnvSetup) env;
     }
 
     private static void assertReadyAndServing(E2eEnvSetup stack, String statusListUrl) {

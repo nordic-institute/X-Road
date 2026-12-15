@@ -1,8 +1,15 @@
 #!/bin/bash
-# Initialises every Central Server node of the cluster inventory (CLUSTER_INVENTORY, default inventory.yml)
-# through the hurl scenario development/hurl/scenarios/cs-node-init.hurl, run one node at a time on the hurl host
-# of the inventory (group hurl_servers). Safe to re-run: an initialised node answers the scenario's init request
-# with 409, and the scenario then checks that the node is initialised.
+# Initialises the Central Server nodes of the cluster inventory (CLUSTER_INVENTORY, default inventory.yml) through
+# the hurl scenario development/hurl/scenarios/cs-node-init.hurl, run one node at a time on the hurl host of the
+# inventory (group hurl_servers). Safe to re-run: an initialised node answers the scenario's init request with 409,
+# and the scenario then checks that the node is initialised.
+#
+# setup.hurl does not initialise a Central Server node when the hurl host sets skip_cs_node_init
+# (hurl_skip_cs_node_init in the inventory), so this script initialises every node.
+#
+# CS_INIT_SCENARIO selects another scenario file (an absolute path) with the same variables and secrets, for
+# example cs-node-token-login.hurl. CS_INIT_SKIP_AUTOLOGIN=true skips the signer autologin property of
+# cs-node-init.hurl, which X-Road 7 nodes do not have (default false).
 #
 # Per-node values:
 #   cs_node_host            host_address of the node (the address Security Servers register through)
@@ -20,7 +27,7 @@ cd "$(dirname "${BASH_SOURCE[0]}")"
 # shellcheck source=cluster-transport.sh
 source ./cluster-transport.sh
 
-SCENARIO="$(realpath ../../../development/hurl/scenarios/cs-node-init.hurl)"
+SCENARIO="${CS_INIT_SCENARIO:-$(realpath ../../../development/hurl/scenarios/cs-node-init.hurl)}"
 
 usage() {
   echo "Usage: $0"
@@ -59,9 +66,10 @@ main() {
     echo "Initialising $node through $hurl_host"
     run_hurl_scenario "$hurl_host" "$SCENARIO" "$(printf 'cs_admin_password=%s\ncs_token_pin=%s' "$ADMIN_PASSWORD" "$pin")" \
       "cs_node_host=$(host_address "$node")" "cs_admin_user=$ADMIN_USER" "cs_instance_identifier=$identifier" \
+      "skip_autologin=${CS_INIT_SKIP_AUTOLOGIN:-false}" \
       || die "the initialisation of $node failed"
   done
-  echo "Initialised: $(tr '\n' ' ' <<<"$nodes")"
+  echo "Initialised: ${nodes//$'\n'/ }"
 }
 
 main "$@"

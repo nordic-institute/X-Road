@@ -367,10 +367,6 @@ public class AdminServiceProperties implements IpThrottlingFilterConfig,
      * Data space (EDC) membership credential provisioning configuration.
      */
     public class Dataspace {
-        public String getIdentityHubUrl() {
-            return config.value(AdminServiceConfigKeys.DATASPACE_IDENTITY_HUB_URL);
-        }
-
         public int getDidPort() {
             return config.value(DspConfigKeys.DID_PORT);
         }
@@ -393,10 +389,6 @@ public class AdminServiceProperties implements IpThrottlingFilterConfig,
 
         public String getCredentialDefinitionId() {
             return config.value(AdminServiceConfigKeys.DATASPACE_CREDENTIAL_DEFINITION_ID);
-        }
-
-        public int getMaxHolderPidSlots() {
-            return config.value(AdminServiceConfigKeys.DATASPACE_MAX_HOLDER_PID_SLOTS);
         }
 
         public int getProvisioningBatchSize() {

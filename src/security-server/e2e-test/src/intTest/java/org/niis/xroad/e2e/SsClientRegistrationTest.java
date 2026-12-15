@@ -26,7 +26,6 @@
 package org.niis.xroad.e2e;
 
 import org.awaitility.Awaitility;
-import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
@@ -52,26 +51,17 @@ import static org.niis.xroad.test.apitest.core.junit.Step.then;
  * warm cluster. It asserts the externally observable outcome (registered status) only, never which
  * participant context carried the registration request, so it holds unchanged across the later
  * {@code -mgmt}-to-SYSTEM cutover.
- *
- * <p>Only k8s and LXD run the dataspace protocol stack that case-5 self-calls travel through; the
- * Compose facade does not, so this scenario self-skips there via {@link Assumptions}.
  */
 @DisplayName("SS clients - management Security Server self-registration")
 @Order(50)
 @SuppressWarnings("checkstyle:magicnumber")
 class SsClientRegistrationTest extends E2eTest {
 
-    private static final String ADMIN_USERNAME = "xrd";
-    private static final String ADMIN_PASSWORD = "secret123!";
     private static final String REGISTERED_STATUS = "REGISTERED";
 
     @Test
     @DisplayName("ss0's own TestService and TestSaved clients reach REGISTERED state through ss0 itself")
     void managementSecurityServerSelfRegistersItsOwnClients(E2eEnvironment env) {
-        Assumptions.assumeTrue(env instanceof DsControlPlaneDbOps,
-                () -> "%s does not run the dataspace protocol stack; case-5 self-registration is only wired for k8s and LXD"
-                        .formatted(env.getClass().getSimpleName()));
-
         given("the environment is initialized", () -> assertThat(env.isInitialized()).isTrue());
 
         then("DEV:COM:1234:TestService is REGISTERED on ss0", () ->
@@ -84,14 +74,9 @@ class SsClientRegistrationTest extends E2eTest {
         var mapping = env.getContainerMapping(envName, SsStackSetup.UI, SsStackSetup.Port.UI);
         var baseUrl = "https://%s:%s".formatted(mapping.host(), mapping.port());
 
-        var loginResponse = RestAssuredFactory.given()
-                .formParam("username", ADMIN_USERNAME)
-                .formParam("password", ADMIN_PASSWORD)
-                .post(baseUrl + "/login");
-        assertThat(loginResponse.getStatusCode()).isEqualTo(200);
-
-        var xsrfToken = loginResponse.getCookie("XSRF-TOKEN");
-        var sessionCookies = loginResponse.getCookies();
+        var session = AdminApi.login(baseUrl);
+        var xsrfToken = session.xsrfToken();
+        var sessionCookies = session.cookies();
 
         Awaitility.await()
                 .pollInterval(Duration.ofSeconds(2))

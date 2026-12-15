@@ -26,6 +26,9 @@ PREFLIGHT_CHECKS=(
   "check_helper_scripts:"
   "check_disk_space:packages"
   "check_v8_repository:packages"
+  "check_postgresql_client:packages"
+  "check_db_host_answer:packages"
+  "check_db_master_user:packages"
   "check_memory:services-start"
   "check_postgresql:services-start"
   "check_acme_keystore:migration"
@@ -178,7 +181,7 @@ check_v8_repository_rhel() {
   repo_url=$(v8_repo_url)
   cache_dir=$(mktemp -d)
   for pkg in $(repository_packages); do
-    versions=$(dnf -q --disablerepo='*' \
+    versions=$(dnf -q \
       --repofrompath="xroad8-preflight,$repo_url" \
       --setopt=xroad8-preflight.gpgcheck=0 \
       --setopt=cachedir="$cache_dir" --setopt=keepcache=0 \
@@ -233,6 +236,159 @@ check_postgresql() {
   mapfile -t fields <<<"$connection"
   result=$(pg_check_version "${fields[0]:-}" "${fields[1]:-}" "${fields[2]:-}" "${fields[3]:-}" "${fields[4]:-}") \
     || preflight_fail "$result"
+}
+
+check_postgresql_client() {
+  postgresql_client_stream_missing || return 0
+  preflight_fail "$(postgresql_client_stream_message)"
+}
+
+# Prints the stored apt (debconf) answer of xroad-common/database-host with its spaces removed. Prints nothing
+# when the debconf tools are absent or no answer is stored. Only reads the answer.
+read_database_host_answer() {
+  local reply
+  reply=$(printf 'GET xroad-common/database-host\n' | DEBIAN_FRONTEND=noninteractive debconf-communicate 2>/dev/null)
+  [[ "$reply" == "0 "* ]] || return 0
+  reply="${reply#0 }"
+  printf '%s\n' "${reply//[[:space:]]/}"
+}
+
+# Prints "host port" for a host[:port] value, so that two values naming the same database print the same line.
+# The host is lower case and has no brackets, the port defaults to 5432, and every loopback name prints as
+# "loopback".
+normalize_db_hostport() {
+  local value="$1" host port=""
+
+  if [[ "$value" == \[* ]]; then
+    host="${value#\[}"
+    host="${host%%\]*}"
+    port="${value#*\]}"
+    port="${port#:}"
+  elif [[ "$value" == *:*:* ]]; then
+    host="$value"
+  else
+    host="${value%%:*}"
+    [[ "$value" != *:* ]] || port="${value#*:}"
+  fi
+
+  host="${host,,}"
+  case "$host" in
+    localhost|127.*|::1) host=loopback ;;
+  esac
+  printf '%s %s\n' "$host" "${port:-5432}"
+}
+
+# Succeeds when a host[:port] value has a non-empty port. A bare IPv6 address has no port.
+db_hostport_has_port() {
+  local value="$1" port
+
+  if [[ "$value" == \[* ]]; then
+    [[ "$value" == *\]:* ]] || return 1
+    port="${value#*\]:}"
+  elif [[ "$value" == *:*:* ]]; then
+    return 1
+  else
+    [[ "$value" == *:* ]] || return 1
+    port="${value#*:}"
+  fi
+  [[ -n "$port" ]]
+}
+
+# Prints the host list of the serverconf JDBC URL in db.properties as the URL writes it, for example
+# "db1.example.org:5432,db2.example.org:5432". Fails when there is no jdbc:postgresql:// URL.
+read_serverconf_url_hosts() {
+  local jdbc_url rest
+
+  jdbc_url=$(get_serverconf_prop 'hibernate.connection.url' | tr -d ' ') || return 1
+  [[ "$jdbc_url" == jdbc:postgresql://* ]] || return 1
+  rest="${jdbc_url#jdbc:postgresql://}"
+  printf '%s\n' "${rest%%[/?;&#]*}"
+}
+
+# On Ubuntu the packages of openbao, ds-control-plane and ds-identity-hub take the database host and port from
+# the stored apt answer xroad-common/database-host, and use the serverconf URL only when the answer is empty.
+# X-Road 7.8 copied the whole host list of the URL into the answer on every configure and X-Road 8 does not, so
+# the two can differ. The answer must equal the URL host list entry by entry, and its first host must carry a
+# port, because the package scripts read the port from it. A URL first host without a port counts as port 5432,
+# the port migrate_db_properties.sh adds to it. The check only reads the answer.
+check_db_host_answer() {
+  local answer hosts url_fix index same_lists=true
+  local -a url_entries answer_entries
+
+  [[ "${OS_FAMILY:-}" == debian ]] || return 0
+  [[ -f "$DB_PROPS" ]] || return 0
+  command -v crudini >/dev/null 2>&1 || return 0
+  answer=$(read_database_host_answer)
+  [[ -n "$answer" ]] || return 0
+  hosts=$(read_serverconf_url_hosts) || return 0
+
+  IFS=, read -ra url_entries <<<"$hosts"
+  IFS=, read -ra answer_entries <<<"$answer"
+  [[ -n "${url_entries[0]:-}" ]] || return 0
+
+  if ! db_hostport_has_port "${url_entries[0]}"; then
+    url_entries[0]="${url_entries[0]%:}:5432"
+  fi
+  url_fix=$(IFS=,; printf '%s' "${url_entries[*]}")
+
+  if [[ ${#url_entries[@]} -ne ${#answer_entries[@]} ]]; then
+    same_lists=false
+  else
+    for index in "${!url_entries[@]}"; do
+      if [[ "$(normalize_db_hostport "${answer_entries[index]}")" != "$(normalize_db_hostport "${url_entries[index]}")" ]]; then
+        same_lists=false
+        break
+      fi
+    done
+  fi
+
+  if [[ "$same_lists" == false ]]; then
+    preflight_fail "The stored apt answer xroad-common/database-host is $answer, but the serverconf URL in $DB_PROPS names the database $url_fix. The Ubuntu packages of openbao, ds-control-plane and ds-identity-hub create their databases on the host in the answer, so the upgrade would put them on another server than serverconf. Fix the answer first: run echo 'xroad-proxy xroad-common/database-host string $url_fix' | debconf-set-selections, then run the wizard again."
+    return 0
+  fi
+
+  if ! db_hostport_has_port "${answer_entries[0]}"; then
+    preflight_fail "The stored apt answer xroad-common/database-host is $answer, which has no port. The Ubuntu packages of openbao, ds-control-plane and ds-identity-hub need host:port in the answer. Fix the answer first: run echo 'xroad-proxy xroad-common/database-host string $url_fix' | debconf-set-selections, then run the wizard again."
+  fi
+}
+
+# The package scripts create the openbao, ds-control-plane and ds-identity-hub databases with the master user of
+# the effective properties file. Without postgres.connection.password they use the local socket, whatever the
+# database host is. The database is remote when any host of the URL host list is not a loopback host. The URL
+# hosts are parsed here because read_serverconf_pg_connection cannot read [::1]:5432.
+check_db_master_user() {
+  local hosts entry host remote_host="" props_file
+  local -a entries
+
+  [[ -f "$DB_PROPS" ]] || return 0
+  command -v crudini >/dev/null 2>&1 || return 0
+  hosts=$(read_serverconf_url_hosts) || return 0
+
+  IFS=, read -ra entries <<<"$hosts"
+  for entry in "${entries[@]}"; do
+    if [[ "$entry" == \[* ]]; then
+      host="${entry#\[}"
+      host="${host%%\]*}"
+    else
+      host="${entry%%:*}"
+    fi
+    [[ -n "$host" ]] || continue
+    case "${host,,}" in
+      localhost|127.*|::1) continue ;;
+    esac
+    remote_host="$host"
+    break
+  done
+  [[ -n "$remote_host" ]] || return 0
+  host="$remote_host"
+
+  props_file=/etc/xroad.properties
+  [[ ! -f /etc/xroad/xroad.properties ]] || props_file=/etc/xroad/xroad.properties
+  if [[ -f "$props_file" && -n "$(get_db_prop "$props_file" postgres.connection.password)" ]]; then
+    return 0
+  fi
+
+  preflight_fail "The serverconf database host $host is not on this host, so the upgrade treats the database as remote. The upgrade creates the databases openbao, ds-control-plane and ds-identity-hub on it with the database master user, and $props_file has no postgres.connection.password. Add postgres.connection.user and postgres.connection.password for the master user to $props_file, then run the wizard again."
 }
 
 check_acme_keystore() {

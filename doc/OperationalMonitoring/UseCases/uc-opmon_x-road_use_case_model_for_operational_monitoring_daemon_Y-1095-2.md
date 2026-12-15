@@ -1,6 +1,6 @@
 # X-Road: Use Case Model for Operational Monitoring Daemon <!-- omit in toc -->
 
-Version: 0.12  
+Version: 0.13  
 Doc. ID: UC-OPMON
 
 | Date       | Version | Description                                                           | Author           |
@@ -13,6 +13,7 @@ Doc. ID: UC-OPMON
 | 01.06.2023 | 0.10    | Update references                                                     | Petteri Kivimäki |
 | 11.11.2025 | 0.11    | Drop JMX interfaces                                                   | Justas Samuolis  |
 | 22.10.2026 | 0.12    | Operational monitoring daemon needs no global configuration           | Eneli Reimets    |
+| 14.12.2026 | 0.13    | Updated terminology: Connector, Participant and Dataspace             | Egidijus Milierius |
 
 ## Table of Contents <!-- omit in toc -->
     
@@ -26,9 +27,9 @@ Doc. ID: UC-OPMON
 - [2 Overview](#2-overview)
 - [3 Use Case Model](#3-use-case-model)
   - [3.1 Actors](#31-actors)
-  - [3.2 UC OPMON_01: Store the Operational Data in the Operational Monitoring Database](#32-uc-opmon01-store-the-operational-data-in-the-operational-monitoring-database)
-  - [3.3 UC OPMON_02: Query Operational Data](#33-uc-opmon02-query-operational-data)
-  - [3.5 UC OPMON_03: Query Security Server Health Data](#35-uc-opmon03-query-security-server-health-data)
+  - [3.2 UC OPMON_01: Store the Operational Data in the Operational Monitoring Database](#32-uc-opmon_01-store-the-operational-data-in-the-operational-monitoring-database)
+  - [3.3 UC OPMON_02: Query Operational Data](#33-uc-opmon_02-query-operational-data)
+  - [3.5 UC OPMON_03: Query Connector Health Data](#35-uc-opmon_03-query-connector-health-data)
 
 <!-- tocstop -->
 
@@ -40,7 +41,7 @@ This document is licensed under the Creative Commons Attribution-ShareAlike 3.0 
 
 ### 1.1 Purpose
 
-The purpose of this document is to describe the events that take place in the operational monitoring daemon during the communication with security server.
+The purpose of this document is to describe the events that take place in the operational monitoring daemon during the communication with the Connector.
 
 The use cases include verifications that take place, and the main error conditions that may be encountered during the described process. The general system errors that may be encountered in most of the use cases (e.g., database connection errors or out of memory errors) are not described in this document.
 
@@ -58,7 +59,7 @@ See X-Road terms and abbreviations documentation \[[TA-TERMS](#Ref_TERMS)\].
 
 ## 2 Overview
 
-The main function of the operational monitoring daemon is to collect operational monitoring data and health data of the X-Road security server(s). The operational monitoring daemon makes operational and health data available for the owner of the security server, regular client and central monitoring client via security server.
+The main function of the operational monitoring daemon is to collect operational monitoring data and health data of the Connector(s). The operational monitoring daemon makes operational and health data available for the owner of the Connector, regular client and central monitoring client via the Connector.
 
 An overview of the components of the monitoring daemon and its interfaces is provided in \[[ARC-OPMOND](#ARC-OPMOND)\].
 
@@ -68,7 +69,7 @@ An overview of the components of the monitoring daemon and its interfaces is pro
 
 The X-Road monitoring use case model includes the following actors.
 
-- Security server -- A local security server that sends operational data stored in the operational monitoring buffer to the monitoring daemon and mediates operational data messages between operational monitoring daemon and remote security servers.
+- Connector -- A local Connector that sends operational data stored in the operational monitoring buffer to the monitoring daemon and mediates operational data messages between operational monitoring daemon and remote Connectors.
 
 The relationships between the actors and use cases are described in Figure 1.
 
@@ -80,33 +81,33 @@ The relationships between the actors and use cases are described in Figure 1.
 
 **Level:** System task
 
-**Actors:** Security server
+**Actors:** Connector
 
-**Brief Description:** Security server stores operational data in the operational monitoring buffer and sends the stored information to the monitoring daemon. The operational monitoring database component collects operational data of the X-Road security server(s) via store operational data interface.
+**Brief Description:** The Connector stores operational data in the operational monitoring buffer and sends the stored information to the monitoring daemon. The operational monitoring database component collects operational data of the Connector(s) via store operational data interface.
 
 **Preconditions:** -
 
 **Postconditions:** -
 
-**Trigger:** A security server sends operational data stored in the operational monitoring buffer to the monitoring daemon.
+**Trigger:** A Connector sends operational data stored in the operational monitoring buffer to the monitoring daemon.
 
 **Main Success Scenario:**
 
 1. System receives the data storing request containing the following operational monitoring data fields (the fields not marked as mandatory are optional):
-    * the internal IP of the security server (mandatory);
-    * type of the security server (either *Client* or *Producer*; mandatory);
-    * request in timestamp (In the client's security server: the Unix timestamp in milliseconds when the request was received by the client's security server. In the service provider's security server: the Unix timestamp in milliseconds when the request was received by the service provider's security server. Mandatory.);
-    * request out timestamp (In the client's security server: the Unix timestamp in milliseconds when the request was sent out from the client's security server to the client's information system. In the service provider's security server: the Unix timestamp in milliseconds when the request was sent out from the service provider's security server. If the request is either a metadata request or a proxy monitoring data request the value of the parameter is equal to ‘request in timestamp’);
-    * response in timestamp (In the client's security server: the Unix timestamp in milliseconds when the response was received by the client's security server. In the service provider's security server: the Unix timestamp in milliseconds when the response was received by the service provider's security server. If the request is either a metadata request or a proxy monitoring data request the value of the parameter is equal to ‘response out timestamp’);
-    * response out timestamp (In the client's security server: the Unix timestamp in milliseconds when the response was sent out from the client's security server to the client's information system. In the service provider's security server: the Unix timestamp in milliseconds when the response was sent out from the service provider's security server. Mandatory.);
-    * the X-Road instance identifier of the instance used by the client;
-    * the member class of the X-Road member (client);
-    * the member code of the X-Road member (client);
-    * the subsystem code of the X-Road member (client);
-    * the X-Road instance identifier of the instance used by the service provider;
-    * the member class of the X-Road member (service provider);
-    * the member code of the X-Road member (service provider);
-    * the subsystem code of the X-Road member (service provider);
+    * the internal IP of the Connector (mandatory);
+    * type of the Connector (either *Client* or *Producer*; mandatory);
+    * request in timestamp (In the client's Connector: the Unix timestamp in milliseconds when the request was received by the client's Connector. In the service provider's Connector: the Unix timestamp in milliseconds when the request was received by the service provider's Connector. Mandatory.);
+    * request out timestamp (In the client's Connector: the Unix timestamp in milliseconds when the request was sent out from the client's Connector to the client's Information System. In the service provider's Connector: the Unix timestamp in milliseconds when the request was sent out from the service provider's Connector. If the request is either a metadata request or a proxy monitoring data request the value of the parameter is equal to ‘request in timestamp’);
+    * response in timestamp (In the client's Connector: the Unix timestamp in milliseconds when the response was received by the client's Connector. In the service provider's Connector: the Unix timestamp in milliseconds when the response was received by the service provider's Connector. If the request is either a metadata request or a proxy monitoring data request the value of the parameter is equal to ‘response out timestamp’);
+    * response out timestamp (In the client's Connector: the Unix timestamp in milliseconds when the response was sent out from the client's Connector to the client's Information System. In the service provider's Connector: the Unix timestamp in milliseconds when the response was sent out from the service provider's Connector. Mandatory.);
+    * the Dataspace Identifier of the Dataspace used by the client;
+    * the Participant Class of the Participant (client);
+    * the Participant Code of the Participant (client);
+    * the subsystem code of the Participant (client);
+    * the Dataspace Identifier of the Dataspace used by the service provider;
+    * the Participant Class of the Participant (service provider);
+    * the Participant Code of the Participant (service provider);
+    * the subsystem code of the Participant (service provider);
     * the code of the service;
     * the version number of the service;
     * the class of the represented party;
@@ -115,8 +116,8 @@ The relationships between the actors and use cases are described in Figure 1.
     * the personal code of the client that initiated the request;
     * the client's internal identifier of the message;
     * the version of the X-Road message protocol;
-    * the external address of client's security server (IP or host name) defined in global configuration;
-    * the external address of service provider's security server (IP or host name) defined in global configuration;
+    * the external address of client's Connector (IP or host name) defined in global configuration;
+    * the external address of service provider's Connector (IP or host name) defined in global configuration;
     * the size of the request (bytes);
     * the size of the MIME-container of the request (sum of the SOAP request message and attachments data size in bytes);
     * the number of attachments of the request;
@@ -150,7 +151,7 @@ The relationships between the actors and use cases are described in Figure 1.
   * the time of the last unsuccessful request (the Unix timestamp in milliseconds);
   * the number of unsuccessful requests occurred during the last period;
 
-3. System sends an acknowledgement to security server.
+3. System sends an acknowledgement to the Connector.
 
 **Extensions:**
 
@@ -165,15 +166,15 @@ The relationships between the actors and use cases are described in Figure 1.
 
 **Level:** System task
 
-**Actors:** Security server
+**Actors:** Connector
 
-**Brief Description:** Security server receives an operational data request and sends the request to the operational monitoring daemon. The sender of the original request can be either the owner of the security server, a regular client or a central monitoring client. System parses the operational data request and composes a response. If the request included the list of the requested operational data parameters only requested parameters are included in the response. Otherwise, the response contains all parameters listed in UC MON_01 step 1. The internal IP of the security server is included in the response only for the owner of the security server and the central monitoring client.
+**Brief Description:** The Connector receives an operational data request and sends the request to the operational monitoring daemon. The sender of the original request can be either the owner of the Connector, a regular client or a central monitoring client. System parses the operational data request and composes a response. If the request included the list of the requested operational data parameters only requested parameters are included in the response. Otherwise, the response contains all parameters listed in UC MON_01 step 1. The internal IP of the Connector is included in the response only for the owner of the Connector and the central monitoring client.
 
 **Preconditions:** -
 
 **Postconditions:** System has replied with a response message.
 
-**Trigger:** The operational monitoring daemon receives an operational data request from the security server.
+**Trigger:** The operational monitoring daemon receives an operational data request from the Connector.
 
 **Main Success Scenario:**
 
@@ -183,7 +184,7 @@ The relationships between the actors and use cases are described in Figure 1.
     * the identifier of a client the operational data is requested about (optional);
     * the set of the requested operational data parameters (optional; parameters are described in UC MON_01 step 1; if not filled the response contains all listed parameters).
 2. System parses the request and verifies that the beginning of time interval of requested operational data is smaller than the end of the time interval.
-3. System verifies that the access scope sent by the security server is full view, which the security server sets when the request is coming from the central monitoring client. System queries requested operational data records of either one client that is specified in the search criteria of the request or all clients (if the client is not specified in the search criteria) according to the time interval given in the request.
+3. System verifies that the access scope sent by the Connector is full view, which the Connector sets when the request is coming from the central monitoring client. System queries requested operational data records of either one client that is specified in the search criteria of the request or all clients (if the client is not specified in the search criteria) according to the time interval given in the request.
 4. System composes the response including all operational data records from the given time interval.
 5. System replies with a response message.
 
@@ -223,7 +224,7 @@ The relationships between the actors and use cases are described in Figure 1.
 
   * 2f.2. Use case continues from step 5.
 
-3a. System verifies that the access scope sent by the security server is full view, which the security server sets when the request is coming from the owner of the security server. System queries requested operational data records of either one client that is specified in the search criteria of the request or all clients (if the client is not specified in the search criteria) according to the time interval given in the request.
+3a. System verifies that the access scope sent by the Connector is full view, which the Connector sets when the request is coming from the owner of the Connector. System queries requested operational data records of either one client that is specified in the search criteria of the request or all clients (if the client is not specified in the search criteria) according to the time interval given in the request.
 
   * 3a.1. Use case continues from step 4.
 
@@ -231,7 +232,7 @@ The relationships between the actors and use cases are described in Figure 1.
 
     * 3a.1b. Use case continues from step 5.
 
-3b. System verifies that the access scope sent by the security server is not full view, which the security server sets when the request is coming from a regular client, and queries requested operational data associated with that client of either one client that is specified in the search criteria of the request or all clients (if the client is not specified in the search criteria) according to the time interval given in the request.
+3b. System verifies that the access scope sent by the Connector is not full view, which the Connector sets when the request is coming from a regular client, and queries requested operational data associated with that client of either one client that is specified in the search criteria of the request or all clients (if the client is not specified in the search criteria) according to the time interval given in the request.
 
   * 3b.1. System composes the response including only the operational data records associated with that client from the given time interval.
 
@@ -255,23 +256,23 @@ The relationships between the actors and use cases are described in Figure 1.
 - Operational data SOAP messages must conform to the profile described in document “X-Road: Operational Monitoring Protocol” \[[PR-OPMON](#PR-OPMON)\].
 
 
-### 3.5 UC OPMON_03: Query Security Server Health Data
+### 3.5 UC OPMON_03: Query Connector Health Data
 
 **Level:** System task
 
-**Actors:** Security server
+**Actors:** Connector
 
-**Brief Description:** Health data requests coming from remote security servers are received by the local security server that sends the requests to the operational monitoring daemon.
+**Brief Description:** Health data requests coming from remote Connectors are received by the local Connector that sends the requests to the operational monitoring daemon.
 
 **Preconditions:** -
 
 **Postconditions:** System has replied with a response message.
 
-**Trigger:** The operational monitoring daemon receives the request from local security server.
+**Trigger:** The operational monitoring daemon receives the request from the local Connector.
 
 **Main Success Scenario:**
 
-1. System receives a health data request from local security server. The request includes the following information:
+1. System receives a health data request from the local Connector. The request includes the following information:
     * the identifier of a client the health data is requested about (optional).
 2. System parses the request and verifies that the client is specified. System queries health data about that specific client.
 3. System composes the response including the following data fields:

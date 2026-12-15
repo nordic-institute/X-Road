@@ -40,7 +40,7 @@ import org.niis.xroad.common.core.exception.ErrorCode;
 import org.niis.xroad.common.core.exception.XrdRuntimeException;
 import org.niis.xroad.common.identifiers.jpa.ClientIdEntityFactory;
 import org.niis.xroad.ds.identity.ParticipantIdentifierScheme;
-import org.niis.xroad.edc.identityhub.provisioning.proto.CredentialState;
+import org.niis.xroad.edc.identityhub.provisioning.proto.MembershipCredentialStatus;
 import org.niis.xroad.globalconf.GlobalConfProvider;
 import org.niis.xroad.securityserver.restapi.config.AdminServiceProperties;
 import org.niis.xroad.securityserver.restapi.config.AdminServiceProperties.Dataspace;
@@ -66,9 +66,11 @@ import java.util.Optional;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
+import static org.niis.xroad.securityserver.restapi.service.CredentialTestConstants.CREDENTIAL_DEFINITION_ID;
 import static org.niis.xroad.securityserver.restapi.util.ParticipantRowTestUtils.memberDid;
 import static org.niis.xroad.securityserver.restapi.util.ParticipantRowTestUtils.memberEntity;
 import static org.niis.xroad.securityserver.restapi.util.ParticipantRowTestUtils.systemDid;
@@ -79,15 +81,8 @@ class DataspaceProvisioningStatusServiceTest {
 
     private static final String SYSTEM_PARTICIPANT_ID = ParticipantIdentifierScheme.SYSTEM_SEGMENT;
 
-    private static final String UNKNOWN_HOST_PREFIX =
-            "The identity hub host is unknown: xroad.proxy-ui-api.dataspace.identity-hub-url is not set and ";
-
     private static final ClientId OWNER = ClientId.Conf.create("TEST", "GOV", "1234");
     private static final String OWNER_CTX_ID = ParticipantIdentifierScheme.memberCtxId(OWNER);
-    private static final String SYSTEM_HOLDER_PID_SLOT0 =
-            SYSTEM_PARTICIPANT_ID + "-" + OWNER_CTX_ID + ":SS0-xroad-membership-credential-request";
-    private static final String MEMBER_HOLDER_PID_SLOT0 =
-            OWNER_CTX_ID + "-" + OWNER_CTX_ID + ":SS0-xroad-membership-credential-request";
 
     @Mock
     private AdminServiceProperties adminServiceProperties;
@@ -113,9 +108,7 @@ class DataspaceProvisioningStatusServiceTest {
 
     @BeforeEach
     void setUp() {
-        lenient().when(dataspace.getIdentityHubUrl()).thenReturn("https://ih.example.test");
-        lenient().when(dataspace.getCredentialDefinitionId()).thenReturn("xroad-membership-credential-definition");
-        lenient().when(dataspace.getMaxHolderPidSlots()).thenReturn(20);
+        lenient().when(dataspace.getCredentialDefinitionId()).thenReturn(CREDENTIAL_DEFINITION_ID);
         lenient().when(dataspace.getDidPort()).thenReturn(7183);
         lenient().when(dataspace.getDspPort()).thenReturn(7181);
         lenient().when(dataspace.getIdentityHubStsPort()).thenReturn(7184);
@@ -137,13 +130,11 @@ class DataspaceProvisioningStatusServiceTest {
         var ownSecurityServerResolver = new OwnSecurityServerResolver(
                 new ServerConfRepositoryIdentitySource(serverConfRepository), globalConfProvider);
         var didAuthority = new DataspaceDidAuthority(ownSecurityServerResolver, adminServiceProperties);
-        var identityHubHostResolver = new IdentityHubHostResolver(adminServiceProperties, ownSecurityServerResolver);
         provisioningService = new DataspaceProvisioningService(adminServiceProperties, identityHubClient, controlPlaneClient,
                 clientRepository, ownSecurityServerResolver, dsParticipantRepository, globalConfProvider, didAuthority,
-                identityHubHostResolver);
+                new IdentityHubHostResolver(ownSecurityServerResolver));
         statusService = new DataspaceProvisioningStatusService(provisioningService, readinessPredicates,
-                didAuthority, dsParticipantRepository, ownSecurityServerResolver, globalConfProvider,
-                identityHubHostResolver);
+                didAuthority, dsParticipantRepository, ownSecurityServerResolver, globalConfProvider);
     }
 
     @Test
@@ -159,66 +150,6 @@ class DataspaceProvisioningStatusServiceTest {
         assertThat(server.dspBaseUrl()).contains("ss.example.test").contains("7181");
         assertThat(server.publicationState()).isEqualTo(PublicationState.REJECTED);
         assertThat(server.publicationReason()).isEqualTo("conflict-reason");
-    }
-
-    @Test
-    void readStatusReportsNoIdentityHubHostReasonWhileTheHostIsKnown() {
-        assertThat(statusService.readStatus().server().identityHubHostReason()).isNull();
-    }
-
-    @Test
-    void readStatusReportsNoIdentityHubHostReasonWhenTheUrlIsUnsetAndTheAddressIsRegistered() {
-        lenient().when(dataspace.getIdentityHubUrl()).thenReturn("");
-
-        assertThat(statusService.readStatus().server().identityHubHostReason()).isNull();
-    }
-
-    @Test
-    void readStatusReportsTheNotRegisteredReasonWhenTheAddressIsNotInGlobalConf() {
-        lenient().when(dataspace.getIdentityHubUrl()).thenReturn("");
-        when(globalConfProvider.getSecurityServerAddress(any())).thenReturn(null);
-
-        assertThat(statusService.readStatus().server().identityHubHostReason())
-                .isEqualTo(UNKNOWN_HOST_PREFIX
-                        + "this Security Server is not registered yet, so it has no registered address");
-    }
-
-    @Test
-    void readStatusReportsTheGlobalConfReasonWhenGlobalConfCannotBeRead() {
-        lenient().when(dataspace.getIdentityHubUrl()).thenReturn("");
-        when(globalConfProvider.getSecurityServerAddress(any()))
-                .thenThrow(XrdRuntimeException.systemException(ErrorCode.INTERNAL_ERROR, "global conf unavailable"));
-
-        assertThat(statusService.readStatus().server().identityHubHostReason())
-                .isEqualTo(UNKNOWN_HOST_PREFIX
-                        + "global configuration is unavailable, so the registered address cannot be read");
-    }
-
-    @Test
-    void readStatusReportsTheOwnerReasonWhenTheOwnerIsNotInitialised() {
-        lenient().when(dataspace.getIdentityHubUrl()).thenReturn("");
-        when(serverConfRepository.getServerConf().getOwner()).thenReturn(null);
-
-        assertThat(statusService.readStatus().server().identityHubHostReason())
-                .isEqualTo(UNKNOWN_HOST_PREFIX
-                        + "the Security Server owner is not initialised, so it has no registered address");
-    }
-
-    @Test
-    void readStatusReportsTheReasonWhenTheConfiguredUrlHasNoHost() {
-        lenient().when(dataspace.getIdentityHubUrl()).thenReturn("identity-hub-placeholder");
-
-        assertThat(statusService.readStatus().server().identityHubHostReason())
-                .contains("identity-hub-placeholder");
-    }
-
-    @Test
-    void readStatusReportsTheReasonWhenTheUrlIsUnsetAndTheRegisteredAddressIsNotAscii() {
-        lenient().when(dataspace.getIdentityHubUrl()).thenReturn("");
-        when(globalConfProvider.getSecurityServerAddress(any())).thenReturn("b\u00fccher.example");
-
-        assertThat(statusService.readStatus().server().identityHubHostReason())
-                .isEqualTo("address 'b\u00fccher.example' must contain only ASCII characters");
     }
 
     @Test
@@ -270,6 +201,32 @@ class DataspaceProvisioningStatusServiceTest {
     }
 
     @Test
+    void readStatusReportsHostStatusUnknownWhenTheOwnerIsNotInitialised() {
+        var serverConf = mock(ServerConfEntity.class);
+        when(serverConf.getOwner()).thenReturn(null);
+        when(serverConfRepository.getServerConf()).thenReturn(serverConf);
+        var systemRow = systemEntity(systemDid("ss.example.test:7183"), PublicationState.SUBMITTED);
+        when(dsParticipantRepository.findActiveSystemParticipant()).thenReturn(Optional.of(systemRow));
+
+        var status = statusService.readStatus();
+
+        assertThat(status.server().hostStatus()).isEqualTo(HostStatus.UNKNOWN);
+        assertThat(status.server().publicationState()).isEqualTo(PublicationState.SUBMITTED);
+    }
+
+    @Test
+    void readStatusReportsHostStatusUnknownWhenTheRegisteredAddressIsNotAscii() {
+        when(globalConfProvider.getSecurityServerAddress(any())).thenReturn("b\u00fccher.example");
+        var systemRow = systemEntity(systemDid("ss.example.test:7183"), PublicationState.SUBMITTED);
+        when(dsParticipantRepository.findActiveSystemParticipant()).thenReturn(Optional.of(systemRow));
+
+        var status = statusService.readStatus();
+
+        assertThat(status.server().hostStatus()).isEqualTo(HostStatus.UNKNOWN);
+        assertThat(status.server().publicationState()).isEqualTo(PublicationState.SUBMITTED);
+    }
+
+    @Test
     void readStatusReportsThePublicationOfAMemberRowAndNoneForTheSystemContext() {
         var memberRow = memberEntity(OWNER, null, PublicationState.REJECTED);
         memberRow.setPublicationReason("conflict-reason");
@@ -296,17 +253,16 @@ class DataspaceProvisioningStatusServiceTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"ISSUED, ISSUED", "EXPIRED, EXPIRED"})
-    void readStatusReportsSystemAndMemberContextsWithCredentialStatus(CredentialState hubState,
+    @CsvSource({"MEMBERSHIP_CREDENTIAL_STATUS_ISSUED, ISSUED", "MEMBERSHIP_CREDENTIAL_STATUS_EXPIRED, EXPIRED"})
+    void readStatusReportsSystemAndMemberContextsWithCredentialStatus(MembershipCredentialStatus hubStatus,
                                                                       CredentialStatus expected) {
         when(readinessPredicates.hasRegisteredAuthCert()).thenReturn(false);
         when(identityHubClient.contextDid(SYSTEM_PARTICIPANT_ID)).thenReturn(Optional.of(Did.parse("did:web:host:v1:system")));
         when(identityHubClient.contextDid(OWNER_CTX_ID)).thenReturn(Optional.of(Did.parse("did:web:host:v1:TEST:GOV:1234")));
-        when(identityHubClient.getCredentialRequestState(SYSTEM_HOLDER_PID_SLOT0))
-                .thenReturn(CredentialStatus.ISSUED.name());
-        when(identityHubClient.getCredentialRequestState(MEMBER_HOLDER_PID_SLOT0)).thenReturn(CredentialStatus.ISSUED.name());
-        when(identityHubClient.getCredentialState(SYSTEM_HOLDER_PID_SLOT0)).thenReturn(hubState);
-        when(identityHubClient.getCredentialState(MEMBER_HOLDER_PID_SLOT0)).thenReturn(hubState);
+        when(identityHubClient.getMembershipCredentialStatus(eq(SYSTEM_PARTICIPANT_ID), anyString(), anyString(), anyString()))
+                .thenReturn(hubStatus);
+        when(identityHubClient.getMembershipCredentialStatus(eq(OWNER_CTX_ID), anyString(), anyString(), anyString()))
+                .thenReturn(hubStatus);
 
         DataspaceStatus status = statusService.readStatus();
 
@@ -329,9 +285,8 @@ class DataspaceProvisioningStatusServiceTest {
         when(readinessPredicates.hasRegisteredAuthCert()).thenReturn(false);
         when(identityHubClient.contextDid(SYSTEM_PARTICIPANT_ID)).thenReturn(Optional.of(Did.parse("did:web:host:v1:system")));
         when(identityHubClient.contextDid(OWNER_CTX_ID)).thenReturn(Optional.empty());
-        when(identityHubClient.getCredentialRequestState(SYSTEM_HOLDER_PID_SLOT0))
-                .thenReturn(CredentialStatus.ISSUED.name());
-        when(identityHubClient.getCredentialState(SYSTEM_HOLDER_PID_SLOT0)).thenReturn(CredentialState.ISSUED);
+        when(identityHubClient.getMembershipCredentialStatus(eq(SYSTEM_PARTICIPANT_ID), anyString(), anyString(), anyString()))
+                .thenReturn(MembershipCredentialStatus.MEMBERSHIP_CREDENTIAL_STATUS_ISSUED);
 
         DataspaceStatus status = statusService.readStatus();
 
@@ -445,6 +400,8 @@ class DataspaceProvisioningStatusServiceTest {
         when(identityHubClient.contextDid(anyString())).thenReturn(Optional.empty());
         when(identityHubClient.contextDid(SYSTEM_PARTICIPANT_ID))
                 .thenReturn(Optional.of(ParticipantIdentifierScheme.systemDid("ih.other.test:7183")));
+        when(identityHubClient.getMembershipCredentialStatus(eq(SYSTEM_PARTICIPANT_ID), anyString(), anyString(), anyString()))
+                .thenReturn(MembershipCredentialStatus.MEMBERSHIP_CREDENTIAL_STATUS_ABSENT);
         when(dsParticipantRepository.findSystemParticipant())
                 .thenReturn(Optional.of(systemRow(ParticipantIdentifierScheme.systemDid("ss.example.test:7183"))));
 
@@ -508,6 +465,8 @@ class DataspaceProvisioningStatusServiceTest {
         when(identityHubClient.contextDid(anyString())).thenReturn(Optional.empty());
         when(identityHubClient.contextDid(OWNER_CTX_ID))
                 .thenReturn(Optional.of(ParticipantIdentifierScheme.memberDid(OWNER, "ih.other.test:7183")));
+        when(identityHubClient.getMembershipCredentialStatus(eq(OWNER_CTX_ID), anyString(), anyString(), anyString()))
+                .thenReturn(MembershipCredentialStatus.MEMBERSHIP_CREDENTIAL_STATUS_ABSENT);
 
         DataspaceStatus status = statusService.readStatus();
 

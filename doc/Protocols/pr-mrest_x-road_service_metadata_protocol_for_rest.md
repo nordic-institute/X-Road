@@ -1,8 +1,10 @@
 # X-Road: Service Metadata Protocol for REST <!-- omit in toc -->
 
+> **Names on the wire.** The REST message protocol (`r1`) does not change in X-Road 8. It keeps the X-Road 7 names on the wire: Security Server, member, subsystem and X-Road instance. This document uses the X-Road 8 names for components in the text (Connector for Security Server, Participant for member, Dataspace for X-Road instance) and the X-Road 7 names where it describes a protocol element.
+
 **Technical Specification**
 
-Version: 0.8  
+Version: 0.9  
 Doc. ID: PR-MREST
 
 ---
@@ -19,6 +21,7 @@ Doc. ID: PR-MREST
 | 17.04.2023 | 0.6     | Remove central services support               | Justas Samuolis  |
 | 10.05.2023 | 0.7     | Security Categories removed                   | Justas Samuolis  |
 | 22.08.2025 | 0.8     | Update Security Server default HTTPS port     | Petteri Kivimäki |
+| 14.12.2026 | 0.9     | Fixed section links; added note on names kept on the wire | Egidijus Milierius |
 
 ## Table of Contents <!-- omit in toc -->
 
@@ -108,7 +111,7 @@ contain names of the metainfo services.
 Annex [A](#annex-a-service-descriptions-for-rest-metadata-services) contains the OpenAPI description of the REST
 metadata services.
 
-Annexes [B.1](#c1-listmethods-response) and [B.2](#c2-allowedmethods-response) contain example response messages for
+Annexes [B.1](#b1-listmethods-response) and [B.2](#b2-allowedmethods-response) contain example response messages for
 services, respectively.
 
 ## 5 Retrieving the OpenAPI description of a Service

@@ -416,6 +416,35 @@ package_installed() {
   execute_by_os package_installed_ubuntu package_installed_rhel "$1"
 }
 
+POSTGRESQL_CLIENT_STREAM="postgresql:16"
+
+# Succeeds on a RHEL 9 host where dnf sees no postgresql >= 15 provider.
+# RHEL 9 ships PostgreSQL 13 by default; version 15 and later come only from module streams.
+postgresql_client_provider_missing() {
+  [[ -n "${OS_FAMILY:-}" ]] || detect_os
+  [[ "$OS_FAMILY" == "rhel" && "${OS_VERSION_ID%%.*}" == "9" ]] || return 1
+  [[ -z "$(dnf -q repoquery --qf '%{version}' --whatprovides 'postgresql >= 15' 2>/dev/null | grep -E '^[0-9]' || true)" ]]
+}
+
+# Succeeds when postgresql_client_provider_missing does and xroad-database-remote is installed.
+postgresql_client_stream_missing() {
+  package_installed xroad-database-remote || return 1
+  postgresql_client_provider_missing
+}
+
+# Prints the stop message for a RHEL 9 host without a PostgreSQL client of version 15 or newer.
+postgresql_client_stream_message() {
+  local message
+  message="xroad-database-remote needs a PostgreSQL client of version 15 or newer, and dnf offers none on this RHEL 9 host. "
+  message+="Run 'dnf module enable $POSTGRESQL_CLIENT_STREAM', then run the installer or the upgrade wizard again. "
+  message+="If the stream is already enabled, check that the package repositories are reachable."
+  if package_installed postgresql-server; then
+    message+=" The host has the postgresql-server package: the stream change also upgrades the local PostgreSQL server "
+    message+="on the next package transaction, and its existing data directory cannot start with the new major version."
+  fi
+  printf '%s' "$message"
+}
+
 # Writes the key=value arguments atomically to the state file, creating its directory if needed.
 record_state() {
   local state_file="$1"

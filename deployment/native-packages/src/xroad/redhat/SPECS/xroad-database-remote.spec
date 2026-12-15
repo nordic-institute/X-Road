@@ -10,7 +10,7 @@ Summary:            Meta-package for remote database dependencies
 BuildArch:          noarch
 Group:              Applications/Internet
 License:            MIT
-Requires:           xroad-base = %version-%release, postgresql
+Requires:           xroad-base = %version-%release, postgresql >= 15
 Provides:           xroad-database = %version-%release
 Conflicts:          xroad-database-local
 

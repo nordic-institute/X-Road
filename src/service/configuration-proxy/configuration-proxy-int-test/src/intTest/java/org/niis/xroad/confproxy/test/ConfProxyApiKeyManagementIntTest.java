@@ -31,22 +31,28 @@ import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestMethodOrder;
 import org.niis.xroad.test.apitest.core.junit.Step;
+import org.niis.xroad.test.apitest.core.restassured.RestAssuredFactory;
 
 import java.util.List;
+import java.util.UUID;
 import java.util.regex.Pattern;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.niis.xroad.confproxy.test.container.ConfProxyIntTestContainerSetup.CONFIGURATION_PROXY;
+import static org.niis.xroad.confproxy.test.container.ConfProxyIntTestContainerSetup.DB_CONFPROXY;
 
 /**
- * 0100 - Configuration Proxy: API key management via CLI. Generates and revokes API keys via the
- * confproxy CLI; the resulting key ids are asserted in ascending order, so scenarios run in this exact
- * order. Runs before every class that needs an API key to authenticate its REST calls.
+ * 0100 - Configuration Proxy: API key management via CLI and REST authentication. Generates and revokes
+ * API keys via the confproxy CLI, checks that the REST API rejects unknown, missing, malformed and
+ * revoked credentials, and checks the unique API key lookup index in the database. The resulting key ids
+ * are asserted in ascending order, so scenarios run in this exact order. Runs before every class that
+ * needs an API key to authenticate its REST calls.
  */
 @Order(100)
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
 class ConfProxyApiKeyManagementIntTest extends AbstractConfProxyIntTest {
 
+    private static final String API_KEY_INDEX = "idx_apikey_encodedkey";
     private static final Pattern ROLES_PATTERN = Pattern.compile("Roles:\\s+(\\S+)");
 
     @Test
@@ -88,6 +94,52 @@ class ConfProxyApiKeyManagementIntTest extends AbstractConfProxyIntTest {
             assertThat(response).isNotNull();
             assertThat(response.availableInstances()).isNotNull();
         });
+    }
+
+    @Test
+    @Order(4)
+    @DisplayName("REST API rejects unknown, missing and malformed credentials")
+    void restApiRejectsInvalidCredentials() {
+        Step.then("an unknown API key is rejected",
+                () -> assertInstancesStatus("X-Road-ApiKey token=" + UUID.randomUUID(), HTTP_UNAUTHORIZED));
+        Step.and("a missing Authorization header is rejected", () -> assertInstancesStatus(null, HTTP_UNAUTHORIZED));
+        Step.and("a malformed Authorization header is rejected",
+                () -> assertInstancesStatus("Bearer " + UUID.randomUUID(), HTTP_UNAUTHORIZED));
+    }
+
+    @Test
+    @Order(5)
+    @DisplayName("Revoked API key stops authenticating")
+    void revokedApiKeyStopsAuthenticating() {
+        var apiKey = Step.given("new API key is generated via CLI", this::generateApiKeyViaCli);
+        Step.then("the REST API accepts the key", () -> assertInstancesStatus(authHeader(apiKey), HTTP_OK));
+
+        Step.when("the API key is revoked via CLI", () -> revokeApiKeyViaCli(apiKey.id()));
+        Step.then("the REST API rejects the key", () -> assertInstancesStatus(authHeader(apiKey), HTTP_UNAUTHORIZED));
+    }
+
+    @Test
+    @Order(6)
+    @DisplayName("API key lookup index exists and is unique")
+    void apiKeyLookupIndexIsUnique() {
+        var indexDefinition = Step.when("the API key index is read from the database", this::queryApiKeyIndexDefinition);
+        Step.then("the index exists on the apikey table and is unique",
+                () -> assertThat(indexDefinition).contains("UNIQUE").contains(API_KEY_INDEX));
+    }
+
+    private String queryApiKeyIndexDefinition() {
+        var query = "SELECT indexdef FROM pg_indexes WHERE tablename = 'apikey' AND indexname = '%s'".formatted(API_KEY_INDEX);
+        var result = containerSetup.execInContainer(DB_CONFPROXY, "psql", "-U", "postgres", "-d", "confproxy", "-t", "-A", "-c", query);
+        assertThat(result.getExitCode()).isZero();
+        return result.getStdout().trim();
+    }
+
+    private void assertInstancesStatus(String authorizationHeader, int expectedStatus) {
+        var request = RestAssuredFactory.given();
+        if (authorizationHeader != null) {
+            request = request.header("Authorization", authorizationHeader);
+        }
+        request.get(containerSetup.apiBaseUrl() + "/v1/instances").then().statusCode(expectedStatus);
     }
 
     private void assertNoApiKeys() {
