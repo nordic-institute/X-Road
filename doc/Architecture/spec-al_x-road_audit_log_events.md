@@ -32,7 +32,7 @@ Doc. ID: SPEC-AL
 | 06.11.2026 | 1.18    | Renamed the Central Server event Edit security server address to Edit security server and added systemDid and dspBaseUrl; added the Central Server event Check security server SYSTEM DID; added the Security Server event Edit security server address; added the Central Server events Edit member DID and Check member DID | Justas Samuolis    |
 | 01.12.2026 | 1.19    | Added the Security Server event Re-identify data space participants                                                                                                                                                                                                                                                           | Justas Samuolis    |
 | 14.12.2026 | 1.20    | Updated terminology: Connector, Registry, Registry Proxy, Participant and Dataspace                                                                                                                                                                                                                                           | Egidijus Milierius |
-| 15.12.2026 | 1.21    | Brought the events up to date with X-Road 8: added the missing Registry, Connector and signer-console events, shared admin user and configuration property events, data space TLS events, fallback event names and field additions; corrected event names; removed the event Set UI language; updated the record format and identifier structure; added the audit log delivery pointer; corrected the field memberSubsystemCode of the event Edit subsystem; added the Participant fields of an automatically created Participant to the event Approve management request; renamed the field requestId to managementRequestId in the Registry management request events; added the Connector events Add access rights to endpoint and Remove access rights from endpoint | Ričardas Bučiūnas  |
+| 15.12.2026 | 1.21    | Brought the events up to date with X-Road 8:<br>added the missing Registry, Connector and signer-console events;<br>added the shared admin user and configuration property events;<br>added the Dataspace TLS events and the fallback event names;<br>added the event Edit subsystem;<br>added the Connector events Add access rights to endpoint and Remove access rights from endpoint;<br>added the Participant fields of an automatically created Participant to the event Approve management request;<br>renamed the field requestId to managementRequestId in the Registry management request events;<br>removed the event Set UI language;<br>removed the field tokenId of the event Initialize the software token;<br>corrected the event names and the field name clientIdentifier;<br>updated the record format, the identifier structure and the audit log delivery pointer;<br>described when the Registry logs Revoke management request, Decline management request and Initialize Issuer Service;<br>described the conditions of the fields of Acme order certificate, Register client, Reject connector published value, Update configuration property and Delete op-monitor CA certificate;<br>described the admin user events of the Registry and the Connector;<br>spelled Dataspace in headings and prose | Ričardas Bučiūnas  |
 
 ## Table of Contents
 
@@ -56,8 +56,8 @@ Doc. ID: SPEC-AL
     * [2.1.11 Backup and Restore Events](#2111-backup-and-restore-events)
     * [2.1.12 Admin User Events](#2112-admin-user-events)
     * [2.1.13 Issuer Service Events](#2113-issuer-service-events)
-    * [2.1.14 Data Space TLS Certification Authority Events](#2114-data-space-tls-certification-authority-events)
-    * [2.1.15 Data Space TLS Certificate Events](#2115-data-space-tls-certificate-events)
+    * [2.1.14 Dataspace TLS Certification Authority Events](#2114-dataspace-tls-certification-authority-events)
+    * [2.1.15 Dataspace TLS Certificate Events](#2115-dataspace-tls-certificate-events)
   * [2.2 Connector](#22-connector)
     * [2.2.1 Common Events](#221-common-events)
     * [2.2.2 Initialization Events](#222-initialization-events)
@@ -68,7 +68,7 @@ Doc. ID: SPEC-AL
     * [2.2.7 API Key Management Events](#227-api-key-management-events)
     * [2.2.8 Technical Events](#228-technical-events)
     * [2.2.9 Admin User Events](#229-admin-user-events)
-    * [2.2.10 Data Space TLS Certificate Events](#2210-data-space-tls-certificate-events)
+    * [2.2.10 Dataspace TLS Certificate Events](#2210-dataspace-tls-certificate-events)
   * [2.3 Utility signer-console](#23-utility-signer-console)
 
 ## License
@@ -88,27 +88,17 @@ This document provides complete list of all audit log events and theirs related 
 
 The audit log record contains description of the audit log event in `JSON` format. The field event represents the
 description of the event, the field user represents the user name of the performer (events started by the system have
-the user name `system`), and the field data represents data fields related with the event:
-
-```json
-{
-  "event": "...",
-  "user": "...",
-  "reason": "...",
-  "data": {
-    "data_field_1": "data_field_1_value", 
-    ...
-  }
-}
-```
+the user name `system`), and the field data represents data fields related with the event. The next chapter shows the
+complete record.
 
 In case of failure the event description ends with suffix failed and related data set may contain less data fields than
 normally. Also, an additional field reason for the error message will be added.
 
 Connector and Registry audit log contains some additional elements, described in the next chapter.
 
-Section 2 lists all the possible (successful) event descriptions and corresponding set of data fields (some fields are
-optional).
+Section 2 lists the descriptions of the successful events and their data fields (some fields are optional). Two kinds
+of event are not listed as successful events: the failure-only event Reject connector published value, and the fallback
+names, which the Registry uses only for failed events.
 
 #### 1.1.1 Extended Audit Log Format
 
@@ -121,7 +111,7 @@ context and the time of the record. The record `JSON` follows. It is on one line
 in several lines.
 
 ```
-2026-12-15T13:26:32.412+02:00 dev-cs correlation-id: [a81deb2bf312a60f] INFO  [X-Road Central Server Admin Service] 2026-12-15T13:26:32.409+02:00 - {
+2026-12-15T13:26:32+02:00 dev-cs correlation-id: [a81deb2bf312a60f] INFO  [X-Road Central Server Admin Service] 2026-12-15T13:26:32.409+02:00 - {
   "event":"Add member class",
   "user":"xrd",
   "ipaddress":"192.0.2.1",
@@ -135,7 +125,7 @@ in several lines.
 ```
 
 The name of the logging context of the Registry is `X-Road Central Server Admin Service`. The Connector does not set a
-name for its logging context, so the line of a Connector record shows the default name of the logging framework.
+name for its logging context, so the line of a Connector record shows the generic name `default`.
 
 The text before the record `JSON` (outside the actual audit log event `JSON`) contains the `correlation-id` element,
 which can be used to associate an audit log entry with a specific request, regular log entries and, for example, stack
@@ -163,6 +153,8 @@ The audit log event `JSON` contains these fields, in this order:
   * url of called API endpoint; present only when it is set
 * data
   * the data fields of the event
+
+The next skeleton shows a failed event. A successful event has no `reason` and no `warning` field.
 
 ```json
 {
@@ -212,7 +204,11 @@ subsystem code, separated by colons (for example `DEV:COM:222:SUB`). These field
 
 **Typed string.** The value is the identifier type, a colon, and then the Dataspace, the Participant Class, the
 Participant Code and, for a subsystem, the subsystem code, separated by slashes (for example `SUBSYSTEM:DEV/COM/222/SUB`).
-The items of `memberIdentifiers` in the Connector local group events use this form.
+These fields use this form:
+
+* the items of `memberIdentifiers` in the Connector local group events;
+* `subjectId` and the items of `subjectIds` in the Connector access rights events. The identifier type of these values
+  can also be `GLOBALGROUP` or `LOCALGROUP`.
 
 The Registry logs the identifier of a Connector as the separate fields `serverCode`, `ownerClass` and `ownerCode`.
 
@@ -221,11 +217,12 @@ The Registry logs the identifier of a Connector as the separate fields `serverCo
 This document does not describe how the audit log is written to a file, forwarded or archived. For the audit log file,
 the `rsyslog` configuration and the forwarding of the audit log, see:
 
-* the audit log chapter of the [Central Server User Guide](../Manuals/ug-cs_x-road_6_central_server_user_guide.md#13-audit-log);
-* the audit log chapter of the [Security Server User Guide](../Manuals/ug-ss_x-road_6_security_server_user_guide.md#12-audit-log);
+* the audit log chapter of the [Registry User Guide](../Manuals/ug-cs_x-road_6_central_server_user_guide.md#13-audit-log);
+* the audit log chapter of the [Connector User Guide](../Manuals/ug-ss_x-road_6_security_server_user_guide.md#12-audit-log);
 * the [Security Hardening Guide](../Manuals/ug-sec_x_road_security_hardening.md).
 
-A containerized Connector writes the audit log records to standard output, together with its other log records.
+These guides describe the native packages and, for the Connector, the Sidecar. The Connector in the Kubernetes
+deployment (not the Sidecar) writes the audit log records to standard output, together with its other log records.
 
 ## 2 Audit Log Events
 
@@ -275,11 +272,12 @@ The audit log events related to configuration of the X-Road Connectors.
 | Check security server SYSTEM DID                     | <ul><li>serverCode - the server code of the checked Connector</li><li>ownerCode - the owner code of the checked Connector</li><li>ownerClass - the owner class of the checked Connector</li><li>address - the proposed address of the Connector</li><li>systemDid - the proposed SYSTEM DID of the Connector</li><li>systemDidCheckStatus - how the check ended: REFUSED, RESOLVED, NOT_RESOLVED or RESOLVER_UNAVAILABLE, absent when the check failed</li></ul>|
 | Delete security server                               | <ul><li>serverCode - the server code of the deleted Connector</li><li>ownerCode - the owner code of the deleted Connector</li><li>ownerClass - the owner class of the deleted Connector</li></ul>                                                                                                                                                                                                       |
 | Delete authentication certificate of security server | <ul><li>serverCode - the server code of the selected Connector</li><li>ownerCode - the owner code of the selected Connector</li><li>ownerClass - the owner class of the selected Connector</li><li>certHash - the hash of the deleted authentication certificate of the selected Connector</li><li>certHashAlgorithm - the hash algorithm used to calculate value of the field certHash</li></ul> |
-| Reject connector published value                     | <ul><li>serverCode - the server code of the Connector that published the value</li><li>ownerClass - the owner class of the Connector</li><li>ownerCode - the owner code of the Connector</li><li>memberClass - the Participant Class of the Participant to which the value belongs, present only when the Participant is known</li><li>memberCode - the Participant Code of the Participant to which the value belongs, present only when the Participant is known</li></ul> |
+| Reject connector published value                     | <ul><li>serverCode - the server code of the Connector that published the value</li><li>ownerClass - the owner class of the Connector</li><li>ownerCode - the owner code of the Connector</li><li>memberClass - the Participant Class of the Participant to which the value belongs, present for a member DID and absent for the Connector SYSTEM DID</li><li>memberCode - the Participant Code of the Participant to which the value belongs, present for a member DID and absent for the Connector SYSTEM DID</li></ul> |
 
 The event Reject connector published value is logged only as a failure, that is, with the suffix failed. The field
 reason has the value "Published value rejected: DID_HELD_BY_ANOTHER_SERVER". It means that another Connector already
-holds the published DID.
+holds the published DID. When an administrator replaces a DID and another Connector holds it, the Registry writes no
+record of this event.
 
 #### 2.1.5 Global Groups Events
 
@@ -330,6 +328,10 @@ The audit log events related to the management requests.
 | Approve management request | <ul><li>managementRequestId - the identifier of the approved request</li><li>When the approved request is a client registration request or an authentication certificate registration request, and the Participant does not exist, the approval creates the Participant. The event then also logs:<ul><li>memberName - the name of the created Participant. The value is the Participant code, because the registration request carries no Participant name</li><li>memberClass - the Participant Class of the created Participant</li><li>memberCode - the Participant Code of the created Participant</li></ul></li></ul> |
 | Decline management request | <ul><li>managementRequestId - the identifier of the declined request</li></ul> |
 
+The same request endpoint logs both events. The Registry logs Revoke management request when the request is the only
+request of its processing and was created in the Registry. The Registry logs Decline management request when it
+declines any other request.
+
 #### 2.1.9 Configuration Management Events
 
 The audit log events related to configuration management.
@@ -373,7 +375,7 @@ The audit log events related to the system settings.
 | Generate management service TLS key and self-sign certificate  | <ul><li>certHash - the hash of the management service TLS certificate</li><li>certHashAlgorithm - the hash algorithm used to calculate value of the field certHash</li></ul>                                                                                                                                                                              |
 | Generate management service TLS certificate signing request    | <ul><li>subjectName - the subject name of the generated certificate request</li></ul>                                                                                                                                                                                                                                                                     |
 | Upload management service TLS certificate                      | <ul><li>certFileName - the file name of the uploaded certificate</li><li>certHash - the hash of the uploaded certificate</li><li>certHashAlgorithm - the hash algorithm used to calculate value of the field certHash</li></ul>                                                                                                                           |
-| Update configuration property                                  | <ul><li>systemPropertyName - the name of the updated configuration property</li><li>systemPropertyNewValue - the new value of the property</li><li>systemPropertyScope - the scope of the property: the name of the component that reads the property, or an empty string when the property is common to all components</li><li>systemPropertyOldValue - the previous value of the property, present only when the property had a value</li></ul> |
+| Update configuration property                                  | <ul><li>systemPropertyName - the name of the updated configuration property</li><li>systemPropertyNewValue - the new value of the property</li><li>systemPropertyScope - the scope of the property: the name of the component that reads the property, or an empty string when the property is common to all components</li><li>systemPropertyOldValue - the previous value of the property, present only when the update replaces a stored value (a default value is not logged)</li></ul> |
 
 #### 2.1.11 Backup and Restore Events
 
@@ -389,6 +391,9 @@ The audit log events related to back up and restore.
 #### 2.1.12 Admin User Events
 
 The audit log events related to the management of the administrator users of the Registry.
+
+The Registry grants no role the admin user permissions and uses PAM login, so these events normally appear only as
+failed records (the event Change admin user password appears as a success only with the DATABASE login).
 
 | Event                     | Data fields                                                                                                                                                         |
 |---------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------|
@@ -407,9 +412,11 @@ The audit log events related to the configuration of the Issuer Service and its 
 | Initialize Issuer Service |                                                                                                                                                                                                                                                                                                                             |
 | Delete trusted issuer    | <ul><li>trustedIssuerId - the identifier of the deleted trusted issuer</li><li>issuerDid - the DID of the deleted trusted issuer</li><li>lastTrustedIssuer - the flag indicating whether the deleted trusted issuer was the last trusted issuer</li></ul>                                                                     |
 
-#### 2.1.14 Data Space TLS Certification Authority Events
+The Registry logs the event Initialize Issuer Service when it accepts the request, before the set-up ends.
 
-The audit log events related to the configuration of the data space TLS certification authorities.
+#### 2.1.14 Dataspace TLS Certification Authority Events
+
+The audit log events related to the configuration of the Dataspace TLS certification authorities.
 
 | Event                                      | Data fields                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 |--------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
@@ -419,9 +426,9 @@ The audit log events related to the configuration of the data space TLS certific
 | Add DS TLS intermediate CA                 | <ul><li>dsTlsCaId - the identifier of the selected certification authority</li><li>dsTlsIntermediateCaId - the identifier of the intermediate CA added to the selected certification authority</li><li>dsTlsIntermediateCaCertHash - the hash of the intermediate CA certificate</li><li>dsTlsIntermediateCaCertHashAlgorithm - the hash algorithm used to calculate value of the field dsTlsIntermediateCaCertHash</li></ul>                                                                  |
 | Delete DS TLS intermediate CA              | <ul><li>dsTlsIntermediateCaId - the identifier of the deleted intermediate CA</li></ul>                                                                                                                                                                                                                                                                                                                                                                                                      |
 
-#### 2.1.15 Data Space TLS Certificate Events
+#### 2.1.15 Dataspace TLS Certificate Events
 
-The audit log events related to the data space TLS key and certificate.
+The audit log events related to the Dataspace TLS key and certificate.
 
 | Event                                           | Data fields                                                                                                                                                                                                            |
 |-------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
@@ -457,7 +464,7 @@ The audit log events related to the Connector clients configuration.
 | Event                                                    | Data fields                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 |----------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | Add client                                               | <ul><li>clientIdentifier - the client identifier of the added client</li><li>isAuthentication - the information system authentication type of the added client</li><li>clientStatus - the status of the added client</li></ul>                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| Register client                                          | <ul><li>memberSubsystemName - the subsystem name sent with the registration request, logged only when the global configuration version supports subsystem names</li><li>clientIdentifier - the client identifier of the registered client</li><li>managementRequestId - the identifier of the corresponding management request in the Registry</li><li>clientStatus - the status of the registered client</li></ul>                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| Register client                                          | <ul><li>memberSubsystemName - the subsystem name sent with the registration request, null when no rename is pending, logged only when the global configuration version supports subsystem names</li><li>clientIdentifier - the client identifier of the registered client</li><li>managementRequestId - the identifier of the corresponding management request in the Registry</li><li>clientStatus - the status of the registered client</li></ul>                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | Unregister client                                        | <ul><li>clientIdentifier - the client identifier of the unregistered client</li><li>managementRequestId - the identifier of the corresponding management request in the Registry</li><li>clientStatus - the status of the unregistered client</li></ul>                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | Delete client                                            | <ul><li>clientIdentifier - the client identifier of the deleted client</li></ul>                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | Disable client | <ul><li>clientIdentifier - the client identifier of the disabled client</li><li>managementRequestId - the identifier of the corresponding management request in the Registry</li><li>clientStatus - the status of the client before the request</li></ul> |
@@ -481,9 +488,9 @@ The audit log events related to the Connector clients configuration.
 | Remove access rights from endpoint                       | <ul><li>clientIdentifier - the client identifier of the Participant provided the selected service</li><li>serviceCode - the selected service code</li><li>endpoint - the selected endpoint of the service. The value contains the fields id (the identifier of the endpoint), method (the HTTP method of the endpoint) and path (the path of the endpoint)</li><li>subjectIds - the list of the selected subject identifiers from which the access of the selected endpoint denied</li></ul> |
 | Add access rights to subject                             | <ul><li>clientIdentifier - the client identifier of the Participant provided the selected service</li><li>subjectId - the selected subject identifier</li><li>serviceCodes - the list of the service codes which access granted to the selected subject</li></ul>                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | Remove access rights from subject                        | <ul><li>clientIdentifier - the client identifier of the Participant provided the selected service</li><li>subjectId - the selected subject identifier</li><li>serviceCodes - the list of the service codes which access denied to the selected subject</li></ul>                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| Set connection type for servers in service consumer role | <ul><li>clientIdentfier - the client identifier of the selected client</li><li>isAuthentication - the new information system authentication type of the selected client</li></ul>                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| Add internal TLS certificate                             | <ul><li>clientIdentfier - the client identifier of the selected client</li><li>certHash - the hash of the certificate added to the selected client</li><li>certHashAlgorithm - the hash algorithm used to calculate value of the field certHash</li></ul>                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| Delete internal TLS certificate                          | <ul><li>clientIdentfier - the client identifier of the selected client</li><li>certHash - the hash of the certificate deleted from the selected client</li><li>certHashAlgorithm - the hash algorithm used to calculate value of the field certHash</li></ul>                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| Set connection type for servers in service consumer role | <ul><li>clientIdentifier - the client identifier of the selected client</li><li>isAuthentication - the new information system authentication type of the selected client</li></ul>                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| Add internal TLS certificate                             | <ul><li>clientIdentifier - the client identifier of the selected client</li><li>certHash - the hash of the certificate added to the selected client</li><li>certHashAlgorithm - the hash algorithm used to calculate value of the field certHash</li></ul>                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| Delete internal TLS certificate                          | <ul><li>clientIdentifier - the client identifier of the selected client</li><li>certHash - the hash of the certificate deleted from the selected client</li><li>certHashAlgorithm - the hash algorithm used to calculate value of the field certHash</li></ul>                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | Add group                                                | <ul><li>clientIdentifier - the client identifier of the selected client</li><li>groupCode - the code of the local group added to the selected client</li><li>groupDescription - the description of the added local group</li></ul>                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | Edit group description                                   | <ul><li>clientIdentifier - the client identifier of the selected client</li><li>groupCode - the code of the edited local group of the selected client</li><li>groupDescription - the new description of the edited local group</li></ul>                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | Add members to group                                     | <ul><li>clientIdentifier - the client identifier of the selected client</li><li>groupCode - the code of the selected local group of the selected client</li><li>memberIdentifiers - the list of Participant or Subsystem Identifiers of the Participants or Subsystems added to the selected local group</li></ul>                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
@@ -508,8 +515,8 @@ The audit log events related to the system parameters.
 | Enable maintenance mode of the security server | <ul><li>message - the message of the maintenance mode</li><li>managementRequestId - the identifier of the corresponding management request in the Registry</li></ul> |
 | Disable maintenance mode of the security server | <ul><li>managementRequestId - the identifier of the corresponding management request in the Registry</li></ul> |
 | Upload op-monitor CA certificate | <ul><li>certHash - the hash of the uploaded certificate</li><li>certHashAlgorithm - the hash algorithm used to calculate value of the field certHash</li></ul> |
-| Delete op-monitor CA certificate | <ul><li>certHash - the hash of the deleted certificate, present only when the stored certificate could be read</li><li>certHashAlgorithm - the hash algorithm used to calculate value of the field certHash, present only when certHash is present</li></ul> |
-| Update configuration property | <ul><li>systemPropertyName - the name of the updated configuration property</li><li>systemPropertyNewValue - the new value of the property</li><li>systemPropertyScope - the scope of the property: the name of the component that reads the property, or an empty string when the property is common to all components</li><li>systemPropertyOldValue - the previous value of the property, present only when the property had a value</li></ul> |
+| Delete op-monitor CA certificate | <ul><li>certHash - the hash of the deleted certificate, present only when a stored certificate exists and could be read</li><li>certHashAlgorithm - the hash algorithm used to calculate value of the field certHash, present only when certHash is present</li></ul> |
+| Update configuration property | <ul><li>systemPropertyName - the name of the updated configuration property</li><li>systemPropertyNewValue - the new value of the property</li><li>systemPropertyScope - the scope of the property: the name of the component that reads the property, or an empty string when the property is common to all components</li><li>systemPropertyOldValue - the previous value of the property, present only when the update replaces a stored value (a default value is not logged)</li></ul> |
 
 #### 2.2.5 Keys and Certificates Events
 
@@ -539,7 +546,7 @@ The audit log events related to keys and certificates management
 | Set friendly name to key                                                                                                                   | <ul><li>keyId - the identifier of the selected key</li><li>keyFriendlyName - the new friendly name of the selected key</li></ul>                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | Delete token                                                                                                                               | <ul><li>tokenId - the identifier of the token</li><li>tokenSerialNumber - the serial number of the token</li><li>tokenFriendlyName - the friendly name of the token</li></ul>                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | Change token pin | <ul><li>tokenId - the identifier of the token whose PIN was changed</li><li>tokenSerialNumber - the serial number of the token</li><li>tokenFriendlyName - the friendly name of the token</li></ul> |
-| Acme order certificate | <ul><li>tokenId - the identifier of the token where the key of the ordered certificate located</li><li>tokenSerialNumber - the serial number of the token</li><li>tokenFriendlyName - the friendly name of the token</li><li>keyId - the identifier of the key of the ordered certificate</li><li>keyFriendlyName - the friendly name of the key</li><li>keyUsage - the key usage</li><li>certificationServiceName - the name of the certification service used to order the certificate</li><li>subjectName - the subject name of the certificate request</li><li>subjectAltName - the subject alternative name of the certificate request, present only when set</li><li>clientIdentifier - the client identifier of the Participant constructed from the signing certificate, present only for a signing certificate</li><li>certHash - the hash of the imported certificate</li><li>certHashAlgorithm - the hash algorithm used to calculate value of the field certHash</li></ul> |
+| Acme order certificate | <ul><li>tokenId - the identifier of the token where the key of the ordered certificate located</li><li>tokenSerialNumber - the serial number of the token</li><li>tokenFriendlyName - the friendly name of the token</li><li>keyId - the identifier of the key of the ordered certificate</li><li>keyFriendlyName - the friendly name of the key</li><li>keyUsage - the key usage</li><li>certificationServiceName - the name of the certification service used to order the certificate</li><li>subjectName - the subject name of the certificate request</li><li>subjectAltName - the subject alternative name of the certificate request, present only when set</li><li>clientIdentifier - the client identifier of the Participant constructed from the signing certificate, present only for a signing certificate and only after the ACME server returns a certificate</li><li>certHash - the hash of the imported certificate, present only after the ACME server returns a certificate</li><li>certHashAlgorithm - the hash algorithm used to calculate value of the field certHash, present only after the ACME server returns a certificate</li></ul> |
 
 #### 2.2.6 Backup and Restore Events
 
@@ -577,7 +584,9 @@ event, these events are only logged if they fail.
 
 #### 2.2.9 Admin User Events
 
-The audit log events related to the management of the administrator users of the Connector. The initial administrator user, created when the Connector is initialized, is logged as "Add admin user".
+The audit log events related to the management of the administrator users of the Connector.
+The initial administrator user is created in a separate set-up step, only with the DATABASE authentication provider.
+The Connector logs it as "Add admin user".
 
 | Event                      | Data fields                                                                                                                                                |
 |----------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------|
@@ -586,9 +595,10 @@ The audit log events related to the management of the administrator users of the
 | Change admin user password | <ul><li>username - the user name of the administrator user whose password was changed</li></ul>                                                            |
 | Remove admin user          | <ul><li>username - the user name of the removed administrator user</li></ul>                                                                               |
 
-#### 2.2.10 Data Space TLS Certificate Events
+#### 2.2.10 Dataspace TLS Certificate Events
 
-The audit log events related to the data space TLS key and certificate. The Connector uses the same endpoints as the Registry. The roles Security Officer and System Administrator hold the permissions for these events.
+The audit log events related to the Dataspace TLS key and certificate. The Connector uses the same endpoints as the
+Registry.
 
 | Event                                               | Data fields                                                                                                                                                                                                            |
 |-----------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
@@ -599,7 +609,9 @@ The audit log events related to the data space TLS key and certificate. The Conn
 
 ### 2.3 Utility signer-console
 
-The audit log events logged by the utility signer-console. The signer-console writes every event with the constant user name "xroad" and no IP address, whoever runs the utility.
+The audit log events logged by the utility signer-console.
+The signer-console writes every event with the constant user name "xroad" and no IP address, for every user of the
+utility.
 
 | Event                                | Data fields                                                                                                                                                                                                                                                                                                                                                                               |
 |--------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
