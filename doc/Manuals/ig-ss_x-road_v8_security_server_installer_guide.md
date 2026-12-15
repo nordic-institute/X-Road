@@ -63,10 +63,10 @@ The installer supports the following platforms, on the x86-64 architecture only:
 
 The requirements check runs before the installer changes anything. A host that fails it stops the installer. NB! On the RHEL family the installer also requires Java 25 as the default `java` version. A host without it fails the requirements check. Install it with `sudo dnf install java-25-openjdk-headless` and select it with `alternatives --config java`. The option `--skip-requirements-check` skips the whole check. The installer then continues on any Debian or RHEL family version and any architecture, without support.
 
-This guide documents the installer scripts published under `1.0.0`. Download and run the bootstrap script as root:
+This guide documents the installer scripts of X-Road 8.0.0. The scripts are published under the X-Road version they belong to. Download and run the bootstrap script as root:
 
 ```bash
-sudo bash -c "$(curl -sSfL https://artifactory.niis.org/xroad-scripts/1.0.0/get-xroad.sh)"
+sudo bash -c "$(curl -sSfL https://artifactory.niis.org/xroad-scripts/8.0.0/get-xroad.sh)"
 ```
 
 The bootstrap script downloads the installer archive `xroad-installer.tar.gz` from the NIIS Artifactory, extracts it to a temporary directory, and runs `xroad-installer.sh`. Arguments after the quoted script pass through to the installer, for example `-- --skip-requirements-check`.
@@ -145,14 +145,14 @@ Run the installer without a terminal, for example from a configuration managemen
 The configuration file form, through the bootstrap:
 
 ```bash
-sudo bash -c "$(curl -sSfL https://artifactory.niis.org/xroad-scripts/1.0.0/get-xroad.sh)" -- \
+sudo bash -c "$(curl -sSfL https://artifactory.niis.org/xroad-scripts/8.0.0/get-xroad.sh)" -- \
   --config-file /root/xroad-installer.conf
 ```
 
 The environment variable form runs against the extracted archive, setting three keys. An unattended run sets every key below:
 
 ```bash
-curl -fsSLO https://artifactory.niis.org/xroad-scripts/1.0.0/xroad-installer.tar.gz
+curl -fsSLO https://artifactory.niis.org/xroad-scripts/8.0.0/xroad-installer.tar.gz
 sudo tar -xzf xroad-installer.tar.gz -C /opt/
 sudo XROAD_ADMIN_USERNAME=xrd \
      XROAD_ADMIN_PASSWORD='<CHANGE-ME-ADMIN-PASSWORD>' \
