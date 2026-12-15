@@ -27,6 +27,7 @@ PREFLIGHT_CHECKS=(
   "check_disk_space:packages"
   "check_v8_repository:packages"
   "check_postgresql_client:packages"
+  "check_db_url_first_host_port:packages"
   "check_db_host_answer:packages"
   "check_db_master_user:packages"
   "check_memory:services-start"
@@ -302,14 +303,47 @@ read_serverconf_url_hosts() {
   jdbc_url=$(get_serverconf_prop 'hibernate.connection.url' | tr -d ' ') || return 1
   [[ "$jdbc_url" == jdbc:postgresql://* ]] || return 1
   rest="${jdbc_url#jdbc:postgresql://}"
-  printf '%s\n' "${rest%%[/?]*}"
+  printf '%s\n' "${rest%%[/?;&#]*}"
+}
+
+# The database setup scripts of the X-Road 8 packages read the port of the first host of a JDBC URL host list
+# with ${hosts[0]##*:}, so a first host without a port, or with an empty port, stops the package step. The
+# serverconf, messagelog and op-monitor URLs of db.properties are read in the X-Road 8 format (xroad.db. prefix)
+# or, when the file has not been migrated yet, in the X-Road 7 format. A key that is missing or holds no
+# jdbc:postgresql:// URL is skipped. The host list ends at the first of / ? ; & #, and the problem names only the
+# first host, never the rest of the URL, which can hold a password. db_libpq.env is not read.
+check_db_url_first_host_port() {
+  local database suffix key jdbc_url rest hosts first
+
+  [[ -f "$DB_PROPS" ]] || return 0
+  command -v crudini >/dev/null 2>&1 || return 0
+
+  for database in serverconf messagelog op-monitor; do
+    suffix="$database.hibernate.connection.url"
+    key="xroad.db.$suffix"
+    jdbc_url=$(get_db_prop "$DB_PROPS" "$key" | tr -d ' ')
+    if [[ -z "$jdbc_url" ]]; then
+      key="$suffix"
+      jdbc_url=$(get_db_prop "$DB_PROPS" "$key" | tr -d ' ')
+    fi
+    [[ "$jdbc_url" == jdbc:postgresql://* ]] || continue
+
+    rest="${jdbc_url#jdbc:postgresql://}"
+    hosts="${rest%%[/?;&#]*}"
+    first="${hosts%%,*}"
+    [[ -n "$first" ]] || continue
+    ! db_hostport_has_port "$first" || continue
+
+    preflight_fail "The key $key in $DB_PROPS names the first database host $first without a port. The X-Road 8 packages need a port on the first host. Add the port, for example ${first%:}:5432, then run the wizard again."
+  done
 }
 
 # On Ubuntu the packages of openbao, ds-control-plane and ds-identity-hub take the database host and port from
 # the stored apt answer xroad-common/database-host, and use the serverconf URL only when the answer is empty.
 # X-Road 7.8 copied the whole host list of the URL into the answer on every configure and X-Road 8 does not, so
 # the two can differ. The answer must equal the URL host list entry by entry, and its first host must carry a
-# port, because the package scripts read the port from it. The check only reads the answer.
+# port, because the package scripts read the port from it. A URL whose first host has no port is reported by
+# check_db_url_first_host_port alone, so this check reports nothing then. The check only reads the answer.
 check_db_host_answer() {
   local answer hosts url_fix index same_lists=true
   local -a url_entries answer_entries
@@ -325,9 +359,7 @@ check_db_host_answer() {
   IFS=, read -ra answer_entries <<<"$answer"
   [[ -n "${url_entries[0]:-}" ]] || return 0
 
-  if ! db_hostport_has_port "${url_entries[0]}"; then
-    url_entries[0]="${url_entries[0]}:5432"
-  fi
+  db_hostport_has_port "${url_entries[0]}" || return 0
   url_fix=$(IFS=,; printf '%s' "${url_entries[*]}")
 
   if [[ ${#url_entries[@]} -ne ${#answer_entries[@]} ]]; then
