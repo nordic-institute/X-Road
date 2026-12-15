@@ -1,0 +1,12 @@
+---
+# Runs the task file xroad_cs_tasks_file of the xroad-cs role on a node outside the role. The plays that do this do not
+# load the defaults of the role, so the variables of the admin API, the Issuer Service and the e2e transport get
+# the defaults of the role here unless the inventory sets them.
+- name: Run {{ xroad_cs_tasks_file }} of the xroad-cs role
+  include_tasks: "{{ playbook_dir }}/roles/xroad-cs/tasks/{{ xroad_cs_tasks_file }}"
+  vars:
+    xroad_ui_user: "{{ hostvars[inventory_hostname].xroad_ui_user | default('xrd') }}"
+    xroad_cs_admin_password: "{{ hostvars[inventory_hostname].xroad_cs_admin_password | default((lookup('ansible.builtin.file', playbook_dir ~ '/roles/xroad-cs/defaults/main.yml') | from_yaml).xroad_cs_admin_password) }}"
+    xroad_cs_admin_api_no_log: "{{ hostvars[inventory_hostname].xroad_cs_admin_api_no_log | default(true) }}"
+    xroad_cs_ds_tls_san: "{{ hostvars[inventory_hostname].xroad_cs_ds_tls_san | default('') }}"
+    xroad_cs_issuer_provisioning_exposed: "{{ hostvars[inventory_hostname].xroad_cs_issuer_provisioning_exposed | default(false) }}"

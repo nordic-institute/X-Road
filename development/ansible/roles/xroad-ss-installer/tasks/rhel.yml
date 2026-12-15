@@ -1,8 +1,18 @@
 ---
 
-- name: Enable PostgreSQL 15 module (RHEL 9 only)
+- name: Enable PostgreSQL 16 module (RHEL 9 only)
   become: true
-  command: dnf module enable postgresql:15 -y
+  shell: |
+    enabled=$(dnf -q module list --enabled postgresql 2>/dev/null)
+    if grep -Eq '^postgresql[[:space:]]+1[56]([[:space:]]|$)' <<<"$enabled"; then
+      exit 0
+    fi
+    dnf module enable postgresql:16 -y >/dev/null || exit 1
+    echo enabled
+  args:
+    executable: /bin/bash
+  register: postgresql_module
+  changed_when: "'enabled' in postgresql_module.stdout"
   when:
     - ansible_facts['distribution_major_version'] | int == 9
 

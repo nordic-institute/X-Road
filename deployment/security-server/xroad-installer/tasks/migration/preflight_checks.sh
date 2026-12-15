@@ -26,6 +26,7 @@ PREFLIGHT_CHECKS=(
   "check_helper_scripts:"
   "check_disk_space:packages"
   "check_v8_repository:packages"
+  "check_postgresql_client:packages"
   "check_memory:services-start"
   "check_postgresql:services-start"
   "check_acme_keystore:migration"
@@ -178,7 +179,7 @@ check_v8_repository_rhel() {
   repo_url=$(v8_repo_url)
   cache_dir=$(mktemp -d)
   for pkg in $(repository_packages); do
-    versions=$(dnf -q --disablerepo='*' \
+    versions=$(dnf -q \
       --repofrompath="xroad8-preflight,$repo_url" \
       --setopt=xroad8-preflight.gpgcheck=0 \
       --setopt=cachedir="$cache_dir" --setopt=keepcache=0 \
@@ -233,6 +234,11 @@ check_postgresql() {
   mapfile -t fields <<<"$connection"
   result=$(pg_check_version "${fields[0]:-}" "${fields[1]:-}" "${fields[2]:-}" "${fields[3]:-}" "${fields[4]:-}") \
     || preflight_fail "$result"
+}
+
+check_postgresql_client() {
+  postgresql_client_stream_missing || return 0
+  preflight_fail "$(postgresql_client_stream_message)"
 }
 
 check_acme_keystore() {

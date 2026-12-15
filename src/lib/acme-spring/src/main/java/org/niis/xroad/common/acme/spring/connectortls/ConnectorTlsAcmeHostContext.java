@@ -72,7 +72,7 @@ public interface ConnectorTlsAcmeHostContext {
     List<ApprovedConnectorTlsCAInfo> getConnectorTlsCertificationAuthorities();
 
     /**
-     * @return the raw, possibly-unparseable configuration value {@link #getPublicHostname()} resolves from,
+     * @return the raw source {@link #getPublicHostname()} resolves the public hostname from,
      *     used to identify the affected host in a failure notification when hostname resolution itself throws.
      *     Defaults to {@code null} (no better value available).
      */
