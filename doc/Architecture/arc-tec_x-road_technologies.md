@@ -61,9 +61,11 @@ This document describes the general technology composition of X-Road components.
 
 Besides, the [X-Road Core Tech Radar](https://nordic-institute.github.io/X-Road-tech-radar/) is a list of technologies used in the implementation of the core components of X-Road. 
 
-The tables describe the native packages (DEB and RPM). The Sidecar image runs the same Connector components in one container, on Ubuntu 26.04, with PostgreSQL 18 and OpenBao inside. The Kubernetes deployment is not described yet, because it is not released in 8.0.
+The tables describe the native packages (DEB and RPM). The Sidecar image runs the same Connector components in one container, on Ubuntu 26.04, with PostgreSQL 18 and OpenBao inside by default. The Helm-chart deployment of the Connector on Kubernetes is not described yet, because it is not released in 8.0.
 
-The tables give major versions only. The exact versions are in the backend dependency catalog (`src/gradle/libs.versions.toml`) and in the frontend `package.json` (`src/package.json`).
+The tables give major versions only. The exact versions are in the build files under `src/`.
+
+The Quarkus services log with JBoss Log Manager.
 
 ## 1.1 Terms and abbreviations
 
@@ -87,52 +89,51 @@ See X-Road terms and abbreviations documentation \[[TA-TERMS](#Ref_TERMS)\].
 <a id="Ref_Technology_matrix_of_the_X_Road" class="anchor"></a>
 Table 1. Technology matrix of the X-Road
 
-| **Technology**                        | **Connector** | **Registry** | **Registry Proxy** | **Operational Monitoring Daemon** |
-|---------------------------------------|:-------------:|:------------:|:------------------:|:---------------------------------:|
-| Java 25                               |       X       |      X       |         X          |                 X                 |
-| Quarkus 3                             |       X       |      X       |         X          |                 X                 |
-| Logback                               |       X       |      X       |                    |                                   |
-| JBoss Log Manager                     |       X       |      X       |         X          |                 X                 |
-| gRPC                                  |       X       |      X       |         X          |                 X                 |
-| Jetty 12                              | X\[[3](#Ref_T1_3)\] | X\[[4](#Ref_T1_4)\] |                    |                                   |
-| EDC 1.0                               |       X       |      X       |                    |                                   |
-| Ubuntu 24.04                          |       X       |      X       |         X          |                 X                 |
-| Ubuntu 26.04                          |       X       |      X       |         X          |                 X                 |
-| Red Hat Enterprise Linux 9 (RHEL 9)   |       X       |              |                    |                 X                 |
-| Red Hat Enterprise Linux 10 (RHEL 10) |       X       |              |                    |                 X                 |
-| PostgreSQL 15+\[[5](#Ref_T1_5)\]      |       X       |      X       |         X          |                 X                 |
-| nginx\[[6](#Ref_T1_6)\]               |               |      X       |         X          |                                   |
-| PAM                                   |       X       |      X       |                    |                                   |
-| Liquibase 5                           |       X       |      X       |         X          |                 X                 |
-| systemd                               |       X       |      X       |         X          |                 X                 |
-| PKCS \#11\[[2](#Ref_T1_2)\]           |       X       |      X       |         X          |                                   |
-| Dropwizard Metrics 4                  |       X       |              |                    |                 X                 |
-| Spring Boot 4                         |       X       |      X       |                    |                                   |
-| Vue.js 3                              |       X       |      X       |                    |                                   |
-| pnpm 10                               |       X       |      X       |                    |                                   |
-| Node 22                               |       X       |      X       |                    |                                   |
-| Typescript                            |       X       |      X       |                    |                                   |
-| OpenAPI 3                             |       X       |      X       |                    |                                   |
-| Embedded Tomcat 11                    |       X       |      X       |                    |                                   |
-| GNU Privacy Guard                     |       X       |      X       |                    |                                   |
-| OpenBao                               |       X       |      X       |         X          |                                   |
+| **Technology**                         | **Connector** | **Registry** | **Registry Proxy** | **Operational Monitoring Daemon** |
+|----------------------------------------|:-------------:|:------------:|:------------------:|:---------------------------------:|
+| Java 25                                |       X       |      X       |         X          |                 X                 |
+| Quarkus 3                              |       X       |      X       |         X          |                 X                 |
+| Logback                                |       X       |      X       |                    |                                   |
+| gRPC                                   |       X       |      X       |         X          |                 X                 |
+| Jetty 12                               | X\[[1](#Ref_T1_1)\] | X\[[2](#Ref_T1_2)\] |                    |                                   |
+| Eclipse Dataspace Components (EDC) 1.0 |       X       |      X       |                    |                                   |
+| Ubuntu 24.04                           |       X       |      X       |         X          |                 X                 |
+| Ubuntu 26.04                           |       X       |      X       |         X          |                 X                 |
+| Red Hat Enterprise Linux 9 (RHEL 9)    |       X       |              |                    |                 X                 |
+| Red Hat Enterprise Linux 10 (RHEL 10)  |       X       |              |                    |                 X                 |
+| PostgreSQL 15+\[[3](#Ref_T1_3)\]       |       X       |      X       |         X          |                 X                 |
+| nginx\[[4](#Ref_T1_4)\]                |               |      X       |         X          |                                   |
+| PAM                                    |       X       |      X       |                    |                                   |
+| Liquibase 5                            |       X       |      X       |         X          |                 X                 |
+| systemd                                |       X       |      X       |         X          |                 X                 |
+| PKCS \#11\[[5](#Ref_T1_5)\]            |       X       |      X       |         X          |                                   |
+| Dropwizard Metrics 4                   |       X       |              |                    |                 X                 |
+| Spring Boot 4                          |       X       |      X       |                    |                                   |
+| Vue.js 3                               |       X       |      X       |                    |                                   |
+| pnpm 10                                |       X       |      X       |                    |                                   |
+| Node 22                                |       X       |      X       |                    |                                   |
+| Typescript                             |       X       |      X       |                    |                                   |
+| OpenAPI 3                              |       X       |      X       |                    |                                   |
+| Embedded Tomcat 11                     |       X       |      X       |                    |                                   |
+| GNU Privacy Guard                      |       X       |      X       |                    |                                   |
+| OpenBao                                |       X       |      X       |         X          |                 X                 |
 
 See [[ARC-G]](#ARC-G) for general X-Road architecture details.
 
+<a id="Ref_T1_1" class="anchor"></a>
+\[1\] The Connector uses embedded Jetty for the clientproxy, the serverproxy and the OCSP responder. The Control plane and the Identity Hub use it through EDC.
+
 <a id="Ref_T1_2" class="anchor"></a>
-\[2\] The use of hardware cryptographic devices requires that a PKCS \#11 driver is installed and configured in the system.
+\[2\] The Registry uses embedded Jetty for the management service and the registration service. The Issuer Service uses it through EDC.
 
 <a id="Ref_T1_3" class="anchor"></a>
-\[3\] Connector uses embedded Jetty for clientproxy, serverproxy and OCSP responder, and the Control plane and Identity Hub use it through EDC.
+\[3\] The minimum supported PostgreSQL version is 15. Ubuntu 24.04 ships version 16 and Ubuntu 26.04 ships version 18. RHEL 9 needs the `postgresql:16` module stream. RHEL 10 ships version 16. The user may also use an external PostgreSQL server.
 
 <a id="Ref_T1_4" class="anchor"></a>
-\[4\] Registry uses embedded Jetty for management service and registration service, and the Issuer Service uses it through EDC.
+\[4\] On the Registry, nginx serves the global configuration files and forwards ACME challenges. It is not in front of the management service and the registration service. These services handle TLS themselves.
 
 <a id="Ref_T1_5" class="anchor"></a>
-\[5\] Minimum supported PostgreSQL version is 15. Ubuntu 24.04 ships version 16 and Ubuntu 26.04 ships version 18. RHEL 9 needs the `postgresql:16` module stream. RHEL 10 ships version 16. User may also use an external PostgreSQL server.
-
-<a id="Ref_T1_6" class="anchor"></a>
-\[6\] On the Registry, nginx serves the global configuration files and forwards ACME challenges. It is not in front of the management service and the registration service. These services handle TLS themselves.
+\[5\] The use of hardware cryptographic devices requires that a PKCS \#11 driver is installed and configured in the system.
 
 ## 3 Registry technologies
 
@@ -146,7 +147,6 @@ Table 2. Technology matrix of the Registry
 | Java 25                          |     X      |                  X                  |         X          |                  |                |              |                    |      X       |                     |            X             |
 | Quarkus 3                        |     X      |                                     |         X          |                  |                |              |                    |              |                     |            X             |
 | Logback                          |            |                  X                  |                    |                  |                |              |                    |      X       |                     |                          |
-| JBoss Log Manager                |     X      |                                     |         X          |                  |                |              |                    |              |                     |            X             |
 | gRPC                             |     X      |                                     |         X          |                  |                |              |                    |      X       |                     |            X             |
 | Embedded Jetty 12                |            |                  X                  |         X          |                  |                |              |                    |              |                     |                          |
 | Embedded Tomcat 11               |            |                                     |                    |                  |                |              |                    |      X       |                     |                          |
@@ -157,23 +157,23 @@ Table 2. Technology matrix of the Registry
 | Node 22                          |            |                                     |                    |                  |                |              |         X          |              |                     |                          |
 | Typescript                       |            |                                     |                    |                  |                |              |         X          |              |                     |                          |
 | OpenAPI 3                        |            |                  X                  |                    |                  |                |              |         X          |      X       |                     |                          |
-| PostgreSQL 15+\[[3](#Ref_T2_3)\] |     X      |                                     |         X          |                  |                |      X       |                    |      X       |          X          |                          |
-| nginx\[[4](#Ref_T2_4)\]          |            |                                     |                    |                  |       X        |              |                    |              |                     |                          |
+| PostgreSQL 15+\[[1](#Ref_T2_1)\] |     X      |                                     |         X          |                  |                |      X       |                    |      X       |          X          |                          |
+| nginx\[[2](#Ref_T2_2)\]          |            |                                     |                    |                  |       X        |              |                    |              |                     |                          |
 | OpenBao                          |            |                                     |                    |        X         |                |              |                    |              |                     |                          |
 | PAM                              |            |                                     |                    |                  |                |              |                    |      X       |                     |                          |
 | Liquibase 5                      |            |                                     |         X          |                  |                |      X       |                    |              |                     |                          |
 | systemd                          |     X      |                  X                  |         X          |                  |                |              |                    |      X       |                     |            X             |
-| PKCS \#11\[[2](#Ref_T2_2)\]      |     X      |                                     |                    |                  |                |              |                    |              |                     |                          |
+| PKCS \#11\[[3](#Ref_T2_3)\]      |     X      |                                     |                    |                  |                |              |                    |              |                     |                          |
 | GNU Privacy Guard                |            |                                     |                    |                  |                |              |                    |              |          X          |                          |
 
+<a id="Ref_T2_1" class="anchor"></a>
+\[1\] See footnote \[[3](#Ref_T1_3)\] of [Table 1](#Ref_Technology_matrix_of_the_X_Road).
+
 <a id="Ref_T2_2" class="anchor"></a>
-\[2\] The use of hardware cryptographic devices requires that a PKCS \#11 driver is installed and configured in the system.
+\[2\] See footnote \[[4](#Ref_T1_4)\] of [Table 1](#Ref_Technology_matrix_of_the_X_Road).
 
 <a id="Ref_T2_3" class="anchor"></a>
-\[3\] Minimum supported PostgreSQL version is 15. Ubuntu 24.04 ships version 16 and Ubuntu 26.04 ships version 18. User may also use an external PostgreSQL server.
-
-<a id="Ref_T2_4" class="anchor"></a>
-\[4\] On the Registry, nginx serves the global configuration files and forwards ACME challenges. It is not in front of the management service and the registration service. These services handle TLS themselves.
+\[3\] The use of hardware cryptographic devices requires that a PKCS \#11 driver is installed and configured in the system.
 
 See [[ARC-CS]](#ARC-CS) for the Registry details.
 
@@ -188,20 +188,19 @@ Table 3. Technology matrix of the Registry Proxy
 |----------------------------------|:--------------:|:---------------------------:|:----------:|:------------------------:|:----------------:|
 | Java 25                          |                |              X              |     X      |            X             |                  |
 | Quarkus 3                        |                |              X              |     X      |            X             |                  |
-| JBoss Log Manager                |                |              X              |     X      |            X             |                  |
 | gRPC                             |                |              X              |     X      |            X             |                  |
-| PostgreSQL 15+\[[3](#Ref_T3_3)\] |                |              X              |     X      |                          |                  |
+| PostgreSQL 15+\[[1](#Ref_T3_1)\] |                |              X              |     X      |                          |                  |
 | Liquibase 5                      |                |              X              |     X      |                          |                  |
 | OpenBao                          |                |                             |            |                          |        X         |
 | nginx                            |       X        |                             |            |                          |                  |
 | systemd                          |       X        |              X              |     X      |            X             |                  |
 | PKCS \#11\[[2](#Ref_T3_2)\]      |                |                             |     X      |                          |                  |
 
+<a id="Ref_T3_1" class="anchor"></a>
+\[1\] See footnote \[[3](#Ref_T1_3)\] of [Table 1](#Ref_Technology_matrix_of_the_X_Road).
+
 <a id="Ref_T3_2" class="anchor"></a>
 \[2\] The use of hardware cryptographic devices requires that a PKCS \#11 driver is installed and configured in the system.
-
-<a id="Ref_T3_3" class="anchor"></a>
-\[3\] Minimum supported PostgreSQL version is 15. Ubuntu 24.04 ships version 16 and Ubuntu 26.04 ships version 18. User may also use an external PostgreSQL server.
 
 See [[ARC-CP]](#ARC-CP) for the Registry Proxy details.
 
@@ -217,12 +216,11 @@ Table 4. Technology matrix of the Connector
 | Java 25                          |     X      |     X     |        X        |           X           |              |            X             |                             |      X       |      X      |                  X                   |                 X                 |                  X                  |         X         |        X         |           X           |            X             |                  |
 | Quarkus 3                        |     X      |     X     |        X        |           X           |              |            X             |                             |              |      X      |                  X                   |                 X                 |                  X                  |         X         |        X         |           X           |            X             |                  |
 | Logback                          |            |           |                 |                       |              |                          |                             |      X       |             |                                      |                                   |                                     |                   |                  |                       |                          |                  |
-| JBoss Log Manager                |     X      |     X     |        X        |           X           |              |            X             |                             |              |      X      |                  X                   |                 X                 |                  X                  |         X         |        X         |           X           |            X             |                  |
 | gRPC                             |     X      |     X     |        X        |                       |              |            X             |                             |      X       |      X      |                  X                   |                 X                 |                                     |         X         |        X         |           X           |                          |                  |
 | Embedded Jetty 12                |            |     X     |                 |                       |              |                          |                             |              |             |                                      |                                   |                                     |         X         |        X         |                       |                          |                  |
-| EDC 1.0                          |            |           |                 |                       |              |                          |                             |              |             |                                      |                                   |                                     |         X         |        X         |                       |                          |                  |
+| EDC 1.0                          |            |     X     |                 |                       |              |                          |                             |              |             |                                      |                                   |                                     |         X         |        X         |                       |                          |                  |
 | Javascript                       |            |           |                 |                       |              |                          |              X              |              |             |                                      |                                   |                                     |                   |                  |                       |                          |                  |
-| PostgreSQL 15+\[[3](#Ref_T4_3)\] |     X      |     X     |        X        |                       |      X       |            X             |                             |      X       |             |                                      |                                   |                                     |         X         |        X         |           X           |            X             |                  |
+| PostgreSQL 15+\[[1](#Ref_T4_1)\] |     X      |     X     |        X        |                       |      X       |            X             |                             |      X       |             |                                      |                                   |                                     |         X         |        X         |           X           |            X             |                  |
 | PAM                              |            |           |                 |                       |              |                          |                             |      X       |             |                                      |                                   |                                     |                   |                  |                       |                          |                  |
 | Liquibase 5                      |            |           |                 |                       |      X       |                          |                             |              |             |                                      |                                   |                                     |         X         |        X         |                       |                          |                  |
 | systemd                          |     X      |     X     |                 |                       |              |            X             |                             |      X       |      X      |                                      |                                   |                                     |         X         |        X         |           X           |                          |                  |
@@ -238,11 +236,11 @@ Table 4. Technology matrix of the Connector
 | GNU Privacy Guard                |            |           |                 |                       |              |                          |                             |      X       |             |                                      |                                   |                                     |                   |                  |           X           |                          |                  |
 | OpenBao                          |            |           |                 |                       |              |                          |                             |              |             |                                      |                                   |                                     |                   |                  |                       |                          |        X         |
 
+<a id="Ref_T4_1" class="anchor"></a>
+\[1\] See footnote \[[3](#Ref_T1_3)\] of [Table 1](#Ref_Technology_matrix_of_the_X_Road).
+
 <a id="Ref_T4_2" class="anchor"></a>
 \[2\] The use of hardware cryptographic devices requires that a PKCS \#11 driver is installed and configured in the system.
-
-<a id="Ref_T4_3" class="anchor"></a>
-\[3\] Minimum supported PostgreSQL version is 15. Ubuntu 24.04 ships version 16 and Ubuntu 26.04 ships version 18. RHEL 9 needs the `postgresql:16` module stream. RHEL 10 ships version 16. User may also use an external PostgreSQL server.
 
 See [[ARC-SS]](#ARC-SS) for the Connector details.
 
@@ -258,15 +256,15 @@ Table 5. Technology matrix of the operational monitoring daemon
 |----------------------------------|:------------------------:|:---------------------:|:--------------------:|
 | Java 25                          |            X             |           X           |          X           |
 | Quarkus 3                        |            X             |           X           |          X           |
-| JBoss Log Manager                |            X             |           X           |          X           |
 | gRPC                             |            X             |           X           |                      |
 | PostgreSQL 15+\[[1](#Ref_T5_1)\] |            X             |           X           |                      |
 | Liquibase 5                      |            X             |           X           |                      |
 | Dropwizard Metrics 4             |            X             |           X           |                      |
 | systemd                          |            X             |                       |                      |
+| OpenBao                          |            X             |                       |                      |
 
 <a id="Ref_T5_1" class="anchor"></a>
-\[1\] Minimum supported PostgreSQL version is 15. Ubuntu 24.04 ships version 16 and Ubuntu 26.04 ships version 18. RHEL 9 needs the `postgresql:16` module stream. RHEL 10 ships version 16. User may also use an external PostgreSQL server.
+\[1\] See footnote \[[3](#Ref_T1_3)\] of [Table 1](#Ref_Technology_matrix_of_the_X_Road).
 
 
 See [[ARC-OPMOND]](#ARC-OPMOND) for the operational monitoring daemon details.
