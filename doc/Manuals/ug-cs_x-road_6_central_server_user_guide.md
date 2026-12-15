@@ -147,6 +147,10 @@ Doc. ID: UG-CS
   - [5.8 Deleting a Trusted Anchor](#58-deleting-a-trusted-anchor)
   - [5.9 Publishing global configuration over HTTPS](#59-publishing-global-configuration-over-https)
   - [5.10 Enabled SOAP message protocol versions](#510-enabled-soap-message-protocol-versions)
+  - [5.11 Ending X-Road 7 Support](#511-ending-x-road-7-support)
+    - [5.11.1 Legacy Global Configuration Cut-off](#5111-legacy-global-configuration-cut-off)
+    - [5.11.2 Instance-Wide Refusal of Legacy Calls](#5112-instance-wide-refusal-of-legacy-calls)
+    - [5.11.3 Finding Security Servers Without Published Values](#5113-finding-security-servers-without-published-values)
 - [6. The Management Requests System](#6-the-management-requests-system)
   - [6.1 Registration Requests](#61-registration-requests)
     - [6.1.1 State Model for Registration Requests](#611-state-model-for-registration-requests)
@@ -842,6 +846,133 @@ The setting is the system parameter *soapProtocolVersions*. Its value is a comma
 If the value is blank or not a list of integers, the Registry uses the default value 4 and writes a warning to its log. To restore the default value, delete the parameter from the *system_parameters* table.
 
 > **NOTE**: Connectors of X-Road 8.0 read the setting but accept only version 4 of the SOAP message protocol. Listing other versions does not make 8.0 Connectors accept them.
+
+### 5.11 Ending X-Road 7 Support
+
+X-Road 8 lets the administrator end X-Road 7 support in the instance with two independent settings: a cut-off of
+the global configuration versions the Central Server generates, and a refusal of legacy (unnegotiated) calls that
+reaches every Security Server of the instance. An instance can use either setting, or both.
+
+#### 5.11.1 Legacy Global Configuration Cut-off
+
+The Central Server property *minimum-global-configuration-version* is the oldest global configuration version the
+Central Server still generates. Setting it to `7` ends X-Road 7 support:
+
+- The Central Server then generates only global configuration version 7, for both its own and its federated
+  configuration.
+- X-Road 7 Security Servers of the instance refuse all traffic once their local copy of the global configuration
+  expires.
+- Federation with X-Road 7 instances ends.
+
+The property is `xroad.admin-service.global-conf-generator.minimum-global-configuration-version`. It is not shown in
+the user interface; set it with `db_property.sh`, installed at `/usr/share/xroad/scripts/db_property.sh`:
+
+```bash
+sudo /usr/share/xroad/scripts/db_property.sh set --yes -- xroad.admin-service.global-conf-generator.minimum-global-configuration-version 7
+```
+
+The admin service (`xroad-center`) reads the property once, when it starts, so restart it for the change to take
+effect:
+
+```bash
+sudo systemctl restart xroad-center
+```
+
+In a cluster, the nodes share the Central Server database. Without `--node`, `db_property.sh` sets the value once
+for every node. A node-specific value, set with `--node`, overrides the shared value on that node, and nothing in
+X-Road 8 checks that the nodes agree. To check that no node has its own value, run
+`db_property.sh get xroad.admin-service.global-conf-generator.minimum-global-configuration-version --node <node name>`
+for each node; exit status 1 means the node uses the shared value. Each node reads the property at its own startup,
+so restart `xroad-center` on every node.
+
+> **NOTE**: This cut-off has no guard and no warning. It cuts off every X-Road 7 Security Server of the instance, and
+> every federation with an X-Road 7 instance, as soon as the restarted admin service picks up the new value.
+
+#### 5.11.2 Instance-Wide Refusal of Legacy Calls
+
+An X-Road 8 Security Server can still accept a request without a negotiated Dataspace Protocol (DSP) agreement when
+the caller has not yet published its values, so that X-Road 7 Security Servers and not-yet-migrated X-Road 8
+Security Servers keep working during migration. The system parameter *legacyProtocolDisabled* closes this gap for
+the whole instance. Once it is `true`:
+
+- As a service provider, every Security Server of the instance refuses a request that carries no valid DSP agreement
+  token, including a token it cannot verify. Metaservice and monitoring requests are exempt and need no token.
+- As a service consumer, a Security Server does not make an unnegotiated call to a service provider in this
+  instance. Only metaservice calls are exempt. The setting of the provider's instance decides: a call to a provider
+  in another instance follows that instance's setting.
+- A call to a Security Server or a member that has not published its value fails with the error
+  `legacy_call_refused`.
+
+This setting only adds to the per-Security-Server setting `xroad.proxy.legacy-protocol-disabled` (see the Security
+Server User Guide [UG-SS](#13-references)); it never lifts it. A legacy call is refused if either setting applies to
+it, and turning the instance-wide refusal back off does not lift a Security Server's own refusal.
+
+The parameter has no user interface in X-Road 8.0.0. Set it the same way as the related parameter
+*soapProtocolVersions* in section [5.10](#510-enabled-soap-message-protocol-versions), by inserting or updating it
+in the *system_parameters* table of the Central Server database:
+
+```sql
+INSERT INTO system_parameters (key, value, created_at, updated_at) VALUES ('legacyProtocolDisabled', 'true', (now() at time zone 'utc'), (now() at time zone 'utc'));
+```
+
+Each Security Server enforces the refusal itself, and the Central Server reads the parameter again on every global
+configuration generation cycle; no service restart is needed. The setting reaches every Security Server of the
+instance within one global configuration refresh after the next generation cycle.
+
+> **NOTE**: X-Road 8.0.0 shows no warning before the refusal takes effect. Run the query in section
+> [5.11.3](#5113-finding-security-servers-without-published-values) first to find the Security Servers it would cut
+> off.
+
+See "Legacy calls", under "Enable memberDidReg on the management Security Server" in the
+[Central Server Upgrade Guide](ig-cs_x-road_v8_central_server_upgrade_guide.md#enable-memberdidreg-on-the-management-security-server),
+for keeping legacy calls allowed during an upgrade window.
+
+#### 5.11.3 Finding Security Servers Without Published Values
+
+A Security Server publishes its SYSTEM Decentralized Identifier (DID) and its Dataspace Protocol (DSP) base URL, and
+one DID for each of its members, to the Central Server (see "SYSTEM values" in the
+[Central Server Upgrade Guide](ig-cs_x-road_v8_central_server_upgrade_guide.md#enable-memberdidreg-on-the-management-security-server)).
+A Security Server that has not yet published these values is cut off as soon as the instance-wide refusal of legacy
+calls is turned on. Before turning it on, run this query against the Central Server database to list the affected
+Security Servers:
+
+```sql
+WITH served_members AS (
+    SELECT ss.id AS security_server_id, ss.owner_id AS member_id
+    FROM security_servers ss
+    UNION
+    SELECT sc.security_server_id, coalesce(c.xroad_member_id, c.id)
+    FROM server_clients sc
+    JOIN security_server_clients c ON c.id = sc.security_server_client_id
+),
+servers_with_member_without_did AS (
+    SELECT sm.security_server_id
+    FROM served_members sm
+    JOIN security_server_clients m ON m.id = sm.member_id AND m.type = 'XRoadMember'
+    LEFT JOIN member_dids md ON md.security_server_id = sm.security_server_id AND md.member_id = sm.member_id
+    WHERE md.id IS NULL
+)
+SELECT mc.code                                                         AS owner_member_class,
+       owner.member_code                                               AS owner_member_code,
+       ss.server_code,
+       ss.system_did IS NULL                                           AS missing_system_did,
+       ss.dsp_base_url IS NULL                                         AS missing_dsp_base_url,
+       ss.id IN (SELECT security_server_id FROM servers_with_member_without_did) AS member_without_did
+FROM security_servers ss
+JOIN security_server_clients owner ON owner.id = ss.owner_id
+JOIN member_classes mc ON mc.id = owner.member_class_id
+WHERE ss.system_did IS NULL
+   OR ss.dsp_base_url IS NULL
+   OR ss.id IN (SELECT security_server_id FROM servers_with_member_without_did)
+ORDER BY mc.code, owner.member_code, ss.server_code;
+```
+
+Each listed row names a Security Server by its owner's member class and code and its own server code, for example
+`COM`, `222`, `server1` for a Security Server owned by `DEV/COM/222`, and shows which value is missing. The members of a Security Server are its owner and the members of its
+clients; `member_without_did` is true when any of them has no published DID for that server. A server
+with `missing_system_did` and `missing_dsp_base_url` both true is X-Road 7, or X-Road 8 before its first
+publication. A registration that is no longer in use (a dead Security Server) also shows up here; the query does not
+tell the two apart, so confirm with the member or the Security Server list before relying on the result.
 
 ## 6. The Management Requests System
 ### 6.1 Registration Requests
