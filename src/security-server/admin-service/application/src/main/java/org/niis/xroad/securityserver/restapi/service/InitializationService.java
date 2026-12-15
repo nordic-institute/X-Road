@@ -70,11 +70,11 @@ import static org.niis.xroad.restapi.exceptions.DeviationCodes.ERROR_METADATA_PI
 import static org.niis.xroad.restapi.exceptions.DeviationCodes.ERROR_METADATA_SERVERCODE_EXISTS;
 import static org.niis.xroad.restapi.exceptions.DeviationCodes.ERROR_METADATA_SERVERCODE_NOT_PROVIDED;
 import static org.niis.xroad.restapi.exceptions.DeviationCodes.WARNING_INIT_SERVER_ID_EXISTS;
-import static org.niis.xroad.restapi.exceptions.DeviationCodes.WARNING_INIT_UNREGISTERED_MEMBER;
 import static org.niis.xroad.restapi.exceptions.DeviationCodes.WARNING_SERVERCODE_EXISTS;
 import static org.niis.xroad.restapi.exceptions.DeviationCodes.WARNING_SERVER_OWNER_EXISTS;
 import static org.niis.xroad.restapi.exceptions.DeviationCodes.WARNING_SOFTWARE_TOKEN_INITIALIZED;
 import static org.niis.xroad.securityserver.restapi.exceptions.ErrorMessage.ANCHOR_NOT_FOUND;
+import static org.niis.xroad.securityserver.restapi.exceptions.ErrorMessage.INIT_UNREGISTERED_OWNER;
 import static org.niis.xroad.securityserver.restapi.exceptions.ErrorMessage.INVALID_INIT_PARAMS;
 import static org.niis.xroad.securityserver.restapi.exceptions.ErrorMessage.SERVER_ALREADY_FULLY_INITIALIZED;
 import static org.niis.xroad.securityserver.restapi.exceptions.ErrorMessage.SOFTWARE_TOKEN_INIT_FAILED;
@@ -158,7 +158,6 @@ public class InitializationService {
      * @throws UnhandledWarningsException             if a server code already initialized
      *                                                OR server owner already initialized
      *                                                OR if a software token has already been initialized
-     *                                                OR trying to set unregistered member as an owner
      *                                                OR provided server code already in use
      * @throws WeakPinException                       if the pin does not meet the length and complexity requirements
      *                                                (if token pin policy is enforced by properties)
@@ -167,6 +166,8 @@ public class InitializationService {
      *                                                In other words pin code contains invalid characters (not ascii)
      * @throws SoftwareTokenInitException             if something goes wrong with the token init
      * @throws InvalidInitParamsException             if empty or missing or redundant parameters are provided
+     * @throws UnregisteredOwnerException             if the owner member is not registered in global configuration.
+     *                                                This is an error, not a warning, and cannot be ignored
      * @throws ServerAlreadyFullyInitializedException if the server has already been fully initialized
      */
     public void initialize(String securityServerCode, String ownerMemberClass, String ownerMemberCode,
@@ -192,6 +193,12 @@ public class InitializationService {
         }
         auditDataHelper.put(OWNER_IDENTIFIER, ownerClientId);
         auditDataHelper.put(SERVER_CODE, securityServerCode);
+        if (!isServerOwnerInitialized) {
+            // Must run before any state is persisted and regardless of ignoreWarnings: an owner that is not
+            // registered in the Central Server can never register the Security Server's auth certificate, and the
+            // owner cannot be changed or deleted afterwards, which leaves the server unrecoverable (#3892).
+            verifyOwnerIsRegistered(ownerClientId);
+        }
         if (!ignoreWarnings) {
             checkForWarnings(ownerClientId, securityServerCode);
         }
@@ -363,11 +370,22 @@ public class InitializationService {
     }
 
     /**
+     * Verify that the new owner member is registered in the global configuration
+     *
+     * @param ownerClientId owner member id
+     * @throws UnregisteredOwnerException if the owner member is not found in the global configuration
+     */
+    private void verifyOwnerIsRegistered(ClientId ownerClientId) {
+        if (StringUtils.isEmpty(globalConfProvider.getMemberName(ownerClientId))) {
+            throw new UnregisteredOwnerException(ownerClientId.toShortString());
+        }
+    }
+
+    /**
      * Check for warnings. Warnings include:
      * - if server code has already been initialized
      * - if server owner has already been initialized
      * - if software token has already been initialized
-     * - if trying to add unregistered member as an owner
      * - if the provided server id already exists in global conf
      *
      * @param ownerClientId
@@ -379,7 +397,6 @@ public class InitializationService {
         boolean isServerCodeInitialized = serverConfService.isServerCodeInitialized();
         boolean isServerOwnerInitialized = serverConfService.isServerOwnerInitialized();
         boolean isSoftwareTokenInitialized = tokenService.isSoftwareTokenInitialized();
-        String ownerMemberName = globalConfProvider.getMemberName(ownerClientId);
         List<WarningDeviation> warnings = new ArrayList<>();
         if (isServerCodeInitialized) {
             warnings.add(new WarningDeviation(WARNING_SERVERCODE_EXISTS));
@@ -389,11 +406,6 @@ public class InitializationService {
         }
         if (isSoftwareTokenInitialized) {
             warnings.add(new WarningDeviation(WARNING_SOFTWARE_TOKEN_INITIALIZED));
-        }
-        if (!isServerOwnerInitialized && StringUtils.isEmpty(ownerMemberName)) {
-            WarningDeviation memberWarning = new WarningDeviation(WARNING_INIT_UNREGISTERED_MEMBER,
-                    ownerClientId.toShortString());
-            warnings.add(memberWarning);
         }
         if (!isServerCodeInitialized) {
             SecurityServerId.Conf serverId = SecurityServerId.Conf.create(ownerClientId, securityServerCode);
@@ -436,6 +448,16 @@ public class InitializationService {
     public static class InvalidInitParamsException extends BadRequestException {
         public InvalidInitParamsException(String msg, List<String> metadata) {
             super(msg, INVALID_INIT_PARAMS.build(metadata));
+        }
+    }
+
+    /**
+     * If the owner member is not registered in the global configuration
+     */
+    public static class UnregisteredOwnerException extends BadRequestException {
+        public UnregisteredOwnerException(String ownerId) {
+            super("Cannot initialize Security Server: owner member " + ownerId
+                    + " is not registered in the global configuration", INIT_UNREGISTERED_OWNER.build(ownerId));
         }
     }
 

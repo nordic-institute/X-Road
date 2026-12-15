@@ -544,6 +544,7 @@
     "illegal_generated_endpoint_remove": "Removing the generated endpoint is not allowed",
     "illegal_generated_endpoint_update": "Updating the generated endpoint is not allowed",
     "import_internal_cert_failed": "Importing internal certificate failed",
+    "init_unregistered_owner": "Connector owner is not registered. Register the Participant on the Central Server and wait for the global configuration to update before initialising.",
     "internal_anchor_upload_invalid_instance_id": "Anchor has an invalid Dataspace Identifier",
     "internal_key_cert_interrupted": "Internal key certificate interrupted",
     "invalid_characters_pin": "PIN has invalid characters",
@@ -773,8 +774,7 @@
       "init_server_id_exists": "Connector id exists",
       "init_server_owner_exists": "Connector owner exists",
       "init_servercode_exists": "Connector code exists",
-      "init_software_token_initialized": "Software token is initialised",
-      "init_unregistered_member": "Participant is unregistered"
+      "init_software_token_initialized": "Software token is initialised"
     }
   },
   "internalServers": {

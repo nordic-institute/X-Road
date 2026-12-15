@@ -70,6 +70,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.inOrder;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -82,6 +83,7 @@ public class InitializationServiceTest {
     private static final String INSTANCE = "CS";
     private static final String OWNER_MEMBER_CLASS = "GOV";
     private static final String OWNER_MEMBER_CODE = "M1";
+    private static final String OWNER_MEMBER_NAME = "Owner member name";
     private static final String SECURITY_SERVER_CODE = "SS3";
     private static final String SOFTWARE_TOKEN_PIN = "1234";
     private static final String SOFTWARE_TOKEN_WEAK_PIN = "a";
@@ -124,6 +126,7 @@ public class InitializationServiceTest {
         when(serverConfService.isServerOwnerInitialized()).thenReturn(true);
         when(tokenService.isSoftwareTokenInitialized()).thenReturn(true);
         when(globalConfProvider.getInstanceIdentifier()).thenReturn(INSTANCE);
+        lenient().when(globalConfProvider.getMemberName(any())).thenReturn(OWNER_MEMBER_NAME);
         when(serverConfService.getOrCreateServerConfEntity()).thenReturn(new ServerConfEntity());
         when(serverConfService.getSecurityServerOwnerIdEntity()).thenReturn(CLIENT);
         when(tokenService.getSoftwareTokenInitStatus()).thenReturn(TokenInitStatusInfo.INITIALIZED);
@@ -343,22 +346,73 @@ public class InitializationServiceTest {
     }
 
     @Test
-    public void initializeWarnUnknownMember() throws Exception {
+    public void initializeFailsWhenOwnerIsUnregistered() {
+        assertInitializationRejectedForUnregisteredOwner(false);
+    }
+
+    @Test
+    public void initializeFailsWhenOwnerIsUnregisteredEvenIfWarningsAreIgnored() {
+        assertInitializationRejectedForUnregisteredOwner(true);
+    }
+
+    @Test
+    public void initializeFailsWhenOwnerMemberNameIsEmpty() {
+        when(globalConfProvider.getMemberName(any())).thenReturn("");
+        when(tokenService.isSoftwareTokenInitialized()).thenReturn(false);
+        when(serverConfService.isServerCodeInitialized()).thenReturn(false);
+        when(serverConfService.isServerOwnerInitialized()).thenReturn(false);
+
+        assertThrows(InitializationService.UnregisteredOwnerException.class,
+                () -> initializationService.initialize(SECURITY_SERVER_CODE, OWNER_MEMBER_CLASS, OWNER_MEMBER_CODE,
+                        SOFTWARE_TOKEN_PIN, true, null));
+        verify(serverConfService, never()).getOrCreateServerConfEntity();
+    }
+
+    @Test
+    public void initializeUnregisteredOwnerCheckSkippedWhenOwnerAlreadyInitialized() throws Exception {
+        // the owner stored in an earlier partial initialization is not re-validated, only the token is initialized
+        when(tokenService.isSoftwareTokenInitialized()).thenReturn(false);
+
+        initializationService.initialize(null, null, null, SOFTWARE_TOKEN_PIN, true, null);
+
+        verify(globalConfProvider, never()).getMemberName(any());
+        verify(signerRpcClient).initSoftwareToken(any());
+    }
+
+    @Test
+    public void initializeUnregisteredOwnerErrorIsReportedBeforeWarnings() {
         when(globalConfProvider.getMemberName(any())).thenReturn(null);
         when(tokenService.isSoftwareTokenInitialized()).thenReturn(false);
         when(serverConfService.isServerCodeInitialized()).thenReturn(false);
         when(serverConfService.isServerOwnerInitialized()).thenReturn(false);
-        try {
-            initializationService.initialize(SECURITY_SERVER_CODE, OWNER_MEMBER_CLASS, OWNER_MEMBER_CODE,
-                    SOFTWARE_TOKEN_PIN, false, null);
-            fail("should have failed");
-        } catch (UnhandledWarningsException expected) {
-            DeviationTestUtils.assertWarning(DeviationCodes.WARNING_INIT_UNREGISTERED_MEMBER, expected,
-                    CLIENT.toShortString());
-        }
-        initializationService.initialize(SECURITY_SERVER_CODE, OWNER_MEMBER_CLASS, OWNER_MEMBER_CODE,
-                SOFTWARE_TOKEN_PIN, true, null);
-        assertTrue(true);
+
+        InitializationService.UnregisteredOwnerException exception = assertThrows(
+                InitializationService.UnregisteredOwnerException.class,
+                () -> initializationService.initialize(SECURITY_SERVER_CODE, OWNER_MEMBER_CLASS, OWNER_MEMBER_CODE,
+                        SOFTWARE_TOKEN_PIN, false, null));
+        DeviationTestUtils.assertErrorWithMetadata(DeviationCodes.ERROR_INIT_UNREGISTERED_OWNER, exception,
+                CLIENT.toShortString());
+        verify(globalConfProvider, never()).existsSecurityServer(any());
+    }
+
+    private void assertInitializationRejectedForUnregisteredOwner(boolean ignoreWarnings) {
+        when(globalConfProvider.getMemberName(any())).thenReturn(null);
+        when(tokenService.isSoftwareTokenInitialized()).thenReturn(false);
+        when(serverConfService.isServerCodeInitialized()).thenReturn(false);
+        when(serverConfService.isServerOwnerInitialized()).thenReturn(false);
+
+        InitializationService.UnregisteredOwnerException exception = assertThrows(
+                InitializationService.UnregisteredOwnerException.class,
+                () -> initializationService.initialize(SECURITY_SERVER_CODE, OWNER_MEMBER_CLASS, OWNER_MEMBER_CODE,
+                        SOFTWARE_TOKEN_PIN, ignoreWarnings, null));
+
+        DeviationTestUtils.assertErrorWithMetadata(DeviationCodes.ERROR_INIT_UNREGISTERED_OWNER, exception,
+                CLIENT.toShortString());
+        // nothing may be persisted or generated, so that initialization can be retried once the owner is registered
+        verify(serverConfService, never()).getOrCreateServerConfEntity();
+        verify(signerRpcClient, never()).initSoftwareToken(any());
+        verify(securityServerBackupService, never()).generateGpgKey(any());
+        verify(encryptionInitializationService, never()).initializeMessageLogArchivalEncryption(any());
     }
 
     @Test

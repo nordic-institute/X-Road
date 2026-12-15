@@ -416,6 +416,7 @@
     "illegal_generated_endpoint_remove": "Удаление сгенерированной конечной точки не разрешено",
     "illegal_generated_endpoint_update": "Обновление сгенерированной конечной точки не разрешено",
     "import_internal_cert_failed": "Импорт внутреннего сертификата не удался",
+    "init_unregistered_owner": "Владелец не зарегистрирован. Зарегистрируйте участника на центральном сервере и дождитесь обновления глобальной конфигурации перед инициализацией.",
     "internal_anchor_upload_invalid_instance_id": "Якорь имеет недопустимый идентификатор Dataspace",
     "internal_key_cert_interrupted": "Внутренний сертификат ключа прерван",
     "invalid_characters_pin": "PIN содержит недопустимые символы",
@@ -598,8 +599,7 @@
       "init_server_id_exists": "ID Connector существует",
       "init_server_owner_exists": "Владелец Connector существует",
       "init_servercode_exists": "Код Connector существует",
-      "init_software_token_initialized": "Программный токен инициализирован",
-      "init_unregistered_member": "Участник не зарегистрирован"
+      "init_software_token_initialized": "Программный токен инициализирован"
     }
   },
   "internalServers": {

@@ -480,6 +480,7 @@
     "illegal_generated_endpoint_remove": "Não é permitido remover endpoint gerado automaticamente",
     "illegal_generated_endpoint_update": "Não é permitido editar endpoint gerado automaticamente",
     "import_internal_cert_failed": "Falha ao importar certificado interno",
+    "init_unregistered_owner": "O proprietário não está registrado. Registre o participante no Servidor Central e aguarde a atualização da configuração global antes de inicializar.",
     "internal_anchor_upload_invalid_instance_id": "A âncora possui identificador do Dataspace inválido",
     "internal_key_cert_interrupted": "Interrupção ao processar chave/certificado interno",
     "invalid_characters_pin": "PIN contém caracteres inválidos",
@@ -670,8 +671,7 @@
       "init_server_id_exists": "ID do Connector já existe",
       "init_server_owner_exists": "Proprietário do Connector já existe",
       "init_servercode_exists": "Código do Connector já existe",
-      "init_software_token_initialized": "Token de software já foi inicializado",
-      "init_unregistered_member": "Participante não está registrado"
+      "init_software_token_initialized": "Token de software já foi inicializado"
     }
   },
   "internalServers": {

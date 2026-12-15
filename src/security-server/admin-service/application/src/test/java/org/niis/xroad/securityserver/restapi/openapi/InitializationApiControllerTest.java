@@ -130,6 +130,15 @@ public class InitializationApiControllerTest extends AbstractApiControllerTestCo
             // expected
         }
 
+        Mockito.doThrow(new InitializationService.UnregisteredOwnerException("CS/GOV/M1"))
+                .when(initializationService).initialize(any(), any(), any(), any(), anyBoolean(), any());
+        try {
+            initializationApiController.initSecurityServer(initialServerConf);
+            fail("should have thrown");
+        } catch (BadRequestException expected) {
+            assertEquals("init_unregistered_owner", expected.getErrorDeviation().code());
+        }
+
         Mockito.doThrow(new UnhandledWarningsException(Collections.emptyList()))
                 .when(initializationService).initialize(any(), any(), any(), any(), anyBoolean(), any());
         try {

@@ -70,6 +70,7 @@ public final class DeviationCodes {
     public static final String ERROR_GPG_KEY_GENERATION_INTERRUPTED = "gpg_key_generation_interrupted";
     public static final String ERROR_ILLEGAL_GENERATED_ENDPOINT_REMOVE = "illegal_generated_endpoint_remove";
     public static final String ERROR_ILLEGAL_GENERATED_ENDPOINT_UPDATE = "illegal_generated_endpoint_update";
+    public static final String ERROR_INIT_UNREGISTERED_OWNER = "init_unregistered_owner";
     public static final String ERROR_INSTANTIATION_FAILED = "certificate_profile_instantiation_failure";
     public static final String ERROR_INTERNAL_ANCHOR_UPLOAD_INVALID_INSTANCE_ID =
             "internal_anchor_upload_invalid_instance_id";
@@ -122,7 +123,6 @@ public final class DeviationCodes {
     public static final String WARNING_DELETING_SERVICES = "deleting_services";
     public static final String WARNING_FILE_ALREADY_EXISTS = "warning_file_already_exists";
     public static final String WARNING_INIT_SERVER_ID_EXISTS = "init_server_id_exists";
-    public static final String WARNING_INIT_UNREGISTERED_MEMBER = "init_unregistered_member";
     public static final String WARNING_INTERNAL_SERVER_SSL_ERROR = "internal_server_ssl_error";
     public static final String WARNING_INTERNAL_SERVER_SSL_HANDSHAKE_ERROR = "internal_server_ssl_handshake_error";
     public static final String WARNING_OPENAPI_VALIDATION_WARNINGS = "openapi_validation_warnings";
