@@ -510,6 +510,7 @@
     "illegal_generated_endpoint_remove": "Loodud otspunkti eemaldamine pole lubatud",
     "illegal_generated_endpoint_update": "Loodud otspunkti värskendamine pole lubatud",
     "import_internal_cert_failed": "Sisemise sertifikaadi import ebaõnnestus",
+    "init_unregistered_owner": "Omanik ei ole registreeritud. Registreerige osaleja keskserveris ja oodake globaalkonfiguratsiooni uuendamist enne lähtestamist.",
     "internal_anchor_upload_invalid_instance_id": "Ankrul on kehtetu Dataspace'i identifikaator",
     "internal_key_cert_interrupted": "Sisemise võtme sertifikaat katkestatud",
     "invalid_characters_pin": "PIN-kood sisaldab kehtetuid märke",
@@ -727,8 +728,7 @@
       "init_server_id_exists": "Connectori ID on olemas",
       "init_server_owner_exists": "Connectori omanik on olemas",
       "init_servercode_exists": "Connectori kood on olemas",
-      "init_software_token_initialized": "Tarkvaraline krüptomoodul on lähtestatud",
-      "init_unregistered_member": "Osaleja on registrist kustutatud"
+      "init_software_token_initialized": "Tarkvaraline krüptomoodul on lähtestatud"
     }
   },
   "internalServers": {

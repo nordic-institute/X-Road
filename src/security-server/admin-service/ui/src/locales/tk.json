@@ -416,6 +416,7 @@
     "illegal_generated_endpoint_remove": "Döredilen ahyrky nokady aýyrmaga rugsat berilmedi",
     "illegal_generated_endpoint_update": "Döredilen ahyrky nokady täzelemäge rugsat berilmedi",
     "import_internal_cert_failed": "Içki şahadatnamany improt edip bolmady",
+    "init_unregistered_owner": "Eýesi hasaba alynmadyk. Gatnaşyjyny merkezi serwerde hasaba alyň we işe başlamazdan öň global konfigurasiýanyň täzelenmegine garaşyň.",
     "internal_anchor_upload_invalid_instance_id": "Labyryň Dataspace identifikatory nädogry",
     "internal_key_cert_interrupted": "Içki açaryň şahadatnamasy bölündi",
     "invalid_characters_pin": "PIN-de nädogry nyşanlar bar",
@@ -598,8 +599,7 @@
       "init_server_id_exists": "Connector-yň id-si bar",
       "init_server_owner_exists": "Connector-yň eýesi bar",
       "init_servercode_exists": "Connector kody bar",
-      "init_software_token_initialized": "Programma tokeni işe girizildi",
-      "init_unregistered_member": "Gatnaşyjy hasapdan çykaryldy"
+      "init_software_token_initialized": "Programma tokeni işe girizildi"
     }
   },
   "internalServers": {
