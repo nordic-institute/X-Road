@@ -496,19 +496,19 @@ Registration and Management Service TLS certificate is used to secure the commun
 
 To see Registration and Management Service TLS certificate info, follow these steps.
 
-1. In the Navigation tabs, select Settings --> TLS certificates.
-2. Locate the Management service TLS certificate section and click certificate hash.
+1. In the Navigation tabs, select Settings --> TLS Certificates.
+2. Locate the Management Service TLS key section and click certificate hash.
 
 To download Management Service TLS certificate, follow these steps.
 
-1. In the Navigation tabs, select Settings --> TLS certificates.
-2. Locate the Management service TLS certificate section.
+1. In the Navigation tabs, select Settings --> TLS Certificates.
+2. Locate the Management Service TLS key section.
 3. Click button Download certificate and save the prompted file.
 
-To re-create Management Service key and self-signed certificate, follow these steps.
+To re-create Management Service key and certificate, follow these steps.
 
-1. In the Navigation tabs, select Settings --> TLS certificates.
-2. Locate the Management service TLS certificate section and click button Re-create key.
+1. In the Navigation tabs, select Settings --> TLS Certificates.
+2. Locate the Management Service TLS key section and click button Re-create key.
 3. Confirm the re-creating by clicking Confirm.
 4. Complete the activities defined in section [4.4.1.1 Necessary activities after changing certificate](#4411-necessary-activities-after-changing-certificate)
 
@@ -516,16 +516,16 @@ The new certificate gets the names that are stored in the configuration database
 
 To generate Management Service certificate signing request, follow these steps.
 
-1. In the Navigation tabs, select Settings --> TLS certificates.
-2. Locate the Management service TLS certificate section and click button Generate CSR.
+1. In the Navigation tabs, select Settings --> TLS Certificates.
+2. Locate the Management Service TLS key section and click button Generate CSR.
 3. Read the information and enter Distinguished name and click button Generate CSR.
 4. Save prompted file into a safe place.
-5. Apply for a TSL/SSL certificate from a trusted Certification Authority (CA) using the CSR file.
+5. Apply for a TLS/SSL certificate from a trusted Certification Authority (CA) using the CSR file.
 
 To upload Management Service certificate, follow these steps.
 
-1. In the Navigation tabs, select Settings --> TLS certificates.
-2. Locate the Management service TLS certificate section and click button Upload certificate.
+1. In the Navigation tabs, select Settings --> TLS Certificates.
+2. Locate the Management Service TLS key section and click button Upload certificate.
 3. Find the proper certificate file and click Open, to finish certificate uploading click button Upload.
 4. Complete the activities defined in section [4.4.1.1 Necessary activities after changing certificate](#4411-necessary-activities-after-changing-certificate)
 
@@ -534,7 +534,7 @@ To upload Management Service certificate, follow these steps.
 When the key and certificate are rotated, and mTLS is enabled between the management Connector and the management services, the new certificate must be updated to the management Connector. To add new certificate follow Connector User Guide [UG-SS](#13-references) instruction in section "Managing Information System TLS Certificates".
 
 **ATTENTION!**
-- The changed TLS certificate is added in the global configuration `private-params.xml` part. The global configuration generation interval on the Registry and the global configuration fetching interval on the Connector depend on the system parameters. The system parameters are specified in the [UG-SYSPAR](#13-references) section "Center parameters: [admin-service]" and "Configuration Client parameters: [configuration-client]". With the default values, a new Registration and Management service TLS certificate is usable for the authentication certificate registration request on the Connector side after ~1.5 min.
+- The changed TLS certificate is added in the global configuration `private-params.xml` part. The global configuration generation interval on the Registry and the global configuration fetching interval on the Connector depend on the system parameters. The system parameters are specified in the [UG-SYSPAR](#13-references) section "Center parameters: [admin-service]" and "Configuration Client parameters: [configuration-client]". With the default values (60 seconds each), a new Registration and Management service TLS certificate is usable for the authentication certificate registration request on the Connector side after up to ~2 min.
 - The running management services keep serving the old certificate until they are restarted. Restart `xroad-center-management-service`, then `xroad-center-registration-service`, in this order. See [IG-CS](ig-cs_x-road_8_central_server_installation_guide.md#262-provisioning-tls-certificates-for-management-services-and-user-interface) section 2.6.2.
 
 ### 4.5 Setting Up the Issuer Service
@@ -674,7 +674,7 @@ The default values need no change. To override a value, set the same key in `/et
 
 #### 4.6.2 Statuslist Capacity
 
-Every credential holds one slot in a statuslist, which records whether the credential is revoked. A statuslist has at least 131072 slots. Each renewal of a credential takes a new slot. Credentials are valid for 30 days and are renewed 7 days before they expire by default, so with this default a participant uses about 15.87 slots per year.
+Every credential holds one slot in a statuslist, which records whether the credential is revoked. A statuslist has at least 131072 slots. Each renewal of a credential takes a new slot. Credentials are valid for a fixed 30 days. By default, the Security Server renews a credential 7 days before it expires, so with this default a participant uses about 15.87 slots per year.
 
 The number of participants N counts each Participant once for every Connector that hosts it, plus each Connector. A Participant has a separate dataspace identity on every Connector that hosts it. The number of statuslists needed after Y years is:
 
@@ -1914,8 +1914,10 @@ using the web UI.
 
 Management REST API is protected with an API key based authentication. To execute REST calls, API keys need to be created.
 
-REST API is protected by TLS. Since server uses self-signed certificate, the caller needs to accept this (for example
-with `curl` you might use `--insecure` or `-k` option).
+REST API is protected by TLS. The Central Server provisions this TLS certificate automatically from its OpenBao PKI (see
+[IG-CS](ig-cs_x-road_8_central_server_installation_guide.md#262-provisioning-tls-certificates-for-management-services-and-user-interface)).
+The certificate is not trusted by the caller by default, so the caller needs to accept it (for example with `curl` you
+might use `--insecure` or `-k` option).
 
 Requests sent to REST API have a *limit for maximum size*. If a too large request is sent
 to REST API, it will not be processed, and http status 413 Payload too large will be returned.
