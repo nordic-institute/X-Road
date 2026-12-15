@@ -52,7 +52,7 @@ Doc. ID: ARC-CS
     - [2.4 Signer](#24-signer)
     - [2.5 Database](#25-database)
     - [2.6 User Interface Frontend](#26-user-interface-frontend)
-    - [2.7 Secret Store](#27-secret-store)
+    - [2.7 Secret store](#27-secret-store)
     - [2.8 SSCD](#28-sscd)
   - [3 Interfaces](#3-interfaces)
     - [3.1 Management Services](#31-management-services)
@@ -179,11 +179,9 @@ User Interface allows a user to manage Participants and Connectors and define th
 
 User Interface Frontend is a single page web application that makes requests to Administration Service REST API to read and modify configuration.
 
-### 2.7 Secret Store
+### 2.7 Secret store
 
-The Secret store keeps the token PINs and the TLS keys of the Registry.
-
-The Secret store is an OpenBao instance. It is installed locally with the Registry or used as a remote service.
+The Secret store holds the keys and secrets of the Registry, for example the security token PINs. It is an OpenBao instance, installed locally with the Registry or used as a remote service.
 
 
 ### 2.8 SSCD

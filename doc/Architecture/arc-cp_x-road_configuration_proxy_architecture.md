@@ -41,7 +41,7 @@ Version: 1.10
   * [2.2 Configuration Processor](#22-configuration-processor)
   * [2.3 Signer](#23-signer)
   * [2.4 Configuration Client](#24-configuration-client)
-  * [2.5 Secret Store](#25-secret-store)
+  * [2.5 Secret store](#25-secret-store)
   * [2.6 SSCD](#26-sscd)
 - [3 Interfaces](#3-interfaces)
   * [3.1 Downloading Configuration](#31-downloading-configuration)
@@ -127,11 +127,9 @@ The signer component is responsible for managing the keys and certificates used 
 The configuration client is responsible for downloading remote global configuration files. The source location of the global configuration is taken from the anchor file that the configuration processor provides when invoking the configuration client.
 
 
-### 2.5 Secret Store
+### 2.5 Secret store
 
-The Secret store keeps the token PINs and the TLS keys of the Registry Proxy.
-
-The Secret store is an OpenBao instance. It is installed locally with the Registry Proxy or used as a remote service.
+The Secret store holds the keys and secrets of the Registry Proxy, for example the security token PINs. It is an OpenBao instance, installed locally with the Registry Proxy or used as a remote service.
 
 
 ### 2.6 SSCD

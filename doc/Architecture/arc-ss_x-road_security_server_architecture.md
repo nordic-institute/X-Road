@@ -66,7 +66,7 @@ Doc. ID: ARC-SS
   - [2.8 User Interface Frontend](#28-user-interface-frontend)
   - [2.9 Management REST API](#29-management-rest-api)
   - [2.10 Configuration Client](#210-configuration-client)
-  - [2.11 Secret Store](#211-secret-store)
+  - [2.11 Secret store](#211-secret-store)
   - [2.12 SSCD](#212-sscd)
   - [2.13 Environmental Monitoring Service](#213-environmental-monitoring-service)
   - [2.14 Monitor](#214-monitor)
@@ -332,11 +332,9 @@ The configuration client is responsible for downloading remote global configurat
 The component is a standalone Java daemon application.
 
 
-### 2.11 Secret Store
+### 2.11 Secret store
 
-The Secret store keeps the token PINs and the TLS keys of the Connector.
-
-The Secret store is an OpenBao instance. It is installed locally with the Connector or used as a remote service.
+The Secret store holds the keys and secrets of the Connector, for example the security token PINs. It is an OpenBao instance, installed locally with the Connector or used as a remote service.
 
 
 ### 2.12 SSCD
