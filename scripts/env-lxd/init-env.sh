@@ -3,6 +3,8 @@
 #   single   the hurl setup scenarios, then the readiness wait
 #   cluster  cluster/init-nodes.sh (every Central Server node),
 #            cluster/create-signing-keys.sh, the hurl setup scenarios, then the readiness wait
+# With --skip-cs-init the cluster profile leaves out the node initialisation and the signing keys, for Central Server
+# nodes that already have them, such as nodes upgraded from X-Road 7.
 # The Central Server nodes must have their signing keys before the setup scenarios run, so that the first
 # configuration anchor lists every node.
 #
@@ -21,11 +23,13 @@ cd "$(dirname "${BASH_SOURCE[0]}")"
 source ./cluster/cluster-transport.sh
 
 PROFILE=single
+SKIP_CS_INIT=false
 
 usage() {
-  echo "Usage: $0 [--profile=single|cluster]"
+  echo "Usage: $0 [--profile=single|cluster] [--skip-cs-init]"
   echo "Initialises the dev env and waits until it is ready. single (default): setup scenarios, readiness wait."
   echo "cluster: Central Server node initialisation, signing keys, setup scenarios, readiness wait."
+  echo "--skip-cs-init (cluster only): leave out the node initialisation and the signing keys, for nodes that have them."
   echo "CLUSTER_INVENTORY selects the inventory (default cluster/inventory.yml); CLUSTER_BACKEND_FILE selects the backend;"
   echo "set CLUSTER_BACKEND_FILE and FAULT_STEP_BACKEND together."
 }
@@ -39,12 +43,17 @@ parse_arguments() {
         exit 0
         ;;
       --profile=single | --profile=cluster) PROFILE="${argument#*=}" ;;
+      --skip-cs-init) SKIP_CS_INIT=true ;;
       *)
         usage >&2
         exit 2
         ;;
     esac
   done
+  if [[ "$SKIP_CS_INIT" == true && "$PROFILE" != cluster ]]; then
+    echo "--skip-cs-init needs --profile=cluster" >&2
+    exit 2
+  fi
 }
 
 assert_instance_identifier() {
@@ -69,10 +78,14 @@ main() {
 
   if [[ "$PROFILE" == cluster ]]; then
     assert_instance_identifier "$hurl_host"
-    echo "== init-nodes: initialise every Central Server node"
-    ./cluster/init-nodes.sh
-    echo "== create-signing-keys: create the signing keys of every node"
-    ./cluster/create-signing-keys.sh
+    if [[ "$SKIP_CS_INIT" == true ]]; then
+      echo "== init-nodes and create-signing-keys: skipped (--skip-cs-init)"
+    else
+      echo "== init-nodes: initialise every Central Server node"
+      ./cluster/init-nodes.sh
+      echo "== create-signing-keys: create the signing keys of every node"
+      ./cluster/create-signing-keys.sh
+    fi
   fi
   echo "== setup scenarios: run them on $hurl_host"
   host_exec "$hurl_host" bash -c "cd $HURL_DIR && ./run-hurl.sh" </dev/null

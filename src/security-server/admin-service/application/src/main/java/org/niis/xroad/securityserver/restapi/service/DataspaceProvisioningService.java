@@ -236,10 +236,9 @@ public class DataspaceProvisioningService {
      * @return {@code false} without touching the identity hub or the Control Plane while the identity hub
      *         host is unknown, see {@link IdentityHubHostResolver}; the caller must skip the credential pass
      *         for this context. Otherwise {@code true}.
-     * @throws XrdRuntimeException with {@code VALIDATION_ERROR} when the configured identity-hub URL has no
-     *         resolvable host or, with the URL unset, the registered address is not ASCII, or with
-     *         {@code DSP_PROVISIONING_FAILED} when the identity hub host is known and the context has no active
-     *         binding row
+     * @throws XrdRuntimeException with {@code VALIDATION_ERROR} when the registered address is not ASCII or not a
+     *         valid host, or with {@code DSP_PROVISIONING_FAILED} when the identity hub host is known and the
+     *         context has no active binding row
      */
     public boolean ensureParticipantContext(ParticipantContext context) {
         var identityHubHost = identityHubHostResolver.resolve();

@@ -96,7 +96,7 @@ class DataspaceApiControllerTest extends AbstractApiControllerTestContext {
     void provisioningStatusCarriesTheServerLevelObject() {
         when(dataspaceProvisioningStatusService.readStatus()).thenReturn(statusWith(
                 new ServerStatus(true, "https://ss.example.test:7181/dsp", PublicationState.REJECTED, "DID_TAKEN",
-                        true, false, HostStatus.OK, null)));
+                        true, false, HostStatus.OK)));
 
         var response = dataspaceApiController.getDataspaceProvisioningStatus();
 
@@ -115,7 +115,7 @@ class DataspaceApiControllerTest extends AbstractApiControllerTestContext {
     @WithMockUser(authorities = "VIEW_DATASPACE_STATUS")
     void provisioningStatusShowsNotSentWithoutAddressOrReason() {
         when(dataspaceProvisioningStatusService.readStatus()).thenReturn(statusWith(
-                new ServerStatus(false, null, PublicationState.NOT_SENT, null, false, false, HostStatus.OK, null)));
+                new ServerStatus(false, null, PublicationState.NOT_SENT, null, false, false, HostStatus.OK)));
 
         var server = dataspaceApiController.getDataspaceProvisioningStatus().getBody().getServer();
 
@@ -130,24 +130,12 @@ class DataspaceApiControllerTest extends AbstractApiControllerTestContext {
     void provisioningStatusShowsTheLastSendFailureCauseWhileTheValueIsNotSent() {
         when(dataspaceProvisioningStatusService.readStatus()).thenReturn(statusWith(
                 new ServerStatus(true, "https://ss.example.test:7181/dsp", PublicationState.NOT_SENT,
-                        "SEND_FAILURE: timeout", false, false, HostStatus.OK, null)));
+                        "SEND_FAILURE: timeout", false, false, HostStatus.OK)));
 
         var server = dataspaceApiController.getDataspaceProvisioningStatus().getBody().getServer();
 
         assertThat(server.getPublicationState()).isEqualTo(DataspacePublicationStateDto.NOT_SENT);
         assertThat(server.getPublicationReason()).isEqualTo("SEND_FAILURE: timeout");
-    }
-
-    @Test
-    @WithMockUser(authorities = "VIEW_DATASPACE_STATUS")
-    void provisioningStatusShowsWhyTheIdentityHubHostIsUnknown() {
-        when(dataspaceProvisioningStatusService.readStatus()).thenReturn(statusWith(
-                new ServerStatus(false, null, PublicationState.NOT_SENT, null, false, false, HostStatus.UNKNOWN,
-                        "identity hub host unknown")));
-
-        var server = dataspaceApiController.getDataspaceProvisioningStatus().getBody().getServer();
-
-        assertThat(server.getIdentityHubHostReason()).isEqualTo("identity hub host unknown");
     }
 
     @Test
@@ -163,7 +151,7 @@ class DataspaceApiControllerTest extends AbstractApiControllerTestContext {
         var system = reportedContext("xrd-ss0", ParticipantKind.SYSTEM, CredentialStatus.ISSUED);
         var member = reportedContext("DEV-COM-222", ParticipantKind.MEMBER, CredentialStatus.ISSUED);
         when(dataspaceProvisioningStatusService.readStatus()).thenReturn(new DataspaceStatus(true, true,
-                new ServerStatus(true, null, PublicationState.SUBMITTED, null, false, false, HostStatus.OK, null),
+                new ServerStatus(true, null, PublicationState.SUBMITTED, null, false, false, HostStatus.OK),
                 List.of(system, member),
                 Map.of("DEV-COM-222", new MemberPublication(PublicationState.REJECTED, "DID_TAKEN", false))));
 
@@ -181,7 +169,7 @@ class DataspaceApiControllerTest extends AbstractApiControllerTestContext {
     void provisioningStatusReportsEveryCredentialStatus(CredentialStatus credentialStatus) {
         var member = reportedContext("DEV-COM-222", ParticipantKind.MEMBER, credentialStatus);
         when(dataspaceProvisioningStatusService.readStatus()).thenReturn(new DataspaceStatus(true, true,
-                new ServerStatus(true, null, PublicationState.SUBMITTED, null, false, false, HostStatus.OK, null),
+                new ServerStatus(true, null, PublicationState.SUBMITTED, null, false, false, HostStatus.OK),
                 List.of(member), Map.of()));
 
         var response = dataspaceApiController.getDataspaceProvisioningStatus();
@@ -198,7 +186,7 @@ class DataspaceApiControllerTest extends AbstractApiControllerTestContext {
         var mismatching = reportedContext("DEV-COM-222", ParticipantKind.MEMBER, CredentialStatus.ISSUED);
         var equal = reportedContext("DEV-COM-333", ParticipantKind.MEMBER, CredentialStatus.ISSUED);
         when(dataspaceProvisioningStatusService.readStatus()).thenReturn(new DataspaceStatus(true, true,
-                new ServerStatus(true, null, PublicationState.PUBLISHED, null, false, false, HostStatus.OK, null),
+                new ServerStatus(true, null, PublicationState.PUBLISHED, null, false, false, HostStatus.OK),
                 List.of(system, mismatching, equal),
                 Map.of("DEV-COM-222", new MemberPublication(PublicationState.PUBLISHED, null, true),
                         "DEV-COM-333", new MemberPublication(PublicationState.PUBLISHED, null, false))));
@@ -215,7 +203,7 @@ class DataspaceApiControllerTest extends AbstractApiControllerTestContext {
     @WithMockUser(authorities = "VIEW_DATASPACE_STATUS")
     void provisioningStatusCarriesTheHostStatus(HostStatus hostStatus) {
         when(dataspaceProvisioningStatusService.readStatus()).thenReturn(statusWith(
-                new ServerStatus(true, null, PublicationState.PUBLISHED, null, false, false, hostStatus, null)));
+                new ServerStatus(true, null, PublicationState.PUBLISHED, null, false, false, hostStatus)));
 
         var server = dataspaceApiController.getDataspaceProvisioningStatus().getBody().getServer();
 

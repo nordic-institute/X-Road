@@ -184,7 +184,8 @@ setup_openbao_database() {
   local root_properties=$(get_properties_files)
   local new_db_host="$1"
   local central_server="$2"
-  local db_host="${new_db_host:-127.0.0.1:5432}"
+  local db_host
+  db_host=$(get_default_db_host "$new_db_host")
 
   if [ "$central_server" = true ]; then
     local host_state=fresh
@@ -192,6 +193,8 @@ setup_openbao_database() {
       host_state=existing
     fi
     check_db_host_answer "$db_host" "$host_state"
+  else
+    check_db_host_answer "$db_host" existing
   fi
 
   local db_master_conn_user=$(get_prop ${root_properties} postgres.connection.user 'postgres')

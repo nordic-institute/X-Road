@@ -2,7 +2,7 @@
 
 **X-ROAD 8**
 
-Version: 2.127
+Version: 2.128
 Doc. ID: UG-SS
 
 ---
@@ -155,7 +155,8 @@ Doc. ID: UG-SS
 | 11.12.2026 | 2.124   | Corrected the backup encryption settings in section [13.4](#134-backup-encryption-configuration): they are system parameters changed in the user interface, the REST API or with `db_property.sh`, not `local.ini` settings                                                                                                                                                                                 | Petteri Kivimäki     |
 | 13.12.2026 | 2.125   | Updated the system services in [17.1 System Services](#171-system-services) to match X-Road 8. Updated [17.2 Logging configuration](#172-logging-configuration) and removed the remaining references to `xroad-addon-messagelog`                                                                                                                                                                         | Petteri Kivimäki     |
 | 14.12.2026 | 2.126   | Updated terminology: Connector, Registry, Registry Proxy, Participant and Dataspace, and the quoted user interface labels                                                                                                                                                                                                                                                                                | Egidijus Milierius   |
-| 14.12.2026 | 2.127   | Reviewed the guide against X-Road 8 and corrected outdated statements, including the title banner and the Security Server Installation Guide reference in the references list                                                                                                                                                                                                                             | Marc David           |
+| 14.12.2026 | 2.127   | Removed the system parameter `dataspace.identity-hub-url` from section [10.1](#101-managing-the-connector-address): the dataspace TLS certificate always names the registered address                                                                                                                                                                                                              | Andres Rosenthal           |
+| 14.12.2026 | 2.128   | Reviewed the guide against X-Road 8 and corrected outdated statements, including the title banner and the Security Server Installation Guide reference in the references list                                                                                                                                                                                                                             | Marc David           |
 ## Table of Contents <!-- omit in toc -->
 
 <!-- toc -->
