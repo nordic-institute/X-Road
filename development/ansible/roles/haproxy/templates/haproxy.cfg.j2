@@ -2,10 +2,14 @@ global
     log /dev/log local0
     maxconn 4096
 
+resolvers {{ haproxy_resolvers_name }}
+    parse-resolv-conf
+
 defaults
     mode tcp
     log global
     option tcplog
+    option redispatch
     timeout connect 5s
     timeout client {{ haproxy_timeout_client }}
     timeout server {{ haproxy_timeout_server }}
@@ -19,7 +23,7 @@ frontend fe_{{ port }}
 backend be_{{ port }}
     balance roundrobin
 {% for backend in groups[haproxy_backend_group] %}
-    server {{ backend }} {{ hostvars[backend].cluster_node_address }}:{{ port }} check init-addr last,libc,none
+    server {{ backend }} {{ hostvars[backend].cluster_node_address }}:{{ port }} check inter {{ haproxy_cs_check_inter }} fall {{ haproxy_cs_check_fall }} rise {{ haproxy_cs_check_rise }} resolvers {{ haproxy_resolvers_name }} init-addr none
 {% endfor %}
 {% endfor %}
 {% for service in haproxy_extra_services %}
@@ -37,6 +41,6 @@ backend be_{{ service.name }}
     http-check expect status 200
     default-server inter 2s fall 2 rise 2 on-marked-down shutdown-sessions
 {% for backend in groups[service.backend_group] %}
-    server {{ backend }} {{ hostvars[backend].cluster_node_address }}:{{ service.backend_port }} check port {{ service.health_check_port }} init-addr last,libc,none
+    server {{ backend }} {{ hostvars[backend].cluster_node_address }}:{{ service.backend_port }} check port {{ service.health_check_port }} resolvers {{ haproxy_resolvers_name }} init-addr none
 {% endfor %}
 {% endfor %}
