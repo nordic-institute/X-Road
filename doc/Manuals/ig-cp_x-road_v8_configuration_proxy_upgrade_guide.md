@@ -141,9 +141,7 @@ FILES="etc/xroad etc/cron.d/xroad-confproxy etc/apt/sources.list.d/xroad.list"
 if [ -e /usr/share/xroad/autologin/custom-fetch-pin.sh ]; then
   FILES="$FILES usr/share/xroad/autologin/custom-fetch-pin.sh"
 fi
-tar -czf "/var/tmp/xroad-pre-v8-backup-${TS}.tar.gz" -C / $FILES \
-  && chmod 600 "/var/tmp/xroad-pre-v8-backup-${TS}.tar.gz" \
-  && mv "/var/tmp/xroad-pre-v8-backup-${TS}.tar.gz" /var/lib/xroad/
+( umask 077 && tar -czf "/var/lib/xroad/xroad-pre-v8-backup-${TS}.tar.gz" -C / $FILES )
 ```
 
 The archive holds `/etc/xroad`, `/etc/cron.d/xroad-confproxy`, `/etc/apt/sources.list.d/xroad.list` and, when it exists, `/usr/share/xroad/autologin/custom-fetch-pin.sh`.
