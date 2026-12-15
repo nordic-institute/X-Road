@@ -3410,8 +3410,8 @@ sudo /usr/share/xroad/scripts/db_property.sh set --yes -- xroad.configuration-cl
 ```
 
 To restore the default, set the value to `none`, or remove the row with `db_property.sh remove` (the user interface and
-the management REST API can only change the value, not remove the row). X-Road services `xroad-confclient` and
-`xroad-proxy` need to be restarted (in that order) for any setting changes to take effect.
+the management REST API can only change the value, not remove the row). The `xroad-confclient` service needs to be
+restarted for the change to take effect.
 
 Below are some examples for the value of `xroad.configuration-client.allowed-federations`.
 
@@ -4080,7 +4080,7 @@ The new value takes effect on the next `xroad-proxy-ui-api` restart:
 sudo systemctl restart xroad-proxy-ui-api
 ```
 
-**Migrating from a pre-version-8 `acme.yml`:** versions of X-Road before 8 configured Participant-specific ACME settings in a file at `/etc/xroad/conf.d/acme.yml`. On X-Road 8 this file is no longer read — do not create it. When upgrading, `migration-cli file-to-db` converts an existing `acme.yml` into the `xroad.acme` document described above, with the `account-keystore-password` line stripped first (X-Road 8 has no code path that reads it back out); see the [Connector upgrade guide](ig-ss_x-road_v8_security_server_upgrade_guide.md#migration-cli-sub-steps) for details.
+**Migrating from a pre-version-8 `acme.yml`:** versions of X-Road before 8 configured Participant-specific ACME settings in a file at `/etc/xroad/conf.d/acme.yml`. On X-Road 8 this file is no longer read — do not create it. When upgrading, the upgrade procedure converts an existing `acme.yml` into the `xroad.acme` document described above and strips the `account-keystore-password` line before the conversion (X-Road 8 has no code path that reads it); see the [Connector upgrade guide](ig-ss_x-road_v8_security_server_upgrade_guide.md#migration-cli-sub-steps) for details.
 
 ## 25 Migrating to EC Based Authentication and Signing Certificates
 
@@ -4280,6 +4280,13 @@ curl --header "Authorization: X-Road-ApiKey token=<api key>" "https://localhost:
   },
   "participant_contexts": [
     {
+      "participant_id": "system",
+      "kind": "SYSTEM",
+      "context_created": true,
+      "credential_status": "ISSUED",
+      "identity_status": "OK"
+    },
+    {
       "participant_id": "DEV:COM:222",
       "kind": "MEMBER",
       "context_created": true,
@@ -4301,6 +4308,10 @@ The status has the following fields for the publication:
 | `server.dsp_base_url`                                | The DSP base URL that the Connector builds from its registered address and the stored DSP port. The field is absent while the address is not known.              |
 | `server.host_status`                                 | The host status (see section [27.2](#272-host-status-and-mismatch-signals)).                                                                                          |
 | `server.system_did_mismatch`, `server.dsp_base_url_mismatch` | The mismatch signals of the SYSTEM values (see section [27.2](#272-host-status-and-mismatch-signals)).                                                                |
+| `participant_contexts[].kind`                        | `SYSTEM` for the Connector's own context, or `MEMBER` for a Participant context.                                                                                            |
+| `participant_contexts[].context_created`             | Whether the participant context exists in the identity hub.                                                                                                                 |
+| `participant_contexts[].credential_status`           | The state of the X-Road membership credential:<br/>`ISSUED` - the credential is issued and usable; it stays `ISSUED` while it is renewed.<br/>`PENDING` - a credential request is in progress.<br/>`ABSENT` - no credential request has been made, or the context does not exist yet.<br/>`ERROR` - the last credential request failed.<br/>`UNUSABLE` - the identity hub holds a credential, but it is not usable: its status check failed, it is suspended, not yet valid, or still being issued.<br/>`EXPIRED` and `REVOKED` - the credential exists, but peers refuse it.<br/>`UNKNOWN` - the state cannot be read. |
+| `participant_contexts[].identity_status`             | The bound-identity verification state:<br/>`OK` - the context has a binding, and the identity hub does not serve a different DID.<br/>`VERSION_UNSUPPORTED` - the bound DID uses a scheme version this Connector does not support.<br/>`UNBOUND` - the context has no binding yet.<br/>`REJECTED` - the registered address cannot carry a DID, so nothing can be bound.<br/>`DRIFTED` - the identity hub serves a different DID than this Connector intends to publish.<br/>`UNKNOWN` - the state cannot be read. |
 | `participant_contexts[].publication_state`           | The publication state of the DID of a Participant context. The field is absent for the SYSTEM context.                                                                     |
 | `participant_contexts[].publication_reason`          | The reason for the state of a Participant context. The field is absent for the SYSTEM context.                                                                             |
 | `participant_contexts[].globalconf_mismatch`         | The mismatch signal of a Participant context. The field is absent for the SYSTEM context.                                                                                  |
