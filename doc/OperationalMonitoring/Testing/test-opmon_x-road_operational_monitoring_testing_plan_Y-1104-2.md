@@ -1,6 +1,6 @@
 # X-Road: Operational Monitoring Testing Plan
 
-Version: 0.13  
+Version: 0.14  
 Doc ID: TEST-OPMON
 
 | Date       | Version | Description                                                          | Author           |
@@ -14,6 +14,7 @@ Doc ID: TEST-OPMON
 | 11.11.2025 | 0.11    | Drop JMX interface                                                   | Justas Samuolis  |
 | 19.10.2026 | 0.12    | Store and query over gRPC                                            | Eneli Reimets    |
 | 22.10.2026 | 0.13    | Operational monitoring daemon needs no global configuration          | Eneli Reimets    |
+| 14.12.2026 | 0.14    | Updated terminology: Connector, Registry, Registry Proxy, Participant and Dataspace | Egidijus Milierius |
 
 ## Table of Contents
 <!-- toc -->
@@ -61,24 +62,24 @@ See X-Road terms and abbreviations documentation \[[TA-TERMS](#Ref_TERMS)\].
 <a name="ARC-OPMOND"></a>**ARC-OPMOND** -- X-Road: Operational Monitoring Daemon Architecture. Document ID: [ARC-OPMOND](../Architecture/arc-opmond_x-road_operational_monitoring_daemon_architecture_Y-1096-1.md).  
 <a name="TEST-OPMONSTRAT"></a>**TEST-OPMONSTRAT** -- X-Road: Operational Monitoring Testing Strategy. Document ID: [TEST-OPMONSTRAT](test-opmonstrat_x-road_operational_monitoring_testing_strategy_Y-1104-1.md)  
 <a name="UC-OPMON"></a>**UC-OPMON** -- X-Road: Operational Monitoring Daemon Use Case Model. Document ID: [UC-OPMON](../UseCases/uc-opmon_x-road_use_case_model_for_operational_monitoring_daemon_Y-1095-2.md).  
-<a name="UG-SS"></a>**UG-SS** -- X-Road: Security Server User Guide. Document ID: [UG-SS](../../Manuals/ug-ss_x-road_6_security_server_user_guide.md).  
+<a name="UG-SS"></a>**UG-SS** -- X-Road: Connector User Guide. Document ID: [UG-SS](../../Manuals/ug-ss_x-road_6_security_server_user_guide.md).  
 <a name="Ref_TERMS" class="anchor"></a>**TA-TERMS** -- X-Road Terms and Abbreviations. Document ID: [TA-TERMS](../../terms_x-road_docs.md).
 
 ## 2 Components of the Operational Monitoring System in the Context of Testing
 
-The operational monitoring system involves the X-Road security server and the operational monitoring daemon.
+The operational monitoring system involves the X-Road Connector and the operational monitoring daemon.
 
 According to the architecture of the operational monitoring daemon (\[[ARC-OPMOND](#ARC-OPMOND)\]), the daemon is divided into the following components:
 * operational monitoring database
 * operational monitoring service
 
-In the security server, the operational monitoring buffer is involved in forwarding operational data to the monitoring daemon.
+In the Connector, the operational monitoring buffer is involved in forwarding operational data to the monitoring daemon.
 
-In this project, testing will mainly focus on the behaviour of the operational monitoring daemon. The behavior of the operational monitoring buffer of the security server will be verified indirectly with integration testing, which involves X-Road message exchange, and will not be covered separately in this testing plan.
+In this project, testing will mainly focus on the behaviour of the operational monitoring daemon. The behavior of the operational monitoring buffer of the Connector will be verified indirectly with integration testing, which involves X-Road message exchange, and will not be covered separately in this testing plan.
 
 ### 2.1 Testing the Operational Monitoring Database
 
-The operational monitoring database component collects operational data of the X-Road security server(s) via the Store Operational Data interface. The requirements for data stored in the database are defined in \[[HD_1](#HD_1)\].
+The operational monitoring database component collects operational data of the X-Road Connector(s) via the Store Operational Data interface. The requirements for data stored in the database are defined in \[[HD_1](#HD_1)\].
 
 The database is tested at the following levels:
 * Direct SQL is used by the developers and testers for ad-hoc queries during development and testing. The source code of the operational monitoring daemon does not make any raw SQL queries, however.
@@ -90,7 +91,7 @@ The database is tested at the following levels:
 
 ### 2.2 Testing the Operational Monitoring Service
 
-The operational monitoring service receives and processes operational and health data requests via the Operational Monitoring Query interface. This service is used by the security server. This service is tested at the following levels:
+The operational monitoring service receives and processes operational and health data requests via the Operational Monitoring Query interface. This service is used by the Connector. This service is tested at the following levels:
 
 * Build-time unit tests are used for testing the conversion of query criteria in SOAP requests to the corresponding criteria of database queries.
 * At system integration level, the operational monitoring service is tested directly as a central part of the automated integration tests.
@@ -99,18 +100,18 @@ The operational monitoring service receives and processes operational and health
 
 The operational monitoring system supports the following protocols and interfaces:
 * Store Operational Data, Operational Monitoring Query and Operational Monitoring Query in Fixed Intervals (gRPC, the three methods of the operational monitoring gRPC service)
-* X-Road Message Protocol (SOAP, both regular X-Road messages and operational monitoring query requests; the operational monitoring query messages are carried over gRPC between the security server and the monitoring daemon)
+* X-Road Message Protocol (SOAP, both regular X-Road messages and operational monitoring query requests; the operational monitoring query messages are carried over gRPC between the Connector and the monitoring daemon)
 
 The gRPC and SOAP-based interfaces are tested as part of the build-time unit tests as well as during automated integration testing. Within the set of unit tests, the focus is on low-level error handling, such as a query to a monitoring daemon that is stopped (it fails when the gRPC deadline expires) and a response that is larger than the message size limit of the gRPC channel, as opposed to the integration tests which focus on expected behavior in both successful and unsuccessful situations.
 
-The TLS connection between the security server and the monitoring daemon uses the shared internal gRPC identity of the security server, so the operational monitoring system has no TLS certificates of its own to test.
+The TLS connection between the Connector and the monitoring daemon uses the shared internal gRPC identity of the Connector, so the operational monitoring system has no TLS certificates of its own to test.
 
 ## 4 The Use Cases of the Operational Monitoring Daemon in the Context of Testing
 
 The use cases defined in \[[UC-OPMON](#UC-OPMON)\] are directly or indirectly covered by the automated integration tests. In particular:
 * UC OPMON_01: Storing operational data (and updating the in-memory health data) is carried out in all the automated test cases, unless the test checks that operational data is *not* written.
 * UC OPMON_02: Querying operational data is carried out in all the automated test cases except for \[[test_health_data](#test_health_data)\] which only queries health data.
-* UC OPMON_03: Health data of the security server is queried in the automated test case \[[test_health_data](#test_health_data)\].
+* UC OPMON_03: Health data of the Connector is queried in the automated test case \[[test_health_data](#test_health_data)\].
 
 ## 5 Automated Integration Testing in Detail
 
@@ -118,13 +119,13 @@ Automated integration tests are carried out on a pre-configured testing system w
 
 The testcases are listed in alphabetical order. They can be run in an arbitrary order and do not depend on the results of each other.
 
-**NOTE** The test cases require specific values for some configuration parameters of the security servers or the operational monitoring daemon. If such values are not present, the services are reconfigured and restarted automatically. After each test case, the initial configuration is restored, and the services are restarted.
+**NOTE** The test cases require specific values for some configuration parameters of the Connectors or the operational monitoring daemon. If such values are not present, the services are reconfigured and restarted automatically. After each test case, the initial configuration is restored, and the services are restarted.
 
 The test scripts and their input files can be found in the source repository of the project at `src/systemtest/op-monitoring/xrd-opmon-tests`. Please refer to `src/systemtest/op-monitoring/xrd-opmon-tests/README.md` for instructions on running the tests.
 
 The following test cases have been automated at integration testing level:
 1. `test_attachments`, verifying that information about attachments in X-Road requests and responses is stored and returned as required.
-2. `test_client_filter`, verifying the access rights to monitoring data of various types of clients (the owner of the security server, the central monitoring client and regular clients).
+2. `test_client_filter`, verifying the access rights to monitoring data of various types of clients (the owner of the Connector, the central monitoring client and regular clients).
 3. `test_get_metadata`, verifying that information about HTTP GET metadata requests (getWsdl, listClients, verificationconf) is stored (or not) and returned (or not) as required.
 4. <a name="test_health_data"></a>`test_health_data`, verifying that correct health data is returned for each service for which X-Road requests are handled.
 5. <a name="test_limited_operational_data_response"></a>`test_limited_operational_data_response`, verifying that returning operational data in batches (depending on the configuration) works as required.
@@ -154,16 +155,16 @@ The test steps described here are to be executed when refered to in test cases.
 Test case for verifying that the value of the operational monitoring data field 'service_security_server_address' in the operational monitoring database is null and that the request is marked as unsuccessful, in case an X-Road request is made to a non-operational service cluster. This test case is a supplement to the automated integration test [test_service_cluster](#test_service_cluster).
 
 **Preconditions:**
-* A two-node service cluster is configured in security servers *xtee8.ci.kit* and *xtee10.ci.kit*.
-* A security server client of a third security server (*xtee9.ci.kit*) has an access right to the clustered service.
+* A two-node service cluster is configured in Connectors *xtee8.ci.kit* and *xtee10.ci.kit*.
+* A Connector client of a third Connector (*xtee9.ci.kit*) has an access right to the clustered service.
 
 **Main scenario:**
-* Stop the proxy in both security servers of the service cluster (`sudo service xroad-proxy stop`).
-* Send an X-Road request from the service client in security server *xtee9.ci.kit* to the clustered service. The example request can be found in the source repository of the project at `src/systemtest/op-monitoring/requests/service_cluster.query`.
+* Stop the proxy in both Connectors of the service cluster (`sudo service xroad-proxy stop`).
+* Send an X-Road request from the service client in Connector *xtee9.ci.kit* to the clustered service. The example request can be found in the source repository of the project at `src/systemtest/op-monitoring/requests/service_cluster.query`.
 * Wait for the response - it takes up to 5 minutes before receiving a response stating that any target hosts could not be connected.
 
 **Expected output:**
-* There is an operational data record of the request in the operational monitoring database of the service client's security server.
+* There is an operational data record of the request in the operational monitoring database of the service client's Connector.
 * The value of the field 'succeeded' is false.
 * The value of the field 'service_security_server_address' is null.
 
@@ -211,17 +212,17 @@ Test case for verifying that in case the amount of relevant operational data rec
 While composing the operational data response, the number of records allowed in maximum payload plus all records that have the same timestamp as the last included record are included in the response. Therefore more records than specified by the system parameter `xroad.op-monitor.max-records-in-payload` can be included in the response in case there is more than one record with the same timestamp as the last included record in the operational monitoring database. The element 'nextRecordsFrom' is present in the operational data response only in case the result of the query includes more records than the defined maximum number of records in the response allows.
 
 **Preconditions:**
-* In security server *xtee9.ci.kit* the value of the system parameter `xroad.op-monitor.records-available-timestamp-offset-seconds` has been set to 0 to avoid the presence of 'nextRecordsFrom' element in the operational data response due to long offset period.
+* In Connector *xtee9.ci.kit* the value of the system parameter `xroad.op-monitor.records-available-timestamp-offset-seconds` has been set to 0 to avoid the presence of 'nextRecordsFrom' element in the operational data response due to long offset period.
 
 **Main scenario:**
 
-All test steps are executed in security server *xtee9.ci.kit*.
+All test steps are executed in Connector *xtee9.ci.kit*.
 * The default value of the system parameter `xroad.op-monitor.max-records-in-payload` is 10,000. To limit the maximum number of records in payload to 1, run:
    ```
    /usr/share/xroad/scripts/db_property.sh set xroad.op-monitor.max-records-in-payload 1
    ```
 * Restart the operational monitoring daemon (`sudo service xroad-opmonitor restart`).
-* It is necessary to populate the operational monitoring database with some data suitable for testing. To do that, send the following requests to security server *xtee9.ci.kit*:
+* It is necessary to populate the operational monitoring database with some data suitable for testing. To do that, send the following requests to Connector *xtee9.ci.kit*:
   * send an X-Road request;
   * wait for a couple of seconds;
   * send an operational data request;
@@ -236,7 +237,7 @@ All test steps are executed in security server *xtee9.ci.kit*.
    ORDER BY monitoring_data_ts
    DESC LIMIT 5;
    ```
-* Make sure that the value of 'monitoring_data_ts' is unique in case of X-Road request records, and equal in case of operational data records for both the client and producer roles. Send the operational data requests to security server *xtee9.ci.kit* with the following 'recordsFrom' and 'recordsTo' values and expecting the following responses.
+* Make sure that the value of 'monitoring_data_ts' is unique in case of X-Road request records, and equal in case of operational data records for both the client and producer roles. Send the operational data requests to Connector *xtee9.ci.kit* with the following 'recordsFrom' and 'recordsTo' values and expecting the following responses.
 
   1. Fill both 'recordsFrom' and 'recordsTo' value with the 'monitoring_data_ts' value of the first X-Road request in the database.
 
@@ -252,22 +253,22 @@ All test steps are executed in security server *xtee9.ci.kit*.
    **Expected output**: There are 2 operational data records in the operational data response: the client and producer side records of the operational data request. The element 'nextRecordsFrom' is present in the response. The value of the element 'nextRecordsFrom' is (the value of 'monitoring_data_ts' of the operational data request records + 1).
 
 ### 6.5 Configure an External Monitoring Daemon
-Test case for verifying that it is possible to configure a secure connection between the security server and the external operational monitoring daemon.
+Test case for verifying that it is possible to configure a secure connection between the Connector and the external operational monitoring daemon.
 
 **Preconditions:**
 * The tester has superuser access to a server corresponding to the minimum requirements for an external monitoring daemon (see \[[UG-SS](#UG-SS)\]) to be used for installing an external operational monitoring daemon.
 
 **Test scenario:**
 * Install an external operational monitoring daemon according to the instructions in \[[UG-SS](#UG-SS)\].
-* Configure security server *xtee10.ci.kit* to use the external operational monitoring daemon installed in the previous step over a secure connection. Follow the instructions in \[[UG-SS](#UG-SS)\].
-* Send an X-Road request to a service provider in security server *xtee10.ci.kit*. The example request can be found in the source repository of the project at `src/systemtest/op-monitoring/requests/service_in_ss2.query` (the request endpoint is security server *xtee9.ci.kit*).
+* Configure Connector *xtee10.ci.kit* to use the external operational monitoring daemon installed in the previous step over a secure connection. Follow the instructions in \[[UG-SS](#UG-SS)\].
+* Send an X-Road request to a service provider in Connector *xtee10.ci.kit*. The example request can be found in the source repository of the project at `src/systemtest/op-monitoring/requests/service_in_ss2.query` (the request endpoint is Connector *xtee9.ci.kit*).
 * Log in to the operational monitoring database in the external monitoring daemon (see [logging in to operational monitoring database](#log_in_db)) and ascertain that the operational monitoring data of the request sent in the previous step has been saved in the database. SQL example:
   ```sql
   SELECT * FROM operational_data WHERE message_id='abc';
   ```
-* Send an operational data request to security server *xtee10.ci.kit*. Fill both 'recordsFrom' and 'recordsTo' value in with the 'monitoring_data_ts' value of the X-Road request that was sent to a service provider in security server xtee10.ci.kit. The example request can be found in the source repository of the project at `src/systemtest/op-monitoring/requests/operational_data_ss2.query`.
+* Send an operational data request to Connector *xtee10.ci.kit*. Fill both 'recordsFrom' and 'recordsTo' value in with the 'monitoring_data_ts' value of the X-Road request that was sent to a service provider in Connector xtee10.ci.kit. The example request can be found in the source repository of the project at `src/systemtest/op-monitoring/requests/operational_data_ss2.query`.
 
-  **Expected output:** An operational data response is received. The operational data response contains the record of the X-Road request that was sent to a service provider in security server *xtee10.ci.kit*.
-* Send a health data request to security server *xtee10.ci.kit*. The example request can be found in the source repository of the project at `src/systemtest/op-monitoring/requests/health_data_ss2.query`.
+  **Expected output:** An operational data response is received. The operational data response contains the record of the X-Road request that was sent to a service provider in Connector *xtee10.ci.kit*.
+* Send a health data request to Connector *xtee10.ci.kit*. The example request can be found in the source repository of the project at `src/systemtest/op-monitoring/requests/health_data_ss2.query`.
 
   **Expected output:** A health data response is received. The health data response contains the health data about the service that was queried in the first X-Road request as well as the health data about the service 'getSecurityServerOperationalData'.

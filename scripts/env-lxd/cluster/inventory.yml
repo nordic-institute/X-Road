@@ -24,6 +24,10 @@ all:
     # Throwaway development password of the postgres superuser; override with -e.
     database_admin_password: xrd-dev-postgres
 
+    # Routable name of each host: the LXD name of its container. The xroad-cs role takes it for the certificate
+    # names of a Central Server node, and so does the upgrade play xroad_cs_upgrade_from_7.yml.
+    xroad_host_fqdn: "{{ inventory_hostname }}.lxd"
+
     # DNS name of the cluster: the LXD name of the lb host, so every container resolves it. The
     # Central Server nodes use it as the Issuer Service host and in the certificate alternative names.
     cluster_name: xrd-cs-lb.lxd

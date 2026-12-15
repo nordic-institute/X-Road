@@ -83,7 +83,7 @@ EOF
 # Prints "<name> <value>" lines for the OpenBao of the node. Arguments: the node's HA node name and the HA node name
 # of the first node. Whether the openbao and xroad-center units are active is printed as "openbao <state>" and
 # "xroad-center <state>". While openbao is active: HA state of the node from the leader endpoint (ha-enabled, is-self),
-# SHA-256 hashes of the root token, unseal keys and client token files, the size and md5 of the upstream OpenBao
+# the number of cluster members it reports (members), SHA-256 hashes of the root token, unseal keys and client token files, the size and md5 of the upstream OpenBao
 # environment file with its packaged md5, the number of dpkg leftovers in /etc/openbao, the drop-in files of the
 # openbao unit, the environment files of the unit, whether /etc/systemd/system/openbao.service.d exists, the owner,
 # group and mode of the X-Road OpenBao environment file, and HTTP status codes of reads made with the
@@ -109,6 +109,8 @@ if systemctl is-active --quiet openbao; then
   echo "openbao active"
   echo "ha-enabled $(leader_field ha_enabled)"
   echo "is-self $(leader_field is_self)"
+  echo "members $(printf 'X-Vault-Token: %s\n' "$(cat /etc/openbao/root-token)" | curl -sk -m 20 -H @- "$api/sys/ha-status" |
+    python3 -I -c 'import json, sys; print(len((json.load(sys.stdin).get("data") or {}).get("nodes") or []))' 2>/dev/null)"
   echo "root-token $(hash_of /etc/openbao/root-token)"
   echo "unseal-keys $(hash_of /etc/openbao/unseal-keys)"
   echo "client-token $(hash_of /etc/xroad/secret-store-client-token)"
@@ -245,6 +247,7 @@ UNSEAL_KEYS_HASHES=""
 CLIENT_TOKEN_HASHES=""
 OPENBAO_API_PORT=8200
 ACTIVE_OPENBAO_NODES=0
+OPENBAO_MEMBER_VIEWS=""
 
 # Checks the OpenBao cluster state of NODE ($1, HA node name $2; $3 is the HA node name of the first node) from the
 # status lines $4 of OPENBAO_STATUS_SCRIPT, collects the file hashes for the comparison between nodes and counts the
@@ -266,6 +269,7 @@ check_openbao_node() {
     false) pass "$node OpenBao is standby" ;;
     *) fail "cannot tell whether the OpenBao of $node is active or standby (is_self '$value')" ;;
   esac
+  OPENBAO_MEMBER_VIEWS+="$node=$(status_field "$status" members) "
   for name in root-token unseal-keys client-token; do
     hash=$(status_field "$status" "$name")
     if [[ -z "$hash" ]]; then
@@ -466,23 +470,14 @@ if [[ -z "$running_db" ]]; then
 fi
 running_db_json=$(printf '%s\n' $running_db | jq -R . | jq -sc .)
 
-# One running leader and every other running database host streaming; members on stopped hosts are ignored.
-patroni_converged() {
-  jq -e --argjson running "$running_db_json" '
-    [.[] | select(.Member as $m | $running | index($m))] as $members
-    | ([$members[] | select(.Role == "Leader" and .State == "running")] | length) == 1
-      and ([$members[] | select(.Role != "Leader")] | length) == (($running | length) - 1)
-      and all($members[] | select(.Role != "Leader"); .State == "streaming")' >/dev/null 2>&1 <<<"$1"
-}
-
 members=""
 deadline=$((SECONDS + PATRONI_WAIT))
 # shellcheck disable=SC2086
-until members=$(patroni_members $running_db) && patroni_converged "$members"; do
+until members=$(patroni_members $running_db) && patroni_converged "$members" "$running_db_json"; do
   ((SECONDS >= deadline)) && break
   sleep 3
 done
-if [[ -n "$members" ]] && patroni_converged "$members"; then
+if [[ -n "$members" ]] && patroni_converged "$members" "$running_db_json"; then
   leader_node=$(jq -r --argjson running "$running_db_json" '.[] | select(.Role == "Leader" and (.Member as $m | $running | index($m))) | .Member' <<<"$members")
   replica_nodes=$(jq -r --argjson running "$running_db_json" '.[] | select(.Role != "Leader" and (.Member as $m | $running | index($m))) | .Member' <<<"$members")
   pass "Patroni leader is $leader_node"
@@ -711,6 +706,13 @@ if [[ $openbao_nodes -gt 0 ]]; then
   else
     fail "$ACTIVE_OPENBAO_NODES OpenBao nodes are active, expected exactly one"
   fi
+  for view in $OPENBAO_MEMBER_VIEWS; do
+    if [[ "${view#*=}" == "$node_count" ]]; then
+      pass "OpenBao seen from ${view%%=*} has $node_count members"
+    else
+      fail "OpenBao seen from ${view%%=*} has '${view#*=}' members, the inventory lists $node_count nodes"
+    fi
+  done
   check_hashes "$ROOT_TOKEN_HASHES" "root token" "$openbao_nodes" equal
   check_hashes "$UNSEAL_KEYS_HASHES" "unseal keys" "$openbao_nodes" equal
   check_hashes "$CLIENT_TOKEN_HASHES" "client token" "$openbao_nodes" different
