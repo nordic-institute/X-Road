@@ -539,8 +539,34 @@ expect "check reports a problem" fails call_preflight_master
 expect "problem names the host" err_has "db.example.org"
 expect "problem does not print a dummy password" no_secrets_in_err
 
-log_info "Preflight master user check, first host of a multi-host URL is a port-less loopback name"
+log_info "Preflight master user check, first host of a multi-host URL is a port-less loopback name, another host is remote"
 seed_master_case "localhost,db.example.org:5432"
+expect "check reports a problem" fails call_preflight_master
+expect "problem names the remote host" err_has "db.example.org"
+expect "only one problem is reported" test "$(err_line_count)" == 1
+expect "problem does not print a dummy password" no_secrets_in_err
+
+log_info "Preflight master user check, host list with a loopback first host and a remote host, no master password"
+seed_master_case "localhost:5432,db2.example.org:5432"
+expect "check reports a problem" fails call_preflight_master
+expect "problem names the remote host" err_has "db2.example.org"
+expect "problem names the password key" err_has "postgres.connection.password"
+expect "only one problem is reported" test "$(err_line_count)" == 1
+expect "problem does not print a dummy password" no_secrets_in_err
+
+log_info "Preflight master user check, host list with a remote first host and a loopback host, no master password"
+seed_master_case "db1.example.org:5432,localhost:5432"
+expect "check reports a problem" fails call_preflight_master
+expect "problem names the remote host" err_has "db1.example.org"
+expect "only one problem is reported" test "$(err_line_count)" == 1
+expect "problem does not print a dummy password" no_secrets_in_err
+
+log_info "Preflight master user check, host list with a remote host, master password set"
+seed_master_case "localhost:5432,db2.example.org:5432" "${MASTER_USER_LINE}" "${MASTER_PASSWORD_LINE}"
+expect "check passes" call_preflight_master
+
+log_info "Preflight master user check, host list of only loopback hosts, no master password"
+seed_master_case "localhost:5432,127.0.0.1:5433"
 expect "check passes" call_preflight_master
 
 log_info "Preflight master user check, upper-case LOCALHOST"
@@ -619,7 +645,6 @@ expect "URL host without a port counts as port 5432" same_database "db.example.o
 expect "host names match in any case" same_database "DB.Example.ORG:5432" "db.example.org:5432"
 expect "bracketed IPv6 answer matches a bracketed URL host without a port" same_database "[2001:db8::1]:5432" "[2001:db8::1]"
 expect "bracketed IPv6 answer matches the bracketed URL host" same_database "[2001:DB8::1]:5433" "[2001:db8::1]:5433"
-expect "only the first host of a multi-host URL counts" same_database "db.example.org:5432" "db.example.org:5432,other.example.org:5432"
 
 log_info "Preflight database host answer check, Ubuntu, values that name different databases"
 for pair in "127.0.0.1:5433 localhost:5432" "db.example.org:5432 db.example.org:5433" "db.example.org:5432 other.example.org:5432" \
@@ -670,6 +695,56 @@ for pair in "2001:db8::1 [2001:db8::1]:5432" "[2001:db8::1] [2001:db8::1]:5432" 
   expect "only the answer problem is reported" test "$(err_line_count)" == 1
   expect "problem does not print a dummy password" no_secrets_in_err
 done
+
+LIST_URL="db1.example.org:5432,db2.example.org:5432"
+
+log_info "Preflight database host answer check, Ubuntu, host lists that name the same databases"
+expect "equal lists match" same_database "db1.example.org:5432,db2.example.org:5432" "${LIST_URL}"
+expect "a missing port on a later answer entry matches port 5432" same_database "db1.example.org:5432,db2.example.org" "${LIST_URL}"
+expect "a missing port on a later URL entry matches port 5432" same_database "${LIST_URL}" "db1.example.org:5432,db2.example.org"
+expect "loopback names and host name case match entry by entry" same_database "LOCALHOST:5432,DB2.example.org:5432" "127.0.0.1:5432,db2.example.org:5432"
+
+log_info "Preflight database host answer check, Ubuntu, host lists that name different databases"
+for pair in "db2.example.org:5432,db1.example.org:5432 ${LIST_URL}" "127.0.0.1:5432 ${LIST_URL}" \
+  "db1.example.org:5432 ${LIST_URL}" "db1.example.org:5432,db2.example.org:5433 ${LIST_URL}" "db1.example.org:5432,db2.example.org:5432,db3.example.org:5432 ${LIST_URL}"; do
+  read -r answer url_hostport <<<"${pair}"
+  expect "answer ${answer} and URL ${url_hostport} stop" fails same_database "${answer}" "${url_hostport}"
+  expect "the fix command names the full URL host list" err_has "string ${LIST_URL}' | debconf-set-selections"
+  expect "only the answer problem is reported" test "$(err_line_count)" == 1
+  expect "problem does not print a dummy password" no_secrets_in_err
+done
+
+log_info "Preflight database host answer check, Ubuntu, list answer and single-host URL"
+expect "check reports a problem" fails same_database "${LIST_URL}" "db1.example.org:5432"
+expect "the fix command names the single URL host" err_has "string db1.example.org:5432' | debconf-set-selections"
+expect "only the answer problem is reported" test "$(err_line_count)" == 1
+expect "problem does not print a dummy password" no_secrets_in_err
+
+log_info "Preflight database host answer check, Ubuntu, first host of a list answer without a port"
+expect "check reports a problem" fails same_database "db1.example.org,db2.example.org:5432" "${LIST_URL}"
+expect "problem says the answer has no port" err_has "which has no port"
+expect "the fix command names the full URL host list" err_has "string ${LIST_URL}' | debconf-set-selections"
+expect "only the answer problem is reported" test "$(err_line_count)" == 1
+expect "problem does not print a dummy password" no_secrets_in_err
+
+log_info "Preflight database host answer check, Ubuntu, URL list whose first host has no port, mismatching answer"
+expect "check reports a problem" fails same_database "other.example.org:5432" "db1.example.org,db2.example.org:5433"
+expect "the fix command adds port 5432 to the first URL host only" \
+  err_has "string db1.example.org:5432,db2.example.org:5433' | debconf-set-selections"
+expect "only the answer problem is reported" test "$(err_line_count)" == 1
+expect "problem does not print a dummy password" no_secrets_in_err
+
+log_info "Preflight database host answer check, Ubuntu, the printed list fix command is applied"
+seed_answer "127.0.0.1:5432"
+seed_master_case "${LIST_URL}" "${MASTER_USER_LINE}" "${MASTER_PASSWORD_LINE}"
+call_preflight_ubuntu || true
+expect "problem does not print a dummy password" no_secrets_in_err
+fix_command="$(grep -o "${FIX_COMMAND_PATTERN}" "${ERR_FILE}" | head -n 1)"
+expect "a fix command is printed" test -n "${fix_command}"
+expect "the fix command succeeds" in_container bash -c "export DEBIAN_FRONTEND=noninteractive; ${fix_command}"
+expect "the answer is the full URL host list" test "$(answer_state)" == "0 ${LIST_URL}"
+expect "check passes" call_preflight_ubuntu
+expect "nothing is written to stderr" test ! -s "${ERR_FILE}"
 
 log_info "Preflight database host answer check, Ubuntu, the printed fix command is applied to an answer without a port"
 seed_answer "db.example.org"

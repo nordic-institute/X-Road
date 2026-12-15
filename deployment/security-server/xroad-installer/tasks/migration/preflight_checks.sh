@@ -294,67 +294,92 @@ db_hostport_has_port() {
   [[ -n "$port" ]]
 }
 
+# Prints the host list of the serverconf JDBC URL in db.properties as the URL writes it, for example
+# "db1.example.org:5432,db2.example.org:5432". Fails when there is no jdbc:postgresql:// URL.
+read_serverconf_url_hosts() {
+  local jdbc_url rest
+
+  jdbc_url=$(get_serverconf_prop 'hibernate.connection.url' | tr -d ' ') || return 1
+  [[ "$jdbc_url" == jdbc:postgresql://* ]] || return 1
+  rest="${jdbc_url#jdbc:postgresql://}"
+  printf '%s\n' "${rest%%[/?]*}"
+}
+
 # On Ubuntu the packages of openbao, ds-control-plane and ds-identity-hub take the database host and port from
 # the stored apt answer xroad-common/database-host, and use the serverconf URL only when the answer is empty.
-# X-Road 7.8 copied the URL host into the answer on every configure and X-Road 8 does not, so the two can differ.
-# The answer must also carry a port, because the package scripts read the port from it. The check only reads the
-# answer.
+# X-Road 7.8 copied the whole host list of the URL into the answer on every configure and X-Road 8 does not, so
+# the two can differ. The answer must equal the URL host list entry by entry, and its first host must carry a
+# port, because the package scripts read the port from it. The check only reads the answer.
 check_db_host_answer() {
-  local answer jdbc_url rest first_host url_hostport
+  local answer hosts url_fix index same_lists=true
+  local -a url_entries answer_entries
 
   [[ "${OS_FAMILY:-}" == debian ]] || return 0
   [[ -f "$DB_PROPS" ]] || return 0
   command -v crudini >/dev/null 2>&1 || return 0
   answer=$(read_database_host_answer)
   [[ -n "$answer" ]] || return 0
-  jdbc_url=$(get_serverconf_prop 'hibernate.connection.url' | tr -d ' ') || return 0
-  [[ "$jdbc_url" == jdbc:postgresql://* ]] || return 0
+  hosts=$(read_serverconf_url_hosts) || return 0
 
-  rest="${jdbc_url#jdbc:postgresql://}"
-  rest="${rest%%[/?]*}"
-  first_host="${rest%%,*}"
-  [[ -n "$first_host" ]] || return 0
+  IFS=, read -ra url_entries <<<"$hosts"
+  IFS=, read -ra answer_entries <<<"$answer"
+  [[ -n "${url_entries[0]:-}" ]] || return 0
 
-  url_hostport="$first_host"
-  if ! db_hostport_has_port "$first_host"; then
-    url_hostport="$first_host:5432"
+  if ! db_hostport_has_port "${url_entries[0]}"; then
+    url_entries[0]="${url_entries[0]}:5432"
+  fi
+  url_fix=$(IFS=,; printf '%s' "${url_entries[*]}")
+
+  if [[ ${#url_entries[@]} -ne ${#answer_entries[@]} ]]; then
+    same_lists=false
+  else
+    for index in "${!url_entries[@]}"; do
+      if [[ "$(normalize_db_hostport "${answer_entries[index]}")" != "$(normalize_db_hostport "${url_entries[index]}")" ]]; then
+        same_lists=false
+        break
+      fi
+    done
   fi
 
-  if [[ "$(normalize_db_hostport "$answer")" != "$(normalize_db_hostport "$first_host")" ]]; then
-    preflight_fail "The stored apt answer xroad-common/database-host is $answer, but the serverconf URL in $DB_PROPS names the database $url_hostport. The Ubuntu packages of openbao, ds-control-plane and ds-identity-hub create their databases on the host in the answer, so the upgrade would put them on another server than serverconf. Fix the answer first: run echo 'xroad-proxy xroad-common/database-host string $url_hostport' | debconf-set-selections, then run the wizard again."
+  if [[ "$same_lists" == false ]]; then
+    preflight_fail "The stored apt answer xroad-common/database-host is $answer, but the serverconf URL in $DB_PROPS names the database $url_fix. The Ubuntu packages of openbao, ds-control-plane and ds-identity-hub create their databases on the host in the answer, so the upgrade would put them on another server than serverconf. Fix the answer first: run echo 'xroad-proxy xroad-common/database-host string $url_fix' | debconf-set-selections, then run the wizard again."
     return 0
   fi
 
-  if ! db_hostport_has_port "$answer"; then
-    preflight_fail "The stored apt answer xroad-common/database-host is $answer, which has no port. The Ubuntu packages of openbao, ds-control-plane and ds-identity-hub need host:port in the answer. Fix the answer first: run echo 'xroad-proxy xroad-common/database-host string $url_hostport' | debconf-set-selections, then run the wizard again."
+  if ! db_hostport_has_port "${answer_entries[0]}"; then
+    preflight_fail "The stored apt answer xroad-common/database-host is $answer, which has no port. The Ubuntu packages of openbao, ds-control-plane and ds-identity-hub need host:port in the answer. Fix the answer first: run echo 'xroad-proxy xroad-common/database-host string $url_fix' | debconf-set-selections, then run the wizard again."
   fi
 }
 
 # The package scripts create the openbao, ds-control-plane and ds-identity-hub databases with the master user of
 # the effective properties file. Without postgres.connection.password they use the local socket, whatever the
-# database host is. The URL host is parsed here because read_serverconf_pg_connection cannot read [::1]:5432.
+# database host is. The database is remote when any host of the URL host list is not a loopback host. The URL
+# hosts are parsed here because read_serverconf_pg_connection cannot read [::1]:5432.
 check_db_master_user() {
-  local jdbc_url rest first_host host props_file
+  local hosts entry host remote_host="" props_file
+  local -a entries
 
   [[ -f "$DB_PROPS" ]] || return 0
   command -v crudini >/dev/null 2>&1 || return 0
-  jdbc_url=$(get_serverconf_prop 'hibernate.connection.url' | tr -d ' ') || return 0
-  [[ "$jdbc_url" == jdbc:postgresql://* ]] || return 0
+  hosts=$(read_serverconf_url_hosts) || return 0
 
-  rest="${jdbc_url#jdbc:postgresql://}"
-  rest="${rest%%[/?]*}"
-  first_host="${rest%%,*}"
-  if [[ "$first_host" == \[* ]]; then
-    host="${first_host#\[}"
-    host="${host%%\]*}"
-  else
-    host="${first_host%%:*}"
-  fi
-  [[ -n "$host" ]] || return 0
-
-  case "${host,,}" in
-    localhost|127.*|::1) return 0 ;;
-  esac
+  IFS=, read -ra entries <<<"$hosts"
+  for entry in "${entries[@]}"; do
+    if [[ "$entry" == \[* ]]; then
+      host="${entry#\[}"
+      host="${host%%\]*}"
+    else
+      host="${entry%%:*}"
+    fi
+    [[ -n "$host" ]] || continue
+    case "${host,,}" in
+      localhost|127.*|::1) continue ;;
+    esac
+    remote_host="$host"
+    break
+  done
+  [[ -n "$remote_host" ]] || return 0
+  host="$remote_host"
 
   props_file=/etc/xroad.properties
   [[ ! -f /etc/xroad/xroad.properties ]] || props_file=/etc/xroad/xroad.properties
