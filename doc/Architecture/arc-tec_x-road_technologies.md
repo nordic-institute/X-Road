@@ -65,8 +65,6 @@ The tables describe the native packages (DEB and RPM). The Sidecar image runs th
 
 The tables give major versions only. The exact versions are in the build files under `src/`.
 
-The Quarkus services log with JBoss Log Manager.
-
 ## 1.1 Terms and abbreviations
 
 See X-Road terms and abbreviations documentation \[[TA-TERMS](#Ref_TERMS)\].
