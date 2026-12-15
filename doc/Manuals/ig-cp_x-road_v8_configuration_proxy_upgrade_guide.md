@@ -217,7 +217,7 @@ The packages can ask up to three questions:
 - the TLS certificate subject;
 - the TLS certificate alternative names.
 
-A question that an earlier installation already showed is not asked again. If a TLS question appears, answer it with the values of the existing certificate. The proposed default is the value that the earlier installation stored. If no value is stored, the default comes from the host name and the IP addresses of the host. Check the default before you press Enter. The package script of `xroad-confproxy` creates a new certificate only when one of the files `/etc/xroad/ssl/confproxy.crt`, `/etc/xroad/ssl/confproxy.key` and `/etc/xroad/ssl/confproxy.p12` is missing. On the host of an X-Road 7.8 Configuration Proxy these files exist, so the existing certificate stays. The package script writes the answers to the database.
+A question that an earlier installation already showed is not asked again. If a TLS question appears, answer it with the values of the existing certificate. The proposed default of a TLS question is the value that the earlier installation stored. If no value is stored, the default comes from the host name and the IP addresses of the host. Check the default before you press Enter. The package script of `xroad-confproxy` creates a new certificate only when one of the files `/etc/xroad/ssl/confproxy.crt`, `/etc/xroad/ssl/confproxy.key` and `/etc/xroad/ssl/confproxy.p12` is missing. On the host of an X-Road 7.8 Configuration Proxy these files exist, so the existing certificate stays. The package script writes the answers to the database.
 
 Verify the version actually changed:
 
