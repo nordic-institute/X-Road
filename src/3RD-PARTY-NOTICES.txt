@@ -733,7 +733,6 @@ Copyright (C) mvnpm
 Copyright (C) mwilkerson
 Copyright (C) nerk
 Copyright (C) openmind
-Copyright (C) org.apache.maven.model.Organization@398efa3b
 Copyright (C) ovilia
 Copyright (C) plainheart
 Copyright (C) platosha
@@ -7623,7 +7622,7 @@ parties regarding the subject matter hereof and supersedes all prior
 agreements or representations regarding such matters, whether written or oral.
 To the extent any portion or provision of this Specifications License Agreement
 is found to be illegal or unenforceable, then the remaining provisions of this
-Specifications License Agreement will remain in full force and effect and the 
+Specifications License Agreement will remain in full force and effect and the
 illegal or unenforceable provision will be construed to give it such effect as it
 may properly have that is consistent with the intentions of the parties.
 
@@ -7662,7 +7661,7 @@ are met:
    notice, this list of conditions, and the disclaimer that follows
    these conditions in the documentation and/or other materials
    provided with the distribution.
-	
+
 3. The name "JDOM" must not be used to endorse or promote products
    derived from this software without prior written permission.  For
    written permission, please contact <request_AT_jdom_DOT_org>.
@@ -7678,7 +7677,7 @@ software itself an acknowledgement equivalent to the following:
      JDOM Project (http://www.jdom.org/)."
 Alternatively, the acknowledgment may be graphical using the logos
 available at http://www.jdom.org/images/logos.
-	
+
 THIS SOFTWARE IS PROVIDED ``AS IS'' AND ANY EXPRESSED OR IMPLIED
 WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES
 OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
@@ -7691,7 +7690,7 @@ ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
 OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT
 OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF
 SUCH DAMAGE.
-	
+
 This software consists of voluntary contributions made by many
 individuals on behalf of the JDOM Project and was originally
 created by Jason Hunter <jhunter_AT_jdom_DOT_org> and
@@ -7911,7 +7910,7 @@ In order to participate in a Community Group or Business Group, people agree to 
 
 Copyright (c) 2002-2004 BEA Systems Inc., International Business Machines Corporation, Microsoft Corporation, Inc, SAP AG, and Sun Microsystems, Inc
 
-WS Addressing Specification License 
+WS Addressing Specification License
 WS/WS-Addressing.xsd
 
 Copyright © 2002-2004 BEA Systems Inc., International Business Machines
@@ -7959,35 +7958,35 @@ No other rights are granted by implication, estoppel or otherwise.
 
 WS-Trust Specification
 
-Permission to copy and display the WS-Trust Specification (the "Specification", which 
-includes WSDL and schema documents), in any medium without fee or royalty 
-is hereby granted, provided that you include the following on ALL copies of the 
+Permission to copy and display the WS-Trust Specification (the "Specification", which
+includes WSDL and schema documents), in any medium without fee or royalty
+is hereby granted, provided that you include the following on ALL copies of the
 Specification, that you make:
 
 1.  A link or URL to the Specification at one of the Authors' websites
 2. The copyright notice as shown in the Specification.
 
-IBM, Microsoft and Actional, BEA, Computer Associates, Layer 7, Netegrity, Oblix, 
-OpenNetwork, Ping Identity, Reactivity, and Verisign (collectively, the "Authors") each 
-agree to grant you a license, under royalty-free and otherwise reasonable, 
-non-discriminatory terms and conditions, to their respective essential patent claims 
+IBM, Microsoft and Actional, BEA, Computer Associates, Layer 7, Netegrity, Oblix,
+OpenNetwork, Ping Identity, Reactivity, and Verisign (collectively, the "Authors") each
+agree to grant you a license, under royalty-free and otherwise reasonable,
+non-discriminatory terms and conditions, to their respective essential patent claims
 that they deem necessary to implement the Specification.
 
-THE SPECIFICATION IS PROVIDED "AS IS," AND THE AUTHORS MAKE 
-NO REPRESENTATIONS OR WARRANTIES, EXPRESS OR IMPLIED, INCLUDING, BUT 
-NOT LIMITED TO, WARRANTIES OF MERCHANTABILITY, FITNESS FOR A 
-PARTICULAR PURPOSE, NON-INFRINGEMENT, OR TITLE; THAT THE CONTENTS OF 
-THE SPECIFICATION ARE SUITABLE FOR ANY PURPOSE; NOR THAT THE 
-IMPLEMENTATION OF SUCH CONTENTS WILL NOT INFRINGE ANY THIRD PARTY 
+THE SPECIFICATION IS PROVIDED "AS IS," AND THE AUTHORS MAKE
+NO REPRESENTATIONS OR WARRANTIES, EXPRESS OR IMPLIED, INCLUDING, BUT
+NOT LIMITED TO, WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE, NON-INFRINGEMENT, OR TITLE; THAT THE CONTENTS OF
+THE SPECIFICATION ARE SUITABLE FOR ANY PURPOSE; NOR THAT THE
+IMPLEMENTATION OF SUCH CONTENTS WILL NOT INFRINGE ANY THIRD PARTY
 PATENTS, COPYRIGHTS, TRADEMARKS OR OTHER RIGHTS.
 
-THE AUTHORS WILL NOT BE LIABLE FOR ANY DIRECT, INDIRECT, SPECIAL, 
-INCIDENTAL OR CONSEQUENTIAL DAMAGES ARISING OUT OF OR RELATING TO ANY 
+THE AUTHORS WILL NOT BE LIABLE FOR ANY DIRECT, INDIRECT, SPECIAL,
+INCIDENTAL OR CONSEQUENTIAL DAMAGES ARISING OUT OF OR RELATING TO ANY
 USE OR DISTRIBUTION OF THE SPECIFICATION.
 
-The name and trademarks of the Authors may NOT be used in any manner, 
-including advertising or publicity pertaining to the Specification or 
-its contents without specific, written prior permission. Title to 
+The name and trademarks of the Authors may NOT be used in any manner,
+including advertising or publicity pertaining to the Specification or
+its contents without specific, written prior permission. Title to
 copyright in the Specification will at all times remain with the Authors.
 
 No other rights are granted by implication, estoppel or otherwise.
