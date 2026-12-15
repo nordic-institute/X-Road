@@ -7992,7 +7992,6 @@ copyright in the Specification will at all times remain with the Authors.
 No other rights are granted by implication, estoppel or otherwise.
 ----
 
-(c) (o,a.id,h,e) ,y n.template.expression.ast
 Copyright (c) 2019, 2026 @jacobg, Luke Hutchison
 Copyright (c) 2019 @mcollovati
 Copyright (C) AJ ONeal
