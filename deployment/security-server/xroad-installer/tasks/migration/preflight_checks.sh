@@ -27,6 +27,7 @@ PREFLIGHT_CHECKS=(
   "check_disk_space:packages"
   "check_v8_repository:packages"
   "check_postgresql_client:packages"
+  "check_db_host_answer:packages"
   "check_db_master_user:packages"
   "check_memory:services-start"
   "check_postgresql:services-start"
@@ -240,6 +241,93 @@ check_postgresql() {
 check_postgresql_client() {
   postgresql_client_stream_missing || return 0
   preflight_fail "$(postgresql_client_stream_message)"
+}
+
+# Prints the stored apt (debconf) answer of xroad-common/database-host with its spaces removed. Prints nothing
+# when the debconf tools are absent or no answer is stored. Only reads the answer.
+read_database_host_answer() {
+  local reply
+  reply=$(printf 'GET xroad-common/database-host\n' | DEBIAN_FRONTEND=noninteractive debconf-communicate 2>/dev/null)
+  [[ "$reply" == "0 "* ]] || return 0
+  reply="${reply#0 }"
+  printf '%s\n' "${reply//[[:space:]]/}"
+}
+
+# Prints "host port" for a host[:port] value, so that two values naming the same database print the same line.
+# The host is lower case and has no brackets, the port defaults to 5432, and every loopback name prints as
+# "loopback".
+normalize_db_hostport() {
+  local value="$1" host port=""
+
+  if [[ "$value" == \[* ]]; then
+    host="${value#\[}"
+    host="${host%%\]*}"
+    port="${value#*\]}"
+    port="${port#:}"
+  elif [[ "$value" == *:*:* ]]; then
+    host="$value"
+  else
+    host="${value%%:*}"
+    [[ "$value" != *:* ]] || port="${value#*:}"
+  fi
+
+  host="${host,,}"
+  case "$host" in
+    localhost|127.*|::1) host=loopback ;;
+  esac
+  printf '%s %s\n' "$host" "${port:-5432}"
+}
+
+# Succeeds when a host[:port] value has a non-empty port. A bare IPv6 address has no port.
+db_hostport_has_port() {
+  local value="$1" port
+
+  if [[ "$value" == \[* ]]; then
+    [[ "$value" == *\]:* ]] || return 1
+    port="${value#*\]:}"
+  elif [[ "$value" == *:*:* ]]; then
+    return 1
+  else
+    [[ "$value" == *:* ]] || return 1
+    port="${value#*:}"
+  fi
+  [[ -n "$port" ]]
+}
+
+# On Ubuntu the packages of openbao, ds-control-plane and ds-identity-hub take the database host and port from
+# the stored apt answer xroad-common/database-host, and use the serverconf URL only when the answer is empty.
+# X-Road 7.8 copied the URL host into the answer on every configure and X-Road 8 does not, so the two can differ.
+# The answer must also carry a port, because the package scripts read the port from it. The check only reads the
+# answer.
+check_db_host_answer() {
+  local answer jdbc_url rest first_host url_hostport
+
+  [[ "${OS_FAMILY:-}" == debian ]] || return 0
+  [[ -f "$DB_PROPS" ]] || return 0
+  command -v crudini >/dev/null 2>&1 || return 0
+  answer=$(read_database_host_answer)
+  [[ -n "$answer" ]] || return 0
+  jdbc_url=$(get_serverconf_prop 'hibernate.connection.url' | tr -d ' ') || return 0
+  [[ "$jdbc_url" == jdbc:postgresql://* ]] || return 0
+
+  rest="${jdbc_url#jdbc:postgresql://}"
+  rest="${rest%%[/?]*}"
+  first_host="${rest%%,*}"
+  [[ -n "$first_host" ]] || return 0
+
+  url_hostport="$first_host"
+  if ! db_hostport_has_port "$first_host"; then
+    url_hostport="$first_host:5432"
+  fi
+
+  if [[ "$(normalize_db_hostport "$answer")" != "$(normalize_db_hostport "$first_host")" ]]; then
+    preflight_fail "The stored apt answer xroad-common/database-host is $answer, but the serverconf URL in $DB_PROPS names the database $url_hostport. The Ubuntu packages of openbao, ds-control-plane and ds-identity-hub create their databases on the host in the answer, so the upgrade would put them on another server than serverconf. Fix the answer first: run echo 'xroad-proxy xroad-common/database-host string $url_hostport' | debconf-set-selections, then run the wizard again."
+    return 0
+  fi
+
+  if ! db_hostport_has_port "$answer"; then
+    preflight_fail "The stored apt answer xroad-common/database-host is $answer, which has no port. The Ubuntu packages of openbao, ds-control-plane and ds-identity-hub need host:port in the answer. Fix the answer first: run echo 'xroad-proxy xroad-common/database-host string $url_hostport' | debconf-set-selections, then run the wizard again."
+  fi
 }
 
 # The package scripts create the openbao, ds-control-plane and ds-identity-hub databases with the master user of

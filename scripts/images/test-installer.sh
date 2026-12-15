@@ -1,13 +1,15 @@
 #!/usr/bin/env bash
-# Container test for the RHEL paths of the Security Server installer and the upgrade preflight's PostgreSQL client
-# and database master user checks.
+# Container test for the RHEL paths of the Security Server installer and the upgrade preflight's PostgreSQL client,
+# database host answer and database master user checks.
 #
 # Sources the real installer scripts and common.sh (mounted read-only from this checkout) in a Linux container
 # with real crudini and stand-ins for dnf and rpm on PATH. The stand-ins log every dnf call; the cases read the
 # log. Cases cover the serverconf URL pre-seed (content, owner and mode of /etc/xroad/db.properties before the
 # call, database type and host), the install wiring, and the stop of the remote database path and of the
 # upgrade preflight when RHEL 9 offers no PostgreSQL client of version 15 or newer. Further cases cover the
-# preflight stop of a remote serverconf database host with no master password in the effective properties file.
+# preflight stop of a remote serverconf database host with no master password in the effective properties file,
+# and the Ubuntu stop when the stored apt answer xroad-common/database-host and the serverconf URL name different
+# databases or the answer has no port (real debconf in the container).
 # Two wiring checks read the preflight check list and the database type pass-through in xroad-installer.sh.
 # Only pass / fail and host names are printed, never the content of the file. All passwords are dummy values.
 #
@@ -424,46 +426,88 @@ OS_VERSION="9.6"
 ETC_PROPS="/etc/xroad.properties"
 XROAD_PROPS="/etc/xroad/xroad.properties"
 MASTER_SECRET="stub-master-secret"
+SERVERCONF_SECRET="stub-serverconf-secret"
 MASTER_USER_LINE="postgres.connection.user=stub-master"
 MASTER_PASSWORD_LINE="postgres.connection.password=${MASTER_SECRET}"
+FIX_COMMAND_PATTERN="echo 'xroad-proxy xroad-common/database-host string [^']*' | debconf-set-selections"
 
 # seed_master_db HOSTPORT: db.properties with a serverconf URL on HOSTPORT and a dummy serverconf password.
 seed_master_db() {
   seed_file root:xroad 640 "${URL_KEY} = jdbc:postgresql://$1/serverconf" "${PASSWORD_LINE}"
 }
 
+# seed_master_case HOSTPORT [ETC_LINE...]: seeds db.properties with a URL on HOSTPORT, an empty
+# /etc/xroad/xroad.properties (removed) and /etc/xroad.properties with the given lines.
+seed_master_case() {
+  local hostport="$1"
+  shift
+  seed_master_db "${hostport}"
+  seed_props "${XROAD_PROPS}"
+  seed_props "${ETC_PROPS}" "$@"
+}
+
+# call_preflight_ubuntu [NAME=VALUE...]: runs the database host answer check and the master user check in the
+# order of the preflight list, on a Debian family host. The reported problems go to ERR_FILE.
+# shellcheck disable=SC2120 # the arguments come through expect
+call_preflight_ubuntu() {
+  run_in_container 'source /opt/installer/tasks/migration/preflight_checks.sh
+    check_db_host_answer
+    check_db_master_user
+    for failure in ${PREFLIGHT_FAILURES[@]+"${PREFLIGHT_FAILURES[@]}"}; do echo "${failure}" >&2; done
+    [[ ${#PREFLIGHT_FAILURES[@]} -eq 0 ]]' OS_FAMILY=debian "$@"
+}
+
+# seed_answer VALUE: stores VALUE as the apt answer xroad-common/database-host.
+seed_answer() {
+  in_container bash -c "export DEBIAN_FRONTEND=noninteractive; echo 'xroad-proxy xroad-common/database-host string $1' | debconf-set-selections"
+}
+
+# clear_answer: removes the apt question xroad-common/database-host, so that no answer is stored.
+clear_answer() {
+  in_container bash -c "export DEBIAN_FRONTEND=noninteractive; echo 'UNREGISTER xroad-common/database-host' | debconf-communicate xroad-proxy >/dev/null 2>&1 || true"
+}
+
+# answer_state: the stored answer, or "none" when the question does not exist.
+answer_state() {
+  in_container bash -c "export DEBIAN_FRONTEND=noninteractive; reply=\$(echo 'GET xroad-common/database-host' | debconf-communicate 2>/dev/null) && echo \"\${reply}\" || echo none"
+}
+
+err_line_count() { wc -l <"${ERR_FILE}" | tr -d ' '; }
+
+# no_secrets_in_err: the output holds neither dummy password.
+no_secrets_in_err() { err_lacks "${SERVERCONF_SECRET}" && err_lacks "${MASTER_SECRET}"; }
+
 log_info "Preflight master user check, remote host, no properties file"
-seed_master_db "db.example.org:5432"
-seed_props "${ETC_PROPS}"
-seed_props "${XROAD_PROPS}"
+seed_master_case "db.example.org:5432"
 expect "check reports a problem" fails call_preflight_master
 expect "problem names the host" err_has "db.example.org"
 expect "problem names the effective file" err_has "${ETC_PROPS}"
 expect "problem names the user key" err_has "postgres.connection.user"
 expect "problem names the password key" err_has "postgres.connection.password"
 expect "problem says to run the wizard again" err_has "run the wizard again"
-expect "problem does not print the serverconf password" err_lacks "stub-serverconf-secret"
+expect "problem does not print a dummy password" no_secrets_in_err
 
 log_info "Preflight master user check, remote host, empty master password"
-seed_props "${ETC_PROPS}" "${MASTER_USER_LINE}" "postgres.connection.password="
+seed_master_case "db.example.org:5432" "${MASTER_USER_LINE}" "postgres.connection.password="
 expect "check reports a problem" fails call_preflight_master
 expect "problem names the effective file" err_has "${ETC_PROPS}"
+expect "problem does not print a dummy password" no_secrets_in_err
 
 log_info "Preflight master user check, remote host, master password set"
-seed_props "${ETC_PROPS}" "${MASTER_USER_LINE}" "${MASTER_PASSWORD_LINE}"
+seed_master_case "db.example.org:5432" "${MASTER_USER_LINE}" "${MASTER_PASSWORD_LINE}"
 expect "check passes" call_preflight_master
 
 for local_host in "127.0.0.1:5432" "localhost:5432" "[::1]:5432"; do
   log_info "Preflight master user check, loopback host ${local_host}, no master password"
-  seed_master_db "${local_host}"
-  seed_props "${ETC_PROPS}"
+  seed_master_case "${local_host}"
   expect "check passes" call_preflight_master
 done
 
 log_info "Preflight master user check, bracketed IPv6 remote host, no master password"
-seed_master_db "[2001:db8::1]:5432"
+seed_master_case "[2001:db8::1]:5432"
 expect "check reports a problem" fails call_preflight_master
 expect "problem names the host" err_has "2001:db8::1"
+expect "problem does not print a dummy password" no_secrets_in_err
 
 log_info "Preflight master user check, both properties files, password only in the older path"
 seed_master_db "db.example.org:5432"
@@ -471,17 +515,239 @@ seed_props "${XROAD_PROPS}" "${MASTER_USER_LINE}"
 seed_props "${ETC_PROPS}" "${MASTER_USER_LINE}" "${MASTER_PASSWORD_LINE}"
 expect "check reports a problem" fails call_preflight_master
 expect "problem names the effective file" err_has "${XROAD_PROPS}"
-expect "problem does not print the master password" err_lacks "${MASTER_SECRET}"
+expect "problem does not print a dummy password" no_secrets_in_err
 
 log_info "Preflight master user check, both properties files, password in the effective file"
+seed_master_db "db.example.org:5432"
 seed_props "${XROAD_PROPS}" "${MASTER_USER_LINE}" "${MASTER_PASSWORD_LINE}"
 seed_props "${ETC_PROPS}"
 expect "check passes" call_preflight_master
 
 log_info "Preflight master user check, db.properties missing"
-seed_props "${XROAD_PROPS}"
 remove_file
+seed_props "${XROAD_PROPS}"
+seed_props "${ETC_PROPS}"
 expect "check reports nothing" call_preflight_master
+expect "nothing is written to stderr" test ! -s "${ERR_FILE}"
+
+log_info "Preflight master user check, X-Road 7 key without the xroad.db. prefix, remote host, no master password"
+seed_file root:xroad 640 "serverconf.hibernate.connection.url = jdbc:postgresql://db.example.org:5432/serverconf" \
+  "serverconf.hibernate.connection.password = ${SERVERCONF_SECRET}"
+seed_props "${XROAD_PROPS}"
+seed_props "${ETC_PROPS}"
+expect "check reports a problem" fails call_preflight_master
+expect "problem names the host" err_has "db.example.org"
+expect "problem does not print a dummy password" no_secrets_in_err
+
+log_info "Preflight master user check, first host of a multi-host URL is a port-less loopback name"
+seed_master_case "localhost,db.example.org:5432"
+expect "check passes" call_preflight_master
+
+log_info "Preflight master user check, upper-case LOCALHOST"
+seed_master_case "LOCALHOST:5432"
+expect "check passes" call_preflight_master
+
+log_info "Preflight master user check, URL is not a jdbc:postgresql:// URL"
+seed_file root:xroad 640 "${URL_KEY} = jdbc:mysql://db.example.org:3306/serverconf" "${PASSWORD_LINE}"
+seed_props "${XROAD_PROPS}"
+seed_props "${ETC_PROPS}"
+expect "check reports nothing" call_preflight_master
+
+log_info "Preflight master user check, db.properties has no URL key"
+seed_file root:xroad 640 "${PASSWORD_LINE}"
+seed_props "${XROAD_PROPS}"
+seed_props "${ETC_PROPS}"
+expect "check reports nothing" call_preflight_master
+
+DB_HOST_ANSWER_KEY="xroad-common/database-host"
+
+log_info "Preflight database host answer check, Ubuntu, answer 127.0.0.1:5432 and remote URL host, master user set"
+seed_answer "127.0.0.1:5432"
+seed_master_case "db.example.org:5432" "${MASTER_USER_LINE}" "${MASTER_PASSWORD_LINE}"
+expect "check reports a problem" fails call_preflight_ubuntu
+expect "problem names the stored answer" err_has "127.0.0.1:5432"
+expect "problem names the URL database" err_has "db.example.org:5432"
+expect "problem names the answer key" err_has "${DB_HOST_ANSWER_KEY}"
+expect "problem says the Ubuntu packages use the answer" err_has "Ubuntu packages"
+expect "problem gives the fix command" err_has "echo 'xroad-proxy ${DB_HOST_ANSWER_KEY} string db.example.org:5432' | debconf-set-selections"
+expect "problem says to fix the answer first" err_has "Fix the answer first"
+expect "problem says to run the wizard again" err_has "run the wizard again"
+expect "only the answer problem is reported" test "$(err_line_count)" == 1
+expect "problem does not print a dummy password" no_secrets_in_err
+expect "the check leaves the answer as it was" test "$(answer_state)" == "0 127.0.0.1:5432"
+
+log_info "Preflight database host answer check, Ubuntu, answer mismatch and no master password"
+seed_master_case "db.example.org:5432"
+expect "check reports a problem" fails call_preflight_ubuntu
+expect "two problems are reported" test "$(err_line_count)" == 2
+expect "the answer problem comes first" grep -q "debconf-set-selections" <(head -n 1 "${ERR_FILE}")
+expect "the master user problem follows" grep -q "postgres.connection.password" <(tail -n 1 "${ERR_FILE}")
+expect "problem does not print a dummy password" no_secrets_in_err
+
+log_info "Preflight database host answer check, Ubuntu, the printed fix command is applied, no master password"
+seed_answer "127.0.0.1:5432"
+seed_master_case "db.example.org:5432"
+call_preflight_ubuntu || true
+expect "problem does not print a dummy password" no_secrets_in_err
+fix_command="$(grep -o "${FIX_COMMAND_PATTERN}" "${ERR_FILE}" | head -n 1)"
+expect "a fix command is printed" test -n "${fix_command}"
+expect "the fix command succeeds" in_container bash -c "export DEBIAN_FRONTEND=noninteractive; ${fix_command}"
+expect "the answer is the URL host" test "$(answer_state)" == "0 db.example.org:5432"
+expect "check still reports the master user problem" fails call_preflight_ubuntu
+expect "the answer problem is gone" err_lacks "debconf-set-selections"
+expect "the master user problem remains" err_has "postgres.connection.password"
+expect "only the master user problem is reported" test "$(err_line_count)" == 1
+expect "problem does not print a dummy password" no_secrets_in_err
+
+log_info "Preflight database host answer check, Ubuntu, the printed fix command is applied, master user set"
+seed_master_case "db.example.org:5432" "${MASTER_USER_LINE}" "${MASTER_PASSWORD_LINE}"
+expect "check passes" call_preflight_ubuntu
+
+# same_database ANSWER URL_HOSTPORT: stores ANSWER and checks a URL on URL_HOSTPORT with a master password set.
+same_database() {
+  seed_answer "$1"
+  seed_master_case "$2" "${MASTER_USER_LINE}" "${MASTER_PASSWORD_LINE}"
+  call_preflight_ubuntu
+}
+
+log_info "Preflight database host answer check, Ubuntu, values that name the same database"
+expect "127.0.0.1:5432 and localhost:5432 match" same_database "127.0.0.1:5432" "localhost:5432"
+expect "[::1]:5432 and LOCALHOST:5432 match" same_database "[::1]:5432" "LOCALHOST:5432"
+expect "[::1]:5432 and 127.0.0.2:5432 match" same_database "[::1]:5432" "127.0.0.2:5432"
+expect "equal remote values match" same_database "db.example.org:5432" "db.example.org:5432"
+expect "URL host without a port counts as port 5432" same_database "db.example.org:5432" "db.example.org"
+expect "host names match in any case" same_database "DB.Example.ORG:5432" "db.example.org:5432"
+expect "bracketed IPv6 answer matches a bracketed URL host without a port" same_database "[2001:db8::1]:5432" "[2001:db8::1]"
+expect "bracketed IPv6 answer matches the bracketed URL host" same_database "[2001:DB8::1]:5433" "[2001:db8::1]:5433"
+expect "only the first host of a multi-host URL counts" same_database "db.example.org:5432" "db.example.org:5432,other.example.org:5432"
+
+log_info "Preflight database host answer check, Ubuntu, values that name different databases"
+for pair in "127.0.0.1:5433 localhost:5432" "db.example.org:5432 db.example.org:5433" "db.example.org:5432 other.example.org:5432" \
+  "db.example.org:5432 localhost:5432" "db.example.org:5432 other.example.org:5432,db.example.org:5432"; do
+  read -r answer url_hostport <<<"${pair}"
+  expect "answer ${answer} and URL ${url_hostport} stop" fails same_database "${answer}" "${url_hostport}"
+  expect "the problem names the answer and the fix" err_has "debconf-set-selections"
+  expect "problem does not print a dummy password" no_secrets_in_err
+done
+
+log_info "Preflight database host answer check, Ubuntu, a different port prints the URL port in the fix command"
+expect "check reports a problem" fails same_database "db.example.org:5432" "db.example.org:5433"
+expect "the fix command names the URL host and port" err_has "string db.example.org:5433' | debconf-set-selections"
+expect "problem does not print a dummy password" no_secrets_in_err
+
+log_info "Preflight database host answer check, Ubuntu, URL host without a port prints port 5432 in the fix command"
+expect "check reports a problem" fails same_database "other.example.org:5432" "db.example.org"
+expect "the fix command names the URL host with port 5432" err_has "string db.example.org:5432' | debconf-set-selections"
+expect "problem does not print a dummy password" no_secrets_in_err
+
+log_info "Preflight database host answer check, Ubuntu, answer without a port, URL host without a port"
+expect "check reports a problem" fails same_database "db.example.org" "db.example.org"
+expect "problem names the stored answer" err_has "is db.example.org, which has no port"
+expect "problem says the packages need host:port" err_has "need host:port in the answer"
+expect "the fix command names the URL host with port 5432" err_has "string db.example.org:5432' | debconf-set-selections"
+expect "problem says to run the wizard again" err_has "run the wizard again"
+expect "only the answer problem is reported" test "$(err_line_count)" == 1
+expect "problem does not print a dummy password" no_secrets_in_err
+
+log_info "Preflight database host answer check, Ubuntu, answer without a port, URL host with the same port"
+expect "check reports a problem" fails same_database "DB.example.org" "db.example.org:5432"
+expect "problem says the answer has no port" err_has "which has no port"
+expect "the fix command names the URL host and port" err_has "string db.example.org:5432' | debconf-set-selections"
+expect "only the answer problem is reported" test "$(err_line_count)" == 1
+expect "problem does not print a dummy password" no_secrets_in_err
+
+log_info "Preflight database host answer check, Ubuntu, answer without a port, URL host with another port"
+expect "check reports a problem" fails same_database "db.example.org" "db.example.org:5433"
+expect "the fix command names the URL host and port" err_has "string db.example.org:5433' | debconf-set-selections"
+expect "problem does not print a dummy password" no_secrets_in_err
+
+log_info "Preflight database host answer check, Ubuntu, IPv6 answers without a port"
+for pair in "2001:db8::1 [2001:db8::1]:5432" "[2001:db8::1] [2001:db8::1]:5432" "[2001:db8::1] [2001:db8::1]" "::1 [::1]:5432"; do
+  read -r answer url_hostport <<<"${pair}"
+  expect "answer ${answer} and URL ${url_hostport} stop" fails same_database "${answer}" "${url_hostport}"
+  expect "problem says the answer has no port" err_has "which has no port"
+  expect "the fix command names the bracketed URL host with port 5432" err_has "string ${url_hostport%:5432}:5432' | debconf-set-selections"
+  expect "only the answer problem is reported" test "$(err_line_count)" == 1
+  expect "problem does not print a dummy password" no_secrets_in_err
+done
+
+log_info "Preflight database host answer check, Ubuntu, the printed fix command is applied to an answer without a port"
+seed_answer "db.example.org"
+seed_master_case "db.example.org:5432"
+call_preflight_ubuntu || true
+expect "the answer problem is reported" err_has "which has no port"
+expect "problem does not print a dummy password" no_secrets_in_err
+fix_command="$(grep -o "${FIX_COMMAND_PATTERN}" "${ERR_FILE}" | head -n 1)"
+expect "a fix command is printed" test -n "${fix_command}"
+expect "the fix command succeeds" in_container bash -c "export DEBIAN_FRONTEND=noninteractive; ${fix_command}"
+expect "the answer carries the URL port" test "$(answer_state)" == "0 db.example.org:5432"
+expect "check still reports the master user problem" fails call_preflight_ubuntu
+expect "the answer problem is gone" err_lacks "debconf-set-selections"
+expect "only the master user problem is reported" test "$(err_line_count)" == 1
+expect "problem does not print a dummy password" no_secrets_in_err
+seed_master_case "db.example.org:5432" "${MASTER_USER_LINE}" "${MASTER_PASSWORD_LINE}"
+expect "check passes" call_preflight_ubuntu
+
+log_info "Preflight database host answer check, Ubuntu, no answer stored"
+clear_answer
+expect "no answer is stored" test "$(answer_state)" == none
+seed_master_case "db.example.org:5432" "${MASTER_USER_LINE}" "${MASTER_PASSWORD_LINE}"
+expect "check passes" call_preflight_ubuntu
+
+log_info "Preflight database host answer check, Ubuntu, empty answer stored, master user set"
+seed_answer ""
+seed_master_case "db.example.org:5432" "${MASTER_USER_LINE}" "${MASTER_PASSWORD_LINE}"
+expect "check passes" call_preflight_ubuntu
+
+log_info "Preflight database host answer check, Ubuntu, no answer stored, no master password"
+clear_answer
+seed_master_case "db.example.org:5432"
+expect "check reports a problem" fails call_preflight_ubuntu
+expect "only the master user problem is reported" test "$(err_line_count)" == 1
+expect "the master user problem is reported" err_has "postgres.connection.password"
+expect "problem does not print a dummy password" no_secrets_in_err
+
+log_info "Preflight database host answer check, Ubuntu, debconf tools absent"
+seed_answer "127.0.0.1:5432"
+in_container mv /usr/bin/debconf-communicate /usr/bin/debconf-communicate.off
+seed_master_case "db.example.org:5432" "${MASTER_USER_LINE}" "${MASTER_PASSWORD_LINE}"
+expect "check passes" call_preflight_ubuntu
+seed_master_case "db.example.org:5432"
+expect "check reports the master user problem as before" fails call_preflight_ubuntu
+expect "only the master user problem is reported" test "$(err_line_count)" == 1
+expect "problem does not print a dummy password" no_secrets_in_err
+in_container mv /usr/bin/debconf-communicate.off /usr/bin/debconf-communicate
+
+log_info "Preflight database host answer check, RHEL, answer and URL name different databases"
+seed_answer "127.0.0.1:5432"
+seed_master_case "db.example.org:5432" "${MASTER_USER_LINE}" "${MASTER_PASSWORD_LINE}"
+expect "check passes" call_preflight_ubuntu OS_FAMILY=rhel
+seed_master_case "db.example.org:5432"
+expect "check reports the master user problem as before" fails call_preflight_ubuntu OS_FAMILY=rhel
+expect "only the master user problem is reported" test "$(err_line_count)" == 1
+expect "problem does not print a dummy password" no_secrets_in_err
+
+log_info "Preflight database host answer check, Ubuntu, URL is not a jdbc:postgresql:// URL"
+seed_answer "127.0.0.1:5432"
+seed_file root:xroad 640 "${URL_KEY} = jdbc:mysql://db.example.org:3306/serverconf" "${PASSWORD_LINE}"
+seed_props "${XROAD_PROPS}"
+seed_props "${ETC_PROPS}"
+expect "check reports nothing" call_preflight_ubuntu
+
+log_info "Preflight database host answer check, Ubuntu, X-Road 7 key without the xroad.db. prefix"
+seed_file root:xroad 640 "serverconf.hibernate.connection.url = jdbc:postgresql://db.example.org:5432/serverconf" \
+  "serverconf.hibernate.connection.password = ${SERVERCONF_SECRET}"
+seed_props "${XROAD_PROPS}"
+seed_props "${ETC_PROPS}" "${MASTER_USER_LINE}" "${MASTER_PASSWORD_LINE}"
+expect "check reports a problem" fails call_preflight_ubuntu
+expect "problem names the stored answer" err_has "127.0.0.1:5432"
+expect "problem does not print a dummy password" no_secrets_in_err
+
+log_info "Preflight database host answer check, Ubuntu, db.properties missing"
+remove_file
+expect "check reports nothing" call_preflight_ubuntu
+expect "nothing is written to stderr" test ! -s "${ERR_FILE}"
+clear_answer
 
 log_info "Wiring: upgrade preflight list"
 expect "PREFLIGHT_CHECKS registers the PostgreSQL client check for the packages phase" \
@@ -490,6 +756,9 @@ expect "PREFLIGHT_CHECKS registers the PostgreSQL client check for the packages 
 expect "PREFLIGHT_CHECKS registers the database master user check for the packages phase" \
   run_in_container 'source /opt/installer/tasks/migration/preflight_checks.sh
     printf "%s\n" "${PREFLIGHT_CHECKS[@]}" | grep -qx "check_db_master_user:packages"'
+expect "PREFLIGHT_CHECKS registers the database host answer check for the packages phase, before the master user check" \
+  run_in_container 'source /opt/installer/tasks/migration/preflight_checks.sh
+    [[ "${PREFLIGHT_CHECKS[*]}" == *"check_db_host_answer:packages check_db_master_user:packages"* ]]'
 
 log_info "Wiring: installer call of the Security Server installation task"
 install_call="$(sed -n '/if ! XROAD_SS_PACKAGE=/,/tasks\/install_security_server\.sh"/p' "${INSTALLER_DIR}/xroad-installer.sh")"
