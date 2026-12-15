@@ -1,8 +1,8 @@
 # X-Road: Registry Proxy Architecture
 **Technical Specification**
 
-Version: 1.9  
-14.12.2026
+Version: 1.10  
+15.12.2026
 <!-- 1 pages -->
  Doc. ID: ARC-CP
 
@@ -25,6 +25,7 @@ Version: 1.9
  01.06.2023 | 1.7     | Update references                                                                                    | Petteri Kivimäki
  21.03.2025 | 1.8     | Syntax and styling                                                                                   | Pauline Dimmek
  14.12.2026 | 1.9     | Updated terminology: Connector, Registry, Registry Proxy, Participant and Dataspace                  | Egidijus Milierius 
+ 15.12.2026 | 1.10    | Replaced the Password Store section with the Secret store section                                    | Ričardas Bučiūnas
 
 ## Table of Contents
 
@@ -40,7 +41,7 @@ Version: 1.9
   * [2.2 Configuration Processor](#22-configuration-processor)
   * [2.3 Signer](#23-signer)
   * [2.4 Configuration Client](#24-configuration-client)
-  * [2.5 Password Store](#25-password-store)
+  * [2.5 Secret Store](#25-secret-store)
   * [2.6 SSCD](#26-sscd)
 - [3 Interfaces](#3-interfaces)
   * [3.1 Downloading Configuration](#31-downloading-configuration)
@@ -126,9 +127,11 @@ The signer component is responsible for managing the keys and certificates used 
 The configuration client is responsible for downloading remote global configuration files. The source location of the global configuration is taken from the anchor file that the configuration processor provides when invoking the configuration client.
 
 
-### 2.5 Password Store
+### 2.5 Secret Store
 
-Stores security token passwords in a shared memory segment of the operating system that can be accessed by the signer. Allows security token logins to persist, until the Registry Proxy is restarted, without compromising the passwords.
+The Secret store keeps the token PINs and the TLS keys of the Registry Proxy.
+
+The Secret store is an OpenBao instance. It is installed locally with the Registry Proxy or used as a remote service.
 
 
 ### 2.6 SSCD
