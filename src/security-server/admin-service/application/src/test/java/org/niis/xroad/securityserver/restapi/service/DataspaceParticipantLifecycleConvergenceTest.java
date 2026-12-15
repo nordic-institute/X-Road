@@ -144,7 +144,6 @@ class DataspaceParticipantLifecycleConvergenceTest {
 
     @BeforeEach
     void setUp() {
-        when(dataspace.getIdentityHubUrl()).thenReturn("https://" + IDENTITY_HUB_HOST.split(":")[0]);
         when(dataspace.getCredentialDefinitionId()).thenReturn(CREDENTIAL_DEFINITION_ID);
         when(dataspace.getProvisioningBatchSize()).thenReturn(100);
         when(dataspace.getDidPort()).thenReturn(7183);
@@ -166,7 +165,7 @@ class DataspaceParticipantLifecycleConvergenceTest {
         provisioningService = new DataspaceProvisioningService(adminServiceProperties, identityHubClient,
                 controlPlaneClient, clientRepository, ownSecurityServerResolver, dsParticipantRepository,
                 globalConfProvider, didAuthority,
-                new IdentityHubHostResolver(adminServiceProperties, ownSecurityServerResolver));
+                new IdentityHubHostResolver(ownSecurityServerResolver));
         worker = new DataspaceParticipantProvisioningWorker(provisioningService, readinessPredicates,
                 new DataspaceParticipantBindingService(dsParticipantRepository, didAuthority), adminServiceProperties,
                 publicationStage);
@@ -605,27 +604,30 @@ class DataspaceParticipantLifecycleConvergenceTest {
     }
 
     @Test
-    void aBoundContextStaysOkAndProvisionedWhenItsAddressBecomesNonMintable() {
+    void aBoundContextIsNotProvisionedWhileItsAddressIsNonMintable() {
         givenMemberHasRegisteredClient(MEMBER);
         bindingTable.seedActive(MEMBER);
         bindingTable.seedSystem();
-        givenRegisteredAddress("b\u00fccher.example");
+        givenRegisteredAddress("bücher.example");
 
         worker.provisionParticipant();
         worker.provisionParticipant();
 
-        assertThat(identityStatuses()).containsOnly(IdentityStatus.OK);
-        assertThat(identityHubClient.contextDid(MEMBER_CTX_ID))
-                .contains(ParticipantIdentifierScheme.memberDid(MEMBER, IDENTITY_HUB_HOST));
-        assertThat(identityHubClient.contextDid(SYSTEM_CTX_ID))
-                .contains(ParticipantIdentifierScheme.systemDid(IDENTITY_HUB_HOST));
-        assertThat(controlPlaneClient.hasContext(MEMBER_CTX_ID)).isTrue();
-        assertThat(controlPlaneClient.hasContext(SYSTEM_CTX_ID)).isTrue();
+        assertThat(identityHubClient.hasContext(MEMBER_CTX_ID)).isFalse();
+        assertThat(identityHubClient.hasContext(SYSTEM_CTX_ID)).isFalse();
+        assertThat(controlPlaneClient.hasContext(MEMBER_CTX_ID)).isFalse();
+        assertThat(controlPlaneClient.hasContext(SYSTEM_CTX_ID)).isFalse();
         assertThat(bindingTable.rowCount()).isEqualTo(2);
+
+        givenRegisteredAddress(SS_ADDRESS);
+        worker.provisionParticipant();
+
+        assertThat(identityHubClient.hasContext(MEMBER_CTX_ID)).isTrue();
+        assertThat(identityHubClient.hasContext(SYSTEM_CTX_ID)).isTrue();
     }
 
     @Test
-    void boundContextsLostFromTheHubAreRecreatedWithTheirBoundDidWhileTheRegisteredAddressIsUnknown() {
+    void boundContextsAreNotProvisionedWhileTheRegisteredAddressIsUnknown() {
         givenMembersHaveRegisteredClients(MEMBER, OTHER_MEMBER);
         bindingTable.seedActive(MEMBER);
         bindingTable.seedSystem();
@@ -634,14 +636,21 @@ class DataspaceParticipantLifecycleConvergenceTest {
         worker.provisionParticipant();
         worker.provisionParticipant();
 
-        assertThat(identityHubClient.contextDid(MEMBER_CTX_ID)).contains(Did.parse(bindingTable.didOf(MEMBER_CTX_ID)));
-        assertThat(identityHubClient.contextDid(SYSTEM_CTX_ID)).contains(Did.parse(bindingTable.didOf(SYSTEM_CTX_ID)));
-        assertThat(controlPlaneClient.hasContext(MEMBER_CTX_ID)).isTrue();
-        assertThat(controlPlaneClient.hasContext(SYSTEM_CTX_ID)).isTrue();
+        assertThat(identityHubClient.hasContext(MEMBER_CTX_ID)).isFalse();
+        assertThat(identityHubClient.hasContext(SYSTEM_CTX_ID)).isFalse();
+        assertThat(controlPlaneClient.hasContext(MEMBER_CTX_ID)).isFalse();
+        assertThat(controlPlaneClient.hasContext(SYSTEM_CTX_ID)).isFalse();
         assertThat(identityHubClient.hasContext(OTHER_MEMBER_CTX_ID)).isFalse();
         assertThat(controlPlaneClient.hasContext(OTHER_MEMBER_CTX_ID)).isFalse();
         assertThat(bindingTable.didOf(OTHER_MEMBER_CTX_ID)).isNull();
         assertThat(bindingTable.rowCount()).isEqualTo(2);
+
+        givenRegisteredAddress(SS_ADDRESS);
+        worker.provisionParticipant();
+
+        assertThat(identityHubClient.hasContext(MEMBER_CTX_ID)).isTrue();
+        assertThat(identityHubClient.hasContext(SYSTEM_CTX_ID)).isTrue();
+        assertThat(identityHubClient.hasContext(OTHER_MEMBER_CTX_ID)).isTrue();
     }
 
     @Test
