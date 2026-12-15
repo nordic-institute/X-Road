@@ -92,7 +92,7 @@ Doc. ID: UG-CS
 | 11.12.2026 | 2.64    | Corrected the backup encryption settings in section 12.6: they are database properties set with `db_property.sh`, not `local.ini` settings                                                                                                                                                                                                                                                                                             | Petteri Kivimäki     |
 | 13.12.2026 | 2.65    | Updated the system services and the logging configuration in [16](#16-logs-and-system-services) to match X-Road 8                                                                                                                                                                                                                                      | Petteri Kivimäki     |
 | 14.12.2026 | 2.66    | Updated terminology: Connector, Registry, Registry Proxy, Participant and Dataspace; updated links to the Connector User Guide sections                                                                                                                                                                                                                | Egidijus Milierius   |
-| 15.12.2026 | 2.67    | Reviewed the whole guide against X-Road 8.0.0: corrected the EC signing key properties and references, documented ending X-Road 7 support, checked user roles, system settings, management requests, hardening, database parameters, server address, TLS certificates, statuslist capacity and the remaining sections; converted leftover Security Server, Central Server and member wording to the Registry, Connector and Participant vocabulary          | Ovidijus Narkevicius |
+| 15.12.2026 | 2.67    | Reviewed the whole guide against X-Road 8.0.0: corrected the EC signing key properties and references, documented ending X-Road 7 support, checked user roles, system settings, management requests, hardening, database parameters, server address, TLS certificates, statuslist capacity, the Management REST API and the remaining sections; converted leftover Security Server, Central Server and member wording to the Registry, Connector and Participant vocabulary          | Ovidijus Narkevicius |
 
 ## Table of Contents <!-- omit in toc -->
 
@@ -1046,6 +1046,11 @@ These requests do not require any additional approvals on the Registry.
 
 A Connector sends a client rename request when its Registration Officer renames one of its registered client subsystems (see [UG-SS](ug-ss_x-road_6_security_server_user_guide.md#48-renaming-client-subsystem)). The request does not require any additional approvals on the Registry: the Registry stores the new subsystem name when it receives the request. A subsystem that is not registered yet sends no rename request: its latest name goes to the Registry in its client registration request.
 
+The Registry refuses a client rename request in these cases:
+- the request renames something other than a subsystem;
+- the new subsystem name is not valid;
+- the subsystem is not a client of the Connector that sent the request.
+
 ### 6.6 Maintenance Mode Requests
 
 A Connector sends a maintenance mode enable or disable request when its administrator turns maintenance mode on or off for the Connector (see [UG-SS](ug-ss_x-road_6_security_server_user_guide.md#106-enabledisable-maintenance-mode-for-the-connector)). These requests do not require any additional approvals on the Registry.
@@ -1908,7 +1913,7 @@ Default settings for logging are the following:
 - logging level: INFO;
 - rolling policy: whenever file size reaches 100 MB. The rotated files are compressed.
 
-## 17 Management REST API
+## 17. Management REST API
 
 The Registry has a REST API that can be used to do all the same server configuration operations that can be done
 using the web UI.
