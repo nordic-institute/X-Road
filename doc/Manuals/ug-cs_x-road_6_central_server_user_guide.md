@@ -313,10 +313,9 @@ Access rights: System Administrator
 To create API key, follow these steps.
 
 1. In the Navigation tabs, select Settings --> API Keys, click Create API key.
-2. In the window that opens, check selected roles checkbox and then click Next.
-3. In the next window click Create Key.
-4. Copy and save the API key in a secure place. _The API key is visible only at the time of key generation. It will not be presented again and cannot be retrieved later_.
-5. Click Finish.
+2. In the window that opens, check the roles for the key and click Create Key.
+3. Copy and save the API key in a secure place. _The API key is visible only at the time of key generation. It will not be presented again and cannot be retrieved later_.
+4. Click Finish.
 
 To edit API key related roles, follow these steps.
 
@@ -392,7 +391,8 @@ To edit the description of a Participant Class, follow these steps.
 To delete a Participant Class, follow these steps.
 
 1. In the Navigation tabs, select Settings --> System Settings.
-2. Locate the Participant Classes section, select a Participant Class and click Yes.
+2. Locate the Participant Classes section, select a Participant Class and click Delete.
+3. Confirm the deletion by clicking Yes.
 
 Only the Participant Classes that are used by none of the Participants can be deleted.
 
@@ -611,6 +611,7 @@ curl --header "Authorization: X-Road-ApiKey token=<api key>" "https://localhost:
 - `INITIALIZING` — an initialization run is in progress.
 - `READY` — the issuer identity is bound and the Issuer Service can sign for it.
 - `FAILED` — the Issuer Service cannot sign for the bound (or to-be-bound) identity.
+- `REMOVED` — the bound issuer identity has been removed from the trusted issuers list (see [4.5.7 Trusted Issuers](#457-trusted-issuers)).
 
 `can_sign` and `can_sign_cause` show whether the Issuer Service can currently sign for the identity; `can_sign_cause` is present only when `can_sign` is `false`. Before initialization, `can_sign` is normally `false` with `NO_ACTIVE_KEY`, because the signing key does not exist yet. This does not block initialization.
 
@@ -631,7 +632,7 @@ curl -X POST --header "Authorization: X-Road-ApiKey token=<api key>" "https://lo
 The call answers at once, without waiting for the run to finish:
 
 - `202` — accepted; the run continues in the background.
-- `409` — refused, with the first failing cause: the issuer is already initialized, the host is not set, the Dataspace TLS certificate is missing, expired or not valid for the issuer host, or an initialization run is already in progress.
+- `409` — refused, with the first failing cause: the issuer is already initialized, the bound issuer was removed (see [4.5.7 Trusted Issuers](#457-trusted-issuers)), the host is not set, the Dataspace TLS certificate is missing, expired or not valid for the issuer host, or an initialization run is already in progress.
 
 **ATTENTION!** Once the identity is bound, a valid new host, even the same one again, is refused, and the response names the bound host.
 
