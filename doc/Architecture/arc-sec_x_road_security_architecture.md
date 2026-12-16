@@ -2,8 +2,8 @@
 
 **Technical Specification**
 
-Version: 0.13
-14.12.2026
+Version: 0.14
+16.12.2026
 
 Doc. ID: ARC-SEC
 
@@ -26,6 +26,7 @@ Doc. ID: ARC-SEC
  21.03.2025 | 0.11    | Syntax and styling                               | Pauline Dimmek
  12.08.2026 | 0.12    | Add reference to X-Road Threat Model; correct package signing description | Petteri Kivimäki
  14.12.2026 | 0.13    | Updated terminology: Connector, Registry, Registry Proxy, Participant and Dataspace | Egidijus Milierius 
+ 16.12.2026 | 0.14    | Add the X-Road 8 references, introduce the dataspace trust model in the introduction, and add the participant identity and membership credential prerequisites | Ovidijus Narkevicius
 
 ## Table of Contents
 
@@ -90,6 +91,10 @@ Figure 1. X-Road security architecture.
 
 The identity of each organisation (X-Road Service Provider or Service Consumer) and technical entry point (Connector) is verified using certificates that are issued by a trusted Certification Authority (CA) when an organisation joins an X-Road ecosystem. The identities are maintained centrally, but all the data is exchanged directly between a consumer and provider. Message routing is based on organisation and service level identifiers that are mapped to physical network locations of the services by X-Road. All the evidence regarding data exchange is stored locally by the data exchange parties, and no third parties have access to the data. Time-stamping and digital signature together guarantee non-repudiation of the data sent via X-Road.
 
+X-Road 8 adds a second trust model next to this certificate-based one. A Connector agrees a data exchange with a counterpart Connector using the Dataspace Protocol (DSP) \[[DSP](#Ref_DSP)\]. A Participant proves its identity with a membership credential issued by the Issuer Service on the Registry, using the Decentralised Claims Protocol (DCP) \[[DCP](#Ref_DCP)\]. A call made this way is a negotiated call, authorised by the agreement the negotiation produces. The X-Road 7 call path described above stays supported for a call that is not negotiated: an unnegotiated call. An unnegotiated call is authorised by mutual TLS, the signed message and the service provider's Connector's access control list, as before.
+
+This document describes the security architecture of X-Road 8.0.0. It covers a Participant exchanging data with another Participant, whether over the unnegotiated call path or a negotiated call, within one Dataspace or across federated Dataspaces.
+
 Please see the X-Road Threat Model \[[ARC-TM](#Ref_ARC-TM)\] for more detailed information on:
 
   * Trust boundaries and entry points.
@@ -109,23 +114,29 @@ See X-Road terms and abbreviations documentation \[[TA-TERMS](#Ref_TERMS)\].
 3. <a id="Ref_PKCS10" class="anchor"></a>\[PKCS10\] Certification Request Syntax Standard. RSA Laboratories, PKCS \#10.
 4. <a id="Ref_UG-SS" class="anchor"></a>\[UG-SS\] X-Road 7. Connector User Guide. Document ID: [UG-SS](../Manuals/ug-ss_x-road_6_security_server_user_guide.md)
 5. <a id="Ref_UG-CS" class="anchor"></a>\[UG-CS\] X-Road 7. Registry User Guide. Document ID: [UG-CS](../Manuals/ug-cs_x-road_6_central_server_user_guide.md)
-6. <a id="Ref_EIDAS" class="anchor"></a>\[EIDAS\] EU Regulation No 910/2014 – Regulation (EU) No 910/2014 of the European Parliament and of the Council of 23 July 2014 on electronic identification and trust services for electronic transactions in the internal market and repealing Directive 1999/93/EC
-7. <a id="Ref_BATCH-TS" class="anchor"></a>\[BATCH-TS\] Freudenthal, Margus. Using Batch Hashing for Signing and Time-Stamping. Cybernetica Research Reports, T-4-20, 2013.
-8. <a id="Ref_UC-FED" class="anchor"></a>\[UC-FED\] X-Road 7. Use Case Model for Federation. Document ID: [UC-FED](../UseCases/uc-fed_x-road_use_case_model_for_federation_1.1_Y-883-7.md)
-9. <a id="Ref_ARC-CS" class="anchor"></a>\[ARC-CS\] X-Road: Registry Architecture. Document ID: [ARC-CS](arc-cs_x-road_central_server_architecture.md). 
-10. <a id="Ref_ARC-SS" class="anchor"></a>\[ARC-SS\] X-Road: Connector Architecture. Document ID: [ARC-SS](arc-ss_x-road_security_server_architecture.md)
-11. <a id="Ref_ARC-ENVMON" class="anchor"></a>\[ARC-ENVMON\] X-Road: Environmental Monitoring Architecture. Document ID: [ARC-ENVMON](../EnvironmentalMonitoring/Monitoring-architecture.md).
-12. <a id="Ref_ARC-OPMOND" class="anchor"></a>\[ARC-OPMOND\] X-Road: Operational Monitoring Daemon Architecture. Document ID: [ARC-OPMOND](../OperationalMonitoring/Architecture/arc-opmond_x-road_operational_monitoring_daemon_architecture_Y-1096-1.md).
-13. <a id="Ref_GDPR" class="anchor"></a>\[GDPR\] EU Regulation No 679/2016 – Regulation (EU) 2016/679 of the European Parliament and of the Council of 27 April 2016 on the protection of natural persons with regard to the processing of personal data and on the free movement of such data, and repealing Directive 95/46/EC
-14. <a id="Ref_UG-SEC" class="anchor"></a>\[UG-SEC\] X-Road: Security hardening guidelines. Document ID: [UG-SEC](../Manuals/ug-sec_x_road_security_hardening.md)
-15. <a id="Ref_ACME" class="anchor"></a>\[ACME\] RFC8555: Automatic Certificate Management Environment (ACME), <https://datatracker.ietf.org/doc/html/rfc8555>
-16. <a id="Ref_ARC-TM" class="anchor"></a>\[ARC-TM\] X-Road Threat Model. Document ID: [ARC-TM](arc-tm_x-road_threat_model.md).
+6. <a id="Ref_IG-SS" class="anchor"></a>\[IG-SS\] X-Road 8: Connector Installation Guide for Ubuntu. Document ID: [IG-SS-8](../Manuals/ig-ss_x-road_v8_security_server_installation_guide.md).
+7. <a id="Ref_IG-CS" class="anchor"></a>\[IG-CS\] X-Road 8: Registry Installation Guide. Document ID: [IG-CS-8](../Manuals/ig-cs_x-road_8_central_server_installation_guide.md).
+8. <a id="Ref_EIDAS" class="anchor"></a>\[EIDAS\] EU Regulation No 910/2014 – Regulation (EU) No 910/2014 of the European Parliament and of the Council of 23 July 2014 on electronic identification and trust services for electronic transactions in the internal market and repealing Directive 1999/93/EC
+9. <a id="Ref_BATCH-TS" class="anchor"></a>\[BATCH-TS\] Freudenthal, Margus. Using Batch Hashing for Signing and Time-Stamping. Cybernetica Research Reports, T-4-20, 2013.
+10. <a id="Ref_UC-FED" class="anchor"></a>\[UC-FED\] X-Road 7. Use Case Model for Federation. Document ID: [UC-FED](../UseCases/uc-fed_x-road_use_case_model_for_federation_1.1_Y-883-7.md)
+11. <a id="Ref_ARC-CS" class="anchor"></a>\[ARC-CS\] X-Road: Registry Architecture. Document ID: [ARC-CS](arc-cs_x-road_central_server_architecture.md). 
+12. <a id="Ref_ARC-SS" class="anchor"></a>\[ARC-SS\] X-Road: Connector Architecture. Document ID: [ARC-SS](arc-ss_x-road_security_server_architecture.md)
+13. <a id="Ref_ARC-ENVMON" class="anchor"></a>\[ARC-ENVMON\] X-Road: Environmental Monitoring Architecture. Document ID: [ARC-ENVMON](../EnvironmentalMonitoring/Monitoring-architecture.md).
+14. <a id="Ref_ARC-OPMOND" class="anchor"></a>\[ARC-OPMOND\] X-Road: Operational Monitoring Daemon Architecture. Document ID: [ARC-OPMOND](../OperationalMonitoring/Architecture/arc-opmond_x-road_operational_monitoring_daemon_architecture_Y-1096-1.md).
+15. <a id="Ref_GDPR" class="anchor"></a>\[GDPR\] EU Regulation No 679/2016 – Regulation (EU) 2016/679 of the European Parliament and of the Council of 27 April 2016 on the protection of natural persons with regard to the processing of personal data and on the free movement of such data, and repealing Directive 95/46/EC
+16. <a id="Ref_UG-SEC" class="anchor"></a>\[UG-SEC\] X-Road: Security hardening guidelines. Document ID: [UG-SEC](../Manuals/ug-sec_x_road_security_hardening.md)
+17. <a id="Ref_ACME" class="anchor"></a>\[ACME\] RFC8555: Automatic Certificate Management Environment (ACME), <https://datatracker.ietf.org/doc/html/rfc8555>
+18. <a id="Ref_ARC-TM" class="anchor"></a>\[ARC-TM\] X-Road Threat Model. Document ID: [ARC-TM](arc-tm_x-road_threat_model.md).
+19. <a id="Ref_UG-SS-SEC-SIDECAR" class="anchor"></a>\[UG-SS-SEC-SIDECAR\] X-Road: Connector Sidecar Security Guide. Document ID: [UG-SS-SEC-SIDECAR](../Sidecar/security_server_sidecar_security_guide.md).
+20. <a id="Ref_UG-K-SS-SEC-SIDECAR" class="anchor"></a>\[UG-K-SS-SEC-SIDECAR\] X-Road: Kubernetes Connector Sidecar Security User Guide. Document ID: [UG-K-SS-SEC-SIDECAR](../Sidecar/kubernetes_security_guide.md).
+21. <a id="Ref_DSP" class="anchor"></a>\[DSP\] Eclipse Dataspace Working Group: Dataspace Protocol, <https://eclipse-dataspace-protocol-base.github.io/DataspaceProtocol/>.
+22. <a id="Ref_DCP" class="anchor"></a>\[DCP\] Eclipse Dataspace Working Group: Decentralised Claims Protocol, <https://eclipse-dataspace-dcp.github.io/decentralized-claims-protocol/>.
 
 ## 2 Environment Assumptions
 
 X-Road facilitates a data bridge infrastructure between a variety of organisational actors, such as government registers, financial institutions, and telecommunications service providers. X-Road is therefore a critical information infrastructure (CII) system essential for the operation and sustainability of data exchange between such Participant organisations. Disruption of CII may be caused by a variety of human-induced actions or technical failures. 
 
-X-Road security is therefore designed with CII-equivalence resilience in mind. Organisations must register with and be affiliated to X-Road, and acquire identity and signing certificates and keys, before they can perform data exchange. 
+X-Road security is therefore designed with CII-equivalence resilience in mind. Organisations must register with and be affiliated to X-Road, and acquire identity and signing certificates and keys, before they can perform data exchange. For a negotiated call, each Participant also needs a participant identity (DID) bound on its Connector and a membership credential issued by the Issuer Service.
 
 ## 3 Confidentiality
 
