@@ -2,7 +2,7 @@
 
 **Technical Specification** <!-- omit in toc -->
 
-Version: 1.23
+Version: 1.24
 16.12.2026
 <!-- 15 pages -->
 Doc. ID: ARC-SS
@@ -42,7 +42,8 @@ Doc. ID: ARC-SS
 | 11.11.2025 | 1.20    | Drop JMX interfaces                                                                                  | Justas Samuolis    |
 | 19.10.2026 | 1.21    | Operational monitoring store and query over gRPC                                                     | Eneli Reimets      |
 | 14.12.2026 | 1.22    | Updated terminology: Connector, Registry, Registry Proxy, Participant and Dataspace                  | Egidijus Milierius |
-| 16.12.2026 | 1.23    | Corrected X-Road 7 statements; added the X-Road 8 components, interfaces and the Sidecar | Andres Rosenthal   |
+| 15.12.2026 | 1.23    | Replaced the Password Store section with the Secret store section                                    | Ričardas Bučiūnas  |
+| 16.12.2026 | 1.24    | Corrected X-Road 7 statements; added the X-Road 8 components, interfaces and the Sidecar | Andres Rosenthal   |
 
 
 

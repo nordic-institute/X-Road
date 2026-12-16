@@ -236,6 +236,8 @@ Exit codes: 0 state reached, 1 failed or timed out, 2 unknown action, host or se
 
 What to wait for after a fault (Patroni `ttl` 30 s, `loop_wait` 10 s): the write address works again within 15 s after `db-switchover`, `db-promote` or `node-stop` of the leader, and within 50 s after `node-freeze` of the leader. `openbao-failover` waits at most `FAULT_STEP_TIMEOUT` seconds (default 180) for the OpenBao of `<node>` to become active. With `--start-again` it waits at most the same time for the stopped OpenBao to become a standby.
 
+`xrd-cs-lb` marks a stopped Central Server node down within about 2 to 4 s (`haproxy_cs_check_inter` 1 s, `haproxy_cs_check_fall` 2 consecutive failed checks; a check to a stopped host times out after 1 s), and redispatches a connection already sent to that node to the other one on the first retry (`option redispatch 1`), not only on the last of the default 3. Backend names are resolved at run time from the container's own DNS, not once at startup, so a node that starts unresolved becomes reachable once its name resolves, with no haproxy reload.
+
 The first Central Server admin API change after a failover may need a retry. `check-cluster.sh` waits for Patroni and for that change (see the wait variables below).
 
 ## Configuration

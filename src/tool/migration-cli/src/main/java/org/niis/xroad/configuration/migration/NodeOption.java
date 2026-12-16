@@ -42,6 +42,10 @@ record NodeOption(NodeIdentity nodeIdentity, List<String> remainingArgs) {
 
     static final String OPTION = "--node";
 
+    static boolean isGiven(List<String> args) {
+        return args.stream().anyMatch(arg -> OPTION.equals(arg) || arg.startsWith(OPTION + "="));
+    }
+
     /**
      * Removes the option from the arguments and validates its value.
      *

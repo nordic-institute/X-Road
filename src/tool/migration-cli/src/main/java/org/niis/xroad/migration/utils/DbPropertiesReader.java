@@ -35,18 +35,6 @@ import java.util.Properties;
 
 public final class DbPropertiesReader {
 
-    private static final PropertyKeys SECURITY_SERVER_KEYS = new PropertyKeys(
-            "xroad.db.serverconf.hibernate.connection.url",
-            "xroad.db.serverconf.hibernate.connection.username",
-            "xroad.db.serverconf.hibernate.connection.password",
-            "xroad.db.serverconf.hibernate.hikari.dataSource.currentSchema");
-
-    private static final PropertyKeys CENTRAL_SERVER_KEYS = new PropertyKeys(
-            "spring.datasource.url",
-            "spring.datasource.username",
-            "spring.datasource.password",
-            "spring.datasource.hikari.data-source-properties.currentSchema");
-
     private DbPropertiesReader() {
     }
 
@@ -54,18 +42,14 @@ public final class DbPropertiesReader {
      * Reads the database settings a product stores in its {@code db.properties} file.
      *
      * @param propertiesPath   path to the {@code db.properties} file
-     * @param installationType decides the key family: {@code xroad.db.serverconf.hibernate.*} for the Security Server,
-     *                         {@code spring.datasource.*} for the Central Server
+     * @param installationType decides the key family, see {@link InstallationType#getDbKeys()}
      * @return {@link DbCredentials} containing the JDBC URL, username, password and schema
      */
     public static DbCredentials readForInstallation(Path propertiesPath, InstallationType installationType) {
-        return switch (installationType) {
-            case SECURITY_SERVER -> read(propertiesPath, SECURITY_SERVER_KEYS);
-            case CENTRAL_SERVER -> read(propertiesPath, CENTRAL_SERVER_KEYS);
-        };
+        return read(propertiesPath, installationType.getDbKeys());
     }
 
-    private static DbCredentials read(Path propertiesPath, PropertyKeys keys) {
+    private static DbCredentials read(Path propertiesPath, InstallationType.DbKeys keys) {
         Properties properties = load(propertiesPath);
 
         String jdbcUrl = requireProperty(properties, keys.url(), propertiesPath);
@@ -101,9 +85,6 @@ public final class DbPropertiesReader {
         }
         String trimmed = value.trim();
         return trimmed.isEmpty() ? null : trimmed;
-    }
-
-    private record PropertyKeys(String url, String username, String password, String schema) {
     }
 
 }
