@@ -1,6 +1,6 @@
 # X-Road: Configuration Proxy Manual
 
-Version: 2.18  
+Version: 2.19  
 Doc. ID: UG-CP
 
 ## Version History
@@ -32,6 +32,7 @@ Doc. ID: UG-CP
 | 30.06.2025 | 2.16    | Update the method of adding X-Road apt repository                                                                                                                                             | Mikk-Erik Bachmann   |
 | 10.09.2026 | 2.17    | Document hardware token configuration via the `xroad.signer.modules` database property                                                                                                       | Ričardas Bučiūnas    |
 | 07.12.2026 | 2.18    | Document TCP 4000 for the HTTPS-only administration REST API in section [2.2 Reference Data](#22-reference-data)                                                                             | Ričardas Bučiūnas    |
+| 16.12.2026 | 2.19    | Updated section [2.6 Post-Installation Checks](#26-post-installation-checks) to describe the scheduled update job instead of the cron job                                                    | Ovidijus Narkevicius |
 
 ## Table of Contents
 
@@ -171,23 +172,16 @@ To install the X-Road Configuration Proxy software, follow these steps.
 
 ### 2.6 Post-Installation Checks
 
-The installation is successful if the 'xroad-signer' service is started, the 'xroad-confproxy' cron job is added, and the Configuration Proxy management utilities are available from the command line.
+The installation is successful if the 'xroad-signer' and 'xroad-confproxy' services are started, and the Configuration Proxy management utilities are available from the command line. Configuration updates run on the Configuration Proxy's own scheduled job, at the interval set by the `xroad.configuration-proxy.update-interval` property (60 seconds by default); there is no separate cron job.
 
-* Check from the command line that the 'xroad-signer' service is in the running state (example output follows). Notice that it is normal for the xroad-confclient to be in `stopped` state on the Configuration Proxy since it operates in one-shot mode.
+* Check from the command line that the 'xroad-signer' and 'xroad-confproxy' services are in the running state (example output follows):
   
   ```bash
   systemctl list-units "xroad*" 
 
   UNIT                     LOAD   ACTIVE SUB     DESCRIPTION
+  xroad-confproxy.service  loaded active running X-Road Configuration Proxy
   xroad-signer.service     loaded active running X-Road signer
-  ```
-
-* Check from the command line that the 'xroad-confproxy' cron job is present (example output follows):
-
-  ```bash
-  sudo ls /etc/cron.d/ | grep "^xroad-"
- 
-  xroad-confproxy
   ```
 
 * Make sure that the following commands are available from the command line:
