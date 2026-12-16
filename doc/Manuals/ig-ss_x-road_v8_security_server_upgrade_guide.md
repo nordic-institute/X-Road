@@ -158,7 +158,7 @@ The Central Server fetches the DID documents on the DID port, so the DID port mu
 5. **Have these values ready** (you will pass them to the wizard):
    - `XROAD_MIGRATION_CLI_URL` — URL to `migration-cli.jar`. The release sets the default, so set this value only to override it. If you build the jar yourself, build it from the same commit as the X-Road 8 packages: run `./gradlew :tool:migration-cli:shadowJar` in the `src/` directory of the X-Road source tree and publish the jar from `src/tool/migration-cli/build/libs/` where the Security Server can download it. Publish the checksum file next to the jar, at the same URL followed by `.sha256` (`<URL>.sha256`): step 2 downloads it and stops when it is missing or does not match the jar. Create it with `sha256sum migration-cli.jar > migration-cli.jar.sha256`.
    - `XROAD_REPO_BASE_URL` — base URL of the X-Road 8 package repository (default: `https://artifactory.niis.org`).
-   - `XROAD_REPO_MAIN` — repository name for your distribution. Defaults: `xroad8-snapshot-deb` on Ubuntu, `xroad8-snapshot-rpm` on RHEL.
+   - `XROAD_REPO_MAIN` — repository name for your distribution. Defaults: `xroad8-snapshot-deb` on Ubuntu, `xroad8-snapshot-rpm` on RHEL. On RHEL the wizard adds `/rhel/<major>/current` to the repository name.
    - `OPENBAO_MIRROR` and `OPENBAO_MIRROR_USER` — only if you use a private OpenBao mirror; leave empty for the official `pkgs.openbao.org`.
 
 ## Upgrade with the wizard
@@ -649,7 +649,8 @@ TS=$(date +%Y%m%d-%H%M%S)
 for repo in /etc/yum.repos.d/xroad*.repo; do
   [ -f "$repo" ] && mv "$repo" "${repo}.v7.bak.${TS}"
 done
-yum-config-manager --add-repo "https://artifactory.niis.org/xroad8-snapshot-rpm"
+RHEL_MAJOR_VERSION=$(source /etc/os-release; echo ${VERSION_ID%.*})
+yum-config-manager --add-repo "https://artifactory.niis.org/xroad8-snapshot-rpm/rhel/${RHEL_MAJOR_VERSION}/current"
 rpm --import https://artifactory.niis.org/api/gpg/key/public
 yum makecache
 ```
