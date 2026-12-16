@@ -478,14 +478,22 @@ There are two ways to go back. Use the way that matches the backup that you made
 
 2. Remove the X-Road 8 packages and OpenBao with their data.
 
-   > **Note.** The X-Road 8 packages installed OpenBao in step 8. The first block removes it with the directory `/etc/openbao`, which holds its configuration, unseal keys and root token. If OpenBao ran on the host before the upgrade, run only `apt-get purge -y 'xroad-*'` from the first block.
+   > **Note.** The X-Road 8 packages installed OpenBao in step 8. The first block stops it and removes it with the directories `/etc/openbao`, `/opt/openbao` and `/var/lib/xroad-secret-store`. The directory `/etc/openbao` holds its configuration, unseal keys and root token. If OpenBao ran on the host before the upgrade, run only `apt-get purge -y 'xroad-*'` from the first block. Do not stop OpenBao and do not remove its directories.
 
    ```bash
+   systemctl stop openbao
    apt-get purge -y 'xroad-*' openbao \
-     && rm -rf /etc/openbao
+     && rm -rf /etc/openbao /opt/openbao /var/lib/xroad-secret-store
    ```
 
-   > **Note.** The X-Road 8 packages installed a PostgreSQL server in step 8. The second block removes it with all its data, including the databases `confproxy` and `openbao`. If PostgreSQL was installed on the host before the upgrade, run neither command of the second block: `apt-get purge` removes the server and `rm -rf` removes every database on it, not only the databases of X-Road 8.
+   The purge leaves some X-Road 8 files in `/etc/xroad` and the file `/etc/xroad.properties`. Remove them. Step 5 restores the directory `/etc/xroad/globalconf` from the archive.
+
+   ```bash
+   rm -rf /etc/xroad/globalconf
+   rm -f /etc/xroad/db.properties /etc/xroad/secret-store-client-token /etc/xroad.properties
+   ```
+
+   > **Note.** The X-Road 8 packages installed a PostgreSQL server in step 8. The last block of this step removes it with all its data, including the databases `confproxy` and `openbao`. If PostgreSQL was installed on the host before the upgrade, run neither command of the last block: `apt-get purge` removes the server and `rm -rf` removes every database on it, not only the databases of X-Road 8.
 
    If PostgreSQL was not installed on the host before the upgrade, remove it with its data:
 
