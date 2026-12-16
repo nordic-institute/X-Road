@@ -1,7 +1,7 @@
 # X-Road: Registry Architecture
 **Technical Specification**
 
-Version: 2.11  
+Version: 2.12  
 Doc. ID: ARC-CS
 
 
@@ -32,6 +32,7 @@ Doc. ID: ARC-CS
 | 21.03.2025 | 2.9     | Syntax and styling                                                                                   | Pauline Dimmek     |
 | 14.12.2026 | 2.10    | Updated terminology: Connector, Registry, Registry Proxy, Participant and Dataspace                  | Egidijus Milierius |
 | 15.12.2026 | 2.11    | Replaced the Password Store section with the Secret store section                                    | Ričardas Bučiūnas  |
+| 16.12.2026 | 2.12    | Updated to reflect X-Road 8: components, process view, interfaces and figures                        | Justas Samuolis    |
 
 ## Table of Contents
 
@@ -49,11 +50,13 @@ Doc. ID: ARC-CS
     - [2.1 Administration Service](#21-administration-service)
     - [2.2 Web Server](#22-web-server)
     - [2.3 Management Services](#23-management-services)
-    - [2.4 Signer](#24-signer)
-    - [2.5 Database](#25-database)
-    - [2.6 User Interface Frontend](#26-user-interface-frontend)
-    - [2.7 Secret store](#27-secret-store)
-    - [2.8 SSCD](#28-sscd)
+    - [2.4 Registration Service](#24-registration-service)
+    - [2.5 Issuer Service](#25-issuer-service)
+    - [2.6 Signer](#26-signer)
+    - [2.7 Database](#27-database)
+    - [2.8 User Interface Frontend](#28-user-interface-frontend)
+    - [2.9 Secret store](#29-secret-store)
+    - [2.10 SSCD](#210-sscd)
   - [3 Interfaces](#3-interfaces)
     - [3.1 Management Services](#31-management-services)
     - [3.1.1 Participant Management Web Service](#311-participant-management-web-service)
@@ -88,9 +91,19 @@ The Registry manages the database of Participants and Connectors. In addition, t
 
 -   tunable parameters such as maximum allowed lifetime of an OCSP response.
 
-Both the Participant database and the security policy are made available to the Connectors via HTTP protocol (see [Section 3.2](#32-download-configuration)). This distributed set of data forms the global configuration.
+The Registry also holds the Dataspace data that Connectors need to find and trust each other:
 
-In addition to configuration distribution, the Registry provides interface for performing management tasks such as adding and removing Connector clients. These tasks are invoked from the user interface of the Connectors. The management services are implemented as standard X-Road services and are offered via the Management Connector. See [Section 3.1](#31-management-services) for details.
+-   the DIDs of the Participants,
+
+-   the system DID and the DSP base URL of each Connector,
+
+-   the trusted issuers,
+
+-   the Dataspace TLS certification authorities.
+
+The Participant database, the security policy and the Dataspace data are made available to the Connectors. The Connectors download them over HTTP and HTTPS (see [Section 3.2](#32-download-configuration)). This distributed set of data forms the global configuration.
+
+In addition to configuration distribution, the Registry provides interface for performing management tasks such as adding and removing Connector clients. These tasks are invoked by the Connectors. The management services are implemented as standard X-Road services and are offered via the Management Connector. See [Section 3.1](#31-management-services) for details. Connectors call the Registration Service directly, not through the Management Connector, to register their authentication certificates and system DIDs.
 
 
 ### 1.2 Terms and Abbreviations
@@ -105,23 +118,25 @@ See X-Road terms and abbreviations documentation \[[TA-TERMS](#Ref_TERMS)\].
 
 3. <a id="Ref_PR-GCONF" class="anchor"></a>\[PR-GCONF\] X-Road: Protocol for Downloading Configuration. Document ID: [PR-GCONF](../Protocols/pr-gconf_x-road_protocol_for_downloading_configuration.md).
 
-4. <a id="Ref_PR-MESS" class="anchor"></a>\[PR-MESS\] X-Road: Profile of Messages. Document ID: [PR-MESS](../Protocols/pr-mess_x-road_message_protocol.md).
+4. <a id="Ref_PR-MSERV" class="anchor"></a>\[PR-MSERV\] X-Road: Management Services Protocol. Document ID: [PR-MSERV](../Protocols/pr-mserv_x-road_protocol_for_management_services.md).
 
-5. <a id="Ref_PR-MSERV" class="anchor"></a>\[PR-MSERV\] X-Road: Management Services Protocol. Document ID: [PR-MSERV](../Protocols/pr-mserv_x-road_protocol_for_management_services.md).
+5. <a id="Ref_SPEC-AL" class="anchor"></a>\[SPEC-AL\] X-Road: Audit log events. Document ID: [SPEC-AL](spec-al_x-road_audit_log_events.md).
 
-6. <a id="Ref_SPEC-AL" class="anchor"></a>\[SPEC-AL\] X-Road: Audit log events.
+6. <a id="Ref_PKCS11" class="anchor"></a>\[PKCS11\] Cryptographic Token Interface Standard. RSA Laboratories, PKCS\#11.
 
-7. <a id="Ref_PKCS11" class="anchor"></a>\[PKCS11\] Cryptographic Token Interface Standard. RSA Laboratories, PKCS\#11.
+7. <a id="Ref_ARC-TEC" class="anchor"></a>\[ARC-TEC\] X-Road technologies. Document ID: [ARC-TEC](arc-tec_x-road_technologies.md).
 
-8. <a id="Ref_ARC-TEC" class="anchor"></a>\[ARC-TEC\] X-Road technologies. Document ID: [ARC-TEC](arc-tec_x-road_technologies.md).
+8. <a id="Ref_TERMS" class="anchor"></a>\[TA-TERMS\] X-Road Terms and Abbreviations. Document ID: [TA-TERMS](../terms_x-road_docs.md).
 
-9. <a id="Ref_TERMS" class="anchor"></a>\[TA-TERMS\] X-Road Terms and Abbreviations. Document ID: [TA-TERMS](../terms_x-road_docs.md).
+9. <a id="Ref_IG-CS" class="anchor"></a>\[IG-CS\] X-Road 8: Central Server Installation Guide. Document ID: [IG-CS-8](../Manuals/ig-cs_x-road_8_central_server_installation_guide.md).
 
 10. <a id="Ref_IG-CSHA" class="anchor"></a>\[IG-CSHA\] Registry High Availability Installation Guide. Document ID: [IG-CSHA](../Manuals/ig-csha_x-road_6_ha_installation_guide.md).
 
-11. <a id="Ref_OPENAPI" class="anchor"></a>\[OPENAPI\] OpenAPI Specification 3.0.0. 26th July 2017.
+11. <a id="Ref_UG-CS" class="anchor"></a>\[UG-CS\] X-Road: Registry User Guide. Document ID: [UG-CS](../Manuals/ug-cs_x-road_6_central_server_user_guide.md).
 
-12. <a id="Ref_ADMIN-SERVICE-API" class="anchor"></a>\[ADMIN-SERVICE-API\] X-Road Registry Admin API OpenAPI Specification, <https://github.com/nordic-institute/X-Road/blob/develop/src/central-server/openapi-model/src/main/resources/openapi-definition.yaml>.
+12. <a id="Ref_OPENAPI" class="anchor"></a>\[OPENAPI\] OpenAPI Specification 3.0.0. 26th July 2017.
+
+13. <a id="Ref_ADMIN-SERVICE-API" class="anchor"></a>\[ADMIN-SERVICE-API\] X-Road Registry Admin API OpenAPI Specification, <https://github.com/nordic-institute/X-Road/blob/develop/src/central-server/openapi-model/src/main/resources/openapi-definition.yaml>.
 
 ## 2 Component View
 
@@ -139,6 +154,24 @@ Technologies used in the Registry can be found here: \[[ARC-TEC](#Ref_ARC-TEC)\]
 
 Registry Administration Service allows management of Participants and Connectors and defines the global configuration parameters that are distributed to the Connectors. 
 
+The Administration Service:
+
+-   generates the global configuration on a schedule and has the signer sign it (see [Section 4](#4-configuration-creation-workflow)),
+
+-   calls the signer over gRPC,
+
+-   calls the Issuer Service over gRPC to initialize it, to check its state and to resolve DIDs,
+
+-   serves the User Interface Frontend and the Administration Service REST API (see [Section 3.3](#33-administration-service-rest-api)).
+
+The Administration Service also does the following. The linked sections describe each duty.
+
+-   Backup and restore of the Registry configuration: [Configuration Backup and Restore](../Manuals/ug-cs_x-road_6_central_server_user_guide.md#12-configuration-backup-and-restore).
+
+-   ACME certificate renewal: the Administration Service renews the Dataspace TLS certificate of the Issuer Service with ACME. The user guide \[[UG-CS](#Ref_UG-CS)\] describes how to request the certificate: [Getting a Dataspace TLS Certificate](../Manuals/ug-cs_x-road_6_central_server_user_guide.md#453-getting-a-dataspace-tls-certificate).
+
+-   Authentication of users and API keys: [User Roles](../Manuals/ug-cs_x-road_6_central_server_user_guide.md#21-user-roles) and [Managing API Keys](../Manuals/ug-cs_x-road_6_central_server_user_guide.md#24-managing-api-keys).
+
 User action events that change the system state or configuration are logged into the audit log. The actions are logged regardless of whether the outcome was a success or a failure. The complete list of the audit log events is described in \[[SPEC-AL](#Ref_SPEC-AL)\].
 
 Administration Service is a Spring Boot\[[1](#Ref_1)\] application with embedded Tomcat servlet container.
@@ -148,7 +181,9 @@ Administration Service is a Spring Boot\[[1](#Ref_1)\] application with embedded
 
 ### 2.2 Web Server
 
-The global configuration files generated by the Registry need to be made available to configuration clients. The HTTP-based protocol used for downloading configuration is described in \[[PR-GCONF](#Ref_PR-GCONF)\]. Technically, the configuration consists of a set of files that are shared out using standard web server (nginx\[[2](#Ref_2)\] web server is used). The global configuration generation is handled by the management services component.
+The global configuration files generated by the Registry need to be made available to configuration clients. The HTTP-based protocol used for downloading configuration is described in \[[PR-GCONF](#Ref_PR-GCONF)\]. Technically, the configuration consists of a set of files that are shared out using standard web server (nginx\[[2](#Ref_2)\] web server is used). The web server serves the files over HTTP and HTTPS. It also passes ACME challenge requests to the Administration Service.
+
+The web server does not stand in front of the management services and the Registration Service. These services end TLS on their own ports.
 
 <a id="Ref_2" class="anchor"></a>
 \[2\] See <http://nginx.org/> for details.
@@ -158,33 +193,53 @@ The global configuration files generated by the Registry need to be made availab
 
 A collection of services that are used by Connectors to perform management tasks such as registering a Connector client or deleting an authentication certificate. Management services make requests to Administration Service REST API to modify configuration.
 
-
-### 2.4 Signer
-
-The signer component is responsible for managing the keys and certificates used for signing the global configuration. The signer is called from the management services component to create the signature for the configuration.
+The management services run as their own process. The Management Connector calls them. The protocol is described in \[[PR-MSERV](#Ref_PR-MSERV)\].
 
 
-### 2.5 Database
+### 2.4 Registration Service
+
+The Registration Service receives registration requests from Connectors. It handles the authentication certificate registration request (*authCertReg*) and the system DID registration request (*systemDidReg*). The protocol is described in \[[PR-MSERV](#Ref_PR-MSERV)\].
+
+The Registration Service runs as its own process. Connectors call it directly, not through the Management Connector. It validates each request and passes it on to the Administration Service REST API.
+
+
+### 2.5 Issuer Service
+
+The Issuer Service issues membership credentials to Participants. A membership credential proves that a Participant is registered in the Dataspace.
+
+The Issuer Service runs as its own process. The Administration Service calls it over gRPC. Its public endpoints are for Connectors: Connectors fetch the Issuer Service DID document, request membership credentials and check the credential status lists.
+
+The user guide \[[UG-CS](#Ref_UG-CS)\] describes how to set up the Issuer Service: [Setting Up the Issuer Service](../Manuals/ug-cs_x-road_6_central_server_user_guide.md#45-setting-up-the-issuer-service).
+
+
+### 2.6 Signer
+
+The signer component is responsible for managing the keys and certificates used for signing the global configuration. The Administration Service calls the signer over gRPC to create the signature for the configuration. The signer keeps the keys and certificates in the Registry database and the token PINs in the Secret store.
+
+
+### 2.7 Database
 
 The Registry holds the X-Road configuration in a PostgreSQL\[[3](#Ref_3)\] database. The database contains the security policy of the Dataspace as well as a list of Participants, Connectors, global groups and management services. For a detailed description of the Registry configuration refer to \[[DM-CS](#Ref_DM-CS)\]. The configuration can be modified through the Registry user interface and management services.
+
+The signer and the Issuer Service keep their data on the same database server. The database server can be local or remote. The installation guide \[[IG-CS](#Ref_IG-CS)\] describes both setups.
 
 
 <a id="Ref_3" class="anchor"></a>
 \[3\] See <http://www.postgresql.org/> for details.
 
 
-### 2.6 User Interface Frontend
+### 2.8 User Interface Frontend
 
 User Interface allows a user to manage Participants and Connectors and define the global configuration parameters that are distributed to the Connectors.
 
-User Interface Frontend is a single page web application that makes requests to Administration Service REST API to read and modify configuration.
+User Interface Frontend is a single page web application that makes requests to Administration Service REST API to read and modify configuration. The Administration Service serves the User Interface Frontend.
 
-### 2.7 Secret store
+### 2.9 Secret store
 
 The Secret store holds the keys and secrets of the Registry, for example the security token PINs. It is an OpenBao instance, installed locally with the Registry or used as a remote service.
 
 
-### 2.8 SSCD
+### 2.10 SSCD
 
 The SSCD (Secure Signature Creation Device) is an optional hardware component that provides secure cryptographic signature creation capability to the signer.
 
@@ -266,7 +321,7 @@ Figure 2. The process of global configuration generation and distribution
 
 ### 5.1 Simple Deployment
 
-This section describes a simple scenario where the Registry is installed on a standalone server without the use of redundancy. The signing key is stored on a HSM device. This setup is useful for testing environments and for Dataspaces where availability is not of critical concern.
+This section describes a simple scenario where the Registry is installed on a standalone server without the use of redundancy. The signing key is stored on a software token by default. A hardware device is optional. This setup is useful for testing environments and for Dataspaces where availability is not of critical concern.
 
 
 <a id="Ref_Simple_deployment_of_the_central_server" class="anchor"></a>
