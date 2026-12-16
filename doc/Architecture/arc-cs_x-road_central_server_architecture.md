@@ -222,7 +222,7 @@ The signer component is responsible for managing the keys and certificates used 
 
 The Registry holds the X-Road configuration in a PostgreSQL\[[3](#Ref_3)\] database. The database contains the security policy of the Dataspace as well as a list of Participants, Connectors, global groups and management services. For a detailed description of the Registry configuration refer to \[[DM-CS](#Ref_DM-CS)\]. The configuration can be modified through the Registry user interface and management services.
 
-The signer and the Issuer Service keep their data on the same database server. The database server can be local or remote. The installation guide \[[IG-CS](#Ref_IG-CS)\] describes both setups.
+The signer, the Issuer Service and a locally installed Secret store keep their data on the same database server. The database server can be local or remote. The installation guide \[[IG-CS](#Ref_IG-CS)\] describes both setups.
 
 
 <a id="Ref_3" class="anchor"></a>
@@ -237,7 +237,7 @@ User Interface Frontend is a single page web application that makes requests to 
 
 ### 2.9 Secret store
 
-The Secret store holds the keys and secrets of the Registry, for example the security token PINs. It is an OpenBao instance, installed locally with the Registry or used as a remote service.
+The Secret store holds the keys and secrets of the Registry, for example the security token PINs. It is an OpenBao instance, installed locally with the Registry or used as a remote service. A locally installed Secret store keeps its data on the database server of the Registry.
 
 
 ### 2.10 SSCD
