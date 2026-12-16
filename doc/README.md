@@ -33,6 +33,9 @@
 
 - [\[IG-SS\] Security Server Installation Guide (X-Road 7)](Manuals/ig-ss_x-road_v6_security_server_installation_guide.md)
 - [\[IG-SS-RHEL\] Security Server Installation Guide for RHEL (X-Road 7)](Manuals/ig-ss_x-road_v6_security_server_installation_guide_for_rhel.md)
+- [\[IG-SS-8\] Connector Installation Guide for Ubuntu](Manuals/ig-ss_x-road_v8_security_server_installation_guide.md)
+- [\[IG-SS-8-INSTALLER\] Connector Installer Guide](Manuals/ig-ss_x-road_v8_security_server_installer_guide.md)
+- [\[IG-SS-8-UPGRADE\] Connector Upgrade Guide: X-Road 7.8 to X-Road 8](Manuals/ig-ss_x-road_v8_security_server_upgrade_guide.md)
 - [\[IG-SS-RHEL-8\] Connector Installation Guide for RHEL](Manuals/ig-ss_x-road_v8_security_server_installation_guide_for_rhel.md)
 - [\[IG-CS\] Central Server Installation Guide (X-Road 7)](Manuals/ig-cs_x-road_6_central_server_installation_guide.md)
 - [\[IG-CS-8\] X-Road 8 Registry Installation Guide](Manuals/ig-cs_x-road_8_central_server_installation_guide.md)
