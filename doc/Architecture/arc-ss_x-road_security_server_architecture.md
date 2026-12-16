@@ -42,7 +42,7 @@ Doc. ID: ARC-SS
 | 11.11.2025 | 1.20    | Drop JMX interfaces                                                                                  | Justas Samuolis    |
 | 19.10.2026 | 1.21    | Operational monitoring store and query over gRPC                                                     | Eneli Reimets      |
 | 14.12.2026 | 1.22    | Updated terminology: Connector, Registry, Registry Proxy, Participant and Dataspace                  | Egidijus Milierius |
-| 16.12.2026 | 1.23    | Corrected the statements that were true for X-Road 7 only: storage, processes, ports and references  | Andres Rosenthal   |
+| 16.12.2026 | 1.23    | Corrected the statements that were true for X-Road 7 only: storage, processes, ports and references; added the X-Road 8 components, the interface table and the Sidecar deployment  | Andres Rosenthal   |
 
 
 
@@ -70,6 +70,10 @@ Doc. ID: ARC-SS
   - [2.12 SSCD](#212-sscd)
   - [2.13 Environmental Monitoring Service](#213-environmental-monitoring-service)
   - [2.14 Monitor](#214-monitor)
+  - [2.15 Auxiliary Service](#215-auxiliary-service)
+  - [2.16 Message Log Archiver](#216-message-log-archiver)
+  - [2.17 DS Control Plane](#217-ds-control-plane)
+  - [2.18 DS Identity Hub](#218-ds-identity-hub)
 - [3 Process View](#3-process-view)
   - [3.1 xroad-proxy-ui-api](#31-xroad-proxy-ui-api)
     - [3.1.1 Role and responsibilities](#311-role-and-responsibilities)
@@ -117,6 +121,30 @@ Doc. ID: ARC-SS
     - [3.8.1 Role and responsibilities](#381-role-and-responsibilities)
     - [3.8.2 Encapsulated data](#382-encapsulated-data)
     - [3.8.3 Persistent data](#383-persistent-data)
+  - [3.9 xroad-auxiliary-service](#39-xroad-auxiliary-service)
+    - [3.9.1 Role and responsibilities](#391-role-and-responsibilities)
+    - [3.9.2 Encapsulated data](#392-encapsulated-data)
+    - [3.9.3 Messaging](#393-messaging)
+    - [3.9.4 Input/output ports](#394-inputoutput-ports)
+    - [3.9.5 Persistent data](#395-persistent-data)
+  - [3.10 secret store (OpenBao)](#310-secret-store-openbao)
+    - [3.10.1 Role and responsibilities](#3101-role-and-responsibilities)
+    - [3.10.2 Encapsulated data](#3102-encapsulated-data)
+    - [3.10.3 Messaging](#3103-messaging)
+    - [3.10.4 Input/output ports](#3104-inputoutput-ports)
+    - [3.10.5 Persistent data](#3105-persistent-data)
+  - [3.11 xroad-ds-control-plane](#311-xroad-ds-control-plane)
+    - [3.11.1 Role and responsibilities](#3111-role-and-responsibilities)
+    - [3.11.2 Encapsulated data](#3112-encapsulated-data)
+    - [3.11.3 Messaging](#3113-messaging)
+    - [3.11.4 Input/output ports](#3114-inputoutput-ports)
+    - [3.11.5 Persistent data](#3115-persistent-data)
+  - [3.12 xroad-ds-identity-hub](#312-xroad-ds-identity-hub)
+    - [3.12.1 Role and responsibilities](#3121-role-and-responsibilities)
+    - [3.12.2 Encapsulated data](#3122-encapsulated-data)
+    - [3.12.3 Messaging](#3123-messaging)
+    - [3.12.4 Input/output ports](#3124-inputoutput-ports)
+    - [3.12.5 Persistent data](#3125-persistent-data)
 - [4 Interfaces](#4-interfaces)
   - [4.1 Management Services](#41-management-services)
   - [4.2 Download Configuration](#42-download-configuration)
@@ -130,9 +158,11 @@ Doc. ID: ARC-SS
   - [4.10 Store Operational Monitoring Data](#410-store-operational-monitoring-data)
   - [4.11 Operational Monitoring Query](#411-operational-monitoring-query)
   - [4.12 Environmental Monitoring Protocol](#412-environmental-monitoring-protocol)
+  - [4.13 Interface and Port Table](#413-interface-and-port-table)
 - [5 Deployment View](#5-deployment-view)
   - [5.1 Simple Deployment](#51-simple-deployment)
   - [5.2 Redundant Deployment](#52-redundant-deployment)
+  - [5.3 Sidecar Deployment](#53-sidecar-deployment)
 
 <!-- tocstop -->
 
@@ -220,6 +250,18 @@ See X-Road terms and abbreviations documentation \[[TA-TERMS](#Ref_TERMS)\].
 
 27. <a id="Ref_ACME" class="anchor"></a>\[ACME\] RFC8555: Automatic Certificate Management Environment (ACME), <https://datatracker.ietf.org/doc/html/rfc8555>
 
+28. <a id="Ref_DSP" class="anchor"></a>\[DSP\] Eclipse Dataspace Protocol, <https://eclipse-dataspace-protocol-base.github.io/DataspaceProtocol/>
+
+29. <a id="Ref_DCP" class="anchor"></a>\[DCP\] Eclipse Decentralized Claims Protocol, <https://eclipse-dataspace-dcp.github.io/decentralized-claims-protocol/>
+
+30. <a id="Ref_DID-WEB" class="anchor"></a>\[DID-WEB\] did:web Method Specification. W3C Credentials Community Group.
+
+31. <a id="Ref_OPENBAO-API" class="anchor"></a>\[OPENBAO-API\] OpenBao documentation: HTTP API.
+
+32. <a id="Ref_ARC-TM" class="anchor"></a>\[ARC-TM\] X-Road Threat Model. Document ID: [ARC-TM](arc-tm_x-road_threat_model.md).
+
+33. <a id="Ref_UG-SS-SIDECAR" class="anchor"></a>\[UG-SS-SIDECAR\] Security Server Sidecar User Guide. Document ID: [UG-SS-SIDECAR](../Sidecar/security_server_sidecar_user_guide.md).
+
 ## 2 Component View
 
 [Figure 1](#Ref_Security_server_component_diagram) shows the main components and interfaces of the X-Road Connector. The components and the interfaces are described in detail in the following sections.
@@ -237,6 +279,8 @@ Technologies used in the Connector can be found here: \[[ARC-TEC](#Ref_ARC-TEC)\
 The proxy is responsible for mediating messages between service clients and service providers. The messages are transmitted over the public Internet and the proxy ensures that the communication is secured using digital signatures and encryption.
 
 The component is a standalone Java daemon application. The message log, the metadata services, the operational monitoring services and the environmental monitoring service are built into the proxy. They are not separate packages or processes. Configuration keys switch them on or off.
+
+The proxy also carries the data of the data flows that the DS Control Plane starts in the Dataspace (the DSP data plane, see section 2.17).
 
 
 ### 2.2 Message Log
@@ -340,6 +384,8 @@ The component is a standalone Java daemon application.
 
 The secret store (OpenBao) stores the secrets of the Connector. It replaces the password store of earlier X-Road versions, which kept the security token PINs in a shared memory segment. The secret store keeps the token PINs, the message log encryption keys, the internal and admin interface TLS keys and certificates, and the keys that the internal gRPC connections use.
 
+The secret store is a separate daemon process. It keeps its data in a PostgreSQL database. The package `xroad-secret-store-local` installs and initializes a local secret store, and the package `xroad-secret-store-remote` replaces it when the secret store is on another host.
+
 
 ### 2.12 SSCD
 
@@ -359,6 +405,30 @@ The component is built into the proxy. It is on by default. The configuration ke
 Monitor component collects environmental monitoring information such as running processes, available disk space, installed packages etc. The monitoring data is published via gRPC.
 
 The component is a separate daemon process.
+
+### 2.15 Auxiliary Service
+
+The auxiliary service (`xroad-auxiliary-service`) does the housekeeping jobs of the Connector. It creates, restores and lists configuration backups, and it starts the message log archiver on a schedule. The user interface backend calls it over gRPC.
+
+The component is a separate daemon process. The `xroad-securityserver` meta-package includes it.
+
+### 2.16 Message Log Archiver
+
+The message log archiver (`xroad-message-log-archiver`) archives and cleans the message log records. See section 2.2.
+
+The component is a command-line tool, not a daemon. It has its own package, which the `xroad-securityserver` meta-package includes. The auxiliary service starts it on a schedule.
+
+### 2.17 DS Control Plane
+
+The DS Control Plane (`xroad-ds-control-plane`) is the Dataspace Connector part that talks to other Connectors. It sends and receives the Dataspace Protocol (DSP) messages, negotiates contracts and starts the data flows. It gives the agreed data flows to the proxy, which carries the data (the data plane, see section 2.1).
+
+The component is a separate daemon process. The `xroad-securityserver` meta-package includes it. It has its own database. The user interface backend provisions it over gRPC.
+
+### 2.18 DS Identity Hub
+
+The DS Identity Hub (`xroad-ds-identity-hub`) holds the identity of the Connector in the Dataspace. It publishes the DID document of the Connector, issues the access tokens of the Connector through its Security Token Service (STS), and stores and presents the verifiable credentials of the Connector through its Credentials API. It gets the credentials from the Issuer Service of the Registry.
+
+The component is a separate daemon process. The `xroad-securityserver` meta-package includes it. It has its own database. The user interface backend provisions it over gRPC.
 
 ## 3 Process View
 
@@ -463,7 +533,7 @@ Xroad-signer fetches information from Certification Authority's OCSP responder u
 
 Xroad-signer offers the gRPC interface F in \[[Figure 2](#Ref_Security_Server_process_diagram)\] for signing requests and for commanding xroad-signer. It is used by xroad-proxy, xroad-proxy-ui-api, xroad-monitor and xroad-ds-identity-hub. The interface uses mutual TLS. The signer API is a protobuf service.
 
-Xroad-signer reads and writes the token PINs in the secret store through interface W, and the tokens, keys and certificates in the postgresql database through interface D.
+Xroad-signer calls xroad-confclient interface H. It reads and writes the token PINs in the secret store through interface W, and the tokens, keys and certificates in the postgresql database through interface D.
 
 #### 3.2.4 Input/output ports
 
@@ -493,7 +563,7 @@ Xroad-confclient also encapsulates the configuration anchor. It is stored in the
 
 Xroad-confclient downloads global configuration from a configuration source, namely Registry or Registry Proxy, through interface G in \[[Figure 2](#Ref_Security_Server_process_diagram)\]. The protocol used in downloading configuration is specified in \[[PR-GCONF](#Ref_PR-GCONF)\]. Xroad-confclient tries the HTTPS locations of a configuration source before the HTTP locations.
 
-Xroad-confclient offers the gRPC interface H for commands and queries. The interface has an admin service, an anchor service and a global configuration service. It is used by xroad-proxy-ui-api to upload the configuration anchor, to start the download of global configuration and to fetch diagnostics information. It is also used by xroad-proxy, xroad-monitor, xroad-auxiliary-service, xroad-ds-control-plane and xroad-ds-identity-hub. The interface uses mutual TLS.
+Xroad-confclient offers the gRPC interface H for commands and queries. The interface has an admin service, an anchor service and a global configuration service. It is used by xroad-proxy-ui-api to upload the configuration anchor, to start the download of global configuration and to fetch diagnostics information. It is also used by xroad-proxy, xroad-signer, xroad-monitor, xroad-auxiliary-service, xroad-ds-control-plane and xroad-ds-identity-hub. The interface uses mutual TLS.
 
 Xroad-confclient reads and writes the configuration anchor in the postgresql database through interface D.
 
@@ -635,6 +705,143 @@ Xroad-message-log-archiver operates on the shared data in the postgresql message
 
 Xroad-message-log-archiver persists the archive files on the disk and removes the archived records from the postgresql messagelog database.
 
+### 3.9 xroad-auxiliary-service
+
+#### 3.9.1 Role and responsibilities
+
+Xroad-auxiliary-service does the housekeeping jobs of the Connector. It creates, restores and lists configuration backups, and it starts the message log archiver (xroad-message-log-archiver) on a schedule.
+
+#### 3.9.2 Encapsulated data
+
+Xroad-auxiliary-service encapsulates the configuration backup files and the backup and restore scripts. The backup files are in the directory `/var/lib/xroad/backup` by default. When the backup encryption is on, the GnuPG keys are in the directory `/etc/xroad/gpghome`. The backup encryption is off by default.
+
+#### 3.9.3 Messaging
+
+Xroad-auxiliary-service offers the gRPC interface V in \[[Figure 2](#Ref_Security_Server_process_diagram)\] for backup commands. It is used by xroad-proxy-ui-api. The interface uses mutual TLS. The service definition is the proto file [backup_service.proto](../../src/service/auxiliary-service/auxiliary-service-rpc-client/src/main/proto/backup_service.proto).
+
+Xroad-auxiliary-service starts the command `/usr/share/xroad/bin/xroad-message-log-archiver` with the `archive` and `cleanup` commands. The schedules are the configuration keys `xroad.auxiliary-service.message-log.archive-cron` and `xroad.auxiliary-service.message-log.clean-cron`. Their defaults are every 6 hours and every 12 hours.
+
+The automatic backup schedule is the configuration key `xroad.auxiliary-service.backup.autobackup-cron-expression`. The default is every day at 03:15.
+
+Xroad-auxiliary-service calls xroad-confclient interface H. It takes the TLS certificate of its gRPC interface from the secret store through interface W. It uses the postgresql databases through interface D.
+
+#### 3.9.4 Input/output ports
+
+Xroad-auxiliary-service has one input port, for interface V. The default port is 5666. On native packages and in the Sidecar it listens on the loopback interface. The port and the listen address are configuration keys (`xroad.auxiliary-service.rpc.port` and `xroad.auxiliary-service.rpc.listen-address`). See the port tables of \[[IG-SS](#Ref_IG-SS)\].
+
+#### 3.9.5 Persistent data
+
+Xroad-auxiliary-service persists the configuration backups on the disk. It has no database of its own.
+
+### 3.10 secret store (OpenBao)
+
+#### 3.10.1 Role and responsibilities
+
+The secret store is the OpenBao server of the Connector. It stores the secrets of the Connector, as described in section 2.11.
+
+#### 3.10.2 Encapsulated data
+
+The secret store encapsulates the token PINs of xroad-signer, the message log encryption keys, the TLS keys and certificates of the internal and admin interfaces, and the keys of the internal gRPC connections.
+
+#### 3.10.3 Messaging
+
+The secret store offers its HTTPS API as interface W in \[[Figure 2](#Ref_Security_Server_process_diagram)\]. The API is the HTTP API of OpenBao (see \[[OPENBAO-API](#Ref_OPENBAO-API)\]). These Connector processes use it: xroad-proxy-ui-api, xroad-signer, xroad-confclient, xroad-proxy, xroad-opmonitor, xroad-monitor, xroad-auxiliary-service, xroad-message-log-archiver, xroad-ds-control-plane and xroad-ds-identity-hub.
+
+When the secret store starts, a script unseals it. The secret store calls only its own PostgreSQL database, through interface D.
+
+#### 3.10.4 Input/output ports
+
+The secret store has one input port, for interface W. The default port is 8200. On native packages, it listens on the loopback interface with TLS. In the Sidecar, it listens on all network interfaces with TLS. The port is a configuration key of the OpenBao server. See the port tables of \[[IG-SS](#Ref_IG-SS)\].
+
+The package `xroad-secret-store-local` runs the secret store on the same host. The package `xroad-secret-store-remote` replaces it when the secret store is on another host.
+
+#### 3.10.5 Persistent data
+
+The secret store persists its data in the postgresql database openbao.
+
+### 3.11 xroad-ds-control-plane
+
+#### 3.11.1 Role and responsibilities
+
+Xroad-ds-control-plane is the Dataspace Connector part that talks to other Connectors. It sends and receives the Dataspace Protocol (DSP) messages, negotiates contracts and starts the data flows. See section 2.17.
+
+#### 3.11.2 Encapsulated data
+
+Xroad-ds-control-plane encapsulates the contract negotiation records of the Connector in its own postgresql database ds-control-plane.
+
+#### 3.11.3 Messaging
+
+Xroad-ds-control-plane offers the DSP interface X in \[[Figure 2](#Ref_Security_Server_process_diagram)\] to other Connectors. The DSP is specified in \[[DSP](#Ref_DSP)\]. The interface is directly exposed to the outside world.
+
+Xroad-ds-control-plane offers the gRPC interface Y for provisioning. It is used by xroad-proxy-ui-api. The interface uses mutual TLS. The service definition is the proto file [control_plane_provisioning_service.proto](../../src/service/ds-control-plane/ds-xroad-provisioning-protocol/src/main/proto/control_plane_provisioning_service.proto).
+
+Xroad-ds-control-plane sends DSP messages to the DSP interface X of other Connectors. It starts the data flows by calling the data plane interface N of xroad-proxy.
+
+Xroad-ds-control-plane requests access tokens from the Security Token Service (interface B) of its own Connector. It calls the STS through the public hostname of the Connector, not through the loopback interface. The STS is described in section 3.12.
+
+Xroad-ds-control-plane calls xroad-confclient interface H, reads and writes secrets in the secret store through interface W, and reads and writes the postgresql database through interface D.
+
+All the HTTP interfaces of xroad-ds-control-plane use HTTPS.
+
+#### 3.11.4 Input/output ports
+
+Xroad-ds-control-plane has these input ports:
+- the DSP port (interface X), default 8183, configuration key `xroad.dsp.dsp-port`;
+- the gRPC port (interface Y), default 5461;
+- the web API port, default 8181, and the data flow signalling port, default 8185.
+
+The gRPC port and the data flow signalling port listen on all network interfaces by default, although only local components use them. Block them from the external network with a firewall (see \[[IG-SS](#Ref_IG-SS)\]).
+
+The output ports are the DSP port of other Connectors (default 8183), the data plane port of xroad-proxy (5590) and the STS port of the own Connector (7184). The Connector ports are described in \[[IG-SS](#Ref_IG-SS)\].
+
+#### 3.11.5 Persistent data
+
+Xroad-ds-control-plane persists its data in the postgresql database ds-control-plane.
+
+### 3.12 xroad-ds-identity-hub
+
+#### 3.12.1 Role and responsibilities
+
+Xroad-ds-identity-hub holds the identity of the Connector in the Dataspace. It publishes the DID document of the Connector, runs the Security Token Service (STS) and the Credentials API, and gets the credentials of the Connector from the Issuer Service of the Registry. See section 2.18.
+
+#### 3.12.2 Encapsulated data
+
+Xroad-ds-identity-hub encapsulates the identity data of the Connector, such as its DID document and its credentials, in its own postgresql database ds-identity-hub. It uses xroad-signer for signing, and it keeps its secrets in the secret store.
+
+#### 3.12.3 Messaging
+
+Xroad-ds-identity-hub offers three HTTPS interfaces in \[[Figure 2](#Ref_Security_Server_process_diagram)\]:
+- the DID interface Z, which other Connectors and the Registry use to get the DID document (the did:web method);
+- the Credentials API interface I, which other Connectors use to get the credentials of the Connector, and which the Registry uses to deliver issued credentials (see \[[DCP](#Ref_DCP)\]);
+- the Security Token Service interface B, which xroad-ds-control-plane uses to get access tokens (see \[[DCP](#Ref_DCP)\]).
+
+Interfaces Z and I are directly exposed to the outside world.
+
+Xroad-ds-identity-hub offers the gRPC interface AA for provisioning. It is used by xroad-proxy-ui-api. The interface uses mutual TLS. The service definition is the proto file [identity_hub_provisioning_service.proto](../../src/service/ds-identity-hub/ds-identity-hub-provisioning-protocol/src/main/proto/identity_hub_provisioning_service.proto).
+
+Xroad-ds-identity-hub calls the Issuer Service of the Registry to request its credentials. The Issuer Service has no interface letter in \[[Figure 2](#Ref_Security_Server_process_diagram)\].
+
+Xroad-ds-identity-hub calls xroad-signer interface F and xroad-confclient interface H. It reads and writes secrets in the secret store through interface W, and reads and writes the postgresql database through interface D.
+
+All the HTTP interfaces of xroad-ds-identity-hub use HTTPS.
+
+#### 3.12.4 Input/output ports
+
+Xroad-ds-identity-hub has these input ports:
+- the DID port (interface Z), default 7183, configuration key `xroad.dsp.did-port`;
+- the STS port (interface B), default 7184;
+- the Credentials API port (interface I), default 7185;
+- the gRPC port (interface AA), default 5460;
+- the web API port, default 7181.
+
+The gRPC port listens on all network interfaces by default, although only local components use it. Block it from the external network with a firewall (see \[[IG-SS](#Ref_IG-SS)\]).
+
+The output port is the port of the Issuer Service of the Registry, which is 6185. The installation guide also lists the ports 6183 and 6187 (see \[[IG-SS](#Ref_IG-SS)\]).
+
+#### 3.12.5 Persistent data
+
+Xroad-ds-identity-hub persists its data in the postgresql database ds-identity-hub.
+
 
 ## 4 Interfaces
 
@@ -670,6 +877,8 @@ The interface is described in more detail in \[[ARC-G](#Ref_ARC-G)\], \[[PR-MES
 The X-Road Message Transport Protocol is used by Connector to exchange service requests and service responses.
 
 The protocol is synchronous RPC style protocol that is initiated by the Connector of the service client.
+
+A request can carry an agreement token in the header `x-road-agreement-token`. The provider's Connector then uses a valid token in place of the access rights check of the service, and it refuses the request when the token is not valid. A request without the header is checked against the access rights, unless the configuration key `xroad.proxy.legacy-protocol-disabled` is set. The token does not use a new port.
 
 The interface is described in more detail in \[[ARC-G](#Ref_ARC-G)\], \[[PR-MESSTRANSP](#Ref_PR-MESSTRANSP)\].
 
@@ -738,6 +947,50 @@ The interface is described in more detail in \[[ARC-OPMOND](#Ref_ARC-OPMOND)\].
 The Environmental Monitoring Protocol can be used by the external monitoring systems to gather environmental monitoring information about the Connector.
 
 
+### 4.13 Interface and Port Table
+
+The table lists the interfaces of the Connector. The letters are the interface letters of \[[Figure 2](#Ref_Security_Server_process_diagram)\]. The ports are the defaults, and the port tables of \[[IG-SS](#Ref_IG-SS)\] are the authoritative list. The *Entry point* column gives the identifier in the entry point register of \[[ARC-TM](#Ref_ARC-TM)\]. A dash means that the register has no entry for the interface. The gRPC interfaces use mutual TLS.
+
+| Letter | Interface | Provider | Port | Protocol | Entry point | Specification |
+|--------|-----------|----------|------|----------|-------------|---------------|
+| A | Admin user interface and management REST API | xroad-proxy-ui-api | 4000 | HTTPS | EP-05 | \[[REST_UI-API](#Ref_REST_UI-API)\] |
+| E | ACME challenge, off by default | xroad-proxy-ui-api | 80 | HTTP | EP-03 | \[[ACME](#Ref_ACME)\] |
+| C | Message Protocol access points | xroad-proxy | 8080, 8443 | HTTP, HTTPS | EP-04 | \[[PR-MESS](#Ref_PR-MESS)\], \[[PR-REST](#Ref_PR-REST)\] |
+| S | Message transport, with the agreement token header | xroad-proxy | 5500 | HTTPS | EP-01 | \[[PR-MESSTRANSP](#Ref_PR-MESSTRANSP)\] |
+| O | OCSP response relay | xroad-proxy | 5577 | HTTP | EP-02 | \[[OCSP](#Ref_OCSP)\] |
+| — | Health check, off by default on native packages | xroad-proxy | 5588 | HTTP | EP-06 | \[[IG-SS](#Ref_IG-SS)\] |
+| J | Maintenance | xroad-proxy | 5566 | HTTP | — | — |
+| P | Proxy admin and internal TLS | xroad-proxy | 5567 | gRPC | — | [admin_service.proto](../../src/service/proxy/proxy-rpc-client/src/main/proto/admin_service.proto), [internal_tls_service.proto](../../src/service/proxy/proxy-rpc-client/src/main/proto/internal_tls_service.proto) |
+| N | Data plane | xroad-proxy | 5590 | HTTP | — | — |
+| F | Signer | xroad-signer | 5560 | gRPC | EP-12 | [admin_service.proto](../../src/service/signer/signer-api/src/main/proto/admin_service.proto) |
+| H | Configuration client | xroad-confclient | 5665 | gRPC | — | [admin_service.proto](../../src/service/configuration-client/configuration-client-model/src/main/proto/admin_service.proto) |
+| K | Operational monitoring store and query | xroad-opmonitor | 2081 | gRPC | — | \[[ARC-OPMOND](#Ref_ARC-OPMOND)\], [opmonitor_service.proto](../../src/service/op-monitor/op-monitor-api/src/main/proto/opmonitor_service.proto) |
+| L | Environmental monitoring | xroad-monitor | 2552 | gRPC | — | [monitor_service.proto](../../src/service/monitor/monitor-api/src/main/proto/monitor_service.proto) |
+| V | Backup and restore | xroad-auxiliary-service | 5666 | gRPC | — | [backup_service.proto](../../src/service/auxiliary-service/auxiliary-service-rpc-client/src/main/proto/backup_service.proto) |
+| W | Secret store API | OpenBao | 8200 | HTTPS | — | \[[OPENBAO-API](#Ref_OPENBAO-API)\] |
+| D | Database | postgresql | 5432 | PostgreSQL | — | — |
+| X | Dataspace Protocol (DSP) | xroad-ds-control-plane | 8183 | HTTPS | EP-16 | \[[DSP](#Ref_DSP)\] |
+| Y | Control plane provisioning | xroad-ds-control-plane | 5461 | gRPC | — | [control_plane_provisioning_service.proto](../../src/service/ds-control-plane/ds-xroad-provisioning-protocol/src/main/proto/control_plane_provisioning_service.proto) |
+| Z | DID | xroad-ds-identity-hub | 7183 | HTTPS | EP-13 | \[[DID-WEB](#Ref_DID-WEB)\] |
+| B | Security Token Service | xroad-ds-identity-hub | 7184 | HTTPS | EP-14 | \[[DCP](#Ref_DCP)\] |
+| I | Credentials API | xroad-ds-identity-hub | 7185 | HTTPS | EP-15 | \[[DCP](#Ref_DCP)\] |
+| AA | Identity hub provisioning | xroad-ds-identity-hub | 5460 | gRPC | — | [identity_hub_provisioning_service.proto](../../src/service/ds-identity-hub/ds-identity-hub-provisioning-protocol/src/main/proto/identity_hub_provisioning_service.proto) |
+| G | Global configuration download | Registry or Registry Proxy | 80, 443 | HTTP, HTTPS | EP-07, EP-11 | \[[PR-GCONF](#Ref_PR-GCONF)\] |
+| M | Management services; registrations of the authentication certificate and the DID | Registry | 4001 | HTTPS | EP-08 | \[[PR-MSERV](#Ref_PR-MSERV)\] |
+| — | Issuer Service, credential requests (the guide also lists 6183 and 6187) | Registry | 6185 | HTTPS | EP-17, EP-18 | \[[DCP](#Ref_DCP)\] |
+| T | Time-Stamp Protocol | Timestamp authority | 80, 443 | HTTP, HTTPS | — | \[[TSP](#Ref_TSP)\] |
+| U | OCSP | Certification authority | 80, 443 | HTTP, HTTPS | — | \[[OCSP](#Ref_OCSP)\] |
+| R | ACME | Certification authority | 80, 443 | HTTP, HTTPS | — | \[[ACME](#Ref_ACME)\] |
+| Q | Mail notifications | Mail server | 587 | SMTP | — | — |
+
+The table and the entry point register of \[[ARC-TM](#Ref_ARC-TM)\] agree on the interface, the port and the protocol of every entry that they share. They differ in these points:
+- The register lists network entry points only. It has no entry for H, K, L, P, J, N, V, W and D, which only local processes use. It has no entry for Y and AA either. These two and the data flow signalling port 8185 listen on all network interfaces by default, and the register names them in a note, not as entry points.
+- The health check has the entry EP-06 but no interface letter in \[[Figure 2](#Ref_Security_Server_process_diagram)\].
+- The register has no entry for the maintenance interface J.
+- The entries EP-09, EP-10, EP-19 and EP-20 belong to the Registry and the Registry Proxy. They have no interface in this table.
+- EP-12 says that the signer interface listens on all interfaces in a container. In the Sidecar it listens on the loopback interface, as on native packages, because the Sidecar runs in the native deployment mode. The EP-12 wording applies only to a service that runs in the containerized deployment mode, which the Sidecar does not use.
+
+
 ## 5 Deployment View
 
 
@@ -755,4 +1008,22 @@ Optionally, an SSCD can be connected with the Connector if message signatures ar
 
 ### 5.2 Redundant Deployment
 
-The availability of the entire system can be increased with the use of redundancy. The Information System can be connected to multiple Connectors through a load balancer to evenly distribute the load. If multiple Connectors provide the service requested by the service client, then the service client's Connector will choose the first available service provider's Connector when forwarding the request. Thus, redundancy is inherent to the X-Road message transport protocol, provided that there are multiple Connectors configured to offer the same service.
+The availability of the entire system can be increased with the use of redundancy. In X-Road 7, the Information System could be connected to multiple Connectors through an external load balancer (see \[[IG-XLB](#Ref_IG-XLB)\]). If multiple Connectors provide the service requested by the service client, then the service client's Connector will choose the first available service provider's Connector when forwarding the request. Thus, redundancy is inherent to the X-Road message transport protocol, provided that there are multiple Connectors configured to offer the same service.
+
+In the Dataspace, the Connector of the service client races the Connectors of the service provider and negotiates with the fastest one. If one Connector of the provider is not available, the client negotiates with another one.
+
+Deployment on Kubernetes and the clustering of X-Road 8 Connectors are not covered in this document yet.
+
+
+### 5.3 Sidecar Deployment
+
+The Sidecar (see \[[UG-SS-SIDECAR](#Ref_UG-SS-SIDECAR)\]) runs the Connector in one container, in which supervisord starts the processes. The container image has the packages of xroad-proxy, xroad-proxy-ui-api, xroad-monitor, xroad-opmonitor, xroad-auxiliary-service, xroad-message-log-archiver, xroad-ds-control-plane and xroad-ds-identity-hub. It also has the secret store (OpenBao). The packages xroad-base, xroad-confclient and xroad-signer are dependencies of xroad-proxy. The processes of the image are the same as on native packages, with these differences:
+- The archiver has no supervisord program of its own. Xroad-auxiliary-service starts it, as described in section 3.9.
+- The image runs a PostgreSQL server and the secret store by default. The Connector can use an external database and an external secret store instead.
+- The secret store is initialized when the container starts for the first time.
+- The Sidecar switches the health check interface (port 5588) of xroad-proxy on. The Docker health check of the image uses it.
+- The Sidecar runs in the native deployment mode. The gRPC interfaces and their listen addresses are the same as on native packages.
+- The secret store listens on all network interfaces (port 8200), not only on the loopback interface.
+- The processes run whether or not their features are switched on. The configuration switches the features.
+- The container needs persistent storage for the directories `/etc/xroad`, `/var/lib/xroad` and the database files. The configuration backups do not contain the data and the keys of the secret store.
+- Scripts in the directory `/etc/xroad/entrypoint.d/` run once, when the container starts for the first time.
