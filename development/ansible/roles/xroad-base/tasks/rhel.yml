@@ -4,7 +4,7 @@
     path: "/etc/yum.repos.d/epel.repo"
   register: epel
 
-# Not rpm_key: it reads the key with gpg, which fails on the OpenPGP version 6 key in the EPEL 10 file.
+# Not rpm_key: it reads the keys in the RPM database with gpg, which fails on Red Hat's OpenPGP version 6 key on RHEL 10.
 - name: EPEL repo key # noqa: command-instead-of-module
   command: rpm --import https://dl.fedoraproject.org/pub/epel/RPM-GPG-KEY-EPEL-{{ ansible_facts['distribution_major_version'] }}
   changed_when: true
@@ -15,10 +15,9 @@
   when:
     - not epel.stat.exists
 
-- name: X-Road repo key
-  rpm_key:
-    state: present
-    key: "{{ rhel_repo_gpgkey }}"
+- name: X-Road repo key # noqa: command-instead-of-module
+  command: rpm --import {{ rhel_repo_gpgkey | quote }}
+  changed_when: true
   when: rhel_repo_gpgkey is defined and package_source == "remote"
 
 - name: Setup the correct repository for X-Road installation
