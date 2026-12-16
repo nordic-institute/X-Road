@@ -1,6 +1,6 @@
 # X-Road: Protocol for Downloading Configuration
 
-> **Names on the wire.** Global configuration versions 2 to 6 keep the X-Road 7 names on the wire: Security Server, member, subsystem and X-Road instance. Version 7 uses the X-Road 8 names. This document uses the X-Road 8 names for components in the text (Connector for Security Server, Participant for member, Dataspace for X-Road instance) and the X-Road 7 names where it describes an element of versions 2 to 6.
+> **Names on the wire.** Global configuration versions 2 to 6 keep the X-Road 7 names on the wire: Security Server, member, subsystem and X-Road instance. Global configuration version 7 uses the X-Road 8 names. This document uses the X-Road 8 names for components in the text (Connector for Security Server, Participant for member, Dataspace for X-Road instance) and the X-Road 7 names where it describes an element of global configuration versions 2 to 6.
 
 **Technical Specification**
 

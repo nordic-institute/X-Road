@@ -343,7 +343,7 @@ This document is licensed under the Creative Commons Attribution-ShareAlike 3.0 
 
 ## 1 Introduction
 
-This document describes the management and maintenance of an X-Road version 7 Connector.
+This document describes the management and maintenance of an X-Road version 8 Connector.
 
 
 ### 1.1 The X-Road Connector
@@ -962,7 +962,7 @@ The Connector distinguishes between the following client states.
 
 ![](img/ug-ss_registration_in_progress.svg) **Registration in progress** – a registration request for the client is submitted from the Connector to the Registry, but the association between the client and the Connector is not yet approved by the Dataspace Governance Authority. From this state, the client can move to the following states:
 
--   "Registered", if the association between the client and the Connector is approved by the Dataspace Governance Authority (see [4.4.1](#451-registering-a-connector-client));
+-   "Registered", if the association between the client and the Connector is approved by the Dataspace Governance Authority (see [4.5.1](#451-registering-a-connector-client));
 
 -   "Deletion in progress", if a client deletion request is submitted from the Connector (see [4.6.1](#461-unregistering-a-client)).
 
