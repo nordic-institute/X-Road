@@ -134,6 +134,7 @@ Doc. ID: UG-CS
   - [4.6 Issuer Service Issuance Settings and Statuslist Capacity](#46-issuer-service-issuance-settings-and-statuslist-capacity)
     - [4.6.1 Issuance Settings](#461-issuance-settings)
     - [4.6.2 Statuslist Capacity](#462-statuslist-capacity)
+  - [4.7 System Parameters](#47-system-parameters)
 - [5. Configuration Management](#5-configuration-management)
   - [5.1 Viewing the Configuration Settings](#51-viewing-the-configuration-settings)
   - [5.2 Downloading the Configuration Anchor](#52-downloading-the-configuration-anchor)
@@ -189,6 +190,11 @@ Doc. ID: UG-CS
   - [10.1 Adding an Approved Certification Service](#101-adding-an-approved-certification-service)
   - [10.2 Changing an Approved Certification Service](#102-changing-an-approved-certification-service)
   - [10.3 Deleting an Approved Certification Service](#103-deleting-an-approved-certification-service)
+  - [10.4 Managing the Approved Dataspace TLS Certification Authorities](#104-managing-the-approved-dataspace-tls-certification-authorities)
+    - [10.4.1 Adding a Dataspace TLS Certification Authority](#1041-adding-a-dataspace-tls-certification-authority)
+    - [10.4.2 Changing the Dataspace TLS CA Settings](#1042-changing-the-dataspace-tls-ca-settings)
+    - [10.4.3 Managing Intermediate CAs](#1043-managing-intermediate-cas)
+    - [10.4.4 Deleting a Dataspace TLS Certification Authority](#1044-deleting-a-dataspace-tls-certification-authority)
 - [11. Managing the Approved Timestamping Services](#11-managing-the-approved-timestamping-services)
   - [11.1 Adding an Approved Timestamping Service](#111-adding-an-approved-timestamping-service)
   - [11.2 Changing an Approved Timestamping Service](#112-changing-an-approved-timestamping-service)
@@ -581,7 +587,7 @@ Only a valid DNS name is accepted: not an IP address, not `localhost` or a name 
 
 #### 4.5.3 Getting a Dataspace TLS Certificate
 
-Once the host is set, click View certificate on the Dataspace TLS certificate row to open the Dataspace TLS certificate page, and request a certificate there by CSR or ACME for that host (wildcards included). The Dataspace TLS certificate row turns green once a matching, unexpired certificate is in place.
+Once the host is set, click View certificate on the Dataspace TLS certificate row to open the Dataspace TLS certificate page, and request a certificate there by CSR or ACME for that host (wildcards included). The certificate's issuing CA must be an approved Dataspace TLS Certification Authority (see [10.4 Managing the Approved Dataspace TLS Certification Authorities](#104-managing-the-approved-dataspace-tls-certification-authorities)). The Dataspace TLS certificate row turns green once a matching, unexpired certificate is in place.
 
 #### 4.5.4 Initializing the Issuer Service
 
@@ -700,6 +706,24 @@ The number of participants N counts each Participant once for every Connector th
 For example, 5000 participants after 5 years need ceil(5000 × 15.87 × 5 / 131072) = 4 statuslists.
 
 When a statuslist is full, the Issuer Service adds a new one automatically and issues later credentials from it. The size of a statuslist is set by `edc.issuer.statuslist.bitstring.size`. Its minimum and default is 131072. X-Road does not set it, so no action is needed.
+
+### 4.7 System Parameters
+
+Access rights: System Administrator
+
+In the Navigation tabs, select Settings --> System Parameters. The Configurable System Properties card lists the Registry's configurable database properties, grouped into expandable panels, the common scope first and the others by name. Use Search configurable properties to filter the list by property name. Click Collapse All to close every open panel.
+
+Each panel is a table with the columns Property Name, Current Value, Source, Default Value and Description. Source shows where the current value comes from: Default, Country profile \<country\>, or Database.
+
+To change a property, follow these steps.
+1. In the Navigation tabs, select Settings --> System Parameters.
+2. Open the panel that holds the property, or find it with Search configurable properties.
+3. In the property's row, click Edit.
+4. In the Edit Property Value window, enter the new value (up to 4096 characters) and click Save. Save is enabled once the value changes and is not empty. The screen confirms with "Property updated successfully".
+
+A row whose property needs a service restart to take effect shows a warning icon with "Restart required for changes to take effect." once its value has changed. A banner then lists which services to restart: "The following services need to be restarted for the changes to take effect: \<services\>." or, when every service needs it, "All X-Road services need to be restarted for the changes to take effect."
+
+The Configurable System Properties screen and `db_property.sh` (see [5.11.1 Legacy Global Configuration Cut-off](#5111-legacy-global-configuration-cut-off)) write the same database properties, but the screen lists only the properties exposed to it. A property that is not exposed to the screen can be viewed and changed only with `db_property.sh`.
 
 ## 5. Configuration Management
 
@@ -885,8 +909,9 @@ starting. Setting it to `7` ends X-Road 7 support:
   expires.
 - Federation with X-Road 7 instances ends.
 
-The property is `xroad.admin-service.global-conf-generator.minimum-global-configuration-version`. It is not shown in
-the user interface; set it with `db_property.sh`, installed at `/usr/share/xroad/scripts/db_property.sh`:
+The property is `xroad.admin-service.global-conf-generator.minimum-global-configuration-version`. It is not on
+the Configurable System Properties screen (see [4.7 System Parameters](#47-system-parameters)); set it with
+`db_property.sh`, installed at `/usr/share/xroad/scripts/db_property.sh`:
 
 ```bash
 sudo /usr/share/xroad/scripts/db_property.sh set --yes -- xroad.admin-service.global-conf-generator.minimum-global-configuration-version 7
@@ -1566,6 +1591,47 @@ To delete a certification service from the list of approved services, follow the
 1. In the Trust Services tab, select Certification Services.
 2. Select from the list the approved certification service you wish to remove and click on the approved certification service field.
 3. In the window that opens, click Delete trust service "\<certification service name\>" and in the confirmation window click Yes.
+
+### 10.4 Managing the Approved Dataspace TLS Certification Authorities
+
+Dataspace TLS Certification Authorities validate the Dataspace TLS certificates of Connectors and of the Issuer Service. A CA marked for ACME also serves certificate requests made by ACME.
+
+Access rights: System Administrator
+
+The Trust Services tab lists them in the Dataspace TLS Certification Authorities section, below the certification and timestamping services, with the columns Dataspace TLS Certification Authority, Valid from and Valid to.
+
+#### 10.4.1 Adding a Dataspace TLS Certification Authority
+
+To add a Dataspace TLS Certification Authority, follow these steps.
+1. In the Trust Services tab, in the Dataspace TLS Certification Authorities section, click Add.
+2. In the Add Dataspace TLS Certification Authority window, choose the CA certificate file in "Upload the certificate file from your computer" and click Upload.
+3. Enter a Name for the CA (a free-form name identifying this Certification Authority, for example "Let's Encrypt"). The name cannot be changed in the user interface later.
+4. If the CA is used for ACME, check This CA can be used for ACME to reveal the ACME server directory URL and Dataspace TLS certificate profile id fields, and fill them in.
+5. Click Add. The screen confirms with "Certificate imported successfully".
+
+#### 10.4.2 Changing the Dataspace TLS CA Settings
+
+To view a CA or change its ACME settings, follow these steps.
+1. In the Trust Services tab, in the Dataspace TLS Certification Authorities section, click the CA to open its detail view. To see the CA certificate's details, click View Certificate in the header of the view.
+2. The Details tab shows the Subject distinguished name, Issuer distinguished name, Valid from and Valid to.
+3. The CA Settings tab shows This CA can be used for ACME, ACME server directory URL and Dataspace TLS certificate profile id.
+4. To change them, click Edit. In the Dataspace TLS CA Settings window, change the fields and click Save. The screen confirms with "CA Settings successfully saved".
+
+#### 10.4.3 Managing Intermediate CAs
+
+To add an intermediate CA, follow these steps.
+1. In the CA's detail view, select the Intermediate CAs tab.
+2. Click Add. In the Add Intermediate CAs window, upload the intermediate CA's certificate and click Add.
+3. The screen confirms with "Intermediate CA added successfully".
+
+To delete an intermediate CA, in the Intermediate CAs tab click Delete on the intermediate CA's row, and in the confirmation window click Yes to confirm "Are you sure you want to delete the Intermediate CA \<name\>?". The screen confirms with "Intermediate CA deleted successfully".
+
+#### 10.4.4 Deleting a Dataspace TLS Certification Authority
+
+To delete a Dataspace TLS Certification Authority, follow these steps.
+1. In the Trust Services tab, in the Dataspace TLS Certification Authorities section, click the CA to open its detail view.
+2. Click Delete in the header of the view, and in the confirmation window click Yes to confirm "Are you sure you want to delete the Dataspace TLS Certification Authority "\<name\>"?".
+3. The view returns to Trust Services, confirming with "Dataspace TLS Certification Authority deleted successfully".
 
 ## 11. Managing the Approved Timestamping Services
 
