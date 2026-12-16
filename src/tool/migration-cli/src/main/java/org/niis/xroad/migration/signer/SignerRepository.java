@@ -160,7 +160,7 @@ public class SignerRepository {
             statement.setString(7, toBase64(keyType.getPublicKey())); // public_key
             statement.setObject(8, keystore, Types.BINARY); // keystore
             statement.setString(9, StringUtils.defaultIfBlank(keyType.getSignMechanismName(), "CKM_RSA_PKCS"));
-            statement.setString(10, keyType.getUsage().name()); // usage
+            statement.setString(10, keyType.getUsage() == null ? null : keyType.getUsage().name()); // usage
 
             try (ResultSet rs = statement.executeQuery()) {
                 if (rs.next()) {
