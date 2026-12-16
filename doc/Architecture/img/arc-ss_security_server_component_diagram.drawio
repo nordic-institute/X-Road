@@ -4,7 +4,7 @@
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
-        <mxCell id="xr-proxy-frame" value="Proxy" parent="1" vertex="1" style="rounded=1;arcSize=2;whiteSpace=wrap;html=1;dashed=1;dashPattern=8 4;strokeWidth=2;strokeColor=#663CDC;fillColor=#F1EDFC;fontColor=#663CDC;fontStyle=1;fontSize=15;align=left;verticalAlign=top;spacingLeft=10;spacingTop=2;"><mxGeometry x="90" y="805" width="820" height="465" as="geometry" /></mxCell>
+        <mxCell id="xr-proxy-frame" value="Built into the proxy" parent="1" vertex="1" style="rounded=1;arcSize=2;whiteSpace=wrap;html=1;dashed=1;dashPattern=8 4;strokeWidth=2;strokeColor=#663CDC;fillColor=#F1EDFC;fontColor=#663CDC;fontStyle=1;fontSize=15;align=left;verticalAlign=bottom;spacingLeft=10;spacingBottom=4;"><mxGeometry x="90" y="805" width="820" height="465" as="geometry" /></mxCell>
         <mxCell id="Tkom-iHvt6IjRhjPuWIv-60" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2;fontColor=#663CDC;endArrow=none;endFill=0;strokeColor=#663CDC;exitX=0.523;exitY=0.006;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.121;entryY=1.004;entryDx=0;entryDy=0;entryPerimeter=0;fontStyle=1" parent="1" edge="1">
           <mxGeometry relative="1" as="geometry">
             <mxPoint x="381.79" y="970.24" as="sourcePoint" />

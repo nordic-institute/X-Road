@@ -268,7 +268,7 @@ See X-Road terms and abbreviations documentation \[[TA-TERMS](#Ref_TERMS)\].
 
 
 <a id="Ref_Security_server_component_diagram" class="anchor"></a>
-![](img/arc-ss_security_server_component_diagram.svg?3)
+![](img/arc-ss_security_server_component_diagram.svg?6)
 
 Figure 1. Connector component diagram
 
@@ -433,7 +433,7 @@ The component is a separate daemon process. It has its own database. The user in
 ## 3 Process View
 
 <a id="Ref_Security_Server_process_diagram" class="anchor"></a>
-![](img/arc-ss_security_server_process_diagram.svg?1)
+![](img/arc-ss_security_server_process_diagram.svg?2)
 
 Figure 2. Connector process diagram
 
@@ -1002,7 +1002,7 @@ This section and section 5.2 describe the native packages. Section 5.3 describes
 In scenarios where availability is not a critical concern (such as testing environments) a single Connector can be used. The authentication and signing keys are stored in the database or on a HSM device. [Figure 3](#Ref_Simple_security_server_deployment) shows the corresponding deployment diagram.
 
 <a id="Ref_Simple_security_server_deployment" class="anchor"></a>
-![](img/arc-ss_simple_security_server_deployment.svg?1)
+![](img/arc-ss_simple_security_server_deployment.svg?2)
 
 Figure 3. Simple Connector deployment
 
