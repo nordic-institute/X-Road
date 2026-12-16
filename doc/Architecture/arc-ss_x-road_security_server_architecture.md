@@ -225,7 +225,7 @@ See X-Road terms and abbreviations documentation \[[TA-TERMS](#Ref_TERMS)\].
 
 
 <a id="Ref_Security_server_component_diagram" class="anchor"></a>
-![](img/arc-ss_security_server_component_diagram.svg?2)
+![](img/arc-ss_security_server_component_diagram.svg?3)
 
 Figure 1. Connector component diagram
 
@@ -707,7 +707,7 @@ The Environmental Monitoring Protocol can be used by the external monitoring sys
 In scenarios where availability is not a critical concern (such as testing environments) a single Connector can be used. The authentication and signing keys are stored on a HSM device. [Figure 2](#Ref_Simple_security_server_deployment) shows the corresponding deployment diagram.
 
 <a id="Ref_Simple_security_server_deployment" class="anchor"></a>
-![](img/arc-ss_simple_security_server_deployment.svg)
+![](img/arc-ss_simple_security_server_deployment.svg?1)
 
 Figure 3. Simple Connector deployment
 
