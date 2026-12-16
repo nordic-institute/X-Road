@@ -4,10 +4,10 @@
     path: "/etc/yum.repos.d/epel.repo"
   register: epel
 
-- name: EPEL repo key
-  rpm_key:
-    state: present
-    key: https://dl.fedoraproject.org/pub/epel/RPM-GPG-KEY-EPEL-{{ ansible_facts['distribution_major_version'] }}
+# Not rpm_key: it reads the key with gpg, which fails on the OpenPGP version 6 key in the EPEL 10 file.
+- name: EPEL repo key # noqa: command-instead-of-module
+  command: rpm --import https://dl.fedoraproject.org/pub/epel/RPM-GPG-KEY-EPEL-{{ ansible_facts['distribution_major_version'] }}
+  changed_when: true
 
 - name: Install EPEL repository
   dnf:
