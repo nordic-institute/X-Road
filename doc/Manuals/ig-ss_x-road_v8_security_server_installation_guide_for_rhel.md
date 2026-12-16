@@ -490,7 +490,7 @@ The installer needs one setting that it cannot ask for: the address of the X-Roa
 
 ```bash
 echo "XROAD_REPO_URL_OVERRIDE='https://artifactory.niis.org/xroad8-snapshot-rpm/rhel/<major>/current'" > xroad-installer.conf
-curl -fsSL -O https://artifactory.niis.org/xroad-scripts/0.0.1-beta/get-xroad.sh
+curl -fsSL -O https://artifactory.niis.org/xroad-scripts/8.0.0-rc1/get-xroad.sh
 bash get-xroad.sh --config-file "$PWD/xroad-installer.conf"
 ```
 
@@ -550,7 +550,7 @@ EOF
 Run the installer with this file, then remove the file, because it holds the password of the administrator user:
 
 ```bash
-curl -fsSL -O https://artifactory.niis.org/xroad-scripts/0.0.1-beta/get-xroad.sh
+curl -fsSL -O https://artifactory.niis.org/xroad-scripts/8.0.0-rc1/get-xroad.sh
 bash get-xroad.sh --config-file /root/xroad-installer.conf
 sudo rm /root/xroad-installer.conf
 ```

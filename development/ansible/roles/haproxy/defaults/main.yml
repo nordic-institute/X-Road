@@ -15,3 +15,21 @@ haproxy_timeout_client: 1m
 haproxy_timeout_server: 1m
 haproxy_db_timeout_client: 30m
 haproxy_db_timeout_server: 30m
+
+# Name of the resolvers section every backend server line uses, fed from the container's own
+# /etc/resolv.conf (parse-resolv-conf) so a backend that starts unresolved becomes reachable once
+# its name resolves, with no reload.
+haproxy_resolvers_name: dns
+
+# How long a resolved backend keeps its last known address after a failed DNS lookup (no answer,
+# refused, timeout, NXDOMAIN), so a DNS outage does not take a healthy, already-resolved backend out
+# of service. A valid answer still updates the address at once.
+haproxy_resolvers_hold: 1h
+
+# Health check pace on the CS backends: time between checks, and consecutive failures/successes
+# needed to mark a server down or back up. Faster than the HAProxy default (inter 2s, fall 3) so a
+# stopped node is marked down within a few seconds, pairing with "option redispatch 1" to retry a
+# request that never reached it on the first retry, not only on the last.
+haproxy_cs_check_inter: 1s
+haproxy_cs_check_fall: 2
+haproxy_cs_check_rise: 2
