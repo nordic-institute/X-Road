@@ -92,7 +92,7 @@ jobs:
         with:
           name: audit-reports-${{ matrix.branch }}
           path: |
-            src/build/reports/dependency-check-report.*
+            src/build/reports/dependency-check/dependency-check-report.*
             src/build/reports/ui-audit-ci.json
 
       - name: Analyze audit results
@@ -119,14 +119,14 @@ jobs:
               ERRORS="${ERRORS}:x: Frontend audit task failed\n"
             fi
           fi
-          if [ "$BACKEND_STATUS" = "failure" ]; then
-            if [ ! -f "build/reports/dependency-check-report.json" ]; then
-              ERRORS="${ERRORS}:x: Backend audit task failed\n"
-            fi
+          BACKEND_REPORT="build/reports/dependency-check/dependency-check-report.json"
+          if [ "$BACKEND_STATUS" = "failure" ] && [ ! -f "$BACKEND_REPORT" ]; then
+            ERRORS="${ERRORS}:x: Backend audit task failed\n"
+          elif [ ! -f "$BACKEND_REPORT" ]; then
+            ERRORS="${ERRORS}:x: Backend audit report is missing\n"
           fi
 
           # Parse backend OWASP JSON report
-          BACKEND_REPORT="build/reports/dependency-check-report.json"
           if [ -f "$BACKEND_REPORT" ]; then
             BACKEND_CRITICAL=$(jq '[.dependencies[]?.vulnerabilities[]? | select(.severity == "CRITICAL")] | length' "$BACKEND_REPORT" 2>/dev/null || echo 0)
             BACKEND_HIGH=$(jq '[.dependencies[]?.vulnerabilities[]? | select(.severity == "HIGH")] | length' "$BACKEND_REPORT" 2>/dev/null || echo 0)
@@ -141,6 +141,10 @@ jobs:
 
           TOTAL_CRITICAL=$((BACKEND_CRITICAL + FRONTEND_CRITICAL))
           TOTAL_HIGH=$((BACKEND_HIGH + FRONTEND_HIGH))
+          if [ ! -f "$BACKEND_REPORT" ]; then
+            BACKEND_CRITICAL="n/a"
+            BACKEND_HIGH="n/a"
+          fi
           HAS_FINDINGS=$([ "$TOTAL_CRITICAL" -gt 0 ] || [ "$TOTAL_HIGH" -gt 0 ] && echo "true" || echo "false")
           HAS_ERRORS=$([ -n "$ERRORS" ] && echo "true" || echo "false")
           BOTH_FAILED=$([ "$FRONTEND_STATUS" = "failure" ] && [ "$BACKEND_STATUS" = "failure" ] && echo "true" || echo "false")
