@@ -603,7 +603,9 @@ The following settings are for a cluster:
 Because the load balancing works at TCP level, disabling persistent HTTP connections is recommended so that the load
 balancer can evenly distribute the traffic.
 
-For a cluster, set `xroad.proxy.health-check-enabled` to `true` and keep the other values.
+For a cluster, set `xroad.proxy.health-check-enabled` to `true` and explicitly set
+`xroad.proxy.server.support-clients-pooled-connections` to `false`, including when a country profile enables it.
+Keep the other values.
 
 ## 4. Shared OpenBao: interim steps
 
