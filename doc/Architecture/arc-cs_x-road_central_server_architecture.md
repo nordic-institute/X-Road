@@ -1,7 +1,7 @@
 # X-Road: Registry Architecture
 **Technical Specification**
 
-Version: 2.10  
+Version: 2.11  
 Doc. ID: ARC-CS
 
 
@@ -31,6 +31,7 @@ Doc. ID: ARC-CS
 | 20.06.2023 | 2.8     | Updated to reflect changes in version 7.3.0                                                          | Madis Loitmaa      |
 | 21.03.2025 | 2.9     | Syntax and styling                                                                                   | Pauline Dimmek     |
 | 14.12.2026 | 2.10    | Updated terminology: Connector, Registry, Registry Proxy, Participant and Dataspace                  | Egidijus Milierius |
+| 15.12.2026 | 2.11    | Replaced the Password Store section with the Secret store section                                    | Ričardas Bučiūnas  |
 
 ## Table of Contents
 
@@ -51,7 +52,7 @@ Doc. ID: ARC-CS
     - [2.4 Signer](#24-signer)
     - [2.5 Database](#25-database)
     - [2.6 User Interface Frontend](#26-user-interface-frontend)
-    - [2.7 Password Store](#27-password-store)
+    - [2.7 Secret store](#27-secret-store)
     - [2.8 SSCD](#28-sscd)
   - [3 Interfaces](#3-interfaces)
     - [3.1 Management Services](#31-management-services)
@@ -178,9 +179,9 @@ User Interface allows a user to manage Participants and Connectors and define th
 
 User Interface Frontend is a single page web application that makes requests to Administration Service REST API to read and modify configuration.
 
-### 2.7 Password Store
+### 2.7 Secret store
 
-Stores security token passwords in a shared memory segment of the operating system that can be accessed by the Registry interface and signer. Allows security token logins to persist, until the Registry is restarted, without compromising the passwords.
+The Secret store holds the keys and secrets of the Registry, for example the security token PINs. It is an OpenBao instance, installed locally with the Registry or used as a remote service.
 
 
 ### 2.8 SSCD

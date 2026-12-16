@@ -2,8 +2,8 @@
 
 **Technical Specification** <!-- omit in toc -->
 
-Version: 1.22
-14.12.2026
+Version: 1.23
+15.12.2026
 <!-- 15 pages -->
 Doc. ID: ARC-SS
 
@@ -42,6 +42,7 @@ Doc. ID: ARC-SS
 | 11.11.2025 | 1.20    | Drop JMX interfaces                                                                                  | Justas Samuolis    |
 | 19.10.2026 | 1.21    | Operational monitoring store and query over gRPC                                                     | Eneli Reimets      |
 | 14.12.2026 | 1.22    | Updated terminology: Connector, Registry, Registry Proxy, Participant and Dataspace                  | Egidijus Milierius |
+| 15.12.2026 | 1.23    | Replaced the Password Store section with the Secret store section                                    | Ričardas Bučiūnas  |
 
 
 
@@ -65,7 +66,7 @@ Doc. ID: ARC-SS
   - [2.8 User Interface Frontend](#28-user-interface-frontend)
   - [2.9 Management REST API](#29-management-rest-api)
   - [2.10 Configuration Client](#210-configuration-client)
-  - [2.11 Password Store](#211-password-store)
+  - [2.11 Secret store](#211-secret-store)
   - [2.12 SSCD](#212-sscd)
   - [2.13 Environmental Monitoring Service](#213-environmental-monitoring-service)
   - [2.14 Monitor](#214-monitor)
@@ -331,9 +332,9 @@ The configuration client is responsible for downloading remote global configurat
 The component is a standalone Java daemon application.
 
 
-### 2.11 Password Store
+### 2.11 Secret store
 
-Stores security token passwords in a shared memory segment of the operating system that can be accessed by the Connector interface and signer. Allows security token logins to persist, until the Connector is restarted, without compromising the passwords.
+The Secret store holds the keys and secrets of the Connector, for example the security token PINs. It is an OpenBao instance, installed locally with the Connector or used as a remote service.
 
 
 ### 2.12 SSCD

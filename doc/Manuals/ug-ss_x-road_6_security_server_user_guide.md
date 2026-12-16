@@ -2258,7 +2258,7 @@ An audit log record also contains:
 
 For example, registering a new client in the Connector produces the following log record:
 
-  `2020-06-03T11:00:51+00:00 my-security-server-host correlation-id: [24b47d04dc6e1c49] INFO  [default] 2020-06-03T11:00:51.944Z - {"event":"Register client","user":"admin1","ipaddress":"192.0.2.10","auth":"Session","url":"/api/v1/clients/DEV:COM:222:audit-test/register","data":{"clientIdentifier":{"xRoadInstance":"DEV","memberClass":"COM","memberCode":"222","subsystemCode":"audit-test","clientStatus":"registration in progress"}}}`
+  `2020-06-03T11:00:51+00:00 my-security-server-host correlation-id: [24b47d04dc6e1c49] INFO  [default] 2020-06-03T11:00:51.944Z - {"event":"Register client","user":"admin1","ipaddress":"192.0.2.10","auth":"Session","url":"/api/v1/clients/DEV:COM:222:SUB/register","data":{"memberSubsystemName":null,"clientIdentifier":{"objectType":"SUBSYSTEM","xroad_instance":"DEV","memberClass":"COM","memberCode":"222","subsystemCode":"SUB"},"managementRequestId":42,"clientStatus":"registration in progress"}}`
 
 The event is present in JSON \[[JSON](#Ref_JSON)\] format, in order to ensure machine processability.
 The field event represents the description of the event, the field user represents the user name of the performer, the field ipaddress represents the IP address of the request sender, and the field data represents data related with the event.

@@ -67,7 +67,7 @@ public class AnchorGenerator {
         var instanceIdentifier = sourceAnchor.getInstanceIdentifier();
 
         if (getConfigurationProxyURLs(cpProperties.address(), instance.getInstance()).isEmpty()) {
-            throw XrdRuntimeException.systemInternalError("xroad.configuration-proxy.address has not been configured in 'local.yaml'!");
+            throw XrdRuntimeException.systemInternalError("xroad.configuration-proxy.address is not set.");
         }
 
         if (instance.getKeyList().isEmpty()) {
