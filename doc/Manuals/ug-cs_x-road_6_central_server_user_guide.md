@@ -302,8 +302,24 @@ To remove a user, enter:
 
 X-Road leverages PAM (Pluggable Authentication Modules) for user authentication, which facilitates LDAP integration.
 
-A detailed setup guide can be found under Connector user guide [2.3 LDAP user authentication](ug-ss_x-road_6_security_server_user_guide.md#23-ldap-user-authentication).
-Please note that X-Road property path will be different in case of the Registry. Refer to [ug-syspar_x-road_v6_system_parameters.md](ug-syspar_x-road_v6_system_parameters.md#413-center-parameters-admin-service) for relevant properties.
+A detailed setup guide for PAM and LDAP itself can be found under Connector user guide [2.3 LDAP user authentication](ug-ss_x-road_6_security_server_user_guide.md#23-ldap-user-authentication).
+Skip its role mapping step: the Registry does not read role mappings from `local.ini`.
+
+The Registry maps an LDAP group to an X-Road role with the database property
+`xroad.admin-service.complementary-user-role-mappings.<role>`, one property per role. It is not shown in the
+user interface. The value is a comma-separated list of LDAP group names. Set it with `db_property.sh`, installed
+at `/usr/share/xroad/scripts/db_property.sh`:
+
+```bash
+sudo /usr/share/xroad/scripts/db_property.sh set --yes -- xroad.admin-service.complementary-user-role-mappings.<role> <groups>
+```
+
+The admin service (`xroad-center`) reads the property once, when it starts, so restart it for the change to
+take effect:
+
+```bash
+sudo systemctl restart xroad-center
+```
 
 ### 2.4 Managing API Keys
 
@@ -510,7 +526,7 @@ To re-create Management Service key and certificate, follow these steps.
 
 1. In the Navigation tabs, select Settings --> TLS Certificates.
 2. Locate the Management Service TLS key section and click button Re-create key.
-3. Confirm the re-creating by clicking Confirm.
+3. Confirm the re-creating by clicking Yes.
 4. Complete the activities defined in section [4.4.1.1 Necessary activities after changing certificate](#4411-necessary-activities-after-changing-certificate)
 
 The new certificate gets the names that are stored in the configuration database. The user interface service `xroad-center` reads these names once, when it starts. If you changed the names after `xroad-center` started, restart `xroad-center` before you click Re-create key. Otherwise the new certificate gets the old names. See [IG-CS](ig-cs_x-road_8_central_server_installation_guide.md#262-provisioning-tls-certificates-for-management-services-and-user-interface) section 2.6.2 for how to change the names.
@@ -776,7 +792,7 @@ To delete a configuration signing key, follow these steps.
 
 1. In the Navigation tabs, select Global Configuration and select either the Internal Configuration or External Configuration sub-tab, as appropriate.
 2. In the Signing Keys section,expand the token's information by clicking the caret next to the token name and select an inactive key (only for an inactive key are the Activate and Delete buttons displayed) and click Delete.
-3. Confirm the deletion by clicking Confirm.
+3. Confirm the deletion by clicking Delete.
 
 ### 5.5 Managing the Contents of a Configuration Part
 
@@ -860,7 +876,8 @@ reaches every Connector of the instance. An instance can use either setting, or 
 #### 5.11.1 Legacy Global Configuration Cut-off
 
 The Registry property *minimum-global-configuration-version* is the oldest global configuration version the
-Registry still generates. Setting it to `7` ends X-Road 7 support:
+Registry still generates. It accepts values 1 to 7, default 2; an invalid value stops `xroad-center` from
+starting. Setting it to `7` ends X-Road 7 support:
 
 - The Registry then generates only global configuration version 7, for both its own and its federated
   configuration.
@@ -889,43 +906,57 @@ X-Road 8 checks that the nodes agree. To check that no node has its own value, r
 for each node; exit status 1 means the node uses the shared value. Each node reads the property at its own startup,
 so restart `xroad-center` on every node.
 
-> **NOTE**: This cut-off has no guard and no warning. It cuts off every X-Road 7 Connector of the instance, and
-> every federation with an X-Road 7 instance, as soon as the restarted admin service picks up the new value.
+> **NOTE**: This cut-off has no guard and no warning. Once the restarted admin service picks up the new value,
+> the Registry no longer generates the older global configuration versions. X-Road 7 Connectors of this instance
+> keep working until their copy of the global configuration expires. Connectors of federated X-Road 7 instances
+> can exchange messages with this instance only until their copy of this instance's global configuration expires.
 
 #### 5.11.2 Instance-Wide Refusal of Legacy Calls
 
-An X-Road 8 Connector can still accept a request without a negotiated Dataspace Protocol (DSP) agreement when
-the caller has not yet published its values, so that X-Road 7 Connectors and not-yet-migrated X-Road 8
-Connectors keep working during migration. The system parameter *legacyProtocolDisabled* closes this gap for
-the whole instance. Once it is `true`:
+While the refusal is off, an X-Road 8 Connector accepts a request without a negotiated Dataspace Protocol (DSP)
+agreement from any caller, subject to its access rights, not only from one that has not yet published its
+values, so that X-Road 7 Connectors and not-yet-migrated X-Road 8 Connectors keep working during migration. The
+system parameter *legacyProtocolDisabled* closes this gap for the whole instance. Once it is `true`:
 
 - As a service provider, every Connector of the instance refuses a request that carries no valid DSP agreement
   token, including a token it cannot verify. Metaservice and monitoring requests are exempt and need no token.
 - As a service consumer, a Connector does not make an unnegotiated call to a service provider in this
   instance. Only metaservice calls are exempt. The setting of the provider's instance decides: a call to a provider
   in another instance follows that instance's setting.
-- A call to a Connector or a Participant that has not published its value fails with the error
-  `legacy_call_refused`.
+- A refused call fails with an error: the consumer gets `client.legacy_call_refused`; a refusing provider
+  returns `server.serverproxy.agreement_token_rejected`.
 
-This setting only adds to the per-Connector setting `xroad.proxy.legacy-protocol-disabled` (see the Connector
-User Guide [UG-SS](#13-references)); it never lifts it. A legacy call is refused if either setting applies to
-it, and turning the instance-wide refusal back off does not lift a Connector's own refusal.
+This setting only adds to the per-Connector setting `xroad.proxy.legacy-protocol-disabled` (default `false`; when
+`true`, that one Connector refuses calls without a negotiated agreement, both as provider and as consumer; set
+in the Connector UI under Settings → System Parameters, or with `db_property.sh`); it never lifts it. A legacy
+call is refused if either setting applies to it, and turning the instance-wide refusal back off does not lift a
+Connector's own refusal.
 
-The parameter has no user interface in X-Road 8.0.0. Set it the same way as the related parameter
-*soapProtocolVersions* in section [5.10](#510-enabled-soap-message-protocol-versions), by inserting or updating it
-in the *system_parameters* table of the Registry database:
+The parameter has no user interface in X-Road 8.0.0; set it the same way as the related parameter
+*soapProtocolVersions* in section [5.10](#510-enabled-soap-message-protocol-versions).
+
+> **NOTE**: X-Road 8.0.0 shows no warning before the refusal takes effect. Run the query in section
+> [5.11.3](#5113-finding-connectors-without-published-values) first to find the Connectors it would cut
+> off; the query does not cover federated consumers (see the caveat there).
+
+Insert the parameter in the *system_parameters* table of the Registry database:
 
 ```sql
 INSERT INTO system_parameters (key, value, created_at, updated_at) VALUES ('legacyProtocolDisabled', 'true', (now() at time zone 'utc'), (now() at time zone 'utc'));
 ```
 
+Insert it only once. If the parameter already exists, change its value instead; a second row with the same key
+makes the Registry read one of the rows in no fixed order:
+
+```sql
+UPDATE system_parameters SET value = 'true', updated_at = (now() at time zone 'utc') WHERE key = 'legacyProtocolDisabled';
+```
+
 Each Connector enforces the refusal itself, and the Registry reads the parameter again on every global
 configuration generation cycle; no service restart is needed. The setting reaches every Connector of the
-instance within one global configuration refresh after the next generation cycle.
-
-> **NOTE**: X-Road 8.0.0 shows no warning before the refusal takes effect. Run the query in section
-> [5.11.3](#5113-finding-connectors-without-published-values) first to find the Connectors it would cut
-> off.
+instance within one global configuration refresh after the next generation cycle. To turn the instance-wide
+refusal off again, update the parameter to `false`, or delete it from the *system_parameters* table to restore
+the default.
 
 See "Legacy calls", under "Enable memberDidReg on the management Security Server" in the
 [Central Server Upgrade Guide](ig-cs_x-road_v8_central_server_upgrade_guide.md#enable-memberdidreg-on-the-management-security-server),
@@ -977,6 +1008,10 @@ clients; `member_without_did` is true when any of them has no published DID for 
 with `missing_system_did` and `missing_dsp_base_url` both true is X-Road 7, or X-Road 8 before its first
 publication. A registration that is no longer in use (a dead Connector) also shows up here; the query does not
 tell the two apart, so confirm with the Participant or the Connector list before relying on the result.
+
+The query reads only this Registry's own tables. It does not cover a federated consumer that calls without a
+negotiated agreement, X-Road 7 ones included: an empty result does not mean every such consumer is accounted
+for, and the instance-wide refusal cuts them off too.
 
 ## 6. The Management Requests System
 ### 6.1 Registration Requests
@@ -1250,7 +1285,7 @@ Removing a client from the Connector clients can be carried out through a Partic
 To submit a Connector client deletion request through a Participant's detail view, follow these steps.
 1. In the Participants tab, select the Participant whose subsystem is to be removed from a Connector and click Participants name.
 2. In the window that opens, select Subsystems tab and select the client subsystem, and click Unregister.
-3. Review the information displayed on the client deletion request and click Delete to submit the request.
+3. Review the information displayed on the client deletion request and click Yes to submit the request.
 
 ### 7.7 Changing the Owner of a Connector
 
@@ -1303,9 +1338,9 @@ To delete a Participant, follow these steps.
 
 Access rights: Registration Officer
 
-To open the detail view, follow these steps. In the Participants tab, select a Participant that you wish to delete, and click Participants name.
-1. In the Connectors tab.
-2. Choose from the table a Connector and click the Connector Code.
+To open the detail view, follow these steps.
+1. In the Connectors tab, choose a Connector from the table.
+2. Click the Connector code.
 
 The view contains three sections.
 - "Details" – information about the server and its owner.
@@ -1569,6 +1604,10 @@ The Registry backs up
 the database (excluding the database schema) and
 the directories `/etc/xroad/` and `/etc/nginx/sites-enabled/`.
 
+With a local secret store, the backup also includes `/etc/openbao` (without the root token and unseal keys)
+and a dump of the OpenBao database; restoring a backup overwrites OpenBao. A remote secret store is not
+backed up.
+
 Backups contain sensitive information that must be kept secret (for example, private keys and database credentials). In other words, leaking this information could easily lead to full compromise of the Registry. Therefore, it is highly recommended that backup archives are encrypted and stored securely. Should the information still leak for whatever reason the Registry should be considered as compromised and reinstalled from scratch.
 
 Registry backups are signed and optionally encrypted. The GNU Privacy Guard [GnuPG] is used for encryption and signing. The Registry's backup encryption key is generated during Registry initialisation. In addition to the automatically generated backup encryption key, additional public keys can be used to encrypt backups.
@@ -1813,7 +1852,7 @@ The X-Road software does not offer special tools for archiving the audit log. Th
 
 ## 14. Monitoring
 
-Monitoring is taken to use by installing the monitoring support (see [IG-CS](#13-references) and appointing the central monitoring client as specified below.
+Monitoring is taken to use by installing the monitoring support and appointing the central monitoring client as specified below. Monitoring installation for X-Road 8 is not yet documented.
 
 Identity of central monitoring client (if any) is configured using Registry's admin user interface. Configuration is done by updating a specific optional configuration file (see [UC-GCONF](#13-references)) monitoring-params.xml. This configuration file is distributed to all Connectors through the global configuration distribution process (see [UC-GCONF](#13-references)).
 
@@ -2155,11 +2194,15 @@ Note that when you are using the admin UI and you encounter warnings, you will a
 
 ## 18. Migrating to Remote Database Host
 
+> **WARNING**: This is the X-Road 7 procedure. It is not valid for X-Road 8: it does not move the
+> `ds-issuer-service` schema or the `openbao` database, and step 3 stops the local PostgreSQL that a local
+> OpenBao depends on. Do not follow it on a Registry with a local secret store.
+
 Since version 6.23.0 Registry supports using remote databases. In case you have an already running standalone Registry with local database, it is possible to migrate it to use remote database host instead. The instructions for this process are listed below.
 
 Prerequisites
 
-* Same version (12 or later) of PostgreSQL installed on the remote database host.
+* Same version (15 or later) of PostgreSQL installed on the remote database host.
 * Network connections to PostgreSQL port (tcp/5432) are allowed from the Registry to the remote database server.
 
 1. Shutdown X-Road processes.
