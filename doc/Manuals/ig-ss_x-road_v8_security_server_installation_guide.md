@@ -339,9 +339,13 @@ To use a TLS connection to the database for `psql`, create the file `/etc/xroad/
 
 For additional security, remove the `postgres.connection.*` properties from `/etc/xroad.properties` after the installation. Keep the other properties that the installation added.
 
+**More than one node.** All nodes of a cluster use the same remote database server. Set `max_connections` high enough for the connection pools of all nodes. A cluster of two nodes uses about 130 to 165 connections, and the PostgreSQL default is 100. Use at least 250. Each node after the first needs its own message log database and the database credentials of the first node (IG-XLB 3.3). See sections [3.1](LoadBalancing/ig-xlb_x-road_external_load_balancer_installation_guide.md#31-prerequisites) and [3.3](LoadBalancing/ig-xlb_x-road_external_load_balancer_installation_guide.md#33-a-secondary) of the External Load Balancer Installation Guide. Native clusters are not supported in this release. See section [6.4](LoadBalancing/ig-xlb_x-road_external_load_balancer_installation_guide.md#64-known-limitations) of that guide.
+
+**TLS to the database.** The PostgreSQL JDBC driver uses `sslmode=prefer` when the connection URL has no `sslmode` parameter. It uses TLS if the server offers it and does not verify the server certificate. To require a verified connection, add `sslmode=verify-full` to the `xroad.db.*.hibernate.connection.url` values in `/etc/xroad/db.properties`.
+
 ### 2.7 Security Server Installation
 
-As an alternative to the manual package installation below, the installer script downloads and configures the Security Server in one interactive run. See the [Security Server Installer Guide](ig-ss_x-road_v8_security_server_installer_guide.md).
+As an alternative to the manual package installation below, the installer script downloads and configures the Security Server in one interactive run. For how to download and run the installer script, see [2.7.4 Installing with the Installer Script](ig-ss_x-road_v8_security_server_installation_guide_for_rhel.md#274-installing-with-the-installer-script) in the Security Server Installation Guide for RHEL. For the ports that the installer asks for, see [2.7.3](#273-did-and-dsp-ports).
 
 Issue the following command to install the Security Server packages:
 
@@ -524,7 +528,7 @@ A secondary node of a cluster neither asks for the ports nor stores them, becaus
 
 * The environment variable `XROAD_IGNORE_DATABASE_SETUP` is set, with any value. This is the supported switch for installing a secondary node. It also makes the packages skip their database setup, so use it only for a node that uses the database of the primary node.
 
-A node that was installed first and made a secondary later, as described in the [External Load Balancer Installation Guide](LoadBalancing/ig-xlb_x-road_external_load_balancer_installation_guide.md), has port rows in its own local database when ports other than the defaults were chosen at its installation. The rows are unused once the node uses the database replicated from the primary node.
+A node that was installed first and made a secondary later, as described in the [External Load Balancer Installation Guide](LoadBalancing/ig-xlb_x-road_external_load_balancer_installation_guide.md), has port rows in its own local database when ports other than the defaults were chosen at its installation. The rows are unused once the node uses the database shared by the cluster.
 
 **Firewall**
 

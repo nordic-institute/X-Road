@@ -75,7 +75,7 @@ This guide walks you through upgrading an existing X-Road 7.8 Security Server to
 ### What this guide does not cover
 
 - **Central Server upgrades** — see [Central Server Upgrade Guide](ig-cs_x-road_v8_central_server_upgrade_guide.md)
-- **Security Server cluster upgrades** — see chapter 7 "Upgrading a clustered X-Road Security Server installation" of the [External Load Balancer Installation Guide](LoadBalancing/ig-xlb_x-road_external_load_balancer_installation_guide.md). A clustered installation requires pausing replication between primary and secondaries, upgrading the primary first, then each secondary — running this single-host wizard on every node would conflict with the replicated `serverconf` database and the rsynced `/etc/xroad/signer/*`.
+- **Security Server cluster upgrades** — see chapter 7 "Upgrading a clustered X-Road Security Server installation" of the [External Load Balancer Installation Guide](LoadBalancing/ig-xlb_x-road_external_load_balancer_installation_guide.md#7-upgrading-a-clustered-x-road-security-server-installation). Native Security Server clusters are not supported in this release. The chapter describes a workaround procedure. A cluster is upgraded in two phases. First, upgrade every node to X-Road 8, primary first. The nodes keep the X-Road 7 layout. Then move the nodes one by one to the shared database and OpenBao.
 - **Container or Kubernetes deployments** — not covered by this guide
 - Upgrade from X-Road versions older than 7.8.x — must first be brought to 7.8.x
 
