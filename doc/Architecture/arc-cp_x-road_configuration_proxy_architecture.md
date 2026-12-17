@@ -102,7 +102,7 @@ See X-Road terms and abbreviations documentation \[[TA-TERMS](#Ref_TERMS)\].
 
 
 <a id="Ref_Configuration_proxy_component_diagram" class="anchor"></a>
-![](img/arc-cp_configuration_proxy_component_diagram.png)
+![](img/arc-cp_configuration_proxy_component_diagram.svg)
 
 Figure 1. Registry Proxy component diagram
 
@@ -240,18 +240,18 @@ This process is illustrated in the sequence diagram in [figure 2](#Ref_Configura
 
 
 <a id="Ref_Configuration_creation_sequence_diagram" class="anchor"></a>
-![](img/arc-cp_configuration_creation_sequence_diagram.png)
+![](img/arc-cp_configuration_creation_sequence_diagram.svg)
 
 Figure 2. Configuration creation sequence diagram
 
 
 ## 7 Deployment View
 
-[Figure 3](#Ref_Configuration_proxy_deployment_example) shows a possible deployment scenario for the Registry Proxy. In the presented scenario the Dataspace \#1 Registry is distributing it's internal and external configuration through a Registry Proxy to Dataspace \#1 Participants and a Dataspace \#2 Registry Proxy, respectively. The Dataspace \#2 Registry distributes it's internal configuration directly to Dataspace \#2 Participants and it's external configuration directly to Dataspace \#1 Participants.
+[Figure 3](#Ref_Configuration_proxy_deployment_example) shows the two ways to deploy the Registry Proxy: the native package on its own host, and the Helm chart on Kubernetes (in progress). Sections 7.1 and 7.2 describe each one.
 
 
 <a id="Ref_Configuration_proxy_deployment_example" class="anchor"></a>
-![](img/arc-cp_configuration_proxy_deployment_example.png)
+![](img/arc-cp_configuration_proxy_deployment_example.svg)
 
 Figure 3. Registry Proxy deployment example
 

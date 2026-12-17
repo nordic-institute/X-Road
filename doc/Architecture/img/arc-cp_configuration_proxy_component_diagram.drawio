@@ -1,0 +1,136 @@
+<mxfile host="drawio-plugin" agent="Mozilla/5.0" version="22.1.22" type="embed">
+  <diagram id="cp-component-diagram-1" name="Page-1">
+    <mxGraphModel dx="1724" dy="720" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1000" pageHeight="850" background="#FFFFFF" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="cp-registry" value="&lt;b&gt;Registry&lt;/b&gt;&lt;br&gt;(configuration source)" style="rounded=1;whiteSpace=wrap;html=1;dashed=1;strokeColor=none;strokeWidth=2;fontColor=#FFFFFF;fillColor=#948DA8;" parent="1" vertex="1">
+          <mxGeometry x="40" y="40" width="180" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="cp-sscd" value="&lt;b&gt;SSCD&lt;/b&gt;&lt;br&gt;(optional, PKCS#11)" style="rounded=1;whiteSpace=wrap;html=1;dashed=1;strokeColor=none;strokeWidth=2;fontColor=#FFFFFF;fillColor=#948DA8;" parent="1" vertex="1">
+          <mxGeometry x="520" y="40" width="180" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="cp-confclient" value="&lt;b&gt;Configuration Client&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;dashed=1;strokeColor=none;strokeWidth=2;fontColor=#FFFFFF;fillColor=#663CDC;" parent="1" vertex="1">
+          <mxGeometry x="40" y="190" width="180" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="cp-processor" value="&lt;b&gt;Configuration Processor&lt;/b&gt;&lt;br&gt;(scheduled update job)" style="rounded=1;whiteSpace=wrap;html=1;dashed=1;strokeColor=none;strokeWidth=2;fontColor=#FFFFFF;fillColor=#663CDC;" parent="1" vertex="1">
+          <mxGeometry x="280" y="190" width="180" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="cp-signer" value="&lt;b&gt;Signer&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;dashed=1;strokeColor=none;strokeWidth=2;fontColor=#FFFFFF;fillColor=#663CDC;" parent="1" vertex="1">
+          <mxGeometry x="520" y="190" width="180" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="cp-secretstore" value="&lt;b&gt;Secret store (OpenBao)&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;dashed=1;strokeColor=none;strokeWidth=2;fontColor=#FFFFFF;fillColor=#663CDC;" parent="1" vertex="1">
+          <mxGeometry x="760" y="190" width="180" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="cp-webserver" value="&lt;b&gt;Web Server (nginx)&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;dashed=1;strokeColor=none;strokeWidth=2;fontColor=#FFFFFF;fillColor=#663CDC;" parent="1" vertex="1">
+          <mxGeometry x="280" y="340" width="180" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="cp-adminapi" value="&lt;b&gt;Admin REST API&lt;/b&gt;&lt;br&gt;(API-key auth, rate limiting)" style="rounded=1;whiteSpace=wrap;html=1;dashed=1;strokeColor=none;strokeWidth=2;fontColor=#FFFFFF;fillColor=#663CDC;" parent="1" vertex="1">
+          <mxGeometry x="760" y="560" width="180" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="cp-database" value="&lt;b&gt;Database (PostgreSQL)&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;dashed=1;strokeColor=none;strokeWidth=2;fontColor=#FFFFFF;fillColor=#663CDC;" parent="1" vertex="1">
+          <mxGeometry x="760" y="340" width="180" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="cp-cli" value="&lt;b&gt;Management CLI&lt;/b&gt;&lt;br&gt;(confproxy-*, local on host)" style="rounded=1;whiteSpace=wrap;html=1;dashed=1;strokeColor=none;strokeWidth=2;fontColor=#FFFFFF;fillColor=#663CDC;" parent="1" vertex="1">
+          <mxGeometry x="520" y="340" width="180" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="cp-hex-download" value="" style="shape=hexagon;perimeter=hexagonPerimeter2;whiteSpace=wrap;html=1;rounded=1;shadow=0;strokeColor=#663CDC;strokeWidth=2;fillColor=#D1C4F4;fontSize=15;fontColor=#FFFFFF;arcSize=5;" parent="1" vertex="1">
+          <mxGeometry x="348" y="460" width="45" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="cp-hex-adminapi" value="" style="shape=hexagon;perimeter=hexagonPerimeter2;whiteSpace=wrap;html=1;rounded=1;shadow=0;strokeColor=#663CDC;strokeWidth=2;fillColor=#D1C4F4;fontSize=15;fontColor=#FFFFFF;arcSize=5;" parent="1" vertex="1">
+          <mxGeometry x="827.5" y="690" width="45" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="cp-lbl-download" value="Download&lt;br&gt;Configuration" style="text;html=1;align=left;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=none;fontSize=12;fontFamily=Helvetica;fontColor=#663CDC;rounded=0;fontStyle=1;" parent="1" vertex="1">
+          <mxGeometry x="400" y="455" width="170" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="cp-cap-download" value="(Connectors, other Registry Proxies)" style="text;html=1;align=left;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=none;fontSize=10;fontFamily=Helvetica;fontColor=#663CDC;rounded=0;" parent="1" vertex="1">
+          <mxGeometry x="400" y="492" width="260" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="cp-lbl-adminapi" value="Admin REST API" style="text;html=1;align=left;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=none;fontSize=12;fontFamily=Helvetica;fontColor=#663CDC;rounded=0;fontStyle=1;" parent="1" vertex="1">
+          <mxGeometry x="880" y="685" width="110" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="cp-cap-adminapi" value="(Administrator)" style="text;html=1;align=left;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=none;fontSize=10;fontFamily=Helvetica;fontColor=#663CDC;rounded=0;" parent="1" vertex="1">
+          <mxGeometry x="880" y="722" width="110" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="cp-e-client-registry" value="" style="edgeStyle=orthogonalEdgeStyle;shape=connector;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;dashed=1;labelBackgroundColor=default;strokeColor=#663CDC;strokeWidth=2;fontFamily=Helvetica;fontSize=12;fontColor=default;endArrow=block;endFill=1;startSize=10;endSize=10;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;" parent="1" source="cp-confclient" target="cp-registry" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="cp-e-proc-client" value="" style="edgeStyle=orthogonalEdgeStyle;shape=connector;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;dashed=1;labelBackgroundColor=default;strokeColor=#663CDC;strokeWidth=2;fontFamily=Helvetica;fontSize=12;fontColor=default;endArrow=block;endFill=1;startSize=10;endSize=10;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" parent="1" source="cp-processor" target="cp-confclient" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="cp-e-proc-signer" value="" style="edgeStyle=orthogonalEdgeStyle;shape=connector;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;dashed=1;labelBackgroundColor=default;strokeColor=#663CDC;strokeWidth=2;fontFamily=Helvetica;fontSize=12;fontColor=default;endArrow=block;endFill=1;startSize=10;endSize=10;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" parent="1" source="cp-processor" target="cp-signer" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="cp-e-signer-sscd" value="" style="edgeStyle=orthogonalEdgeStyle;shape=connector;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;dashed=1;labelBackgroundColor=default;strokeColor=#663CDC;strokeWidth=2;fontFamily=Helvetica;fontSize=12;fontColor=default;endArrow=block;endFill=1;startSize=10;endSize=10;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;" parent="1" source="cp-signer" target="cp-sscd" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="cp-e-signer-secret" value="" style="edgeStyle=orthogonalEdgeStyle;shape=connector;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;dashed=1;labelBackgroundColor=default;strokeColor=#663CDC;strokeWidth=2;fontFamily=Helvetica;fontSize=12;fontColor=default;endArrow=block;endFill=1;startSize=10;endSize=10;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" parent="1" source="cp-signer" target="cp-secretstore" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="cp-e-proc-web" value="" style="edgeStyle=orthogonalEdgeStyle;shape=connector;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;dashed=1;labelBackgroundColor=default;strokeColor=#663CDC;strokeWidth=2;fontFamily=Helvetica;fontSize=12;fontColor=default;endArrow=block;endFill=1;startSize=10;endSize=10;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" parent="1" source="cp-processor" target="cp-webserver" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="cp-e-adminapi-db" value="" style="edgeStyle=orthogonalEdgeStyle;shape=connector;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;dashed=1;labelBackgroundColor=default;strokeColor=#663CDC;strokeWidth=2;fontFamily=Helvetica;fontSize=12;fontColor=default;endArrow=block;endFill=1;startSize=10;endSize=10;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;" parent="1" source="cp-adminapi" target="cp-database" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="cp-e-cli-signer" value="" style="edgeStyle=orthogonalEdgeStyle;shape=connector;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;dashed=1;labelBackgroundColor=default;strokeColor=#663CDC;strokeWidth=2;fontFamily=Helvetica;fontSize=12;fontColor=default;endArrow=block;endFill=1;startSize=10;endSize=10;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;" parent="1" source="cp-cli" target="cp-signer" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="cp-e-cli-db" value="" style="edgeStyle=orthogonalEdgeStyle;shape=connector;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;dashed=1;labelBackgroundColor=default;strokeColor=#663CDC;strokeWidth=2;fontFamily=Helvetica;fontSize=12;fontColor=default;endArrow=block;endFill=1;startSize=10;endSize=10;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" parent="1" source="cp-cli" target="cp-database" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="cp-e-proc-db" value="" style="edgeStyle=orthogonalEdgeStyle;shape=connector;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;dashed=1;labelBackgroundColor=default;strokeColor=#663CDC;strokeWidth=2;fontFamily=Helvetica;fontSize=12;fontColor=default;endArrow=block;endFill=1;startSize=10;endSize=10;exitX=0.85;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" parent="1" source="cp-processor" target="cp-database" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="433" y="310" />
+              <mxPoint x="850" y="310" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="cp-e-cli-client" value="" style="edgeStyle=orthogonalEdgeStyle;shape=connector;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;dashed=1;labelBackgroundColor=default;strokeColor=#663CDC;strokeWidth=2;fontFamily=Helvetica;fontSize=12;fontColor=default;endArrow=block;endFill=1;startSize=10;endSize=10;exitX=0.9;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;" parent="1" source="cp-cli" target="cp-confclient" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="682" y="530" />
+              <mxPoint x="130" y="530" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="cp-e-adminapi-signer" value="" style="edgeStyle=orthogonalEdgeStyle;shape=connector;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;dashed=1;labelBackgroundColor=default;strokeColor=#663CDC;strokeWidth=2;fontFamily=Helvetica;fontSize=12;fontColor=default;endArrow=block;endFill=1;startSize=10;endSize=10;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0.8333;entryY=0;entryDx=0;entryDy=0;" parent="1" source="cp-adminapi" target="cp-signer" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="985" y="605" />
+              <mxPoint x="985" y="160" />
+              <mxPoint x="670" y="160" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="cp-e-adminapi-secret" value="" style="edgeStyle=orthogonalEdgeStyle;shape=connector;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;dashed=1;labelBackgroundColor=default;strokeColor=#663CDC;strokeWidth=2;fontFamily=Helvetica;fontSize=12;fontColor=default;endArrow=block;endFill=1;startSize=10;endSize=10;exitX=1;exitY=0.25;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" parent="1" source="cp-adminapi" target="cp-secretstore" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="960" y="582.5" />
+              <mxPoint x="960" y="235" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="cp-e-web-hexdownload" value="" style="edgeStyle=orthogonalEdgeStyle;shape=connector;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;labelBackgroundColor=default;strokeColor=#663CDC;strokeWidth=2;fontFamily=Helvetica;fontSize=12;fontColor=default;endArrow=none;endFill=0;startSize=10;endSize=10;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" parent="1" source="cp-webserver" target="cp-hex-download" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="cp-e-adminapi-hexadmin" value="" style="edgeStyle=orthogonalEdgeStyle;shape=connector;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;labelBackgroundColor=default;strokeColor=#663CDC;strokeWidth=2;fontFamily=Helvetica;fontSize=12;fontColor=default;endArrow=none;endFill=0;startSize=10;endSize=10;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" parent="1" source="cp-adminapi" target="cp-hex-adminapi" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="cp-legend-1" value="" style="ellipse;whiteSpace=wrap;html=1;aspect=fixed;rounded=1;shadow=0;strokeColor=none;strokeWidth=2;fillColor=#663CDC;fontSize=15;fontColor=#00C8E6;" parent="1" vertex="1">
+          <mxGeometry x="40" y="700" width="37" height="37" as="geometry" />
+        </mxCell>
+        <mxCell id="cp-legend-1-text" value="&lt;font color=&quot;#663cdc&quot;&gt;Core component&lt;/font&gt;" style="text;html=1;align=left;verticalAlign=middle;resizable=0;points=[];autosize=1;fontSize=15;fontColor=#00C8E6;" parent="1" vertex="1">
+          <mxGeometry x="83" y="708.5" width="150" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="cp-legend-2" value="" style="ellipse;whiteSpace=wrap;html=1;aspect=fixed;rounded=1;shadow=0;strokeColor=none;strokeWidth=2;fillColor=#948DA8;fontSize=15;fontColor=#00C8E6;" parent="1" vertex="1">
+          <mxGeometry x="40" y="745" width="37" height="37" as="geometry" />
+        </mxCell>
+        <mxCell id="cp-legend-2-text" value="&lt;font color=&quot;#948da8&quot;&gt;External component&lt;/font&gt;" style="text;html=1;align=left;verticalAlign=middle;resizable=0;points=[];autosize=1;fontSize=15;fontColor=#00C8E6;" parent="1" vertex="1">
+          <mxGeometry x="83" y="753.5" width="170" height="20" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
