@@ -1,6 +1,6 @@
 # X-Road 8: Central Server Installation Guide <!-- omit in toc -->
 
-Version: 1.10
+Version: 1.12
 Doc. ID: IG-CS-8
 
 ---
@@ -19,6 +19,8 @@ Doc. ID: IG-CS-8
 | 27.11.2026 | 1.8     | Add the annex on the remote and shared database: write address, PostgreSQL 15 or newer, database master user attributes, the role ds-issuer-service and the preconfiguration of the packages, including the database address | Ričardas Bučiūnas |
 | 03.12.2026 | 1.9     | Add system DID registration request                                                                                                                                                                                          | Petteri Kivimäki  |
 | 08.12.2026 | 1.10    | Raise the recommended RAM to 4 GB, add the initial configuration, the installation error handling and the manual database migrations, correct the database properties                                                        | Justas Samuolis   |
+| 08.12.2026 | 1.11    | Use the Registry package and unit names                                                                                                                                                                                      | Egidijus Milierius |
+| 14.12.2026 | 1.12    | List the services in alphabetical order in the post-installation check                                                                                                                                                       | Egidijus Milierius |
 
 ## Table of Contents <!-- omit in toc -->
 
@@ -342,7 +344,7 @@ sudo apt update
 
 Issue the following command to install the Central Server packages:
 ```bash
-sudo apt install xroad-centralserver
+sudo apt install xroad-registry
 ```
 
 Upon the first installation of the Central Server software, the system asks for the following information, in this order.
@@ -399,7 +401,7 @@ The answers are stored as rows of the node when `node.ini` has a node name, and 
 
 Each node resolves every key in this order: the row of the node, the shared row, the default.
 
-Running `sudo dpkg-reconfigure xroad-center` asks the names again. The suggested value is the value the node uses now, except on a server without a node name that has a row set with `--node node_0`; see the next paragraph. A key is stored only when the answer differs from that value, in the scope of the node: as a node row when `node.ini` has a node name, as a shared row otherwise. A key that already exists keeps its names; delete it and restart the services as described below.
+Running `sudo dpkg-reconfigure xroad-registry-core` asks the names again. The suggested value is the value the node uses now, except on a server without a node name that has a row set with `--node node_0`; see the next paragraph. A key is stored only when the answer differs from that value, in the scope of the node: as a node row when `node.ini` has a node name, as a shared row otherwise. A key that already exists keeps its names; delete it and restart the services as described below.
 
 A server without a node name uses the node name `node_0`, so a row set with `db_property.sh --node node_0` wins over the shared row. On such a server the installation reads and writes shared rows only. It neither shows nor changes `node_0` rows. Set shared rows on a standalone server, without `--node`.
 
@@ -445,14 +447,14 @@ Change the names when Security Servers or users reach the node by another name o
 
 3. Restart the services that use the key. The first service in each list creates the new key, so start it first:
 
-   - Management services certificate: `xroad-center-management-service`, then `xroad-center-registration-service`. The user interface service `xroad-center` reads this key whenever it needs it, so it uses the new key without a restart. It reads the management services names once, when it starts. If you create the key with "Re-create key" in the user interface after a row change, restart `xroad-center` first. Otherwise the new key gets the old names.
-   - User interface certificate: `xroad-center`, then `xroad-center-management-service` and `xroad-center-registration-service`. The two services connect to `xroad-center` and trust its certificate from the key.
+   - Management services certificate: `xroad-registry-management-service`, then `xroad-registry-registration-service`. The user interface service `xroad-registry-core` reads this key whenever it needs it, so it uses the new key without a restart. It reads the management services names once, when it starts. If you create the key with "Re-create key" in the user interface after a row change, restart `xroad-registry-core` first. Otherwise the new key gets the old names.
+   - User interface certificate: `xroad-registry-core`, then `xroad-registry-management-service` and `xroad-registry-registration-service`. The two services connect to `xroad-registry-core` and trust its certificate from the key.
 
    Example for the management services certificate:
 
    ```bash
-   sudo systemctl restart xroad-center-management-service
-   sudo systemctl restart xroad-center-registration-service
+   sudo systemctl restart xroad-registry-management-service
+   sudo systemctl restart xroad-registry-registration-service
    ```
 
 4. Check the new certificate. For the user interface certificate, open the user interface in a Web browser and view the certificate. For the management services certificate, see [UG-CS](#Ref_UG-CS) section "Registration and Management Service TLS certificate".
@@ -497,14 +499,14 @@ A standalone Central Server does not need a node name. Set one on every node of 
 
 ### 2.7 Pre-configuration for Registration Web Service
 
-The registration web service is installed by package `xroad-center-registration-service`. The package is included in the Central Server installation by default.
+The registration web service is installed by package `xroad-registry-registration-service`. The package is included in the Central Server installation by default.
 
 Configuration parameters for registration web service are specified in the [UG-SYSPAR](#Ref_UG-SYSPAR) section "Center parameters: `[registration-service]`".
 
 **Note:** The registration service and the management service accept a management request SOAP message of at most 100 000 bytes.
 
 ### 2.8 Pre-configuration for Management Web Service
-The management web service is installed by package `xroad-center-management-service`. The package is included in the Central Server installation by default.
+The management web service is installed by package `xroad-registry-management-service`. The package is included in the Central Server installation by default.
 
 Configuration parameters for management web service are specified in the [UG-SYSPAR](#Ref_UG-SYSPAR) section "Center parameters: `[management-service]`".
 
@@ -516,14 +518,14 @@ The installation is successful if the system services are started and the user i
     ```bash
     sudo systemctl list-units "xroad*"
 
-    UNIT                                      LOAD   ACTIVE SUB     DESCRIPTION
-    xroad-base.service                        loaded active exited  X-Road initialization
-    xroad-center-management-service.service   loaded active running X-Road Central Server Management Service
-    xroad-center-registration-service.service loaded active running X-Road Central Server Registration Service
-    xroad-center.service                      loaded active running X-Road Central Server
-    xroad-ds-issuer-service.service           loaded active running X-Road DS Issuer Service
-    xroad-secret-store-local.service          loaded active exited  X-Road OpenBao Auto Init Service
-    xroad-signer.service                      loaded active running X-Road signer
+    UNIT                                        LOAD   ACTIVE SUB     DESCRIPTION
+    xroad-base.service                          loaded active exited  X-Road initialization
+    xroad-ds-issuer-service.service             loaded active running X-Road DS Issuer Service
+    xroad-registry-core.service                 loaded active running X-Road Registry
+    xroad-registry-management-service.service   loaded active running X-Road Registry Management Service
+    xroad-registry-registration-service.service loaded active running X-Road Registry Registration Service
+    xroad-secret-store-local.service            loaded active exited  X-Road OpenBao Auto Init Service
+    xroad-signer.service                        loaded active running X-Road signer
     ```
 
 -   Ensure that the Central Server user interface at https://CENTRALSERVER:4000/ (**reference data: 1.9; 1.7**) can be opened in a Web browser. To log in, use the account name chosen during the installation (**reference data: 1.4**). While the user interface is still starting up, the Web browser cannot connect to it.
@@ -726,8 +728,8 @@ The master user needs the attributes `CREATEROLE` and `CREATEDB`. It does not ne
 - Preseed the answers for the database migrations and for the database address before the installation:
 
   ```bash
-  sudo debconf-set-selections <<< 'xroad-center xroad-common/skip-cs-db-migrations boolean false'
-  sudo debconf-set-selections <<< 'xroad-center xroad-common/database-host string <write_address_host>:<write_address_port>'
+  sudo debconf-set-selections <<< 'xroad-registry-core xroad-common/skip-cs-db-migrations boolean false'
+  sudo debconf-set-selections <<< 'xroad-registry-core xroad-common/database-host string <write_address_host>:<write_address_port>'
   ```
 
   Use `false` for automatic migrations, or `true` to run the migrations manually, see [Annex E](#annex-e-run-database-migrations-manually). Preseeding only the migrations answer is not enough. The question for the database address does not exist before the Central Server package is preconfigured, so the secret store step reads an empty answer. It then uses `127.0.0.1:5432`: it runs the checks against the local database and creates the OpenBao database there, not on the write address.
@@ -736,7 +738,7 @@ The master user needs the attributes `CREATEROLE` and `CREATEDB`. It does not ne
 
 ## Annex E Run Database Migrations Manually
 
-If the answer to the question about skipping the database migrations is `true` (see [2.6 Package Installation](#26-package-installation)), the installer creates the Central Server database and its roles, but not the tables. The installer stores the answer as `skip_migrations = true` in `/etc/xroad/db.properties`. The installation finishes, but `xroad-center-management-service` and `xroad-center-registration-service` cannot start until the tables exist. The installer also skips two steps that need the tables, and shows the commands for them:
+If the answer to the question about skipping the database migrations is `true` (see [2.6 Package Installation](#26-package-installation)), the installer creates the Central Server database and its roles, but not the tables. The installer stores the answer as `skip_migrations = true` in `/etc/xroad/db.properties`. The installation finishes, but `xroad-registry-management-service` and `xroad-registry-registration-service` cannot start until the tables exist. The installer also skips two steps that need the tables, and shows the commands for them:
 
 - It does not store the TLS certificate names for the user interface and the management services (see [2.6.2](#262-provisioning-tls-certificates-for-management-services-and-user-interface)).
 - It does not configure the API keys of the management service and the registration service.
@@ -746,7 +748,7 @@ To run the migrations and the skipped steps, do the following:
 1. Stop the Central Server services:
 
    ```bash
-   sudo systemctl stop xroad-center xroad-center-management-service xroad-center-registration-service xroad-ds-issuer-service
+   sudo systemctl stop xroad-registry-core xroad-registry-management-service xroad-registry-registration-service xroad-ds-issuer-service
    ```
 
 2. Run the database migrations. The script connects as the database administrator user `centerui.database.admin_user` in `/etc/xroad.properties`. On success, the output ends with `Liquibase completed successfully`.
@@ -779,12 +781,12 @@ To run the migrations and the skipped steps, do the following:
    unset BAO_TOKEN
    ```
 
-6. Start the services. The services that failed during the installation can be in the systemd state `failed` with the start limit reached, so reset the state first. Start `xroad-center` first, because it creates the user interface key:
+6. Start the services. The services that failed during the installation can be in the systemd state `failed` with the start limit reached, so reset the state first. Start `xroad-registry-core` first, because it creates the user interface key:
 
    ```bash
    sudo systemctl reset-failed 'xroad-*'
-   sudo systemctl start xroad-center
-   sudo systemctl start xroad-center-management-service xroad-center-registration-service xroad-ds-issuer-service
+   sudo systemctl start xroad-registry-core
+   sudo systemctl start xroad-registry-management-service xroad-registry-registration-service xroad-ds-issuer-service
    ```
 
 7. Do the checks in [2.9 Post-Installation Checks](#29-post-installation-checks).

@@ -2,7 +2,7 @@
 
 **X-ROAD 8**
 
-Version: 1.11
+Version: 1.12
 Doc. ID: IG-SS-8
 
 ---
@@ -23,6 +23,7 @@ Doc. ID: IG-SS-8
 | 01.12.2026 | 1.9     | Added the installer script port keys and the fixed-after-binding port rule                         | Justas Samuolis   |
 | 03.12.2026 | 1.10    | Add system DID registration request                                                                | Petteri Kivimäki  |
 | 09.12.2026 | 1.11    | Updated guide requirements and installation steps                                                  | Stefan Cvetkovski |
+| 14.12.2026 | 1.12    | Use the Connector package names                                                                    | Egidijus Milierius |
 
 ## License
 
@@ -295,7 +296,7 @@ The Security Server stores its data in PostgreSQL databases. X-Road needs Postgr
 
 #### 2.6.1 Local Database Setup
 
-The package `xroad-securityserver` depends on the package `xroad-database-local`. It installs the PostgreSQL server (version 16 on Ubuntu 24.04, version 18 on Ubuntu 26.04) and creates the databases and the database users of the Security Server (see [Annex A](#annex-a-security-server-default-database-properties) and [Annex B](#annex-b-default-database-users)). No separate step is needed. When the installation asks for the database server connection string, accept the default `127.0.0.1:5432`.
+The package `xroad-connector` depends on the package `xroad-database-local`. It installs the PostgreSQL server (version 16 on Ubuntu 24.04, version 18 on Ubuntu 26.04) and creates the databases and the database users of the Security Server (see [Annex A](#annex-a-security-server-default-database-properties) and [Annex B](#annex-b-default-database-users)). No separate step is needed. When the installation asks for the database server connection string, accept the default `127.0.0.1:5432`.
 
 #### 2.6.2 Remote Database Setup
 
@@ -350,7 +351,7 @@ As an alternative to the manual package installation below, the installer script
 Issue the following command to install the Security Server packages:
 
 ```bash
-sudo apt install xroad-securityserver
+sudo apt install xroad-connector
 ```
 
 To use a country profile, install a country package instead. See [2.7.2 Country profile](#272-country-profile).
@@ -433,19 +434,19 @@ A country profile is a set of default values for system parameters that fit the 
 
 The profile files are in the X-Road source code, in the directory `src/lib/properties-core/src/main/resources/xroad-config/country-profile/`. There is one YAML file for each profile, named `<CC>.yaml`, where `<CC>` is the upper case country code. The files define the values of the profiles.
 
-To use a country profile, install the country package `xroad-securityserver-<cc>` in place of the base package `xroad-securityserver`. Here `<cc>` is the lower case country code. To list the available country packages, run:
+To use a country profile, install the country package `xroad-connector-<cc>` in place of the base package `xroad-connector`. Here `<cc>` is the lower case country code. To list the available country packages, run:
 
 ```bash
-apt-cache search xroad-securityserver-
+apt-cache search xroad-connector-
 ```
 
 Then install the package of your country. For example:
 
 ```bash
-sudo apt install xroad-securityserver-<cc>
+sudo apt install xroad-connector-<cc>
 ```
 
-A country package installs `xroad-securityserver` and `xroad-opmonitor`, so no other package is needed. The country profile switches operational monitoring on. The same command adds a country profile to a server that has only the base package. Only one country package can be installed on a server. On the first installation of a country package, the X-Road services are restarted so that they load the profile.
+A country package installs `xroad-connector` and `xroad-opmonitor`, so no other package is needed. The country profile switches operational monitoring on. The same command adds a country profile to a server that has only the base package. Only one country package can be installed on a server. On the first installation of a country package, the X-Road services are restarted so that they load the profile.
 
 If you remove a country package, the X-Road services keep the profile until their next restart.
 
@@ -684,7 +685,7 @@ The currently installed X-Road version is older than the minimum version for a d
 
 ### 4.5 OpenBao Package Not Found
 
-The package `xroad-secret-store-local` needs the package `openbao` from the OpenBao package repository. If the repository is not added, `apt` does not stop when it installs `xroad-securityserver`: it selects the package `xroad-secret-store-remote` instead, which does not need OpenBao. The Security Server then does not use the local OpenBao secret store of this guide. To check which package is selected before the installation, run `apt-cache policy openbao`. The line `Candidate:` must show a version of 2.7.0 or later. If it shows `(none)`, add the repository as in [2.5](#25-setup-package-repositories) and run `sudo apt-get update` before the installation.
+The package `xroad-secret-store-local` needs the package `openbao` from the OpenBao package repository. If the repository is not added, `apt` does not stop when it installs `xroad-connector`: it selects the package `xroad-secret-store-remote` instead, which does not need OpenBao. The Security Server then does not use the local OpenBao secret store of this guide. To check which package is selected before the installation, run `apt-cache policy openbao`. The line `Candidate:` must show a version of 2.7.0 or later. If it shows `(none)`, add the repository as in [2.5](#25-setup-package-repositories) and run `sudo apt-get update` before the installation.
 
 If `apt` stops with a message that the package `openbao` is not installable, for example
 
@@ -695,7 +696,7 @@ xroad-secret-store-local : Depends: openbao (>= 2.7.0) but it is not installable
 then the OpenBao package repository is not added, or the repository has no version 2.7.0 or later for the platform. On Ubuntu 26.04, the message has the text `xroad-secret-store-local:amd64 Depends openbao (>= 2.7.0)` followed by `but none of the choices are installable`. Add the repository as in [2.5](#25-setup-package-repositories), run `sudo apt-get update` and run the installation command again, for example:
 
 ```bash
-sudo apt install xroad-securityserver
+sudo apt install xroad-connector
 ```
 
 ### 4.6 Java 25 Not Available
@@ -708,7 +709,7 @@ xroad-base : Depends: openjdk-25-jre-headless but it is not installable or
                       java25-runtime but it is not installable
 ```
 
-then the package repositories of the operating system do not offer Java 25. On Ubuntu 24.04, the package is in the `universe` component of the `noble-updates` and `noble-security` repositories: check that they are enabled. On Ubuntu 26.04, the package is in the `main` component of the `resolute`, `resolute-updates` and `resolute-security` repositories. The X-Road packages also need packages from the `universe` component, for example `rlwrap` and `crudini`, on both releases. Then run `sudo apt-get update` and run the installation command again, for example `sudo apt install xroad-securityserver`.
+then the package repositories of the operating system do not offer Java 25. On Ubuntu 24.04, the package is in the `universe` component of the `noble-updates` and `noble-security` repositories: check that they are enabled. On Ubuntu 26.04, the package is in the `main` component of the `resolute`, `resolute-updates` and `resolute-security` repositories. The X-Road packages also need packages from the `universe` component, for example `rlwrap` and `crudini`, on both releases. Then run `sudo apt-get update` and run the installation command again, for example `sudo apt install xroad-connector`.
 
 ### 4.7 Invalid DID or DSP Port
 

@@ -55,7 +55,7 @@ echo ""
 log_info "Step 3: Verifying charts in registry..."
 echo ""
 
-CHARTS=("xroad-common" "security-server" "openbao-init" "external-service-bridge" "configuration-proxy")
+CHARTS=("xroad-common" "connector" "openbao-init" "external-service-bridge" "registry-proxy")
 
 for chart in "${CHARTS[@]}"; do
     log_info "Checking: helm/${chart}"
@@ -71,7 +71,7 @@ for chart in "${CHARTS[@]}"; do
     fi
 done
 
-# Test 4: Package and push the dev-only charts (central-server, e2e-fixtures)
+# Test 4: Package and push the dev-only charts (registry, e2e-fixtures)
 #
 # These wrap dev-only images and are intentionally absent from publish.sh's
 # CHARTS array — they are not versioned release artifacts. This step still
@@ -82,7 +82,7 @@ log_info "Step 4: Packaging and pushing dev-only charts..."
 echo ""
 
 DEV_CHARTS=(
-    "deployment/central-server/k8s/charts/central-server"
+    "deployment/central-server/k8s/charts/registry"
     "development/k8s/charts/e2e-fixtures"
 )
 DEV_SMOKE_VERSION="0.0.0-smoke"
@@ -93,7 +93,7 @@ trap 'rm -rf "${DEV_PACKAGE_DIR}"' EXIT
 
 for chart_rel_path in "${DEV_CHARTS[@]}"; do
     CHART_PATH="${ROOT_DIR}/${chart_rel_path}"
-    chart="$(basename "${chart_rel_path}")"
+    chart="$(awk '/^name:/ { print $2; exit }' "${CHART_PATH}/Chart.yaml")"
 
     log_info "Packaging: ${chart}"
     helm package "${CHART_PATH}" \
@@ -116,7 +116,7 @@ log_info "Step 5: Verifying dev-only charts in registry..."
 echo ""
 
 for chart_rel_path in "${DEV_CHARTS[@]}"; do
-    chart="$(basename "${chart_rel_path}")"
+    chart="$(awk '/^name:/ { print $2; exit }' "${ROOT_DIR}/${chart_rel_path}/Chart.yaml")"
     log_info "Checking: helm-dev/${chart}"
 
     RESPONSE=$(curl -sf "${REGISTRY_URL}/v2/helm-dev/${chart}/tags/list" 2>/dev/null || echo '{"tags":[]}')
@@ -140,14 +140,14 @@ echo "  # List available charts"
 echo "  curl ${REGISTRY_URL}/v2/_catalog | jq"
 echo ""
 echo "  # Pull a chart"
-echo "  helm pull ${OCI_URL}/security-server"
+echo "  helm pull ${OCI_URL}/connector"
 echo ""
 echo "  # Show chart info"
-echo "  helm show chart ${OCI_URL}/security-server"
+echo "  helm show chart ${OCI_URL}/connector"
 echo ""
 echo "  # Install a chart (requires k8s)"
-echo "  helm install test-ss ${OCI_URL}/security-server"
+echo "  helm install test-connector ${OCI_URL}/connector"
 echo ""
 echo "  # Template chart (dry run)"
-echo "  helm template test-ss ${OCI_URL}/security-server"
+echo "  helm template test-connector ${OCI_URL}/connector"
 echo ""

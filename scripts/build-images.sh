@@ -49,7 +49,7 @@ OPTIONS:
     --skip-infra       Skip the dev-infra tier (openbao, testca, postgres-dev, nginx-cp).
     --skip-ss          Skip the Security Server tier (Gradle compile + SS images).
     --skip-cs          Skip the Central Server tier (DEB build + CS image).
-    --skip-signer-hsm  Skip the signer-with-hsm stop-gap image (needs ss-signer from the
+    --skip-signer-hsm  Skip the signer-with-hsm stop-gap image (needs connector-signer from the
                        Security Server tier; auto-skipped when --skip-ss is passed).
     -s, --skip-tests   Skip unit/integration tests during the Gradle build.
     -b, --no-build     Skip the Gradle compile and the DEB build; rebuild images
@@ -175,9 +175,9 @@ else
 fi
 
 # --- Signer-with-HSM stop-gap image ------------------------------------------
-# Layers SoftHSM2 onto the ss-signer image the tier above just pushed — needed
+# Layers SoftHSM2 onto the connector-signer image the tier above just pushed — needed
 # whenever a Security Server release overrides services.signer.imageName to it
-# (e.g. the k8s E2E topology's ss1). Requires ss-signer to already be
+# (e.g. the k8s E2E topology's ss1). Requires connector-signer to already be
 # in the registry, so it only runs when the SS tier ran too.
 if [[ "$SKIP_SIGNER_HSM" != "true" && "$SKIP_SS" != "true" ]]; then
   log_info "--- Building signer-with-hsm image (build-signer-with-hsm.sh --push) ---"
@@ -185,7 +185,7 @@ if [[ "$SKIP_SIGNER_HSM" != "true" && "$SKIP_SS" != "true" ]]; then
   IMAGE_REGISTRY="$REGISTRY" "${BUILD_SIGNER_WITH_HSM}" --push
   SIGNER_HSM_TIME=$(( $(date +%s) - tier_start ))
 elif [[ "$SKIP_SIGNER_HSM" != "true" ]]; then
-  log_info "--- Skipping signer-with-hsm image (--skip-ss also skips its ss-signer base) ---"
+  log_info "--- Skipping signer-with-hsm image (--skip-ss also skips its connector-signer base) ---"
 else
   log_info "--- Skipping signer-with-hsm image (--skip-signer-hsm) ---"
 fi

@@ -16,8 +16,8 @@ source "${ROOT_DIR}/scripts/lib/version-format.sh"
 
 GRADLE_REL="src/gradle.properties"
 CHANGELOG_REL="deployment/native-packages/src/xroad/ubuntu/generic/changelog"
-SS_VALUES_REL="deployment/security-server/k8s/charts/security-server/values.yaml"
-CP_VALUES_REL="deployment/k8s/charts/configuration-proxy/values.yaml"
+SS_VALUES_REL="deployment/security-server/k8s/charts/connector/values.yaml"
+CP_VALUES_REL="deployment/k8s/charts/registry-proxy/values.yaml"
 ENV_REL="development/docker/security-server/env.template"
 CP_ENV_REL="development/docker/configuration-proxy/env.template"
 CHANGELOG_MD_REL="CHANGELOG.md"
@@ -346,9 +346,9 @@ drift_case() {
 }
 
 drift_case "Debian changelog" "${CHANGELOG_REL}" '1s/.*/xroad (8.0.0~beta1-0) stable; urgency=medium/' "${CHANGELOG_REL}"
-drift_case "security-server chart tag" "${SS_VALUES_REL}" 's/^\(    tag: \).*$/\10.0.1/' "${SS_VALUES_REL}"
-drift_case "security-server database-init image" "${SS_VALUES_REL}" '/SERVERCONF_INIT_IMAGE/s/:[^:"]*"$/:0.0.1"/' "${SS_VALUES_REL}"
-drift_case "configuration-proxy chart tag" "${CP_VALUES_REL}" 's/^\(    tag: \).*$/\10.0.1/' "${CP_VALUES_REL}"
+drift_case "connector chart tag" "${SS_VALUES_REL}" 's/^\(    tag: \).*$/\10.0.1/' "${SS_VALUES_REL}"
+drift_case "connector database-init image" "${SS_VALUES_REL}" '/SERVERCONF_INIT_IMAGE/s/:[^:"]*"$/:0.0.1"/' "${SS_VALUES_REL}"
+drift_case "registry-proxy chart tag" "${CP_VALUES_REL}" 's/^\(    tag: \).*$/\10.0.1/' "${CP_VALUES_REL}"
 drift_case "env.template image tag" "${ENV_REL}" '/^PROXY_IMG=/s/:[^:\/]*$/:0.0.1/' "${ENV_REL}"
 drift_case "configuration-proxy env.template image tag" "${CP_ENV_REL}" '/^NGINX_CP_IMG=/s/:[^:\/]*$/:0.0.1/' "${CP_ENV_REL}"
 drift_case "CHANGELOG.md heading" "${CHANGELOG_MD_REL}" 's/^## [0-9.]* - UNRELEASED$/## 0.0.1 - UNRELEASED/' "${CHANGELOG_MD_REL}"

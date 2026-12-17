@@ -1,6 +1,6 @@
 # X-Road: Registry User Guide <!-- omit in toc -->
 
-Version: 2.67  
+Version: 2.68  
 Doc. ID: UG-CS
 
 ## Version history <!-- omit in toc -->
@@ -92,7 +92,8 @@ Doc. ID: UG-CS
 | 11.12.2026 | 2.64    | Corrected the backup encryption settings in section 12.6: they are database properties set with `db_property.sh`, not `local.ini` settings                                                                                                                                                                                                                                                                                             | Petteri Kivimäki     |
 | 13.12.2026 | 2.65    | Updated the system services and the logging configuration in [16](#16-logs-and-system-services) to match X-Road 8                                                                                                                                                                                                                                      | Petteri Kivimäki     |
 | 14.12.2026 | 2.66    | Updated terminology: Connector, Registry, Registry Proxy, Participant and Dataspace; updated links to the Connector User Guide sections                                                                                                                                                                                                                | Egidijus Milierius   |
-| 15.12.2026 | 2.67    | Reviewed the guide against X-Road 8.0.0 and corrected outdated content; added section 5.11 on ending X-Road 7 support                                                                                                                                                                                                                                  | Ovidijus Narkevicius |
+| 14.12.2026 | 2.67    | Use the Registry file names for the automatic backup cron job and the audit log rotation                                                                                                                                                                                                                                                                                                                                               | Egidijus Milierius   |
+| 15.12.2026 | 2.68    | Reviewed the guide against X-Road 8.0.0 and corrected outdated content; added section 5.11 on ending X-Road 7 support                                                                                                                                                                                                                                  | Ovidijus Narkevicius |
 
 ## Table of Contents <!-- omit in toc -->
 
@@ -320,11 +321,11 @@ at `/usr/share/xroad/scripts/db_property.sh`:
 sudo /usr/share/xroad/scripts/db_property.sh set --yes -- xroad.admin-service.complementary-user-role-mappings.<role> <groups>
 ```
 
-The admin service (`xroad-center`) reads the property once, when it starts, so restart it for the change to
+The admin service (`xroad-registry-core`) reads the property once, when it starts, so restart it for the change to
 take effect:
 
 ```bash
-sudo systemctl restart xroad-center
+sudo systemctl restart xroad-registry-core
 ```
 
 ### 2.4 Managing API Keys
@@ -535,7 +536,7 @@ To re-create Management Service key and certificate, follow these steps.
 3. Confirm the re-creating by clicking Yes.
 4. Complete the activities defined in section [4.4.1.1 Necessary activities after changing certificate](#4411-necessary-activities-after-changing-certificate)
 
-The new certificate gets the names that are stored in the configuration database. The user interface service `xroad-center` reads these names once, when it starts. If you changed the names after `xroad-center` started, restart `xroad-center` before you click Re-create key. Otherwise the new certificate gets the old names. See [IG-CS](ig-cs_x-road_8_central_server_installation_guide.md#262-provisioning-tls-certificates-for-management-services-and-user-interface) section 2.6.2 for how to change the names.
+The new certificate gets the names that are stored in the configuration database. The user interface service `xroad-registry-core` reads these names once, when it starts. If you changed the names after `xroad-registry-core` started, restart `xroad-registry-core` before you click Re-create key. Otherwise the new certificate gets the old names. See [IG-CS](ig-cs_x-road_8_central_server_installation_guide.md#262-provisioning-tls-certificates-for-management-services-and-user-interface) section 2.6.2 for how to change the names.
 
 To generate Management Service certificate signing request, follow these steps.
 
@@ -558,7 +559,7 @@ When the key and certificate are rotated, and mTLS is enabled between the manage
 
 **ATTENTION!**
 - The changed TLS certificate is added in the global configuration `private-params.xml` part. The global configuration generation interval on the Registry and the global configuration fetching interval on the Connector depend on the system parameters. The system parameters are specified in the [UG-SYSPAR](#13-references) section "Center parameters: [admin-service]" and "Configuration Client parameters: [configuration-client]". With the default values (60 seconds each), a new Registration and Management service TLS certificate is usable for the authentication certificate registration request on the Connector side after up to ~2 min.
-- The running management services keep serving the old certificate until they are restarted. Restart `xroad-center-management-service`, then `xroad-center-registration-service`, in this order. See [IG-CS](ig-cs_x-road_8_central_server_installation_guide.md#262-provisioning-tls-certificates-for-management-services-and-user-interface) section 2.6.2.
+- The running management services keep serving the old certificate until they are restarted. Restart `xroad-registry-management-service`, then `xroad-registry-registration-service`, in this order. See [IG-CS](ig-cs_x-road_8_central_server_installation_guide.md#262-provisioning-tls-certificates-for-management-services-and-user-interface) section 2.6.2.
 
 ### 4.5 Setting Up the Issuer Service
 
@@ -900,7 +901,7 @@ reaches every Connector of the instance. An instance can use either setting, or 
 #### 5.11.1 Legacy Global Configuration Cut-off
 
 The Registry property *minimum-global-configuration-version* is the oldest global configuration version the
-Registry still generates. It accepts values 1 to 7, default 2; an invalid value stops `xroad-center` from
+Registry still generates. It accepts values 1 to 7, default 2; an invalid value stops `xroad-registry-core` from
 starting. Setting it to `7` ends X-Road 7 support:
 
 - The Registry then generates only global configuration version 7, for both its own and its federated
@@ -917,11 +918,11 @@ the Configurable System Properties screen (see [4.7 System Parameters](#47-syste
 sudo /usr/share/xroad/scripts/db_property.sh set --yes -- xroad.admin-service.global-conf-generator.minimum-global-configuration-version 7
 ```
 
-The admin service (`xroad-center`) reads the property once, when it starts, so restart it for the change to take
+The admin service (`xroad-registry-core`) reads the property once, when it starts, so restart it for the change to take
 effect:
 
 ```bash
-sudo systemctl restart xroad-center
+sudo systemctl restart xroad-registry-core
 ```
 
 In a cluster, the nodes share the Registry database. Without `--node`, `db_property.sh` sets the value once
@@ -929,7 +930,7 @@ for every node. A node-specific value, set with `--node`, overrides the shared v
 X-Road 8 checks that the nodes agree. To check that no node has its own value, run
 `db_property.sh get xroad.admin-service.global-conf-generator.minimum-global-configuration-version --node <node name>`
 for each node; exit status 1 means the node uses the shared value. Each node reads the property at its own startup,
-so restart `xroad-center` on every node.
+so restart `xroad-registry-core` on every node.
 
 > **NOTE**: This cut-off has no guard and no warning. Once the restarted admin service picks up the new value,
 > the Registry no longer generates the older global configuration versions. X-Road 7 Connectors of this instance
@@ -1762,7 +1763,7 @@ To upload a configuration file from the local file system to the Registry:
 
 ### 12.5 Automatic Backups
 
-By default the Registry backs up its configuration automatically once every day. Backups older than 30 days are automatically removed from the server. If needed, the automatic backup policies can be adjusted by editing the `/etc/cron.d/xroad-center` file.
+By default the Registry backs up its configuration automatically once every day. Backups older than 30 days are automatically removed from the server. If needed, the automatic backup policies can be adjusted by editing the `/etc/cron.d/xroad-registry-core` file.
 
 ### 12.6 Backup Encryption Configuration
 
@@ -1908,7 +1909,7 @@ Restart the rsyslog service to apply the changes made to the configuration file
 
 The audit log is rotated monthly by logrotate. To configure the audit log rotation, edit the logrotate configuration file
 
-`/etc/logrotate.d/xroad-center`
+`/etc/logrotate.d/xroad-registry-core`
 
 ### 13.2 Archiving the Audit Log
 
@@ -1980,9 +1981,9 @@ Most significant Registry services are the following:
 
 | Service                             | Purpose                                                                                                                                                         | Log                                                                                                                  |
 |-------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------|
-| `xroad-center`                      | Registry user interface and management REST API                                                                                                           | `/var/log/xroad/centralserver-admin-service.log`                                                                     |
-| `xroad-center-registration-service` | Registration service: authentication certificate and system DID registration requests from Connectors                                                    | `/var/log/xroad/centralserver-registration-service.log` and <br/>`/var/log/xroad/centralserver-registration-service-access.log` |
-| `xroad-center-management-service`   | Management service: management requests from the management Connector                                                                                     | `/var/log/xroad/centralserver-management-service.log` and <br/>`/var/log/xroad/centralserver-management-service-access.log`     |
+| `xroad-registry-core`               | Registry user interface and management REST API                                                                                                           | `/var/log/xroad/centralserver-admin-service.log`                                                                     |
+| `xroad-registry-registration-service` | Registration service: authentication certificate and system DID registration requests from Connectors                                                    | `/var/log/xroad/centralserver-registration-service.log` and <br/>`/var/log/xroad/centralserver-registration-service-access.log` |
+| `xroad-registry-management-service` | Management service: management requests from the management Connector                                                                                     | `/var/log/xroad/centralserver-management-service.log` and <br/>`/var/log/xroad/centralserver-management-service-access.log`     |
 | `xroad-ds-issuer-service`           | Issuer Service: the DID document of the Registry, issuing of credentials to Connectors and the credential status lists                              | `/var/log/xroad/ds-issuer-service.log`                                                                               |
 | `xroad-signer`                      | Manager process for keys and certificates                                                                                                                       | `/var/log/xroad/signer.log`                                                                                          |
 | `nginx`                             | Web server that distributes the global configuration and forwards ACME challenge requests                                                                      | `/var/log/nginx/`                                                                                                    |
@@ -2386,7 +2387,7 @@ In case it is needed to pass additional flags to internally initialized `PGOPTIO
 Since version 7.6.0 Registry supports ECDSA based configuration signing keys. By default, both internal and external configuration signing keys use the RSA algorithm as in previous versions. The EC algorithm can be enabled separately for internal and external keys so migration can be done in steps, e.g., first internal and then external keys or vice versa. The instructions on how to start using internal and external signing EC keys are listed below.
 
 1. Set the key algorithm properties to use EC based keys. The settings are stored in the Registry database,
-and the admin service (`xroad-center`) reads them once, when it starts. Set them with `db_property.sh`, installed at
+and the admin service (`xroad-registry-core`) reads them once, when it starts. Set them with `db_property.sh`, installed at
 `/usr/share/xroad/scripts/db_property.sh`:
 
 ```bash
@@ -2398,7 +2399,7 @@ Set only the property for the key you are migrating; the two can be changed sepa
 in the user interface. To check them, run `db_property.sh get <key>`. Without `--node`, the settings apply to every
 node of a Registry cluster.
 
-2. Restart the `xroad-center` service to apply the changed properties. In a cluster, restart it on every node that
+2. Restart the `xroad-registry-core` service to apply the changed properties. In a cluster, restart it on every node that
    generates new configuration signing keys.
 3. Follow the instructions in the [Generating a Configuration Signing Key](#541-generating-a-configuration-signing-key) to generate new keys, which will be using EC algorithm now.
 

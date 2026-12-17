@@ -19,7 +19,7 @@
 #
 # A node is started when its container runs, systemd has finished booting and the units of its role
 # (role_unit_patterns in cluster-transport.sh) are active; a Central Server node also needs
-# xroad-center enabled and an answer to an HTTPS request on the first lb_tcp_ports port other than 80.
+# xroad-registry-core enabled and an answer to an HTTPS request on the first lb_tcp_ports port other than 80.
 # node-freeze checks that a request to the first lb_tcp_ports port other than 80 of a node that answered it
 # before times out (curl exit 28). service-start also starts the units bound to the service; they stop with it.
 # openbao-failover <host> makes the OpenBao of the Central Server node <host>, a running standby, the active one:
@@ -47,7 +47,7 @@ source ./cluster-transport.sh
 
 TIMEOUT="${FAULT_STEP_TIMEOUT:-$DEFAULT_TIMEOUT}"
 REQUEST_TIMEOUT=5
-CS_MAIN_UNIT="xroad-center.service"
+CS_MAIN_UNIT="xroad-registry-core.service"
 ACTIONS="node-stop node-start service-stop service-start node-freeze node-thaw db-switchover db-promote openbao-failover"
 START_AGAIN=false
 OPENBAO_API="https://127.0.0.1:8200"

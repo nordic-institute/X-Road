@@ -3,8 +3,8 @@
 # pulls other packages through dependencies. Keep in sync with the same default in the
 # xroad-ss role.
 xroad_ss_package: >-
-  {{ 'xroad-securityserver' if (variant | default('vanilla')) == 'vanilla'
-     else 'xroad-securityserver-' + variant }}
+  {{ 'xroad-connector' if (variant | default('vanilla')) == 'vanilla'
+     else 'xroad-connector-' + variant }}
 
 # When true: skip the bootstrapper/tarball entirely and run the installer
 # scripts from this checkout (synchronized to the target). Also flips

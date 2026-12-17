@@ -39,23 +39,23 @@ jobs:
         # Update this list when adding/removing published container images.
         package:
           # Security Server base images
-          - x-road/base-images/ss-baseline-runtime
-          - x-road/base-images/ss-baseline-auxiliary-service-runtime
-          - x-road/base-images/ss-baseline-signer-runtime
+          - x-road/base-images/connector-baseline-runtime
+          - x-road/base-images/connector-baseline-auxiliary-service-runtime
+          - x-road/base-images/connector-baseline-signer-runtime
           # Security Server service images
-          - x-road/ss-proxy
-          - x-road/ss-monitor
-          - x-road/ss-op-monitor
-          - x-road/ss-configuration-client
-          - x-road/ss-signer
-          - x-road/ss-softtoken-signer
-          - x-road/ss-auxiliary-service
-          - x-road/ss-proxy-ui-api
+          - x-road/connector-proxy
+          - x-road/connector-monitor
+          - x-road/connector-op-monitor
+          - x-road/connector-configuration-client
+          - x-road/connector-signer
+          - x-road/connector-softtoken-signer
+          - x-road/connector-auxiliary-service
+          - x-road/connector-proxy-ui-api
           # Data space service images
           - x-road/ds-control-plane
           - x-road/ds-identity-hub
           # Database initialization images
-          - x-road/ss-db-init
+          - x-road/connector-db-init
           - x-road/ss-db-messagelog-init
           - x-road/ss-db-opmonitor-init
           - x-road/ss-db-serverconf-init
@@ -64,7 +64,7 @@ jobs:
           - x-road/testca-dev
           - x-road/postgres-dev
           - x-road/ds-gateway-dev
-          - x-road/central-server-dev
+          - x-road/registry-dev
           # Package builder images
     # TODO: these require different behaviour as they're rarely updated.
     #          - x-road/package-builder-deb-noble

@@ -2,7 +2,7 @@
 
 **X-ROAD 8**
 
-Version: 1.10
+Version: 1.13
 Doc. ID: IG-CS-8-UPGRADE
 
 ---
@@ -18,10 +18,13 @@ Doc. ID: IG-CS-8-UPGRADE
 | 27.11.2026 | 1.4     | Update supported Ubuntu versions               | Petteri Kivimäki   |
 | 27.11.2026 | 1.5     | Fix steps 11 and 13 and checks 2, 5 and 8; add step 14, a troubleshooting row and the autologin purge; move the cleanup after the verification | Andres Rosenthal   |
 | 30.11.2026 | 1.6     | Added the memberDidReg step                    | Justas Samuolis    |
-| 10.12.2026 | 1.7     | Add the cluster upgrade path and the known issues | Ričardas Bučiūnas  |
-| 11.12.2026 | 1.8     | Fix the cluster path: 7.8.3 only, node settings, rollback, Issuer Service restart, troubleshooting | Ričardas Bučiūnas  |
-| 12.12.2026 | 1.9     | Add the software token login and the Issuer Service set-up to the single-node path | Ričardas Bučiūnas  |
-| 16.12.2026 | 1.10    | Download addresses of the 8.0.0-rc1 migration-CLI jar; removed the note on the beta jar | Eneli Reimets      |
+| 08.12.2026 | 1.7     | Added the appendix [X-Road 8 artifact names](#x-road-8-artifact-names) | Egidijus Milierius |
+| 08.12.2026 | 1.8     | Used the Registry package and unit names after the package upgrade | Egidijus Milierius |
+| 10.12.2026 | 1.9     | Add the cluster upgrade path and the known issues | Ričardas Bučiūnas  |
+| 11.12.2026 | 1.10    | Fix the cluster path: 7.8.3 only, node settings, rollback, Issuer Service restart, troubleshooting | Ričardas Bučiūnas  |
+| 12.12.2026 | 1.11    | Add the software token login and the Issuer Service set-up to the single-node path | Ričardas Bučiūnas  |
+| 14.12.2026 | 1.12    | Corrected the appendix [X-Road 8 artifact names](#x-road-8-artifact-names): the upgrade on Debian and on Red Hat, and the command `xroad-registry-proxy`; marked the X-Road 7.8 names in the version checks and in the service stop step | Egidijus Milierius |
+| 16.12.2026 | 1.13    | Download addresses of the 8.0.0-rc1 migration-CLI jar; removed the note on the beta jar | Eneli Reimets      |
 
 ## License
 
@@ -52,6 +55,7 @@ This document is licensed under the Creative Commons Attribution-ShareAlike 3.0 
 - [Known issues](#known-issues)
 - [Rollback](#rollback)
 - [Troubleshooting](#troubleshooting)
+- [X-Road 8 artifact names](#x-road-8-artifact-names)
 - [References](#references)
 
 ## Overview
@@ -97,7 +101,7 @@ Verify the current version:
 dpkg-query -W -f='${Version}\n' xroad-center
 ```
 
-The output must begin with `7.8.3`.
+The output must begin with `7.8.3`. The package `xroad-center` is the 7.8 name of `xroad-registry-core`.
 
 ## Before you start
 
@@ -124,7 +128,7 @@ Run all commands as root.
 dpkg-query -W -f='${Version}\n' xroad-center
 ```
 
-Confirm the output begins with `7.8.3`. Stop here if it does not.
+Confirm the output begins with `7.8.3`. Stop here if it does not. `xroad-center` is the 7.8 name of the package `xroad-registry-core`.
 
 <a id="step-2" class="anchor"></a>**2. Snapshot /etc/xroad.**
 
@@ -172,7 +176,7 @@ for s in "${SERVICES[@]}"; do
 done
 ```
 
-The Central Server service set typically includes `xroad-center`, `xroad-center-management-service`, `xroad-center-registration-service` and `xroad-signer`. nginx runs as `nginx`, not as an `xroad-*` unit, so this step does not stop it.
+The Central Server service set of X-Road 7.8 typically includes `xroad-center`, `xroad-center-management-service`, `xroad-center-registration-service` and `xroad-signer`. These are the 7.8 unit names. nginx runs as `nginx`, not as an `xroad-*` unit, so this step does not stop it.
 
 <a id="step-7" class="anchor"></a>**7. Switch the X-Road package repository from V7 to V8.**
 
@@ -208,7 +212,7 @@ Run the `node-name` sub-command before the package upgrade in [step 9](#step-9),
 <a id="step-9" class="anchor"></a>**9. Upgrade the Central Server packages.** The package scripts may start the X-Road services. A service that starts now uses the node name from [step 8](#step-8). Stop these services again after the installation.
 
 ```bash
-DEBIAN_FRONTEND=noninteractive apt-get install -y xroad-centralserver xroad-secret-store-local
+DEBIAN_FRONTEND=noninteractive apt-get install -y xroad-registry xroad-secret-store-local
 ```
 
 Both packages go in one command, so that a missing OpenBao repository ([step 5](#step-5)) makes the installation fail with an error instead of quietly installing the remote secret store.
@@ -216,7 +220,7 @@ Both packages go in one command, so that a missing OpenBao repository ([step 5](
 Verify the version actually changed:
 
 ```bash
-dpkg-query -W -f='${Version}\n' xroad-center
+dpkg-query -W -f='${Version}\n' xroad-registry-core
 ```
 
 The output must now begin with `8.`.
@@ -321,7 +325,7 @@ The script stops when a sub-command exits with a non-zero status. A failed sub-c
 <a id="step-12" class="anchor"></a>**12. Start Central Server services.** The loop starts only the Central Server units.
 
 ```bash
-for s in xroad-signer xroad-center xroad-center-management-service xroad-center-registration-service xroad-ds-issuer-service; do
+for s in xroad-signer xroad-registry-core xroad-registry-management-service xroad-registry-registration-service xroad-ds-issuer-service; do
   systemctl start "$s"
   for _ in {1..30}; do systemctl is-active --quiet "$s" && break; sleep 2; done
 done
@@ -362,7 +366,7 @@ Note the following:
 
 - **Symptom.** The symptom appears only after the Issuer Service is set up and the Security Servers have their credentials. Until then, the member DIDs stay unsent and show no reason. After that, and until you do the actions, the upgraded Security Servers show their member DIDs as not sent (`NOT_SENT`) with a `SEND_FAILURE` reason. The reason is `server.clientproxy.access_denied` before the refresh. After the refresh, it is `server.serverproxy.access_denied` until the access right is granted. The state is visible in the Security Server REST API (`GET /api/v1/dataspace/provisioning-status`) and in the admin service log `/var/log/xroad/proxy-ui-api.log`. The Security Servers try again on their own, with a longer pause after each failure, up to 5 minutes. No action on them is needed. This is expected until the actions are done, not a fault. The member DIDs are published when the access right is in place and the next try succeeds.
 - **SYSTEM values.** The SYSTEM DID and the Dataspace Protocol (DSP) base URL of each Security Server are published without this step.
-- **Rate limit.** Member DIDs are published gradually. All `memberDidReg` requests of the instance come from the IP address of the management Security Server, so they share one limit with each other and with the other management requests, for example `clientReg`. The management service accepts 10 requests per minute per IP address by default. For N Security Servers, publishing takes about N/10 minutes plus the retry pauses. To raise the limit, change the database property `xroad.management-service.rate-limit-requests-per-minute`. In the Central Server admin UI, open the **System Parameters** view (Settings), search for the property and change its value. Or run `sudo /usr/share/xroad/scripts/db_property.sh set --yes -- xroad.management-service.rate-limit-requests-per-minute <value>`. The management service reads the value once at startup, so restart it with `sudo systemctl restart xroad-center-management-service`. For the meaning of the value, see the parameter `rate-limit-requests-per-minute` in section 4.1.6 "Center parameters: `[management-service]`" of the [System Parameters](ug-syspar_x-road_v6_system_parameters.md#416-center-parameters-management-service) guide.
+- **Rate limit.** Member DIDs are published gradually. All `memberDidReg` requests of the instance come from the IP address of the management Security Server, so they share one limit with each other and with the other management requests, for example `clientReg`. The management service accepts 10 requests per minute per IP address by default. For N Security Servers, publishing takes about N/10 minutes plus the retry pauses. To raise the limit, change the database property `xroad.management-service.rate-limit-requests-per-minute`. In the Central Server admin UI, open the **System Parameters** view (Settings), search for the property and change its value. Or run `sudo /usr/share/xroad/scripts/db_property.sh set --yes -- xroad.management-service.rate-limit-requests-per-minute <value>`. The management service reads the value once at startup, so restart it with `sudo systemctl restart xroad-registry-management-service`. For the meaning of the value, see the parameter `rate-limit-requests-per-minute` in section 4.1.6 "Center parameters: `[management-service]`" of the [System Parameters](ug-syspar_x-road_v6_system_parameters.md#416-center-parameters-management-service) guide.
 - **Legacy calls.** Keep legacy (unnegotiated) calls allowed during the upgrade window. Do not set `legacyProtocolDisabled` on the Central Server, or `xroad.proxy.legacy-protocol-disabled` on a Security Server, until every upgraded Security Server has published its SYSTEM values and its member DIDs. While legacy calls are refused, a call to a server or member that has no published DID fails with `legacy_call_refused`.
 
 ## Post-upgrade verification
@@ -373,7 +377,7 @@ Note the following:
 systemctl list-units --type=service --state=active 'xroad-*'
 ```
 
-Expect: `xroad-signer`, `xroad-center`, `xroad-center-management-service`, `xroad-center-registration-service` and `xroad-ds-issuer-service`, all running. `xroad-secret-store-local` and `xroad-base` are active (exited). It is normal for `xroad-confclient` to be stopped, because it runs once and exits.
+Expect: `xroad-signer`, `xroad-registry-core`, `xroad-registry-management-service`, `xroad-registry-registration-service` and `xroad-ds-issuer-service`, all running. `xroad-secret-store-local` and `xroad-base` are active (exited). It is normal for `xroad-confclient` to be stopped, because it runs once and exits.
 
 <a id="check-2" class="anchor"></a>**2. Confirm the package version:**
 
@@ -407,7 +411,7 @@ The process of each listening socket must be `java`. If it is `nginx`, an X-Road
 <a id="check-7" class="anchor"></a>**7. Verify that the management and registration services did not restart.**
 
 ```bash
-systemctl show -p NRestarts xroad-center-management-service xroad-center-registration-service
+systemctl show -p NRestarts xroad-registry-management-service xroad-registry-registration-service
 ```
 
 Both lines must show `NRestarts=0`.
@@ -454,13 +458,13 @@ dpkg --purge xroad-autologin
 <a id="step-14" class="anchor"></a>**14. Restart the Central Server services and check them.** Run this after [step 13](#step-13). The restart makes every service read its configuration files again, so a file that [step 13](#step-13) deleted by mistake shows up now and not at the next reboot.
 
 ```bash
-for s in xroad-signer xroad-center xroad-center-management-service xroad-center-registration-service xroad-ds-issuer-service; do
+for s in xroad-signer xroad-registry-core xroad-registry-management-service xroad-registry-registration-service xroad-ds-issuer-service; do
   systemctl restart "$s"
   for _ in {1..30}; do systemctl is-active --quiet "$s" && break; sleep 2; done
 done
 sleep 30
 systemctl list-units --type=service --state=failed 'xroad-*' --no-legend --plain
-systemctl show -p Id -p NRestarts xroad-signer xroad-center xroad-center-management-service xroad-center-registration-service xroad-ds-issuer-service
+systemctl show -p Id -p NRestarts xroad-signer xroad-registry-core xroad-registry-management-service xroad-registry-registration-service xroad-ds-issuer-service
 ```
 
 The `sleep 30` gives a service that crashes soon after its start time to reach `failed` or to raise `NRestarts` before the two commands read them.
@@ -531,8 +535,8 @@ Run steps [7](#step-7) to [12](#step-12) on node 1 with these changes:
 
 - Before [step 9](#step-9), preseed the database address, so that the secret store step creates the OpenBao database on the shared database and not on `127.0.0.1:5432`. Use the write address of the database ([IG-CSHA section 3.1.3](ig-csha_x-road_6_ha_installation_guide.md#313-installer-checks-of-the-database)):
   ```bash
-  debconf-set-selections <<< 'xroad-center xroad-common/skip-cs-db-migrations boolean false'
-  debconf-set-selections <<< 'xroad-center xroad-common/database-host string <write_address_host>:<write_address_port>'
+  debconf-set-selections <<< 'xroad-registry-core xroad-common/skip-cs-db-migrations boolean false'
+  debconf-set-selections <<< 'xroad-registry-core xroad-common/database-host string <write_address_host>:<write_address_port>'
   ```
 - Run the migration-CLI script of [step 11](#step-11) as it is. Node 1 is the only node that runs `ini-to-db` and `signer-devices`: both write settings that all nodes share, and the last node that runs them wins. The values in `local.ini`, `override-*.ini` and `devices.ini` of the other nodes are not migrated and are lost when [step 13](#step-13) deletes the files. In [cluster step 5](#cluster-step-5), set the values that differ for each node only.
 
@@ -550,7 +554,7 @@ Do this after [step 12](#step-12) on node 1. Replace `<node_address>` with the I
 Then check that node 1 is healthy. The services need some time to start, so the command waits for each service of [step 14](#step-14) to become active for up to one minute. After it, the list of failed units must be empty:
 
 ```bash
-for s in xroad-signer xroad-center xroad-center-management-service xroad-center-registration-service xroad-ds-issuer-service; do
+for s in xroad-signer xroad-registry-core xroad-registry-management-service xroad-registry-registration-service xroad-ds-issuer-service; do
   for _ in {1..30}; do systemctl is-active --quiet "$s" && break; sleep 2; done
   echo "$s: $(systemctl is-active "$s")"
 done
@@ -592,9 +596,9 @@ Run these items on node 2, in this order.
    The bundle holds the root token of the cluster, so node 2 needs no copy of the root token file ([IG-CSHA section 4.2](ig-csha_x-road_6_ha_installation_guide.md#42-root-token-file-and-unseal-keys-on-every-node)). Delete `/run/xroad-openbao-join.tar` on node 1 as well.
 5. Answer the join questions, as in item 7 of step 4 of [IG-CSHA section 4.3](ig-csha_x-road_6_ha_installation_guide.md#43-joining-the-openbao-cluster). Replace `<node_address>` with the IPv4 address of node 2 and `<node_host>` with its DNS name:
    ```bash
-   debconf-set-selections <<< 'xroad-center xroad-common/secret-store-join boolean true'
-   debconf-set-selections <<< 'xroad-center xroad-common/secret-store-node-address string <node_address>'
-   debconf-set-selections <<< 'xroad-center xroad-common/secret-store-node-host string <node_host>'
+   debconf-set-selections <<< 'xroad-registry-core xroad-common/secret-store-join boolean true'
+   debconf-set-selections <<< 'xroad-registry-core xroad-common/secret-store-node-address string <node_address>'
+   debconf-set-selections <<< 'xroad-registry-core xroad-common/secret-store-node-host string <node_host>'
    ```
 
 <a id="cluster-step-5" class="anchor"></a>
@@ -645,7 +649,7 @@ for service in admin-service management-service; do
 done
 ```
 
-Then delete the keys `xrd-secret/tls/admin-service/<node_name>` and `xrd-secret/tls/management-service/<node_name>` with the root token of the node in `/etc/openbao/root-token`, and restart `xroad-center`, `xroad-center-management-service` and `xroad-center-registration-service`, as in steps 2 and 3 of section 2.6.2. Every node has the root token file: node 1 has its own, and a node that joined with the bundle of [cluster step 4](#cluster-step-4) has the one of the bundle. The management Security Server must trust the management service certificate of every node, because each node has its own. After [cluster step 8](#cluster-step-8), add the certificate of every node as an internal TLS certificate on the management Security Server, as the paragraph about the management service TLS certificate in [IG-CSHA section 4](ig-csha_x-road_6_ha_installation_guide.md#4-general-installation-of-ha-support) says. Do the same for a node when its certificate changes later.
+Then delete the keys `xrd-secret/tls/admin-service/<node_name>` and `xrd-secret/tls/management-service/<node_name>` with the root token of the node in `/etc/openbao/root-token`, and restart `xroad-registry-core`, `xroad-registry-management-service` and `xroad-registry-registration-service`, as in steps 2 and 3 of section 2.6.2. Every node has the root token file: node 1 has its own, and a node that joined with the bundle of [cluster step 4](#cluster-step-4) has the one of the bundle. The management Security Server must trust the management service certificate of every node, because each node has its own. After [cluster step 8](#cluster-step-8), add the certificate of every node as an internal TLS certificate on the management Security Server, as the paragraph about the management service TLS certificate in [IG-CSHA section 4](ig-csha_x-road_6_ha_installation_guide.md#4-general-installation-of-ha-support) says. Do the same for a node when its certificate changes later.
 
 <a id="cluster-step-9" class="anchor"></a>
 
@@ -718,7 +722,7 @@ If a managed database service has no snapshot that you can restore together with
 - **Certificate renewal with ACME does not work on a cluster.** Every node tries to renew the certificate of the cluster DNS name, and the challenge can reach the wrong node. Get the certificate with a certificate signing request and import it on any node (section 4.5.3 of the [Central Server User Guide](ug-cs_x-road_6_central_server_user_guide.md#453-getting-a-dataspace-tls-certificate)). All nodes use it. Renew it by hand before it expires. If the approved CA has an ACME directory URL, turn off the renewal job and restart the admin service on every node:
   ```bash
   /usr/share/xroad/scripts/db_property.sh set --yes -- xroad.dataspace.issuer.acme-renewal-active false
-  systemctl restart xroad-center
+  systemctl restart xroad-registry-core
   ```
 - **An Issuer Service on a node that is not ready can delay credential issuance by several minutes.** The readiness answer of the Issuer Service covers the database and the TLS certificate only. It does not tell whether the node is initialized or has global configuration, and the issuance work comes from the shared database, not from a load balancer. When you add a node to a running cluster, keep `xroad-ds-issuer-service` stopped on that node until the node has generated its first global configuration (the node shows `OK` in the cluster status, [IG-CSHA section 5](ig-csha_x-road_6_ha_installation_guide.md#5-monitoring-ha-state-on-a-node)). Then start it. Another node takes the work over, so no credential is lost.
 - **A node that is installed fresh under an X-Road 7 node name gets inactive configuration signing keys.** This happens in the join alternative. Activate the new keys ([Join a fresh node to an upgraded node](#join-a-fresh-node-to-an-upgraded-node), item 3).
@@ -753,13 +757,48 @@ The upgrade is destructive once steps [7](#step-7) (repo switch) and [9](#step-9
 | `Migration CLI step '<step>' reported an error: …` | The migration-CLI printed a stack trace | Inspect the log; fix the underlying issue; re-run the [step 11](#step-11) script. A lone sub-command lacks the auto-confirm setting, the node name and the PIN |
 | Services fail after the [step 13](#step-13) cleanup, with a logback `FileNotFoundException` in `journalctl -u <unit>` | [Step 13](#step-13) deleted one of the `centralserver-*-service-logback.xml` files, which the X-Road 8 services need | Restore the three files from the [step 2](#step-2) snapshot of `/etc/xroad`, then restart the services: `tar -xzpf /var/lib/xroad/xroad-pre-v8-backup-<timestamp>.tar.gz -C /etc xroad/conf.d/centralserver-admin-service-logback.xml xroad/conf.d/centralserver-management-service-logback.xml xroad/conf.d/centralserver-registration-service-logback.xml`, then `systemctl reset-failed` and repeat [step 14](#step-14) |
 | `setup_ds_issuerservice_db.sh` stops with `Database role ds-issuer-service exists but its credentials in /etc/xroad/db.properties are missing or invalid` | The node has no `db.properties` of an upgraded node, or a rollback left the role in the database | On a node 2 or a further node, copy `/etc/xroad/db.properties` from node 1 ([cluster step 4](#cluster-step-4), item 2). After a rollback, drop the role ([Rollback of a cluster](#rollback-of-a-cluster)) |
-| `Joining the OpenBao cluster requires a node address: set xroad-common/secret-store-node-address` | The join answers of [cluster step 4](#cluster-step-4), item 5, are missing or have no node address | Preseed `xroad-center xroad-common/secret-store-node-address string <node_address>` and install again |
+| `Joining the OpenBao cluster requires a node address: set xroad-common/secret-store-node-address` | The join answers of [cluster step 4](#cluster-step-4), item 5, are missing or have no node address | Preseed `xroad-registry-core xroad-common/secret-store-node-address string <node_address>` and install again |
 | `Refusing to overwrite <file>` and `Nothing was imported` from `secret-store-cluster-bundle.sh` | The target of the export exists, or the node already holds files of an earlier import | Delete the old bundle file on node 1 before the export. On the importing node, run the `check` command first, as in [cluster step 4](#cluster-step-4), item 4: when it succeeds, the node already has the bundle |
-| `Package manager reported success but xroad-center version did not change` | V8 repository has no package for your architecture, or wrong repo URL | Verify the repo configuration and confirm packages exist for your architecture |
+| `Package manager reported success but xroad-registry-core version did not change` | V8 repository has no package for your architecture, or wrong repo URL | Verify the repo configuration and confirm packages exist for your architecture |
 
 **Getting help:**
 
 X-Road is an open source project. Open a GitHub issue at <https://github.com/nordic-institute/X-Road/issues> with the migration-CLI output attached. If a `db.properties` file is needed, remove the database password from it first.
+
+## X-Road 8 artifact names
+
+X-Road 8 renames the Security Server, the Central Server and the Configuration Proxy. The `xroad-` package prefix stays, so repository filters and `xroad-*` patterns keep working. Country suffixes stay ISO codes.
+
+On an upgrade from X-Road 7.x on Debian and Ubuntu, each old package name is shipped once more in X-Road 8.0 as an empty transitional package. It depends on the renamed package at the same version. `apt upgrade` installs the renamed package. `apt-get upgrade` never installs a new package, so it holds the transitional package back; install the renamed package by name instead. Remove the transitional package after the upgrade.
+
+On Red Hat Enterprise Linux, there are no transitional packages. The renamed package obsoletes the old package, so `yum update` replaces it.
+
+The renamed systemd units keep their old names as aliases through X-Road 8.x, so `systemctl restart xroad-center` and similar commands still work. The command `/usr/bin/xroad-confproxy` has no alias. Use the new names in your own scripts and documentation.
+
+| Kind | Old name | New name |
+|---|---|---|
+| Package | `xroad-securityserver` | `xroad-connector` |
+| Package | `xroad-securityserver-{ee,fi,fo,is}` | `xroad-connector-{ee,fi,fo,is}` |
+| Package | `xroad-centralserver` | `xroad-registry` |
+| Package | `xroad-centralserver-monitoring` | `xroad-registry-monitoring` |
+| Package | `xroad-center` | `xroad-registry-core` |
+| Package | `xroad-center-management-service` | `xroad-registry-management-service` |
+| Package | `xroad-center-registration-service` | `xroad-registry-registration-service` |
+| Package | `xroad-confproxy` | `xroad-registry-proxy` |
+| systemd unit | `xroad-center.service` | `xroad-registry-core.service` |
+| systemd unit | `xroad-center-management-service.service` | `xroad-registry-management-service.service` |
+| systemd unit | `xroad-center-registration-service.service` | `xroad-registry-registration-service.service` |
+| systemd unit | `xroad-confproxy.service` | `xroad-registry-proxy.service` |
+| Command | `/usr/bin/xroad-confproxy` | `/usr/bin/xroad-registry-proxy` |
+| Container image | `ss-<component>` | `connector-<component>` |
+| Container image | `ss-baseline-*` | `connector-baseline-*` |
+| Container image | `configuration-proxy` | `registry-proxy` |
+| Container image | `baseline-configuration-proxy` | `baseline-registry-proxy` |
+| Container image | `central-server-dev` | `registry-dev` |
+| Container image | Sidecar image `xroad-security-server-sidecar`, published as `xroad8-security-server-sidecar` | `xroad-connector-sidecar` |
+| Helm chart | `security-server` | `connector` |
+| Helm chart | `configuration-proxy` | `registry-proxy` |
+| Helm chart | `central-server` (development only) | `registry` |
 
 ## References
 

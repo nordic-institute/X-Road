@@ -22,7 +22,7 @@ bootstrap, executes the suite, then tears the stack down.
 
 The stack pulls every image, the signer-with-hsm image (`SIGNER_HSM_IMG`) included, from the local
 registry. The harness never builds it. `core/scripts/build-images.sh` pushes it, after it builds
-`ss-signer`.
+`connector-signer`.
 
 ```bash
 cd core/src

@@ -32,8 +32,8 @@
 # in OpenBao and restarts the services, which create the keys again with the names. The keys are deleted with the
 # root token of /etc/openbao/root-token, as the guide does: the client token of the services cannot delete them.
 #
-# The play is idempotent: a node whose xroad-center package is version 8 skips the upgrade and a node whose TLS name
-# rows and certificates are right skips the TLS names; a node that is neither on 7.8.3 nor on 8 fails. Every run
+# The play is idempotent: a node whose xroad-registry-core package is version 8 skips the upgrade and a node whose TLS
+# name rows and certificates are right skips the TLS names; a node that is neither on 7.8.3 nor on 8 fails. Every run
 # starts the Central Server services of every node of the scope and requires them to be active. The upgrade
 # needs outbound HTTPS to openbao.org and pkgs.openbao.org (guide step 5).
 # Guide steps 13 and 14 and the memberDidReg steps are not part of the play.
@@ -106,8 +106,8 @@
     - name: Check and stop a node of the scope of the mode
       when: upgrade_in_scope | bool
       block:
-        - name: Read the installed xroad-center version
-          command: dpkg-query -W -f='${Version}' xroad-center
+        - name: Read the installed xroad-registry-core version, or the version of its X-Road 7.8 name xroad-center
+          shell: dpkg-query -W -f='${Version}' xroad-registry-core 2>/dev/null | grep . || dpkg-query -W -f='${Version}' xroad-center
           register: xroad_center_version_initial
           changed_when: false
           failed_when: false
@@ -117,8 +117,8 @@
             that: xroad_center_version_initial.stdout is match('^(7[.]8[.]3([-~+]|$)|8[.])')
             quiet: true
             fail_msg: >-
-              {{ inventory_hostname }} has xroad-center version '{{ xroad_center_version_initial.stdout }}', expected
-              7.8.3 (to upgrade) or 8.x (already upgraded).
+              {{ inventory_hostname }} has xroad-registry-core or xroad-center version
+              '{{ xroad_center_version_initial.stdout }}', expected 7.8.3 (to upgrade) or 8.x (already upgraded).
 
         - name: Remember whether the node is on X-Road 7.8.3
           set_fact:
@@ -158,9 +158,9 @@
     openbao_bundle_archive: /run/xroad-openbao-join.tar
     central_server_units:
       - xroad-signer
-      - xroad-center
-      - xroad-center-management-service
-      - xroad-center-registration-service
+      - xroad-registry-core
+      - xroad-registry-management-service
+      - xroad-registry-registration-service
       - xroad-ds-issuer-service
     node_name_shell: |
       NODE=$(crudini --get /etc/xroad/conf.d/node.ini node name 2>/dev/null || true)
@@ -362,12 +362,12 @@
               include_tasks: "{{ playbook_dir }}/roles/xroad-cs/tasks/openbao-join-answers.yml"
               when: inventory_hostname != first_node
             - name: Upgrade the Central Server packages
-              command: apt-get install -y xroad-centralserver xroad-secret-store-local
+              command: apt-get install -y xroad-registry xroad-secret-store-local
               environment:
                 DEBIAN_FRONTEND: noninteractive
 
-            - name: Read the xroad-center version after the package upgrade
-              command: dpkg-query -W -f='${Version}' xroad-center
+            - name: Read the xroad-registry-core version after the package upgrade
+              command: dpkg-query -W -f='${Version}' xroad-registry-core
               register: xroad_center_version_after
               changed_when: false
 
@@ -375,7 +375,7 @@
               assert:
                 that: xroad_center_version_after.stdout is match('^8[.]')
                 quiet: true
-                fail_msg: "xroad-center is version '{{ xroad_center_version_after.stdout }}' after the package upgrade, expected 8.x"
+                fail_msg: "xroad-registry-core is version '{{ xroad_center_version_after.stdout }}' after the package upgrade, expected 8.x"
 
             - name: Stop the X-Road services except the secret store
               include_tasks: "{{ playbook_dir }}/upgrade-from-7/stop-xroad-services.yml"
@@ -601,9 +601,9 @@
             name: "{{ item }}"
             state: restarted
           loop:
-            - xroad-center
-            - xroad-center-management-service
-            - xroad-center-registration-service
+            - xroad-registry-core
+            - xroad-registry-management-service
+            - xroad-registry-registration-service
           when: tls_keys_stale | bool
 
         - name: Wait for the OpenBao TLS keys to be created again

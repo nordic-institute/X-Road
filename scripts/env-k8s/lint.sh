@@ -40,8 +40,8 @@ done
 # chart sources, catching both Jinja/YAML render breakage and chart-level required-value
 # errors before a real deploy. See render_check.yml for why it does not reuse
 # playbooks/site.yml's per-instance loop construct.
-CHART_SECURITY_SERVER="${CORE_ROOT}/deployment/security-server/k8s/charts/security-server"
-CHART_CENTRAL_SERVER="${CORE_ROOT}/deployment/central-server/k8s/charts/central-server"
+CHART_SECURITY_SERVER="${CORE_ROOT}/deployment/security-server/k8s/charts/connector"
+CHART_CENTRAL_SERVER="${CORE_ROOT}/deployment/central-server/k8s/charts/registry"
 
 log_info "Running cluster-free Helm values render + template checks (all inventories)"
 for render_env in dev e2e test eks; do

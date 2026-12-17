@@ -4,7 +4,8 @@
 # Sources the real preflight_checks.sh (mounted read-only from this checkout) in a Rocky Linux container and
 # runs check_v8_repository_rhel with the real dnf and rpm against local file:// repositories that hold dummy
 # noarch packages. Cases cover a repository that has every package the upgrade installs, one that lacks an
-# installed package, and one that holds an X-Road 7 version only.
+# installed package, and one that holds the X-Road 7 packages only. The country package is installed under its
+# X-Road 7 name, and the check looks for its X-Road 8 name in the repository.
 # Needs network access to install rpm-build and createrepo_c in the container.
 #
 # Usage: ./test-preflight-repository.sh [image]
@@ -23,9 +24,10 @@ WORK_DIR="$(mktemp -d)"
 OUT_FILE="${WORK_DIR}/call.out"
 ERR_FILE="${WORK_DIR}/call.err"
 
-SS_PACKAGE="xroad-securityserver"
+SS_PACKAGE="xroad-connector"
 OPMONITOR_PACKAGE="xroad-opmonitor"
-COUNTRY_PACKAGE="xroad-securityserver-ee"
+COUNTRY_PACKAGE="xroad-connector-ee"
+LEGACY_COUNTRY_PACKAGE="xroad-securityserver-ee"
 DONE_MARKER="check finished"
 
 FAILURES=0
@@ -79,10 +81,12 @@ Dummy package for the preflight repository test.
 SPEC
   rpmbuild -bb --define '_topdir /build' "/tmp/$1-$2.spec" >/tmp/rpmbuild.log 2>&1 || { cat /tmp/rpmbuild.log >&2; exit 1; }
 }
-build_rpm xroad-securityserver 8.0.0
+build_rpm xroad-connector 8.0.0
 build_rpm xroad-opmonitor 8.0.0
-build_rpm xroad-securityserver-ee 8.0.0
+build_rpm xroad-connector-ee 8.0.0
 build_rpm xroad-securityserver 7.8.0
+build_rpm xroad-opmonitor 7.8.0
+build_rpm xroad-securityserver-ee 7.8.0
 make_repo() {
   local name="$1"
   shift
@@ -91,15 +95,17 @@ make_repo() {
   createrepo_c -q "/repos/${name}"
 }
 rpms=/build/RPMS/noarch
-make_repo complete "${rpms}"/xroad-securityserver-8.0.0-1.noarch.rpm "${rpms}"/xroad-opmonitor-8.0.0-1.noarch.rpm \
-  "${rpms}"/xroad-securityserver-ee-8.0.0-1.noarch.rpm
-make_repo no-opmonitor "${rpms}"/xroad-securityserver-8.0.0-1.noarch.rpm "${rpms}"/xroad-securityserver-ee-8.0.0-1.noarch.rpm
-make_repo x-road-7-only "${rpms}"/xroad-securityserver-7.8.0-1.noarch.rpm
+make_repo complete "${rpms}"/xroad-connector-8.0.0-1.noarch.rpm "${rpms}"/xroad-opmonitor-8.0.0-1.noarch.rpm \
+  "${rpms}"/xroad-connector-ee-8.0.0-1.noarch.rpm
+make_repo no-opmonitor "${rpms}"/xroad-connector-8.0.0-1.noarch.rpm "${rpms}"/xroad-connector-ee-8.0.0-1.noarch.rpm
+make_repo x-road-7-only "${rpms}"/xroad-securityserver-7.8.0-1.noarch.rpm "${rpms}"/xroad-opmonitor-7.8.0-1.noarch.rpm \
+  "${rpms}"/xroad-securityserver-ee-7.8.0-1.noarch.rpm
 EOF
 }
 
-# install_package NAME: installs the dummy 8.0.0 package of that name into the container's rpm database.
-install_package() { in_container rpm -i "/build/RPMS/noarch/$1-8.0.0-1.noarch.rpm"; }
+# install_package NAME [VERSION]: installs the dummy package of that name and version (default 8.0.0) into the
+# container's rpm database.
+install_package() { in_container rpm -i "/build/RPMS/noarch/$1-${2:-8.0.0}-1.noarch.rpm"; }
 
 # erase_package NAME: removes the package; the exit status is ignored when it is not installed.
 erase_package() { in_container rpm -e "$1" >/dev/null 2>&1 || true; }
@@ -133,9 +139,9 @@ run_check complete
 expect "the check ran to the end" finished
 expect "the preflight reports no failure" reported_nothing
 
-log_info "The operational monitoring and country packages are installed, the repository has all of them"
+log_info "The operational monitoring package and the X-Road 7 country package are installed, the repository has all of them"
 install_package "${OPMONITOR_PACKAGE}" || fail "set-up: install ${OPMONITOR_PACKAGE}"
-install_package "${COUNTRY_PACKAGE}" || fail "set-up: install ${COUNTRY_PACKAGE}"
+install_package "${LEGACY_COUNTRY_PACKAGE}" 7.8.0 || fail "set-up: install ${LEGACY_COUNTRY_PACKAGE}"
 run_check complete
 expect "the check ran to the end" finished
 expect "the preflight reports no failure" reported_nothing
@@ -145,7 +151,7 @@ run_check no-opmonitor
 expect "the check ran to the end" finished
 expect "the preflight reports exactly one failure" reported_only_missing "${OPMONITOR_PACKAGE}"
 
-log_info "The repository holds an X-Road 7 version only"
+log_info "The repository holds the X-Road 7 packages only"
 run_check x-road-7-only
 expect "the check ran to the end" finished
 expect "the preflight reports the Security Server package as missing" reported_missing "${SS_PACKAGE}"
@@ -153,7 +159,7 @@ expect "the preflight reports the operational monitoring package as missing" rep
 expect "the preflight reports the country package as missing" reported_missing "${COUNTRY_PACKAGE}"
 
 erase_package "${OPMONITOR_PACKAGE}"
-erase_package "${COUNTRY_PACKAGE}"
+erase_package "${LEGACY_COUNTRY_PACKAGE}"
 
 if [[ "${FAILURES}" -ne 0 ]]; then
   log_error "${FAILURES} check(s) failed"
