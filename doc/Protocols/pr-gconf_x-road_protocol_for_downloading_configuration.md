@@ -91,7 +91,7 @@ The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT", "SHOULD", "S
 
 The following figure contains a class diagram that illustrates important concepts used in this specification.
 
-![](img/pr-gconf-concepts.png)
+![](img/pr-gconf_class_diagram_of_configuration_concepts.svg)
 
 See X-Road terms and abbreviations documentation \[[TA-TERMS](#Ref_TERMS)\].
 
@@ -212,7 +212,7 @@ This scenario involves a standalone Dataspace that is not federated with any oth
 
 Because the shared parameters are distributed in the main configuration, the private parameters part does not contain any additional configuration sources.
 
-![X-Road installation with single configuration source](img/pr-gconf-single-configuration-source.png)
+![X-Road installation with single configuration source](img/pr-gconf_dataspace_with_a_single_configuration_source.svg)
 
 ### 3.2 Detached Shared Parameters
 
@@ -220,7 +220,7 @@ This scenario involves a standalone Dataspace that uses different configuration 
 
 In this case the Dataspace Governance Authority manages two configuration sources. The first source contains the private parameters and, optionally, other configuration parts that are specific to this Dataspace. The second source contains shared parameters. The private parameters part contains anchor for the second configuration source. Figure below illustrates this situation.
 
-![X-Road installation with detached shared parameters](img/pr-gconf-detached-shared-parameters.png)
+![X-Road installation with detached shared parameters](img/pr-gconf_dataspace_with_detached_shared_parameters.svg)
 
 Compared to the simplest case, the configuration authority must maintain two separate configuration sources. Additionally, the configuration clients must make additional HTTP requests to download the directory from *Source 2*. For a non-federated installation, this solution does not offer significant benefits, but it is a good starting point for building a federated X-Road infrastructure.
 
@@ -228,7 +228,7 @@ Compared to the simplest case, the configuration authority must maintain two sep
 
 This scenario involves two federated X-Road installations. Both installations are set up according to "Detached Shared Parameters". Figure below describes the setup. Both X-Road installations maintain two configuration sources, one for private parameters, the other one for shared parameters. For both installations, the private parameters part contains configuration anchors for both of the sources that distribute shared parameters.
 
-![Two federated X-Road installations](img/pr-gconf-simple-federated-installation.png)
+![Two federated X-Road installations](img/pr-gconf_two_federated_dataspaces.svg)
 
 Participants of the Dataspaces are initialized with configuration anchor pointing to private configuration source of their governing installation. This source is then used to download private parameters that contains configuration anchors for the sources that distribute shared parameters.
 
@@ -236,7 +236,7 @@ Participants of the Dataspaces are initialized with configuration anchor pointin
 
 Scenario from the simple federated installation can be further developed by using Registry Proxies. The figure below shows a setup where one X-Road installation uses proxies to cache both the incoming and outgoing shared parameters. Proxy is configured with a configuration anchor and it downloads and caches configuration from the source described by the anchor. Additionally, proxy acts as a configuration source and allows clients to download the cached configuration.
 
-![Two federated X-Road installations with Registry Proxies](img/pr-gconf-federated-installation-with-proxies.png)
+![Two federated X-Road installations with Registry Proxies](img/pr-gconf_two_federated_dataspaces_with_registry_proxies.svg)
 
 Instead of direct references from private parameters of one installation to shared configuration source of the other installation, the X-Road installation 2 sets up two proxies. Proxy 1 downloads shared parameters of X-Road installation 2 and redistributes them to other X-Road installations. Proxy 2 downloads shared parameters of another X-Road installation (1 in this example) and distributes them to Participants of X-Road installation 2.
 
