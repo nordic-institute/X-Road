@@ -1,6 +1,6 @@
-# Security Server Installation Guide for Kubernetes
+# Connector Installation Guide for Kubernetes
 
-This guide describes how to install X-Road 8 Security Server on a Kubernetes cluster using Helm charts from the command line.
+This guide describes how to install X-Road 8 Connector on a Kubernetes cluster using Helm charts from the command line.
 
 ## Table of Contents
 1. [Prerequisites](#prerequisites)
@@ -15,14 +15,14 @@ This guide describes how to install X-Road 8 Security Server on a Kubernetes clu
 
 ## Architecture Overview
 
-The X-Road 8 Security Server deployment consists of:
+The X-Road 8 Connector deployment consists of:
 
 1. **OpenBao Secret Store**
     - PostgreSQL database
     - OpenBao server
     - OpenBao initializer
 
-2. **Security Server Components**
+2. **Connector Components**
     - Configuration Client
     - Signer
     - Proxy
@@ -129,7 +129,7 @@ helm install openbao-init oci://artifactory.niis.org/xroad8-snapshot-helm/openba
   --namespace security-server
 ```
 
-### 5. Deploy Security Server Databases
+### 5. Deploy Connector Databases
 
 ```bash
 # Serverconf database
@@ -179,7 +179,7 @@ helm install opmonitor-db bitnami/postgresql \
   --set primary.resources.limits.memory=256Mi
 ```
 
-### 6. Deploy Security Server
+### 6. Deploy Connector
 
 ```bash
 helm install security-server oci://artifactory.niis.org/xroad8-snapshot-helm/security-server \
@@ -252,11 +252,11 @@ helm install security-server oci://artifactory.niis.org/xroad8-snapshot-helm/sec
 
 **Note:** The installation of the `security-server` chart may take up to several minutes to complete.
 
->**Note:** On a fresh deployment the Security Server has no admin user. Open the Proxy UI in a browser to create the initial administrator account through the unauthenticated initialisation wizard before completing the rest of the configuration.
+>**Note:** On a fresh deployment the Connector has no admin user. Open the Proxy UI in a browser to create the initial administrator account through the unauthenticated initialisation wizard before completing the rest of the configuration.
 
 ### Appendix
 
-To gain access to the Security Server, you’ll need to either use port forwarding or deploy a gateway, depending on your setup.<br/>
+To gain access to the Connector, you’ll need to either use port forwarding or deploy a gateway, depending on your setup.<br/>
 For instance, you can forward the proxy-ui-api and proxy services to your local machine with the following command:
 ```bash
 kubectl port-forward service/proxy-ui-api 4000:4000 -n security-server & \
@@ -264,4 +264,4 @@ kubectl port-forward service/proxy 5500:5500 5577:5577 8080:8080 8443:8443 -n se
 wait
 ```
 
-This repository also includes Terraform scripts for seamless local deployment of the security server on Kubernetes. Detailed instructions are available [here](../../development/k8s/README.md).
+This repository also includes Terraform scripts for seamless local deployment of the Connector on Kubernetes. Detailed instructions are available [here](../../development/k8s/README.md).
