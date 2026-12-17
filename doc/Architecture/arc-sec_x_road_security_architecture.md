@@ -57,7 +57,9 @@ Doc. ID: ARC-SEC
   - [12 Trust Federation](#12-trust-federation)
   - [13 Standardised Protocols](#13-standardised-protocols)
   - [14 Registry](#14-registry)
+    - [14.1 Dataspace](#141-dataspace)
   - [15 Connector](#15-connector)
+    - [15.1 Dataspace](#151-dataspace)
   - [16 Certificates and Keys Management](#16-certificates-and-keys-management)
   - [17 Monitoring](#17-monitoring)
     - [17.1 Environmental Monitoring](#171-environmental-monitoring)
@@ -131,6 +133,8 @@ See X-Road terms and abbreviations documentation \[[TA-TERMS](#Ref_TERMS)\].
 20. <a id="Ref_UG-K-SS-SEC-SIDECAR" class="anchor"></a>\[UG-K-SS-SEC-SIDECAR\] X-Road: Kubernetes Connector Sidecar Security User Guide. Document ID: [UG-K-SS-SEC-SIDECAR](../Sidecar/kubernetes_security_guide.md).
 21. <a id="Ref_DSP" class="anchor"></a>\[DSP\] Eclipse Dataspace Working Group: Dataspace Protocol, <https://eclipse-dataspace-protocol-base.github.io/DataspaceProtocol/>.
 22. <a id="Ref_DCP" class="anchor"></a>\[DCP\] Eclipse Dataspace Working Group: Decentralised Claims Protocol, <https://eclipse-dataspace-dcp.github.io/decentralized-claims-protocol/>.
+23. <a id="Ref_UG-SYSPAR" class="anchor"></a>\[UG-SYSPAR\] X-Road: System Parameters User Guide. Document ID: [UG-SYSPAR](../Manuals/ug-syspar_x-road_v6_system_parameters.md).
+24. <a id="Ref_PR-GCONF" class="anchor"></a>\[PR-GCONF\] X-Road: Protocol for Downloading Configuration. Document ID: [PR-GCONF](../Protocols/pr-gconf_x-road_protocol_for_downloading_configuration.md).
 
 ## 2 Environment Assumptions
 
@@ -151,6 +155,8 @@ For compliance with the security principle of integrity, the objective is to ens
 X-Road incorporates a public key infrastructure (PKI) whereby a certification authority (CA) issues authentication certificates to Connectors and signing certificates to Participant organisations. The CA processes certificate signing requests conforming to \[[PKCS10](#Ref_PKCS10)\].
 
 All X-Road messages are signed by the signing key of the organisations that send the messages and all messages are logged. Message logging is enabled by default. This means that both message headers and message bodies are logged. Logging of message bodies may be disabled on Connector level or for selected subsystems. By default, the logs are stored as plaintext on the Connector, but encryption can be enabled by the Connector administrator. It's also possible to install a Connector with the message log add-on fully disabled.
+
+Participant identity for a negotiated call is proven with a membership credential, a verifiable credential signed by the Issuer Service, presented under the Decentralised Claims Protocol \[[DCP](#Ref_DCP)\]. A negotiated call also carries an agreement token, signed by the provider Connector, that ties the call to the Dataspace Protocol agreement it was negotiated under; the token authorises the call, as described under Access Control (7.1).
 
 ## 5 Availability
 
@@ -176,6 +182,10 @@ An X-Road organisation’s client information system Connector acts as the entry
 
 In case a Connector becomes compromised, it can be blocked from the Dataspace by revoking its authentication certificate or removing it from the Registry's configuration. Similarly, a selected Participant organisation or subsystem can be blocked out centrally without affecting other Connectors, Participants or subsystems.
 
+Before a negotiated call is sent, the two Connectors authenticate each other as Participants during Dataspace Protocol negotiation, in both directions: each presents its participant identity (DID) and a membership credential from its own Identity Hub, issued by the Issuer Service, and the other verifies it \[[DCP](#Ref_DCP)\]. The call itself stays authenticated by mutual TLS and the message signature, the same as an unnegotiated call.
+
+Administrator user interface login is backed by a database in containerised Connector and Registry deployments, and by Pluggable Authentication Modules (PAM) in native deployments.
+
 For details on X-Road Administrator web application user management-related authentication, refer to \[[UG-SS](#Ref_UG-SS)\] section 2.
 
 For details on configuring a Connector’s authentication key and certificate, refer to \[[UG-SS](#Ref_UG-SS)\] section 3.2.
@@ -189,6 +199,8 @@ For compliance with the security principle of least privilege, the objective is 
 ### 7.1 Messaging Access Control
 
 X-Road core handles access control on the organisation level during data exchange between registered Participants. A service provider is responsible for managing access rights to its services. Publishing services via X-Road does not automatically provide other Participants access to the services. 
+
+For a negotiated call, the provider Connector's control plane first negotiates a contract over the Dataspace Protocol, then mints an agreement token from its live access control list; the agreement token decides the service the call may use, and the live access control list decides what the token does not carry. An unnegotiated call is authorised by mutual TLS, the signed message and the service provider's Connector's access control list, as before, and is accepted by default in X-Road 8.0.0. Refusing unnegotiated calls, per Connector or for the whole Dataspace, is the proposed design direction (XRDADR-47).
 
 ### 7.2 Web UI Access Control
 
@@ -215,6 +227,8 @@ If one or more mandatory fields are not filled, it results in a “Missing param
 ### 8.2 Messaging Validation 
 
 When input contains XML, it must be validated against its schema before using it. XML injection attacks are mitigated by ensuring that XML input follows the rules specified in the schema. Down-stream errors that might be caused from invalid XML input are mitigated by validating the XML at the earliest point where it crosses a trust boundary.
+
+Dataspace Protocol and Decentralised Claims Protocol messages are JSON-LD documents carried over REST; the Connector expands the JSON-LD and checks the message type and mandatory properties before use \[[DSP](#Ref_DSP)\]\[[DCP](#Ref_DCP)\].
 
 ## 9 Logging
 
@@ -252,6 +266,10 @@ The trusted anchors are distributed to the Connectors as a part of the internal 
 
 To end a federation relationship with a Dataspace, the trusted anchor of that Dataspace must be deleted from the Registry.
 
+Federation requires two independent opt-ins, and is off by default until both are made: the Registry administrator uploads the partner Dataspace's trusted anchor as described above, and each Connector separately names the partner Dataspace in `allowed-federations`, which defaults to `none`, before it fetches that partner's external configuration \[[ARC-TM](#Ref_ARC-TM)\]\[[UG-SYSPAR](#Ref_UG-SYSPAR)\].
+
+A Connector accepts a Participant's membership credential only from a credential issuer listed as a `credentialIssuer` entry in its own instance's global configuration. Across federated Dataspaces, the issuer must instead be listed for the holder's home instance, in that instance's global configuration; this is the proposed design direction (XRDADR-45). An X-Road 7 Connector validates non-batch signatures from version 7.6.0 onward; an older X-Road 7 partner is not compatible with an X-Road 8 Connector that signs non-batch messages, the default for new installations.
+
 For further information on X-Road Trust Federation, refer to \[[UC-FED](#Ref_UC-FED)\].
 
 ## 13 Standardised Protocols
@@ -267,6 +285,10 @@ For compliance with security principle of economy of mechanism, Participant orga
   * Online Certificate Status Protocol (OCSP) is used by the Connectors to query the validity information about the signing and authentication certificates. OCSP protocol is a synchronous protocol that is offered by the OCSP responder belonging to a certification authority. In X-Road, each Connector is responsible for downloading and caching the validity information about its certificates. The OCSP responses are sent to the other Connectors as part of the message transport protocol to ensure that the Connectors do not need to discover the OCSP service used by the other party. 
   * Time-Stamping Protocol is used by Connectors to ensure long-term proof value of  exchanged messages. The Connectors log all messages and their signatures. These logs are periodically time-stamped to create long-term proof. Time-stamping is used in an asynchronous manner, so temporary unavailability of the time-stamping service does not directly affect the X-Road message exchange.
   * Automated Certificate Management Environment \[[ACME](#Ref_ACME)\] protocol is used by the Connectors to partly automate certificate management of the authentication and signing certificates.
+  * Dataspace Protocol (DSP) is used by Connectors to discover catalogs, negotiate contracts and start transfers with a counterpart Connector \[[DSP](#Ref_DSP)\].
+  * Decentralised Claims Protocol (DCP) is used by Connectors to resolve DID documents and to request, present and verify membership credentials \[[DCP](#Ref_DCP)\].
+
+The public endpoints of the Dataspace Protocol and the Decentralised Claims Protocol are REST over HTTPS, behind the dataspace TLS certificate, as their specifications require. Management and provisioning calls into the EDC services inside a deployment use gRPC over mutual TLS, the same as other internal X-Road services. Message protocol versions 4 and 5 are not translated: a service consumer and a service provider must use the same protocol version for a given call. Mapping Dataspace Protocol errors onto the existing X-Road fault codes is the proposed design direction (XRDADR-50).
 
 ## 14 Registry
 
@@ -283,6 +305,12 @@ The set of information that is needed to access the configuration source and to 
 For Registry components, refer to \[[ARC-CS](#Ref_ARC-CS)\] section 2.
 
 For Registry roles, refer to \[[UG-CS](#Ref_UG-CS)\] section 2.
+
+### 14.1 Dataspace
+
+Next to the security policy above, the global configuration carries the Dataspace trust data: the approved dataspace TLS certificate authorities and the trusted credential issuers \[[ARC-TM](#Ref_ARC-TM)\], published as `credentialIssuer` entries of the shared parameters \[[PR-GCONF](#Ref_PR-GCONF)\]. Publishing each Connector's participant identities (DIDs) and its Dataspace Protocol endpoint through the global configuration, so that a counterparty need not derive them from the Connector's address, is the proposed design direction (XRDADR-44).
+
+The Issuer Service runs on the Registry. It issues membership credentials to the Participants a Connector serves, over the Decentralised Claims Protocol \[[DCP](#Ref_DCP)\], and publishes the credential status list that every relying party checks. Running the Issuer Service as an active instance on every Registry node, under one issuer identity, is the proposed design direction (XRDADR-45).
 
 ## 15 Connector
 
@@ -303,6 +331,14 @@ The service provider's Connector applies access control to incoming messages, th
 For Connector components, refer to \[[ARC-SS](#Ref_ARC-SS)\] section 2.
 
 For Connector roles, refer to \[[UG-SS](#Ref_UG-SS)\] section 2.
+
+### 15.1 Dataspace
+
+The Connector runs a Dataspace Protocol control plane and an Identity Hub next to the components described above. The control plane discovers catalogs, negotiates contracts and starts transfers with a counterpart Connector; the Identity Hub serves the DID documents of the Connector's Participants and holds their credentials \[[DSP](#Ref_DSP)\]\[[DCP](#Ref_DCP)\].
+
+For a negotiated call, each Connector checks the other by its participant identity (DID): it resolves the DID document and verifies the presented membership credential against the trusted credential issuers before negotiation proceeds. The service provider's Connector's server proxy then checks the agreement token, which comes from the transfer that follows negotiation, against its live access control list: the token decides the service, and the live access control list decides what the token does not carry.
+
+When a service provider's Participant runs more than one Connector, the consumer's Connector selects a provider Connector when it acquires access to the service, and the negotiated call goes only to the Connector that granted that acquisition. The consumer fails over to a sibling Connector, by acquiring access again, only on a transport fault; an application fault or a protocol rejection is returned as is, with no failover.
 
 ## 16 Certificates and Keys Management
 
