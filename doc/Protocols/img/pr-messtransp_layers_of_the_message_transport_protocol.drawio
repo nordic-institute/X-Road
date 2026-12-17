@@ -1,0 +1,15 @@
+<mxfile host="app.diagrams.net" version="26.1.1">
+  <diagram id="layers" name="Page-1">
+    <mxGraphModel grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" background="#ffffff" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="transport" value="HTTP over mutually authenticated TLS (Transport Layer)" style="strokeColor=#000000;strokeWidth=2;fillColor=#F5F5F5;align=left;verticalAlign=top;spacingLeft=10;spacingTop=6;fontStyle=1;fontSize=16;fontColor=#000000;" parent="1" vertex="1"><mxGeometry x="20" y="20" width="640" height="340" as="geometry" /></mxCell>
+        <mxCell id="application" value="MIME multipart (Application Layer)" style="strokeColor=#000000;strokeWidth=2;fillColor=#FFF2CC;align=left;verticalAlign=top;spacingLeft=10;spacingTop=6;fontStyle=1;fontSize=16;fontColor=#000000;" parent="1" vertex="1"><mxGeometry x="40" y="66" width="600" height="274" as="geometry" /></mxCell>
+        <mxCell id="ocsp_responses" value="OCSP responses" style="strokeColor=#000000;strokeWidth=1.5;fillColor=#DAE8FC;align=left;verticalAlign=top;spacingLeft=10;spacingTop=6;fontSize=14;fontColor=#000000;" parent="1" vertex="1"><mxGeometry x="60" y="112" width="560" height="60" as="geometry" /></mxCell>
+        <mxCell id="message" value="SOAP/REST message" style="strokeColor=#000000;strokeWidth=1.5;fillColor=#D5E8D4;align=left;verticalAlign=top;spacingLeft=10;spacingTop=6;fontSize=14;fontColor=#000000;" parent="1" vertex="1"><mxGeometry x="60" y="192" width="560" height="60" as="geometry" /></mxCell>
+        <mxCell id="signature" value="Signature" style="strokeColor=#000000;strokeWidth=1.5;fillColor=#E1D5E7;align=left;verticalAlign=top;spacingLeft=10;spacingTop=6;fontSize=14;fontColor=#000000;" parent="1" vertex="1"><mxGeometry x="60" y="272" width="560" height="60" as="geometry" /></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

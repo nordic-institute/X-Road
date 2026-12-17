@@ -1,0 +1,20 @@
+<mxfile host="app.diagrams.net" version="26.1.1">
+  <diagram id="pr-rest-message-protocol-for-rest-overview" name="Page-1">
+    <mxGraphModel grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" background="#ffffff" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="is_consumer" value="Information system&#10;(consumer)" style="rounded=1;strokeColor=#000000;strokeWidth=2;fillColor=none;fontSize=14;fontColor=#000000;" parent="1" vertex="1"><mxGeometry x="0" y="70" width="160" height="70" as="geometry" /></mxCell>
+        <mxCell id="connector_consumer" value="Connector&#10;(consumer)" style="rounded=1;strokeColor=#000000;strokeWidth=2;fillColor=none;fontSize=14;fontColor=#000000;" parent="1" vertex="1"><mxGeometry x="350" y="70" width="160" height="70" as="geometry" /></mxCell>
+        <mxCell id="connector_provider" value="Connector&#10;(provider)" style="rounded=1;strokeColor=#000000;strokeWidth=2;fillColor=none;fontSize=14;fontColor=#000000;" parent="1" vertex="1"><mxGeometry x="700" y="70" width="160" height="70" as="geometry" /></mxCell>
+        <mxCell id="is_provider" value="Information system&#10;(provider)" style="rounded=1;strokeColor=#000000;strokeWidth=2;fillColor=none;fontSize=14;fontColor=#000000;" parent="1" vertex="1"><mxGeometry x="1050" y="70" width="160" height="70" as="geometry" /></mxCell>
+        <mxCell id="lbl_rest_consumer" value="Message Protocol&#10;for REST" style="rounded=0;strokeColor=#000000;strokeWidth=1.5;fillColor=#DAE8FC;fontSize=14;fontColor=#000000;" parent="1" vertex="1"><mxGeometry x="180" y="0" width="150" height="60" as="geometry" /></mxCell>
+        <mxCell id="lbl_transport" value="Message Transport&#10;Protocol" style="text;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontSize=14;fontColor=#000000;" parent="1" vertex="1"><mxGeometry x="530" y="0" width="150" height="60" as="geometry" /></mxCell>
+        <mxCell id="lbl_rest_provider" value="Message Protocol&#10;for REST" style="rounded=0;strokeColor=#000000;strokeWidth=1.5;fillColor=#DAE8FC;fontSize=14;fontColor=#000000;" parent="1" vertex="1"><mxGeometry x="880" y="0" width="150" height="60" as="geometry" /></mxCell>
+        <mxCell id="link_is_consumer" value="" style="rounded=0;endArrow=none;strokeColor=#000000;strokeWidth=1.5;exitX=1;exitY=0.5;exitPerimeter=0;entryX=0;entryY=0.5;entryPerimeter=0;" parent="1" source="is_consumer" target="connector_consumer" edge="1"><mxGeometry relative="1" as="geometry"></mxGeometry></mxCell>
+        <mxCell id="link_connectors" value="" style="rounded=0;endArrow=none;strokeColor=#000000;strokeWidth=1.5;exitX=1;exitY=0.5;exitPerimeter=0;entryX=0;entryY=0.5;entryPerimeter=0;" parent="1" source="connector_consumer" target="connector_provider" edge="1"><mxGeometry relative="1" as="geometry"></mxGeometry></mxCell>
+        <mxCell id="link_is_provider" value="" style="rounded=0;endArrow=none;strokeColor=#000000;strokeWidth=1.5;exitX=1;exitY=0.5;exitPerimeter=0;entryX=0;entryY=0.5;entryPerimeter=0;" parent="1" source="connector_provider" target="is_provider" edge="1"><mxGeometry relative="1" as="geometry"></mxGeometry></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

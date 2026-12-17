@@ -126,7 +126,7 @@ includes the following actor.
 Relationships between the actor, system and use cases are described in
 Figure 1.
 
-![](img/central_server_admin.png)
+![](img/uc-trust_use_case_diagram_for_trust_service_management.svg)
 
 Figure 1. Use case diagram for trust service management
 

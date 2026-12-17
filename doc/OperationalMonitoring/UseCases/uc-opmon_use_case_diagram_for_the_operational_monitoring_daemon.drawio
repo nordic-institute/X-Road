@@ -1,0 +1,18 @@
+<mxfile host="app.diagrams.net" version="26.1.1">
+  <diagram id="uc-opmon" name="Page-1">
+    <mxGraphModel grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" background="#ffffff" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="system" value="Operational Monitoring Daemon" style="fillColor=#F5F9FF;strokeColor=#000000;strokeWidth=2;verticalAlign=bottom;fontStyle=1;fontSize=16;fontColor=#000000;" parent="1" vertex="1"><mxGeometry x="170" y="20" width="520" height="410" as="geometry" /></mxCell>
+        <mxCell id="uc01" value="UC OPMON_01:&#10;Store the Operational Data in the&#10;Operational Monitoring Database" style="ellipse;fillColor=#DAE8FC;strokeColor=#000000;strokeWidth=1.5;fontSize=14;fontColor=#000000;" parent="1" vertex="1"><mxGeometry x="230" y="50" width="400" height="80" as="geometry" /></mxCell>
+        <mxCell id="uc02" value="UC OPMON_02: Query&#10;Operational Data" style="ellipse;fillColor=#DAE8FC;strokeColor=#000000;strokeWidth=1.5;fontSize=14;fontColor=#000000;" parent="1" vertex="1"><mxGeometry x="230" y="170" width="400" height="80" as="geometry" /></mxCell>
+        <mxCell id="uc03" value="UC OPMON_03: Query&#10;Connector Health Data" style="ellipse;fillColor=#DAE8FC;strokeColor=#000000;strokeWidth=1.5;fontSize=14;fontColor=#000000;" parent="1" vertex="1"><mxGeometry x="230" y="290" width="400" height="80" as="geometry" /></mxCell>
+        <mxCell id="connector" value="Connector" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;fillColor=#DAE8FC;strokeColor=#000000;strokeWidth=1.5;fontSize=14;fontColor=#000000;" parent="1" vertex="1"><mxGeometry x="50" y="183.3333" width="40" height="80" as="geometry" /></mxCell>
+        <mxCell id="a_connector_uc01" value="" style="rounded=0;endArrow=none;strokeColor=#000000;strokeWidth=1.5;exitX=1;exitY=0.3333;exitPerimeter=0;entryX=0;entryY=0.5;entryPerimeter=0;" parent="1" source="connector" target="uc01" edge="1"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="202" y="210" /><mxPoint x="202" y="90" /></Array></mxGeometry></mxCell>
+        <mxCell id="a_connector_uc02" value="" style="rounded=0;endArrow=none;strokeColor=#000000;strokeWidth=1.5;exitX=1;exitY=0.3333;exitPerimeter=0;entryX=0;entryY=0.5;entryPerimeter=0;" parent="1" source="connector" target="uc02" edge="1"><mxGeometry relative="1" as="geometry"></mxGeometry></mxCell>
+        <mxCell id="a_connector_uc03" value="" style="rounded=0;endArrow=none;strokeColor=#000000;strokeWidth=1.5;exitX=1;exitY=0.3333;exitPerimeter=0;entryX=0;entryY=0.5;entryPerimeter=0;" parent="1" source="connector" target="uc03" edge="1"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="202" y="210" /><mxPoint x="202" y="330" /></Array></mxGeometry></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
