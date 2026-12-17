@@ -61,6 +61,7 @@ Doc. ID: ARC-SEC
   - [15 Connector](#15-connector)
     - [15.1 Dataspace](#151-dataspace)
   - [16 Certificates and Keys Management](#16-certificates-and-keys-management)
+    - [16.1 Dataspace](#161-dataspace)
   - [17 Monitoring](#17-monitoring)
     - [17.1 Environmental Monitoring](#171-environmental-monitoring)
     - [17.2 Operational Monitoring](#172-operational-monitoring)
@@ -147,6 +148,8 @@ X-Road security is therefore designed with CII-equivalence resilience in mind. O
 For compliance with the security principle of confidentiality, the objective is to limit visibility of X-Road assets (organisational data) to the actors (registered X-Road organisational Participants) that are authenticated and authorised to see the data. With assurance of confidentiality, the threat being mitigated is the unintended revealing of X-Road assets to unauthorised third parties. 
     
 X-Road messages transmitted over the public Internet are secured using digital signatures and encryption. The motivation for bidirectional HTTP over Transport Layer Security (TLS) is to enforce anti-eavesdropping and anti-tampering protections to ensure the integrity and privacy of the messages exchanged between X-Road actors. X-Road-internal TLS certificates are used for setting up the TLS connection between the Connector and information systems that provide and consume services. 
+
+The DSP and DCP traffic that precedes a negotiated call (contract negotiation and identity checks) runs over HTTPS secured by the dataspace TLS certificate; the call itself crosses the existing Connector-to-Connector TLS with authentication certificates \[[ARC-TM](#Ref_ARC-TM)\]. The encryption keys that protect the message log and its archives at rest are held in OpenBao; see Certificates and Keys Management (16.1).
 
 ## 4 Integrity
 
@@ -237,10 +240,14 @@ For compliance with the security principle of non-repudiation, all messages proc
 X-Road incorporates the following logs:
 
   * **Audit log** – log where user-configured changes to the system state or configuration (via the user interface) are logged, regardless of whether the outcome was a success or failure.
-  * **Message log** – provides the means to prove the reception of a regular request or response message to a third party. Messages exchanged between Connectors are signed and encrypted. For every regular request and response, the Connector produces a complete signed and timestamped document. Messages are logged and provided with a batch signature. The purpose of the message log is to provide the means to prove to a third party the reception of a request/response message. The Connector messagelog saves each request and response message sent through the Connector to the messagelog database. There is one log record inserted per transaction. Periodically (by default every six hours), the log archiver reads all non-archived records from the database, writes them to disk, and updates the records in the database, marking them as archived. By default, all the message archives on the disk are grouped together, but it's possible to group them by Participant or subsystem by adjusting the settings.  Every twelve hours, the log cleaner executes a bulk delete removal of all archived records that are older than a configurable age; the default is thirty days. Message archiving interval lengths are configurable via configuration settings. The stored messages can be encrypted at rest; the configuration settings allow switching on encryption for messagelog and message archives separately. The Connector administrator is responsible for transferring the archived log files into long term storage. Such storage components are organisation-specific.
+  * **Message log** – provides the means to prove the reception of a regular request or response message to a third party. Messages exchanged between Connectors are signed and encrypted. For every regular request and response, the Connector produces a complete signed and timestamped document. Messages are logged with a signature, non-batch by default for new installations and batch where configured; see Trust Federation (12) and Certificates and Keys Management (16). The purpose of the message log is to provide the means to prove to a third party the reception of a request/response message. The Connector messagelog saves each request and response message sent through the Connector to the messagelog database. There is one log record inserted per transaction. Periodically (by default every six hours), the log archiver reads all non-archived records from the database, writes them to disk, and updates the records in the database, marking them as archived. By default, all the message archives on the disk are grouped together, but it's possible to group them by Participant or subsystem by adjusting the settings.  Every twelve hours, the log cleaner executes a bulk delete removal of all archived records that are older than a configurable age; the default is thirty days. Message archiving interval lengths are configurable via configuration settings. The stored messages can be encrypted at rest; the configuration settings allow switching on encryption for messagelog and message archives separately. The Connector administrator is responsible for transferring the archived log files into long term storage. Such storage components are organisation-specific.
   * **System service log** – log which is made from a running system service of a Connector, for example from xroad-confclient, -proxy, signer services.
 
+The message log database encryption keys and, when archive encryption is enabled, the archive signing key and the per-Participant archive encryption public keys are held in OpenBao; see Certificates and Keys Management (16.1).
+
 If a message log audit is required, message logs for some time period may be queried; this creates a zip file that contains the logs in a tamper-resistant format (signed hash of the log tree). 
+
+When a provider Connector rejects the consumer's identity under the Decentralised Claims Protocol, a DCP identity rejection, the consumer Connector logs a warning with the identity rejection error; the provider records the reason at debug level only.
 
 ## 10 Time-Stamping
 
@@ -346,11 +353,27 @@ Only certificates issued by approved certification authorities can be used in X-
 
 Connector authentication key and certificate are stored on a software token. Registry and Connector signing keys and certificates can be stored on a software token or an HSM device.
 
-Connector authentication and signing certificate management can be partly automated using the \[[ACME](#Ref_ACME)\] protocol. However, the ACME protocol can be used only if the Certification Authority issuing the certificates supports it and the Dataspace Operator has enabled the use of the protocol on the Registry.
+Connector authentication and signing certificate management can be partly automated using the \[[ACME](#Ref_ACME)\] protocol. However, the ACME protocol can be used only if the Certification Authority issuing the certificates supports it and the Dataspace Operator has enabled the use of the protocol on the Registry. Dataspace TLS certificates are enrolled through ACME without administrator action, or through a manual certificate signing request, from a certification authority approved for dataspace TLS in the global configuration; see 16.1.
 
 The signer component is responsible for managing signing keys and certificates. The signer is called by other components when creating or verifying signatures. The user interface also calls the signer when generating authentication and signing keys or certificate requests.
 
 By default, X-Road utilises 2048 bit RSA keys as authentication and signing keys/certificates. The key length may be configured using the Connector system parameters. Longer keys may be utilised in X-Road without compatibility issues; 2k, 3k and 4k keys may be simultaneously utilised.
+
+X-Road 8 moves configuration data (configuration properties, signer data, the keys listed in 16.1 and the configuration anchor) from the file system to the database; the local OpenBao secret store is itself backed by PostgreSQL.
+
+X-Road 8 supports both batch and non-batch message signatures; non-batch is the default for new installations.
+
+### 16.1 Dataspace
+
+OpenBao holds the message log database encryption keys (several, kept by identifier) and, when archive encryption is enabled, the archive signing key and the per-Participant archive encryption public keys \[[ARC-TM](#Ref_ARC-TM)\]. Backup encryption and signing use a separate OpenPGP key pair kept on the file system, not in OpenBao.
+
+OpenBao holds a token's PIN while the token is logged in, and the PINs configured for the signer's built-in auto-login feature. Auto-login is off by default; when an administrator enables it, the signer logs in at start-up every token whose PIN is in OpenBao, including a token an administrator logged in and did not log out \[[ARC-TM](#Ref_ARC-TM)\].
+
+OpenBao holds the dataspace TLS key and certificate of each Connector and Registry host, one pair per host, which the server's own TLS module reads and reloads without a restart when the certificate is renewed. The certificate is issued by a certification authority approved for dataspace TLS in the global configuration, from a certificate signing request or over ACME; OpenBao also holds the ACME account key used for ACME enrolment \[[ARC-TM](#Ref_ARC-TM)\].
+
+For a negotiated call, OpenBao holds the Connector's participant identity (DID) keys and its Security Token Service client secrets: the DID key signs the tokens with which the Connector authenticates itself in the dataspace, and the client secret authenticates the Connector to its own Security Token Service \[[ARC-TM](#Ref_ARC-TM)\]. OpenBao also holds the agreement-token signing keys with which a provider Connector signs the agreement tokens it issues; its server proxy reads them to verify an incoming agreement token \[[ARC-TM](#Ref_ARC-TM)\].
+
+The Issuer Service signing key is held in OpenBao on the Registry; it signs every membership credential and credential status list of the Dataspace \[[ARC-TM](#Ref_ARC-TM)\]. Rotating it without downtime, using OpenBao key states in 8.0 and moving the key to the signer behind the same UI in 8.1, is the proposed design direction (XRDADR-48).
 
 ## 17 Monitoring
 
