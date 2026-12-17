@@ -1,6 +1,6 @@
 services:
   sidecar:
-    image: ${SIDECAR_IMG:-xroad-security-server-sidecar:8.0.0}
+    image: ${SIDECAR_IMG:-xroad-connector-sidecar:8.0.0}
     environment:
       - XROAD_ADMIN_USER=xrd
       - XROAD_ADMIN_PASSWORD=secret123!

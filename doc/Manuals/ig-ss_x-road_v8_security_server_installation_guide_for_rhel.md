@@ -2,7 +2,7 @@
 
 **X-ROAD 8**
 
-Version: 1.0
+Version: 1.1
 Doc. ID: IG-SS-RHEL-8
 
 ---
@@ -12,6 +12,7 @@ Doc. ID: IG-SS-RHEL-8
 | Date       | Version | Description     | Author        |
 |------------|---------|-----------------|---------------|
 | 06.12.2026 | 1.0     | Initial version | Eneli Reimets |
+| 14.12.2026 | 1.1     | Use the Connector package names | Egidijus Milierius |
 
 ## License
 
@@ -431,7 +432,7 @@ Do these steps in this order, before you install the Security Server packages in
 Install the database first, as described in [2.6.1 Local Database Setup](#261-local-database-setup) or in [2.6.2 Remote Database Setup](#262-remote-database-setup). Then issue the following command to install the Security Server packages:
 
 ```bash
-sudo dnf install xroad-securityserver
+sudo dnf install xroad-connector
 ```
 
 To use a country profile, install a country package instead. See [2.7.2 Country profile](#272-country-profile).
@@ -479,19 +480,19 @@ A country profile is a set of default values for system parameters that fit the 
 
 The profile files are in the X-Road source code, in the directory `src/lib/properties-core/src/main/resources/xroad-config/country-profile/`. There is one YAML file for each profile, named `<CC>.yaml`, where `<CC>` is the upper case country code. The files define the values of the profiles.
 
-To use a country profile, install the country package `xroad-securityserver-<cc>` in place of the base package `xroad-securityserver`. Here `<cc>` is the lower case country code. To list the available country packages, run:
+To use a country profile, install the country package `xroad-connector-<cc>` in place of the base package `xroad-connector`. Here `<cc>` is the lower case country code. To list the available country packages, run:
 
 ```bash
-dnf search xroad-securityserver-
+dnf search xroad-connector-
 ```
 
-The country packages for RHEL are `xroad-securityserver-fi`, `xroad-securityserver-fo` and `xroad-securityserver-is`. There is no country package for Estonia. Install the package of your country. For example:
+The country packages for RHEL are `xroad-connector-fi`, `xroad-connector-fo` and `xroad-connector-is`. There is no country package for Estonia. Install the package of your country. For example:
 
 ```bash
-sudo dnf install xroad-securityserver-<cc>
+sudo dnf install xroad-connector-<cc>
 ```
 
-A country package installs `xroad-securityserver` and `xroad-opmonitor`, so no other package is needed. The country profile switches operational monitoring on. The same command adds a country profile to a server that has only the base package. Only one country package can be installed on a server. On the first installation of a country package, the X-Road services that run are restarted so that they load the profile. A service that does not run loads the profile when it starts.
+A country package installs `xroad-connector` and `xroad-opmonitor`, so no other package is needed. The country profile switches operational monitoring on. The same command adds a country profile to a server that has only the base package. Only one country package can be installed on a server. On the first installation of a country package, the X-Road services that run are restarted so that they load the profile. A service that does not run loads the profile when it starts.
 
 If you remove a country package, the X-Road services keep the profile until their next restart.
 
@@ -609,7 +610,7 @@ XROAD_TLS_HOSTNAME=server.domain.tld
 XROAD_TLS_ALT_NAMES=IP:1.2.3.4,DNS:server.domain.tld
 XROAD_DID_PORT=7183
 XROAD_DSP_PORT=8183
-XROAD_SS_PACKAGE=xroad-securityserver
+XROAD_SS_PACKAGE=xroad-connector
 XROAD_PROXY_MEM_SETTING='512m 1g'
 XROAD_MESSAGELOG_ENABLED=true
 XROAD_REPO_URL_OVERRIDE='https://artifactory.niis.org/xroad8-snapshot-rpm/rhel/<major>/current'
@@ -644,7 +645,7 @@ With a remote database, the installer checks the connection and shows one of two
 | `XROAD_TLS_ALT_NAMES`      | The alternative names (*subjectAltName*) of the TLS certificates, for example `IP:1.2.3.4,DNS:server.domain.tld`. Set this key together with `XROAD_TLS_HOSTNAME`: when one of the two keys is not set, the installer asks for the missing one.                                                                                        | asked in the terminal             |
 | `XROAD_DID_PORT`           | The DID port, a number from 1024 to 65535. It must differ from the DSP port. The installer applies it on the first installation only. See [2.7.3 DID and DSP ports](#273-did-and-dsp-ports).                                                                                                                                           | 7183                              |
 | `XROAD_DSP_PORT`           | The DSP port, a number from 1024 to 65535. It must differ from the DID port. The installer applies it on the first installation only.                                                                                                                                                                                                  | 8183                              |
-| `XROAD_SS_PACKAGE`         | The Security Server package to install. Use `xroad-securityserver`, or a country package: `xroad-securityserver-fi`, `xroad-securityserver-fo` or `xroad-securityserver-is`. See [2.7.2 Country profile](#272-country-profile).                                                                                                        | asked in the terminal             |
+| `XROAD_SS_PACKAGE`         | The Security Server package to install. Use `xroad-connector`, or a country package: `xroad-connector-fi`, `xroad-connector-fo` or `xroad-connector-is`. See [2.7.2 Country profile](#272-country-profile).                                                                                                        | asked in the terminal             |
 | `XROAD_PROXY_MEM_SETTING`  | The memory allocation of the Java Virtual Machine (JVM) of the proxy service, as a minimum and a maximum such as `'512m 1g'`. In the file, only this form works. The choices for the recommended values and for the default values are available only when you answer the question in the dialog: leave the key out to get the dialog. | asked in the terminal             |
 | `XROAD_MESSAGELOG_ENABLED` | Turns the message log on (`true`) or off (`false`). The message log records the exchanged messages for non-repudiation.                                                                                                                                                                                                                | `true` when asked in the terminal |
 | `XROAD_REPO_URL_OVERRIDE`  | The address of the X-Road package repository. Set it to the same repository as in section [2.5](#25-setup-package-repositories), with `<major>` replaced by the RHEL major version of the host, 9 or 10 (**reference data: 1.1**). The installer default is the repository root, which does not hold the packages for RHEL.            | none                              |

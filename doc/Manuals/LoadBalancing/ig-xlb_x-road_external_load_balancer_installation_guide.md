@@ -1270,9 +1270,9 @@ Then upgrade each secondary, one at a time:
       stopped, the X-Road 8 repository is active, and `/etc/xroad/db.properties` is in the X-Road 8 format. Do not run
       the wizard again now: it starts at the same step and fails again.
    5. Run the package task of the installer. Set `XROAD_SS_PACKAGE` to the same value as in the configuration file of
-      the wizard, by default `xroad-securityserver`. The task adds the country package of the node itself:
+      the wizard, by default `xroad-connector`. The task adds the country package of the node itself:
       ```bash
-      sudo env XROAD_SS_PACKAGE=xroad-securityserver bash /opt/xroad-installer/tasks/migration/upgrade_packages.sh
+      sudo env XROAD_SS_PACKAGE=xroad-connector bash /opt/xroad-installer/tasks/migration/upgrade_packages.sh
       ```
       On a secondary the package scripts skip the setup of the `serverconf` database. The output has the line
       `Skipping database setup on cluster secondary node`.

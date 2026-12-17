@@ -63,9 +63,9 @@
     state: restarted
   loop:
     - xroad-signer
-    - xroad-center
-    - xroad-center-management-service
-    - xroad-center-registration-service
+    - xroad-registry-core
+    - xroad-registry-management-service
+    - xroad-registry-registration-service
     - xroad-ds-issuer-service
   when: (cs_common_rpc_use_tls_seeded is changed) or (cs_issuer_rpc_listen_dropin is changed)
 

@@ -35,9 +35,9 @@ COPIES=(
   "CHANGELOG.md|release-heading"
   "sidecar/docker-build.sh|sidecar-build"
   "sidecar/kubernetes/security-server-sidecar.yaml|sidecar-k8s"
-  "deployment/security-server/k8s/charts/security-server/values.yaml|helm-tag"
-  "deployment/security-server/k8s/charts/security-server/values.yaml|helm-init-image"
-  "deployment/k8s/charts/configuration-proxy/values.yaml|helm-tag"
+  "deployment/security-server/k8s/charts/connector/values.yaml|helm-tag"
+  "deployment/security-server/k8s/charts/connector/values.yaml|helm-init-image"
+  "deployment/k8s/charts/registry-proxy/values.yaml|helm-tag"
   "development/docker/security-server/env.template|env-img"
   "development/docker/configuration-proxy/env.template|env-img"
   "scripts/packages/build-deb.sh|last-supported-script"
@@ -121,7 +121,7 @@ copy_current() {
       fi
       ;;
     sidecar-build) sed -n 's/^version="\${1:-\([^}]*\)}"$/\1/p' "$2" ;;
-    sidecar-k8s) sed -n 's/^ *image: niis\/xroad-security-server-sidecar:\(.*\)$/\1/p' "$2" ;;
+    sidecar-k8s) sed -n 's/^ *image: niis\/xroad-connector-sidecar:\(.*\)$/\1/p' "$2" ;;
     last-supported-script) sed -n 's/^LAST_SUPPORTED_VERSION=//p' "$2" | sed -n 1p ;;
     min-supported) sed -n 's/^ *min-supported-client-version: "\(.*\)"$/\1/p' "$2" | distinct_values ;;
     helm-tag) awk "${HELM_TAG_SCAN}"' in_tag { v = $0; sub(/^    tag: /, "", v); sub(/ .*$/, "", v); print v }' "$2" | distinct_values ;;
@@ -171,7 +171,7 @@ copy_write() {
       sed "s/^\(version=\"\${1:-\)[^}]*}\"\$/\1$3}\"/" "$2" >"${TMP_FILE}" || die "Cannot prepare $2"
       ;;
     sidecar-k8s)
-      sed "s/^\( *image: niis\/xroad-security-server-sidecar:\).*\$/\1$3/" "$2" >"${TMP_FILE}" || die "Cannot prepare $2"
+      sed "s/^\( *image: niis\/xroad-connector-sidecar:\).*\$/\1$3/" "$2" >"${TMP_FILE}" || die "Cannot prepare $2"
       ;;
     last-supported-script)
       sed "s/^LAST_SUPPORTED_VERSION=.*\$/LAST_SUPPORTED_VERSION=$3/" "$2" >"${TMP_FILE}" || die "Cannot prepare $2"

@@ -45,16 +45,16 @@ usage() {
   echo "       $0 check [--from=VERSION]"
   echo "base builds the X-Road 7 Central Server cluster (default VERSION $DEFAULT_FROM): the database layer, the"
   echo "  cs_nodes with the roles of the git tag VERSION, the node initialisation and the signing keys; it snapshots all"
-  echo "  cluster containers as custom and runs check. It refuses a cs_nodes container that is not running and a node"
-  echo "  that has an xroad-center package, and a package build that fails the check described for upgrade. The ansible"
-  echo "  options go to start-cluster.sh and to the base play."
+  echo "  cluster containers as custom and runs check. It refuses a cs_nodes container that is not running, a node that"
+  echo "  has an xroad-registry-core package or its X-Road 7 name xroad-center, and a package build that fails the check"
+  echo "  described for upgrade. The ansible options go to start-cluster.sh and to the base play."
   echo "check probes every Central Server node as the X-Road 7 base: package version, every xroad-* unit active, admin UI"
   echo "  on port 4000, database host, initialisation status."
   echo "upgrade runs the upgrade play over the cs_nodes and then checks every node it upgraded: package version 8.*, every"
   echo "  xroad-* unit active, node name equal to the ha-node-name of X-Road 7, and the TLS key names of the admin service"
   echo "  and the management service in OpenBao. It exits 1 before any change when the migration-cli jar is missing, when"
   echo "  xrd-repo mounts another checkout's package build directory, when ansible-playbook rejects the options, or (not"
-  echo "  with --rerun) when the noble package build ($NODE_BUILD_SUBDIR) has no xroad-centralserver package or is older than"
+  echo "  with --rerun) when the noble package build ($NODE_BUILD_SUBDIR) has no xroad-registry package or is older than"
   echo "  the one in $NEWER_BUILD_SUBDIR; the nodes install the noble build."
   echo "  --restore first restores the snapshot custom (all cluster containers are stopped, restored, then started)."
   echo "  --migration-cli=JAR selects the jar; the default is the single migration-cli-*.jar of tool/migration-cli in this"
@@ -141,13 +141,17 @@ database_host_of() {
     sed -n 's#^[^=]*=[[:space:]]*jdbc:postgresql://\([^/]*\)/.*#\1#p' | head -n 1
 }
 
-# Sets NODE_VERSION to the xroad-center version of NODE ($1) and checks it against the glob pattern $2.
+# Sets NODE_VERSION to the version of xroad-registry-core of NODE ($1), or of its X-Road 7 name xroad-center, and checks
+# it against the glob pattern $2.
 check_package_version() {
-  local node=$1 expected=$2
-  NODE_VERSION=$(host_exec "$node" dpkg-query -W -f "$VERSION_FORMAT" xroad-center </dev/null 2>/dev/null)
+  local node=$1 expected=$2 package
+  for package in xroad-registry-core xroad-center; do
+    NODE_VERSION=$(host_exec "$node" dpkg-query -W -f "$VERSION_FORMAT" "$package" </dev/null 2>/dev/null)
+    [[ -z "$NODE_VERSION" ]] || break
+  done
   # shellcheck disable=SC2053
   [[ "$NODE_VERSION" == $expected ]] || check_failed "version of $node is '$NODE_VERSION', expected $expected"
-  check_ok "$node runs xroad-center $NODE_VERSION"
+  check_ok "$node runs $package $NODE_VERSION"
 }
 
 check_units_active() {
@@ -283,22 +287,24 @@ wait_for_patroni() {
   done
 }
 
-# Dies for a node that exists and is not running, for a node with an xroad-center package, and when the package
-# state cannot be read.
+# Dies for a node that exists and is not running, for a node with an xroad-registry-core package or one under its
+# X-Road 7 name xroad-center, and when the package state cannot be read.
 refuse_unusable_nodes() {
-  local node state answer status
+  local node state package answer status
   for node in "$@"; do
     state=$(host_state "$node")
     [[ -z "$state" ]] && continue
     [[ "$state" == RUNNING ]] || die "$node exists and is $state; start it or delete the cluster, then run again"
-    # shellcheck disable=SC2016
-    answer=$(host_exec "$node" bash -c 'dpkg-query -W -f "$1" xroad-center 2>/dev/null; echo; echo state-read' \
-      bash "$STATUS_FORMAT" </dev/null 2>/dev/null)
-    [[ "$answer" == *state-read ]] || die "cannot read the xroad-center package state of $node"
-    status=${answer%%$'\n'*}
-    ! [[ "$status" =~ ^.[^nc] ]] ||
-      die "$node already has an xroad-center package, an existing set-up;" \
-        "delete the cluster containers (delete-cluster.sh) to start again"
+    for package in xroad-registry-core xroad-center; do
+      # shellcheck disable=SC2016
+      answer=$(host_exec "$node" bash -c 'dpkg-query -W -f "$1" "$2" 2>/dev/null; echo; echo state-read' \
+        bash "$STATUS_FORMAT" "$package" </dev/null 2>/dev/null)
+      [[ "$answer" == *state-read ]] || die "cannot read the $package package state of $node"
+      status=${answer%%$'\n'*}
+      ! [[ "$status" =~ ^.[^nc] ]] ||
+        die "$node already has an $package package, an existing set-up;" \
+          "delete the cluster containers (delete-cluster.sh) to start again"
+    done
   done
 }
 
@@ -349,13 +355,13 @@ select_local_packages() {
   exit 1
 }
 
-# Prints the newest xroad-centralserver version in the package build directory $1, without the release suffix of the
+# Prints the newest xroad-registry version in the package build directory $1, without the release suffix of the
 # package file name (.ubuntu24.04); prints nothing when the directory has no such package.
-newest_centralserver_version() {
+newest_registry_version() {
   local package version
-  for package in "$1"/xroad-centralserver_*.deb; do
+  for package in "$1"/xroad-registry_*.deb; do
     [[ -f "$package" ]] || continue
-    version=${package##*/xroad-centralserver_}
+    version=${package##*/xroad-registry_}
     version=${version%_*.deb}
     echo "${version%.ubuntu*}"
   done | sort -V | tail -n 1
@@ -366,10 +372,10 @@ newest_centralserver_version() {
 # directory of the newer release.
 require_noble_package_build() {
   local node_dir="$REPO_BUILD_DIR/$NODE_BUILD_SUBDIR" newer_dir="$REPO_BUILD_DIR/$NEWER_BUILD_SUBDIR" node_version newer_version
-  node_version=$(newest_centralserver_version "$node_dir")
-  newer_version=$(newest_centralserver_version "$newer_dir")
+  node_version=$(newest_registry_version "$node_dir")
+  newer_version=$(newest_registry_version "$newer_dir")
   if [[ -z "$node_version" ]]; then
-    log_error "upgrade-from-7: $node_dir has no xroad-centralserver_*.deb."
+    log_error "upgrade-from-7: $node_dir has no xroad-registry_*.deb."
   elif [[ -n "$newer_version" && "$newer_version" != "$node_version" &&
     "$(printf '%s\n%s\n' "$node_version" "$newer_version" | sort -V | tail -n 1)" == "$newer_version" ]]; then
     log_error "upgrade-from-7: the Central Server package in $newer_dir ($newer_version) is newer than the one in"
