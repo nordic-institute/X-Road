@@ -39,7 +39,7 @@ select_country_package() {
   fi
 
   local country_pkg
-  country_pkg=$(read_state_value "$COUNTRY_PACKAGE_STATE_FILE" country_pkg)
+  country_pkg=$(captured_country_package)
   if [[ "$country_pkg" == "none" ]]; then
     return 0
   fi

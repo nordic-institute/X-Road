@@ -390,10 +390,9 @@ COUNTRY_PACKAGES=(xroad-connector-ee xroad-connector-fi xroad-connector-is xroad
 # The X-Road 7 names of COUNTRY_PACKAGES, in the same order.
 LEGACY_COUNTRY_PACKAGES=(xroad-securityserver-ee xroad-securityserver-fi xroad-securityserver-is xroad-securityserver-fo)
 
-# Prints the Connector package to install or upgrade: XROAD_SS_PACKAGE, default xroad-connector, with an
-# X-Road 7 name mapped to its current name.
-resolve_ss_package() {
-  local name="${XROAD_SS_PACKAGE:-xroad-connector}" i
+# Prints the current name of a Connector package, mapping an X-Road 7 name.
+current_package_name() {
+  local name="$1" i
   if [[ "$name" == xroad-securityserver ]]; then
     echo xroad-connector
     return 0
@@ -405,6 +404,11 @@ resolve_ss_package() {
     fi
   done
   echo "$name"
+}
+
+# Prints the Connector package to install or upgrade: XROAD_SS_PACKAGE, default xroad-connector.
+resolve_ss_package() {
+  current_package_name "${XROAD_SS_PACKAGE:-xroad-connector}"
 }
 
 UPGRADE_STATE_DIR="/var/lib/xroad-upgrade"
@@ -627,11 +631,12 @@ $(package_step_recovery_steps)"
   fi
 }
 
-# Prints the country package recorded before the upgrade, or "none".
+# Prints the current name of the country package recorded before the upgrade, or "none".
+# An earlier wizard version recorded the X-Road 7 name.
 captured_country_package() {
   local country_pkg
   country_pkg=$(read_state_value "$COUNTRY_PACKAGE_STATE_FILE" country_pkg)
-  echo "${country_pkg:-none}"
+  current_package_name "${country_pkg:-none}"
 }
 
 # X-Road units that must NOT auto-start during package upgrade. The two xroad-ds-*
