@@ -26,7 +26,7 @@ Doc. ID: ARC-SEC
  21.03.2025 | 0.11    | Syntax and styling                               | Pauline Dimmek
  12.08.2026 | 0.12    | Add reference to X-Road Threat Model; correct package signing description | Petteri Kivimäki
  14.12.2026 | 0.13    | Updated terminology: Connector, Registry, Registry Proxy, Participant and Dataspace | Egidijus Milierius 
- 16.12.2026 | 0.14    | Add the X-Road 8 references, introduce the dataspace trust model in the introduction, and add the participant identity and membership credential prerequisites | Ovidijus Narkevicius
+ 16.12.2026 | 0.14    | Add the X-Road 8 references, introduce the dataspace trust model, access control and the OpenBao key inventory, and state the 8.0.0 availability, updatability and monitoring facts | Ovidijus Narkevicius
 
 ## Table of Contents
 
@@ -175,6 +175,12 @@ To fortify the availability of the entire X-Road system, the service consumer’
   * If a service provider connects multiple Connectors to the network to provide the same services, the requests are load-balanced amongst the Connectors.
   * If one of the service provider's Connectors goes offline, the requests are automatically redirected to other available Connectors.
 
+For a negotiated call, the provider Connector is selected when the consumer acquires access to the service, and the data-plane call goes only to the Connector that granted that acquisition; the consumer fails over to a sibling Connector, by acquiring access again, only on a transport fault, as described under Connector (15.1). The Issuer Service has no failover in 8.0.0.
+
+Clustering the Registry for X-Road 8, with one DNS name, a main node and one OpenBao cluster, is the proposed design direction (XRDADR-46); it is not accepted. Clustering the Connector for X-Road 8 is undecided.
+
+The Connector's containerised (Kubernetes) deployment is in progress under Epic XRDDEV-3347 and is not described as done in this document.
+
 ## 6 Authentication
 
 For compliance with the security principle of authentication, the objective is to ensure that the provenance (identity) of the X-Road asset or X-Road actor is known and verified. This is accomplished in a standardised manner using authentication keys and certificates. With assurance of integrity, the threat being mitigated is unauthorised access to X-Road infrastructure and assets therein.
@@ -262,6 +268,10 @@ The time-stamping feature is directly related to message logging. If the message
 ## 11 Updatability
 
 X-Road is designed to enable reliable installation of software updates including security updates. RPM packages are signed individually; Debian packages are distributed through a repository whose index is signed, so that the origin of both is traceable.
+
+Container images and Helm charts are additional distribution channels, for the containerised deployment and the Sidecar. They are pulled over HTTPS, from the NIIS Artifactory registry for the containerised deployment and from Docker Hub for the Sidecar; unlike the native packages, their integrity rests on that transport security rather than on a package-style signature \[[ARC-TM](#Ref_ARC-TM)\]. In the containerised deployment, the global configuration distribution service is designed to run in its own container, separate from the Registry and Configuration Proxy application containers, so it can be updated independently of them.
+
+For the security of the Sidecar and Kubernetes container platforms themselves, see \[[UG-SS-SEC-SIDECAR](#Ref_UG-SS-SEC-SIDECAR)\] and \[[UG-K-SS-SEC-SIDECAR](#Ref_UG-K-SS-SEC-SIDECAR)\].
 
 ## 12 Trust Federation
 
@@ -377,13 +387,15 @@ The Issuer Service signing key is held in OpenBao on the Registry; it signs ever
 
 ## 17 Monitoring
 
-X-Road monitoring is conceptually split into environmental and operational monitoring. 
+X-Road monitoring is conceptually split into environmental and operational monitoring. In the containerised deployment, the components also expose HTTP health checks for the Kubernetes platform to probe, separate from the monitoring described below.
 
 ### 17.1 Environmental Monitoring
    
 Environmental monitoring provides details of the Connectors such as operating system, memory, disk space, CPU load, running processes, installed packages, X-Road version information etc.
 
 It is possible to limit the environmental monitoring data set that is returned to the central monitoring client. The limited data set includes certificate, operating system and X-Road version information.
+
+X-Road 8 removes the JMX interface through which environmental monitoring data was also available.
 
 For more in-depth technical details of the environmental monitoring architecture, refer to \[[ARC-ENVMON](#Ref_ARC-ENVMON)\].
 
@@ -395,6 +407,8 @@ Operational monitoring collects data about request exchange between Connectors. 
   * various attributes of the message read from the message header
   * request and response timestamps
   * message size and processing time
+
+X-Road 8 removes the JMX interface through which operational monitoring data was also available. The operational monitoring service can run on an external host, separate from the Connector.
 
 For more in-depth technical details of the operation monitoring architecture, refer to \[[ARC-OPMOND](#Ref_ARC-OPMOND)\].
 
