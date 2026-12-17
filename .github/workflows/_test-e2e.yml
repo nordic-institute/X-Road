@@ -401,13 +401,13 @@ jobs:
         working-directory: ./sidecar
         run: |
           ./docker-build.sh --target=full --packages-path=../deployment/native-packages/build/ubuntu26.04 \
-            "${SERVICE_IMAGE_TAG}" "${IMAGE_REGISTRY}/xroad-security-server-sidecar"
+            "${SERVICE_IMAGE_TAG}" "${IMAGE_REGISTRY}/xroad8-security-server-sidecar"
 
       - name: Scan sidecar image for mirror credentials
         if: inputs.variant == 'sidecar' && steps.mirrors.outputs.enabled == 'true'
         run: |
           ./scripts/images/test-mirror-layer-leak.sh \
-            "${IMAGE_REGISTRY}/xroad-security-server-sidecar:${SERVICE_IMAGE_TAG}"
+            "${IMAGE_REGISTRY}/xroad8-security-server-sidecar:${SERVICE_IMAGE_TAG}"
 
       # ------------------------------------------------------------------- shared
 
