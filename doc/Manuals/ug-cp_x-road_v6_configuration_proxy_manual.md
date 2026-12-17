@@ -1,6 +1,6 @@
 # X-Road: Configuration Proxy Manual
 
-Version: 2.19  
+Version: 2.18  
 Doc. ID: UG-CP
 
 ## Version History
@@ -32,7 +32,6 @@ Doc. ID: UG-CP
 | 30.06.2025 | 2.16    | Update the method of adding X-Road apt repository                                                                                                                                             | Mikk-Erik Bachmann   |
 | 10.09.2026 | 2.17    | Document hardware token configuration via the `xroad.signer.modules` database property                                                                                                       | Ričardas Bučiūnas    |
 | 07.12.2026 | 2.18    | Document TCP 4000 for the HTTPS-only administration REST API in section [2.2 Reference Data](#22-reference-data)                                                                             | Ričardas Bučiūnas    |
-| 14.12.2026 | 2.19    | Check the service `xroad-registry-proxy`, not a cron job, in the post-installation checks                                                                                                    | Egidijus Milierius   |
 
 ## Table of Contents
 
@@ -167,14 +166,12 @@ To install the X-Road Configuration Proxy software, follow these steps.
 
     ```bash
     sudo apt-get update
-    sudo apt-get install xroad-registry-proxy
+    sudo apt-get install xroad-confproxy
     ```
-
-    The package `xroad-confproxy` of earlier X-Road versions is now called `xroad-registry-proxy`. A host that has `xroad-confproxy` installed gets the new package in a normal upgrade. See the appendix [X-Road 8 artifact names](ig-cs_x-road_v8_central_server_upgrade_guide.md#x-road-8-artifact-names) of the Central Server upgrade guide.
 
 ### 2.6 Post-Installation Checks
 
-The installation is successful if the 'xroad-signer' service is started, the 'xroad-registry-proxy' service is active, and the Configuration Proxy management utilities are available from the command line.
+The installation is successful if the 'xroad-signer' service is started, the 'xroad-confproxy' cron job is added, and the Configuration Proxy management utilities are available from the command line.
 
 * Check from the command line that the 'xroad-signer' service is in the running state (example output follows). Notice that it is normal for the xroad-confclient to be in `stopped` state on the Configuration Proxy since it operates in one-shot mode.
   
@@ -185,12 +182,12 @@ The installation is successful if the 'xroad-signer' service is started, the 'xr
   xroad-signer.service     loaded active running X-Road signer
   ```
 
-* Check from the command line that the 'xroad-registry-proxy' service is active (example output follows):
+* Check from the command line that the 'xroad-confproxy' cron job is present (example output follows):
 
   ```bash
-  systemctl is-active xroad-registry-proxy
-
-  active
+  sudo ls /etc/cron.d/ | grep "^xroad-"
+ 
+  xroad-confproxy
   ```
 
 * Make sure that the following commands are available from the command line:
