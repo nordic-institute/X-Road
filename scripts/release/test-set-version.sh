@@ -253,9 +253,9 @@ check "a base version change adds the CHANGELOG.md heading on top" test "$(sed -
 check "the CHANGELOG.md heading is followed by a blank line and the heading the baseline wrote" test "$(sed -n '4p;5p' "${TREE}/${CHANGELOG_MD_REL}" | tr '\n' '|')" = "|## ${BASELINE_BASE} - UNRELEASED|"
 check "the CHANGELOG.md body is unchanged" bash -c 'diff <(sed "3,4d" "$1") "$2" >/dev/null' _ "${TREE}/${CHANGELOG_MD_REL}" "${WORK_DIR}/qualifier-orig/${CHANGELOG_MD_REL}"
 check "a base version change writes the sidecar build script default" grep -qxF "version=\"\${1:-${NEXT_BASE}}\"" "${TREE}/${SIDECAR_BUILD_REL}"
-check "a base version change writes the sidecar manifest tag" grep -qxF "        image: niis/xroad8-security-server-sidecar:${NEXT_BASE}" "${TREE}/${SIDECAR_K8S_REL}"
+check "a base version change writes the sidecar manifest tag" grep -qxF "        image: niis/xroad-connector-sidecar:${NEXT_BASE}" "${TREE}/${SIDECAR_K8S_REL}"
 check "the sidecar build script changes only its version line" only_lines_differ "${TREE}" "${WORK_DIR}/qualifier-orig" "${SIDECAR_BUILD_REL}" '^version='
-check "the sidecar manifest changes only its image line" only_lines_differ "${TREE}" "${WORK_DIR}/qualifier-orig" "${SIDECAR_K8S_REL}" 'xroad8-security-server-sidecar:'
+check "the sidecar manifest changes only its image line" only_lines_differ "${TREE}" "${WORK_DIR}/qualifier-orig" "${SIDECAR_K8S_REL}" 'xroad-connector-sidecar:'
 check "after a base version change --check passes" run_script "${TREE}" --check >/dev/null
 
 echo "RejectsBadInput"
@@ -353,7 +353,7 @@ drift_case "env.template image tag" "${ENV_REL}" '/^PROXY_IMG=/s/:[^:\/]*$/:0.0.
 drift_case "configuration-proxy env.template image tag" "${CP_ENV_REL}" '/^NGINX_CP_IMG=/s/:[^:\/]*$/:0.0.1/' "${CP_ENV_REL}"
 drift_case "CHANGELOG.md heading" "${CHANGELOG_MD_REL}" 's/^## [0-9.]* - UNRELEASED$/## 0.0.1 - UNRELEASED/' "${CHANGELOG_MD_REL}"
 drift_case "sidecar build script default" "${SIDECAR_BUILD_REL}" 's/^\(version="\${1:-\)[^}]*/\10.0.1/' "${SIDECAR_BUILD_REL}"
-drift_case "sidecar manifest tag" "${SIDECAR_K8S_REL}" 's/\(xroad8-security-server-sidecar:\).*$/\10.0.1/' "${SIDECAR_K8S_REL}"
+drift_case "sidecar manifest tag" "${SIDECAR_K8S_REL}" 's/\(xroad-connector-sidecar:\).*$/\10.0.1/' "${SIDECAR_K8S_REL}"
 drift_case "Gradle version" "${GRADLE_REL}" "s/^xroadVersion=.*\$/xroadVersion=${TARGET%-*}-rc2/" "${CHANGELOG_REL}" "${SS_VALUES_REL}" "${CP_VALUES_REL}" "${ENV_REL}" "${CP_ENV_REL}"
 drift_case "Gradle build type" "${GRADLE_REL}" 's/^xroadBuildType=.*$/xroadBuildType=RELEASE/' "${SS_VALUES_REL}" "${CP_VALUES_REL}" "${ENV_REL}" "${CP_ENV_REL}"
 

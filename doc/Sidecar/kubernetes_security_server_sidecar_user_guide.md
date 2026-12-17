@@ -26,7 +26,7 @@ Doc. ID: UG-K-SS-SIDECAR
 | 14.10.2025 | 1.16    | Documented multiple token support for autologin               | Raido Kaju                |
 | 09.09.2026 | 1.17    | Remove the retired slim image                                 | Ričardas Bučiūnas         |
 | 10.12.2026 | 1.18    | Describe cluster mode and its migration from a 7.8.3 balancer cluster, the ACME primary-only note, the dataspace ports on the LoadBalancer Service, including the Security Token Service port, and the 5 GiB minimum memory | Marc David                |
-| 16.12.2026 | 1.19    | The X-Road 8 Sidecar image is named `xroad8-security-server-sidecar` | Eneli Reimets             |
+| 16.12.2026 | 1.19    | The X-Road 8 Sidecar image is named `xroad-connector-sidecar` | Eneli Reimets             |
 
 ## License
 
@@ -198,7 +198,7 @@ metadata:
 spec:
   containers:
   - name: <container name>
-    image: niis/xroad8-security-server-sidecar:<image tag>
+    image: niis/xroad-connector-sidecar:<image tag>
     imagePullPolicy: "Always"
     env:
     - name: XROAD_SIGNER_AUTOLOGIN_ENABLED
@@ -366,7 +366,7 @@ For consuming the Secrets for environmental variables, modify the deployment Pod
 [...]
 containers:
 - name: security-server-sidecar
-  image: niis/xroad8-security-server-sidecar:<image tag>
+  image: niis/xroad-connector-sidecar:<image tag>
   imagePullPolicy: "Always"
   envFrom:
   - secretRef:
@@ -464,7 +464,7 @@ spec:
         mode: 0644
   containers:
   - name: <container name>
-    image: niis/xroad8-security-server-sidecar:<image tag>
+    image: niis/xroad-connector-sidecar:<image tag>
     imagePullPolicy: "Always"
     volumeMounts:
     - name: <manifest volume name>
@@ -625,7 +625,7 @@ spec:
             mode: 0644
       containers:
       - name: <container name>
-        image: niis/xroad8-security-server-sidecar:<image tag>
+        image: niis/xroad-connector-sidecar:<image tag>
         imagePullPolicy: "Always"
         volumeMounts:
         - name: <manifest volume name>
@@ -735,7 +735,7 @@ An example of how to set up the volume for backups in the manifest:
         claimName: <pvc name>
   containers:
     - name: <container name>
-      image: niis/xroad8-security-server-sidecar:<image tag>
+      image: niis/xroad-connector-sidecar:<image tag>
       imagePullPolicy: "Always"
       volumeMounts:
         - name: <backup volume name>

@@ -17,7 +17,7 @@ Doc. ID: UG-K-SS-SEC-SIDECAR
 | 18.08.2026 | 1.7     | Add relationship to other security guides     | Petteri Kivimäki          |
 | 09.09.2026 | 1.8     | Update token autologin PIN examples           | Ričardas Bučiūnas         |
 | 11.12.2026 | 1.9     | Add secret store token to the Secret example  | Marc David                |
-| 16.12.2026 | 1.10    | The X-Road 8 Sidecar image is named `xroad8-security-server-sidecar` | Eneli Reimets             |
+| 16.12.2026 | 1.10    | The X-Road 8 Sidecar image is named `xroad-connector-sidecar` | Eneli Reimets             |
 
 ## License
 
@@ -170,7 +170,7 @@ Then we can consume the Secrets as environment variables by modifying the deploy
 [...]
 containers:
   - name: security-server-sidecar
-    image: niis/xroad8-security-server-sidecar:<image tag>
+    image: niis/xroad-connector-sidecar:<image tag>
     imagePullPolicy: "Always"
     envFrom:
     - secretRef:
@@ -184,7 +184,7 @@ Alternatively, if we don't want to include all the environment variables in a si
 [...]
 containers:
   - name: security-server-sidecar
-    image: niis/xroad8-security-server-sidecar:<image tag>
+    image: niis/xroad-connector-sidecar:<image tag>
     imagePullPolicy: "Always"
     env:
     - name: XROAD_SIGNER_AUTOLOGIN_ENABLED
@@ -474,7 +474,7 @@ To specify a CPU request for a container, include the `resources:requests` field
 [...]
 containers:
   - name: security-server-sidecar
-    image: niis/xroad8-security-server-sidecar:<image tag>
+    image: niis/xroad-connector-sidecar:<image tag>
     imagePullPolicy: "Always"
     resources:
       limits:
