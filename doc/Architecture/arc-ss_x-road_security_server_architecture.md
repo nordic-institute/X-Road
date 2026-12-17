@@ -43,7 +43,7 @@ Doc. ID: ARC-SS
 | 19.10.2026 | 1.21    | Operational monitoring store and query over gRPC                                                     | Eneli Reimets      |
 | 14.12.2026 | 1.22    | Updated terminology: Connector, Registry, Registry Proxy, Participant and Dataspace                  | Egidijus Milierius |
 | 15.12.2026 | 1.23    | Replaced the Password Store section with the Secret store section                                    | Ričardas Bučiūnas  |
-| 16.12.2026 | 1.24    | Corrected X-Road 7 statements; added the X-Road 8 components, interfaces and the Sidecar | Andres Rosenthal   |
+| 16.12.2026 | 1.24    | Corrected X-Road 7 statements; added the X-Road 8 components, interfaces and the Sidecar; rewrote the redundant deployment section and added the clustered deployment section | Andres Rosenthal   |
 
 
 
@@ -163,7 +163,8 @@ Doc. ID: ARC-SS
 - [5 Deployment View](#5-deployment-view)
   - [5.1 Simple Deployment](#51-simple-deployment)
   - [5.2 Redundant Deployment](#52-redundant-deployment)
-  - [5.3 Sidecar Deployment](#53-sidecar-deployment)
+  - [5.3 Clustered Deployment](#53-clustered-deployment)
+  - [5.4 Sidecar Deployment](#54-sidecar-deployment)
 
 <!-- tocstop -->
 
@@ -998,7 +999,7 @@ The table and the entry point register of \[[ARC-TM](#Ref_ARC-TM)\] agree on the
 
 ### 5.1 Simple Deployment
 
-This section and section 5.2 describe the native packages. Section 5.3 describes the Sidecar.
+Sections 5.1 to 5.3 describe the native packages. Section 5.4 describes the Sidecar.
 
 In scenarios where availability is not a critical concern (such as testing environments) a single Connector can be used. The authentication and signing keys are stored in the database or on a HSM device. [Figure 3](#Ref_Simple_security_server_deployment) shows the corresponding deployment diagram.
 
@@ -1012,14 +1013,23 @@ Optionally, an SSCD can be connected with the Connector if message signatures ar
 
 ### 5.2 Redundant Deployment
 
-The availability of the entire system can be increased with the use of redundancy. In X-Road 7, the Information System could be connected to multiple Connectors through an external load balancer (see \[[IG-XLB](#Ref_IG-XLB)\]). If multiple Connectors provide the service requested by the service client, then the service client's Connector will choose the first available service provider's Connector when forwarding the request. Thus, redundancy is inherent to the X-Road message transport protocol, provided that there are multiple Connectors configured to offer the same service.
+The availability of a service can be increased by offering it through more than one Connector. A service provider installs and registers several Connectors, connects its Information System to each of them, and configures the same service (the same service provider and service code) on all of them. Redundancy is then handled by the built-in internal load balancing of the service client's Connector. Without Dataspace negotiation, this is part of the X-Road message transport protocol: the service client's Connector chooses the first available Connector of the service provider. In the Dataspace, the DS Control Plane of the service client's Connector chooses the Connector of the service provider before the message is sent. It races TLS handshakes to the Connectors of the service provider and negotiates with the fastest one. If that Connector is not available, it negotiates with another one. No external load balancer is needed, and the service client's Information System is not affected: it sends requests to its own Connector as usual.
 
-In the Dataspace, the Connector of the service client races the Connectors of the service provider and negotiates with the fastest one. If one Connector of the provider is not available, the client negotiates with another one.
+Each Connector in a redundant deployment is a separate Connector with its own identity, authentication and signing keys and certificates, and is registered separately. Each Connector also has its own Dataspace identity (DID) and credentials. The Connectors do not share negotiation state, so after a failover the client negotiates again with the other Connector, unless it already has an agreement with that Connector. The other Connector applies its own access rights. Services and access rights are not synchronized between the Connectors. The Connector administrators must keep the configuration consistent on all of them.
 
-Deployment on Kubernetes and the clustering of X-Road 8 Connectors are not covered in this document yet.
+Internal load balancing provides high availability but not even load distribution. A service provider that needs scalability or control over load distribution can instead run a cluster of Connectors that share one identity behind an external load balancer (see section 5.3).
 
 
-### 5.3 Sidecar Deployment
+### 5.3 Clustered Deployment
+
+A service provider that needs scalable performance in addition to high availability can cluster Connectors behind an external load balancer. The load balancer receives incoming requests and distributes them across the nodes of the cluster using its configured load balancing algorithm. The load balancer must support TCP-level load balancing with TLS passthrough, and HTTP health checks. \[[IG-XLB](#Ref_IG-XLB)\] describes the setup and its limitations.
+
+All nodes in the cluster share the same identity, including the Dataspace identity, and the same authentication and signing keys and certificates. The cluster is registered only once. To other Connectors the cluster appears as a single Connector. The cluster uses a primary-secondary model with a statically configured primary node. All nodes use one shared remote PostgreSQL server (the serverconf, DS Control Plane and DS Identity Hub databases) and one shared remote secret store. Configuration changes, including services, access rights and keys, are made on the primary node and are shared between the nodes. Each node keeps its own message log.
+
+Deployment on Kubernetes is not covered in this document yet.
+
+
+### 5.4 Sidecar Deployment
 
 The Sidecar (see \[[UG-SS-SIDECAR](#Ref_UG-SS-SIDECAR)\]) runs the Connector in one container, in which supervisord starts the processes. The container image has the packages of xroad-proxy, xroad-proxy-ui-api, xroad-database-remote, xroad-secret-store-remote, xroad-monitor, xroad-opmonitor, xroad-auxiliary-service, xroad-message-log-archiver, xroad-ds-control-plane and xroad-ds-identity-hub. It also has the secret store (OpenBao). The packages xroad-base, xroad-confclient and xroad-signer are dependencies of xroad-proxy. The X-Road processes of the image are the same as on native packages, with these differences:
 - The archiver has no supervisord program of its own. Xroad-auxiliary-service starts it, as described in section 3.9.
