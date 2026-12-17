@@ -19,7 +19,7 @@ openbao_init_chart: "openbao-init"
 openbao_init_chart_version: "0.1.0"
 
 security_server_chart_repo: "{{ xroad8_oci_repo }}"
-security_server_chart: "security-server"
+security_server_chart: "connector"
 security_server_chart_version: "0.1.0"
 
 external_service_bridge_chart_repo: "{{ xroad8_oci_repo }}"

@@ -114,8 +114,8 @@ Run the installer as root, without `--config-file`. It asks the following questi
 
 **Package variant.** Installs a country profile instead of the base package.
 
-* Allowed answers: `xroad-securityserver`, `xroad-securityserver-fi`, `xroad-securityserver-is`, `xroad-securityserver-fo`, or, on Ubuntu only, `xroad-securityserver-ee`. The dash before the country code is part of the package name.
-* Effect: installs the country package `xroad-securityserver-<cc>` instead of the base package `xroad-securityserver`.
+* Allowed answers: `xroad-connector`, `xroad-connector-fi`, `xroad-connector-is`, `xroad-connector-fo`, or, on Ubuntu only, `xroad-connector-ee`. The dash before the country code is part of the package name.
+* Effect: installs the country package `xroad-connector-<cc>` instead of the base package `xroad-connector`.
 
 **Proxy memory.** The Java heap options for the proxy service.
 
@@ -181,7 +181,7 @@ sudo XROAD_ADMIN_USERNAME=xrd \
 | `XROAD_TLS_ALT_NAMES`           | Subject Alternative Names of the same certificate                                                                                              | Comma-separated list, for example `IP:1.2.3.4,DNS:servername`                                                                                                                                                                                                                                                                                                               | the host's global-scope IP addresses plus its long and short hostname                               | TLS hostname and alternative names               |
 | `XROAD_DID_PORT`                | DID port                                                                                                                                       | 1024-65535, must differ from the DSP port                                                                                                                                                                                                                                                                                                                                   | `7183`                                                                                              | DID and DSP ports                                |
 | `XROAD_DSP_PORT`                | DSP port                                                                                                                                       | 1024-65535, must differ from the DID port                                                                                                                                                                                                                                                                                                                                   | `8183`                                                                                              | DID and DSP ports                                |
-| `XROAD_SS_PACKAGE`              | Package to install                                                                                                                             | `xroad-securityserver`, `xroad-securityserver-fi`, `xroad-securityserver-is`, `xroad-securityserver-fo`, or, on Ubuntu only, `xroad-securityserver-ee`. The dash before the country code is part of the package name.                                                                                                                                                       | `xroad-securityserver`                                                                              | Package variant                                  |
+| `XROAD_SS_PACKAGE`              | Package to install                                                                                                                             | `xroad-connector`, `xroad-connector-fi`, `xroad-connector-is`, `xroad-connector-fo`, or, on Ubuntu only, `xroad-connector-ee`. The dash before the country code is part of the package name.                                                                                                                                                                                | `xroad-connector`                                                                                   | Package variant                                  |
 | `XROAD_REPO_BASE_URL`           | Base URL of the X-Road package repository                                                                                                      | A URL                                                                                                                                                                                                                                                                                                                                                                       | `https://artifactory.niis.org`                                                                      | none                                             |
 | `XROAD_REPO_GPG_KEY_URL`        | URL of the repository's GPG public key                                                                                                         | A URL                                                                                                                                                                                                                                                                                                                                                                       | `https://artifactory.niis.org/api/gpg/key/public`                                                   | none                                             |
 | `XROAD_REPO_MAIN`               | Path of the X-Road repository under the base URL                                                                                               | A repository path                                                                                                                                                                                                                                                                                                                                                           | `xroad8-snapshot-deb` on Ubuntu, `xroad8-snapshot-rpm` on the RHEL family                           | none                                             |
@@ -210,7 +210,7 @@ XROAD_TLS_HOSTNAME=ss1.example.org
 XROAD_TLS_ALT_NAMES=IP:10.0.0.10,DNS:ss1.example.org
 XROAD_DID_PORT=7183
 XROAD_DSP_PORT=8183
-XROAD_SS_PACKAGE=xroad-securityserver
+XROAD_SS_PACKAGE=xroad-connector
 XROAD_REPO_BASE_URL=
 XROAD_REPO_GPG_KEY_URL=https://artifactory.niis.org/api/gpg/key/public
 XROAD_REPO_MAIN=
@@ -239,7 +239,7 @@ XROAD_TLS_HOSTNAME=ss2.example.org
 XROAD_TLS_ALT_NAMES=IP:10.0.0.20,DNS:ss2.example.org
 XROAD_DID_PORT=7183
 XROAD_DSP_PORT=8183
-XROAD_SS_PACKAGE=xroad-securityserver
+XROAD_SS_PACKAGE=xroad-connector
 XROAD_REPO_BASE_URL=
 XROAD_REPO_GPG_KEY_URL=https://artifactory.niis.org/api/gpg/key/public
 XROAD_REPO_MAIN=

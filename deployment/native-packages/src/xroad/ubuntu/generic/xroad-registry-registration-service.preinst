@@ -1,0 +1,16 @@
+#!/bin/bash
+. /usr/share/xroad/scripts/_previous_version.sh
+
+if [ "$1" = "upgrade" ]; then
+  if dpkg --compare-versions "#LAST_SUPPORTED_VERSION#" gt "$2"; then
+    echo "ERROR: Upgrade supported from #LAST_SUPPORTED_VERSION# or newer" >&2
+    exit 1
+  fi
+fi
+
+if [[ "$1" == "install" && -z "${2:-}" && -n "$(installed_version_of xroad-center-registration-service)" ]]; then
+  deb-systemd-invoke stop xroad-center-registration-service.service || true
+fi
+
+#DEBHELPER#
+exit 0

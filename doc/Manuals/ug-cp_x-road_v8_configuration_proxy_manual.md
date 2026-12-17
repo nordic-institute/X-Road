@@ -170,7 +170,7 @@ To install the X-Road Registry Proxy software, follow these steps.
 
     ```bash
     sudo apt update
-    sudo apt install xroad-confproxy
+    sudo apt install xroad-registry-proxy
     ```
 
     While nginx is installed, apt can print the following messages:
@@ -203,13 +203,13 @@ Upon the first installation of the Registry Proxy software, the system asks for 
 
   All IP addresses and domain names in use must be entered as alternative names in the format: `IP:1.2.3.4,IP:4.3.2.1,DNS:servername,DNS:servername2.domain.tld`
 
-The installer asks the two TLS questions at the first installation. It asks them again when you run `sudo dpkg-reconfigure xroad-confproxy`. The installation script stores the answers as the settings `xroad.configuration-proxy.tls.certificate-provisioning.common-name`, `xroad.configuration-proxy.tls.certificate-provisioning.alt-names` and `xroad.configuration-proxy.tls.certificate-provisioning.ip-subject-alt-names`. The OpenBao secret store issues the certificate of the administration REST API (TCP 4000) with these names. The same answers are also used for the self-signed certificate of the global configuration distribution.
+The installer asks the two TLS questions at the first installation. It asks them again when you run `sudo dpkg-reconfigure xroad-registry-proxy`. The installation script stores the answers as the settings `xroad.configuration-proxy.tls.certificate-provisioning.common-name`, `xroad.configuration-proxy.tls.certificate-provisioning.alt-names` and `xroad.configuration-proxy.tls.certificate-provisioning.ip-subject-alt-names`. The OpenBao secret store issues the certificate of the administration REST API (TCP 4000) with these names. The same answers are also used for the self-signed certificate of the global configuration distribution.
 
 The Registry Proxy issues the REST API certificate only when OpenBao has none. The installation script creates the self-signed certificate of the global configuration distribution only when one of its files `confproxy.crt`, `confproxy.key` or `confproxy.p12` is missing. New answers do not replace an existing certificate. To change the certificate of the global configuration distribution, see [2.8 Configuring TLS Certificates](#28-configuring-tls-certificates).
 
 ### 2.6 Post-Installation Checks
 
-The installation is successful if the `xroad-signer` and `xroad-confproxy` services are started, the supporting services are running, and the Registry Proxy management utilities are available from the command line.
+The installation is successful if the `xroad-signer` and `xroad-registry-proxy` services are started, the supporting services are running, and the Registry Proxy management utilities are available from the command line.
 
 * Check from the command line that the X-Road, OpenBao, nginx and PostgreSQL services are in the expected state (example output follows). The services `xroad-base` and `xroad-secret-store-local` run once at the system start, therefore their state `exited` is normal. The line for `xroad-secret-store-remote.service` is expected, because the remote secret store is not installed.
 
@@ -221,7 +221,7 @@ The installation is successful if the `xroad-signer` and `xroad-confproxy` servi
     openbao.service                   loaded    active   running "OpenBao - A tool for managing secrets"
     postgresql@16-main.service        loaded    active   running PostgreSQL Cluster 16-main
     xroad-base.service                loaded    active   exited  X-Road initialization
-    xroad-confproxy.service           loaded    active   running X-Road Configuration Proxy
+    xroad-registry-proxy.service      loaded    active   running X-Road Registry Proxy
     xroad-secret-store-local.service  loaded    active   exited  X-Road OpenBao Auto Init Service
   ● xroad-secret-store-remote.service not-found inactive dead    xroad-secret-store-remote.service
     xroad-signer.service              loaded    active   running X-Road signer
@@ -420,11 +420,11 @@ Token: 0 (OK, writable, available, active)
 
 The signer service stores the PIN of the token in the OpenBao secret store, therefore the token becomes active again after the signer service is restarted.
 
-The `xroad-confproxy` service can also initialize and activate the software token at its start, so that the setup can be scripted. Set the PIN in the setting `xroad.configuration-proxy.auto-init-soft-token` (see [3.2 General Configuration](#32-general-configuration) for `db_property.sh`) and restart the service. The PIN on the command line is visible in the shell history and in the process list. Clear the shell history entry after the command, or read the PIN from a file that only you can read, for example `"$(cat <PIN_FILE>)"`.
+The `xroad-registry-proxy` service can also initialize and activate the software token at its start, so that the setup can be scripted. Set the PIN in the setting `xroad.configuration-proxy.auto-init-soft-token` (see [3.2 General Configuration](#32-general-configuration) for `db_property.sh`) and restart the service. The PIN on the command line is visible in the shell history and in the process list. Clear the shell history entry after the command, or read the PIN from a file that only you can read, for example `"$(cat <PIN_FILE>)"`.
 
 ```bash
 sudo /usr/share/xroad/scripts/db_property.sh set xroad.configuration-proxy.auto-init-soft-token '<PIN>' --yes
-sudo systemctl restart xroad-confproxy
+sudo systemctl restart xroad-registry-proxy
 ```
 
 At the start, the service checks the software token. If the token is not initialized, the service initializes it with the PIN and logs in to it. The signer stores the PIN in the OpenBao secret store. After the start, the token is active:
@@ -471,10 +471,10 @@ The `remove` command asks for confirmation. Without the option `--yes` it fails 
 sudo /usr/share/xroad/scripts/db_property.sh remove xroad.configuration-proxy.update-interval --yes
 ```
 
-The command line tools, such as `confproxy-view-conf`, read the value when they are started. The `xroad-confproxy` service reads the values when it is started, so restart the service after changing a setting:
+The command line tools, such as `confproxy-view-conf`, read the value when they are started. The `xroad-registry-proxy` service reads the values when it is started, so restart the service after changing a setting:
 
 ```bash
-sudo systemctl restart xroad-confproxy
+sudo systemctl restart xroad-registry-proxy
 ```
 
 The value of `address` is necessary for generating the configuration anchor file. The clients that download the configuration mediated by this proxy need this anchor. This process is described in detail in [3.4](#34-proxy-instance-configuration).
@@ -603,7 +603,7 @@ The configuration of proxy instances is described in [3.4](#34-proxy-instance-co
 5. The Registry Proxy should be operational at this point. To start the first download of the global configuration without waiting for the next update, restart the service. Then look for the lines `Successfully distributed global configuration version <N>` in the log file `/var/log/xroad/confproxy.log`:
 
    ```bash
-   sudo systemctl restart xroad-confproxy
+   sudo systemctl restart xroad-registry-proxy
    sudo grep 'Successfully distributed' /var/log/xroad/confproxy.log | tail -n 10
    ```
 
@@ -669,7 +669,7 @@ The configuration of proxy instances is described in [3.4](#34-proxy-instance-co
 
 **Creating the proxy instances at startup**
 
-Instead of steps 2 to 4, the `xroad-confproxy` service can create the proxy instances at its start, so that the setup can be scripted. The setting `xroad.configuration-proxy.instances` holds a JSON object. Each name in the object is the name of a proxy instance, and its value is the configuration of the instance:
+Instead of steps 2 to 4, the `xroad-registry-proxy` service can create the proxy instances at its start, so that the setup can be scripted. The setting `xroad.configuration-proxy.instances` holds a JSON object. Each name in the object is the name of a proxy instance, and its value is the configuration of the instance:
 
 | Property | Description |
 |----------|-------------|
@@ -683,7 +683,7 @@ Give either `tokenId` or `signingKeyId`; `sourceAnchorFileUri` is necessary. The
 
 ```bash
 sudo /usr/share/xroad/scripts/db_property.sh set xroad.configuration-proxy.instances '{"PROXY":{"tokenId":"0","sourceAnchorFileUri":"file:///var/lib/xroad/source-anchor.xml"}}' --yes
-sudo systemctl restart xroad-confproxy
+sudo systemctl restart xroad-registry-proxy
 ```
 
 The log file `/var/log/xroad/confproxy.log` shows the creation of the instance (timestamps omitted):

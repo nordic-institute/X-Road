@@ -17,9 +17,9 @@
 
   when: (database_admin_password is defined) and (database_admin_password != "")
 
-- name: debconf xroad-confproxy
+- name: debconf xroad-registry-proxy
   debconf:
-    name: xroad-confproxy
+    name: xroad-registry-proxy
     question: "{{ item.question }}"
     vtype: "string" # parametrize if you add a different type of question to item list
     value: "{{ item.value }}"
@@ -40,9 +40,9 @@
     name: xroad-database-remote
   when: (database_admin_password is defined) and (database_admin_password != "")
 
-- name: "install xroad-confproxy via apt"
+- name: "install xroad-registry-proxy via apt"
   apt:
-    name: xroad-confproxy
+    name: xroad-registry-proxy
     state: latest
     force: yes
   tags:

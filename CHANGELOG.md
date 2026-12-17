@@ -34,6 +34,7 @@
 - XRDDEV-3470: Apply existing access rights to DSP data exchange so that it behaves like X-Road 7. This covers direct, local group and global group access rights, reuse of agreements, automatic clean-up of DSP records, and a single time limit per call.
 - XRDDEV-3475: Close validation gaps in REST path checks, `getWsdl` address masking and disabled service handling on the Security Server.
 - XRDDEV-3476: Add support for refusing X-Road 7 protocol calls for an ecosystem. The setting is distributed in the global configuration. Provider Security Servers refuse requests without a valid agreement token, and consumers receive a distinct error.
+- XRDDEV-3494: Rename the X-Road 8 packages, systemd units, container images and Helm charts to the Connector, Registry and Registry Proxy names. On Debian and Ubuntu the old package names stay as empty transitional packages, on Red Hat Enterprise Linux the renamed packages obsolete the old ones, and the renamed units keep their old names as aliases. The full list is in the appendix [X-Road 8 artifact names](doc/Manuals/ig-cs_x-road_v8_central_server_upgrade_guide.md#x-road-8-artifact-names).
 - XRDDEV-3506: Use an ES256 key for the Issuer Service.
 - XRDDEV-3548: Fix an issue in the Central Server web interface where deleting a global group did nothing after confirming.
 - XRDDEV-3573: Fix an issue on the Security Server where diagnostics connection testing failed for clients whose connection type is HTTPS.

@@ -369,7 +369,7 @@ jobs:
           ./scripts/env-k8s/start-env.sh --env=e2e --recreate --skip-images \
             -e "xroad_image_registry=${IMAGE_REGISTRY}" \
             -e "xroad_image_tag=${SERVICE_IMAGE_TAG}" \
-            -e "serverconf_init_image=${IMAGE_REGISTRY}/ss-db-init:${SERVICE_IMAGE_TAG}" \
+            -e "serverconf_init_image=${IMAGE_REGISTRY}/connector-db-init:${SERVICE_IMAGE_TAG}" \
             -e "xroad_image_pull_secret=ghcr-pull-secret" \
             -e "xroad_image_pull_registry=ghcr.io" \
             -e "xroad_image_pull_username=${GHCR_USERNAME}" \

@@ -76,7 +76,7 @@ Verify the current version:
 dpkg-query -W -f='${Version}\n' xroad-confproxy
 ```
 
-The output must begin with `7.8.3`.
+The output must begin with `7.8.3`. The package `xroad-confproxy` is the 7.8 name of `xroad-registry-proxy`.
 
 Verify the operating system:
 
@@ -131,7 +131,7 @@ Run all commands as root.
 dpkg-query -W -f='${Version}\n' xroad-confproxy
 ```
 
-Confirm the output begins with `7.8.3`. Stop here if it does not.
+Confirm the output begins with `7.8.3`. Stop here if it does not. `xroad-confproxy` is the 7.8 name of the package `xroad-registry-proxy`.
 
 **2. Back up the Configuration Proxy files.**
 
@@ -204,7 +204,7 @@ The first line of the output must report version 25. If it reports another versi
 **8. Upgrade the Configuration Proxy packages.** The package scripts may start the X-Road services. Stop these services again after the installation.
 
 ```bash
-apt-get install -y xroad-confproxy xroad-secret-store-local
+apt-get install -y xroad-registry-proxy xroad-secret-store-local
 ```
 
 Both packages go in one command, so that a missing OpenBao repository (step 4) makes the installation fail with an error instead of quietly installing the remote secret store.
@@ -217,12 +217,12 @@ The packages can ask up to three questions:
 - the TLS certificate subject;
 - the TLS certificate alternative names.
 
-A question that an earlier installation already showed is not asked again. If a TLS question appears, answer it with the values of the existing certificate. The proposed default of a TLS question is the value that the earlier installation stored. If no value is stored, the default comes from the host name and the IP addresses of the host. Check the default before you press Enter. The package script of `xroad-confproxy` creates a new certificate only when one of the files `/etc/xroad/ssl/confproxy.crt`, `/etc/xroad/ssl/confproxy.key` and `/etc/xroad/ssl/confproxy.p12` is missing. On the host of an X-Road 7.8 Configuration Proxy these files exist, so the existing certificate stays. The package script writes the answers to the database.
+A question that an earlier installation already showed is not asked again. If a TLS question appears, answer it with the values of the existing certificate. The proposed default of a TLS question is the value that the earlier installation stored. If no value is stored, the default comes from the host name and the IP addresses of the host. Check the default before you press Enter. The package script of `xroad-registry-proxy` creates a new certificate only when one of the files `/etc/xroad/ssl/confproxy.crt`, `/etc/xroad/ssl/confproxy.key` and `/etc/xroad/ssl/confproxy.p12` is missing. On the host of an X-Road 7.8 Configuration Proxy these files exist, so the existing certificate stays. The package script writes the answers to the database.
 
 Verify the version actually changed:
 
 ```bash
-dpkg-query -W -f='${Version}\n' xroad-confproxy
+dpkg-query -W -f='${Version}\n' xroad-registry-proxy
 ```
 
 The output must now begin with `8.`.
@@ -315,7 +315,7 @@ The command must print the value that you saved in step 3, not `0.0.0.0`. If it 
 **11. Start the Configuration Proxy services.**
 
 ```bash
-for s in xroad-signer xroad-confproxy; do
+for s in xroad-signer xroad-registry-proxy; do
   systemctl start "$s"
   for _ in {1..30}; do systemctl is-active --quiet "$s" && break; sleep 2; done
 done
@@ -329,7 +329,7 @@ sudo -u xroad signer-console login-token 0
 
 Do this after each start of the signer, as on X-Road 7.8.
 
-Until the login, `xroad-confproxy` cannot sign. In each cycle it logs `Failed to distribute global configuration version <n>` with `signer.cannot_sign.token_not_active: Token '0' not active` and a stack trace. Only the lines with `signer.cannot_sign.token_not_active` stop after the login. The lines `Failed to distribute global configuration version 7` have another cause and go on after the login; see [Upgrade order and mixed versions](#upgrade-order-and-mixed-versions).
+Until the login, `xroad-registry-proxy` cannot sign. In each cycle it logs `Failed to distribute global configuration version <n>` with `signer.cannot_sign.token_not_active: Token '0' not active` and a stack trace. Only the lines with `signer.cannot_sign.token_not_active` stop after the login. The lines `Failed to distribute global configuration version 7` have another cause and go on after the login; see [Upgrade order and mixed versions](#upgrade-order-and-mixed-versions).
 
 The log can also hold the warning `Unable to download Global Configuration` with `global_conf_download_url_connection_failure`. The HTTPS download attempt from the source fails, and the HTTP attempt that follows it works. The upgrade does not cause it.
 
@@ -345,7 +345,7 @@ Run all commands as root.
 systemctl list-units --type=service --state=active 'xroad-*'
 ```
 
-Expect: `xroad-signer` and `xroad-confproxy`, both running. `xroad-base` and `xroad-secret-store-local` show `active (exited)`. `xroad-confclient` is not active. This is expected on a Configuration Proxy.
+Expect: `xroad-signer` and `xroad-registry-proxy`, both running. `xroad-base` and `xroad-secret-store-local` show `active (exited)`. `xroad-confclient` is not active. This is expected on a Configuration Proxy.
 
 **2. Confirm the package versions:**
 
@@ -381,7 +381,7 @@ The output must be the value that you saved in step 3 of the procedure.
 **5. Check that the Configuration Proxy signs and distributes the global configuration.** Wait for the next distribution cycle, then read the log of the service:
 
 ```bash
-journalctl -u xroad-confproxy | grep -F 'Successfully distributed global configuration version'
+journalctl -u xroad-registry-proxy | grep -F 'Successfully distributed global configuration version'
 ```
 
 The output must show new lines after the start of the service. For a proxy instance whose source is still on X-Road 7.8, the output has no line for version 7 from that instance, and the log has the warning that [Upgrade order and mixed versions](#upgrade-order-and-mixed-versions) describes. The lines do not name the proxy instance. On a host with more than one proxy instance, the output can show lines for version 7 that belong to an instance whose source is on X-Road 8.
@@ -558,7 +558,7 @@ There are two ways to go back. Use the way that matches the backup that you made
 | `signer-token-pins` exits with status 1 and no PIN source | The host has no PIN source | Skip the sub-command and log in to the token by hand (step 12) |
 | `signer-token-pins` reports a missing secret store setting | The secret store settings are not in the environment of the command | Run the command in the subshell of step 9 that sources `/etc/xroad/services/secret-store-local.conf` |
 | `xroad.configuration-proxy.address is not set.` from `confproxy-generate-anchor` | The address is not set, or it is `0.0.0.0` | Do step 10 of the procedure |
-| `Failed to distribute global configuration version 7` in the log of `xroad-confproxy` | The source of the Configuration Proxy is still on X-Road 7.8 | Expected. See [Upgrade order and mixed versions](#upgrade-order-and-mixed-versions) |
+| `Failed to distribute global configuration version 7` in the log of `xroad-registry-proxy` | The source of the Configuration Proxy is still on X-Road 7.8 | Expected. See [Upgrade order and mixed versions](#upgrade-order-and-mixed-versions) |
 | `Error distributing any global configuration version: …` | The Configuration Proxy could not distribute any version | Read the `Failed to distribute global configuration version` lines before it, with their stack traces |
 | The signer does not sign after a start | The software token is logged out | Log in as in step 12 |
 

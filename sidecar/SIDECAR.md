@@ -22,7 +22,7 @@ scalability, a Sidecar cluster consisting of a primary node and multiple seconda
 
 ## Sidecar Docker Image
 
-X-Road Security Server Sidecar Docker images contain a custom set of modules instead of `xroad-securityserver`.
+X-Road Security Server Sidecar Docker images contain a custom set of modules instead of `xroad-connector`.
 
 The image installs:
 

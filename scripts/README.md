@@ -38,7 +38,7 @@ granular single-image selection call `images/build-security-server.sh <service..
 
 | Script | Builds |
 |---|---|
-| `images/build-security-server.sh` | SS runtime images (`ss-*`); reads `lib/service-config.csv`. For granular single-image selection call this directly, e.g. `images/build-security-server.sh proxy signer` |
+| `images/build-security-server.sh` | Connector runtime images (`connector-*`); reads `lib/service-config.csv`. For granular single-image selection call this directly, e.g. `images/build-security-server.sh proxy signer` |
 | `images/build-central-server.sh` | Central Server dev image |
 | `images/build-dev-infra.sh` | Dev-infra images (openbao, testca, postgres-dev, nginx-cp) |
 | `images/build-builder.sh [-f] [--no-cache] [--no-push] <release\|all>` | Package-builder toolchain images (`deb-resolute`, `deb-noble`, `rpm-el9`, `rpm-el10`). `-f` skips the registry pull, `--no-cache` builds without cache, `--no-push` builds single-platform images locally and skips the push (used so CI can scan before it pushes) |

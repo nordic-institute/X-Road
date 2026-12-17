@@ -2,7 +2,7 @@
 
 **X-ROAD 8**
 
-Version: 1.11
+Version: 1.15
 Doc. ID: IG-SS-8-UPGRADE
 
 ---
@@ -21,8 +21,12 @@ Doc. ID: IG-SS-8-UPGRADE
 | 30.11.2026 | 1.7     | Added the note on member DID publication                                   | Justas Samuolis    |
 | 02.12.2026 | 1.8     | Preflight, resume, PIN migration and cleanup behaviour, memory, disk and port prerequisites, dataspace post-upgrade steps, identity hub host, dataspace TLS certificate and ACME challenge port, rollback, log files, release-neutral wording, identity hub host and PostgreSQL host rules, migration-CLI jar download and check on every resume | Andres Rosenthal   |
 | 08.12.2026 | 1.9     | Meaning of the credential status values `PENDING` and `ERROR`: retries without an attempt limit | Justas Samuolis    |
-| 11.12.2026 | 1.10    | Corrected step 2 of the dataspace post-upgrade steps: the registered address is the identity hub host, and the Security Server itself calls the Security Token Service; added the unusable registered address as a cause of the `UNKNOWN` host status | Andres Rosenthal   |
-| 16.12.2026 | 1.11    | Download addresses of the 8.0.0-rc1 upgrade wizard and migration-CLI jar; removed the notes on the beta jar | Eneli Reimets      |
+| 08.12.2026 | 1.10    | Added the appendix [X-Road 8 artifact names](#x-road-8-artifact-names); the Registry Proxy unit name in the unit lists | Egidijus Milierius |
+| 11.12.2026 | 1.11    | Corrected step 2 of the dataspace post-upgrade steps: the registered address is the identity hub host, and the Security Server itself calls the Security Token Service; added the unusable registered address as a cause of the `UNKNOWN` host status | Andres Rosenthal   |
+| 14.12.2026 | 1.12    | Corrected the appendix [X-Road 8 artifact names](#x-road-8-artifact-names): the upgrade on Debian and on Red Hat, and the command `xroad-registry-proxy` | Egidijus Milierius |
+| 16.12.2026 | 1.13    | Download addresses of the 8.0.0-rc1 upgrade wizard and migration-CLI jar; removed the notes on the beta jar | Eneli Reimets      |
+| 17.12.2026 | 1.14    | PostgreSQL client 15 or newer for a remote database: on RHEL 9 enable the `postgresql:16` module stream before the upgrade, new preflight check, master user prerequisite for a remote database | Eneli Reimets      |
+| 17.12.2026 | 1.15    | Added the database master user and Ubuntu database host answer preflight checks and their manual and failure-table entries | Eneli Reimets      |
 
 ## License
 
@@ -57,6 +61,7 @@ This document is licensed under the Creative Commons Attribution-ShareAlike 3.0 
 - [Rollback](#rollback)
 - [Upgrading External Operational Monitoring Daemon Host](#upgrading-external-operational-monitoring-daemon-host)
 - [Troubleshooting](#troubleshooting)
+- [X-Road 8 artifact names](#x-road-8-artifact-names)
 - [References](#references)
 
 ## Overview
@@ -91,7 +96,9 @@ Before starting, confirm the following on the Security Server:
 |--------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | Operating system         | Ubuntu Server 24.04 / 26.04 LTS, or RHEL 9 / 10. A 7.8 host on Ubuntu 22.04 is not supported: upgrade the operating system to 24.04 first (X-Road 7.8 supports 24.04), check that X-Road 7.8 and PostgreSQL 15 or newer work, and then run the wizard.|
 | Current X-Road version   | 7.8.x (any patch level). Earlier versions must first be upgraded to 7.8.x.                                                                                                                                                                     |
-| PostgreSQL major version | 15 or newer. The wizard verifies this automatically.                                                                                                                                                                                           |
+| PostgreSQL major version | 15 or newer. The wizard verifies this automatically. |
+| PostgreSQL client on RHEL 9 | Only for a host with a remote database (`xroad-database-remote`). The package must be version 15 or newer, and the default `postgresql` client package of RHEL 9 is version 13. Before the upgrade, enable the module stream: `sudo dnf module enable postgresql:16`. The wizard does not enable it, and the preflight stops when the client is missing, see [Preflight](#preflight). On RHEL 10 and Ubuntu the default client is new enough. |
+| Master user for a remote database | Only for a host with a remote database. The upgrade creates the databases `openbao`, `ds-control-plane` and `ds-identity-hub` with the master user. The file `/etc/xroad/xroad.properties`, or `/etc/xroad.properties` when the first one does not exist, must contain `postgres.connection.user` and `postgres.connection.password`. If you removed them after the X-Road 7 installation, add them back before the upgrade. The preflight stops when the password is missing, see [Preflight](#preflight). |
 | Memory                   | At least 5 GiB of RAM. A 5 GiB virtual machine passes, because the check allows for the memory the kernel reserves. X-Road 8 runs more services than 7.8, and on a smaller host the kernel can stop services after the upgrade.                |
 | Disk space               | At least 3072 MiB free on `/` and on `/var`.                                                                                                                                                                                                   |
 | Network reachability     | Outbound HTTPS to `https://artifactory.niis.org` (X-Road 8 packages, GPG key, migration CLI, bootstrap script) and `https://pkgs.openbao.org` (OpenBao packages).                                                                              |
@@ -141,7 +148,7 @@ If this Security Server uses an external operational monitoring daemon host, fir
 
 The Central Server fetches the DID documents on the DID port, so the DID port must accept connections from the Central Server and from other Security Servers. When the wizard stores a DID or DSP port that differs from its default, change the firewall rules to match.
 
-**Wizard preflight limits.** The wizard checks the disk, memory, V8 repository, PostgreSQL and operating system before it changes anything (see [What the wizard does](#what-the-wizard-does)). Two limits matter for the prerequisites:
+**Wizard preflight limits.** The wizard checks the disk, V8 repository, PostgreSQL client, database master user, memory, PostgreSQL and operating system before it changes anything (see [What the wizard does](#what-the-wizard-does)). Two limits matter for the prerequisites:
 - The GPG key check uses plain `curl` on both operating systems, and so does the package index check on Ubuntu. `curl` does not read the `apt` or `dnf` proxy settings. On RHEL the package index check runs `dnf repoquery`, which uses the `dnf` proxy settings. On a host that reaches the repository only through an `apt` or `dnf` proxy, the key check (and on Ubuntu also the index check) reports a problem even though the package download would work.
 - The PostgreSQL check connects to the `serverconf` database with the user name and password of the V7-format `/etc/xroad/db.properties`, and it reads `/etc/xroad/db_libpq.env` as the services do: `PGHOST` and `PGPORT` there win over the host and port of the JDBC URL. The `crudini` tool and the `psql` client must be installed. When the JDBC URL lists several hosts, the check uses the first host and its port, as the X-Road packages do. Step 9 needs the same connection after the services stop, so the wizard blocks early when PostgreSQL cannot be reached.
 
@@ -229,7 +236,7 @@ XROAD_REPO_GPG_KEY_URL=
 XROAD_REPO_URL_OVERRIDE=
 OPENBAO_MIRROR=
 OPENBAO_MIRROR_USER=
-XROAD_SS_PACKAGE=xroad-securityserver
+XROAD_SS_PACKAGE=xroad-connector
 # Delete obsolete V7 config files after a successful upgrade. Empty means "ask"
 # (interactive) or "yes" (unattended). Set to "no" to keep them for review.
 XROAD_DELETE_OBSOLETE_FILES=
@@ -262,18 +269,18 @@ The manual procedure uses the same step numbers. After a failure once step 10 ha
 | #   | Step                                 | What it does                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 |-----|--------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | 1   | **Version gate**                     | Reads installed `xroad-proxy` version; continues for 7.8.x (a fresh run) or for an 8.x server with an interrupted upgrade (a resume), and stops otherwise. In interactive mode it asks for confirmation; in unattended mode it relies on `XROAD_UPGRADE_CONFIRMED=yes`. The wizard then classifies the run as fresh or resumed, see [Resuming after a failed run](#resuming-after-a-failed-run).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| 1a  | **Preflight**                        | Checks disk, V8 repository, memory, PostgreSQL, ACME keystore and operating system, lists all problems at once and writes nothing. See [Preflight](#preflight). While the migration phase is pending, it then asks for the ACME account keystore password when the keystore needs one, see [Secrets in unattended mode](#secrets-in-unattended-mode).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| 1a  | **Preflight**                        | Checks disk, V8 repository, PostgreSQL client, database master user, memory, PostgreSQL, ACME keystore and operating system, lists all problems at once and writes nothing. See [Preflight](#preflight). While the migration phase is pending, it then asks for the ACME account keystore password when the keystore needs one, see [Secrets in unattended mode](#secrets-in-unattended-mode).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | 1b  | **Choose DID and DSP ports**         | Only while the DID and DSP port phase is pending. Asks for the ports, or reads `XROAD_DID_PORT` and `XROAD_DSP_PORT`. An invalid port stops the wizard here, before any change. See [Operator choices](#operator-choices).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | 2   | **Download migration CLI**           | Fetches `migration-cli.jar` (and `migration-cli.jar.sha256`) from `XROAD_MIGRATION_CLI_URL`, verifies the SHA-256, writes the JAR to `/var/tmp/migration-cli.jar` (mode 600). Every run that still has to run step 12 does this step, a fresh run and a resume alike. A resume downloads the JAR and checks it again even when `/var/tmp/migration-cli.jar` exists, and replaces that file. A resume whose migration phase is finished does not download the JAR. When step 2 fails, it deletes `/var/tmp/migration-cli.jar` and `/var/tmp/migration-cli.jar.sha256`, so a later run never uses a JAR that failed a check.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | 3   | **Back up /etc/xroad**               | Snapshots `/etc/xroad` to `/var/lib/xroad/xroad-pre-v8-backup-<timestamp>.tar.gz` readable only by root (mode 600). A repeated run of a failed first attempt keeps the existing snapshot. A resumed run (after step 10) skips this step.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | 6   | **OpenBao repository setup**         | Adds the OpenBao apt/yum repository so the 8.0 packages can pull in OpenBao dependencies.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | 6a  | **Record op-monitor state**          | Before the services stop, records once in `/var/lib/xroad-upgrade/op-monitor.state` whether the X-Road 7.8 operational monitoring add-on is enabled (its add-on configuration file is present) and whether the `xroad-opmonitor` package is installed. A resumed run reuses the stored state.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| 6b  | **Record country package**           | Before the services stop, records once in `/var/lib/xroad-upgrade/country-package.state` which country package (`xroad-securityserver-<cc>`) is installed, or `none`. A resumed run reuses the stored state. The step stops when more than one country package is installed.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| 6b  | **Record country package**           | Before the services stop, records once in `/var/lib/xroad-upgrade/country-package.state` which country package (`xroad-connector-<cc>`) is installed, or `none`. A resumed run reuses the stored state. The step stops when more than one country package is installed.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | 7   | **Stop X-Road services**             | Discovers all active `xroad-*` units via `systemctl` and stops each one, waiting up to 60 s per service to reach inactive state.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | 8   | **Switch to V8 repository**          | Backs up the existing X-Road sources file(s) with a `.v7.bak.<timestamp>` suffix, writes the V8 sources file, imports the V8 GPG key, refreshes package metadata.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| 8a  | **Migrate db.properties**            | Rewrites `/etc/xroad/db.properties` in place to the V8 `xroad.db.*` key prefix. Original is preserved at `/etc/xroad/db.properties.bak`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| 8a  | **Migrate db.properties**            | Rewrites `/etc/xroad/db.properties` in place to the V8 `xroad.db.*` key prefix. It also adds the port `:5432` to the first host of the `serverconf`, `messagelog` and `op-monitor` database URLs when that host has no port or an empty port. Other hosts, the path and the options stay. Original is preserved at `/etc/xroad/db.properties.bak`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | 9   | **Fix duplicate identifiers**        | Runs `fix_serverconf_identifier_duplicates.sh`: removes duplicate rows from the `serverconf.identifier` table before the package upgrade runs the database schema migration. Fresh runs only; a resumed run skips it. When it fails, fix the rows by hand and re-run the wizard.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| 10  | **Upgrade packages**                 | Masks the X-Road units that the packages would start (see [Manual upgrade procedure](#manual-upgrade-procedure) for the list), then runs `apt-get install -y` on Ubuntu and `yum update -y` on RHEL for the package named by `XROAD_SS_PACKAGE` (default `xroad-securityserver`). `xroad-secret-store-local` is not masked, because the TLS migration needs OpenBao. When `xroad-opmonitor` was installed in 7.8, it is installed in the same command and the step fails unless it is at 8.x afterwards, so the proxy and op-monitor are upgraded together. The country package recorded in step 6b is handled the same way, so the server keeps its country profile. The package upgrade removes `xroad-autologin` and its default fetch-PIN script. This step starts the `packages` phase marker: from here on a failed run resumes, see [Resuming after a failed run](#resuming-after-a-failed-run). |
+| 10  | **Upgrade packages**                 | Masks the X-Road units that the packages would start (see [Manual upgrade procedure](#manual-upgrade-procedure) for the list), then runs `apt-get install -y` on Ubuntu and `yum update -y` on RHEL for the package named by `XROAD_SS_PACKAGE` (default `xroad-connector`). `xroad-secret-store-local` is not masked, because the TLS migration needs OpenBao. When `xroad-opmonitor` was installed in 7.8, it is installed in the same command and the step fails unless it is at 8.x afterwards, so the proxy and op-monitor are upgraded together. The country package recorded in step 6b is handled the same way, so the server keeps its country profile. The package upgrade removes `xroad-autologin` and its default fetch-PIN script. This step starts the `packages` phase marker: from here on a failed run resumes, see [Resuming after a failed run](#resuming-after-a-failed-run). |
 | 11  | **Migrate TLS to secret store**      | Reads `/etc/xroad/ssl/*.crt` and matching keys for `internal`, `proxy-ui-api`, `center-admin-service` and `management-service`, then writes them to OpenBao under `xrd-secret/tls/{internal,admin-service,management-service}`. Missing pairs are skipped. `opmonitor.crt` and its key are not migrated: a local op-monitor uses the shared internal gRPC identity.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | 12  | **Run migration CLI**                | Runs the migration-CLI sub-steps (see [Migration-CLI sub-steps](#migration-cli-sub-steps)) with sentinel-based idempotency under `/var/lib/xroad-upgrade/`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | 12a | **Write op-monitor flag**            | Writes `xroad.proxy.addon.op-monitor.enabled` as `true` or `false` from the state recorded in step 6a, only when the property has no value yet. See [Operational monitoring](#operational-monitoring).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
@@ -289,9 +296,11 @@ Step 1a runs right after the version gate and writes nothing. It lists all probl
 |-------|------------------|
 | Helper scripts | `lib/dsp_ports.sh` and the OpenBao mirror helper are present in the installer directory. |
 | Disk | At least 3072 MiB free on `/` and on `/var`. |
-| V8 repository | The repository has 8.x of `xroad-securityserver` for the OS codename and architecture, and the repository GPG key is reachable. The same check covers `xroad-opmonitor` and the installed country package, when they are installed, and names each missing package. The key check and, on Ubuntu, the index check use plain `curl`, so an `apt` proxy is not used. On RHEL the index check runs `dnf repoquery` and uses the `dnf` proxy settings. |
+| V8 repository | The repository has 8.x of `xroad-connector` for the OS codename and architecture, and the repository GPG key is reachable. The same check covers `xroad-opmonitor` and the installed country package, when they are installed, and names each missing package. The key check and, on Ubuntu, the index check use plain `curl`, so an `apt` proxy is not used. On RHEL the index check runs `dnf repoquery` and uses the `dnf` proxy settings. |
+| PostgreSQL client | Packages phase only, and only on RHEL 9 with `xroad-database-remote` installed. Fails when `dnf` sees no PostgreSQL client of version 15 or newer. The message names the `dnf module enable postgresql:16` command. When the host has the `postgresql-server` package, the message warns that the stream change also upgrades the local PostgreSQL server, whose existing data directory cannot start with the new major version. The check changes nothing; run the command yourself, then re-run the wizard. |
 | Memory | At least 5 GiB. The wizard compares `MemTotal` with 95% of 5 GiB, so a 5 GiB virtual machine passes. An unreadable `/proc/meminfo` counts as low memory. The check belongs to the services-start phase: it runs on a fresh run and on a resume that has not started the services yet, so a resumed run checks the memory before the services start. |
 | PostgreSQL | Checked for the services-start phase only. Connects to the `serverconf` database with the full user name from the V7-format `db.properties` and the settings of `/etc/xroad/db_libpq.env`. Needs major version 15 or newer, the `psql` client and `crudini`. The wizard stops when PostgreSQL cannot be reached, because step 9 needs the same connection. |
+| Database master user | Checked for the packages phase only, so on a fresh run only: a resumed run starts after the package step. The check reads the host list in the `serverconf` URL of `/etc/xroad/db.properties`. When any host in the list is not `localhost`, `127.*`, `::1` or `[::1]`, the wizard treats the database as remote. The upgrade creates the databases `openbao`, `ds-control-plane` and `ds-identity-hub` on it with the database master user. The effective properties file is `/etc/xroad/xroad.properties` when it exists, otherwise `/etc/xroad.properties`. This file must then have `postgres.connection.user` and a non-empty `postgres.connection.password`. A properties file that you create must have owner `root` and mode 600. The check does not read `/etc/xroad/db_libpq.env` and does not connect to the database. On Ubuntu, one more rule applies, also to a local database: the stored apt answer `xroad-common/database-host` must name the same database as the `db.properties` URL. The wizard compares the answer with the host list of the URL entry by entry, in the same order, and each entry has a host and a port. The names `localhost`, `127.*` and `::1` count as the same host, and a URL host without a port means port 5432. The first host of the answer must also have a port, in the form `host:port`. The Ubuntu packages create the databases on the host in the answer, and use the URL only when the answer is empty. X-Road 7.8 copied the URL host list into the answer, and X-Road 8 does not. When the answer differs, run `echo 'xroad-proxy xroad-common/database-host string <host list>' \| debconf-set-selections` with the full host list of the URL, for example `db1.example.org:5432,db2.example.org:5432`, then run the wizard again. The command that the wizard prints has the full host list, and it adds `:5432` to a first host that has no port. The wizard only reads the answer, and it reports nothing when no answer is stored. |
 | ACME keystore | Information or warning only. |
 | Operating system | Ubuntu 24.04 or 26.04, or RHEL 9 or 10 (RHEL-compatible Rocky Linux, AlmaLinux and Oracle Linux at the same major versions). Any other release is listed as a problem. |
 
@@ -554,7 +563,25 @@ PGPASSWORD='<serverconf-password>' \
   -tAc 'SHOW server_version_num'
 ```
 
-The numeric server version divided by 10000 must be 15 or more. Also check that the V8 repository is reachable and has `xroad-securityserver` 8.x for your OS codename and architecture.
+The numeric server version divided by 10000 must be 15 or more.
+
+On RHEL 9 with `xroad-database-remote` installed, check that `dnf` sees a PostgreSQL client of version 15 or newer:
+
+```bash
+dnf -q repoquery --qf '%{version}' --whatprovides 'postgresql >= 15'
+```
+
+If the command prints nothing, enable the `postgresql:16` module stream before step 2, see [Prerequisites](#prerequisites).
+
+Also check that the V8 repository is reachable and has `xroad-connector` 8.x for your OS codename and architecture.
+
+Check the database master user. When any host in the host list of the `serverconf` URL of `/etc/xroad/db.properties` is not `localhost`, `127.*`, `::1` or `[::1]`, the database is remote. The effective properties file then needs `postgres.connection.user` and `postgres.connection.password` for the database master user. The file is `/etc/xroad/xroad.properties` when it exists, otherwise `/etc/xroad.properties`. A properties file that you create must have owner `root` and mode 600. On Ubuntu, also read the stored apt answer:
+
+```bash
+echo 'GET xroad-common/database-host' | sudo debconf-communicate
+```
+
+The answer must name the same hosts and ports as the host list of the `db.properties` URL, entry by entry and in the same order, and its first host must have a port. A URL host without a port counts as port 5432. If the answer differs, set it to the full host list of the URL with `echo 'xroad-proxy xroad-common/database-host string <host list>' | sudo debconf-set-selections`, for example `db1.example.org:5432,db2.example.org:5432`. Give the first host a port, also when the URL has none.
 
 **1b. Choose the DID and DSP ports.** Decide the two ports now, see [Operator choices](#operator-choices). The defaults are 7183 and 8183. Step 12b writes them.
 
@@ -620,6 +647,8 @@ dpkg-query -W -f='${Package} ${Status}\n' 'xroad-securityserver-*' | grep 'insta
 rpm -qa 'xroad-securityserver-*'
 ```
 
+In step 10, install the package with the same country code under its X-Road 8 name, `xroad-connector-<cc>`.
+
 **7. Stop all X-Road services.**
 
 ```bash
@@ -655,52 +684,56 @@ rpm --import https://artifactory.niis.org/api/gpg/key/public
 yum makecache
 ```
 
-**8a. Migrate db.properties to V8 format.** Prefix every `key = value` line with `xroad.db.` (comments, blank lines, and already-prefixed lines pass through). Keep a `.bak` of the original.
+**8a. Migrate db.properties to V8 format.** Prefix every `key = value` line with `xroad.db.` (comments, blank lines, and already-prefixed lines pass through). Then add the port `:5432` to the first host of the `serverconf`, `messagelog` and `op-monitor` database URLs when that host has no port or an empty port. The X-Road 8 package scripts read the port of the first host and fail without it. Other hosts, the path and the options stay as they are. Keep a `.bak` of the original.
 
 ```bash
 cp -p /etc/xroad/db.properties /etc/xroad/db.properties.bak
 sed -E -i '/^[[:space:]]*([#!]|xroad\.db\.|$)/b; s/^([[:space:]]*)([^=[:space:]]+)([[:space:]]*=)/\1xroad.db.\2\3/' \
   /etc/xroad/db.properties
+sed -E -i 's~^([[:space:]]*xroad\.db\.(serverconf|messagelog|op-monitor)\.hibernate\.connection\.url[[:space:]]*=[[:space:]]*jdbc:postgresql://)(\[[^]/?;&#,[:space:]]*\]|[^][/?;&#,:[:space:]]+):?(([,/?;&#[:space:]].*)?)$~\1\3:5432\4~' \
+  /etc/xroad/db.properties
 ```
+
+For example, `jdbc:postgresql://db1.example.org/serverconf?ssl=true&sslmode=require` becomes `jdbc:postgresql://db1.example.org:5432/serverconf?ssl=true&sslmode=require`, and `jdbc:postgresql://db1.example.org,db2.example.org:5433/serverconf` becomes `jdbc:postgresql://db1.example.org:5432,db2.example.org:5433/serverconf`.
 
 **9. Fix duplicate identifiers.** Run the wizard's `tasks/migration/fix_serverconf_identifier_duplicates.sh` from the extracted installer (see [Get the wizard](#get-the-wizard)) as root. It removes duplicate rows from the `serverconf.identifier` table, before the package upgrade runs the database schema migration. If it fails, fix the rows by hand.
 
 **10. Mask the X-Road units and upgrade the Security Server package.** Mask the units on both Ubuntu and RHEL, so that the package scripts do not start them before the migration. `xroad-secret-store-local` is not masked, because the TLS migration in step 11 needs OpenBao. Masking a unit that is not installed is harmless.
 
 ```bash
-UNITS=(xroad-base xroad-signer xroad-confclient xroad-confproxy xroad-proxy xroad-proxy-ui-api
+UNITS=(xroad-base xroad-signer xroad-confclient xroad-registry-proxy xroad-proxy xroad-proxy-ui-api
        xroad-monitor xroad-opmonitor xroad-auxiliary-service xroad-ds-identity-hub xroad-ds-control-plane)
 systemctl mask "${UNITS[@]/%/.service}"
 ```
 
-Then upgrade the packages. If the `xroad-opmonitor` package is installed, upgrade it in the same command so that the proxy and the operational monitoring daemon are upgraded together. Do the same with the country package found in step 6b (shown below as `xroad-securityserver-<cc>`). The package upgrade removes `xroad-autologin` and its default fetch-PIN script.
+Then upgrade the packages. If the `xroad-opmonitor` package is installed, upgrade it in the same command so that the proxy and the operational monitoring daemon are upgraded together. Do the same with the country package found in step 6b (shown below as `xroad-connector-<cc>`). The package upgrade removes `xroad-autologin` and its default fetch-PIN script.
 
 ```bash
 # Ubuntu
-DEBIAN_FRONTEND=noninteractive apt-get install -y xroad-securityserver
+DEBIAN_FRONTEND=noninteractive apt-get install -y xroad-connector
 # Ubuntu, when xroad-opmonitor is installed
-DEBIAN_FRONTEND=noninteractive apt-get install -y xroad-securityserver xroad-opmonitor
+DEBIAN_FRONTEND=noninteractive apt-get install -y xroad-connector xroad-opmonitor
 # RHEL
-dnf install -y xroad-securityserver
+dnf install -y xroad-connector
 # RHEL, when xroad-opmonitor is installed
-dnf install -y xroad-securityserver xroad-opmonitor
+dnf install -y xroad-connector xroad-opmonitor
 # Ubuntu, when a country package is installed
-DEBIAN_FRONTEND=noninteractive apt-get install -y xroad-securityserver xroad-securityserver-<cc>
+DEBIAN_FRONTEND=noninteractive apt-get install -y xroad-connector xroad-connector-<cc>
 # RHEL, when a country package is installed
-dnf install -y xroad-securityserver xroad-securityserver-<cc>
+dnf install -y xroad-connector xroad-connector-<cc>
 # Ubuntu, when xroad-opmonitor and a country package are installed
-DEBIAN_FRONTEND=noninteractive apt-get install -y xroad-securityserver xroad-opmonitor xroad-securityserver-<cc>
+DEBIAN_FRONTEND=noninteractive apt-get install -y xroad-connector xroad-opmonitor xroad-connector-<cc>
 # RHEL, when xroad-opmonitor and a country package are installed
-dnf install -y xroad-securityserver xroad-opmonitor xroad-securityserver-<cc>
+dnf install -y xroad-connector xroad-opmonitor xroad-connector-<cc>
 ```
 
 Verify the version actually changed:
 
 ```bash
 # Ubuntu
-dpkg-query -W -f='${Version}\n' xroad-securityserver
+dpkg-query -W -f='${Version}\n' xroad-connector
 # RHEL
-rpm -q --queryformat '%{VERSION}\n' xroad-securityserver
+rpm -q --queryformat '%{VERSION}\n' xroad-connector
 ```
 
 The output must now begin with `8.`.
@@ -816,7 +849,7 @@ Write the ports before `xroad-ds-identity-hub`, `xroad-ds-control-plane` and `xr
 **13. Start X-Road services.** First unmask the units masked in step 10. Then reload systemd and apply the vendor presets.
 
 ```bash
-UNITS=(xroad-base xroad-signer xroad-confclient xroad-confproxy xroad-proxy xroad-proxy-ui-api
+UNITS=(xroad-base xroad-signer xroad-confclient xroad-registry-proxy xroad-proxy xroad-proxy-ui-api
        xroad-monitor xroad-opmonitor xroad-auxiliary-service xroad-ds-identity-hub xroad-ds-control-plane)
 systemctl unmask "${UNITS[@]/%/.service}"
 systemctl daemon-reload
@@ -1127,22 +1160,61 @@ Each `step-<id>.done` represents a completed migration-CLI sub-step, and each `p
 | `requires X-Road 7.8.x. Detected version: …` | Server is not on 7.8.x | Bring the server to 7.8.x first |
 | `migration-cli.jar sha256 verification failed`, or `curl failed to download migration-cli checksum` | Corrupt or partial download, wrong URL, or no `<URL>.sha256` file next to a self-built jar | Confirm `XROAD_MIGRATION_CLI_URL` and that `<URL>.sha256` is published next to the jar, then re-run. Step 2 deletes the downloaded jar and its checksum file when a check fails. The next run, a fresh run or a resume, downloads and checks the jar again, also with a new `XROAD_MIGRATION_CLI_URL`. |
 | `Could not connect to PostgreSQL at <host>:<port>` (preflight) | Auth or networking issue against the serverconf DB, or the `psql` client is missing (`The psql client is not installed …`) | Confirm `db.properties` credentials, that PostgreSQL is running, that the configured host and port are reachable, and that `psql` is installed |
+| `The stored apt answer xroad-common/database-host is <answer>, but the serverconf URL in /etc/xroad/db.properties names the database <host list>` (preflight, Ubuntu) | The stored apt answer names another database host list than the `serverconf` URL. The wizard compares the two lists entry by entry, in order. The Ubuntu packages create the `openbao`, `ds-control-plane` and `ds-identity-hub` databases on the host in the answer, so they would be on another server than `serverconf` | Run the `debconf-set-selections` command that the message prints, then re-run the wizard |
+| `The stored apt answer xroad-common/database-host is <answer>, which has no port` (preflight, Ubuntu) | The first host of the answer has no port. The Ubuntu packages read the port from the answer and fail with an invalid port | Run the `debconf-set-selections` command that the message prints, then re-run the wizard |
+| `The serverconf database host <host> is not on this host, so the upgrade treats the database as remote` (preflight) | The database is remote, and `/etc/xroad/xroad.properties` (or `/etc/xroad.properties` when the first does not exist) has no `postgres.connection.password`. The package step would create the new databases through the local socket instead of on the remote host | Add `postgres.connection.user` and `postgres.connection.password` of the database master user to the file named in the message. A new file needs owner `root` and mode 600. Then re-run the wizard |
 | `Secret store config not found at /etc/xroad/services/secret-store-local.conf` (TLS migration step) | `xroad-secret-store-local` is not installed or the package install step did not complete | Re-run from the failed step; verify the package was installed by step 10 |
 | `Connection to <secret-store> failed` (TLS migration step) | OpenBao is not running or not reachable | Verify `systemctl status` for the OpenBao service and that the host/port in `secret-store-local.conf` is correct |
 | `Unattended mode: export XROAD_MIGRATION_SOFTTOKEN_PIN before running` | `keyconf` sub-step needs the soft token PIN | Supply the PIN via env, config file, or env file (see [Secrets in unattended mode](#secrets-in-unattended-mode)) |
 | `Migration CLI step '<step>' reported an error: …` | The migration-CLI itself printed a stack trace | Inspect the log; fix the underlying issue (for example a malformed `local.ini`); re-run the wizard — completed sub-steps are skipped |
 | `Service <name> did not stop within 60 seconds` | A service is stuck or has long-running connections | Investigate with `systemctl status <name>`; once stopped manually, re-run the wizard. This happens before the package step, so the wizard starts again from the beginning |
-| `Package manager reported success but xroad-securityserver version did not change` | V8 repository has no package for your CPU architecture, or the repo URL points to a wrong distribution | Verify `XROAD_REPO_BASE_URL` and `XROAD_REPO_MAIN`, confirm packages exist for your `dpkg --print-architecture` / `uname -m` |
+| `xroad-database-remote needs a PostgreSQL client of version 15 or newer, and dnf offers none on this RHEL 9 host` (preflight) | The host has no PostgreSQL client of version 15 or newer, because the `postgresql:16` module stream is not enabled, or the package repositories are not reachable | Run `sudo dnf module enable postgresql:16`, check that the repositories are reachable, and re-run the wizard. When the message also names `postgresql-server`, handle the local PostgreSQL server first, because the stream change upgrades it |
+| `Package manager reported success but xroad-connector version did not change` | V8 repository has no package for your CPU architecture, or the repo URL points to a wrong distribution | Verify `XROAD_REPO_BASE_URL` and `XROAD_REPO_MAIN`, confirm packages exist for your `dpkg --print-architecture` / `uname -m` |
 | PIN migration skipped: `No token PIN source found (checked … custom-fetch-pin.sh, … default-fetch-pin.sh and /etc/xroad/autologin)` | None of the three PIN sources exists, so `signer-token-pins` did nothing. The package upgrade removes `xroad-autologin` and its default script, so a PIN file that was lost or never created leaves no source | Restore `/etc/xroad/autologin` or the custom script from the `/etc/xroad` backup, or log in to the token by hand after the upgrade. |
 | `The migration CLI at <URL> does not read the token PIN file /etc/xroad/autologin, which is the only source of the token PIN on this host` (step 2) | The host has only the PIN file `/etc/xroad/autologin`, no custom fetch-PIN script, and the downloaded `migration-cli.jar` cannot read the PIN file. The wizard removes the downloaded jar and stops. On a fresh run it stops before it changes the system. On a resume, the earlier steps have already changed the system | Set `XROAD_MIGRATION_CLI_URL` to the `migration-cli.jar` of the X-Road 8 release you are upgrading to (with its `.sha256` file), see [Before you start](#before-you-start), and re-run the wizard |
 | `X-Road <8.x> is installed, but /var/lib/xroad-upgrade has no record that this wizard finished its package step` | The package step stopped half-way, or the server was upgraded by other means | For a stopped package step, follow the recovery steps in [Resuming after a failed run](#resuming-after-a-failed-run) |
-| `Package upgrade failed. V8 repo is active.` (step 10) | A package script failed, memory ran out, or the connection dropped | If `xroad-securityserver` is still 7.8, fix the cause and re-run the wizard. If it is 8.x, follow the recovery steps in [Resuming after a failed run](#resuming-after-a-failed-run) |
+| `Package upgrade failed. V8 repo is active.` (step 10) | A package script failed, memory ran out, or the connection dropped | If the Connector package is still at 7.8, fix the cause and re-run the wizard. If it is 8.x, follow the recovery steps in [Resuming after a failed run](#resuming-after-a-failed-run) |
 | `participant_contexts[].credential_status` stays `ABSENT`, `PENDING` or `ERROR`, or `server.publication_state` stays `NOT_SENT` or `SUBMITTED` | The server has no dataspace TLS certificate, so the DID port and the other dataspace ports are closed (`GET /api/v1/ds-tls-certificate` shows `"key_generated": false` or no `certificate`), or the identity hub host is unknown or not reachable by the Central Server, or global configuration does not list a credential issuer yet, or the member sign certificate is not usable yet | Give the server a dataspace TLS certificate, see step 3 of [Post-upgrade Dataspace](#post-upgrade-dataspace). Then read `server.host_status` and `server.publication_reason` in the provisioning status. Check the identity hub host (step 2), the DID port 7183 (or your chosen port) from the Central Server, and the log files `/var/log/xroad/ds-identity-hub.log` and `/var/log/xroad/ds-control-plane.log`. Check that the member sign certificate is active and that its OCSP response is good. After you fix any cause, the next credential request follows by itself within about 15 minutes: there is no limit on the number of requests, and the pause between requests grows with each finished request of the participant context, from 20 seconds to at most 15 minutes. You do not need to delete the member client and add it again. See [Post-upgrade Dataspace](#post-upgrade-dataspace) |
 | `server.publication_state` is `REJECTED` | The Central Server refused the published values with a final reason | Read `server.publication_reason`, fix the cause and check the status again |
 
 **Getting help:**
 
 X-Road is an open source project. Open a GitHub issue at <https://github.com/nordic-institute/X-Road/issues> with the wizard log attached and the contents of `/var/lib/xroad-upgrade/`.
+
+## X-Road 8 artifact names
+
+X-Road 8 renames the Security Server, the Central Server and the Configuration Proxy. The `xroad-` package prefix stays, so repository filters and `xroad-*` patterns keep working. Country suffixes stay ISO codes.
+
+On an upgrade from X-Road 7.x on Debian and Ubuntu, each old package name is shipped once more in X-Road 8.0 as an empty transitional package. It depends on the renamed package at the same version. `apt upgrade` installs the renamed package. `apt-get upgrade` never installs a new package, so it holds the transitional package back; install the renamed package by name instead. Remove the transitional package after the upgrade.
+
+On Red Hat Enterprise Linux, there are no transitional packages. The renamed package obsoletes the old package, so `yum update` replaces it.
+
+The renamed systemd units keep their old names as aliases through X-Road 8.x, so `systemctl restart xroad-center` and similar commands still work. The command `/usr/bin/xroad-confproxy` has no alias. Use the new names in your own scripts and documentation.
+
+| Kind | Old name | New name |
+|---|---|---|
+| Package | `xroad-securityserver` | `xroad-connector` |
+| Package | `xroad-securityserver-{ee,fi,fo,is}` | `xroad-connector-{ee,fi,fo,is}` |
+| Package | `xroad-centralserver` | `xroad-registry` |
+| Package | `xroad-centralserver-monitoring` | `xroad-registry-monitoring` |
+| Package | `xroad-center` | `xroad-registry-core` |
+| Package | `xroad-center-management-service` | `xroad-registry-management-service` |
+| Package | `xroad-center-registration-service` | `xroad-registry-registration-service` |
+| Package | `xroad-confproxy` | `xroad-registry-proxy` |
+| systemd unit | `xroad-center.service` | `xroad-registry-core.service` |
+| systemd unit | `xroad-center-management-service.service` | `xroad-registry-management-service.service` |
+| systemd unit | `xroad-center-registration-service.service` | `xroad-registry-registration-service.service` |
+| systemd unit | `xroad-confproxy.service` | `xroad-registry-proxy.service` |
+| Command | `/usr/bin/xroad-confproxy` | `/usr/bin/xroad-registry-proxy` |
+| Container image | `ss-<component>` | `connector-<component>` |
+| Container image | `ss-baseline-*` | `connector-baseline-*` |
+| Container image | `configuration-proxy` | `registry-proxy` |
+| Container image | `baseline-configuration-proxy` | `baseline-registry-proxy` |
+| Container image | `central-server-dev` | `registry-dev` |
+| Container image | Sidecar image `xroad-security-server-sidecar`, published as `xroad8-security-server-sidecar` | `xroad-connector-sidecar` |
+| Helm chart | `security-server` | `connector` |
+| Helm chart | `configuration-proxy` | `registry-proxy` |
+| Helm chart | `central-server` (development only) | `registry` |
 
 ## References
 
