@@ -1,0 +1,138 @@
+<mxfile host="drawio-plugin" agent="Mozilla/5.0" version="22.1.22" type="embed">
+  <diagram id="cp-sequence-diagram-1" name="Page-1">
+    <mxGraphModel dx="1834" dy="822" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1050" pageHeight="700" background="#ffffff" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="sq-lf-processor" value="Configuration Processor" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;newEdgeStyle={&quot;edgeStyle&quot;:&quot;elbowEdgeStyle&quot;,&quot;elbow&quot;:&quot;vertical&quot;,&quot;curved&quot;:0,&quot;rounded&quot;:0};fontSize=12;fillColor=#663CDC;strokeColor=#663CDC;gradientColor=none;perimeterSpacing=0;glass=0;rounded=1;fontColor=#FFFFFF;fontStyle=1" parent="1" vertex="1">
+          <mxGeometry x="20" y="60" width="130" height="560" as="geometry" />
+        </mxCell>
+        <mxCell id="sq-act-processor" value="" style="html=1;points=[];perimeter=orthogonalPerimeter;outlineConnect=0;targetShapes=umlLifeline;portConstraint=eastwest;newEdgeStyle={&quot;edgeStyle&quot;:&quot;elbowEdgeStyle&quot;,&quot;elbow&quot;:&quot;vertical&quot;,&quot;curved&quot;:0,&quot;rounded&quot;:0};fontSize=16;fillColor=#D1C4F4;strokeColor=#663CDC;" parent="sq-lf-processor" vertex="1">
+          <mxGeometry x="60" y="40" width="10" height="470" as="geometry" />
+        </mxCell>
+        <mxCell id="sq-lf-confclient" value="Configuration Client" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;newEdgeStyle={&quot;edgeStyle&quot;:&quot;elbowEdgeStyle&quot;,&quot;elbow&quot;:&quot;vertical&quot;,&quot;curved&quot;:0,&quot;rounded&quot;:0};fontSize=12;fillColor=#663CDC;strokeColor=#663CDC;gradientColor=none;perimeterSpacing=0;glass=0;rounded=1;fontColor=#FFFFFF;fontStyle=1" parent="1" vertex="1">
+          <mxGeometry x="190" y="60" width="130" height="560" as="geometry" />
+        </mxCell>
+        <mxCell id="sq-act-confclient" value="" style="html=1;points=[];perimeter=orthogonalPerimeter;outlineConnect=0;targetShapes=umlLifeline;portConstraint=eastwest;newEdgeStyle={&quot;edgeStyle&quot;:&quot;elbowEdgeStyle&quot;,&quot;elbow&quot;:&quot;vertical&quot;,&quot;curved&quot;:0,&quot;rounded&quot;:0};fontSize=16;fillColor=#D1C4F4;strokeColor=#663CDC;" parent="sq-lf-confclient" vertex="1">
+          <mxGeometry x="60" y="90" width="10" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="sq-lf-registry" value="Registry" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;newEdgeStyle={&quot;edgeStyle&quot;:&quot;elbowEdgeStyle&quot;,&quot;elbow&quot;:&quot;vertical&quot;,&quot;curved&quot;:0,&quot;rounded&quot;:0};fontSize=12;fillColor=#663CDC;strokeColor=#663CDC;gradientColor=none;perimeterSpacing=0;glass=0;rounded=1;fontColor=#FFFFFF;fontStyle=1" parent="1" vertex="1">
+          <mxGeometry x="360" y="60" width="130" height="560" as="geometry" />
+        </mxCell>
+        <mxCell id="sq-lf-signer" value="Signer" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;newEdgeStyle={&quot;edgeStyle&quot;:&quot;elbowEdgeStyle&quot;,&quot;elbow&quot;:&quot;vertical&quot;,&quot;curved&quot;:0,&quot;rounded&quot;:0};fontSize=12;fillColor=#663CDC;strokeColor=#663CDC;gradientColor=none;perimeterSpacing=0;glass=0;rounded=1;fontColor=#FFFFFF;fontStyle=1" parent="1" vertex="1">
+          <mxGeometry x="530" y="60" width="130" height="560" as="geometry" />
+        </mxCell>
+        <mxCell id="sq-act-signer" value="" style="html=1;points=[];perimeter=orthogonalPerimeter;outlineConnect=0;targetShapes=umlLifeline;portConstraint=eastwest;newEdgeStyle={&quot;edgeStyle&quot;:&quot;elbowEdgeStyle&quot;,&quot;elbow&quot;:&quot;vertical&quot;,&quot;curved&quot;:0,&quot;rounded&quot;:0};fontSize=16;fillColor=#D1C4F4;strokeColor=#663CDC;" parent="sq-lf-signer" vertex="1">
+          <mxGeometry x="60" y="190" width="10" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="sq-lf-webserver" value="Web Server" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;newEdgeStyle={&quot;edgeStyle&quot;:&quot;elbowEdgeStyle&quot;,&quot;elbow&quot;:&quot;vertical&quot;,&quot;curved&quot;:0,&quot;rounded&quot;:0};fontSize=12;fillColor=#663CDC;strokeColor=#663CDC;gradientColor=none;perimeterSpacing=0;glass=0;rounded=1;fontColor=#FFFFFF;fontStyle=1" parent="1" vertex="1">
+          <mxGeometry x="700" y="60" width="130" height="560" as="geometry" />
+        </mxCell>
+        <mxCell id="sq-act-webserver" value="" style="html=1;points=[];perimeter=orthogonalPerimeter;outlineConnect=0;targetShapes=umlLifeline;portConstraint=eastwest;newEdgeStyle={&quot;edgeStyle&quot;:&quot;elbowEdgeStyle&quot;,&quot;elbow&quot;:&quot;vertical&quot;,&quot;curved&quot;:0,&quot;rounded&quot;:0};fontSize=16;fillColor=#D1C4F4;strokeColor=#663CDC;" parent="sq-lf-webserver" vertex="1">
+          <mxGeometry x="60" y="340" width="10" height="200" as="geometry" />
+        </mxCell>
+        <mxCell id="sq-lf-connector" value="Connector /&#10;other Registry Proxy" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;newEdgeStyle={&quot;edgeStyle&quot;:&quot;elbowEdgeStyle&quot;,&quot;elbow&quot;:&quot;vertical&quot;,&quot;curved&quot;:0,&quot;rounded&quot;:0};fontSize=12;fillColor=#663CDC;strokeColor=#663CDC;gradientColor=none;perimeterSpacing=0;glass=0;rounded=1;fontColor=#FFFFFF;fontStyle=1" parent="1" vertex="1">
+          <mxGeometry x="880" y="60" width="130" height="560" as="geometry" />
+        </mxCell>
+        <mxCell id="sq-tick" value="&lt;font color=&quot;#663cdc&quot;&gt;1: scheduled job ticks&lt;/font&gt;" style="html=1;verticalAlign=bottom;startArrow=oval;startFill=1;endArrow=block;startSize=8;endSize=8;edgeStyle=elbowEdgeStyle;elbow=vertical;curved=0;rounded=0;labelBackgroundColor=none;strokeColor=#663CDC;fontFamily=Helvetica;fontSize=10;fontColor=#663CDC;shape=connector;" parent="1" target="sq-act-processor" edge="1">
+          <mxGeometry x="-0.4286" width="60" relative="1" as="geometry">
+            <mxPoint x="10" y="120" as="sourcePoint" />
+            <mxPoint x="80" y="120" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="sq-m1" value="2: download configuration for instance" style="html=1;verticalAlign=bottom;endArrow=block;edgeStyle=elbowEdgeStyle;elbow=vertical;curved=0;rounded=0;labelBackgroundColor=none;strokeColor=#663CDC;fontFamily=Helvetica;fontSize=10;fontColor=#663CDC;endSize=8;shape=connector;" parent="1" source="sq-act-processor" target="sq-act-confclient" edge="1">
+          <mxGeometry x="0.125" relative="1" as="geometry">
+            <mxPoint x="100" y="150" as="sourcePoint" />
+            <mxPoint x="250" y="150" as="targetPoint" />
+            <Array as="points">
+              <mxPoint x="175" y="150" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="sq-m2" value="download global configuration (HTTP, HTTPS)" style="html=1;verticalAlign=bottom;endArrow=block;edgeStyle=elbowEdgeStyle;elbow=vertical;curved=0;rounded=0;labelBackgroundColor=none;strokeColor=#663CDC;fontFamily=Helvetica;fontSize=10;fontColor=#663CDC;endSize=8;shape=connector;" parent="1" source="sq-act-confclient" target="sq-lf-registry" edge="1">
+          <mxGeometry x="0.3374" relative="1" as="geometry">
+            <mxPoint x="260" y="170" as="sourcePoint" />
+            <mxPoint x="420" y="170" as="targetPoint" />
+            <Array as="points">
+              <mxPoint x="340" y="170" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="sq-m3" value="return: configuration files" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;endSize=8;edgeStyle=elbowEdgeStyle;elbow=vertical;curved=0;rounded=0;labelBackgroundColor=none;strokeColor=#663CDC;fontFamily=Helvetica;fontSize=10;fontColor=#663CDC;shape=connector;" parent="1" source="sq-lf-registry" target="sq-act-confclient" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="420" y="195" as="sourcePoint" />
+            <mxPoint x="260" y="195" as="targetPoint" />
+            <Array as="points">
+              <mxPoint x="340" y="195" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="sq-m4" value="3: build configuration directory" style="html=1;align=left;spacingLeft=2;endArrow=block;rounded=0;edgeStyle=orthogonalEdgeStyle;curved=0;rounded=0;labelBackgroundColor=none;strokeColor=#663CDC;fontFamily=Helvetica;fontSize=10;fontColor=#663CDC;endSize=8;shape=connector;elbow=vertical;" parent="1" source="sq-act-processor" target="sq-act-processor" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="90" y="240" as="sourcePoint" />
+            <Array as="points">
+              <mxPoint x="120" y="240" />
+              <mxPoint x="120" y="265" />
+            </Array>
+            <mxPoint x="90" y="265" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="sq-m5" value="4: signing request (directory hash)" style="html=1;verticalAlign=bottom;endArrow=block;edgeStyle=elbowEdgeStyle;elbow=vertical;curved=0;rounded=0;labelBackgroundColor=none;strokeColor=#663CDC;fontFamily=Helvetica;fontSize=10;fontColor=#663CDC;endSize=8;shape=connector;" parent="1" source="sq-act-processor" target="sq-act-signer" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="100" y="300" as="sourcePoint" />
+            <mxPoint x="590" y="300" as="targetPoint" />
+            <Array as="points">
+              <mxPoint x="345" y="300" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="sq-m6" value="return: signature" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;endSize=8;edgeStyle=elbowEdgeStyle;elbow=vertical;curved=0;rounded=0;labelBackgroundColor=none;strokeColor=#663CDC;fontFamily=Helvetica;fontSize=10;fontColor=#663CDC;shape=connector;" parent="1" source="sq-act-signer" target="sq-act-processor" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="590" y="330" as="sourcePoint" />
+            <mxPoint x="100" y="330" as="targetPoint" />
+            <Array as="points">
+              <mxPoint x="345" y="330" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="sq-m7" value="5: update configuration directory with signature" style="html=1;align=left;spacingLeft=2;endArrow=block;rounded=0;edgeStyle=orthogonalEdgeStyle;curved=0;rounded=0;labelBackgroundColor=none;strokeColor=#663CDC;fontFamily=Helvetica;fontSize=10;fontColor=#663CDC;endSize=8;shape=connector;elbow=vertical;" parent="1" source="sq-act-processor" target="sq-act-processor" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="90" y="360" as="sourcePoint" />
+            <Array as="points">
+              <mxPoint x="120" y="360" />
+              <mxPoint x="120" y="385" />
+            </Array>
+            <mxPoint x="90" y="385" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="sq-m8" value="6: publish to web server distribution directory" style="html=1;verticalAlign=bottom;endArrow=block;edgeStyle=elbowEdgeStyle;elbow=vertical;curved=0;rounded=0;labelBackgroundColor=none;strokeColor=#663CDC;fontFamily=Helvetica;fontSize=10;fontColor=#663CDC;endSize=8;shape=connector;" parent="1" source="sq-act-processor" target="sq-act-webserver" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="100" y="420" as="sourcePoint" />
+            <mxPoint x="760" y="420" as="targetPoint" />
+            <Array as="points">
+              <mxPoint x="430" y="420" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="sq-m9" value="7: download configuration&lt;br&gt;(HTTP or HTTPS, HTTPS preferred)" style="html=1;verticalAlign=bottom;endArrow=block;edgeStyle=elbowEdgeStyle;elbow=vertical;curved=0;rounded=0;labelBackgroundColor=none;strokeColor=#663CDC;fontFamily=Helvetica;fontSize=10;fontColor=#663CDC;endSize=8;shape=connector;" parent="1" source="sq-lf-connector" target="sq-act-webserver" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="870" y="480" as="sourcePoint" />
+            <mxPoint x="770" y="480" as="targetPoint" />
+            <Array as="points">
+              <mxPoint x="820" y="480" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="sq-m10" value="return: configuration files" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;endSize=8;edgeStyle=elbowEdgeStyle;elbow=vertical;curved=0;rounded=0;labelBackgroundColor=none;strokeColor=#663CDC;fontFamily=Helvetica;fontSize=10;fontColor=#663CDC;shape=connector;" parent="1" source="sq-act-webserver" target="sq-lf-connector" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="770" y="510" as="sourcePoint" />
+            <mxPoint x="870" y="510" as="targetPoint" />
+            <Array as="points">
+              <mxPoint x="820" y="510" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
