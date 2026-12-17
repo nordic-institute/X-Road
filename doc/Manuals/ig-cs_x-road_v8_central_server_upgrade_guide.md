@@ -2,7 +2,7 @@
 
 **X-ROAD 8**
 
-Version: 1.9
+Version: 1.10
 Doc. ID: IG-CS-8-UPGRADE
 
 ---
@@ -21,6 +21,7 @@ Doc. ID: IG-CS-8-UPGRADE
 | 10.12.2026 | 1.7     | Add the cluster upgrade path and the known issues | Ričardas Bučiūnas  |
 | 11.12.2026 | 1.8     | Fix the cluster path: 7.8.3 only, node settings, rollback, Issuer Service restart, troubleshooting | Ričardas Bučiūnas  |
 | 12.12.2026 | 1.9     | Add the software token login and the Issuer Service set-up to the single-node path | Ričardas Bučiūnas  |
+| 16.12.2026 | 1.10    | Download addresses of the 8.0.0-rc1 migration-CLI jar; removed the note on the beta jar | Eneli Reimets      |
 
 ## License
 
@@ -105,13 +106,11 @@ The output must begin with `7.8.3`.
 3. **Notify federated members.** Global configuration distribution will be unavailable while the Central Server is stopped. Plan a maintenance window.
 4. **Stage the migration-CLI artifact.** Use the `migration-cli.jar` that is published with the X-Road 8 release you install. This command set downloads the published jar and checks its checksum:
    ```bash
-   curl -fsSL https://artifactory.niis.org/xroad-scripts/0.0.1-beta/migration-cli.jar       -o /var/tmp/migration-cli.jar
-   curl -fsSL https://artifactory.niis.org/xroad-scripts/0.0.1-beta/migration-cli.jar.sha256 -o /var/tmp/migration-cli.jar.sha256
+   curl -fsSL https://artifactory.niis.org/xroad-scripts/8.0.0-rc1/migration-cli.jar       -o /var/tmp/migration-cli.jar
+   curl -fsSL https://artifactory.niis.org/xroad-scripts/8.0.0-rc1/migration-cli.jar.sha256 -o /var/tmp/migration-cli.jar.sha256
    ( cd /var/tmp && awk '{print $1"  migration-cli.jar"}' migration-cli.jar.sha256 | sha256sum -c - )
    chmod 600 /var/tmp/migration-cli.jar
    ```
-
-   The `0.0.1-beta` jar matches X-Road 8 Beta 2 only. For any later build, use the jar built from the same commit, as described below.
 
    If no jar is published for your release yet, build it from the same commit as the X-Road 8 packages. Run `./gradlew :tool:migration-cli:shadowJar` in the `src/` directory of the X-Road source tree. The jar is created under `src/tool/migration-cli/build/libs/`. Copy it to `/var/tmp/migration-cli.jar` on the Central Server and run `chmod 600` on it. A jar you built has no published checksum, so skip the checksum check.
 

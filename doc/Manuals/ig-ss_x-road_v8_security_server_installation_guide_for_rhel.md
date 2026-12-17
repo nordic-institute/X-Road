@@ -115,6 +115,7 @@ Hardware security tokens (smartcard, USB token, Hardware Security Module) have n
 | &nbsp;  | TCP 5500                                                                                                             | Message exchange between Security Servers                                                                                                                                                                                                                                                  |
 | &nbsp;  | TCP 5577                                                                                                             | Querying of OCSP responses between Security Servers                                                                                                                                                                                                                                        |
 | &nbsp;  | TCP 7183                                                                                                             | DID documents, fetched by the Central Server and by other Security Servers. Default; chosen at installation, see [2.7.3](#273-did-and-dsp-ports)                                                                                                                                           |
+| &nbsp;  | TCP 7184                                                                                                             | Security Token Service, called by the Security Server itself through its public hostname                                                                                                                                                                                                   |
 | &nbsp;  | TCP 7185                                                                                                             | Credentials API, called by other Security Servers to verify membership credentials and by the Central Server to deliver issued credentials                                                                                                                                                 |
 | &nbsp;  | TCP 8183                                                                                                             | Dataspace Protocol messages from other Security Servers. Default; chosen at installation, see [2.7.3](#273-did-and-dsp-ports)                                                                                                                                                              |
 | 1.6     | **Outbound ports to external network**                                                                               | Ports for outbound connections from the Security Server to the external network                                                                                                                                                                                                            |
@@ -421,6 +422,10 @@ Do these steps in this order, before you install the Security Server packages in
 
 6. Install the Security Server as described in [2.7 Security Server Installation](#27-security-server-installation). The installation creates the databases and the database roles on the remote database server.
 
+**More than one node.** All nodes of a cluster use the same remote database server. Set `max_connections` high enough for the connection pools of all nodes. A cluster of two nodes uses about 130 to 165 connections, and the PostgreSQL default is 100. Use at least 250. Each node after the first needs its own message log database and the database credentials of the first node (IG-XLB 3.3). See sections [3.1](LoadBalancing/ig-xlb_x-road_external_load_balancer_installation_guide.md#31-prerequisites) and [3.3](LoadBalancing/ig-xlb_x-road_external_load_balancer_installation_guide.md#33-a-secondary) of the External Load Balancer Installation Guide. Native clusters are not supported in this release. See section [6.4](LoadBalancing/ig-xlb_x-road_external_load_balancer_installation_guide.md#64-known-limitations) of that guide.
+
+**TLS to the database.** The PostgreSQL JDBC driver uses `sslmode=prefer` when the connection URL has no `sslmode` parameter. It uses TLS if the server offers it and does not verify the server certificate. To require a verified connection, add `sslmode=verify-full` to the `xroad.db.*.hibernate.connection.url` values in `/etc/xroad/db.properties`.
+
 ### 2.7 Security Server Installation
 
 Install the database first, as described in [2.6.1 Local Database Setup](#261-local-database-setup) or in [2.6.2 Remote Database Setup](#262-remote-database-setup). Then issue the following command to install the Security Server packages:
@@ -569,7 +574,7 @@ The installer needs one setting that it cannot ask for: the address of the X-Roa
 
 ```bash
 echo "XROAD_REPO_URL_OVERRIDE='https://artifactory.niis.org/xroad8-snapshot-rpm/rhel/<major>/current'" > xroad-installer.conf
-curl -fsSL -O https://artifactory.niis.org/xroad-scripts/0.0.1-beta/get-xroad.sh
+curl -fsSL -O https://artifactory.niis.org/xroad-scripts/8.0.0-rc1/get-xroad.sh
 bash get-xroad.sh --config-file "$PWD/xroad-installer.conf"
 ```
 
@@ -647,7 +652,7 @@ With a remote database, the installer checks the connection and shows one of two
 Run the installer with this file, then remove the file, because it holds the password of the administrator user:
 
 ```bash
-curl -fsSL -O https://artifactory.niis.org/xroad-scripts/0.0.1-beta/get-xroad.sh
+curl -fsSL -O https://artifactory.niis.org/xroad-scripts/8.0.0-rc1/get-xroad.sh
 bash get-xroad.sh --config-file /root/xroad-installer.conf
 sudo rm /root/xroad-installer.conf
 ```

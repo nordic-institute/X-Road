@@ -129,6 +129,7 @@ class SsProxyDspSelfCallTest extends E2eTest {
     }
 
     @Test
+    @RequiresCapability(Capability.ISSUER_SERVICE)
     @DisplayName("Self-call to an ordinary service with no access-right entry for the caller is denied")
     void selfCallToServiceWithNoAccessRightIsDenied(E2eEnvironment env) {
         given("the environment is initialized", () -> assertThat(env.isInitialized()).isTrue());

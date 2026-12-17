@@ -1,6 +1,6 @@
 # X-Road: Registry User Guide <!-- omit in toc -->
 
-Version: 2.66  
+Version: 2.67  
 Doc. ID: UG-CS
 
 ## Version history <!-- omit in toc -->
@@ -92,6 +92,7 @@ Doc. ID: UG-CS
 | 11.12.2026 | 2.64    | Corrected the backup encryption settings in section 12.6: they are database properties set with `db_property.sh`, not `local.ini` settings                                                                                                                                                                                                                                                                                             | Petteri Kivimäki     |
 | 13.12.2026 | 2.65    | Updated the system services and the logging configuration in [16](#16-logs-and-system-services) to match X-Road 8                                                                                                                                                                                                                                      | Petteri Kivimäki     |
 | 14.12.2026 | 2.66    | Updated terminology: Connector, Registry, Registry Proxy, Participant and Dataspace; updated links to the Connector User Guide sections                                                                                                                                                                                                                | Egidijus Milierius   |
+| 15.12.2026 | 2.67    | Reviewed the guide against X-Road 8.0.0 and corrected outdated content; added section 5.11 on ending X-Road 7 support                                                                                                                                                                                                                                  | Ovidijus Narkevicius |
 
 ## Table of Contents <!-- omit in toc -->
 
@@ -133,6 +134,7 @@ Doc. ID: UG-CS
   - [4.6 Issuer Service Issuance Settings and Statuslist Capacity](#46-issuer-service-issuance-settings-and-statuslist-capacity)
     - [4.6.1 Issuance Settings](#461-issuance-settings)
     - [4.6.2 Statuslist Capacity](#462-statuslist-capacity)
+  - [4.7 System Parameters](#47-system-parameters)
 - [5. Configuration Management](#5-configuration-management)
   - [5.1 Viewing the Configuration Settings](#51-viewing-the-configuration-settings)
   - [5.2 Downloading the Configuration Anchor](#52-downloading-the-configuration-anchor)
@@ -147,13 +149,19 @@ Doc. ID: UG-CS
   - [5.8 Deleting a Trusted Anchor](#58-deleting-a-trusted-anchor)
   - [5.9 Publishing global configuration over HTTPS](#59-publishing-global-configuration-over-https)
   - [5.10 Enabled SOAP message protocol versions](#510-enabled-soap-message-protocol-versions)
+  - [5.11 Ending X-Road 7 Support](#511-ending-x-road-7-support)
+    - [5.11.1 Legacy Global Configuration Cut-off](#5111-legacy-global-configuration-cut-off)
+    - [5.11.2 Instance-Wide Refusal of Legacy Calls](#5112-instance-wide-refusal-of-legacy-calls)
+    - [5.11.3 Finding Connectors Without Published Values](#5113-finding-connectors-without-published-values)
 - [6. The Management Requests System](#6-the-management-requests-system)
   - [6.1 Registration Requests](#61-registration-requests)
     - [6.1.1 State Model for Registration Requests](#611-state-model-for-registration-requests)
   - [6.2 Deletion Requests](#62-deletion-requests)
   - [6.3 Address Change Request](#63-address-change-request)
   - [6.4 Temporarily Disabling Client Requests](#64-temporarily-disabling-client-requests)
-  - [6.5 Viewing the Management Request Details](#65-viewing-the-management-request-details)
+  - [6.5 Client Subsystem Rename Request](#65-client-subsystem-rename-request)
+  - [6.6 Maintenance Mode Requests](#66-maintenance-mode-requests)
+  - [6.7 Viewing the Management Request Details](#67-viewing-the-management-request-details)
 - [7. Managing the Participants](#7-managing-the-participants)
   - [7.1 Adding a Participant](#71-adding-a-participant)
   - [7.2 Viewing the Participant Details](#72-viewing-the-participant-details)
@@ -182,6 +190,11 @@ Doc. ID: UG-CS
   - [10.1 Adding an Approved Certification Service](#101-adding-an-approved-certification-service)
   - [10.2 Changing an Approved Certification Service](#102-changing-an-approved-certification-service)
   - [10.3 Deleting an Approved Certification Service](#103-deleting-an-approved-certification-service)
+  - [10.4 Managing the Approved Dataspace TLS Certification Authorities](#104-managing-the-approved-dataspace-tls-certification-authorities)
+    - [10.4.1 Adding a Dataspace TLS Certification Authority](#1041-adding-a-dataspace-tls-certification-authority)
+    - [10.4.2 Changing the Dataspace TLS CA Settings](#1042-changing-the-dataspace-tls-ca-settings)
+    - [10.4.3 Managing Intermediate CAs](#1043-managing-intermediate-cas)
+    - [10.4.4 Deleting a Dataspace TLS Certification Authority](#1044-deleting-a-dataspace-tls-certification-authority)
 - [11. Managing the Approved Timestamping Services](#11-managing-the-approved-timestamping-services)
   - [11.1 Adding an Approved Timestamping Service](#111-adding-an-approved-timestamping-service)
   - [11.2 Changing an Approved Timestamping Service](#112-changing-an-approved-timestamping-service)
@@ -238,12 +251,12 @@ See X-Road terms and abbreviations documentation \[[TA-TERMS](#Ref_TERMS)\].
 
 ### 1.3 References
 
-1. [CSI] X-Road 7. Central Server Installation Guide. Document ID: [IG-CS](ig-cs_x-road_6_central_server_installation_guide.md)
-2. [IG-CSHA] X-Road 7. Central Server High Availability Installation Guide. Document ID: [IG-CSHA](ig-csha_x-road_6_ha_installation_guide.md)
+1. [CSI] X-Road 8. Central Server Installation Guide. Document ID: [IG-CS](ig-cs_x-road_8_central_server_installation_guide.md)
+2. [IG-CSHA] X-Road: Central Server High Availability Installation Guide. Document ID: [IG-CSHA](ig-csha_x-road_6_ha_installation_guide.md)
 3. [JSON] Introducing JSON, [http://json.org/](http://json.org/)
 4. [SPEC-AL] X-Road: Audit log events. Document ID: SPEC-AL
-5. [SSI] X-Road 7. Security Server Installation Guide. Document ID: [IG-SS](ig-ss_x-road_v6_security_server_installation_guide.md)
-6. [IG-CS] X-Road 7. Central Server Installation Guide. Document ID: [IG-CS](ig-cs_x-road_6_central_server_installation_guide.md)
+5. [SSI] X-Road 8. Security Server Installation Guide. Document ID: [IG-SS](ig-ss_x-road_v8_security_server_installation_guide.md)
+6. [IG-CS] X-Road 8. Central Server Installation Guide. Document ID: [IG-CS](ig-cs_x-road_8_central_server_installation_guide.md)
 7. [UC-GCONF] X-Road: Use Case Model for Global Configuration Distribution. Document ID: [UC-GCONF](../UseCases/uc-gconf_x-road_use_case_model_for_global_configuration_distribution_1.4_Y-883-8.md)
 8. [RFC-OCSP] Online Certificate Status Protocol – OCSP, [https://tools.ietf.org/html/rfc6960](https://tools.ietf.org/html/rfc6960)
 9. <a id="Ref_TERMS" class="anchor"></a>\[TA-TERMS\] X-Road Terms and Abbreviations. Document ID: [TA-TERMS](../terms_x-road_docs.md).
@@ -295,8 +308,24 @@ To remove a user, enter:
 
 X-Road leverages PAM (Pluggable Authentication Modules) for user authentication, which facilitates LDAP integration.
 
-A detailed setup guide can be found under Connector user guide [2.3 LDAP user authentication](ug-ss_x-road_6_security_server_user_guide.md#23-ldap-user-authentication).
-Please note that X-Road property path will be different in case of the Registry. Refer to [ug-syspar_x-road_v6_system_parameters.md](ug-syspar_x-road_v6_system_parameters.md#413-center-parameters-admin-service) for relevant properties.
+A detailed setup guide for PAM and LDAP itself can be found under Connector user guide [2.3 LDAP user authentication](ug-ss_x-road_6_security_server_user_guide.md#23-ldap-user-authentication).
+Skip its role mapping step: the Registry does not read role mappings from `local.ini`.
+
+The Registry maps an LDAP group to an X-Road role with the database property
+`xroad.admin-service.complementary-user-role-mappings.<role>`, one property per role. It is not shown in the
+user interface. The value is a comma-separated list of LDAP group names. Set it with `db_property.sh`, installed
+at `/usr/share/xroad/scripts/db_property.sh`:
+
+```bash
+sudo /usr/share/xroad/scripts/db_property.sh set --yes -- xroad.admin-service.complementary-user-role-mappings.<role> <groups>
+```
+
+The admin service (`xroad-center`) reads the property once, when it starts, so restart it for the change to
+take effect:
+
+```bash
+sudo systemctl restart xroad-center
+```
 
 ### 2.4 Managing API Keys
 
@@ -309,10 +338,9 @@ Access rights: System Administrator
 To create API key, follow these steps.
 
 1. In the Navigation tabs, select Settings --> API Keys, click Create API key.
-2. In the window that opens, check selected roles checkbox and then click Next.
-3. In the next window click Create Key.
-4. Copy and save the API key in a secure place. _The API key is visible only at the time of key generation. It will not be presented again and cannot be retrieved later_.
-5. Click Finish.
+2. In the window that opens, check the roles for the key and click Create Key.
+3. Copy and save the API key in a secure place. _The API key is visible only at the time of key generation. It will not be presented again and cannot be retrieved later_.
+4. Click Finish.
 
 To edit API key related roles, follow these steps.
 
@@ -388,7 +416,8 @@ To edit the description of a Participant Class, follow these steps.
 To delete a Participant Class, follow these steps.
 
 1. In the Navigation tabs, select Settings --> System Settings.
-2. Locate the Participant Classes section, select a Participant Class and click Yes.
+2. Locate the Participant Classes section, select a Participant Class and click Delete.
+3. Confirm the deletion by clicking Yes.
 
 Only the Participant Classes that are used by none of the Participants can be deleted.
 
@@ -490,36 +519,36 @@ Registration and Management Service TLS certificate is used to secure the commun
 
 To see Registration and Management Service TLS certificate info, follow these steps.
 
-1. In the Navigation tabs, select Settings --> TLS certificates.
-2. Locate the Management service TLS certificate section and click certificate hash.
+1. In the Navigation tabs, select Settings --> TLS Certificates.
+2. Locate the Management Service TLS key section and click certificate hash.
 
 To download Management Service TLS certificate, follow these steps.
 
-1. In the Navigation tabs, select Settings --> TLS certificates.
-2. Locate the Management service TLS certificate section.
+1. In the Navigation tabs, select Settings --> TLS Certificates.
+2. Locate the Management Service TLS key section.
 3. Click button Download certificate and save the prompted file.
 
-To re-create Management Service key and self-signed certificate, follow these steps.
+To re-create Management Service key and certificate, follow these steps.
 
-1. In the Navigation tabs, select Settings --> TLS certificates.
-2. Locate the Management service TLS certificate section and click button Re-create key.
-3. Confirm the re-creating by clicking Confirm.
+1. In the Navigation tabs, select Settings --> TLS Certificates.
+2. Locate the Management Service TLS key section and click button Re-create key.
+3. Confirm the re-creating by clicking Yes.
 4. Complete the activities defined in section [4.4.1.1 Necessary activities after changing certificate](#4411-necessary-activities-after-changing-certificate)
 
 The new certificate gets the names that are stored in the configuration database. The user interface service `xroad-center` reads these names once, when it starts. If you changed the names after `xroad-center` started, restart `xroad-center` before you click Re-create key. Otherwise the new certificate gets the old names. See [IG-CS](ig-cs_x-road_8_central_server_installation_guide.md#262-provisioning-tls-certificates-for-management-services-and-user-interface) section 2.6.2 for how to change the names.
 
 To generate Management Service certificate signing request, follow these steps.
 
-1. In the Navigation tabs, select Settings --> TLS certificates.
-2. Locate the Management service TLS certificate section and click button Generate CSR.
+1. In the Navigation tabs, select Settings --> TLS Certificates.
+2. Locate the Management Service TLS key section and click button Generate CSR.
 3. Read the information and enter Distinguished name and click button Generate CSR.
 4. Save prompted file into a safe place.
-5. Apply for a TSL/SSL certificate from a trusted Certification Authority (CA) using the CSR file.
+5. Apply for a TLS/SSL certificate from a trusted Certification Authority (CA) using the CSR file.
 
 To upload Management Service certificate, follow these steps.
 
-1. In the Navigation tabs, select Settings --> TLS certificates.
-2. Locate the Management service TLS certificate section and click button Upload certificate.
+1. In the Navigation tabs, select Settings --> TLS Certificates.
+2. Locate the Management Service TLS key section and click button Upload certificate.
 3. Find the proper certificate file and click Open, to finish certificate uploading click button Upload.
 4. Complete the activities defined in section [4.4.1.1 Necessary activities after changing certificate](#4411-necessary-activities-after-changing-certificate)
 
@@ -528,7 +557,7 @@ To upload Management Service certificate, follow these steps.
 When the key and certificate are rotated, and mTLS is enabled between the management Connector and the management services, the new certificate must be updated to the management Connector. To add new certificate follow Connector User Guide [UG-SS](#13-references) instruction in section "Managing Information System TLS Certificates".
 
 **ATTENTION!**
-- The changed TLS certificate is added in the global configuration `private-params.xml` part. The global configuration generation interval on the Registry and the global configuration fetching interval on the Connector depend on the system parameters. The system parameters are specified in the [UG-SYSPAR](#13-references) section "Center parameters: [admin-service]" and "Configuration Client parameters: [configuration-client]". With the default values, a new Registration and Management service TLS certificate is usable for the authentication certificate registration request on the Connector side after ~1.5 min.
+- The changed TLS certificate is added in the global configuration `private-params.xml` part. The global configuration generation interval on the Registry and the global configuration fetching interval on the Connector depend on the system parameters. The system parameters are specified in the [UG-SYSPAR](#13-references) section "Center parameters: [admin-service]" and "Configuration Client parameters: [configuration-client]". With the default values (60 seconds each), a new Registration and Management service TLS certificate is usable for the authentication certificate registration request on the Connector side after up to ~2 min.
 - The running management services keep serving the old certificate until they are restarted. Restart `xroad-center-management-service`, then `xroad-center-registration-service`, in this order. See [IG-CS](ig-cs_x-road_8_central_server_installation_guide.md#262-provisioning-tls-certificates-for-management-services-and-user-interface) section 2.6.2.
 
 ### 4.5 Setting Up the Issuer Service
@@ -550,7 +579,7 @@ In the Navigation tabs, select Settings --> Issuer Service. The tab lists the se
 
 #### 4.5.2 Setting the Issuer Host
 
-Click Edit next to the Issuer host row. The dialog explains the host's two constraints: a cluster needs the cluster DNS name; on a single server, use a dedicated DNS name instead of the node's own host name, because the host cannot change once the issuer identity is bound, and a dedicated name keeps a later move to a cluster possible.
+Click Edit next to the Issuer host row. The dialog explains the host's two constraints: a cluster needs the cluster DNS name; on a single server, use a dedicated DNS name instead of the node's own host name, because the host cannot change once the issuer identity is bound, and a dedicated name keeps a later move to a cluster possible. Enter the host and click Save.
 
 Only a valid DNS name is accepted: not an IP address, not `localhost` or a name ending in `.localhost`, and not a name ending in a dot. The host is stored in lower case. If the host is rejected, the dialog shows the error returned by the API, and nothing is stored. The Issuer host row stays editable until the issuer identity is bound; after that, it is read-only.
 
@@ -558,11 +587,11 @@ Only a valid DNS name is accepted: not an IP address, not `localhost` or a name 
 
 #### 4.5.3 Getting a Dataspace TLS Certificate
 
-Once the host is set, click View certificate on the Dataspace TLS certificate row to open the Dataspace TLS certificate page, and request a certificate there by CSR or ACME for that host (wildcards included). The Dataspace TLS certificate row turns green once a matching, unexpired certificate is in place.
+Once the host is set, click View certificate on the Dataspace TLS certificate row to open the Dataspace TLS certificate page, and request a certificate there by CSR or ACME for that host (wildcards included). The certificate's issuing CA must be an approved Dataspace TLS Certification Authority (see [10.4 Managing the Approved Dataspace TLS Certification Authorities](#104-managing-the-approved-dataspace-tls-certification-authorities)). The Dataspace TLS certificate row turns green once a matching, unexpired certificate is in place.
 
 #### 4.5.4 Initializing the Issuer Service
 
-Once the Issuer host and Dataspace TLS certificate rows are both green, no issuer identity is bound and no initialization is running, the Initialize button is enabled. Clicking it shows the DID to be bound and warns that the host and the DID cannot change afterwards; accepting starts the one-time initialization.
+Once the Issuer host and Dataspace TLS certificate rows are both green, no issuer identity is bound and no initialization is running, the Initialize button is enabled. Clicking it shows the DID to be bound and warns that the host and the DID cannot change afterwards; clicking Initialize in the dialog starts the one-time initialization.
 
 The tab shows "Initialization in progress" and keeps refreshing until the run ends. If a run stopped before the identity was bound, for example after a restart, clicking Initialize again resumes it. Once the identity is bound, the button stays disabled, whether or not the Issuer Service can currently sign.
 
@@ -607,6 +636,7 @@ curl --header "Authorization: X-Road-ApiKey token=<api key>" "https://localhost:
 - `INITIALIZING` — an initialization run is in progress.
 - `READY` — the issuer identity is bound and the Issuer Service can sign for it.
 - `FAILED` — the Issuer Service cannot sign for the bound (or to-be-bound) identity.
+- `REMOVED` — the bound issuer identity has been removed from the trusted issuers list (see [4.5.7 Trusted Issuers](#457-trusted-issuers)).
 
 `can_sign` and `can_sign_cause` show whether the Issuer Service can currently sign for the identity; `can_sign_cause` is present only when `can_sign` is `false`. Before initialization, `can_sign` is normally `false` with `NO_ACTIVE_KEY`, because the signing key does not exist yet. This does not block initialization.
 
@@ -627,7 +657,7 @@ curl -X POST --header "Authorization: X-Road-ApiKey token=<api key>" "https://lo
 The call answers at once, without waiting for the run to finish:
 
 - `202` — accepted; the run continues in the background.
-- `409` — refused, with the first failing cause: the issuer is already initialized, the host is not set, the Dataspace TLS certificate is missing, expired or not valid for the issuer host, or an initialization run is already in progress.
+- `409` — refused, with the first failing cause: the issuer is already initialized, the bound issuer was removed (see [4.5.7 Trusted Issuers](#457-trusted-issuers)), the host is not set, the Dataspace TLS certificate is missing, expired or not valid for the issuer host, or an initialization run is already in progress.
 
 **ATTENTION!** Once the identity is bound, a valid new host, even the same one again, is refused, and the response names the bound host.
 
@@ -637,7 +667,7 @@ Below the set-up rows, the Issuer Service tab shows a Trusted issuers card. It l
 
 To remove a trusted issuer, click Remove on its row. A "Remove trusted issuer?" dialog opens. It warns that Connectors refuse new access with the issuer's credentials within a few minutes (up to four refresh intervals of about 60 seconds each by default). Access already authorized before the Connector refuses new access can continue until its agreement token expires (60 seconds by default, set on the providing Connector). If the issuer is the last one left on the list, the dialog gives a stronger warning instead: removing it stops all Dataspace Protocol (DSP) traffic, because no Connector would then have any trusted issuer left.
 
-Confirming the removal takes the issuer off the list at once. Connectors refuse new access with the issuer's credentials within a few minutes. Access already authorized before the Connector refuses new access can continue until its agreement token expires (60 seconds by default, set on the providing Connector).
+Clicking Yes takes the issuer off the list at once. Connectors refuse new access with the issuer's credentials within a few minutes. Access already authorized before the Connector refuses new access can continue until its agreement token expires (60 seconds by default, set on the providing Connector).
 
 **ATTENTION!** Removal cannot be undone, except by restoring an earlier configuration backup (see below). Once an issuer is removed:
 - its host stays locked, the same as for a bound issuer that was never removed;
@@ -667,7 +697,7 @@ The default values need no change. To override a value, set the same key in `/et
 
 #### 4.6.2 Statuslist Capacity
 
-Every credential holds one slot in a statuslist, which records whether the credential is revoked. A statuslist has at least 131072 slots. Each renewal of a credential takes a new slot. Credentials are valid for 30 days and are renewed 7 days before they expire by default, so with this default a participant uses about 15.87 slots per year.
+Every credential holds one slot in a statuslist, which records whether the credential is revoked. A statuslist has at least 131072 slots. Each renewal of a credential takes a new slot. Credentials are valid for a fixed 30 days. By default, the Connector renews a credential 7 days before it expires, so with this default a participant uses about 15.87 slots per year.
 
 The number of participants N counts each Participant once for every Connector that hosts it, plus each Connector. A Participant has a separate dataspace identity on every Connector that hosts it. The number of statuslists needed after Y years is:
 
@@ -676,6 +706,24 @@ The number of participants N counts each Participant once for every Connector th
 For example, 5000 participants after 5 years need ceil(5000 × 15.87 × 5 / 131072) = 4 statuslists.
 
 When a statuslist is full, the Issuer Service adds a new one automatically and issues later credentials from it. The size of a statuslist is set by `edc.issuer.statuslist.bitstring.size`. Its minimum and default is 131072. X-Road does not set it, so no action is needed.
+
+### 4.7 System Parameters
+
+Access rights: System Administrator
+
+In the Navigation tabs, select Settings --> System Parameters. The Configurable System Properties card lists the Registry's configurable database properties, grouped into expandable panels, the common scope first and the others by name. Use Search configurable properties to filter the list by property name. Click Collapse All to close every open panel.
+
+Each panel is a table with the columns Property Name, Current Value, Source, Default Value and Description. Source shows where the current value comes from: Default, Country profile \<country\>, or Database.
+
+To change a property, follow these steps.
+1. In the Navigation tabs, select Settings --> System Parameters.
+2. Open the panel that holds the property, or find it with Search configurable properties.
+3. In the property's row, click Edit.
+4. In the Edit Property Value window, enter the new value (up to 4096 characters) and click Save. Save is enabled once the value changes and is not empty. The screen confirms with "Property updated successfully".
+
+A row whose property needs a service restart to take effect shows a warning icon with "Restart required for changes to take effect." once its value has changed. A banner then lists which services to restart: "The following services need to be restarted for the changes to take effect: \<services\>." or, when every service needs it, "All X-Road services need to be restarted for the changes to take effect."
+
+The Configurable System Properties screen and `db_property.sh` (see [5.11.1 Legacy Global Configuration Cut-off](#5111-legacy-global-configuration-cut-off)) write the same database properties, but the screen lists only the properties exposed to it. A property that is not exposed to the screen can be viewed and changed only with `db_property.sh`.
 
 ## 5. Configuration Management
 
@@ -768,7 +816,7 @@ To delete a configuration signing key, follow these steps.
 
 1. In the Navigation tabs, select Global Configuration and select either the Internal Configuration or External Configuration sub-tab, as appropriate.
 2. In the Signing Keys section,expand the token's information by clicking the caret next to the token name and select an inactive key (only for an inactive key are the Activate and Delete buttons displayed) and click Delete.
-3. Confirm the deletion by clicking Confirm.
+3. Confirm the deletion by clicking Delete.
 
 ### 5.5 Managing the Contents of a Configuration Part
 
@@ -843,6 +891,153 @@ If the value is blank or not a list of integers, the Registry uses the default v
 
 > **NOTE**: Connectors of X-Road 8.0 read the setting but accept only version 4 of the SOAP message protocol. Listing other versions does not make 8.0 Connectors accept them.
 
+### 5.11 Ending X-Road 7 Support
+
+X-Road 8 lets the administrator end X-Road 7 support in the instance with two independent settings: a cut-off of
+the global configuration versions the Registry generates, and a refusal of legacy (unnegotiated) calls that
+reaches every Connector of the instance. An instance can use either setting, or both.
+
+#### 5.11.1 Legacy Global Configuration Cut-off
+
+The Registry property *minimum-global-configuration-version* is the oldest global configuration version the
+Registry still generates. It accepts values 1 to 7, default 2; an invalid value stops `xroad-center` from
+starting. Setting it to `7` ends X-Road 7 support:
+
+- The Registry then generates only global configuration version 7, for both its own and its federated
+  configuration.
+- X-Road 7 Connectors of the instance refuse all traffic once their local copy of the global configuration
+  expires.
+- Federation with X-Road 7 instances ends.
+
+The property is `xroad.admin-service.global-conf-generator.minimum-global-configuration-version`. It is not on
+the Configurable System Properties screen (see [4.7 System Parameters](#47-system-parameters)); set it with
+`db_property.sh`, installed at `/usr/share/xroad/scripts/db_property.sh`:
+
+```bash
+sudo /usr/share/xroad/scripts/db_property.sh set --yes -- xroad.admin-service.global-conf-generator.minimum-global-configuration-version 7
+```
+
+The admin service (`xroad-center`) reads the property once, when it starts, so restart it for the change to take
+effect:
+
+```bash
+sudo systemctl restart xroad-center
+```
+
+In a cluster, the nodes share the Registry database. Without `--node`, `db_property.sh` sets the value once
+for every node. A node-specific value, set with `--node`, overrides the shared value on that node, and nothing in
+X-Road 8 checks that the nodes agree. To check that no node has its own value, run
+`db_property.sh get xroad.admin-service.global-conf-generator.minimum-global-configuration-version --node <node name>`
+for each node; exit status 1 means the node uses the shared value. Each node reads the property at its own startup,
+so restart `xroad-center` on every node.
+
+> **NOTE**: This cut-off has no guard and no warning. Once the restarted admin service picks up the new value,
+> the Registry no longer generates the older global configuration versions. X-Road 7 Connectors of this instance
+> keep working until their copy of the global configuration expires. Connectors of federated X-Road 7 instances
+> can exchange messages with this instance only until their copy of this instance's global configuration expires.
+
+#### 5.11.2 Instance-Wide Refusal of Legacy Calls
+
+While the refusal is off, an X-Road 8 Connector accepts a request without a negotiated Dataspace Protocol (DSP)
+agreement from any caller, subject to its access rights, not only from one that has not yet published its
+values, so that X-Road 7 Connectors and not-yet-migrated X-Road 8 Connectors keep working during migration. The
+system parameter *legacyProtocolDisabled* closes this gap for the whole instance. Once it is `true`:
+
+- As a service provider, every Connector of the instance refuses a request that carries no valid DSP agreement
+  token, including a token it cannot verify. Metaservice and monitoring requests are exempt and need no token.
+- As a service consumer, a Connector does not make an unnegotiated call to a service provider in this
+  instance. Only metaservice calls are exempt. The setting of the provider's instance decides: a call to a provider
+  in another instance follows that instance's setting.
+- A refused call fails with an error: the consumer gets `client.legacy_call_refused`; a refusing provider
+  returns `server.serverproxy.agreement_token_rejected`.
+
+This setting only adds to the per-Connector setting `xroad.proxy.legacy-protocol-disabled` (default `false`; when
+`true`, that one Connector refuses calls without a negotiated agreement, both as provider and as consumer; set
+in the Connector UI under Settings → System Parameters, or with `db_property.sh`); it never lifts it. A legacy
+call is refused if either setting applies to it, and turning the instance-wide refusal back off does not lift a
+Connector's own refusal.
+
+The parameter has no user interface in X-Road 8.0.0; set it the same way as the related parameter
+*soapProtocolVersions* in section [5.10](#510-enabled-soap-message-protocol-versions).
+
+> **NOTE**: X-Road 8.0.0 shows no warning before the refusal takes effect. Run the query in section
+> [5.11.3](#5113-finding-connectors-without-published-values) first to find the Connectors it would cut
+> off; the query does not cover federated consumers (see the caveat there).
+
+Insert the parameter in the *system_parameters* table of the Registry database:
+
+```sql
+INSERT INTO system_parameters (key, value, created_at, updated_at) VALUES ('legacyProtocolDisabled', 'true', (now() at time zone 'utc'), (now() at time zone 'utc'));
+```
+
+Insert it only once. If the parameter already exists, change its value instead; a second row with the same key
+makes the Registry read one of the rows in no fixed order:
+
+```sql
+UPDATE system_parameters SET value = 'true', updated_at = (now() at time zone 'utc') WHERE key = 'legacyProtocolDisabled';
+```
+
+Each Connector enforces the refusal itself, and the Registry reads the parameter again on every global
+configuration generation cycle; no service restart is needed. The setting reaches every Connector of the
+instance within one global configuration refresh after the next generation cycle. To turn the instance-wide
+refusal off again, update the parameter to `false`, or delete it from the *system_parameters* table to restore
+the default.
+
+See "Legacy calls", under "Enable memberDidReg on the management Security Server" in the
+[Central Server Upgrade Guide](ig-cs_x-road_v8_central_server_upgrade_guide.md#enable-memberdidreg-on-the-management-security-server),
+for keeping legacy calls allowed during an upgrade window.
+
+#### 5.11.3 Finding Connectors Without Published Values
+
+A Connector publishes its SYSTEM Decentralized Identifier (DID) and its Dataspace Protocol (DSP) base URL, and
+one DID for each of its Participants, to the Registry (see "SYSTEM values" in the
+[Central Server Upgrade Guide](ig-cs_x-road_v8_central_server_upgrade_guide.md#enable-memberdidreg-on-the-management-security-server)).
+A Connector that has not yet published these values is cut off as soon as the instance-wide refusal of legacy
+calls is turned on. Before turning it on, run this query against the Registry database to list the affected
+Connectors:
+
+```sql
+WITH served_members AS (
+    SELECT ss.id AS security_server_id, ss.owner_id AS member_id
+    FROM security_servers ss
+    UNION
+    SELECT sc.security_server_id, coalesce(c.xroad_member_id, c.id)
+    FROM server_clients sc
+    JOIN security_server_clients c ON c.id = sc.security_server_client_id
+),
+servers_with_member_without_did AS (
+    SELECT sm.security_server_id
+    FROM served_members sm
+    JOIN security_server_clients m ON m.id = sm.member_id AND m.type = 'XRoadMember'
+    LEFT JOIN member_dids md ON md.security_server_id = sm.security_server_id AND md.member_id = sm.member_id
+    WHERE md.id IS NULL
+)
+SELECT mc.code                                                         AS owner_member_class,
+       owner.member_code                                               AS owner_member_code,
+       ss.server_code,
+       ss.system_did IS NULL                                           AS missing_system_did,
+       ss.dsp_base_url IS NULL                                         AS missing_dsp_base_url,
+       ss.id IN (SELECT security_server_id FROM servers_with_member_without_did) AS member_without_did
+FROM security_servers ss
+JOIN security_server_clients owner ON owner.id = ss.owner_id
+JOIN member_classes mc ON mc.id = owner.member_class_id
+WHERE ss.system_did IS NULL
+   OR ss.dsp_base_url IS NULL
+   OR ss.id IN (SELECT security_server_id FROM servers_with_member_without_did)
+ORDER BY mc.code, owner.member_code, ss.server_code;
+```
+
+Each listed row names a Connector by its owner's Participant Class and code and its own server code, for example
+`COM`, `222`, `server1` for a Connector owned by `DEV/COM/222`, and shows which value is missing. The Participants of a Connector are its owner and the Participants of its
+clients; `member_without_did` is true when any of them has no published DID for that server. A server
+with `missing_system_did` and `missing_dsp_base_url` both true is X-Road 7, or X-Road 8 before its first
+publication. A registration that is no longer in use (a dead Connector) also shows up here; the query does not
+tell the two apart, so confirm with the Participant or the Connector list before relying on the result.
+
+The query reads only this Registry's own tables. It does not cover a federated consumer that calls without a
+negotiated agreement, X-Road 7 ones included: an empty result does not mean every such consumer is accounted
+for, and the instance-wide refusal cuts them off too.
+
 ## 6. The Management Requests System
 ### 6.1 Registration Requests
 
@@ -907,7 +1102,25 @@ The request changes only the address and carries no published values. The DIDs a
 Connector can disable client subsystem temporarily by issuing "Disable client" request. Disabled client can be enabled again to with "Enable client" request.
 These requests do not require any additional approvals on the Registry.
 
-### 6.5 Viewing the Management Request Details
+### 6.5 Client Subsystem Rename Request
+
+A Connector sends a client rename request when its Registration Officer renames one of its registered client subsystems (see [UG-SS](ug-ss_x-road_6_security_server_user_guide.md#48-renaming-client-subsystem)). The request does not require any additional approvals on the Registry: the Registry stores the new subsystem name when it receives the request. A subsystem that is not registered yet sends no rename request: its latest name goes to the Registry in its client registration request.
+
+The Registry refuses a client rename request in these cases:
+- the request renames something other than a subsystem;
+- the new subsystem name is not valid;
+- the subsystem is not a client of the Connector that sent the request.
+
+### 6.6 Maintenance Mode Requests
+
+A Connector sends a maintenance mode enable or disable request when its administrator turns maintenance mode on or off for the Connector (see [UG-SS](ug-ss_x-road_6_security_server_user_guide.md#106-enabledisable-maintenance-mode-for-the-connector)). These requests do not require any additional approvals on the Registry.
+
+The Registry refuses a maintenance mode request in these cases:
+- an enable request from a Connector that has the management services provider as a client;
+- an enable request from a Connector that is already in maintenance mode;
+- a disable request from a Connector that is not in maintenance mode.
+
+### 6.7 Viewing the Management Request Details
 
 Access rights: Registration Officer
 
@@ -1097,7 +1310,7 @@ Removing a client from the Connector clients can be carried out through a Partic
 To submit a Connector client deletion request through a Participant's detail view, follow these steps.
 1. In the Participants tab, select the Participant whose subsystem is to be removed from a Connector and click Participants name.
 2. In the window that opens, select Subsystems tab and select the client subsystem, and click Unregister.
-3. Review the information displayed on the client deletion request and click Delete to submit the request.
+3. Review the information displayed on the client deletion request and click Yes to submit the request.
 
 ### 7.7 Changing the Owner of a Connector
 
@@ -1150,9 +1363,9 @@ To delete a Participant, follow these steps.
 
 Access rights: Registration Officer
 
-To open the detail view, follow these steps. In the Participants tab, select a Participant that you wish to delete, and click Participants name.
-1. In the Connectors tab.
-2. Choose from the table a Connector and click the Connector Code.
+To open the detail view, follow these steps.
+1. In the Connectors tab, choose a Connector from the table.
+2. Click the Connector code.
 
 The view contains three sections.
 - "Details" – information about the server and its owner.
@@ -1379,6 +1592,47 @@ To delete a certification service from the list of approved services, follow the
 2. Select from the list the approved certification service you wish to remove and click on the approved certification service field.
 3. In the window that opens, click Delete trust service "\<certification service name\>" and in the confirmation window click Yes.
 
+### 10.4 Managing the Approved Dataspace TLS Certification Authorities
+
+Dataspace TLS Certification Authorities validate the Dataspace TLS certificates of Connectors and of the Issuer Service. A CA marked for ACME also serves certificate requests made by ACME.
+
+Access rights: System Administrator
+
+The Trust Services tab lists them in the Dataspace TLS Certification Authorities section, below the certification and timestamping services, with the columns Dataspace TLS Certification Authority, Valid from and Valid to.
+
+#### 10.4.1 Adding a Dataspace TLS Certification Authority
+
+To add a Dataspace TLS Certification Authority, follow these steps.
+1. In the Trust Services tab, in the Dataspace TLS Certification Authorities section, click Add.
+2. In the Add Dataspace TLS Certification Authority window, choose the CA certificate file in "Upload the certificate file from your computer" and click Upload.
+3. Enter a Name for the CA (a free-form name identifying this Certification Authority, for example "Let's Encrypt"). The name cannot be changed in the user interface later.
+4. If the CA is used for ACME, check This CA can be used for ACME to reveal the ACME server directory URL and Dataspace TLS certificate profile id fields, and fill them in.
+5. Click Add. The screen confirms with "Certificate imported successfully".
+
+#### 10.4.2 Changing the Dataspace TLS CA Settings
+
+To view a CA or change its ACME settings, follow these steps.
+1. In the Trust Services tab, in the Dataspace TLS Certification Authorities section, click the CA to open its detail view. To see the CA certificate's details, click View Certificate in the header of the view.
+2. The Details tab shows the Subject distinguished name, Issuer distinguished name, Valid from and Valid to.
+3. The CA Settings tab shows This CA can be used for ACME, ACME server directory URL and Dataspace TLS certificate profile id.
+4. To change them, click Edit. In the Dataspace TLS CA Settings window, change the fields and click Save. The screen confirms with "CA Settings successfully saved".
+
+#### 10.4.3 Managing Intermediate CAs
+
+To add an intermediate CA, follow these steps.
+1. In the CA's detail view, select the Intermediate CAs tab.
+2. Click Add. In the Add Intermediate CAs window, upload the intermediate CA's certificate and click Add.
+3. The screen confirms with "Intermediate CA added successfully".
+
+To delete an intermediate CA, in the Intermediate CAs tab click Delete on the intermediate CA's row, and in the confirmation window click Yes to confirm "Are you sure you want to delete the Intermediate CA \<name\>?". The screen confirms with "Intermediate CA deleted successfully".
+
+#### 10.4.4 Deleting a Dataspace TLS Certification Authority
+
+To delete a Dataspace TLS Certification Authority, follow these steps.
+1. In the Trust Services tab, in the Dataspace TLS Certification Authorities section, click the CA to open its detail view.
+2. Click Delete in the header of the view, and in the confirmation window click Yes to confirm "Are you sure you want to delete the Dataspace TLS Certification Authority "\<name\>"?".
+3. The view returns to Trust Services, confirming with "Dataspace TLS Certification Authority deleted successfully".
+
 ## 11. Managing the Approved Timestamping Services
 
 All messages sent via X-Road are timestamped and logged by the Connector. The purpose of timestamping is to certify the existence of data at a specific point in time. A Timestamping Authority (TSA) provides the timestamping service used by the Connector for all incoming and outgoing requests and responses. Only approved TSAs, as defined on the Registry by the Dataspace Operator, may be used. Information about approved TSAs is distributed to the Connectors through the global configuration. All approved TSAs must comply with the [technical requirements](https://nordic-institute.atlassian.net/wiki/spaces/XRDKB/pages/16252930/What+Are+the+Technical+Requirements+for+Trust+Service+Providers#Time-Stamping-Authority) defined by X-Road.
@@ -1416,6 +1670,10 @@ The Registry backs up
 the database (excluding the database schema) and
 the directories `/etc/xroad/` and `/etc/nginx/sites-enabled/`.
 
+With a local secret store, the backup also includes `/etc/openbao` (without the root token and unseal keys)
+and a dump of the OpenBao database; restoring a backup overwrites OpenBao. A remote secret store is not
+backed up.
+
 Backups contain sensitive information that must be kept secret (for example, private keys and database credentials). In other words, leaking this information could easily lead to full compromise of the Registry. Therefore, it is highly recommended that backup archives are encrypted and stored securely. Should the information still leak for whatever reason the Registry should be considered as compromised and reinstalled from scratch.
 
 Registry backups are signed and optionally encrypted. The GNU Privacy Guard [GnuPG] is used for encryption and signing. The Registry's backup encryption key is generated during Registry initialisation. In addition to the automatically generated backup encryption key, additional public keys can be used to encrypt backups.
@@ -1432,7 +1690,7 @@ To back up the configuration, follow these steps.
 To restore configuration, follow these steps.
 1. In the Settings tab, select Back Up and Restore sub-tab.
 2. Select a file from the list of configuration backup files and click Restore.
-3. Confirm to proceed.
+3. Click Yes to proceed.
 4. A popup notification shows after the restore whether the restoring was successful or not.
 
 If something goes wrong while restoring the configuration it is possible to revert back to the old configuration. The Registry stores so called pre-restore configuration automatically to `/var/lib/xroad/conf_prerestore_backup.tar`. Move it to `/var/lib/xroad/backup/` folder and use the command line interface described in the next chapter (some specific switches with the restore command is required).
@@ -1660,7 +1918,7 @@ The X-Road software does not offer special tools for archiving the audit log. Th
 
 ## 14. Monitoring
 
-Monitoring is taken to use by installing the monitoring support (see [IG-CS](#13-references) and appointing the central monitoring client as specified below.
+Monitoring is taken to use by installing the monitoring support and appointing the central monitoring client as specified below. Monitoring installation for X-Road 8 is not yet documented.
 
 Identity of central monitoring client (if any) is configured using Registry's admin user interface. Configuration is done by updating a specific optional configuration file (see [UC-GCONF](#13-references)) monitoring-params.xml. This configuration file is distributed to all Connectors through the global configuration distribution process (see [UC-GCONF](#13-references)).
 
@@ -1760,15 +2018,17 @@ Default settings for logging are the following:
 - logging level: INFO;
 - rolling policy: whenever file size reaches 100 MB. The rotated files are compressed.
 
-## 17 Management REST API
+## 17. Management REST API
 
 The Registry has a REST API that can be used to do all the same server configuration operations that can be done
 using the web UI.
 
 Management REST API is protected with an API key based authentication. To execute REST calls, API keys need to be created.
 
-REST API is protected by TLS. Since server uses self-signed certificate, the caller needs to accept this (for example
-with `curl` you might use `--insecure` or `-k` option).
+REST API is protected by TLS. The Registry provisions this TLS certificate automatically from its OpenBao PKI (see
+[IG-CS](ig-cs_x-road_8_central_server_installation_guide.md#262-provisioning-tls-certificates-for-management-services-and-user-interface)).
+The certificate is not trusted by the caller by default, so the caller needs to accept it (for example with `curl` you
+might use `--insecure` or `-k` option).
 
 Requests sent to REST API have a *limit for maximum size*. If a too large request is sent
 to REST API, it will not be processed, and http status 413 Payload too large will be returned.
@@ -1786,8 +2046,8 @@ Limits are
 - 20 requests per second
 
 If the default limits are too restricting (or too loose), they can be overridden with [admin-service](ug-syspar_x-road_v6_system_parameters.md#413-center-parameters-admin-service) parameters:
-- `request-sizelimit-regular`
-- `request-sizelimit-binary-upload`
+- `request-size-limit-regular`
+- `request-size-limit-binary-upload`
 - `rate-limit-requests-per-second`
 - `rate-limit-requests-per-minute`
 
@@ -1849,7 +2109,7 @@ curl -X GET -u <user>:<password> https://localhost:4000/api/v1/api-keys -k
 You can also retrieve a single API key with a `GET` request to `/api/v1/api-keys/{id}`.
 
 ```bash
-curl -X GET -u <user>:<password> https://localhost:4000/api/v1/api-keys/59 -k
+curl -X GET -u <user>:<password> https://localhost:4000/api/v1/api-keys/5 -k
 {
     "id": 5,
     "roles": [
@@ -1865,7 +2125,7 @@ An existing API key is updated with a `PUT` request to `/api/v1/api-keys/{id}`. 
 associated with the key. Server responds with data that contains the key id and roles associated with the key.
 
 ```bash
-curl -X PUT -u <user>:<password> https://localhost:4000/api/v1/api-keys/5 --data '["XROAD_SECURITY_OFFICER”,”XROAD_REGISTRATION_OFFICER"]' --header "Content-Type: application/json" -k
+curl -X PUT -u <user>:<password> https://localhost:4000/api/v1/api-keys/5 --data '["XROAD_SECURITY_OFFICER","XROAD_REGISTRATION_OFFICER"]' --header "Content-Type: application/json" -k
 {
   "id": 5,
   "roles": [
@@ -1899,11 +2159,11 @@ curl --header "Authorization: X-Road-ApiKey token=ff6f55a8-cc63-4e83-aa4c-55f99d
     "clients": [
         {
             "client_id": {
-                "instance_id": "CS",
+                "instance_id": "DEV",
                 "type": "MEMBER",
-                "member_class": "ORG",
-                "member_code": "999",
-                "encoded_id": "CS:ORG:999"
+                "member_class": "COM",
+                "member_code": "222",
+                "encoded_id": "DEV:COM:222"
             },
             "member_name": "Foo Name"
         },
@@ -1925,7 +2185,6 @@ The correlation ID header is returned for all requests, both successful and fail
 For example, these log messages are related to an API call with correlation ID `3d5f193102435242`:
 ```
 2019-08-26 13:16:23,611 [https-jsse-nio-4000-exec-10] correlation-id:[3d5f193102435242] DEBUG o.s.s.w.c.HttpSessionSecurityContextRepository - The HttpSession is currently null, and the HttpSessionSecurityContextRepository is prohibited from creating an HttpSession (because the allowSessionCreation property is false) - SecurityContext thus not stored for next request
-2019-08-26 13:16:23,611 [https-jsse-nio-4000-exec-10] correlation-id:[3d5f193102435242] WARN  o.s.w.s.m.m.a.ExceptionHandlerExceptionResolver - Resolved [org.niis.xroad.restapi.exceptions.ConflictException: local group with code koodi6 already added]
 2019-08-26 13:16:23,611 [https-jsse-nio-4000-exec-10] correlation-id:[3d5f193102435242] DEBUG o.s.s.w.a.ExceptionTranslationFilter - Chain processed normally
 ```
 
@@ -1942,8 +2201,8 @@ Request body:
 {
     "member_name": "Member",
     "member_id": {
-        "member_class": "ORG",
-        "member_code": "MemberCode"
+        "member_class": "COM",
+        "member_code": "222"
     }
 }
 
@@ -1953,7 +2212,7 @@ Response body:
     "error": {
         "code": "member_exists",
         "metadata": [
-            "CS/ORG/MemberCode"
+            "DEV/COM/222"
         ]
     }
 }
@@ -2001,11 +2260,15 @@ Note that when you are using the admin UI and you encounter warnings, you will a
 
 ## 18. Migrating to Remote Database Host
 
+> **WARNING**: This is the X-Road 7 procedure. It is not valid for X-Road 8: it does not move the
+> `ds-issuer-service` schema or the `openbao` database, and step 3 stops the local PostgreSQL that a local
+> OpenBao depends on. Do not follow it on a Registry with a local secret store.
+
 Since version 6.23.0 Registry supports using remote databases. In case you have an already running standalone Registry with local database, it is possible to migrate it to use remote database host instead. The instructions for this process are listed below.
 
 Prerequisites
 
-* Same version (12 or later) of PostgreSQL installed on the remote database host.
+* Same version (15 or later) of PostgreSQL installed on the remote database host.
 * Network connections to PostgreSQL port (tcp/5432) are allowed from the Registry to the remote database server.
 
 1. Shutdown X-Road processes.
@@ -2104,13 +2367,13 @@ Example of file contents:
 
 ```
 export PGSSLMODE="verify-full"
-export PGSSLCERT="/etc/xroad/ssl/internal.crt"
-export PGSSLKEY="/etc/xroad/ssl/internal.key"
-export PGSSLROOTCERT="/etc/xroad/ssl/root.crt"
+export PGSSLCERT="/etc/xroad/db-ssl/client.crt"
+export PGSSLKEY="/etc/xroad/db-ssl/client.key"
+export PGSSLROOTCERT="/etc/xroad/db-ssl/root.crt"
 #export PGTARGETSESSIONATTRS="read-write"
 ```
 
-This example shows how SSL configurations for _psql_ could look like. List of possible environment variables can be found in [Postgres documentation](https://www.postgresql.org/docs/current/libpq-envars.html).
+This example shows how SSL configurations for _psql_ could look like. The administrator supplies the certificate and key files; X-Road does not create them. List of possible environment variables can be found in [Postgres documentation](https://www.postgresql.org/docs/current/libpq-envars.html).
 
 Some of the variables like `PGOPTIONS`, `PGDATABASE`, `PGUSER`, `PGPASSWORD` are already used by scripts(created and initialized with values from `/etc/xroad/db.properties` file) so adding same variables to `db_libpq.env` won't have any effect on script behaviour.
 
@@ -2122,15 +2385,21 @@ In case it is needed to pass additional flags to internally initialized `PGOPTIO
 
 Since version 7.6.0 Registry supports ECDSA based configuration signing keys. By default, both internal and external configuration signing keys use the RSA algorithm as in previous versions. The EC algorithm can be enabled separately for internal and external keys so migration can be done in steps, e.g., first internal and then external keys or vice versa. The instructions on how to start using internal and external signing EC keys are listed below.
 
-1. Update the configuration to use EC based keys. This can be done by updating the configuration file `/etc/xroad/conf.d/local.ini` and adding the following lines:
+1. Set the key algorithm properties to use EC based keys. The settings are stored in the Registry database,
+and the admin service (`xroad-center`) reads them once, when it starts. Set them with `db_property.sh`, installed at
+`/usr/share/xroad/scripts/db_property.sh`:
 
-```ini
-[admin-service]
-internal-key-algorithm = EC
-external-key-algorithm = EC
+```bash
+sudo /usr/share/xroad/scripts/db_property.sh set --yes -- xroad.admin-service.internal-key-algorithm EC
+sudo /usr/share/xroad/scripts/db_property.sh set --yes -- xroad.admin-service.external-key-algorithm EC
 ```
 
-2. Restart the `xroad-center` service to apply the changes made to the configuration file.
+Set only the property for the key you are migrating; the two can be changed separately. The settings are not shown
+in the user interface. To check them, run `db_property.sh get <key>`. Without `--node`, the settings apply to every
+node of a Registry cluster.
+
+2. Restart the `xroad-center` service to apply the changed properties. In a cluster, restart it on every node that
+   generates new configuration signing keys.
 3. Follow the instructions in the [Generating a Configuration Signing Key](#541-generating-a-configuration-signing-key) to generate new keys, which will be using EC algorithm now.
 
 ### 21.2 Backwards Compatibility

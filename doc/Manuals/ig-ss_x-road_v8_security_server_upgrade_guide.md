@@ -2,7 +2,7 @@
 
 **X-ROAD 8**
 
-Version: 1.11
+Version: 1.12
 Doc. ID: IG-SS-8-UPGRADE
 
 ---
@@ -22,7 +22,8 @@ Doc. ID: IG-SS-8-UPGRADE
 | 02.12.2026 | 1.8     | Preflight, resume, PIN migration and cleanup behaviour, memory, disk and port prerequisites, dataspace post-upgrade steps, identity hub host, dataspace TLS certificate and ACME challenge port, rollback, log files, release-neutral wording, identity hub host and PostgreSQL host rules, migration-CLI jar download and check on every resume | Andres Rosenthal   |
 | 08.12.2026 | 1.9     | Meaning of the credential status values `PENDING` and `ERROR`: retries without an attempt limit | Justas Samuolis    |
 | 11.12.2026 | 1.10    | Corrected step 2 of the dataspace post-upgrade steps: the registered address is the identity hub host, and the Security Server itself calls the Security Token Service; added the unusable registered address as a cause of the `UNKNOWN` host status | Andres Rosenthal   |
-| 14.12.2026 | 1.11    | PostgreSQL client 15 or newer for a remote database: on RHEL 9 enable the `postgresql:16` module stream before the upgrade, new preflight check, master user prerequisite for a remote database | Eneli Reimets      |
+| 16.12.2026 | 1.11    | Download addresses of the 8.0.0-rc1 upgrade wizard and migration-CLI jar; removed the notes on the beta jar | Eneli Reimets      |
+| 17.12.2026 | 1.12    | PostgreSQL client 15 or newer for a remote database: on RHEL 9 enable the `postgresql:16` module stream before the upgrade, new preflight check, master user prerequisite for a remote database | Eneli Reimets      |
 
 ## License
 
@@ -75,7 +76,7 @@ This guide walks you through upgrading an existing X-Road 7.8 Security Server to
 ### What this guide does not cover
 
 - **Central Server upgrades** — see [Central Server Upgrade Guide](ig-cs_x-road_v8_central_server_upgrade_guide.md)
-- **Security Server cluster upgrades** — see chapter 7 "Upgrading a clustered X-Road Security Server installation" of the [External Load Balancer Installation Guide](LoadBalancing/ig-xlb_x-road_external_load_balancer_installation_guide.md). A clustered installation requires pausing replication between primary and secondaries, upgrading the primary first, then each secondary — running this single-host wizard on every node would conflict with the replicated `serverconf` database and the rsynced `/etc/xroad/signer/*`.
+- **Security Server cluster upgrades** — see chapter 7 "Upgrading a clustered X-Road Security Server installation" of the [External Load Balancer Installation Guide](LoadBalancing/ig-xlb_x-road_external_load_balancer_installation_guide.md#7-upgrading-a-clustered-x-road-security-server-installation). Native Security Server clusters are not supported in this release. The chapter describes a workaround procedure. A cluster is upgraded in two phases. First, upgrade every node to X-Road 8, primary first. The nodes keep the X-Road 7 layout. Then move the nodes one by one to the shared database and OpenBao.
 - **Container or Kubernetes deployments** — not covered by this guide
 - Upgrade from X-Road versions older than 7.8.x — must first be brought to 7.8.x
 
@@ -158,7 +159,7 @@ The Central Server fetches the DID documents on the DID port, so the DID port mu
 4. **Decide on execution mode** — interactive for hands-on upgrades, unattended for Ansible or automated runs.
 
 5. **Have these values ready** (you will pass them to the wizard):
-   - `XROAD_MIGRATION_CLI_URL` — URL to `migration-cli.jar`. The release sets the default, so set this value only to override it. Step 2 stops when `/etc/xroad/autologin` exists, no custom fetch-PIN script exists, and the downloaded jar cannot read the PIN file. On a fresh run this is before any change to the system. Then set `XROAD_MIGRATION_CLI_URL` to the migration-cli jar of the release. The published `0.0.1-beta` jar does not migrate token PIN files (see [Migration-CLI sub-steps](#migration-cli-sub-steps)). For a PIN-file migration with another jar, use a jar built from the same commit as the X-Road 8 packages: run `./gradlew :tool:migration-cli:shadowJar` in the `src/` directory of the X-Road source tree and publish the jar from `src/tool/migration-cli/build/libs/` where the Security Server can download it. Publish the checksum file next to the jar, at the same URL followed by `.sha256` (`<URL>.sha256`): step 2 downloads it and stops when it is missing or does not match the jar. Create it with `sha256sum migration-cli.jar > migration-cli.jar.sha256`.
+   - `XROAD_MIGRATION_CLI_URL` — URL to `migration-cli.jar`. The release sets the default, so set this value only to override it. If you build the jar yourself, build it from the same commit as the X-Road 8 packages: run `./gradlew :tool:migration-cli:shadowJar` in the `src/` directory of the X-Road source tree and publish the jar from `src/tool/migration-cli/build/libs/` where the Security Server can download it. Publish the checksum file next to the jar, at the same URL followed by `.sha256` (`<URL>.sha256`): step 2 downloads it and stops when it is missing or does not match the jar. Create it with `sha256sum migration-cli.jar > migration-cli.jar.sha256`.
    - `XROAD_REPO_BASE_URL` — base URL of the X-Road 8 package repository (default: `https://artifactory.niis.org`).
    - `XROAD_REPO_MAIN` — repository name for your distribution. Defaults: `xroad8-snapshot-deb` on Ubuntu, `xroad8-snapshot-rpm` on RHEL.
    - `OPENBAO_MIRROR` and `OPENBAO_MIRROR_USER` — only if you use a private OpenBao mirror; leave empty for the official `pkgs.openbao.org`.
@@ -170,7 +171,7 @@ The Central Server fetches the DID documents on the DID port, so the DID port mu
 The recommended way to run the wizard on a host with internet access is the one-liner bootstrap:
 
 ```bash
-sudo bash -c "$(curl -sSfL https://artifactory.niis.org/xroad-scripts/0.0.1-beta/upgrade-xroad.sh)"
+sudo bash -c "$(curl -sSfL https://artifactory.niis.org/xroad-scripts/8.0.0-rc1/upgrade-xroad.sh)"
 ```
 
 The bootstrap downloads `xroad-installer.tar.gz`, extracts it to a temporary directory, and invokes `xroad-upgrade.sh` from there. The wizard writes its log file `xroad-upgrade-<timestamp>.log` into the current directory. To pass arguments, add `-- <args>` after the quoted script, as in the unattended example below; the `--` becomes the shell's `$0` and is not forwarded. For example, add `-- --config-file /path/to/xroad-upgrade.conf` to run unattended (see [Unattended mode (config file)](#unattended-mode-config-file)).
@@ -178,7 +179,7 @@ The bootstrap downloads `xroad-installer.tar.gz`, extracts it to a temporary dir
 **Offline / air-gapped alternative.** Download the installer tarball on a host with network access and copy it to the target Security Server:
 
 ```bash
-curl -fsSLO https://artifactory.niis.org/xroad-scripts/0.0.1-beta/xroad-installer.tar.gz
+curl -fsSLO https://artifactory.niis.org/xroad-scripts/8.0.0-rc1/xroad-installer.tar.gz
 sudo tar -xzf xroad-installer.tar.gz -C /opt/
 sudo bash /opt/xroad-installer/xroad-upgrade.sh
 ```
@@ -251,7 +252,7 @@ sudo bash /opt/xroad-installer/xroad-upgrade.sh \
 Or via the bootstrap one-liner:
 
 ```bash
-sudo bash -c "$(curl -sSfL https://artifactory.niis.org/xroad-scripts/0.0.1-beta/upgrade-xroad.sh)" -- \
+sudo bash -c "$(curl -sSfL https://artifactory.niis.org/xroad-scripts/8.0.0-rc1/upgrade-xroad.sh)" -- \
   --config-file /etc/xroad/xroad-upgrade.conf
 ```
 
@@ -318,7 +319,7 @@ In interactive mode each sub-step asks for confirmation first. A sub-step that y
 | `ini-to-db` (per file)                    | Each `override-*.ini` then `local.ini` from `/etc/xroad/conf.d/` into the configuration database. `override-securityserver-*.ini` (the X-Road 7 country package settings) is skipped: X-Road 8 ships the country values inside the product. Edits made in this file are not migrated, see [Edits in the country package settings file](#edits-in-the-country-package-settings-file).                                                                                                                                            |
 | `properties-to-db` (ssl)                  | The SSL properties file (path from `local.ini` `proxy-ui-api.ssl-properties`, default `/etc/xroad/ssl.properties`) into the configuration database.                                                                                             |
 | `keyconf`                                 | The signer keyconf (keys, certificates, soft token credentials) from `/etc/xroad/signer` into the configuration database. Prompts for the soft token PIN; in unattended mode `XROAD_MIGRATION_SOFTTOKEN_PIN` must be set.                    |
-| `signer-token-pins`                       | Soft token PINs into the OpenBao secret store, from the first source that exists: `/usr/share/xroad/autologin/custom-fetch-pin.sh`, `/usr/share/xroad/autologin/default-fetch-pin.sh`, or the PIN file `/etc/xroad/autologin`. The package upgrade in step 10 removes `xroad-autologin` and its default script, so the PIN file is usually the source. The format is one PIN (token 0) or `tokenId:pin` lines. A PIN that is already stored is kept. After storing a PIN the sub-step sets `xroad.signer.autologin.enabled=true`. Skipped with the log line `No token PIN source found` when none of the three exists. Needs a `migration-cli.jar` built from the same commit as the packages, see [Before you start](#before-you-start). |
+| `signer-token-pins`                       | Soft token PINs into the OpenBao secret store, from the first source that exists: `/usr/share/xroad/autologin/custom-fetch-pin.sh`, `/usr/share/xroad/autologin/default-fetch-pin.sh`, or the PIN file `/etc/xroad/autologin`. The package upgrade in step 10 removes `xroad-autologin` and its default script, so the PIN file is usually the source. The format is one PIN (token 0) or `tokenId:pin` lines. A PIN that is already stored is kept. After storing a PIN the sub-step sets `xroad.signer.autologin.enabled=true`. Skipped with the log line `No token PIN source found` when none of the three exists. |
 | `file-to-db` (acme)                       | The contents of `/etc/xroad/conf.d/acme.yml` into the configuration database under key `xroad.acme`, with the `account-keystore-password` line stripped first.                                                         |
 | `acme-account-keys`                       | Every alias in the X-Road 7 ACME account keystore (`acme.p12`) into the OpenBao secret store: the key pair plus the alias's existing certificate expiry, carried forward as the rotation-due timestamp. The certificate itself is discarded. PKCS12 lowercases aliases at write time, so the original case is recovered by matching client identifiers configured in the configuration database; an alias with no matching client is skipped (logged), the rest of the batch still migrates. Runs only when the keystore password is known, see [Secrets in unattended mode](#secrets-in-unattended-mode). |
 | `file-to-db` (mail)                       | The contents of `/etc/xroad/conf.d/mail.yml` into the configuration database under key `xroad.mail-notification`.                                                                                                       |
@@ -574,13 +575,13 @@ Also check that the V8 repository is reachable and has `xroad-securityserver` 8.
 **2. Download the migration-CLI artifact and verify checksum.**
 
 ```bash
-curl -fsSL https://artifactory.niis.org/xroad-scripts/0.0.1-beta/migration-cli.jar       -o /var/tmp/migration-cli.jar
-curl -fsSL https://artifactory.niis.org/xroad-scripts/0.0.1-beta/migration-cli.jar.sha256 -o /var/tmp/migration-cli.jar.sha256
+curl -fsSL https://artifactory.niis.org/xroad-scripts/8.0.0-rc1/migration-cli.jar       -o /var/tmp/migration-cli.jar
+curl -fsSL https://artifactory.niis.org/xroad-scripts/8.0.0-rc1/migration-cli.jar.sha256 -o /var/tmp/migration-cli.jar.sha256
 ( cd /var/tmp && awk '{print $1"  migration-cli.jar"}' migration-cli.jar.sha256 | sha256sum -c - )
 chmod 600 /var/tmp/migration-cli.jar
 ```
 
-The published `0.0.1-beta` jar does not migrate token PIN files. For a PIN-file migration, use a jar built from the same commit as the packages, see [Before you start](#before-you-start). A jar you built has no published checksum, so skip the checksum check.
+If you build the jar yourself, build it from the same commit as the packages, see [Before you start](#before-you-start). A jar you built has no published checksum, so skip the checksum check.
 
 **3. Snapshot /etc/xroad.**
 
@@ -1146,7 +1147,7 @@ Each `step-<id>.done` represents a completed migration-CLI sub-step, and each `p
 | `Service <name> did not stop within 60 seconds` | A service is stuck or has long-running connections | Investigate with `systemctl status <name>`; once stopped manually, re-run the wizard. This happens before the package step, so the wizard starts again from the beginning |
 | `xroad-database-remote needs a PostgreSQL client of version 15 or newer, and dnf offers none on this RHEL 9 host` (preflight) | The host has no PostgreSQL client of version 15 or newer, because the `postgresql:16` module stream is not enabled, or the package repositories are not reachable | Run `sudo dnf module enable postgresql:16`, check that the repositories are reachable, and re-run the wizard. When the message also names `postgresql-server`, handle the local PostgreSQL server first, because the stream change upgrades it |
 | `Package manager reported success but xroad-securityserver version did not change` | V8 repository has no package for your CPU architecture, or the repo URL points to a wrong distribution | Verify `XROAD_REPO_BASE_URL` and `XROAD_REPO_MAIN`, confirm packages exist for your `dpkg --print-architecture` / `uname -m` |
-| PIN migration skipped: `No token PIN source found (checked … custom-fetch-pin.sh, … default-fetch-pin.sh and /etc/xroad/autologin)` | None of the three PIN sources exists, so `signer-token-pins` did nothing. The package upgrade removes `xroad-autologin` and its default script, so a PIN file that was lost or never created leaves no source | Restore `/etc/xroad/autologin` or the custom script from the `/etc/xroad` backup, or log in to the token by hand after the upgrade. Use a `migration-cli.jar` built from the same commit as the packages |
+| PIN migration skipped: `No token PIN source found (checked … custom-fetch-pin.sh, … default-fetch-pin.sh and /etc/xroad/autologin)` | None of the three PIN sources exists, so `signer-token-pins` did nothing. The package upgrade removes `xroad-autologin` and its default script, so a PIN file that was lost or never created leaves no source | Restore `/etc/xroad/autologin` or the custom script from the `/etc/xroad` backup, or log in to the token by hand after the upgrade. |
 | `The migration CLI at <URL> does not read the token PIN file /etc/xroad/autologin, which is the only source of the token PIN on this host` (step 2) | The host has only the PIN file `/etc/xroad/autologin`, no custom fetch-PIN script, and the downloaded `migration-cli.jar` cannot read the PIN file. The wizard removes the downloaded jar and stops. On a fresh run it stops before it changes the system. On a resume, the earlier steps have already changed the system | Set `XROAD_MIGRATION_CLI_URL` to the `migration-cli.jar` of the X-Road 8 release you are upgrading to (with its `.sha256` file), see [Before you start](#before-you-start), and re-run the wizard |
 | `X-Road <8.x> is installed, but /var/lib/xroad-upgrade has no record that this wizard finished its package step` | The package step stopped half-way, or the server was upgraded by other means | For a stopped package step, follow the recovery steps in [Resuming after a failed run](#resuming-after-a-failed-run) |
 | `Package upgrade failed. V8 repo is active.` (step 10) | A package script failed, memory ran out, or the connection dropped | If `xroad-securityserver` is still 7.8, fix the cause and re-run the wizard. If it is 8.x, follow the recovery steps in [Resuming after a failed run](#resuming-after-a-failed-run) |
