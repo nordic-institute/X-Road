@@ -604,7 +604,7 @@ Xroad-proxy accepts messages from untrusted network through interface S. Related
 
 Additionally xroad-proxy offers the gRPC interface P for admin commands and queries. It is used by xroad-proxy-ui-api to query diagnostics (timestamping status, add-on status, message log encryption status and memory status), to manage the internal TLS key and certificate, to clear the configuration cache and to rotate and query the agreement token signing key, and by xroad-monitor.
 
-Xroad-proxy offers the HTTP maintenance interface J. It has only the `/maintenance` endpoint, which an operator or a load balancer uses to set the Connector in maintenance mode, for example during an upgrade.
+Xroad-proxy offers the HTTP maintenance interface J. J listens on the loopback interface only, so an operator on the Security Server calls it, for example before an upgrade. It has only the `/maintenance` endpoint. The parameter `targetState=true` sets the readiness state of the health check to 503 on `/q/health` and `/q/health/ready`, so a load balancer that uses the readiness check stops sending traffic. The parameter `targetState=false` sets it back. The liveness check `/q/health/live` and the message traffic are not affected. The endpoint has no effect unless `xroad.proxy.health-check-enabled` is true. This key is off by default on native packages and on in containers and the Sidecar.
 
 Xroad-proxy offers the DSP data plane interface N. The DS Control Plane calls it to start the data flows.
 
@@ -885,7 +885,7 @@ The X-Road Message Transport Protocol is used by Connector to exchange service r
 
 The protocol is synchronous RPC style protocol that is initiated by the Connector of the service client.
 
-A request can carry an agreement token in the header `x-road-agreement-token`. The provider's Connector then uses a valid token in place of the access rights check of the service, and it refuses the request when the token is not valid. A request without the header is checked against the access rights, unless the configuration key `xroad.proxy.legacy-protocol-disabled` is set. The token does not use a new port.
+A request can carry an agreement token in the header `x-road-agreement-token`. The provider's Connector then uses a valid token in place of the access rights check of the service, and it refuses the request when the token is not valid. A request without the header is checked against the access rights, unless a switch refuses such legacy calls. There are two switches: the configuration key `xroad.proxy.legacy-protocol-disabled` on the Connector, and the setting `legacyProtocolDisabled` that the Registry can set for the instance in global configuration version 7. When either switch is set, the provider's Connector refuses a request without the header. The token does not use a new port.
 
 The interface is described in more detail in \[[ARC-G](#Ref_ARC-G)\], \[[PR-MESSTRANSP](#Ref_PR-MESSTRANSP)\].
 
@@ -1029,6 +1029,6 @@ The Sidecar (see \[[UG-SS-SIDECAR](#Ref_UG-SS-SIDECAR)\]) runs the Connector in 
 - The Sidecar switches the health check interface (port 5588) of xroad-proxy on. The Docker health check of the image uses it.
 - The gRPC interfaces and their listen addresses are the same as on native packages. For example, the signer interface (F) listens on the loopback interface. The threat model entry EP-12, which says that it listens on all interfaces in a container, does not apply to the Sidecar.
 - The secret store listens on all network interfaces (port 8200), not only on the loopback interface.
-- The container needs persistent storage for the directories `/etc/xroad`, `/var/lib/xroad` and the database files. The configuration backups do not contain the data and the keys of the secret store.
+- The container needs persistent storage for the directories `/etc/xroad`, `/var/lib/xroad` and the database files. The configuration backups do not contain the secret store files in `/etc/xroad/secret-store/` or the secret store client token. They also do not contain the OpenBao database, because the image has the package `xroad-secret-store-remote`, which has no OpenBao dump script. The operator must back up the secret store separately (see the [automatic backups section of the Sidecar user guide](../Sidecar/security_server_sidecar_user_guide.md#28-automatic-backups)).
 - Scripts in the directory `/etc/xroad/entrypoint.d/` run once, when the container starts for the first time.
 - The container must also publish the DID, STS, Credentials API and DSP ports (defaults 7183, 7184, 7185 and 8183). See the [network section of the Sidecar user guide](../Sidecar/security_server_sidecar_user_guide.md#23-network).
