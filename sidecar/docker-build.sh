@@ -22,7 +22,7 @@ Usage: docker-build.sh [--target=main] [--no-cache] [--no-mirror]
   -h, --help           Show this help.
 
 XROAD_MIGRATION_CLI_URL overrides the URL the main image downloads migration
-mode's migration CLI jar from (default: Artifactory xroad-scripts/0.0.1-beta).
+mode's migration CLI jar from (default: Artifactory xroad-scripts/8.0.0-rc1).
 XROAD_MIGRATION_CLI_JAR=FILE puts a pre-built jar in the image instead, e.g.
 src/tool/migration-cli/build/libs/migration-cli-1.0.jar.
 USAGE

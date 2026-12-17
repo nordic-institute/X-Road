@@ -141,7 +141,7 @@ COPY --from=migration-tasks --chown=root:root \
   tasks/migration/run_migration_cli.sh \
   tasks/migration/fix_serverconf_identifier_duplicates.sql \
   /usr/share/xroad/scripts/sidecar/migration-tasks/tasks/migration/
-ARG MIGRATION_CLI_URL=https://artifactory.niis.org/artifactory/xroad-scripts/0.0.1-beta/migration-cli.jar
+ARG MIGRATION_CLI_URL=https://artifactory.niis.org/artifactory/xroad-scripts/8.0.0-rc1/migration-cli.jar
 RUN --mount=type=bind,from=migration-cli-jar,target=/tmp/migration-cli-jar \
   cli_jar=/usr/share/xroad/scripts/sidecar/migration-tasks/migration-cli.jar \
   && if [ -f /tmp/migration-cli-jar/migration-cli.jar ]; then \
