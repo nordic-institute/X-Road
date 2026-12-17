@@ -371,6 +371,24 @@ remove_legacy_service_nginx_sites() {
   rm -f /etc/sudoers.d/xroad-nginx-reload
 }
 
+# Keeps the operator's edits of the xroad-center cron and logrotate files. The xroad-center package removes
+# them with rm_conffile, which keeps an edited file as .dpkg-backup and later renames it to .dpkg-bak.
+keep_edited_xroad_center_conffiles() {
+  local dir old new candidate
+  for dir in /etc/cron.d /etc/logrotate.d; do
+    old="$dir/xroad-center"
+    new="$dir/xroad-registry-core"
+    for candidate in "$old.dpkg-backup" "$old.dpkg-bak" "$old"; do
+      [[ -f "$candidate" ]] || continue
+      if [[ -f "$new" ]] && ! cmp -s "$candidate" "$new"; then
+        cat "$candidate" >"$new"
+        log "kept the edited $old as $new"
+      fi
+      break
+    done
+  done
+}
+
 case "$1" in
 configure | reconfigure)
     PREVIOUS_VERSION=$(previous_version xroad-registry-core "${2:-}")
@@ -411,6 +429,10 @@ configure | reconfigure)
     #create backups folder
     mkdir -p /var/lib/xroad/backup
     chown xroad:xroad /var/lib/xroad/backup
+
+    if [[ -n "$PREVIOUS_VERSION" && -z "${2:-}" ]]; then
+      keep_edited_xroad_center_conffiles
+    fi
 
     # generate gpg keypair when needed - directory does not exist and server is initialised
     if [[ -n "$PREVIOUS_VERSION" ]]; then
