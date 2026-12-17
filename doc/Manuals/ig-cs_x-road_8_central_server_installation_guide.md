@@ -1,6 +1,6 @@
-# X-Road 8: Central Server Installation Guide <!-- omit in toc -->
+# X-Road 8: Registry Installation Guide <!-- omit in toc -->
 
-Version: 1.10
+Version: 1.11
 Doc. ID: IG-CS-8
 
 ---
@@ -19,6 +19,7 @@ Doc. ID: IG-CS-8
 | 27.11.2026 | 1.8     | Add the annex on the remote and shared database: write address, PostgreSQL 15 or newer, database master user attributes, the role ds-issuer-service and the preconfiguration of the packages, including the database address | Ričardas Bučiūnas |
 | 03.12.2026 | 1.9     | Add system DID registration request                                                                                                                                                                                          | Petteri Kivimäki  |
 | 08.12.2026 | 1.10    | Raise the recommended RAM to 4 GB, add the initial configuration, the installation error handling and the manual database migrations, correct the database properties                                                        | Justas Samuolis   |
+| 17.12.2026 | 1.11    | Updated terminology: Connector, Registry, Registry Proxy, Participant and Dataspace                                                                                                                                          | Egidijus Milierius |
 
 ## Table of Contents <!-- omit in toc -->
 
@@ -35,7 +36,7 @@ Doc. ID: IG-CS-8
   - [2.2 Reference Data](#22-reference-data)
     - [2.2.1 Network Diagram](#221-network-diagram)
     - [2.2.2 Issuer Service health endpoint](#222-issuer-service-health-endpoint)
-  - [2.3 Requirements to the Central Server](#23-requirements-to-the-central-server)
+  - [2.3 Requirements to the Registry](#23-requirements-to-the-registry)
   - [2.4 Preparing OS](#24-preparing-os)
   - [2.5 Setup Package Repositories](#25-setup-package-repositories)
   - [2.6 Package Installation](#26-package-installation)
@@ -48,14 +49,14 @@ Doc. ID: IG-CS-8
   - [2.9 Post-Installation Checks](#29-post-installation-checks)
 - [3 Initial Configuration](#3-initial-configuration)
   - [3.1 Reference Data](#31-reference-data)
-  - [3.2 Initializing the Central Server](#32-initializing-the-central-server)
-  - [3.3 Configuring the Central Server and the Management Services' Security Server](#33-configuring-the-central-server-and-the-management-services-security-server)
+  - [3.2 Initializing the Registry](#32-initializing-the-registry)
+  - [3.3 Configuring the Registry and the Management Connector](#33-configuring-the-registry-and-the-management-connector)
 - [4 Installation Error Handling](#4-installation-error-handling)
   - [4.1 Cannot Set LC_ALL to Default Locale](#41-cannot-set-lc_all-to-default-locale)
   - [4.2 The Database Cannot Be Reached](#42-the-database-cannot-be-reached)
   - [4.3 The Database Cannot Be Created](#43-the-database-cannot-be-created)
   - [4.4 The Database Migration Fails](#44-the-database-migration-fails)
-- [Annex A Central Server Default Database Properties](#annex-a-central-server-default-database-properties)
+- [Annex A Registry Default Database Properties](#annex-a-registry-default-database-properties)
 - [Annex B Database Users](#annex-b-database-users)
 - [Annex C `xroad-secret-store-local` default configuration](#annex-c-xroad-secret-store-local-default-configuration)
 - [Annex D Remote and Shared Database](#annex-d-remote-and-shared-database)
@@ -72,7 +73,7 @@ This document is licensed under the Creative Commons Attribution-ShareAlike 3.0 
 
 ### 1.1 Target Audience
 
-The intended audience of this installation guide are the X-Road Central Server administrators responsible for installing and configuring the X-Road Central Server software.
+The intended audience of this installation guide are the Registry administrators responsible for installing and configuring the Registry software.
 The document is intended for readers with a good knowledge of Linux server management, computer networks, and the X-Road functioning principles.
 
 ### 1.2 Terms and abbreviations
@@ -81,23 +82,23 @@ See X-Road terms and abbreviations documentation \[[TA-TERMS](#Ref_TERMS)\].
 
 ### 1.3 References
 
-1. <a id="Ref_UG-CS" class="anchor"></a>\[UG-CS\] X-Road: Central Server User Guide. Document ID: [UG-CS](ug-cs_x-road_6_central_server_user_guide.md)
-2. <a id="Ref_IG-SS" class="anchor"></a>\[IG-SS-8\] X-Road 8: Security Server Installation Guide for Ubuntu. Document ID: [IG-SS-8](ig-ss_x-road_v8_security_server_installation_guide.md)
-3. <a id="Ref_UG-SS" class="anchor"></a>\[UG-SS\] X-Road: Security Server User Guide. Document ID: [UG-SS](ug-ss_x-road_6_security_server_user_guide.md)
+1. <a id="Ref_UG-CS" class="anchor"></a>\[UG-CS\] X-Road: Registry User Guide. Document ID: [UG-CS](ug-cs_x-road_6_central_server_user_guide.md)
+2. <a id="Ref_IG-SS" class="anchor"></a>\[IG-SS-8\] X-Road 8: Connector Installation Guide for Ubuntu. Document ID: [IG-SS-8](ig-ss_x-road_v8_security_server_installation_guide.md)
+3. <a id="Ref_UG-SS" class="anchor"></a>\[UG-SS\] X-Road: Connector User Guide. Document ID: [UG-SS](ug-ss_x-road_6_security_server_user_guide.md)
 4. <a id="Ref_TERMS" class="anchor"></a>\[TA-TERMS\] X-Road Terms and Abbreviations. Document ID: [TA-TERMS](../terms_x-road_docs.md).
 5. <a id="Ref_UG-SYSPAR" class="anchor"></a>\[UG-SYSPAR\] X-Road: System Parameters User Guide. Document ID: [UG-SYSPAR](ug-syspar_x-road_v6_system_parameters.md).
-6. <a id="Ref_IG-CS-8-UPGRADE" class="anchor"></a>\[IG-CS-8-UPGRADE\] Central Server Upgrade Guide: X-Road 7.8 to X-Road 8. Document ID: [IG-CS-8-UPGRADE](ig-cs_x-road_v8_central_server_upgrade_guide.md)
-7. <a id="Ref_IG-CSHA" class="anchor"></a>\[IG-CSHA\] X-Road: Central Server High Availability Installation Guide. Document ID: [IG-CSHA](ig-csha_x-road_6_ha_installation_guide.md)
+6. <a id="Ref_IG-CS-8-UPGRADE" class="anchor"></a>\[IG-CS-8-UPGRADE\] Registry Upgrade Guide: X-Road 7.8 to X-Road 8. Document ID: [IG-CS-8-UPGRADE](ig-cs_x-road_v8_central_server_upgrade_guide.md)
+7. <a id="Ref_IG-CSHA" class="anchor"></a>\[IG-CSHA\] X-Road: Registry High Availability Installation Guide. Document ID: [IG-CSHA](ig-csha_x-road_6_ha_installation_guide.md)
 
 ## 2 Installation
 
 ### 2.1 Prerequisites to Installation
 
-The Central Server software assumes an existing installation of the Ubuntu 24.04 or 26.04 LTS operating system, on an x86-64bit platform. To provide management services, a Security Server is installed alongside the Central Server.
+The Registry software assumes an existing installation of the Ubuntu 24.04 or 26.04 LTS operating system, on an x86-64bit platform. To provide management services, a Connector is installed alongside the Registry.
 
-The Central Server’s software can be installed both on physical and virtualized hardware.
+The Registry’s software can be installed both on physical and virtualized hardware.
 
-This guide describes a new installation. To upgrade a Central Server from X-Road 7.8, see the [Central Server Upgrade Guide](ig-cs_x-road_v8_central_server_upgrade_guide.md) \[IG-CS-8-UPGRADE\].
+This guide describes a new installation. To upgrade a Registry from X-Road 7.8, see the [Registry Upgrade Guide](ig-cs_x-road_v8_central_server_upgrade_guide.md) \[IG-CS-8-UPGRADE\].
 
 ### 2.2 Reference Data
 
@@ -112,74 +113,74 @@ Caution: Data necessary for the functioning of the operating system is not inclu
 | 1.2     | https://x-road.eu/gpg/key/public/niis-artifactory-public.gpg                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | The repository key.<br /><br />Fingerprint: `A01B FE41 B9D8 EAF4 872F  A3F1 FB0D 532C 10F6 EC5B`<br  />3rd party key server: [Ubuntu key server](https://keyserver.ubuntu.com/pks/lookup?search=0xfb0d532c10f6ec5b&fingerprint=on&op=index)                                                     |
 | 1.3     | https://pkgs.openbao.org/deb                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | OpenBao package repository                                                                                                                                                                                                                                                                      |
 | 1.4     |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | Account name in the user interface                                                                                                                                                                                                                                                              |
-| 1.5     | TCP 4001 service for authentication certificate and system DID registration<br>TCP 80 distribution of the global configuration, ACME challenge requests<br>TCP 443 distribution of the global configuration<br>TCP 6183, 6185, 6187 Issuer Service DID document, credential issuance and credential status lists                                                                                                                                                                                                                                                                                                    | Ports for inbound connections (from the external network to the Central Server)                                                                                                                                                                                                                 |
-| 1.5.1   | TCP 4002 management services                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | Port for inbound connections from the management Security Server                                                                                                                                                                                                                                |
-| 1.6     | TCP 80, 443 software updates<br>TCP 80, 443 communication with ACME servers<br>TCP 7183, 7185 DID documents and credentials API of the Security Servers (defaults shown)                                                                                                                                                                                                                                                                                                                                                                                                                                            | Ports for outbound connections (from the Central Server to the external network)                                                                                                                                                                                                                |
-| 1.7     | TCP 80, 443 distribution of the global configuration to the management and monitoring Security Servers<br>TCP 4000 user interface and management REST API<br>TCP 4001 authentication certificate and system DID registration requests from the management and monitoring Security Servers<br>TCP 4002 management service requests (HTTPS) from the management Security Server<br>TCP 6183, 6185, 6187 Issuer Service, used by the management and monitoring Security Servers<br>TCP 7183, 7185 outbound to the DID documents and credentials API of the management and monitoring Security Servers (defaults shown) | Internal network ports: inbound connections to the Central Server from the internal network, and outbound connections to the management and monitoring Security Servers                                                                                                                         |
-| 1.7.1   | TCP 8200 OpenBao API between the Central Server nodes of a cluster<br>TCP 8201 OpenBao cluster traffic between the Central Server nodes of a cluster                                                                                                                                                                                                                                                                                                                                                                                                                                                                | Ports for connections between the nodes of a cluster                                                                                                                                                                                                                                            |
-| 1.8     |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | Central Server internal IP address(es) and hostname(s)                                                                                                                                                                                                                                          |
-| 1.9     |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | Central Server public IP address, NAT address                                                                                                                                                                                                                                                   |
+| 1.5     | TCP 4001 service for authentication certificate and system DID registration<br>TCP 80 distribution of the global configuration, ACME challenge requests<br>TCP 443 distribution of the global configuration<br>TCP 6183, 6185, 6187 Issuer Service DID document, credential issuance and credential status lists                                                                                                                                                                                                                                                                                                    | Ports for inbound connections (from the external network to the Registry)                                                                                                                                                                                                                 |
+| 1.5.1   | TCP 4002 management services                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | Port for inbound connections from the Management Connector                                                                                                                                                                                                                                |
+| 1.6     | TCP 80, 443 software updates<br>TCP 80, 443 communication with ACME servers<br>TCP 7183, 7185 DID documents and credentials API of the Connectors (defaults shown)                                                                                                                                                                                                                                                                                                                                                                                                                                            | Ports for outbound connections (from the Registry to the external network)                                                                                                                                                                                                                |
+| 1.7     | TCP 80, 443 distribution of the global configuration to the management and monitoring Connectors<br>TCP 4000 user interface and management REST API<br>TCP 4001 authentication certificate and system DID registration requests from the management and monitoring Connectors<br>TCP 4002 management service requests (HTTPS) from the Management Connector<br>TCP 6183, 6185, 6187 Issuer Service, used by the management and monitoring Connectors<br>TCP 7183, 7185 outbound to the DID documents and credentials API of the management and monitoring Connectors (defaults shown) | Internal network ports: inbound connections to the Registry from the internal network, and outbound connections to the management and monitoring Connectors                                                                                                                         |
+| 1.7.1   | TCP 8200 OpenBao API between the Registry nodes of a cluster<br>TCP 8201 OpenBao cluster traffic between the Registry nodes of a cluster                                                                                                                                                                                                                                                                                                                                                                                                                                                                | Ports for connections between the nodes of a cluster                                                                                                                                                                                                                                            |
+| 1.8     |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | Registry internal IP address(es) and hostname(s)                                                                                                                                                                                                                                          |
+| 1.9     |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | Registry public IP address, NAT address                                                                                                                                                                                                                                                   |
 | 1.10    | <by default, the server’s host name is the common name and its IP addresses and names are the alternative names; the installation asks for them>                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | Information about the user interface TLS certificate                                                                                                                                                                                                                                            |
 | 1.11    | <by default, the server’s host name is the common name and its IP addresses and names are the alternative names; the installation asks for them>                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | Information about the services TLS certificate                                                                                                                                                                                                                                                  |
 | 1.12    | <by default, the server’s host name is the common name, in the format `/CN=<host name>`, and its IP addresses and names are the alternative names; the installation asks for them>                                                                                                                                                                                                                                                                                                                                                                                                                                  | Information about the global configuration TLS certificate                                                                                                                                                                                                                                      |
 
-It is strongly recommended to protect the Central Server from unwanted access using a firewall (hardware or software based). The firewall can be applied to both incoming and outgoing connections depending on the security requirements of the environment where the Central Server is deployed. It is recommended to allow incoming traffic to specific ports only from explicitly defined sources using IP filtering. **Special attention should be paid with the firewall configuration since incorrect configuration may leave the Central Server vulnerable to exploits and attacks.**
+It is strongly recommended to protect the Registry from unwanted access using a firewall (hardware or software based). The firewall can be applied to both incoming and outgoing connections depending on the security requirements of the environment where the Registry is deployed. It is recommended to allow incoming traffic to specific ports only from explicitly defined sources using IP filtering. **Special attention should be paid with the firewall configuration since incorrect configuration may leave the Registry vulnerable to exploits and attacks.**
 
 #### 2.2.1 Network Diagram
 
-The network diagram below provides an example of a basic Central Server setup.
+The network diagram below provides an example of a basic Registry setup.
 
 ![network diagram](img/ig-cs_network_diagram_v8.svg)
 
-The table below lists the required connections between different components. Please note that required connections between Security Servers and trust services (OCSP service, time-stamping service) have been omitted from the diagram and the table below. Their configuration is described in [IG-SS-8](#Ref_IG-SS).
+The table below lists the required connections between different components. Please note that required connections between Connectors and trust services (OCSP service, time-stamping service) have been omitted from the diagram and the table below. Their configuration is described in [IG-SS-8](#Ref_IG-SS).
 
 | **Connection Type** | **Source**                        | **Target**                    | **Target Ports**             | **Protocol** | **Note**                                                                                                                                                                                        |
 |---------------------|-----------------------------------|-------------------------------|------------------------------|--------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Out                 | Monitoring Security Server        | X-Road Member Security Server | 5500, 5577, 7183, 7185, 8183 | tcp          | Operational and environmental monitoring data collection                                                                                                                                        |
-| Out                 | Management Security Server        | X-Road Member Security Server | 7183, 7185, 8183             | tcp          | Security Server DID documents, credentials API, DSP endpoint                                                                                                                                    |
-| Out                 | Central Server                    | Security Server               | 7183, 7185                   | tcp          | Security Server DID documents, credentials API. The DID port (7183) is chosen at each Security Server's installation (default shown)                                                            |
-| Out                 | Central Server                    | ACME Server                   | 80, 443                      | tcp          | Ordering TLS certificates with ACME                                                                                                                                                             |
-| In                  | X-Road Member Security Server     | Central Server                | 80, 443                      | tcp          | Global configuration distribution                                                                                                                                                               |
-| In                  | X-Road Member Security Server     | Central Server                | 4001                         | tcp          | Authentication certificate and system DID registration requests from X-Road Members' Security Servers                                                                                           |
-| In                  | Management Security Server        | Central Server                | 80, 443, 4001, 4002          | tcp          | Source in the internal network. Management service requests from Management Security Server. Global configuration distribution. Authentication certificate and system DID registration requests |
-| In                  | Monitoring Security Server        | Central Server                | 80, 443, 4001                | tcp          | Source in the internal network. Global configuration distribution. Authentication certificate and system DID registration requests                                                              |
-| In                  | Security Server                   | Central Server                | 6183, 6185, 6187             | tcp          | Issuer Service DID document, credential issuance and credential status lists                                                                                                                    |
-| In                  | ACME Server                       | Central Server                | 80                           | tcp          | ACME challenge requests                                                                                                                                                                         |
-| In                  | X-Road Member Security Server     | Management Security Server    | 5500, 5577, 7183, 7185, 8183 | tcp          | Management service requests from X-Road Members' Security Servers                                                                                                                               |
-| In                  | X-Road Member Security Server     | Monitoring Security Server    | 7183, 7185, 8183             | tcp          | Security Server DID documents, credentials API, DSP endpoint                                                                                                                                    |
-| In                  | Central Monitoring Client         | Monitoring Security Server    | 8080, 8443                   | tcp          | Source in the internal network                                                                                                                                                                  |
-| In                  | Admin, management REST API client | Central Server                | 4000                         | tcp          | Source in the internal network                                                                                                                                                                  |
-| In                  | Admin                             | Management Security Server    | 4000                         | tcp          | Source in the internal network                                                                                                                                                                  |
-| In                  | Admin                             | Monitoring Security Server    | 4000                         | tcp          | Source in the internal network                                                                                                                                                                  |
-| In                  | Central Server node               | Central Server node           | 8200                | tcp          | OpenBao API between the nodes of a cluster, see the [Central Server High Availability Installation Guide](ig-csha_x-road_6_ha_installation_guide.md#43-joining-the-openbao-cluster)             |
-| In                  | Central Server node               | Central Server node           | 8201                | tcp          | OpenBao cluster traffic between the nodes of a cluster (request forwarding)                                                                                                                     |
+| Out                 | Monitoring Connector        | Participant Connector | 5500, 5577, 7183, 7185, 8183 | tcp          | Operational and environmental monitoring data collection                                                                                                                                        |
+| Out                 | Management Connector        | Participant Connector | 7183, 7185, 8183             | tcp          | Connector DID documents, credentials API, DSP endpoint                                                                                                                                    |
+| Out                 | Registry                    | Connector               | 7183, 7185                   | tcp          | Connector DID documents, credentials API. The DID port (7183) is chosen at each Connector's installation (default shown)                                                            |
+| Out                 | Registry                    | ACME Server                   | 80, 443                      | tcp          | Ordering TLS certificates with ACME                                                                                                                                                             |
+| In                  | Participant Connector     | Registry                | 80, 443                      | tcp          | Global configuration distribution                                                                                                                                                               |
+| In                  | Participant Connector     | Registry                | 4001                         | tcp          | Authentication certificate and system DID registration requests from Participants' Connectors                                                                                           |
+| In                  | Management Connector        | Registry                | 80, 443, 4001, 4002          | tcp          | Source in the internal network. Management service requests from Management Connector. Global configuration distribution. Authentication certificate and system DID registration requests |
+| In                  | Monitoring Connector        | Registry                | 80, 443, 4001                | tcp          | Source in the internal network. Global configuration distribution. Authentication certificate and system DID registration requests                                                              |
+| In                  | Connector                   | Registry                | 6183, 6185, 6187             | tcp          | Issuer Service DID document, credential issuance and credential status lists                                                                                                                    |
+| In                  | ACME Server                       | Registry                | 80                           | tcp          | ACME challenge requests                                                                                                                                                                         |
+| In                  | Participant Connector     | Management Connector    | 5500, 5577, 7183, 7185, 8183 | tcp          | Management service requests from Participants' Connectors                                                                                                                               |
+| In                  | Participant Connector     | Monitoring Connector    | 7183, 7185, 8183             | tcp          | Connector DID documents, credentials API, DSP endpoint                                                                                                                                    |
+| In                  | Central Monitoring Client         | Monitoring Connector    | 8080, 8443                   | tcp          | Source in the internal network                                                                                                                                                                  |
+| In                  | Admin, management REST API client | Registry                | 4000                         | tcp          | Source in the internal network                                                                                                                                                                  |
+| In                  | Admin                             | Management Connector    | 4000                         | tcp          | Source in the internal network                                                                                                                                                                  |
+| In                  | Admin                             | Monitoring Connector    | 4000                         | tcp          | Source in the internal network                                                                                                                                                                  |
+| In                  | Registry node               | Registry node           | 8200                | tcp          | OpenBao API between the nodes of a cluster, see the [Registry High Availability Installation Guide](ig-csha_x-road_6_ha_installation_guide.md#43-joining-the-openbao-cluster)             |
+| In                  | Registry node               | Registry node           | 8201                | tcp          | OpenBao cluster traffic between the nodes of a cluster (request forwarding)                                                                                                                     |
 
-The table below lists the open ports for Central Server components, and explains how each port is used. Open these ports in the firewall only to the sources listed in the table above.
+The table below lists the open ports for Registry components, and explains how each port is used. Open these ports in the firewall only to the sources listed in the table above.
 
 | **Component**                  | **Ports** | **Protocol** | **Note**                                                                                                                                       |
 |--------------------------------|-----------|--------------|------------------------------------------------------------------------------------------------------------------------------------------------|
-| Global configuration (nginx)   | 80        | tcp          | Serves the global configuration to Security Servers over HTTP, and forwards ACME challenge requests from the ACME server to the admin service. |
-| Global configuration (nginx)   | 443       | tcp          | Serves the global configuration to Security Servers over HTTPS.                                                                                |
+| Global configuration (nginx)   | 80        | tcp          | Serves the global configuration to Connectors over HTTP, and forwards ACME challenge requests from the ACME server to the admin service. |
+| Global configuration (nginx)   | 443       | tcp          | Serves the global configuration to Connectors over HTTPS.                                                                                |
 | Admin service                  | 4000      | tcp          | User interface and management REST API. Internal network only.                                                                                 |
-| Registration Service           | 4001      | tcp          | Receives authentication certificate and system DID registration requests from Security Servers.                                                |
-| Management Service             | 4002      | tcp          | Receives management service requests from the management Security Server. Do not open it to other Security Servers. Internal network only.     |
-| Issuer Service                 | 6183      | tcp          | Serves the Issuer Service's DID document, which Security Servers fetch to verify the signatures on membership credentials.                     |
-| Issuer Service                 | 6185      | tcp          | Receives membership credential requests from Security Servers.                                                                                 |
-| Issuer Service                 | 6187      | tcp          | Serves the credential status lists, which Security Servers check to see whether a membership credential has been revoked.                      |
+| Registration Service           | 4001      | tcp          | Receives authentication certificate and system DID registration requests from Connectors.                                                |
+| Management Service             | 4002      | tcp          | Receives management service requests from the Management Connector. Do not open it to other Connectors. Internal network only.     |
+| Issuer Service                 | 6183      | tcp          | Serves the Issuer Service's DID document, which Connectors fetch to verify the signatures on membership credentials.                     |
+| Issuer Service                 | 6185      | tcp          | Receives membership credential requests from Connectors.                                                                                 |
+| Issuer Service                 | 6187      | tcp          | Serves the credential status lists, which Connectors check to see whether a membership credential has been revoked.                      |
 
-The table below lists the open ports for Central Server components utilizing the _loopback_ interface. A loopback interface is a virtual network interface on a computer, facilitating self-communication for processes and applications. This enables local communication and the ports must be accessible locally. The OpenBao ports are the exception on a node of a cluster: besides the loopback interface, they also listen on the address of the node, and the port 8201 carries the cluster traffic (see the table above).
+The table below lists the open ports for Registry components utilizing the _loopback_ interface. A loopback interface is a virtual network interface on a computer, facilitating self-communication for processes and applications. This enables local communication and the ports must be accessible locally. The OpenBao ports are the exception on a node of a cluster: besides the loopback interface, they also listen on the address of the node, and the port 8201 carries the cluster traffic (see the table above).
 
 | **Component**        | **Ports** | **Protocol** | **Note**                                                   |
 |----------------------|-----------|--------------|------------------------------------------------------------|
 | Admin service        | 5987      | tcp          | ACME challenge responses, reached through nginx on port 80 |
 | Issuer Service       | 6181      | tcp          | EDC default API (HTTPS). It is closed while no certificate is served. Do not use it as a load balancer probe |
 | Issuer Service       | 6189      | tcp          | Health endpoint (plain HTTP), loopback by default                                                            |
-| Issuer Service       | 5460      | tcp          | gRPC from the Central Server admin service                                                                   |
+| Issuer Service       | 5460      | tcp          | gRPC from the Registry admin service                                                                   |
 | PostgreSQL database  | 5432      | tcp          | Default PostgreSQL database port                                                                             |
 | Signer               | 5560      | tcp          | Signer gRPC port                                                                                             |
 | Audit log            | 514       | udp          |                                                                                                              |
 | Secret Store         | 8200      | tcp          | Local Secret Store (OpenBao) port. A node of a cluster also listens on its node address                      |
-| Secret Store         | 8201      | tcp          | OpenBao cluster port. OpenBao opens it next to port 8200, also on a standalone Central Server                |
+| Secret Store         | 8201      | tcp          | OpenBao cluster port. OpenBao opens it next to port 8200, also on a standalone Registry                |
 
 The Issuer Service's public ports (6183, 6185, 6187) listen on the interface set by the
 `xroad.dataspace.issuer.listen-address` property. The default is `0.0.0.0`; it and `::` both
@@ -249,7 +250,7 @@ Use these two paths:
 
 | **Path**          | **Use**             | **Answers UP when**                                                                                         |
 |-------------------|---------------------|-------------------------------------------------------------------------------------------------------------|
-| `/q/health/ready` | Load balancer probe | The Central Server database is reachable, and the public ports serve a TLS certificate that has not expired |
+| `/q/health/ready` | Load balancer probe | The Registry database is reachable, and the public ports serve a TLS certificate that has not expired |
 | `/q/health/live`  | Process check       | The Issuer Service process responds                                                                         |
 
 The load balancer checks the HTTP status code of the answer. Each path answers HTTP 200 when
@@ -283,7 +284,7 @@ sudo systemctl stop xroad-ds-issuer-service
 The Issuer Service has no maintenance mode. If the Java process runs out of memory, it exits
 and systemd restarts it.
 
-### 2.3 Requirements to the Central Server
+### 2.3 Requirements to the Registry
 
 Minimum recommended hardware parameters:
 - the server hardware (motherboard, CPU, network interface cards, storage system) must be supported by Ubuntu in general;
@@ -294,7 +295,7 @@ Minimum recommended hardware parameters:
 Requirements for software and settings:
 - an installed and configured Ubuntu 24.04 or 26.04 LTS x86-64 operating system;
 - the necessary connections are allowed in the firewall (reference data: 1.5; 1.5.1; 1.6; 1.7; 1.7.1),
-- if the Central Server has a private IP address, a corresponding NAT record must be created in the firewall (reference data: 1.9).
+- if the Registry has a private IP address, a corresponding NAT record must be created in the firewall (reference data: 1.9).
 
 ### 2.4 Preparing OS
 
@@ -302,7 +303,7 @@ Requirements for software and settings:
 
   Add the new user with the command: `sudo adduser <username>`.
 
-  User roles are discussed in detail in the Central Server User Guide [UG-CS](#Ref_UG-CS), section [2.1 User Roles](ug-cs_x-road_6_central_server_user_guide.md#21-user-roles). Do not use the user name `xroad`, it is reserved for the X-Road system user.
+  User roles are discussed in detail in the Registry User Guide [UG-CS](#Ref_UG-CS), section [2.1 User Roles](ug-cs_x-road_6_central_server_user_guide.md#21-user-roles). Do not use the user name `xroad`, it is reserved for the X-Road system user.
 
 - Ensure that the packages `locales` and `lsb-release` are present
   
@@ -333,23 +334,23 @@ echo "deb [signed-by=/usr/share/keyrings/openbao-keyring.asc] https://pkgs.openb
 
 ### 2.6 Package Installation
 
-**Note:** If the Central Server uses a remote or shared database, do the steps in [Annex D Remote and Shared Database](#annex-d-remote-and-shared-database) after the update of the package repository metadata and before the installation of the Central Server packages.
+**Note:** If the Registry uses a remote or shared database, do the steps in [Annex D Remote and Shared Database](#annex-d-remote-and-shared-database) after the update of the package repository metadata and before the installation of the Registry packages.
 
 Update package repository metadata:
 ```bash
 sudo apt update
 ```
 
-Issue the following command to install the Central Server packages:
+Issue the following command to install the Registry packages:
 ```bash
 sudo apt install xroad-centralserver
 ```
 
-Upon the first installation of the Central Server software, the system asks for the following information, in this order.
+Upon the first installation of the Registry software, the system asks for the following information, in this order.
 
-- Database server address. Locally installed database is suggested as default. For a remote or shared database, enter the write address of the database. The package `xroad-secret-store-local` asks this question. The Central Server database and the database of the local OpenBao use the same answer.
+- Database server address. Locally installed database is suggested as default. For a remote or shared database, enter the write address of the database. The package `xroad-secret-store-local` asks this question. The Registry database and the database of the local OpenBao use the same answer.
 
-- The node name, on the first installation only, and only when `/etc/xroad/conf.d/node.ini` has no node name yet. Leave the answer empty for a standalone Central Server. Enter the name of the node when the server is a node of a high availability cluster. The installation checks the name before it writes anything, and stops with an error when the name does not follow the rule. See [2.6.4 Node name](#264-node-name) for the rule. The preseed key is `xroad-common/node-name`.
+- The node name, on the first installation only, and only when `/etc/xroad/conf.d/node.ini` has no node name yet. Leave the answer empty for a standalone Registry. Enter the name of the node when the server is a node of a high availability cluster. The installation checks the name before it writes anything, and stops with an error when the name does not follow the rule. See [2.6.4 Node name](#264-node-name) for the rule. The preseed key is `xroad-common/node-name`.
 
 - Account name for the user who will be granted the rights to perform all activities in the user interface (reference data: 1.4).
 
@@ -367,13 +368,13 @@ Upon the first installation of the Central Server software, the system asks for 
 
   The certificate gets exactly the names that are entered. The answers are stored in the configuration database and are used when the services create their keys, see [2.6.2 Provisioning TLS Certificates for management services and user interface](#262-provisioning-tls-certificates-for-management-services-and-user-interface). A key is stored only when it has no row yet, or when the answer differs from the value the node uses now. An unchanged answer writes nothing. A changed answer is stored as a row of the node when `node.ini` has a node name, and as a shared row otherwise. The preseed keys are `xroad-common/admin-subject`, `xroad-common/admin-altsubject`, `xroad-common/service-subject` and `xroad-common/service-altsubject`.
 
-ATTENTION: Security Servers connect to the management services by the Central Server address in the global configuration (reference data: 1.9). A Security Server trusts the exact management services certificate that the Central Server publishes in the global configuration, whatever names the certificate carries, and it does not compare the address with the names in the certificate. The address therefore does not have to be in the certificate. Enter the names that other clients use to reach the node, for example a NAT address or a load balancer name. The names can also be changed after the installation. Follow the procedure in section [2.6.2](#262-provisioning-tls-certificates-for-management-services-and-user-interface).
+ATTENTION: Connectors connect to the management services by the Registry address in the global configuration (reference data: 1.9). A Connector trusts the exact management services certificate that the Registry publishes in the global configuration, whatever names the certificate carries, and it does not compare the address with the names in the certificate. The address therefore does not have to be in the certificate. Enter the names that other clients use to reach the node, for example a NAT address or a load balancer name. The names can also be changed after the installation. Follow the procedure in section [2.6.2](#262-provisioning-tls-certificates-for-management-services-and-user-interface).
 
 #### 2.6.1 Configuring TLS Certificates for global configuration distribution
 
-The installation process creates a self-signed TLS certificate for global configuration distribution. However, self-signed certificates are not recommended for production use, and should be substituted with certificate issued by a trusted Certificate Authority (CA).
+The installation process creates a self-signed TLS certificate for global configuration distribution. However, self-signed certificates are not recommended for production use, and should be substituted with certificate issued by a trusted Certification Authority (CA).
 
-To configure the Central Server to use a certificate issued by a trusted CA for serving global configurations over HTTPS, replace the existing certificate files (`global-conf.crt`) and its associated private key (`global-conf.key`), located in the `/etc/xroad/ssl/` directory.
+To configure the Registry to use a certificate issued by a trusted CA for serving global configurations over HTTPS, replace the existing certificate files (`global-conf.crt`) and its associated private key (`global-conf.key`), located in the `/etc/xroad/ssl/` directory.
 
 Reload the nginx service for the certificate change to take effect.
 
@@ -405,7 +406,7 @@ A server without a node name uses the node name `node_0`, so a row set with `db_
 
 **Changing the certificate names**
 
-Change the names when Security Servers or users reach the node by another name or address, for example a NAT address or a load balancer name. A service creates its key when it starts and the key is missing. A service reads the names once, when it starts. Changing the names in the configuration database therefore has no effect on a key that already exists. To get a certificate with new names, set the names, delete the key and restart the services that use it.
+Change the names when Connectors or users reach the node by another name or address, for example a NAT address or a load balancer name. A service creates its key when it starts and the key is missing. A service reads the names once, when it starts. Changing the names in the configuration database therefore has no effect on a key that already exists. To get a certificate with new names, set the names, delete the key and restart the services that use it.
 
 1. Set the names in the configuration database. For the management services certificate, use the keys `xroad.management-service.tls.certificate-provisioning.*`:
 
@@ -432,7 +433,7 @@ Change the names when Security Servers or users reach the node by another name o
 
    To check the rows, run `db_property.sh get <key>` for the shared row and `db_property.sh get <key> --node <node>` for the row of a node. `db_property.sh list --node <node>` shows all rows of a node. To make a node use the shared row again, run `db_property.sh remove <key> --node <node>`; the row of the node is deleted and the shared row applies.
 
-2. Delete the key of the certificate. Do this and the next step on each node whose names changed: after a change of a shared row, that is every node without a row of its own for the key. The commands use the OpenBao command line tool `bao`. With the local secret store, the address is `https://127.0.0.1:8200` and the token is in `/etc/openbao/root-token`. In a cluster, every node keeps the root token file, see the [Central Server High Availability Installation Guide](ig-csha_x-road_6_ha_installation_guide.md#42-root-token-file-and-unseal-keys-on-every-node). If `bao` does not trust the secret store certificate, set `BAO_CACERT` to the CA certificate file. Replace `<node>` with the node name, `node_0` when the name is not set:
+2. Delete the key of the certificate. Do this and the next step on each node whose names changed: after a change of a shared row, that is every node without a row of its own for the key. The commands use the OpenBao command line tool `bao`. With the local secret store, the address is `https://127.0.0.1:8200` and the token is in `/etc/openbao/root-token`. In a cluster, every node keeps the root token file, see the [Registry High Availability Installation Guide](ig-csha_x-road_6_ha_installation_guide.md#42-root-token-file-and-unseal-keys-on-every-node). If `bao` does not trust the secret store certificate, set `BAO_CACERT` to the CA certificate file. Replace `<node>` with the node name, `node_0` when the name is not set:
 
    ```bash
    export BAO_ADDR=https://127.0.0.1:8200
@@ -457,7 +458,7 @@ Change the names when Security Servers or users reach the node by another name o
 
 4. Check the new certificate. For the user interface certificate, open the user interface in a Web browser and view the certificate. For the management services certificate, see [UG-CS](#Ref_UG-CS) section "Registration and Management Service TLS certificate".
 
-After a new management services certificate is created, the management services' Security Server must trust it. Add it as an internal TLS certificate on that Security Server, see [UG-SS](#Ref_UG-SS) section "Managing Information System TLS Certificates".
+After a new management services certificate is created, the Management Connector must trust it. Add it as an internal TLS certificate on that Connector, see [UG-SS](#Ref_UG-SS) section "Managing Information System TLS Certificates".
 
 #### 2.6.3 Provisioning TLS Certificates for gRPC services
 
@@ -465,9 +466,9 @@ TLS certificates for gRPC services are provisioned and rotated automatically, us
 
 #### 2.6.4 Node name
 
-The node name tells Central Server nodes apart when they share one secret store. The Central Server uses it in secret store paths and, when it is set, in the names of backup archives.
+The node name tells Registry nodes apart when they share one secret store. The Registry uses it in secret store paths and, when it is set, in the names of backup archives.
 
-A standalone Central Server does not need a node name. Set one on every node of a high availability cluster, see \[[IG-CSHA](#Ref_IG-CSHA)\].
+A standalone Registry does not need a node name. Set one on every node of a high availability cluster, see \[[IG-CSHA](#Ref_IG-CSHA)\].
 
 - Where to set it: the key `name` in the `[node]` section of `/etc/xroad/conf.d/node.ini`. The first installation asks for the name and writes the file when the answer is not empty. The question is skipped when `node.ini` already has a name, so the file can also be created before installing the packages. The directory does not exist before the first installation, so create it first with `sudo mkdir -p /etc/xroad/conf.d`. The package sets the ownership of the directory and its files when it is installed. `dpkg-reconfigure` does not ask for the name.
   ```ini
@@ -489,22 +490,22 @@ A standalone Central Server does not need a node name. Set one on every node of 
 - If the name is not set:
   - The services use the name `node_0` in secret store paths.
   - Backup archive names have no node name suffix.
-  - `node_0` is the default name of an initialized Central Server that is not clustered. The server does not report itself as clustered.
-- To turn a standalone Central Server into node 1 of a cluster, see \[[IG-CSHA](#Ref_IG-CSHA)\], section [4 General Installation of HA Support](ig-csha_x-road_6_ha_installation_guide.md#4-general-installation-of-ha-support).
+  - `node_0` is the default name of an initialized Registry that is not clustered. The server does not report itself as clustered.
+- To turn a standalone Registry into node 1 of a cluster, see \[[IG-CSHA](#Ref_IG-CSHA)\], section [4 General Installation of HA Support](ig-csha_x-road_6_ha_installation_guide.md#4-general-installation-of-ha-support).
 - The installation checks the name that is entered at the prompt before it writes anything. A name that does not follow the rule stops the installation with an error, and neither `node.ini` nor any configuration row is written. Enter a valid name and run the installation again. The installation also stops when `node.ini` exists but cannot be read.
 - The package database setup checks a name that is already in `node.ini` on install and reconfigure. A name that does not follow the rule stops it with an error. Restoring a backup with `restore_db.sh` stops the same way. The services also check the name when they start. A node with a name that does not follow the rule does not start, and the message in the service log names the rule.
 - Do not change the name after the node has been used. To rename a node, see \[[IG-CSHA](#Ref_IG-CSHA)\], section [4.1 Node name and renaming a node](ig-csha_x-road_6_ha_installation_guide.md#41-node-name-and-renaming-a-node).
 
 ### 2.7 Pre-configuration for Registration Web Service
 
-The registration web service is installed by package `xroad-center-registration-service`. The package is included in the Central Server installation by default.
+The registration web service is installed by package `xroad-center-registration-service`. The package is included in the Registry installation by default.
 
 Configuration parameters for registration web service are specified in the [UG-SYSPAR](#Ref_UG-SYSPAR) section "Center parameters: `[registration-service]`".
 
 **Note:** The registration service and the management service accept a management request SOAP message of at most 100 000 bytes.
 
 ### 2.8 Pre-configuration for Management Web Service
-The management web service is installed by package `xroad-center-management-service`. The package is included in the Central Server installation by default.
+The management web service is installed by package `xroad-center-management-service`. The package is included in the Registry installation by default.
 
 Configuration parameters for management web service are specified in the [UG-SYSPAR](#Ref_UG-SYSPAR) section "Center parameters: `[management-service]`".
 
@@ -512,7 +513,7 @@ Configuration parameters for management web service are specified in the [UG-SYS
 
 The installation is successful if the system services are started and the user interface is responding.
 
--   Ensure from the command line that relevant X-Road services are in the `running` state (example output follows). The installation stops and disables the `xroad-confclient` service on the Central Server. The Central Server writes its local copy of the global configuration itself, and it runs the configuration client only to verify an uploaded trusted anchor. `xroad-secret-store-local` runs the OpenBao setup after every start and then stops.
+-   Ensure from the command line that relevant X-Road services are in the `running` state (example output follows). The installation stops and disables the `xroad-confclient` service on the Registry. The Registry writes its local copy of the global configuration itself, and it runs the configuration client only to verify an uploaded trusted anchor. `xroad-secret-store-local` runs the OpenBao setup after every start and then stops.
     ```bash
     sudo systemctl list-units "xroad*"
 
@@ -526,7 +527,7 @@ The installation is successful if the system services are started and the user i
     xroad-signer.service                      loaded active running X-Road signer
     ```
 
--   Ensure that the Central Server user interface at https://CENTRALSERVER:4000/ (**reference data: 1.9; 1.7**) can be opened in a Web browser. To log in, use the account name chosen during the installation (**reference data: 1.4**). While the user interface is still starting up, the Web browser cannot connect to it.
+-   Ensure that the Registry user interface at https://CENTRALSERVER:4000/ (**reference data: 1.9; 1.7**) can be opened in a Web browser. To log in, use the account name chosen during the installation (**reference data: 1.4**). While the user interface is still starting up, the Web browser cannot connect to it.
 
 ## 3 Initial Configuration
 
@@ -536,40 +537,40 @@ Note: The information in empty cells will be determined at the latest during the
 
 | **Ref** |     | **Explanation**                                                          |
 |---------|-----|--------------------------------------------------------------------------|
-| 2.1     |     | The X-Road instance identifier                                           |
-| 2.2     |     | The public DNS name or IP address of the Central Server                  |
+| 2.1     |     | The Dataspace Identifier                                                 |
+| 2.2     |     | The public DNS name or IP address of the Registry                  |
 | 2.3     |     | The software token PIN                                                   |
-| 2.4     |     | Codes and descriptions of the member classes used in the X-Road instance |
+| 2.4     |     | Codes and descriptions of the Participant Classes used in the Dataspace |
 
-### 3.2 Initializing the Central Server
+### 3.2 Initializing the Registry
 
-Open the Central Server user interface at https://CENTRALSERVER:4000/ (**reference data: 1.9; 1.7**) and log in with the account name chosen during the installation (**reference data: 1.4**). Then enter the following values.
+Open the Registry user interface at https://CENTRALSERVER:4000/ (**reference data: 1.9; 1.7**) and log in with the account name chosen during the installation (**reference data: 1.4**). Then enter the following values.
 
-1. The X-Road instance identifier (**reference data: 2.1**), for example `DEV`.
-2. The public DNS name or the public IP address of the Central Server (**reference data: 2.2**). Security Servers use this address to download the global configuration and to call the management services.
+1. The Dataspace Identifier (**reference data: 2.1**), for example `DEV`.
+2. The public DNS name or the public IP address of the Registry (**reference data: 2.2**). Connectors use this address to download the global configuration and to call the management services.
 3. The PIN of the software token (**reference data: 2.3**). The PIN protects the keys in the software token. Keep the PIN in a secure place: if the PIN is lost, the private keys in the token cannot be used or recovered.
 
-### 3.3 Configuring the Central Server and the Management Services' Security Server
+### 3.3 Configuring the Registry and the Management Connector
 
-After the initialization, do the following steps in this order. Do steps 9, 10, 13 and 14 in the management services' Security Server, the other steps in the Central Server.
+After the initialization, do the following steps in this order. Do steps 9, 10, 13 and 14 in the Management Connector, the other steps in the Registry.
 
 1. Generate the internal and external configuration signing keys. See [UG-CS](ug-cs_x-road_6_central_server_user_guide.md#541-generating-a-configuration-signing-key), section 5.4.1 "Generating a Configuration Signing Key".
-2. Configure the member classes (**reference data: 2.4**). See [UG-CS](ug-cs_x-road_6_central_server_user_guide.md#41-managing-the-participant-classes), section 4.1 "Managing the Member Classes".
+2. Configure the Participant Classes (**reference data: 2.4**). See [UG-CS](ug-cs_x-road_6_central_server_user_guide.md#41-managing-the-participant-classes), section 4.1 "Managing the Participant Classes".
 3. Configure the management service provider:
-   - Add the X-Road member that is responsible for the management services. See [UG-CS](ug-cs_x-road_6_central_server_user_guide.md#71-adding-a-participant), section 7.1 "Adding a Member".
-   - Add the subsystem that provides the management services to this member. See [UG-CS](ug-cs_x-road_6_central_server_user_guide.md#73-adding-a-subsystem-to-a-participant), section 7.3 "Adding a Subsystem to an X-Road Member".
+   - Add the Participant that is responsible for the management services. See [UG-CS](ug-cs_x-road_6_central_server_user_guide.md#71-adding-a-participant), section 7.1 "Adding a Participant".
+   - Add the subsystem that provides the management services to this Participant. See [UG-CS](ug-cs_x-road_6_central_server_user_guide.md#73-adding-a-subsystem-to-a-participant), section 7.3 "Adding a Subsystem to a Participant".
    - Appoint the subsystem as the management service provider. See [UG-CS](ug-cs_x-road_6_central_server_user_guide.md#421-appointing-the-management-service-provider), section 4.2.1 "Appointing the Management Service Provider".
 4. Configure the approved certification services. See [UG-CS](ug-cs_x-road_6_central_server_user_guide.md#10-managing-the-approved-certification-services), section 10 "Managing the Approved Certification Services".
 5. Configure the approved timestamping services. See [UG-CS](ug-cs_x-road_6_central_server_user_guide.md#11-managing-the-approved-timestamping-services), section 11 "Managing the Approved Timestamping Services".
-6. Add the certification authority that issues the connector TLS certificate of the Issuer Service. In the Trust Services tab, select Dataspace TLS Certification Authorities and click Add Dataspace TLS certification authority. For a certificate ordered with ACME, also enter the ACME settings of the authority. This step needs the System Administrator role.
-7. Set up the Issuer Service: set the issuer host, get a connector TLS certificate for the host, and initialize the Issuer Service. See [UG-CS](ug-cs_x-road_6_central_server_user_guide.md#45-setting-up-the-issuer-service), section 4.5 "Setting Up the Issuer Service". Security Servers get their membership credentials from the Issuer Service.
-8. Make sure that the global configuration is generated without errors: the user interface shows no global error messages. Then download the internal configuration anchor. See [UG-CS](ug-cs_x-road_6_central_server_user_guide.md#52-downloading-the-configuration-anchor), section 5.2 "Downloading the Configuration Anchor". The management services' Security Server needs the anchor.
-9. Install and configure the management services' Security Server. See the Security Server Installation Guide [IG-SS-8](#Ref_IG-SS).
-10. Register the management services' Security Server in the Central Server. See [UG-SS](ug-ss_x-road_6_security_server_user_guide.md#3-connector-registration), section 3 "Security Server Registration".
-11. Approve the registration of the management services' Security Server in the Central Server. See [UG-CS](ug-cs_x-road_6_central_server_user_guide.md#74-registering-a-participants-connector), section 7.4 "Registering a Member's Security Server".
-12. Register the management service provider as a client of the management services' Security Server. See [UG-CS](ug-cs_x-road_6_central_server_user_guide.md#422-registering-the-management-service-provider-as-a-connector-client), section 4.2.2 "Registering the Management Service Provider as a Security Server Client".
-13. Add the management service provider as a client to the management services' Security Server. See [UG-SS](ug-ss_x-road_6_security_server_user_guide.md#42-adding-a-connector-client), section 4.2 "Adding a Security Server Client". The client shows the state "Registered", because the previous step already registered the client in the Central Server. If necessary, configure the signing key and the certificate of the client. See [UG-SS](ug-ss_x-road_6_security_server_user_guide.md#44-configuring-a-signing-key-and-certificate-for-a-connector-client), section 4.4 "Configuring a Signing Key and Certificate for a Security Server Client".
-14. Configure the management services in the management services' Security Server, and give the global group `security-server-owners` access to them, `memberDidReg` included. See [UG-CS](ug-cs_x-road_6_central_server_user_guide.md#423-configuring-the-management-services-in-the-management-services-connector), section 4.2.3 "Configuring the Management Services in the Management Services’ Security Server".
+6. Add the certification authority that issues the Dataspace TLS certificate of the Issuer Service. In the Trust Services tab, select Dataspace TLS Certification Authorities and click Add to open the Add Dataspace TLS Certification Authority dialog. For a certificate ordered with ACME, also enter the ACME settings of the authority. This step needs the System Administrator role.
+7. Set up the Issuer Service: set the issuer host, get a Dataspace TLS certificate for the host, and initialize the Issuer Service. See [UG-CS](ug-cs_x-road_6_central_server_user_guide.md#45-setting-up-the-issuer-service), section 4.5 "Setting Up the Issuer Service". Connectors get their membership credentials from the Issuer Service.
+8. Make sure that the global configuration is generated without errors: the user interface shows no global error messages. Then download the internal configuration anchor. See [UG-CS](ug-cs_x-road_6_central_server_user_guide.md#52-downloading-the-configuration-anchor), section 5.2 "Downloading the Configuration Anchor". The Management Connector needs the anchor.
+9. Install and configure the Management Connector. See the Connector Installation Guide [IG-SS-8](#Ref_IG-SS).
+10. Register the Management Connector in the Registry. See [UG-SS](ug-ss_x-road_6_security_server_user_guide.md#3-connector-registration), section 3 "Connector Registration".
+11. Approve the registration of the Management Connector in the Registry. See [UG-CS](ug-cs_x-road_6_central_server_user_guide.md#74-registering-a-participants-connector), section 7.4 "Registering a Participant's Connector".
+12. Register the management service provider as a client of the Management Connector. See [UG-CS](ug-cs_x-road_6_central_server_user_guide.md#422-registering-the-management-service-provider-as-a-connector-client), section 4.2.2 "Registering the Management Service Provider as a Connector Client".
+13. Add the management service provider as a client to the Management Connector. See [UG-SS](ug-ss_x-road_6_security_server_user_guide.md#42-adding-a-connector-client), section 4.2 "Adding a Connector Client". The client shows the state "Registered", because the previous step already registered the client in the Registry. If necessary, configure the signing key and the certificate of the client. See [UG-SS](ug-ss_x-road_6_security_server_user_guide.md#44-configuring-a-signing-key-and-certificate-for-a-connector-client), section 4.4 "Configuring a Signing Key and Certificate for a Connector Client".
+14. Configure the management services in the Management Connector, and give the global group `security-server-owners` access to them, `memberDidReg` included. See [UG-CS](ug-cs_x-road_6_central_server_user_guide.md#423-configuring-the-management-services-in-the-management-services-connector), section 4.2.3 "Configuring the Management Services in the Management Services’ Connector".
 
 ## 4 Installation Error Handling
 
@@ -624,11 +625,11 @@ then the master user cannot create the database or its roles. For a remote datab
 
 ### 4.4 The Database Migration Fails
 
-If the installation stops with the message `Database migration failed. ABORTING.`, the migration of the Central Server database failed. The installer output before this message shows the failed database change. Correct the cause and continue the installation with `sudo dpkg --configure -a`.
+If the installation stops with the message `Database migration failed. ABORTING.`, the migration of the Registry database failed. The installer output before this message shows the failed database change. Correct the cause and continue the installation with `sudo dpkg --configure -a`.
 
 If a database role already exists with another password, the installation stops before the migration. See [Annex B Database Users](#annex-b-database-users).
 
-## Annex A Central Server Default Database Properties
+## Annex A Registry Default Database Properties
 
 `/etc/xroad/db.properties`
 
@@ -649,7 +650,7 @@ xroad.db.ds-issuer-service-identity.password=<the same password>
 xroad.db.ds-issuer-service-identity.schema=centerui
 ```
 
-The `spring.datasource.*` properties are the connection of the Central Server services. The `xroad.db.ds-issuer-service.*` properties are the connection of the Issuer Service to its own schema, and the `xroad.db.ds-issuer-service-identity.*` properties are the connection of the Issuer Service to the Central Server schema. Both use the role `ds-issuer-service`, see [Annex D Remote and Shared Database](#annex-d-remote-and-shared-database).
+The `spring.datasource.*` properties are the connection of the Registry services. The `xroad.db.ds-issuer-service.*` properties are the connection of the Issuer Service to its own schema, and the `xroad.db.ds-issuer-service-identity.*` properties are the connection of the Issuer Service to the Registry schema. Both use the role `ds-issuer-service`, see [Annex D Remote and Shared Database](#annex-d-remote-and-shared-database).
 
 ## Annex B Database Users
 
@@ -665,7 +666,7 @@ If a database role already exists and its password differs from the stored one, 
 
 The installer creates the database roles itself. If they already exist, on PostgreSQL 16 and later the master user needs ADMIN OPTION on them.
 
-The Issuer Service tables are in the schema `ds-issuer-service` of the Central Server database. The user `centerui_admin` owns the schema and runs its migrations. The user `ds-issuer-service` reads the Central Server tables `issuer_dids`, `system_parameters` and `configuration_properties`.
+The Issuer Service tables are in the schema `ds-issuer-service` of the Registry database. The user `centerui_admin` owns the schema and runs its migrations. The user `ds-issuer-service` reads the Registry tables `issuer_dids`, `system_parameters` and `configuration_properties`.
 
 The grant on `ds-issuer-service.keypair_resource` lets the key-missing alert read the Issuer Service's key-pair table directly. `setup_ds_issuerservice_db.sh` makes it on every install; a failure there only logs a warning and does not stop the install. When `XROAD_IGNORE_DATABASE_SETUP` is set, that script does not run, so make the grant by hand once the Issuer Service's own schema exists:
 
@@ -684,15 +685,15 @@ Files:<br/>
 `/usr/lib/systemd/system/openbao.service.d/xroad.conf` - systemd drop-in, owned by the package, that starts OpenBao with the base file and, when it exists, the node file, and unseals OpenBao after every start. The OpenBao unit restarts OpenBao after a failure.<br/>
 `xroad-openbao.env` - the database connection of OpenBao, including the credentials of the database role `openbao`. Owner `openbao:xroad`, mode `640`. A node that joins a cluster gets the file from the cluster bundle.<br/>
 `openbao.env` - the environment file of the OpenBao package. It is not used: the systemd drop-in replaces it with `xroad-openbao.env`.<br/>
-`root-token` - root OpenBao token. Owner `root:root`, mode `600`. In a cluster, every node keeps the same file, see the [Central Server High Availability Installation Guide](ig-csha_x-road_6_ha_installation_guide.md#42-root-token-file-and-unseal-keys-on-every-node).<br/>
+`root-token` - root OpenBao token. Owner `root:root`, mode `600`. In a cluster, every node keeps the same file, see the [Registry High Availability Installation Guide](ig-csha_x-road_6_ha_installation_guide.md#42-root-token-file-and-unseal-keys-on-every-node).<br/>
 `unseal-keys` - OpenBao unseal keys. Owner `root:root`, mode `600`. In a cluster, every node keeps the same file.<br/>
-The steps for joining a node to a cluster are in the [Central Server High Availability Installation Guide](ig-csha_x-road_6_ha_installation_guide.md#43-joining-the-openbao-cluster).
+The steps for joining a node to a cluster are in the [Registry High Availability Installation Guide](ig-csha_x-road_6_ha_installation_guide.md#43-joining-the-openbao-cluster).
 
 ## Annex D Remote and Shared Database
 
-The Central Server can use a PostgreSQL database that runs on another host, and the nodes of a high availability cluster share one such database. Set up and operate this database yourself. The conditions below apply to a remote database and to a shared database. \[[IG-CSHA](#Ref_IG-CSHA)\] gives the full conditions for a cluster in [section 3.1](ig-csha_x-road_6_ha_installation_guide.md#31-requirements).
+The Registry can use a PostgreSQL database that runs on another host, and the nodes of a high availability cluster share one such database. Set up and operate this database yourself. The conditions below apply to a remote database and to a shared database. \[[IG-CSHA](#Ref_IG-CSHA)\] gives the full conditions for a cluster in [section 3.1](ig-csha_x-road_6_ha_installation_guide.md#31-requirements).
 
-**Remote database package.** Install the package `xroad-database-remote` before the Central Server packages. Otherwise apt installs the package `xroad-database-local`, which installs a local PostgreSQL server:
+**Remote database package.** Install the package `xroad-database-remote` before the Registry packages. Otherwise apt installs the package `xroad-database-local`, which installs a local PostgreSQL server:
 
 ```bash
 sudo apt install xroad-database-remote
@@ -705,7 +706,7 @@ psql --version
 psql -h <database host> -U <master_user> -tAc 'show server_version'
 ```
 
-**Database address.** The database server URL that the installation asks for is one write address: the address of the one database server that accepts writes. It can be the primary server, a virtual IP address, a connection pooler, a managed database endpoint or a Kubernetes read-write service. Do not enter the address of a standby server or a read-only replica, and do not enter a list of hosts. The installer refuses an address that does not accept writes, and refuses a list of hosts on a first installation. You set the write address at the first installation. On an existing installation, the Central Server step uses the stored address and ignores the answer. The installation stores the write address in `/etc/xroad/db.properties` and in `/etc/openbao/xroad-openbao.env`, and does not change it later, so use a stable name or a virtual IP address that follows a failover.
+**Database address.** The database server URL that the installation asks for is one write address: the address of the one database server that accepts writes. It can be the primary server, a virtual IP address, a connection pooler, a managed database endpoint or a Kubernetes read-write service. Do not enter the address of a standby server or a read-only replica, and do not enter a list of hosts. The installer refuses an address that does not accept writes, and refuses a list of hosts on a first installation. You set the write address at the first installation. On an existing installation, the Registry step uses the stored address and ignores the answer. The installation stores the write address in `/etc/xroad/db.properties` and in `/etc/openbao/xroad-openbao.env`, and does not change it later, so use a stable name or a virtual IP address that follows a failover.
 
 **PostgreSQL version.** Use PostgreSQL 15 or newer. The installer refuses an older version.
 
@@ -716,11 +717,11 @@ postgres.connection.user=<master_user>
 postgres.connection.password=<master_password>
 ```
 
-The master user needs the attributes `CREATEROLE` and `CREATEDB`. It does not need to be a superuser. The installer uses it to create the databases and the roles in [Annex B Database Users](#annex-b-database-users). The installer does not check these attributes. If `CREATEDB` is missing, the database creation step stops with a permission error. If `CREATEROLE` is missing, the secret store, Central Server and Issuer Service steps stop with `permission denied to create role`. If the roles already exist, on PostgreSQL 16 and later the master user also needs ADMIN OPTION on them, see Annex B.
+The master user needs the attributes `CREATEROLE` and `CREATEDB`. It does not need to be a superuser. The installer uses it to create the databases and the roles in [Annex B Database Users](#annex-b-database-users). The installer does not check these attributes. If `CREATEDB` is missing, the database creation step stops with a permission error. If `CREATEROLE` is missing, the secret store, Registry and Issuer Service steps stop with `permission denied to create role`. If the roles already exist, on PostgreSQL 16 and later the master user also needs ADMIN OPTION on them, see Annex B.
 
-**Role `ds-issuer-service`.** The Issuer Service connects to the database as the role `ds-issuer-service`. The installer creates the role once, with a generated password, and stores the password in `/etc/xroad/db.properties`. The role can log in and has no other attributes. The Issuer Service schema `ds-issuer-service` is in the Central Server database. The role `centerui_admin` creates the schema and runs its migrations. The installer connects with it as `centerui.database.admin_user` and `centerui.database.admin_password` in `/etc/xroad.properties`. On the second and later nodes of a shared database, copy `/etc/xroad/db.properties` from the first node, so that the node has the password of the role. Also set `centerui.database.admin_user` and `centerui.database.admin_password` of the first node in `/etc/xroad.properties` on the node, because the Issuer Service step needs them. See \[[IG-CSHA](#Ref_IG-CSHA)\], section [4](ig-csha_x-road_6_ha_installation_guide.md#4-general-installation-of-ha-support).
+**Role `ds-issuer-service`.** The Issuer Service connects to the database as the role `ds-issuer-service`. The installer creates the role once, with a generated password, and stores the password in `/etc/xroad/db.properties`. The role can log in and has no other attributes. The Issuer Service schema `ds-issuer-service` is in the Registry database. The role `centerui_admin` creates the schema and runs its migrations. The installer connects with it as `centerui.database.admin_user` and `centerui.database.admin_password` in `/etc/xroad.properties`. On the second and later nodes of a shared database, copy `/etc/xroad/db.properties` from the first node, so that the node has the password of the role. Also set `centerui.database.admin_user` and `centerui.database.admin_password` of the first node in `/etc/xroad.properties` on the node, because the Issuer Service step needs them. See \[[IG-CSHA](#Ref_IG-CSHA)\], section [4](ig-csha_x-road_6_ha_installation_guide.md#4-general-installation-of-ha-support).
 
-**Preconfiguration of the packages.** For a Central Server with a remote or shared database, apt must load the questions of the Central Server package before it configures the secret store package. Otherwise the step of the installation that creates the OpenBao database cannot tell that it runs on a Central Server, and it skips the version check, the write check and the host list check. It does not show a message. Do one of these:
+**Preconfiguration of the packages.** For a Registry with a remote or shared database, apt must load the questions of the Registry package before it configures the secret store package. Otherwise the step of the installation that creates the OpenBao database cannot tell that it runs on a Registry, and it skips the version check, the write check and the host list check. It does not show a message. Do one of these:
 
 - Make sure that the package `apt-utils` is installed. It is installed by default on Ubuntu Server. Then apt preconfigures all packages first.
 - Preseed the answers for the database migrations and for the database address before the installation:
@@ -730,20 +731,20 @@ The master user needs the attributes `CREATEROLE` and `CREATEDB`. It does not ne
   sudo debconf-set-selections <<< 'xroad-center xroad-common/database-host string <write_address_host>:<write_address_port>'
   ```
 
-  Use `false` for automatic migrations, or `true` to run the migrations manually, see [Annex E](#annex-e-run-database-migrations-manually). Preseeding only the migrations answer is not enough. The question for the database address does not exist before the Central Server package is preconfigured, so the secret store step reads an empty answer. It then uses `127.0.0.1:5432`: it runs the checks against the local database and creates the OpenBao database there, not on the write address.
+  Use `false` for automatic migrations, or `true` to run the migrations manually, see [Annex E](#annex-e-run-database-migrations-manually). Preseeding only the migrations answer is not enough. The question for the database address does not exist before the Registry package is preconfigured, so the secret store step reads an empty answer. It then uses `127.0.0.1:5432`: it runs the checks against the local database and creates the OpenBao database there, not on the write address.
 
 \[[IG-CSHA](#Ref_IG-CSHA)\] describes the installer checks and what to do when one fails in [section 3.1.3](ig-csha_x-road_6_ha_installation_guide.md#313-installer-checks-of-the-database).
 
 ## Annex E Run Database Migrations Manually
 
-If the answer to the question about skipping the database migrations is `true` (see [2.6 Package Installation](#26-package-installation)), the installer creates the Central Server database and its roles, but not the tables. The installer stores the answer as `skip_migrations = true` in `/etc/xroad/db.properties`. The installation finishes, but `xroad-center-management-service` and `xroad-center-registration-service` cannot start until the tables exist. The installer also skips two steps that need the tables, and shows the commands for them:
+If the answer to the question about skipping the database migrations is `true` (see [2.6 Package Installation](#26-package-installation)), the installer creates the Registry database and its roles, but not the tables. The installer stores the answer as `skip_migrations = true` in `/etc/xroad/db.properties`. The installation finishes, but `xroad-center-management-service` and `xroad-center-registration-service` cannot start until the tables exist. The installer also skips two steps that need the tables, and shows the commands for them:
 
 - It does not store the TLS certificate names for the user interface and the management services (see [2.6.2](#262-provisioning-tls-certificates-for-management-services-and-user-interface)).
 - It does not configure the API keys of the management service and the registration service.
 
 To run the migrations and the skipped steps, do the following:
 
-1. Stop the Central Server services:
+1. Stop the Registry services:
 
    ```bash
    sudo systemctl stop xroad-center xroad-center-management-service xroad-center-registration-service xroad-ds-issuer-service

@@ -1,6 +1,6 @@
-# Security Server Sidecar User Guide <!-- omit in toc -->
+# Connector Sidecar User Guide <!-- omit in toc -->
 
-Version: 1.34
+Version: 1.35
 Doc. ID: UG-SS-SIDECAR
 
 ## Version history <!-- omit in toc -->
@@ -42,6 +42,7 @@ Doc. ID: UG-SS-SIDECAR
 | 17.11.2026 | 1.32    | Document country profile selection and precedence                | Ričardas Bučiūnas         |
 | 01.12.2026 | 1.33    | Documented the ACME account key and token PIN migration steps    | Andres Rosenthal          |
 | 10.12.2026 | 1.34    | Document external secret store trust variables, contents and the 7.8.3 migration's external store connection | Marc David                |
+| 17.12.2026 | 1.35 | Updated terminology: Connector, Registry, Registry Proxy, Participant and Dataspace | Egidijus Milierius |
 
 ## License
 
@@ -53,7 +54,7 @@ To view a copy of this license, visit <https://creativecommons.org/licenses/by-s
 
 * [License](#license)
 * [1 Introduction](#1-introduction)
-  * [1.1 X-Road Security Server Sidecar images](#11-x-road-security-server-sidecar-images)
+  * [1.1 Connector Sidecar images](#11-connector-sidecar-images)
   * [1.2 References](#12-references)
 * [2 Installation](#2-installation)
   * [2.1 Prerequisites](#21-prerequisites)
@@ -94,20 +95,20 @@ To view a copy of this license, visit <https://creativecommons.org/licenses/by-s
 
 ## 1 Introduction
 
-X-Road Security Server Sidecar is containerized, production ready, version of the X-Road Security Server. This document describes the installation and maintenance of the Sidecar, to the extent it differs from the X-Road Security Server for Ubuntu server. For additional details, see [IG-SS](#Ref_IG-SS) and [UG-SS](#Ref_UG-SS).
+Connector Sidecar is containerized, production ready, version of the Connector. This document describes the installation and maintenance of the Sidecar, to the extent it differs from the Connector for Ubuntu server. For additional details, see [IG-SS](#Ref_IG-SS) and [UG-SS](#Ref_UG-SS).
 
-### 1.1 X-Road Security Server Sidecar images
+### 1.1 Connector Sidecar images
 
-The Security Server Sidecar has several images with alternative configurations:
+The Connector Sidecar has several images with alternative configurations:
 
 | **Image**                                                | **Description**                                                                             |
 |-----------------------------------------------------------|-----------------------------------------------------------------------------------------------|
-| niis/xroad-security-server-sidecar:\<version>            | Image with message logging, environmental monitoring, operational monitoring and dataspace services. |
-| niis/xroad-security-server-sidecar:\<version>-\<variant> | Same image but with the NIIS member/partner country variant (`<cc>`, the country code) configuration settings included. |
+| `niis/xroad-security-server-sidecar:<version>`            | Image with message logging, environmental monitoring, operational monitoring and dataspace services. |
+| `niis/xroad-security-server-sidecar:<version>-<variant>` | Same image but with the NIIS member/partner country variant (`<cc>`, the country code) configuration settings included. |
 
-All images can act as a provider or consumer Security Server. The images with a country code suffix (`-<cc>`) include NIIS member/partner -specific configuration. See [2.13 Country Profile](#213-country-profile).
+All images can act as a provider or consumer Connector. The images with a country code suffix (`-<cc>`) include NIIS member/partner -specific configuration. See [2.13 Country Profile](#213-country-profile).
 
-The `slim` image, which didn't include message logging or environmental and operational monitoring, was removed in X-Road 8. Instead, the additional modules can now be enabled and disabled using the Security Server admin UI or the management REST API.
+The `slim` image, which didn't include message logging or environmental and operational monitoring, was removed in X-Road 8. Instead, the additional modules can now be enabled and disabled using the Connector admin UI or the management REST API.
 
 The trust settings of the operational monitoring connection are described in [UG-SS](#Ref_UG-SS) section [15.2.3](../Manuals/ug-ss_x-road_6_security_server_user_guide.md#1523-connection-and-trust-between-the-connector-and-the-operational-monitoring-daemon).
 
@@ -115,17 +116,17 @@ The trust settings of the operational monitoring connection are described in [UG
 
 1. <a id="Ref_IG-SS">[IG-SS]</a> [X-Road: Security Server Installation Guide](../Manuals/ig-ss_x-road_v6_security_server_installation_guide.md)
 2. <a id="Ref_IG-SS-Annex-D">[IG-SS-Annex-D]</a> [X-Road: Security Server Installation Guide](../Manuals/ig-ss_x-road_v6_security_server_installation_guide.md#annex-d-create-database-structure-manually)
-3. <a id="Ref_UG-SS">[UG-SS]</a> [X-Road: Security Server User Guide](../Manuals/ug-ss_x-road_6_security_server_user_guide.md)
+3. <a id="Ref_UG-SS">[UG-SS]</a> [X-Road: Connector User Guide](../Manuals/ug-ss_x-road_6_security_server_user_guide.md)
 4. <a id="Ref_UG-SYSPAR">[UG-SYSPAR]</a> [X-Road: System Parameters User Guide](../Manuals/ug-syspar_x-road_v6_system_parameters.md)
 
 ## 2 Installation
 
 ### 2.1 Prerequisites
 
-The X-Road Security Server Sidecar can be deployed using Docker (Linux, x86-64 architecture) or [Kubernetes](kubernetes_security_server_sidecar_user_guide.md).
+The Connector Sidecar can be deployed using Docker (Linux, x86-64 architecture) or [Kubernetes](kubernetes_security_server_sidecar_user_guide.md).
 Docker Desktop for Windows or macOS (x86-64) can be used in testing and development, but is not supported for production use.
 
-Minimum container resource limits for running the Security Server Sidecar container:
+Minimum container resource limits for running the Connector Sidecar container:
 * CPUs: 2
 * Memory: 5 GiB or more
 * 3 GiB free disk space
@@ -136,7 +137,7 @@ The following parameters are used in example commands:
 
 | **Value**                           | **Explanation**                                                                                                                   |
 |-------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------|
-| \<container name>                   | Name of the Security Server Sidecar container                                                                                     |
+| \<container name>                   | Name of the Connector Sidecar container                                                                                     |
 | \<admin port>                       | Port for admin user interface (default 4000)                                                                                      |
 | \<healthcheck port>                 | Port for service health check (default 5588)                                                                                      |
 | \<consumer information system port> | Consumer information system port (default 8080 (http), 8443 (https))                                                              |
@@ -157,32 +158,32 @@ The table below lists the required connections between different components.
 
 | Connection | Source                      | Target                      | Target Ports     | Protocol | Note                    |
 |------------|-----------------------------|-----------------------------|------------------|----------|-------------------------|
-| Inbound    | Other Security Servers      | Sidecar                     | 5500, 5577       | tcp      |                         |
+| Inbound    | Other Connectors      | Sidecar                     | 5500, 5577       | tcp      |                         |
 | Inbound    | Consumer Information System | Sidecar                     | 8080, 8443       | tcp      | From "internal" network, a country profile can change the ports, see [2.13 Country Profile](#213-country-profile) |
 | Inbound    | Admin                       | Sidecar                     | 4000             | https    | From "internal" network |
 | Inbound    | Monitoring / orchestrator   | Sidecar                     | 5588             | http     | Health check, see [2.11 Health Checks](#211-health-checks) |
 | Inbound    | ACME Server                 | Sidecar                     | 80               | http     |                         |
-| Outbound   | Sidecar                     | Central Server              | 80, 443, 4001    | http(s)  |                         |
+| Outbound   | Sidecar                     | Registry              | 80, 443, 4001    | http(s)  |                         |
 | Outbound   | Sidecar                     | OCSP Service                | 80 / 443 / other | http(s)  |                         |
 | Outbound   | Sidecar                     | Timestamping Service        | 80 / 443 / other | http(s)  |                         |
-| Outbound   | Sidecar                     | Other Security Server(s)    | 5500, 5577       | tcp      |                         |
+| Outbound   | Sidecar                     | Other Connector(s)    | 5500, 5577       | tcp      |                         |
 | Outbound   | Sidecar                     | Producer Information System | 80, 443, other   | http(s)  | To "internal" network   |
 | Outbound   | Sidecar                     | ACME Server                 | 80 / 443         | http(s)  |                         |
 | Outbound   | Sidecar                     | Mail server                 | 587              | tcp      |                         |
 | Outbound   | Sidecar                     | External secret store       | 8200 (default)   | http(s)  | Only when `XROAD_SECRET_STORE_HOST` is set, see [2.10 Secret Store](#210-secret-store) |
 
 Notes:
-* Using a firewall to protect the Security Server is recommended. The firewall can be applied to both incoming and outgoing connections, depending on the security requirements of the environment where the Security Server will be deployed.
+* Using a firewall to protect the Connector is recommended. The firewall can be applied to both incoming and outgoing connections, depending on the security requirements of the environment where the Connector will be deployed.
 * The inbound target ports are *container ports*. It necessary to publish (`docker run ... -p <host port>:<container port>` ..) those so that the container is accessible from the outside.
-* The inbound ports 5500/tcp and 5577/tcp for communicating with other Security Servers must be published to the same ports on the host (or the public interface if NAT/firewall is in use)
-  * If the Security Server is only consuming services, it is not necessary to publish ports 5500 and 5577.
+* The inbound ports 5500/tcp and 5577/tcp for communicating with other Connectors must be published to the same ports on the host (or the public interface if NAT/firewall is in use)
+  * If the Connector is only consuming services, it is not necessary to publish ports 5500 and 5577.
 * 4000, 8080, 8443 should be only accessible to internal clients (can be mapped to other ports)
 
 See also [Docker Networking](https://docs.docker.com/network/)
 
 ### 2.4 Running the Sidecar Container
 
-To run X-Road Security Server Sidecar, use one of the images published in [Docker Hub](https://hub.docker.com/r/niis/xroad-security-server-sidecar).
+To run Connector Sidecar, use one of the images published in [Docker Hub](https://hub.docker.com/r/niis/xroad-security-server-sidecar).
 
 Alternatively, build the images locally with the [docker-build.sh script](../../sidecar/docker-build.sh) (in the
 `sidecar/` directory of the source tree). By default it builds every image variant; pass `--target=full` to build
@@ -313,7 +314,7 @@ docker run -d \
 niis/xroad-security-server-sidecar:<version[-type[-variant]>
 ```
 
-X-Road Security Server supports a variety of cloud databases including AWS RDS and Azure Database for PostgreSQL. 
+Connector supports a variety of cloud databases including AWS RDS and Azure Database for PostgreSQL. 
 See [IG-SS](#Ref_IG-SS) for more information about using remote database.
 
 #### Reconfiguring the external database address after initialization
@@ -351,7 +352,7 @@ To change the database host, you need to:
     [...]
     ```
 
-    If you are using the regular version of the Security Server Sidecar with the admin users for the `messagelog` and `op-monitor` databases, you must do the same for the admin users.
+    If you are using the regular version of the Connector Sidecar with the admin users for the `messagelog` and `op-monitor` databases, you must do the same for the admin users.
 
 4. After you have changed the properties, restart the container
 
@@ -395,7 +396,7 @@ docker run --detach \
 
 ### 2.8 Automatic backups
 
-The Security Server backs up its configuration automatically once every day, by default. It can be changed with system parameter `proxy-configuration-backup-cron`, see UG-SYSPAR(#Ref_UG-SYSPAR) for configuration details. Backups older than 30 days are automatically removed from the server.
+The Connector backs up its configuration automatically once every day, by default. It can be changed with system parameter `proxy-configuration-backup-cron`, see UG-SYSPAR(#Ref_UG-SYSPAR) for configuration details. Backups older than 30 days are automatically removed from the server.
 If needed, you can adjust the automatic backup deletion policies by editing the `/etc/cron.d/xroad-proxy` file.
 
 Automatic backups will be stored in the folder `/var/lib/xroad/backup/`.
@@ -403,7 +404,7 @@ Automatic backups will be stored in the folder `/var/lib/xroad/backup/`.
 Backup archives contain neither the secret store's data nor its key material (`/etc/xroad/secret-store/` — unseal
 keys, root token and the secret store's database password — and `/etc/xroad/secret-store-client-token`). The
 secret store keeps its data, such as the internal and admin UI TLS certificates and the token PIN, in its own
-`openbao` database on the Security Server's PostgreSQL server. Restoring a backup on the same instance leaves the
+`openbao` database on the Connector's PostgreSQL server. Restoring a backup on the same instance leaves the
 secret store unchanged. To recover onto a fresh configuration volume, you need both the database volume (or the
 remote database) and a copy of `/etc/xroad/secret-store/` and `/etc/xroad/secret-store-client-token`. Store that
 copy separately with the same care as the backup encryption keys: without the key files the secret store can never
@@ -411,12 +412,12 @@ be unsealed and its contents are unrecoverable.
 
 ### 2.9 Message log archives
 
-The Security Server Sidecar periodically archives message log records in the folder `/var/lib/xroad/`.
+The Connector Sidecar periodically archives message log records in the folder `/var/lib/xroad/`.
 It is recommended to store the archives to a volume by adding a volume mapping for the archive directory.
 
 ### 2.10 Secret Store
 
-The Security Server Sidecar needs a secret store for TLS material, token PINs and encryption keys. By default it
+The Connector Sidecar needs a secret store for TLS material, token PINs and encryption keys. By default it
 runs an embedded [OpenBao](https://openbao.org/) instance under supervisord; no configuration is needed to use it.
 
 On first boot, before any X-Road service starts, the container initializes the embedded store: it starts OpenBao,
@@ -440,10 +441,10 @@ To use an external secret store instead of the embedded one, set:
 | `SPRING_CLOUD_VAULT_SSL_TRUST_STORE` | (Optional) A `file:`-prefixed resource location for the same PEM-encoded CA certificate. Example: `file:/etc/xroad/ssl/openbao-ca.crt`. The admin service (`proxy-ui-api`) reads this variable. |
 | `SPRING_CLOUD_VAULT_SSL_TRUST_STORE_TYPE` | (Optional) The trust-store resource's type. Set it to `PEM`. The file above is a bare PEM certificate, not a JKS or PKCS12 keystore. The admin service (`proxy-ui-api`) reads this variable, alongside `SPRING_CLOUD_VAULT_SSL_TRUST_STORE`. |
 
-Set the three trust variables when a private certificate authority signs the external store's certificate, and the
+Set the three trust variables when a private Certification Authority signs the external store's certificate, and the
 container's trust stores do not already carry that authority. A certificate from a publicly trusted authority needs
 none of them. Whichever authority signs it, the certificate must carry a Subject Alternative Name for the host given
-in `XROAD_SECRET_STORE_HOST`. Every vault client does real hostname verification. A certificate with no matching SAN
+in `XROAD_SECRET_STORE_HOST`. Every secret store client does real hostname verification. A certificate with no matching SAN
 fails that check.
 
 When `XROAD_SECRET_STORE_HOST` is set, the embedded OpenBao program does not start and the container does not
@@ -523,7 +524,7 @@ with `./entrypoint.d/10-seed-config.sh` executable on the host and containing th
 
 ### 2.13 Country Profile
 
-The profiles are part of the image. For the definition of a country profile, the order of precedence and the **Source** column of the admin user interface, see section [2.7.2](../Manuals/ig-ss_x-road_v8_security_server_installation_guide.md#272-country-profile) of the Security Server Installation Guide. A value that you save as a system parameter always wins over the country profile.
+The profiles are part of the image. For the definition of a country profile, the order of precedence and the **Source** column of the admin user interface, see section [2.7.2](../Manuals/ig-ss_x-road_v8_security_server_installation_guide.md#272-country-profile) of the Connector Installation Guide. A value that you save as a system parameter always wins over the country profile.
 
 The profile files are in the X-Road source code, in the directory `src/lib/properties-core/src/main/resources/xroad-config/country-profile/`. There is one YAML file for each profile, named `<CC>.yaml`, where `<CC>` is the upper case country code.
 
@@ -545,23 +546,23 @@ The default ports of the Client Proxy for consumer information systems are 8080 
 
 ## 3 Initial configuration
 
-To configure the X-Road Security Server Sidecar, open a browser to `https://127.0.0.1:<admin port>` (assuming the container admin port 4000 is published to localhost) and log in using the admin credentials.
+To configure the Connector Sidecar, open a browser to `https://127.0.0.1:<admin port>` (assuming the container admin port 4000 is published to localhost) and log in using the admin credentials.
 See [IG-SS](#Ref_IG-SS) for configuration details.
 
 ### 3.1 Enabling ACME Support
 
 Automated Certificate Management Environment (ACME) protocol enables partly automated certificate management of the authentication and sign
-certificates on the Security Server. More information about the required configuration is available in the [Security Server User Guide](../Manuals/ug-ss_x-road_6_security_server_user_guide.md#24-configuring-acme).
+certificates on the Connector. More information about the required configuration is available in the [Connector User Guide](../Manuals/ug-ss_x-road_6_security_server_user_guide.md#24-configuring-acme).
 
 For Sidecar, it is possible to use a different ACME challenge port from the default 80. For this, set the environment variable `XROAD_PROXY_UI_API_ACME_CHALLENGE_PORT` to the desired port number and map it to a host port 80 when starting the container (ACME Servers always use port 80 for HTTP-01 challenge).
 
 ### 3.2 Configuring the memory allocation for the Proxy Service
 
-The memory allocation for the Proxy Service can be configured using helper script `/usr/share/xroad/scripts/proxy_memory_helper.sh`. More information about the usage of this script is available in the [Security Server User Guide](../Manuals/ug-ss_x-road_6_security_server_user_guide.md#211-updating-proxy-services-memory-allocation-command-line-arguments).
+The memory allocation for the Proxy Service can be configured using helper script `/usr/share/xroad/scripts/proxy_memory_helper.sh`. More information about the usage of this script is available in the [Connector User Guide](../Manuals/ug-ss_x-road_6_security_server_user_guide.md#211-updating-proxy-services-memory-allocation-command-line-arguments).
 
 ### 3.3 Installing Support for Hardware Tokens
 
-Security Server Sidecar provides built-in support for hardware security tokens, requiring only configuration.
+Connector Sidecar provides built-in support for hardware security tokens, requiring only configuration.
 
 1. Make the PKCS\#11 provider library (and any required additional files) available in the sidecar container by mounting them as volumes.
 2. Set the `xroad.signer.modules` configuration property to a JSON document describing the module, using `db_property.sh` inside the container (note that the library path inside the JSON document should match the path inside the container you chose in the last step):
@@ -618,7 +619,7 @@ and the token being logged in.
 
 Upgrading to a new image is supported, provided that:
 
-* The new container image has the same or subsequent minor version of the X-Road Security Server.
+* The new container image has the same or subsequent minor version of the Connector.
   * As an exception, upgrading from 6.26.0 to 7.0.x is supported despite the major version change.
   * As an exception, upgrading from 7.4.2 to 7.5.x is supported using backup archive if local database is used.
   * As an exception, upgrading from 7.8.3 to 8.0.0 is supported via migration mode.
@@ -717,11 +718,11 @@ Upgrading from 7.8.3 to 8.0.0 is supported, but not with the upgrade steps above
 X-Road 8 changes the configuration format, keeps the TLS certificates in a secret store and uses a newer PostgreSQL version (18, previously 16).
 Therefore, the 8.0.0 image must be run once in migration mode, which migrates the configuration, keys and database before any X-Road service starts.
 
-For where each kind of configuration and key goes, see [Migration-CLI sub-steps](../Manuals/ig-ss_x-road_v8_security_server_upgrade_guide.md#migration-cli-sub-steps) in the Security Server Upgrade Guide: X-Road 7.8 to X-Road 8.
+For where each kind of configuration and key goes, see [Migration-CLI sub-steps](../Manuals/ig-ss_x-road_v8_security_server_upgrade_guide.md#migration-cli-sub-steps) in the Connector Upgrade Guide: X-Road 7.8 to X-Road 8.
 
 The steps depend on where the 7.8.3 Sidecar keeps its database. Follow [Migrating with a local database](#migrating-with-a-local-database) or [Migrating with an external database](#migrating-with-an-external-database). Both use [Migration command additions](#migration-command-additions) and [Migration options](#migration-options).
 
-To migrate a 7.8.3 balancer cluster (a Primary node and Secondary nodes behind a load balancer) to a sidecar cluster, see [7.3 Migrating a 7.8.3 balancer cluster to a sidecar cluster](kubernetes_security_server_sidecar_user_guide.md#73-migrating-a-783-balancer-cluster-to-a-sidecar-cluster) in the Kubernetes Security Server Sidecar User Guide. It migrates the Primary node with the external-database steps below, and starts the Secondary nodes fresh in cluster mode.
+To migrate a 7.8.3 balancer cluster (a Primary node and Secondary nodes behind a load balancer) to a sidecar cluster, see [7.3 Migrating a 7.8.3 balancer cluster to a sidecar cluster](kubernetes_security_server_sidecar_user_guide.md#73-migrating-a-783-balancer-cluster-to-a-sidecar-cluster) in the Kubernetes Connector Sidecar User Guide. It migrates the Primary node with the external-database steps below, and starts the Secondary nodes fresh in cluster mode.
 
 #### Before you start
 
@@ -763,12 +764,12 @@ Add these to the migration command of your database type, before the image line,
       -e XROAD_SECRET_STORE_TOKEN=<secret store token> \
     ```
 
-    If the external store uses HTTPS with a certificate from a private certificate authority, set `QUARKUS_VAULT_TLS_CA_CERT` (see [2.10 Secret Store](#210-secret-store)) and mount the certificate file. The migration installs the certificate into the container's system and Java trust stores before it connects to the store.
+    If the external store uses HTTPS with a certificate from a private Certification Authority, set `QUARKUS_VAULT_TLS_CA_CERT` (see [2.10 Secret Store](#210-secret-store)) and mount the certificate file. The migration installs the certificate into the container's system and Java trust stores before it connects to the store.
 * To change what the migration sets, add the variables in [Migration options](#migration-options).
 
 #### Migration options
 
-Add these environment variables to the migration command to change what the migration sets. For the X-Road 7 behaviour and the X-Road 8 default of batch signing and strict identifier checks, see [Operator choices](../Manuals/ig-ss_x-road_v8_security_server_upgrade_guide.md#operator-choices) in the Security Server Upgrade Guide: X-Road 7.8 to X-Road 8.
+Add these environment variables to the migration command to change what the migration sets. For the X-Road 7 behaviour and the X-Road 8 default of batch signing and strict identifier checks, see [Operator choices](../Manuals/ig-ss_x-road_v8_security_server_upgrade_guide.md#operator-choices) in the Connector Upgrade Guide: X-Road 7.8 to X-Road 8.
 
 | Variable                                   | Value             | If not set                                                                                           |
 |--------------------------------------------|-------------------|------------------------------------------------------------------------------------------------------|

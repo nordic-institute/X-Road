@@ -1,6 +1,6 @@
-# Security Server Sidecar Security Guide <!-- omit in toc -->
+# Connector Sidecar Security Guide <!-- omit in toc -->
 
-Version: 1.7  
+Version: 1.8  
 Doc. ID: UG-SS-SEC-SIDECAR
 
 ## Version history <!-- omit in toc -->
@@ -15,6 +15,7 @@ Doc. ID: UG-SS-SEC-SIDECAR
 | 18.08.2026 | 1.5     | Add relationship to other security guides   | Petteri Kivimäki    |
 | 09.09.2026 | 1.6     | Remove the retired slim image               | Ričardas Bučiūnas   |
 | 11.12.2026 | 1.7     | Update secret storage references for 8.0    | Marc David          |
+| 17.12.2026 | 1.8 | Updated terminology: Connector, Registry, Registry Proxy, Participant and Dataspace | Egidijus Milierius |
  
 ## License
 
@@ -59,55 +60,55 @@ To view a copy of this license, visit <https://creativecommons.org/licenses/by-s
 
 ## 1 Introduction
 
-In this document, we will go through the most relevant security recommendations to take into account to deploy Security Server Sidecar containers securely on a Linux-based production environment.
+In this document, we will go through the most relevant security recommendations to take into account to deploy Connector Sidecar containers securely on a Linux-based production environment.
 
 ### 1.1 Target Audience
 
-The intended audience of this Security Guide are X-Road Security Server system administrators responsible for installing, using and maintaining X-Road Security Server Sidecar software.
+The intended audience of this Security Guide are Connector system administrators responsible for installing, using and maintaining Connector Sidecar software.
 
 The document is intended for readers with a moderate knowledge of Linux server management, computer networks, Docker, Kubernetes and X-Road.
 
 ### 1.2 Environment assumptions
 
-The Sidecar image includes the optional message log, operational monitoring, and environmental monitoring add-ons and can be used for both consuming and providing services. In addition, country-specific configuration versions are available, such as the Estonian and Finnish meta-packages. More information can be found on the Security Server Sidecar User Guide for the different [image versions](security_server_sidecar_user_guide.md#11-x-road-security-server-sidecar-images).
+The Sidecar image includes the optional message log, operational monitoring, and environmental monitoring add-ons and can be used for both consuming and providing services. In addition, country-specific configuration versions are available, such as the Estonian and Finnish meta-packages. More information can be found on the Connector Sidecar User Guide for the different [image versions](security_server_sidecar_user_guide.md#11-connector-sidecar-images).
 
-The Security Server Sidecar can run alongside the client or service information system in the same host but in separate containers. In a production environment, a single Security Server Sidecar container may be shared between different information systems. However, the footprint of the Sidecar container is relatively high compared to the footprint of average containers and it has to be taken into account for dimensioning the host where the containers should run. More information can be found on the Security Server Sidecar User Guide for the [requirements to run a Security Server Sidecar container](security_server_sidecar_user_guide.md#21-prerequisites).
+The Connector Sidecar can run alongside the client or service information system in the same host but in separate containers. In a production environment, a single Connector Sidecar container may be shared between different information systems. However, the footprint of the Sidecar container is relatively high compared to the footprint of average containers and it has to be taken into account for dimensioning the host where the containers should run. More information can be found on the Connector Sidecar User Guide for the [requirements to run a Connector Sidecar container](security_server_sidecar_user_guide.md#21-prerequisites).
 
->**Note(2)** For the scope of this document, we will assume a single Security Server Sidecar container is running alongside an information system for consuming or providing services.
+>**Note(2)** For the scope of this document, we will assume a single Connector Sidecar container is running alongside an information system for consuming or providing services.
 
-The Security Server Sidecar can be configured to use either a local database running inside the container or a remote database running externally. Since the Security Server is a stateful application, it is recommended to configure the Sidecar container to use a remote database and persistent file storage external to the container. More information can be found on the Security Server Sidecar User Guide to [set up an external database](security_server_sidecar_user_guide.md#25-using-an-external-database) and [bind an external volume](security_server_sidecar_user_guide.md#27-using-volumes).
+The Connector Sidecar can be configured to use either a local database running inside the container or a remote database running externally. Since the Connector is a stateful application, it is recommended to configure the Sidecar container to use a remote database and persistent file storage external to the container. More information can be found on the Connector Sidecar User Guide to [set up an external database](security_server_sidecar_user_guide.md#25-using-an-external-database) and [bind an external volume](security_server_sidecar_user_guide.md#27-using-volumes).
 
->**Note(3)** For the scope of this document, we will assume the Security Server sidecar is configured to use an external database for storing server configuration, message logs and operational monitoring data and an external volume to store configuration files.
+>**Note(3)** For the scope of this document, we will assume the Connector sidecar is configured to use an external database for storing server configuration, message logs and operational monitoring data and an external volume to store configuration files.
 
 ### 1.3 Relationship to the X-Road security hardening guide
 
-This guide covers the platform: the Docker host, the Docker daemon and the container runtime that a Security Server Sidecar runs on. It does not cover the Security Server itself.
+This guide covers the platform: the Docker host, the Docker daemon and the container runtime that a Connector Sidecar runs on. It does not cover the Connector itself.
 
-The security of the Security Server software — the software token PIN policy, backup encryption, message log and archive protection, audit log forwarding, the minimum supported client Security Server version, and the trust placed in the global configuration endpoint — is the subject of the X-Road security hardening guide \[[UG-SEC](#Ref_UG-SEC)\]. Those controls are properties of the Security Server rather than of the platform, so they apply in exactly the same way to a Sidecar container as to a Security Server installed from native packages.
+The security of the Connector software — the software token PIN policy, backup encryption, message log and archive protection, audit log forwarding, the minimum supported client Connector version, and the trust placed in the global configuration endpoint — is the subject of the X-Road security hardening guide \[[UG-SEC](#Ref_UG-SEC)\]. Those controls are properties of the Connector rather than of the platform, so they apply in exactly the same way to a Sidecar container as to a Connector installed from native packages.
 
-The two guides are therefore additive. **Applying this guide alone leaves the Security Server itself unhardened**, because nothing here enables a token PIN policy, encrypts a backup or forwards an audit log. Read \[[UG-SEC](#Ref_UG-SEC)\] as the baseline and this guide as the platform layer on top of it.
+The two guides are therefore additive. **Applying this guide alone leaves the Connector itself unhardened**, because nothing here enables a token PIN policy, encrypts a backup or forwards an audit log. Read \[[UG-SEC](#Ref_UG-SEC)\] as the baseline and this guide as the platform layer on top of it.
 
-Where a control in \[[UG-SEC](#Ref_UG-SEC)\] is realised differently in a container — how administrator credentials reach the Security Server, and where keys, configuration and backups are stored so that they survive the container — the difference is covered in this guide and in the Security Server Sidecar User Guide rather than in \[[UG-SEC](#Ref_UG-SEC)\].
+Where a control in \[[UG-SEC](#Ref_UG-SEC)\] is realised differently in a container — how administrator credentials reach the Connector, and where keys, configuration and backups are stored so that they survive the container — the difference is covered in this guide and in the Connector Sidecar User Guide rather than in \[[UG-SEC](#Ref_UG-SEC)\].
 
-For a Sidecar running in a Kubernetes cluster, the cluster is a third layer with its own guide; see the Kubernetes Security Server Sidecar Security User Guide \[[UG-K-SS-SEC-SIDECAR](#Ref_UG-K-SS-SEC-SIDECAR)\]. All three apply.
+For a Sidecar running in a Kubernetes cluster, the cluster is a third layer with its own guide; see the Kubernetes Connector Sidecar Security User Guide \[[UG-K-SS-SEC-SIDECAR](#Ref_UG-K-SS-SEC-SIDECAR)\]. All three apply.
 
 ### 1.4 References
 
-1. <a id="Ref_UG-SS">[UG-SS]</a> [X-Road: Security Server User Guide](../Manuals/ug-ss_x-road_6_security_server_user_guide.md)
+1. <a id="Ref_UG-SS">[UG-SS]</a> [X-Road: Connector User Guide](../Manuals/ug-ss_x-road_6_security_server_user_guide.md)
 2. <a id="Ref_UG-SEC">[UG-SEC]</a> [X-Road: Security hardening guidelines](../Manuals/ug-sec_x_road_security_hardening.md)
-3. <a id="Ref_UG-K-SS-SEC-SIDECAR">[UG-K-SS-SEC-SIDECAR]</a> [X-Road: Kubernetes Security Server Sidecar Security User Guide](kubernetes_security_guide.md)
+3. <a id="Ref_UG-K-SS-SEC-SIDECAR">[UG-K-SS-SEC-SIDECAR]</a> [X-Road: Kubernetes Connector Sidecar Security User Guide](kubernetes_security_guide.md)
 
 ## 2 Securing Sidecar container
 
-Running Security Server Sidecar in a Docker container has some security implications inherent to the separation of the application layer from the infrastructure layer. Some noteworthy container breaches can occur derived from misconfiguration.
+Running Connector Sidecar in a Docker container has some security implications inherent to the separation of the application layer from the infrastructure layer. Some noteworthy container breaches can occur derived from misconfiguration.
 
-Before running Security Server Sidecar, it is important to carefully review the overall security considerations when running an application in a Docker container addressed on the [Docker security guide](https://docs.docker.com/engine/security/).
+Before running Connector Sidecar, it is important to carefully review the overall security considerations when running an application in a Docker container addressed on the [Docker security guide](https://docs.docker.com/engine/security/).
 
-This section describes the most relevant security recommendations for securing the X-Road Security Server Sidecar containers in production.
+This section describes the most relevant security recommendations for securing the Connector Sidecar containers in production.
 
 ### 2.1 Securing Host Operating System
 
-Before deploying the Security Server Sidecar, it is strongly recommended to use the [Docker Bench for Security tool](https://github.com/docker/docker-bench-security) for securing the Docker host Operating System where the Security Server Sidecar will run, which is based on the recommendations in the [CIS Docker Benchmark](https://www.cisecurity.org/benchmark/docker/) to secure Docker configuration on the host when deploying Docker containers in production. The tool runs checks against the host configuration, Docker daemon configuration, container images and build files, and container runtime Docker security operations. This tool can also be automated as part of a CI/CD pipeline.
+Before deploying the Connector Sidecar, it is strongly recommended to use the [Docker Bench for Security tool](https://github.com/docker/docker-bench-security) for securing the Docker host Operating System where the Connector Sidecar will run, which is based on the recommendations in the [CIS Docker Benchmark](https://www.cisecurity.org/benchmark/docker/) to secure Docker configuration on the host when deploying Docker containers in production. The tool runs checks against the host configuration, Docker daemon configuration, container images and build files, and container runtime Docker security operations. This tool can also be automated as part of a CI/CD pipeline.
 
 Below are the most common security pitfalls by category along with security recommendations to fix them.
 
@@ -232,7 +233,7 @@ There are two ways to configure the Docker daemon:
 
 More information about the Docker daemon configuration can be found at the [Docker documentation](https://docs.docker.com/config/daemon/).
 
-We will go through the most relevant Docker daemon configuration options to secure Security Server Sidecar container.
+We will go through the most relevant Docker daemon configuration options to secure Connector Sidecar container.
 
 ##### 2.1.2.1 Enable user namespace support
 
@@ -240,7 +241,7 @@ Linux namespaces provide isolation for running processes. However, we should not
 
 ##### 2.1.2.2 Ensure live restore is enabled
 
-By default, when the Docker daemon terminates, it shuts down running containers. We should allow the Security Server Sidecar container to continue running even if the Docker daemon is not up to improve uptime during Docker daemon updates for example. We can do that by adding `"live-restore": true` to the Docker daemon configuration file.
+By default, when the Docker daemon terminates, it shuts down running containers. We should allow the Connector Sidecar container to continue running even if the Docker daemon is not up to improve uptime during Docker daemon updates for example. We can do that by adding `"live-restore": true` to the Docker daemon configuration file.
 
 ##### 2.1.2.3 Ensure Userland Proxy is disabled
 
@@ -250,19 +251,19 @@ We should disable the use of userland proxy process in Linux if it's not necessa
 
 #### 2.2.1 Restrict Runtime Capabilities
 
-Linux capabilities are a set of root privileges which can be granted or removed to the processes running in the container. Docker starts containers with a restricted set of Linux kernel capabilities, but it is strongly recommended to remove all of the capabilities which are not required for the Security Server Sidecar modules running in the container by following the principle of least privilege.
+Linux capabilities are a set of root privileges which can be granted or removed to the processes running in the container. Docker starts containers with a restricted set of Linux kernel capabilities, but it is strongly recommended to remove all of the capabilities which are not required for the Connector Sidecar modules running in the container by following the principle of least privilege.
 
 By default, the following capabilities are configured when running a container:
 
 AUDIT_WRITE, CHOWN, DAC_OVERRIDE, FOWNER, FSETID, KILL, MKNOD, NET_BIND_SERVICE, NET_RAW, SETFCAP, SETGID, SETPCAP, SETUID, SYS_CHROOT.
 
-When running the Security Server Sidecar container, it is recommended to drop NET_RAW capability to prevent the container from creating raw sockets, as it can give an attacker access to a container the ability to create spoofed network traffic. We can remove the NET_RAW capability by using the flag `--cap-drop` when running the Security Server Sidecar container.
+When running the Connector Sidecar container, it is recommended to drop NET_RAW capability to prevent the container from creating raw sockets, as it can give an attacker access to a container the ability to create spoofed network traffic. We can remove the NET_RAW capability by using the flag `--cap-drop` when running the Connector Sidecar container.
 
 ```bash
 docker run ... --cap-drop NET_RAW ...
 ```
 
-Note (1): The Security Server Sidecar requires the container to run as root to be able to run X-Road functionalities. Therefore, dropping other capabilities than NET_RAW when running the Sidecar container may result in the container to fail or not run as expected.
+Note (1): The Connector Sidecar requires the container to run as root to be able to run X-Road functionalities. Therefore, dropping other capabilities than NET_RAW when running the Sidecar container may result in the container to fail or not run as expected.
 
 #### 2.2.2 Restrict Resource Limits
 
@@ -304,7 +305,7 @@ However, if the number of processes limit is not set appropriately and the limit
 
 ## 3 Securing Sidecar deployment
 
-We should make sure that the cluster where the Security Server Sidecar will be running is secured before the deployment of any workload. This chapter analyzes the most relevant security recommendations for securing a X-Road Security Server Sidecar deployment in production.
+We should make sure that the cluster where the Connector Sidecar will be running is secured before the deployment of any workload. This chapter analyzes the most relevant security recommendations for securing a Connector Sidecar deployment in production.
 
 ### 3.1 Passwords and secrets
 
@@ -321,27 +322,27 @@ We should make sure that the cluster where the Security Server Sidecar will be r
 
 #### 3.1.2 Store credentials outside the container
 
-The Security Server Sidecar makes use of credentials stored in configuration files to access the serverconf, messagelog and opmonitor databases.
+The Connector Sidecar makes use of credentials stored in configuration files to access the serverconf, messagelog and opmonitor databases.
 
-The Security Server stores the serverconf, messagelog and opmonitor database passwords on `/etc/xroad/db.properties` file.
-Additionally, if the Security Server Sidecar is configured to use a remote database, the database superuser password and the passwords of serverconf, messagelog and opmonitor database admin users are stored on `/etc/xroad.properties` file.
+The Connector stores the serverconf, messagelog and opmonitor database passwords on `/etc/xroad/db.properties` file.
+Additionally, if the Connector Sidecar is configured to use a remote database, the database superuser password and the passwords of serverconf, messagelog and opmonitor database admin users are stored on `/etc/xroad.properties` file.
 
-The software token PIN code is stored in the Security Server's secret store (OpenBao), not in a file. See the Security Server Sidecar User Guide's [Autologin](security_server_sidecar_user_guide.md#34-autologin) and [Secret Store](security_server_sidecar_user_guide.md#210-secret-store) sections.
+The software token PIN code is stored in the Connector's secret store (OpenBao), not in a file. See the Connector Sidecar User Guide's [Autologin](security_server_sidecar_user_guide.md#34-autologin) and [Secret Store](security_server_sidecar_user_guide.md#210-secret-store) sections.
 
-The above-mentioned files should not be stored inside the Security Server Sidecar container. More information can be found on the Security Server Sidecar User Guide for [using volumes to store files outside the container](security_server_sidecar_user_guide.md#27-using-volumes).
+The above-mentioned files should not be stored inside the Connector Sidecar container. More information can be found on the Connector Sidecar User Guide for [using volumes to store files outside the container](security_server_sidecar_user_guide.md#27-using-volumes).
 
-With the built-in secret store, the files `/etc/xroad/secret-store/` (unseal keys, root token and the secret store's database password) and `/etc/xroad/secret-store-client-token` give access to every secret the Security Server stores. Keep them on a protected volume outside the container image, never in the image itself, as described in [using volumes to store files outside the container](security_server_sidecar_user_guide.md#27-using-volumes).
+With the built-in secret store, the files `/etc/xroad/secret-store/` (unseal keys, root token and the secret store's database password) and `/etc/xroad/secret-store-client-token` give access to every secret the Connector stores. Keep them on a protected volume outside the container image, never in the image itself, as described in [using volumes to store files outside the container](security_server_sidecar_user_guide.md#27-using-volumes).
 
 #### 3.1.3 Secure credentials on environment variables
 
-During the Security Server Sidecar installation, the user should supply the different database and admin UI credentials as well as the software token PIN code, among other parameters, so that the configuration for the Sidecar container is unique. These user-supplied parameters are passed as environment variables to the docker run command (**reference data: 1.1, 1.2, 1.3, 1.4, 1.5, 1.6**):
+During the Connector Sidecar installation, the user should supply the different database and admin UI credentials as well as the software token PIN code, among other parameters, so that the configuration for the Sidecar container is unique. These user-supplied parameters are passed as environment variables to the docker run command (**reference data: 1.1, 1.2, 1.3, 1.4, 1.5, 1.6**):
 
 ```bash
 docker run ... -e XROAD_SIGNER_AUTOLOGIN_ENABLED=true -e XROAD_SIGNER_AUTOLOGIN_TOKENS__0__PIN=<token pin> -e XROAD_ADMIN_USER=<admin user> -e XROAD_ADMIN_PASSWORD=<admin password> \
 -e XROAD_DB_HOST=<database host> -e XROAD_DB_PORT=<database port> -e XROAD_DB_PWD=<database password> ...
 ```
 
-When deploying the Security Server Sidecar in a production cloud environment, we can make use of Kubernetes Secrets to avoid passing this information as plain text. More information can be found on the Kubernetes Security Server Sidecar User Guide for [Kubernetes Secrets](kubernetes_security_server_sidecar_user_guide.md#454-kubernetes-secrets).
+When deploying the Connector Sidecar in a production cloud environment, we can make use of Kubernetes Secrets to avoid passing this information as plain text. More information can be found on the Kubernetes Connector Sidecar User Guide for [Kubernetes Secrets](kubernetes_security_server_sidecar_user_guide.md#454-kubernetes-secrets).
 
 ### 3.2 User accounts
 
@@ -361,7 +362,7 @@ It is important to remove any untrusted users from the docker group.
 
 By default, Docker containers run attached to the default bridge network. This default bridge network allows communication between all containers running on the same Docker host.
 
-To prevent unrelated services or containers running on the same host to reach the Security Server sidecar, we should employ a user-defined bridge network, in which only containers attached to that network are able to communicate.
+To prevent unrelated services or containers running on the same host to reach the Connector sidecar, we should employ a user-defined bridge network, in which only containers attached to that network are able to communicate.
 
 We can create a user-defined bridge network by using the command:
 
@@ -369,13 +370,13 @@ We can create a user-defined bridge network by using the command:
 docker network create -d bridge xroad-network
 ```
 
-To connect the Security Server Sidecar to the user-defined bridge network, we can use the flag --network when running the container:
+To connect the Connector Sidecar to the user-defined bridge network, we can use the flag --network when running the container:
 
 ```bash
 docker run --network xroad-network ...
 ```
 
-Therefore, if we want an information system running on the same host to communicate with the Security Server Sidecar, they will have to be attached to the same bridge network.
+Therefore, if we want an information system running on the same host to communicate with the Connector Sidecar, they will have to be attached to the same bridge network.
 
 We can check whether the default network bridge has been configured to restrict inter-container communication by running:
 
@@ -397,7 +398,7 @@ More information can be found on the Docker documentation about [Docker bridge n
 
 #### 3.3.2 Isolate container from host network
 
-It is important to make sure the Security Server Sidecar container is effectively isolated from the host networking. If Docker is set to use the host networking space, any container process can open reserved low numbered ports as any other root process can. It also allows a container to access network services such as D-bus on the Docker host.
+It is important to make sure the Connector Sidecar container is effectively isolated from the host networking. If Docker is set to use the host networking space, any container process can open reserved low numbered ports as any other root process can. It also allows a container to access network services such as D-bus on the Docker host.
 
 We can check whether the host networking is not set by running the command:
 
@@ -405,18 +406,18 @@ We can check whether the host networking is not set by running the command:
 docker ps --quiet --all | xargs docker inspect --format '{{ .Id }}: NetworkMode={{ .HostConfig.NetworkMode }}'
 ```
 
-The command should return `NetworkMode=xroad-network` for the Security Server Sidecar container.
+The command should return `NetworkMode=xroad-network` for the Connector Sidecar container.
 
 ### 3.4 Management API and keys
 
-The Management API provides access to all the same administrative operations of the Security Server that can be done using the web UI. The Management API is protected with an API key-based authentication. The process to create new API keys is explained in the [Security Server User Guide](../Manuals/ug-ss_x-road_6_security_server_user_guide.md#191-api-key-management-operations).
+The Management API provides access to all the same administrative operations of the Connector that can be done using the web UI. The Management API is protected with an API key-based authentication. The process to create new API keys is explained in the [Connector User Guide](../Manuals/ug-ss_x-road_6_security_server_user_guide.md#191-api-key-management-operations).
 
-The internal and admin UI TLS keys and certificates are issued by the secret store's PKI engine and kept in the secret store, not as files in the container. The internal TLS certificate is used for establishing a TLS connection between the Security Server and the client Information Systems. The admin UI TLS certificate is used to authenticate the Information System when HTTPS protocol is used for connections between the service client's or provider's Security Server and Information System. More information can be found on the Security Server Sidecar User Guide's [Secret Store](security_server_sidecar_user_guide.md#210-secret-store) section.
+The internal and admin UI TLS keys and certificates are issued by the secret store's PKI engine and kept in the secret store, not as files in the container. The internal TLS certificate is used for establishing a TLS connection between the Connector and the client Information Systems. The admin UI TLS certificate is used to authenticate the Information System when HTTPS protocol is used for connections between the service client's or provider's Connector and Information System. More information can be found on the Connector Sidecar User Guide's [Secret Store](security_server_sidecar_user_guide.md#210-secret-store) section.
 
 ### 3.5 Backups
 
-The internal and admin UI TLS certificates are issued by the secret store's PKI engine and kept in the secret store. Backups do not contain the secret store's data, so a restore leaves the certificates unchanged. To keep them on a new configuration volume, keep the database volume (or the remote database) and a copy of the secret-store key files described above. The X-Road admin user created during the installation process is not included in the backup and must be re-created manually. More information on the Security Server User Guide for the [installation process](security_server_sidecar_user_guide.md#2-installation).
+The internal and admin UI TLS certificates are issued by the secret store's PKI engine and kept in the secret store. Backups do not contain the secret store's data, so a restore leaves the certificates unchanged. To keep them on a new configuration volume, keep the database volume (or the remote database) and a copy of the secret-store key files described above. The X-Road admin user created during the installation process is not included in the backup and must be re-created manually. More information on the Connector User Guide for the [installation process](security_server_sidecar_user_guide.md#2-installation).
 
 Note that the backup does not include X-Road admin user account(s) or `/etc/xroad.properties` (database admin credentials; needed when using a remote database). You need to take care of moving these manually.
 
-Backups do not contain the secret-store key files `/etc/xroad/secret-store/` and `/etc/xroad/secret-store-client-token`. Keep a separate copy of them, protected with the same care as the backup encryption keys: a restore onto a new configuration volume cannot unseal the secret store without them. More information can be found on the Security Server Sidecar User Guide for [automatic backups](security_server_sidecar_user_guide.md#28-automatic-backups).
+Backups do not contain the secret-store key files `/etc/xroad/secret-store/` and `/etc/xroad/secret-store-client-token`. Keep a separate copy of them, protected with the same care as the backup encryption keys: a restore onto a new configuration volume cannot unseal the secret store without them. More information can be found on the Connector Sidecar User Guide for [automatic backups](security_server_sidecar_user_guide.md#28-automatic-backups).

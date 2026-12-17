@@ -1,5 +1,7 @@
 # X-Road: Configuration Proxy Manual
 
+> **X-Road 7 only.** This guide describes X-Road 7 and does not apply to X-Road 8.
+
 Version: 2.18  
 Doc. ID: UG-CP
 
