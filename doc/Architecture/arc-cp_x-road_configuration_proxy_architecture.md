@@ -95,7 +95,7 @@ See X-Road terms and abbreviations documentation \[[TA-TERMS](#Ref_TERMS)\].
 
 
 <a id="Ref_Configuration_proxy_component_diagram" class="anchor"></a>
-![](img/arc-cp_configuration_proxy_component_diagram.png)
+![](img/arc-cp_registry_proxy_component_diagram.svg)
 
 Figure 1. Registry Proxy component diagram
 
@@ -181,7 +181,7 @@ This process is illustrated in the sequence diagram in [figure 2](#Ref_Configura
 
 
 <a id="Ref_Configuration_creation_sequence_diagram" class="anchor"></a>
-![](img/arc-cp_configuration_creation_sequence_diagram.png)
+![](img/arc-cp_registry_proxy_configuration_creation_sequence_diagram.svg)
 
 Figure 2. Configuration creation sequence diagram
 
@@ -194,7 +194,7 @@ The Registry Proxy is deployed on a separate server on the configuration provide
 
 
 <a id="Ref_Configuration_proxy_deployment_example" class="anchor"></a>
-![](img/arc-cp_configuration_proxy_deployment_example.png)
+![](img/arc-cp_registry_proxy_deployment_example.svg)
 
 Figure 3. Registry Proxy deployment example
 

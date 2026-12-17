@@ -125,7 +125,7 @@ following actors.
 Relationships between the actors, the system and the use cases are
 described in Figure 1.
 
-![](img/use_case_diagram_for_the_conf_proxy.png)
+![](img/uc-cp_use_case_diagram_for_the_registry_proxy.svg)
 
 Figure 1. Use case diagram for the Registry Proxy
 

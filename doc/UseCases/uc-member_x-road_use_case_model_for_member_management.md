@@ -383,7 +383,7 @@ Relationships between the actors, systems and use cases are described in [Figure
 
 
 <a id="Ref_Use_case_diagram_for_member_management" class="anchor"></a>
-![](img/uc-member_use_case_diagram_for_member_management.png)
+![](img/uc-member_use_case_diagram_for_participant_management.svg)
 
 Figure 1. Use case diagram for Participant management
 

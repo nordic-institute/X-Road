@@ -143,7 +143,7 @@ Relationships between actors, systems and use cases are described in [Figure 1](
 
 
 <a id="Ref_Communication_use_case_diagram" class="anchor"></a>
-![](img/uc-mess_communication_use_case_diagram.png)
+![](img/uc-mess_use_case_diagram_for_participant_communication.svg)
 
 Figure 1. Communication use case diagram
 
@@ -1538,5 +1538,5 @@ The value of *ocspFreshnessSeconds* determines the validity period of the cached
 
 ## Annex A Sequence Diagram for Messaging
 
-![](img/uc-mess_annex_a_sequence_diagram_for_messaging.png)
+![](img/uc-mess_sequence_diagram_for_participant_communication.svg)
 

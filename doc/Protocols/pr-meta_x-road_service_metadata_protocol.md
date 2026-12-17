@@ -78,9 +78,9 @@ This specification describes methods that can be used by X-Road participants to 
 
 1. Download a list of Participants and subsystems (see Section [2](#2-retrieving-list-of-service-providers)). This results in a list of (potential) service provides who can be further be queried.
 
-2. Connect to the service provider and acquire a list of services offered by this provider (see Section [4](#3-retrieving-list-of-services)). This service has two forms: `listMethods` returns a list of services provided by a given service provider, `allowedMethods` constrains the returned list by only including services that are allowed for the client.
+2. Connect to the service provider and acquire a list of services offered by this provider (see Section [3](#3-retrieving-list-of-services)). This service has two forms: `listMethods` returns a list of services provided by a given service provider, `allowedMethods` constrains the returned list by only including services that are allowed for the client.
 
-3. Download the description of the service in WSDL format (see Section [5](#4-retrieving-the-wsdl-of-a-service)).
+3. Download the description of the service in WSDL format (see Section [4](#4-retrieving-the-wsdl-of-a-service)).
 
 This specification is based on the X-Road protocol \[[PR-MESS](#Ref_PR-MESS)\]. The X-Road protocol specification also defines important concepts used in this text (for example X-Road identifier). Because this protocol uses HTTP and X-Road protocol as transport mechanisms, the details of message transport and error conditions are not described in this specification.
 
