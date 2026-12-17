@@ -182,7 +182,7 @@ the following actors:
 The relationships between the actor, system and use cases are described
 in Figure 1.
 
-![](img/use_case_diagram_for_right_management_in_ss.png)
+![](img/uc-service_use_case_diagram_for_service_and_access_right_management_in_the_connector.svg)
 
 Figure 1. Use case diagram for service and access rights management in the Connector
 
@@ -1836,7 +1836,7 @@ following actor:
 The relationships between the actor, system and use cases are described
 in Figure 2.
 
-![](img/central_server_use_case_diagram_for_service_and_access_right_management.png)
+![](img/uc-service_use_case_diagram_for_service_and_access_right_management_in_the_registry.svg)
 
 Figure 2. Registry use case diagram for service and access rights management
 
