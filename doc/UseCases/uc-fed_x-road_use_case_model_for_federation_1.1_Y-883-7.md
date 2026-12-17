@@ -1,8 +1,8 @@
 # X-Road: Use Case Model for Federation
 **Analysis**
 
-Version: 1.4  
-25.08.2021
+Version: 1.5  
+14.12.2026
 <!-- 15 pages -->
 Doc. ID: UC-FED
 
@@ -19,6 +19,7 @@ Doc. ID: UC-FED
 29.08.2017  | 1.2     |  Changed documentation type from docx to md file |   Lasse Matikainen
 06.03.2018  | 1.3     |  Moved terms to term doc, added term doc reference and link, added internal MD-doc links | Tatu Repo
 25.08.2021  | 1.4     | Update X-Road references from version 6 to 7 | Caro Hautamäki
+14.12.2026  | 1.5     | Updated terminology: Connector, Registry, Registry Proxy, Participant and Dataspace | Egidijus Milierius 
 
 ## Table of Contents
 
@@ -48,7 +49,7 @@ http://creativecommons.org/licenses/by-sa/3.0/.
 ### 1.1 Purpose
 
 The purpose of this document is to describe the use cases concerning the
-federation of X-Road instances.
+federation of Dataspaces.
 
 The use cases include verifications that take place, and the main error
 conditions that may be encountered during the described process. The
@@ -85,23 +86,21 @@ See X-Road terms and abbreviations documentation \[[TA-TERMS](#Ref_TERMS)\].
 
 ## 2 Overview
 
-The trust federation of X-Road instances allows for the members of one
-X-Road instance to use the services provided by members of the other
-instance, thus making the X-Road systems interoperable.
+The trust federation of Dataspaces allows for the Participants of one
+Dataspace to use the services provided by Participants of the other
+Dataspace, thus making the X-Road systems interoperable.
 
 To make the federating systems aware of each other, the external
 configuration anchor of the federation partner must be uploaded as a
-trusted anchor to the central servers of the federating X-Road
-instances.
+trusted anchor to the Registries of the federating Dataspaces.
 
-The trusted anchors are distributed to the security servers as a part of
-the internal configuration. The security servers use the trusted anchors
+The trusted anchors are distributed to the Connectors as a part of
+the internal configuration. The Connectors use the trusted anchors
 to download external configuration from the federation partners. The
-external configuration contains the information that the security
-servers of the partner instances need to communicate with each other.
+external configuration contains the information that the Connectors of the partner Dataspaces need to communicate with each other.
 
-To end a federation relationship with an X-Road instance, the trusted
-anchor of that instance must be deleted from the central server.
+To end a federation relationship with a Dataspace, the trusted
+anchor of that Dataspace must be deleted from the Registry.
 
 For more information on configuration distribution please see the
 documents “X-Road: Protocol for Downloading Configuration” \[[PR-GCONF](#Ref_PR-GCONF)\]
@@ -115,11 +114,11 @@ and “X-Road: Use Case Model for Global Configuration Distribution”
 The use case model for the federation of X-Road systems includes the
 following actors.
 
--   **CS administrator** (central server administrator) – a person
-    responsible for managing the central server.
+-   **Registry administrator** – a person
+    responsible for managing the Registry.
 
 -   **Configuration source** – a component (HTTP server) managed by the
-    central server or the configuration proxy that distributes external
+    Registry or the Registry Proxy that distributes external
     configuration.
 
 Relationships between the actors, the systems and the use cases are
@@ -130,32 +129,31 @@ Figure 1. Use case diagram for the federation of X-Road systems
 
 ### 3.2 UC FED\_01: View Trusted Anchors
 
-**System**: Central server
+**System**: Registry
 
 **Level**: User task
 
-**Component:** Central server
+**Component:** Registry
 
-**Actor**: CS administrator
+**Actor**: Registry administrator
 
-**Brief Description**: CS administrator views the list of trusted
+**Brief Description**: Registry administrator views the list of trusted
 anchors.
 
 **Preconditions**: -
 
-**Postconditions**: The list of trusted anchors has been displayed to CS
+**Postconditions**: The list of trusted anchors has been displayed to Registry
 administrator.
 
 **Trigger**: -
 
 **Main Success Scenario**:
 
-1.  CS administrator selects to view trusted anchors.
+1.  Registry administrator selects to view trusted anchors.
 
-2.  System displays the list of trusted anchors uploaded to the central
-    server. For each anchor, the following information is displayed:
+2.  System displays the list of trusted anchors uploaded to the Registry. For each anchor, the following information is displayed:
 
-    -   the instance identifier of the X-Road instance the trusted
+    -   the Dataspace Identifier of the Dataspace the trusted
         anchor originates from;
 
     -   the SHA-224 hash value of the trusted anchor file;
@@ -176,58 +174,57 @@ administrator.
 
 ### 3.3 UC FED\_02: Upload a Trusted Anchor
 
-**System**: Central server
+**System**: Registry
 
 **Level**: User task
 
-**Component:** Central server
+**Component:** Registry
 
-**Actor**: CS administrator
+**Actor**: Registry administrator
 
-**Brief Description**: CS administrator uploads a trusted anchor to the
+**Brief Description**: Registry administrator uploads a trusted anchor to the
 system. The system validates the anchor file and downloads configuration
 from the source pointed by the anchor to verify that the source is
 functional. The system includes the uploaded anchor to the list of
-configuration sources distributed to the security servers of this X-Road
-instance via the global configuration.
+configuration sources distributed to the Connectors of this Dataspace via the global configuration.
 
-**Preconditions**: CS administrator has received an external
+**Preconditions**: Registry administrator has received an external
 configuration anchor file from a federation partner and validated the
 integrity of the anchor.
 
 **Postconditions**: -
 
-**Trigger**: CS administrator receives an external configuration anchor
+**Trigger**: Registry administrator receives an external configuration anchor
 file from a federation partner. The external anchor file should be
 distributed (via out of band means) to the federation partners when the
 federation is first set up or in case the contents of the external
 configuration anchor are updated (e.g., due to external configuration
-signing key changes, central server address changes, central server high
+signing key changes, Registry address changes, Registry high
 availability setup changes).
 
 **Main success scenario**:
 
-1.  CS administrator selects to upload a trusted anchor.
+1.  Registry administrator selects to upload a trusted anchor.
 
-2.  CS administrator selects the anchor file from the local file system.
+2.  Registry administrator selects the anchor file from the local file system.
 
 3.  System verifies that the selected file is a valid configuration
     anchor file by validating the uploaded file against the
     configuration anchor schema.
 
 4.  System verifies that the configuration anchor does not point to a
-    configuration source of this X-Road instance.
+    configuration source of this Dataspace.
 
 5.  System calculates and displays the SHA-224 hash value and the
     generation time of the selected anchor file and prompts for
     confirmation.
 
-6.  CS administrator confirms.
+6.  Registry administrator confirms.
 
 7.  System downloads the signed configuration from the source defined by
     the uploaded anchor and validates the configuration: 3.4.
 
-8.  System verifies that an anchor with the same instance identifier as
+8.  System verifies that an anchor with the same Dataspace Identifier as
     the uploaded one exists in the system configuration and replaces the
     existing anchor with the uploaded one.
 
@@ -237,15 +234,15 @@ availability setup changes).
 
 - 3a. The selected file is not a valid configuration anchor file.
     - 3a.1. System displays the error message: “Failed to upload trusted anchor: Incorrect file structure.”.
-    - 3a.2. CS administrator selects to reselect the configuration anchor file. Use case continues from step 3.
-    - 3a.2a. CS administrator selects to terminate the use case.
+    - 3a.2. Registry administrator selects to reselect the configuration anchor file. Use case continues from step 3.
+    - 3a.2a. Registry administrator selects to terminate the use case.
 
-- 4a. The anchor points to a configuration source of the local X-Road instance.
-    - 4a.1. System displays the error message: “Failed to upload trusted anchor: Anchors originating from this instance are not supported as trusted anchors.”.
-    - 4a.2. CS administrator selects to reselect the configuration anchor file. Use case continues from step 3.
-    - 4a.2a. CS administrator selects to terminate the use case.
+- 4a. The anchor points to a configuration source of the local Dataspace.
+    - 4a.1. System displays the error message: “Failed to upload trusted anchor: Anchors originating from this Dataspace are not supported as trusted anchors.”.
+    - 4a.2. Registry administrator selects to reselect the configuration anchor file. Use case continues from step 3.
+    - 4a.2a. Registry administrator selects to terminate the use case.
 
-- 6a. CS administrator selects to terminate the use case.
+- 6a. Registry administrator selects to terminate the use case.
 
 - 7a. Downloading of the configuration fails.
     - 7a.1. System displays the error message: “Failed to save uploaded trusted anchor: Configuration source cannot be reached, check source URL in uploaded anchor file”.
@@ -272,7 +269,7 @@ availability setup changes).
     - 7e.2. System logs the event “Add trusted anchor failed” the audit log.
     - 7e.3. Use case terminates.
 
-- 8a. No anchor with the same instance identifier as the uploaded one exists in the system configuration.
+- 8a. No anchor with the same Dataspace Identifier as the uploaded one exists in the system configuration.
     - 8a.1. System saves the uploaded anchor to system configuration.
 
 **Related information:**
@@ -288,11 +285,11 @@ availability setup changes).
 
 ### 3.4 UC FED\_03: Download and Validate Configuration
 
-**System**: Central server
+**System**: Registry
 
 **Level**: Subfunction
 
-**Component:** Central server, configuration proxy
+**Component:** Registry, Registry Proxy
 
 **Actor**: Configuration source
 
@@ -338,12 +335,12 @@ configuration files described in the configuration directory.
     - 3a.1. System logs the error message. Use case terminates.
 
 - 3b. The configuration directory is missing the *Expire-date* header.
-    - 3b.1. System logs the error message: “Configuration instance X is missing signed data expiration date” (where “X” is the instance identifier of the configuration). Use case terminates.
+    - 3b.1. System logs the error message: “Configuration instance X is missing signed data expiration date” (where “X” is the Dataspace Identifier of the configuration). Use case terminates.
 
-- 3c. The downloaded configuration is not signed. System logs the error message: “Configuration instance X is missing  signed data” (where “X” is the instance identifier of the configuration). Use case terminates.
+- 3c. The downloaded configuration is not signed. System logs the error message: “Configuration instance X is missing  signed data” (where “X” is the Dataspace Identifier of the configuration). Use case terminates.
 
 - 3d. The downloaded configuration is expired.
-    - 3d.1. System logs the error message: “Configuration instance X expired on Y” (where “X” is the instance identifier of the configuration and “Y” is the expiration date and time of the downloaded configuration directory). Use case terminates.
+    - 3d.1. System logs the error message: “Configuration instance X expired on Y” (where “X” is the Dataspace Identifier of the configuration and “Y” is the expiration date and time of the downloaded configuration directory). Use case terminates.
 
 - 4a. The signature verification process terminated with an error
 condition.
@@ -359,11 +356,11 @@ condition.
 
 ### 3.5 UC FED\_04: Verify the Signature of the Configuration Directory
 
-**System**: Central server
+**System**: Registry
 
 **Level**: Subfunction
 
-**Component:** Central server
+**Component:** Registry
 
 **Actor**: -
 
@@ -393,10 +390,10 @@ configuration directory using the configuration source anchor.
 **Extensions**:
 
 - 2a. System cannot find the verification certificate needed to verify the signature.
-    - 2a.1. System logs the error message: “Cannot verify signature of configuration instance X: could not find verification certificate for certificate hash Y” (where “X” is the instance identifier of the configuration and “Y” is the hash value of the verification certificate that was used to sign the configuration directory). Use case terminates.
+    - 2a.1. System logs the error message: “Cannot verify signature of configuration instance X: could not find verification certificate for certificate hash Y” (where “X” is the Dataspace Identifier of the configuration and “Y” is the hash value of the verification certificate that was used to sign the configuration directory). Use case terminates.
 
 - 3a. Signature verification fails.
-    - 3a.1. System logs the error message: “Failed to verify signature of configuration instance X” (where “X” is the instance identifier of the configuration directory). Use case terminates.
+    - 3a.1. System logs the error message: “Failed to verify signature of configuration instance X” (where “X” is the Dataspace Identifier of the configuration directory). Use case terminates.
 
 **Related information**:
 
@@ -405,11 +402,11 @@ configuration directory using the configuration source anchor.
 
 ### 3.6 UC FED\_05: Download a Configuration Part File
 
-**System**: Central server
+**System**: Registry
 
 **Level**: Subfunction
 
-**Component:** Central server, configuration proxy
+**Component:** Registry, Registry Proxy
 
 **Actor**: Configuration source
 
@@ -434,7 +431,7 @@ file.
     verifies that the hash value of the downloaded file matches the hash
     value in the configuration part.
 
-3.  System verifies that the instance identifier stated in the
+3.  System verifies that the Dataspace Identifier stated in the
     downloaded file matches the *instance* parameter value of the
     *Content-identifier* MIME header of the configuration directory.
 
@@ -446,8 +443,8 @@ file.
 - 2a. The hash values differ.
     - 2a.1. System logs the error message: “Failed to verify content integrity X” (where “X” is the *Content-identifier* or *Content-location* MIME header value of the configuration part). Use case terminates.
 
-- 3a. The instance identifier value in the downloaded configuration file differs from the *instance* parameter value of the *Content-identifier* MIME header.
-    - 3a.1. System logs the error message: “Content part X has invalid instance identifier (expected Y, but was Z)” (where “X” is the *Content-identifier* or *Content-location* MIME header value of the configuration part; “Y” is the *instance* parameter value; and “Z” is the instance identifier value in the downloaded configuration file). Use case terminates.
+- 3a. The Dataspace Identifier value in the downloaded configuration file differs from the *instance* parameter value of the *Content-identifier* MIME header.
+    - 3a.1. System logs the error message: “Content part X has invalid instance identifier (expected Y, but was Z)” (where “X” is the *Content-identifier* or *Content-location* MIME header value of the configuration part; “Y” is the *instance* parameter value; and “Z” is the Dataspace Identifier value in the downloaded configuration file). Use case terminates.
 
 **Related information**:
 
@@ -456,32 +453,32 @@ file.
 
 ### 3.7 UC FED\_06: Download a Trusted Anchor 
 
-**System**: Central server
+**System**: Registry
 
 **Level**: User task
 
-**Component:** Central server
+**Component:** Registry
 
-**Actor**: CS administrator
+**Actor**: Registry administrator
 
-**Brief Description**: CS administrator downloads a trusted anchor.
+**Brief Description**: Registry administrator downloads a trusted anchor.
 
 **Preconditions**: A trusted anchor is saved in the system
 configuration.
 
-**Postconditions**: The trusted anchor file has been downloaded by CS
+**Postconditions**: The trusted anchor file has been downloaded by Registry
 administrator.
 
-**Trigger:** CS administrator wishes to view the contents of the
+**Trigger:** Registry administrator wishes to view the contents of the
 configuration anchor file or to store the file to an external location.
 
 **Main Success Scenario**:
 
-1.  CS administrator selects to download the trusted anchor file.
+1.  Registry administrator selects to download the trusted anchor file.
 
 2.  System presents the anchor file for downloading.
 
-3.  CS administrator saves the anchor file to the local file system.
+3.  Registry administrator saves the anchor file to the local file system.
 
 **Extensions**: -
 
@@ -489,17 +486,17 @@ configuration anchor file or to store the file to an external location.
 
 ### 3.8 UC FED\_07: Delete a Trusted Anchor 
 
-**System**: Central server
+**System**: Registry
 
 **Level**: User task
 
-**Component:** Central server
+**Component:** Registry
 
-**Actor**: CS administrator
+**Actor**: Registry administrator
 
-**Brief Description**: CS administrator deletes a trusted anchor. The
+**Brief Description**: Registry administrator deletes a trusted anchor. The
 anchor is removed from the list of configuration sources distributed to
-the security servers of this X-Road instance via the global
+the Connectors of this Dataspace via the global
 configuration.
 
 **Preconditions**: A trusted anchor has been uploaded to the system.
@@ -510,22 +507,21 @@ configuration.
 
 **Main success scenario**:
 
-1.  CS administrator selects to delete a trusted anchor.
+1.  Registry administrator selects to delete a trusted anchor.
 
 2.  System prompts for confirmation.
 
-3.  CS administrator confirms the deletion.
+3.  Registry administrator confirms the deletion.
 
 4.  System deletes the selected configuration anchor and displays the
-    message “Configuration anchor of instance 'X' deleted
-    successfully.”, where “X” is the instance identifier of the X-Road
-    instance the deleted anchor originated from.
+    message “Configuration anchor of Dataspace 'X' deleted
+    successfully.”, where “X” is the Dataspace Identifier of the Dataspace the deleted anchor originated from.
 
 5.  System logs the event “Delete trusted anchor” to the audit log.
 
 **Extensions**:
 
-- 3a. CS administrator selects to terminate the use case.
+- 3a. Registry administrator selects to terminate the use case.
 
 **Related information:**
 

@@ -184,9 +184,9 @@ version_check_failure_hint() {
 # Prints the recovery hint for failed preflight checks. A resumed upgrade has changed the installation already.
 preflight_failure_hint() {
   if [[ "$XROAD_UPGRADE_MODE" == "resume" ]]; then
-    printf '%s' "Preflight failed. Fix every problem listed above and re-run the wizard: it resumes at the first unfinished step."
+    printf '%s' "Preflight failed. Fix every problem that the preflight printed in the terminal and re-run the wizard: it resumes at the first unfinished step."
   else
-    printf '%s' "Preflight failed. No changes were made to the X-Road installation. Fix every problem listed above and re-run the wizard."
+    printf '%s' "Preflight failed. No changes were made to the X-Road installation. Fix every problem that the preflight printed in the terminal and re-run the wizard."
   fi
 }
 

@@ -5,8 +5,6 @@ set -e
 . /usr/share/xroad/scripts/write_tls_config.sh
 . /usr/share/xroad/scripts/_previous_version.sh
 
-log () { echo >&2 "$@"; }
-
 abort() {
   local rc=$?
   echo "xroad-registry-proxy: FATAL: $*" >&2
@@ -121,19 +119,6 @@ case "$1" in
     mkdir -p /etc/xroad/confproxy
     chmod 755 /etc/xroad/confproxy
     chown xroad:xroad /etc/xroad/confproxy
-
-    # replace configuration property signature-algorithm-id with signature-digest-algorithm-id
-    local_ini=/etc/xroad/conf.d/local.ini
-    if [[ -f ${local_ini} && $(crudini --get ${local_ini} configuration-proxy signature-algorithm-id 2>/dev/null) ]]; then
-      signature_algorithm_id=$(crudini --get ${local_ini} configuration-proxy signature-algorithm-id)
-      crudini --del ${local_ini} configuration-proxy signature-algorithm-id
-      case "$signature_algorithm_id" in
-        SHA512*) crudini --set ${local_ini} configuration-proxy signature-digest-algorithm-id SHA-512 ;;
-        SHA384*) crudini --set ${local_ini} configuration-proxy signature-digest-algorithm-id SHA-384 ;;
-        SHA256*) crudini --set ${local_ini} configuration-proxy signature-digest-algorithm-id SHA-256 ;;
-        SHA1*) crudini --set ${local_ini} configuration-proxy signature-digest-algorithm-id SHA-1 ;;
-      esac
-    fi
 
     configure_db
     store_tls_identity "$1"

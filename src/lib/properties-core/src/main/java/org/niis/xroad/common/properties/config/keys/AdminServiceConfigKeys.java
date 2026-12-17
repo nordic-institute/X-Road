@@ -470,10 +470,6 @@ public final class AdminServiceConfigKeys implements ConfigKeyProvider {
             .withDefaultValue(true)
             .build();
 
-    public static final ConfigKey<String> DATASPACE_IDENTITY_HUB_URL = DATASPACE
-            .string("identity-hub-url")
-            .build();
-
     public static final ConfigKey<String> DATASPACE_CONTROL_PLANE_URL = DATASPACE
             .string("control-plane-url")
             .build();

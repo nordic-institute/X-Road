@@ -461,3 +461,35 @@ jobs:
 
       - name: Run opmonitor-env-test
         run: ./scripts/images/test-opmonitor-env.sh
+
+  test-installer:
+    name: installer-test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+
+      - name: Run installer-test
+        run: ./scripts/images/test-installer.sh
+
+  test-preflight-repository:
+    name: preflight-repository-test (${{ matrix.image }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        image:
+          - rockylinux:9
+          - rockylinux/rockylinux:10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+
+      - name: Run preflight-repository-test
+        env:
+          TEST_IMAGE: ${{ matrix.image }}
+        run: ./scripts/images/test-preflight-repository.sh "${TEST_IMAGE}"

@@ -6,14 +6,16 @@
 # (hurl_skip_cs_node_init in the inventory). Run this script after init-nodes.sh: it stops for a node whose
 # software token is not logged in.
 #
-# Safe to re-run: the script reads the keys of each node first and leaves a source alone when the node already has
-# a key for it. The scenario cannot decide that itself: the tokens response has no boolean for "has a key of this
-# source", and hurl has no filter that turns a count into a boolean. The scenario gets the decision as the variables
-# skip_internal_key and skip_external_key.
+# Safe to re-run: the script reads the keys of each node first and runs the scenario only for a source in which the
+# node has no key. The scenario cannot decide that itself: the tokens response has no boolean for "has a key of this
+# source", and hurl has no filter that turns a count into a boolean.
 #
 # Per-node values:
 #   cs_node_host    host_address of the node
 #   cs_admin_user   XROAD_ADMIN_USER (default xrd)
+# Per-source values:
+#   source_type     INTERNAL or EXTERNAL
+#   key_name        the label of the new key
 # Secret:
 #   cs_admin_password   XROAD_ADMIN_PASSWORD, else xroad_cs_admin_password of the inventory, else the dev default
 # The secret and the scenario reach the hurl host on the standard input, so no secret is on a command line, and
@@ -39,6 +41,14 @@ signing_key_count() {
   jq -e 'type == "array"' >/dev/null 2>&1 <<<"$tokens" || return 1
   jq -r --arg source "$2" \
     '[.[] | select(.id == "0") | .configuration_signing_keys[]? | select(.source_type == $source)] | length' <<<"$tokens"
+}
+
+# Runs the scenario on NODE ($2) through the hurl host ($1) for the source type $3, with the key label $4.
+create_signing_key() {
+  echo "Creating the $3 signing key of $2 through $1"
+  run_hurl_scenario "$1" "$SCENARIO" "cs_admin_password=$ADMIN_PASSWORD" \
+    "cs_node_host=$(host_address "$2")" "cs_admin_user=$ADMIN_USER" "source_type=$3" "key_name=$4" \
+    || die "the $3 signing key creation on $2 failed"
 }
 
 main() {
@@ -68,15 +78,8 @@ main() {
     internal=$(signing_key_count "$node" INTERNAL) || die "cannot read the signing keys of $node"
     external=$(signing_key_count "$node" EXTERNAL) || die "cannot read the signing keys of $node"
     echo "Signing keys of $node: INTERNAL $internal, EXTERNAL $external"
-    if [[ "$internal" -gt 0 && "$external" -gt 0 ]]; then
-      continue
-    fi
-    echo "Creating the missing signing keys of $node through $hurl_host"
-    run_hurl_scenario "$hurl_host" "$SCENARIO" "cs_admin_password=$ADMIN_PASSWORD" \
-      "cs_node_host=$(host_address "$node")" "cs_admin_user=$ADMIN_USER" \
-      "skip_internal_key=$([[ "$internal" -gt 0 ]] && echo true || echo false)" \
-      "skip_external_key=$([[ "$external" -gt 0 ]] && echo true || echo false)" \
-      || die "the signing key creation on $node failed"
+    [[ "$internal" -gt 0 ]] || create_signing_key "$hurl_host" "$node" INTERNAL "Internal signing key"
+    [[ "$external" -gt 0 ]] || create_signing_key "$hurl_host" "$node" EXTERNAL "External signing key"
   done
   echo "Signing keys are in place on every node"
 }

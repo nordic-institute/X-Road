@@ -148,7 +148,6 @@ class DataspaceProvisioningServiceTest {
         appender.start();
         logger.addAppender(appender);
         logger.setLevel(Level.DEBUG);
-        lenient().when(dataspace.getIdentityHubUrl()).thenReturn("https://ih.example.test");
         lenient().when(dataspace.getCredentialDefinitionId()).thenReturn(CREDENTIAL_DEFINITION_ID);
         lenient().when(dataspace.getDidPort()).thenReturn(7183);
         lenient().when(dataspace.getDspPort()).thenReturn(8183);
@@ -171,7 +170,7 @@ class DataspaceProvisioningServiceTest {
         service = new DataspaceProvisioningService(adminServiceProperties, identityHubClient, controlPlaneClient,
                 clientRepository, ownSecurityServerResolver, dsParticipantRepository, globalConfProvider,
                 new DataspaceDidAuthority(ownSecurityServerResolver, adminServiceProperties),
-                new IdentityHubHostResolver(adminServiceProperties, ownSecurityServerResolver));
+                new IdentityHubHostResolver(ownSecurityServerResolver));
     }
 
     private DataspaceDidAuthority didAuthority() {
@@ -449,10 +448,10 @@ class DataspaceProvisioningServiceTest {
         var request = capturedIhCreateRequest();
         assertThat(request.participantContextId()).isEqualTo(ctxId);
         assertThat(request.did()).isEqualTo(expectedDid);
-        assertThat(request.credentialServiceUrl()).startsWith("https://ih.example.test:8185/api/credentials/");
+        assertThat(request.credentialServiceUrl()).startsWith("https://" + SS_ADDRESS + ":8185/api/credentials/");
         assertThat(request.reanchorMemberIdOnConflict()).isFalse();
         verify(controlPlaneClient).putParticipantContextConfig(eq(ctxId), eq(expectedDid),
-                eq("https://ih.example.test:8184/api/sts/token"));
+                eq("https://" + SS_ADDRESS + ":8184/api/sts/token"));
     }
 
     @Test
@@ -484,50 +483,11 @@ class DataspaceProvisioningServiceTest {
         var request = capturedIhCreateRequest();
         assertThat(request.participantContextId()).isEqualTo(ctxId);
         assertThat(request.did()).isEqualTo(ParticipantIdentifierScheme.memberDid(MEMBER, SS_HOST));
-        assertThat(request.credentialServiceUrl()).startsWith("https://ih.example.test:7185/api/credentials/");
-    }
-
-    @Test
-    void ensureParticipantContextProvisionsABoundMemberWhileTheRegisteredAddressIsUnknown() {
-        lenient().when(globalConfProvider.getSecurityServerAddress(SERVER_ID)).thenReturn(null);
-        when(dsParticipantRepository.findByMemberIdentifier(MEMBER)).thenReturn(Optional.of(boundParticipant(MEMBER, SS_HOST)));
-
-        service.ensureParticipantContext(MEMBER_CONTEXT);
-
-        verify(identityHubClient).createParticipantContext(any());
-    }
-
-    @Test
-    void ensureParticipantContextRefusesToProvisionWhenIdentityHubUrlHasNoHost() {
-        when(dataspace.getIdentityHubUrl()).thenReturn("identity-hub-placeholder");
-
-        assertThatThrownBy(() -> service.ensureParticipantContext(MEMBER_CONTEXT))
-                .isInstanceOf(XrdRuntimeException.class)
-                .satisfies(e -> assertThat(((XrdRuntimeException) e).getErrorCode())
-                        .isEqualTo(ErrorCode.VALIDATION_ERROR.code()));
-
-        verify(identityHubClient, never()).createParticipantContext(any());
-    }
-
-    @Test
-    void ensureParticipantContextUsesTheRegisteredAddressHostWhenTheIdentityHubUrlIsUnset() {
-        when(dataspace.getIdentityHubUrl()).thenReturn("");
-        when(dsParticipantRepository.findByMemberIdentifier(MEMBER)).thenReturn(Optional.of(boundParticipant(MEMBER, SS_HOST)));
-        var ctxId = ParticipantIdentifierScheme.memberCtxId(MEMBER);
-        var expectedDid = ParticipantIdentifierScheme.memberDid(MEMBER, SS_HOST);
-
-        service.ensureParticipantContext(new ParticipantContext(ctxId, ParticipantKind.MEMBER, MEMBER));
-
-        var request = capturedIhCreateRequest();
-        assertThat(request.did()).isEqualTo(expectedDid);
         assertThat(request.credentialServiceUrl()).startsWith("https://" + SS_ADDRESS + ":7185/api/credentials/");
-        verify(controlPlaneClient).putParticipantContextConfig(eq(ctxId), eq(expectedDid),
-                eq("https://" + SS_ADDRESS + ":7184/api/sts/token"));
     }
 
     @Test
-    void ensureParticipantContextDefersWithoutAnyCallWhenNeitherTheIdentityHubUrlNorARegisteredAddressIsKnown() {
-        when(dataspace.getIdentityHubUrl()).thenReturn("");
+    void ensureParticipantContextDefersWithoutAnyCallWhenNoRegisteredAddressIsKnown() {
         when(globalConfProvider.getSecurityServerAddress(SERVER_ID)).thenReturn(null);
 
         var credentialMayBeIssued = service.ensureParticipantContext(MEMBER_CONTEXT);
@@ -538,7 +498,6 @@ class DataspaceProvisioningServiceTest {
 
     @Test
     void ensureControlPlaneContextWritesNothingWhenTheIdentityHubHostIsUnknown() {
-        when(dataspace.getIdentityHubUrl()).thenReturn("");
         when(globalConfProvider.getSecurityServerAddress(SERVER_ID)).thenReturn(null);
 
         service.ensureControlPlaneContext(MEMBER_CONTEXT, ParticipantIdentifierScheme.memberDid(MEMBER, SS_HOST));
@@ -546,23 +505,12 @@ class DataspaceProvisioningServiceTest {
         verifyNoInteractions(controlPlaneClient);
     }
 
-    @Test
-    void ensureControlPlaneContextUsesTheRegisteredAddressHostForTheStsUrlWhenTheIdentityHubUrlIsUnset() {
-        when(dataspace.getIdentityHubUrl()).thenReturn("");
-        var hubDid = ParticipantIdentifierScheme.memberDid(MEMBER, SS_HOST);
-
-        service.ensureControlPlaneContext(MEMBER_CONTEXT, hubDid);
-
-        verify(controlPlaneClient).putParticipantContextConfig(eq(MEMBER_CONTEXT.participantId()), eq(hubDid),
-                eq("https://" + SS_ADDRESS + ":7184/api/sts/token"));
-    }
-
     @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
-            "https://192.0.2.10:7183 | https://192.0.2.10:7184/api/sts/token",
-            "https://IH.Example.TEST:7183 | https://ih.example.test:7184/api/sts/token"})
-    void ensureControlPlaneContextWritesTheCanonicalIdentityHubHostInTheStsUrl(String identityHubUrl, String stsUrl) {
-        when(dataspace.getIdentityHubUrl()).thenReturn(identityHubUrl);
+            "192.0.2.10 | https://192.0.2.10:7184/api/sts/token",
+            "IH.Example.TEST | https://ih.example.test:7184/api/sts/token"})
+    void ensureControlPlaneContextWritesTheCanonicalRegisteredAddressInTheStsUrl(String registeredAddress, String stsUrl) {
+        when(globalConfProvider.getSecurityServerAddress(SERVER_ID)).thenReturn(registeredAddress);
         var hubDid = ParticipantIdentifierScheme.memberDid(MEMBER, SS_HOST);
 
         service.ensureControlPlaneContext(MEMBER_CONTEXT, hubDid);
@@ -572,7 +520,6 @@ class DataspaceProvisioningServiceTest {
 
     @Test
     void ensureControlPlaneContextRefusesARegisteredAddressWithAPort() {
-        when(dataspace.getIdentityHubUrl()).thenReturn("");
         when(globalConfProvider.getSecurityServerAddress(SERVER_ID)).thenReturn("ss.example.test:7183");
         var hubDid = ParticipantIdentifierScheme.memberDid(MEMBER, SS_HOST);
 
@@ -622,14 +569,13 @@ class DataspaceProvisioningServiceTest {
     }
 
     @Test
-    void ensureParticipantContextUsesBoundDidWhenRegisteredAddressIsNonAscii() {
-        lenient().when(globalConfProvider.getSecurityServerAddress(SERVER_ID)).thenReturn("b\u00fccher.example");
-        var bound = boundParticipant(MEMBER, SS_HOST);
-        when(dsParticipantRepository.findByMemberIdentifier(MEMBER)).thenReturn(Optional.of(bound));
+    void ensureParticipantContextRefusesToProvisionWhenTheRegisteredAddressIsNonAscii() {
+        when(globalConfProvider.getSecurityServerAddress(SERVER_ID)).thenReturn("bücher.example");
 
-        service.ensureParticipantContext(MEMBER_CONTEXT);
-
-        assertThat(capturedIhCreateRequest().did()).isEqualTo(Did.parse(bound.getDid()));
+        assertThatThrownBy(() -> service.ensureParticipantContext(MEMBER_CONTEXT))
+                .isInstanceOfSatisfying(XrdRuntimeException.class,
+                        e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.VALIDATION_ERROR.code()));
+        verifyNoInteractions(identityHubClient, controlPlaneClient);
     }
 
     @Test
@@ -1214,7 +1160,7 @@ class DataspaceProvisioningServiceTest {
                 new ServerConfRepositoryIdentitySource(serverConfRepository), globalConfProvider);
         var holdService = new DataspaceProvisioningService(adminServiceProperties, identityHubClient,
                 controlPlaneClient, clientRepository, ownSecurityServerResolver, dsParticipantRepository,
-                globalConfProvider, didAuthority, new IdentityHubHostResolver(adminServiceProperties, ownSecurityServerResolver));
+                globalConfProvider, didAuthority, new IdentityHubHostResolver(ownSecurityServerResolver));
 
         assertThat(holdService.bindingHold()).isEqualTo(DataspaceProvisioningService.BindingHold.ADDRESS_CANNOT_CARRY_DID);
     }

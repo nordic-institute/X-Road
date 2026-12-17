@@ -1,6 +1,6 @@
 # X-Road: Message Log Data Model
 
-Version: 1.13
+Version: 1.14
 Doc. ID: DM-ML
 
 | Date       | Version | Description                                                  | Author             |
@@ -26,6 +26,7 @@ Doc. ID: DM-ML
 | 09.01.2025 | 1.11    | Heading level changes for the documentation platform         | Raido Kaju         |
 | 21.03.2025 | 1.12    | Syntax and styling                               					  | Pauline Dimmek		 |
 | 01.04.2026 | 1.13    | Update minimum PostgreSQL version to 15                      | Egidijus M         |
+| 14.12.2026 | 1.14    | Updated terminology: Connector, Registry, Registry Proxy, Participant and Dataspace | Egidijus Milierius |
 
 ## Table of Contents
 <!-- vim-markdown-toc GFM -->
@@ -136,8 +137,8 @@ Log record can either be a message record or a timestamp record. A message recor
 | timestamprecord [FK] | bigint                 |            | Identifies the timestamp record that timestamps this message record. References id attribute of LOGRECORD entity. Only present for message records. |
 | timestamphashchain   | text                   |            | If the message record is time-stamped, the base-64 encoded hash chain of the timestamp. Only present for message records. |
 | response             | boolean                |            | A flag indicating whether the message in this log record is a response message (as opposed to a request message). Only present for message | timestamp            | text                   |            | Base64-encoded contents of the time stamp.  Only present for timestamp records |
-| memberclass          | character varying(255) |            | Member class of the client who sent this message. Only present for message records. |
-| membercode           | character varying(255) |            | Member code of the client who sent this message. Only present for message records. |
+| memberclass          | character varying(255) |            | Participant Class of the client who sent this message. Only present for message records. |
+| membercode           | character varying(255) |            | Participant Code of the client who sent this message. Only present for message records. |
 | subsystemcode        | character varying(255) |            | Subsystem code of the client who sent this message. Only present for message records. |
 | attachment           | oid                    |            | The REST message body (a large binary object) |
 | xrequestid           | character varying(255) |            | An optional id which is shared between a request and a response. |

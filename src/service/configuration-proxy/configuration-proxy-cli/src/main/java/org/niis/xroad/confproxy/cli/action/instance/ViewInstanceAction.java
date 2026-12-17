@@ -132,7 +132,7 @@ public class ViewInstanceAction extends AbstractInstanceAction {
         System.out.println(delimiter);
         var configurationProxyURLs = getConfigurationProxyURLs(cpProperties.address(), conf.getInstance());
         if (configurationProxyURLs.isEmpty()) {
-            System.out.println("xroad.configuration-proxy.address has not been configured in 'local.yaml'!");
+            System.out.println("xroad.configuration-proxy.address is not set.");
         } else {
             for (String proxyURL : configurationProxyURLs) {
                 System.out.println(proxyURL + "/" + OutputBuilder.SIGNED_DIRECTORY_NAME);

@@ -1211,8 +1211,11 @@ scenario_join_node() {
   check "export: exit 0" test "${RC}" -eq 0
   check_eq "export: archive mode" 600 "$(file_mode /tmp/cluster-bundle.tar)"
   check_eq "export: archive owner" root:root "$(file_owner /tmp/cluster-bundle.tar)"
-  check_eq "export: archive holds the three files and no client token" root-token,unseal-keys,xroad-openbao.env \
+  check_eq "export: archive holds the three files and the script, and no client token" \
+    root-token,secret-store-cluster-bundle.sh,unseal-keys,xroad-openbao.env \
     "$(in_container tar -tf /tmp/cluster-bundle.tar | sort | paste -sd, -)"
+  check "export: the archived script is the installed script" \
+    in_container sh -c "tar -xOf /tmp/cluster-bundle.tar secret-store-cluster-bundle.sh | cmp -s - ${BUNDLE_SCRIPT}"
   check_no_issued_secrets_in_output "export"
   run_bundle export /tmp/cluster-bundle.tar
   check "export over an existing archive: exit non-zero" test "${RC}" -ne 0
@@ -1223,7 +1226,7 @@ scenario_join_node() {
   check "export without the unseal keys file: stderr names it" grep -qF -- "${UNSEAL_KEYS_FILE}" "${ERR_FILE}"
   check "export without the unseal keys file: no archive written" file_absent /tmp/missing-file.tar
   in_container mv "${UNSEAL_KEYS_FILE}.saved" "${UNSEAL_KEYS_FILE}"
-  in_container sh -c 'mkdir /tmp/bad && cp /etc/openbao/xroad-openbao.env /etc/openbao/unseal-keys /etc/openbao/root-token /tmp/bad/ && printf x > /tmp/bad/extra && cd /tmp/bad && tar -cf /tmp/bad-bundle.tar xroad-openbao.env unseal-keys root-token extra && mkdir /tmp/old && cp /etc/openbao/xroad-openbao.env /tmp/old/openbao.env && cp /etc/openbao/unseal-keys /etc/openbao/root-token /tmp/old/ && tar -cf /tmp/old-bundle.tar -C /tmp/old openbao.env unseal-keys root-token'
+  in_container sh -c 'mkdir /tmp/bad && cp /etc/openbao/xroad-openbao.env /etc/openbao/unseal-keys /etc/openbao/root-token /tmp/bad/ && printf x > /tmp/bad/extra && cd /tmp/bad && cp /usr/share/xroad/scripts/secret-store-cluster-bundle.sh /tmp/bad/ && tar -cf /tmp/bad-bundle.tar xroad-openbao.env unseal-keys root-token secret-store-cluster-bundle.sh extra && mkdir /tmp/old && cp /etc/openbao/xroad-openbao.env /tmp/old/openbao.env && cp /etc/openbao/unseal-keys /etc/openbao/root-token /tmp/old/ && tar -cf /tmp/old-bundle.tar -C /tmp/old openbao.env unseal-keys root-token'
 
   log_info "Scenario: import on the second node"
   CONTAINER="${NODE2_CONTAINER}"
@@ -1240,7 +1243,7 @@ scenario_join_node() {
   check "import with an unknown entry: nothing imported" file_absent "${ENV_FILE}"
   run_bundle import /tmp/old-bundle.tar
   check "import of an old-format bundle: exit non-zero" test "${RC}" -ne 0
-  check "import of an old-format bundle: stderr lists the expected names" grep -qF "must hold exactly: xroad-openbao.env unseal-keys root-token" "${ERR_FILE}"
+  check "import of an old-format bundle: stderr lists the expected names" grep -qF "must hold exactly: xroad-openbao.env unseal-keys root-token secret-store-cluster-bundle.sh" "${ERR_FILE}"
   check "import of an old-format bundle: the environment file is not written" file_absent "${ENV_FILE}"
   check "import of an old-format bundle: no upstream environment file is written" file_absent /etc/openbao/openbao.env
   check "import of an old-format bundle: the unseal keys file is not written" file_absent "${UNSEAL_KEYS_FILE}"
@@ -1263,6 +1266,8 @@ scenario_join_node() {
   run_bundle import /tmp/cluster-bundle.tar
   check "import: exit 0" test "${RC}" -eq 0
   check_eq "import: the three files equal the first node's" "${first_hashes}" "$(bundle_hashes)"
+  check_eq "import: only the three files are installed" root-token,unseal-keys,xroad-openbao.env \
+    "$(in_container ls /etc/openbao | paste -sd, -)"
   for file in "${ENV_FILE}" "${UNSEAL_KEYS_FILE}" "${ROOT_TOKEN_FILE}"; do
     check_eq "import: ${file} mode" 600 "$(file_mode "${file}")"
     check_eq "import: ${file} owner" root:root "$(file_owner "${file}")"
@@ -1430,6 +1435,87 @@ scenario_import_base_only() {
   check "base only: check exit 0" test "${RC}" -eq 0
   run_bundle import /tmp/cluster-bundle.tar
   check "base only: a second import refuses" test "${RC}" -ne 0
+  CONTAINER="${NODE1_CONTAINER}"
+}
+
+# check_db_host_lookup DESCRIPTION EXPECTED EXPLICIT [LINE...]: the database setup library's default host lookup,
+# run against a db.properties that holds LINEs. No LINE leaves the file absent.
+check_db_host_lookup() {
+  local description="$1" expected="$2" explicit="$3"
+  shift 3
+  in_container rm -f /etc/xroad/db.properties
+  if [[ $# -gt 0 ]]; then
+    printf '%s\n' "$@" | docker exec -i "${CONTAINER}" sh -c 'cat > /etc/xroad/db.properties' || exit 1
+  fi
+  check_eq "${description}" "${expected}" \
+    "$(in_container bash -c '. /usr/share/xroad/scripts/_setup_db.sh; get_default_db_host "$1"' _ "${explicit}")"
+}
+
+scenario_default_db_host_lookup() {
+  log_info "Scenario: helper default host for the dataspace scripts"
+  local serverconf_line="xroad.db.serverconf.hibernate.connection.url = jdbc:postgresql://serverconf.example.test:5434/serverconf?sslmode=require"
+  local checksum_before
+  start_central_server_container
+
+  check_db_host_lookup "no explicit host, serverconf URL given: the serverconf URL answers" \
+    serverconf.example.test:5434 "" "${serverconf_line}"
+  check_db_host_lookup "explicit host and serverconf URL present: the explicit host wins" \
+    explicit.example.test:5435 explicit.example.test:5435 "${serverconf_line}"
+  check_db_host_lookup "explicit host only: the explicit host answers" \
+    explicit.example.test:5435 explicit.example.test:5435
+  check_db_host_lookup "serverconf URL and another database's URL present: the serverconf URL answers" \
+    serverconf.example.test:5434 "" "${serverconf_line}" \
+    "xroad.db.ds-control-plane.hibernate.connection.url = jdbc:postgresql://own.example.test:5433/ds-control-plane"
+
+  check_db_host_lookup "serverconf URL without a port: the host with port 5432" \
+    serverconf.example.test:5432 "" \
+    "xroad.db.serverconf.hibernate.connection.url = jdbc:postgresql://serverconf.example.test/serverconf?sslmode=require"
+
+  check_db_host_lookup "no db.properties: 127.0.0.1:5432" 127.0.0.1:5432 ""
+  check_db_host_lookup "no serverconf key in the file: 127.0.0.1:5432" 127.0.0.1:5432 "" \
+    "xroad.db.messagelog.hibernate.connection.url = jdbc:postgresql://messagelog.example.test:5432/messagelog"
+  check_db_host_lookup "serverconf URL without a //host part: 127.0.0.1:5432" 127.0.0.1:5432 "" \
+    "xroad.db.serverconf.hibernate.connection.url = jdbc:postgresql:serverconf"
+
+  in_container rm -f /etc/xroad/db.properties
+  printf '%s\n' "${serverconf_line}" | docker exec -i "${CONTAINER}" sh -c 'cat > /etc/xroad/db.properties' || exit 1
+  checksum_before="$(in_container sha256sum /etc/xroad/db.properties)"
+  local first second
+  first="$(in_container bash -c '. /usr/share/xroad/scripts/_setup_db.sh; get_default_db_host ""')"
+  second="$(in_container bash -c '. /usr/share/xroad/scripts/_setup_db.sh; get_default_db_host ""')"
+  check_eq "second lookup: the same answer as the first" "${first}" "${second}"
+  check_eq "lookups: db.properties is unchanged" "${checksum_before}" "$(in_container sha256sum /etc/xroad/db.properties)"
+  CONTAINER="${NODE1_CONTAINER}"
+}
+scenario_import_from_bundle() {
+  log_info "Scenario: check and import with the script read from the bundle"
+  local file first_hashes
+  CONTAINER="${NODE1_CONTAINER}"
+  if ! file_exists /tmp/cluster-bundle.tar; then
+    log_error "scenario_import_from_bundle imports the bundle that scenario_join_node exports on the first node; run scenario_join_node first"
+    exit 1
+  fi
+  first_hashes="$(bundle_hashes)"
+  docker cp "${NODE1_CONTAINER}:/tmp/cluster-bundle.tar" "${WORK_DIR}/transfer" >/dev/null || exit 1
+  docker rm -f "${BASE_ONLY_CONTAINER}" >/dev/null 2>&1
+  docker run -d --init --name "${BASE_ONLY_CONTAINER}" \
+    --entrypoint sh "${IMAGE}" -c 'exec tail -f /dev/null' >/dev/null || exit 1
+  docker cp "${WORK_DIR}/transfer" "${BASE_ONLY_CONTAINER}:/tmp/cluster-bundle.tar" >/dev/null || exit 1
+  CONTAINER="${BASE_ONLY_CONTAINER}"
+  check "from bundle: the script is not installed" file_absent "${BUNDLE_SCRIPT}"
+  run_in_container -- bash -c 'tar -xOf /tmp/cluster-bundle.tar secret-store-cluster-bundle.sh | bash -s -- check'
+  check "from bundle: check fails before the import" test "${RC}" -ne 0
+  run_in_container -- bash -c 'tar -xOf /tmp/cluster-bundle.tar secret-store-cluster-bundle.sh | bash -s -- import /tmp/cluster-bundle.tar'
+  check "from bundle: import exit 0" test "${RC}" -eq 0
+  check_eq "from bundle: the three files equal the first node's" "${first_hashes}" "$(bundle_hashes)"
+  for file in "${ENV_FILE}" "${UNSEAL_KEYS_FILE}" "${ROOT_TOKEN_FILE}"; do
+    check_eq "from bundle: ${file} mode" 600 "$(file_mode "${file}")"
+    check_eq "from bundle: ${file} owner" root:root "$(file_owner "${file}")"
+  done
+  check_eq "from bundle: only the three files are installed" root-token,unseal-keys,xroad-openbao.env \
+    "$(in_container ls /etc/openbao | paste -sd, -)"
+  run_in_container -- bash -c 'tar -xOf /tmp/cluster-bundle.tar secret-store-cluster-bundle.sh | bash -s -- check'
+  check "from bundle: check passes after the import" test "${RC}" -eq 0
   CONTAINER="${NODE1_CONTAINER}"
 }
 put_env_file() {
@@ -2283,6 +2369,92 @@ scenario_psql_admin_without_postgres_role() {
   PSQL_ADMIN_USER=postgres
   CONTAINER="${NODE1_CONTAINER}"
 }
+
+# write_serverconf_url HOST: a db.properties whose serverconf connection URL names HOST on port 5432.
+write_serverconf_url() {
+  printf 'xroad.db.serverconf.hibernate.connection.url = jdbc:postgresql://%s:5432/serverconf\n' "$1" |
+    docker exec -i "${CONTAINER}" sh -c 'cat > /etc/xroad/db.properties' || exit 1
+}
+# check_openbao_host DESCRIPTION HOST: the env file stores HOST on port 5432, and the bootstrap psql run connects to it.
+check_openbao_host() {
+  check_eq "$1: the env file stores the host" "$2" "$(env_file_value BAO_PG_HOST)"
+  check_eq "$1: the env file stores the port" 5432 "$(env_file_value BAO_PG_PORT)"
+  check "$1: the bootstrap psql run connects to the host" cmdlines_match "-h ${2//./\\.} -p 5432 "
+}
+
+scenario_openbao_host_follows_serverconf_url() {
+  log_info "Scenario: the OpenBao host follows the serverconf URL"
+  local address env_hash
+  start_pg_container "${PSQL_CONTAINER}" postgres
+  install_psql_shim
+  address="$(in_container hostname -i | cut -d' ' -f1)"
+  set_psql_mode remote
+
+  log_info "  no argument, no env file, serverconf URL with a non-loopback host"
+  reset_openbao_state
+  write_serverconf_url "${address}"
+  clear_psql_shim_logs
+  run_in_container -- bash "${INIT_DB_SCRIPT}"
+  check_eq "serverconf URL: exit 0" 0 "${RC}"
+  check_openbao_host "serverconf URL" "${address}"
+  check_eq "serverconf URL: the database exists" 1 "$(psql_count database openbao)"
+  check "serverconf URL: no psql call goes to the loopback address" cmdlines_lack " -h 127.0.0.1 "
+  check_eq "serverconf URL: no host-list warning" 0 "$(grep -cF "is a host list" "${ERR_FILE}")"
+  env_hash="$(in_container sha256sum "${ENV_FILE}")"
+  clear_psql_shim_logs
+  run_in_container -- bash "${INIT_DB_SCRIPT}"
+  check_eq "serverconf URL, rerun: exit 0" 0 "${RC}"
+  check "serverconf URL, rerun: the existing database and user are kept" grep -qF "Database and user exists" "${OUT_FILE}"
+  check_eq "serverconf URL, rerun: the env file is unchanged" "${env_hash}" "$(in_container sha256sum "${ENV_FILE}")"
+  check "serverconf URL, rerun: no psql call goes to the loopback address" cmdlines_lack " -h 127.0.0.1 "
+
+  log_info "  no argument, no env file, serverconf URL with a host list"
+  reset_openbao_state
+  write_serverconf_url "${address}:5432,db2.example.test"
+  clear_psql_shim_logs
+  run_in_container -- bash "${INIT_DB_SCRIPT}"
+  check_eq "serverconf host list: exit 0" 0 "${RC}"
+  check "serverconf host list: the warning names the list" grep -qF "Warning: the database address '${address}:5432,db2.example.test:5432' is a host list" "${ERR_FILE}"
+  check_openbao_host "serverconf host list" "${address}"
+
+  log_info "  explicit host argument, serverconf URL with another host"
+  reset_openbao_state
+  write_serverconf_url "${address}"
+  clear_psql_shim_logs
+  run_in_container -- bash "${INIT_DB_SCRIPT}" 127.0.0.1:5432
+  check_eq "explicit host: exit 0" 0 "${RC}"
+  check_openbao_host "explicit host" 127.0.0.1
+  check "explicit host: no psql call goes to the serverconf host" cmdlines_lack " -h ${address} "
+  env_hash="$(in_container sha256sum "${ENV_FILE}")"
+  clear_psql_shim_logs
+  run_in_container -- bash "${INIT_DB_SCRIPT}"
+  check_eq "explicit host, rerun with no argument: exit 0" 0 "${RC}"
+  check_eq "explicit host, rerun with no argument: the stored host stays" 127.0.0.1 "$(env_file_value BAO_PG_HOST)"
+  check_eq "explicit host, rerun with no argument: the env file is unchanged" "${env_hash}" "$(in_container sha256sum "${ENV_FILE}")"
+  check "explicit host, rerun with no argument: no psql call goes to the serverconf host" cmdlines_lack " -h ${address} "
+
+  log_info "  stored host in the env file, serverconf URL with another host"
+  reset_openbao_state
+  write_serverconf_url "${address}"
+  write_psql_env_file openbao stored-pw-8d4 127.0.0.1 5432 openbao openbao
+  clear_psql_shim_logs
+  run_in_container -- bash "${INIT_DB_SCRIPT}"
+  check_eq "stored host: exit 0" 0 "${RC}"
+  check_openbao_host "stored host" 127.0.0.1
+  check_eq "stored host: the database exists" 1 "$(psql_count database openbao)"
+  check "stored host: no psql call goes to the serverconf host" cmdlines_lack " -h ${address} "
+
+  log_info "  no argument, no env file, no serverconf URL"
+  reset_openbao_state
+  in_container rm -f /etc/xroad/db.properties
+  clear_psql_shim_logs
+  run_in_container -- bash "${INIT_DB_SCRIPT}"
+  check_eq "no serverconf URL: exit 0" 0 "${RC}"
+  check_openbao_host "no serverconf URL" 127.0.0.1
+
+  in_container rm -f /etc/xroad/db.properties
+  CONTAINER="${NODE1_CONTAINER}"
+}
 if ! command -v jq >/dev/null 2>&1; then
   log_error "jq is required on the host"
   exit 1
@@ -2308,12 +2480,15 @@ scenario_postinst_join
 scenario_restore_keeps_node_config
 scenario_postrm_purge
 scenario_import_base_only
+scenario_import_from_bundle
 scenario_env_file_parsing
+scenario_default_db_host_lookup
 scenario_central_server_host_list
 scenario_central_server_check_role
 scenario_central_server_stored_hosts
 scenario_psql_values_not_executed
 scenario_psql_admin_without_postgres_role
+scenario_openbao_host_follows_serverconf_url
 scenario_supervisor_listener
 
 if [[ "${FAILURES}" -ne 0 ]]; then

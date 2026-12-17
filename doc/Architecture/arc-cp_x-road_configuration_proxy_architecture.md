@@ -1,8 +1,8 @@
-# X-Road: Configuration Proxy Architecture
+# X-Road: Registry Proxy Architecture
 **Technical Specification**
 
-Version: 1.8  
-01.06.2023
+Version: 1.10  
+15.12.2026
 <!-- 1 pages -->
  Doc. ID: ARC-CP
 
@@ -24,6 +24,8 @@ Version: 1.8
  25.08.2021 | 1.6     | Update X-Road references from version 6 to 7                                                         | Caro Hautamäki
  01.06.2023 | 1.7     | Update references                                                                                    | Petteri Kivimäki
  21.03.2025 | 1.8     | Syntax and styling                                                                                   | Pauline Dimmek
+ 14.12.2026 | 1.9     | Updated terminology: Connector, Registry, Registry Proxy, Participant and Dataspace                  | Egidijus Milierius 
+ 15.12.2026 | 1.10    | Replaced the Password Store section with the Secret store section                                    | Ričardas Bučiūnas
 
 ## Table of Contents
 
@@ -39,7 +41,7 @@ Version: 1.8
   * [2.2 Configuration Processor](#22-configuration-processor)
   * [2.3 Signer](#23-signer)
   * [2.4 Configuration Client](#24-configuration-client)
-  * [2.5 Password Store](#25-password-store)
+  * [2.5 Secret store](#25-secret-store)
   * [2.6 SSCD](#26-sscd)
 - [3 Interfaces](#3-interfaces)
   * [3.1 Downloading Configuration](#31-downloading-configuration)
@@ -54,18 +56,18 @@ This document is licensed under the Creative Commons Attribution-ShareAlike 3.0 
 
 ## 1 Introduction
 
-This document describes the architecture of the X-Road configuration proxy. For more information about X-Road and the role of the configuration proxy see \[[ARC-G](#Ref_ARC-G)\].
+This document describes the architecture of the X-Road Registry Proxy. For more information about X-Road and the role of the Registry Proxy see \[[ARC-G](#Ref_ARC-G)\].
 
-This document presents an overview of the components of the configuration proxy and the interfaces between these components. It is aimed at technical readers who want to acquire an overview of inner workings of the configuration proxy.
+This document presents an overview of the components of the Registry Proxy and the interfaces between these components. It is aimed at technical readers who want to acquire an overview of inner workings of the Registry Proxy.
 
 
 ### 1.1 Overview
 
-The configuration proxy acts as an intermediary between X-Road servers in the matters of global configuration exchange.
+The Registry Proxy acts as an intermediary between X-Road servers in the matters of global configuration exchange.
 
-The goal of the configuration proxy is to download an X-Road global configuration from a provided configuration source and further distribute it in a secure way. Optionally, the downloaded global configuration may be modified to suit the requirements of the configuration proxy owner.
+The goal of the Registry Proxy is to download an X-Road global configuration from a provided configuration source and further distribute it in a secure way. Optionally, the downloaded global configuration may be modified to suit the requirements of the Registry Proxy owner.
 
-The configuration proxy can be configured to mediate several global configurations (from multiple configuration sources).
+The Registry Proxy can be configured to mediate several global configurations (from multiple configuration sources).
 
 
 ### 1.2 Terms and Abbreviations
@@ -81,7 +83,7 @@ See X-Road terms and abbreviations documentation \[[TA-TERMS](#Ref_TERMS)\].
 
 3. <a id="Ref_PKCS11" class="anchor"></a>\[PKCS11\] Cryptographic Token Interface Standard. RSA Laboratories, PKCS\#11.
 
-4. <a id="Ref_UG-CP" class="anchor"></a>\[UG-CP\] X-Road v7 Configuration Proxy Manual. Document ID: [UG-CP](../Manuals/ug-cp_x-road_v6_configuration_proxy_manual.md).
+4. <a id="Ref_UG-CP" class="anchor"></a>\[UG-CP\] X-Road v7 Registry Proxy Manual. Document ID: [UG-CP](../Manuals/ug-cp_x-road_v6_configuration_proxy_manual.md).
 
 5. <a id="Ref_ARC-TEC" class="anchor"></a>\[ARC-TEC\] X-Road technologies. Document ID: [ARC-TEC](arc-tec_x-road_technologies.md).
 
@@ -89,19 +91,19 @@ See X-Road terms and abbreviations documentation \[[TA-TERMS](#Ref_TERMS)\].
 
 ## 2 Component View
 
-[Figure 1](#Ref_Configuration_proxy_component_diagram) shows the main components and interfaces of the X-Road configuration proxy. The components and the interfaces are described in detail in the following sections.
+[Figure 1](#Ref_Configuration_proxy_component_diagram) shows the main components and interfaces of the X-Road Registry Proxy. The components and the interfaces are described in detail in the following sections.
 
 
 <a id="Ref_Configuration_proxy_component_diagram" class="anchor"></a>
 ![](img/arc-cp_configuration_proxy_component_diagram.png)
 
-Figure 1. Configuration proxy component diagram
+Figure 1. Registry Proxy component diagram
 
-Technologies used in the configuration proxy can be found here: \[[ARC-TEC](#Ref_ARC-TEC)\]
+Technologies used in the Registry Proxy can be found here: \[[ARC-TEC](#Ref_ARC-TEC)\]
 
 ### 2.1 Web Server
 
-The global configuration files the configuration proxy generates need to be made available to configuration clients. The HTTP-based protocol used for downloading configuration is described in \[[PR-GCONF](#Ref_PR-GCONF)\]. Technically, the configuration consists of a set of files that are shared out using standard web server (nginx\[[1](#Ref_1)\] web server is used). The configuration processor component prepares and signs the configuration files and then copies them to the web server's output directory where they are distributed via standard means. See [Section 3.1](#31-downloading-configuration) for details on configuration distribution.
+The global configuration files the Registry Proxy generates need to be made available to configuration clients. The HTTP-based protocol used for downloading configuration is described in \[[PR-GCONF](#Ref_PR-GCONF)\]. Technically, the configuration consists of a set of files that are shared out using standard web server (nginx\[[1](#Ref_1)\] web server is used). The configuration processor component prepares and signs the configuration files and then copies them to the web server's output directory where they are distributed via standard means. See [Section 3.1](#31-downloading-configuration) for details on configuration distribution.
 
 
 <a id="Ref_1" class="anchor"></a>
@@ -110,9 +112,9 @@ The global configuration files the configuration proxy generates need to be made
 
 ### 2.2 Configuration Processor
 
-A configuration processor is responsible for initiating the download of global configuration files for the configured X-Road instance and preparing them for distribution to configuration clients.
+A configuration processor is responsible for initiating the download of global configuration files for the configured Dataspace and preparing them for distribution to configuration clients.
 
-A cron job configured on the server periodically (every minute) starts the configuration processor, which sequentially performs it's functions for all configured configuration proxy instances.
+A cron job configured on the server periodically (every minute) starts the configuration processor, which sequentially performs it's functions for all configured Registry Proxy instances.
 
 
 ### 2.3 Signer
@@ -125,16 +127,16 @@ The signer component is responsible for managing the keys and certificates used 
 The configuration client is responsible for downloading remote global configuration files. The source location of the global configuration is taken from the anchor file that the configuration processor provides when invoking the configuration client.
 
 
-### 2.5 Password Store
+### 2.5 Secret store
 
-Stores security token passwords in a shared memory segment of the operating system that can be accessed by the signer. Allows security token logins to persist, until the configuration proxy is restarted, without compromising the passwords.
+The Secret store holds the keys and secrets of the Registry Proxy, for example the security token PINs. It is an OpenBao instance, installed locally with the Registry Proxy or used as a remote service.
 
 
 ### 2.6 SSCD
 
 The SSCD (Secure Signature Creation Device) is an optional hardware component that provides secure cryptographic signature creation capability to the signer.
 
-The SSCD needs to be a PKCS \#11 (see \[[PKCS11](#Ref_PKCS11)\]) compliant hardware device that can be optionally used by the configuration proxy for signing the generated global configuration files it generates. The use of the interface requires that a PKCS \#11 compliant device driver is installed and configured in the configuration proxy system.
+The SSCD needs to be a PKCS \#11 (see \[[PKCS11](#Ref_PKCS11)\]) compliant hardware device that can be optionally used by the Registry Proxy for signing the generated global configuration files it generates. The use of the interface requires that a PKCS \#11 compliant device driver is installed and configured in the Registry Proxy system.
 
 
 ## 3 Interfaces
@@ -142,26 +144,26 @@ The SSCD needs to be a PKCS \#11 (see \[[PKCS11](#Ref_PKCS11)\]) compliant hardw
 
 ### 3.1 Downloading Configuration
 
-Configuration clients download the generated global configuration files from the configuration proxy (protocol used for downloading configuration is described in \[[PR-GCONF](#Ref_PR-GCONF)\]). The configuration proxy uses this interface to download global configuration files from a remote configuration source.
+Configuration clients download the generated global configuration files from the Registry Proxy (protocol used for downloading configuration is described in \[[PR-GCONF](#Ref_PR-GCONF)\]). The Registry Proxy uses this interface to download global configuration files from a remote configuration source.
 
-The configuration download interface is a synchronous interface that is provided by the configuration proxy. It is used by configuration clients such as security servers and other configuration proxies.
+The configuration download interface is a synchronous interface that is provided by the Registry Proxy. It is used by configuration clients such as Connectors and other Registry Proxies.
 
 The interface is described in more detail in \[[ARC-G](#Ref_ARC-G)\].
 
-Should the configuration proxy fail to download the global configuration files from a remote configuration source, no updated configuration directory will be generated for that source's configuration proxy instance. The old configuration directory will remain valid until it's validity period expires.
+Should the Registry Proxy fail to download the global configuration files from a remote configuration source, no updated configuration directory will be generated for that source's Registry Proxy instance. The old configuration directory will remain valid until it's validity period expires.
 
 
 ## 4 Configuration Distribution Workflow
 
-X-Road configuration proxy periodically downloads the global configuration from configured sources. Each global configuration consists of a number of XML files (see \[[PR-GCONF](#Ref_PR-GCONF)\] for detailed information about configuration structure). The configuration proxy then redistributes the downloaded configuration files to other configuration clients.
+X-Road Registry Proxy periodically downloads the global configuration from configured sources. Each global configuration consists of a number of XML files (see \[[PR-GCONF](#Ref_PR-GCONF)\] for detailed information about configuration structure). The Registry Proxy then redistributes the downloaded configuration files to other configuration clients.
 
 Configuration files are distributed in accordance with the protocol for downloading configuration (see [Section 3.1](#31-downloading-configuration)). MIME messages are generated to represent configuration directories of the global configurations being distributed.
 
-The configuration proxy can distribute files from as many configuration sources as necessary. For each configuration source a configuration proxy instance is configured.
+The Registry Proxy can distribute files from as many configuration sources as necessary. For each configuration source a Registry Proxy instance is configured.
 
-The following process is performed for each configuration proxy instance.
+The following process is performed for each Registry Proxy instance.
 
-1.  A cron job sends a request to start the configuration processor for the given configuration proxy instance.
+1.  A cron job sends a request to start the configuration processor for the given Registry Proxy instance.
 
 2.  Configuration processor component calls the configuration client to download the global configuration files from the configured source.
 
@@ -173,7 +175,7 @@ The following process is performed for each configuration proxy instance.
 
 6.  Configuration processor component moves the configuration files to the distribution directory of the web server.
 
-7.  Security servers make HTTP requests and download the configuration.
+7.  Connectors make HTTP requests and download the configuration.
 
 This process is illustrated in the sequence diagram in [figure 2](#Ref_Configuration_creation_sequence_diagram).
 
@@ -186,16 +188,16 @@ Figure 2. Configuration creation sequence diagram
 
 ## 5 Deployment View
 
-The configuration proxy is deployed on a separate server on the configuration provider's side and, optionally, on the configuration client's side as well.
+The Registry Proxy is deployed on a separate server on the configuration provider's side and, optionally, on the configuration client's side as well.
 
-[Figure 3](#Ref_Configuration_proxy_deployment_example) shows a possible deployment scenario for the configuration proxy. In the presented scenario the instance \#1 central server is distributing it's internal and external configuration through a configuration proxy to instance \#1 members and an instance \#2 configuration proxy, respectively. The instance \#2 central server distributes it's internal configuration directly to instance \#2 members and it's external configuration directly to instance \#1 members.
+[Figure 3](#Ref_Configuration_proxy_deployment_example) shows a possible deployment scenario for the Registry Proxy. In the presented scenario the Dataspace \#1 Registry is distributing it's internal and external configuration through a Registry Proxy to Dataspace \#1 Participants and a Dataspace \#2 Registry Proxy, respectively. The Dataspace \#2 Registry distributes it's internal configuration directly to Dataspace \#2 Participants and it's external configuration directly to Dataspace \#1 Participants.
 
 
 <a id="Ref_Configuration_proxy_deployment_example" class="anchor"></a>
 ![](img/arc-cp_configuration_proxy_deployment_example.png)
 
-Figure 3. Configuration proxy deployment example
+Figure 3. Registry Proxy deployment example
 
-Optionally, an SSCD can be connected with the configuration proxy if global configuration signatures are to be provided by a cryptographic hardware device.
+Optionally, an SSCD can be connected with the Registry Proxy if global configuration signatures are to be provided by a cryptographic hardware device.
 
-For detailed information on installing and configuring the configuration proxy refer to the configuration proxy manual \[[UG-CP](#Ref_UG-CP)\].
+For detailed information on installing and configuring the Registry Proxy refer to the Registry Proxy manual \[[UG-CP](#Ref_UG-CP)\].

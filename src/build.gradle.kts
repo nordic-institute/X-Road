@@ -60,6 +60,11 @@ allprojects {
             "that aren't exactly 2 characters, but X-Road stores the X-Road instance identifier in that attribute, " +
             "which is not an ISO 3166 country code. Keep the project-wide pin until identifier handling is redesigned.")
         }
+        if (requested.group.startsWith("com.fasterxml.jackson") && requested.name != "jackson-annotations") {
+          useVersion(libs.versions.jacksonFasterxml.get())
+          because("Jackson 2.x modules are released in lockstep; transitive BOM conflict resolution otherwise " +
+            "leaves a different, vulnerable patch version per module. jackson-annotations keeps its own version line.")
+        }
         if (requested.group == "org.hibernate.orm") {
           useVersion(libs.versions.hibernate.get())
           because("Keep org.hibernate.orm aligned to the catalog version so the Quarkus platform BOM " +

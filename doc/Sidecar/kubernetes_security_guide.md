@@ -1,22 +1,23 @@
 # Kubernetes Security Server Sidecar Security User Guide <!-- omit in toc -->
 
-Version: 1.9
+Version: 1.10
 Doc. ID: UG-K-SS-SEC-SIDECAR
 
 ## Version history <!-- omit in toc -->
 
-| Date       | Version | Description                                  | Author                    |
-|------------| ------- |----------------------------------------------| ------------------------- |
-| 25.01.2021 | 1.0     | Initial version                              | Alberto Fernandez Lorenzo |
-| 09.03.2021 | 1.1     | Add Horizontal Pod Autoscaler best practices | Alberto Fernandez Lorenzo |
-| 28.11.2021 | 1.2     | Add license info                             | Petteri Kivimäki          |
-| 11.10.2022 | 1.3     | Updating links                               | Monika Liutkute           |
-| 06.07.2023 | 1.4     | Sidecar repo migration                       | Eneli Reimets             |
-| 11.04.2024 | 1.5     | Updated for AKS                              | Madis Loitmaa             |
-| 26.03.2025 | 1.6     | Syntax and styling                           | Pauline Dimmek            |
-| 18.08.2026 | 1.7     | Add relationship to other security guides    | Petteri Kivimäki          |
-| 09.09.2026 | 1.8     | Update token autologin PIN examples          | Ričardas Bučiūnas         |
-| 14.12.2026 | 1.9     | Use the image name `xroad-connector-sidecar` | Egidijus Milierius        |
+| Date       | Version | Description                                   | Author                    |
+|------------| ------- |------------------------------------------------| ------------------------- |
+| 25.01.2021 | 1.0     | Initial version                               | Alberto Fernandez Lorenzo |
+| 09.03.2021 | 1.1     | Add Horizontal Pod Autoscaler best practices  | Alberto Fernandez Lorenzo |
+| 28.11.2021 | 1.2     | Add license info                              | Petteri Kivimäki          |
+| 11.10.2022 | 1.3     | Updating links                                | Monika Liutkute           |
+| 06.07.2023 | 1.4     | Sidecar repo migration                        | Eneli Reimets             |
+| 11.04.2024 | 1.5     | Updated for AKS                               | Madis Loitmaa             |
+| 26.03.2025 | 1.6     | Syntax and styling                            | Pauline Dimmek            |
+| 18.08.2026 | 1.7     | Add relationship to other security guides     | Petteri Kivimäki          |
+| 09.09.2026 | 1.8     | Update token autologin PIN examples           | Ričardas Bučiūnas         |
+| 11.12.2026 | 1.9     | Add secret store token to the Secret example  | Marc David                |
+| 14.12.2026 | 1.10    | Use the image name `xroad-connector-sidecar`  | Egidijus Milierius        |
 
 ## License
 
@@ -154,6 +155,7 @@ This example shows how to create a secret for the Security Server Sidecar as env
       XROAD_DB_PWD: "<database password>"
       XROAD_DB_PORT: "database port"
       XROAD_LOG_LEVEL: "<xroad log level>"
+      XROAD_SECRET_STORE_TOKEN: "<secret store token>"
     ```
 
 2. Apply the manifest:
@@ -176,7 +178,7 @@ containers:
 [...]
 ```
 
-Alternatively, if we don't want to include all the environment variables in a single Secret, we can reference it by key in the environment variable definition. Below is an example of how to do that with the variable "XROAD_DB_PWD":
+Alternatively, if we don't want to include all the environment variables in a single Secret, we can reference it by key in the environment variable definition. Below is an example of how to do that with the variables "XROAD_DB_PWD" and "XROAD_SECRET_STORE_TOKEN":
 
 ```yaml
 [...]
@@ -206,6 +208,11 @@ containers:
           key: XROAD_DB_PWD
     - name: XROAD_DATABASE_NAME
       value: "<database name>"
+    - name: XROAD_SECRET_STORE_TOKEN
+      valueFrom:
+        secretKeyRef:
+          name: secret-sidecar-variables
+          key: XROAD_SECRET_STORE_TOKEN
 [...]
 ```
 

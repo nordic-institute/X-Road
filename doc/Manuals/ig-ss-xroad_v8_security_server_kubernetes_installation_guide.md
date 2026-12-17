@@ -125,7 +125,7 @@ service_registration "kubernetes" {}' \
 ```bash
 # Initialize OpenBao
 helm install openbao-init oci://artifactory.niis.org/xroad8-snapshot-helm/openbao-init \
-  --version 8.0.0-beta2 \
+  --version 8.0.0-rc1 \
   --namespace security-server
 ```
 
@@ -183,7 +183,7 @@ helm install opmonitor-db bitnami/postgresql \
 
 ```bash
 helm install connector oci://artifactory.niis.org/xroad8-snapshot-helm/connector \
-  --version 8.0.0-beta2 \
+  --version 8.0.0-rc1 \
   --namespace security-server \
   --wait \
   --set init.serverconf.dbUsername=serverconf \

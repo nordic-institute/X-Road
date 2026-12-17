@@ -29,6 +29,10 @@ stringData:
   XROAD_DB_PORT: "<database port>"
   XROAD_LOG_LEVEL: "<xroad log level>"
   XROAD_DATABASE_NAME: "<xroad database name>"
+  XROAD_SECRET_STORE_HOST: "<secret store host>"
+  XROAD_SECRET_STORE_PORT: "<secret store port>"
+  XROAD_SECRET_STORE_SCHEME: "<secret store scheme>"
+  XROAD_SECRET_STORE_TOKEN: "<secret store token>"
 ---
 apiVersion: v1
 kind: PersistentVolumeClaim
@@ -51,6 +55,7 @@ metadata:
   namespace: sidecar
 spec:
   clusterIP: None
+  publishNotReadyAddresses: true
   selector:
     run: security-server-sidecar-primary
 ---
@@ -83,7 +88,7 @@ spec:
                 mode: 0644
       containers:
         - name: security-server-sidecar-primary-container
-          image: niis/xroad-connector-sidecar:<version primary>
+          image: niis/xroad-connector-sidecar:<version>
           imagePullPolicy: "Always"
           volumeMounts:
             - name: config-volume
@@ -93,10 +98,34 @@ spec:
           envFrom:
             - secretRef:
                 name: secret-sidecar-variables
+          env:
+            - name: XROAD_NODE_TYPE
+              value: "primary"
           ports:
             - containerPort: 4000
             - containerPort: 5588
             - containerPort: 22
+          startupProbe:
+            httpGet:
+              path: /q/health/live
+              port: 5588
+            periodSeconds: 10
+            failureThreshold: 30
+          readinessProbe:
+            httpGet:
+              path: /q/health/ready
+              port: 5588
+            periodSeconds: 10
+            timeoutSeconds: 6
+            successThreshold: 1
+            failureThreshold: 1
+          livenessProbe:
+            httpGet:
+              path: /q/health/live
+              port: 5588
+            periodSeconds: 10
+            timeoutSeconds: 6
+            failureThreshold: 5
 ---
 apiVersion: v1
 kind: Service
@@ -118,6 +147,38 @@ spec:
     targetPort: 5577
     protocol: TCP
     name: ocsp
+  - port: 7183
+    targetPort: 7183
+    protocol: TCP
+    name: did
+  - port: 7184
+    targetPort: 7184
+    protocol: TCP
+    name: sts
+  - port: 8183
+    targetPort: 8183
+    protocol: TCP
+    name: dsp
+  - port: 7185
+    targetPort: 7185
+    protocol: TCP
+    name: creds
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: service-security-server-sidecar-acme
+  labels:
+    run: service-security-server-sidecar-acme
+  namespace: sidecar
+spec:
+  selector:
+    run: security-server-sidecar-primary
+  ports:
+  - port: 80
+    targetPort: 80
+    protocol: TCP
+    name: acme-http-01
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -148,7 +209,7 @@ spec:
             mode: 0644
       containers:
       - name: secondary-sidecar-balancer-container
-        image: niis/xroad-connector-sidecar:<version secondary>
+        image: niis/xroad-connector-sidecar:<version>
         imagePullPolicy: "Always"
         volumeMounts:
         - name: secret-ssh-sidecar
@@ -181,20 +242,54 @@ spec:
               key: XROAD_LOG_LEVEL
         - name: XROAD_PRIMARY_DNS
           value: "service-security-server-sidecar-primary"
+        - name: XROAD_NODE_TYPE
+          value: "secondary"
+        - name: XROAD_DB_HOST
+          valueFrom:
+            secretKeyRef:
+              name: secret-sidecar-variables
+              key: XROAD_DB_HOST
+        - name: XROAD_SECRET_STORE_HOST
+          valueFrom:
+            secretKeyRef:
+              name: secret-sidecar-variables
+              key: XROAD_SECRET_STORE_HOST
+        - name: XROAD_SECRET_STORE_PORT
+          valueFrom:
+            secretKeyRef:
+              name: secret-sidecar-variables
+              key: XROAD_SECRET_STORE_PORT
+        - name: XROAD_SECRET_STORE_SCHEME
+          valueFrom:
+            secretKeyRef:
+              name: secret-sidecar-variables
+              key: XROAD_SECRET_STORE_SCHEME
+        - name: XROAD_SECRET_STORE_TOKEN
+          valueFrom:
+            secretKeyRef:
+              name: secret-sidecar-variables
+              key: XROAD_SECRET_STORE_TOKEN
         startupProbe:
           httpGet:
-            path: /
-            port: 8080
+            path: /q/health/live
+            port: 5588
           periodSeconds: 10
           failureThreshold: 30
         readinessProbe:
           httpGet:
-            path: /
+            path: /q/health/ready
             port: 5588
           periodSeconds: 10
           timeoutSeconds: 6
           successThreshold: 1
           failureThreshold: 1
+        livenessProbe:
+          httpGet:
+            path: /q/health/live
+            port: 5588
+          periodSeconds: 10
+          timeoutSeconds: 6
+          failureThreshold: 5
         ports:
         - containerPort: 4000
         - containerPort: 8443

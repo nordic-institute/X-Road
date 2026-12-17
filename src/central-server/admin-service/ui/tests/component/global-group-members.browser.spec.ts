@@ -169,7 +169,7 @@ describe('0480 — CS Global Group Members — add to owners group shows cannot-
 
     submitDialogForm();
 
-    await expect.element(page.getByText('Cannot add members to server owner group')).toBeVisible();
+    await expect.element(page.getByText('Cannot add members to Connector owners group')).toBeVisible();
   });
 });
 
