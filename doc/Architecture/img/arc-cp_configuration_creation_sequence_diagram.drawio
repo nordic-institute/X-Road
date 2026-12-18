@@ -34,7 +34,7 @@
         <mxCell id="sq-lf-connector" value="Connector /&#10;other Registry Proxy" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;newEdgeStyle={&quot;edgeStyle&quot;:&quot;elbowEdgeStyle&quot;,&quot;elbow&quot;:&quot;vertical&quot;,&quot;curved&quot;:0,&quot;rounded&quot;:0};fontSize=12;fillColor=#663CDC;strokeColor=#663CDC;gradientColor=none;perimeterSpacing=0;glass=0;rounded=1;fontColor=#FFFFFF;fontStyle=1" parent="1" vertex="1">
           <mxGeometry x="880" y="60" width="130" height="560" as="geometry" />
         </mxCell>
-        <mxCell id="sq-tick" value="&lt;font color=&quot;#663cdc&quot;&gt;1: scheduled job ticks&lt;/font&gt;" style="html=1;verticalAlign=bottom;startArrow=oval;startFill=1;endArrow=block;startSize=8;endSize=8;edgeStyle=elbowEdgeStyle;elbow=vertical;curved=0;rounded=0;labelBackgroundColor=none;strokeColor=#663CDC;fontFamily=Helvetica;fontSize=10;fontColor=#663CDC;shape=connector;" parent="1" target="sq-act-processor" edge="1">
+        <mxCell id="sq-tick" value="1: scheduled job ticks" style="html=1;verticalAlign=bottom;startArrow=oval;startFill=1;endArrow=block;startSize=8;endSize=8;edgeStyle=elbowEdgeStyle;elbow=vertical;curved=0;rounded=0;labelBackgroundColor=none;strokeColor=#663CDC;fontFamily=Helvetica;fontSize=10;fontColor=#663CDC;shape=connector;" parent="1" target="sq-act-processor" edge="1">
           <mxGeometry x="-0.4286" width="60" relative="1" as="geometry">
             <mxPoint x="10" y="120" as="sourcePoint" />
             <mxPoint x="80" y="120" as="targetPoint" />

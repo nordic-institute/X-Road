@@ -10,8 +10,8 @@
         <mxCell id="dp-host" value="&lt;span&gt;Registry Proxy host&lt;/span&gt;" style="verticalAlign=top;align=center;spacingTop=8;spacingLeft=2;spacingRight=12;shape=cube;size=10;direction=south;fontStyle=1;html=1;whiteSpace=wrap;fontSize=12;fillColor=#EFEBFB;strokeColor=#663CDC;" parent="1" vertex="1">
           <mxGeometry x="40" y="60" width="240" height="150" as="geometry" />
         </mxCell>
-        <mxCell id="dp-host-list" value="&lt;span style=&quot;font-size: 11px;&quot;&gt;- Registry Proxy (confproxy)&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-size: 11px;&quot;&gt;- nginx (Web Server)&lt;/span&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=16;" parent="1" vertex="1">
-          <mxGeometry x="55" y="100" width="210" height="60" as="geometry" />
+        <mxCell id="dp-host-list" value="&lt;span style=&quot;font-size: 11px;&quot;&gt;- Registry Proxy (confproxy)&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-size: 11px;&quot;&gt;- nginx (Web Server)&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-size: 11px;&quot;&gt;- Signer&lt;/span&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=16;" parent="1" vertex="1">
+          <mxGeometry x="55" y="100" width="210" height="80" as="geometry" />
         </mxCell>
         <mxCell id="dp-sscd" value="SSCD (optional)" style="verticalAlign=top;align=center;spacingTop=8;spacingLeft=2;spacingRight=12;shape=cube;size=10;direction=south;fontStyle=1;html=1;whiteSpace=wrap;fontSize=12;fillColor=#EFEBFB;strokeColor=#663CDC;" parent="1" vertex="1">
           <mxGeometry x="340" y="80" width="160" height="90" as="geometry" />
@@ -68,6 +68,9 @@
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
         <mxCell id="dp-e-signer-secret" value="" style="edgeStyle=none;curved=1;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;fontSize=12;startSize=8;endSize=8;endArrow=none;endFill=0;strokeColor=#663CDC;entryX=0.01;entryY=0.862;entryDx=0;entryDy=0;entryPerimeter=0;" parent="1" source="dp-signer" target="dp-secret-ext" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="dp-e-rp-signer" value="gRPC" style="edgeStyle=none;curved=1;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;fontSize=12;startSize=8;endSize=8;endArrow=none;endFill=0;strokeColor=#663CDC;" parent="1" source="dp-rp" target="dp-signer" edge="1">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
       </root>
