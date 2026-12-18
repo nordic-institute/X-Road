@@ -171,7 +171,7 @@ See X-Road terms and abbreviations documentation \[[TA-TERMS](#Ref_TERMS)\].
 
 24. <a id="Ref_DSP" class="anchor"></a>\[DSP\] Eclipse Dataspace Working Group: Dataspace Protocol, 2025-1, <https://eclipse-dataspace-protocol-base.github.io/DataspaceProtocol/>.
 
-25. <a id="Ref_DCP" class="anchor"></a>\[DCP\] Eclipse Dataspace Working Group: Decentralized Claims Protocol, 1.0, <https://eclipse-dataspace-dcp.github.io/decentralized-claims-protocol/>.
+25. <a id="Ref_DCP" class="anchor"></a>\[DCP\] Eclipse Dataspace Working Group: Decentralised Claims Protocol, 1.0, <https://eclipse-dataspace-dcp.github.io/decentralized-claims-protocol/>.
 
 26. <a id="Ref_DID-CORE" class="anchor"></a>\[DID-CORE\] World Wide Web Consortium: Decentralized Identifiers (DIDs) v1.0, W3C Recommendation, <https://www.w3.org/TR/did-core/>.
 
@@ -196,7 +196,7 @@ See the list of technologies used in components here: [ARC-TEC](#Ref_ARC-TEC)
 
 ### 2.1 Registry
 
-The Registry (see \[[ARC-CS](#Ref_ARC-CS)\] for details) manages the database of Participants and Connectors. The Registry hosts the Issuer Service, which issues membership credentials to Participants. A Connector requests the membership credentials of its Participants from the Issuer Service (see \[[ARC-TM](#Ref_ARC-TM)\], TB-13). The Registry also hosts a Secret store. The Secret store holds the Issuer Service signing key, the TLS keys and the other secrets of the Registry (see \[[ARC-TM](#Ref_ARC-TM)\]). The Registry also contains the security policy that the Dataspace Governance Authority sets for the Dataspace. The security policy consists of the following items:
+The Registry (see \[[ARC-CS](#Ref_ARC-CS)\] for details) manages the database of Participants and Connectors. The Registry hosts the Issuer Service, which issues membership credentials to Participants. A Connector requests the membership credentials of its Participants from the Issuer Service (see \[[ARC-TM](#Ref_ARC-TM)\], TB-13). The Registry also uses a Secret store. The Secret store holds the Issuer Service signing key, the Dataspace TLS key, the TLS keys of the administration and management services and the other secrets of the Registry. The TLS key with which the Registry serves the global configuration download is not in the Secret store (see \[[ARC-TM](#Ref_ARC-TM)\], TB-09). The Registry also contains the security policy that the Dataspace Governance Authority sets for the Dataspace. The security policy consists of the following items:
 
 -   list of trusted certification authorities,
 
@@ -221,7 +221,7 @@ A single Connector can host several Participants (multi-tenancy). The Participan
 
 The signer of the Connector (see \[[ARC-SEC](#Ref_ARC-SEC)\], Section 16) manages two types of keys for message exchange. The authentication keys are assigned to a Connector and used for establishing cryptographically secure communication channels with the other Connectors (see Section [3.3](#33-message-transport-protocol)). The signing keys are assigned to the Connector's clients and used for signing the exchanged messages. A software token keeps its keys in the signer database (see \[[ARC-TM](#Ref_ARC-TM)\], TB-09). The authentication keys are on a software token only. The signing keys can be on a software token or on an SSCD (see \[[ARC-SEC](#Ref_ARC-SEC)\]).
 
-The Connector also holds the dataspace keys. The DID key signs the tokens with which the Connector identifies itself to the other Connectors. The agreement token signing key signs the agreement tokens that the Connector issues as a Provider for its Agreements. The Dataspace TLS key secures the dataspace endpoints of the Connector. See \[[ARC-TM](#Ref_ARC-TM)\] for the details.
+The Connector also holds the dataspace keys. The DID keys sign the tokens with which the Connector identifies itself to the other Connectors: the Connector has one DID key for each Participant DID and one for the System DID. The agreement token signing key signs the agreement tokens that the Connector issues as a Provider for its Agreements. The Dataspace TLS key secures the dataspace endpoints of the Connector. See \[[ARC-TM](#Ref_ARC-TM)\] for the details.
 
 The Connector has the following dataspace and operational components:
 
@@ -262,14 +262,14 @@ The Certification Authority (CA) issues authentication certificates to Connector
 
 The CA must distribute certificate validity information via the OCSP protocol (see Section [3.7](#37-ocsp-protocol)). The Connectors cache the OCSP responses to reduce the load in the OCSP service and to increase availability. The load on the OCSP service depends on the number of certificates issued.
 
-The approved CAs and the approved time-stamping authorities are Trust Anchors. The global configuration lists two more kinds of Trust Anchor. The Approved Dataspace TLS Certification Authorities issue the TLS certificates of the dataspace endpoints of the Connectors and of the Registry. The credential issuers issue the membership credentials that Participants present to each other. In X-Road, the credential issuer is the Issuer Service of the Registry.
+The Approved Certification Service Providers and the Approved Timestamp Service Providers are Trust Anchors. The global configuration lists two more kinds of Trust Anchor. The Approved Dataspace TLS Certification Authorities issue the TLS certificates of the dataspace endpoints of the Connectors and of the Registry. The credential issuers issue the membership credentials that Participants present to each other. In X-Road, the credential issuer is the Issuer Service of the Registry.
 
-A CA that supports the Automatic Certificate Management Environment (ACME) can issue the authentication, signing and Dataspace TLS certificates automatically (see \[[ARC-SEC](#Ref_ARC-SEC)\], Section 16, and \[[ARC-TM](#Ref_ARC-TM)\], TB-08).
+The Automatic Certificate Management Environment (ACME) protocol partly automates the ordering of certificates. A Connector can order its authentication and signing certificates from an approved CA that supports ACME. A Connector or the Registry can order its Dataspace TLS certificate from an Approved Dataspace TLS Certification Authority that supports ACME (see \[[ARC-SEC](#Ref_ARC-SEC)\], Section 16, and \[[ARC-TM](#Ref_ARC-TM)\], TB-08).
 
 
 ### 2.6 Registry Proxy
 
-The Registry Proxy (see \[[ARC-CP](#Ref_ARC-CP)\] for details) implements both the client part and the server part of the configuration distribution protocol (see Section [3.2](#32-protocol-for-downloading-configuration) ). The Registry Proxy downloads the configuration, stores it, and makes it available for download. Thus, the Registry Proxy can be used to increase system availability by creating an additional configuration source and reduce load on the Registry. The Registry Proxy also has a Secret store that holds its keys and secrets (see \[[ARC-CP](#Ref_ARC-CP)\], Section 2.5).
+The Registry Proxy (see \[[ARC-CP](#Ref_ARC-CP)\] for details) implements both the client part and the server part of the configuration distribution protocol (see Section [3.2](#32-protocol-for-downloading-configuration) ). The Registry Proxy downloads the configuration, stores it, and makes it available for download. Thus, the Registry Proxy can be used to increase system availability by creating an additional configuration source and reduce load on the Registry. The Registry Proxy also uses a Secret store that holds its keys and secrets (see \[[ARC-CP](#Ref_ARC-CP)\], Section 2.5).
 
 
 ### 2.7 Operational Monitoring Daemon
@@ -317,7 +317,7 @@ The protocol is based on HTTPS and uses mutual certificate-based TLS authenticat
 
 A call between X-Road 8 Connectors is negotiated when the Provider has published a DID in the global configuration. Before the first call to a service, the Connectors run a Contract Negotiation for that service over the Dataspace Protocol \[[DSP](#Ref_DSP)\]. The result is an Agreement. The Provider issues an agreement token for the Agreement, and the Consumer sends the token with each negotiated call. The Connectors exchange credentials over the Decentralised Claims Protocol \[[DCP](#Ref_DCP)\]. See \[[ARC-TM](#Ref_ARC-TM)\] for the interfaces.
 
-X-Road 8 Connectors also exchange messages with X-Road 7 security servers. A Provider without a published DID, such as an X-Road 7 security server, receives unnegotiated calls, unless a Connector setting or the Dataspace setting refuses legacy calls. Metadata services are never negotiated.
+X-Road 8 Connectors also exchange messages with X-Road 7 Connectors. A Provider without a published DID, for example one served by an X-Road 7 Connector, receives unnegotiated calls, unless a Connector setting or the Dataspace setting refuses legacy calls. Metadata services are never negotiated.
 
 This protocol (together with X-Road message protocol) forms the core of the X-Road data exchange. If the involved components are not available, then the data exchange is impossible. X-Road architecture makes possible to improve the availability of the involved components by using redundancy.
 
@@ -405,7 +405,7 @@ This interface is used by external monitoring systems to gather operational info
 
 ### 3.14 Environmental Monitoring Protocol
 
-The environmental monitoring interface responds to queries for monitoring environmental data from the Connector's serverproxy interface. The environmental monitoring data is collected by environmental monitoring service. The protocol is a synchronous RPC-style protocol that extends the X-Road message protocol \[[PR-MESS](#Ref_PR-MESS)\]: the Connector answers the query as a metaservice. See \[[ARC-ENVMON](#Ref_ARC-ENVMON)\] for details.
+The environmental monitoring interface responds to queries for monitoring environmental data from the Connector's serverproxy interface. The environmental monitoring data is collected by environmental monitoring service. The protocol is a synchronous RPC-style protocol that extends the X-Road message protocol \[[PR-MESS](#Ref_PR-MESS)\]: the Connector answers the query itself, as a built-in service. See \[[ARC-ENVMON](#Ref_ARC-ENVMON)\] for details.
 
 
 ### 3.15 Environmental Monitoring Query
@@ -421,7 +421,7 @@ The view describes the native packages. The Sidecar image runs the same Connecto
 
 The diagram also shows what components are installed and hosted by any given organisation. The Dataspace Operator installs and maintains the Registry and the Management Connector on behalf of the Dataspace Governance Authority. The Registry Proxy is an optional component that is typically used for distributing configuration to federated Dataspaces. The service client and service provider Participants host their Information System and Connector that connects the Information System to the X-Road.
 
-The diagram does not show the parts inside each product. The Registry includes the Issuer Service, the Secret store and the database. The Registry Proxy and each Connector have their own Secret store. See \[[ARC-TM](#Ref_ARC-TM)\] for these parts.
+The diagram does not show the parts inside each product. The Registry includes the Issuer Service. The Registry, the Registry Proxy and each Connector use their own Secret store. See \[[ARC-TM](#Ref_ARC-TM)\] for these parts.
 
 <a id="Deployment_view_of_X_Road" class="anchor"></a>
 ![](img/arc-g_deployment_view_of_x_road.svg)
