@@ -18,5 +18,6 @@ dependencies {
   api(libs.commons.cli)
 
   testImplementation(project(":common:common-test"))
+  testImplementation(libs.systemStubs)
   testImplementation(testFixtures(project(":lib:properties-core")))
 }
