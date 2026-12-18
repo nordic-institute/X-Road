@@ -1,8 +1,11 @@
 # X-Road: Message Protocol v4.0
+
+> **Names on the wire.** Message protocol version 4 does not change in X-Road 8. It keeps the X-Road 7 names on the wire: Security Server, member, subsystem and X-Road instance. This document uses the X-Road 8 names for components in the text (Connector for Security Server, Participant for member, Dataspace for X-Road instance) and the X-Road 7 names where it describes a protocol element.
+
 **Technical Specification**
 
-Version: 4.0.26  
-23.10.2026  
+Version: 4.0.27  
+14.12.2026  
 Doc. ID: PR-MESS
 
 ---
@@ -37,6 +40,7 @@ Doc. ID: PR-MESS
 | 10.05.2023 | 4.0.24  | Security Categories removed.                                                                    | Justas Samuolis           |
 | 15.06.2023 | 4.0.25  | Stricter identifier character restrictions                                                      | Madis Loitmaa             |
 | 23.10.2026 | 4.0.26  | Added the `client.legacy_call_refused` fault to [2.5 Fault Messages](#25-fault-messages)        | Ričardas Bučiūnas         |
+| 14.12.2026 | 4.0.27  | Updated terminology: Connector and Dataspace; added note on names kept on the wire              | Egidijus Milierius        |
 
 ## License
 
@@ -80,7 +84,7 @@ This document is licensed under the Creative Commons Attribution-ShareAlike 3.0 
 
 ## 1 Introduction
 
-This specification describes the X-Road message protocol version 4.0. This protocol is used between information systems and security servers in the X-Road system. The protocol is implemented as a profile of the SOAP 1.1 protocol \[[SOAP](#Ref_SOAP)\]. Because this protocol inherits the general model, the transport mechanism, and the error handling mechanism of the base SOAP protocol, these issues are not discussed separately in this specification.
+This specification describes the X-Road message protocol version 4.0. This protocol is used between information systems and Connectors in the X-Road system. The protocol is implemented as a profile of the SOAP 1.1 protocol \[[SOAP](#Ref_SOAP)\]. Because this protocol inherits the general model, the transport mechanism, and the error handling mechanism of the base SOAP protocol, these issues are not discussed separately in this specification.
 
 Chapters [2](#2-format-of-messages) and [3](#3-describing-services), as well as [Annex A](#annex-a-xml-schema-for-identifiers), [Annex B](#annex-a-xml-schema-for-identifiers) of this specification contain normative information. All the other chapters are informative in nature. All the references are normative.
 
@@ -117,7 +121,7 @@ Internet Engineering Task Force, 1997.
 10. <a name="Ref_WRAPPED" class="anchor"></a>\[WRAPPED\] Usage of document/literal wrapped pattern in WSDL design,
 [http://www.ibm.com/developerworks/library/ws-usagewsdl/](http://www.ibm.com/developerworks/library/ws-usagewsdl/).
 
-11. <a name="Ref_PR-TARGETSS" class="anchor"></a>\[PR-TARGETSS\] Security server targeting extension for the X-Road message protocol. Document ID:
+11. <a name="Ref_PR-TARGETSS" class="anchor"></a>\[PR-TARGETSS\] Connector targeting extension for the X-Road message protocol. Document ID:
 [PR-TARGETSS](./SecurityServerExtension/pr-targetss_security_server_targeting_extension_for_the_x-road_protocol.md)\.
 
 12. <a name="Ref_PR-SECTOKEN" class="anchor"></a>\[PR-SECTOKEN\] Security token extension for the X-Road message protocol. Document ID:
@@ -262,28 +266,28 @@ Table 1. Supported header fields
  userId          | string                                    | O           | User whose action initiated the request. The user ID should be prefixed with two-letter ISO country code (e.g., EE12345678901).
  issue           | string                                    | O           | Identifies received application, issue or document that was the cause of the service request. This field may be used by the client information system to connect service requests (and responses) to working procedures.
  protocolVersion | string                                    | M           | X-Road message protocol version. The value of this field MUST be 4.0
- requestHash     | string                                    | O           | For responses, this field contains a Base64 encoded hash of the request SOAP message. This field is automatically filled in by the service provider's security server.
+ requestHash     | string                                    | O           | For responses, this field contains a Base64 encoded hash of the request SOAP message. This field is automatically filled in by the service provider's Connector.
  requestHash /@algorithmId | string                          | M           | Identifies the hash algorithm that was used to calculate the value of the requestHash field. The algorithms are specified as URIs listed in the XML-DSIG specification \[[DSIG](#Ref_DSIG)\].
 
-When a service client sends a request to the security server, the field `service` MUST be present.
+When a service client sends a request to the Connector, the field `service` MUST be present.
 
-When responding, the service MUST copy all the header fields from the request to the response in the exact same sequence with the exact same values. The XML namespace prefix of the header fields has no significance to the security server, but the prefix must reference the same namespace as in the request.
+When responding, the service MUST copy all the header fields from the request to the response in the exact same sequence with the exact same values. The XML namespace prefix of the header fields has no significance to the Connector, but the prefix must reference the same namespace as in the request.
 
 The `requestHash` field is used to create a strong connection between a request and a response. Thus, it is possible to prove, for example, that a certain registry record is returned in response to a certain query. The `requestHash` is computed from the byte contents of the SOAP request message using the algorithm from the `requestHash/@algorithmId` field. The byte contents of the SOAP request message are:
 
-- in case the request has no attachments – the byte contents of the HTTP POST request sent to the service client's security server;
+- in case the request has no attachments – the byte contents of the HTTP POST request sent to the service client's Connector;
 
 - in case the request is a multipart MIME message with attachments – the byte contents of the first part of the multipart message. Messages with attachments are described in more detail in [Section 2.4](#24-attachments).
 
-The `requestHash` field MUST be automatically created by the service provider's security server when receiving the service response message and MUST be verified by the service client's security server.
+The `requestHash` field MUST be automatically created by the service provider's Connector when receiving the service response message and MUST be verified by the service client's Connector.
 
-The request message SHOULD NOT contain the `requestHash` field. The response message sent by service to the service provider's security server SHOULD NOT contain the `requestHash` field. If the response message contains the requestHash field, the service provider's security server MUST ignore the field and replace it with the created field.
+The request message SHOULD NOT contain the `requestHash` field. The response message sent by service to the service provider's Connector SHOULD NOT contain the `requestHash` field. If the response message contains the requestHash field, the service provider's Connector MUST ignore the field and replace it with the created field.
 
 The `requestHash` field SHOULD NOT be described in the service WSDL.
 
-Content-type and SOAPAction HTTP headers of the client request message are preserved in the security servers and forwarded to the service. All other HTTP headers of the client request message are not preserved by the security servers and are not forwarded to the service.
+Content-type and SOAPAction HTTP headers of the client request message are preserved in the Connectors and forwarded to the service. All other HTTP headers of the client request message are not preserved by the Connectors and are not forwarded to the service.
 
-Content-type HTTP header of the service response message is preserved in the security servers and is forwarded to the client. All other HTTP headers of the service response are not preserved by security servers and are not forwarded to the client.
+Content-type HTTP header of the service response message is preserved in the Connectors and is forwarded to the client. All other HTTP headers of the service response are not preserved by Connectors and are not forwarded to the client.
 
 Starting with X-Road message protocol version 4.0 any protocols with the same major version number are compatible. Minor versions are used to describe backwards compatible changes, such as addition of optional headers.
 
@@ -295,31 +299,31 @@ The message body MUST use Document/Literal-Wrapped SOAP encoding convention. Acc
 
 ### 2.4 Attachments
 
-In case the message has attachments, it MUST be formatted as a multipart MIME message, with the SOAP request and its attachments being separate parts of the message. The SOAP request must be the first part. The resulting MIME message MUST be structured in accordance with the specification for SOAP messages with attachments \[[SOAPATT](#Ref_SOAPATT)\] and the request SOAP part's *Content-Transfer-Encoding* MIME header value MUST be "8bit". MIME headers of each part of the message are preserved without modification in the security server. For an example request that contains attachments see [Annex F](#annex-f-example-request-with-attachment).
+In case the message has attachments, it MUST be formatted as a multipart MIME message, with the SOAP request and its attachments being separate parts of the message. The SOAP request must be the first part. The resulting MIME message MUST be structured in accordance with the specification for SOAP messages with attachments \[[SOAPATT](#Ref_SOAPATT)\] and the request SOAP part's *Content-Transfer-Encoding* MIME header value MUST be "8bit". MIME headers of each part of the message are preserved without modification in the Connector. For an example request that contains attachments see [Annex F](#annex-f-example-request-with-attachment).
 
-Additionally, MTOM-encoded \[[MTOM](#Ref_MTOM)\] messages are supported in the security server – the security server accepts MIME multipart messages where the content-type of the SOAP part is "application/xop+xml".
+Additionally, MTOM-encoded \[[MTOM](#Ref_MTOM)\] messages are supported in the Connector – the Connector accepts MIME multipart messages where the content-type of the SOAP part is "application/xop+xml".
 
 
 ### 2.5 Fault Messages
 
-For technical errors the security server must return a SOAP Fault message \[[SOAP](#Ref_SOAP)\]. The SOAP Fault message contains the information about the error, such as error code, error message etc. The SOAP Fault MAY contain X-Road Headers and it MAY be described in the service WSDL.
+For technical errors the Connector must return a SOAP Fault message \[[SOAP](#Ref_SOAP)\]. The SOAP Fault message contains the information about the error, such as error code, error message etc. The SOAP Fault MAY contain X-Road Headers and it MAY be described in the service WSDL.
 
-The following fault is returned by the consumer Security Server when it refuses to make a call.
+The following fault is returned by the consumer Connector when it refuses to make a call.
 
 | Fault code                  | Meaning                                                                                                                                                                                                                                                                                   |
 |-----------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `client.legacy_call_refused` | The call would be made without negotiation (unnegotiated call), but legacy calls are refused, either by the setting of the consumer Security Server or by the setting published for the provider's X-Road instance. Nothing is sent to the provider Security Server. |
+| `client.legacy_call_refused` | The call would be made without negotiation (unnegotiated call), but legacy calls are refused, either by the setting of the consumer Connector or by the setting published for the provider's Dataspace. Nothing is sent to the provider Connector. |
 
-This fault differs from `server.serverproxy.agreement_token_rejected`, which the provider Security Server returns when it rejects a request without a valid agreement token.
+This fault differs from `server.serverproxy.agreement_token_rejected`, which the provider Connector returns when it rejects a request without a valid agreement token.
 
 
 ### 2.6 Character Encoding
 
 All parties SHOULD indicate the character encoding of XML messages. The preferred way of specifying the character encoding is by using the *charset* parameter the of *Content-Type* header.
 
-In case the *charset* parameter is not determined in the HTTP *Content-Type* header, the UTF-8 encoding is considered to use by the security server.
+In case the *charset* parameter is not determined in the HTTP *Content-Type* header, the UTF-8 encoding is considered to use by the Connector.
 
-With UTF-8 encoding BOM (Byte Order Mark) bytes MAY be used in the beginning of XML message. Security servers MAY remove the BOM bytes when processing the message.
+With UTF-8 encoding BOM (Byte Order Mark) bytes MAY be used in the beginning of XML message. Connectors MAY remove the BOM bytes when processing the message.
 
 ### 2.7 Identifier Character Restrictions
 
@@ -346,7 +350,7 @@ Services are described using the Web Services Description Language (WSDL) 1.1 \[
 
 X-Road supports versioned services. Different versions of the service represent minor technical changes in the service description. For example, a new version must be created when restructuring the service description (e.g., renaming or refactoring types in the XML Schema) or when changing types or names of fields. However, when the service semantics or data content of messages changes, a new service with a new code must be created.
 
-In the context of service provision contracts, services are considered without version, meaning that all versions of the same service are considered to be equivalent. This also applies to access control restrictions applied in security servers – i.e., access control restrictions are specified for a service code without version. In order for this to work, all versions of the same service must implement the same contract.
+In the context of service provision contracts, services are considered without version, meaning that all versions of the same service are considered to be equivalent. This also applies to access control restrictions applied in Connectors – i.e., access control restrictions are specified for a service code without version. In order for this to work, all versions of the same service must implement the same contract.
 
 ### 3.2 Describing Services with WSDL
 
@@ -1306,9 +1310,9 @@ VGhpcyBpcyBhdHRhY2htZW50Lg0K
 
 ## Annex H Known X-Road Message Protocol Extensions
 
-The Security server targeting extension for the X-Road message protocol \[[PR-TARGETSS](#Ref_PR-TARGETSS)\]
-allows the message to be targeted to a specific security server in a clustered environment where one service can be served
-from multiple security servers.
+The Connector targeting extension for the X-Road message protocol \[[PR-TARGETSS](#Ref_PR-TARGETSS)\]
+allows the message to be targeted to a specific Connector in a clustered environment where one service can be served
+from multiple Connectors.
 
 The Security token extension for the X-Road message protocol \[[PR-SECTOKEN](#Ref_PR-SECTOKEN)\] defines a common set
 of rules to deliver security tokens, such as JSON Web Tokens with the X-Road protocol.

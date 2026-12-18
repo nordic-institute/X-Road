@@ -4,16 +4,21 @@
 # Runs the real scripts (mounted read-only from this checkout) against a real OpenBao started from the
 # dev OpenBao image, once per scenario, and checks the resulting OpenBao state. It also runs the supervisor
 # unseal listener of the Central Server container and compares the policy in the HA guide with the one
-# the init script writes.
+# the init script writes. One scenario runs the real maintainer scripts of xroad-registry-core and
+# xroad-secret-store-local under dpkg and debconf in a Central Server container, and checks which database
+# address the Central Server step probes.
 #
 # Usage: ./test-secret-store-init.sh [image]
 #   image defaults to ${IMAGE_REGISTRY:-localhost:5555}/openbao-dev:${IMAGE_TAG:-latest}
+#   CS_IMAGE (Central Server image with xroad-registry-core installed) defaults to
+#   ${IMAGE_REGISTRY:-localhost:5555}/registry-dev:${IMAGE_TAG:-latest}
 
 set -uo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="$(cd "${SCRIPT_DIR}/../../" && pwd)"
 source "${ROOT_DIR}/scripts/lib/base-script.sh"
+source "${ROOT_DIR}/scripts/lib/test-helpers.sh"
 
 IMAGE="${1:-${IMAGE_REGISTRY:-localhost:5555}/openbao-dev:${IMAGE_TAG:-latest}}"
 PACKAGE_SOURCES="${ROOT_DIR}/deployment/native-packages/src/xroad/common"
@@ -21,6 +26,7 @@ POSTINST_FILE="${ROOT_DIR}/deployment/native-packages/src/xroad/ubuntu/generic/x
 POSTRM_FILE="${ROOT_DIR}/deployment/native-packages/src/xroad/ubuntu/generic/xroad-secret-store-local.postrm"
 SECRET_STORE_SCRIPTS_DIR="${PACKAGE_SOURCES}/secret-store-local/usr/share/xroad/scripts"
 BASE_SCRIPTS_DIR="${PACKAGE_SOURCES}/base/usr/share/xroad/scripts"
+BASE_DB_SQL_DIR="${PACKAGE_SOURCES}/base/usr/share/xroad/db"
 NODE1_CONTAINER="secret-store-init-test-$$"
 NODE2_CONTAINER="${NODE1_CONTAINER}-2"
 CONTAINER="${NODE1_CONTAINER}"
@@ -29,11 +35,19 @@ NETWORK="${NODE1_CONTAINER}-net"
 PG_IMAGE="${PG_IMAGE:-postgres:18-alpine}"
 PSQL_IMAGE="${PSQL_IMAGE:-postgres:18}"
 PSQL_CONTAINER="${NODE1_CONTAINER}-psql"
+ADMIN_PSQL_CONTAINER="${NODE1_CONTAINER}-psql-admin"
 PG_PASSWORD="test-pg-$(od -An -N8 -tx1 /dev/urandom | tr -d ' \n')"
 WORK_DIR="$(mktemp -d)"
 SCRIPTS_DIR="${WORK_DIR}/scripts"
 BASE_ONLY_CONTAINER="${NODE1_CONTAINER}-base-only"
 ENV_PARSE_CONTAINER="${NODE1_CONTAINER}-env-parse"
+CS_IMAGE="${CS_IMAGE:-${IMAGE_REGISTRY:-localhost:5555}/registry-dev:${IMAGE_TAG:-latest}}"
+CS_PKG_CONTAINER="${NODE1_CONTAINER}-cs-pkg"
+HL_DB1_CONTAINER="${NODE1_CONTAINER}-hl-db1"
+HL_DB2_CONTAINER="${NODE1_CONTAINER}-hl-db2"
+HL_NETWORK="${NODE1_CONTAINER}-hl-net"
+HL_DB_PASSWORD="test-hl-$(od -An -N8 -tx1 /dev/urandom | tr -d ' \n')"
+MAINTAINER_SCRIPTS_DIR="${ROOT_DIR}/deployment/native-packages/src/xroad/ubuntu/generic"
 ANSIBLE_ENV_TEMPLATE="${ROOT_DIR}/development/ansible/roles/xroad-ss/templates/xroad-openbao.env.j2"
 CONFIG_SCRIPT_SOURCE="${ROOT_DIR}/deployment/native-packages/src/xroad/ubuntu/generic/xroad-secret-store-local.config"
 ENV_HELPER_SCRIPT="/usr/share/xroad/scripts/_openbao_env.sh"
@@ -92,20 +106,14 @@ dump_last_run() {
 cleanup() {
   local rc=$?
   if [[ ${rc} -ne 0 && ${FAILURES} -eq 0 ]]; then dump_last_run; fi
-  docker rm -f "${NODE1_CONTAINER}" "${NODE2_CONTAINER}" "${BASE_ONLY_CONTAINER}" "${ENV_PARSE_CONTAINER}" "${PSQL_CONTAINER}" "${PG_CONTAINER}" >/dev/null 2>&1
-  docker network rm "${NETWORK}" >/dev/null 2>&1
+  docker rm -f "${NODE1_CONTAINER}" "${NODE2_CONTAINER}" "${BASE_ONLY_CONTAINER}" "${ENV_PARSE_CONTAINER}" "${PSQL_CONTAINER}" "${ADMIN_PSQL_CONTAINER}" "${PG_CONTAINER}" \
+    "${CS_PKG_CONTAINER}" "${HL_DB1_CONTAINER}" "${HL_DB2_CONTAINER}" >/dev/null 2>&1
+  docker network rm "${NETWORK}" "${HL_NETWORK}" >/dev/null 2>&1
   rm -rf "${WORK_DIR}"
 }
 trap cleanup EXIT
 
-pass() { log_success "  ok: $1"; }
-fail() { log_error "  FAILED: $1"; FAILURES=$((FAILURES + 1)); dump_last_run; }
-
-check() {
-  local description="$1"
-  shift
-  if "$@"; then pass "${description}"; else fail "${description}"; fi
-}
+on_check_failure() { dump_last_run; }
 
 check_eq() {
   local description="$1" expected="$2" actual="$3"
@@ -121,7 +129,7 @@ in_container() { docker exec "${CONTAINER}" "$@"; }
 
 stage_scripts() {
   mkdir -p "${SCRIPTS_DIR}"
-  cp -p "${SECRET_STORE_SCRIPTS_DIR}"/* "${BASE_SCRIPTS_DIR}/secret-store-cluster-bundle.sh" "${BASE_SCRIPTS_DIR}/_restore_xroad.sh" "${SCRIPTS_DIR}/"
+  cp -p "${SECRET_STORE_SCRIPTS_DIR}"/* "${BASE_SCRIPTS_DIR}/secret-store-cluster-bundle.sh" "${BASE_SCRIPTS_DIR}/_restore_xroad.sh" "${BASE_SCRIPTS_DIR}/_backup_restore_common.sh" "${BASE_SCRIPTS_DIR}/_setup_db.sh" "${SCRIPTS_DIR}/"
 }
 write_shim() {
   cat >"${WORK_DIR}/curl-shim" <<'SHIM'
@@ -158,8 +166,12 @@ SHIM
   cat >"${WORK_DIR}/restore-driver" <<'SHIM'
 #!/bin/bash
 RESTORE_SCRIPT=/usr/share/xroad/scripts/_restore_xroad.sh
+COMMON_SCRIPT=/usr/share/xroad/scripts/_backup_restore_common.sh
 source /usr/share/xroad/scripts/_openbao.sh
-for function_name in setup_tmp_restore_dir extract_to_tmp_restore_dir remove_old_existing_files restore_openbao restart_services; do
+for function_name in has_command mounts_below_etc_xroad; do
+  eval "$(sed -n "/^${function_name} *() *{/,/^}/p" "${COMMON_SCRIPT}")"
+done
+for function_name in resolve_service_name setup_tmp_restore_dir extract_to_tmp_restore_dir drop_mounted_paths_from_restore_dir remove_old_existing_files restore_openbao restart_services; do
   eval "$(sed -n "/^${function_name} *() *{/,/^}/p" "${RESTORE_SCRIPT}")"
 done
 die() { echo "$@" >&2; exit 1; }
@@ -174,7 +186,7 @@ START_CMD="echo start"
 BAO_ADDR=https://127.0.0.1:8200
 CONF_FILE_LIST=$(find /etc/openbao -not -path /etc/openbao/unseal-keys -not -path /etc/openbao/root-token -type f)
 for step in "$@"; do
-  "${step}"
+  "${step}" || die "Restore driver step ${step} failed"
 done
 SHIM
   cat >"${WORK_DIR}/pg-stub" <<'SHIM'
@@ -1199,8 +1211,11 @@ scenario_join_node() {
   check "export: exit 0" test "${RC}" -eq 0
   check_eq "export: archive mode" 600 "$(file_mode /tmp/cluster-bundle.tar)"
   check_eq "export: archive owner" root:root "$(file_owner /tmp/cluster-bundle.tar)"
-  check_eq "export: archive holds the three files and no client token" root-token,unseal-keys,xroad-openbao.env \
+  check_eq "export: archive holds the three files and the script, and no client token" \
+    root-token,secret-store-cluster-bundle.sh,unseal-keys,xroad-openbao.env \
     "$(in_container tar -tf /tmp/cluster-bundle.tar | sort | paste -sd, -)"
+  check "export: the archived script is the installed script" \
+    in_container sh -c "tar -xOf /tmp/cluster-bundle.tar secret-store-cluster-bundle.sh | cmp -s - ${BUNDLE_SCRIPT}"
   check_no_issued_secrets_in_output "export"
   run_bundle export /tmp/cluster-bundle.tar
   check "export over an existing archive: exit non-zero" test "${RC}" -ne 0
@@ -1211,7 +1226,7 @@ scenario_join_node() {
   check "export without the unseal keys file: stderr names it" grep -qF -- "${UNSEAL_KEYS_FILE}" "${ERR_FILE}"
   check "export without the unseal keys file: no archive written" file_absent /tmp/missing-file.tar
   in_container mv "${UNSEAL_KEYS_FILE}.saved" "${UNSEAL_KEYS_FILE}"
-  in_container sh -c 'mkdir /tmp/bad && cp /etc/openbao/xroad-openbao.env /etc/openbao/unseal-keys /etc/openbao/root-token /tmp/bad/ && printf x > /tmp/bad/extra && cd /tmp/bad && tar -cf /tmp/bad-bundle.tar xroad-openbao.env unseal-keys root-token extra && mkdir /tmp/old && cp /etc/openbao/xroad-openbao.env /tmp/old/openbao.env && cp /etc/openbao/unseal-keys /etc/openbao/root-token /tmp/old/ && tar -cf /tmp/old-bundle.tar -C /tmp/old openbao.env unseal-keys root-token'
+  in_container sh -c 'mkdir /tmp/bad && cp /etc/openbao/xroad-openbao.env /etc/openbao/unseal-keys /etc/openbao/root-token /tmp/bad/ && printf x > /tmp/bad/extra && cd /tmp/bad && cp /usr/share/xroad/scripts/secret-store-cluster-bundle.sh /tmp/bad/ && tar -cf /tmp/bad-bundle.tar xroad-openbao.env unseal-keys root-token secret-store-cluster-bundle.sh extra && mkdir /tmp/old && cp /etc/openbao/xroad-openbao.env /tmp/old/openbao.env && cp /etc/openbao/unseal-keys /etc/openbao/root-token /tmp/old/ && tar -cf /tmp/old-bundle.tar -C /tmp/old openbao.env unseal-keys root-token'
 
   log_info "Scenario: import on the second node"
   CONTAINER="${NODE2_CONTAINER}"
@@ -1228,7 +1243,7 @@ scenario_join_node() {
   check "import with an unknown entry: nothing imported" file_absent "${ENV_FILE}"
   run_bundle import /tmp/old-bundle.tar
   check "import of an old-format bundle: exit non-zero" test "${RC}" -ne 0
-  check "import of an old-format bundle: stderr lists the expected names" grep -qF "must hold exactly: xroad-openbao.env unseal-keys root-token" "${ERR_FILE}"
+  check "import of an old-format bundle: stderr lists the expected names" grep -qF "must hold exactly: xroad-openbao.env unseal-keys root-token secret-store-cluster-bundle.sh" "${ERR_FILE}"
   check "import of an old-format bundle: the environment file is not written" file_absent "${ENV_FILE}"
   check "import of an old-format bundle: no upstream environment file is written" file_absent /etc/openbao/openbao.env
   check "import of an old-format bundle: the unseal keys file is not written" file_absent "${UNSEAL_KEYS_FILE}"
@@ -1251,6 +1266,8 @@ scenario_join_node() {
   run_bundle import /tmp/cluster-bundle.tar
   check "import: exit 0" test "${RC}" -eq 0
   check_eq "import: the three files equal the first node's" "${first_hashes}" "$(bundle_hashes)"
+  check_eq "import: only the three files are installed" root-token,unseal-keys,xroad-openbao.env \
+    "$(in_container ls /etc/openbao | paste -sd, -)"
   for file in "${ENV_FILE}" "${UNSEAL_KEYS_FILE}" "${ROOT_TOKEN_FILE}"; do
     check_eq "import: ${file} mode" 600 "$(file_mode "${file}")"
     check_eq "import: ${file} owner" root:root "$(file_owner "${file}")"
@@ -1336,6 +1353,7 @@ scenario_restore_keeps_node_config() {
   check_eq "restore: OpenBao starts sealed" true "$(seal_status_field sealed)"
   run_restore_driver setup_tmp_restore_dir extract_to_tmp_restore_dir remove_old_existing_files restore_openbao restart_services
   check "restore: exit 0" test "${RC}" -eq 0
+  check "restore: no helper is missing" test "$(grep -c 'command not found' "${ERR_FILE}")" -eq 0
   check_eq "restore: the node's OpenBao configuration is kept" "${config_before}" "$(config_hash)"
   check_eq "restore: the node file owner and mode" root:root:644 "$(file_owner "${NODE_CONFIG_FILE}"):$(file_mode "${NODE_CONFIG_FILE}")"
   check "restore: no copy is made beside the node file" file_absent "${NODE_CONFIG_FILE}.restored"
@@ -1417,6 +1435,87 @@ scenario_import_base_only() {
   check "base only: check exit 0" test "${RC}" -eq 0
   run_bundle import /tmp/cluster-bundle.tar
   check "base only: a second import refuses" test "${RC}" -ne 0
+  CONTAINER="${NODE1_CONTAINER}"
+}
+
+# check_db_host_lookup DESCRIPTION EXPECTED EXPLICIT [LINE...]: the database setup library's default host lookup,
+# run against a db.properties that holds LINEs. No LINE leaves the file absent.
+check_db_host_lookup() {
+  local description="$1" expected="$2" explicit="$3"
+  shift 3
+  in_container rm -f /etc/xroad/db.properties
+  if [[ $# -gt 0 ]]; then
+    printf '%s\n' "$@" | docker exec -i "${CONTAINER}" sh -c 'cat > /etc/xroad/db.properties' || exit 1
+  fi
+  check_eq "${description}" "${expected}" \
+    "$(in_container bash -c '. /usr/share/xroad/scripts/_setup_db.sh; get_default_db_host "$1"' _ "${explicit}")"
+}
+
+scenario_default_db_host_lookup() {
+  log_info "Scenario: helper default host for the dataspace scripts"
+  local serverconf_line="xroad.db.serverconf.hibernate.connection.url = jdbc:postgresql://serverconf.example.test:5434/serverconf?sslmode=require"
+  local checksum_before
+  start_central_server_container
+
+  check_db_host_lookup "no explicit host, serverconf URL given: the serverconf URL answers" \
+    serverconf.example.test:5434 "" "${serverconf_line}"
+  check_db_host_lookup "explicit host and serverconf URL present: the explicit host wins" \
+    explicit.example.test:5435 explicit.example.test:5435 "${serverconf_line}"
+  check_db_host_lookup "explicit host only: the explicit host answers" \
+    explicit.example.test:5435 explicit.example.test:5435
+  check_db_host_lookup "serverconf URL and another database's URL present: the serverconf URL answers" \
+    serverconf.example.test:5434 "" "${serverconf_line}" \
+    "xroad.db.ds-control-plane.hibernate.connection.url = jdbc:postgresql://own.example.test:5433/ds-control-plane"
+
+  check_db_host_lookup "serverconf URL without a port: the host with port 5432" \
+    serverconf.example.test:5432 "" \
+    "xroad.db.serverconf.hibernate.connection.url = jdbc:postgresql://serverconf.example.test/serverconf?sslmode=require"
+
+  check_db_host_lookup "no db.properties: 127.0.0.1:5432" 127.0.0.1:5432 ""
+  check_db_host_lookup "no serverconf key in the file: 127.0.0.1:5432" 127.0.0.1:5432 "" \
+    "xroad.db.messagelog.hibernate.connection.url = jdbc:postgresql://messagelog.example.test:5432/messagelog"
+  check_db_host_lookup "serverconf URL without a //host part: 127.0.0.1:5432" 127.0.0.1:5432 "" \
+    "xroad.db.serverconf.hibernate.connection.url = jdbc:postgresql:serverconf"
+
+  in_container rm -f /etc/xroad/db.properties
+  printf '%s\n' "${serverconf_line}" | docker exec -i "${CONTAINER}" sh -c 'cat > /etc/xroad/db.properties' || exit 1
+  checksum_before="$(in_container sha256sum /etc/xroad/db.properties)"
+  local first second
+  first="$(in_container bash -c '. /usr/share/xroad/scripts/_setup_db.sh; get_default_db_host ""')"
+  second="$(in_container bash -c '. /usr/share/xroad/scripts/_setup_db.sh; get_default_db_host ""')"
+  check_eq "second lookup: the same answer as the first" "${first}" "${second}"
+  check_eq "lookups: db.properties is unchanged" "${checksum_before}" "$(in_container sha256sum /etc/xroad/db.properties)"
+  CONTAINER="${NODE1_CONTAINER}"
+}
+scenario_import_from_bundle() {
+  log_info "Scenario: check and import with the script read from the bundle"
+  local file first_hashes
+  CONTAINER="${NODE1_CONTAINER}"
+  if ! file_exists /tmp/cluster-bundle.tar; then
+    log_error "scenario_import_from_bundle imports the bundle that scenario_join_node exports on the first node; run scenario_join_node first"
+    exit 1
+  fi
+  first_hashes="$(bundle_hashes)"
+  docker cp "${NODE1_CONTAINER}:/tmp/cluster-bundle.tar" "${WORK_DIR}/transfer" >/dev/null || exit 1
+  docker rm -f "${BASE_ONLY_CONTAINER}" >/dev/null 2>&1
+  docker run -d --init --name "${BASE_ONLY_CONTAINER}" \
+    --entrypoint sh "${IMAGE}" -c 'exec tail -f /dev/null' >/dev/null || exit 1
+  docker cp "${WORK_DIR}/transfer" "${BASE_ONLY_CONTAINER}:/tmp/cluster-bundle.tar" >/dev/null || exit 1
+  CONTAINER="${BASE_ONLY_CONTAINER}"
+  check "from bundle: the script is not installed" file_absent "${BUNDLE_SCRIPT}"
+  run_in_container -- bash -c 'tar -xOf /tmp/cluster-bundle.tar secret-store-cluster-bundle.sh | bash -s -- check'
+  check "from bundle: check fails before the import" test "${RC}" -ne 0
+  run_in_container -- bash -c 'tar -xOf /tmp/cluster-bundle.tar secret-store-cluster-bundle.sh | bash -s -- import /tmp/cluster-bundle.tar'
+  check "from bundle: import exit 0" test "${RC}" -eq 0
+  check_eq "from bundle: the three files equal the first node's" "${first_hashes}" "$(bundle_hashes)"
+  for file in "${ENV_FILE}" "${UNSEAL_KEYS_FILE}" "${ROOT_TOKEN_FILE}"; do
+    check_eq "from bundle: ${file} mode" 600 "$(file_mode "${file}")"
+    check_eq "from bundle: ${file} owner" root:root "$(file_owner "${file}")"
+  done
+  check_eq "from bundle: only the three files are installed" root-token,unseal-keys,xroad-openbao.env \
+    "$(in_container ls /etc/openbao | paste -sd, -)"
+  run_in_container -- bash -c 'tar -xOf /tmp/cluster-bundle.tar secret-store-cluster-bundle.sh | bash -s -- check'
+  check "from bundle: check passes after the import" test "${RC}" -eq 0
   CONTAINER="${NODE1_CONTAINER}"
 }
 put_env_file() {
@@ -1539,27 +1638,67 @@ scenario_env_file_parsing() {
   done
   CONTAINER="${NODE1_CONTAINER}"
 }
-psql_admin() { docker exec -i -u postgres "${CONTAINER}" psql -qtA "$@"; }
+PSQL_ADMIN_USER=postgres
+# psql_admin [psql arguments]: runs psql in the server container as PSQL_ADMIN_USER, over the local socket.
+psql_admin() { docker exec -i -u postgres "${CONTAINER}" psql -U "${PSQL_ADMIN_USER}" -qtA "$@"; }
+# psql_reset [ROLE...]: drops every database and every role except the admin user, postgres, pg_* and the given roles.
 psql_reset() {
-  psql_admin -v ON_ERROR_STOP=1 >/dev/null <<'SQL'
+  local keep
+  keep="$(IFS=,; echo "$*")"
+  psql_admin -d postgres -v ON_ERROR_STOP=1 -v "keep=${keep}" >/dev/null <<'SQL'
 SELECT format('DROP DATABASE %I WITH (FORCE)', datname) FROM pg_database WHERE datname NOT IN ('postgres', 'template0', 'template1') \gexec
-SELECT format('DROP ROLE %I', rolname) FROM pg_roles WHERE rolname <> 'postgres' AND rolname NOT LIKE 'pg\_%' \gexec
+SELECT format('DROP ROLE %I', rolname) FROM pg_roles
+WHERE rolname NOT IN ('postgres', current_user) AND rolname NOT LIKE 'pg\_%' AND rolname <> ALL (string_to_array(:'keep', ',')) \gexec
 SQL
 }
-# psql_count NAME VALUE [DATABASE]: counts the rows of the catalog query chosen by NAME that match VALUE.
+# reset_openbao_state [ROLE...]: psql_reset, and no OpenBao env file.
+reset_openbao_state() {
+  psql_reset "$@"
+  in_container rm -f "${ENV_FILE}"
+}
+# psql_count NAME VALUE [DATABASE]: prints the result of the catalog query chosen by NAME for VALUE, run in DATABASE.
 psql_count() {
   local query
   case "$1" in
     database) query="SELECT count(*) FROM pg_database WHERE datname = :'v'" ;;
+    database_owner) query="SELECT pg_get_userbyid(datdba) FROM pg_database WHERE datname = :'v'" ;;
     role) query="SELECT count(*) FROM pg_roles WHERE rolname = :'v'" ;;
+    role_superuser) query="SELECT rolsuper FROM pg_roles WHERE rolname = :'v'" ;;
     schema) query="SELECT count(*) FROM information_schema.schemata WHERE schema_name = :'v'" ;;
     schema_owner) query="SELECT schema_owner FROM information_schema.schemata WHERE schema_name = :'v'" ;;
+    database_privileges) query="SELECT has_database_privilege(:'v', current_database(), 'CONNECT') AND has_database_privilege(:'v', current_database(), 'TEMPORARY') AND has_database_privilege(:'v', current_database(), 'CREATE')" ;;
+    public_usage) query="SELECT has_schema_privilege(:'v', 'public', 'USAGE')" ;;
+    public_granted_to_public) query="SELECT count(*) FROM pg_namespace n, aclexplode(n.nspacl) a WHERE n.nspname = 'public' AND a.grantee = 0" ;;
   esac
   printf '%s\n' "${query}" | psql_admin -d "${3:-postgres}" -v "v=$2"
 }
 # psql_login USER PASSWORD DATABASE: prints the user name when the password is accepted over the network.
 psql_login() {
   docker exec -e "PGPASSWORD=$2" "${CONTAINER}" bash -c 'psql -h "$(hostname -i)" -U "$1" -d "$2" -qtA -c "SELECT current_user"' _ "$1" "$3" 2>/dev/null
+}
+# require_loopback_password: the postgres image trusts every connection from 127.0.0.1, which accepts any role password.
+# Makes the server check the password on that address too.
+require_loopback_password() {
+  docker exec -u postgres "${CONTAINER}" sh -c \
+    'sed -i "s#^\\(host .* 127.0.0.1/32 *\\)trust#\\1scram-sha-256#" "${PGDATA}/pg_hba.conf" && pg_ctl reload -D "${PGDATA}" >/dev/null' || exit 1
+}
+# start_pg_container CONTAINER SUPERUSER: a PostgreSQL container with the init scripts, the xroad group,
+# the openbao user, the crudini shim and password logins on loopback.
+start_pg_container() {
+  local i
+  CONTAINER="$1"
+  PSQL_ADMIN_USER="$2"
+  docker rm -f "${CONTAINER}" >/dev/null 2>&1
+  docker run -d --name "${CONTAINER}" -e "POSTGRES_USER=$2" -e "POSTGRES_PASSWORD=${PG_PASSWORD}" \
+    -v "${SCRIPTS_DIR}:/usr/share/xroad/scripts:ro" -v "${BASE_DB_SQL_DIR}:/usr/share/xroad/db:ro" "${PSQL_IMAGE}" >/dev/null || exit 1
+  for i in $(seq 1 60); do
+    if docker exec "${CONTAINER}" pg_isready -U "$2" -h 127.0.0.1 >/dev/null 2>&1; then break; fi
+    sleep 1
+  done
+  in_container mkdir -p /etc/openbao /etc/xroad
+  in_container sh -c 'getent group xroad >/dev/null || groupadd xroad; id openbao >/dev/null 2>&1 || useradd -g xroad openbao'
+  install_crudini_shim
+  require_loopback_password
 }
 set_psql_mode() {
   if [[ "$1" == remote ]]; then
@@ -1582,16 +1721,29 @@ LISTENER_PID_FILE="/tmp/listener-pid"
 LISTENER_PORT=5999
 
 # install_psql_shim: puts a psql in front of the real one. It records that it started and the argument lists of
-# all processes (su and the init script included) before it runs the real psql.
+# all processes (su and the init script included) before it runs the real psql. A call that reads \set lines on
+# stdin is the bootstrap run; the shim adds the argument list of that call as a line that starts with "bootstrap: ".
 install_psql_shim() {
   cat >"${WORK_DIR}/psql-shim" <<'SHIM'
 #!/bin/sh
 echo started >>/tmp/psql-invocations
+input=
+case " $* " in
+  *" -c "*) ;;
+  *) input=$(mktemp) && cat >"$input" ;;
+esac
 for cmdline in /proc/[0-9]*/cmdline; do
   tr '\0' ' ' <"$cmdline" 2>/dev/null
   echo
 done >>/tmp/psql-cmdlines
-exec /usr/bin/psql "$@"
+if [ -z "$input" ]; then exec /usr/bin/psql "$@"; fi
+if grep -q '^\\set ' "$input"; then
+  { printf 'bootstrap: '; tr '\0' ' ' </proc/$$/cmdline; echo; } >>/tmp/psql-cmdlines
+fi
+/usr/bin/psql "$@" <"$input"
+status=$?
+rm -f "$input"
+exit $status
 SHIM
   docker cp "${WORK_DIR}/psql-shim" "${CONTAINER}:/usr/local/bin/psql" >/dev/null || exit 1
   in_container chmod +x /usr/local/bin/psql
@@ -1599,13 +1751,30 @@ SHIM
 }
 clear_psql_shim_logs() { in_container sh -c ": > ${PSQL_INVOCATIONS_FILE}; : > ${PSQL_CMDLINES_FILE}"; }
 psql_invocations() { in_container cat "${PSQL_INVOCATIONS_FILE}"; }
-cmdlines_contain() { in_container grep -qF -- "$1" "${PSQL_CMDLINES_FILE}"; }
 cmdlines_lack() { ! in_container grep -qF -- "$1" "${PSQL_CMDLINES_FILE}"; }
+# cmdlines_match REGEX: the argument list of a bootstrap psql run, as the shim tagged it, matches REGEX.
+# Other psql calls, such as the existing-database check, never match.
+cmdlines_match() { in_container grep -qE -- "^bootstrap: .*$1" "${PSQL_CMDLINES_FILE}"; }
+
+# check_role_login_refused DESCRIPTION ROLE GUARD: the last init run stopped with exit 1 and the message of GUARD.
+# GUARD is "runtime" (the role cannot log in after the bootstrap ran) or "existing" (a stored password and an
+# existing database stopped the run before anything changed).
+check_role_login_refused() {
+  local text
+  case "$3" in
+    runtime) text="failed after database setup. If the role already existed, its password differs from the one in ${ENV_FILE}" ;;
+    existing) text="already exists and ${ENV_FILE} stores a password for it, so nothing was changed" ;;
+    *) log_error "check_role_login_refused: unknown guard '$3'"; exit 1 ;;
+  esac
+  check_eq "$1: exit 1" 1 "${RC}"
+  check "$1: the message names the role" grep -qF "database role '$2' failed" "${ERR_FILE}"
+  check "$1: the message is the ${3} guard's" grep -qF "${text}" "${ERR_FILE}"
+}
 
 # check_psql_password_not_in_arguments DESCRIPTION PASSWORD: the last init run sampled the argument lists of all
-# processes when psql started. The sample holds the psql arguments and never the password.
+# processes when psql started. The samples include the bootstrap psql run, and none holds the password.
 check_psql_password_not_in_arguments() {
-  check "$1: the sampled argument lists include the psql run" cmdlines_contain "bao_db="
+  check "$1: the sampled argument lists include the bootstrap psql run" cmdlines_match '/usr/local/bin/psql '
   check "$1: no process argument list holds the role password" cmdlines_lack "$2"
 }
 
@@ -1681,28 +1850,280 @@ check_psql_hostile_case() {
     check_psql_password_not_in_arguments "${description}" "${password}"
   fi
 }
-scenario_psql_values_not_executed() {
-  log_info "Scenario: values from the OpenBao environment file reach a real psql only as data"
-  local mode marker user password dbname generated_user generated_password env_hash key value
-  local meta_password='Pw:x :'"'"'y'"'"' ${x} $(id) \n \x41 `id` & ; 100%'
-  local normal_password="Pw'\"\\\$x-with-quote-doublequote-backslash-dollar"
-  CONTAINER="${PSQL_CONTAINER}"
-  docker rm -f "${CONTAINER}" >/dev/null 2>&1
-  docker run -d --name "${CONTAINER}" -e "POSTGRES_PASSWORD=${PG_PASSWORD}" \
-    -v "${SCRIPTS_DIR}:/usr/share/xroad/scripts:ro" "${PSQL_IMAGE}" >/dev/null || exit 1
-  local i
-  for i in $(seq 1 60); do
-    if docker exec "${CONTAINER}" pg_isready -U postgres -h 127.0.0.1 >/dev/null 2>&1; then break; fi
-    sleep 1
-  done
-  in_container mkdir -p /etc/openbao /etc/xroad
-  in_container sh -c 'getent group xroad >/dev/null || groupadd xroad; id openbao >/dev/null 2>&1 || useradd -g xroad openbao'
+# install_crudini_shim: a crudini stand-in that prints the value of a key from an ini file.
+install_crudini_shim() {
   cat >"${WORK_DIR}/crudini-shim" <<'SHIM'
 #!/bin/sh
 sed -n "s/^$4[[:space:]]*=[[:space:]]*//p" "$2" | { read -r value || exit 1; printf '%s' "${value}"; }
 SHIM
   docker cp "${WORK_DIR}/crudini-shim" "${CONTAINER}:/usr/local/bin/crudini" >/dev/null || exit 1
   in_container chmod +x /usr/local/bin/crudini
+}
+
+# start_central_server_container: a bare container with the init scripts, a crudini shim and no database.
+start_central_server_container() {
+  CONTAINER="${ENV_PARSE_CONTAINER}"
+  docker rm -f "${CONTAINER}" >/dev/null 2>&1
+  docker run -d --init --name "${CONTAINER}" \
+    -v "${SCRIPTS_DIR}:/usr/share/xroad/scripts:ro" \
+    -v "${BASE_DB_SQL_DIR}:/usr/share/xroad/db:ro" \
+    --entrypoint sh "${IMAGE}" -c 'exec tail -f /dev/null' >/dev/null || exit 1
+  in_container mkdir -p /etc/openbao /etc/xroad /usr/local/bin
+  install_crudini_shim
+}
+
+scenario_central_server_host_list() {
+  log_info "Scenario: the Central Server host-list rule in the OpenBao storage step"
+  local hosts="db1.example.test:5432,db2.example.test:5432"
+  start_central_server_container
+  cat >"${WORK_DIR}/psql-writable-stub" <<'SHIM'
+#!/bin/sh
+case "$*" in
+  *server_version_num*) echo 180000; exit 0 ;;
+  *transaction_read_only*) echo off; exit 0 ;;
+esac
+cat >/dev/null
+SHIM
+  docker cp "${WORK_DIR}/psql-writable-stub" "${CONTAINER}:/usr/local/bin/psql" >/dev/null || exit 1
+  in_container chmod +x /usr/local/bin/psql
+
+  in_container sh -c "printf 'postgres.connection.password = master-pw-for-test\n' > /etc/xroad.properties"
+  in_container rm -f "${ENV_FILE}" /etc/xroad/db.properties
+  run_in_container -- bash "${INIT_DB_SCRIPT}" --central-server "${hosts}"
+  check_eq "no existing URL, host list: exit 1" 1 "${RC}"
+  check "no existing URL, host list: the message asks for one write address" grep -qF "is a host list. Give one write address" "${ERR_FILE}"
+  check_eq "no existing URL, host list: no OpenBao environment file is written" "" "$(in_container ls "${ENV_FILE}" 2>/dev/null)"
+
+  in_container sh -c "printf 'spring.datasource.url = jdbc:postgresql://%s/centerui_production\n' '${hosts}' > /etc/xroad/db.properties"
+  run_in_container -- bash "${INIT_DB_SCRIPT}" --central-server "${hosts}"
+  check_eq "existing URL, host list: exit 0" 0 "${RC}"
+  check "existing URL, host list: the warning names the list" grep -qF "Warning: the database address '${hosts}' is a host list" "${ERR_FILE}"
+  check "existing URL, host list: the first host is probed for writes" grep -qF "Database at 'db1.example.test:5432' accepts writes" "${ERR_FILE}"
+  check "existing URL, host list: the OpenBao environment file is written" in_container test -s "${ENV_FILE}"
+}
+
+PSQL_ROLE_CALLS_FILE="/tmp/psql-role-calls"
+ROLE_LOGIN_OK_FILE="/tmp/stub-role-login-ok"
+ROLE_LOGIN_LATE_FILE="/tmp/stub-role-login-late"
+ROLE_LOGIN_AFTER_BOOTSTRAP_FILE="/tmp/stub-role-login-after-bootstrap"
+PSQL_ROLE_INPUT_FILE="/tmp/psql-role-input"
+# role_check_calls USER: the version and write checks the stub answered as USER.
+role_check_calls() { in_container sh -c "grep -c \"^$1 .*\\(server_version_num\\|transaction_read_only\\)\" ${PSQL_ROLE_CALLS_FILE} || true"; }
+
+scenario_central_server_check_role() {
+  log_info "Scenario: the Central Server checks in the OpenBao storage step run as the role that the step uses next"
+  start_central_server_container
+  cat >"${WORK_DIR}/psql-role-stub" <<'SHIM'
+#!/bin/sh
+echo "${PGUSER:-none} $*" >>/tmp/psql-role-calls
+case "$*" in
+  *'\q'*)
+    [ "${PGUSER}" = openbao ] || exit 1
+    if [ -e /tmp/stub-role-login-after-bootstrap ] && grep -q '^\\set ' /tmp/psql-role-input; then exit 0; fi
+    [ -e /tmp/stub-role-login-ok ] || exit 1
+    if [ -e /tmp/stub-role-login-late ] && [ "$(grep -cF '\q' /tmp/psql-role-calls)" -le 1 ]; then exit 1; fi
+    exit 0 ;;
+  *server_version_num*) echo 180000; exit 0 ;;
+  *transaction_read_only*) if [ -e "/tmp/stub-read-only-${PGUSER}" ]; then echo on; else echo off; fi; exit 0 ;;
+esac
+cat >>/tmp/psql-role-input
+SHIM
+  docker cp "${WORK_DIR}/psql-role-stub" "${CONTAINER}:/usr/local/bin/psql" >/dev/null || exit 1
+  in_container chmod +x /usr/local/bin/psql
+  in_container sh -c "printf 'postgres.connection.password = master-pw-for-test\n' > /etc/xroad.properties"
+  in_container sh -c "touch ${PSQL_ROLE_CALLS_FILE} ${PSQL_ROLE_INPUT_FILE} && chmod 666 ${PSQL_ROLE_CALLS_FILE} ${PSQL_ROLE_INPUT_FILE}"
+  local address="127.0.0.1:5432"
+
+  in_container sh -c "rm -f ${ENV_FILE} /etc/xroad/db.properties /tmp/stub-read-only-*; : > ${PSQL_ROLE_CALLS_FILE}; touch ${ROLE_LOGIN_OK_FILE} /tmp/stub-read-only-postgres"
+  write_psql_env_file openbao role-pw-for-test 127.0.0.1 5432 openbao openbao
+  run_in_container -- bash "${INIT_DB_SCRIPT}" --central-server "${address}"
+  check_eq "working role, writable for the role: exit 0" 0 "${RC}"
+  check "working role, writable for the role: the write check passes" grep -qF "Database at '${address}' accepts writes" "${ERR_FILE}"
+  check_ne "working role: the checks run as the OpenBao role" 0 "$(role_check_calls openbao)"
+  check_eq "working role: the master user runs no check" 0 "$(role_check_calls postgres)"
+
+  in_container sh -c "rm -f /tmp/stub-read-only-*; : > ${PSQL_ROLE_CALLS_FILE}; touch /tmp/stub-read-only-openbao"
+  run_in_container -- bash "${INIT_DB_SCRIPT}" --central-server "${address}"
+  check_eq "working role, read-only for the role: exit 1" 1 "${RC}"
+  check "working role, read-only for the role: the message says the database does not accept writes" grep -qF "The database at '${address}' does not accept writes" "${ERR_FILE}"
+  check_eq "working role, read-only for the role: the master user runs no check" 0 "$(role_check_calls postgres)"
+
+  in_container sh -c "rm -f ${ROLE_LOGIN_OK_FILE} /tmp/stub-read-only-*; : > ${PSQL_ROLE_CALLS_FILE}; : > ${PSQL_ROLE_INPUT_FILE}; touch ${ROLE_LOGIN_AFTER_BOOTSTRAP_FILE} /tmp/stub-read-only-openbao"
+  run_in_container -- bash "${INIT_DB_SCRIPT}" --central-server "${address}"
+  check_eq "role login fails, writable for the master user: exit 0" 0 "${RC}"
+  check "role login fails: the write check passes" grep -qF "Database at '${address}' accepts writes" "${ERR_FILE}"
+  check_ne "role login fails: the checks run as the master user" 0 "$(role_check_calls postgres)"
+  check_eq "role login fails: the OpenBao role runs no check" 0 "$(role_check_calls openbao)"
+
+  in_container sh -c "rm -f ${ROLE_LOGIN_AFTER_BOOTSTRAP_FILE} /tmp/stub-read-only-*; : > ${PSQL_ROLE_CALLS_FILE}; : > ${PSQL_ROLE_INPUT_FILE}; touch /tmp/stub-read-only-openbao"
+  run_in_container -- bash "${INIT_DB_SCRIPT}" --central-server "${address}"
+  check_eq "role login fails after the bootstrap: exit 1" 1 "${RC}"
+  check "role login fails after the bootstrap: the message names the role" grep -qF "database role 'openbao' failed after database setup" "${ERR_FILE}"
+  check "role login fails after the bootstrap: the message names the env file" grep -qF "differs from the one in ${ENV_FILE}" "${ERR_FILE}"
+
+  in_container sh -c "rm -f ${ROLE_LOGIN_AFTER_BOOTSTRAP_FILE} ${ROLE_LOGIN_LATE_FILE} /tmp/stub-read-only-*; : > ${PSQL_ROLE_CALLS_FILE}; : > ${PSQL_ROLE_INPUT_FILE}; touch ${ROLE_LOGIN_OK_FILE} ${ROLE_LOGIN_LATE_FILE}"
+  write_psql_env_file openbao role-pw-for-test 127.0.0.1 5432 openbao openbao
+  run_in_container -- bash "${INIT_DB_SCRIPT}" --central-server "${address}"
+  check_eq "first role login fails, a later one works: exit 0" 0 "${RC}"
+  check_eq "first role login fails, a later one works: the role is probed again" 2 "$(in_container sh -c "grep -cF '\\q' ${PSQL_ROLE_CALLS_FILE}")"
+  check "first role login fails, a later one works: the existing database is kept" grep -qF "Database and user exists, skipping database creation." "${OUT_FILE}"
+  check_eq "first role login fails, a later one works: no bootstrap is sent" 0 "$(in_container sh -c "grep -c '^\\\\set ' ${PSQL_ROLE_INPUT_FILE} || true")"
+
+  in_container sh -c "rm -f ${ENV_FILE} /etc/xroad/db.properties ${ROLE_LOGIN_OK_FILE} ${ROLE_LOGIN_LATE_FILE} /tmp/stub-read-only-*; : > ${PSQL_ROLE_CALLS_FILE}; : > ${PSQL_ROLE_INPUT_FILE}; touch ${ROLE_LOGIN_AFTER_BOOTSTRAP_FILE} /tmp/stub-read-only-openbao"
+  run_in_container -- bash "${INIT_DB_SCRIPT}" --central-server "${address}"
+  check_eq "fresh install, writable for the master user: exit 0" 0 "${RC}"
+  check_ne "fresh install: the checks run as the master user" 0 "$(role_check_calls postgres)"
+  check "fresh install: the OpenBao environment file is written" in_container test -s "${ENV_FILE}"
+
+  in_container sh -c "rm -f ${ENV_FILE} /etc/xroad/db.properties ${ROLE_LOGIN_AFTER_BOOTSTRAP_FILE} /tmp/stub-read-only-*; touch /tmp/stub-read-only-postgres"
+  run_in_container -- bash "${INIT_DB_SCRIPT}" --central-server "${address}"
+  check_eq "fresh install, read-only for the master user: exit 1" 1 "${RC}"
+  check "fresh install, read-only for the master user: the message says the database does not accept writes" grep -qF "The database at '${address}' does not accept writes" "${ERR_FILE}"
+}
+
+# start_host_list_database CONTAINER ALIAS: a PostgreSQL with the centerui role and database, reachable as ALIAS.
+start_host_list_database() {
+  docker run -d --name "$1" --network "${HL_NETWORK}" --network-alias "$2" \
+    -e "POSTGRES_PASSWORD=${PG_PASSWORD}" "${PG_IMAGE}" >/dev/null || exit 1
+  local i
+  for i in $(seq 1 60); do
+    if docker exec "$1" pg_isready -U postgres -h 127.0.0.1 >/dev/null 2>&1; then break; fi
+    sleep 1
+  done
+  docker exec -i "$1" psql -q -U postgres -h 127.0.0.1 -v ON_ERROR_STOP=1 >/dev/null <<SQL || exit 1
+CREATE ROLE centerui LOGIN PASSWORD '${HL_DB_PASSWORD}';
+CREATE DATABASE centerui_production OWNER centerui;
+SQL
+}
+
+# overlay_maintainer_scripts: replaces the maintainer scripts and the shell libraries of the Central Server
+# container with the ones of this checkout, so that dpkg runs the code under test.
+overlay_maintainer_scripts() {
+  local name dir file
+  for name in xroad-secret-store-local.config xroad-secret-store-local.postinst xroad-registry-core.config xroad-registry-core.postinst; do
+    docker cp "${MAINTAINER_SCRIPTS_DIR}/${name}" "${CS_PKG_CONTAINER}:/var/lib/dpkg/info/${name}" >/dev/null || exit 1
+  done
+  for dir in base center secret-store-local; do
+    for file in "${PACKAGE_SOURCES}/${dir}/usr/share/xroad/scripts/"*; do
+      docker cp "${file}" "${CS_PKG_CONTAINER}:/usr/share/xroad/scripts/" >/dev/null || exit 1
+    done
+  done
+  in_container bash -c 'chmod 0755 /var/lib/dpkg/info/xroad-*.config /var/lib/dpkg/info/xroad-*.postinst /usr/share/xroad/scripts/*.sh'
+}
+
+# run_cs_case SNIPPET: runs SNIPPET with the case helpers in the Central Server container; sets RC, stdout in OUT_FILE.
+# stderr of dpkg and of the maintainer scripts is merged into stdout by the helpers.
+run_cs_case() {
+  run_in_container -e "DB_PW=${HL_DB_PASSWORD}" -e "PG_PW=${PG_PASSWORD}" -e "OLD_VERSION=${CS_OLD_VERSION}" -- bash -c ". /root/case-lib.sh; $1"
+}
+
+# case_output_has TEXT: the output of the last case holds TEXT.
+case_output_has() { grep -qF -- "$1" "${OUT_FILE}"; }
+
+scenario_central_server_stored_hosts() {
+  log_info "Scenario: the Central Server step probes the stored database hosts of an existing installation, and the debconf answer of a new one"
+  local list="db1:5432,db2:5432" reversed_list="db2:5432,db1:5432"
+  CONTAINER="${CS_PKG_CONTAINER}"
+  docker rm -f "${CS_PKG_CONTAINER}" "${HL_DB1_CONTAINER}" "${HL_DB2_CONTAINER}" >/dev/null 2>&1
+  docker network rm "${HL_NETWORK}" >/dev/null 2>&1
+  docker network create "${HL_NETWORK}" >/dev/null || exit 1
+  start_host_list_database "${HL_DB1_CONTAINER}" db1
+  start_host_list_database "${HL_DB2_CONTAINER}" db2
+  docker exec "${HL_DB1_CONTAINER}" psql -q -U postgres -h 127.0.0.1 -c "ALTER SYSTEM SET default_transaction_read_only = on" -c "SELECT pg_reload_conf()" >/dev/null || exit 1
+  check_eq "db1 is read-only" on "$(docker exec "${HL_DB1_CONTAINER}" psql -tA -U postgres -h 127.0.0.1 -c 'SHOW transaction_read_only')"
+  check_eq "db2 accepts writes" off "$(docker exec "${HL_DB2_CONTAINER}" psql -tA -U postgres -h 127.0.0.1 -c 'SHOW transaction_read_only')"
+
+  docker run -d --init --name "${CS_PKG_CONTAINER}" --network "${HL_NETWORK}" \
+    --entrypoint sh "${CS_IMAGE}" -c 'exec tail -f /dev/null' >/dev/null || exit 1
+  overlay_maintainer_scripts
+  CS_OLD_VERSION="$(in_container dpkg-query -W -f='${Version}' xroad-registry-core)"
+  cat >"${WORK_DIR}/case-lib.sh" <<'LIB'
+answer() { echo "get xroad-common/database-host" | debconf-communicate | cut -d' ' -f2-; }
+set_answer() { echo "set xroad-common/database-host $1" | debconf-communicate >/dev/null; }
+reset_answer() { echo "reset xroad-common/database-host" | debconf-communicate >/dev/null; }
+# restore_case HOSTS: back to the saved package state; HOSTS is the host part of the stored database URL, empty for none.
+restore_case() {
+  cp -a /root/status.saved /var/lib/dpkg/status
+  cp -a /root/xroad-openbao.env.saved /etc/openbao/xroad-openbao.env
+  chown openbao:xroad /etc/openbao/xroad-openbao.env
+  cp -a /root/xroad.properties.saved /etc/xroad.properties
+  rm -f /etc/xroad/db.properties
+  if [ -n "$1" ]; then
+    printf '%s\n' "spring.datasource.url=jdbc:postgresql://$1/centerui_production" \
+      "spring.datasource.username=centerui" "spring.datasource.password=${DB_PW}" \
+      "spring.datasource.hikari.data-source-properties.currentSchema=centerui,public" \
+      "skip_migrations=true" >/etc/xroad/db.properties
+  fi
+  echo "set xroad-common/secret-store-join false" | debconf-communicate >/dev/null
+  reset_answer
+}
+# master_credentials: lets the step reach the database as the master user, as a new installation needs.
+master_credentials() { printf 'postgres.connection.password=%s\n' "$PG_PW" >>/etc/xroad.properties; }
+# prefill_answer ARGS: runs the secret store config script as apt does before the unpack, then prints the answer.
+prefill_answer() {
+  DEBIAN_FRONTEND=noninteractive timeout 60 /usr/share/debconf/frontend /var/lib/dpkg/info/xroad-secret-store-local.config "$@" 2>&1
+  echo "answer after the secret store config: $(answer)"
+}
+# mark_unpacked PACKAGE yes|no: dpkg state after the unpack; no keeps the installed version as Config-Version, an upgrade.
+mark_unpacked() {
+  awk -v pkg="$1" -v fresh="$2" -v old="$OLD_VERSION" 'BEGIN{RS="";ORS="\n\n"} {
+    if ($0 ~ ("(^|\n)Package: " pkg "\n")) {
+      sub(/Status: install ok installed/, "Status: install ok unpacked")
+      gsub(/\nConfig-Version: [^\n]*/, "")
+      if (fresh != "yes") sub(/\nVersion: [^\n]*/, "&\nConfig-Version: " old)
+    }
+    print }' /var/lib/dpkg/status >/tmp/status.new && cat /tmp/status.new >/var/lib/dpkg/status
+}
+configure_pkg() { DEBIAN_FRONTEND=noninteractive timeout 180 dpkg --configure "$@" 2>&1; }
+LIB
+  docker cp "${WORK_DIR}/case-lib.sh" "${CS_PKG_CONTAINER}:/root/case-lib.sh" >/dev/null || exit 1
+  run_in_container -e "DB_PW=${HL_DB_PASSWORD}" -- bash -c '
+    set -e
+    cp -a /var/lib/dpkg/status /root/status.saved
+    cp -a /etc/xroad.properties /root/xroad.properties.saved
+    mkdir -p /etc/openbao
+    printf "%s\n" BAO_PG_USER=openbao BAO_PG_PASSWORD=dummy BAO_PG_HOST=db1 BAO_PG_PORT=5432 BAO_PG_DATABASE=openbao BAO_PG_SCHEMA=openbao >/etc/openbao/xroad-openbao.env
+    cp -a /etc/openbao/xroad-openbao.env /root/xroad-openbao.env.saved
+    echo "set xroad-common/skip-cs-db-migrations true" | debconf-communicate >/dev/null'
+  check_eq "the Central Server container is ready for the dpkg cases" 0 "${RC}"
+
+  run_cs_case "restore_case ${list}; set_answer ${list}; prefill_answer configure; mark_unpacked xroad-registry-core yes; configure_pkg xroad-registry-core"
+  check_eq "joining node, read-only first host: dpkg exit 0" 0 "${RC}"
+  check "joining node: the secret store config sets the answer to the first host" case_output_has "answer after the secret store config: db1:5432"
+  check "joining node: the step warns about the read-only first host" case_output_has "Warning: the first host 'db1:5432' of the database address '${list}' does not accept writes"
+  check "joining node: the step does not stop" test "$(grep -cF 'does not accept writes. Use the write address' "${OUT_FILE}")" -eq 0
+
+  run_cs_case "restore_case ${reversed_list}; prefill_answer configure; mark_unpacked xroad-registry-core yes; configure_pkg xroad-registry-core"
+  check_eq "joining node, writable first host: dpkg exit 0" 0 "${RC}"
+  check "joining node, writable first host: the stored list is probed, not the answer" case_output_has "Database at '${reversed_list}' accepts writes"
+
+  run_cs_case "restore_case ${list}; set_answer ${list}; prefill_answer configure \"\$OLD_VERSION\"; mark_unpacked xroad-secret-store-local no; mark_unpacked xroad-registry-core no; configure_pkg xroad-secret-store-local xroad-registry-core"
+  check_eq "later upgrade, read-only first host: dpkg exit 0" 0 "${RC}"
+  check "later upgrade: the secret store config sets the answer to the first host" case_output_has "answer after the secret store config: db1:5432"
+  check "later upgrade: the step warns about the read-only first host" case_output_has "Warning: the first host 'db1:5432' of the database address '${list}' does not accept writes"
+
+  run_cs_case "restore_case db1:5432; prefill_answer configure \"\$OLD_VERSION\"; mark_unpacked xroad-secret-store-local no; mark_unpacked xroad-registry-core no; configure_pkg xroad-secret-store-local xroad-registry-core"
+  check_eq "later upgrade, stored single read-only host: dpkg exit 1" 1 "${RC}"
+  check "later upgrade, stored single read-only host: the message says the database does not accept writes" case_output_has "The database at 'db1:5432' does not accept writes"
+
+  run_cs_case "restore_case ''; master_credentials; set_answer db1:5432; mark_unpacked xroad-registry-core yes; configure_pkg xroad-registry-core"
+  check_eq "new installation, read-only answer: dpkg exit 1" 1 "${RC}"
+  check "new installation, read-only answer: the answer is probed" case_output_has "The database at 'db1:5432' does not accept writes"
+
+  run_cs_case "restore_case ''; master_credentials; set_answer db2:5432; mark_unpacked xroad-registry-core yes; configure_pkg xroad-registry-core"
+  check "new installation, writable answer: the answer is probed" case_output_has "Database at 'db2:5432' accepts writes"
+
+  docker rm -f "${CS_PKG_CONTAINER}" "${HL_DB1_CONTAINER}" "${HL_DB2_CONTAINER}" >/dev/null 2>&1
+  docker network rm "${HL_NETWORK}" >/dev/null 2>&1
+  CONTAINER="${NODE1_CONTAINER}"
+}
+
+scenario_psql_values_not_executed() {
+  log_info "Scenario: values from the OpenBao environment file reach a real psql only as data"
+  local mode marker user password dbname generated_user generated_password env_hash key value
+  local meta_password='Pw:x :'"'"'y'"'"' ${x} $(id) \n \x41 `id` & ; 100%'
+  local normal_password="Pw'\"\\\$x-with-quote-doublequote-backslash-dollar"
+  start_pg_container "${PSQL_CONTAINER}" postgres
   install_psql_shim
 
   clear_hostile_markers
@@ -1718,8 +2139,7 @@ SHIM
   for mode in local remote; do
     log_info "  ${mode}-DB mode"
     set_psql_mode "${mode}"
-    psql_reset
-    in_container rm -f "${ENV_FILE}"
+    reset_openbao_state
     clear_psql_shim_logs
     run_in_container -- bash "${INIT_DB_SCRIPT}"
     check "${mode} mode, fresh init: exit 0" test "${RC}" -eq 0
@@ -1739,10 +2159,24 @@ SHIM
 
     psql_reset
     psql_admin >/dev/null <<<"CREATE ROLE ${generated_user} LOGIN PASSWORD 'unrelated'"
+    clear_psql_shim_logs
     run_in_container -- bash "${INIT_DB_SCRIPT}"
-    check "${mode} mode, existing role: exit 0" test "${RC}" -eq 0
-    check_eq "${mode} mode, existing role: the database is created" 1 "$(psql_count database openbao)"
-    check_eq "${mode} mode, existing role: the schema is created" 1 "$(psql_count schema openbao openbao)"
+    check_role_login_refused "${mode} mode, existing role with another password" "${generated_user}" runtime
+    check_eq "${mode} mode, existing role with another password: the role keeps its password" "${generated_user}" \
+      "$(psql_login "${generated_user}" unrelated openbao)"
+    check_eq "${mode} mode, existing role with another password: the stored password is refused" "" \
+      "$(psql_login "${generated_user}" "${generated_password}" openbao)"
+    check_psql_password_not_in_arguments "${mode} mode, existing role with another password" "${generated_password}"
+
+    reset_openbao_state
+    psql_admin >/dev/null <<<"CREATE ROLE openbao LOGIN PASSWORD 'unrelated'"
+    psql_admin >/dev/null <<<"CREATE DATABASE openbao"
+    write_psql_env_file openbao stored-pw-8d4 127.0.0.1 5432 openbao openbao
+    clear_psql_shim_logs
+    run_in_container -- bash "${INIT_DB_SCRIPT}"
+    check_role_login_refused "${mode} mode, stored password and existing database" openbao existing
+    check_eq "${mode} mode, stored password and existing database: no schema is created" 0 "$(psql_count schema openbao openbao)"
+    check_eq "${mode} mode, stored password and existing database: the role keeps its password" openbao "$(psql_login openbao unrelated openbao)"
 
     check_psql_hostile_case "${mode}" password-quotes openbao "${normal_password}" 5432 openbao openbao 0
     marker="/tmp/hostile-marker-psql-${mode}-password"
@@ -1779,7 +2213,7 @@ SHIM
   clear_psql_shim_logs
   run_in_container -- bash "${INIT_DB_SCRIPT}"
   check "local mode, port 5433: exit non-zero, nothing listens there" test "${RC}" -ne 0
-  check "local mode, port 5433: the database creation call gets the configured port" cmdlines_contain "-qtA -p 5433 -v bao_db="
+  check "local mode, port 5433: the database creation call gets the configured port" cmdlines_match " -qtA -p 5433 \$"
 
   stop_listener
 
@@ -1808,6 +2242,219 @@ SHIM
   check_eq "restore path: forced restore runs no command from the env file" "" "$(hostile_markers)"
   CONTAINER="${NODE1_CONTAINER}"
 }
+
+ADMIN_SUPERUSER=xroadadmin
+ADMIN_LIMITED=limitedadmin
+ADMIN_LIMITED_PASSWORD="Limited-admin-pw-6b2d1"
+# install_psql_login_name_shim: puts a psql in front of the real one that logs the PGUSER it was given and connects
+# without the "@host" suffix, as a managed PostgreSQL gateway does. The server has no role named like the suffixed login.
+install_psql_login_name_shim() {
+  cat >"${WORK_DIR}/psql-login-name-shim" <<'SHIM'
+#!/bin/sh
+echo "${PGUSER}" >>/tmp/psql-login-names
+PGUSER=${PGUSER%%@*}
+export PGUSER
+exec /usr/bin/psql "$@"
+SHIM
+  docker cp "${WORK_DIR}/psql-login-name-shim" "${CONTAINER}:/usr/local/bin/psql" >/dev/null || exit 1
+  in_container sh -c 'chmod +x /usr/local/bin/psql; : > /tmp/psql-login-names; chmod 666 /tmp/psql-login-names'
+}
+# write_admin_properties USER PASSWORD: the database admin credentials of /etc/xroad.properties.
+write_admin_properties() {
+  printf 'postgres.connection.user=%s\npostgres.connection.password=%s\n' "$1" "$2" |
+    docker exec -i "${CONTAINER}" sh -c 'cat > /etc/xroad.properties'
+}
+
+scenario_psql_admin_without_postgres_role() {
+  log_info "Scenario: the OpenBao database setup runs as the configured database admin user, on a server without a postgres role"
+  local admin admin_password description old_password bao_role="" server_version
+  start_pg_container "${ADMIN_PSQL_CONTAINER}" "${ADMIN_SUPERUSER}"
+  psql_admin -d postgres -v ON_ERROR_STOP=1 >/dev/null \
+    <<<"CREATE ROLE ${ADMIN_LIMITED} LOGIN PASSWORD '${ADMIN_LIMITED_PASSWORD}' CREATEDB CREATEROLE"
+  check_eq "server setup: the server has no postgres role" 0 "$(psql_count role postgres)"
+  check_eq "server setup: the limited admin is no superuser" f "$(psql_count role_superuser "${ADMIN_LIMITED}")"
+
+  for admin in "${ADMIN_SUPERUSER}" "${ADMIN_LIMITED}"; do
+    description="admin ${admin}"
+    admin_password="${PG_PASSWORD}"
+    if [[ "${admin}" == "${ADMIN_LIMITED}" ]]; then admin_password="${ADMIN_LIMITED_PASSWORD}"; fi
+    write_admin_properties "${admin}" "${admin_password}"
+
+    reset_openbao_state "${ADMIN_LIMITED}"
+    run_in_container -- bash "${INIT_DB_SCRIPT}"
+    check_eq "${description}, fresh init: exit 0" 0 "${RC}"
+    bao_role="$(env_file_value BAO_PG_USER)"
+    check_eq "${description}, fresh init: the database exists" 1 "$(psql_count database openbao)"
+    check_eq "${description}, fresh init: the role exists" 1 "$(psql_count role "${bao_role}")"
+    check_eq "${description}, fresh init: the schema belongs to the role" "${bao_role}" "$(psql_count schema_owner openbao openbao)"
+    check_eq "${description}, fresh init: the role has CONNECT, TEMPORARY and CREATE on the database" t \
+      "$(psql_count database_privileges "${bao_role}" openbao)"
+    check_eq "${description}, fresh init: the role has USAGE on public" t "$(psql_count public_usage "${bao_role}" openbao)"
+    check_eq "${description}, fresh init: public is revoked from PUBLIC" 0 "$(psql_count public_granted_to_public x openbao)"
+    check_eq "${description}, fresh init: the role logs in with the generated password" "${bao_role}" \
+      "$(psql_login "${bao_role}" "$(env_file_value BAO_PG_PASSWORD)" openbao)"
+    check_eq "${description}, fresh init: no postgres role is created" 0 "$(psql_count role postgres)"
+
+    run_in_container -- bash "${INIT_DB_SCRIPT}"
+    check_eq "${description}, second run: exit 0" 0 "${RC}"
+    check "${description}, second run: the existing database and user are kept" grep -qF "Database and user exists" "${OUT_FILE}"
+    old_password="$(env_file_value BAO_PG_PASSWORD)"
+    in_container rm -f "${ENV_FILE}"
+    run_in_container -- bash "${INIT_DB_SCRIPT}"
+    check_role_login_refused "${description}, rerun on a finished setup without the env file" "${bao_role}" runtime
+    check_eq "${description}, rerun on a finished setup without the env file: the schema still belongs to the role" "${bao_role}" \
+      "$(psql_count schema_owner openbao openbao)"
+    check_eq "${description}, rerun on a finished setup without the env file: the role keeps its password" "${bao_role}" \
+      "$(psql_login "${bao_role}" "${old_password}" openbao)"
+    check_eq "${description}, rerun on a finished setup without the env file: the generated password is refused" "" \
+      "$(psql_login "${bao_role}" "$(env_file_value BAO_PG_PASSWORD)" openbao)"
+
+    reset_openbao_state "${ADMIN_LIMITED}"
+    PSQL_ADMIN_USER="${admin}" psql_admin -d postgres -v ON_ERROR_STOP=1 >/dev/null <<<"CREATE DATABASE openbao"
+    run_in_container -- bash "${INIT_DB_SCRIPT}"
+    check_eq "${description}, database left behind by a failed run: exit 0" 0 "${RC}"
+    bao_role="$(env_file_value BAO_PG_USER)"
+    check_eq "${description}, database left behind by a failed run: the role is created" 1 "$(psql_count role "${bao_role}")"
+    check_eq "${description}, database left behind by a failed run: the schema belongs to the role" "${bao_role}" \
+      "$(psql_count schema_owner openbao openbao)"
+
+    reset_openbao_state "${ADMIN_LIMITED}"
+    PSQL_ADMIN_USER="${admin}" psql_admin -d postgres -v ON_ERROR_STOP=1 >/dev/null <<<"CREATE ROLE openbao LOGIN PASSWORD 'unrelated-pw-3e9'"
+    run_in_container -- bash "${INIT_DB_SCRIPT}"
+    check_role_login_refused "${description}, existing role with another password" openbao runtime
+    check_eq "${description}, existing role with another password: the schema belongs to the role" openbao "$(psql_count schema_owner openbao openbao)"
+    check_eq "${description}, existing role with another password: the role keeps its password" openbao "$(psql_login openbao unrelated-pw-3e9 openbao)"
+
+    reset_openbao_state "${ADMIN_LIMITED}"
+    PSQL_ADMIN_USER="${admin}" psql_admin -d postgres -v ON_ERROR_STOP=1 >/dev/null <<<"CREATE ROLE openbao LOGIN PASSWORD 'unrelated-pw-3e9'"
+    PSQL_ADMIN_USER="${admin}" psql_admin -d postgres -v ON_ERROR_STOP=1 >/dev/null <<<"CREATE DATABASE openbao"
+    write_psql_env_file openbao stored-pw-8d4 127.0.0.1 5432 openbao openbao
+    run_in_container -- bash "${INIT_DB_SCRIPT}"
+    check_role_login_refused "${description}, stored password, existing database and role with another password" openbao existing
+    check_eq "${description}, stored password, existing database: the schema is not created" 0 "$(psql_count schema openbao openbao)"
+    check_eq "${description}, stored password, existing database: the role keeps its password" openbao "$(psql_login openbao unrelated-pw-3e9 openbao)"
+  done
+
+  description="admin ${ADMIN_LIMITED}@pgsrv"
+  log_info "  ${description}"
+  write_admin_properties "${ADMIN_LIMITED}@pgsrv" "${ADMIN_LIMITED_PASSWORD}"
+  install_psql_login_name_shim
+  reset_openbao_state "${ADMIN_LIMITED}"
+  run_in_container -- bash "${INIT_DB_SCRIPT}"
+  check_eq "${description}, fresh init: exit 0" 0 "${RC}"
+  check_eq "${description}, fresh init: the env file names the suffixed login" "openbao@pgsrv" "$(env_file_value BAO_PG_USER)"
+  check_eq "${description}, fresh init: the role has no suffix" 1 "$(psql_count role openbao)"
+  check_eq "${description}, fresh init: no role carries the suffix" 0 "$(psql_count role openbao@pgsrv)"
+  check_eq "${description}, fresh init: the schema belongs to the role" openbao "$(psql_count schema_owner openbao openbao)"
+  check_eq "${description}, fresh init: the database belongs to the admin role" "${ADMIN_LIMITED}" "$(psql_count database_owner openbao)"
+  check "${description}, fresh init: the master login keeps the suffix" in_container grep -qxF "${ADMIN_LIMITED}@pgsrv" /tmp/psql-login-names
+  check "${description}, fresh init: the runtime login keeps the suffix" in_container grep -qxF "openbao@pgsrv" /tmp/psql-login-names
+  check_eq "${description}, fresh init: the role logs in with the generated password" openbao \
+    "$(psql_login openbao "$(env_file_value BAO_PG_PASSWORD)" openbao)"
+
+  write_admin_properties "${ADMIN_LIMITED}" "${ADMIN_LIMITED_PASSWORD}"
+  server_version="$(psql_admin -d postgres -c 'SHOW server_version_num')"
+  description="admin ${ADMIN_LIMITED} without ADMIN OPTION on an existing role"
+  if (( server_version >= 160000 )); then
+    reset_openbao_state "${ADMIN_LIMITED}"
+    psql_admin -d postgres -v ON_ERROR_STOP=1 >/dev/null <<<"CREATE ROLE openbao LOGIN PASSWORD 'unrelated-pw-3e9'"
+    run_in_container -- bash "${INIT_DB_SCRIPT}"
+    check_eq "${description}: exit 1" 1 "${RC}"
+    check "${description}: the setup reports the failed database creation" grep -qF "Creating database 'openbao'" "${ERR_FILE}"
+    check "${description}: PostgreSQL names the missing ADMIN option" grep -qF 'Only roles with the ADMIN option on role "openbao"' "${ERR_FILE}"
+    log_info "  ${description}: PostgreSQL says: $(grep -E 'ERROR|DETAIL' "${ERR_FILE}" | head -n 3 | tr '\n' ' ')"
+  else
+    log_info "  ${description}: skipped, the ADMIN OPTION rule starts with PostgreSQL 16 (server_version_num ${server_version})"
+  fi
+  PSQL_ADMIN_USER=postgres
+  CONTAINER="${NODE1_CONTAINER}"
+}
+
+# write_serverconf_url HOST: a db.properties whose serverconf connection URL names HOST on port 5432.
+write_serverconf_url() {
+  printf 'xroad.db.serverconf.hibernate.connection.url = jdbc:postgresql://%s:5432/serverconf\n' "$1" |
+    docker exec -i "${CONTAINER}" sh -c 'cat > /etc/xroad/db.properties' || exit 1
+}
+# check_openbao_host DESCRIPTION HOST: the env file stores HOST on port 5432, and the bootstrap psql run connects to it.
+check_openbao_host() {
+  check_eq "$1: the env file stores the host" "$2" "$(env_file_value BAO_PG_HOST)"
+  check_eq "$1: the env file stores the port" 5432 "$(env_file_value BAO_PG_PORT)"
+  check "$1: the bootstrap psql run connects to the host" cmdlines_match "-h ${2//./\\.} -p 5432 "
+}
+
+scenario_openbao_host_follows_serverconf_url() {
+  log_info "Scenario: the OpenBao host follows the serverconf URL"
+  local address env_hash
+  start_pg_container "${PSQL_CONTAINER}" postgres
+  install_psql_shim
+  address="$(in_container hostname -i | cut -d' ' -f1)"
+  set_psql_mode remote
+
+  log_info "  no argument, no env file, serverconf URL with a non-loopback host"
+  reset_openbao_state
+  write_serverconf_url "${address}"
+  clear_psql_shim_logs
+  run_in_container -- bash "${INIT_DB_SCRIPT}"
+  check_eq "serverconf URL: exit 0" 0 "${RC}"
+  check_openbao_host "serverconf URL" "${address}"
+  check_eq "serverconf URL: the database exists" 1 "$(psql_count database openbao)"
+  check "serverconf URL: no psql call goes to the loopback address" cmdlines_lack " -h 127.0.0.1 "
+  check_eq "serverconf URL: no host-list warning" 0 "$(grep -cF "is a host list" "${ERR_FILE}")"
+  env_hash="$(in_container sha256sum "${ENV_FILE}")"
+  clear_psql_shim_logs
+  run_in_container -- bash "${INIT_DB_SCRIPT}"
+  check_eq "serverconf URL, rerun: exit 0" 0 "${RC}"
+  check "serverconf URL, rerun: the existing database and user are kept" grep -qF "Database and user exists" "${OUT_FILE}"
+  check_eq "serverconf URL, rerun: the env file is unchanged" "${env_hash}" "$(in_container sha256sum "${ENV_FILE}")"
+  check "serverconf URL, rerun: no psql call goes to the loopback address" cmdlines_lack " -h 127.0.0.1 "
+
+  log_info "  no argument, no env file, serverconf URL with a host list"
+  reset_openbao_state
+  write_serverconf_url "${address}:5432,db2.example.test"
+  clear_psql_shim_logs
+  run_in_container -- bash "${INIT_DB_SCRIPT}"
+  check_eq "serverconf host list: exit 0" 0 "${RC}"
+  check "serverconf host list: the warning names the list" grep -qF "Warning: the database address '${address}:5432,db2.example.test:5432' is a host list" "${ERR_FILE}"
+  check_openbao_host "serverconf host list" "${address}"
+
+  log_info "  explicit host argument, serverconf URL with another host"
+  reset_openbao_state
+  write_serverconf_url "${address}"
+  clear_psql_shim_logs
+  run_in_container -- bash "${INIT_DB_SCRIPT}" 127.0.0.1:5432
+  check_eq "explicit host: exit 0" 0 "${RC}"
+  check_openbao_host "explicit host" 127.0.0.1
+  check "explicit host: no psql call goes to the serverconf host" cmdlines_lack " -h ${address} "
+  env_hash="$(in_container sha256sum "${ENV_FILE}")"
+  clear_psql_shim_logs
+  run_in_container -- bash "${INIT_DB_SCRIPT}"
+  check_eq "explicit host, rerun with no argument: exit 0" 0 "${RC}"
+  check_eq "explicit host, rerun with no argument: the stored host stays" 127.0.0.1 "$(env_file_value BAO_PG_HOST)"
+  check_eq "explicit host, rerun with no argument: the env file is unchanged" "${env_hash}" "$(in_container sha256sum "${ENV_FILE}")"
+  check "explicit host, rerun with no argument: no psql call goes to the serverconf host" cmdlines_lack " -h ${address} "
+
+  log_info "  stored host in the env file, serverconf URL with another host"
+  reset_openbao_state
+  write_serverconf_url "${address}"
+  write_psql_env_file openbao stored-pw-8d4 127.0.0.1 5432 openbao openbao
+  clear_psql_shim_logs
+  run_in_container -- bash "${INIT_DB_SCRIPT}"
+  check_eq "stored host: exit 0" 0 "${RC}"
+  check_openbao_host "stored host" 127.0.0.1
+  check_eq "stored host: the database exists" 1 "$(psql_count database openbao)"
+  check "stored host: no psql call goes to the serverconf host" cmdlines_lack " -h ${address} "
+
+  log_info "  no argument, no env file, no serverconf URL"
+  reset_openbao_state
+  in_container rm -f /etc/xroad/db.properties
+  clear_psql_shim_logs
+  run_in_container -- bash "${INIT_DB_SCRIPT}"
+  check_eq "no serverconf URL: exit 0" 0 "${RC}"
+  check_openbao_host "no serverconf URL" 127.0.0.1
+
+  in_container rm -f /etc/xroad/db.properties
+  CONTAINER="${NODE1_CONTAINER}"
+}
 if ! command -v jq >/dev/null 2>&1; then
   log_error "jq is required on the host"
   exit 1
@@ -1833,8 +2480,15 @@ scenario_postinst_join
 scenario_restore_keeps_node_config
 scenario_postrm_purge
 scenario_import_base_only
+scenario_import_from_bundle
 scenario_env_file_parsing
+scenario_default_db_host_lookup
+scenario_central_server_host_list
+scenario_central_server_check_role
+scenario_central_server_stored_hosts
 scenario_psql_values_not_executed
+scenario_psql_admin_without_postgres_role
+scenario_openbao_host_follows_serverconf_url
 scenario_supervisor_listener
 
 if [[ "${FAILURES}" -ne 0 ]]; then

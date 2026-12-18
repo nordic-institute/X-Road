@@ -14,7 +14,7 @@ show_help() {
   cat <<EOF
 Signer-with-HSM Image Build Script
 
-TEMPORARY stop-gap image: layers SoftHSM2 onto the already-built ss-signer
+TEMPORARY stop-gap image: layers SoftHSM2 onto the already-built connector-signer
 image, so a Security Server release can expose a pkcs11 HARDWARE token
 (selected by overriding the chart's services.signer.imageName, e.g. via the
 ansible signer_hsm_enabled var) instead of a plain softToken. Reused as-is from
@@ -22,7 +22,7 @@ the compose e2e-test HSM variant (src/security-server/e2e-test/.../
 compose.ss-hsm.e2e.yaml) until SoftHSM provisioning is built natively into
 the chart.
 
-Requires ss-signer:<tag> to already exist in the target registry — run
+Requires connector-signer:<tag> to already exist in the target registry — run
 build-security-server.sh (or build-images.sh) first.
 
 USAGE:
@@ -32,6 +32,7 @@ OPTIONS:
     --push                  Push image to registry
                             Default: true in CI, false locally
     --no-cache              Disable Docker build cache
+    --no-mirror             Skip package mirror configuration
     --platforms <list>      Target platforms for buildx (e.g. linux/amd64,linux/arm64)
                             Default: host platform
     --help                  Show this help
@@ -54,6 +55,7 @@ EOF
 
 PUSH=""
 NO_CACHE="false"
+NO_MIRROR="false"
 PLATFORMS=""
 
 while [[ $# -gt 0 ]]; do
@@ -61,6 +63,7 @@ while [[ $# -gt 0 ]]; do
   --help) show_help ;;
   --push) PUSH="true"; shift ;;
   --no-cache) NO_CACHE="true"; shift ;;
+  --no-mirror) NO_MIRROR="true"; shift ;;
   --platforms) PLATFORMS="$2"; shift 2 ;;
   *) log_error "Unknown option: $1"; show_help ;;
   esac
@@ -100,8 +103,10 @@ fi
 CACHE_FLAG=()
 [[ "$NO_CACHE" == "true" ]] && CACHE_FLAG=(--no-cache)
 
-BASE_SIGNER_IMAGE="${REGISTRY}/ss-signer:${IMAGE_TAG}"
+BASE_SIGNER_IMAGE="${REGISTRY}/connector-signer:${IMAGE_TAG}"
 HSM_IMAGE="${REGISTRY}/ss-signer-with-hsm:${IMAGE_TAG}"
+
+build_mirror_args "${ROOT_DIR}" "${NO_MIRROR}"
 
 log_info "=== Signer-with-HSM Image Build ==="
 log_info "Registry: $REGISTRY"
@@ -115,6 +120,7 @@ build_cmd=(
   "${CACHE_FLAG[@]}"
   --file "${HSM_CONTEXT}/Dockerfile"
   --build-arg "BASE_SIGNER_IMAGE=${BASE_SIGNER_IMAGE}"
+  "${MIRROR_BUILD_ARGS[@]}"
   --tag "$HSM_IMAGE"
 )
 

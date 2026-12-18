@@ -137,6 +137,7 @@ fi
     /usr/share/xroad/scripts/write_tls_config.sh setup_default proxy || rc=$?;        \
                                                                                       \
     if [ -x %{_bindir}/systemctl ]; then                                              \
+        %{_bindir}/systemctl daemon-reload;                                           \
         %{_bindir}/systemctl try-restart rsyslog.service                              \
     fi;                                                                               \
     exit $rc

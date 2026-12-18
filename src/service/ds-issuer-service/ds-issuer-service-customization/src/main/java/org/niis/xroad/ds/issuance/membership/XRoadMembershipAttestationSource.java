@@ -54,7 +54,6 @@ import java.util.Map;
 public class XRoadMembershipAttestationSource implements AttestationSource {
 
     static final String CLAIM_KEY = "xroadMemberClaim";
-    static final String JWT_CLAIM_TYPE = "jwt";
 
     static final String MEMBERSHIP_TYPE_CLAIM = "membershipType";
     static final String XROAD_INSTANCE_CLAIM = "xroadInstance";
@@ -76,9 +75,10 @@ public class XRoadMembershipAttestationSource implements AttestationSource {
 
     @Override
     public Result<Map<String, Object>> execute(AttestationContext context) {
-        ClaimToken token = context.getClaimToken(JWT_CLAIM_TYPE);
+        ClaimToken token = context.getClaimToken(AttestationContext.SELF_ISSUED_TOKEN_CLAIMS);
         if (token == null) {
-            return reject(MembershipVerificationFailureReason.CLAIM_MISSING.name(), "no 'jwt' claim token in attestation context");
+            return reject(MembershipVerificationFailureReason.CLAIM_MISSING.name(),
+                    "no '" + AttestationContext.SELF_ISSUED_TOKEN_CLAIMS + "' claim token in attestation context");
         }
         Object raw = token.getClaim(CLAIM_KEY);
         if (!(raw instanceof String compactJws) || compactJws.isBlank()) {

@@ -107,7 +107,7 @@ public class ConfigurationProxyProperties {
     public DigestAlgorithm getSignatureDigestAlgorithmId() {
         return signatureDigestAlgorithmId()
                 .filter(StringUtils::isNotEmpty)
-                .map(DigestAlgorithm::ofUri)
+                .map(DigestAlgorithm::ofName)
                 .orElse(DigestAlgorithm.SHA512);
     }
 

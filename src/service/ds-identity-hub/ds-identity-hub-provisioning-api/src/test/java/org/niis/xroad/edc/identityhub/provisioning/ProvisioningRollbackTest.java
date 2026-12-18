@@ -205,8 +205,11 @@ class ProvisioningRollbackTest {
         factory.constructInstance(ParticipantContextCoordinatorExtension.class).initialize(context);
 
         memberIdConfig = new ParticipantMemberIdConfig(configService);
+        var membershipCredentialStatusLookup = mock(MembershipCredentialStatusLookup.class);
+        var membershipCredentialBackoff = mock(MembershipCredentialBackoff.class);
         service = new IdentityHubProvisioningGrpcService(participantContextService, memberIdConfig,
-                mock(CredentialRequestManager.class), mock(ParticipantCredentialRecordsPurger.class),
+                mock(CredentialRequestManager.class), membershipCredentialStatusLookup,
+                membershipCredentialBackoff, mock(HolderDataLeftovers.class),
                 mock(DidResolverRegistry.class), new RpcResponseHandler(), monitor);
     }
 

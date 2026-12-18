@@ -242,12 +242,23 @@
 
 - name: Configure package mirror (Ubuntu)
   include_tasks: package-mirror.yml
-  when: package_mirror_url is defined and package_mirror_user is defined and package_mirror_token is defined
+  when: package_mirror_url is defined and package_mirror_user is defined and (lookup('env', 'XROAD_MIRROR_TOKEN') | length > 0)
   with_inventory_hostnames: all:!lxd_servers:!rhel_ss:!localhost
 
 - name: Disable unattended-upgrades
-  raw: systemctl stop unattended-upgrades && systemctl disable unattended-upgrades
+  raw: |
+    systemctl stop apt-daily.timer apt-daily-upgrade.timer unattended-upgrades.service
+    systemctl disable apt-daily.timer apt-daily-upgrade.timer unattended-upgrades.service
   ignore_errors: true
+  delegate_to: "{{ item }}"
+  with_inventory_hostnames: all:!lxd_servers:!rhel_ss:!localhost
+
+- name: Write the apt override settings
+  raw: |
+    set -e
+    cat <<'EOF' > /etc/apt/apt.conf.d/99override-auto
+    {{ lookup('file', role_path ~ '/../xroad-base/files/99override-auto') }}
+    EOF
   delegate_to: "{{ item }}"
   with_inventory_hostnames: all:!lxd_servers:!rhel_ss:!localhost
 
@@ -277,7 +288,7 @@
 
 - name: Configure package mirror (RedHat family)
   include_tasks: package-mirror.yml
-  when: package_mirror_url is defined and package_mirror_user is defined and package_mirror_token is defined
+  when: package_mirror_url is defined and package_mirror_user is defined and (lookup('env', 'XROAD_MIRROR_TOKEN') | length > 0)
   with_inventory_hostnames: rhel_ss
 
 - name: Configure Oracle Linux {{ rhel_releasever }} repositories and en_US locale

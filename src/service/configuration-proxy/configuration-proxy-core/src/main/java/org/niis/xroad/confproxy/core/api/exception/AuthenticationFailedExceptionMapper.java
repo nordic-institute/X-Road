@@ -41,7 +41,7 @@ public class AuthenticationFailedExceptionMapper implements ExceptionMapper<Auth
 
     @Override
     public Response toResponse(AuthenticationFailedException exception) {
-        log.error("Authentication failed", exception);
+        log.warn("Authentication failed: {}", exception.getMessage());
         return Response.status(Response.Status.UNAUTHORIZED)
                 .type(MediaType.APPLICATION_JSON)
                 .entity(new ErrorResponse(

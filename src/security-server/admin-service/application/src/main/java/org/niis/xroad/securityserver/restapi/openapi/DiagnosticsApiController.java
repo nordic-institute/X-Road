@@ -205,7 +205,7 @@ public class DiagnosticsApiController implements DiagnosticsApi {
     }
 
     @Override
-    @PreAuthorize("hasAuthority('DIAGNOSTICS')")
+    @PreAuthorize("hasAuthority('DIAGNOSTICS_CONNECTION_TEST')")
     public ResponseEntity<ConnectionStatusDto> getOtherSecurityServerStatus(String protocolType, String clientId, String targetClientId,
                                                                             String securityServerId) {
         return new ResponseEntity<>(connectionStatusConverter.convert(

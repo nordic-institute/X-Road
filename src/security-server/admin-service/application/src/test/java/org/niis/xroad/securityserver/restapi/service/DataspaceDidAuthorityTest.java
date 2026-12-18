@@ -34,6 +34,8 @@ import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.niis.xroad.common.core.exception.XrdRuntimeException;
 import org.niis.xroad.ds.identity.ParticipantIdentifierScheme;
 import org.niis.xroad.securityserver.restapi.config.AdminServiceProperties;
@@ -92,6 +94,18 @@ class DataspaceDidAuthorityTest {
 
         assertThat(authority.mintMemberDid(MEMBER)).isInstanceOfSatisfying(Rejected.class,
                 rejected -> assertThat(rejected.reason()).isEqualTo(Reason.INVALID_HOST));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"2001:db8::8", "[2001:db8::8]"})
+    void rejectsAnIpv6HostAndBuildsNoDspBaseUrl(String address) {
+        var authority = authority(new OwnAddress.Registered(SERVER_ID, address), 443);
+
+        assertThat(authority.mintMemberDid(MEMBER)).isInstanceOfSatisfying(Rejected.class,
+                rejected -> assertThat(rejected.reason()).isEqualTo(Reason.INVALID_HOST));
+        assertThat(authority.mintSystemDid()).isInstanceOfSatisfying(Rejected.class,
+                rejected -> assertThat(rejected.reason()).isEqualTo(Reason.INVALID_HOST));
+        assertThat(authority.dspBaseUrlIfValid()).isEmpty();
     }
 
     @Test

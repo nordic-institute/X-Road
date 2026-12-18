@@ -25,6 +25,8 @@
  */
 package org.niis.xroad.common.rpc;
 
+import ee.ria.xroad.common.TestPortUtils;
+
 import io.grpc.CallOptions;
 import io.grpc.ManagedChannel;
 import io.grpc.Status;
@@ -38,8 +40,6 @@ import org.niis.xroad.common.rpc.credentials.InsecureRpcCredentialsConfigurer;
 import org.niis.xroad.common.rpc.server.ManagedRpcServer;
 
 import java.io.IOException;
-import java.io.UncheckedIOException;
-import java.net.ServerSocket;
 import java.util.List;
 import java.util.Optional;
 
@@ -107,7 +107,7 @@ class MaxInboundMessageSizeTest {
     }
 
     private int startServer(Optional<Integer> maxInboundMessageSize) throws IOException {
-        int port = freePort();
+        int port = TestPortUtils.findRandomPort();
         server = new ManagedRpcServer(List.of(new ByteEchoService()), serverProperties(port, maxInboundMessageSize), credentials) {
         };
         server.init();
@@ -164,13 +164,5 @@ class MaxInboundMessageSizeTest {
                 return maxInboundMessageSize;
             }
         };
-    }
-
-    private static int freePort() {
-        try (var socket = new ServerSocket(0)) {
-            return socket.getLocalPort();
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
     }
 }

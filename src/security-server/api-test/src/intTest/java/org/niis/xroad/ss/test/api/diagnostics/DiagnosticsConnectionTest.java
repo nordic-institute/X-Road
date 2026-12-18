@@ -28,10 +28,15 @@ package org.niis.xroad.ss.test.api.diagnostics;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.niis.xroad.ss.test.api.Port;
 import org.niis.xroad.ss.test.api.SsApiTest;
+import org.niis.xroad.ss.test.api.SsApiTestContainerSetup;
+import org.niis.xroad.ss.test.api.admin.AdminApiSession;
+import org.niis.xroad.ss.test.api.admin.AdminUsersAdminClient;
 import org.niis.xroad.ss.test.api.admin.DiagnosticsAdminClient;
 import org.niis.xroad.ss.test.api.seeding.SsBaselineSeeder;
 
+import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -169,5 +174,31 @@ class DiagnosticsConnectionTest extends SsApiTest {
                     .doesNotContainIgnoringCase("edc")
                     .doesNotContainIgnoringCase("dataspace");
         });
+    }
+
+    @Test
+    @DisplayName("an observer can read other diagnostics but is refused the other-SS connection test")
+    void observerCannotRunTheConnectionTest(SsApiTestContainerSetup stack, SsBaselineSeeder seeder) {
+        var uiMapping = stack.getContainerMapping(SsApiTestContainerSetup.UI, Port.UI);
+        var uiBaseUrl = "https://%s:%d".formatted(uiMapping.host(), uiMapping.port());
+        var adminUsers = new AdminUsersAdminClient(seeder.newSession());
+        var username = "diag-observer-" + Long.toString(System.nanoTime(), 36);
+        var password = "T0pSecret!789";
+
+        given("an observer-only admin user is created", () ->
+                adminUsers.createUser(username, password, List.of("XROAD_SECURITYSERVER_OBSERVER")).statusCode(201));
+
+        try {
+            var observer = new DiagnosticsAdminClient(new AdminApiSession(uiBaseUrl, username, password));
+
+            then("the observer reads the global configuration status, which needs only the diagnostics permission", () ->
+                    assertThat(observer.getGlobalConfStatusRaw()).isNotEmpty());
+
+            and("the observer is refused the connection test", () ->
+                    observer.getOtherSecurityServerStatus("REST", SS_OWNER_ID, MGMT_SUBSYSTEM_ID, MGMT_SECURITY_SERVER_ID)
+                            .statusCode(403));
+        } finally {
+            adminUsers.deleteUser(username).statusCode(200);
+        }
     }
 }

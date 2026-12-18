@@ -37,6 +37,8 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
@@ -215,22 +217,9 @@ class DataspaceParticipantProvisioningWorkerTest {
     }
 
     @Test
-    void publicationStageDoesNotSeeAContextWhoseAnchorIsUnconfirmed() {
+    void publicationStageDoesNotSeeAContextWhoseIdentityHubHostIsUnknown() {
         when(readinessPredicates.hasRegisteredAuthCert()).thenReturn(true);
         when(dataspaceProvisioningService.participantContexts()).thenReturn(List.of(SYSTEM_CONTEXT));
-        when(dataspaceProvisioningService.ensureParticipantContext(SYSTEM_CONTEXT)).thenReturn(false);
-
-        worker.provisionParticipant();
-
-        verify(publicationStage).publish(eq(Set.of()), anyBoolean());
-    }
-
-    @Test
-    void publicationStageDoesNotSeeAServedContextWhoseCredentialIsMissingAndAnchorUnconfirmed() {
-        var servedWithoutCredential = statusOf(true, CredentialStatus.ABSENT, IdentityStatus.OK);
-        when(readinessPredicates.hasRegisteredAuthCert()).thenReturn(true);
-        when(dataspaceProvisioningService.participantContexts()).thenReturn(List.of(SYSTEM_CONTEXT));
-        when(dataspaceProvisioningService.readContextStatus(SYSTEM_CONTEXT)).thenReturn(servedWithoutCredential);
         when(dataspaceProvisioningService.ensureParticipantContext(SYSTEM_CONTEXT)).thenReturn(false);
 
         worker.provisionParticipant();
@@ -274,18 +263,61 @@ class DataspaceParticipantProvisioningWorkerTest {
         order.verify(publicationStage).publish(eq(Set.of(SYSTEM_CONTEXT, MEMBER_CONTEXT)), anyBoolean());
     }
 
-    @Test
-    void publicationStageGetsTrueWhenTheOwnerMemberCredentialIsIssued() {
+    @ParameterizedTest
+    @EnumSource(value = CredentialStatus.class, names = {"ISSUED", "EXPIRED", "REVOKED", "UNUSABLE"})
+    void aHeldCredentialConvergesAContextWithoutAnEnsureCall(CredentialStatus held) {
+        when(dataspaceProvisioningService.participantContexts()).thenReturn(List.of(SYSTEM_CONTEXT));
+        when(dataspaceProvisioningService.readContextStatus(SYSTEM_CONTEXT))
+                .thenReturn(statusOf(true, held, IdentityStatus.OK));
+
+        worker.provisionParticipant();
+
+        verify(publicationStage).publish(eq(Set.of(SYSTEM_CONTEXT)), anyBoolean());
+        verify(dataspaceProvisioningService, never()).ensureParticipantContext(any());
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = CredentialStatus.class, names = {"PENDING", "ERROR", "ABSENT", "UNKNOWN"})
+    void aCredentialThatIsNotHeldLeavesAContextToBeEnsured(CredentialStatus notHeld) {
+        when(readinessPredicates.hasRegisteredAuthCert()).thenReturn(true);
+        when(dataspaceProvisioningService.participantContexts()).thenReturn(List.of(SYSTEM_CONTEXT));
+        when(dataspaceProvisioningService.readContextStatus(SYSTEM_CONTEXT))
+                .thenReturn(statusOf(true, notHeld, IdentityStatus.OK));
+
+        worker.provisionParticipant();
+
+        verify(dataspaceProvisioningService).ensureParticipantContext(SYSTEM_CONTEXT);
+        verify(dataspaceProvisioningService).ensureMembershipCredential(SYSTEM_CONTEXT);
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = CredentialStatus.class, names = {"ISSUED", "EXPIRED", "REVOKED", "UNUSABLE"})
+    void publicationStageGetsTrueWhenTheOwnerMemberHoldsACredential(CredentialStatus held) {
         var ownerMember = new ParticipantContext("TEST:GOV:1234", ParticipantKind.MEMBER, OWNER);
         when(dataspaceProvisioningService.participantContexts()).thenReturn(List.of(SYSTEM_CONTEXT, ownerMember));
         when(dataspaceProvisioningService.readContextStatus(SYSTEM_CONTEXT))
                 .thenReturn(statusOf(true, CredentialStatus.ISSUED, IdentityStatus.OK));
         when(dataspaceProvisioningService.readContextStatus(ownerMember))
-                .thenReturn(statusOf(true, CredentialStatus.ISSUED, IdentityStatus.OK));
+                .thenReturn(statusOf(true, held, IdentityStatus.OK));
 
         worker.provisionParticipant();
 
         verify(publicationStage).publish(any(), eq(true));
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = CredentialStatus.class, names = {"PENDING", "ERROR", "ABSENT", "UNKNOWN"})
+    void publicationStageGetsFalseWhenTheOwnerMemberHoldsNoCredential(CredentialStatus notHeld) {
+        var ownerMember = new ParticipantContext("TEST:GOV:1234", ParticipantKind.MEMBER, OWNER);
+        when(dataspaceProvisioningService.participantContexts()).thenReturn(List.of(SYSTEM_CONTEXT, ownerMember));
+        when(dataspaceProvisioningService.readContextStatus(SYSTEM_CONTEXT))
+                .thenReturn(statusOf(true, CredentialStatus.ISSUED, IdentityStatus.OK));
+        when(dataspaceProvisioningService.readContextStatus(ownerMember))
+                .thenReturn(statusOf(true, notHeld, IdentityStatus.OK));
+
+        worker.provisionParticipant();
+
+        verify(publicationStage).publish(any(), eq(false));
     }
 
     @Test
@@ -796,7 +828,7 @@ class DataspaceParticipantProvisioningWorkerTest {
     }
 
     @Test
-    void provisionParticipantSkipsCredentialForSystemContextWhenReanchorUnconfirmed() {
+    void provisionParticipantSkipsCredentialForAContextWhoseIdentityHubHostIsUnknown() {
         when(readinessPredicates.hasRegisteredAuthCert()).thenReturn(true);
         when(dataspaceProvisioningService.participantContexts())
                 .thenReturn(List.of(SYSTEM_CONTEXT, MEMBER_CONTEXT));
@@ -806,17 +838,6 @@ class DataspaceParticipantProvisioningWorkerTest {
 
         verify(dataspaceProvisioningService, never()).ensureMembershipCredential(SYSTEM_CONTEXT);
         verify(dataspaceProvisioningService).ensureMembershipCredential(MEMBER_CONTEXT);
-    }
-
-    @Test
-    void provisionParticipantIssuesCredentialForSystemContextOnceReanchorConfirmed() {
-        when(readinessPredicates.hasRegisteredAuthCert()).thenReturn(true);
-        when(dataspaceProvisioningService.participantContexts()).thenReturn(List.of(SYSTEM_CONTEXT));
-        when(dataspaceProvisioningService.ensureParticipantContext(SYSTEM_CONTEXT)).thenReturn(true);
-
-        worker.provisionParticipant();
-
-        verify(dataspaceProvisioningService).ensureMembershipCredential(SYSTEM_CONTEXT);
     }
 
     @Test

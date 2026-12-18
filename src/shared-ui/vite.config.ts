@@ -66,4 +66,17 @@ export default defineConfig({
       },
     },
   },
+  test: {
+    projects: [
+      {
+        extends: true,
+        test: {
+          name: 'unit',
+          include: ['tests/unit/**/*.spec.ts'],
+          environment: 'happy-dom',
+          globals: true,
+        },
+      },
+    ],
+  },
 });

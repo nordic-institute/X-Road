@@ -9,11 +9,15 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$SCRIPT_DIR/../lib/common.sh"
 
 # Environment variables with defaults
-XROAD_SS_PACKAGE="${XROAD_SS_PACKAGE:-xroad-securityserver}"
+XROAD_SS_PACKAGE=$(resolve_ss_package)
+XROAD_DB_TYPE="${XROAD_DB_TYPE:-local}"
 XROAD_DB_CONNECTION_HOST_PORT="${XROAD_DB_CONNECTION_HOST_PORT:-}"
 XROAD_TLS_HOSTNAME="${XROAD_TLS_HOSTNAME:-}"
 XROAD_TLS_ALT_NAMES="${XROAD_TLS_ALT_NAMES:-}"
 XROAD_PROXY_MEM_SETTING="${XROAD_PROXY_MEM_SETTING:-}"
+
+DB_PROPERTIES_FILE="/etc/xroad/db.properties"
+SERVERCONF_URL_KEY="xroad.db.serverconf.hibernate.connection.url"
 
 # Helper to set debconf selections
 set_debconf() {
@@ -89,6 +93,38 @@ install_security_server_ubuntu() {
   log_message ""
 }
 
+# Writes the serverconf database URL of the remote database to db.properties, so that the package setup
+# steps create all databases on that host. Does nothing unless the database type is remote and the database
+# host is set. Stops when the file already names another host.
+preseed_serverconf_url() {
+  if [[ "$XROAD_DB_TYPE" != "remote" || -z "$XROAD_DB_CONNECTION_HOST_PORT" ]]; then
+    return 0
+  fi
+
+  local existing_url existing_host_port
+  local -r url_pattern='^jdbc:postgresql://([][A-Za-z0-9._:,-]+)([/?]|$)'
+  if [[ ! -f "$DB_PROPERTIES_FILE" ]]; then
+    mkdir -p "$(dirname "$DB_PROPERTIES_FILE")"
+    install -m 0640 -o xroad -g xroad /dev/null "$DB_PROPERTIES_FILE"
+  fi
+
+  existing_url=$(get_db_prop "$DB_PROPERTIES_FILE" "$SERVERCONF_URL_KEY" | tr -d ' ')
+  if [[ -z "$existing_url" ]]; then
+    crudini --set "$DB_PROPERTIES_FILE" "" "$SERVERCONF_URL_KEY" "jdbc:postgresql://${XROAD_DB_CONNECTION_HOST_PORT}/serverconf"
+    log_info "Added $SERVERCONF_URL_KEY for $XROAD_DB_CONNECTION_HOST_PORT to $DB_PROPERTIES_FILE"
+    return 0
+  fi
+
+  if [[ ! "$existing_url" =~ $url_pattern ]]; then
+    log_die "$DB_PROPERTIES_FILE sets $SERVERCONF_URL_KEY to a value that is not a PostgreSQL URL with a host and port. Correct the line or remove it from $DB_PROPERTIES_FILE, then run the installer again."
+  fi
+  existing_host_port="${BASH_REMATCH[1]}"
+  if [[ "$existing_host_port" != "$XROAD_DB_CONNECTION_HOST_PORT" ]]; then
+    log_die "$DB_PROPERTIES_FILE sets the serverconf database host to '$existing_host_port', but the installer database host is '$XROAD_DB_CONNECTION_HOST_PORT'. Remove the $SERVERCONF_URL_KEY line from $DB_PROPERTIES_FILE or set the installer database host to '$existing_host_port', then run the installer again."
+  fi
+  log_info "$DB_PROPERTIES_FILE already sets the serverconf database host to $existing_host_port"
+}
+
 # Install security server for RHEL
 install_security_server_rhel() {
   log_message "Installing X-Road Security Server for RHEL..."
@@ -96,6 +132,8 @@ install_security_server_rhel() {
 
   log_message "Package to install: $XROAD_SS_PACKAGE"
   log_message ""
+
+  preseed_serverconf_url
 
   # Install the security server package
   log_message "Installing $XROAD_SS_PACKAGE..."

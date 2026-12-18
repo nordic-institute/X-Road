@@ -40,6 +40,7 @@ import java.util.Map;
 import java.util.Set;
 
 import static org.niis.xroad.common.properties.EnvProperties.xroadHost;
+import static org.niis.xroad.common.properties.config.Validator.positiveInt;
 import static org.niis.xroad.common.properties.config.Validator.range;
 
 /**
@@ -124,6 +125,38 @@ public final class ConfProxyConfigKeys implements ConfigKeyProvider {
             .key("instances", instancesType())
             .withConverter(ConfProxyConfigKeys::parseInstances)
             .withDefaultValue("{}")
+            .build();
+
+    /** {@code xroad.configuration-proxy.rate-limit-enabled}. */
+    public static final ConfigKey<Boolean> RATE_LIMIT_ENABLED = ROOT
+            .bool("rate-limit-enabled")
+            .withDefaultValue(true)
+            .build();
+
+    /** {@code xroad.configuration-proxy.rate-limit-requests-per-second}. */
+    public static final ConfigKey<Integer> RATE_LIMIT_REQUESTS_PER_SECOND = ROOT
+            .integer("rate-limit-requests-per-second")
+            .withDefaultValue(20)
+            .build();
+
+    /** {@code xroad.configuration-proxy.rate-limit-requests-per-minute}. */
+    public static final ConfigKey<Integer> RATE_LIMIT_REQUESTS_PER_MINUTE = ROOT
+            .integer("rate-limit-requests-per-minute")
+            .withDefaultValue(600)
+            .build();
+
+    /** {@code xroad.configuration-proxy.rate-limit-cache-size}. */
+    public static final ConfigKey<Integer> RATE_LIMIT_CACHE_SIZE = ROOT
+            .integer("rate-limit-cache-size")
+            .withDefaultValue(10000)
+            .withValidator(positiveInt())
+            .build();
+
+    /** {@code xroad.configuration-proxy.rate-limit-expire-after-access-minutes}. */
+    public static final ConfigKey<Integer> RATE_LIMIT_EXPIRE_AFTER_ACCESS_MINUTES = ROOT
+            .integer("rate-limit-expire-after-access-minutes")
+            .withDefaultValue(5)
+            .withValidator(positiveInt())
             .build();
 
     /** {@code xroad.configuration-proxy.tls.certificate-provisioning.issuance-role-name}. */

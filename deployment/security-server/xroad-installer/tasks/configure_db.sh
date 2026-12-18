@@ -122,13 +122,16 @@ configure_db_rhel() {
     local pg_major
     pg_major=$(rpm -q postgresql-server --queryformat '%{VERSION}' 2>/dev/null | cut -d. -f1)
     if [[ -n "$pg_major" ]] && [[ "$pg_major" -lt 15 ]]; then
-      log_die "PostgreSQL $pg_major is not supported. Minimum required version is 15. Enable the module stream: dnf module enable postgresql:15"
+      log_die "PostgreSQL $pg_major is not supported. Minimum required version is 15. Enable the module stream: dnf module enable postgresql:16"
     fi
 
     return $EXIT_SUCCESS
   fi
 
   # Remote DB setup
+  if postgresql_client_provider_missing; then
+    log_die "$(postgresql_client_stream_message)"
+  fi
   log_message "Installing remote database support packages..."
   if dnf install -y xroad-database-remote postgresql-contrib; then
       log_info "Remote database packages installed successfully"

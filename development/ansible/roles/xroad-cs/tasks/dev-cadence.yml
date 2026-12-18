@@ -1,0 +1,55 @@
+---
+# The XRoadConfig DSL resolves DB overrides and packaged defaults only — env vars
+# and conf.d yaml are ignored — so these are seeded straight into the centerui
+# configuration_properties table. A row is written only when its value differs, and
+# xroad-registry-core is restarted only when a row changed, because it resolved the DSL
+# config before the rows existed.
+- name: read the dev-cadence configuration rows
+  become: true
+  command:
+    argv:
+      - /usr/share/xroad/scripts/db_property.sh
+      - get
+      - "{{ item.key }}"
+  loop:
+    - key: xroad.admin-service.global-configuration-generation-rate-in-seconds
+      value: "10"
+    # See the identical setting in xroad-ss/tasks/seed-config-properties.yml —
+    # the Issuer Service's own outbound self-connect trust and DID publication
+    # need globalconf (approved DS TLS CAs) to propagate on the same shortened
+    # cadence, gated by this key rather than xroad.edc.web.https.trust.reload-interval-seconds.
+    - key: xroad.common-global-conf.refresh-rate
+      value: "5S"
+  loop_control:
+    label: "{{ item.key }}"
+  register: cs_property_current
+  changed_when: false
+  failed_when: cs_property_current.rc not in [0, 1]
+
+- name: seed dev-cadence configuration into centerui configuration_properties
+  become: true
+  command:
+    argv:
+      - /usr/share/xroad/scripts/db_property.sh
+      - set
+      - "{{ item.item.key }}"
+      - "{{ item.item.value }}"
+      - --yes
+  loop: "{{ cs_property_current.results }}"
+  loop_control:
+    label: "{{ item.item.key }}"
+  when: item.rc == 1 or (item.stdout | trim) != item.item.value
+  register: cs_property_seeded
+
+- name: restart xroad-registry-core to resolve the seeded configuration
+  systemd:
+    name: xroad-registry-core
+    state: restarted
+  when: cs_property_seeded is changed
+
+- name: wait for the Central Server admin API to accept connections
+  wait_for:
+    host: localhost
+    port: 4000
+    delay: 5
+    timeout: 300

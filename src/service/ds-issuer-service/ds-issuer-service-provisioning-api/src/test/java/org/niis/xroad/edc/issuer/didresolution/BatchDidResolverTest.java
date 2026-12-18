@@ -26,6 +26,8 @@
  */
 package org.niis.xroad.edc.issuer.didresolution;
 
+import ee.ria.xroad.common.TestPortUtils;
+
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpHandler;
 import org.eclipse.edc.json.JacksonTypeManager;
@@ -46,7 +48,6 @@ import org.niis.xroad.globalconf.GlobalConfProvider;
 import org.niis.xroad.globalconf.model.ApprovedConnectorTlsCAInfo;
 
 import java.net.InetAddress;
-import java.net.ServerSocket;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
@@ -264,7 +265,7 @@ class BatchDidResolverTest {
     @Test
     void aRefusedConnectionDoesNotStopTheEntriesOfAnotherPortOfTheSameHost() throws Exception {
         var served = start("xrd-ss1");
-        var refused = "did:web:xrd-ss1%3A" + closedPort() + ":v1:DEV:COM:1";
+        var refused = "did:web:xrd-ss1%3A" + TestPortUtils.findRandomPort() + ":v1:DEV:COM:1";
         var dids = new ArrayList<String>();
         dids.add(refused);
         for (var code = 2; code <= BOUND + 3; code++) {
@@ -380,12 +381,6 @@ class BatchDidResolverTest {
         dids.add(serveDocument(hostB, "xrd-ss2", 2, 0));
 
         return new FailingHostBatch(hostA, hostB, hostACount, batchResolver().resolveAll(dids, null));
-    }
-
-    private static int closedPort() throws Exception {
-        try (var socket = new ServerSocket(0, 1, InetAddress.getByName("127.0.0.1"))) {
-            return socket.getLocalPort();
-        }
     }
 
     private DidStubServer start(String hostName) throws Exception {

@@ -1,5 +1,3 @@
-# syntax=docker/dockerfile:1
-
 # internal or external
 ARG PACKAGE_SOURCE=external
 
@@ -12,10 +10,11 @@ ARG XROAD_MIRROR_URL
 ARG XROAD_MIRROR_USER
 
 RUN --mount=type=bind,from=mirror-scripts,source=configure-mirror-apt.sh,target=/tmp/configure-mirror-apt.sh \
-    --mount=type=secret,id=mirror_token \
+    --mount=type=secret,id=mirror_netrc \
     /bin/bash /tmp/configure-mirror-apt.sh "$XROAD_MIRROR_URL" "$XROAD_MIRROR_USER"
 
-RUN apt-get -qq update \
+RUN --mount=type=secret,id=mirror_netrc,target=/etc/apt/auth.conf.d/mirror.conf \
+    apt-get -qq update \
   && apt-get -qq upgrade \
   && apt-get -qq install \
     sudo ca-certificates gnupg supervisor net-tools iproute2 locales \
@@ -28,14 +27,22 @@ RUN apt-get -qq update \
   && adduser --quiet --system --uid 999 --home /var/lib/xroad \
     --no-create-home --shell /bin/bash --group xroad \
   && adduser xroad sudo \
-  && apt-get -qq install postgresql-18 \
+  && apt-get -qq install postgresql-18 openssh-server rsync cron \
   && apt-get -qq clean \
   # Do not exclude man pages & other documentation from the X-Road packages
-  && rm -f /etc/dpkg/dpkg.cfg.d/excludes
+  && rm -f /etc/dpkg/dpkg.cfg.d/excludes \
+  # db.properties sync user for the cluster-mode primary's SSH server: the
+  # operator's authorized key reaches this account's shell, as in the X-Road 7
+  # balancer images, not a single forced command.
+  && adduser --system --shell /bin/bash --home /home/xroad-sync --ingroup xroad xroad-sync \
+  && mkdir -m 550 -p /home/xroad-sync/.ssh \
+  && chown xroad-sync /home/xroad-sync/.ssh \
+  && printf '%s\n' 'StrictModes no' 'PasswordAuthentication no' 'X11Forwarding no' \
+    >/etc/ssh/sshd_config.d/10-xroad-sidecar.conf \
+  && rm -f /etc/ssh/ssh_host*key*
 
 # Add OpenBao repo
 RUN --mount=type=bind,from=mirror-scripts,source=configure-mirror-openbao-deb.sh,target=/tmp/configure-mirror-openbao-deb.sh \
-    --mount=type=secret,id=mirror_token \
     /bin/bash /tmp/configure-mirror-openbao-deb.sh
 
 # The signed remote apt repository, for external builds. The Release ADD is a
@@ -59,6 +66,8 @@ FROM base AS repo-internal
 
 FROM repo-${PACKAGE_SOURCE} AS final
 ARG PACKAGE_SOURCE
+ARG XROAD_MIRROR_URL
+ARG XROAD_MIRROR_USER
 ENV XROAD_DEPLOYMENT_VARIANT=sidecar
 ARG XROAD_PACKAGES="\
     xroad-proxy \
@@ -75,6 +84,7 @@ ARG XROAD_PACKAGES="\
 
 RUN --mount=type=bind,source=files/xroad-internal-repo.sh,target=/tmp/xroad-internal-repo.sh \
     --mount=type=bind,from=packages,target=/tmp/packages \
+    --mount=type=secret,id=mirror_netrc,target=/etc/apt/auth.conf.d/mirror.conf \
     /bin/bash /tmp/xroad-internal-repo.sh provision "$PACKAGE_SOURCE" \
   && apt-get -qq update \
   && XROAD_IGNORE_DATABASE_SETUP=1 apt-get -qq install $XROAD_PACKAGES \
@@ -122,6 +132,8 @@ RUN chmod 0755 /usr/share/xroad/scripts/sidecar/*.sh
 COPY --chown=root:root files/migration/ /usr/share/xroad/scripts/sidecar/migration/
 COPY --from=migration-tasks --chown=root:root lib/common.sh \
   /usr/share/xroad/scripts/sidecar/migration-tasks/lib/common.sh
+COPY --from=migration-tasks --chown=root:root lib/acme_keystore.sh \
+  /usr/share/xroad/scripts/sidecar/migration-tasks/lib/acme_keystore.sh
 COPY --from=migration-tasks --chown=root:root \
   tasks/migration/migrate_db_properties.sh \
   tasks/migration/cleanup_obsolete_files.sh \
@@ -151,7 +163,7 @@ RUN --mount=type=bind,from=mirror-scripts,source=cleanup-mirror-apt.sh,target=/t
 
 CMD ["/root/entrypoint.sh"]
 
-EXPOSE 8080 8443 4000 5500 5577 5588
+EXPOSE 22 8080 8443 4000 5500 5577 5588
 
 # Liveness only: readiness includes the globalconf/serverconf checks, which are
 # down by design before an anchor is imported, so it must not gate container health.

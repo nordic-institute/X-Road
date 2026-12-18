@@ -1,8 +1,11 @@
 # X-Road: Message Transport Protocol
+
+> **Names on the wire.** Message protocol version 4 does not change in X-Road 8. It keeps the X-Road 7 names on the wire: Security Server, member, subsystem and X-Road instance. This document uses the X-Road 8 names for components in the text (Connector for Security Server, Participant for member, Dataspace for X-Road instance) and the X-Road 7 names where it describes a protocol element.
+
 **Technical Specification**
 
-Version: 2.7  
-01.06.2023  
+Version: 2.8  
+14.12.2026  
 Doc. ID: PR-MESSTRANSP
 
 ---
@@ -27,6 +30,7 @@ Date       | Version | Description                                              
 22.10.2020 | 2.5     | Added REST message protocol                                                                       | Janne Mattila
 01.06.2023 | 2.6     | Update references                                                                                 | Petteri Kivimäki
 21.03.2025 | 2.7     | Syntax and styling                                                                                | Pauline Dimmek
+14.12.2026 | 2.8     | Updated terminology: Connector and Registry; added note on names kept on the wire                 | Egidijus Milierius 
 
 ## Table of Contents
 
@@ -42,8 +46,8 @@ Date       | Version | Description                                              
   * [2.2 Downloading OCSP Responses from Service Providers](#22-downloading-ocsp-responses-from-service-provider)
 - [3 Application Layer](#3-application-layer)
   * [3.1 X-road Transport Message](#31-x-road-transport-message)
-  * [3.2 Message Handling in Service Client's Security Server](#32-message-handling-in-service-clients-security-server)
-  * [3.3 Message Handling in Service Provider's Security Server](#33-message-handling-in-service-providers-security-server)
+  * [3.2 Message Handling in Service Client's Connector](#32-message-handling-in-service-clients-connector)
+  * [3.3 Message Handling in Service Provider's Connector](#33-message-handling-in-service-providers-connector)
 - [4 Annex: Example Messages](#4-annex-example-messages)
   * [4.1 Response to OCSP Downloading Request](#41-response-to-ocsp-downloading-request)
   * [4.2 Simple SOAP Request](#42-simple-soap-request)
@@ -61,7 +65,7 @@ This document is licensed under the Creative Commons Attribution-ShareAlike 3.0 
 
 ## 1 Introduction
 
-This document describes the communications protocol that is used by service client's and service provider's security servers to exchange messages with each other.
+This document describes the communications protocol that is used by service client's and service provider's Connectors to exchange messages with each other.
 
 ### 1.1 Overview
 
@@ -71,24 +75,24 @@ This document describes the communications protocol that is used by service clie
 Figure 1. Protocols used in the X-Road system
 
 As can be seen from [Figure 1](#Messtransport_protocol_overview), three protocols are involved when exchanging messages between a service client and a service provider. These include:
-- X-Road message protocol – used for communication between an information system and a security server within an organization
+- X-Road message protocol – used for communication between an information system and a Connector within an organization
   - There are two types of X-Road message protocols, one for SOAP and one for REST
   - X-Road message protocol (for SOAP) is a profile of the SOAP protocol (<http://www.w3.org/TR/2000/NOTE-SOAP-20000508/>).
   See [PR-MESS](#Ref_PR-MESS) for details.
   - X-Road message protocol for REST is a protocol for consuming and producing REST services.
   See [PR-REST](#Ref_PR-REST) for details.
   - Same message protocol needs to be used in both ends. Using _message protocol for REST_ between service client's information system and
-  security server, and _message protocol for SOAP_ between service provider's security server and information system is not supported.
+  Connector, and _message protocol for SOAP_ between service provider's Connector and information system is not supported.
 
-- X-Road message transport protocol – a synchronous secure communication protocol that provides confidentiality and integrity when exchanging messages between two security servers over the public Internet. This protocol is described in the current document.
+- X-Road message transport protocol – a synchronous secure communication protocol that provides confidentiality and integrity when exchanging messages between two Connectors over the public Internet. This protocol is described in the current document.
 
-- OCSP Response Retrieval Protocol – the protocol used in parallel with the X-Road message transport protocol when establishing a secure communications channel between the service client's and the service provider's security servers (see [Section 2.2](#22-downloading-ocsp-responses-from-service-provider) for details).
+- OCSP Response Retrieval Protocol – the protocol used in parallel with the X-Road message transport protocol when establishing a secure communications channel between the service client's and the service provider's Connectors (see [Section 2.2](#22-downloading-ocsp-responses-from-service-provider) for details).
 
 The communication protocol is divided into two layers ([Figure 2](#Messtransport_protocol_layers)) – the transport layer and the application layer. The transport layer uses HTTP over mutually authenticated TLS; see  [Section 2](#2-transport-layer)  for details on how the TLS session is established. The application layer consists of MIME multipart encoded X-Road transport messages that are exchanged over the transport layer (HTTPS); see [Section 3](#3-application-layer) for the exact format of the message and how it's processed.
 
-The service client's security server encapsulates the request message it receives from the service client into an X-Road transport message and in turn receives an X-Road transport message (message format described in [Section 3.1](#31-x-road-transport-message)) from the service provider's security server before forwarding the encapsulated response back to the service client (process described in detail in [Section 3.2](#32-message-handling-in-service-clients-security-server)).
+The service client's Connector encapsulates the request message it receives from the service client into an X-Road transport message and in turn receives an X-Road transport message (message format described in [Section 3.1](#31-x-road-transport-message)) from the service provider's Connector before forwarding the encapsulated response back to the service client (process described in detail in [Section 3.2](#32-message-handling-in-service-clients-connector)).
  
-The service provider's security server receives the X-Road transport message from the service client's security server and forwards the encapsulated request message to the service provider. The service provider's security server encapsulates the response from the service provider into an X-Road transport message and sends it to the service client's security server (process described in detail in [Section 3.3](#33-message-handling-in-service-providers-security-server)).
+The service provider's Connector receives the X-Road transport message from the service client's Connector and forwards the encapsulated request message to the service provider. The service provider's Connector encapsulates the response from the service provider into an X-Road transport message and sends it to the service client's Connector (process described in detail in [Section 3.3](#33-message-handling-in-service-providers-connector)).
 
 Chapters [2](#2-transport-layer) and [3](#3-application-layer), as well as the annex of this specification contain normative information. All the other sections are informative in nature. All the references are normative.
 
@@ -119,27 +123,27 @@ See X-Road terms and abbreviations documentation \[[TA-TERMS](#Ref_TERMS)\].
 
 ### 2.1 TLS Authentication
 
-Security servers use authentication certificates to initiate a mutually authenticated message exchange. Each security server's authentication certificate must be registered at the central server. The certification service provider that issued these certificates must be approved by the central server. Therefore, certificate chains constructed when authenticating the connection must include certificates up to the issuing certificate of the trusted certification service provider that is registered at the central server as an approved certification authority.
+Connectors use authentication certificates to initiate a mutually authenticated message exchange. Each Connector's authentication certificate must be registered at the Registry. The certification service provider that issued these certificates must be approved by the Registry. Therefore, certificate chains constructed when authenticating the connection must include certificates up to the issuing certificate of the trusted certification service provider that is registered at the Registry as an approved certification authority.
 
 The process of establishing of a secure communication channel can be described by the following steps.
 
-1. An X-Road request message arrives at the service client's security server.
+1. An X-Road request message arrives at the service client's Connector.
 
-2. Service client's security server processes the request and determines the target service provider's security server.
+2. Service client's Connector processes the request and determines the target service provider's Connector.
 
-3. Service client's security server initiates the TLS handshake with the target service provider's security server on port 5500 (default configuration).
+3. Service client's Connector initiates the TLS handshake with the target service provider's Connector on port 5500 (default configuration).
 
-4. Service client's security server receives the authentication certificate chain of the service provider's security server as part of the TLS handshake.
+4. Service client's Connector receives the authentication certificate chain of the service provider's Connector as part of the TLS handshake.
 
-5. Service client's security server checks if the local OCSP cache contains OCSP responses for the received certificates.
+5. Service client's Connector checks if the local OCSP cache contains OCSP responses for the received certificates.
 
-6. If the OCSP responses are not cached, the service client's security server must download them from the service provider's security server and cache them locally (see [Section 2.2](#22-downloading-ocsp-responses-from-service-provider) for details).
+6. If the OCSP responses are not cached, the service client's Connector must download them from the service provider's Connector and cache them locally (see [Section 2.2](#22-downloading-ocsp-responses-from-service-provider) for details).
 
-7. Service client's security server verifies that the authentication certificate of the service provider's security server was issued by an approved certification service provider and builds the certification chain for the authentication certificate. The certification chain and corresponding OCSP responses are then verified.
+7. Service client's Connector verifies that the authentication certificate of the service provider's Connector was issued by an approved certification service provider and builds the certification chain for the authentication certificate. The certification chain and corresponding OCSP responses are then verified.
 
-8. If verification is successful, the service client's security server forwards the X-Road transport message to the service provider's security server. If verification failed, the service client's security server sends a SOAP Fault message back to the service client's information system.
+8. If verification is successful, the service client's Connector forwards the X-Road transport message to the service provider's Connector. If verification failed, the service client's Connector sends a SOAP Fault message back to the service client's information system.
 
-9. Having received the X-Road transport message, the service provider's security server verifies the service client's authentication certificate chain using the global configuration.
+9. Having received the X-Road transport message, the service provider's Connector verifies the service client's authentication certificate chain using the global configuration.
 
 This process is illustrated in the sequence diagram in Figure 3.
 
@@ -150,23 +154,23 @@ Figure 3. TLS authentication
 
 ### 2.2 Downloading OCSP Responses from Service Provider
 
-Each X-Road security server only interacts with the CA that issued the certificates used by it. For this reason, the OCSP responses for certificates are always transferred together with the certificates themselves. The security servers cache the OCSP responses for their certificates and periodically update this cache.
+Each X-Road Connector only interacts with the CA that issued the certificates used by it. For this reason, the OCSP responses for certificates are always transferred together with the certificates themselves. The Connectors cache the OCSP responses for their certificates and periodically update this cache.
 
-The service client's security server sends the OCSP responses for authentication certificate as part of the request message. However, before sending the request the client's security server must verify service provider's security server's authentication certificate. Because the OCSP stapling specification is not widely implemented yet, the client's security server downloads the OCSP responses from the service provider's security server using a separate channel (HTTP).
+The service client's Connector sends the OCSP responses for authentication certificate as part of the request message. However, before sending the request the client's Connector must verify service provider's Connector's authentication certificate. Because the OCSP stapling specification is not widely implemented yet, the client's Connector downloads the OCSP responses from the service provider's Connector using a separate channel (HTTP).
 
-Service provider's security server must respond to HTTP GET requests to port 5577 (default configuration). In the HTTP GET request the client's security server indicates the certificates whose OCSP responses are requested. For this, the client includes cert query parameters whose content is hexadecimally encoded SHA-1 hashes of the certificates. For example, the following URL is used to retrieve OCSP responses for two certificates: 
+Service provider's Connector must respond to HTTP GET requests to port 5577 (default configuration). In the HTTP GET request the client's Connector indicates the certificates whose OCSP responses are requested. For this, the client includes cert query parameters whose content is hexadecimally encoded SHA-1 hashes of the certificates. For example, the following URL is used to retrieve OCSP responses for two certificates: 
 
 `http://SECURITYSERVER:5577/?cert=a1b2c3d4e5&cert=f6g7h8i9j0`
 
-where SECURITYSERVER is the address of the service provider's security server.
+where SECURITYSERVER is the address of the service provider's Connector.
 
 As a response to this request the service responds with a MIME multipart message (`multipart/related`). Each part of this message must contain a requested OCSP responses with content-type `application/ocsp-response`. See Annex [4.1](#41-response-to-ocsp-downloading-request) for an example response.
 
 ## 3 Application Layer
 
-The integrity of transmitted message is ensured by signing the X-Road transport message in the security server. The signature can be either a regular signature or a batch signature. Batch signatures must be created for messages that contain attachments. If a signing key is located on a slow secure signature creation device then batch signatures may be used when signing many messages simultaneously. See \[[PR-SIGDOC](#Ref_PR-SIGDOC)\] for more information about how signatures are created.
+The integrity of transmitted message is ensured by signing the X-Road transport message in the Connector. The signature can be either a regular signature or a batch signature. Batch signatures must be created for messages that contain attachments. If a signing key is located on a slow secure signature creation device then batch signatures may be used when signing many messages simultaneously. See \[[PR-SIGDOC](#Ref_PR-SIGDOC)\] for more information about how signatures are created.
 
-The X-Road message transport protocol is designed for streaming the message contents (e.g. attachments) between security servers. The signature can be calculated after the previous parts (e.g. attachments) of the transport message have been transferred to the other party. Streaming the message contents puts restrictions on how the signature of the transport message must be verified. The contents of the transport message must be cached in the security server before the signature of the message can be verified, because the verification result determines the validity of the message – the security server must not forward an invalid message to the other party.
+The X-Road message transport protocol is designed for streaming the message contents (e.g. attachments) between Connectors. The signature can be calculated after the previous parts (e.g. attachments) of the transport message have been transferred to the other party. Streaming the message contents puts restrictions on how the signature of the transport message must be verified. The contents of the transport message must be cached in the Connector before the signature of the message can be verified, because the verification result determines the validity of the message – the Connector must not forward an invalid message to the other party.
 
 ### 3.1 X-Road Transport Message
 
@@ -177,29 +181,29 @@ Figure 4. X-Road transport messages
 
 The X-Road transport messages are encoded as MIME multipart messages with content-type `multipart/mixed`.
 
-For SOAP messages, the content-type of the client request message is sent from the service client's security server
-to the service provider's security server and vice versa using the `x-original-content-type` HTTP header.
+For SOAP messages, the content-type of the client request message is sent from the service client's Connector
+to the service provider's Connector and vice versa using the `x-original-content-type` HTTP header.
 The value of the original content type is used to forward the request or response message to the service provider's
-or service client's information system. All other HTTP headers sent by the service client's security server or service
-provider's security server are not preserved in the security server. MIME headers in the multipart message are preserved.
+or service client's information system. All other HTTP headers sent by the service client's Connector or service
+provider's Connector are not preserved in the Connector. MIME headers in the multipart message are preserved.
 
-For REST messages, the content-type of the client request message is sent from the service client's security server
-to the service provider's security server and vice versa using the `application/x-road-rest-request` and
+For REST messages, the content-type of the client request message is sent from the service client's Connector
+to the service provider's Connector and vice versa using the `application/x-road-rest-request` and
 `application/x-road-rest-response` parts, which contain "REST header part" of the REST request or response.
 REST header part consists of HTTP request line (for requests), HTTP status line (for responses), and HTTP headers (for both).
-Besides `Content-Type` header, also other headers may be preserved by the security server, but the processing varies.
-Some new headers are added (replaced if one already exists) by the security server, for example `x-road-request-id`.
+Besides `Content-Type` header, also other headers may be preserved by the Connector, but the processing varies.
+Some new headers are added (replaced if one already exists) by the Connector, for example `x-road-request-id`.
 Some headers will be removed, for example `User-Agent`.
 All other headers are passed through as-is, for example `X-Powered-By`.
 For details, see \[[PR-REST](#Ref_PR-REST)\] and "Use of HTTP Headers".
 
-The X-Road transport message encapsulates either the SOAP/REST message package that arrives to the security server or a
+The X-Road transport message encapsulates either the SOAP/REST message package that arrives to the Connector or a
 SOAP fault message (uses content-type `text/xml` instead of `multipart/mixed`). The latter is only sent from the
-service provider's security server to the service client's security server if an error occurred before processing the
-request message in the service provider's security server. The normal X-Road request message must consist of the
+service provider's Connector to the service client's Connector if an error occurred before processing the
+request message in the service provider's Connector. The normal X-Road request message must consist of the
 following MIME message parts (see [Figure 4](#Messtransport_message)). The parts are mandatory unless stated otherwise:
 
-1. byte contents of OCSP responses (content-type `application/ocsp-response`) of the service client's security server authentication certificate chain that was used to authenticate the TLS connection;
+1. byte contents of OCSP responses (content-type `application/ocsp-response`) of the service client's Connector authentication certificate chain that was used to authenticate the TLS connection;
 
 2. (optional, either this or REST message must exist) the SOAP message (content-type `text/xml` or `application/xop+xml` in case the original message is a MTOM-encoded SOAP message package);
 
@@ -239,17 +243,17 @@ The normal X-Road response message must consist of the following MIME message pa
 
     b)	a SOAP fault XML (content-type `text/xml`), if any errors occurred during the processing of the message (i.e. error when creating signature). Since the previous parts of the message have already been sent to the other party, the SOAP fault must be sent as the last part.
 
-### 3.2 Message Handling in Service Client's Security Server
+### 3.2 Message Handling in Service Client's Connector
 
-The following describes the actions that the service client's security server must take in order to perform a secure message exchange between a service client and a service provider.
+The following describes the actions that the service client's Connector must take in order to perform a secure message exchange between a service client and a service provider.
 
 1. Receive a REST request, SOAP message or a SOAP message package (if attachments are present) from the service client (message format described in [PR-MESS](#Ref_PR-MESS)).
 
 2. Parse either the SOAP message or `X-Road-Client` header to determine the target service provider.
 
-3. Establish TLS connection with it's security server (see [Section 2.1](#21-tls-authentication)).
+3. Establish TLS connection with it's Connector (see [Section 2.1](#21-tls-authentication)).
 
-4. Send an X-Road transport message to the service provider's security server (message format described in [Section 3.1](#31-x-road-transport-message)) in the following steps:
+4. Send an X-Road transport message to the service provider's Connector (message format described in [Section 3.1](#31-x-road-transport-message)) in the following steps:
 
     a)	For SOAP and REST messages, add the following HTTP headers to the HTTP headers of the HTTP request:
 
@@ -275,7 +279,7 @@ The following describes the actions that the service client's security server mu
 
     f) For REST messages, write the REST request header part (content-type `application/x-road-rest-request`). This part contains HTTP request line and HTTP headers. Calculate the hash of this part.
 
-    * Some new headers must be added (replaced if one already exists) by the security server, for example `x-road-request-id`
+    * Some new headers must be added (replaced if one already exists) by the Connector, for example `x-road-request-id`
 
     * Some headers must be removed, for example `User-Agent`
 
@@ -287,7 +291,7 @@ The following describes the actions that the service client's security server mu
 
     h) Calculate the signature using the stored message and attachment hashes in accordance with \[[PR-SIGDOC](#Ref_PR-SIGDOC), [BATCH-TS](#Ref_BATCH-TS)\]. Write the signature as the last part of the message (content-type `signature/bdoc-1.0/ts`).
 
-5. Start reading a response from the target service provider's security server (message format described in [Section 3.1](#31-x-road-transport-message).
+5. Start reading a response from the target service provider's Connector (message format described in [Section 3.1](#31-x-road-transport-message).
 
 6. If the content-type of the response is `multipart/mixed` then process the message parts as follows:
 
@@ -307,9 +311,9 @@ The following describes the actions that the service client's security server mu
 
     e) If the content-type of the next part is `application/hash-chain` then this message contains a batch signature. The hash chain is stored for message verification. The hash chain result must be present if the hash chain is present.
 
-    f) If the content-type of the last part is `signature/bdoc-1.0/ts` then the part contains the signature of the message. If the content-type of the part is `text/xml` then the part contains a SOAP fault indicating that an error occurred during the processing of the message in the service provider's security server and it must be returned to the service client.
+    f) If the content-type of the last part is `signature/bdoc-1.0/ts` then the part contains the signature of the message. If the content-type of the part is `text/xml` then the part contains a SOAP fault indicating that an error occurred during the processing of the message in the service provider's Connector and it must be returned to the service client.
 
-If the content-type of the response is `text/xml` then an error occurred at the service provider's security server and the received SOAP Fault must be returned to the service client. In case of any other content-type, the response is malformed and a corresponding SOAP Fault must be returned to the service client.
+If the content-type of the response is `text/xml` then an error occurred at the service provider's Connector and the received SOAP Fault must be returned to the service client. In case of any other content-type, the response is malformed and a corresponding SOAP Fault must be returned to the service client.
 
 7. Verify the response message using the stored message hash, attachment hashes, and signature in accordance with \[[PR-SIGDOC](#Ref_PR-SIGDOC), [BATCH-TS](#Ref_BATCH-TS)\].
 
@@ -322,17 +326,17 @@ If the content-type of the response is `text/xml` then an error occurred at the 
 
 Figure 5. Message processing on service client's side
 
-### 3.3 Message Handling in Service Provider's Security Server
+### 3.3 Message Handling in Service Provider's Connector
 
-The following describes the actions that the service provider's security server must take in order to perform a secure message exchange between a service client and a service provider.
+The following describes the actions that the service provider's Connector must take in order to perform a secure message exchange between a service client and a service provider.
 
-1. Establish TLS connection with the service client's security server (see [Section 2.1](#21-tls-authentication)).
+1. Establish TLS connection with the service client's Connector (see [Section 2.1](#21-tls-authentication)).
 
-2. Start reading the X-Road transport message from the service client's security server (message format described in [Section 3.1](#31-x-road-transport-message)).
+2. Start reading the X-Road transport message from the service client's Connector (message format described in [Section 3.1](#31-x-road-transport-message)).
 
-3. The content-type of the request message must be `multipart/mixed`. The security server must process the message parts as follows:
+3. The content-type of the request message must be `multipart/mixed`. The Connector must process the message parts as follows:
 
-    a) Read all the parts with content-type `application/ocsp-response`. These parts contain OCSP responses that must be used in when verifying the authentication certificate chain of the service client's security server.
+    a) Read all the parts with content-type `application/ocsp-response`. These parts contain OCSP responses that must be used in when verifying the authentication certificate chain of the service client's Connector.
 
     b) The part that comes after OCSP responses must be either a SOAP or REST request
     
@@ -352,7 +356,7 @@ The following describes the actions that the service provider's security server 
 
     e) If the content-type of the next part is `application/hash-chain` then this message contains a batch signature. The hash chain is stored for message verification.
 
-    f) If the content-type of the last part is `signature/bdoc-1.0/ts` then the part contains the signature of the message. If the content-type of the last part is `text/xml` then the part contains a SOAP fault indicating that an error occurred during the processing of the message in the service client's security server.
+    f) If the content-type of the last part is `signature/bdoc-1.0/ts` then the part contains the signature of the message. If the content-type of the last part is `text/xml` then the part contains a SOAP fault indicating that an error occurred during the processing of the message in the service client's Connector.
 
 4. Verify the request message using the stored message hash, attachment hashes, and signature in accordance with \[[PR-SIGDOC](#Ref_PR-SIGDOC), [BATCH-TS](#Ref_BATCH-TS)\].
 
@@ -360,7 +364,7 @@ The following describes the actions that the service provider's security server 
 
 6. Start reading a response from the target service provider (message format described in [PR-MESS](#Ref_PR-MESS)).
 
-7. Send an X-Road transport message to the service client's security server (message format described in [Section 3.1](#31-x-road-transport-message)) in the following steps:
+7. Send an X-Road transport message to the service client's Connector (message format described in [Section 3.1](#31-x-road-transport-message)) in the following steps:
 
     a) Add the following HTTP headers to the HTTP headers of the HTTP request:
 
@@ -374,7 +378,7 @@ The following describes the actions that the service provider's security server 
 
     d) For REST messages, write the REST response header part (content-type `application/x-road-rest-response`). This part contains HTTP status line and HTTP headers. Calculate the hash of the response message to be used when creating the signature.
 
-    * Some new headers must be added (replaced if one already exists) by the security server, for example `x-road-request-id`
+    * Some new headers must be added (replaced if one already exists) by the Connector, for example `x-road-request-id`
 
     * Some headers must be removed, for example `User-Agent`
 

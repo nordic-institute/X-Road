@@ -26,7 +26,12 @@
  */
 package org.niis.xroad.ds.issuance.identity;
 
+import lombok.AccessLevel;
+import lombok.AllArgsConstructor;
+import lombok.NoArgsConstructor;
 import org.eclipse.edc.identityhub.spi.verifiablecredentials.store.CredentialStore;
+import org.eclipse.edc.issuerservice.publisher.LocalCredentialPublisher;
+import org.eclipse.edc.issuerservice.publisher.api.StatusListCredentialController;
 import org.eclipse.edc.issuerservice.spi.credentials.statuslist.StatusListCredentialPublisher;
 import org.eclipse.edc.runtime.metamodel.annotation.Configuration;
 import org.eclipse.edc.runtime.metamodel.annotation.Extension;
@@ -41,18 +46,24 @@ import org.eclipse.edc.spi.types.TypeManager;
 import org.eclipse.edc.web.spi.WebService;
 import org.eclipse.edc.web.spi.configuration.PortMapping;
 import org.eclipse.edc.web.spi.configuration.PortMappingRegistry;
+import org.eclipse.edc.web.spi.exception.ServiceUnavailableException;
 
 import static org.eclipse.edc.spi.constants.CoreConstants.JSON_LD;
 import static org.niis.xroad.ds.issuance.identity.XRoadStatusListCredentialPublisherExtension.NAME;
 
 /**
- * Registers {@link XRoadStatusListCredentialPublisher} as the {@link StatusListCredentialPublisher}, and
- * mounts {@link XRoadStatusListCredentialController} on the {@code statuslist} port and path EDC's own {@code
- * LocalStatusListCredentialPublisherExtension} would have used. That upstream extension must stay excluded
- * ({@code xroad.edc.boot.excluded-service-extensions}): its {@code initialize()} reads the EDC {@code
- * Hostname} eagerly to build its fixed callback base URL, which throws until the issuer identity is bound.
+ * Registers EDC's {@link LocalCredentialPublisher} as the {@link StatusListCredentialPublisher}, and mounts
+ * EDC's {@link StatusListCredentialController} on the {@code statuslist} port and path EDC's own {@code
+ * LocalStatusListCredentialPublisherExtension} would have used. Both read the status list base URL of the
+ * bound issuer identity on each call. While no identity is bound, the controller answers 503 and the
+ * publisher's {@code publicUrl} throws.
+ *
+ * <p>That upstream extension must stay excluded ({@code xroad.edc.boot.excluded-service-extensions}): its base
+ * URL is {@code http://} or set once at boot, and the issuer host is bound after boot.
  */
 @Extension(NAME)
+@NoArgsConstructor
+@AllArgsConstructor(access = AccessLevel.PACKAGE)
 public class XRoadStatusListCredentialPublisherExtension implements ServiceExtension {
 
     static final String NAME = "X-Road Issuer StatusList Publisher";
@@ -80,13 +91,6 @@ public class XRoadStatusListCredentialPublisherExtension implements ServiceExten
     @Configuration
     private StatusListCredentialEndpointConfig config;
 
-    public XRoadStatusListCredentialPublisherExtension() {
-    }
-
-    XRoadStatusListCredentialPublisherExtension(BoundIssuerIdentityHolder holder) {
-        this.holder = holder;
-    }
-
     @Override
     public String name() {
         return NAME;
@@ -95,13 +99,20 @@ public class XRoadStatusListCredentialPublisherExtension implements ServiceExten
     @Override
     public void initialize(ServiceExtensionContext context) {
         portMappingRegistry.register(new PortMapping(STATUS_LIST, config.port(), config.path()));
-        var controller = new XRoadStatusListCredentialController(store, monitor, () -> typeManager.getMapper(JSON_LD), holder);
+        var controller = new StatusListCredentialController(store, monitor, () -> typeManager.getMapper(JSON_LD),
+                this::statuslistBaseUrl);
         webServer.registerResource(STATUS_LIST, controller);
     }
 
     @Provider
     public StatusListCredentialPublisher statusListCredentialPublisher() {
-        return new XRoadStatusListCredentialPublisher(holder);
+        return new LocalCredentialPublisher(this::statuslistBaseUrl);
+    }
+
+    private String statuslistBaseUrl() {
+        return holder.identity()
+                .map(BoundIssuerIdentity::statuslistBaseUrl)
+                .orElseThrow(() -> new ServiceUnavailableException(NAME + ": the issuer identity is not bound"));
     }
 
     @Settings

@@ -12,18 +12,19 @@ jaxb = "4.0.9"
 hibernate = "7.4.16.Final"
 bytebuddy = "1.18.17"
 mapstruct = "1.6.3"
-jackson = "3.3.0"
+jackson = "3.3.1"
+jacksonFasterxml = "2.22.4"
 jacksonAnnotations = "2.23"
 mockito = "5.24.0"
 springBoot = "4.1.3"
 junitJupiter = "6.1.3"
 junitPlatform = "6.1.3"
 xmlUnit = "2.14.0"
-bouncyCastle = "1.86"
+bouncyCastle = "1.87"
 okhttp = "5.5.1"
 slf4j = "2.0.20"
 protoc = "4.36.2"
-grpc = "1.84.0"
+grpc = "1.85.1"
 swaggerParser = "2.1.49"
 logback = "1.6.8"
 logbackAccess = "2.0.16"
@@ -40,10 +41,11 @@ microprofile = "3.1.3"
 microprofileHealth = "4.0.2"
 feign = "13.18"
 testContainers = "2.0.5"
+postgresql = "42.7.15"
 testAllure = "2.34.0"
 shadowPlugin = "9.6.1"
 owaspDependencyCheck = "13.0.0"
-edc = "1.0.0-RC8"
+edc = "1.0.0-RC9"
 carbon-did = "0.10.0"
 nimbus = "10.10"
 opentelemetry-javaagent = "2.33.1"
@@ -224,12 +226,12 @@ logback-access = { module = "ch.qos.logback.access:logback-access-tomcat", versi
 assertj-core = { module = "org.assertj:assertj-core", version = "3.27.7" }
 wiremock-standalone = { module = "org.wiremock:wiremock-standalone", version = "3.13.2" }
 picocli = { module = "info.picocli:picocli", version = "4.7.7" }
-postgresql = { module = "org.postgresql:postgresql", version = "42.7.14" }
+postgresql = { module = "org.postgresql:postgresql", version.ref = "postgresql" }
 hsqldb = { module = "org.hsqldb:hsqldb", version = "2.7.4" }
 h2database = { module = "com.h2database:h2", version = "2.5.252" }
 liquibase-core = { module = "org.liquibase:liquibase-core", version.ref = "liquibase" }
 guava = { module = "com.google.guava:guava", version = "33.8.0-jre" }
-swagger-annotations = { module = "io.swagger.core.v3:swagger-annotations", version = "2.2.55" }
+swagger-annotations = { module = "io.swagger.core.v3:swagger-annotations", version = "2.2.56" }
 awaitility = { module = "org.awaitility:awaitility", version = "4.3.0" }
 bucket4j-core = { module = "com.bucket4j:bucket4j-core", version = "8.10.1" }
 libpam4j = { module = "org.kohsuke:libpam4j", version = "1.11" }
@@ -330,6 +332,7 @@ edc-lib-controlplane = { module = "org.eclipse.edc:control-plane-lib", version.r
 
 # EDC DCP modules
 edc-iam-dcp-core = { module = "org.eclipse.edc:decentralized-claims-core", version.ref = "edc" }
+edc-iam-dcp-service = { module = "org.eclipse.edc:decentralized-claims-service", version.ref = "edc" }
 edc-iam-decentralized = { module = "org.eclipse.edc:decentralized-identity", version.ref = "edc" }
 edc-oauth2-client = { module = "org.eclipse.edc:oauth2-client", version.ref = "edc" }
 edc-iam-dcp-cel = { module = "org.eclipse.edc:decentralized-claims-cel", version.ref = "edc" }

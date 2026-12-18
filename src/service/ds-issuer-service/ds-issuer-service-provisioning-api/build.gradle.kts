@@ -18,6 +18,7 @@ dependencies {
   implementation(libs.edc.issuerservice.issuance.spi)
   implementation(libs.edc.issuerservice.credential.spi)
 
+  testImplementation(project(":common:common-test"))
   testImplementation(project(":lib:bootstrap-edc-quarkus"))
   testImplementation(project(":lib:globalconf-core"))
   testImplementation(libs.bouncyCastle.bcpkix)

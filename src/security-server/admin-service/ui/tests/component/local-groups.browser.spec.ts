@@ -159,11 +159,22 @@ const localGroupDetailHandler = specHttp.get('/local-groups/{group_id}', ({ resp
 
 // ── Helper ────────────────────────────────────────────────────────────────────
 
-function getColumnTexts(columnDataTest: string): string[] {
+function getTableRowTexts(): string[] {
   return page
-    .getByTestId(columnDataTest)
+    .getByTestId('local-groups-table')
+    .getByRole('row')
     .elements()
-    .map((el) => el.textContent?.trim() ?? '');
+    .slice(1)
+    .map((row) => row.textContent?.trim() ?? '');
+}
+
+function getRowOrder(codes: string[]): string[] {
+  const rows = getTableRowTexts();
+  return codes
+    .map((code) => ({ code, index: rows.findIndex((t) => t.includes(code)) }))
+    .filter(({ index }) => index >= 0)
+    .sort((a, b) => a.index - b.index)
+    .map(({ code }) => code);
 }
 
 describe('Local Groups — add dialog: invalid description blocked (Browser Mode)', () => {
@@ -198,27 +209,14 @@ describe('Local Groups — table sorted by Description column (Browser Mode)', (
       msw: [clientHandler, localGroupsHandler],
     });
 
-    await expect.element(page.getByTestId('local-groups-table')).toBeVisible();
+    await expect.poll(() => getTableRowTexts().join('\n'), { timeout: 3000 }).toContain('aaa-group');
+    await expect.poll(() => getTableRowTexts().join('\n')).toContain('bbb-group');
 
+    const expectedOrder = ['bbb-group', 'aaa-group'];
     const descriptionHeader = page.getByRole('columnheader', { name: /description/i });
     await descriptionHeader.click();
 
-    await expect.element(page.getByTestId('local-groups-table')).toBeVisible();
-
-    const allCodes = page
-      .getByTestId('local-groups-table')
-      .getByRole('row')
-      .elements()
-      .slice(1)
-      .map((row) => row.textContent?.trim() ?? '');
-
-    const aaaIdx = allCodes.findIndex((t) => t.includes('aaa-group'));
-    const bbbIdx = allCodes.findIndex((t) => t.includes('bbb-group'));
-
-    expect(aaaIdx).toBeGreaterThanOrEqual(0);
-    expect(bbbIdx).toBeGreaterThanOrEqual(0);
-
-    expect(bbbIdx).toBeLessThan(aaaIdx);
+    await expect.poll(() => getRowOrder(expectedOrder)).toEqual(expectedOrder);
   });
 });
 
@@ -229,28 +227,14 @@ describe('Local Groups — search filter two-sided (Browser Mode)', () => {
       msw: [clientHandler, localGroupsHandler],
     });
 
-    await expect.element(page.getByTestId('local-groups-table')).toBeVisible();
+    await expect.poll(() => getTableRowTexts().join('\n'), { timeout: 3000 }).toContain('unrelated');
 
-    await expect.element(page.getByTestId('local-group-search-input')).toBeVisible();
     await page.getByTestId('local-group-search-input').getByRole('textbox').fill('group');
 
-    const tableRows = page
-      .getByTestId('local-groups-table')
-      .getByRole('row')
-      .elements()
-      .slice(1);
-
-    const rowTexts = tableRows.map((r) => r.textContent?.trim() ?? '');
-
-    const matchPresent = rowTexts.some((t) => t.includes('group-match'));
-    const aaaPresent = rowTexts.some((t) => t.includes('aaa-group'));
-    const bbbPresent = rowTexts.some((t) => t.includes('bbb-group'));
-    const unrelatedPresent = rowTexts.some((t) => t.includes('unrelated'));
-
-    expect(matchPresent).toBe(true);
-    expect(aaaPresent).toBe(true);
-    expect(bbbPresent).toBe(true);
-    expect(unrelatedPresent).toBe(false);
+    await expect.poll(() => getTableRowTexts().join('\n')).not.toContain('unrelated');
+    await expect.poll(() => getTableRowTexts().join('\n')).toContain('group-match');
+    await expect.poll(() => getTableRowTexts().join('\n')).toContain('aaa-group');
+    await expect.poll(() => getTableRowTexts().join('\n')).toContain('bbb-group');
   });
 });
 

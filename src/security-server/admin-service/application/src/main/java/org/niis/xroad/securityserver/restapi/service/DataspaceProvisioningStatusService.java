@@ -33,7 +33,7 @@ import lombok.RequiredArgsConstructor;
 import org.niis.xroad.globalconf.GlobalConfProvider;
 import org.niis.xroad.securityserver.restapi.repository.DsParticipantRepository;
 import org.niis.xroad.securityserver.restapi.scheduling.DataspaceParticipantProvisioningWorker;
-import org.niis.xroad.securityserver.restapi.service.DataspaceProvisioningService.ParticipantContextStatus;
+import org.niis.xroad.securityserver.restapi.service.DataspaceProvisioningService.ReportedContextStatus;
 import org.niis.xroad.securityserver.restapi.service.DifferenceSignals.Differences;
 import org.niis.xroad.serverconf.impl.entity.DsParticipantEntity;
 import org.niis.xroad.serverconf.impl.ownserver.OwnAddress;
@@ -75,8 +75,8 @@ public class DataspaceProvisioningStatusService {
     public DataspaceStatus readStatus() {
         boolean authCertRegistered = readinessPredicates.hasRegisteredAuthCert();
         var contexts = dataspaceProvisioningService.participantContexts();
-        List<ParticipantContextStatus> contextStatuses = contexts.stream()
-                .map(dataspaceProvisioningService::readContextStatus)
+        List<ReportedContextStatus> contextStatuses = contexts.stream()
+                .map(dataspaceProvisioningService::reportContextStatus)
                 .toList();
         var address = ownSecurityServerResolver.address();
         var dspBaseUrl = didAuthority.dspBaseUrlIfValid(address).orElse(null);
@@ -134,7 +134,7 @@ public class DataspaceProvisioningStatusService {
             boolean enabled,
             boolean authCertRegistered,
             ServerStatus server,
-            List<ParticipantContextStatus> participantContexts,
+            List<ReportedContextStatus> participantContexts,
             Map<String, MemberPublication> memberPublications
     ) {
     }

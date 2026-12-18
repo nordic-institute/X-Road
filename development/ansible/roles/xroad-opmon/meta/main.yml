@@ -1,0 +1,5 @@
+---
+dependencies:
+  - role: xroad-base
+    xroad_base_openbao_repo: false
+    xroad_base_admin_user: false

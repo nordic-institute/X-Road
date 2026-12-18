@@ -29,14 +29,15 @@ import ee.ria.xroad.common.identifier.ClientId;
 
 import io.restassured.path.json.JsonPath;
 import org.awaitility.Awaitility;
-import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
 import org.niis.xroad.ds.identity.DspConventions;
+import org.niis.xroad.ds.identity.ParticipantIdentifierScheme;
 import org.niis.xroad.e2e.AdminApi.AdminSession;
 import org.niis.xroad.e2e.DidResolutionOps.DidDocumentResponse;
-import org.niis.xroad.e2e.DspNegotiationDbAssertions.ProviderNegotiation;
+import org.niis.xroad.e2e.DspNegotiationDbAssertions.Negotiation;
+import org.niis.xroad.e2e.capability.Capability;
 
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
@@ -51,7 +52,7 @@ import static org.niis.xroad.e2e.AdminApi.addLocalClient;
 import static org.niis.xroad.e2e.AdminApi.addRestServiceDescription;
 import static org.niis.xroad.e2e.AdminApi.adminBaseUrl;
 import static org.niis.xroad.e2e.AdminApi.awaitClientRegistered;
-import static org.niis.xroad.e2e.AdminApi.awaitMemberCredentialIssued;
+import static org.niis.xroad.e2e.AdminApi.awaitMemberCredentialIssuedAndDidPublished;
 import static org.niis.xroad.e2e.AdminApi.discoverBackendUrl;
 import static org.niis.xroad.e2e.AdminApi.dspBaseUrl;
 import static org.niis.xroad.e2e.AdminApi.enableServiceDescription;
@@ -60,6 +61,7 @@ import static org.niis.xroad.e2e.AdminApi.login;
 import static org.niis.xroad.e2e.AdminApi.registerClient;
 import static org.niis.xroad.e2e.DisabledServiceFault.awaitCallSucceeds;
 import static org.niis.xroad.e2e.DspNegotiationDbAssertions.NO_BASELINE;
+import static org.niis.xroad.e2e.DspNegotiationDbAssertions.TYPE_PROVIDER;
 import static org.niis.xroad.e2e.SignCertificateOps.provisionSignCertificate;
 import static org.niis.xroad.test.apitest.core.junit.Step.and;
 import static org.niis.xroad.test.apitest.core.junit.Step.given;
@@ -89,10 +91,11 @@ import static org.niis.xroad.test.apitest.core.junit.Step.when;
  * <p><b>Which participant context the exchange actually rides.</b> The new client's service is published
  * only under its own {@code DEV:COM:4321} context, once that context is provisioned — a service whose
  * owning member has no provisioned context yet is not published anywhere at all (XRDADR-41's full
- * pre-provisioning discoverability remains a deferred follow-up). The consumer proxy derives the
- * counter-party coordinates from the provider member id, so it dials {@code DEV:COM:4321} directly;
- * {@link AdminApi#awaitMemberCredentialIssued} confirms that context and its membership credential are already
- * provisioned before any traffic flows, so this scenario never exercises the pre-provisioning gap. The
+ * pre-provisioning discoverability remains a deferred follow-up). The consumer proxy reads the provider
+ * member's published DID from global configuration, so it dials {@code DEV:COM:4321} directly;
+ * {@link AdminApi#awaitMemberCredentialIssuedAndDidPublished} confirms that context's membership credential is
+ * ISSUED and its DID PUBLISHED before any traffic flows. Without a published DID the call would go out unnegotiated, so this
+ * scenario never exercises the pre-provisioning gap. The
  * exchange rides two member contexts: the consumer side negotiates on the sender member's context
  * ({@code DEV:COM:1234}), the provider side serves the offer on the new member's <b>own</b> context
  * ({@code DEV:COM:4321}), and each side persists its own per-context copy of the one wire agreement. The
@@ -113,10 +116,6 @@ import static org.niis.xroad.test.apitest.core.junit.Step.when;
  *
  * <p>The new member's sign certificate comes from {@link SignCertificateOps}, which needs the test CA
  * reachable from the test JVM (see {@link E2eEnvironment}'s {@code "ca"} environment).
- *
- * <p>Only k8s and LXD run the dataspace protocol stack; the Compose facade implements neither
- * {@link DsControlPlaneDbOps} nor {@link DidResolutionOps}, so this scenario self-skips there via
- * {@link Assumptions}, exactly like {@link SsProxyDspSelfCallTest}.
  *
  * <p>Runs after {@link SsMessagelogArchiveTest} (its own traffic must not be counted by that class's
  * exact pre-archive messagelog assertions) and after {@link SsProxyDspSelfCallTest}, before
@@ -185,11 +184,9 @@ class SsProxyDspRuntimeMemberTest extends E2eTest {
     private static final Duration CATALOG_VISIBILITY_POLL_INTERVAL = Duration.ofSeconds(10);
 
     @Test
+    @RequiresCapability(Capability.ISSUER_SERVICE)
     @DisplayName("A member onboarded to ss0 at runtime serves an established member-context consumer, no restart")
     void memberOnboardedAtRuntimeServesAMemberContextConsumer(E2eEnvironment env) {
-        Assumptions.assumeTrue(env instanceof DsControlPlaneDbOps && env instanceof DidResolutionOps,
-                () -> "%s does not run the dataspace protocol stack; runtime member provisioning is only wired for k8s and LXD"
-                        .formatted(env.getClass().getSimpleName()));
         var didResolution = (DidResolutionOps) env;
         var dspAssertions = new DspNegotiationDbAssertions((DsControlPlaneDbOps) env,
                 SS0_ENV, ASSET_ID, CONSUMER_MEMBER_CTX_ID, NEW_MEMBER_CTX_ID);
@@ -227,9 +224,9 @@ class SsProxyDspRuntimeMemberTest extends E2eTest {
         and("the established consumer TestService is granted access to the new client's service", () ->
                 grantConsumerAccessRights(ss0BaseUrl, ss0Session, clientId, CONSUMER_CLIENT_ID, REST_SERVICE_CODE));
 
-        then("the new member's own participant context and membership credential are provisioned, independent of "
-                + "which context the transfer below ends up riding, with no restart", () ->
-                awaitMemberCredentialIssued(ss0BaseUrl, ss0Session, NEW_MEMBER_CTX_ID));
+        then("the new member's own participant context has its membership credential ISSUED and its DID PUBLISHED, "
+                + "independent of which context the transfer below ends up riding, with no restart", () ->
+                awaitMemberCredentialIssuedAndDidPublished(ss0BaseUrl, ss0Session, NEW_MEMBER_CTX_ID));
 
         and("the new member's DID now resolves with verification keys", () ->
                 awaitKeyedDidDocument(env, didResolution));
@@ -257,7 +254,8 @@ class SsProxyDspRuntimeMemberTest extends E2eTest {
     }
 
     private String newMemberDid(E2eEnvironment env) {
-        return DspConventions.memberCounterPartyId(NEW_MEMBER, env.securityServerAddress(SS0_ENV)).toString();
+        return ParticipantIdentifierScheme.memberDid(NEW_MEMBER,
+                DspConventions.didAuthority(env.securityServerAddress(SS0_ENV), DidResolutionOps.IDENTITY_HUB_DID_PORT)).toString();
     }
 
     /** The {@code did:web} resolution URL: the decoded authority, then the remaining DID segments as the path. */
@@ -295,11 +293,11 @@ class SsProxyDspRuntimeMemberTest extends E2eTest {
     private void assertProviderNegotiationCallbackAddress(String ss0BaseUrl, AdminSession ss0,
                                                           DspNegotiationDbAssertions dspAssertions) {
         var expectedPrefix = dspBaseUrl(ss0BaseUrl, ss0) + "/" + CONSUMER_MEMBER_CTX_ID + "/";
-        dspAssertions.awaitProviderNegotiations("%:v1:" + CONSUMER_MEMBER_CTX_ID, NO_BASELINE, negotiations -> {
+        dspAssertions.awaitNegotiations(TYPE_PROVIDER, "%:v1:" + CONSUMER_MEMBER_CTX_ID, NO_BASELINE, negotiations -> {
             assertThat(negotiations).as("PROVIDER negotiations with the consumer member's context").isNotEmpty();
             assertThat(negotiations)
                     .as("a FINALIZED negotiation whose callback address starts with %s; observed addresses: %s",
-                            expectedPrefix, negotiations.stream().map(ProviderNegotiation::counterpartyAddress).toList())
+                            expectedPrefix, negotiations.stream().map(Negotiation::counterpartyAddress).toList())
                     .anyMatch(negotiation -> negotiation.isFinalized()
                             && negotiation.counterpartyAddress().startsWith(expectedPrefix));
         });

@@ -39,6 +39,7 @@ import org.niis.xroad.test.apitest.core.logging.ComposeLoggerFactory;
 import org.testcontainers.DockerClientFactory;
 import org.testcontainers.containers.ComposeContainer;
 import org.testcontainers.containers.Container;
+import org.testcontainers.containers.ContainerState;
 import org.testcontainers.containers.output.Slf4jLogConsumer;
 import org.testcontainers.utility.MountableFile;
 
@@ -48,6 +49,9 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Executors;
@@ -68,13 +72,15 @@ public abstract class BaseComposeSetup {
     private static final int EXEC_TIMEOUT_SECONDS = 20;
     private static final int LOG_CAPTURE_TIMEOUT_SECONDS = 15;
     private static final int LOG_CAPTURE_TAIL_LINES = 2000;
-    private static final String COMPOSE_PROJECT_LABEL = "com.docker.compose.project";
-    private static final String COMPOSE_SERVICE_LABEL = "com.docker.compose.service";
+    protected static final String COMPOSE_PROJECT_LABEL = "com.docker.compose.project";
+    protected static final String COMPOSE_SERVICE_LABEL = "com.docker.compose.service";
     private static final Duration DEFAULT_GRACE_PERIOD = Duration.ofSeconds(5);
+    private static final String CONTAINER_NOT_FOUND = "Container not found: ";
 
     protected final ApiTestCoreProperties coreProperties;
     protected ComposeContainer env;
     private DockerStatsMonitor dockerStatsMonitor;
+    private ContainerOomWatcher oomWatcher;
 
     /**
      * Initialises and starts the compose stack, then waits the grace period before returning.
@@ -83,13 +89,17 @@ public abstract class BaseComposeSetup {
     @SneakyThrows
     public void start() {
         env = initEnv();
+        oomWatcher = ContainerOomWatcher.watch(DockerClientFactory.lazyClient(), composeProjectName(),
+                servicesWithoutJvm());
         try {
             env.start();
         } catch (Throwable t) {
             log.error("Compose stack failed to start; capturing container logs before propagating", t);
             captureContainerLogsOnFailure();
+            oomWatcher.close();
             throw t;
         }
+        bindOomWatcherToProject();
 
         dockerStatsMonitor = new DockerStatsMonitor();
         dockerStatsMonitor.start();
@@ -107,9 +117,61 @@ public abstract class BaseComposeSetup {
 
     /**
      * Compose project identifier passed to the {@link ComposeContainer}. Used to match this stack's
-     * containers when capturing logs after a startup failure.
+     * containers when capturing logs after a startup failure and when watching for out-of-memory events.
+     * Testcontainers appends 6 random characters to it to form the compose project name.
      */
     protected abstract String composeProjectName();
+
+    /**
+     * Compose service names that run no JVM. A {@code die} event with exit code 3 from such a service is not a
+     * Java out-of-memory exit.
+     */
+    protected Set<String> servicesWithoutJvm() {
+        return Set.of();
+    }
+
+    /**
+     * Testcontainers does not expose the generated project name, so it is read from the label of a container
+     * that {@link ComposeContainer#getContainerByServiceName} resolves within this stack.
+     */
+    private void bindOomWatcherToProject() {
+        try {
+            var project = resolveComposeProject();
+            if (project.isPresent()) {
+                oomWatcher.bindProject(project.get());
+            } else {
+                log.warn("Compose project of the stack not resolved; the out-of-memory watcher matches by prefix {}",
+                        composeProjectName());
+            }
+        } catch (RuntimeException e) {
+            log.warn("Compose project lookup failed; the out-of-memory watcher matches by prefix {}",
+                    composeProjectName(), e);
+        }
+    }
+
+    private Optional<String> resolveComposeProject() {
+        var candidates = DockerClientFactory.lazyClient().listContainersCmd()
+                .withLabelFilter(List.of(COMPOSE_PROJECT_LABEL))
+                .exec();
+        for (var candidate : candidates) {
+            var labels = candidate.getLabels();
+            if (labels == null || !startsWith(labels.get(COMPOSE_PROJECT_LABEL), composeProjectName())) {
+                continue;
+            }
+            var service = labels.get(COMPOSE_SERVICE_LABEL);
+            if (service == null) {
+                continue;
+            }
+            var project = env.getContainerByServiceName(service)
+                    .map(ContainerState::getCurrentContainerInfo)
+                    .map(info -> info.getConfig().getLabels())
+                    .map(ownLabels -> ownLabels.get(COMPOSE_PROJECT_LABEL));
+            if (project.isPresent()) {
+                return project;
+            }
+        }
+        return Optional.empty();
+    }
 
     /**
      * Dumps the logs of every container in this compose stack to the same
@@ -120,7 +182,7 @@ public abstract class BaseComposeSetup {
      */
     private void captureContainerLogsOnFailure() {
         try {
-            DockerClient dockerClient = DockerClientFactory.instance().client();
+            DockerClient dockerClient = DockerClientFactory.lazyClient();
             Path logsDir = Path.of(coreProperties.workingDir(), CONTAINER_LOGS_DIR);
             Files.createDirectories(logsDir);
 
@@ -183,7 +245,8 @@ public abstract class BaseComposeSetup {
     }
 
     /**
-     * Stops the compose stack and the stats monitor.
+     * Stops the compose stack and the stats monitor, then fails if a container of the stack ran out of memory
+     * during the run.
      */
     public void stop() {
         if (env != null) {
@@ -198,6 +261,12 @@ public abstract class BaseComposeSetup {
         }
         if (env != null) {
             env.stop();
+        }
+        if (oomWatcher != null) {
+            var watcher = oomWatcher;
+            oomWatcher = null;
+            watcher.close();
+            watcher.failIfOutOfMemory();
         }
     }
 
@@ -217,7 +286,7 @@ public abstract class BaseComposeSetup {
      */
     public void restartService(String containerName) {
         var container = env.getContainerByServiceName(containerName).orElseThrow(
-                () -> new IllegalStateException("Container not found: " + containerName));
+                () -> new IllegalStateException(CONTAINER_NOT_FOUND + containerName));
         var containerId = container.getContainerId();
         log.info("Restarting container: {}", containerName);
         container.getDockerClient().restartContainerCmd(containerId).exec();
@@ -232,7 +301,7 @@ public abstract class BaseComposeSetup {
     public void copyFilesToContainer(String containerName, String classpathResource, String targetPath) {
         var files = MountableFile.forClasspathResource(classpathResource);
         env.getContainerByServiceName(containerName).orElseThrow(
-                () -> new IllegalStateException("Container not found: " + containerName))
+                () -> new IllegalStateException(CONTAINER_NOT_FOUND + containerName))
                 .copyFileToContainer(files, targetPath);
     }
 
@@ -242,7 +311,7 @@ public abstract class BaseComposeSetup {
     @SneakyThrows
     public void copyFileFromContainer(String containerName, String containerPath, String localPath) {
         env.getContainerByServiceName(containerName).orElseThrow(
-                () -> new IllegalStateException("Container not found: " + containerName))
+                () -> new IllegalStateException(CONTAINER_NOT_FOUND + containerName))
                 .copyFileFromContainer(containerPath, localPath);
     }
 
@@ -250,7 +319,7 @@ public abstract class BaseComposeSetup {
     public Container.ExecResult execInContainer(String container, String... command) {
         log.debug("Executing command in container {}: {}", container, String.join(" ", command));
         Callable<Container.ExecResult> task = () -> env.getContainerByServiceName(container)
-                .orElseThrow(() -> new IllegalStateException("Container not found: " + container))
+                .orElseThrow(() -> new IllegalStateException(CONTAINER_NOT_FOUND + container))
                 .execInContainer(command);
         try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
             return executor.submit(task).get(EXEC_TIMEOUT_SECONDS, TimeUnit.SECONDS);

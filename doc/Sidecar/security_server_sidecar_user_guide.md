@@ -1,6 +1,6 @@
 # Security Server Sidecar User Guide <!-- omit in toc -->
 
-Version: 1.32
+Version: 1.35
 Doc. ID: UG-SS-SIDECAR
 
 ## Version history <!-- omit in toc -->
@@ -40,6 +40,9 @@ Doc. ID: UG-SS-SIDECAR
 | 06.11.2026 | 1.30    | Link the operational monitoring connection trust settings        | Eneli Reimets             |
 | 12.11.2026 | 1.31    | Document the 7.8.3 to 8.0.0 migration                            | Marc David                |
 | 17.11.2026 | 1.32    | Document country profile selection and precedence                | Ričardas Bučiūnas         |
+| 01.12.2026 | 1.33    | Documented the ACME account key and token PIN migration steps    | Andres Rosenthal          |
+| 10.12.2026 | 1.34    | Document external secret store trust variables, contents and the 7.8.3 migration's external store connection | Marc David                |
+| 14.12.2026 | 1.35    | Use the image name `xroad-connector-sidecar`                     | Egidijus Milierius        |
 
 ## License
 
@@ -100,14 +103,14 @@ The Security Server Sidecar has several images with alternative configurations:
 
 | **Image**                                                | **Description**                                                                             |
 |-----------------------------------------------------------|-----------------------------------------------------------------------------------------------|
-| niis/xroad-security-server-sidecar:\<version>            | Image with message logging, environmental monitoring, operational monitoring and dataspace services. |
-| niis/xroad-security-server-sidecar:\<version>-\<variant> | Same image but with the NIIS member/partner country variant (`<cc>`, the country code) configuration settings included. |
+| niis/xroad-connector-sidecar:\<version>            | Image with message logging, environmental monitoring, operational monitoring and dataspace services. |
+| niis/xroad-connector-sidecar:\<version>-\<variant> | Same image but with the NIIS member/partner country variant (`<cc>`, the country code) configuration settings included. |
 
 All images can act as a provider or consumer Security Server. The images with a country code suffix (`-<cc>`) include NIIS member/partner -specific configuration. See [2.13 Country Profile](#213-country-profile).
 
 The `slim` image, which didn't include message logging or environmental and operational monitoring, was removed in X-Road 8. Instead, the additional modules can now be enabled and disabled using the Security Server admin UI or the management REST API.
 
-The trust settings of the operational monitoring connection are described in [UG-SS](#Ref_UG-SS) section [15.2.7](../Manuals/ug-ss_x-road_6_security_server_user_guide.md#1527-trust-settings-of-the-operational-monitoring-connection).
+The trust settings of the operational monitoring connection are described in [UG-SS](#Ref_UG-SS) section [15.2.3](../Manuals/ug-ss_x-road_6_security_server_user_guide.md#1523-connection-and-trust-between-the-connector-and-the-operational-monitoring-daemon).
 
 ### 1.2 References
 
@@ -125,7 +128,7 @@ Docker Desktop for Windows or macOS (x86-64) can be used in testing and developm
 
 Minimum container resource limits for running the Security Server Sidecar container:
 * CPUs: 2
-* Memory: 4 GiB or more
+* Memory: 5 GiB or more
 * 3 GiB free disk space
 
 ### 2.2 Reference data
@@ -180,7 +183,7 @@ See also [Docker Networking](https://docs.docker.com/network/)
 
 ### 2.4 Running the Sidecar Container
 
-To run X-Road Security Server Sidecar, use one of the images published in [Docker Hub](https://hub.docker.com/r/niis/xroad-security-server-sidecar).
+To run X-Road Security Server Sidecar, use one of the images published in [Docker Hub](https://hub.docker.com/r/niis/xroad-connector-sidecar).
 
 Alternatively, build the images locally with the [docker-build.sh script](../../sidecar/docker-build.sh) (in the
 `sidecar/` directory of the source tree). By default it builds every image variant; pass `--target=full` to build
@@ -223,7 +226,7 @@ docker run --detach \
   -e XROAD_DB_PORT=<database-port> \
   -e XROAD_DB_PWD=<postgres password> \
   # Optional parameters - END
-  niis/xroad-security-server-sidecar:<version[-type[-variant]]>
+  niis/xroad-connector-sidecar:<version[-type[-variant]]>
 ```
 
 Hash for admin user can be generated with multiple tools. Note that yescrypt ( `$y$xxxx` ) hash is not supported in older xroad images.
@@ -239,7 +242,7 @@ In production use, either persistent volumes should be used. Using a separate da
     ```bash
     docker ps --filter "name=<container name>"
     CONTAINER ID   IMAGE                                            COMMAND                 CREATED             STATUS         PORTS     NAMES
-    b3031affa4b7   niis/xroad-security-server-sidecar:<image tag>   "/root/entrypoint.sh"   10 minutes ago      Up 10 minutes  ...       <container name>
+    b3031affa4b7   niis/xroad-connector-sidecar:<image tag>   "/root/entrypoint.sh"   10 minutes ago      Up 10 minutes  ...       <container name>
     ```
 
 2. Ensure from the command line that the X-Road services are running in the container:
@@ -272,7 +275,7 @@ In production use, either persistent volumes should be used. Using a separate da
     ```bash
     docker ps --filter "name=<container name>"
     CONTAINER ID   IMAGE                                            COMMAND                 CREATED         STATUS                   PORTS     NAMES
-    b3031affa4b7   niis/xroad-security-server-sidecar:<image tag>   "/root/entrypoint.sh"   10 minutes ago  Up 10 minutes (healthy)  ...       <container name>
+    b3031affa4b7   niis/xroad-connector-sidecar:<image tag>   "/root/entrypoint.sh"   10 minutes ago  Up 10 minutes (healthy)  ...       <container name>
     ```
    See [Health Checks](#211-health-checks) for what "healthy" means before the server has been initialized.
 
@@ -308,7 +311,7 @@ docker run -d \
 -e XROAD_DB_HOST=remote-db \
 -e XROAD_DB_PWD=<postgres password> \
 --name <container name> \
-niis/xroad-security-server-sidecar:<version[-type[-variant]>
+niis/xroad-connector-sidecar:<version[-type[-variant]>
 ```
 
 X-Road Security Server supports a variety of cloud databases including AWS RDS and Azure Database for PostgreSQL. 
@@ -388,7 +391,7 @@ docker run --detach \
   -v sidecar_config_volume:/etc/xroad \
   -v sidecar_backup_volume:/var/lib/xroad \
   -v sidecar_db_volume:/var/lib/postgresql/18/main \
-  niis/xroad-security-server-sidecar:8.0.0
+  niis/xroad-connector-sidecar:8.0.0
 ```
 
 ### 2.8 Automatic backups
@@ -398,13 +401,14 @@ If needed, you can adjust the automatic backup deletion policies by editing the 
 
 Automatic backups will be stored in the folder `/var/lib/xroad/backup/`.
 
-Backup archives deliberately exclude the secret-store key material (`/etc/xroad/secret-store/` — unseal keys and
-root token), even though they include a dump of the secret store's database: an archive that carried both the
-encrypted store and its unseal keys would hand every stored secret to anyone who obtains the archive. Restoring
-a backup on the same instance is unaffected — the live key files are preserved across a restore. Recovering onto
-a fresh configuration volume, however, requires the original key files: without them the restored secret store
-can never be unsealed and its contents are unrecoverable. Keep the `/etc/xroad` volume itself, or store a copy
-of `/etc/xroad/secret-store/` separately with the same care as the backup encryption keys.
+Backup archives contain neither the secret store's data nor its key material (`/etc/xroad/secret-store/` — unseal
+keys, root token and the secret store's database password — and `/etc/xroad/secret-store-client-token`). The
+secret store keeps its data, such as the internal and admin UI TLS certificates and the token PIN, in its own
+`openbao` database on the Security Server's PostgreSQL server. Restoring a backup on the same instance leaves the
+secret store unchanged. To recover onto a fresh configuration volume, you need both the database volume (or the
+remote database) and a copy of `/etc/xroad/secret-store/` and `/etc/xroad/secret-store-client-token`. Store that
+copy separately with the same care as the backup encryption keys: without the key files the secret store can never
+be unsealed and its contents are unrecoverable.
 
 ### 2.9 Message log archives
 
@@ -433,9 +437,27 @@ To use an external secret store instead of the embedded one, set:
 | `XROAD_SECRET_STORE_PORT`      | (Optional) External secret store port, default 8200      |
 | `XROAD_SECRET_STORE_SCHEME`    | (Optional) `http` or `https`, default `https`             |
 | `XROAD_SECRET_STORE_TOKEN`     | Access token the X-Road services use against the external store |
+| `QUARKUS_VAULT_TLS_CA_CERT`    | (Optional) Path to a PEM-encoded CA certificate that signed the external store's TLS certificate. It can be a single certificate or a certificate chain. Example: `/etc/xroad/ssl/openbao-ca.crt`. Every Quarkus-based service that uses the secret store client token reads this variable. |
+| `SPRING_CLOUD_VAULT_SSL_TRUST_STORE` | (Optional) A `file:`-prefixed resource location for the same PEM-encoded CA certificate. Example: `file:/etc/xroad/ssl/openbao-ca.crt`. The admin service (`proxy-ui-api`) reads this variable. |
+| `SPRING_CLOUD_VAULT_SSL_TRUST_STORE_TYPE` | (Optional) The trust-store resource's type. Set it to `PEM`. The file above is a bare PEM certificate, not a JKS or PKCS12 keystore. The admin service (`proxy-ui-api`) reads this variable, alongside `SPRING_CLOUD_VAULT_SSL_TRUST_STORE`. |
+
+Set the three trust variables when a private certificate authority signs the external store's certificate, and the
+container's trust stores do not already carry that authority. A certificate from a publicly trusted authority needs
+none of them. Whichever authority signs it, the certificate must carry a Subject Alternative Name for the host given
+in `XROAD_SECRET_STORE_HOST`. Every vault client does real hostname verification. A certificate with no matching SAN
+fails that check.
 
 When `XROAD_SECRET_STORE_HOST` is set, the embedded OpenBao program does not start and the container does not
 attempt to initialize it; the X-Road services connect to the external store using the values provided.
+
+Before the first start, prepare the external store:
+
+* a PKI secrets engine at `xrd-pki`, with a root or intermediate CA and a max lease TTL of at least 87600 hours;
+* in `xrd-pki`, a role `xrd-internal` that allows any common name, subdomains, `localhost` and IP SANs;
+* a KV version 1 secrets engine at `xrd-secret`;
+* a KV version 2 secrets engine at `xrd-ds-secret`.
+
+The token in `XROAD_SECRET_STORE_TOKEN` must read and write these mounts, and read `sys/internal/ui/mounts/*`.
 
 The `full` image's dataspace services (ds-control-plane, ds-identity-hub) also need a TLS certificate for their
 HTTPS listeners. The sidecar handles this the same way as every other deployment mode: the services start with the
@@ -493,7 +515,7 @@ Example compose mount:
 ```yaml
 services:
   sidecar:
-    image: niis/xroad-security-server-sidecar:8.0.0
+    image: niis/xroad-connector-sidecar:8.0.0
     volumes:
       - ./entrypoint.d:/etc/xroad/entrypoint.d:ro
 ```
@@ -502,13 +524,13 @@ with `./entrypoint.d/10-seed-config.sh` executable on the host and containing th
 
 ### 2.13 Country Profile
 
-The profiles are part of the image. For the definition of a country profile, the order of precedence and the **Source** column of the admin user interface, see section [2.6.2](../Manuals/ig-ss_x-road_v8_security_server_installation_guide.md#262-country-profile) of the Security Server Installation Guide. A value that you save as a system parameter always wins over the country profile.
+The profiles are part of the image. For the definition of a country profile, the order of precedence and the **Source** column of the admin user interface, see section [2.7.2](../Manuals/ig-ss_x-road_v8_security_server_installation_guide.md#272-country-profile) of the Security Server Installation Guide. A value that you save as a system parameter always wins over the country profile.
 
 The profile files are in the X-Road source code, in the directory `src/lib/properties-core/src/main/resources/xroad-config/country-profile/`. There is one YAML file for each profile, named `<CC>.yaml`, where `<CC>` is the upper case country code.
 
 To choose a country profile, do one of the following:
 
-* Use the image of the country: `niis/xroad-security-server-sidecar:<version>-<variant>`, where `<variant>` is the lower case country code `<cc>`. The image sets `XROAD_COUNTRY_PROFILE` for you.
+* Use the image of the country: `niis/xroad-connector-sidecar:<version>-<variant>`, where `<variant>` is the lower case country code `<cc>`. The image sets `XROAD_COUNTRY_PROFILE` for you.
 * Use the image without a variant and set the variable when you start the container. The value is a country code `<CC>`, in upper or lower case:
     ```bash
       -e XROAD_COUNTRY_PROFILE=<CC> \
@@ -578,7 +600,7 @@ docker run --detach \
   ... \
   -e XROAD_SIGNER_AUTOLOGIN_ENABLED=true \
   -e XROAD_SIGNER_AUTOLOGIN_TOKENS__0__PIN=<token pin> \
-  niis/xroad-security-server-sidecar:<version[-type[-variant]>
+  niis/xroad-connector-sidecar:<version[-type[-variant]>
 ```
 
 The enable flag is written into the server's own configuration only once — the first time the container
@@ -621,7 +643,7 @@ If the prerequisites are met, upgrading is straightforward:
   -e XROAD_ADMIN_USER=<admin user> \
   -e XROAD_ADMIN_PASSWORD=<admin password> \
   --name <container name> \
-  niis/xroad-security-server-sidecar:<new version[-type[-variant]>
+  niis/xroad-connector-sidecar:<new version[-type[-variant]>
   ```
 
 Notes:
@@ -680,7 +702,7 @@ However, due to a newer PostgreSQL version (16, previously 12) used in new sidec
   -e XROAD_ADMIN_USER=<admin user> \
   -e XROAD_ADMIN_PASSWORD=<admin password> \
   --name <container name> \
-  niis/xroad-security-server-sidecar:<new version[-type[-variant]>
+  niis/xroad-connector-sidecar:<new version[-type[-variant]>
   ```
   
   * Restore from backup:
@@ -700,6 +722,8 @@ For where each kind of configuration and key goes, see [Migration-CLI sub-steps]
 
 The steps depend on where the 7.8.3 Sidecar keeps its database. Follow [Migrating with a local database](#migrating-with-a-local-database) or [Migrating with an external database](#migrating-with-an-external-database). Both use [Migration command additions](#migration-command-additions) and [Migration options](#migration-options).
 
+To migrate a 7.8.3 balancer cluster (a Primary node and Secondary nodes behind a load balancer) to a sidecar cluster, see [7.3 Migrating a 7.8.3 balancer cluster to a sidecar cluster](kubernetes_security_server_sidecar_user_guide.md#73-migrating-a-783-balancer-cluster-to-a-sidecar-cluster) in the Kubernetes Security Server Sidecar User Guide. It migrates the Primary node with the external-database steps below, and starts the Secondary nodes fresh in cluster mode.
+
 #### Before you start
 
 Check that:
@@ -716,20 +740,31 @@ In the commands below, `<7.8.3 config volume name>` and `<7.8.3 archive volume n
 
 Add these to the migration command of your database type, before the image line, when they apply:
 
-* If the 7.8.3 Sidecar got the ACME account keystore password from `ACCOUNT_KEYSTORE_PASSWORD`, add it:
+* If the 7.8.3 Sidecar got the ACME account keystore password from `ACCOUNT_KEYSTORE_PASSWORD`, add it to migrate the ACME account keys:
 
     ```bash
       -e ACCOUNT_KEYSTORE_PASSWORD=<ACME keystore password> \
     ```
 
-* If the 7.8.3 Sidecar used autologin (`XROAD_TOKEN_PIN` or `/etc/xroad/autologin`), add the X-Road 8 autologin variables. The underlying implementation of autologin works differently in X-Road 8 and therefore, the migration mode doesn't migrate the 7.8.3 autologin and deletes `/etc/xroad/autologin`. For the variables, see [3.4 Autologin](#34-autologin).
+    Without the password, the migration skips the ACME account keys, logs `No ACME account keystore password known — skipping acme-account-keys migration` and still succeeds. X-Road 8 then registers new ACME accounts with the EAB credentials from the migrated ACME configuration.
+
+* If the 7.8.3 Sidecar used autologin (`XROAD_TOKEN_PIN` or `/etc/xroad/autologin`), add the X-Road 8 autologin variables. The underlying implementation of autologin works differently in X-Road 8 and therefore, the migration mode skips the token PIN migration step, doesn't migrate the 7.8.3 autologin and deletes `/etc/xroad/autologin`. For the variables, see [3.4 Autologin](#34-autologin).
 
     ```bash
       -e XROAD_SIGNER_AUTOLOGIN_ENABLED=true \
       -e XROAD_SIGNER_AUTOLOGIN_TOKENS__0__PIN=<token pin> \
     ```
 
-* With an external secret store, add the variables in [2.10 Secret Store](#210-secret-store).
+* With an external secret store, add the four connection variables; see [2.10 Secret Store](#210-secret-store) for the trust variables and what the store must contain:
+
+    ```bash
+      -e XROAD_SECRET_STORE_HOST=<secret store host> \
+      -e XROAD_SECRET_STORE_PORT=<secret store port> \
+      -e XROAD_SECRET_STORE_SCHEME=<http or https> \
+      -e XROAD_SECRET_STORE_TOKEN=<secret store token> \
+    ```
+
+    If the external store uses HTTPS with a certificate from a private certificate authority, set `QUARKUS_VAULT_TLS_CA_CERT` (see [2.10 Secret Store](#210-secret-store)) and mount the certificate file. The migration installs the certificate into the container's system and Java trust stores before it connects to the store.
 * To change what the migration sets, add the variables in [Migration options](#migration-options).
 
 #### Migration options
@@ -775,7 +810,7 @@ Add these environment variables to the migration command to change what the migr
       -v <new config volume name>:/etc/xroad \
       -v <new database volume name>:/var/lib/postgresql/18/main \
       -v <7.8.3 archive volume name>:/var/lib/xroad \
-      niis/xroad-security-server-sidecar:8.0.0
+      niis/xroad-connector-sidecar:8.0.0
     ```
 
 4. Check the result as in [Checking the migration result](#checking-the-migration-result).
@@ -829,7 +864,7 @@ The database server must run PostgreSQL 15 or newer. For full compatibility, use
       -v <7.8.3 config volume name>:/mnt/migration-source/etc/xroad \
       -v <new config volume name>:/etc/xroad \
       -v <7.8.3 archive volume name>:/var/lib/xroad \
-      niis/xroad-security-server-sidecar:8.0.0
+      niis/xroad-connector-sidecar:8.0.0
     ```
 
 4. Check the result as in [Checking the migration result](#checking-the-migration-result).
@@ -845,15 +880,29 @@ The database server must run PostgreSQL 15 or newer. For full compatibility, use
 
 2. Restore the databases from the backup of step 1 of [Running the migration with an external database](#running-the-migration-with-an-external-database).
 
-3. Remove the secret store database and role if created by the failed attempt, as the restore does not remove them.
+3. Remove the databases and roles the failed attempt created, as the restore does not remove them. The Sidecar image's dataspace services always create `ds-control-plane` and `ds-identity-hub`, each with a runtime role and an `_admin` role.
 
     Connect as the `postgres` user, with the password you pass in `XROAD_DB_PWD`:
+
+    ```bash
+    psql -h <database host> -p <database port> -U postgres -d postgres \
+      -c 'DROP DATABASE IF EXISTS "ds-control-plane"' \
+      -c 'DROP ROLE IF EXISTS "ds-control-plane"' \
+      -c 'DROP ROLE IF EXISTS "ds-control-plane_admin"' \
+      -c 'DROP DATABASE IF EXISTS "ds-identity-hub"' \
+      -c 'DROP ROLE IF EXISTS "ds-identity-hub"' \
+      -c 'DROP ROLE IF EXISTS "ds-identity-hub_admin"'
+    ```
+
+    If this Sidecar also uses the bundled secret store (`XROAD_SECRET_STORE_HOST` unset), drop its `openbao` database and role too:
 
     ```bash
     psql -h <database host> -p <database port> -U postgres -d postgres \
       -c 'DROP DATABASE IF EXISTS "openbao"' \
       -c 'DROP ROLE IF EXISTS "openbao"'
     ```
+
+    An external secret store creates no `openbao` database on this server; skip that command when `XROAD_SECRET_STORE_HOST` is set.
 
 4. Fix the cause, and run step 3 of [Running the migration with an external database](#running-the-migration-with-an-external-database) again.
 
@@ -907,7 +956,6 @@ For each reason below, fix the cause, then retry as described in [Retrying a fai
 * `7.8 configuration volume is not mounted: /mnt/migration-source/etc/xroad is missing or empty`: mount the 7.8.3 configuration volume as in the migration command.
 * `country mismatch`: use the 8.0.0 image with the country of the 7.8.3 image, or pass `-e XROAD_COUNTRY_PROFILE=<CC>` with that country code when you use the image without a variant.
 * `XROAD_MIGRATION_SOFTTOKEN_PIN is not set`: add the variable as in the migration command.
-* `migration CLI steps failed`, with `No ACME account keystore password found` earlier in the log: add `ACCOUNT_KEYSTORE_PASSWORD` as in [Migration command additions](#migration-command-additions).
 * `target volume /etc/xroad is not empty`: the volumes hold a previous attempt.
 
 Local database only:

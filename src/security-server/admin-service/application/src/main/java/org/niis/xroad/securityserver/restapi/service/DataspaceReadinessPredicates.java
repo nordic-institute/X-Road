@@ -138,20 +138,11 @@ public class DataspaceReadinessPredicates {
     }
 
     /**
-     * Returns {@code true} if the global configuration is usable and lists at least one credential issuer
-     * for this instance.
-     * Read on every call so the answer follows globalconf additions and removals.
-     * Treats any globalconf failure (no anchor yet, no shared parameters yet) as "not ready".
+     * Returns {@code true} if the instance is dataspace-ready, see
+     * {@link GlobalConfProvider#isDataspaceReady()}.
      */
     public boolean isDataspaceReady() {
-        try {
-            return !globalConfProvider.getCredentialIssuerDids(globalConfProvider.getInstanceIdentifier()).isEmpty()
-                    && isGlobalConfUsable();
-        } catch (RuntimeException e) {
-            log.debug("Data space: readiness check failed, treating the instance as not ready: {}",
-                    e.getMessage());
-            return false;
-        }
+        return globalConfProvider.isDataspaceReady();
     }
 
     /**

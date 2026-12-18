@@ -43,8 +43,8 @@ import static org.niis.xroad.edc.extension.webhook.XRoadProtocolWebhookExtension
  * Replaces EDC's protocol webhook resolver, so the callback address every negotiation, transfer and catalog response
  * carries is the DSP base URL published in globalconf for this Security Server.
  *
- * <p>The {@code @Inject ProtocolWebhookResolver} field makes EDC's dependency resolver load this extension after the
- * extension providing EDC's own resolver, so that this resolver is the registered one.
+ * <p>The {@code @Inject ProtocolWebhookResolver} field makes EDC's dependency resolver run this extension after every
+ * other extension that provides a {@code ProtocolWebhookResolver}, so that this resolver is the last one registered.
  */
 @Extension(NAME)
 public class XRoadProtocolWebhookExtension implements ServiceExtension {
@@ -55,7 +55,7 @@ public class XRoadProtocolWebhookExtension implements ServiceExtension {
 
     @Inject
     @SuppressWarnings("unused")
-    private ProtocolWebhookResolver defaultResolver;
+    private ProtocolWebhookResolver edcResolver;
 
     @Inject
     private GlobalConfProvider globalConfProvider;

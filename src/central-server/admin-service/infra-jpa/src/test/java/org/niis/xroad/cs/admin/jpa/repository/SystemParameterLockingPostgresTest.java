@@ -31,7 +31,6 @@ import liquibase.Scope;
 import liquibase.command.CommandScope;
 import liquibase.resource.ClassLoaderResourceAccessor;
 import org.hibernate.SessionFactory;
-import org.hibernate.cfg.Configuration;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -43,7 +42,6 @@ import org.springframework.data.jpa.repository.support.JpaRepositoryFactory;
 import org.testcontainers.DockerClientFactory;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
-import java.sql.DriverManager;
 import java.util.UUID;
 import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.Executors;
@@ -77,17 +75,12 @@ class SystemParameterLockingPostgresTest {
         POSTGRES.start();
         createHstoreExtension();
         applyCenteruiChangelog();
-        sessionFactory = buildSessionFactory();
+        sessionFactory = PostgresRepositoryTestSupport.buildSessionFactory(POSTGRES, SystemParameterEntity.class);
     }
 
     @AfterAll
     static void disconnect() {
-        if (sessionFactory != null) {
-            sessionFactory.close();
-        }
-        if (POSTGRES.isRunning()) {
-            POSTGRES.stop();
-        }
+        PostgresRepositoryTestSupport.disconnect(sessionFactory, POSTGRES);
     }
 
     /**
@@ -136,7 +129,7 @@ class SystemParameterLockingPostgresTest {
     }
 
     private long countRows(String key) throws Exception {
-        try (var connection = DriverManager.getConnection(POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword());
+        try (var connection = PostgresRepositoryTestSupport.connect(POSTGRES);
                 var statement = connection.prepareStatement("select count(*) from system_parameters where key = ?")) {
             statement.setString(1, key);
             try (var resultSet = statement.executeQuery()) {
@@ -146,26 +139,13 @@ class SystemParameterLockingPostgresTest {
         }
     }
 
-    private static SessionFactory buildSessionFactory() {
-        var configuration = new Configuration();
-        configuration.addAnnotatedClass(SystemParameterEntity.class);
-        configuration.setProperty("hibernate.connection.driver_class", "org.postgresql.Driver");
-        configuration.setProperty("hibernate.connection.url", POSTGRES.getJdbcUrl());
-        configuration.setProperty("hibernate.connection.username", POSTGRES.getUsername());
-        configuration.setProperty("hibernate.connection.password", POSTGRES.getPassword());
-        configuration.setProperty("hibernate.connection.provider_class", "org.hibernate.hikaricp.internal.HikariCPConnectionProvider");
-        configuration.setProperty("hibernate.hikari.maximumPoolSize", "5");
-        configuration.setProperty("hibernate.hbm2ddl.auto", "none");
-        return configuration.buildSessionFactory();
-    }
-
     /**
      * The production database image provisions the {@code hstore} extension outside Liquibase; this
      * testcontainer needs it created explicitly before {@code centerui-changelog.xml} can run, since
      * {@code 001-baseline.xml} declares a column of that type.
      */
     private static void createHstoreExtension() throws Exception {
-        try (var connection = DriverManager.getConnection(POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword());
+        try (var connection = PostgresRepositoryTestSupport.connect(POSTGRES);
                 var statement = connection.createStatement()) {
             statement.execute("CREATE EXTENSION IF NOT EXISTS hstore");
         }

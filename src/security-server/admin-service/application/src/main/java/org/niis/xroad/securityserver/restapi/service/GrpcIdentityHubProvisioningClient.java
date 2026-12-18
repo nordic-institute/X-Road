@@ -27,9 +27,9 @@
 package org.niis.xroad.securityserver.restapi.service;
 
 import com.apicatalog.did.Did;
-import jakarta.annotation.Nullable;
 import lombok.RequiredArgsConstructor;
 import org.niis.xroad.ds.identity.ParticipantIdentifierScheme;
+import org.niis.xroad.edc.identityhub.provisioning.proto.MembershipCredentialStatus;
 import org.niis.xroad.securityserver.restapi.config.IdentityHubProvisioningRpcClient;
 import org.springframework.stereotype.Component;
 
@@ -46,8 +46,8 @@ public class GrpcIdentityHubProvisioningClient implements IdentityHubProvisionin
     private final IdentityHubProvisioningRpcClient rpcClient;
 
     @Override
-    public boolean createParticipantContext(CreateParticipantContextRequest request) {
-        return rpcClient.createIdentityHubParticipantContext(request);
+    public void createParticipantContext(CreateParticipantContextRequest request) {
+        rpcClient.createIdentityHubParticipantContext(request);
     }
 
     @Override
@@ -56,16 +56,18 @@ public class GrpcIdentityHubProvisioningClient implements IdentityHubProvisionin
     }
 
     @Override
-    public String requestMembershipCredential(String participantContextId, Collection<String> issuerDids, String holderPid,
-                                              String credentialDefinitionId, String credentialType, String format) {
-        return rpcClient.requestMembershipCredential(participantContextId, issuerDids, holderPid,
-                credentialDefinitionId, credentialType, format);
+    public MembershipCredentialStatus getMembershipCredentialStatus(String participantContextId, String memberId,
+                                                                    String credentialDefinitionId, String format) {
+        return rpcClient.getMembershipCredentialStatus(participantContextId, memberId, credentialDefinitionId, format);
     }
 
     @Override
-    @Nullable
-    public String getCredentialRequestState(String participantContextId, String holderPid) {
-        return rpcClient.getCredentialRequestState(participantContextId, holderPid);
+    public MembershipCredentialStatus ensureMembershipCredential(String participantContextId, String memberId,
+                                                                 Collection<String> issuerDids,
+                                                                 String credentialDefinitionId, String credentialType,
+                                                                 String format) {
+        return rpcClient.ensureMembershipCredential(participantContextId, memberId, issuerDids,
+                credentialDefinitionId, credentialType, format);
     }
 
     @Override

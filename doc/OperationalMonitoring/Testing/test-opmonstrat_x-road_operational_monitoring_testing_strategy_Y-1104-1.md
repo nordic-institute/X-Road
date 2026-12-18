@@ -1,6 +1,6 @@
 # X-Road: Operational Monitoring Testing Strategy <!-- omit in toc -->
 
-Version: 0.10  
+Version: 0.11  
 Doc. ID: TEST-OPMONSTRAT
 
 | Date       | Version | Description                                                         | Author            |
@@ -11,6 +11,7 @@ Doc. ID: TEST-OPMONSTRAT
 | 05.02.2020 | 0.8     | Update information about the test suites.                           | Ilkka Seppälä     | 
 | 01.06.2023 | 0.9     | Update references                                                   | Petteri Kivimäki  |
 | 11.11.2025 | 0.10    | Drop JMX interfaces                                                 | Justas Samuolis   |
+| 14.12.2026 | 0.11    | Updated terminology: Connector, Registry, Registry Proxy, Participant and Dataspace | Egidijus Milierius |
 
 ## Table of Contents <!-- omit in toc -->
 
@@ -84,7 +85,7 @@ The required types of testing are defined in \[[HD_4](#HD_4)\]. In the following
 
 ### 4.1 Integration Testing
 
-The integration tests will be used for testing the required functionality of the security servers and the operational monitoring daemon working together, while regular X-Road requests as well as operational monitoring and health data requests are handled. The goal is to cover the main functionality with automated tests. Manual tests will be carried out by the development team as needed, as well as during acceptance testing if necessary. The descriptions of manual tests will be provided in \[[TEST-OPMON](#TEST-OPMON)\].
+The integration tests will be used for testing the required functionality of the Connectors and the operational monitoring daemon working together, while regular X-Road requests as well as operational monitoring and health data requests are handled. The goal is to cover the main functionality with automated tests. Manual tests will be carried out by the development team as needed, as well as during acceptance testing if necessary. The descriptions of manual tests will be provided in \[[TEST-OPMON](#TEST-OPMON)\].
 
 ### 4.2 Unit Testing
 

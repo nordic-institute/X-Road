@@ -25,6 +25,7 @@ dependencies {
 
   testFixturesImplementation(libs.bouncyCastle.bcpkix)
   testImplementation(testFixtures(project(":lib:properties-core")))
+  testImplementation(project(":common:common-test"))
   testImplementation(libs.mockito.jupiter)
   testImplementation(libs.assertj.core)
   testImplementation(libs.junit.jupiter.params)

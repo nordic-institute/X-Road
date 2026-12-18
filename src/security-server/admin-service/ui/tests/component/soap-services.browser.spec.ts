@@ -106,7 +106,12 @@ const clientFixture = {
 const allCandidates: ServiceClient[] = [
   { id: 'DEV:COM:1234:test-service', name: 'Alpha Corp', service_client_type: 'SUBSYSTEM', rights_given_at: undefined },
   { id: 'DEV:COM:4321:other-service', name: 'Beta Corp', service_client_type: 'SUBSYSTEM', rights_given_at: undefined },
-  { id: 'DEV:security-server-owners', name: 'Security Server owners', service_client_type: 'GLOBALGROUP', rights_given_at: undefined },
+  {
+    id: 'DEV:security-server-owners',
+    name: 'Security Server owners',
+    service_client_type: 'GLOBALGROUP',
+    rights_given_at: undefined,
+  },
 ];
 
 const filteredCandidates: ServiceClient[] = [
@@ -178,34 +183,22 @@ describe('SOAP services — subjects search filter: fill, two-sided assert, clea
 
     await page.getByTestId('search-button').click();
 
-    await expect.element(page.getByTestId('add-subjects-dialog').getByRole('row').nth(1)).toBeVisible();
-
-    const beforeFilter = getDialogRowTexts();
-    const beforeJoined = beforeFilter.join('\n');
-    expect(beforeJoined).toContain('Alpha Corp');
-    expect(beforeJoined).toContain('Beta Corp');
-    expect(beforeJoined).toContain('Security Server owners');
+    await expect.poll(() => getDialogRowTexts().join('\n'), { timeout: 3000 }).toContain('Alpha Corp');
+    await expect.poll(() => getDialogRowTexts().join('\n')).toContain('Beta Corp');
+    await expect.poll(() => getDialogRowTexts().join('\n')).toContain('Security Server owners');
 
     const nameField = page.getByTestId('name-text-field').getByRole('textbox');
     await nameField.fill('Alpha');
     await page.getByTestId('search-button').click();
 
-    await expect.element(page.getByTestId('add-subjects-dialog').getByRole('row').nth(1)).toBeVisible();
-
-    const filtered = getDialogRowTexts();
-    const filteredJoined = filtered.join('\n');
-    expect(filteredJoined).toContain('Alpha Corp');
-    expect(filteredJoined).not.toContain('Beta Corp');
+    await expect.poll(() => getDialogRowTexts().join('\n')).toContain('Alpha Corp');
+    await expect.poll(() => getDialogRowTexts().join('\n')).not.toContain('Beta Corp');
 
     await nameField.clear();
     await page.getByTestId('search-button').click();
 
-    await expect.element(page.getByTestId('add-subjects-dialog').getByRole('row').nth(1)).toBeVisible();
-
-    const afterClear = getDialogRowTexts();
-    const afterJoined = afterClear.join('\n');
-    expect(afterJoined).toContain('Alpha Corp');
-    expect(afterJoined).toContain('Beta Corp');
-    expect(afterJoined).toContain('Security Server owners');
+    await expect.poll(() => getDialogRowTexts().join('\n')).toContain('Alpha Corp');
+    await expect.poll(() => getDialogRowTexts().join('\n')).toContain('Beta Corp');
+    await expect.poll(() => getDialogRowTexts().join('\n')).toContain('Security Server owners');
   });
 });

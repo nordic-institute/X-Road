@@ -59,6 +59,7 @@ public class SignerRepository {
             "SELECT id FROM signer_certificates WHERE ha_node_name = ? AND external_id = ?";
     private static final String FIND_CERTIFICATE_REQUEST_ID =
             "SELECT id FROM signer_certificate_requests WHERE ha_node_name = ? AND external_id = ?";
+    private static final String PIN_IS_EMPTY = "(pin IS NULL OR length(pin) = 0)";
 
     private final Connection connection;
     private final String nodeName;
@@ -120,6 +121,27 @@ public class SignerRepository {
         }
     }
 
+    boolean isTokenPinEmpty(long tokenId) throws SQLException {
+        String sql = "SELECT 1 FROM signer_tokens WHERE id = ? AND ha_node_name = ? AND " + PIN_IS_EMPTY;
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setLong(1, tokenId);
+            statement.setString(2, nodeName);
+            try (ResultSet rs = statement.executeQuery()) {
+                return rs.next();
+            }
+        }
+    }
+
+    boolean setTokenPinIfEmpty(long tokenId, byte[] pinHash) throws SQLException {
+        String sql = "UPDATE signer_tokens SET pin = ? WHERE id = ? AND ha_node_name = ? AND " + PIN_IS_EMPTY;
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setObject(1, pinHash, Types.BINARY);
+            statement.setLong(2, tokenId);
+            statement.setString(3, nodeName);
+            return statement.executeUpdate() > 0;
+        }
+    }
+
     Optional<Long> getKeyId(String externalId) throws SQLException {
         return findId(FIND_KEY_ID, externalId);
     }
@@ -138,7 +160,7 @@ public class SignerRepository {
             statement.setString(7, toBase64(keyType.getPublicKey())); // public_key
             statement.setObject(8, keystore, Types.BINARY); // keystore
             statement.setString(9, StringUtils.defaultIfBlank(keyType.getSignMechanismName(), "CKM_RSA_PKCS"));
-            statement.setString(10, keyType.getUsage().name()); // usage
+            statement.setString(10, keyType.getUsage() == null ? null : keyType.getUsage().name()); // usage
 
             try (ResultSet rs = statement.executeQuery()) {
                 if (rs.next()) {

@@ -55,6 +55,14 @@ public interface ConnectorTlsAcmeHostContext {
     }
 
     /**
+     * @return whether the shared worker orders a new certificate for {@link #getPublicHostname()} whenever the
+     *     stored certificate has no DNS Subject Alternative Name equal to it. Defaults to {@code false}.
+     */
+    default boolean reissueOnHostChange() {
+        return false;
+    }
+
+    /**
      * @return every DS TLS certification authority this product currently has approved/designated. The shared
      *     worker filters this list down to the ACME-capable entries (those with a non-blank ACME directory
      *     URL) and applies the zero/one/many designation rules itself — this method only supplies the raw,
@@ -64,7 +72,7 @@ public interface ConnectorTlsAcmeHostContext {
     List<ApprovedConnectorTlsCAInfo> getConnectorTlsCertificationAuthorities();
 
     /**
-     * @return the raw, possibly-unparseable configuration value {@link #getPublicHostname()} resolves from,
+     * @return the raw source {@link #getPublicHostname()} resolves the public hostname from,
      *     used to identify the affected host in a failure notification when hostname resolution itself throws.
      *     Defaults to {@code null} (no better value available).
      */

@@ -300,21 +300,21 @@ select_ss_package() {
   if [[ "$os_type" == "rhel" ]] || [[ "$os_type" == "rocky" ]] || [[ "$os_type" == "almalinux" ]] || [[ "$os_type" == "ol" ]]; then
       # RHEL options (no EE)
       selection=$(whiptail --title "X-Road Package Selection (RHEL)" \
-        --menu "Choose the Security Server version to install:" 15 60 4 \
-        "xroad-securityserver" "Default configuration" \
-        "xroad-securityserver-fi" "Finnish configuration" \
-        "xroad-securityserver-is" "Icelandic configuration" \
-        "xroad-securityserver-fo" "Faroese configuration" \
+        --menu "Choose the Connector version to install:" 15 60 4 \
+        "xroad-connector" "Default configuration" \
+        "xroad-connector-fi" "Finnish configuration" \
+        "xroad-connector-is" "Icelandic configuration" \
+        "xroad-connector-fo" "Faroese configuration" \
         3>&1 1>&2 2>&3)
   else
       # Ubuntu options (all)
       selection=$(whiptail --title "X-Road Package Selection" \
-        --menu "Choose the Security Server version to install:" 15 60 5 \
-        "xroad-securityserver" "Default configuration" \
-        "xroad-securityserver-ee" "Estonian configuration" \
-        "xroad-securityserver-fi" "Finnish configuration" \
-        "xroad-securityserver-is" "Icelandic configuration" \
-        "xroad-securityserver-fo" "Faroese configuration" \
+        --menu "Choose the Connector version to install:" 15 60 5 \
+        "xroad-connector" "Default configuration" \
+        "xroad-connector-ee" "Estonian configuration" \
+        "xroad-connector-fi" "Finnish configuration" \
+        "xroad-connector-is" "Icelandic configuration" \
+        "xroad-connector-fo" "Faroese configuration" \
         3>&1 1>&2 2>&3)
   fi
 
@@ -586,6 +586,7 @@ main() {
   if [[ -f "$SCRIPT_DIR/tasks/install_security_server.sh" ]]; then
     if ! XROAD_SS_PACKAGE="$XROAD_SS_PACKAGE" \
        XROAD_ADMIN_USERNAME="$XROAD_ADMIN_USERNAME" \
+       XROAD_DB_TYPE="$XROAD_DB_TYPE" \
        XROAD_DB_CONNECTION_HOST_PORT="$XROAD_DB_CONNECTION_HOST_PORT" \
        XROAD_TLS_HOSTNAME="$XROAD_TLS_HOSTNAME" \
        XROAD_TLS_ALT_NAMES="$XROAD_TLS_ALT_NAMES" \

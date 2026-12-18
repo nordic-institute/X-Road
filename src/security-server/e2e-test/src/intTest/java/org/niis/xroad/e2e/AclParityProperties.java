@@ -51,6 +51,11 @@ public interface AclParityProperties {
         return ApiTestConfigSource.getInstance().buildConfigMapping(AclParityProperties.class).aclMode();
     }
 
+    /** Whether this is a legacy ACL parity run: no Issuer Service, so every call is unnegotiated. */
+    static boolean isLegacyRun() {
+        return configuredMode().orElse(null) == AclMode.LEGACY;
+    }
+
     /** The file the verdict of every row is written to, or empty when none is configured. */
     static Optional<String> verdictsFile() {
         return ApiTestConfigSource.getInstance().buildConfigMapping(AclParityProperties.class).aclVerdictsFile();

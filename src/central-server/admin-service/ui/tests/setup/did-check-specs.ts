@@ -68,16 +68,16 @@ function sharedCases(subject: string): DidCheckCase[] {
   const notResolved = (reason: DidResolutionReason, why: string): DidCheckCase => [
     `NOT_RESOLVED ${reason}`,
     { status: 'NOT_RESOLVED', resolution_reason: reason },
-    `The ${subject} does not resolve: ${why}. You can still save.`,
+    `The ${subject} does not resolve. ${why} You can still save.`,
     ...WARNING,
   ];
-  const fetchFailure = `The ${subject} does not resolve: its DID document could not be fetched. You can still save.`;
+  const fetchFailure = `The ${subject} does not resolve. The DID document could not be fetched. You can still save.`;
   return [
     ['RESOLVED', { status: 'RESOLVED' }, `The ${subject} resolves.`, ...SUCCESS],
-    notResolved('MALFORMED_DID', 'its DID document is malformed'),
-    notResolved('NO_DOCUMENT', 'no DID document was found'),
-    notResolved('ID_MISMATCH', 'the DID document belongs to another DID'),
-    notResolved('FETCH_FAILURE', 'its DID document could not be fetched'),
+    notResolved('MALFORMED_DID', 'The DID is malformed.'),
+    notResolved('NO_DOCUMENT', 'No DID document was found.'),
+    notResolved('ID_MISMATCH', 'The DID document belongs to another DID.'),
+    notResolved('FETCH_FAILURE', 'The DID document could not be fetched.'),
     ['NOT_RESOLVED without a reason', { status: 'NOT_RESOLVED' }, fetchFailure, ...WARNING],
     [
       'RESOLVER_UNAVAILABLE',
@@ -89,12 +89,12 @@ function sharedCases(subject: string): DidCheckCase[] {
     refusalCase('WRONG_SCHEME', 'The DID must be a did:web DID of version v1'),
     refusalCase('DID_TOO_LONG', 'The DID is too long'),
     refusalCase('NOT_CANONICAL', 'The DID is not in its canonical form'),
-    refusalCase('HOST_DIFFERS', 'The host of the DID must match the security server address'),
-    refusalCase('UNPARSEABLE_REGISTERED_ADDRESS', 'The security server address cannot be read as a host'),
-    refusalCase('NON_ASCII_HOST', 'The host of the DID and the security server address must be ASCII'),
+    refusalCase('HOST_DIFFERS', 'The host of the DID must match the Connector address'),
+    refusalCase('UNPARSEABLE_REGISTERED_ADDRESS', 'The Connector address cannot be read as a host'),
+    refusalCase('NON_ASCII_HOST', 'The host of the DID and the Connector address must be ASCII'),
     refusalCase('UNDECODABLE_DID', 'The DID cannot be decoded'),
-    refusalCase('DID_HELD_BY_ANOTHER_SERVER', 'The DID is already used by another security server'),
-    refusalCase('NO_STORED_VALUE', 'The security server has no stored DID to replace'),
+    refusalCase('DID_HELD_BY_ANOTHER_SERVER', 'The DID is already used by another Connector'),
+    refusalCase('NO_STORED_VALUE', 'The Connector has no stored DID to replace'),
   ];
 }
 
@@ -125,7 +125,7 @@ export function registerDidCheckSpecs(config: DidCheckSpecSubject) {
   });
 
   describe('late answers', () => {
-    const noDocumentText = `The ${subject} does not resolve: no DID document was found. You can still save.`;
+    const noDocumentText = `The ${subject} does not resolve. No DID document was found. You can still save.`;
 
     function gatedFirstCheck(firstStatus = 200, firstBody: object = { status: 'RESOLVED' }) {
       let release!: () => void;

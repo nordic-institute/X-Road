@@ -1,6 +1,6 @@
 # Kubernetes Security Server Sidecar User Guide <!-- omit in toc -->
 
-Version: 1.17  
+Version: 1.19  
 Doc. ID: UG-K-SS-SIDECAR
 
 ## Version history <!-- omit in toc -->
@@ -25,6 +25,8 @@ Doc. ID: UG-K-SS-SIDECAR
 | 01.09.2025 | 1.15    | Added link to "Enabling ACME Support" from Sidecar user guide | Mikk-Erik Bachmann        |
 | 14.10.2025 | 1.16    | Documented multiple token support for autologin               | Raido Kaju                |
 | 09.09.2026 | 1.17    | Remove the retired slim image                                 | Ričardas Bučiūnas         |
+| 10.12.2026 | 1.18    | Describe cluster mode and its migration from a 7.8.3 balancer cluster, the ACME primary-only note, the dataspace ports on the LoadBalancer Service, including the Security Token Service port, and the 5 GiB minimum memory | Marc David                |
+| 14.12.2026 | 1.19    | Use the image name `xroad-connector-sidecar`                  | Egidijus Milierius        |
 
 ## License
 
@@ -70,6 +72,7 @@ To view a copy of this license, visit <https://creativecommons.org/licenses/by-s
 - [7 Version update](#7-version-update)
   - [7.1 Upgrading from 6.26.0 to 7.0.0](#71-upgrading-from-6260-to-700)
   - [7.2 Upgrading from version 7.4.2 to 7.5.x with local database](#72-upgrading-from-version-742-to-75x-with-local-database)
+  - [7.3 Migrating a 7.8.3 balancer cluster to a sidecar cluster](#73-migrating-a-783-balancer-cluster-to-a-sidecar-cluster)
 - [8 Message log archives](#8-message-log-archives)
 - [9 Automatic scaling of the secondary pods](#9-automatic-scaling-of-the-secondary-pods)
 - [10 Load Balancer setup example](#10-load-balancer-setup-example)
@@ -100,32 +103,27 @@ You can find more information about [using an external database on the Security 
 
 ### 2.3 Multiple Pods using a Load Balancer
 
-This option enables scaling the number of Nodes and Pods on the cluster. The option includes the following resources:
+This option enables scaling the number of Nodes and Pods on the cluster, running a single Security Server Sidecar image with the role set by the `XROAD_NODE_TYPE` environment variable (`primary` or `secondary`). The option includes the following resources:
 
 * *Primary Pod*: Manages the Security Server configuration, message log archiving, and backups. This Pod will be unique per deployment.
 * *Secondary Pods*: Process messages, synchronize configuration from the Primary Pod.
 * *Headless service*: This will refer to the Primary Pod and will be used so that the Secondary Pods can connect to the Primary.
 * *Load Balancer*: Redirects traffic from external Security Servers to the Secondary Pods.
+* *ACME Service*: A `ClusterIP` Service on port 80, routed to the Primary Pod only, for the ACME HTTP-01 challenge.
 * *External database*: PostgreSQL instance that contains the Security Server configuration, message log, and operational monitoring database.
+* *External secret store*: An OpenBao instance that stores the TLS material, token PINs and encryption keys the cluster needs. See [2.10 Secret Store](security_server_sidecar_user_guide.md#210-secret-store) of the Security Server Sidecar User Guide.
 
 ![Load balancer deployment](img/ig-load_balancer_deploy.svg)
 
 ## 3 X-Road Security Server Sidecar images for Kubernetes
 
-All of the X-Road Security Server Sidecar images described in the [Security Server user guide](security_server_sidecar_user_guide.md#11-x-road-security-server-sidecar-images) are suitable to be used for a Kubernetes deployment. Additionally, there are images suitable to be used for a Load Balancer Kubernetes deployment as described in [2.3 Multiple Pods using a Load Balancer](#23-multiple-pods-using-a-load-balancer). These images include the necessary configuration so that the Pods can act as Primary or Secondary.
-
-| **Image**                                                          | **Description**                                                                                                   |
-|----------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------|
-| niis/xroad-security-server-sidecar:\<version>-primary                   | Image for the Primary Pod deployment                                                                          |
-| niis/xroad-security-server-sidecar:\<version>-secondary                 | Image for the Secondary Pod deployment.                                                                       |
-| niis/xroad-security-server-sidecar:\<version>-primary-\<variant>        | Image for the Primary Pod deployment with NIIS member settings                                                |
-| niis/xroad-security-server-sidecar:\<version>-secondary-\<variant>      | Image for the Secondary Pod deployment with NIIS member settings                                              |
+All of the X-Road Security Server Sidecar images described in the [Security Server user guide](security_server_sidecar_user_guide.md#11-x-road-security-server-sidecar-images) are suitable to be used for a Kubernetes deployment, including the cluster deployment described in [2.3 Multiple Pods using a Load Balancer](#23-multiple-pods-using-a-load-balancer). There are no separate primary or secondary images: the same image runs either role, selected at start with the `XROAD_NODE_TYPE` environment variable.
 
 ## 4 Installation
 
 ### 4.1 Minimum resource requirements
 
-The resource requirements depend on the messaging workload, a minimum is 4 GB of memory and 2 CPUs.
+The resource requirements depend on the messaging workload, a minimum is 5 GiB of memory and 2 CPUs.
 
 ### 4.2 Prerequisites to Installation
 
@@ -141,13 +139,15 @@ The table below lists the required connections between different components.
 | Connection | Source                      | Target                      | Target Ports     | Protocol | Note                                                                                                                                              |
 |------------|-----------------------------|-----------------------------|------------------|----------|---------------------------------------------------------------------------------------------------------------------------------------------------|
 | Inbound    | Other Security Servers      | Sidecar                     | 5500, 5577       | tcp      |                                                                                                                                                   |
+| Inbound    | Other Security Servers      | Sidecar                     | 7183, 8183, 7185 | tcp      |                                                                                                                                                   |
 | Inbound    | Consumer Information System | Sidecar                     | 8080, 8443       | tcp      | From "internal" network                                                                                                                           |
 | Inbound    | Admin                       | Sidecar                     | 4000             | https    | From "internal" network                                                                                                                           |
-| Inbound    | ACME Server                 | Sidecar                     | 80 / other       | http     | For more info see "Enabling ACME Support" in [Security Server Sidecar User Guide](security_server_sidecar_user_guide.md#32-enabling-acme-support) |
+| Inbound    | ACME Server                 | Sidecar                     | 80 / other       | http     | For more info see "Enabling ACME Support" in [Security Server Sidecar User Guide](security_server_sidecar_user_guide.md#31-enabling-acme-support) |
 | Outbound   | Sidecar                     | Central Server              | 80, 443, 4001    | http(s)  |                                                                                                                                                   |
 | Outbound   | Sidecar                     | OCSP Service                | 80 / 443 / other | http(s)  |                                                                                                                                                   |
 | Outbound   | Sidecar                     | Timestamping Service        | 80 / 443 / other | http(s)  |                                                                                                                                                   |
 | Outbound   | Sidecar                     | Other Security Server(s)    | 5500, 5577       | tcp      |                                                                                                                                                   |
+| Outbound   | Sidecar                     | Sidecar (itself)            | 7184             | tcp      | Through its own public hostname; in a cluster this is the LoadBalancer Service's host name                                                        |
 | Outbound   | Sidecar                     | Producer Information System | 80, 443, other   | http(s)  | To "internal" network                                                                                                                             |
 | Outbound   | Sidecar                     | ACME Server                 | 80 / 443         | http(s)  |                                                                                                                                                   |
 | Outbound   | Sidecar                     | Mail server                 | 587              | tcp      |                                                                                                                                                   |
@@ -198,7 +198,7 @@ metadata:
 spec:
   containers:
   - name: <container name>
-    image: niis/xroad-security-server-sidecar:<image tag>
+    image: niis/xroad-connector-sidecar:<image tag>
     imagePullPolicy: "Always"
     env:
     - name: XROAD_SIGNER_AUTOLOGIN_ENABLED
@@ -366,7 +366,7 @@ For consuming the Secrets for environmental variables, modify the deployment Pod
 [...]
 containers:
 - name: security-server-sidecar
-  image: niis/xroad-security-server-sidecar:<image tag>
+  image: niis/xroad-connector-sidecar:<image tag>
   imagePullPolicy: "Always"
   envFrom:
   - secretRef:
@@ -380,36 +380,37 @@ See [Kubernetes documentation](https://kubernetes.io/docs/tasks/configure-pod-co
 
 ##### Startup and liveness probe
 
-The X-Road proxy consumer interface can be used for checking that the server is alive. Since the startup can take some time, it is recommended to also use a startup probe.
+The Security Server health check interface's `/q/health/live` endpoint, port 5588, can be used for checking that the server is alive. Since the startup can take some time, it is recommended to also use a startup probe.
 
 ```yaml
   startupProbe:
     httpGet:
-      path: /
-      port: 8080
+      path: /q/health/live
+      port: 5588
     periodSeconds: 10
-    failureThreshold: 60
+    failureThreshold: 30
 
   livenessProbe:
     httpGet:
-      path: /
-      port: 8080
+      path: /q/health/live
+      port: 5588
     periodSeconds: 10
-    successThreshold: 1
+    timeoutSeconds: 6
     failureThreshold: 5
 ```
 
 ##### Readiness probe
 
-Readiness probe on the Security Server health check interface is useful for clustered Security Server secondary containers.
+Readiness probe on the Security Server health check interface's `/q/health/ready` endpoint, port 5588, is useful for clustered Security Server secondary containers.
 
 ```yaml
   readinessProbe:
     httpGet:
-      path: /
+      path: /q/health/ready
       port: 5588
     periodSeconds: 10
     timeoutSeconds: 6
+    successThreshold: 1
     failureThreshold: 1
 ```
 
@@ -417,12 +418,16 @@ Readiness probe on the Security Server health check interface is useful for clus
 
 ##### Prerequisites
 
+* An external database is reachable from every node (**Reference Data: 1.7, 1.8, 1.9, 1.11**); the embedded database cannot be shared between the nodes of a cluster.
+* An external secret store (OpenBao) is reachable from every node. See [2.10 Secret Store](security_server_sidecar_user_guide.md#210-secret-store) of the Security Server Sidecar User Guide for the connection variables (`XROAD_SECRET_STORE_HOST`, `_PORT`, `_SCHEME`, `_TOKEN`), the TLS trust variables for a store signed by a private certificate authority, and what the store must contain.
+* Set the same autologin PIN (`XROAD_SIGNER_AUTOLOGIN_TOKENS__0__PIN`, and so on) on every node: the secret store keeps each node's PIN under its own path, but every node unlocks the same signer token, so the PIN value must match.
 * A Persistent Volume Claim is bound to a Persistent Volume to store the Primary Pod configuration [4.5.3 Kubernetes Volumes](#453-Kubernetes-volumes).
-* A Kubernetes Secret with an SSH key pair is stored [4.5.4 Kubernetes Secrets](#454-Kubernetes-secrets).
+* A Kubernetes Secret with an SSH key pair is stored [4.5.4 Kubernetes Secrets](#454-Kubernetes-secrets). The Secondary Pods use it to sync `db.properties` from the Primary Pod over SSH.
+* The external database's `max_connections` must be larger than the sum of the connections of all nodes. 
 
 ##### Primary Pod installation
 
-An example of how to install the Primary Pod is shown in the manifest below (**Reference Data: 3.1, 3.3, 3.4, 3.5, 3.6, 3.7, 3.8, 3.10 1.4, 1.5, 1.6, 1.10**):
+An example of how to install the Primary Pod is shown in the manifest below (**Reference Data: 3.1, 3.3, 3.4, 3.5, 3.6, 3.7, 3.8, 3.10, 1.4, 1.5, 1.6, 1.10**):
 
 ```yaml
 apiVersion: v1
@@ -432,8 +437,10 @@ metadata:
   namespace: <namespace name>
 spec:
   clusterIP: None
+  publishNotReadyAddresses: true
   selector:
-    app: <service selector>
+    run: <service selector>
+    role: primary
 ---
 apiVersion: v1
 kind: Pod
@@ -442,6 +449,7 @@ metadata:
   namespace: <namespace name>
   labels:
     run: <service selector>
+    role: primary
 spec:
   volumes:
   - name: <manifest volume name>
@@ -456,7 +464,7 @@ spec:
         mode: 0644
   containers:
   - name: <container name>
-    image: niis/xroad-security-server-sidecar:<image tag>
+    image: niis/xroad-connector-sidecar:<image tag>
     imagePullPolicy: "Always"
     volumeMounts:
     - name: <manifest volume name>
@@ -464,6 +472,8 @@ spec:
     - name: <manifest volume name_2>
       mountPath: "/etc/.ssh/"
     env:
+    - name: XROAD_NODE_TYPE
+      value: "primary"
     - name: XROAD_SIGNER_AUTOLOGIN_ENABLED
       value: "true"
     - name: XROAD_SIGNER_AUTOLOGIN_TOKENS__0__PIN
@@ -482,18 +492,26 @@ spec:
       value: "<xroad db password>"
     - name: XROAD_DATABASE_NAME
       value: "<database name>"
+    - name: XROAD_SECRET_STORE_HOST
+      value: "<secret store host>"
+    - name: XROAD_SECRET_STORE_PORT
+      value: "<secret store port>"
+    - name: XROAD_SECRET_STORE_SCHEME
+      value: "<secret store scheme>"
+    - name: XROAD_SECRET_STORE_TOKEN
+      value: "<secret store token>"
     startupProbe:
       httpGet:
-        path: /
-        port: 8080
+        path: /q/health/live
+        port: 5588
       periodSeconds: 10
-      failureThreshold: 60
+      failureThreshold: 30
     livenessProbe:
       httpGet:
-       path: /
-       port: 8080
+        path: /q/health/live
+        port: 5588
       periodSeconds: 10
-      successThreshold: 1
+      timeoutSeconds: 6
       failureThreshold: 5
     ports:
     - containerPort: 4000
@@ -503,16 +521,20 @@ spec:
 
 The manifest has two Kubernetes objects:
 
-* A Headless Service, this service is used so that the secondary pods can connect to the primary one via SSH using a fixed Kubernetes cluster DNS name.
-* A Pod with the primary image of the Security Server Sidecar, as image tag you use "primary" (or "primary-\<variant>") described in [3 X-Road Security Server Sidecar images for Kubernetes](#3-x-road-security-server-sidecar-images-for-Kubernetes).
+* A Headless Service, this service is used so that the Secondary Pods can connect to the Primary one via SSH using a fixed Kubernetes cluster DNS name. It sets `publishNotReadyAddresses: true`, because the Secondary Pods and the operator must still reach the Primary Pod over this name while it is not yet Ready.
+* A Pod running the Security Server Sidecar image with `XROAD_NODE_TYPE=primary` (there is no separate Primary image, see [3 X-Road Security Server Sidecar images for Kubernetes](#3-x-road-security-server-sidecar-images-for-Kubernetes)).
 The Pod defines two volumes: one volume to store the secret public key described in [4.5.4 Kubernetes Secrets](#454-Kubernetes-secrets), and a second volume to store the `/etc/xroad` configuration.
+
+A separate Service on port 80, selecting only the Primary Pod (`role: primary`), answers the ACME HTTP-01 challenge at `/.well-known/acme-challenge/*`: the challenge must reach the node that enrolls the certificate, the Primary Pod. This Service is a `ClusterIP`; exposing it to an external ACME certificate authority (for example through an Ingress, a separate `LoadBalancer` Service, or a cloud load balancer's own port-80 listener) is the operator's task. Only the Primary Pod orders and renews ACME certificates: the automatic renewal job does not run on the Secondary Pods, and the challenge files are not synchronized to them, so the ACME challenge must not be routed to a Secondary Pod.
+
+The Security Server answers the challenge on this port only when `xroad.proxy-ui-api.acme-challenge-port-enabled` is `true` (default `false`). Turn it on under System Parameters in the Primary Pod's admin UI, then restart the Primary Pod.
 
 Once the Primary Pod is deployed, you need to configure it (complete initial configuration, create the certificates, register in the Central Server) following the [User Guide](security_server_sidecar_user_guide.md#3-initial-configuration).
 
 Once the configuration is completed, verify the installation by running a healthcheck to the Pod running the Security Server Sidecar container from the internal network and check that the result is OK:
 
 ```bash
-curl -i <private pod ip>:5588
+curl -i <private pod ip>:5588/q/health/ready
 ```
 
 ##### Secondary Pods installation
@@ -531,6 +553,7 @@ spec:
   type: LoadBalancer
   selector:
     run: <service selector>
+    role: secondary
   ports:
   - port: 5500
     targetPort: 5500
@@ -540,6 +563,22 @@ spec:
     targetPort: 5577
     protocol: TCP
     name: xroad-ocsp
+  - port: 7183
+    targetPort: 7183
+    protocol: TCP
+    name: xroad-did
+  - port: 7184
+    targetPort: 7184
+    protocol: TCP
+    name: xroad-sts
+  - port: 8183
+    targetPort: 8183
+    protocol: TCP
+    name: xroad-dsp
+  - port: 7185
+    targetPort: 7185
+    protocol: TCP
+    name: xroad-creds
 ---
 apiVersion: v1
 kind: Service
@@ -549,6 +588,7 @@ metadata:
 spec:
   selector:
     run: <service selector>
+    role: secondary
   ports:
   - port: 8443
     targetPort: 8443
@@ -564,11 +604,12 @@ spec:
   selector:
     matchLabels:
       run: <service selector>
+      role: secondary
   replicas: <number replicas>
   template:
     metadata:
       labels:
-        run: <pod name>
+        run: <service selector>
         role: secondary
     spec:
       volumes:
@@ -584,12 +625,14 @@ spec:
             mode: 0644
       containers:
       - name: <container name>
-        image: niis/xroad-security-server-sidecar:<image tag>
+        image: niis/xroad-connector-sidecar:<image tag>
         imagePullPolicy: "Always"
         volumeMounts:
         - name: <manifest volume name>
           mountPath: "/etc/.ssh/"
         env:
+        - name: XROAD_NODE_TYPE
+          value: "secondary"
         - name: XROAD_SIGNER_AUTOLOGIN_ENABLED
           value: "true"
         - name: XROAD_SIGNER_AUTOLOGIN_TOKENS__0__PIN
@@ -600,37 +643,65 @@ spec:
           value: "<admin password>"
         - name: XROAD_LOG_LEVEL
           value: "<xroad log level>"
+        - name: XROAD_DB_HOST
+          value: "<database host>"
+        - name: XROAD_SECRET_STORE_HOST
+          value: "<secret store host>"
+        - name: XROAD_SECRET_STORE_PORT
+          value: "<secret store port>"
+        - name: XROAD_SECRET_STORE_SCHEME
+          value: "<secret store scheme>"
+        - name: XROAD_SECRET_STORE_TOKEN
+          value: "<secret store token>"
         - name: XROAD_PRIMARY_DNS
           value: "<primary DNS>"
         startupProbe:
           httpGet:
-            path: /
-            port: 8080
+            path: /q/health/live
+            port: 5588
           periodSeconds: 10
           failureThreshold: 30
         readinessProbe:
           httpGet:
-            path: /
+            path: /q/health/ready
             port: 5588
           periodSeconds: 10
           timeoutSeconds: 6
           successThreshold: 1
           failureThreshold: 1
+        livenessProbe:
+          httpGet:
+            path: /q/health/live
+            port: 5588
+          periodSeconds: 10
+          timeoutSeconds: 6
+          failureThreshold: 5
         ports:
         - containerPort: 5500
         - containerPort: 5577
         - containerPort: 5588
 ```
 
-The manifest has two Kubernetes objects:
+The manifest has three Kubernetes objects:
 
-* A `LoadBalancer` type Service which will be in charge of redirecting the traffic to the secondary pods. It has the required ports "5500" and "5577" for receiving messages from other Security Servers.
-* An internal Service for the consumer information systems that proxies requests to the secondary pods.
-* A Deployment for the secondary pods. As image tag, you use "secondary" (or "secondary-\<variant>") described in [3 X-Road Security Server Sidecar images for Kubernetes](#3-x-road-security-server-sidecar-images-for-Kubernetes).
+* A `LoadBalancer` type Service which will be in charge of redirecting the traffic to the Secondary Pods. It has the required ports "5500" and "5577" for receiving messages from other Security Servers, and the dataspace ports "7183", "7184", "8183" and "7185" for DID documents, the Security Token Service, Dataspace Protocol messages and the Credentials API.
+* An internal Service for the consumer information systems that proxies requests to the Secondary Pods.
+* A Deployment for the Secondary Pods, running the Security Server Sidecar image with `XROAD_NODE_TYPE=secondary` (there is no separate Secondary image, see [3 X-Road Security Server Sidecar images for Kubernetes](#3-x-road-security-server-sidecar-images-for-Kubernetes)).
 
-The pods have a secrets volume for the public and private SSH keys which are required for the synchronization with the primary pod via SSH.
+The pods have a secrets volume for the public and private SSH keys which are required for the synchronization of `db.properties` with the Primary Pod via SSH. Each container's `XROAD_PRIMARY_DNS` points to the Primary Pod's headless Service. Start the Primary Pod first: a Secondary Pod started before the Primary Pod is reachable exits with an error, and the Pod's restart policy retries it until the Primary answers.
 
 The secondary pods also have a readiness probe, this test will run a healthcheck every 10 seconds. As long as the healthcheck result is not positive, the Pod status will remain in "NotReady" and will not be included in the Load Balancer Service.
+
+The `LoadBalancer` Service forwards these ports to the Secondary Pods only. TLS passes through unterminated.
+
+| Port                   | Traffic                                                                    |
+|------------------------|----------------------------------------------------------------------------|
+| 5500, 5577             | X-Road messages, OCSP responses                                            |
+| 7183, 7184, 8183, 7185 | DID documents, Security Token Service, Dataspace Protocol, credentials API |
+
+The cluster's DIDs and Dataspace Protocol address use the Load Balancer host name. Each Pod also calls the Security Token Service (7184) through that host name.
+
+Keep `xroad.proxy.server.support-clients-pooled-connections` at `false` (the default): the load balancer does not move an open pooled connection away from a Pod that is scaled down or unhealthy. The FI country profile sets it to `true`; FI operators set it to `false` under System Parameters in the Primary Pod's admin UI, then restart the Pods.
 
 After the manifest is deployed, you can scale the secondary pods by running (**Reference Data: 3.1, 3.9**):
 
@@ -638,11 +709,11 @@ After the manifest is deployed, you can scale the secondary pods by running (**R
 kubectl scale -n <namespace name> --replicas=<number replicas> deployment/<pod name>
 ```
 
-The Secondary Pods will synchronize the configuration at initialization and through a cron job that runs every minute. Once the configuration is synchronized, the secondary Pods can process the messages independently of the primary one. This means that if the primary Pods crashes, the cron job that synchronizes the configuration will fail but the Secondary Pods can continue to process the messages.
+The Secondary Pods synchronize `db.properties` at initialization and through a cron job that runs every minute; once synchronized, they process messages independently of the Primary Pod. This means that if the Primary Pod crashes, the cron job that synchronizes the configuration fails but the Secondary Pods continue to process the messages.
 
 #### 4.5.7 Load Balancer address options
 
-In the described scenario [2.3 Multiple Pods using a Load Balancer](#23-multiple-pods-using-a-load-balancer) the messages will be sent to the Security Server secondary pods through the Load Balancer. Therefore, the address of the Load Balancer needs to be provided as the Security Server address when registering the Security Server to the X-Road instance. As the global configuration supports only one address for a Security Server, but a load balancer typically has multiple, a DNS name needs to be used. There are multiple ways of implementing a stable DNS name for the load balancer:
+In the described scenario [2.3 Multiple Pods using a Load Balancer](#23-multiple-pods-using-a-load-balancer) the messages will be sent to the Security Server Secondary Pods through the Load Balancer, which passes TLS through to the Pods at the TCP/SNI level. Therefore, the address of the Load Balancer needs to be provided as the Security Server address when registering the Security Server to the X-Road instance. As the global configuration supports only one address for a Security Server, but a load balancer typically has multiple, a DNS name needs to be used. There are multiple ways of implementing a stable DNS name for the load balancer:
 
 * Deploy the Load Balancer Service separately and create a CNAME (or alias) DNS record for the load balancer.
 * Use cloud provider specific annotations for Load Balancer Service to specify IP address and DNS name
@@ -664,7 +735,7 @@ An example of how to set up the volume for backups in the manifest:
         claimName: <pvc name>
   containers:
     - name: <container name>
-      image: niis/xroad-security-server-sidecar:<image tag>
+      image: niis/xroad-connector-sidecar:<image tag>
       imagePullPolicy: "Always"
       volumeMounts:
         - name: <backup volume name>
@@ -718,21 +789,60 @@ Safest way to upgrade is to create a new database volume and restore X-Road inst
 
 **Note:** Version 7.0.0 introduces changes to the database schemas, so a rolling upgrade in a load balancer scenario is not possible.
 
+### 7.3 Migrating a 7.8.3 balancer cluster to a sidecar cluster
+
+Migrating a running 7.8.3 balancer cluster — a Primary Pod, Secondary Pods and a Load Balancer Service, as in [2.3 Multiple Pods using a Load Balancer](#23-multiple-pods-using-a-load-balancer) — to the X-Road 8 cluster mode of [4.5.6 Multiple Pods using a Load Balancer deployment](#456-multiple-pods-using-a-load-balancer-deployment) follows the same migration mode as a single node, documented in [4.3 Upgrading from version 7.8.3 to 8.0.0](security_server_sidecar_user_guide.md#43-upgrading-from-version-783-to-800) of the Security Server Sidecar User Guide. Only the Primary Pod is migrated. The Secondary Pods are not migrated one by one: they start fresh in cluster mode once the Primary Pod is back, and get their configuration through the `db.properties` sync described in [Secondary Pods installation](#secondary-pods-installation). The Load Balancer Service keeps its 7.8.3 name and selector, so no step below recreates it or moves traffic to a different Service.
+
+1. Drain the Load Balancer Service and scale the Secondary Pods to 0, so no node processes messages while the Primary Pod is migrated:
+
+    ```bash
+    kubectl scale -n <namespace name> --replicas=0 deployment/<secondary pod name>
+    ```
+
+2. Prepare the external OpenBao as in [2.10 Secret Store](security_server_sidecar_user_guide.md#210-secret-store) of the Security Server Sidecar User Guide: the mounts, the `xrd-internal` role, the policy and the token. The 7.8.3 cluster has no secret store of its own, so this step sets one up; it does not migrate existing OpenBao data.
+
+3. Back up the external database, as in step 1 of [Running the migration with an external database](security_server_sidecar_user_guide.md#running-the-migration-with-an-external-database) of the Security Server Sidecar User Guide. The backup is the way back to the 7.8.3 cluster if the migration fails.
+
+4. Migrate the Primary Pod with migration mode:
+
+    1. Delete the 7.8.3 Primary Pod. Deleting a Pod does not delete its Persistent Volume Claim. If the Primary runs under a Deployment, as in the example manifest, scale the Deployment to 0 instead, and wait until its Pod is gone.
+    2. Start from the manifest in [Primary Pod installation](#primary-pod-installation) with the 8.0.0 image. It already has `XROAD_NODE_TYPE=primary`, `XROAD_DB_HOST` and the `/etc/.ssh/` public key mount that the Secondary Pods need.
+    3. Add `XROAD_MIGRATION_MODE=true` and the OpenBao connection variables from step 2.
+    4. Add the variables and volume mounts of [Migrating with an external database](security_server_sidecar_user_guide.md#migrating-with-an-external-database) of the Security Server Sidecar User Guide. Mount the untouched 7.8.3 configuration Persistent Volume Claim read-only at `/mnt/migration-source/etc/xroad`, and a new Persistent Volume Claim at `/etc/xroad`.
+    5. Remove both the `startupProbe` and the `livenessProbe`, or extend both, for the migration run. The migration can take longer than the probes allow. Extending the startup probe's `failureThreshold` far enough also covers the liveness probe, because Kubernetes does not run the liveness probe until the startup probe succeeds. If the kubelet restarts the container during the migration, the migration stops because `/etc/xroad` is not empty, and you must roll back. Put both probes back after the migration.
+    6. Apply the manifest.
+
+5. Verify the Primary Pod as in [Checking the migration result](security_server_sidecar_user_guide.md#checking-the-migration-result) of the Security Server Sidecar User Guide: follow its log until `MIGRATION RESULT: SUCCESS`, then check the health endpoint:
+
+    ```bash
+    curl -i <primary pod ip>:5588/q/health/ready
+    ```
+
+    and that the admin user interface shows the clients, certificates and global configuration of the 7.8.3 cluster.
+
+6. Start fresh cluster-mode Secondary Pods, as in [Secondary Pods installation](#secondary-pods-installation): a Secondary Pod is not migrated and exits with an error if started with `XROAD_MIGRATION_MODE=true`, so apply the 8.0.0 Secondary Pod manifest on empty volumes and scale it up.
+
+    ```bash
+    kubectl scale -n <namespace name> --replicas=<number replicas> deployment/<secondary pod name>
+    ```
+
+**Rollback**: if the migration fails, or step 5's verification does not pass, delete the 8.0.0 Primary Pod. Apply the 7.8.3 Primary Pod manifest again on its untouched Persistent Volume Claim, or, if the Primary runs under a Deployment, scale the 7.8.3 Primary Deployment back to 1. Restore the external database from the backup of step 3 — see [Rolling back a migration with an external database](security_server_sidecar_user_guide.md#rolling-back-a-migration-with-an-external-database) of the Security Server Sidecar User Guide — and scale the 7.8.3 Secondary Pods back up. Remove the new Persistent Volume Claim created for step 4 before retrying the migration.
+
 ## 8 Message log archives
 
 **Note:** Does not apply to secondary Pods.
 
-As described in the [Security Server Sidecar User Guide](security_server_sidecar_user_guide.md#29-message-log-archives) it is recommended to use a persistent volume for the message log archives. Note that in the load balancer setup, only the primary node performs archiving.
+As described in the [Security Server Sidecar User Guide](security_server_sidecar_user_guide.md#29-message-log-archives) it is recommended to use a persistent volume for the message log archives. Note that in the load balancer setup, only the primary node performs archiving: use a persistent volume on the primary node, or transfer the archives off it with `xroad.message-log-archiver.archive-transfer-command`.
 
 ## 9 Automatic scaling of the secondary pods
 
-It is possible to automatically scale the Sidecar secondary Pods using e.g. [Kubernetes Horizontal Pod Autoscaler](https://kubernetes.io/docs/tasks/run-application/horizontal-pod-autoscale/). A scaling policy should take into account that the Sidecar container is relatively heavyweight, and start-up and warm-up (achieving full performance) takes some time. Overall, scaling is a complex topic and out of the scope of this guide.
+It is possible to automatically scale the Sidecar Secondary Pods using e.g. [Kubernetes Horizontal Pod Autoscaler](https://kubernetes.io/docs/tasks/run-application/horizontal-pod-autoscale/), which issues the same scale operation shown in [Secondary Pods installation](#secondary-pods-installation). A scaling policy should take into account that the Sidecar container is relatively heavyweight, and start-up and warm-up (achieving full performance) takes some time. Overall, scaling is a complex topic and out of the scope of this guide.
 
 ## 10 Load Balancer setup example
 
-The [load_balancer_setup manifest template](files/load_balancer_setup.yaml) contains all the necessary Kubernetes objects to set up the deployment scenario in [2.3 Multiple Pods using a Load Balancer](#23-multiple-pods-using-a-load-balancer). The namespace where the objects are deployed is named `sidecar`.
+The [load_balancer_setup manifest template](files/load_balancer_setup.yaml) contains all the necessary Kubernetes objects to set up the cluster deployment scenario in [2.3 Multiple Pods using a Load Balancer](#23-multiple-pods-using-a-load-balancer): a Primary `Deployment` with its `PersistentVolumeClaim`, a scalable Secondary `Deployment`, the SSH key pair `Secret`, a headless Service for the Primary Pod, a TCP `LoadBalancer` Service in front of the Secondary Pods, and a `ClusterIP` Service on port 80 in front of the Primary Pod for the ACME HTTP-01 challenge. The namespace where the objects are deployed is named `sidecar`. PostgreSQL and the external secret store (OpenBao) are referenced by host and are not deployed by this manifest.
 
-1. Download the file and search for the following variables and replace it with our desired values:
+1. Download the file and search for the following variables and replace them with your desired values:
 
     * \<public key base64> Public key encoded in base64 (`base64 -w0 path/to/id_rsa.pub`).
     * \<private key base64> Private key encoded in base64 (`base64 -w0 path/to/id_rsa`).
@@ -744,17 +854,20 @@ The [load_balancer_setup manifest template](files/load_balancer_setup.yaml) cont
     * \<database port> (**Reference Data: 1.8**)
     * \<xroad log level> (**Reference Data: 1.10**)
     * \<xroad database name> (**Reference Data: 1.11**)
-    * \<version primary>, (`7.0.0-primary[-variant]`)
-    * \<version secondary>, (`7.0.0-secondary[-variant]`)
+    * \<secret store host>, \<secret store port>, \<secret store scheme>, \<secret store token>: the external secret store's connection variables, see [2.10 Secret Store](security_server_sidecar_user_guide.md#210-secret-store) of the Security Server Sidecar User Guide.
+    * \<version>: the same image tag for both the Primary and the Secondary containers.
+
+    The manifest does not set `xroad.proxy-ui-api.acme-challenge-port-enabled`, so the port 80 Service answers no challenge until you set it, as described in [Primary Pod installation](#primary-pod-installation). The port 80 Service is a `ClusterIP`; exposing it to an external ACME certificate authority is the operator's task.
 
 2. Once the values are replaced, apply the manifest file:
     ```bash
     kubectl apply -f load_balancer_setup.yaml
     ```
 
-3. Verify that the PersistentVolumeClaim is deployed and bounded:
-    ``` bash
+3. Verify that the PersistentVolumeClaim is deployed and bound:
+    ```bash
     kubectl get pvc -n sidecar
+
     NAME                 STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS   AGE
     pvc-config-sidecar   Bound    pvc-2420bb12-08cf-4d1b-82fc-976a0e4dd838   2Gi        RWO            gp2            5m18s
     ```
@@ -764,8 +877,7 @@ The [load_balancer_setup manifest template](files/load_balancer_setup.yaml) cont
     kubectl get secrets -n sidecar
 
     NAME                       TYPE                                  DATA   AGE
-    default-token-zgl8g        kubernetes.io/service-account-token   3      6m28s
-    secret-sidecar-variables   Opaque                                8      6m27s
+    secret-sidecar-variables   Opaque                                13     6m27s
     secret-ssh-keys            Opaque                                2      6m28s
     ```
 
@@ -774,11 +886,12 @@ The [load_balancer_setup manifest template](files/load_balancer_setup.yaml) cont
     kubectl get services -n sidecar
 
     NAME                                      TYPE           CLUSTER-IP       EXTERNAL-IP                         PORT(S)                        AGE
-    balancer-security-server-sidecar          LoadBalancer   10.100.217.185   abc.....elb.amazonaws.com           5500:31086/TCP,5577:30502/TCP  7m37s
+    balancer-security-server-sidecar          LoadBalancer   10.100.217.185   abc.....elb.amazonaws.com           5500:31086/TCP,5577:30502/TCP,7183:31183/TCP,7184:31184/TCP,8183:30183/TCP,7185:30185/TCP  7m37s
+    service-security-server-sidecar-acme      ClusterIP      10.100.217.186   <none>                              80/TCP                         7m37s
     service-security-server-sidecar-primary   ClusterIP      None             <none>                              <none>                         7m37s
     ```
 
-6. Verify that the Primary and Secondary Pods are deployed. The Secondary Pod should remain in the "Not Ready" state until the Primary Pod is configured. If we are using a volume that already has the Primary Pod configuration, the Secondary Pod should switch to the "Ready" state after approximately 3-4 minutes.
+6. Verify that the Primary and Secondary Pods are deployed. A Secondary Pod started before the Primary Pod is reachable exits with an error and restarts (`CrashLoopBackOff`) until the Primary answers; once the Primary is reachable and configured, a Secondary Pod reaches the "Running" state within a few restarts.
     ```bash
     kubectl get pods -n sidecar
 

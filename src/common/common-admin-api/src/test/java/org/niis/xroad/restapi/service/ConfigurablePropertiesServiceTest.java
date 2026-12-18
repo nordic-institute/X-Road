@@ -44,6 +44,7 @@ import org.niis.xroad.restapi.config.audit.AuditDataHelper;
 import org.niis.xroad.restapi.config.audit.RestApiAuditProperty;
 import org.niis.xroad.restapi.entity.ConfigurationPropertyEntity;
 import org.niis.xroad.restapi.openapi.model.ConfigurablePropertyDto;
+import org.niis.xroad.restapi.openapi.model.ConfigurablePropertyRestartPolicy;
 import org.niis.xroad.restapi.openapi.model.ConfigurablePropertyValueSource;
 import org.niis.xroad.restapi.repository.ConfigurationPropertyRepository;
 
@@ -78,6 +79,8 @@ class ConfigurablePropertiesServiceTest {
             .withValidator(Validator.nonEmpty()).exposedInUi().build();
     private static final ConfigKey<String> CONTAINER_KEY = SCOPED.string("mode-aware")
             .withDefaultValue("native-value").withContainerDefaultValue("container-value").exposedInUi().build();
+    private static final ConfigKey<String> RESTART_OVERRIDE_KEY = SCOPED.string("restart-override")
+            .withDefaultValue("value").exposedInUi().build();
     private static final ConfigKey<String> HIDDEN_KEY = SCOPED.string("hidden")
             .withDefaultValue("secret").build();
 
@@ -114,6 +117,18 @@ class ConfigurablePropertiesServiceTest {
                     case COMMON -> null;
                     default -> throw new IllegalArgumentException("Unexpected category: " + category);
                 };
+            }
+
+            @Override
+            public RestartTarget restartTarget(Category category) {
+                return RestartTarget.of(category.name());
+            }
+
+            @Override
+            public RestartTarget restartTarget(ConfigKey<?> key) {
+                return key == RESTART_OVERRIDE_KEY
+                        ? RestartTarget.allServices()
+                        : ConfigurablePropertySource.super.restartTarget(key);
             }
         };
     }
@@ -168,6 +183,26 @@ class ConfigurablePropertiesServiceTest {
         assertEquals(CATALOGUE_DEFAULT_VALUE, parameter.getDefaultValue());
         assertEquals(CATALOGUE_SCOPE, parameter.getScope());
         assertNull(parameter.getCurrentValue());
+    }
+
+    @Test
+    void getConfigurationPropertiesReportsTheRestartTargetOfTheCategory() {
+        when(repository.findAll()).thenReturn(List.of());
+
+        ConfigurablePropertyDto parameter = findProperty(service.getConfigurationProperties(), PROPERTY_NAME);
+
+        assertEquals(ConfigurablePropertyRestartPolicy.SERVICES, parameter.getRestartPolicy());
+        assertEquals(List.of(Category.PROXY.name()), List.copyOf(parameter.getRestartServices()));
+    }
+
+    @Test
+    void getConfigurationPropertiesReportsTheRestartTargetOfTheKeyWhenTheSourceOverridesIt() {
+        when(repository.findAll()).thenReturn(List.of());
+
+        ConfigurablePropertyDto parameter = findProperty(service.getConfigurationProperties(), RESTART_OVERRIDE_KEY.key());
+
+        assertEquals(ConfigurablePropertyRestartPolicy.ALL_SERVICES, parameter.getRestartPolicy());
+        assertEquals(List.of(), List.copyOf(parameter.getRestartServices()));
     }
 
     @Test

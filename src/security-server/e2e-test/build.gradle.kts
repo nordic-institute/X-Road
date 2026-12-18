@@ -20,6 +20,9 @@ dependencies {
   intTestImplementation(project(":service:op-monitor:op-monitor-core")) {
     exclude(group = "org.jboss.slf4j", module = "slf4j-jboss-logmanager")
   }
+  // Brings the issuer provisioning gRPC stub, and grpc-nettyShaded (the Netty gRPC transport) transitively
+  // through its own api(project(":lib:rpc-core")).
+  intTestImplementation(project(":service:ds-issuer-service:ds-issuer-service-provisioning-protocol"))
 }
 
 intTestComposeEnv {
@@ -27,23 +30,24 @@ intTestComposeEnv {
   env("XROAD_SECRET_STORE_TOKEN", "system-test-xroad-token")
 
   images(
-    "CS_IMG" to "central-server-dev",
+    "CS_IMG" to "registry-dev",
     "POSTGRES_DEV_IMG" to "postgres-dev",
     "OPENBAO_DEV_IMG" to "openbao-dev",
-    "DB_INIT_IMG" to "ss-db-init",
-    "CONFIGURATION_CLIENT_IMG" to "ss-configuration-client",
-    "MONITOR_IMG" to "ss-monitor",
-    "SIGNER_IMG" to "ss-signer",
-    "SOFTTOKEN_SIGNER_IMG" to "ss-softtoken-signer",
-    "PROXY_IMG" to "ss-proxy",
-    "PROXY_UI_IMG" to "ss-proxy-ui-api",
-    "AUXILIARY_SERVICE_IMG" to "ss-auxiliary-service",
-    "OP_MONITOR_IMG" to "ss-op-monitor",
+    "DB_INIT_IMG" to "connector-db-init",
+    "CONFIGURATION_CLIENT_IMG" to "connector-configuration-client",
+    "MONITOR_IMG" to "connector-monitor",
+    "SIGNER_IMG" to "connector-signer",
+    "SIGNER_HSM_IMG" to "ss-signer-with-hsm",
+    "SOFTTOKEN_SIGNER_IMG" to "connector-softtoken-signer",
+    "PROXY_IMG" to "connector-proxy",
+    "PROXY_UI_IMG" to "connector-proxy-ui-api",
+    "AUXILIARY_SERVICE_IMG" to "connector-auxiliary-service",
+    "OP_MONITOR_IMG" to "connector-op-monitor",
     "CA_IMG" to "testca-dev",
-    "MESSAGE_LOG_ARCHIVER_IMG" to "ss-message-log-archiver",
+    "MESSAGE_LOG_ARCHIVER_IMG" to "connector-message-log-archiver",
     "DS_CONTROL_PLANE_IMG" to "ds-control-plane",
     "DS_IDENTITY_HUB_IMG" to "ds-identity-hub",
-    "SIDECAR_IMG" to "xroad-security-server-sidecar",
+    "SIDECAR_IMG" to "xroad-connector-sidecar",
     "DS_GATEWAY_IMG" to "ds-gateway-dev"
   )
 }
@@ -63,9 +67,6 @@ val copyComposeFiles by tasks.registering(Copy::class) {
   from("../../../development/hurl") {
     into("hurl")
   }
-  from("../../../development/docker/security-server/signer-with-hsm") {
-    into("signer-with-hsm")
-  }
   into("build/resources/intTest")
 }
 
@@ -84,14 +85,15 @@ tasks.register<Test>("e2eTest") {
 
   description = "Runs the e2e test suite in scenario order. The target environment is selected by " +
       "-Pe2e.env-mode (default 'compose': harness-boots the shared aux/ss0/ss1 stack via the " +
-      "LauncherSessionListener SPI; 'lxd': attaches to a pre-provisioned LXD environment; 'k8s': " +
+      "LauncherSessionListener SPI; 'lxd': attaches to a pre-provisioned LXD environment; 'remote': attaches to " +
+      "pre-provisioned machines over SSH; 'k8s': " +
       "attaches to a pre-provisioned kind cluster). In 'compose' mode, -Pe2e.ss0-stack selects ss0's " +
       "stack shape ('default': today's per-service stack; 'sidecar': one full-sidecar " +
       "container in its place), ignored otherwise. -Pe2e.acl-mode runs the ACL parity scenarios with no fail-fast " +
       "and writes one verdict per row to build/test-results/e2eTest/acl-parity-<mode>-verdicts.tsv: 'legacy' " +
-      "sends ss1's outgoing calls unnegotiated, 'dsp' negotiates them through the data space protocol, " +
-      "'dsp-refusal' negotiates them and makes ss0 refuse X-Road 7 style calls once the subsystem pool is " +
-      "registered (needs the default ss0 stack); unset, the parity class is skipped. " +
+      "runs without the Issuer Service, so every call is unnegotiated, 'dsp' negotiates every call through " +
+      "the data space protocol, 'dsp-refusal' negotiates every call and makes ss0 refuse X-Road 7 style calls once the " +
+      "subsystem pool is registered (needs the default ss0 stack); unset, the parity class is skipped. " +
       "Pass --tests <pattern> to run a single class/method directly (IDE-friendly)."
   group = "verification"
 
@@ -141,6 +143,8 @@ tasks.register<Test>("e2eTest") {
   }
 
   maxHeapSize = "256m"
+  maxParallelForks = 1
+  setForkEvery(0)
 
   testLogging {
     showStackTraces = true

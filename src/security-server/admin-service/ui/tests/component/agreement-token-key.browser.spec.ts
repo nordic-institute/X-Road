@@ -24,11 +24,18 @@
  * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
  * THE SOFTWARE.
  */
-import { afterEach, describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { HttpResponse } from 'msw';
 import { renderRoute } from '../setup/render-route';
 import { specHttp } from '../setup/spec-http';
+import {
+  createGatedPollingServer,
+  holdReads,
+  restoreRealTimersAfterEach,
+  startFakeIntervalTimers,
+  type GatedPollingServer,
+} from '../setup/gated-polling-server';
 import { Permissions } from '@/global';
 import type { AgreementTokenKeyStatus } from '@/openapi-types';
 
@@ -215,15 +222,13 @@ describe('SS Agreement token key tab — pending key polling (Browser Mode)', ()
   const pendingStatus: AgreementTokenKeyStatus = { ...activeStatus, retained_key_count: 4, pending_key_id: '4' };
   const switchedStatus: AgreementTokenKeyStatus = { ...activeStatus, active_key_id: '4', retained_key_count: 4 };
 
-  afterEach(() => {
-    vi.useRealTimers();
-  });
+  restoreRealTimersAfterEach();
 
-  type ServerState = { status: AgreementTokenKeyStatus | 'error'; gate: Promise<void> | undefined; reads: number };
+  type ServerState = GatedPollingServer<AgreementTokenKeyStatus>;
 
   async function renderWithServer(initial: AgreementTokenKeyStatus) {
-    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
-    const server: ServerState = { status: initial, gate: undefined, reads: 0 };
+    startFakeIntervalTimers();
+    const server: ServerState = createGatedPollingServer(initial);
     const rendered = await renderRoute(AGREEMENT_TOKEN_KEY_PATH, {
       permissions: viewOnly,
       msw: [
@@ -236,15 +241,6 @@ describe('SS Agreement token key tab — pending key polling (Browser Mode)', ()
     });
     await expect.element(page.getByTestId('agreement-token-key-id')).toBeVisible();
     return { ...rendered, server };
-  }
-
-  function holdReads(server: ServerState): () => void {
-    let release: () => void = () => {};
-    server.gate = new Promise<void>((resolve) => (release = resolve));
-    return () => {
-      server.gate = undefined;
-      release();
-    };
   }
 
   it('re-reads the status after 10 seconds while a key is pending and switches the card once it is gone', async () => {

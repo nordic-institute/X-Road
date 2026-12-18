@@ -2,7 +2,7 @@
 
 **X-ROAD 7**
 
-Version: 2.9  
+Version: 2.11  
 Doc. ID: UG-SC
 
 ---
@@ -29,6 +29,7 @@ Doc. ID: UG-SC
 | 25.08.2021 | 2.8     | Update X-Road references from version 6 to 7                              | Caro Hautamäki       |
 | 01.06.2023 | 2.9     | Update references                                                         | Petteri Kivimäki     |
 | 06.11.2024 | 2.10    | Added key algorithm argument                                              | Ovidijus Narkevicius |
+| 14.12.2026 | 2.11    | Updated terminology: Connector, Registry, Registry Proxy, Participant and Dataspace | Egidijus Milierius   |
 
 ## Table of Contents <!-- omit in toc -->
 
@@ -169,12 +170,12 @@ A command may have one or more arguments, and may or may not produce any output.
 
 #### 2.4.6 get-member-certs
 
-**Description:** Returns certificates of a member.
+**Description:** Returns certificates of a Participant.
 
 **Arguments:**
-* ***member id***: the identifier of the member, entered as `\"<instance> <class> <code>\"`
+* ***Participant id***: the identifier of the Participant, entered as `\"<instance> <class> <code>\"`
 
-**Output:** List of certificates of the specified member.
+**Output:** List of certificates of the specified Participant.
 
 #### 2.4.7 activate-certificate
 
@@ -227,7 +228,7 @@ A command may have one or more arguments, and may or may not produce any output.
 
 **Arguments:**
 * ***file***: the relative or absolute file name of the certificate in PEM or DER format.
-* ***member id***: the identifier of the member constructed from the C, O, CN fields of the certificates DN, entered as: `\"<instance> <class> <code>\"`
+* ***Participant id***: the identifier of the Participant constructed from the C, O, CN fields of the certificates DN, entered as: `\"<instance> <class> <code>\"`
 
 **Output:** Identifier of the key to which the certificate was imported.
 
@@ -284,7 +285,7 @@ A command may have one or more arguments, and may or may not produce any output.
 
 **Arguments:**
 * ***key id***: the identifier of the key. Use *[list-keys](#242-list-keys)* to look up key identifiers.
-* ***member id***: the identifier of the member that matches the subject name, entered as: `\"<instance> <class> <code>\"`
+* ***Participant id***: the identifier of the Participant that matches the subject name, entered as: `\"<instance> <class> <code>\"`
 * ***usage***: key usage – either `s` (sign) or `a` (authentication)
 * ***subject name***: the subject distinguished name, entered as: `C=<instance>,O=<class>,CN=<code>`
 * ***format***: the format of the generated certificate request – either `der` or `pem`
@@ -329,7 +330,7 @@ The following usage example shows how to initialize a software token and import 
     Output:
     `Saved to file F30D41B745FC072028956A3E9695416247248595.csr`
 
-5.  Send the CSR to the Certificate Authority and get the certificate.
+5.  Send the CSR to the Certification Authority and get the certificate.
 6.  Import the new certificate to signer
     ```bash
     signer-console import-certificate <PEM file> "SAVED" \"FOO BAR BAZ\"
@@ -357,6 +358,6 @@ For example:
 2015-09-14T17:43:07+03:00 my-server-host INFO  [X-Road Signer Console] 2015-09-14 17:43:07+0300 - {"event":"Log into the token failed","user":"xroad","reason":"Signer.PinIncorrect: PIN incorrect","data":{"tokenId":"0"}}
 ```
 
-By default, in the X-Road security server and central server, audit log is located in the file
+By default, in the X-Road Connector and Registry, audit log is located in the file
 `/var/log/xroad/audit.log`
 

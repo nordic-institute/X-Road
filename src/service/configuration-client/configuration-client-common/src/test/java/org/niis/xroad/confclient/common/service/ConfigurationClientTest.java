@@ -26,13 +26,10 @@
 package org.niis.xroad.confclient.common.service;
 
 import ee.ria.xroad.common.TestCertUtil;
-import ee.ria.xroad.common.util.TimeUtils;
 
 import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.io.IOUtils;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.io.TempDir;
@@ -45,6 +42,7 @@ import org.niis.xroad.confclient.common.domain.ConfigurationFile;
 import org.niis.xroad.globalconf.model.ConfigurationAnchor;
 import org.niis.xroad.globalconf.model.ConfigurationDirectory;
 import org.niis.xroad.globalconf.model.ConfigurationLocation;
+import org.niis.xroad.test.FixedTimeUtilsClock;
 
 import java.io.File;
 import java.io.FileInputStream;
@@ -53,9 +51,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.security.cert.CertificateEncodingException;
-import java.time.Clock;
-import java.time.Instant;
-import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -71,6 +66,7 @@ import static org.niis.xroad.globalconf.model.ConfigurationConstants.CONTENT_ID_
  */
 @Slf4j
 @ExtendWith(MockitoExtension.class)
+@FixedTimeUtilsClock("2024-01-01T00:00:00Z")
 class ConfigurationClientTest {
 
     @TempDir
@@ -78,16 +74,6 @@ class ConfigurationClientTest {
 
     @Mock
     ConfigurationClientConfig clientProperties;
-
-    @BeforeEach
-    void setClock() {
-        TimeUtils.setClock(Clock.fixed(Instant.parse("2024-01-01T00:00:00Z"), ZoneOffset.UTC));
-    }
-
-    @AfterEach
-    void resetClock() {
-        TimeUtils.setClock(Clock.systemUTC());
-    }
 
     /**
      * Test to ensure a simple configuration will be downloaded.

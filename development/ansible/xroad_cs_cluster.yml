@@ -106,8 +106,36 @@
         timeout: 600
       loop: "{{ groups['cluster_containers'] | difference(groups['repo_servers']) }}"
 
-- name: Prepare cluster containers
-  hosts: cluster_containers
+    # The hurl host belongs to the dev env when the cluster runs inside it, so only a host created
+    # here carries the marker that delete-cluster.sh looks for.
+    - name: Create the hurl host that initialises the Central Server nodes
+      community.general.lxd_container:
+        name: "{{ item }}"
+        url: "{{ lxd_url | default(omit) }}"
+        state: started
+        source: "{{ ubuntu_image_source | combine({'alias': hostvars[item].ubuntu_releasever | default(ubuntu_releasever)}) }}"
+        profiles: ["default"]
+        config:
+          user.xroad-cluster-hurl: "true"
+        wait_for_ipv4_addresses: true
+        timeout: 600
+      loop: "{{ groups['hurl_servers'] | default([]) }}"
+      when: (container_states.stdout_lines | select('match', '^' ~ item ~ ',') | list | length) == 0
+
+    - name: Start an existing hurl host that is not running
+      community.general.lxd_container:
+        name: "{{ item }}"
+        url: "{{ lxd_url | default(omit) }}"
+        state: started
+        wait_for_ipv4_addresses: true
+        timeout: 600
+      loop: "{{ groups['hurl_servers'] | default([]) }}"
+      when:
+        - (container_states.stdout_lines | select('match', '^' ~ item ~ ',') | list | length) == 1
+        - (container_states.stdout_lines | select('match', '^' ~ item ~ ',RUNNING$') | list | length) == 0
+
+- name: Prepare cluster containers and the hurl host
+  hosts: cluster_containers:hurl_servers
   gather_facts: false
   strategy: free
   become: true
@@ -139,10 +167,21 @@
 
     - name: Disable unattended-upgrades
       systemd:
-        name: unattended-upgrades
+        name: "{{ item }}"
         state: stopped
         enabled: false
+      loop:
+        - apt-daily.timer
+        - apt-daily-upgrade.timer
+        - unattended-upgrades.service
       ignore_errors: true
+
+    - name: Disable automatic upgrades
+      copy:
+        src: "{{ playbook_dir }}/roles/xroad-base/files/99override-auto"
+        dest: /etc/apt/apt.conf.d/99override-auto
+        owner: root
+        group: root
 
 - name: Build the package repository
   hosts: repo_servers
@@ -238,3 +277,16 @@
   tags:
     - cs
     - install
+
+# Only hurl is installed: scripts/env-lxd/cluster/init-nodes.sh feeds it the scenario of each node.
+- name: Install hurl on the hurl host
+  hosts: hurl_servers
+  become: true
+  tags:
+    - hurl
+    - install
+  tasks:
+    - name: Install the hurl command
+      import_role:
+        name: xroad-hurl
+        tasks_from: install.yml

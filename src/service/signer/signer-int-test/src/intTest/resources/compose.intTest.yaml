@@ -54,7 +54,7 @@ services:
         reservations:
           memory: 96M
         limits:
-          memory: 512M
+          memory: 768M
     volumes:
       - ./signer-container-files/etc/xroad/globalconf:/etc/xroad/globalconf
       - softhsm-tokens:/var/lib/softhsm/tokens/
@@ -97,7 +97,7 @@ services:
         reservations:
           memory: 96M
         limits:
-          memory: 512M
+          memory: 768M
     volumes:
       - ./signer-container-files/etc/xroad/globalconf:/etc/xroad/globalconf
       - softhsm-tokens-node-b:/var/lib/softhsm/tokens/
@@ -140,7 +140,7 @@ services:
         reservations:
           memory: 96M
         limits:
-          memory: 512M
+          memory: 768M
     volumes:
       - ./signer-container-files/etc/xroad/globalconf:/etc/xroad/globalconf
       - softhsm-tokens:/var/lib/softhsm/tokens/

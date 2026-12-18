@@ -6,26 +6,30 @@ plugins {
 dependencies {
     intTestImplementation(project(":tool:api-test-core"))
     intTestImplementation(project(":security-server:openapi-model"))
+    intTestImplementation(project(":service:ds-identity-hub:ds-identity-hub-provisioning-protocol"))
+    intTestImplementation(project(":service:ds-issuer-service:ds-issuer-service-provisioning-protocol"))
     intTestImplementation(libs.bouncyCastle.bcpkix)
     intTestImplementation(libs.junit.jupiter.params)
+    intTestImplementation(libs.postgresql)
 }
 
 intTestComposeEnv {
     env("XROAD_SECRET_STORE_ROOT_TOKEN", "root-token")
     env("XROAD_SECRET_STORE_TOKEN", "system-test-xroad-token")
+    env("CENTERUI_STUB_DB_PASSWORD", "centerui_stub_admin_secret")
 
     images(
         "OPENBAO_DEV_IMG" to "openbao-dev",
         "POSTGRES_DEV_IMG" to "postgres-dev",
         "CA_IMG" to "testca-dev",
-        "DB_INIT_IMG" to "ss-db-init",
-        "CONFIGURATION_CLIENT_IMG" to "ss-configuration-client",
-        "MONITOR_IMG" to "ss-monitor",
-        "SIGNER_IMG" to "ss-signer",
-        "PROXY_IMG" to "ss-proxy",
-        "PROXY_UI_IMG" to "ss-proxy-ui-api",
-        "AUXILIARY_SERVICE_IMG" to "ss-auxiliary-service",
-        "OP_MONITOR_IMG" to "ss-op-monitor",
+        "DB_INIT_IMG" to "connector-db-init",
+        "CONFIGURATION_CLIENT_IMG" to "connector-configuration-client",
+        "MONITOR_IMG" to "connector-monitor",
+        "SIGNER_IMG" to "connector-signer",
+        "PROXY_IMG" to "connector-proxy",
+        "PROXY_UI_IMG" to "connector-proxy-ui-api",
+        "AUXILIARY_SERVICE_IMG" to "connector-auxiliary-service",
+        "OP_MONITOR_IMG" to "connector-op-monitor",
         "DS_CONTROL_PLANE_IMG" to "ds-control-plane",
         "DS_IDENTITY_HUB_IMG" to "ds-identity-hub",
         "DS_ISSUER_SERVICE_IMG" to "ds-issuer-service",

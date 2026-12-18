@@ -36,7 +36,9 @@ import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.Logger;
 import org.eclipse.edc.connector.controlplane.asset.spi.domain.Asset;
 import org.eclipse.edc.participantcontext.spi.service.ParticipantContextService;
+import org.eclipse.edc.spi.query.Criterion;
 import org.eclipse.edc.spi.query.QuerySpec;
+import org.eclipse.edc.spi.query.SortOrder;
 import org.eclipse.edc.spi.result.ServiceResult;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
@@ -67,6 +69,7 @@ class StoreCacheBenchmarkTest {
 
     private static final int WARMUP = 50;
     private static final int K = 200;
+    private static final int CHUNK_SIZE = 1000;
     private static final Logger CATALOG_LOGGER =
             (Logger) LoggerFactory.getLogger("org.niis.xroad.edc.extension.catalog");
     private static Level originalLevel;
@@ -99,6 +102,8 @@ class StoreCacheBenchmarkTest {
 
         runCatalogBenchmark(100);
         runCatalogBenchmark(1000);
+        runPagedCatalogBenchmark(100);
+        runPagedCatalogBenchmark(1000);
         runFindByIdBenchmark(100);
         runFindByIdBenchmark(1000);
         runResolveForAssetBenchmark(100);
@@ -124,6 +129,49 @@ class StoreCacheBenchmarkTest {
                 "queryAssets", serviceCount, "disabled", toMicros(median(timesDisabled)), toMicros(p95(timesDisabled)));
         System.out.printf("%-14s %-6d %-10s %-14d %-10d%n",
                 "queryAssets", serviceCount, "enabled", toMicros(median(timesEnabled)), toMicros(p95(timesEnabled)));
+    }
+
+    private void runPagedCatalogBenchmark(int serviceCount) {
+        var fakeProvider = new FakeServerConfProvider(serviceCount);
+        var afterId = fakeProvider.seededIds().get(serviceCount / 2).asEncodedId();
+
+        var storeDisabled = buildStore(fakeProvider, false);
+        for (int i = 0; i < WARMUP; i++) {
+            storeDisabled.queryAssets(productionShapedChunk(afterId)).count();
+        }
+        var timesDisabled = measureProductionShapedChunk(storeDisabled, afterId);
+
+        var storeEnabled = buildStore(fakeProvider, true);
+        for (int i = 0; i < WARMUP; i++) {
+            storeEnabled.queryAssets(productionShapedChunk(afterId)).count();
+        }
+        var timesEnabled = measureProductionShapedChunk(storeEnabled, afterId);
+
+        System.out.printf("%-14s %-6d %-10s %-14d %-10d%n",
+                "queryChunk", serviceCount, "disabled", toMicros(median(timesDisabled)), toMicros(p95(timesDisabled)));
+        System.out.printf("%-14s %-6d %-10s %-14d %-10d%n",
+                "queryChunk", serviceCount, "enabled", toMicros(median(timesEnabled)), toMicros(p95(timesEnabled)));
+    }
+
+    private static QuerySpec productionShapedChunk(String afterId) {
+        return QuerySpec.Builder.newInstance()
+                .sortField("id")
+                .sortOrder(SortOrder.ASC)
+                .filter(List.of(
+                        new Criterion("participantContextId", "=", BENCH_MEMBER_CTX),
+                        new Criterion("id", ">", afterId)))
+                .limit(CHUNK_SIZE)
+                .build();
+    }
+
+    private long[] measureProductionShapedChunk(AssetIndexServerConfStore store, String afterId) {
+        var times = new long[K];
+        for (int i = 0; i < K; i++) {
+            long t = System.nanoTime();
+            store.queryAssets(productionShapedChunk(afterId)).count();
+            times[i] = System.nanoTime() - t;
+        }
+        return times;
     }
 
     private void runFindByIdBenchmark(int serviceCount) {
@@ -212,7 +260,7 @@ class StoreCacheBenchmarkTest {
                 .thenReturn(ServiceResult.success(benchParticipantContext));
         var serviceContextResolver = new ServiceContextResolver(
                 globalConfProvider, provider, participantContextService);
-        return new AssetIndexServerConfStore(provider,
+        return AssetStoreTestSupport.newStore(provider,
                 new BuiltinServiceCatalog(provider, false, false, false,
                         BuiltinServiceCatalog.DEFAULT_SERVER_PROXY_URL),
                 cache, serviceContextResolver);

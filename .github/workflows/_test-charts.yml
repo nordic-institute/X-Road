@@ -1,4 +1,4 @@
-name: Chart lint/template/smoke
+name: "Job: Chart Lint and Smoke"
 
 on:
   workflow_call:
@@ -38,7 +38,7 @@ jobs:
       # non-blocking: helm lint chokes on multi-document templates; render assertions below are the real gate
       - name: Helm lint (informational)
         run: |
-          helm lint deployment/central-server/k8s/charts/central-server || true
+          helm lint deployment/central-server/k8s/charts/registry || true
           helm lint development/k8s/charts/e2e-fixtures || true
 
       - name: Helm template render assertions
@@ -49,7 +49,7 @@ jobs:
 
       - name: Wait for local registry
         run: |
-          for i in $(seq 1 30); do
+          for _ in $(seq 1 30); do
             if curl -sf http://localhost:5555/v2/ > /dev/null; then
               exit 0
             fi

@@ -37,7 +37,7 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 @SpringBootApplication(scanBasePackages = {"org.niis.xroad.cs.admin", "org.niis.xroad.restapi", "org.niis.xroad.common.acme"})
 public class Main {
 
-    private static final String APP_NAME = "xroad-center";
+    private static final String APP_NAME = "xroad-registry-core";
 
     public static void main(String[] args) {
         Version.outputVersionInfo(APP_NAME);

@@ -116,8 +116,8 @@ if [[ -z "$XROAD_BUILD_TYPE" ]]; then
 fi
 
 # Construct image tags from version and build type (can be overridden via environment)
-# For RELEASE builds, use version as-is (e.g., 8.0.0 or 8.0.0-beta1)
-# For non-RELEASE builds, always append build type (e.g., 8.0.0-SNAPSHOT or 8.0.0-beta1-SNAPSHOT)
+# For RELEASE builds, use version as-is (e.g., 8.0.0 or 8.0.0-rc1)
+# For non-RELEASE builds, always append build type (e.g., 8.0.0-SNAPSHOT or 8.0.0-rc1-SNAPSHOT)
 if [[ -z "$IMAGE_TAG" ]]; then
   if [[ "$XROAD_BUILD_TYPE" == "RELEASE" ]]; then
     IMAGE_TAG="${XROAD_VERSION}"
@@ -142,11 +142,7 @@ echo
 
 # Setup Docker Buildx for multi-platform builds
 log_info "Setting up Docker Buildx..."
-if ! docker buildx inspect xroad-builder &>/dev/null; then
-  docker buildx create --name xroad-builder --driver docker-container --driver-opt network=host --bootstrap --use
-else
-  docker buildx use xroad-builder
-fi
+ensure_buildx_builder "${NO_MIRROR}"
 
 # Validate required paths exist
 if [[ ! -d "$SECRET_STORE_LOCAL" ]]; then

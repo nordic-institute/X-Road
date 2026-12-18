@@ -5,7 +5,7 @@ kubeconfig_path: "{{ lookup('env', 'HOME') }}/.kube/config"
 postgres_image: "ghcr.io/cloudnative-pg/postgresql:18.3-system-trixie"
 
 security_server_chart_repo: ""
-security_server_chart: "{{ playbook_dir }}/../../../deployment/security-server/k8s/charts/security-server"
+security_server_chart: "{{ playbook_dir }}/../../../deployment/security-server/k8s/charts/connector"
 security_server_chart_version: ""
 
 xroad_image_registry: ""
@@ -40,6 +40,11 @@ proxy_timestamp_immediately: false
 # members/services without waiting out the full default interval.
 common_global_conf_refresh_rate: ""
 
+# How long a Security Server keeps serverconf values cached, in seconds
+# (xroad.common-server-conf.cache-period, chart/image default 60). Empty by default; e2e shortens it
+# so a serverconf change made through the admin API reaches the proxy without waiting out the default.
+server_conf_cache_period: ""
+
 # xroad.proxy.batch-signing-enabled, off by default. e2e turns it on for parity with the compose
 # lane's e2e fixture; message flow scenarios are indifferent to which signing mode produced the
 # signature.
@@ -60,6 +65,12 @@ messagelog_archiver_clean_keep_records_for: ""
 messagelog_archive_cron: ""
 messagelog_clean_cron: ""
 
+# ds-control-plane's EDC_IAM_CREDENTIAL_REVOCATION_CACHE_VALIDITY (ms) — EDC's own process env, not
+# an XRoadConfig DSL key. Empty by default (EDC's own default stands); e2e shortens it so a
+# credential revocation takes effect inside the test's poll window, matching Compose's
+# compose.e2e.ds.yaml override on the same variable.
+ds_control_plane_revocation_cache_validity: ""
+
 # Messagelog DB + archive encryption, mirroring compose's msglog_encryption_config/
 # application.yaml mount and the LXD role's msglog-encryption.yml — the raw
 # "xroad: message-log-encryption: ..." YAML projected into the proxy and
@@ -79,7 +90,7 @@ signer_hsm_enabled: false
 signer_hsm_image: ss-signer-with-hsm
 
 # Per-release softtoken-signer toggle (chart's services.softtoken-signer.replicas — see
-# security-server chart values.yaml). Off by default: the chart renders no softtoken-signer
+# connector chart values.yaml). Off by default: the chart renders no softtoken-signer
 # workload and proxy's env is unchanged. Set true for a single Security Server release (e.g.
 # e2e's ss0) that should sign soft-token-based keys through the split-out process instead of
 # co-located in `signer` — mirroring compose's E2eEnvSetup ss0=softtoken-signer / ss1=HSM split.

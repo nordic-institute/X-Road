@@ -29,13 +29,10 @@ import ee.ria.xroad.common.TestCertUtil;
 import ee.ria.xroad.common.TestCertUtil.PKCS12;
 import ee.ria.xroad.common.crypto.identifier.DigestAlgorithm;
 import ee.ria.xroad.common.crypto.identifier.SignAlgorithm;
-import ee.ria.xroad.common.util.TimeUtils;
 
 import lombok.SneakyThrows;
 import org.apache.commons.io.IOUtils;
 import org.bouncycastle.operator.DigestCalculator;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
@@ -44,6 +41,7 @@ import org.niis.xroad.confclient.common.domain.Configuration;
 import org.niis.xroad.confclient.common.domain.ConfigurationFile;
 import org.niis.xroad.globalconf.model.ConfigurationLocation;
 import org.niis.xroad.globalconf.model.ConfigurationSource;
+import org.niis.xroad.test.FixedTimeUtilsClock;
 
 import java.io.ByteArrayInputStream;
 import java.io.FileInputStream;
@@ -52,9 +50,6 @@ import java.nio.charset.StandardCharsets;
 import java.security.Signature;
 import java.security.cert.CertificateEncodingException;
 import java.security.cert.X509Certificate;
-import java.time.Clock;
-import java.time.Instant;
-import java.time.ZoneOffset;
 import java.util.List;
 
 import static ee.ria.xroad.common.TestExceptionUtils.xrdRuntimeException;
@@ -69,17 +64,8 @@ import static org.mockito.Mockito.mock;
  * Tests to verify configuration parser functionality.
  */
 @Execution(ExecutionMode.SAME_THREAD)
+@FixedTimeUtilsClock("2024-01-01T00:00:00Z")
 class ConfigurationParserTest {
-
-    @BeforeEach
-    void setClock() {
-        TimeUtils.setClock(Clock.fixed(Instant.parse("2024-01-01T00:00:00Z"), ZoneOffset.UTC));
-    }
-
-    @AfterEach
-    void resetClock() {
-        TimeUtils.setClock(Clock.systemUTC());
-    }
 
     /**
      * Test to ensure the parser succeeds on a simple configuration.
@@ -138,8 +124,8 @@ class ConfigurationParserTest {
      * Test to ensure the parser will fail on an expired certificate.
      */
     @Test
+    @FixedTimeUtilsClock("2026-01-01T00:00:00Z")
     void parseConfWrongExpiredVerificationCert() {
-        TimeUtils.setClock(Clock.fixed(Instant.parse("2026-01-01T00:00:00Z"), ZoneOffset.UTC));
         assertThatThrownBy(() ->
                 parse("src/test/resources/test-conf-simple",
                         getConfigurationSource(

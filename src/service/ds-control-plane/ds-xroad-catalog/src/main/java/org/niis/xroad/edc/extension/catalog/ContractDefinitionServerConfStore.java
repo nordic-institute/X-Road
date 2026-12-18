@@ -34,7 +34,6 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.eclipse.edc.connector.controlplane.contract.spi.offer.store.ContractDefinitionStore;
 import org.eclipse.edc.connector.controlplane.contract.spi.types.offer.ContractDefinition;
-import org.eclipse.edc.spi.constants.CoreConstants;
 import org.eclipse.edc.spi.query.Criterion;
 import org.eclipse.edc.spi.query.QuerySpec;
 import org.eclipse.edc.spi.result.StoreResult;
@@ -275,7 +274,7 @@ class ContractDefinitionServerConfStore implements ContractDefinitionStore {
                 .id(contractId)
                 .accessPolicyId(assetId)
                 .contractPolicyId(assetId)
-                .assetsSelectorCriterion(new Criterion(CoreConstants.EDC_NAMESPACE + "id", "=", assetId))
+                .assetsSelectorCriterion(new Criterion("id", "=", assetId))
                 .participantContextId(contextId)
                 .build();
     }

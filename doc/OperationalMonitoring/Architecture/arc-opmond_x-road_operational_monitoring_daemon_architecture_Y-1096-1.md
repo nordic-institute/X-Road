@@ -1,6 +1,6 @@
 # X-Road: Operational Monitoring Daemon Architecture <!-- omit in toc -->
 
-Version: 1.11  
+Version: 1.13  
 Document ID: ARC-OPMOND
 
 | Date       | Version | Description                                                           | Author             |
@@ -22,6 +22,8 @@ Document ID: ARC-OPMOND
 | 15.01.2026 | 1.9     | Update schema file locations                                          | Mohamed Elbeltagy  |
 | 19.10.2026 | 1.10    | Store and query over gRPC                                             | Eneli Reimets      |
 | 22.10.2026 | 1.11    | Operational monitoring daemon needs no global configuration           | Eneli Reimets      |
+| 23.11.2026 | 1.12    | Corrected the TLS identity statement and added the external daemon to the deployment view | Eneli Reimets      |
+| 14.12.2026 | 1.13    | Updated terminology: Connector, Registry, Registry Proxy, Participant and Dataspace       | Egidijus Milierius |
 
 ## Table of Contents <!-- omit in toc -->
 
@@ -56,7 +58,7 @@ This document is licensed under the Creative Commons Attribution-ShareAlike 3.0 
 
 ## 1 Introduction
 
-The X-Road monitoring solution is conceptually split into two parts: environmental and operational monitoring. The operational monitoring processes operational statistics (such as which services or endpoints have been called, how many times, what was the size of the response, etc.) of the security servers.
+The X-Road monitoring solution is conceptually split into two parts: environmental and operational monitoring. The operational monitoring processes operational statistics (such as which services or endpoints have been called, how many times, what was the size of the response, etc.) of the Connectors.
 
 This document describes the architecture of the X-Road operational monitoring daemon. It presents an overview of the components of the monitoring daemon and its interfaces.
 
@@ -64,7 +66,7 @@ This document is aimed at technical readers who want to acquire an overview of i
 
 ### 1.1 Overview
 
-The main function of the monitoring daemon is to collect operational data of the X-Road security server(s) and make it available for external monitoring systems (e.g., Zabbix, Nagios) via corresponding interfaces.
+The main function of the monitoring daemon is to collect operational data of the X-Road Connector(s) and make it available for external monitoring systems (e.g., Zabbix, Nagios) via corresponding interfaces.
 
 ### 1.2 Terms and Abbrevations
 
@@ -96,59 +98,61 @@ The operational monitoring daemon main is a standalone Java daemon application t
 
 #### 2.1.1 Operational Monitoring Database
 
-The operational monitoring database component collects operational monitoring data of the X-Road security server(s) via *store operational monitoring data* interface. Operational data is stored in a PostgreSQL [[PSQL]](#PSQL) database.
+The operational monitoring database component collects operational monitoring data of the X-Road Connector(s) via *store operational monitoring data* interface. Operational data is stored in a PostgreSQL [[PSQL]](#PSQL) database.
 
 Outdated data records are deleted periodically from the database according to the monitoring daemon configuration.
 
 #### 2.1.2 Operational Monitoring Service
 
-The operational monitoring service receives and processes operational monitoring requests via *operational monitoring query* interface. There are two requests used by the security server(s) - *get operational monitoring data* and *get operational health data*.
+The operational monitoring service receives and processes operational monitoring requests via *operational monitoring query* interface. There are two requests used by the Connector(s) - *get operational monitoring data* and *get operational health data*.
 
-In case the sender of the *get operational monitoring data* request is a regular client, only operational monitoring data records associated with that client are returned. In case the request sender is the central monitoring client or owner of the current security server, it has access to all the records. The internal IP address of the security server is included in the response only when the sender has access to all the records.
+In case the sender of the *get operational monitoring data* request is a regular client, only operational monitoring data records associated with that client are returned. In case the request sender is the central monitoring client or owner of the current Connector, it has access to all the records. The internal IP address of the Connector is included in the response only when the sender has access to all the records.
 
-The security server decides which of the two applies and sends its decision to the monitoring daemon in the access scope field of the request (see [Section 3.2](#32-operational-monitoring-query)). The monitoring daemon does not decide it: it only filters the records by the access scope. When the access scope is *full view*, all records are returned. For any other value, including a missing or unknown value, only the records associated with the sender of the request are returned. A request without a sender is rejected with a SOAP fault whatever the access scope, because the client header is required.
+The Connector decides which of the two applies and sends its decision to the monitoring daemon in the access scope field of the request (see [Section 3.2](#32-operational-monitoring-query)). The monitoring daemon does not decide it: it only filters the records by the access scope. When the access scope is *full view*, all records are returned. For any other value, including a missing or unknown value, only the records associated with the sender of the request are returned. A request without a sender is rejected with a SOAP fault whatever the access scope, because the client header is required.
 
-For performance purposes, the operational monitoring service limits the number of records in the *get operational monitoring data* response message. The maximum number of records is configurable (however, all the records having the same timestamp second as the last queried record are still included into the response, so the response size is not strictly limited). In case some queried records still do not fit into the response, the timestamp of the first excluded record is returned in the response to indicate overflow. The response must also fit into the message size limit of the security server's gRPC channel to the daemon (see [Section 3.2](#32-operational-monitoring-query)).
+For performance purposes, the operational monitoring service limits the number of records in the *get operational monitoring data* response message. The maximum number of records is configurable (however, all the records having the same timestamp second as the last queried record are still included into the response, so the response size is not strictly limited). In case some queried records still do not fit into the response, the timestamp of the first excluded record is returned in the response to indicate overflow. The response must also fit into the message size limit of the Connector's gRPC channel to the daemon (see [Section 3.2](#32-operational-monitoring-query)).
 
 #### 2.1.3 Operational Monitoring gRPC Service
 
 The operational monitoring gRPC service is the network interface of the monitoring daemon. It is a single gRPC service with three methods, one for each of the interfaces described in Section 3: *store operational monitoring data*, *operational monitoring query* and *operational monitoring query in fixed intervals*. The last one retrieves the number of successful and failed requests in fixed time intervals which can be used to visualize the request traffic in a graph.
 
-The service listens on the address and port defined in the system parameters of the daemon (by default `127.0.0.1` and port 2081), see [[UG-OPMONSYSPAR]](#UG-OPMONSYSPAR). It accepts only TLS connections with client authentication unless TLS is turned off for the internal gRPC connections of the security server.
+The service listens on the address and port defined in the system parameters of the daemon (by default `127.0.0.1` and port 2081), see [[UG-OPMONSYSPAR]](#UG-OPMONSYSPAR). It accepts only TLS connections with client authentication unless TLS is turned off for the internal gRPC connections of the Connector.
 
 ## 3 Protocols and Interfaces
 
 ### 3.1 Store Operational Monitoring Data
 
-This protocol is used by the X-Road security server to store its cached operational monitoring data. The protocol is a synchronous RPC-style protocol based on gRPC: the security server calls the `StoreOperationalData` method of the operational monitoring gRPC service. The messages are defined in a protocol buffers file, see [Appendix A](#AppendixA).
+This protocol is used by the X-Road Connector to store its cached operational monitoring data. The protocol is a synchronous RPC-style protocol based on gRPC: the Connector calls the `StoreOperationalData` method of the operational monitoring gRPC service. The messages are defined in a protocol buffers file, see [Appendix A](#AppendixA).
 
-The connection is secured with TLS and both sides are authenticated. The security server and the monitoring daemon use the shared internal gRPC identity of the security server that all internal gRPC connections of the security server use; there are no separate operational monitoring TLS certificates.
+The connection is secured with TLS and both sides are authenticated. The daemon takes its TLS identity from the secret store of its host or, for an external daemon, from files (see [Section 4](#4-deployment-view)). For the trust rules, see [UG-SS section 15.2.3](../../Manuals/ug-ss_x-road_6_security_server_user_guide.md#1523-connection-and-trust-between-the-connector-and-the-operational-monitoring-daemon).
 
-The gRPC channel of the security server to the monitoring daemon waits for the connection to become ready (*wait-for-ready*) instead of failing when the daemon is not reachable, and does not send keepalive pings. Every call has a deadline: the call fails if the daemon has not answered within the time defined by the parameter `xroad.common-rpc.channel.op-monitor.deadline-after` of the channel (60 seconds by default), see [[UG-OPMONSYSPAR]](#UG-OPMONSYSPAR).
+The gRPC channel of the Connector to the monitoring daemon waits for the connection to become ready (*wait-for-ready*) instead of failing when the daemon is not reachable, and does not send keepalive pings. Every call has a deadline: the call fails if the daemon has not answered within the time defined by the parameter `xroad.common-rpc.channel.op-monitor.deadline-after` of the channel (60 seconds by default), see [[UG-OPMONSYSPAR]](#UG-OPMONSYSPAR).
 
-The availability of this service to the security server is not critical to operation of X-Road. If this service is unavailable, the security server continues caching in its memory buffer the operational data records and retries sending them. In case buffer overflow the oldest records are deleted.
+The availability of this service to the Connector is not critical to operation of X-Road. If this service is unavailable, the Connector continues caching in its memory buffer the operational data records and retries sending them. In case buffer overflow the oldest records are deleted.
 
-The storing operational monitoring data is not time-critical, hence asynchronous caching of the records is performed in the security server side.
+The storing operational monitoring data is not time-critical, hence asynchronous caching of the records is performed in the Connector side.
 
-The security server splits the records into messages so that a message has at most the number of records and at most the number of bytes defined by system parameters. The monitoring daemon rejects a message that is larger than its inbound message size limit. The security server then sends the rejected records again in two halves, and drops a single record that the daemon still rejects as too large.
+The Connector splits the records into messages so that a message has at most the number of records and at most the number of bytes defined by system parameters. The monitoring daemon rejects a message that is larger than its inbound message size limit. The Connector then sends the rejected records again in two halves, and drops a single record that the daemon still rejects as too large.
 
 ### 3.2 Operational Monitoring Query
 
-The operational monitoring query interface is used by the security server to retrieve operational monitoring data. The X-Road operational monitoring protocol [[PR-OPMON]](#PR-OPMON) (based on [[PR-MESS]](#PR-MESS)) is used between the monitoring client and the security server. The security server passes the SOAP query message on as it is to the monitoring daemon by calling the `QueryOperationalData` method of the operational monitoring gRPC service. The request carries the query message and its content type. The request also has an access scope field. The security server decides the access scope and sets it in the field, and the monitoring daemon filters the records by it, as described in [Section 2.1.2](#212-operational-monitoring-service). The monitoring daemon returns the response message, including a SOAP fault if the query failed, and its content type. The connection is secured and the channel behaves as described in [Section 3.1](#31-store-operational-monitoring-data).
+The operational monitoring query interface is used by the Connector to retrieve operational monitoring data. The X-Road operational monitoring protocol [[PR-OPMON]](#PR-OPMON) (based on [[PR-MESS]](#PR-MESS)) is used between the monitoring client and the Connector. The Connector passes the SOAP query message on as it is to the monitoring daemon by calling the `QueryOperationalData` method of the operational monitoring gRPC service. The request carries the query message and its content type. The request also has an access scope field. The Connector decides the access scope and sets it in the field, and the monitoring daemon filters the records by it, as described in [Section 2.1.2](#212-operational-monitoring-service). The monitoring daemon returns the response message, including a SOAP fault if the query failed, and its content type. The connection is secured and the channel behaves as described in [Section 3.1](#31-store-operational-monitoring-data).
 
-The monitoring of the security servers is not the main functionality of the X-Road system, therefore the availability and responsiveness of this service is not paramount. Operational data records are held in the database and are available for configured days.
+The monitoring of the Connectors is not the main functionality of the X-Road system, therefore the availability and responsiveness of this service is not paramount. Operational data records are held in the database and are available for configured days.
 
-Because the channel waits for the connection to become ready, a query to a stopped or unreachable monitoring daemon does not fail at once. It fails when the deadline expires (60 seconds by default), and the security server returns the fault code `server.serverproxy.service_failed.network_error` to the client of the query.
+Because the channel waits for the connection to become ready, a query to a stopped or unreachable monitoring daemon does not fail at once. It fails when the deadline expires (60 seconds by default), and the Connector returns the fault code `server.serverproxy.service_failed.network_error` to the client of the query.
 
 The channel accepts a response up to a message size limit (16 MiB by default, at least 4 MiB). A query response that is larger fails with the fault code `server.serverproxy.service_failed.operational_data_response_too_large`. In that case the number of records in the response can be lowered or the limit raised. A higher limit also needs enough Java heap in the monitoring daemon and in the proxy. See [[UG-OPMONSYSPAR]](#UG-OPMONSYSPAR).
 
 ### 3.3 Operational Monitoring query in fixed intervals
 
-This query is used by the Security Server to retrieve operational monitoring data in fixed intervals so that it can be used to visualize the request traffic in the UI. It will return the count of successful and failed requests in each time interval. The query is the `GetOperationalDataIntervals` method of the operational monitoring gRPC service, and the connection and the channel behave as described in [Section 3.1](#31-store-operational-monitoring-data).
+This query is used by the Connector to retrieve operational monitoring data in fixed intervals so that it can be used to visualize the request traffic in the UI. It will return the count of successful and failed requests in each time interval. The query is the `GetOperationalDataIntervals` method of the operational monitoring gRPC service, and the connection and the channel behave as described in [Section 3.1](#31-store-operational-monitoring-data).
 
 ## 4 Deployment View
 
-The operational monitoring daemon is deployed as a single node that runs the operational monitoring daemon main.
+The operational monitoring daemon is deployed as a single node that runs the operational monitoring daemon main. One daemon serves one Connector.
+
+By default the daemon runs on the host of the Connector. It can run on a separate host instead. The external host needs the package `xroad-opmonitor` and a local PostgreSQL database. It needs no configuration client, no configuration anchor and no secret store. The daemon reads its parameters from a settings file and its TLS identity from files, and the Connector connects to it over gRPC and TLS. See [UG-SS section 15.3](../../Manuals/ug-ss_x-road_6_security_server_user_guide.md#153-external-operational-monitoring-daemon).
 
 
 <a name="AppendixA"/>
@@ -307,4 +311,4 @@ The response message of the store request is empty. The outcome of the call is g
 | `RESOURCE_EXHAUSTED` | The request is larger than the inbound message size limit of the monitoring daemon. |
 | `DEADLINE_EXCEEDED` | The monitoring daemon did not answer within the deadline of the channel, for example because it is stopped. |
 
-In case of any status other than `OK` the security server keeps the records in its buffer and sends them again later, except for the records that the monitoring daemon rejects as too large (see [Section 3.1](#31-store-operational-monitoring-data)).
+In case of any status other than `OK` the Connector keeps the records in its buffer and sends them again later, except for the records that the monitoring daemon rejects as too large (see [Section 3.1](#31-store-operational-monitoring-data)).

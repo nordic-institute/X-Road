@@ -35,14 +35,17 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
+import org.niis.xroad.common.acme.spring.scheduling.CertificateRenewalScheduler;
 import org.niis.xroad.common.exception.ConflictException;
 import org.niis.xroad.common.identifiers.jpa.ClientIdEntityFactory;
 import org.niis.xroad.ds.identity.ParticipantIdentifierScheme;
 import org.niis.xroad.ds.identity.RegisteredHostMatcher;
+import org.niis.xroad.edc.identityhub.provisioning.proto.MembershipCredentialStatus;
 import org.niis.xroad.globalconf.GlobalConfProvider;
 import org.niis.xroad.securityserver.restapi.config.AdminServiceProperties;
 import org.niis.xroad.securityserver.restapi.config.AdminServiceProperties.Dataspace;
@@ -62,6 +65,7 @@ import org.niis.xroad.serverconf.model.Client;
 import org.niis.xroad.serverconf.model.ParticipantState;
 import org.niis.xroad.serverconf.model.ParticipantType;
 import org.niis.xroad.serverconf.model.PublicationState;
+import org.springframework.beans.factory.support.StaticListableBeanFactory;
 
 import java.util.Arrays;
 import java.util.HashMap;
@@ -81,9 +85,11 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.niis.xroad.securityserver.restapi.service.CredentialTestConstants.CREDENTIAL_DEFINITION_ID;
 
 /**
  * Full-lifecycle convergence tests for {@link DataspaceParticipantProvisioningWorker} driven against a
@@ -109,8 +115,6 @@ class DataspaceParticipantLifecycleConvergenceTest {
     private static final String MEMBER_CTX_ID = ParticipantIdentifierScheme.memberCtxId(MEMBER);
     private static final String OTHER_MEMBER_CTX_ID = ParticipantIdentifierScheme.memberCtxId(OTHER_MEMBER);
     private static final String SYSTEM_CTX_ID = ParticipantIdentifierScheme.SYSTEM_SEGMENT;
-    private static final String CREDENTIAL_HOLDER_PID_SLOT0 = MEMBER_CTX_ID + "-"
-            + ParticipantIdentifierScheme.memberCtxId(OWNER) + ":" + SERVER_CODE + "-xroad-membership-credential-request";
 
     @Mock
     private ClientRepository clientRepository;
@@ -126,6 +130,8 @@ class DataspaceParticipantLifecycleConvergenceTest {
     private DsParticipantRepository dsParticipantRepository;
     @Mock
     private GlobalConfProvider globalConfProvider;
+    @Mock
+    private DataspacePublicationStage publicationStage;
 
     private final FakeIdentityHubProvisioningClient identityHubClient = new FakeIdentityHubProvisioningClient();
     private final FakeControlPlaneProvisioningClient controlPlaneClient = new FakeControlPlaneProvisioningClient();
@@ -138,9 +144,7 @@ class DataspaceParticipantLifecycleConvergenceTest {
 
     @BeforeEach
     void setUp() {
-        when(dataspace.getIdentityHubUrl()).thenReturn("https://" + IDENTITY_HUB_HOST.split(":")[0]);
-        when(dataspace.getCredentialDefinitionId()).thenReturn("xroad-membership-credential-definition");
-        when(dataspace.getMaxHolderPidSlots()).thenReturn(20);
+        when(dataspace.getCredentialDefinitionId()).thenReturn(CREDENTIAL_DEFINITION_ID);
         when(dataspace.getProvisioningBatchSize()).thenReturn(100);
         when(dataspace.getDidPort()).thenReturn(7183);
         when(dataspace.getIdentityHubStsPort()).thenReturn(7184);
@@ -160,14 +164,16 @@ class DataspaceParticipantLifecycleConvergenceTest {
         var didAuthority = new DataspaceDidAuthority(ownSecurityServerResolver, adminServiceProperties);
         provisioningService = new DataspaceProvisioningService(adminServiceProperties, identityHubClient,
                 controlPlaneClient, clientRepository, ownSecurityServerResolver, dsParticipantRepository,
-                globalConfProvider, didAuthority);
+                globalConfProvider, didAuthority,
+                new IdentityHubHostResolver(ownSecurityServerResolver));
         worker = new DataspaceParticipantProvisioningWorker(provisioningService, readinessPredicates,
                 new DataspaceParticipantBindingService(dsParticipantRepository, didAuthority), adminServiceProperties,
-                mock(DataspacePublicationStage.class));
+                publicationStage);
         provisioningTrigger = mock(DataspaceParticipantProvisioningWorker.class);
         when(provisioningTrigger.isActive()).thenReturn(true);
         reIdentificationService = new DataspaceReIdentificationService(ownSecurityServerResolver,
-                readinessPredicates, didAuthority, dsParticipantRepository, provisioningTrigger);
+                readinessPredicates, didAuthority, dsParticipantRepository, provisioningTrigger,
+                new StaticListableBeanFactory().getBeanProvider(CertificateRenewalScheduler.class));
     }
 
     @Test
@@ -209,13 +215,12 @@ class DataspaceParticipantLifecycleConvergenceTest {
         givenMemberHasRegisteredClient(MEMBER);
         worker.provisionParticipant();
         var firstGeneration = identityHubClient.contextGeneration(MEMBER_CTX_ID).orElseThrow();
-        assertThat(identityHubClient.hasCredentialRequest(MEMBER_CTX_ID, CREDENTIAL_HOLDER_PID_SLOT0)).isTrue();
+        assertThat(identityHubClient.hasCredentialRequest(MEMBER_CTX_ID)).isTrue();
 
         givenMemberHasNoClients();
         bindingTable.decommission(MEMBER);
         worker.provisionParticipant();
         assertThat(bindingTable.hasRow(MEMBER)).isFalse();
-        assertThat(identityHubClient.hasCredentialRequest(MEMBER_CTX_ID, CREDENTIAL_HOLDER_PID_SLOT0)).isFalse();
 
         givenMemberHasRegisteredClient(MEMBER);
         worker.provisionParticipant();
@@ -223,7 +228,7 @@ class DataspaceParticipantLifecycleConvergenceTest {
         var secondGeneration = identityHubClient.contextGeneration(MEMBER_CTX_ID).orElseThrow();
         assertThat(secondGeneration).isGreaterThan(firstGeneration);
         assertThat(controlPlaneClient.hasContext(MEMBER_CTX_ID)).isTrue();
-        assertThat(identityHubClient.hasCredentialRequest(MEMBER_CTX_ID, CREDENTIAL_HOLDER_PID_SLOT0)).isTrue();
+        assertThat(identityHubClient.hasCredentialRequest(MEMBER_CTX_ID)).isTrue();
     }
 
     @ParameterizedTest
@@ -238,7 +243,7 @@ class DataspaceParticipantLifecycleConvergenceTest {
         assertThat(identityHubClient.hasContext(MEMBER_CTX_ID)).isTrue();
         assertThat(controlPlaneClient.hasContext(MEMBER_CTX_ID)).isTrue();
         assertThat(controlPlaneClient.hasConfig(MEMBER_CTX_ID)).isTrue();
-        assertThat(identityHubClient.hasCredentialRequest(MEMBER_CTX_ID, CREDENTIAL_HOLDER_PID_SLOT0)).isTrue();
+        assertThat(identityHubClient.hasCredentialRequest(MEMBER_CTX_ID)).isTrue();
     }
 
     @ParameterizedTest
@@ -599,27 +604,30 @@ class DataspaceParticipantLifecycleConvergenceTest {
     }
 
     @Test
-    void aBoundContextStaysOkAndProvisionedWhenItsAddressBecomesNonMintable() {
+    void aBoundContextIsNotProvisionedWhileItsAddressIsNonMintable() {
         givenMemberHasRegisteredClient(MEMBER);
         bindingTable.seedActive(MEMBER);
         bindingTable.seedSystem();
-        givenRegisteredAddress("b\u00fccher.example");
+        givenRegisteredAddress("bücher.example");
 
         worker.provisionParticipant();
         worker.provisionParticipant();
 
-        assertThat(identityStatuses()).containsOnly(IdentityStatus.OK);
-        assertThat(identityHubClient.contextDid(MEMBER_CTX_ID))
-                .contains(ParticipantIdentifierScheme.memberDid(MEMBER, IDENTITY_HUB_HOST));
-        assertThat(identityHubClient.contextDid(SYSTEM_CTX_ID))
-                .contains(ParticipantIdentifierScheme.systemDid(IDENTITY_HUB_HOST));
-        assertThat(controlPlaneClient.hasContext(MEMBER_CTX_ID)).isTrue();
-        assertThat(controlPlaneClient.hasContext(SYSTEM_CTX_ID)).isTrue();
+        assertThat(identityHubClient.hasContext(MEMBER_CTX_ID)).isFalse();
+        assertThat(identityHubClient.hasContext(SYSTEM_CTX_ID)).isFalse();
+        assertThat(controlPlaneClient.hasContext(MEMBER_CTX_ID)).isFalse();
+        assertThat(controlPlaneClient.hasContext(SYSTEM_CTX_ID)).isFalse();
         assertThat(bindingTable.rowCount()).isEqualTo(2);
+
+        givenRegisteredAddress(SS_ADDRESS);
+        worker.provisionParticipant();
+
+        assertThat(identityHubClient.hasContext(MEMBER_CTX_ID)).isTrue();
+        assertThat(identityHubClient.hasContext(SYSTEM_CTX_ID)).isTrue();
     }
 
     @Test
-    void boundContextsLostFromTheHubAreRecreatedWithTheirBoundDidWhileTheRegisteredAddressIsUnknown() {
+    void boundContextsAreNotProvisionedWhileTheRegisteredAddressIsUnknown() {
         givenMembersHaveRegisteredClients(MEMBER, OTHER_MEMBER);
         bindingTable.seedActive(MEMBER);
         bindingTable.seedSystem();
@@ -628,14 +636,21 @@ class DataspaceParticipantLifecycleConvergenceTest {
         worker.provisionParticipant();
         worker.provisionParticipant();
 
-        assertThat(identityHubClient.contextDid(MEMBER_CTX_ID)).contains(Did.parse(bindingTable.didOf(MEMBER_CTX_ID)));
-        assertThat(identityHubClient.contextDid(SYSTEM_CTX_ID)).contains(Did.parse(bindingTable.didOf(SYSTEM_CTX_ID)));
-        assertThat(controlPlaneClient.hasContext(MEMBER_CTX_ID)).isTrue();
-        assertThat(controlPlaneClient.hasContext(SYSTEM_CTX_ID)).isTrue();
+        assertThat(identityHubClient.hasContext(MEMBER_CTX_ID)).isFalse();
+        assertThat(identityHubClient.hasContext(SYSTEM_CTX_ID)).isFalse();
+        assertThat(controlPlaneClient.hasContext(MEMBER_CTX_ID)).isFalse();
+        assertThat(controlPlaneClient.hasContext(SYSTEM_CTX_ID)).isFalse();
         assertThat(identityHubClient.hasContext(OTHER_MEMBER_CTX_ID)).isFalse();
         assertThat(controlPlaneClient.hasContext(OTHER_MEMBER_CTX_ID)).isFalse();
         assertThat(bindingTable.didOf(OTHER_MEMBER_CTX_ID)).isNull();
         assertThat(bindingTable.rowCount()).isEqualTo(2);
+
+        givenRegisteredAddress(SS_ADDRESS);
+        worker.provisionParticipant();
+
+        assertThat(identityHubClient.hasContext(MEMBER_CTX_ID)).isTrue();
+        assertThat(identityHubClient.hasContext(SYSTEM_CTX_ID)).isTrue();
+        assertThat(identityHubClient.hasContext(OTHER_MEMBER_CTX_ID)).isTrue();
     }
 
     @Test
@@ -660,12 +675,48 @@ class DataspaceParticipantLifecycleConvergenceTest {
         assertThat(controlPlaneClient.hasContext(SYSTEM_CTX_ID)).isTrue();
     }
 
+    @Test
+    void aHeldUnusableCredentialCausesNoNewRequestAndNoContextRecreation() {
+        givenMemberHasRegisteredClient(MEMBER);
+        worker.provisionParticipant();
+        for (var ctxId : List.of(SYSTEM_CTX_ID, MEMBER_CTX_ID)) {
+            identityHubClient.holdCredential(ctxId, MembershipCredentialStatus.MEMBERSHIP_CREDENTIAL_STATUS_UNUSABLE);
+        }
+        var systemGeneration = identityHubClient.contextGeneration(SYSTEM_CTX_ID).orElseThrow();
+        var memberGeneration = identityHubClient.contextGeneration(MEMBER_CTX_ID).orElseThrow();
+        var systemEnsureCallsAtHold = identityHubClient.ensureCallCount(SYSTEM_CTX_ID);
+        var memberEnsureCallsAtHold = identityHubClient.ensureCallCount(MEMBER_CTX_ID);
+
+        for (int tick = 0; tick < 3; tick++) {
+            worker.provisionParticipant();
+        }
+
+        assertThat(identityHubClient.ensureCallCount(SYSTEM_CTX_ID)).isEqualTo(systemEnsureCallsAtHold);
+        assertThat(identityHubClient.ensureCallCount(MEMBER_CTX_ID)).isEqualTo(memberEnsureCallsAtHold);
+        assertThat(identityHubClient.contextGeneration(SYSTEM_CTX_ID)).contains(systemGeneration);
+        assertThat(identityHubClient.contextGeneration(MEMBER_CTX_ID)).contains(memberGeneration);
+    }
+
+    @Test
+    void theOwnersHeldUnusableCredentialStillTellsThePublicationStageToSendMemberDids() {
+        givenMemberHasRegisteredClient(OWNER);
+        worker.provisionParticipant();
+        var ownerCtxId = ParticipantIdentifierScheme.memberCtxId(OWNER);
+        identityHubClient.holdCredential(ownerCtxId, MembershipCredentialStatus.MEMBERSHIP_CREDENTIAL_STATUS_UNUSABLE);
+
+        worker.provisionParticipant();
+
+        var ownerHoldsCredential = ArgumentCaptor.forClass(Boolean.class);
+        verify(publicationStage, atLeastOnce()).publish(any(), ownerHoldsCredential.capture());
+        assertThat(ownerHoldsCredential.getAllValues()).last().isEqualTo(true);
+    }
+
     private void failProvisioningStep(int step) {
         switch (step) {
             case 1 -> identityHubClient.failNextCreateContext(MEMBER_CTX_ID);
             case 2 -> controlPlaneClient.failNextCreateContext(MEMBER_CTX_ID);
             case 3 -> controlPlaneClient.failNextPutConfig(MEMBER_CTX_ID);
-            case 4 -> identityHubClient.failNextRequestCredential(MEMBER_CTX_ID);
+            case 4 -> identityHubClient.failNextEnsureMembershipCredential(MEMBER_CTX_ID);
             default -> throw new IllegalArgumentException("unknown provisioning step " + step);
         }
     }

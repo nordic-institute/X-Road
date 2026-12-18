@@ -25,10 +25,18 @@
  * THE SOFTWARE.
  */
 
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { page } from 'vitest/browser';
+import { HttpResponse } from 'msw';
 import { renderRoute } from '../setup/render-route';
 import { specHttp, validateBody } from '../setup/spec-http';
+import {
+  createGatedPollingServer,
+  holdReads,
+  restoreRealTimersAfterEach,
+  startFakeIntervalTimers,
+  type GatedPollingServer,
+} from '../setup/gated-polling-server';
 import { Permissions } from '@/global';
 import type { MaintenanceMode } from '@/openapi-types';
 import type { ConfigurablePropertyDto } from '@niis/shared-ui';
@@ -58,6 +66,8 @@ const configurablePropertySchema = {
     value_source: { type: 'string', enum: ['DEFAULT', 'COUNTRY_PROFILE', 'DB'] },
     country_profile: { type: 'string' },
     scope: { type: 'string' },
+    restart_policy: { type: 'string', enum: ['SERVICES', 'ALL_SERVICES', 'NONE'] },
+    restart_services: { type: 'array', items: { type: 'string' } },
   },
 };
 
@@ -90,6 +100,8 @@ const configurablePropertiesFixture: ConfigurablePropertyDto[] = [
     effective_value: '20',
     value_source: 'DB',
     scope: 'proxy-ui-api',
+    restart_policy: 'SERVICES',
+    restart_services: ['xroad-proxy-ui-api'],
   },
   {
     property_name: 'xroad.proxy-ui-api.rate-limit-delay-after-requests',
@@ -98,6 +110,8 @@ const configurablePropertiesFixture: ConfigurablePropertyDto[] = [
     value_source: 'COUNTRY_PROFILE',
     country_profile: 'FI',
     scope: 'proxy-ui-api',
+    restart_policy: 'SERVICES',
+    restart_services: ['xroad-proxy-ui-api'],
   },
   {
     property_name: 'xroad.proxy-ui-api.empty-param',
@@ -105,6 +119,17 @@ const configurablePropertiesFixture: ConfigurablePropertyDto[] = [
     effective_value: '',
     value_source: 'DEFAULT',
     scope: 'proxy-ui-api',
+    restart_policy: 'SERVICES',
+    restart_services: ['xroad-proxy-ui-api'],
+  },
+  {
+    property_name: 'xroad.proxy.some-proxy-param',
+    default_value: '1',
+    effective_value: '1',
+    value_source: 'DEFAULT',
+    scope: 'proxy',
+    restart_policy: 'SERVICES',
+    restart_services: ['xroad-proxy'],
   },
   {
     property_name: 'xroad.common.some-other-param',
@@ -112,6 +137,17 @@ const configurablePropertiesFixture: ConfigurablePropertyDto[] = [
     effective_value: '5',
     value_source: 'DEFAULT',
     scope: 'common',
+    restart_policy: 'ALL_SERVICES',
+    restart_services: [],
+  },
+  {
+    property_name: 'xroad.message-log-archiver.max-filesize',
+    default_value: '33554432',
+    effective_value: '33554432',
+    value_source: 'DEFAULT',
+    scope: 'message-log-archiver',
+    restart_policy: 'NONE',
+    restart_services: [],
   },
 ];
 
@@ -331,5 +367,217 @@ describe('System Parameters — property edited shows restart warning (Browser M
 
     await expect.element(page.getByTestId('configurable-property-value-field')).not.toBeInTheDocument();
     await expect.element(page.getByTestId('configurable-properties-restart-warning')).toBeVisible();
+  });
+});
+
+describe('System Parameters — restart warning lists service names (Browser Mode)', () => {
+  const rowOf = (scope: string, propertyName: string) =>
+    page
+      .getByTestId(`configurable-properties-table-body-${scope}`)
+      .getByTestId('configurable-property-row')
+      .filter({ hasText: propertyName });
+
+  const editProperty = async (scope: string, propertyName: string, value: string) => {
+    await rowOf(scope, propertyName).getByTestId('edit-configurable-property-button').click();
+    await expect.element(page.getByTestId('configurable-property-value-field')).toBeVisible();
+    const input = page.getByTestId('configurable-property-value-field').getByRole('textbox');
+    await input.clear();
+    await input.fill(value);
+    await page.getByRole('button', { name: /save/i }).click();
+    await expect.element(page.getByTestId('configurable-property-value-field')).not.toBeInTheDocument();
+  };
+
+  const renderPage = () =>
+    renderRoute('/settings/system-parameters', {
+      permissions: systemParamPermissions,
+      msw: [
+        maintenanceModeDisabledHandler,
+        propertiesHandler,
+        specHttp.patch('/system/property', ({ response }) => response(204).empty()),
+      ],
+    });
+
+  it('lists the service names of two edited categories', async () => {
+    await renderPage();
+    await page.getByTestId('configurable-properties-panel-title-proxy-ui-api').click();
+    await page.getByTestId('configurable-properties-panel-title-proxy').click();
+
+    await editProperty('proxy-ui-api', 'xroad.proxy-ui-api.rate-limit-requests-per-second', '25');
+    await editProperty('proxy', 'xroad.proxy.some-proxy-param', '2');
+
+    await expect
+      .element(page.getByTestId('configurable-properties-restart-warning'))
+      .toMatchTextContent(/: xroad-proxy-ui-api, xroad-proxy\.$/);
+  });
+
+  it('lists a service name once when two properties of one category are edited', async () => {
+    await renderPage();
+    await page.getByTestId('configurable-properties-panel-title-proxy-ui-api').click();
+
+    await editProperty('proxy-ui-api', 'xroad.proxy-ui-api.rate-limit-requests-per-second', '25');
+    await editProperty('proxy-ui-api', 'xroad.proxy-ui-api.rate-limit-delay-after-requests', '16');
+
+    await expect
+      .element(page.getByTestId('configurable-properties-restart-warning'))
+      .toMatchTextContent(/: xroad-proxy-ui-api\.$/);
+  });
+
+  const warning = () => page.getByTestId('configurable-properties-restart-warning');
+  const restartAll = () => page.getByTestId('configurable-properties-restart-all');
+  const restartServices = () => page.getByTestId('configurable-properties-restart-services');
+  const restartIcon = (scope: string, propertyName: string) =>
+    rowOf(scope, propertyName).getByTestId('configurable-properties-restart-icon');
+
+  const openPanels = async (...scopes: string[]) => {
+    for (const scope of scopes) {
+      await page.getByTestId(`configurable-properties-panel-title-${scope}`).click();
+    }
+  };
+
+  const editCommon = () => editProperty('common', 'xroad.common.some-other-param', '6');
+  const editService = () => editProperty('proxy', 'xroad.proxy.some-proxy-param', '2');
+  const editArchiver = () => editProperty('message-log-archiver', 'xroad.message-log-archiver.max-filesize', '1024');
+
+  it.each([
+    ['common then service', [editCommon, editService]],
+    ['service then common', [editService, editCommon]],
+    ['common only', [editCommon]],
+  ])('a shared setting asks to restart all services without a list: %s', async (_name, edits) => {
+    await renderPage();
+    await openPanels('common', 'proxy');
+
+    for (const edit of edits) await edit();
+
+    await expect.element(restartAll()).toMatchTextContent(/^All X-Road services need to be restarted for the changes to take effect\.$/);
+    expect(restartServices().query()).toBeNull();
+  });
+
+  it('a shared setting and an archiver setting show only the restart-all line', async () => {
+    await renderPage();
+    await openPanels('common', 'message-log-archiver');
+
+    await editCommon();
+    await editArchiver();
+
+    await expect.element(restartAll()).toMatchTextContent(/^All X-Road services need to be restarted for the changes to take effect\.$/);
+    expect(restartServices().query()).toBeNull();
+  });
+
+  it('an archiver-only edit shows no banner', async () => {
+    await renderPage();
+    await openPanels('message-log-archiver');
+
+    await editArchiver();
+
+    expect(warning().query()).toBeNull();
+  });
+
+  it.each([
+    ['archiver then service', [editArchiver, editService]],
+    ['service then archiver', [editService, editArchiver]],
+  ])('an archiver edit adds nothing to a service edit: %s', async (_name, edits) => {
+    await renderPage();
+    await openPanels('message-log-archiver', 'proxy');
+
+    for (const edit of edits) await edit();
+
+    await expect.element(restartServices()).toMatchTextContent(/: xroad-proxy\.$/);
+    expect(restartAll().query()).toBeNull();
+  });
+
+  it('shows the restart icon on an edited row only, and never on an archiver row', async () => {
+    await renderPage();
+    await openPanels('proxy-ui-api', 'message-log-archiver');
+
+    await editProperty('proxy-ui-api', 'xroad.proxy-ui-api.rate-limit-requests-per-second', '25');
+    await editArchiver();
+
+    await expect.element(restartIcon('proxy-ui-api', 'xroad.proxy-ui-api.rate-limit-requests-per-second')).toBeVisible();
+    expect(restartIcon('proxy-ui-api', 'xroad.proxy-ui-api.rate-limit-delay-after-requests').query()).toBeNull();
+    expect(restartIcon('message-log-archiver', 'xroad.message-log-archiver.max-filesize').query()).toBeNull();
+  });
+});
+
+describe('System Parameters — maintenance mode polling (Browser Mode)', () => {
+  restoreRealTimersAfterEach();
+
+  type ServerState = GatedPollingServer<MaintenanceMode>;
+
+  async function renderWithServer(initial: MaintenanceMode) {
+    startFakeIntervalTimers();
+    const server: ServerState = createGatedPollingServer(initial);
+    const rendered = await renderRoute('/settings/system-parameters', {
+      permissions: systemParamPermissions,
+      msw: [
+        specHttp.untyped.get('/api/v1/system/maintenance-mode', async () => {
+          server.reads++;
+          await server.gate;
+          return server.status === 'error' ? HttpResponse.json({ status: 500 }, { status: 500 }) : HttpResponse.json(server.status);
+        }),
+        propertiesHandler,
+      ],
+    });
+    const toggle = page.getByTestId('maintenance-mode-switch').getByRole('checkbox');
+    await expect.element(toggle).toBeDisabled();
+    return { ...rendered, server };
+  }
+
+  it('re-reads the status every 10 seconds while a change is pending and stops once it ends', async () => {
+    const { server } = await renderWithServer({ status: 'PENDING_ENABLE_MAINTENANCE_MODE', is_management_services_provider: false });
+    const readsAfterLoad = server.reads;
+
+    await vi.advanceTimersByTimeAsync(9_999);
+    expect(server.reads).toBe(readsAfterLoad);
+
+    server.status = { status: 'ENABLED_MAINTENANCE_MODE', is_management_services_provider: false };
+    await vi.advanceTimersByTimeAsync(1);
+    await expect.poll(() => server.reads).toBe(readsAfterLoad + 1);
+
+    const readsAfterSwitch = server.reads;
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(server.reads).toBe(readsAfterSwitch);
+  });
+
+  it('does not start a read while a previous one is still in flight', async () => {
+    const { server } = await renderWithServer({ status: 'PENDING_DISABLE_MAINTENANCE_MODE', is_management_services_provider: false });
+    const readsAfterLoad = server.reads;
+    const release = holdReads(server);
+
+    await vi.advanceTimersByTimeAsync(10_000);
+    await expect.poll(() => server.reads).toBe(readsAfterLoad + 1);
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(server.reads).toBe(readsAfterLoad + 1);
+
+    release();
+    await expect
+      .poll(async () => {
+        await vi.advanceTimersByTimeAsync(10_000);
+        return server.reads;
+      })
+      .toBeGreaterThanOrEqual(readsAfterLoad + 2);
+  });
+
+  it('shows the error and keeps polling after a failed read', async () => {
+    const { server } = await renderWithServer({ status: 'PENDING_ENABLE_MAINTENANCE_MODE', is_management_services_provider: false });
+    const readsAfterLoad = server.reads;
+    server.status = 'error';
+
+    await vi.advanceTimersByTimeAsync(10_000);
+    await expect.poll(() => server.reads).toBe(readsAfterLoad + 1);
+    await expect.element(page.getByTestId('contextual-alert')).toBeVisible();
+
+    await vi.advanceTimersByTimeAsync(10_000);
+    await expect.poll(() => server.reads).toBe(readsAfterLoad + 2);
+  });
+
+  it('stops polling when the view is unmounted', async () => {
+    const { router, server } = await renderWithServer({ status: 'PENDING_ENABLE_MAINTENANCE_MODE', is_management_services_provider: false });
+    await router.push('/forbidden');
+    await expect.poll(() => page.getByTestId('system-parameters-tab-view').query()).toBeNull();
+    const readsAfterUnmount = server.reads;
+
+    await vi.advanceTimersByTimeAsync(60_000);
+
+    expect(server.reads).toBe(readsAfterUnmount);
   });
 });

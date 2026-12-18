@@ -36,6 +36,7 @@
     shell: "/usr/sbin/nologin"
     password: "{{ xroad_ui_user_password }}"
     createhome: "no"
+  when: xroad_base_admin_user | bool
 
 - include_tasks: ubuntu.yml
   when: ansible_facts['os_family'] == "Debian"

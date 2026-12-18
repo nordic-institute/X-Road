@@ -25,11 +25,17 @@
  */
 package org.niis.xroad.e2e;
 
+import org.niis.xroad.common.properties.config.keys.ServerConfConfigKeys;
+import org.niis.xroad.e2e.capability.Capability;
 import org.niis.xroad.test.apitest.core.container.BaseComposeSetup.ContainerMapping;
 
+import java.time.Duration;
+import java.util.Set;
+
 /**
- * Environment abstraction for the e2e test suite. Implemented by both the Compose facade
- * ({@code E2eEnvSetup}) and the LXD adapter ({@code LxdEnvSetup}); tests declare this type (or one
+ * Environment abstraction for the e2e test suite. Implemented by the Compose facade
+ * ({@code E2eEnvSetup}), the k8s adapter and the native-host adapters ({@code LxdEnvSetup} and
+ * {@code RemoteEnvSetup}); tests declare this type (or one
  * of the ops interfaces) as a method parameter and never touch environment-specific operations.
  */
 public interface E2eEnvironment {
@@ -48,4 +54,16 @@ public interface E2eEnvironment {
      * Returns the security server address registered in the global configuration for the given environment.
      */
     String securityServerAddress(String env);
+
+    /**
+     * Returns what this environment offers to tests that declare {@link RequiresCapability}.
+     */
+    Set<Capability> capabilities();
+
+    /**
+     * Returns how long a Security Server keeps a serverconf value cached in this environment.
+     */
+    default Duration serverConfCachePeriod() {
+        return Duration.ofSeconds(ServerConfConfigKeys.CACHE_PERIOD.convertedDefaultValue());
+    }
 }

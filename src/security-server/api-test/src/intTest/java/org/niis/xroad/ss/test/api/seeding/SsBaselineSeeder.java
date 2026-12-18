@@ -288,6 +288,22 @@ public class SsBaselineSeeder {
             log.debug("DS TLS certificate already present — skipping seed");
             return;
         }
+        provisionDsTlsCertificate();
+    }
+
+    /**
+     * Forces the shared {@code tls/ds-https} vault slot back to the baseline certificate through the same
+     * admin API flow {@link #ensureDsTlsCertificate()} uses, regardless of what is currently stored there.
+     * Call from a destructive test's cleanup once it has left that slot holding a certificate of its own
+     * making, so the ds-* containers reload the baseline SAN list on their next periodic refresh.
+     */
+    public synchronized void restoreDsTlsBaseline() {
+        log.info("Restoring the DS TLS baseline certificate");
+        session = AdminApiSession.silent(uiBaseUrl);
+        provisionDsTlsCertificate();
+    }
+
+    private void provisionDsTlsCertificate() {
         log.info("Seeding the DS TLS certificate through the admin API");
         session.given()
                 .post("/ds-tls-certificate/key")

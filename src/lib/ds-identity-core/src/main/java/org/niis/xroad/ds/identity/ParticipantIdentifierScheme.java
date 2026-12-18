@@ -39,9 +39,9 @@ import java.nio.charset.CharacterCodingException;
 import java.nio.charset.CodingErrorAction;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
-import java.util.Map;
 import java.util.Optional;
 
+import static org.niis.xroad.common.core.exception.ErrorCode.DSP_PARTICIPANT_SCHEME_VERSION_UNSUPPORTED;
 import static org.niis.xroad.common.core.exception.ErrorCode.INVALID_CLIENT_IDENTIFIER;
 import static org.niis.xroad.common.core.exception.ErrorCode.INVALID_ENCODED_ID;
 import static org.niis.xroad.common.core.exception.ErrorCode.VALIDATION_ERROR;
@@ -54,7 +54,8 @@ import static org.niis.xroad.common.core.exception.ErrorCode.VALIDATION_ERROR;
  * percent-encoded, case-preserving, UTF-8. The mapping is one-to-one and reversible, so decoding always
  * recovers the original member identifier. Decoding accepts only the canonical form — uppercase hex
  * escapes, and escapes only for characters that require encoding — so no two accepted encoded forms
- * decode to the same participant.
+ * decode to the same participant. This includes the host segment, where only {@code %3A} is accepted,
+ * not {@code %3a} as the stock EDC did:web resolver does.
  *
  * <p>DIDs are handed out and taken in as {@link Did} values: the type guarantees DID syntax
  * (method name, {@code idchar} set, well-formed percent-escapes); this class adds the
@@ -86,10 +87,9 @@ public class ParticipantIdentifierScheme {
 
     private static final String SEGMENT_SEPARATOR = ":";
 
-    /** did:web's fixed escapes for the authority's port separator and IPv6 literal brackets. */
-    private static final Map<Character, String> HOST_ESCAPES_BY_CHAR = Map.of(':', "3A", '[', "5B", ']', "5D");
-    private static final Map<String, Character> HOST_CHARS_BY_ESCAPE = Map.of("3A", ':', "5B", '[', "5D", ']');
-    private static final int HOST_ESCAPE_HEX_LENGTH = 2;
+    private static final String HOST_PORT_SEPARATOR = ":";
+    /** The did:web escape for the authority's port separator. */
+    private static final String HOST_PORT_ESCAPE = "%3A";
 
     /** Number of segments in a member ctx-id, and in a member DID's payload after {@link #SCHEME_VERSION}. */
     private static final int MEMBER_SEGMENT_COUNT = 3;
@@ -204,7 +204,9 @@ public class ParticipantIdentifierScheme {
      *
      * @param did a DID previously derived with {@link #memberDid(ClientId, String)} or {@link #systemDid(String)}
      * @return the decoded participant
-     * @throws XrdRuntimeException if the DID is malformed
+     * @throws XrdRuntimeException {@code DSP_PARTICIPANT_SCHEME_VERSION_UNSUPPORTED} if the DID has a scheme version
+     *                             other than {@link #SCHEME_VERSION}; {@code INVALID_ENCODED_ID} if it is otherwise
+     *                             malformed
      */
     public static DecodedParticipant decodeDid(Did did) {
         if (!DID_METHOD.equals(did.method())) {
@@ -217,11 +219,17 @@ public class ParticipantIdentifierScheme {
                     did, MIN_DID_SEGMENT_COUNT, segments.length);
         }
         if (!SCHEME_VERSION.equals(segments[DID_VERSION_INDEX])) {
-            throw malformed("DID '%s' has unsupported scheme version '%s', expected '%s'",
-                    did, segments[DID_VERSION_INDEX], SCHEME_VERSION);
+            throw XrdRuntimeException.systemException(DSP_PARTICIPANT_SCHEME_VERSION_UNSUPPORTED)
+                    .metadataItems(segments[DID_VERSION_INDEX], SCHEME_VERSION)
+                    .details("DID '%s' has unsupported scheme version '%s', expected '%s'"
+                            .formatted(did, segments[DID_VERSION_INDEX], SCHEME_VERSION))
+                    .build();
         }
 
         String ssHost = decodeHost(segments[DID_HOST_INDEX]);
+        if (DidAuthority.canonicalHostOf(ssHost).isEmpty()) {
+            throw malformed("DID '%s' has host '%s' that is not a valid DID host", did, ssHost);
+        }
         String[] payload = Arrays.copyOfRange(segments, DID_PAYLOAD_START_INDEX, segments.length);
 
         if (payload.length == 1 && SYSTEM_SEGMENT.equals(payload[0])) {
@@ -311,73 +319,33 @@ public class ParticipantIdentifierScheme {
         return XrdRuntimeException.systemException(INVALID_ENCODED_ID, message, args);
     }
 
-    // -- did:web host encoding: the authority's port separator ':' and IPv6 literal brackets become
-    //    percent-escapes ('%3A', '%5B', '%5D' — the only escapes a DID's idchar set allows for
-    //    them), reversed on decode. --
+    // -- did:web host encoding: the authority's port separator ':' becomes a
+    //    percent-escape ('%3A', the only escape a DID's idchar set allows for it), reversed on decode. --
 
     /**
      * Encodes a {@code host} or {@code host:port} authority as a {@code did:web} host segment:
-     * the port separator and IPv6 literal brackets become percent-escapes, everything else must
-     * already be a legal host character.
+     * the port separator becomes a percent-escape. The authority must satisfy the host rules of
+     * {@link DidAuthority#parse(String)}, the same rules {@link #decodeDid(Did)} applies.
      *
      * @param ssHost the authority to encode
-     * @return the encoded {@code did:web} host segment, e.g. {@code %5B2001%3Adb8%3A%3A8%5D%3A7183}
-     * @throws XrdRuntimeException if the authority contains a character that is neither a host
-     *                             character nor escapable
+     * @return the encoded {@code did:web} host segment, e.g. {@code ss0.example.org%3A7183}
+     * @throws XrdRuntimeException if the authority is not a valid host or host and port
      */
     public static String didWebHost(String ssHost) {
         requireNonBlank(ssHost, "ss-host");
-        for (int i = 0; i < ssHost.length(); i++) {
-            char c = ssHost.charAt(i);
-            if (!isHostChar(c) && HOST_ESCAPES_BY_CHAR.get(c) == null) {
-                throw XrdRuntimeException.systemException(VALIDATION_ERROR,
-                        "ss-host '%s' has an invalid character '%s' at index %d", ssHost, c, i);
-            }
-        }
-        var encoded = ssHost;
-        for (var escape : HOST_ESCAPES_BY_CHAR.entrySet()) {
-            encoded = encoded.replace(String.valueOf(escape.getKey()), "%" + escape.getValue());
-        }
-        return encoded;
-    }
-
-    private static boolean isHostChar(char c) {
-        return (c >= 'A' && c <= 'Z')
-                || (c >= 'a' && c <= 'z')
-                || (c >= '0' && c <= '9')
-                || c == '.' || c == '-' || c == '_';
+        DidAuthority.parse(ssHost);
+        return ssHost.replace(HOST_PORT_SEPARATOR, HOST_PORT_ESCAPE);
     }
 
     private static String decodeHost(String encodedHost) {
         if (encodedHost.isEmpty()) {
             throw malformed("DID host segment must not be empty");
         }
-
-        var decoded = new StringBuilder(encodedHost.length());
-        int i = 0;
-        while (i < encodedHost.length()) {
-            char c = encodedHost.charAt(i);
-            if (c == '%') {
-                int escapeEnd = i + 1 + HOST_ESCAPE_HEX_LENGTH;
-                if (escapeEnd > encodedHost.length()) {
-                    throw malformed("DID host segment '%s' has a truncated percent-escape at index %d", encodedHost, i);
-                }
-                String escape = encodedHost.substring(i + 1, escapeEnd);
-                Character escapedChar = HOST_CHARS_BY_ESCAPE.get(escape);
-                if (escapedChar == null) {
-                    throw malformed("DID host segment '%s' has an unsupported percent-escape '%%%s' at index %d",
-                            encodedHost, escape, i);
-                }
-                decoded.append(escapedChar.charValue());
-                i = escapeEnd;
-            } else if (isHostChar(c)) {
-                decoded.append(c);
-                i++;
-            } else {
-                throw malformed("DID host segment '%s' has an invalid character '%s' at index %d", encodedHost, c, i);
-            }
+        var decoded = encodedHost.replace(HOST_PORT_ESCAPE, HOST_PORT_SEPARATOR);
+        if (decoded.indexOf('%') >= 0) {
+            throw malformed("DID host segment '%s' has a percent-escape other than '%s'", encodedHost, HOST_PORT_ESCAPE);
         }
-        return decoded.toString();
+        return decoded;
     }
 
     // -- enc()/dec(): percent-encode every character outside A-Z a-z 0-9 . - _, case-preserving, UTF-8. --

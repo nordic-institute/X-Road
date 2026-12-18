@@ -92,19 +92,17 @@ describe('Backups — filter render: two-sided assertion (Browser Mode)', () => 
       msw: [backupsHandler],
     });
 
-    await expect.element(page.getByTestId('backup-restore-view')).toBeVisible();
-    await expect.element(page.getByTestId('search-query-field')).toBeVisible();
+    await expect
+      .poll(() => getTableRowTexts().join('\n'), { timeout: 3000 })
+      .toContain('configuration_backup_20230101.gpg');
+    await expect.poll(() => getTableRowTexts().join('\n')).toContain('configuration_backup_20221215.gpg');
+    await expect.poll(() => getTableRowTexts().join('\n')).toContain('configuration_backup_20220601.gpg');
 
     const searchField = page.getByTestId('search-query-field').getByRole('textbox');
     await searchField.fill('20230101');
 
-    await expect.element(page.getByTestId('backup-restore-view')).toBeVisible();
-
-    const rows = getTableRowTexts();
-    const joined = rows.join('\n');
-
-    expect(joined).toContain('configuration_backup_20230101.gpg');
-    expect(joined).not.toContain('configuration_backup_20221215.gpg');
-    expect(joined).not.toContain('configuration_backup_20220601.gpg');
+    await expect.poll(() => getTableRowTexts().join('\n')).not.toContain('configuration_backup_20221215.gpg');
+    await expect.poll(() => getTableRowTexts().join('\n')).not.toContain('configuration_backup_20220601.gpg');
+    await expect.poll(() => getTableRowTexts().join('\n')).toContain('configuration_backup_20230101.gpg');
   });
 });

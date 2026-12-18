@@ -34,8 +34,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.eclipse.edc.connector.controlplane.contract.spi.types.offer.ContractDefinition;
 import org.eclipse.edc.spi.query.Criterion;
 
-import static org.eclipse.edc.spi.constants.CoreConstants.EDC_NAMESPACE;
-
 /**
  * Maps X-Road (service, subject) pairs to EDC {@link ContractDefinition} instances.
  */
@@ -67,7 +65,7 @@ class ContractDefinitionMapper {
                 .id(contractId)
                 .accessPolicyId(policyId)
                 .contractPolicyId(policyId)
-                .assetsSelectorCriterion(new Criterion(EDC_NAMESPACE + "id", "=", assetId))
+                .assetsSelectorCriterion(new Criterion("id", "=", assetId))
                 .participantContextId(participantContextId)
                 .build();
     }
@@ -89,7 +87,7 @@ class ContractDefinitionMapper {
                 .id(contractId)
                 .accessPolicyId(policyId)
                 .contractPolicyId(policyId)
-                .assetsSelectorCriterion(new Criterion(EDC_NAMESPACE + "id", "=", assetId))
+                .assetsSelectorCriterion(new Criterion("id", "=", assetId))
                 .participantContextId(participantContextId)
                 .build();
     }

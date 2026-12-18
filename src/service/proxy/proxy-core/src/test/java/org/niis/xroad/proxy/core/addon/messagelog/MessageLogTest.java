@@ -46,7 +46,6 @@ import org.apache.commons.io.filefilter.RegexFileFilter;
 import org.assertj.core.api.Assertions;
 import org.hibernate.Hibernate;
 import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.niis.xroad.common.core.exception.ErrorCode;
@@ -73,7 +72,6 @@ import java.nio.file.Files;
 import java.nio.file.Paths;
 import java.security.MessageDigest;
 import java.text.SimpleDateFormat;
-import java.time.Clock;
 import java.time.Instant;
 import java.util.Date;
 import java.util.HashMap;
@@ -105,11 +103,6 @@ class MessageLogTest extends AbstractMessageLogTest {
     private static final String LAST_LOG_ARCHIVE_FILE = "mlog-20150520112233-20150520123344-asdlfjlasa.zip";
     private static final String LAST_DIGEST = "123567890abcdef";
     private static final String TEST_KEY_ID = "test-key-1";
-
-    @BeforeAll
-    static void beforeAll() {
-        TimeUtils.setClock(Clock.systemDefaultZone());
-    }
 
     static Date logRecordTime;
 

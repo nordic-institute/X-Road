@@ -26,8 +26,6 @@
  */
 package org.niis.xroad.edc.trust;
 
-import ee.ria.xroad.common.TestPortUtils;
-
 import javax.net.ssl.KeyManagerFactory;
 import javax.net.ssl.SSLContext;
 import javax.net.ssl.SSLServerSocket;
@@ -68,8 +66,7 @@ final class TestTlsServer implements AutoCloseable {
         var sslContext = SSLContext.getInstance("TLS");
         sslContext.init(keyManagerFactory.getKeyManagers(), null, null);
 
-        var port = TestPortUtils.findRandomPort();
-        var serverSocket = (SSLServerSocket) sslContext.getServerSocketFactory().createServerSocket(port);
+        var serverSocket = (SSLServerSocket) sslContext.getServerSocketFactory().createServerSocket(0);
         var server = new TestTlsServer(serverSocket);
         server.acceptLoop.submit(server::acceptLoop);
         return server;
