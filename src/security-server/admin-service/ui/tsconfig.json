@@ -27,6 +27,9 @@
       ],
       "openapi-msw": [
         "../../../node_modules/openapi-msw/dist/exports/main.d.ts"
+      ],
+      "msw/browser": [
+        "../../../node_modules/msw/lib/browser/index.d.ts"
       ]
     },
     "rootDirs": [
