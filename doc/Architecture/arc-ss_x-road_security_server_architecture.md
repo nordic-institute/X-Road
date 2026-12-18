@@ -43,7 +43,7 @@ Doc. ID: ARC-SS
 | 19.10.2026 | 1.21    | Operational monitoring store and query over gRPC                                                     | Eneli Reimets      |
 | 14.12.2026 | 1.22    | Updated terminology: Connector, Registry, Registry Proxy, Participant and Dataspace                  | Egidijus Milierius |
 | 15.12.2026 | 1.23    | Replaced the Password Store section with the Secret store section                                    | Ričardas Bučiūnas  |
-| 16.12.2026 | 1.24    | Corrected X-Road 7 statements; added the X-Road 8 components, interfaces and the Sidecar | Andres Rosenthal   |
+| 16.12.2026 | 1.24    | Corrected X-Road 7 statements; added the X-Road 8 components and interfaces; rewrote the redundant and clustered deployment sections | Andres Rosenthal   |
 
 
 
@@ -163,7 +163,7 @@ Doc. ID: ARC-SS
 - [5 Deployment View](#5-deployment-view)
   - [5.1 Simple Deployment](#51-simple-deployment)
   - [5.2 Redundant Deployment](#52-redundant-deployment)
-  - [5.3 Sidecar Deployment](#53-sidecar-deployment)
+  - [5.3 Clustered Deployment](#53-clustered-deployment)
 
 <!-- tocstop -->
 
@@ -604,7 +604,7 @@ Xroad-proxy accepts messages from untrusted network through interface S. Related
 
 Additionally xroad-proxy offers the gRPC interface P for admin commands and queries. It is used by xroad-proxy-ui-api to query diagnostics (timestamping status, add-on status, message log encryption status and memory status), to manage the internal TLS key and certificate, to clear the configuration cache and to rotate and query the agreement token signing key, and by xroad-monitor.
 
-Xroad-proxy offers the HTTP maintenance interface J. J listens on the loopback interface only, so an operator on the Security Server calls it, for example before an upgrade. It has only the `/maintenance` endpoint. The parameter `targetState=true` sets the readiness state of the health check to 503 on `/q/health` and `/q/health/ready`, so a load balancer that uses the readiness check stops sending traffic. The parameter `targetState=false` sets it back. The liveness check `/q/health/live` and the message traffic are not affected. The endpoint has no effect unless `xroad.proxy.health-check-enabled` is true. This key is off by default on native packages and on in containers and the Sidecar.
+Xroad-proxy offers the HTTP maintenance interface J. J listens on the loopback interface only, so an operator on the Security Server calls it, for example before an upgrade. It has only the `/maintenance` endpoint. The parameter `targetState=true` sets the readiness state of the health check to 503 on `/q/health` and `/q/health/ready`, so a load balancer that uses the readiness check stops sending traffic. The parameter `targetState=false` sets it back. The liveness check `/q/health/live` and the message traffic are not affected. The endpoint has no effect unless `xroad.proxy.health-check-enabled` is true. This key is off by default on native packages and on in containers and the Sidecar (see \[[UG-SS-SIDECAR](#Ref_UG-SS-SIDECAR)\]).
 
 Xroad-proxy offers the DSP data plane interface N. The DS Control Plane calls it to start the data flows.
 
@@ -998,8 +998,6 @@ The table and the entry point register of \[[ARC-TM](#Ref_ARC-TM)\] agree on the
 
 ### 5.1 Simple Deployment
 
-This section and section 5.2 describe the native packages. Section 5.3 describes the Sidecar.
-
 In scenarios where availability is not a critical concern (such as testing environments) a single Connector can be used. The authentication and signing keys are stored in the database or on a HSM device. [Figure 3](#Ref_Simple_security_server_deployment) shows the corresponding deployment diagram.
 
 <a id="Ref_Simple_security_server_deployment" class="anchor"></a>
@@ -1012,23 +1010,15 @@ Optionally, an SSCD can be connected with the Connector if message signatures ar
 
 ### 5.2 Redundant Deployment
 
-The availability of the entire system can be increased with the use of redundancy. In X-Road 7, the Information System could be connected to multiple Connectors through an external load balancer (see \[[IG-XLB](#Ref_IG-XLB)\]). If multiple Connectors provide the service requested by the service client, then the service client's Connector will choose the first available service provider's Connector when forwarding the request. Thus, redundancy is inherent to the X-Road message transport protocol, provided that there are multiple Connectors configured to offer the same service.
+The availability of a service can be increased by offering it through more than one Connector. A service provider installs and registers several Connectors, connects its Information System to each of them, and configures the same service (the same service provider and service code) on all of them. Redundancy is then handled by the built-in internal load balancing of the service client's Connector: as part of the X-Road message transport protocol, or, in the Dataspace, when the Connector of the service client negotiates with the fastest Connector of the service provider. No external load balancer is needed, and the service client's Information System is not affected: it sends requests to its own Connector as usual.
 
-In the Dataspace, the Connector of the service client races the Connectors of the service provider and negotiates with the fastest one. If one Connector of the provider is not available, the client negotiates with another one.
+Each Connector in a redundant deployment is a separate Connector with its own identity, authentication and signing keys and certificates, and is registered separately. Services and access rights are not synchronised between the Connectors. The Connector administrators must keep the configuration consistent on all of them.
 
-Deployment on Kubernetes and the clustering of X-Road 8 Connectors are not covered in this document yet.
+Internal load balancing provides high availability but not even load distribution. A service provider that needs scalability or control over load distribution can instead run a cluster of Connectors that share one identity behind an external load balancer.
 
 
-### 5.3 Sidecar Deployment
+### 5.3 Clustered Deployment
 
-The Sidecar (see \[[UG-SS-SIDECAR](#Ref_UG-SS-SIDECAR)\]) runs the Connector in one container, in which supervisord starts the processes. The container image has the packages of xroad-proxy, xroad-proxy-ui-api, xroad-database-remote, xroad-secret-store-remote, xroad-monitor, xroad-opmonitor, xroad-auxiliary-service, xroad-message-log-archiver, xroad-ds-control-plane and xroad-ds-identity-hub. It also has the secret store (OpenBao). The packages xroad-base, xroad-confclient and xroad-signer are dependencies of xroad-proxy. The X-Road processes of the image are the same as on native packages, with these differences:
-- The archiver has no supervisord program of its own. Xroad-auxiliary-service starts it, as described in section 3.9.
-- The image runs a PostgreSQL server and the secret store by default. The Connector can use an external database and an external secret store instead.
-- The secret store is initialized when the container starts for the first time.
-- Supervisord also starts cron and `xroad-secret-store-gate`. The gate unseals the embedded secret store and then starts the X-Road processes.
-- The Sidecar switches the health check interface (port 5588) of xroad-proxy on. The Docker health check of the image uses it.
-- The gRPC interfaces and their listen addresses are the same as on native packages. For example, the signer interface (F) listens on the loopback interface. The threat model entry EP-12, which says that it listens on all interfaces in a container, does not apply to the Sidecar.
-- The secret store listens on all network interfaces (port 8200), not only on the loopback interface.
-- The container needs persistent storage for the directories `/etc/xroad`, `/var/lib/xroad` and the database files. The configuration backups do not contain the secret store files in `/etc/xroad/secret-store/` or the secret store client token. They also do not contain the OpenBao database, because the image has the package `xroad-secret-store-remote`, which has no OpenBao dump script. The operator must back up the secret store separately (see the [automatic backups section of the Sidecar user guide](../Sidecar/security_server_sidecar_user_guide.md#28-automatic-backups)).
-- Scripts in the directory `/etc/xroad/entrypoint.d/` run once, when the container starts for the first time.
-- The container must also publish the DID, STS, Credentials API and DSP ports (defaults 7183, 7184, 7185 and 8183). See the [network section of the Sidecar user guide](../Sidecar/security_server_sidecar_user_guide.md#23-network).
+Busy production systems may need scalable performance in addition to high availability. For this, Connectors can be clustered behind an external load balancer, as described in \[[IG-XLB](#Ref_IG-XLB)\]. The load balancer receives incoming requests and distributes them across the nodes of the cluster using its configured load balancing algorithm. The load balancer must support TCP-level load balancing with TLS passthrough, and HTTP health checks.
+
+All nodes in the cluster share the same identity, authentication and signing keys and certificates, and the cluster is registered only once. To other Connectors the cluster appears as a single Connector. Configuration changes, including services, access rights and keys, are shared between the nodes.
