@@ -317,7 +317,7 @@ The protocol is based on HTTPS and uses mutual certificate-based TLS authenticat
 
 A call between X-Road 8 Connectors is negotiated when the Provider has published a DID in the global configuration. Before the first call to a service, the Connectors run a Contract Negotiation for that service over the Dataspace Protocol \[[DSP](#Ref_DSP)\]. The result is an Agreement. The Provider issues an agreement token for the Agreement, and the Consumer sends the token with each negotiated call. The Connectors exchange credentials over the Decentralised Claims Protocol \[[DCP](#Ref_DCP)\]. See \[[ARC-TM](#Ref_ARC-TM)\] for the interfaces.
 
-X-Road 8 Connectors also exchange messages with X-Road 7 security servers. A Provider without a published DID, such as an X-Road 7 security server, receives unnegotiated calls. Metadata services are never negotiated.
+X-Road 8 Connectors also exchange messages with X-Road 7 security servers. A Provider without a published DID, such as an X-Road 7 security server, receives unnegotiated calls, unless a Connector setting or the Dataspace setting refuses legacy calls. Metadata services are never negotiated.
 
 This protocol (together with X-Road message protocol) forms the core of the X-Road data exchange. If the involved components are not available, then the data exchange is impossible. X-Road architecture makes possible to improve the availability of the involved components by using redundancy.
 
@@ -419,7 +419,9 @@ The environmental monitoring query interface is used by the Connector to retriev
 
 The view describes the native packages. The Sidecar image runs the same Connector components in one container. The Kubernetes deployment is not described.
 
-The diagram also shows what components are installed and hosted by any given organisation. The Dataspace Operator installs and maintains the Registry and the Management Connector on behalf of the Dataspace Governance Authority. The Registry includes the Issuer Service, the Secret store and the database. The Registry Proxy is an optional component that is typically used for distributing configuration to federated Dataspaces. It has its own Secret store. The service client and service provider Participants host their Information System and Connector that connects the Information System to the X-Road. Each Connector has its own Secret store.
+The diagram also shows what components are installed and hosted by any given organisation. The Dataspace Operator installs and maintains the Registry and the Management Connector on behalf of the Dataspace Governance Authority. The Registry Proxy is an optional component that is typically used for distributing configuration to federated Dataspaces. The service client and service provider Participants host their Information System and Connector that connects the Information System to the X-Road.
+
+The diagram does not show the parts inside each product. The Registry includes the Issuer Service, the Secret store and the database. The Registry Proxy and each Connector have their own Secret store. See \[[ARC-TM](#Ref_ARC-TM)\] for these parts.
 
 <a id="Deployment_view_of_X_Road" class="anchor"></a>
 ![](img/arc-g_deployment_view_of_x_road.svg)
