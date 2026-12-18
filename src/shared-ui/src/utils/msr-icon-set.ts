@@ -84,6 +84,8 @@ const msrAliases: IconAliases = {
   eyeDropper: '...',
   upload: '...',
   color: '...',
+  eye: 'visibility',
+  eyeOff: 'visibility_off',
 };
 
 interface ExtendedIconProps extends IconProps {
