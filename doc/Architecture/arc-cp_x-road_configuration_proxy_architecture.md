@@ -3,7 +3,7 @@
 
 Version: 1.11  
 16.12.2026
-<!-- 1 pages -->
+
  Doc. ID: ARC-CP
 
 
@@ -92,9 +92,11 @@ See X-Road terms and abbreviations documentation \[[TA-TERMS](#Ref_TERMS)\].
 
 4. <a id="Ref_UG-CP" class="anchor"></a>\[UG-CP\] X-Road v7 Registry Proxy Manual. Document ID: [UG-CP](../Manuals/ug-cp_x-road_v6_configuration_proxy_manual.md).
 
-5. <a id="Ref_ARC-TEC" class="anchor"></a>\[ARC-TEC\] X-Road technologies. Document ID: [ARC-TEC](arc-tec_x-road_technologies.md).
+5. <a id="Ref_UG-CP-8" class="anchor"></a>\[UG-CP-8\] X-Road 8 Registry Proxy Manual. Document ID: [UG-CP-8](../Manuals/ug-cp_x-road_v8_configuration_proxy_manual.md).
 
-6. <a id="Ref_TERMS" class="anchor"></a>\[TA-TERMS\] X-Road Terms and Abbreviations. Document ID: [TA-TERMS](../terms_x-road_docs.md).
+6. <a id="Ref_ARC-TEC" class="anchor"></a>\[ARC-TEC\] X-Road technologies. Document ID: [ARC-TEC](arc-tec_x-road_technologies.md).
+
+7. <a id="Ref_TERMS" class="anchor"></a>\[TA-TERMS\] X-Road Terms and Abbreviations. Document ID: [TA-TERMS](../terms_x-road_docs.md).
 
 ## 2 Component View
 
@@ -114,7 +116,7 @@ The global configuration files the Registry Proxy generates need to be made avai
 
 In native deployments, nginx serves distribution on HTTP (port 80) and HTTPS (port 443, one-way TLS). Configuration clients prefer HTTPS and fall back to HTTP. The distribution certificate is self-signed at install. The operator replaces it with a CA-issued one (XRDADR-4, XRDADR-8). In Kubernetes deployments, the nginx sidecar serves distribution on plain HTTP only. This is a limit of the in-progress Helm chart.
 
-The configuration processor component prepares and signs the configuration files and then copies them to the web server's output directory, where they are distributed via standard means. In native deployments nginx runs on the same host as the Registry Proxy. In containerized deployments nginx runs as a sidecar container alongside the Registry Proxy (XRDADR-37). See [Section 3.1](#31-downloading-configuration) for details on configuration distribution.
+The configuration processor component prepares and signs the configuration files, then copies them to the web server's output directory. There, they are distributed via standard means. In native deployments nginx runs on the same host as the Registry Proxy. In containerized deployments nginx runs as a sidecar container alongside the Registry Proxy (XRDADR-37). See [Section 3.1](#31-downloading-configuration) for details on configuration distribution.
 
 
 <a id="Ref_1" class="anchor"></a>
@@ -255,14 +257,14 @@ Figure 2. Configuration creation sequence diagram
 
 Figure 3. Registry Proxy deployment example
 
-The Registry Proxy supports two deployment forms: a native package and a Kubernetes Helm chart.
-
 
 ### 7.1 Native Package
 
 The Registry Proxy runs on its own host. Its native package conflicts with the Connector and Registry packages, so none of the three can share a host. The Registry Proxy is distributed as a Debian package only; no RPM package is built for it. The native package has no administration user interface; it is managed through the admin REST API and the `confproxy-*` CLI tools ([Section 5](#5-management-tooling)).
 
 Optionally, an SSCD can be connected to the Registry Proxy host if global configuration signatures are to be provided by a cryptographic hardware device.
+
+For detailed information on installing and configuring the native package, refer to the Registry Proxy manual \[[UG-CP-8](#Ref_UG-CP-8)\].
 
 
 ### 7.2 Kubernetes (Helm Chart)
@@ -273,4 +275,4 @@ The chart deploys two workloads: a signer workload and a Registry Proxy workload
 
 Per-instance state is file-based ([Section 4](#4-data-and-configuration)). Only the Registry Proxy workload holds a persistent volume for this state; the signer workload has none. The Registry Proxy workload runs a single replica because of that state. More than one replica would need read-write-many volumes and replica-aware locking, which the chart does not provide. This is the reason the containerized deployment currently has no high-availability option. The signer workload also runs a single replica, which is simply the chart's default.
 
-For detailed information on installing and configuring the Registry Proxy refer to the Registry Proxy manual \[[UG-CP](#Ref_UG-CP)\].
+For detailed information on installing and configuring the Helm chart, refer to the [Helm chart README](../../deployment/k8s/charts/configuration-proxy/README.md).
