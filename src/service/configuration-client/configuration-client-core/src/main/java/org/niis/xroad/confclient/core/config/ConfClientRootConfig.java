@@ -44,10 +44,10 @@ import org.niis.xroad.common.rpc.RpcProperties;
 import org.niis.xroad.common.rpc.XRoadRpcProperties;
 import org.niis.xroad.confclient.common.config.ConfigurationAnchorProvider;
 import org.niis.xroad.confclient.common.globalconf.FileBasedProvider;
-import org.niis.xroad.confclient.common.repository.GlobalConfSourceLocationReadOnlyRepositoryImpl;
 import org.niis.xroad.confclient.common.repository.GlobalConfSourceLocationRepository;
 import org.niis.xroad.confclient.common.repository.GlobalConfSourceLocationRepositoryImpl;
 import org.niis.xroad.confclient.common.repository.GlobalConfSourceLocationRepositoryNoopImpl;
+import org.niis.xroad.confclient.common.repository.GlobalConfSourceLocationRepositoryReadOnlyImpl;
 import org.niis.xroad.confclient.common.service.ConfigurationClient;
 import org.niis.xroad.confclient.common.service.ConfigurationClientService;
 import org.niis.xroad.confclient.common.service.ConfigurationDownloader;
@@ -119,7 +119,7 @@ public class ConfClientRootConfig {
                 .orElse(true);
         if (dataSourceActive && dataSource.get() != null) {
             return NodeProperties.isSecondaryNode()
-                    ? new GlobalConfSourceLocationReadOnlyRepositoryImpl(dataSource.get())
+                    ? new GlobalConfSourceLocationRepositoryReadOnlyImpl(dataSource.get())
                     : new GlobalConfSourceLocationRepositoryImpl(dataSource.get());
         }
         return new GlobalConfSourceLocationRepositoryNoopImpl();

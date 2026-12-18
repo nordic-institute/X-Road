@@ -234,8 +234,8 @@ The following jobs run on the primary only:
 * dataspace participant provisioning;
 * creation of the TLS keys (a secondary only reads them);
 * updates of the `serverconf` data by the global configuration checker;
-* writes of the `serverconf` data by the configuration client (a secondary only reads the configuration anchor and the
-  global configuration download locations);
+* saving of the configuration anchor and of the global configuration download locations by the configuration client
+  (a secondary only reads them);
 * writes to the signer database.
 
 Message log archiving and cleaning are not limited to the primary. Each node does them for its own message log.

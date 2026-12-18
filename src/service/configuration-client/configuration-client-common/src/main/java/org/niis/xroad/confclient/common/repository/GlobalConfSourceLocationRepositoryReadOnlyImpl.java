@@ -36,9 +36,9 @@ import javax.sql.DataSource;
  * Used on a secondary node, where only the primary node writes the shared database.
  */
 @Slf4j
-public class GlobalConfSourceLocationReadOnlyRepositoryImpl extends GlobalConfSourceLocationRepositoryImpl {
+public class GlobalConfSourceLocationRepositoryReadOnlyImpl extends GlobalConfSourceLocationRepositoryImpl {
 
-    public GlobalConfSourceLocationReadOnlyRepositoryImpl(DataSource dataSource) {
+    public GlobalConfSourceLocationRepositoryReadOnlyImpl(DataSource dataSource) {
         super(dataSource);
     }
 

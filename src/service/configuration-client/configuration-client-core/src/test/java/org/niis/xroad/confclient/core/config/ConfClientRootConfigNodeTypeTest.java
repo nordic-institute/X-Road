@@ -29,6 +29,7 @@ package org.niis.xroad.confclient.core.config;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.niis.xroad.common.core.exception.XrdRuntimeException;
+import org.niis.xroad.confclient.common.config.ConfigurationAnchorProvider;
 import org.niis.xroad.confclient.common.repository.GlobalConfSourceLocationRepository.GlobalConfSourceLocation;
 import uk.org.webcompere.systemstubs.environment.EnvironmentVariables;
 import uk.org.webcompere.systemstubs.jupiter.SystemStub;
@@ -41,6 +42,7 @@ import java.sql.SQLException;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.niis.xroad.common.properties.NodeProperties.NODE_TYPE_ENV_VARIABLE;
@@ -49,13 +51,15 @@ import static org.niis.xroad.common.properties.NodeProperties.NODE_TYPE_ENV_VARI
 class ConfClientRootConfigNodeTypeTest {
 
     private static final String INSTANCE_IDENTIFIER = "DEV";
+    private static final String PRIMARY = "primary";
+    private static final String SECONDARY = "secondary";
 
     @SystemStub
     private final EnvironmentVariables variables = new EnvironmentVariables();
 
     @Test
     void secondarySavesNoSourceLocationsAndOpensNoConnection() throws SQLException {
-        variables.set(NODE_TYPE_ENV_VARIABLE, "slave");
+        variables.set(NODE_TYPE_ENV_VARIABLE, SECONDARY);
         var dataSource = refusingDataSource();
         var location = sourceLocation();
         var repository = new ConfClientRootConfig().globalConfSourceLocationRepository(() -> dataSource);
@@ -67,35 +71,56 @@ class ConfClientRootConfigNodeTypeTest {
 
     @Test
     void primarySavesSourceLocationsThroughTheDataSource() throws SQLException {
-        variables.set(NODE_TYPE_ENV_VARIABLE, "master");
+        variables.set(NODE_TYPE_ENV_VARIABLE, PRIMARY);
         var dataSource = refusingDataSource();
         var location = sourceLocation();
         var repository = new ConfClientRootConfig().globalConfSourceLocationRepository(() -> dataSource);
 
         assertThrows(XrdRuntimeException.class, () -> repository.saveGlobalConfLocation(location));
+
+        verify(dataSource).getConnection();
     }
 
     @Test
     void standaloneSavesSourceLocationsThroughTheDataSource() throws SQLException {
+        variables.remove(NODE_TYPE_ENV_VARIABLE);
         var dataSource = refusingDataSource();
         var location = sourceLocation();
         var repository = new ConfClientRootConfig().globalConfSourceLocationRepository(() -> dataSource);
 
         assertThrows(XrdRuntimeException.class, () -> repository.saveGlobalConfLocation(location));
+
+        verify(dataSource).getConnection();
     }
 
     @Test
     void secondaryRefusesAnchorSaveAndOpensNoConnection() throws SQLException {
-        variables.set(NODE_TYPE_ENV_VARIABLE, "slave");
+        variables.set(NODE_TYPE_ENV_VARIABLE, SECONDARY);
         var dataSource = refusingDataSource();
-        var xRoadConfig = ConfClientRootConfig.configBuilder().build();
-        var provider = new ConfClientRootConfig().configurationAnchorProvider(
-                new ConfigurationClientProperties(xRoadConfig), xRoadConfig, () -> dataSource);
+        var provider = anchorProvider(dataSource);
         var content = new byte[]{1};
 
         assertThrows(XrdRuntimeException.class, () -> provider.save(content));
 
         verifyNoInteractions(dataSource);
+    }
+
+    @Test
+    void primarySavesAnchorThroughTheDataSource() throws SQLException {
+        variables.set(NODE_TYPE_ENV_VARIABLE, PRIMARY);
+        var dataSource = refusingDataSource();
+        var provider = anchorProvider(dataSource);
+        var content = new byte[]{1};
+
+        assertThrows(XrdRuntimeException.class, () -> provider.save(content));
+
+        verify(dataSource).getConnection();
+    }
+
+    private static ConfigurationAnchorProvider anchorProvider(DataSource dataSource) {
+        var xRoadConfig = ConfClientRootConfig.configBuilder().build();
+        return new ConfClientRootConfig().configurationAnchorProvider(
+                new ConfigurationClientProperties(xRoadConfig), xRoadConfig, () -> dataSource);
     }
 
     private static DataSource refusingDataSource() throws SQLException {
