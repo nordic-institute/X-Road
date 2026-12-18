@@ -7,8 +7,10 @@ hurl_scenario_dir: "{{ playbook_dir }}/../hurl/scenarios"
 # proxied traffic, so every extra proxied call here shifts those counts. The test-proxy-*.hurl
 # smoke files remain in development/hurl/scenarios for manual runs (override hurl_files or run
 # them via run-hurl.sh on the hurl host).
+# verify-country-profile.hurl requires ss0 to run a country variant (inventory variable `variant`).
 hurl_files:
   - setup.hurl
+  - verify-country-profile.hurl
 # Path of a vars.env file to copy into the scenario directory under its basename. Empty: vars.env is
 # rendered from templates/vars.env.j2 with the variables below.
 hurl_env_file: ""
@@ -18,3 +20,24 @@ hurl_cs_host: xrd-cs.lxd
 hurl_is_host: xrd-cs
 hurl_cs_ds_tls_dn: CN=xrd-cs
 hurl_cs_ds_tls_san: DNS:xrd-cs,DNS:xrd-cs.lxd,DNS:localhost
+# true: setup.hurl skips the Issuer Service host, initialize, bound, publication and credential waits, for an
+# environment that runs without the Issuer Service.
+hurl_skip_issuer_service: false
+# true: setup.hurl skips the Central Server initialization and signing key requests, for an environment whose
+# Central Server nodes are initialised and keyed before setup.hurl runs.
+hurl_skip_cs_node_init: false
+hurl_ss0_inventory_name: xrd-ss0
+hurl_ca_host: xrd-ca.lxd
+hurl_ss0_host: xrd-ss0.lxd
+hurl_ss1_host: xrd-ss1.lxd
+hurl_ss0_proxy: "{{ hurl_ss0_host }}"
+hurl_ss1_proxy: "{{ hurl_ss1_host }}"
+hurl_ss0_ih_host: "{{ hurl_ss0_host }}"
+hurl_ss1_ih_host: "{{ hurl_ss1_host }}"
+hurl_ss0_cp_host: "{{ hurl_ss0_host }}"
+hurl_ss1_cp_host: "{{ hurl_ss1_host }}"
+hurl_ss0_participant_id: "{{ hurl_ss0_host }}"
+hurl_ss1_participant_id: "{{ hurl_ss1_host }}"
+hurl_ss0_ds_tls_san: "DNS:xrd-ss0,DNS:{{ hurl_ss0_host }},DNS:localhost"
+hurl_ss1_ds_tls_san: "DNS:xrd-ss1,DNS:{{ hurl_ss1_host }},DNS:localhost"
+hurl_example_is_host: xrd-is.lxd

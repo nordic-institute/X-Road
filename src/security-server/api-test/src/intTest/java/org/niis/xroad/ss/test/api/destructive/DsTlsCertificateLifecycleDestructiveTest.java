@@ -34,6 +34,7 @@ import org.bouncycastle.cert.jcajce.JcaX509CertificateConverter;
 import org.bouncycastle.cert.jcajce.JcaX509v3CertificateBuilder;
 import org.bouncycastle.operator.jcajce.JcaContentSignerBuilder;
 import org.bouncycastle.pkcs.PKCS10CertificationRequest;
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.parallel.ResourceAccessMode;
@@ -42,6 +43,7 @@ import org.niis.xroad.ss.test.api.Port;
 import org.niis.xroad.ss.test.api.SsApiTestContainerSetup;
 import org.niis.xroad.ss.test.api.admin.AdminApiSession;
 import org.niis.xroad.ss.test.api.admin.DsTlsCertificateAdminClient;
+import org.niis.xroad.ss.test.api.seeding.SsBaselineSeeder;
 
 import java.io.ByteArrayInputStream;
 import java.math.BigInteger;
@@ -80,6 +82,10 @@ import static org.niis.xroad.test.apitest.core.junit.Step.when;
 @DisplayName("DS TLS certificate lifecycle — generate, CSR, upload (destructive)")
 @SuppressWarnings("checkstyle:magicnumber")
 class DsTlsCertificateLifecycleDestructiveTest extends SsSharedStackDestructiveTest {
+
+    // The renewal worker replaces a certificate from the designated ACME-capable CA that does not name the
+    // product's public host; uploaded test certificates carry this SAN so the worker leaves them alone.
+    private static final String PUBLIC_HOSTNAME = "ss0";
 
     @Test
     @DisplayName("Generating a DS TLS key succeeds and status reports it pending a certificate")
@@ -130,8 +136,8 @@ class DsTlsCertificateLifecycleDestructiveTest extends SsSharedStackDestructiveT
         given("a DS TLS key is generated", () ->
                 client.generateKey().statusCode(201));
 
-        var csrBytes = given("a CSR is generated for CN=ds.example.org", () ->
-                client.generateCsr("CN=ds.example.org"));
+        var csrBytes = given("a CSR is generated for CN=ds.example.org with SAN " + PUBLIC_HOSTNAME, () ->
+                client.generateCsr("CN=ds.example.org", PUBLIC_HOSTNAME));
 
         var signedCert = when("the CSR is signed by the test CA", () ->
                 signCsrAtTestCa(testCaBaseUrl, csrBytes));
@@ -173,10 +179,10 @@ class DsTlsCertificateLifecycleDestructiveTest extends SsSharedStackDestructiveT
         var client = new DsTlsCertificateAdminClient(adminSession(stack));
         var caName = "Test DS TLS CA";
         // The real test ACME server validates this over HTTP-01, so it must resolve on the compose network -
-        // "ui" (the admin-service container) is the only name it actually gives this stack, the same reasoning
-        // DsTlsAcmeEnrollmentTest's own ACME order already relies on.
-        var multiAttributeDn = "C=FI, O=X-Road Test, OU=X-Road Test CA OU, CN=ui";
-        var subjectAltName = "ui";
+        // "ss0" (the registered address, served by the ds-gateway) forwards the challenge port to the
+        // admin-service container, the same reasoning DsTlsAcmeEnrollmentTest's own ACME order already relies on.
+        var multiAttributeDn = "C=FI, O=X-Road Test, OU=X-Road Test CA OU, CN=" + PUBLIC_HOSTNAME;
+        var subjectAltName = PUBLIC_HOSTNAME;
 
         given("a fresh DS TLS key is generated", () ->
                 client.generateKey().statusCode(201));
@@ -216,11 +222,11 @@ class DsTlsCertificateLifecycleDestructiveTest extends SsSharedStackDestructiveT
         var testCaBaseUrl = "http://%s:%d/testca".formatted(testCaMapping.host(), testCaMapping.port());
 
         // Real HTTP-01 validation against the test ACME server, so the SAN has to resolve on the compose network -
-        // "ui" is the only name it actually gives this stack. The CSR below is signed out of band by the test CA
+        // "ss0" is the registered address the ds-gateway serves. The CSR below is signed out of band by the test CA
         // directly (not via ACME), so its own subject never needs to be resolvable.
         given("a fresh DS TLS key is generated and ordered via ACME, so the recorded method starts as ACME", () -> {
             client.generateKey().statusCode(201);
-            client.orderCertificate("Test DS TLS CA", "CN=ui", "ui")
+            client.orderCertificate("Test DS TLS CA", "CN=" + PUBLIC_HOSTNAME, PUBLIC_HOSTNAME)
                     .statusCode(200);
         });
 
@@ -230,8 +236,8 @@ class DsTlsCertificateLifecycleDestructiveTest extends SsSharedStackDestructiveT
                         .body("enrollment_method", equalTo("ACME"))
                         .body("next_renewal_time", notNullValue()));
 
-        var csrBytes = given("a CSR is generated for the same key", () ->
-                client.generateCsr("CN=ds-bookkeeping.example.org"));
+        var csrBytes = given("a CSR with SAN " + PUBLIC_HOSTNAME + " is generated for the same key", () ->
+                client.generateCsr("CN=ds-bookkeeping.example.org", PUBLIC_HOSTNAME));
 
         var signedCert = given("the CSR is signed out of band by the test CA", () ->
                 signCsrAtTestCa(testCaBaseUrl, csrBytes));
@@ -273,6 +279,11 @@ class DsTlsCertificateLifecycleDestructiveTest extends SsSharedStackDestructiveT
                 client.uploadCertificate(unrelatedCert)
                         .statusCode(400)
                         .body("error.code", equalTo("ds_tls_key_certificate_mismatch")));
+    }
+
+    @AfterAll
+    static void restoreDsTlsBaseline(SsBaselineSeeder seeder) {
+        seeder.restoreDsTlsBaseline();
     }
 
     private AdminApiSession adminSession(SsApiTestContainerSetup stack) {

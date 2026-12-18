@@ -26,33 +26,43 @@
  */
 package org.niis.xroad.edc.identityhub.provisioning;
 
+import io.grpc.stub.StreamObserver;
 import org.eclipse.edc.iam.did.spi.resolution.DidResolverRegistry;
+import org.eclipse.edc.identityhub.spi.credential.request.store.HolderCredentialRequestStore;
 import org.eclipse.edc.identityhub.spi.participantcontext.IdentityHubParticipantContextService;
 import org.eclipse.edc.identityhub.spi.verifiablecredentials.CredentialRequestManager;
+import org.eclipse.edc.identityhub.spi.verifiablecredentials.model.VcStatus;
 import org.eclipse.edc.identityhub.spi.verifiablecredentials.store.CredentialStore;
 import org.eclipse.edc.participantcontext.spi.config.service.ParticipantContextConfigService;
 import org.eclipse.edc.spi.monitor.Monitor;
+import org.eclipse.edc.spi.result.StoreResult;
 import org.eclipse.edc.spi.system.ServiceExtensionContext;
-import org.eclipse.edc.spi.types.TypeManager;
-import org.eclipse.edc.sql.QueryExecutor;
-import org.eclipse.edc.transaction.datasource.spi.DataSourceRegistry;
-import org.eclipse.edc.transaction.spi.TransactionContext;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.niis.xroad.edc.extension.rpc.GrpcServiceRegistry;
-import tools.jackson.databind.ObjectMapper;
+import org.niis.xroad.edc.identityhub.provisioning.proto.GetMembershipCredentialStatusResp;
+import org.niis.xroad.edc.identityhub.provisioning.proto.MembershipCredentialStatus;
+
+import java.time.Clock;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+import static org.niis.xroad.edc.identityhub.provisioning.MembershipCredentialTestFixtures.MEMBER_CLASS;
+import static org.niis.xroad.edc.identityhub.provisioning.MembershipCredentialTestFixtures.MEMBER_CODE;
+import static org.niis.xroad.edc.identityhub.provisioning.MembershipCredentialTestFixtures.MEMBER_INSTANCE;
+import static org.niis.xroad.edc.identityhub.provisioning.MembershipCredentialTestFixtures.memberCredential;
+import static org.niis.xroad.edc.identityhub.provisioning.MembershipCredentialTestFixtures.statusRequest;
 
 @ExtendWith(MockitoExtension.class)
 class IdentityHubProvisioningExtensionTest {
-
     @Mock
     private IdentityHubParticipantContextService participantContextService;
     @Mock
@@ -62,13 +72,7 @@ class IdentityHubProvisioningExtensionTest {
     @Mock
     private CredentialStore credentialStore;
     @Mock
-    private DataSourceRegistry dataSourceRegistry;
-    @Mock
-    private TransactionContext transactionContext;
-    @Mock
-    private TypeManager typeManager;
-    @Mock
-    private QueryExecutor queryExecutor;
+    private HolderCredentialRequestStore holderCredentialRequestStore;
     @Mock
     private DidResolverRegistry didResolverRegistry;
     @Mock
@@ -82,17 +86,13 @@ class IdentityHubProvisioningExtensionTest {
 
     @BeforeEach
     void setUp() throws Exception {
-        lenient().when(typeManager.getMapper()).thenReturn(new ObjectMapper());
-
         extension = new IdentityHubProvisioningExtension();
         setField(extension, "participantContextService", participantContextService);
         setField(extension, "participantContextConfigService", participantContextConfigService);
         setField(extension, "credentialRequestManager", credentialRequestManager);
         setField(extension, "credentialStore", credentialStore);
-        setField(extension, "dataSourceRegistry", dataSourceRegistry);
-        setField(extension, "transactionContext", transactionContext);
-        setField(extension, "typeManager", typeManager);
-        setField(extension, "queryExecutor", queryExecutor);
+        setField(extension, "holderCredentialRequestStore", holderCredentialRequestStore);
+        setField(extension, "clock", Clock.systemUTC());
         setField(extension, "didResolverRegistry", didResolverRegistry);
         setField(extension, "grpcServiceRegistry", grpcServiceRegistry);
         setField(extension, "monitor", monitor);
@@ -103,6 +103,24 @@ class IdentityHubProvisioningExtensionTest {
         extension.initialize(context);
 
         verify(grpcServiceRegistry).register(any(IdentityHubProvisioningGrpcService.class));
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void registeredServiceAnswersMembershipCredentialStatusFromTheInjectedCredentialStore() {
+        var credential = memberCredential(1L, VcStatus.ISSUED, false, MEMBER_INSTANCE, MEMBER_CLASS, MEMBER_CODE);
+        when(credentialStore.query(any())).thenReturn(StoreResult.success(List.of(credential)));
+        StreamObserver<GetMembershipCredentialStatusResp> observer = mock(StreamObserver.class);
+        extension.initialize(context);
+        var registered = ArgumentCaptor.forClass(IdentityHubProvisioningGrpcService.class);
+        verify(grpcServiceRegistry).register(registered.capture());
+
+        registered.getValue().getMembershipCredentialStatus(statusRequest(), observer);
+
+        verify(observer).onNext(GetMembershipCredentialStatusResp.newBuilder()
+                .setStatus(MembershipCredentialStatus.MEMBERSHIP_CREDENTIAL_STATUS_ISSUED)
+                .build());
+        verify(observer).onCompleted();
     }
 
     @Test

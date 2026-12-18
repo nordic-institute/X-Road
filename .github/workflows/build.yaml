@@ -1,4 +1,4 @@
-name: Build and Test
+name: "CI: Build and Test"
 on:
   workflow_dispatch:
   # Capture this event so that gradle caches are updated when a PR is merged to develop
@@ -12,12 +12,9 @@ on:
       - 'deployment/**'
       - 'development/**'
   pull_request:
+    # No paths filter: the CI gate job must report on every pull request. The changes job decides
+    # which jobs run.
     types: [ opened, synchronize, reopened, ready_for_review ]
-    paths:
-      - 'src/**'
-      - '.github/**'
-      - 'deployment/**'
-      - 'development/**'
 
 permissions:
   contents: write # Required for https://github.com/gradle/actions/tree/main/setup-gradle#github-dependency-graph-support
@@ -27,13 +24,116 @@ permissions:
   packages: write # Required to pull base images from GHCR and push application images
 
 # Cancels previous workflow run on PR if a new one is started (does not affect push to develop).
-# This is because github.head_ref is empty on push events so defaults to the unique github.run_id.
+# Pull requests share a group per workflow and PR number; other events get the unique github.run_id.
 # More info: https://docs.github.com/en/actions/using-jobs/using-concurrency
 concurrency:
-  group: ${{ github.head_ref || github.run_id }}
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || github.run_id }}
   cancel-in-progress: true
 
 jobs:
+  # Decides from the event and the changed paths which jobs run.
+  # code is true for push and workflow_dispatch. A pull request is code unless every changed file
+  # is under doc/ or is a Markdown file. These Markdown files still count as code: CHANGELOG.md,
+  # anything under deployment/, Markdown under a src/*/resources/ folder, and the HA installation
+  # guide, which secret-store-init-test reads.
+  # docs lists the changed doc/**/*.md files that still exist; docs-lint checks only those.
+  # dependabot, draft and fork are 'true' for a Dependabot-sent event on a dependabot/gradle/*
+  # branch, a draft pull request, and a pull request from a repository other than this one.
+  changes:
+    name: changes
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    outputs:
+      code: ${{ steps.detect.outputs.code }}
+      has_docs: ${{ steps.detect.outputs.has_docs }}
+      docs: ${{ steps.detect.outputs.docs }}
+      dependabot: ${{ startsWith(github.head_ref, 'dependabot/gradle/') && github.event.sender.login == 'dependabot[bot]' }}
+      draft: ${{ github.event_name == 'pull_request' && github.event.pull_request.draft == true }}
+      fork: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+
+      - name: Detect changed paths
+        id: detect
+        run: |
+          set -euo pipefail
+          code=true
+          docs=""
+          if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
+            changed="$(git -c core.quotepath=off diff --no-renames --name-only HEAD^1...HEAD^2)"
+            code=false
+            while IFS= read -r path; do
+              case "$path" in
+                doc/*.md)
+                  if [ -f "$path" ]; then
+                    docs+="$path"$'\n'
+                  fi
+                  ;;
+              esac
+              case "$path" in
+                "")
+                  ;;
+                doc/Manuals/ig-csha_x-road_6_ha_installation_guide.md)
+                  code=true
+                  ;;
+                doc/*)
+                  ;;
+                CHANGELOG.md|deployment/*|*/src/*/resources/*)
+                  code=true
+                  ;;
+                *.md)
+                  ;;
+                *)
+                  code=true
+                  ;;
+              esac
+            done <<< "$changed"
+          fi
+          has_docs=false
+          if [ -n "$docs" ]; then
+            has_docs=true
+          fi
+          delimiter="docs_$(cat /proc/sys/kernel/random/uuid)"
+          {
+            echo "code=$code"
+            echo "has_docs=$has_docs"
+            echo "docs<<$delimiter"
+            printf '%s' "$docs"
+            echo "$delimiter"
+          } >> "$GITHUB_OUTPUT"
+          echo "code=$code has_docs=$has_docs"
+          printf '%s' "$docs"
+
+  # Offline link and anchor check of the doc/**/*.md files the pull request changes.
+  docs-lint:
+    name: docs-lint
+    needs: changes
+    if: needs.changes.outputs.has_docs == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+
+      - name: List changed docs
+        env:
+          CHANGED_DOCS: ${{ needs.changes.outputs.docs }}
+        run: printf '%s' "$CHANGED_DOCS" > "$RUNNER_TEMP/changed-docs.txt"
+
+      - name: Check links and anchors
+        uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
+        with:
+          args: --offline --include-fragments --no-progress --files-from ${{ runner.temp }}/changed-docs.txt
+          failIfEmpty: false
+
   # Skip Build on dependabot/gradle/* branches for any event sent by
   # Dependabot itself (open, recreate, rebase — all fire pull_request with
   # sender.login == 'dependabot[bot]'). The dependabot-gradle-metadata.yml
@@ -41,37 +141,76 @@ jobs:
   # github-actions[bot]; that sync event has sender.login ==
   # 'github-actions[bot]' and runs Build on the fixed commit.
   # See gradle-dependency-verification.md.
+  # Pull requests from a fork never run on the self-hosted runners.
   # Draft PRs run only compile-check below (compile + Sonar analysis, no tests); the
   # full pipeline runs on non-draft events (ready_for_review re-triggers this workflow
   # when a draft is marked ready).
   build-and-package:
     name: build & package
+    needs: changes
     if: >
-      !(startsWith(github.head_ref, 'dependabot/gradle/')
-        && github.event.sender.login == 'dependabot[bot]')
-      && (github.event_name != 'pull_request' || github.event.pull_request.draft == false)
+      needs.changes.outputs.code == 'true'
+      && needs.changes.outputs.dependabot != 'true'
+      && needs.changes.outputs.draft != 'true'
+      && needs.changes.outputs.fork != 'true'
     uses: ./.github/workflows/_build-and-package.yml
     secrets: inherit
     with:
-      ref: ${{ github.ref }}
+      ref: ${{ github.sha }}
       sha: ${{ github.sha }}
+
+  # Fails when the SonarCloud quality gate of the analysis this run submitted is not OK. The
+  # analysis is identified by the scanner's report-task.txt that build & package uploads. The
+  # test jobs do not wait for this job.
+  sonar-quality-gate:
+    name: sonar quality gate
+    needs: build-and-package
+    if: needs.build-and-package.outputs.sonar_analysis_ran == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Download Sonar analysis report
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: sonar-report-task
+          path: sonar-report
+
+      - name: Check the quality gate of this run's analysis
+        uses: SonarSource/sonarqube-quality-gate-action@7a5fffe8e523c40e0c740b6bc2712ab503e52efa # v1.2.1
+        with:
+          scanMetadataReportFile: sonar-report/report-task.txt
+          pollingTimeoutSec: 600
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          SONAR_HOST_URL: https://sonarcloud.io
 
   # Compiles and runs SonarCloud analysis for drafts, without tests, coverage,
   # packaging or images - a fast signal off the 8c runner.
   compile-check:
     name: compile check (draft)
+    needs: changes
     if: >
-      github.event_name == 'pull_request'
-      && github.event.pull_request.draft == true
-      && !(startsWith(github.head_ref, 'dependabot/gradle/')
-        && github.event.sender.login == 'dependabot[bot]')
+      needs.changes.outputs.code == 'true'
+      && needs.changes.outputs.draft == 'true'
+      && needs.changes.outputs.dependabot != 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.ref }}
+          ref: ${{ github.sha }}
           fetch-depth: 0  # SonarCloud: Shallow clones should be disabled for a better relevancy of analysis
+
+      - name: Setup mirrors
+        id: mirrors
+        uses: ./.github/actions/setup-mirrors
+        with:
+          token: ${{ secrets.XROAD_MIRROR_TOKEN }}
+          base-url: ${{ vars.XROAD_MIRROR_BASE_URL }}
+          username: ${{ vars.XROAD_MIRROR_USERNAME }}
+          disabled: ${{ vars.XROAD_MIRRORS_DISABLED }}
 
       - name: Setup build environment
         uses: ./.github/actions/setup-build-env
@@ -93,13 +232,22 @@ jobs:
           ./gradlew -Dorg.gradle.jvmargs=-Xmx6g build -x test --parallel -PsonarqubeHost=https://sonarcloud.io \
           -PsonarqubeProjectKey=nordic-institute_X-Road -PsonarqubeOrganization=nordic-institute sonar
 
+      - name: Log out of the mirror Docker host
+        if: always() && steps.mirrors.outputs.enabled == 'true'
+        run: |
+          docker_host="${XROAD_MIRROR_DOCKER_URL#*://}"
+          docker_host="${docker_host%%/*}"
+          if [[ -n "${docker_host}" ]]; then
+            docker logout "${docker_host}"
+          fi
+
   test-central-server:
     name: cs-tests
     needs: build-and-package
     uses: ./.github/workflows/_test-central-server.yml
     secrets: inherit
     with:
-      ref: ${{ github.ref }}
+      ref: ${{ github.sha }}
       sha: ${{ github.sha }}
       image_registry: ${{ needs.build-and-package.outputs.image_registry }}
       service_image_tag: ${{ needs.build-and-package.outputs.service_image_tag }}
@@ -110,18 +258,21 @@ jobs:
     uses: ./.github/workflows/_test-security-server.yml
     secrets: inherit
     with:
-      ref: ${{ github.ref }}
+      ref: ${{ github.sha }}
       sha: ${{ github.sha }}
       image_registry: ${{ needs.build-and-package.outputs.image_registry }}
       service_image_tag: ${{ needs.build-and-package.outputs.service_image_tag }}
 
-  # no needs edge on build-and-package (see _test-e2e.yml), so its Dependabot guard is repeated here
+  # no needs edge on build-and-package (see _test-e2e.yml), so its guards are repeated here. Every
+  # lane waits for images or packages from build-and-package, so a fork pull request skips all of them.
   test-e2e:
     name: e2e
+    needs: changes
     if: >
-      !(startsWith(github.head_ref, 'dependabot/gradle/')
-        && github.event.sender.login == 'dependabot[bot]')
-      && (github.event_name != 'pull_request' || github.event.pull_request.draft == false)
+      needs.changes.outputs.code == 'true'
+      && needs.changes.outputs.dependabot != 'true'
+      && needs.changes.outputs.draft != 'true'
+      && needs.changes.outputs.fork != 'true'
     strategy:
       fail-fast: false
       matrix:
@@ -144,7 +295,7 @@ jobs:
     uses: ./.github/workflows/_test-e2e.yml
     secrets: inherit
     with:
-      ref: ${{ github.ref }}
+      ref: ${{ github.sha }}
       sha: ${{ github.sha }}
       variant: ${{ matrix.variant }}
       runs_on: ${{ matrix.runs_on }}
@@ -156,49 +307,97 @@ jobs:
     uses: ./.github/workflows/_test-services.yml
     secrets: inherit
     with:
-      ref: ${{ github.ref }}
+      ref: ${{ github.sha }}
       sha: ${{ github.sha }}
       image_registry: ${{ needs.build-and-package.outputs.image_registry }}
       service_image_tag: ${{ needs.build-and-package.outputs.service_image_tag }}
 
   chart-lint-smoke:
     name: chart-lint-smoke
+    needs: changes
     if: >
-      github.event_name != 'pull_request' || github.event.pull_request.draft == false
+      needs.changes.outputs.code == 'true'
+      && needs.changes.outputs.draft != 'true'
     uses: ./.github/workflows/_test-charts.yml
     secrets: inherit
     with:
-      ref: ${{ github.ref }}
+      ref: ${{ github.sha }}
       sha: ${{ github.sha }}
 
-  build-summary:
-    name: Build Summary
-    needs: [build-and-package, compile-check, test-central-server, test-security-server, test-e2e, test-services, chart-lint-smoke]
+  # The single check the develop branch protection requires. It reports on every pull request.
+  # It fails when a job failed or was cancelled, and when a non-draft run changes code but
+  # build & package did not run with a Sonar analysis (skipped build, fork, no token).
+  # sonar_analysis_ran is 'true' only when build & package ran, so it covers a skipped build.
+  # Jobs skipped for a docs-only or draft run count as passed.
+  ci-gate:
+    name: CI gate
+    needs: [changes, docs-lint, build-and-package, sonar-quality-gate, compile-check, test-central-server, test-security-server, test-e2e, test-services, chart-lint-smoke]
     if: always()
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions: {}
+    env:
+      CODE_CHANGED: ${{ needs.changes.outputs.code }}
+      GATE_FAILED: >-
+        ${{ contains(needs.*.result, 'failure')
+        || contains(needs.*.result, 'cancelled')
+        || (needs.changes.outputs.code == 'true'
+        && needs.changes.outputs.draft != 'true'
+        && needs.build-and-package.outputs.sonar_analysis_ran != 'true') }}
     steps:
       - name: Generate build summary
+        env:
+          CHANGES_STATUS: ${{ needs.changes.result == 'success' && '✅ Success' || needs.changes.result == 'failure' && '❌ Failed' || needs.changes.result == 'cancelled' && '⏹️ Cancelled' || '⏳ Skipped' }}
+          DOCS_LINT_STATUS: ${{ needs.docs-lint.result == 'success' && '✅ Success' || needs.docs-lint.result == 'failure' && '❌ Failed' || needs.docs-lint.result == 'cancelled' && '⏹️ Cancelled' || '⏳ Skipped' }}
+          BUILD_AND_PACKAGE_STATUS: ${{ needs.build-and-package.result == 'success' && '✅ Success' || needs.build-and-package.result == 'failure' && '❌ Failed' || needs.build-and-package.result == 'cancelled' && '⏹️ Cancelled' || '⏳ Skipped' }}
+          SONAR_QUALITY_GATE_STATUS: ${{ needs.sonar-quality-gate.result == 'success' && '✅ Success' || needs.sonar-quality-gate.result == 'failure' && '❌ Failed' || needs.sonar-quality-gate.result == 'cancelled' && '⏹️ Cancelled' || '⏳ Skipped' }}
+          COMPILE_CHECK_STATUS: ${{ needs.compile-check.result == 'success' && '✅ Success' || needs.compile-check.result == 'failure' && '❌ Failed' || needs.compile-check.result == 'cancelled' && '⏹️ Cancelled' || '⏳ Skipped' }}
+          CENTRAL_SERVER_STATUS: ${{ needs.test-central-server.result == 'success' && '✅ Success' || needs.test-central-server.result == 'failure' && '❌ Failed' || needs.test-central-server.result == 'cancelled' && '⏹️ Cancelled' || '⏳ Skipped' }}
+          SECURITY_SERVER_STATUS: ${{ needs.test-security-server.result == 'success' && '✅ Success' || needs.test-security-server.result == 'failure' && '❌ Failed' || needs.test-security-server.result == 'cancelled' && '⏹️ Cancelled' || '⏳ Skipped' }}
+          E2E_STATUS: ${{ needs.test-e2e.result == 'success' && '✅ Success' || needs.test-e2e.result == 'failure' && '❌ Failed' || needs.test-e2e.result == 'cancelled' && '⏹️ Cancelled' || '⏳ Skipped' }}
+          SERVICES_STATUS: ${{ needs.test-services.result == 'success' && '✅ Success' || needs.test-services.result == 'failure' && '❌ Failed' || needs.test-services.result == 'cancelled' && '⏹️ Cancelled' || '⏳ Skipped' }}
+          CHART_LINT_SMOKE_STATUS: ${{ needs.chart-lint-smoke.result == 'success' && '✅ Success' || needs.chart-lint-smoke.result == 'failure' && '❌ Failed' || needs.chart-lint-smoke.result == 'cancelled' && '⏹️ Cancelled' || '⏳ Skipped' }}
+          OVERALL_RESULT: ${{ env.GATE_FAILED == 'true' && '❌ CI gate failed' || '🎉 CI gate passed' }}
         run: |
-          cat >> $GITHUB_STEP_SUMMARY << EOF
+          cat >> "$GITHUB_STEP_SUMMARY" << EOF
           # Build and Test Summary
+
+          Code changes (build and tests run): ${CODE_CHANGED}
 
           | Job | Status | Duration |
           |-----|--------|----------|
-          | Build and Package | ${{ needs.build-and-package.result == 'success' && '✅ Success' || needs.build-and-package.result == 'failure' && '❌ Failed' || needs.build-and-package.result == 'cancelled' && '⏹️ Cancelled' || '⏳ Skipped' }} | - |
-          | Compile Check (draft) | ${{ needs.compile-check.result == 'success' && '✅ Success' || needs.compile-check.result == 'failure' && '❌ Failed' || needs.compile-check.result == 'cancelled' && '⏹️ Cancelled' || '⏳ Skipped' }} | - |
-          | Central Server Tests | ${{ needs.test-central-server.result == 'success' && '✅ Success' || needs.test-central-server.result == 'failure' && '❌ Failed' || needs.test-central-server.result == 'cancelled' && '⏹️ Cancelled' || '⏳ Skipped' }} | - |
-          | Security Server Tests | ${{ needs.test-security-server.result == 'success' && '✅ Success' || needs.test-security-server.result == 'failure' && '❌ Failed' || needs.test-security-server.result == 'cancelled' && '⏹️ Cancelled' || '⏳ Skipped' }} | - |
-          | E2E Tests (all lanes) | ${{ needs.test-e2e.result == 'success' && '✅ Success' || needs.test-e2e.result == 'failure' && '❌ Failed' || needs.test-e2e.result == 'cancelled' && '⏹️ Cancelled' || '⏳ Skipped' }} | - |
-          | Service Integration Tests | ${{ needs.test-services.result == 'success' && '✅ Success' || needs.test-services.result == 'failure' && '❌ Failed' || needs.test-services.result == 'cancelled' && '⏹️ Cancelled' || '⏳ Skipped' }} | - |
-          | Chart Lint & Smoke | ${{ needs.chart-lint-smoke.result == 'success' && '✅ Success' || needs.chart-lint-smoke.result == 'failure' && '❌ Failed' || needs.chart-lint-smoke.result == 'cancelled' && '⏹️ Cancelled' || '⏳ Skipped' }} | - |
+          | Change Detection | ${CHANGES_STATUS} | - |
+          | Docs Link Check | ${DOCS_LINT_STATUS} | - |
+          | Build and Package | ${BUILD_AND_PACKAGE_STATUS} | - |
+          | Sonar Quality Gate | ${SONAR_QUALITY_GATE_STATUS} | - |
+          | Compile Check (draft) | ${COMPILE_CHECK_STATUS} | - |
+          | Central Server Tests | ${CENTRAL_SERVER_STATUS} | - |
+          | Security Server Tests | ${SECURITY_SERVER_STATUS} | - |
+          | E2E Tests (all lanes) | ${E2E_STATUS} | - |
+          | Service Integration Tests | ${SERVICES_STATUS} | - |
+          | Chart Lint & Smoke | ${CHART_LINT_SMOKE_STATUS} | - |
 
           ## Overall Result
 
-          ${{ (needs.build-and-package.result == 'success' && needs.test-central-server.result == 'success' && needs.test-security-server.result == 'success' && needs.test-e2e.result == 'success' && needs.test-services.result == 'success' && needs.chart-lint-smoke.result == 'success') && '🎉 All tests passed!' || '⚠️ Some tests failed or were skipped' }}
+          ${OVERALL_RESULT}
 
           ## Quick Actions
 
-          - 🔄 [Re-run failed jobs](https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }})
-          - 🐛 [View detailed logs](https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }})
-          - 📊 [Build trends](https://github.com/${{ github.repository }}/actions)
+          - 🔄 [Re-run failed jobs](https://github.com/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID})
+          - 🐛 [View detailed logs](https://github.com/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID})
+          - 📊 [Build trends](https://github.com/${GITHUB_REPOSITORY}/actions)
           EOF
+
+      - name: Fail when the gate conditions are not met
+        env:
+          DEPENDABOT: ${{ needs.changes.outputs.dependabot }}
+          DRAFT: ${{ needs.changes.outputs.draft }}
+          FORK: ${{ needs.changes.outputs.fork }}
+          BUILD_RESULT: ${{ needs.build-and-package.result }}
+          SONAR_ANALYSIS_RAN: ${{ needs.build-and-package.outputs.sonar_analysis_ran }}
+        run: |
+          if [ "$GATE_FAILED" = "true" ]; then
+            echo "::error::A job failed or was cancelled, or a non-draft code change ran without build and Sonar analysis"
+            echo "code=$CODE_CHANGED draft=$DRAFT fork=$FORK dependabot=$DEPENDABOT build_and_package=$BUILD_RESULT sonar_analysis_ran=$SONAR_ANALYSIS_RAN"
+            exit 1
+          fi

@@ -41,8 +41,10 @@ import java.util.stream.Stream;
 import static org.niis.xroad.common.properties.DefaultTlsProperties.DEFAULT_PROXY_CLIENT_SSL_CIPHER_SUITES_STRING;
 import static org.niis.xroad.common.properties.DefaultTlsProperties.DEFAULT_PROXY_CLIENT_TLS_PROTOCOLS_STRING;
 import static org.niis.xroad.common.properties.EnvProperties.xroadHost;
+import static org.niis.xroad.common.properties.config.Validator.durationAtLeast;
 import static org.niis.xroad.common.properties.config.Validator.nonEmpty;
 import static org.niis.xroad.common.properties.config.Validator.positiveInt;
+import static org.niis.xroad.common.properties.config.Validator.range;
 
 /**
  * Security Server admin-service keys ({@code xroad.proxy-ui-api.*}, incl. {@code .tls} and the
@@ -57,6 +59,7 @@ public final class AdminServiceConfigKeys implements ConfigKeyProvider {
     private static final Prefix TLS_CERT_PROVISIONING = ADMIN.subPrefix("tls").subPrefix("certificate-provisioning");
     private static final Prefix ROLE_MAPPINGS = ADMIN.subPrefix("complementary-user-role-mappings");
     private static final Prefix DATASPACE = ADMIN.subPrefix("dataspace");
+    private static final Prefix MANAGEMENT_REQUESTS = ADMIN.subPrefix("management-requests");
 
     // admin-service config that lives at the top-level xroad.* namespace (not under xroad.proxy-ui-api),
     // stored as a single YAML document per key and parsed by the consuming beans
@@ -325,10 +328,12 @@ public final class AdminServiceConfigKeys implements ConfigKeyProvider {
             .build();
 
     // --- proxy server (management requests) ---
-    /** {@code xroad.proxy-ui-api.proxy-server-url}. */
+    /**
+     * {@code xroad.proxy-ui-api.proxy-server-url} — optional; when unset the URL is
+     * {@code https://localhost:<xroad.proxy.client-proxy.client-https-port>}.
+     */
     public static final ConfigKey<String> PROXY_SERVER_URL = ADMIN
             .string("proxy-server-url")
-            .withDefaultValue("https://localhost:8443")
             .exposedInUi()
             .build();
     /** {@code xroad.proxy-ui-api.proxy-server-connect-timeout}. */
@@ -465,10 +470,6 @@ public final class AdminServiceConfigKeys implements ConfigKeyProvider {
             .withDefaultValue(true)
             .build();
 
-    public static final ConfigKey<String> DATASPACE_IDENTITY_HUB_URL = DATASPACE
-            .string("identity-hub-url")
-            .build();
-
     public static final ConfigKey<String> DATASPACE_CONTROL_PLANE_URL = DATASPACE
             .string("control-plane-url")
             .build();
@@ -511,11 +512,6 @@ public final class AdminServiceConfigKeys implements ConfigKeyProvider {
             .withDefaultValue(2000)
             .build();
 
-    public static final ConfigKey<Integer> DATASPACE_MAX_HOLDER_PID_SLOTS = DATASPACE
-            .integer("max-holder-pid-slots")
-            .withDefaultValue(20)
-            .build();
-
     /** {@code xroad.proxy-ui-api.dataspace.provisioning-tick-ms} */
     public static final ConfigKey<Integer> DATASPACE_PROVISIONING_TICK_MS = DATASPACE
             .integer("provisioning-tick-ms")
@@ -533,6 +529,16 @@ public final class AdminServiceConfigKeys implements ConfigKeyProvider {
             .integer("provisioning-batch-size")
             .withDefaultValue(100)
             .withValidator(positiveInt())
+            .build();
+
+    /**
+     * {@code xroad.proxy-ui-api.dataspace.publication-submitted-timeout-minutes}. How long a value stays submitted
+     * while globalconf does not carry it before it is sent again. Read once at startup.
+     */
+    public static final ConfigKey<Integer> DATASPACE_PUBLICATION_SUBMITTED_TIMEOUT_MINUTES = DATASPACE
+            .integer("publication-submitted-timeout-minutes")
+            .withDefaultValue(60)
+            .withValidator(range(5, 10080))
             .build();
 
     /** {@code xroad.proxy-ui-api.dataspace.tls-certificate-contacts} */
@@ -555,6 +561,16 @@ public final class AdminServiceConfigKeys implements ConfigKeyProvider {
     public static final ConfigKey<Boolean> DATASPACE_TLS_CERTIFICATE_RENEWAL_FAILURE_NOTIFICATION_ENABLED = DATASPACE
             .bool("tls-certificate-renewal-failure-notification-enabled")
             .withDefaultValue(true)
+            .build();
+
+    /**
+     * {@code xroad.proxy-ui-api.management-requests.address-change-expiry}. How long a requested address
+     * change waits for globalconf to show the new address before the request is dropped.
+     */
+    public static final ConfigKey<Duration> ADDRESS_CHANGE_EXPIRY = MANAGEMENT_REQUESTS
+            .keyDuration("address-change-expiry")
+            .withDefaultValue(Duration.ofMinutes(180))
+            .withValidator(durationAtLeast(Duration.ofMinutes(1)))
             .build();
 
     private AdminServiceConfigKeys() {

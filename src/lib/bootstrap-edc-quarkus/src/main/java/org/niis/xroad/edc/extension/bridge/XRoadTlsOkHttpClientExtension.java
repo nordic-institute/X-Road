@@ -26,7 +26,7 @@
  */
 package org.niis.xroad.edc.extension.bridge;
 
-import dev.failsafe.RetryPolicy;
+import okhttp3.Dispatcher;
 import okhttp3.OkHttpClient;
 import org.eclipse.edc.runtime.metamodel.annotation.Extension;
 import org.eclipse.edc.runtime.metamodel.annotation.Inject;
@@ -35,12 +35,12 @@ import org.eclipse.edc.spi.EdcException;
 import org.eclipse.edc.spi.monitor.Monitor;
 import org.eclipse.edc.spi.system.ServiceExtension;
 import org.eclipse.edc.spi.system.ServiceExtensionContext;
+import org.niis.xroad.common.properties.config.ConfigKey;
+import org.niis.xroad.common.properties.config.keys.DspConfigKeys;
 import org.niis.xroad.edc.reload.PeriodicMaterialReloader;
 import org.niis.xroad.edc.trust.ConnectorTlsCaTrustManagerLoader;
-import org.niis.xroad.edc.trust.ConnectorTlsCompositeTrustManager;
 import org.niis.xroad.edc.trust.DelegatingTrustManager;
 import org.niis.xroad.edc.trust.RejectAllTrustManager;
-import org.niis.xroad.edc.trust.VaultEndpointTrust;
 import org.niis.xroad.globalconf.GlobalConfProvider;
 import org.niis.xroad.globalconf.model.GlobalConfInitException;
 
@@ -53,15 +53,19 @@ import java.time.Duration;
 
 /**
  * Replaces the default EDC {@link OkHttpClient} with one whose outbound TLS trust is entirely X-Road's own:
- * exactly the certificate authorities globalconf's {@code approvedConnectorTlsCA} list designates, fail-closed. This is
+ * exactly the certificate authorities globalconf's {@code approvedDataspaceTlsCA} list designates, fail-closed. This is
  * the one place in the X-Road EDC distribution that builds the singleton OkHttp client every DataSpace outbound
- * connection — DID resolution, STS/OAuth2, DSP dispatch, credential and status-list fetches, and EDC's own
- * OpenBao vault client — shares, so it is also the only place trust needs replacing. The JVM default trust store
- * is never merged in, and the member {@code approvedCA} list is never consulted.
+ * connection — DID resolution, STS/OAuth2, DSP dispatch, credential and status-list fetches — shares, so it
+ * is also the only place trust needs replacing. The JVM default trust store is never merged in, and the member
+ * {@code approvedCA} list is never consulted.
  *
- * <p>The {@code @Inject RetryPolicy} field forces EDC's dependency resolver to run this extension after
- * {@code RuntimeDefaultCoreServicesExtension}, whose {@code @Provider OkHttpClient} would otherwise be the last
- * registered instance.
+ * <p>It is also the only place that sets the client's request limits and timeouts. They come from the
+ * {@code xroad.dsp.outbound-http.*} keys of {@link DspConfigKeys}: the {@link Dispatcher}'s {@code maxRequests}
+ * and {@code maxRequestsPerHost}, and the connect and read timeouts. Each value is applied as configured; a
+ * value below 1 is replaced by that key's default.
+ *
+ * <p>The {@code @Inject OkHttpClient} field makes EDC's dependency resolver run this extension after every other
+ * extension that provides an {@code OkHttpClient}, so that this client is the last one registered.
  */
 @Extension(XRoadTlsOkHttpClientExtension.NAME)
 public class XRoadTlsOkHttpClientExtension implements ServiceExtension {
@@ -70,24 +74,15 @@ public class XRoadTlsOkHttpClientExtension implements ServiceExtension {
 
     private static final String TRUST_MATERIAL_NAME = "ds-tls-ca-trust";
 
-    private static final String VAULT_URL_SETTING = "edc.vault.hashicorp.url";
-    private static final String VAULT_CA_CERT_ENV = "QUARKUS_VAULT_TLS_CA_CERT";
-
     /** Mirrors {@code xroad.edc.web.https.keystore.reload-interval-seconds} (XRoadJettyExtension) in naming. */
     private static final String RELOAD_INTERVAL_SETTING = "xroad.edc.web.https.trust.reload-interval-seconds";
     private static final long DEFAULT_RELOAD_INTERVAL_SECONDS = 60;
     private static final int RELOAD_MAX_ATTEMPTS_PER_CYCLE = 3;
     private static final Duration RELOAD_RETRY_DELAY = Duration.ofSeconds(2);
 
-    /** EDC's own setting keys for its default client; X-Road defaults both to 10 s where EDC defaults to 30 s. */
-    private static final String CONNECT_TIMEOUT_SETTING = "edc.http.client.timeout.connect";
-    private static final String READ_TIMEOUT_SETTING = "edc.http.client.timeout.read";
-    private static final long DEFAULT_CONNECT_TIMEOUT_SECONDS = 10;
-    private static final long DEFAULT_READ_TIMEOUT_SECONDS = 10;
-
     @Inject
     @SuppressWarnings("unused")
-    private RetryPolicy<?> retryPolicy;
+    private OkHttpClient edcClient;
 
     private final Duration pendingPollInterval;
 
@@ -115,11 +110,6 @@ public class XRoadTlsOkHttpClientExtension implements ServiceExtension {
 
         var listTrustManager = new DelegatingTrustManager(
                 initial.loaded() != null ? initial.loaded().material() : RejectAllTrustManager.INSTANCE);
-        var vaultTrust = VaultEndpointTrust.from(
-                context.getSetting(VAULT_URL_SETTING, null),
-                System.getenv(VAULT_CA_CERT_ENV),
-                monitor);
-        var trustManager = new ConnectorTlsCompositeTrustManager(vaultTrust.orElse(null), listTrustManager);
 
         var reloadInterval = Duration.ofSeconds(context.getSetting(RELOAD_INTERVAL_SETTING, DEFAULT_RELOAD_INTERVAL_SECONDS));
         reloader = initial.loaded() != null
@@ -129,9 +119,11 @@ public class XRoadTlsOkHttpClientExtension implements ServiceExtension {
                         RELOAD_MAX_ATTEMPTS_PER_CYCLE, RELOAD_RETRY_DELAY, loader::load, listTrustManager::setDelegate, monitor,
                         initial.failure());
 
-        return buildClient(trustManager,
-                Duration.ofSeconds(context.getSetting(CONNECT_TIMEOUT_SETTING, DEFAULT_CONNECT_TIMEOUT_SECONDS)),
-                Duration.ofSeconds(context.getSetting(READ_TIMEOUT_SETTING, DEFAULT_READ_TIMEOUT_SECONDS)));
+        return buildClient(listTrustManager,
+                resolveTimeout(context, monitor, DspConfigKeys.OUTBOUND_HTTP_CONNECT_TIMEOUT_MS),
+                resolveTimeout(context, monitor, DspConfigKeys.OUTBOUND_HTTP_READ_TIMEOUT_MS),
+                resolveLimit(context, monitor, DspConfigKeys.OUTBOUND_HTTP_MAX_REQUESTS),
+                resolveLimit(context, monitor, DspConfigKeys.OUTBOUND_HTTP_MAX_REQUESTS_PER_HOST));
     }
 
     @Override
@@ -164,18 +156,45 @@ public class XRoadTlsOkHttpClientExtension implements ServiceExtension {
         }
     }
 
-    private static OkHttpClient buildClient(X509ExtendedTrustManager trustManager, Duration connectTimeout, Duration readTimeout) {
+    private static OkHttpClient buildClient(X509ExtendedTrustManager trustManager, Duration connectTimeout, Duration readTimeout,
+                                            int maxRequests, int maxRequestsPerHost) {
         try {
             var sslContext = SSLContext.getInstance("TLS");
             sslContext.init(null, new TrustManager[] {trustManager}, null);
+            var dispatcher = new Dispatcher();
+            dispatcher.setMaxRequests(maxRequests);
+            dispatcher.setMaxRequestsPerHost(maxRequestsPerHost);
             return new OkHttpClient.Builder()
                     .sslSocketFactory(sslContext.getSocketFactory(), trustManager)
                     .connectTimeout(connectTimeout)
                     .readTimeout(readTimeout)
+                    .dispatcher(dispatcher)
                     .build();
         } catch (GeneralSecurityException e) {
             throw new EdcException("Failed to initialize the DataSpace outbound TLS trust context", e);
         }
+    }
+
+    private static int resolveLimit(ServiceExtensionContext context, Monitor monitor, ConfigKey<Integer> key) {
+        int defaultValue = key.convertedDefaultValue();
+        int configuredValue = context.getSetting(key.key(), defaultValue);
+        if (configuredValue < 1) {
+            monitor.warning("%s: %s must be at least 1, got %d; using %d"
+                    .formatted(NAME, key.key(), configuredValue, defaultValue));
+            return defaultValue;
+        }
+        return configuredValue;
+    }
+
+    private static Duration resolveTimeout(ServiceExtensionContext context, Monitor monitor, ConfigKey<Long> key) {
+        long defaultMillis = key.convertedDefaultValue();
+        long configuredMillis = context.getSetting(key.key(), defaultMillis);
+        if (configuredMillis < 1) {
+            monitor.warning("%s: %s must be at least 1, got %d; using %d"
+                    .formatted(NAME, key.key(), configuredMillis, defaultMillis));
+            return Duration.ofMillis(defaultMillis);
+        }
+        return Duration.ofMillis(configuredMillis);
     }
 
     private record InitialLoad(PeriodicMaterialReloader.Loaded<X509ExtendedTrustManager> loaded, String failure) {

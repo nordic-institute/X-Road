@@ -29,4 +29,5 @@ export * from './basic-form';
 export * from './running';
 export * from './local-error-manager';
 export * from './notifications-manager';
+export * from './polling';
 export * from './theme-helper';

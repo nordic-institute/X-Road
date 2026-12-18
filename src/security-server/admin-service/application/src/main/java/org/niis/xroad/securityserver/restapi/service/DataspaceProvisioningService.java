@@ -33,10 +33,12 @@ import com.apicatalog.did.Did;
 import jakarta.annotation.Nullable;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.commons.lang3.EnumUtils;
 import org.niis.xroad.common.core.exception.XrdRuntimeException;
+import org.niis.xroad.ds.identity.DidAuthority;
 import org.niis.xroad.ds.identity.DspConventions;
 import org.niis.xroad.ds.identity.ParticipantIdentifierScheme;
+import org.niis.xroad.ds.identity.RegisteredHostMatcher;
+import org.niis.xroad.edc.identityhub.provisioning.proto.MembershipCredentialStatus;
 import org.niis.xroad.globalconf.GlobalConfProvider;
 import org.niis.xroad.securityserver.restapi.config.AdminServiceProperties;
 import org.niis.xroad.securityserver.restapi.repository.ClientRepository;
@@ -80,15 +82,15 @@ import static org.niis.xroad.common.core.exception.ErrorCode.VALIDATION_ERROR;
  *       is used as stored; a decommissioned row counts as no row, and without an active row the context
  *       is refused before any IH or CP write. The worker provisions only contexts that hold an active
  *       binding row, so SYSTEM provisioning waits for its binding too. This service
- *       never writes rows — {@link DataspaceParticipantBindingService} is the only writer. Reports whether it is safe to issue a membership
- *       credential for this context in the same tick — see the method's own Javadoc for the SYSTEM re-anchor case.</li>
- *   <li>{@link #ensureMembershipCredential(ParticipantContext)} — leaves an active
- *       (PENDING or ISSUED) request alone or submits a new one into the next available slot, in a single
- *       slot scan; advances past slots in terminal ERROR. While the hosting Security Server identity is not
- *       known (for SYSTEM, no owner yet), returns {@code UNKNOWN} without scanning or submitting — see {@link #holderPidBase}.</li>
- *   <li>{@link #readCredentialStatus(ParticipantContext)} — returns the current credential
- *       status ({@code ISSUED}, {@code PENDING}, {@code ERROR}, or {@code null} when none is active)
- *       without polling. Same unknown-identity short-circuit as {@link #ensureMembershipCredential}.</li>
+ *       never writes rows — {@link DataspaceParticipantBindingService} is the only writer. Returns {@code false}
+ *       only while the identity hub host is unknown.</li>
+ *   <li>{@link #ensureMembershipCredential(ParticipantContext)} — asks the identity hub to ensure the credential
+ *       of the context's own member. While the hosting Security Server identity is not known (for SYSTEM, no
+ *       owner yet), returns {@code UNKNOWN} without calling the hub.
+ *       Fails with {@code GLOBAL_CONF_OUTDATED} while the globalconf is expired, submitting nothing.</li>
+ *   <li>{@link #readContextStatus(ParticipantContext)} — the snapshot the provisioning worker decides from: the
+ *       context, identity and credential status, where the credential status is the one the identity hub reports.</li>
+ *   <li>{@link #reportContextStatus(ParticipantContext)} — the same snapshot as the administrator sees it.</li>
  *   <li>{@link #decommissionedParticipants()} — enumerates the bound rows awaiting teardown
  *       convergence.</li>
  *   <li>{@link #teardownParticipant(TombstonedParticipant)} — idempotently deletes one tombstoned
@@ -96,15 +98,11 @@ import static org.niis.xroad.common.core.exception.ErrorCode.VALIDATION_ERROR;
  *       convergence marker.</li>
  * </ul>
  *
- * <p>Slot semantics: each participant holds up to {@code maxHolderPidSlots} sequentially named holder-request
- * ids. A slot in terminal ERROR is skipped and the next slot is used on the following submit; a slot in
- * PENDING is reused; a slot in ISSUED is the terminal success state. All 20 slots exhausted in ERROR logs a
- * warning and returns without submitting. When all queried slots are in ERROR, {@link #readCredentialStatus}
- * returns {@link CredentialStatus#ERROR} so the status path can distinguish "failing" from "never requested".
- * The slot namespace itself carries the hosting Security Server identity — see {@link #holderPidBase}.</p>
- *
- * <p>The identity hub reports raw EDC {@code HolderRequestState} names, which have no PENDING value:
- * CREATED, REQUESTING and REQUESTED all denote a request in flight and map to {@link CredentialStatus#PENDING}.</p>
+ * <p>The identity hub decides whether a credential request is due, and reports one status value for the
+ * credential of a participant context for a member; {@link #ensureMembershipCredential(ParticipantContext)} and the
+ * status reads both return it. Some answers need no identity hub call: {@code ABSENT} from the ensure call while
+ * no issuer DID is distributed, {@code ABSENT} from a status read while the context does not exist, and
+ * {@code UNKNOWN} while the owner is not known.</p>
  */
 @Slf4j
 @Service
@@ -112,10 +110,12 @@ import static org.niis.xroad.common.core.exception.ErrorCode.VALIDATION_ERROR;
 public class DataspaceProvisioningService {
 
     /**
-     * Membership credential state of one participant context. {@code UNKNOWN} covers both an
-     * unreadable identity hub and a hub state outside this set.
+     * Membership credential state of one participant context. {@code UNUSABLE}, {@code EXPIRED} and
+     * {@code REVOKED} are reported only for the credential itself: the identity hub holds it but does not present
+     * it, or it has run out or been withdrawn. {@code UNKNOWN} covers both an unreadable identity hub and a hub
+     * state outside this set.
      */
-    public enum CredentialStatus { ISSUED, PENDING, ERROR, ABSENT, UNKNOWN }
+    public enum CredentialStatus { ISSUED, PENDING, ERROR, ABSENT, UNUSABLE, EXPIRED, REVOKED, UNKNOWN }
 
     /**
      * Bound-identity state of one participant context. {@code DRIFTED} means the identity
@@ -168,7 +168,8 @@ public class DataspaceProvisioningService {
      *                         when a binding exists, otherwise the DID it would mint now;
      *                         {@code null} when none can be stated (DID authority unknown and no binding,
      *                         or an unreadable or broken member or SYSTEM binding)
-     * @param credentialStatus the membership credential state
+     * @param credentialStatus the status of the membership credential as the identity hub reports it; the
+     *                         provisioning reconciler decides from this value
      * @param identityStatus   the bound-identity state of the context, reported for MEMBER and SYSTEM alike
      */
     public record ParticipantContextStatus(
@@ -193,10 +194,22 @@ public class DataspaceProvisioningService {
         }
     }
 
-    private static final String HOLDER_PID_BASE = "xroad-membership-credential-request";
+    /**
+     * One participant context as the administrator sees it: {@code credentialStatus} is the status of the
+     * membership credential as the identity hub reports it, the same value that
+     * {@link ParticipantContextStatus} carries.
+     */
+    public record ReportedContextStatus(
+            String participantId,
+            ParticipantKind kind,
+            boolean contextCreated,
+            CredentialStatus credentialStatus,
+            IdentityStatus identityStatus
+    ) {
+    }
+
     private static final String CREDENTIAL_FORMAT = "VC1_0_JWT";
     private static final String CREDENTIAL_TYPE = "XRoadMembershipCredential";
-    private static final Set<String> IN_FLIGHT_EDC_STATES = Set.of("CREATED", "REQUESTING", "REQUESTED");
     private static final ParticipantIdentity UNREADABLE_IDENTITY = new ParticipantIdentity(IdentityStatus.UNKNOWN, null);
 
     private final AdminServiceProperties adminServiceProperties;
@@ -207,6 +220,7 @@ public class DataspaceProvisioningService {
     private final DsParticipantRepository dsParticipantRepository;
     private final GlobalConfProvider globalConfProvider;
     private final DataspaceDidAuthority didAuthority;
+    private final IdentityHubHostResolver identityHubHostResolver;
 
     /**
      * Creates (idempotently) the IdentityHub and Control Plane participant context for a single participant.
@@ -219,31 +233,32 @@ public class DataspaceProvisioningService {
      * {@link DataspaceParticipantBindingService}'s job.
      *
      * @param context the participant context to create
-     * @return whether it is safe to issue a membership credential for this context in the same tick.
-     *         Trivially {@code true} for MEMBER. For SYSTEM, {@code false} means
-     *         an owner change is in progress and the hub has not yet confirmed the stored member id
-     *         was re-anchored to the new owner — issuing now would submit a credential into the new
-     *         owner's holder-pid slot while the hub still builds the membership claim from the old
-     *         member id, a mismatch that a later tick's slot scan can no longer detect or correct.
-     *         The caller must skip the credential pass for this context and retry on the next tick;
-     *         an older hub that never sets the re-anchor ack always reports {@code false} here, so
-     *         SYSTEM credential issuance stays deferred until the hub is upgraded.
-     * @throws XrdRuntimeException with {@code DSP_PROVISIONING_FAILED} when the context has no active binding row
+     * @return {@code false} without touching the identity hub or the Control Plane while the identity hub
+     *         host is unknown, see {@link IdentityHubHostResolver}; the caller must skip the credential pass
+     *         for this context. Otherwise {@code true}.
+     * @throws XrdRuntimeException with {@code VALIDATION_ERROR} when the registered address is not ASCII or not a
+     *         valid host, or with {@code DSP_PROVISIONING_FAILED} when the identity hub host is known and the
+     *         context has no active binding row
      */
     public boolean ensureParticipantContext(ParticipantContext context) {
-        var identityHubHost = didAuthority.identityHubHost();
+        var identityHubHost = identityHubHostResolver.resolve();
+        if (identityHubHost.isEmpty()) {
+            log.debug("Data space provisioning: participant context {} not provisioned: {}",
+                    context.participantId(), IdentityHubHostResolver.UNRESOLVED_REASON);
+            return false;
+        }
         var participantId = context.participantId();
 
         var did = boundDidOf(context);
         var existingDid = identityHubClient.contextDid(participantId);
         requireNoHubDidDrift(participantId, existingDid, did);
 
-        var anchorConfirmed = createIdentityHubContext(context, did, identityHubHost);
-        ensureControlPlaneContext(participantId, did, identityHubHost);
+        createIdentityHubContext(context, did, identityHubHost.get());
+        ensureControlPlaneContext(participantId, did, identityHubHost.get());
         if (existingDid.isEmpty()) {
             log.info("Data space provisioning: participant context {} created", participantId);
         }
-        return anchorConfirmed;
+        return true;
     }
 
     /**
@@ -257,7 +272,10 @@ public class DataspaceProvisioningService {
      * @param did     the DID the identity hub serves for it, as read by {@link #readContextStatus}
      */
     public void ensureControlPlaneContext(ParticipantContext context, Did did) {
-        ensureControlPlaneContext(context.participantId(), did, didAuthority.identityHubHost());
+        identityHubHostResolver.resolve().ifPresentOrElse(
+                host -> ensureControlPlaneContext(context.participantId(), did, host),
+                () -> log.debug("Data space provisioning: Control Plane records of {} not applied: {}",
+                        context.participantId(), IdentityHubHostResolver.UNRESOLVED_REASON));
     }
 
     private void ensureControlPlaneContext(String participantId, Did did, String identityHubHost) {
@@ -279,7 +297,7 @@ public class DataspaceProvisioningService {
 
     /**
      * Enumerates the bound participant rows awaiting teardown convergence: every {@code ds_participant}
-     * row currently marked {@link ParticipantState#DECOMMISSIONED}. A member with an entry here is
+     * row currently marked {@link ParticipantState#DECOMMISSIONED}. A participant with an entry here is
      * excluded from {@link #participantContexts()} until its row is gone.
      */
     @Transactional(readOnly = true)
@@ -308,135 +326,48 @@ public class DataspaceProvisioningService {
     }
 
     /**
-     * Ensures an active membership credential request exists for the given participant context,
-     * in a single holder-pid slot scan: a slot reporting any state other than terminal ERROR is
-     * left alone, a new request is submitted into the first free slot otherwise. Advances past
-     * slots in terminal ERROR state only. Returns immediately — does not poll for the outcome.
-     *
-     * <p>For a {@link ParticipantKind#SYSTEM} context the slot namespace carries the current
-     * owner ({@link #holderPidBase}): an owner change makes the scan land on an empty slot, so a fresh
-     * credential is issued on the new owner. The stale credential, parked under the previous owner's
-     * slot namespace, is left untouched and expires on its own — no revocation.
+     * Asks the identity hub to ensure the membership credential of the given participant context for its own
+     * member: the hosted member for a {@link ParticipantKind#MEMBER} context, the current owner for
+     * {@link ParticipantKind#SYSTEM}. The hub submits at most one request, and only when one is due. Returns
+     * immediately — does not poll for the outcome.
      *
      * @param context the participant context whose credential to ensure
-     * @return {@code ISSUED} for a terminally issued credential, {@code PENDING} when a request is
-     *         active or was just submitted, {@code UNKNOWN} for an unrecognized hub state,
-     *         {@code ERROR} when all slots are exhausted, {@code ABSENT} when the instance has no
-     *         distributed issuer trust anchor — no request is submitted
+     * @return the status the identity hub reports; {@code ABSENT} when the instance has no distributed issuer
+     *         trust anchor, {@code UNKNOWN} while the owner is not known — in both cases the hub is not called
+     * @throws XrdRuntimeException {@code GLOBAL_CONF_OUTDATED} when the globalconf is not usable — nothing is submitted
      */
     public CredentialStatus ensureMembershipCredential(ParticipantContext context) {
         var trustedIssuerDids = trustedIssuerDids();
         if (trustedIssuerDids.isEmpty()) {
             return CredentialStatus.ABSENT;
         }
-        var holderPidBase = holderPidBase(context);
-        if (holderPidBase.isEmpty()) {
+        if (!ownerKnown(context)) {
             return CredentialStatus.UNKNOWN;
         }
-        var participantId = context.participantId();
-        var ds = adminServiceProperties.getDataspace();
-        var base = holderPidBase.get();
-        for (int slot = 0; slot < ds.getMaxHolderPidSlots(); slot++) {
-            var holderPid = holderPid(base, slot);
-            var state = identityHubClient.getCredentialRequestState(participantId, holderPid);
-            if (state == null) {
-                log.info("Data space provisioning: submitting credential request for participant {}", participantId);
-                identityHubClient.requestMembershipCredential(participantId, trustedIssuerDids, holderPid,
-                        ds.getCredentialDefinitionId(), CREDENTIAL_TYPE, CREDENTIAL_FORMAT);
-                return CredentialStatus.PENDING;
-            }
-            var status = hubCredentialState(state);
-            if (status != CredentialStatus.ERROR) {
-                return status;
-            }
-            // ERROR — advance to next slot
-        }
-        log.warn("Data space credential for participant {} exhausted {} holder-pid slots (all in ERROR); no request submitted",
-                participantId, ds.getMaxHolderPidSlots());
-        return CredentialStatus.ERROR;
+        log.debug("Data space provisioning: ensuring credential for participant {}", context.participantId());
+        return credentialStatusOf(identityHubClient.ensureMembershipCredential(context.participantId(),
+                slashForm(context.memberId()), trustedIssuerDids,
+                adminServiceProperties.getDataspace().getCredentialDefinitionId(), CREDENTIAL_TYPE, CREDENTIAL_FORMAT));
     }
 
     /**
-     * Returns the current credential status for the given participant context without polling.
-     *
-     * <p>Scans holder-pid slots in order; ERROR slots are skipped. Returns {@code ISSUED} or {@code PENDING}
-     * for the first active slot found, {@code ERROR} when all queried slots are in terminal ERROR, or
-     * {@code null} when no request has been submitted yet (all slots absent). Uses the same slot
-     * namespace as {@link #ensureMembershipCredential}, so a SYSTEM context's status reflects the
-     * credential anchored to the current owner even right after an owner change.
-     *
-     * @param context the participant context to report on
-     * @return {@code ISSUED}, {@code PENDING}, {@code ERROR}, {@code UNKNOWN}, or {@code null}
+     * Whether the owner of the hosting Security Server is known: for SYSTEM the owner comes from the context,
+     * otherwise from the server identity.
      */
-    @Nullable
-    public CredentialStatus readCredentialStatus(ParticipantContext context) {
-        var holderPidBase = holderPidBase(context);
-        if (holderPidBase.isEmpty()) {
-            return CredentialStatus.UNKNOWN;
-        }
-        var ds = adminServiceProperties.getDataspace();
-        var base = holderPidBase.get();
-        boolean anyError = false;
-        for (int slot = 0; slot < ds.getMaxHolderPidSlots(); slot++) {
-            var holderPid = holderPid(base, slot);
-            var state = identityHubClient.getCredentialRequestState(context.participantId(), holderPid);
-            if (state == null) {
-                continue;
-            }
-            var status = hubCredentialState(state);
-            if (status == CredentialStatus.ERROR) {
-                anyError = true;
-                continue;
-            }
-            return status;
-        }
-        return anyError ? CredentialStatus.ERROR : null;
-    }
-
-    /**
-     * The holder-pid slot-base for a participant context, or empty while the hosting Security Server
-     * identity is not known yet:
-     * {@code {participantId}-{ownerCtxId}:{serverCode}-xroad-membership-credential-request}.
-     *
-     * <p>The Issuer Service rejects a request whose holder-pid it has already seen, and several Security
-     * Servers can host the same member, so the hosting Security Server identity is part of the base. The
-     * result is deterministic, so the slot scan finds earlier requests. The server code stays in front of the
-     * constant tail so a server code ending in {@code -N} cannot collide with a slot suffix.
-     *
-     * <p>The SYSTEM identifier is owner-free by design (XRDADR-41), but its credential is issued to the
-     * current owner. Since the identity hub exposes no surface to read a credential's subject directly,
-     * the subject is tracked implicitly: the SYSTEM base carries the owner from the context, so a slot found
-     * active there was necessarily requested for that owner. An owner change derives a different, still
-     * empty namespace — the scan lands on nothing and a fresh credential is issued there, while the one
-     * parked under the previous owner's namespace is left to expire on its own (no revocation). A MEMBER
-     * base carries the owner as the server identity knows it.
-     *
-     * <p>Empty for SYSTEM with no owner known yet: there is no namespace to scan or write to.
-     */
-    private Optional<String> holderPidBase(ParticipantContext context) {
-        return ownSecurityServerResolver.identity().serverId().flatMap(serverId -> {
-            var owner = context.kind() == ParticipantKind.SYSTEM ? context.memberId() : serverId.getOwner();
-            if (owner == null) {
-                return Optional.empty();
-            }
-            var hostingServer = ParticipantIdentifierScheme.memberCtxId(owner) + ":" + serverId.getServerCode();
-            return Optional.of(context.participantId() + "-" + hostingServer + "-" + HOLDER_PID_BASE);
-        });
-    }
-
-    private static CredentialStatus hubCredentialState(String state) {
-        if (IN_FLIGHT_EDC_STATES.contains(state)) {
-            return CredentialStatus.PENDING;
-        }
-        return EnumUtils.getEnum(CredentialStatus.class, state, CredentialStatus.UNKNOWN);
+    private boolean ownerKnown(ParticipantContext context) {
+        return ownSecurityServerResolver.identity().serverId()
+                .map(serverId -> context.kind() == ParticipantKind.SYSTEM ? context.memberId() : serverId.getOwner())
+                .isPresent();
     }
 
     /**
      * The dataspace issuer trust anchor: every Issuer DID published by any Central Server node of this
      * X-Road instance's globalconf. Empty when the distributed shared parameters
-     * carry no {@code credentialIssuer}.
+     * carry no {@code credentialIssuer}. Fails with {@code GLOBAL_CONF_OUTDATED} while the globalconf is not usable
+     * (expired, not loaded or unreadable).
      */
     private Set<String> trustedIssuerDids() {
+        globalConfProvider.verifyValidity();
         var instanceIdentifier = globalConfProvider.getInstanceIdentifier();
         var dids = Set.copyOf(globalConfProvider.getCredentialIssuerDids(instanceIdentifier));
         if (dids.isEmpty()) {
@@ -448,13 +379,14 @@ public class DataspaceProvisioningService {
 
     /**
      * Enumerates the participant contexts to provision or report on: the per-server SYSTEM context,
-     * always listed, followed by one member context per distinct X-Road member
+     * listed unless its row is an unconverged {@link ParticipantState#DECOMMISSIONED} tombstone,
+     * followed by one member context per distinct X-Road member
      * (subsystems collapsed) hosted on this Security Server — a member appears once it has a
      * registered local client, the SS owner included. Member ctx-ids follow the v1 scheme
      * ({@link ParticipantIdentifierScheme}); they are derived, not read from {@code ds_participant}.
      * A member with an unconverged {@link ParticipantState#DECOMMISSIONED} row is excluded — it is
      * never provisioned until that tombstone is gone, which prevents provision/teardown flapping on
-     * a rapid remove-then-re-add.
+     * a rapid remove-then-re-add; the SYSTEM context is held back the same way.
      *
      * <p>The SYSTEM context carries the current SS owner as its credential subject (the member the
      * credential is issued to), which is distinct from the SYSTEM identifier itself: the DID and ctx-id
@@ -465,38 +397,46 @@ public class DataspaceProvisioningService {
         ClientId owner = ownSecurityServerResolver.identity().serverId().map(SecurityServerId::getOwner).orElse(null);
 
         List<ParticipantContext> contexts = new ArrayList<>();
-        contexts.add(new ParticipantContext(ParticipantIdentifierScheme.SYSTEM_SEGMENT, ParticipantKind.SYSTEM, owner));
+        var system = new ParticipantContext(ParticipantIdentifierScheme.SYSTEM_SEGMENT, ParticipantKind.SYSTEM, owner);
 
         if (owner == null) {
             // serverconf is not initialised: reading local clients would throw MALFORMED_SERVERCONF
+            contexts.add(system);
             return contexts;
+        }
+        if (!isTombstoned(isDecommissioned(dsParticipantRepository.findSystemParticipant()), "context", "SYSTEM")) {
+            contexts.add(system);
         }
 
         HostedMembers.of(clientRepository.getAllLocalClients()).stream()
-                .filter(member -> !isTombstoned(member))
+                .filter(member -> !isTombstoned(isDecommissioned(dsParticipantRepository.findByMemberIdentifier(member)),
+                        "member", member))
                 .forEach(member -> contexts.add(
                         new ParticipantContext(ParticipantIdentifierScheme.memberCtxId(member), ParticipantKind.MEMBER, member)));
 
         return contexts;
     }
 
-    private boolean isTombstoned(ClientId member) {
-        boolean tombstoned = dsParticipantRepository.findByMemberIdentifier(member)
-                .map(row -> row.getState() == ParticipantState.DECOMMISSIONED)
-                .orElse(false);
-        if (tombstoned) {
-            log.debug("Data space provisioning: member {} blocked from provisioning by an unconverged tombstone", member);
+    private static boolean isDecommissioned(Optional<DsParticipantEntity> row) {
+        return row.map(bound -> bound.getState() == ParticipantState.DECOMMISSIONED).orElse(false);
+    }
+
+    private static boolean isTombstoned(boolean decommissioned, String kind, Object id) {
+        if (decommissioned) {
+            log.debug("Data space provisioning: {} {} blocked from provisioning by an unconverged tombstone", kind, id);
         }
-        return tombstoned;
+        return decommissioned;
     }
 
     /**
-     * Returns a read-only snapshot of one participant context's provisioning status. Does not
+     * Returns a read-only snapshot of one participant context's provisioning status. The credential status is
+     * the one the identity hub reports for the context and its member, read with one call that submits
+     * nothing. It is {@code UNKNOWN} with no call while the owner is unknown, and when the call fails. Does not
      * trigger provisioning, poll, or sleep. The bound-identity assessment, the participant context
      * DID and the credential status are read independently, so a dataspace-backend failure in one is
      * reported as {@code UNKNOWN} in its own field and leaves the others as observed. An unreadable
      * context DID additionally leaves the credential status {@code UNKNOWN}: without a context there
-     * is nothing to resolve a credential against. Database failures propagate.
+     * is nothing to read the credential of. Database failures propagate.
      *
      * @param context the participant context to report on
      */
@@ -521,6 +461,18 @@ public class DataspaceProvisioningService {
                 credentialStatus, identityStatusOf(assessment, hubDid));
     }
 
+    /**
+     * Returns the participant context as the administrator sees it: the snapshot of {@link #readContextStatus}
+     * reduced to the fields the administrator is shown, so its failure handling applies here too.
+     *
+     * @param context the participant context to report on
+     */
+    public ReportedContextStatus reportContextStatus(ParticipantContext context) {
+        var status = readContextStatus(context);
+        return new ReportedContextStatus(status.participantId(), status.kind(), status.contextCreated(),
+                status.credentialStatus(), status.identityStatus());
+    }
+
     private <T> T readOrFallback(String participantId, String what, Supplier<T> read, T fallback) {
         try {
             return read.get();
@@ -543,7 +495,30 @@ public class DataspaceProvisioningService {
         if (!contextCreated) {
             return CredentialStatus.ABSENT;
         }
-        return Optional.ofNullable(readCredentialStatus(context)).orElse(CredentialStatus.ABSENT);
+        return readHubCredentialStatus(context);
+    }
+
+    private CredentialStatus readHubCredentialStatus(ParticipantContext context) {
+        if (!ownerKnown(context)) {
+            return CredentialStatus.UNKNOWN;
+        }
+        return credentialStatusOf(identityHubClient.getMembershipCredentialStatus(context.participantId(),
+                slashForm(context.memberId()), adminServiceProperties.getDataspace().getCredentialDefinitionId(),
+                CREDENTIAL_FORMAT));
+    }
+
+    private static CredentialStatus credentialStatusOf(MembershipCredentialStatus hubStatus) {
+        return switch (hubStatus) {
+            case MEMBERSHIP_CREDENTIAL_STATUS_ISSUED -> CredentialStatus.ISSUED;
+            case MEMBERSHIP_CREDENTIAL_STATUS_EXPIRED -> CredentialStatus.EXPIRED;
+            case MEMBERSHIP_CREDENTIAL_STATUS_REVOKED -> CredentialStatus.REVOKED;
+            case MEMBERSHIP_CREDENTIAL_STATUS_UNUSABLE -> CredentialStatus.UNUSABLE;
+            case MEMBERSHIP_CREDENTIAL_STATUS_PENDING -> CredentialStatus.PENDING;
+            case MEMBERSHIP_CREDENTIAL_STATUS_ERROR -> CredentialStatus.ERROR;
+            case MEMBERSHIP_CREDENTIAL_STATUS_ABSENT -> CredentialStatus.ABSENT;
+            case MEMBERSHIP_CREDENTIAL_STATUS_UNKNOWN, MEMBERSHIP_CREDENTIAL_STATUS_UNSPECIFIED, UNRECOGNIZED ->
+                    CredentialStatus.UNKNOWN;
+        };
     }
 
     /**
@@ -552,6 +527,43 @@ public class DataspaceProvisioningService {
      */
     public boolean registeredAddressKnown() {
         return didAuthority.isKnown();
+    }
+
+    /**
+     * What the provisioning worker does about an active binding whose DID host is not the registered address, by
+     * the rule that decides which bindings a re-identification retires.
+     */
+    public enum BindingHold {
+        /** No active binding differs from the registered address, or the address is unknown or unusable. */
+        NONE,
+        /** An active binding differs: the worker binds and publishes nothing until the participants are re-identified. */
+        HELD,
+        /** An active binding differs, but a participant's DID cannot be created at the registered address. */
+        ADDRESS_CANNOT_CARRY_DID
+    }
+
+    /**
+     * Tells whether the worker holds binding and publication. The hold does not apply while the DID of a participant
+     * with a differing binding cannot be created at the registered address, because re-identification would refuse
+     * and the hold would never end. The DID check runs only when an active binding differs.
+     *
+     * @return the hold decision
+     */
+    @Transactional(readOnly = true)
+    public BindingHold bindingHold() {
+        var differing = registeredHostMatcher()
+                .map(dsParticipantRepository::findDifferingBindings)
+                .orElse(List.of());
+        if (differing.isEmpty()) {
+            return BindingHold.NONE;
+        }
+        return DataspaceDidMintRule.firstUnmintable(didAuthority, differing).isPresent()
+                ? BindingHold.ADDRESS_CANNOT_CARRY_DID
+                : BindingHold.HELD;
+    }
+
+    private Optional<RegisteredHostMatcher> registeredHostMatcher() {
+        return ownSecurityServerResolver.address().registeredAddress().map(RegisteredHostMatcher::of);
     }
 
     private Did boundDidOf(ParticipantContext context) {
@@ -640,37 +652,26 @@ public class DataspaceProvisioningService {
                 .orElseGet(() -> new ParticipantIdentity(IdentityStatus.REJECTED, null));
     }
 
-    private boolean createIdentityHubContext(ParticipantContext context, Did did, String identityHubHost) {
+    private void createIdentityHubContext(ParticipantContext context, Did did, String identityHubHost) {
         var participantId = context.participantId();
         var credentialServiceUrl = DspConventions.credentialServiceUrl(identityHubHost,
                 adminServiceProperties.getDataspace().getIdentityHubCredentialsPort(), participantId);
         var keyId = did + "#key-1";
         var privateKeyAlias = participantId + "-key";
-        var reanchor = context.kind() == ParticipantKind.SYSTEM;
-        var anchorConfirmed = identityHubClient.createParticipantContext(CreateParticipantContextRequest.builder()
+        identityHubClient.createParticipantContext(CreateParticipantContextRequest.builder()
                 .participantContextId(participantId)
                 .did(did)
                 .memberId(context.memberId() == null ? null : slashForm(context.memberId()))
                 .credentialServiceUrl(credentialServiceUrl)
                 .keyId(keyId)
                 .privateKeyAlias(privateKeyAlias)
-                .reanchorMemberIdOnConflict(reanchor)
+                .reanchorMemberIdOnConflict(context.kind() == ParticipantKind.SYSTEM)
                 .build());
-        if (reanchor && !anchorConfirmed) {
-            log.warn("Data space: identity hub could not confirm the SYSTEM credential re-anchor for participant '{}' "
-                    + "— older hub, or the re-anchor read/update failed; deferring SYSTEM credential issuance to next tick",
-                    participantId);
-        }
-        return anchorConfirmed;
     }
 
     private String stsTokenUrl(String identityHubHost) {
         return "https://%s:%d/api/sts/token"
-                .formatted(identityHubHost, adminServiceProperties.getDataspace().getIdentityHubStsPort());
-    }
-
-    private String holderPid(String base, int slot) {
-        return slot == 0 ? base : base + "-" + slot;
+                .formatted(DidAuthority.canonicalHost(identityHubHost), adminServiceProperties.getDataspace().getIdentityHubStsPort());
     }
 
     private static String slashForm(ClientId id) {

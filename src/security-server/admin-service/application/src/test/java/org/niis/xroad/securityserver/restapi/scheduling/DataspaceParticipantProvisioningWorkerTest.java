@@ -37,16 +37,21 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
+import org.niis.xroad.common.core.exception.ErrorCode;
+import org.niis.xroad.common.core.exception.XrdRuntimeException;
 import org.niis.xroad.ds.identity.ParticipantIdentifierScheme;
 import org.niis.xroad.securityserver.restapi.config.AdminServiceProperties;
 import org.niis.xroad.securityserver.restapi.service.DataspaceParticipantBindingService;
 import org.niis.xroad.securityserver.restapi.service.DataspaceProvisioningService;
+import org.niis.xroad.securityserver.restapi.service.DataspaceProvisioningService.BindingHold;
 import org.niis.xroad.securityserver.restapi.service.DataspaceProvisioningService.CredentialStatus;
 import org.niis.xroad.securityserver.restapi.service.DataspaceProvisioningService.IdentityStatus;
 import org.niis.xroad.securityserver.restapi.service.DataspaceProvisioningService.ParticipantContext;
@@ -69,6 +74,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.IntStream;
 
@@ -86,6 +92,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.timeout;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -119,6 +126,7 @@ class DataspaceParticipantProvisioningWorkerTest {
     private AdminServiceProperties.Dataspace dataspace;
 
     private static final Did HUB_DID = Did.parse("did:web:ss.example.test%3A7183:xrd-ss0");
+    private static final Did NEW_HOST_DID = Did.parse("did:web:ss.new.test%3A7183:xrd-ss0");
     private static final Did DRIFTED_INTENDED_DID = Did.parse("did:web:ss.moved.test%3A7183:xrd-ss0");
 
     private static final ParticipantContextStatus UNBOUND_CONTEXT =
@@ -142,6 +150,7 @@ class DataspaceParticipantProvisioningWorkerTest {
         when(dataspaceProvisioningService.readContextStatus(any())).thenReturn(UNBOUND_CONTEXT);
         when(participantBindingService.bindSystemIfAbsent(any())).thenReturn(true);
         when(readinessPredicates.isDataspaceReady()).thenReturn(true);
+        when(readinessPredicates.isGlobalConfUsable()).thenReturn(true);
         when(participantBindingService.bindMembersIfAbsent(any()))
                 .thenAnswer(invocation -> new ArrayList<ClientId>(invocation.<Map<ClientId, Did>>getArgument(0).keySet()));
         appender.start();
@@ -208,22 +217,9 @@ class DataspaceParticipantProvisioningWorkerTest {
     }
 
     @Test
-    void publicationStageDoesNotSeeAContextWhoseAnchorIsUnconfirmed() {
+    void publicationStageDoesNotSeeAContextWhoseIdentityHubHostIsUnknown() {
         when(readinessPredicates.hasRegisteredAuthCert()).thenReturn(true);
         when(dataspaceProvisioningService.participantContexts()).thenReturn(List.of(SYSTEM_CONTEXT));
-        when(dataspaceProvisioningService.ensureParticipantContext(SYSTEM_CONTEXT)).thenReturn(false);
-
-        worker.provisionParticipant();
-
-        verify(publicationStage).publish(eq(Set.of()), anyBoolean());
-    }
-
-    @Test
-    void publicationStageDoesNotSeeAServedContextWhoseCredentialIsMissingAndAnchorUnconfirmed() {
-        var servedWithoutCredential = statusOf(true, CredentialStatus.ABSENT, IdentityStatus.OK);
-        when(readinessPredicates.hasRegisteredAuthCert()).thenReturn(true);
-        when(dataspaceProvisioningService.participantContexts()).thenReturn(List.of(SYSTEM_CONTEXT));
-        when(dataspaceProvisioningService.readContextStatus(SYSTEM_CONTEXT)).thenReturn(servedWithoutCredential);
         when(dataspaceProvisioningService.ensureParticipantContext(SYSTEM_CONTEXT)).thenReturn(false);
 
         worker.provisionParticipant();
@@ -267,18 +263,61 @@ class DataspaceParticipantProvisioningWorkerTest {
         order.verify(publicationStage).publish(eq(Set.of(SYSTEM_CONTEXT, MEMBER_CONTEXT)), anyBoolean());
     }
 
-    @Test
-    void publicationStageGetsTrueWhenTheOwnerMemberCredentialIsIssued() {
+    @ParameterizedTest
+    @EnumSource(value = CredentialStatus.class, names = {"ISSUED", "EXPIRED", "REVOKED", "UNUSABLE"})
+    void aHeldCredentialConvergesAContextWithoutAnEnsureCall(CredentialStatus held) {
+        when(dataspaceProvisioningService.participantContexts()).thenReturn(List.of(SYSTEM_CONTEXT));
+        when(dataspaceProvisioningService.readContextStatus(SYSTEM_CONTEXT))
+                .thenReturn(statusOf(true, held, IdentityStatus.OK));
+
+        worker.provisionParticipant();
+
+        verify(publicationStage).publish(eq(Set.of(SYSTEM_CONTEXT)), anyBoolean());
+        verify(dataspaceProvisioningService, never()).ensureParticipantContext(any());
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = CredentialStatus.class, names = {"PENDING", "ERROR", "ABSENT", "UNKNOWN"})
+    void aCredentialThatIsNotHeldLeavesAContextToBeEnsured(CredentialStatus notHeld) {
+        when(readinessPredicates.hasRegisteredAuthCert()).thenReturn(true);
+        when(dataspaceProvisioningService.participantContexts()).thenReturn(List.of(SYSTEM_CONTEXT));
+        when(dataspaceProvisioningService.readContextStatus(SYSTEM_CONTEXT))
+                .thenReturn(statusOf(true, notHeld, IdentityStatus.OK));
+
+        worker.provisionParticipant();
+
+        verify(dataspaceProvisioningService).ensureParticipantContext(SYSTEM_CONTEXT);
+        verify(dataspaceProvisioningService).ensureMembershipCredential(SYSTEM_CONTEXT);
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = CredentialStatus.class, names = {"ISSUED", "EXPIRED", "REVOKED", "UNUSABLE"})
+    void publicationStageGetsTrueWhenTheOwnerMemberHoldsACredential(CredentialStatus held) {
         var ownerMember = new ParticipantContext("TEST:GOV:1234", ParticipantKind.MEMBER, OWNER);
         when(dataspaceProvisioningService.participantContexts()).thenReturn(List.of(SYSTEM_CONTEXT, ownerMember));
         when(dataspaceProvisioningService.readContextStatus(SYSTEM_CONTEXT))
                 .thenReturn(statusOf(true, CredentialStatus.ISSUED, IdentityStatus.OK));
         when(dataspaceProvisioningService.readContextStatus(ownerMember))
-                .thenReturn(statusOf(true, CredentialStatus.ISSUED, IdentityStatus.OK));
+                .thenReturn(statusOf(true, held, IdentityStatus.OK));
 
         worker.provisionParticipant();
 
         verify(publicationStage).publish(any(), eq(true));
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = CredentialStatus.class, names = {"PENDING", "ERROR", "ABSENT", "UNKNOWN"})
+    void publicationStageGetsFalseWhenTheOwnerMemberHoldsNoCredential(CredentialStatus notHeld) {
+        var ownerMember = new ParticipantContext("TEST:GOV:1234", ParticipantKind.MEMBER, OWNER);
+        when(dataspaceProvisioningService.participantContexts()).thenReturn(List.of(SYSTEM_CONTEXT, ownerMember));
+        when(dataspaceProvisioningService.readContextStatus(SYSTEM_CONTEXT))
+                .thenReturn(statusOf(true, CredentialStatus.ISSUED, IdentityStatus.OK));
+        when(dataspaceProvisioningService.readContextStatus(ownerMember))
+                .thenReturn(statusOf(true, notHeld, IdentityStatus.OK));
+
+        worker.provisionParticipant();
+
+        verify(publicationStage).publish(any(), eq(false));
     }
 
     @Test
@@ -649,6 +688,94 @@ class DataspaceParticipantProvisioningWorkerTest {
     }
 
     @Test
+    void provisionParticipantStartsNoNewWorkWhileGlobalConfIsExpired() {
+        givenExpiredGlobalConf();
+        doThrow(expiredGlobalConf()).when(dataspaceProvisioningService).ensureMembershipCredential(any());
+
+        worker.provisionParticipant();
+
+        verify(dataspaceProvisioningService, never()).ensureMembershipCredential(any());
+        verify(dataspaceProvisioningService).ensureParticipantContext(MEMBER_CONTEXT);
+        assertThat(credentialStepFailures()).isEmpty();
+    }
+
+    @Test
+    void provisionParticipantBindsAndRequestsCredentialsOnceGlobalConfIsValidAgain() {
+        givenExpiredGlobalConf();
+
+        worker.provisionParticipant();
+
+        verify(dataspaceProvisioningService, never()).ensureMembershipCredential(any());
+
+        when(readinessPredicates.isGlobalConfUsable()).thenReturn(true);
+        when(readinessPredicates.isDataspaceReady()).thenReturn(true);
+        worker.provisionParticipant();
+
+        verify(participantBindingService).bindSystemIfAbsent(any());
+        verify(dataspaceProvisioningService).ensureMembershipCredential(SYSTEM_CONTEXT);
+        verify(dataspaceProvisioningService).ensureMembershipCredential(MEMBER_CONTEXT);
+    }
+
+    @Test
+    void provisionParticipantStopsTheCredentialStepWhenGlobalConfExpiresDuringThePass() {
+        when(dataspace.getProvisioningBatchSize()).thenReturn(100);
+        when(readinessPredicates.hasRegisteredAuthCert()).thenReturn(true);
+        when(dataspaceProvisioningService.participantContexts()).thenReturn(List.of(SYSTEM_CONTEXT, MEMBER_CONTEXT));
+        when(dataspaceProvisioningService.readContextStatus(any()))
+                .thenReturn(statusOf(false, CredentialStatus.ABSENT, IdentityStatus.OK));
+        doThrow(expiredGlobalConf()).when(dataspaceProvisioningService).ensureMembershipCredential(SYSTEM_CONTEXT);
+
+        worker.provisionParticipant();
+
+        verify(dataspaceProvisioningService).ensureMembershipCredential(SYSTEM_CONTEXT);
+        verify(dataspaceProvisioningService, never()).ensureMembershipCredential(MEMBER_CONTEXT);
+        assertThat(credentialStepFailures()).isEmpty();
+    }
+
+    @Test
+    void provisionParticipantBindsAndRequestsNothingInABatchThatStartsAfterGlobalConfExpired() {
+        var expired = new AtomicBoolean();
+        when(dataspace.getProvisioningBatchSize()).thenReturn(1);
+        when(readinessPredicates.hasRegisteredAuthCert()).thenReturn(true);
+        when(readinessPredicates.isGlobalConfUsable()).thenAnswer(_ -> !expired.get());
+        when(readinessPredicates.isDataspaceReady()).thenAnswer(_ -> !expired.get());
+        when(dataspaceProvisioningService.participantContexts()).thenReturn(List.of(SYSTEM_CONTEXT, MEMBER_CONTEXT));
+        when(dataspaceProvisioningService.ensureParticipantContext(SYSTEM_CONTEXT)).thenAnswer(_ -> {
+            expired.set(true);
+            return true;
+        });
+
+        worker.provisionParticipant();
+
+        verify(participantBindingService).bindSystemIfAbsent(any());
+        verify(dataspaceProvisioningService).ensureMembershipCredential(SYSTEM_CONTEXT);
+        verify(participantBindingService, never()).bindMembersIfAbsent(any());
+        verify(dataspaceProvisioningService, never()).ensureParticipantContext(MEMBER_CONTEXT);
+        verify(dataspaceProvisioningService, never()).ensureMembershipCredential(MEMBER_CONTEXT);
+    }
+
+    private void givenExpiredGlobalConf() {
+        when(readinessPredicates.isGlobalConfUsable()).thenReturn(false);
+        when(readinessPredicates.isDataspaceReady()).thenReturn(false);
+        when(readinessPredicates.hasRegisteredAuthCert()).thenReturn(true);
+        when(dataspaceProvisioningService.participantContexts()).thenReturn(List.of(SYSTEM_CONTEXT, MEMBER_CONTEXT));
+        when(dataspaceProvisioningService.readContextStatus(MEMBER_CONTEXT))
+                .thenReturn(statusOf(false, CredentialStatus.ABSENT, IdentityStatus.OK));
+    }
+
+    private static XrdRuntimeException expiredGlobalConf() {
+        return XrdRuntimeException.systemException(ErrorCode.GLOBAL_CONF_OUTDATED).build();
+    }
+
+    private List<String> credentialStepFailures() {
+        return workerAppender.list.stream()
+                .filter(event -> event.getLevel() == Level.ERROR)
+                .map(ILoggingEvent::getFormattedMessage)
+                .filter(message -> message.contains("credential step failed"))
+                .toList();
+    }
+
+    @Test
     void provisionParticipantEnsuresAndRequestsCredentialForABoundSystemContext() {
         when(readinessPredicates.hasRegisteredAuthCert()).thenReturn(true);
         when(dataspaceProvisioningService.participantContexts()).thenReturn(List.of(SYSTEM_CONTEXT));
@@ -688,7 +815,20 @@ class DataspaceParticipantProvisioningWorkerTest {
     }
 
     @Test
-    void provisionParticipantSkipsCredentialForSystemContextWhenReanchorUnconfirmed() {
+    void provisionParticipantContinuesAndLogsErrorWhenACredentialStepFailsForAnotherReason() {
+        when(readinessPredicates.hasRegisteredAuthCert()).thenReturn(true);
+        when(dataspaceProvisioningService.participantContexts()).thenReturn(List.of(SYSTEM_CONTEXT, MEMBER_CONTEXT));
+        when(dataspaceProvisioningService.ensureMembershipCredential(SYSTEM_CONTEXT))
+                .thenThrow(XrdRuntimeException.systemException(ErrorCode.INTERNAL_ERROR).build());
+
+        worker.provisionParticipant();
+
+        verify(dataspaceProvisioningService).ensureMembershipCredential(MEMBER_CONTEXT);
+        assertThat(credentialStepFailures()).hasSize(1);
+    }
+
+    @Test
+    void provisionParticipantSkipsCredentialForAContextWhoseIdentityHubHostIsUnknown() {
         when(readinessPredicates.hasRegisteredAuthCert()).thenReturn(true);
         when(dataspaceProvisioningService.participantContexts())
                 .thenReturn(List.of(SYSTEM_CONTEXT, MEMBER_CONTEXT));
@@ -698,17 +838,6 @@ class DataspaceParticipantProvisioningWorkerTest {
 
         verify(dataspaceProvisioningService, never()).ensureMembershipCredential(SYSTEM_CONTEXT);
         verify(dataspaceProvisioningService).ensureMembershipCredential(MEMBER_CONTEXT);
-    }
-
-    @Test
-    void provisionParticipantIssuesCredentialForSystemContextOnceReanchorConfirmed() {
-        when(readinessPredicates.hasRegisteredAuthCert()).thenReturn(true);
-        when(dataspaceProvisioningService.participantContexts()).thenReturn(List.of(SYSTEM_CONTEXT));
-        when(dataspaceProvisioningService.ensureParticipantContext(SYSTEM_CONTEXT)).thenReturn(true);
-
-        worker.provisionParticipant();
-
-        verify(dataspaceProvisioningService).ensureMembershipCredential(SYSTEM_CONTEXT);
     }
 
     @Test
@@ -1284,6 +1413,157 @@ class DataspaceParticipantProvisioningWorkerTest {
         assertThatCode(() -> worker.provisionParticipant()).doesNotThrowAnyException();
 
         verify(dataspaceProvisioningService, never()).teardownParticipant(any());
+    }
+
+    @Test
+    void afterTheRetiredBindingsAreTornDownTheSystemAndMembersAreBoundAgainAtTheNewHostUnderTheSameContextIds() {
+        var retiredSystem = new TombstonedParticipant(1L, SYSTEM_ID);
+        var retiredMember = new TombstonedParticipant(2L, MEMBER_ID);
+        when(readinessPredicates.hasRegisteredAuthCert()).thenReturn(true);
+        when(dataspaceProvisioningService.decommissionedParticipants()).thenReturn(List.of(retiredSystem, retiredMember));
+        when(dataspaceProvisioningService.participantContexts()).thenReturn(List.of(SYSTEM_CONTEXT, MEMBER_CONTEXT));
+        when(dataspaceProvisioningService.readContextStatus(SYSTEM_CONTEXT)).thenReturn(
+                new ParticipantContextStatus(SYSTEM_ID, ParticipantKind.SYSTEM, null, false, NEW_HOST_DID,
+                        CredentialStatus.ABSENT, IdentityStatus.UNBOUND));
+        when(dataspaceProvisioningService.readContextStatus(MEMBER_CONTEXT)).thenReturn(
+                new ParticipantContextStatus(MEMBER_ID, ParticipantKind.MEMBER, null, false, NEW_HOST_DID,
+                        CredentialStatus.ABSENT, IdentityStatus.UNBOUND));
+
+        worker.provisionParticipant();
+
+        var tornDown = ArgumentCaptor.forClass(TombstonedParticipant.class);
+        var boundMembers = ArgumentCaptor.<Map<ClientId, Did>>captor();
+        var ensured = ArgumentCaptor.forClass(ParticipantContext.class);
+        var order = inOrder(dataspaceProvisioningService, participantBindingService);
+        order.verify(dataspaceProvisioningService, times(2)).teardownParticipant(tornDown.capture());
+        order.verify(participantBindingService).bindMembersIfAbsent(boundMembers.capture());
+        order.verify(participantBindingService).bindSystemIfAbsent(NEW_HOST_DID);
+        order.verify(dataspaceProvisioningService, times(2)).ensureParticipantContext(ensured.capture());
+        assertThat(tornDown.getAllValues()).extracting(TombstonedParticipant::participantContextId)
+                .containsExactly("system", "TEST:COM:5678");
+        assertThat(boundMembers.getValue()).containsOnlyKeys(MEMBER).containsValue(NEW_HOST_DID);
+        assertThat(ensured.getAllValues()).extracting(ParticipantContext::participantId)
+                .containsExactly("system", "TEST:COM:5678");
+    }
+
+    // --- hold while an active binding differs from the registered address ---
+
+    private void stubUnboundSystemAndMemberAtNewHost() {
+        when(readinessPredicates.hasRegisteredAuthCert()).thenReturn(true);
+        when(dataspaceProvisioningService.participantContexts()).thenReturn(List.of(SYSTEM_CONTEXT, MEMBER_CONTEXT));
+        when(dataspaceProvisioningService.readContextStatus(SYSTEM_CONTEXT)).thenReturn(
+                new ParticipantContextStatus(SYSTEM_ID, ParticipantKind.SYSTEM, null, false, NEW_HOST_DID,
+                        CredentialStatus.ABSENT, IdentityStatus.UNBOUND));
+        when(dataspaceProvisioningService.readContextStatus(MEMBER_CONTEXT)).thenReturn(
+                new ParticipantContextStatus(MEMBER_ID, ParticipantKind.MEMBER, null, false, NEW_HOST_DID,
+                        CredentialStatus.ABSENT, IdentityStatus.UNBOUND));
+    }
+
+    @Test
+    void whileAnActiveBindingDiffersNothingIsBoundAndNothingIsPublished() {
+        stubUnboundSystemAndMemberAtNewHost();
+        when(dataspaceProvisioningService.bindingHold()).thenReturn(BindingHold.HELD);
+
+        worker.provisionParticipant();
+        worker.provisionParticipant();
+
+        verifyNoInteractions(participantBindingService);
+        verify(dataspaceProvisioningService, never()).ensureParticipantContext(any());
+        verify(dataspaceProvisioningService, never()).teardownParticipant(any());
+        verify(publicationStage, never()).publish(any(), anyBoolean());
+    }
+
+    @Test
+    void whileAnActiveBindingDiffersTheRemainingTearDownStillRuns() {
+        var tombstone = new TombstonedParticipant(1L, MEMBER_ID);
+        stubUnboundSystemAndMemberAtNewHost();
+        when(dataspaceProvisioningService.decommissionedParticipants()).thenReturn(List.of(tombstone));
+        when(dataspaceProvisioningService.bindingHold()).thenReturn(BindingHold.HELD);
+
+        worker.provisionParticipant();
+
+        verify(dataspaceProvisioningService).teardownParticipant(tombstone);
+        verify(participantBindingService, never()).bindMembersIfAbsent(any());
+        verify(publicationStage, never()).publish(any(), anyBoolean());
+    }
+
+    @Test
+    void theHoldIsLoggedOnceWhenItStartsAndOnceWhenItEndsNotOnEveryPass() {
+        workerLogger.setLevel(Level.INFO);
+        stubUnboundSystemAndMemberAtNewHost();
+        when(dataspaceProvisioningService.bindingHold()).thenReturn(BindingHold.NONE, BindingHold.HELD,
+                BindingHold.HELD, BindingHold.NONE, BindingHold.NONE);
+
+        for (int pass = 0; pass < 5; pass++) {
+            worker.provisionParticipant();
+        }
+
+        var holdEvents = workerAppender.list.stream()
+                .filter(event -> event.getFormattedMessage().contains("binding and publication"))
+                .toList();
+        assertThat(holdEvents).extracting(ILoggingEvent::getLevel).containsExactly(Level.WARN, Level.INFO);
+        assertThat(holdEvents.getFirst().getFormattedMessage()).contains("held");
+        assertThat(holdEvents.getLast().getFormattedMessage()).contains("no longer held");
+    }
+
+    @Test
+    void whileTheRegisteredAddressCannotCarryADidNothingIsHeldAndTheStateIsWarnedAboutOnce() {
+        workerLogger.setLevel(Level.INFO);
+        stubUnboundSystemAndMemberAtNewHost();
+        when(dataspaceProvisioningService.bindingHold()).thenReturn(BindingHold.ADDRESS_CANNOT_CARRY_DID);
+
+        worker.provisionParticipant();
+        worker.provisionParticipant();
+        worker.provisionParticipant();
+
+        verify(participantBindingService, times(3)).bindSystemIfAbsent(NEW_HOST_DID);
+        verify(publicationStage, times(3)).publish(any(), anyBoolean());
+        var events = workerAppender.list.stream()
+                .filter(event -> event.getFormattedMessage().contains("cannot carry a DID"))
+                .toList();
+        assertThat(events).extracting(ILoggingEvent::getLevel).containsExactly(Level.WARN);
+    }
+
+    @Test
+    void aHoldThatIsOnLiftsWhenTheRegisteredAddressCannotCarryADid() {
+        workerLogger.setLevel(Level.INFO);
+        stubUnboundSystemAndMemberAtNewHost();
+        when(dataspaceProvisioningService.bindingHold()).thenReturn(BindingHold.HELD,
+                BindingHold.ADDRESS_CANNOT_CARRY_DID, BindingHold.ADDRESS_CANNOT_CARRY_DID);
+
+        worker.provisionParticipant();
+        verifyNoInteractions(participantBindingService, publicationStage);
+        worker.provisionParticipant();
+        worker.provisionParticipant();
+
+        verify(participantBindingService, times(2)).bindSystemIfAbsent(NEW_HOST_DID);
+        verify(publicationStage, times(2)).publish(any(), anyBoolean());
+        var events = workerAppender.list.stream()
+                .filter(event -> event.getFormattedMessage().contains("binding and publication"))
+                .toList();
+        assertThat(events).extracting(ILoggingEvent::getLevel).containsExactly(Level.WARN, Level.INFO, Level.WARN);
+        assertThat(events.getLast().getFormattedMessage()).contains("cannot carry a DID");
+    }
+
+    @Test
+    void afterTheHoldEndsTheNewMemberIsBoundAtTheNewHostAndPublicationResumes() {
+        var retiredMember = new TombstonedParticipant(1L, OTHER_MEMBER_CONTEXT.participantId());
+        stubUnboundSystemAndMemberAtNewHost();
+        when(dataspaceProvisioningService.decommissionedParticipants()).thenReturn(List.of(retiredMember));
+        when(dataspaceProvisioningService.bindingHold()).thenReturn(BindingHold.HELD, BindingHold.NONE);
+
+        worker.provisionParticipant();
+        verifyNoInteractions(participantBindingService, publicationStage);
+
+        worker.provisionParticipant();
+
+        var order = inOrder(dataspaceProvisioningService, participantBindingService, publicationStage);
+        order.verify(dataspaceProvisioningService, times(2)).teardownParticipant(retiredMember);
+        var boundMembers = ArgumentCaptor.<Map<ClientId, Did>>captor();
+        order.verify(participantBindingService).bindMembersIfAbsent(boundMembers.capture());
+        order.verify(participantBindingService).bindSystemIfAbsent(NEW_HOST_DID);
+        order.verify(publicationStage).publish(eq(Set.of(SYSTEM_CONTEXT, MEMBER_CONTEXT)), anyBoolean());
+        assertThat(boundMembers.getValue()).containsOnlyKeys(MEMBER).containsValue(NEW_HOST_DID);
     }
 
     // --- single-threaded convergence ---

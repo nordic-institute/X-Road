@@ -29,7 +29,6 @@ package org.niis.xroad.proxy.core.serverproxy;
 import ee.ria.xroad.common.identifier.ClientId;
 import ee.ria.xroad.common.identifier.ServiceId;
 import ee.ria.xroad.common.message.SoapFault;
-import ee.ria.xroad.common.util.TimeUtils;
 
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
@@ -38,7 +37,6 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.niis.xroad.common.properties.config.impl.XRoadConfigBuilder;
 import org.niis.xroad.common.properties.config.impl.XRoadConfigCommonProperties;
-import org.niis.xroad.common.properties.config.keys.CommonConfigKeys;
 import org.niis.xroad.common.properties.config.keys.ProxyConfigKeys;
 import org.niis.xroad.proxy.core.configuration.ProxyProperties;
 import org.niis.xroad.proxy.core.test.Message;
@@ -46,10 +44,8 @@ import org.niis.xroad.proxy.core.test.MessageTestCase;
 import org.niis.xroad.proxy.core.test.ProxyTestSuiteHelper;
 import org.niis.xroad.proxy.core.test.TestContext;
 import org.niis.xroad.proxy.core.test.TestSuiteGlobalConf;
+import org.niis.xroad.test.FixedTimeUtilsClock;
 
-import java.time.Clock;
-import java.time.Instant;
-import java.time.ZoneOffset;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -66,6 +62,7 @@ import static org.niis.xroad.common.core.exception.ErrorCode.AGREEMENT_TOKEN_REJ
  * {@value #CALLER_INSTANCE}, and publishes the value per instance through
  * {@link ProxyTestSuiteHelper#legacyProtocolDisabledByInstance}.
  */
+@FixedTimeUtilsClock("2020-01-01T00:00:00Z")
 class FederatedLegacyCallRefusalTest {
 
     private static final String OWN_INSTANCE = "DEV";
@@ -78,8 +75,6 @@ class FederatedLegacyCallRefusalTest {
 
     @BeforeAll
     static void beforeAll() throws Exception {
-        TimeUtils.setClock(Clock.fixed(Instant.parse("2020-01-01T00:00:00Z"), ZoneOffset.UTC));
-
         Map<String, String> props = new HashMap<>();
         props.put("xroad.proxy.server.jetty-configuration-file", "src/test/serverproxy.xml");
         props.put("xroad.proxy.client-proxy.jetty-configuration-file", "src/test/clientproxy.xml");
@@ -93,7 +88,6 @@ class FederatedLegacyCallRefusalTest {
                 .overrides(props)
                 .build());
         PROXY_TEST_SUITE_HELPER.commonProperties = new XRoadConfigCommonProperties(XRoadConfigBuilder.create()
-                .register(CommonConfigKeys.instance())
                 .overrides(Map.of("xroad.common.temp-files-path", "build/"))
                 .build());
         PROXY_TEST_SUITE_HELPER.startTestServices();
@@ -123,6 +117,7 @@ class FederatedLegacyCallRefusalTest {
         PROXY_TEST_SUITE_HELPER.legacyProtocolDisabledByInstance.put(OWN_INSTANCE, ownInstanceRefuses);
         PROXY_TEST_SUITE_HELPER.legacyProtocolDisabledByInstance.put(CALLER_INSTANCE, callerInstanceRefuses);
         ctx = new TestContext(PROXY_TEST_SUITE_HELPER);
+        ctx.bypassCallModeSelection();
 
         var request = new FederatedProbe();
         request.execute(ctx);

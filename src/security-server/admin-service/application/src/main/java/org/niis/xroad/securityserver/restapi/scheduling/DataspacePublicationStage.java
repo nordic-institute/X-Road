@@ -79,15 +79,16 @@ import java.util.stream.Collectors;
  * <p>A value is sent only when the data space is ready, a registered authentication certificate is usable (its
  * key is available and the certificate is currently valid), the registered address is known and the SYSTEM
  * binding is bound, provisioned and not sent.
- * Values already submitted or rejected are not sent again. A published value that globalconf loses is moved
- * back to not sent by the globalconf check and sent again.
+ * Rejected values are not sent again. A submitted value is sent again only when globalconf does not carry it
+ * after the submitted timeout. A published value that globalconf loses is moved back to not sent by the
+ * globalconf check and sent again.
  *
  * <p>After a failed send the stage waits, with growing pauses, before it sends again: a send failure pauses
  * every send of its request kind, a conflict or not resolved result pauses only its value. The pauses are kept
  * in memory. Every send is cut off after {@link #SEND_TIMEOUT}.
  *
  * <p>Member DIDs are sent only after the SYSTEM values are submitted or published, and while the owner member
- * context holds an issued credential. A member is hosted when it has a provisioned member context. A pass sends
+ * context holds a membership credential. A member is hosted when it has a provisioned member context. A pass sends
  * one request of at most the provisioning batch size, plus the resends after a too-large refusal. Values left
  * over join the next pass. A request the Central Server refuses as too large is resent in the same pass with the
  * first half of its entries, until it is accepted or one entry is left; later passes start no larger than the
@@ -118,11 +119,12 @@ public class DataspacePublicationStage {
     /**
      * Runs one publication step. Never throws: a failure is logged and the next pass retries.
      *
-     * @param provisioned          the contexts that were converged at the start of the pass or whose anchor the identity
-     *                             hub confirmed while ensuring them in this pass
-     * @param ownerCredentialIssued whether the credential of the owner member context was issued at the start of the pass
+     * @param provisioned                  the contexts that were converged at the start of the pass or whose ensure
+     *                                     call reported the identity hub host known in this pass
+     * @param ownerHoldsCredential         whether the owner member context held a membership credential at
+     *                                     the start of the pass
      */
-    public void publish(Set<ParticipantContext> provisioned, boolean ownerCredentialIssued) {
+    public void publish(Set<ParticipantContext> provisioned, boolean ownerHoldsCredential) {
         var pass = new Pass();
         try {
             publishSystemValues(provisioned, pass);
@@ -130,7 +132,7 @@ public class DataspacePublicationStage {
             log.error("Dataspace publication: SYSTEM values step failed, the next pass retries", e);
         }
         try {
-            publishMemberValues(provisioned, ownerCredentialIssued, pass);
+            publishMemberValues(provisioned, ownerHoldsCredential, pass);
         } catch (Exception e) {
             log.error("Dataspace publication: member DIDs step failed, the next pass retries", e);
         }
@@ -258,15 +260,15 @@ public class DataspacePublicationStage {
         return applied;
     }
 
-    private void publishMemberValues(Set<ParticipantContext> provisioned, boolean ownerCredentialIssued, Pass pass) {
+    private void publishMemberValues(Set<ParticipantContext> provisioned, boolean ownerHoldsCredential, Pass pass) {
         var hostedMembers = provisionedMemberIds(provisioned);
         var kindKey = Key.ofKind(RequestKind.MEMBER);
         if (hostedMembers.isEmpty() || !backoff.mayAttempt(kindKey)) {
             log.debug("Dataspace publication: no hosted member or member DIDs are in a backoff pause, not sending");
             return;
         }
-        if (!ownerCredentialIssued) {
-            log.debug("Dataspace publication: owner member context has no issued credential, not sending member DIDs");
+        if (!ownerHoldsCredential) {
+            log.debug("Dataspace publication: owner member context holds no credential, not sending member DIDs");
             return;
         }
         if (!pass.systemValuesSent()) {
@@ -424,7 +426,7 @@ public class DataspacePublicationStage {
         boolean systemValuesSent() {
             var state = systemStateAfterSend != null ? systemStateAfterSend
                     : systemRow.get().map(DsParticipantEntity::getPublicationState).orElse(null);
-            return state == PublicationState.SUBMITTED || state == PublicationState.PUBLISHED;
+            return PublicationState.isSent(state);
         }
     }
 }

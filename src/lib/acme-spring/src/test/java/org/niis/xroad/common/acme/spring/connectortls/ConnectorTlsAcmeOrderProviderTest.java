@@ -39,11 +39,13 @@ import java.security.KeyPairGenerator;
 import java.security.cert.X509Certificate;
 import java.time.Instant;
 import java.util.List;
+import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -54,6 +56,7 @@ import static org.niis.xroad.common.core.exception.ErrorCode.DS_TLS_CA_NOT_FOUND
 class ConnectorTlsAcmeOrderProviderTest {
 
     private static final String HOSTNAME = "ss.example.org";
+    private static final int GENERAL_NAME_DNS = 2;
 
     @Mock
     private ConnectorTlsAcmeHostContext hostContext;
@@ -164,11 +167,11 @@ class ConnectorTlsAcmeOrderProviderTest {
     }
 
     @Test
-    void orderShouldRenewWhenACertificateAlreadyExists() throws Exception {
+    void orderShouldRenewWhenTheCurrentCertificateNamesTheHostInAnyLetterCase() throws Exception {
         ApprovedConnectorTlsCAInfo caInfo = acmeCa("Test CA");
         when(hostContext.getConnectorTlsCertificationAuthorities()).thenReturn(List.of(caInfo));
         KeyPair keyPair = generateRsaKeyPair();
-        X509Certificate currentCertificate = mock(X509Certificate.class);
+        X509Certificate currentCertificate = certificateWithDnsSans("other.example.org", "DS.Example.Org");
         X509Certificate issued = mock(X509Certificate.class);
         when(connectorTlsAcmeService.renew(eq(caInfo), eq("ds.example.org"), eq(currentCertificate), any()))
                 .thenReturn(List.of(issued));
@@ -179,6 +182,25 @@ class ConnectorTlsAcmeOrderProviderTest {
 
         assertThat(result.certificateChain()).containsExactly(issued);
         verify(connectorTlsAcmeService, never()).enroll(any(), any(), any());
+    }
+
+    @Test
+    void orderShouldPlaceANewOrderWithoutReplacesWhenTheCurrentCertificateDoesNotNameTheHost() throws Exception {
+        ApprovedConnectorTlsCAInfo caInfo = acmeCa("Test CA");
+        when(hostContext.getConnectorTlsCertificationAuthorities()).thenReturn(List.of(caInfo));
+        KeyPair keyPair = generateRsaKeyPair();
+        X509Certificate currentCertificate = certificateWithDnsSans("old.example.org");
+        X509Certificate issued = mock(X509Certificate.class);
+        Instant nextRenewalTime = Instant.now().plusSeconds(3600);
+        when(connectorTlsAcmeService.enroll(eq(caInfo), eq("ds.example.org"), any())).thenReturn(List.of(issued));
+        when(connectorTlsAcmeService.getNextRenewalTime(caInfo, issued)).thenReturn(nextRenewalTime);
+
+        DsTlsAcmeOrderResult result = provider().order("Test CA", "CN=ds.example.org", "ds.example.org",
+                keyPair.getPrivate(), keyPair.getPublic(), currentCertificate);
+
+        assertThat(result.certificateChain()).containsExactly(issued);
+        assertThat(result.nextRenewalTime()).isEqualTo(nextRenewalTime);
+        verify(connectorTlsAcmeService, never()).renew(any(), any(), any(), any());
     }
 
     @Test
@@ -211,6 +233,13 @@ class ConnectorTlsAcmeOrderProviderTest {
 
     private static ApprovedConnectorTlsCAInfo nonAcmeCa(String name) {
         return new ApprovedConnectorTlsCAInfo(name, null, List.of(), null, null, null);
+    }
+
+    private static X509Certificate certificateWithDnsSans(String... dnsSans) throws Exception {
+        X509Certificate certificate = mock(X509Certificate.class);
+        List<List<?>> sans = Stream.of(dnsSans).<List<?>>map(san -> List.of(GENERAL_NAME_DNS, san)).toList();
+        doReturn(sans).when(certificate).getSubjectAlternativeNames();
+        return certificate;
     }
 
     private static KeyPair generateRsaKeyPair() throws Exception {

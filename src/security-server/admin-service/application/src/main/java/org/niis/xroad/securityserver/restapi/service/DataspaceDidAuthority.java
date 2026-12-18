@@ -39,15 +39,14 @@ import org.niis.xroad.securityserver.restapi.config.AdminServiceProperties;
 import org.niis.xroad.securityserver.restapi.service.DidMintResult.Minted;
 import org.niis.xroad.securityserver.restapi.service.DidMintResult.Reason;
 import org.niis.xroad.securityserver.restapi.service.DidMintResult.Rejected;
+import org.niis.xroad.serverconf.impl.ownserver.OwnAddress;
 import org.niis.xroad.serverconf.impl.ownserver.OwnSecurityServerResolver;
 import org.springframework.stereotype.Component;
 
-import java.net.URI;
 import java.util.Optional;
 import java.util.function.Function;
 
 import static org.niis.xroad.common.core.exception.ErrorCode.DSP_PROVISIONING_FAILED;
-import static org.niis.xroad.common.core.exception.ErrorCode.VALIDATION_ERROR;
 
 /**
  * The authority (host:port) embedded in this Security Server's participant DIDs, and the DIDs
@@ -83,7 +82,7 @@ public class DataspaceDidAuthority {
      *
      * @param member the X-Road member identifier
      * @return the minted DID, or the rejection when the registered address is not ASCII or not a valid host
-     *         name or IPv6 literal, or the DID would be too long
+     *         name or IPv4 literal, or the DID would be too long
      * @throws XrdRuntimeException with {@code DSP_PROVISIONING_FAILED} while the registered address is unknown
      * @throws XrdRuntimeException with {@code VALIDATION_ERROR} if the member identifier cannot be encoded
      */
@@ -95,7 +94,7 @@ public class DataspaceDidAuthority {
      * Mints the per-server SYSTEM DID for the current authority.
      *
      * @return the minted DID, or the rejection when the registered address is not ASCII or not a valid host
-     *         name or IPv6 literal, or the DID would be too long
+     *         name or IPv4 literal, or the DID would be too long
      * @throws XrdRuntimeException with {@code DSP_PROVISIONING_FAILED} while the registered address is unknown
      */
     public DidMintResult mintSystemDid() {
@@ -103,45 +102,38 @@ public class DataspaceDidAuthority {
     }
 
     /**
-     * @return the identity hub's host, parsed from the configured identity-hub URL; the internal
-     *         reach-the-hub address for credential-service and STS URLs, not part of any DID
-     * @throws XrdRuntimeException with {@code VALIDATION_ERROR} if the URL has no resolvable host
-     */
-    public String identityHubHost() {
-        var url = adminServiceProperties.getDataspace().getIdentityHubUrl();
-        var host = URI.create(url).getHost();
-        if (host == null || host.isBlank()) {
-            throw XrdRuntimeException.systemException(VALIDATION_ERROR,
-                    "dataspace identity-hub URL '%s' has no resolvable host", url);
-        }
-        return host;
-    }
-
-    /**
      * @return the DSP base URL of this server's control plane, built from the registered address and the
-     *         stored DSP port ({@code xroad.dsp.dsp-port}); empty while the registered address is unknown
-     * @throws XrdRuntimeException with {@code VALIDATION_ERROR} if the registered address is not ASCII or not a
-     *         valid host name or IPv6 literal
-     */
-    public Optional<String> dspBaseUrl() {
-        var dspPort = adminServiceProperties.getDataspace().getDspPort();
-        return resolve().map(address -> switch (address) {
-            case RegisteredAddress.Valid(var host, var _) -> DspConventions.dspBaseUrl(host, dspPort);
-            case RegisteredAddress.Invalid(var rejection) -> throw rejection.toException();
-        });
-    }
-
-    /**
-     * @return the DSP base URL like {@link #dspBaseUrl()}, but empty also while the registered address is invalid,
-     *         for callers that treat an address that cannot be used the same as an unknown one
+     *         stored DSP port ({@code xroad.dsp.dsp-port}); empty while the registered address is unknown,
+     *         invalid or its lookup fails with an {@link XrdRuntimeException}
      */
     public Optional<String> dspBaseUrlIfValid() {
         try {
-            return dspBaseUrl();
+            return dspBaseUrlIfValid(ownSecurityServerResolver.address());
         } catch (XrdRuntimeException e) {
             log.debug("No DSP base URL can be built from the registered address: {}", e.getMessage());
             return Optional.empty();
         }
+    }
+
+    /**
+     * @param address the registered address of this server, already resolved
+     * @return the DSP base URL like {@link #dspBaseUrlIfValid()}, built from that address
+     */
+    public Optional<String> dspBaseUrlIfValid(OwnAddress address) {
+        try {
+            return dspBaseUrl(address.registeredAddress());
+        } catch (XrdRuntimeException e) {
+            log.debug("No DSP base URL can be built from the registered address: {}", e.getMessage());
+            return Optional.empty();
+        }
+    }
+
+    private Optional<String> dspBaseUrl(Optional<String> registeredAddress) {
+        var dspPort = adminServiceProperties.getDataspace().getDspPort();
+        return registeredAddress.map(this::validate).map(address -> switch (address) {
+            case RegisteredAddress.Valid(var host, var _) -> DspConventions.dspBaseUrl(host, dspPort);
+            case RegisteredAddress.Invalid(var rejection) -> throw rejection.toException();
+        });
     }
 
     private DidMintResult mint(Function<String, Did> derive) {

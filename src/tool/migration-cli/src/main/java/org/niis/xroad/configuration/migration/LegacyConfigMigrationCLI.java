@@ -37,14 +37,20 @@ import org.niis.xroad.migration.messagelog.MessageLogKeyMigrator;
 import org.niis.xroad.migration.pgp.PgpKeyMigrator;
 import org.niis.xroad.migration.signer.KeyConfMigrator;
 import org.niis.xroad.migration.tokenpin.AutoLoginScriptExecutor;
+import org.niis.xroad.migration.tokenpin.PinSource;
+import org.niis.xroad.migration.tokenpin.PinSourceLocations;
+import org.niis.xroad.migration.tokenpin.PinSourceLookup;
 import org.niis.xroad.migration.tokenpin.TokenPinMigrator;
 import org.niis.xroad.migration.utils.DbPropertiesReader;
+import org.niis.xroad.migration.utils.InstallationType;
 
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.sql.SQLException;
+import java.util.List;
 
 import static org.niis.xroad.common.core.exception.ErrorCode.INTERNAL_ERROR;
 
@@ -59,7 +65,7 @@ import static org.niis.xroad.common.core.exception.ErrorCode.INTERNAL_ERROR;
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 public class LegacyConfigMigrationCLI {
 
-    private enum Command {
+    enum Command {
         VALIDATE("validate", "Check for probable config migration issues"),
         CONFIG("config", "Migrate configuration files (INI/properties to DB)"),
         PGP_KEYS("pgp-keys", "Migrate PGP keys from GPG to Vault"),
@@ -67,7 +73,7 @@ public class LegacyConfigMigrationCLI {
         MESSAGELOG_KEY_MAPPINGS("messagelog-key-mappings", "Migrate message log key-mapping INI file to DB"),
         ACME_ACCOUNT_KEYS("acme-account-keys", "Migrate ACME account key pairs from P12 keystore to Vault"),
         KEYCONF("keyconf", "Migrate signer key configuration to DB"),
-        SIGNER_TOKEN_PINS("signer-token-pins", "Migrate signer token PINs from autologin scripts to Vault"),
+        SIGNER_TOKEN_PINS("signer-token-pins", "Migrate signer token PINs to Vault"),
         NODE_NAME("node-name", "Carry the X-Road 7 Central Server node name into node.ini"),
         SIGNER_DEVICES("signer-devices", "Migrate signer devices.ini to DB"),
         CONFIGURATION_ANCHOR("configuration-anchor", "Migrate configuration anchor file to DB"),
@@ -108,39 +114,85 @@ public class LegacyConfigMigrationCLI {
         }
     }
 
+    static final String SIGNER_AUTOLOGIN_ENABLED_KEY = "xroad.signer.autologin.enabled";
+
     public static void main(String[] args) {
+        if (args.length == 0) {
+            showHelp();
+            return;
+        }
+
+        Command command = Command.fromString(args[0]);
+        if (command == null) {
+            log.error("Unknown command: {}", args[0]);
+            showHelp();
+            System.exit(1);
+        }
+
+        InstallationOption installationOption = resolveInstallation(command, args);
+
+        run(command, installationOption.installationType(),
+                installationOption.remainingArgs().toArray(new String[0]));
+    }
+
+    private static InstallationOption resolveInstallation(Command command, String[] args) {
         try {
-            if (args.length == 0) {
-                showHelp();
-                return;
-            }
+            InstallationOption installationOption = InstallationOption.extract(shiftArgs(args));
+            InstallationType installation = installationOption.installationType();
+            requireSupportedCommand(command, args[0], installation);
+            requireNodeOptionApplicable(installation, installationOption.remainingArgs());
+            return installationOption;
+        } catch (MigrationException e) {
+            log.error(e.getMessage());
+            throw e;
+        }
+    }
 
-            Command command = Command.fromString(args[0]);
-            if (command == null) {
-                log.error("Unknown command: {}", args[0]);
-                showHelp();
-                System.exit(1);
-            }
+    private static void requireSupportedCommand(Command command, String commandName, InstallationType installation) {
+        if (!isSupported(command, installation)) {
+            throw new MigrationException("Command '%s' is not supported with %s=%s (%s); supported commands: %s".formatted(
+                    commandName, InstallationOption.OPTION, installation.getCode(), installation.getDisplayName(),
+                    installation.getCommandRule().describe()));
+        }
+    }
 
+    private static void requireNodeOptionApplicable(InstallationType installation, List<String> args) {
+        if (!installation.isNodeOptionApplicable() && NodeOption.isGiven(args)) {
+            throw new MigrationException("%s does not apply with %s=%s (%s)".formatted(
+                    NodeOption.OPTION, InstallationOption.OPTION, installation.getCode(), installation.getDisplayName()));
+        }
+    }
+
+    static boolean isSupported(Command command, InstallationType installation) {
+        return installation.allowsCommand(command.name);
+    }
+
+    private static void run(Command command, InstallationType installation, String[] args) {
+        try {
             switch (command) {
                 case VALIDATE -> validateEnv();
-                case CONFIG -> migrateConfiguration(shiftArgs(args));
-                case PGP_KEYS -> migratePgpKeys(shiftArgs(args));
-                case MESSAGELOG_DB_ENCRYPTION_KEYS -> migrateMessageLogKeys(shiftArgs(args));
-                case MESSAGELOG_KEY_MAPPINGS -> migrateMessageLogKeyMappings(shiftArgs(args));
-                case ACME_ACCOUNT_KEYS -> migrateAcmeAccountKeys(shiftArgs(args));
-                case KEYCONF -> migrateKeyConf(shiftArgs(args));
-                case SIGNER_TOKEN_PINS -> {
-                    NodeOption nodeOption = NodeOption.extract(shiftArgs(args));
-                    migrateSignerTokenPins(nodeOption.remainingArgs().toArray(new String[0]), nodeOption.nodeIdentity());
+                case CONFIG -> migrateConfiguration(args);
+                case PGP_KEYS -> migratePgpKeys(args);
+                case MESSAGELOG_DB_ENCRYPTION_KEYS -> migrateMessageLogKeys(args);
+                case MESSAGELOG_KEY_MAPPINGS -> migrateMessageLogKeyMappings(args);
+                case ACME_ACCOUNT_KEYS -> migrateAcmeAccountKeys(args);
+                case KEYCONF -> {
+                    NodeOption nodeOption = NodeOption.extract(args);
+                    migrateKeyConf(nodeOption.remainingArgs().toArray(new String[0]), nodeOption.nodeIdentity(), installation);
                 }
-                case NODE_NAME -> migrateNodeName(shiftArgs(args));
-                case SIGNER_DEVICES -> migrateSignerDevices(shiftArgs(args));
-                case CONFIGURATION_ANCHOR -> migrateConfigurationAnchor(shiftArgs(args));
-                case FILE_TO_DB -> migrateFileToDb(shiftArgs(args));
-                case INI_TO_DB -> migrateIniToDb(shiftArgs(args));
-                case PROPERTIES_TO_DB -> migratePropertiesToDb(shiftArgs(args));
-                case SET_PROPERTY -> setProperty(shiftArgs(args));
+                case SIGNER_TOKEN_PINS -> {
+                    NodeOption nodeOption = NodeOption.extract(args);
+                    DbPropertiesOption dbOption = DbPropertiesOption.extract(nodeOption.remainingArgs().toArray(new String[0]));
+                    migrateSignerTokenPins(dbOption.remainingArgs().toArray(new String[0]), nodeOption.nodeIdentity(),
+                            installation, dbOption.path());
+                }
+                case NODE_NAME -> migrateNodeName(args);
+                case SIGNER_DEVICES -> migrateSignerDevices(args, installation);
+                case CONFIGURATION_ANCHOR -> migrateConfigurationAnchor(args);
+                case FILE_TO_DB -> migrateFileToDb(args);
+                case INI_TO_DB -> migrateIniToDb(args, installation);
+                case PROPERTIES_TO_DB -> migratePropertiesToDb(args);
+                case SET_PROPERTY -> setProperty(args);
                 default -> showHelp();
             }
         } catch (Exception e) {
@@ -165,8 +217,14 @@ public class LegacyConfigMigrationCLI {
                 Usage: migration-cli <command> [options]
 
                 Options:
+                  --installation=ss|cs|cp        Product the tool runs on (default: ss). Given after the command name.
+                                                 cs reads the Central Server db.properties keys and allows only
+                                                 these commands: %s.
+                                                 cp reads the Configuration Proxy db.properties keys and allows
+                                                 only these commands: %s.
                   --node <name>                  Cluster node the migrated data belongs to (default: node_0), used by
-                                                 signer-token-pins. Central Server: the [node] name in node.ini.
+                                                 keyconf and signer-token-pins. Central Server: the [node] name
+                                                 in node.ini. Not accepted with --installation=cp.
 
                 Commands:
                   validate                       Check for probable migration issues
@@ -176,7 +234,7 @@ public class LegacyConfigMigrationCLI {
                   messagelog-key-mappings        Migrate message log key-mapping INI file to DB
                   acme-account-keys              Migrate ACME account key pairs from P12 keystore to Vault
                   keyconf                        Migrate signer key configuration to DB
-                  signer-token-pins              Migrate signer token PINs from autologin scripts to Vault
+                  signer-token-pins              Migrate signer token PINs to Vault
                   node-name                      Carry the X-Road 7 Central Server node name into node.ini
                   signer-devices                 Migrate signer devices.ini to DB
                   configuration-anchor           Migrate configuration anchor file to DB
@@ -211,11 +269,13 @@ public class LegacyConfigMigrationCLI {
                       <db.properties path>     Path to database properties file
 
                 Signer keyconf migration:
-                  migration-cli keyconf <keyconf path> <db.properties path>
+                  migration-cli keyconf [--node <name>] <keyconf path> <db.properties path>
                   Migrate signer key configuration from keyconf.xml and keys files to database.
                   Arguments:
+                    --node <name>        Node the imported rows belong to (default: node_0); an invalid name
+                                         stops the tool before any write
                     <keyconf path>       Path to directory containing keyconf.xml and softtoken keys
-                    <db.properties path> Path to database properties file (serverconf)
+                    <db.properties path> Path to database properties file
 
                 Configuration Anchor Migration:
                   migration-cli configuration-anchor <anchor-file> <db.properties path>
@@ -234,7 +294,7 @@ public class LegacyConfigMigrationCLI {
                     an alias with no matching client is skipped, not fatal to the rest of the batch.
                     Arguments:
                       <acme.p12>            Path to PKCS12 keystore holding the ACME account key pair(s)
-                      <db.properties path>  Path to database properties file (serverconf)
+                      <db.properties path>  Path to database properties file
                     Env vars:
                       XROAD_MIGRATION_ACME_KEYSTORE_PASSWORD  Keystore password (required)
 
@@ -249,7 +309,8 @@ public class LegacyConfigMigrationCLI {
                       - A blank or missing ha-node-name changes nothing
                       - A name that breaks the node name rule stops the tool before any write
                       - A different name already in node.ini stops the tool before any write
-                """);
+                """.formatted(InstallationType.CENTRAL_SERVER.getCommandRule().describe(),
+                InstallationType.CONFIGURATION_PROXY.getCommandRule().describe()));
         showRemainingHelp();
     }
 
@@ -260,7 +321,7 @@ public class LegacyConfigMigrationCLI {
                     Migrates signer devices configuration from devices.ini to the database.
                     Arguments:
                       <devices.ini>        Path to signer devices.ini file
-                      <db.properties path> Path to database properties file (signer)
+                      <db.properties path> Path to database properties file
 
                 File-to-DB Migration:
                   migration-cli file-to-db <input-file> <db.properties path> <property key>
@@ -276,6 +337,8 @@ public class LegacyConfigMigrationCLI {
                     Arguments:
                       <input.ini>          Path to INI input file
                       <db.properties path> Path to database properties file
+                    Notes:
+                      - override-securityserver-*.ini (country package settings) is skipped
 
                 Properties to DB Migration:
                   migration-cli properties-to-db <input.properties> <db.properties path>
@@ -293,18 +356,26 @@ public class LegacyConfigMigrationCLI {
                       <property value>     Property value to store
 
                 Signer Token PINs Migration:
-                  migration-cli signer-token-pins [--node <name>] [<script-path>]
-                    Migrates token PINs from autologin scripts to Vault, under signer/token-pins/<node>/<tokenId>.
+                  migration-cli signer-token-pins [--node <name>] [--db-properties <path>] [<script-path>]
+                    Migrates token PINs to Vault, under signer/token-pins/<node>/<tokenId>, and enables
+                    signer autologin (xroad.signer.autologin.enabled) once a PIN has been stored.
                     Arguments:
-                      --node <name>    Node name (default: node_0); an invalid name stops the tool before any write
-                      <script-path>    Optional path to fetch-pin script
-                                      If not provided, auto-selects:
-                                        1. /usr/share/xroad/autologin/custom-fetch-pin.sh (preferred)
-                                        2. /usr/share/xroad/autologin/default-fetch-pin.sh (fallback)
+                      --node <name>            Node name (default: node_0); an invalid name stops the tool before any write
+                      --db-properties <path>   db.properties of the configuration database
+                                               (default: /etc/xroad/db.properties); checked before any PIN is written
+                      <script-path>            Optional path to a fetch-pin script
+                    PIN source, the first that exists is used:
+                      1. <script-path>, if given (a missing script is an error; no other source is tried)
+                      2. /usr/share/xroad/autologin/custom-fetch-pin.sh
+                      3. /usr/share/xroad/autologin/default-fetch-pin.sh
+                      4. /etc/xroad/autologin (the PIN file, read directly)
+                    A script prints, and the PIN file holds, either one PIN (token 0) or tokenId:pin lines.
                     Notes:
                       - Requires Vault to be configured and accessible
-                      - Existing PINs in Vault are preserved (not overwritten)
-                      - Exit code 127 from script is treated as non-fatal (no PINs to migrate)
+                      - Existing PINs in Vault are preserved (not overwritten); a run where every PIN is already
+                        stored succeeds and leaves autologin unchanged
+                      - Exit code 127 from a script is treated as non-fatal (no PINs to migrate)
+                      - No PIN source at all stops the tool with exit code 1
 
                 Examples:
                   migration-cli config /etc/xroad/conf.d/local.ini /etc/xroad/conf.d/local.yaml
@@ -315,15 +386,19 @@ public class LegacyConfigMigrationCLI {
                   XROAD_MIGRATION_ACME_KEYSTORE_PASSWORD=secret \\
                     migration-cli acme-account-keys /etc/xroad/ssl/acme.p12 /etc/xroad/db.properties
                   migration-cli keyconf /etc/xroad/signer /etc/xroad/db.properties
+                  migration-cli keyconf --node node_1 /etc/xroad/signer /etc/xroad/db.properties
                   migration-cli configuration-anchor /etc/xroad/configuration-anchor.xml /etc/xroad/db.properties
                   migration-cli node-name /etc/xroad/conf.d/local.ini /etc/xroad/conf.d/node.ini
                   migration-cli signer-devices /etc/xroad/devices.ini /etc/xroad/db.properties
                   migration-cli file-to-db /etc/xroad/conf.d/acme.yml /etc/xroad/db.properties xroad.acme proxy-ui-api
                   migration-cli ini-to-db /etc/xroad/conf.d/local.ini /etc/xroad/db.properties
+                  migration-cli ini-to-db --installation=cs /etc/xroad/conf.d/local.ini /etc/xroad/db.properties
+                  migration-cli ini-to-db --installation=cp /etc/xroad/conf.d/local.ini /etc/xroad/db.properties
                   migration-cli properties-to-db /etc/xroad/conf.d/local.properties /etc/xroad/db.properties proxy-ui-api
                   migration-cli set-property /etc/xroad/db.properties xroad.proxy.batch-signing-enabled true
                   migration-cli signer-token-pins
                   migration-cli signer-token-pins --node node_1
+                  migration-cli signer-token-pins --installation=cs --db-properties /etc/xroad/db.properties
                   migration-cli signer-token-pins /usr/share/xroad/autologin/custom-fetch-pin.sh
                 """);
     }
@@ -403,7 +478,7 @@ public class LegacyConfigMigrationCLI {
             log.error("ACME account key migration requires 2 arguments");
             log.error("Usage: migration-cli acme-account-keys <acme.p12> <db.properties path>");
             log.error("  <acme.p12>            Path to PKCS12 keystore holding the ACME account key pair(s)");
-            log.error("  <db.properties path>  Path to database properties file (serverconf)");
+            log.error("  <db.properties path>  Path to database properties file");
             log.error("Env vars:");
             log.error("  {}  Keystore password (required)", ACME_KEYSTORE_PASSWORD_ENV);
             System.exit(1);
@@ -428,7 +503,7 @@ public class LegacyConfigMigrationCLI {
 
         log.info("Starting ACME account key migration");
         var vaultClient = MigrationVaultClient.createAndPreflight();
-        var dbCredentials = DbPropertiesReader.readDbCredentials(Paths.get(dbPropertiesPath), "serverconf");
+        var dbCredentials = DbPropertiesReader.readForInstallation(Paths.get(dbPropertiesPath), InstallationType.SECURITY_SERVER);
         AcmeAccountKeyAliasResolver aliasResolver;
         try {
             aliasResolver = AcmeAccountKeyAliasResolver.fromServerconfDatabase(dbCredentials);
@@ -465,12 +540,13 @@ public class LegacyConfigMigrationCLI {
     }
 
     @SuppressWarnings("checkstyle:MagicNumber")
-    private static void migrateKeyConf(String[] args) {
+    private static void migrateKeyConf(String[] args, NodeIdentity nodeIdentity, InstallationType installation)
+            throws SQLException {
         if (args.length != 2) {
             log.error("Signer keyconf migration requires 2 arguments");
-            log.error("Usage: migration-cli keyconf <keyconf path> <db.properties path>");
+            log.error("Usage: migration-cli keyconf [--node <name>] <keyconf path> <db.properties path>");
             log.error("  <keyconf path>       Path to directory containing keyconf.xml and softtoken keys");
-            log.error("  <db.properties path> Path to database properties file (serverconf)");
+            log.error("  <db.properties path> Path to database properties file");
             System.exit(1);
         }
 
@@ -484,13 +560,7 @@ public class LegacyConfigMigrationCLI {
             System.exit(1);
         }
 
-        KeyConfMigrator keyConfMigrator = new KeyConfMigrator();
-        try {
-            keyConfMigrator.migrate(keyconfDir, dbPropertiesPath);
-        } catch (Exception e) {
-            log.error("Error while migrating Signer keyconf", e);
-        }
-
+        new KeyConfMigrator(installation).migrate(keyconfDir, dbPropertiesPath, nodeIdentity);
     }
 
     private static void migrateNodeName(String[] args) {
@@ -508,12 +578,12 @@ public class LegacyConfigMigrationCLI {
         NodeNameMigrator.migrate(Paths.get(args[0]), Paths.get(args[1]));
     }
 
-    private static void migrateSignerDevices(String[] args) {
+    private static void migrateSignerDevices(String[] args, InstallationType installation) {
         if (args.length != 2) {
             log.error("Signer devices migration requires 2 arguments");
             log.error("Usage: migration-cli signer-devices <devices.ini> <db.properties path>");
             log.error("  <devices.ini>        Path to signer devices.ini file");
-            log.error("  <db.properties path> Path to database properties file (signer)");
+            log.error("  <db.properties path> Path to database properties file");
             System.exit(1);
         }
 
@@ -529,7 +599,7 @@ public class LegacyConfigMigrationCLI {
         }
 
         log.info("Starting signer devices migration from: {}", devicesIniPath);
-        new DevicesIniToDbMigrator().migrate(devicesIniPath, dbPropertiesPath);
+        new DevicesIniToDbMigrator().migrate(devicesIniPath, dbPropertiesPath, installation);
     }
 
     @SuppressWarnings("checkstyle:MagicNumber")
@@ -615,7 +685,7 @@ public class LegacyConfigMigrationCLI {
         new SinglePropertySetter(propertyKey, propertyValue).migrate("cmdline", dbPropertiesPath);
     }
 
-    private static void migrateIniToDb(String[] args) {
+    private static void migrateIniToDb(String[] args, InstallationType installation) {
         if (args.length != 2) {
             log.error("INI to DB migration requires 2 arguments");
             log.error("Usage: migration-cli ini-to-db <input.ini> <db.properties path>");
@@ -636,7 +706,7 @@ public class LegacyConfigMigrationCLI {
         }
 
         log.info("Starting INI to DB migration from: {}", iniInputPath);
-        new IniToDbMigrator().migrate(iniInputPath, dbPropertiesPath);
+        new IniToDbMigrator().migrate(iniInputPath, dbPropertiesPath, installation);
     }
 
     private static void migratePropertiesToDb(String[] args) {
@@ -663,30 +733,21 @@ public class LegacyConfigMigrationCLI {
         new PropertiesToDbMigrator().migrate(inputFilePath, dbPropertiesPath);
     }
 
-    private static void migrateSignerTokenPins(String[] args, NodeIdentity nodeIdentity) throws IOException {
-        // Determine script path
-        Path scriptPath;
-        if (args.length > 0) {
-            scriptPath = Path.of(args[0]);
-        } else {
-            Path customScript = Path.of("/usr/share/xroad/autologin/custom-fetch-pin.sh");
-            Path defaultScript = Path.of("/usr/share/xroad/autologin/default-fetch-pin.sh");
-            scriptPath = Files.exists(customScript) ? customScript : defaultScript;
-        }
+    private static void migrateSignerTokenPins(String[] args, NodeIdentity nodeIdentity, InstallationType installation,
+                                               String dbPropertiesPath) throws IOException {
+        Path explicitScript = args.length > 0 ? Path.of(args[0]) : null;
+        migrateSignerTokenPins(nodeIdentity, installation, dbPropertiesPath, PinSourceLocations.product(explicitScript));
+    }
 
-        log.info("Using fetch-pin script: {}", scriptPath);
-
-        if (!Files.exists(scriptPath)) {
-            log.error("Fetch-pin script not found: {}", scriptPath);
-            log.error("Ensure xroad-autologin package is installed or provide an explicit script path");
-            System.exit(1);
-        }
-
-        log.info("Starting signer token PIN migration for node {} from script: {}", nodeIdentity.name(), scriptPath);
+    static void migrateSignerTokenPins(NodeIdentity nodeIdentity, InstallationType installation,
+                                       String dbPropertiesPath, PinSourceLocations locations) throws IOException {
         var vaultClient = MigrationVaultClient.createAndPreflight(nodeIdentity);
+        requireUsableDbProperties(dbPropertiesPath, installation);
+
+        log.info("Starting signer token PIN migration for node {}", nodeIdentity.name());
         var executor = new AutoLoginScriptExecutor();
-        var migrator = new TokenPinMigrator(vaultClient, executor);
-        var result = migrator.migrateFromScript(scriptPath);
+        PinSource source = new PinSourceLookup(executor).find(locations);
+        var result = new TokenPinMigrator(vaultClient, executor).migrate(source);
         log.info("Token PIN migration status: {}", result.status());
         log.info("Message: {}", result.message());
         if (!result.successfulTokens().isEmpty()) {
@@ -698,11 +759,39 @@ public class LegacyConfigMigrationCLI {
         if (!result.failedTokens().isEmpty()) {
             log.warn("Failed tokens: {}", result.failedTokens());
         }
+        if (!result.successfulTokens().isEmpty()) {
+            log.info("A PIN was stored; enabling signer autologin");
+            enableSignerAutologin(dbPropertiesPath, installation);
+        } else if (!result.skippedTokens().isEmpty() && result.failedTokens().isEmpty()) {
+            enableSignerAutologinWhenUnset(dbPropertiesPath, installation);
+        }
         if (!result.isSuccessful()) {
             throw XrdRuntimeException.systemException(INTERNAL_ERROR,
                     "Signer token PIN migration did not succeed (status=%s, failed=%s)",
                     result.status(), result.failedTokens());
         }
+    }
+
+    private static void requireUsableDbProperties(String dbPropertiesPath, InstallationType installation) {
+        if (!Files.isRegularFile(Path.of(dbPropertiesPath))) {
+            throw new MigrationException("Database properties file not found: %s; give its path with %s"
+                    .formatted(dbPropertiesPath, DbPropertiesOption.OPTION));
+        }
+        DbPropertiesReader.readForInstallation(Path.of(dbPropertiesPath), installation);
+    }
+
+    private static void enableSignerAutologinWhenUnset(String dbPropertiesPath, InstallationType installation) {
+        if (new SinglePropertySetter(SIGNER_AUTOLOGIN_ENABLED_KEY, "true").hasStoredValue(dbPropertiesPath, installation)) {
+            log.info("No PIN was stored and {} already has a value; leaving it unchanged", SIGNER_AUTOLOGIN_ENABLED_KEY);
+            return;
+        }
+        log.info("Every PIN was already stored and {} was never set; enabling signer autologin", SIGNER_AUTOLOGIN_ENABLED_KEY);
+        enableSignerAutologin(dbPropertiesPath, installation);
+    }
+
+    private static void enableSignerAutologin(String dbPropertiesPath, InstallationType installation) {
+        log.info("Enabling signer autologin ({} = true)", SIGNER_AUTOLOGIN_ENABLED_KEY);
+        new SinglePropertySetter(SIGNER_AUTOLOGIN_ENABLED_KEY, "true").store(dbPropertiesPath, installation);
     }
 
     private static void migrateConfiguration(String[] args) {

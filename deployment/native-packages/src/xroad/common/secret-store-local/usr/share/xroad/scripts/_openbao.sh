@@ -15,6 +15,7 @@ bao_api() {
     --connect-timeout 5 \
     --retry 3 \
     --retry-delay 2 \
+    ${BAO_API_MAX_TIME:+--max-time "$BAO_API_MAX_TIME"} \
     -X "$method" \
     "$host$endpoint" \
     -H "Content-Type: application/json" \
@@ -33,7 +34,10 @@ bao_api() {
   body=$(echo "$response" | grep -v "HTTP_STATUS")
 
   echo "[OPENBAO] $description - Status: $http_status" >&2
-  echo "[OPENBAO] $description - Response: $body" >&2
+  case "$endpoint" in
+    /v1/sys/init|/v1/auth/token/create) ;;
+    *) echo "[OPENBAO] $description - Response: $body" >&2 ;;
+  esac
 
   if [ "$http_status" != "200" ] && [ "$http_status" != "204" ]; then
     return 1
@@ -65,6 +69,64 @@ wait_until_ready() {
   return 1
 }
 
+# The active node answers an unauthenticated request with 403. A standby that forwards to the active
+# node answers the same; a standby without a working leader answers with a redirect.
+forwards_requests() {
+  local addr="${1:-$BAO_ADDR}"
+  [ "$(curl -s -k -o /dev/null -w '%{http_code}' --connect-timeout 5 --max-time "${BAO_API_MAX_TIME:-5}" "$addr/v1/sys/mounts")" = "403" ]
+}
+
+wait_until_active() {
+  local addr="${1:-$BAO_ADDR}"
+  local max_attempts=${2:-40}
+  local attempt=0
+  local status
+
+  while [ $attempt -lt $max_attempts ]; do
+    status=$(curl -s -k -o /dev/null -w '%{http_code}' --connect-timeout 5 --max-time "${BAO_API_MAX_TIME:-5}" "$addr/v1/sys/health")
+    # 200 is the active node. A 429 standby counts only once it forwards requests to the active node;
+    # an unsealed node that has not yet taken or found the leader answers 429 too and redirects.
+    if [ "$status" = "200" ]; then
+      return 0
+    fi
+    if [ "$status" = "429" ] && forwards_requests "$addr"; then
+      return 0
+    fi
+    attempt=$((attempt + 1))
+    sleep 1
+  done
+
+  echo "[OPENBAO] OpenBao did not become active or standby within $max_attempts seconds" >&2
+  return 1
+}
+
+fail_join_not_initialized() {
+  echo "Join mode: OpenBao is not initialized. Initialize it on the first node of the cluster; a joining node never initializes it" >&2
+  exit 1
+}
+
+# Join mode stops unless the cluster bundle files are present; the file list is owned by the bundle script.
+require_join_files() {
+  /usr/share/xroad/scripts/secret-store-cluster-bundle.sh check || {
+    echo "Join mode: import the cluster bundle first (secret-store-cluster-bundle.sh import <file>)" >&2
+    exit 1
+  }
+}
+
+# Restricts each existing file to root:root, mode 600. Missing files are skipped, symbolic links are
+# left alone, and a failure is reported without stopping the caller.
+enforce_root_only_files() {
+  local file
+  for file in "$@"; do
+    if [ -L "$file" ]; then
+      echo "Not changing $file: it is a symbolic link" >&2
+    elif [ -e "$file" ]; then
+      chown root:root "$file" && chmod 600 "$file" || echo "Could not restrict $file to root:root, mode 600" >&2
+    fi
+  done
+  return 0
+}
+
 is_initialized() {
   local addr="${1:-$BAO_ADDR}"
   local status
@@ -82,7 +144,8 @@ initialize() {
 
   echo "[OPENBAO] Initializing OpenBao with $shares shares and threshold $threshold" >&2
 
-  local init_response=$(bao_api "PUT" "$addr" "/v1/sys/init" \
+  local init_response
+  init_response=$(bao_api "PUT" "$addr" "/v1/sys/init" \
     "{\"secret_shares\": $shares, \"secret_threshold\": $threshold}" \
     "" "Initializing OpenBao")
 
@@ -169,7 +232,18 @@ configure_pki() {
     "max_ttl": "87600h"
   }' "$token" "Creating PKI role xrd-internal" || return 1
 
-  POLICY=$(cat <<EOF
+  configure_policy "$addr" "$token" || return 1
+
+  echo "[OPENBAO] PKI configuration completed"
+  return 0
+}
+
+configure_policy() {
+  local addr="${1:-$BAO_ADDR}"
+  local token="${2:-$BAO_TOKEN}"
+
+  local policy
+  policy=$(cat <<EOF
 path "xrd-pki/*" {
   capabilities = ["create", "read", "update", "delete", "list"]
 }
@@ -218,13 +292,11 @@ path "sys/internal/ui/mounts/*" {
 EOF
 )
 
-  POLICY_PAYLOAD=$(echo "$POLICY" | jq -R -s '{ policy: . }')
+  local policy_payload
+  policy_payload=$(echo "$policy" | jq -R -s '{ policy: . }')
 
   bao_api "PUT" "$addr" "/v1/sys/policies/acl/xroad-policy" \
-    "$POLICY_PAYLOAD" "$token" "Creating policy" || return 1
-
-  echo "[OPENBAO] PKI configuration completed"
-  return 0
+    "$policy_payload" "$token" "Writing policy" || return 1
 }
 
 mount_if_missing() {
@@ -285,10 +357,11 @@ create_token() {
 
   if [ -n "$token_id" ]; then
     payload_json=$(echo "$payload_json" | jq --arg id "$token_id" '. + {id: $id}')
-    echo "[OPENBAO] Using custom token ID: $token_id" >&2
+    echo "[OPENBAO] Using custom token ID" >&2
   fi
 
-  local token_response=$(bao_api "POST" "$addr" "/v1/auth/token/create" \
+  local token_response
+  token_response=$(bao_api "POST" "$addr" "/v1/auth/token/create" \
     "$payload_json" \
     "$token" "Creating token with policy: $policy")
 
@@ -297,6 +370,11 @@ create_token() {
     return 1
   fi
 
-  local client_token=$(echo "$token_response" | jq -r '.auth.client_token')
+  local client_token
+  client_token=$(echo "$token_response" | jq -r '.auth.client_token // empty')
+  if [ -z "$client_token" ]; then
+    echo "[OPENBAO] Failed to create token: no client token in the response" >&2
+    return 1
+  fi
   echo "$client_token"
 }

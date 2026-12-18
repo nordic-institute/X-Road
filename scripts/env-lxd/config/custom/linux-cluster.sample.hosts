@@ -27,7 +27,7 @@ ubuntu_hsm_ss
 xrd-ss1 ansible_connection=lxd
 
 [rhel_ss]
-xrd-ss0 ansible_connection=lxd
+xrd-ss0 ansible_connection=lxd variant=fo
 
 [is_servers]
 xrd-is ansible_connection=lxd
@@ -63,3 +63,5 @@ hurl_cs_host=xrd-cs1.lxd
 hurl_is_host=xrd-cs-lb.lxd
 hurl_cs_ds_tls_dn=CN=xrd-cs-lb.lxd
 hurl_cs_ds_tls_san=DNS:xrd-cs-lb.lxd,DNS:xrd-cs1,DNS:xrd-cs1.lxd,DNS:xrd-cs2,DNS:xrd-cs2.lxd,DNS:localhost
+# Every Central Server node is initialised and keyed by init-nodes.sh and create-signing-keys.sh before setup.hurl runs.
+hurl_skip_cs_node_init=true

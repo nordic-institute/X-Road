@@ -12,7 +12,8 @@ package_source="$2"
 
 case "$phase" in
   provision)
-    apt-get -qq install dpkg-dev
+    apt-get -qq update
+    apt-get -qq install --no-install-recommends dpkg-dev
     cp -r /tmp/packages /tmp/repo
     cd /tmp/repo && dpkg-scanpackages -m . >Packages
     echo "deb [trusted=yes] file:/tmp/repo /" >/etc/apt/sources.list.d/xroad.list

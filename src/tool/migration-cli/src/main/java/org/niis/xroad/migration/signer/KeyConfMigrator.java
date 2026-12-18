@@ -31,11 +31,14 @@ import jakarta.xml.bind.JAXBContext;
 import jakarta.xml.bind.JAXBElement;
 import jakarta.xml.bind.JAXBException;
 import jakarta.xml.bind.Unmarshaller;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.bouncycastle.crypto.generators.Argon2BytesGenerator;
 import org.bouncycastle.crypto.params.Argon2Parameters;
+import org.niis.xroad.common.core.node.NodeIdentity;
 import org.niis.xroad.migration.utils.DbCredentials;
 import org.niis.xroad.migration.utils.DbPropertiesReader;
+import org.niis.xroad.migration.utils.InstallationType;
 import org.niis.xroad.signer.keyconf.CertRequestType;
 import org.niis.xroad.signer.keyconf.CertificateType;
 import org.niis.xroad.signer.keyconf.DeviceType;
@@ -58,6 +61,7 @@ import java.util.Objects;
 import java.util.Optional;
 
 @Slf4j
+@RequiredArgsConstructor
 @SuppressWarnings("checkstyle:MagicNumber")
 public class KeyConfMigrator {
 
@@ -67,11 +71,16 @@ public class KeyConfMigrator {
     private static final int PIN_SALT_LENGTH = 16;
 
     private final SecureRandom secureRandom = new SecureRandom();
+    private final InstallationType installationType;
 
-    public void migrate(String keyconfPath, String dbPropertiesPath) throws SQLException {
+    public KeyConfMigrator() {
+        this(InstallationType.SECURITY_SERVER);
+    }
+
+    public void migrate(String keyconfPath, String dbPropertiesPath, NodeIdentity nodeIdentity) throws SQLException {
         KeyConfType keyConf = parseKeyConf(Path.of(keyconfPath, "keyconf.xml"));
 
-        SignerRepository repo = getSignerRepository(dbPropertiesPath);
+        SignerRepository repo = getSignerRepository(dbPropertiesPath, nodeIdentity);
 
         for (DeviceType deviceType : keyConf.getDevice()) {
             logInfo(0, "Processing token {}", deviceType.getId());
@@ -123,13 +132,28 @@ public class KeyConfMigrator {
     private long handleToken(DeviceType deviceType, SignerRepository repo, boolean isSoftToken, String keyconfPath) throws SQLException {
         Optional<Long> dbId = repo.getTokenId(deviceType.getId());
         if (dbId.isPresent()) {
-            logWarn(1, "⚠ Token {} already exists", deviceType.getId());
+            handleExistingToken(deviceType, repo, dbId.get(), isSoftToken, keyconfPath);
             return dbId.get();
         }
         byte[] pinHash = isSoftToken ? getPinHashFromInput(keyconfPath) : null;
         long tokenId = repo.saveToken(deviceType, pinHash);
         logInfo(1, "✅ Token {} saved", deviceType.getId());
         return tokenId;
+    }
+
+    private void handleExistingToken(DeviceType deviceType, SignerRepository repo, long tokenId, boolean isSoftToken,
+                                     String keyconfPath) throws SQLException {
+        if (isSoftToken && repo.isTokenPinEmpty(tokenId)) {
+            if (!Files.exists(softTokenKeystorePath(keyconfPath))) {
+                logWarn(1, "⚠ Token {} was not initialized in 7.8, its PIN hash was not set", deviceType.getId());
+                return;
+            }
+            if (repo.setTokenPinIfEmpty(tokenId, getPinHashFromInput(keyconfPath))) {
+                logInfo(1, "✅ PIN hash set on existing token {}", deviceType.getId());
+                return;
+            }
+        }
+        logWarn(1, "⚠ Token {} already exists", deviceType.getId());
     }
 
     private Optional<Long> handleKey(KeyType keyType, SignerRepository repo, boolean isSoftToken, long tokenId,
@@ -149,17 +173,16 @@ public class KeyConfMigrator {
         }
     }
 
-    protected SignerRepository getSignerRepository(String dbPropertiesPath) {
-        DbCredentials dbCredentials = DbPropertiesReader.readDbCredentials(Paths.get(dbPropertiesPath), "serverconf");
-        return new SignerRepository(dbCredentials);
+    protected SignerRepository getSignerRepository(String dbPropertiesPath, NodeIdentity nodeIdentity) {
+        DbCredentials dbCredentials = DbPropertiesReader.readForInstallation(Paths.get(dbPropertiesPath), installationType);
+        return new SignerRepository(dbCredentials, nodeIdentity);
     }
 
     private byte[] getPinHashFromInput(String keyconfPath) {
         char[] pin = readPin();
         try {
             KeyStore keystore = KeyStore.getInstance("pkcs12");
-            try (FileInputStream fis = new FileInputStream(Paths.get(
-                    keyconfPath, SOFT_TOKEN, ".softtoken.p12").toFile())) {
+            try (FileInputStream fis = new FileInputStream(softTokenKeystorePath(keyconfPath).toFile())) {
                 keystore.load(fis, pin);
             }
             PrivateKey privateKey = (PrivateKey) keystore.getKey("pin", pin);
@@ -176,6 +199,10 @@ public class KeyConfMigrator {
 
         logInfo(1, "pin ok");
         return hashPin(pin);
+    }
+
+    private static Path softTokenKeystorePath(String keyconfPath) {
+        return Paths.get(keyconfPath, SOFT_TOKEN, ".softtoken.p12");
     }
 
     private void logInfo(int indentLevel, String message, Object... args) {

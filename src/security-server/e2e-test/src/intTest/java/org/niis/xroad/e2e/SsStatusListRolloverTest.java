@@ -30,7 +30,7 @@ import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
-import org.niis.xroad.e2e.container.SsStackSetup;
+import org.niis.xroad.e2e.capability.Capability;
 
 import java.time.Duration;
 import java.util.List;
@@ -72,17 +72,22 @@ import static org.niis.xroad.test.apitest.core.junit.Step.when;
  *
  * <p>The scenario is single-shot. It changes the issuer's data permanently and creates members that stay,
  * so it runs only while the issuer has exactly one status list and that list has room, as on a freshly
- * provisioned environment, and self-skips otherwise.
+ * provisioned environment. On a reused environment its assumption fails and {@code SkipGuardTest} fails the
+ * run: rebuild the environment.
  *
- * <p>Needs {@link CsIssuerDbOps}, which only the LXD adapter implements, and the dataspace protocol
- * stack, so it self-skips elsewhere via {@link Assumptions}, like {@link SsMemberDeprovisioningTest}.
+ * <p>Having proved that both fresh credentials verify, the scenario removes the Central Server's one
+ * trusted issuer and repeats one member's call through ss0's proxy: once the next globalconf refresh
+ * drops the issuer from every Security Server's trusted set, the same credential is rejected. Removal is
+ * permanent, so the class runs last among the e2e tests, its {@code @Order} raised above every other
+ * class, including {@link AclParityTest}'s 500.
+ *
+ * <p>Needs {@link CsIssuerDbOps}, which only the native-host adapters (LXD and remote) implement.
  */
 @DisplayName("SS dataspace - credentials issued after the first status list is full still verify")
-@Order(380)
+@Order(610)
 class SsStatusListRolloverTest extends E2eTest {
 
     private static final String SS0_ENV = "ss0";
-    private static final String CA_ENV = "ca";
 
     private static final String X_ROAD_INSTANCE = "DEV";
     private static final String MEMBER_CLASS = "COM";
@@ -105,12 +110,12 @@ class SsStatusListRolloverTest extends E2eTest {
             new Member("6002", "RolloverService2"));
 
     private record Member(String code, String subsystem) {
-        String ctxId() {
+        String memberId() {
             return X_ROAD_INSTANCE + ":" + MEMBER_CLASS + ":" + code;
         }
 
         String clientId() {
-            return ctxId() + ":" + subsystem;
+            return memberId() + ":" + subsystem;
         }
 
         String servicePath() {
@@ -122,11 +127,9 @@ class SsStatusListRolloverTest extends E2eTest {
     }
 
     @Test
+    @RequiresCapability(Capability.CS_ISSUER_DB)
     @DisplayName("Two credentials issued after the active status list is marked full verify through ss0's proxy")
     void credentialsIssuedAfterTheFirstListIsFullStillVerify(E2eEnvironment env) {
-        Assumptions.assumeTrue(env instanceof CsIssuerDbOps && env instanceof DsControlPlaneDbOps,
-                () -> "%s does not expose the Central Server's issuer database and the dataspace protocol stack"
-                        .formatted(env.getClass().getSimpleName()));
         var issuerDb = (CsIssuerDbOps) env;
         given("the environment is initialized", () -> assertThat(env.isInitialized()).isTrue());
         given("the issuer has created its first active status list", () -> awaitActiveStatusList(issuerDb));
@@ -135,13 +138,11 @@ class SsStatusListRolloverTest extends E2eTest {
         when("the active status list is marked full", () -> markActiveStatusListFull(issuerDb));
         var ss0BaseUrl = adminBaseUrl(env, SS0_ENV);
         var csBaseUrl = CentralServerApi.baseUrl(env);
-        var caBaseUrl = caBaseUrl(env);
         var ss0Session = given("an admin session is established on ss0", () -> login(ss0BaseUrl));
         and("two new members are added to ss0 with CA-signed sign certificates and submitted for registration", () -> {
             for (var member : MEMBERS) {
                 addLocalClient(ss0BaseUrl, ss0Session, member.clientId());
-                provisionSignCertificate(ss0BaseUrl, ss0Session, caBaseUrl, env.securityServerAddress(SS0_ENV),
-                        member.ctxId(), member.code());
+                provisionSignCertificate(env, ss0Session, member.memberId());
                 registerClient(ss0BaseUrl, ss0Session, member.clientId());
             }
         });
@@ -160,7 +161,7 @@ class SsStatusListRolloverTest extends E2eTest {
         });
         then("both members' membership credentials are issued", () -> {
             for (var member : MEMBERS) {
-                awaitMemberCredentialIssued(ss0BaseUrl, ss0Session, member.ctxId());
+                awaitMemberCredentialIssued(ss0BaseUrl, ss0Session, member.memberId());
             }
         });
         then("the established consumer reaches both members through ss0's proxy, verifying their credentials", () -> {
@@ -177,6 +178,16 @@ class SsStatusListRolloverTest extends E2eTest {
                     .as("slots taken in the new status list")
                     .isGreaterThanOrEqualTo(MEMBERS.size());
         });
+        var trustedIssuerId = then("the Central Server lists exactly one trusted issuer", () -> {
+            var issuerIds = CentralServerApi.listTrustedIssuers(csBaseUrl, csSession);
+            assertThat(issuerIds).as("trusted issuers").hasSize(1);
+            return issuerIds.getFirst();
+        });
+        and("the trusted issuer is removed", () ->
+                CentralServerApi.deleteTrustedIssuer(csBaseUrl, csSession, trustedIssuerId));
+        then("after the next globalconf refresh, ss0's proxy rejects a credential signed by the removed issuer",
+                () -> IssuerRemovedFault.awaitCallFailsAsAccessDenied(
+                        () -> callService(env, SS0_ENV, MOCK1_X_ROAD_CLIENT, MEMBERS.getFirst().servicePath())));
     }
 
     private int querySingleInt(CsIssuerDbOps issuerDb, String sql) {
@@ -222,10 +233,5 @@ class SsStatusListRolloverTest extends E2eTest {
                 SELECT COUNT(*) FROM updated
                 """.formatted(ACTIVE_STATUS_LIST_FILTER, NOT_FULL_FILTER);
         assertThat(querySingleInt(issuerDb, sql)).as("active status list rows marked full").isEqualTo(1);
-    }
-
-    private String caBaseUrl(E2eEnvironment env) {
-        var mapping = env.getContainerMapping(CA_ENV, SsStackSetup.CA, SsStackSetup.Port.CA_API);
-        return "http://%s:%s".formatted(mapping.host(), mapping.port());
     }
 }

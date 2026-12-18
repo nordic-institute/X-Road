@@ -1,4 +1,4 @@
-name: Chart lint/template/smoke
+name: "Job: Chart Lint and Smoke"
 
 on:
   workflow_call:
@@ -24,7 +24,7 @@ jobs:
 
       # Helm 3.x pinned: kubernetes.core ansible collection is not Helm-4-ready
       - name: Setup Helm
-        uses: azure/setup-helm@9bc31f4ebc9c6b171d7bfbaa5d006ae7abdb4310 # v5.0.1
+        uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
         with:
           version: 'v3.21.3'
 
@@ -38,7 +38,7 @@ jobs:
       # non-blocking: helm lint chokes on multi-document templates; render assertions below are the real gate
       - name: Helm lint (informational)
         run: |
-          helm lint deployment/central-server/k8s/charts/central-server || true
+          helm lint deployment/central-server/k8s/charts/registry || true
           helm lint development/k8s/charts/e2e-fixtures || true
 
       - name: Helm template render assertions
@@ -49,7 +49,7 @@ jobs:
 
       - name: Wait for local registry
         run: |
-          for i in $(seq 1 30); do
+          for _ in $(seq 1 30); do
             if curl -sf http://localhost:5555/v2/ > /dev/null; then
               exit 0
             fi

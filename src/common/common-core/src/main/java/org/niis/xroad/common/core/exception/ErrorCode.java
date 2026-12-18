@@ -234,6 +234,7 @@ public enum ErrorCode implements DeviationBuilder.ErrorDeviationBuilder {
 
     // ===== DIAGNOSTICS ERRORS =====
     OPERATIONAL_DATA_INTERVALS_OUT_OF_RANGE("operational_data_intervals_out_of_range"),
+    SERVICE_RESPONSE_ERROR("service_response_error"),
 
     // ===== OPERATIONAL MONITORING ERRORS =====
     OPERATIONAL_DATA_RESPONSE_TOO_LARGE("operational_data_response_too_large"),
@@ -331,12 +332,13 @@ public enum ErrorCode implements DeviationBuilder.ErrorDeviationBuilder {
     DSP_OFFERS_NOT_FOUND("dsp_offers_not_found"),
     DSP_PULL_DISTRIBUTION_MISSING("dsp_pull_distribution_missing"),
     DSP_PARTICIPANT_CONTEXT_FAILED("dsp_participant_context_failed"),
-    DSP_PARTICIPANT_CONTEXT_CONFLICT("dsp_participant_context_conflict"),
+    PARTICIPANT_CONTEXT_CONFLICT("dsp_participant_context_conflict"),
     DSP_DATAADDRESS_INVALID("dsp_dataaddress_invalid"),
     DSP_ACQUISITION_TIMEOUT("dsp_acquisition_timeout"),
     DSP_NEGOTIATION_FAILED("dsp_negotiation_failed"),
     DSP_TRANSFER_FAILED("dsp_transfer_failed"),
     DSP_ACCESS_REFUSED("dsp_access_refused"),
+    DSP_IDENTITY_REJECTED("dsp_identity_rejected"),
     DSP_ACQUISITION_FAILED("dsp_acquisition_failed"),
     DSP_DATA_PLANE_UNREACHABLE("dsp_data_plane_unreachable"),
     DSP_PROVISIONING_FAILED("dsp_provisioning_failed"),
@@ -345,6 +347,9 @@ public enum ErrorCode implements DeviationBuilder.ErrorDeviationBuilder {
     SYSTEM_DID_FINAL_CONFLICT("system_did_final_conflict"),
     SYSTEM_DID_FIXABLE_CONFLICT("system_did_fixable_conflict"),
     SYSTEM_DID_NOT_RESOLVED("system_did_not_resolved"),
+
+    // ===== SECRET STORE ERRORS =====
+    SECRET_STORE_UNAVAILABLE("secret_store_unavailable"),
 
     // ===== DS TLS CERTIFICATE ERRORS =====
     DS_TLS_KEY_NOT_GENERATED("ds_tls_key_not_generated"),

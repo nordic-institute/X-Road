@@ -33,8 +33,10 @@ import ee.ria.xroad.common.crypto.identifier.KeyAlgorithm;
 import ee.ria.xroad.common.crypto.identifier.SignAlgorithm;
 
 import org.apache.commons.io.IOUtils;
+import org.assertj.core.api.ThrowableAssert;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.niis.xroad.common.core.exception.XrdRuntimeException;
 import org.niis.xroad.signer.api.dto.CertificateInfo;
 import org.niis.xroad.signer.api.dto.KeyInfo;
@@ -51,17 +53,22 @@ import org.niis.xroad.signer.core.tokenpinstore.TokenPinStoreProvider;
 import org.niis.xroad.signer.proto.Algorithm;
 import org.niis.xroad.signer.proto.GenerateKeyReq;
 import org.niis.xroad.signer.protocol.dto.TokenStatusInfo;
+import uk.org.webcompere.systemstubs.environment.EnvironmentVariables;
+import uk.org.webcompere.systemstubs.jupiter.SystemStub;
+import uk.org.webcompere.systemstubs.jupiter.SystemStubsExtension;
 
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
 import static ee.ria.xroad.common.crypto.identifier.SignMechanism.CKM_RSA_PKCS;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isA;
 import static org.mockito.Mockito.doThrow;
@@ -71,9 +78,15 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
+import static org.niis.xroad.common.core.exception.ErrorCode.ACCESS_DENIED;
 import static org.niis.xroad.common.core.exception.ErrorCode.TOKEN_PIN_POLICY_FAILURE;
+import static org.niis.xroad.common.properties.NodeProperties.NODE_TYPE_ENV_VARIABLE;
 
+@ExtendWith(SystemStubsExtension.class)
 class SoftwareTokenWorkerFactoryTest {
+
+    @SystemStub
+    private final EnvironmentVariables variables = new EnvironmentVariables();
 
     private final SignerProperties signerProperties = mock(SignerProperties.class);
     private final TokenManager tokenManager = mock(TokenManager.class);
@@ -92,11 +105,14 @@ class SoftwareTokenWorkerFactoryTest {
 
     private static final String TOKEN_ID = "token-id";
     private static final String KEY_ID = "key-id";
+    private static final String DUMMY_CERT_ID = "dummyCertId";
+    private static final String SECONDARY_NODE = "secondary";
     private final TokenDefinition tokenDefinition = new SoftwareTokenDefinition(Map.of(KeyAlgorithm.RSA, CKM_RSA_PKCS));
     private SoftwareTokenWorkerFactory.SoftwareTokenWorker tokenWorker;
 
     @BeforeEach
     void beforeEach() {
+        variables.remove(NODE_TYPE_ENV_VARIABLE);
         when(tokenInfo.getId()).thenReturn(TOKEN_ID);
         tokenWorker = factory.create(tokenInfo, tokenDefinition);
     }
@@ -248,9 +264,79 @@ class SoftwareTokenWorkerFactoryTest {
 
     @Test
     void testDeleteCert() {
-        tokenWorker.deleteCert("dummyCertId");
+        tokenWorker.deleteCert(DUMMY_CERT_ID);
 
-        verify(certManager).removeCert("dummyCertId");
+        verify(certManager).removeCert(DUMMY_CERT_ID);
+    }
+
+    @Test
+    void testHandleGenerateKeyOnSecondaryNodeIsRefused() {
+        variables.set(NODE_TYPE_ENV_VARIABLE, SECONDARY_NODE);
+        var genKeyReq = GenerateKeyReq.newBuilder()
+                .setTokenId(TOKEN_ID)
+                .setKeyLabel("keyLabel")
+                .setAlgorithm(Algorithm.RSA)
+                .build();
+
+        assertWriteRefused(() -> tokenWorker.handleGenerateKey(genKeyReq));
+
+        verifyNoInteractions(keyManager, certManager, tokenLookup, pinManager, tokenRegistry);
+        verify(tokenManager, never()).setTokenActive(any(), anyBoolean());
+    }
+
+    @Test
+    void testHandleDeleteKeyOnSecondaryNodeIsRefused() {
+        variables.set(NODE_TYPE_ENV_VARIABLE, SECONDARY_NODE);
+
+        assertWriteRefused(() -> tokenWorker.handleDeleteKey(KEY_ID));
+
+        verifyNoInteractions(keyManager, certManager, tokenLookup, pinManager, tokenRegistry);
+    }
+
+    @Test
+    void testHandleDeleteCertOnSecondaryNodeIsRefused() {
+        variables.set(NODE_TYPE_ENV_VARIABLE, SECONDARY_NODE);
+
+        assertWriteRefused(() -> tokenWorker.handleDeleteCert(DUMMY_CERT_ID));
+
+        verifyNoInteractions(keyManager, certManager, tokenLookup, pinManager, tokenRegistry);
+    }
+
+    @Test
+    void testInitializeTokenOnSecondaryNodeIsRefused() {
+        variables.set(NODE_TYPE_ENV_VARIABLE, SECONDARY_NODE);
+        var pin = "Secret1234".toCharArray();
+
+        assertWriteRefused(() -> tokenWorker.initializeToken(pin));
+
+        verifyNoInteractions(pinManager, tokenManager);
+    }
+
+    @Test
+    void testHandleUpdateTokenPinOnSecondaryNodeIsRefused() {
+        variables.set(NODE_TYPE_ENV_VARIABLE, SECONDARY_NODE);
+        var wrongOldPin = "wrongPin".toCharArray();
+        var newPin = "newPin".toCharArray();
+
+        assertWriteRefused(() -> tokenWorker.handleUpdateTokenPin(wrongOldPin, newPin));
+
+        verifyNoInteractions(pinManager, tokenManager);
+    }
+
+    @Test
+    void testHandleDeleteCertOnPrimaryNodeRemovesCert() {
+        variables.set(NODE_TYPE_ENV_VARIABLE, "primary");
+
+        tokenWorker.handleDeleteCert(DUMMY_CERT_ID);
+
+        verify(certManager).removeCert(DUMMY_CERT_ID);
+    }
+
+    private static void assertWriteRefused(ThrowableAssert.ThrowingCallable callable) {
+        assertThatThrownBy(callable)
+                .isExactlyInstanceOf(XrdRuntimeException.class)
+                .isInstanceOfSatisfying(XrdRuntimeException.class,
+                        e -> assertEquals(ACCESS_DENIED.code(), e.getCode()));
     }
 
     @Test

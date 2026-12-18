@@ -22,7 +22,7 @@ tags:
   - name: clients
     description: clients endpoints
   - name: dataspace
-    description: data space provisioning endpoints
+    description: dataspace provisioning endpoints
   - name: diagnostics
     description: diagnostics endpoints
   - name: endpoints
@@ -2555,12 +2555,12 @@ paths:
     get:
       tags:
         - dataspace
-      summary: view data space provisioning status
+      summary: view dataspace provisioning status
       operationId: getDataspaceProvisioningStatus
-      description: <h3>Administrator views the data space participant context provisioning status.</h3>
+      description: <h3>Administrator views the dataspace participant context provisioning status.</h3>
       responses:
         '200':
-          description: data space provisioning status
+          description: dataspace provisioning status
           content:
             application/json:
               schema:
@@ -2652,6 +2652,65 @@ paths:
               examples:
                 error_response:
                   $ref: '#/components/examples/ErrorExample'
+  /dataspace/re-identify:
+    post:
+      tags:
+        - dataspace
+      summary: re-identify the dataspace participants
+      operationId: reIdentifyDataspaceParticipants
+      description: >
+        <h3>Administrator re-identifies the dataspace participants of this Security Server.</h3>
+        Every active participant binding whose DID host differs from the registered address is retired in one
+        transaction. Bindings whose DID cannot be decoded are left as they are. The provisioning worker then removes
+        the old contexts and creates new DIDs at the registered address. The action sends no request to the Central
+        Server.
+        <p>The action works on the primary or standalone node. It is refused on a secondary node, because only the
+        primary node runs the provisioning worker. It is also refused while participant provisioning is switched
+        off, when the registered address is unknown, when the provisioning worker could not bind new DIDs, or when
+        no binding differs.</p>
+      responses:
+        '204':
+          description: the differing bindings were retired
+        '400':
+          description: request was invalid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorInfo'
+              examples:
+                error_response:
+                  $ref: '#/components/examples/ErrorExample'
+        '401':
+          description: authentication credentials are missing
+        '403':
+          description: request has been refused
+        '404':
+          description: resource requested does not exists
+        '406':
+          description: request specified an invalid format
+        '409':
+          description: >
+            the action was refused. The error code tells why:
+            <ul>
+            <li><code>re_identification_address_unknown</code>: the registered address is unknown.</li>
+            <li><code>re_identification_provisioning_inactive</code>: this is a secondary node, or participant provisioning is switched off.</li>
+            <li><code>re_identification_cannot_bind</code>: the provisioning worker could not bind new DIDs.</li>
+            <li><code>re_identification_cannot_mint</code>: a new DID cannot be created. The cause is one of: the registered address includes a port, the DID would be too long, the registered host is not ASCII or is not a valid host, or a member identifier cannot be encoded.</li>
+            <li><code>re_identification_not_needed</code>: no binding differs from the registered address.</li>
+            </ul>
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorInfo'
+              examples:
+                error_response:
+                  $ref: '#/components/examples/ErrorExample'
+        '500':
+          description: internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorInfo'
   /diagnostics/operational-monitoring:
     get:
       tags:
@@ -8755,7 +8814,7 @@ components:
           description: global configuration version
     DataspaceProvisioningStatus:
       type: object
-      description: aggregate status of data space membership credential provisioning
+      description: aggregate status of dataspace membership credential provisioning
       required:
         - enabled
         - auth_cert_registered
@@ -8765,7 +8824,7 @@ components:
         enabled:
           type: boolean
           readOnly: true
-          description: whether data space provisioning is enabled on this security server
+          description: whether dataspace provisioning is enabled on this security server
         auth_cert_registered:
           type: boolean
           readOnly: true
@@ -8780,15 +8839,18 @@ components:
             $ref: '#/components/schemas/DataspaceParticipantContextStatus'
     DataspaceServerStatus:
       type: object
-      description: server-level data space status, including the publication of the SYSTEM values
+      description: server-level dataspace status, including the publication of the SYSTEM values
       required:
         - dataspace_ready
         - publication_state
+        - system_did_mismatch
+        - dsp_base_url_mismatch
+        - host_status
       properties:
         dataspace_ready:
           type: boolean
           readOnly: true
-          description: whether the data space is ready, that is globalconf lists a credential issuer for this instance
+          description: whether the dataspace is ready, that is a valid (unexpired) globalconf lists a credential issuer for this instance
         dsp_base_url:
           type: string
           readOnly: true
@@ -8799,11 +8861,39 @@ components:
           type: string
           readOnly: true
           description: reason for the publication state, for example the Central Server's conflict reason
+        system_did_mismatch:
+          type: boolean
+          readOnly: true
+          description: >-
+            true when globalconf announces a SYSTEM DID that differs from the bound one while the SYSTEM values are
+            submitted or published. The SYSTEM DID and the DSP base URL are stale together when either is announced
+            for another host than the registered address; a stale value never counts as a mismatch. False while
+            host_status is UNKNOWN
+        dsp_base_url_mismatch:
+          type: boolean
+          readOnly: true
+          description: >-
+            true when globalconf announces a DSP base URL that differs from the one built from the registered address
+            and the stored DSP port while the SYSTEM values are submitted or published. The SYSTEM DID and the DSP
+            base URL are stale together when either is announced for another host than the registered address; a
+            stale value never counts as a mismatch. False while host_status is UNKNOWN
+        host_status:
+          type: string
+          readOnly: true
+          description: >-
+            whether the DIDs of the active bindings, SYSTEM and members, carry the registered address as their host.
+            OK: every DID host is the registered address. DIFFERS: at least one DID host is another one, so
+            re-identification is due. UNKNOWN: the registered address is not known or not usable
+          enum:
+            - OK
+            - DIFFERS
+            - UNKNOWN
     DataspacePublicationState:
       type: string
       readOnly: true
       description: >-
-        whether the SYSTEM values have reached the Central Server. NOT_SENT: not sent yet or retrying.
+        whether the SYSTEM values of the server, or the DIDs of a member, have reached the Central Server.
+        NOT_SENT: not sent yet or retrying.
         SUBMITTED: accepted by the Central Server, not yet in globalconf. PUBLISHED: seen in globalconf.
         REJECTED: refused with a final reason.
       enum:
@@ -8813,7 +8903,7 @@ components:
         - REJECTED
     DataspaceParticipantContextStatus:
       type: object
-      description: provisioning status for one data space participant context
+      description: provisioning status for one dataspace participant context
       required:
         - participant_id
         - kind
@@ -8839,12 +8929,27 @@ components:
         credential_status:
           type: string
           readOnly: true
-          description: status of the X-Road membership credential
+          description: >-
+            status of the X-Road membership credential of the participant context. ISSUED: the credential is
+            issued and usable; it stays ISSUED while the credential is being renewed. PENDING: a credential
+            request is in flight, or is retried because the member sign certificate is not usable yet. ABSENT:
+            no credential request has been made, or the participant context is not created yet, or the last
+            request was issued but the identity hub holds no credential for the member. ERROR: the last
+            credential request failed; a new one follows after a pause that grows to at most 15 minutes.
+            UNUSABLE: the identity hub holds a credential, but its status check failed, it is suspended, it is
+            not valid yet, or it is still being issued. The identity hub checks the credential again by itself
+            only for the first three, and the status changes when a check gives a new result. EXPIRED and
+            REVOKED: the credential exists but peers refuse it. UNKNOWN: the state cannot be read: the identity
+            hub does not answer, cannot read its stores or reports an unknown state; or the Security Server
+            identity or the SYSTEM owner is not known yet.
           enum:
             - ISSUED
             - PENDING
             - ABSENT
             - ERROR
+            - UNUSABLE
+            - EXPIRED
+            - REVOKED
             - UNKNOWN
         identity_status:
           type: string
@@ -8865,6 +8970,13 @@ components:
           type: string
           readOnly: true
           description: reason for the publication state of a MEMBER context; absent for SYSTEM contexts
+        globalconf_mismatch:
+          type: boolean
+          readOnly: true
+          description: >-
+            true when globalconf announces a DID for the member that differs from the bound one while the DID is
+            submitted or published; absent for SYSTEM contexts. A stale value, one announced for another host than the
+            registered address, never counts as a mismatch. False while host_status is UNKNOWN
     AgreementTokenKeyStatus:
       type: object
       description: status of the agreement token signing key of the connected proxy

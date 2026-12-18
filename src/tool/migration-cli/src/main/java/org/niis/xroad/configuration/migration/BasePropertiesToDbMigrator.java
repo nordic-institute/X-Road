@@ -28,7 +28,9 @@
 package org.niis.xroad.configuration.migration;
 
 import lombok.extern.slf4j.Slf4j;
+import org.niis.xroad.migration.utils.InstallationType;
 
+import java.util.Locale;
 import java.util.Map;
 import java.util.Scanner;
 import java.util.TreeMap;
@@ -37,19 +39,28 @@ import java.util.TreeMap;
 public abstract class BasePropertiesToDbMigrator {
 
     static final String AUTO_CONFIRM_ENV = "XROAD_MIGRATION_AUTO_CONFIRM";
+    static final String REDACTED = "***";
 
     abstract Map<String, String> loadProperties(String filePath);
 
     public void migrate(String filePath, String dbPropertiesPath) {
-        Map<String, String> properties = new TreeMap<>(loadProperties(filePath));
+        migrate(filePath, dbPropertiesPath, InstallationType.SECURITY_SERVER);
+    }
+
+    public void migrate(String filePath, String dbPropertiesPath, InstallationType installationType) {
+        Map<String, String> loadedProperties = new TreeMap<>(loadProperties(filePath));
 
         if (log.isDebugEnabled()) {
             log.debug("Loaded properties from file {}:", filePath);
-            properties.forEach((k, v) -> log.debug("{}={}", k, v));
+            loadedProperties.forEach((k, v) -> log.debug("{}={}", k, loggable(k, v)));
         }
 
+        LegacyConfigValueConverter.ConversionResult conversionResult = LegacyConfigValueConverter.convert(loadedProperties);
+        conversionResult.warnings().forEach(log::warn);
+        Map<String, String> properties = new TreeMap<>(conversionResult.properties());
+
         if (confirmProceed(properties)) {
-            saveToDb(properties, dbPropertiesPath);
+            saveToDb(properties, dbPropertiesPath, installationType);
             log.info("Total values migrated to DB: {}", properties.size());
         } else {
             log.info("Skipping migration.");
@@ -71,14 +82,18 @@ public abstract class BasePropertiesToDbMigrator {
         return "y".equalsIgnoreCase(input) || "yes".equalsIgnoreCase(input);
     }
 
+    static String loggable(String key, String value) {
+        return key.toLowerCase(Locale.ROOT).contains("password") ? REDACTED : value;
+    }
+
     String readEnv(String name) {
         return System.getenv(name);
     }
 
-    void saveToDb(Map<String, String> properties, String dbPropertiesPath) {
-        try (DbRepository dbRepo = new DbRepository(dbPropertiesPath)) {
+    void saveToDb(Map<String, String> properties, String dbPropertiesPath, InstallationType installationType) {
+        try (DbRepository dbRepo = new DbRepository(dbPropertiesPath, installationType)) {
             properties.forEach((key, value) -> {
-                log.debug("Saving property {}={}", key, value);
+                log.debug("Saving property {}={}", key, loggable(key, value));
                 dbRepo.saveProperty(String.valueOf(key), String.valueOf(value));
             });
         }

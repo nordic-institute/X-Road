@@ -2,8 +2,10 @@
 
 # Mirror APT Configuration (Container Side)
 #
-# Configures APT to use a package mirror as a HIGH-PRIORITY OVERLAY.
-# Original sources are preserved - mirror is added with priority pinning.
+# Configures APT to use a package mirror as the only Ubuntu package source.
+# The image's own Ubuntu sources are moved to /etc/apt/mirror-sources-original, where
+# cleanup-mirror-apt.sh restores them. An unreachable mirror then leaves apt with no Ubuntu index
+# instead of a silent fall back to the public archive. Other repositories (PostgreSQL, OpenBao, X-Road) stay untouched.
 # Handles authentication and dynamic OS detection. TLS verification is disabled
 # (GPG signature verification still protects package integrity).
 #
@@ -14,7 +16,28 @@
 #   URL      - Mirror URL (e.g., https://artifactory.example.org/artifactory/mirror-ubuntu)
 #   USER     - Username for authentication
 #
-# Token is read from /run/secrets/mirror_token (Docker) or XROAD_MIRROR_TOKEN env var (Ansible)
+# Credentials:
+#   Docker build: the mirror_netrc secret, mounted at /run/secrets/mirror_netrc, holds the apt
+#     auth line. No credential file is written here; every RUN that runs apt mounts the secret
+#     at /etc/apt/auth.conf.d/mirror.conf.
+#   Ansible: the XROAD_MIRROR_TOKEN env var; the auth file is written and kept.
+
+NETRC_SECRET=/run/secrets/mirror_netrc
+SET_ASIDE_DIR=/etc/apt/mirror-sources-original
+
+mirror_apt_host() {
+    printf '%s\n' "$1" | sed -e 's|^[^/]*//||' -e 's|/.*$||'
+}
+
+set_aside_ubuntu_sources() {
+    local source
+    for source in /etc/apt/sources.list.d/ubuntu.sources /etc/apt/sources.list; do
+        if [ -s "$source" ] && [ ! -e "$SET_ASIDE_DIR/${source##*/}" ]; then
+            mkdir -p "$SET_ASIDE_DIR"
+            mv "$source" "$SET_ASIDE_DIR/"
+        fi
+    done
+}
 
 setup_mirror() {
     echo "Starting Mirror APT Configuration..."
@@ -24,34 +47,39 @@ setup_mirror() {
     MIRROR_URL="$1"
     MIRROR_USER="$2"
 
-    # Token from Docker secret or environment variable
-    if [ -f /run/secrets/mirror_token ]; then
-        MIRROR_TOKEN=$(cat /run/secrets/mirror_token)
-    elif [ -n "$XROAD_MIRROR_TOKEN" ]; then
-        MIRROR_TOKEN="$XROAD_MIRROR_TOKEN"
+    if [ -s "$NETRC_SECRET" ] || [ -n "$XROAD_MIRROR_TOKEN" ]; then
+        HAS_CREDENTIAL=1
+    else
+        HAS_CREDENTIAL=""
     fi
 
-    if [ -z "$MIRROR_URL" ] || [ -z "$MIRROR_USER" ] || [ -z "$MIRROR_TOKEN" ]; then
+    if [ -z "$MIRROR_URL" ] || [ -z "$MIRROR_USER" ] || [ -z "$HAS_CREDENTIAL" ]; then
         echo "Mirror credentials (URL, USER, TOKEN) not fully present. Skipping mirror setup."
         echo "Using default public mirrors."
         return 0
     fi
 
     echo "Configuring package mirror: $MIRROR_URL"
-    MIRROR_HOST=$(echo "$MIRROR_URL" | sed -e 's|^[^/]*//||' -e 's|/.*$||')
+    MIRROR_HOST=$(mirror_apt_host "$MIRROR_URL")
 
     # 2. Configure Authentication (Machine Login)
     # -------------------------------------------------------------------------
-    mkdir -p /etc/apt/auth.conf.d
-    echo "machine $MIRROR_HOST login $MIRROR_USER password $MIRROR_TOKEN" > /etc/apt/auth.conf.d/mirror.conf
-    chmod 600 /etc/apt/auth.conf.d/mirror.conf
+    if [ ! -s "$NETRC_SECRET" ]; then
+        mkdir -p /etc/apt/auth.conf.d
+        (
+            umask 077
+            printf 'machine %s login %s password %s\n' "$MIRROR_HOST" "$MIRROR_USER" "$XROAD_MIRROR_TOKEN" \
+                > /etc/apt/auth.conf.d/mirror.conf
+        )
+        chmod 600 /etc/apt/auth.conf.d/mirror.conf
+    fi
 
     # 3. Disable TLS verification for mirror (GPG signature verification still protects packages)
     # -------------------------------------------------------------------------
     echo 'Acquire::https::Verify-Peer "false";' > /etc/apt/apt.conf.d/99mirror-no-verify
     echo 'Acquire::https::Verify-Host "false";' >> /etc/apt/apt.conf.d/99mirror-no-verify
 
-    # 4. Configure APT Sources as OVERLAY (Keep original sources)
+    # 4. Configure APT Sources (the mirror replaces the Ubuntu sources)
     # -------------------------------------------------------------------------
     CODENAME="resolute" # Default
     if [ -f /etc/os-release ]; then
@@ -83,9 +111,10 @@ setup_mirror() {
     fi
     echo "Adjusted Mirror URL: $MIRROR_URL"
 
-    # Create mirror source file as OVERLAY (original sources remain intact)
-    # Use "00-" prefix so it sorts first alphabetically
-    echo "Adding mirror overlay source: /etc/apt/sources.list.d/00-mirror.sources"
+    echo "Setting aside the Ubuntu sources in $SET_ASIDE_DIR"
+    set_aside_ubuntu_sources
+
+    echo "Adding mirror source: /etc/apt/sources.list.d/00-mirror.sources"
     cat <<EOF > /etc/apt/sources.list.d/00-mirror.sources
 Types: deb
 URIs: $MIRROR_URL
@@ -93,7 +122,7 @@ Suites: $CODENAME $CODENAME-updates $CODENAME-backports $CODENAME-security
 Components: main restricted universe multiverse
 EOF
 
-    # Set highest priority for mirror (Pin-Priority > 1000 forces installation)
+    # Pin-Priority > 1000 makes the mirror win over any other source that offers the same package
     mkdir -p /etc/apt/preferences.d
     cat <<EOF > /etc/apt/preferences.d/00-mirror
 Package: *
@@ -101,7 +130,7 @@ Pin: origin ${MIRROR_HOST}
 Pin-Priority: 1001
 EOF
 
-    echo "Mirror APT configuration complete (overlay mode - original sources preserved)."
+    echo "Mirror APT configuration complete (the mirror is the only Ubuntu source)."
 }
 
 # EXECUTION GUARD

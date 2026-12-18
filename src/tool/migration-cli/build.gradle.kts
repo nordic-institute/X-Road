@@ -29,8 +29,16 @@ dependencies {
   implementation("org.yaml:snakeyaml")
 
   testImplementation(project(":common:common-test"))
+  testImplementation(project(":lib:messagelog-core"))
+  testImplementation(testFixtures(project(":lib:vault-core")))
+  testImplementation(project(":service:signer:signer-common"))
+  testImplementation(project(":service:signer:signer-core"))
+  testImplementation(project(":lib:properties-core"))
   testImplementation(libs.springBoot.starterTest)
   testImplementation(libs.systemStubs)
+  testImplementation(project(":tool:liquibase-executor"))
+  testImplementation(libs.liquibase.core)
+  testImplementation(libs.testcontainers.postgresql)
 
   xjc(libs.bundles.jaxb)
 }

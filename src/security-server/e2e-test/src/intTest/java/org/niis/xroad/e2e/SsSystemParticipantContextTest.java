@@ -25,21 +25,19 @@
  */
 package org.niis.xroad.e2e;
 
-import org.awaitility.Awaitility;
-import org.awaitility.core.ConditionTimeoutException;
-import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
+import org.niis.xroad.e2e.capability.Capability;
 
-import java.time.Duration;
 import java.util.List;
-import java.util.Map;
-import java.util.concurrent.atomic.AtomicReference;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.niis.xroad.e2e.AdminApi.ISSUED_CREDENTIAL_STATUS;
 import static org.niis.xroad.e2e.AdminApi.adminBaseUrl;
-import static org.niis.xroad.e2e.AdminApi.authed;
+import static org.niis.xroad.e2e.AdminApi.awaitSystemContext;
+import static org.niis.xroad.e2e.AdminApi.hasCredentialStatus;
+import static org.niis.xroad.e2e.AdminApi.isContextCreated;
 import static org.niis.xroad.e2e.AdminApi.login;
 import static org.niis.xroad.test.apitest.core.junit.Step.given;
 import static org.niis.xroad.test.apitest.core.junit.Step.then;
@@ -68,29 +66,15 @@ import static org.niis.xroad.test.apitest.core.junit.Step.then;
  * scenario proves the narrower, still end-to-end claim those unit tests cannot: that a real running server
  * has actually provisioned the SYSTEM identity those stores publish under, on every server, not only the
  * one hosting the management provider.
- *
- * <p>Only k8s and LXD run the dataspace protocol stack the provisioning worker depends on; the Compose
- * facade does not, so this scenario self-skips there via {@link Assumptions}, exactly like
- * {@link SsClientRegistrationTest}.
  */
 @DisplayName("SS dataspace - SYSTEM participant context provisioning")
 @Order(60)
-@SuppressWarnings("checkstyle:magicnumber")
 class SsSystemParticipantContextTest extends E2eTest {
 
-    private static final String SYSTEM_KIND = "SYSTEM";
-    private static final String ISSUED_CREDENTIAL_STATUS = "ISSUED";
-
-    private static final Duration PROVISIONING_POLL_TIMEOUT = Duration.ofMinutes(5);
-    private static final Duration PROVISIONING_POLL_INTERVAL = Duration.ofSeconds(5);
-
     @Test
+    @RequiresCapability(Capability.ISSUER_SERVICE)
     @DisplayName("ss0 and ss1 each provision their own SYSTEM context with an issued membership credential")
     void systemContextIsProvisionedOnEveryServer(E2eEnvironment env) {
-        Assumptions.assumeTrue(env instanceof DsControlPlaneDbOps,
-                () -> "%s does not run the dataspace protocol stack; SYSTEM context provisioning is only wired for k8s and LXD"
-                        .formatted(env.getClass().getSimpleName()));
-
         given("the environment is initialized", () -> assertThat(env.isInitialized()).isTrue());
 
         for (var envName : List.of("ss1", "ss0")) {
@@ -102,31 +86,10 @@ class SsSystemParticipantContextTest extends E2eTest {
     private void awaitSystemContextIssued(E2eEnvironment env, String envName) {
         var baseUrl = adminBaseUrl(env, envName);
         var session = login(baseUrl);
-        var lastSeen = new AtomicReference<Map<String, ?>>(null);
 
-        try {
-            Awaitility.await()
-                    .pollInterval(PROVISIONING_POLL_INTERVAL)
-                    .timeout(PROVISIONING_POLL_TIMEOUT)
-                    .ignoreExceptions()
-                    .until(() -> {
-                        var response = authed(session).get(baseUrl + "/api/v1/dataspace/provisioning-status");
-                        if (response.getStatusCode() != 200) {
-                            return false;
-                        }
-                        Map<String, ?> systemContext = response.jsonPath().getMap(
-                                "participant_contexts.find { it.kind == '" + SYSTEM_KIND + "' }");
-                        lastSeen.set(systemContext);
-                        return systemContext != null
-                                && Boolean.TRUE.equals(systemContext.get("context_created"))
-                                && ISSUED_CREDENTIAL_STATUS.equals(systemContext.get("credential_status"));
-                    });
-        } catch (ConditionTimeoutException e) {
-            throw new ConditionTimeoutException(
-                    ("Timed out waiting for %s's SYSTEM participant context to report context_created=true and "
-                            + "credential_status=%s; last observed SYSTEM context entry (participant_contexts.find "
-                            + "{ it.kind == '%s' }): %s")
-                            .formatted(envName, ISSUED_CREDENTIAL_STATUS, SYSTEM_KIND, lastSeen.get()), e);
-        }
+        awaitSystemContext(baseUrl, session,
+                "%s's SYSTEM participant context reports context_created=true and credential_status=%s"
+                        .formatted(envName, ISSUED_CREDENTIAL_STATUS),
+                isContextCreated().and(hasCredentialStatus(ISSUED_CREDENTIAL_STATUS)));
     }
 }

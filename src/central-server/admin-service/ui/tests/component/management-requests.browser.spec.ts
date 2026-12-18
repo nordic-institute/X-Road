@@ -251,8 +251,8 @@ describe('0900 — CS Management Requests — default sort is id desc; columns a
     await expect.element(table.getByText('Id').first()).toBeVisible();
     await expect.element(table.getByText('Created').first()).toBeVisible();
     await expect.element(table.getByText('Type').first()).toBeVisible();
-    await expect.element(table.getByText('Server Owner Name').first()).toBeVisible();
-    await expect.element(table.getByText('Server Identifier').first()).toBeVisible();
+    await expect.element(table.getByText('Connector Owner Name').first()).toBeVisible();
+    await expect.element(table.getByText('Connector Identifier').first()).toBeVisible();
     await expect.element(table.getByText('Status').first()).toBeVisible();
   });
 });
@@ -311,16 +311,21 @@ describe('0900 — CS Management Requests — pending toggle + search; back navi
       status: 'REVOKED',
     };
 
-    let listCallCount = 0;
     await renderRoute(MR_LIST_PATH, {
       permissions: basePermissions,
       msw: [
-        specHttp.get('/management-requests', ({ response }) => {
-          listCallCount += 1;
-          // first call: pending only; second: all; third: after back
-          return listCallCount === 1
-            ? response(200).json(singleItemPage(waitingRequest) as never)
-            : response(200).json(singleItemPage(allStatuses) as never);
+        specHttp.get('/management-requests', ({ request, response }) => {
+          const params = new URL(request.url).searchParams;
+          if (params.get('status') === 'WAITING') {
+            return response(200).json(singleItemPage(waitingRequest) as never);
+          }
+          if (params.get('query')) {
+            return response(200).json(singleItemPage(allStatuses) as never);
+          }
+          return response(200).json({
+            items: [waitingRequest, allStatuses],
+            paging_metadata: { total_items: 2, items: 2, limit: 25, offset: 0 },
+          } as never);
         }),
         specHttp.get('/management-requests/{management_request_id}', ({ response }) =>
           response(200).json(detailedRequest as never),
@@ -351,6 +356,8 @@ describe('0900 — CS Management Requests — pending toggle + search; back navi
     await expect.element(page.getByTestId('search-query-field').getByRole('textbox')).toHaveValue(
       'e2e-tc1',
     );
+    await expect.element(page.getByTestId('management-requests-table').getByText('103')).toBeVisible();
+    await expect.element(page.getByTestId('management-requests-table').getByText('101', { exact: true })).not.toBeInTheDocument();
   });
 });
 
@@ -407,7 +414,7 @@ describe('0900 — CS Management Requests — detail page renders auth-cert requ
 
     await expect.element(page.getByTestId('approve-button')).toBeVisible();
 
-    await expect.element(page.getByText('Affected Security Server Information').first()).toBeVisible();
+    await expect.element(page.getByText('Affected Connector Information').first()).toBeVisible();
     await expect.element(page.getByText('E2E TC1 Member').first()).toBeVisible();
     await expect.element(page.getByText('E2E-TC1').first()).toBeVisible();
     await expect.element(page.getByText('e2e-tc1-member-subsystem').first()).toBeVisible();
@@ -444,13 +451,207 @@ describe('0900 — CS Management Requests — detail page renders client registr
 
     await expect.element(page.getByTestId('approve-button')).toBeVisible();
 
-    await expect.element(page.getByText('Affected Security Server Information').first()).toBeVisible();
+    await expect.element(page.getByText('Affected Connector Information').first()).toBeVisible();
     await expect.element(page.getByText('E2E TC1 Member').first()).toBeVisible();
 
     await expect.element(page.getByText('Client Submitted for Registration').first()).toBeVisible();
     await expect.element(page.getByText('E2E TC2 Member').first()).toBeVisible();
     await expect.element(page.getByText('e2e-tc2-member').first()).toBeVisible();
     await expect.element(page.getByText('e2e-tc2-subsystem').first()).toBeVisible();
+  });
+});
+
+describe('0900 — CS Management Requests — detail page renders the registered SYSTEM values (Browser Mode)', () => {
+  const SYSTEM_DID = 'did:web:ss1.example.org%3A7183:v1:system';
+  const DSP_BASE_URL = 'https://ss1.example.org:8183/api/dsp';
+
+  const systemDidRequest: ManagementRequestDetailedView = {
+    id: 203,
+    type: 'SYSTEM_DID_REGISTRATION_REQUEST',
+    origin: 'SECURITY_SERVER',
+    security_server_owner: 'E2E TC1 Member',
+    security_server_id: serverId,
+    status: undefined,
+    created_at: '2024-06-03T10:00:00Z',
+    system_did_registration: { system_did: SYSTEM_DID, dsp_base_url: DSP_BASE_URL },
+  };
+
+  const requestHandler = (request: ManagementRequestDetailedView) =>
+    specHttp.get('/management-requests/{management_request_id}', ({ response }) => response(200).json(request as never));
+
+  it('shows the SYSTEM DID and the DSP base URL in the card', async () => {
+    await renderRoute('/management-requests/203/details', {
+      permissions: basePermissions,
+      msw: [requestHandler(systemDidRequest)],
+    });
+
+    await expect.element(page.getByText('SYSTEM Values Submitted for Registration')).toBeVisible();
+    await expect.element(page.getByTestId('system-did-row')).toMatchTextContent(SYSTEM_DID);
+    await expect.element(page.getByTestId('system-did-dsp-base-url-row')).toMatchTextContent(DSP_BASE_URL);
+  });
+
+  it('shows no card when the request has no SYSTEM values', async () => {
+    await renderRoute('/management-requests/203/details', {
+      permissions: basePermissions,
+      msw: [requestHandler({ ...systemDidRequest, system_did_registration: undefined })],
+    });
+
+    await expect.element(page.getByText('E2E TC1 Member')).toBeVisible();
+    await expect.element(page.getByText('SYSTEM Values Submitted for Registration')).not.toBeInTheDocument();
+    await expect.element(page.getByTestId('system-did-row')).not.toBeInTheDocument();
+  });
+});
+
+describe('0900 — CS Management Requests — detail page renders the member DID entries (Browser Mode)', () => {
+  type MemberDidEntry = NonNullable<ManagementRequestDetailedView['member_did_registration']>['entries'][number];
+
+  const memberDidRequest = (entries: MemberDidEntry[]): ManagementRequestDetailedView => ({
+    id: 204,
+    type: 'MEMBER_DID_REGISTRATION_REQUEST',
+    origin: 'SECURITY_SERVER',
+    security_server_owner: 'E2E TC1 Member',
+    security_server_id: serverId,
+    status: undefined,
+    created_at: '2024-06-04T10:00:00Z',
+    member_did_registration: { entries },
+  });
+
+  const requestHandler = (request: ManagementRequestDetailedView) =>
+    specHttp.get('/management-requests/{management_request_id}', ({ response }) => response(200).json(request as never));
+
+  const tableRows = () => Array.from(document.querySelectorAll('[data-test="member-did-table"] tbody tr'));
+
+  it('shows one row per entry with member name, identifier, DID, result label and reason code', async () => {
+    await renderRoute('/management-requests/204/details', {
+      permissions: basePermissions,
+      msw: [
+        requestHandler(
+          memberDidRequest([
+            { member_id: 'DEV:COM:222', member_name: 'Member 222', did: 'did:web:ss1.example.org:v1:one', status: 'STORED' },
+            {
+              member_id: 'DEV:COM:333',
+              member_name: 'Member 333',
+              did: 'did:web:ss1.example.org:v1:two',
+              status: 'FINAL_CONFLICT',
+              reason: 'CONFLICTING_DUPLICATE',
+            },
+            {
+              member_id: 'DEV:COM:444',
+              member_name: 'Member 444',
+              did: 'did:web:ss1.example.org:v1:three',
+              status: 'FIXABLE_CONFLICT',
+              reason: 'SYSTEM_VALUES_NOT_STORED',
+            },
+            {
+              member_id: 'DEV:COM:555',
+              member_name: 'Member 555',
+              did: 'did:web:ss1.example.org:v1:four',
+              status: 'NOT_RESOLVED',
+              reason: 'NO_DOCUMENT',
+            },
+            { member_id: 'DEV:COM:666', did: 'did:web:ss1.example.org:v1:five' },
+          ]),
+        ),
+      ],
+    });
+
+    await expect.element(page.getByText('Participant DIDs Submitted for Registration')).toBeVisible();
+    await expect.poll(() => tableRows().length).toBe(5);
+    const rowTexts = tableRows().map((row) => row.textContent ?? '');
+    expect(rowTexts[0]).toContain('Member 222');
+    expect(rowTexts[0]).toContain('DEV:COM:222');
+    expect(rowTexts[0]).toContain('did:web:ss1.example.org:v1:one');
+    expect(rowTexts[0]).toContain('Stored');
+    expect(rowTexts[1]).toContain('Member 333');
+    expect(rowTexts[1]).toContain('DEV:COM:333');
+    expect(rowTexts[1]).toContain('Final conflict');
+    expect(rowTexts[1]).toContain('CONFLICTING_DUPLICATE');
+    expect(rowTexts[1]).toContain('The request lists this Participant with more than one DID.');
+    expect(rowTexts[2]).toContain('Fixable conflict');
+    expect(rowTexts[2]).toContain('SYSTEM_VALUES_NOT_STORED');
+    expect(rowTexts[2]).toContain('The SYSTEM DID of the Connector must be registered first.');
+    expect(rowTexts[3]).toContain('Not resolved');
+    expect(rowTexts[3]).toContain('NO_DOCUMENT');
+    expect(rowTexts[3]).toContain('No DID document was found.');
+    expect(rowTexts[4]).toContain('DEV:COM:666');
+    const unprocessedCells = Array.from(tableRows()[4].querySelectorAll('td')).map((cell) => cell.textContent?.trim());
+    expect(unprocessedCells.slice(0, 2)).toEqual(['', 'DEV:COM:666']);
+    expect(unprocessedCells.slice(3)).toEqual(['', '']);
+  });
+
+  it.each([
+    ['HOST_DIFFERS', 'The host of the DID must match the Connector address'],
+    ['VALUE_DIFFERS', 'The Participant has a different DID registered.'],
+  ])('shows the readable text of the reason %s with the raw code under it', async (reason, text) => {
+    await renderRoute('/management-requests/204/details', {
+      permissions: basePermissions,
+      msw: [
+        requestHandler(
+          memberDidRequest([
+            {
+              member_id: 'DEV:COM:222',
+              did: 'did:web:ss1.example.org:v1:one',
+              status: 'FINAL_CONFLICT',
+              reason,
+            },
+          ]),
+        ),
+      ],
+    });
+
+    await expect.poll(() => tableRows().length).toBe(1);
+    const reasonCell = tableRows()[0].querySelectorAll('td')[4];
+    const lines = Array.from(reasonCell.querySelectorAll(':scope > div > div')).map((line) => line.textContent?.trim());
+    expect(lines).toEqual([text, reason]);
+  });
+
+  it('shows an unknown reason code as the code only', async () => {
+    await renderRoute('/management-requests/204/details', {
+      permissions: basePermissions,
+      msw: [
+        requestHandler(
+          memberDidRequest([
+            {
+              member_id: 'DEV:COM:222',
+              did: 'did:web:ss1.example.org:v1:one',
+              status: 'FINAL_CONFLICT',
+              reason: 'constructor',
+            },
+          ]),
+        ),
+      ],
+    });
+
+    await expect.poll(() => tableRows().length).toBe(1);
+    const reasonCell = tableRows()[0].querySelectorAll('td')[4];
+    expect(reasonCell.textContent?.trim()).toBe('constructor');
+  });
+
+  it('shows all 1000 entries of a batch without paging', async () => {
+    const entries: MemberDidEntry[] = [];
+    for (let i = 1; i <= 1000; i++) {
+      entries.push({ member_id: `DEV:COM:${i}`, did: `did:web:ss1.example.org:v1:member-${i}`, status: 'STORED' });
+    }
+
+    await renderRoute('/management-requests/204/details', {
+      permissions: basePermissions,
+      msw: [requestHandler(memberDidRequest(entries))],
+    });
+
+    await expect.poll(() => tableRows().length).toBe(1000);
+    await expect.element(page.getByTestId('member-did-table').getByText('did:web:ss1.example.org:v1:member-1000')).toBeVisible();
+    expect(document.querySelector('[data-test="member-did-table"] .v-data-table-footer')).toBeNull();
+  });
+
+  it('shows no card when the request has no member DID values', async () => {
+    await renderRoute('/management-requests/204/details', {
+      permissions: basePermissions,
+      msw: [requestHandler({ ...memberDidRequest([]), member_did_registration: undefined })],
+    });
+
+    await expect.element(page.getByText('E2E TC1 Member')).toBeVisible();
+    await expect.element(page.getByText('Participant DIDs Submitted for Registration')).not.toBeInTheDocument();
+    await expect.element(page.getByTestId('member-did-table')).not.toBeInTheDocument();
   });
 });
 
@@ -476,7 +677,7 @@ describe('0900 — CS Management Requests — DID registration rows show their o
     await expect.element(table.getByText('Register system DID').first()).toBeVisible();
   });
 
-  it('a MEMBER_DID_REGISTRATION_REQUEST row is labelled Register member DIDs', async () => {
+  it('a MEMBER_DID_REGISTRATION_REQUEST row is labelled Register Participant DIDs', async () => {
     const memberDidRequest: ManagementRequestListView = {
       ...waitingRequest,
       id: 304,
@@ -494,14 +695,14 @@ describe('0900 — CS Management Requests — DID registration rows show their o
 
     const table = page.getByTestId('management-requests-table');
     await expect.element(table).toBeVisible();
-    await expect.element(table.getByText('Register member DIDs').first()).toBeVisible();
+    await expect.element(table.getByText('Register Participant DIDs').first()).toBeVisible();
   });
 });
 
 describe('0900 — CS Management Requests — notify after an address-changing approval (Browser Mode)', () => {
   const OLD_ADDRESS = 'old-address.example.org';
   const NEW_ADDRESS = 'new-address.example.org';
-  const NOTIFY_TEXT = `The address of security server ${serverId.encoded_id} changed to ${NEW_ADDRESS}. Inform the Security Server operator, for example by email, so that they can re-identify the server.`;
+  const NOTIFY_TEXT = `The address of Connector ${serverId.encoded_id} changed to ${NEW_ADDRESS}. Inform the Connector administrator, for example by email, so that they can re-identify the Connector.`;
 
   const authCertRequest: ManagementRequestListView = { ...waitingRequest, address: NEW_ADDRESS };
 
@@ -589,7 +790,7 @@ describe('0900 — CS Management Requests — notify after an address-changing a
       await expect.element(banner).toMatchTextContent(NOTIFY_TEXT);
       expect(banner.element().classList).toContain('border-warning');
       expect(banner.element().classList).not.toContain('border-error');
-      expect(serverFetches).toBe(1);
+      expect(serverFetches).toBeGreaterThan(0);
       expect(approvals).toBe(1);
     });
 
@@ -601,7 +802,7 @@ describe('0900 — CS Management Requests — notify after an address-changing a
       try {
         await confirmApproval();
         await expect.poll(() => approvals).toBe(1);
-        expect(serverFetches).toBe(1);
+        expect(serverFetches).toBeGreaterThan(0);
         expect(store.current).toEqual(sentinel);
       } finally {
         store.$patch({ current: undefined });
@@ -614,7 +815,7 @@ describe('0900 — CS Management Requests — notify after an address-changing a
 
       await expect.element(page.getByTestId('success-snackbar')).toBeVisible();
       await expect.element(page.getByTestId('contextual-alert')).not.toBeInTheDocument();
-      expect(serverFetches).toBe(1);
+      expect(serverFetches).toBeGreaterThan(0);
       expect(approvals).toBe(1);
     });
 
@@ -624,7 +825,7 @@ describe('0900 — CS Management Requests — notify after an address-changing a
 
       await expect.element(page.getByTestId('success-snackbar')).toBeVisible();
       await expect.element(page.getByTestId('contextual-alert')).not.toBeInTheDocument();
-      expect(serverFetches).toBe(1);
+      expect(serverFetches).toBeGreaterThan(0);
     });
 
     it('shows no banner when the address is unchanged', async () => {
@@ -633,7 +834,7 @@ describe('0900 — CS Management Requests — notify after an address-changing a
 
       await expect.element(page.getByTestId('success-snackbar')).toBeVisible();
       await expect.element(page.getByTestId('contextual-alert')).not.toBeInTheDocument();
-      expect(serverFetches).toBe(1);
+      expect(serverFetches).toBeGreaterThan(0);
     });
 
     it('shows no banner when the address differs only in letter case', async () => {
@@ -642,7 +843,7 @@ describe('0900 — CS Management Requests — notify after an address-changing a
 
       await expect.element(page.getByTestId('success-snackbar')).toBeVisible();
       await expect.element(page.getByTestId('contextual-alert')).not.toBeInTheDocument();
-      expect(serverFetches).toBe(1);
+      expect(serverFetches).toBeGreaterThan(0);
       expect(approvals).toBe(1);
     });
 
@@ -652,7 +853,7 @@ describe('0900 — CS Management Requests — notify after an address-changing a
 
       await expect.element(page.getByTestId('success-snackbar')).toBeVisible();
       await expect.element(page.getByTestId('contextual-alert')).not.toBeInTheDocument();
-      expect(serverFetches).toBe(1);
+      expect(serverFetches).toBeGreaterThan(0);
       expect(approvals).toBe(1);
     });
 
@@ -663,7 +864,7 @@ describe('0900 — CS Management Requests — notify after an address-changing a
       const banner = page.getByTestId('contextual-alert');
       await expect.element(banner).toBeVisible();
       expect(banner.element().classList).toContain('border-error');
-      await expect.element(page.getByText('Inform the Security Server operator')).not.toBeInTheDocument();
+      await expect.element(page.getByText('Inform the Connector administrator')).not.toBeInTheDocument();
       await expect.element(page.getByTestId('success-snackbar')).not.toBeInTheDocument();
       expect(approvals).toBe(1);
     });

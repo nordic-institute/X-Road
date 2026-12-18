@@ -9,6 +9,8 @@ dependencies {
   api(project(":lib:properties-core"))
   api(project(":lib:vault-core"))
 
+  implementation(project(":common:common-core"))
+
   api(libs.slf4j.api)
   api(libs.grpc.protobuf)
   api(libs.grpc.stub)
@@ -23,6 +25,7 @@ dependencies {
 
   testFixturesImplementation(libs.bouncyCastle.bcpkix)
   testImplementation(testFixtures(project(":lib:properties-core")))
+  testImplementation(project(":common:common-test"))
   testImplementation(libs.mockito.jupiter)
   testImplementation(libs.assertj.core)
   testImplementation(libs.junit.jupiter.params)

@@ -42,6 +42,7 @@
             <tr>
               <th>{{ $t('configurableProperties.table.header.propertyName') }}</th>
               <th>{{ $t('configurableProperties.table.header.currentValue') }}</th>
+              <th>{{ $t('configurableProperties.table.header.source') }}</th>
               <th>{{ $t('configurableProperties.table.header.defaultValue') }}</th>
               <th>{{ $t('configurableProperties.table.header.description') }}</th>
               <th></th>
@@ -50,14 +51,21 @@
           <tbody :data-test="`configurable-properties-table-body-${scope}`">
             <tr v-for="prop in properties" :key="prop.property_name" data-test="configurable-property-row">
               <td class="property-name-cell">{{ prop.property_name }}</td>
-              <td class="property-value-cell">{{ prop.current_value ?? '-' }}</td>
+              <td class="property-value-cell" data-test="configurable-property-value">{{ prop.effective_value || '-' }}</td>
+              <td class="property-source-cell" data-test="configurable-property-source">{{ sourceLabel(prop) }}</td>
               <td class="property-value-cell">{{ prop.default_value || '-' }}</td>
               <td class="property-description-cell">{{ getPropertyDescription(prop.property_name) }}</td>
               <td>
                 <div class="d-flex align-center justify-end">
-                  <v-tooltip v-if="modifiedProperties.has(prop.property_name!)" open-delay="500">
+                  <v-tooltip v-if="modifiedProperties.has(prop.property_name!) && prop.restart_policy !== 'NONE'" open-delay="500">
                     <template #activator="{ props: tooltipProps }">
-                      <v-icon v-bind="tooltipProps" icon="warning" color="warning" class="mr-2" />
+                      <v-icon
+                        v-bind="tooltipProps"
+                        icon="warning"
+                        color="warning"
+                        class="mr-2"
+                        data-test="configurable-properties-restart-icon"
+                      />
                     </template>
                     {{ $t('configurableProperties.propertyRestartWarning') }}
                   </v-tooltip>
@@ -81,7 +89,21 @@
 <script lang="ts" setup>
 import XrdExpandable from './XrdExpandable.vue';
 import XrdBtn from './XrdBtn.vue';
+import { useI18n } from 'vue-i18n';
 import type { ConfigurablePropertyDto } from '../openapi-types';
+
+const { t } = useI18n();
+
+function sourceLabel(prop: ConfigurablePropertyDto): string {
+  switch (prop.value_source) {
+    case 'COUNTRY_PROFILE':
+      return t('configurableProperties.source.countryProfile', { country: prop.country_profile ?? '' }).trim();
+    case 'DB':
+      return t('configurableProperties.source.db');
+    case 'DEFAULT':
+      return t('configurableProperties.source.default');
+  }
+}
 
 defineProps<{
   scope: string;

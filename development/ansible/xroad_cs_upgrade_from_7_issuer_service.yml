@@ -1,0 +1,30 @@
+---
+# Sets up the Issuer Service on the first Central Server node of the cs_nodes group, as the Central Server upgrade
+# guide tells the operator to do once after the upgrade: the Issuer Service host (xroad_cs_issuer_host, the cluster
+# DNS name), the TLS certificate for xroad_cs_ds_tls_san and the initialization. The tasks are those of the
+# xroad-cs role (roles/xroad-cs/tasks/issuer-service-setup.yml); the play does not run the role, so it installs
+# nothing. It needs the software token of the node to be logged in.
+#
+# Variables, from the inventory as for the xroad-cs role:
+#   xroad_cs_issuer_host         required.
+#   xroad_cs_ds_tls_san          the DNS name of the certificate; empty skips the certificate and the initialization.
+#   xroad_ui_user,
+#   xroad_cs_admin_password,
+#   xroad_cs_admin_api_no_log    default xrd, the development password and true.
+#
+# The play is idempotent: a host, certificate and initialization that exist are kept.
+- name: Set up the Issuer Service on the first Central Server node
+  hosts: cs_nodes[0]
+  become: true
+  gather_facts: false
+  tasks:
+    - name: Require the Issuer Service host
+      assert:
+        that: xroad_cs_issuer_host is defined and xroad_cs_issuer_host | length > 0
+        quiet: true
+        fail_msg: "Set xroad_cs_issuer_host in the inventory, as for the xroad-cs role"
+
+    - name: Set up the Issuer Service
+      include_tasks: "{{ playbook_dir }}/upgrade-from-7/include-xroad-cs-tasks.yml"
+      vars:
+        xroad_cs_tasks_file: issuer-service-setup.yml

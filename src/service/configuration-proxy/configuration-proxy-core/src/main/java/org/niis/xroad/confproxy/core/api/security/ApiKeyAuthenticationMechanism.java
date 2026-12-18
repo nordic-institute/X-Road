@@ -45,7 +45,7 @@ public class ApiKeyAuthenticationMechanism implements HttpAuthenticationMechanis
 
     private static final String AUTHORIZATION_HEADER = "Authorization";
 
-    private static final String API_PATH_PREFIX = "/api/";
+    static final String API_PATH_PREFIX = "/api/";
 
     @Override
     public Uni<SecurityIdentity> authenticate(RoutingContext context, IdentityProviderManager identityProviderManager) {

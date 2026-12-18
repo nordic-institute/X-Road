@@ -1,6 +1,8 @@
-# Security Server Targeting Extension for the X-Road Message Protocol
+# Connector Targeting Extension for the X-Road Message Protocol
 
-Version: 1.2  
+> **Names on the wire.** Message protocol version 4 does not change in X-Road 8. It keeps the X-Road 7 names on the wire: Security Server, member, subsystem and X-Road instance. This document uses the X-Road 8 names for components in the text (Connector for Security Server, Participant for member, Dataspace for X-Road instance) and the X-Road 7 names where it describes a protocol element.
+
+Version: 1.3  
 Doc. ID: PR-TARGETSS
 
 | Date       | Version | Description                         | Author             |
@@ -8,6 +10,7 @@ Doc. ID: PR-TARGETSS
 | 02.03.2017 | 1.0     | Initial version                     | Olli Lindgren      |
 | 06.03.2018 | 1.1     | Added terms doc reference and link  | Tatu Repo          |
 | 17.06.2022 | 1.2     | Update document title               | Petteri Kivimäki   | 
+| 14.12.2026 | 1.3     | Updated terminology: Connector; fixed section links; added note on names kept on the wire | Egidijus Milierius |
 
 ## Table of Contents
 <!-- toc -->
@@ -34,13 +37,13 @@ This document is licensed under the Creative Commons Attribution-ShareAlike 3.0 
 
 ## 1 Introduction
 
-This specification describes an extension of the X-Road protocol for targeting a message to a specific security server.
+This specification describes an extension of the X-Road protocol for targeting a message to a specific Connector.
 
 The original X-Road message protocol version 4.0 \[[PR-MESS](#Ref_PR-MESS)\] has the SOAP header element `service` to define the recipient of a message.
-In a clustered security server configuration, one service can be served from multiple security servers. When X-Road routes the message to such a service,
-it picks the target security server based on which server establishes a connection the quickest.
+In a clustered Connector configuration, one service can be served from multiple Connectors. When X-Road routes the message to such a service,
+it picks the target Connector based on which server establishes a connection the quickest.
 There is no guarantee about the actual target server &mdash; it can be any of the clustered servers. There are use cases,
-like environmental monitoring \[[ARC-ENVMON](#Ref_ARC-ENVMON)\], where targeting messages to a specific security server is needed.
+like environmental monitoring \[[ARC-ENVMON](#Ref_ARC-ENVMON)\], where targeting messages to a specific Connector is needed.
 Using the `securityServer` element makes this possible.
 
 ### 1.1 Terms and abbreviations
@@ -57,7 +60,7 @@ See X-Road terms and abbreviations documentation \[[TA-TERMS](#Ref_TERMS)\]
 
 ## 2 Format of messages
 
-This section describes the XML format for expressing the target security server. The data
+This section describes the XML format for expressing the target Connector. The data
 structures and elements defined in this section are in the namespace `http://x-road.eu/xsd/xroad.xsd`. This is the same
 namespace as defined by the X-Road Message Protocol 4.0 \[[PR-MESS](#Ref_PR-MESS)\] Annex B, XML Schema for Messages. The
 schema file can be found at [`http://x-road.eu/xsd/xroad-securityserver.xsd`](http://x-road.eu/xsd/xroad-securityserver.xsd).
@@ -69,7 +72,7 @@ It should be possible to validate the messages using a validator that accepts mu
 In addition, this extension is a candidate for inclusion in the next version of the X-Road message protocol and would then
 be part of the actual [`http://x-road.eu/xsd/xroad.xsd`](http://x-road.eu/xsd/xroad.xsd) schema as well as the namespace.
 
-The XML Schema for this extension is listed in the section [XML Schema for the extension](#xml-schema-for-the-extension).
+The XML Schema for this extension is listed in the section [XML Schema for the extension](#3-xml-schema-for-the-extension).
 
 
 ### 2.1 Schema header
@@ -92,7 +95,7 @@ The following listing shows the header of the schema definition
 ```
 
 ### 2.2 Added `securityServer` element
-A new `securityServer` element was added to identify the specific target security server.
+A new `securityServer` element was added to identify the specific target Connector.
 
 ```xml
  <xs:element name="securityServer" type="id:XRoadSecurityServerIdentifierType">
@@ -126,7 +129,7 @@ A new `securityServer` element was added to identify the specific target securit
 
 |Field | Type | Mandatory/Optional | Description |
 |-------------|-------------|-------------|-------------|
-| securityServer | XRoadSecurityServerIdentifierType | Optional | The security server this message is for |
+| securityServer | XRoadSecurityServerIdentifierType | Optional | The Connector this message is for |
 
 
 ## 3 XML Schema for the extension

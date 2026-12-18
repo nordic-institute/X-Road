@@ -132,19 +132,18 @@ has_command () {
     command -v "$1" &>/dev/null
 }
 
+# Paths below /etc/xroad that are mount points (e.g. Kubernetes ConfigMap, Secret or subPath
+# mounts) belong to the platform: backup does not archive them and restore neither removes
+# nor overwrites them.
+mounts_below_etc_xroad () {
+  awk '$5 ~ "^/etc/xroad/" { print $5 }' /proc/self/mountinfo 2>/dev/null || true
+}
+
 write_backup_metadata_json () {
   local metadata_file="$1"
   local version="$2"
   local server_type="$3"
   echo "{\"version\":\"${version}\",\"server_type\":\"${server_type}\"}" > "${metadata_file}"
-}
-
-get_server_prop () {
-  local value
-  if ! value=$(crudini --get /etc/xroad/conf.d/local.ini "$2" "$3" 2>/dev/null); then
-    value=$(crudini --get /etc/xroad/conf.d/"$1" "$2" "$3" 2>/dev/null || echo "$4")
-  fi
-  echo "$value"
 }
 
 # vim: ts=2 sw=2 sts=2 et filetype=sh

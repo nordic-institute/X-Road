@@ -26,7 +26,6 @@
 package org.niis.xroad.proxy.core.testsuite;
 
 import ee.ria.xroad.common.util.MimeTypes;
-import ee.ria.xroad.common.util.TimeUtils;
 
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.io.IOUtils;
@@ -39,7 +38,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.niis.xroad.common.properties.config.impl.XRoadConfigBuilder;
 import org.niis.xroad.common.properties.config.impl.XRoadConfigCommonProperties;
-import org.niis.xroad.common.properties.config.keys.CommonConfigKeys;
 import org.niis.xroad.common.properties.config.keys.ProxyConfigKeys;
 import org.niis.xroad.globalconf.GlobalConfProvider;
 import org.niis.xroad.proxy.core.RestRetryTestUtil.CountingLogManager;
@@ -53,15 +51,13 @@ import org.niis.xroad.proxy.core.test.MessageTestCase;
 import org.niis.xroad.proxy.core.test.ProxyTestSuiteHelper;
 import org.niis.xroad.proxy.core.test.TestContext;
 import org.niis.xroad.serverconf.ServerConfProvider;
+import org.niis.xroad.test.FixedTimeUtilsClock;
 
 import java.io.InputStream;
 import java.io.PipedInputStream;
 import java.io.PipedOutputStream;
 import java.nio.file.Files;
 import java.nio.file.Paths;
-import java.time.Clock;
-import java.time.Instant;
-import java.time.ZoneOffset;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -84,6 +80,7 @@ import static org.niis.xroad.proxy.core.RestRetryTestUtil.uri;
  * has completed from the client's point of view).
  */
 @Slf4j
+@FixedTimeUtilsClock("2020-01-01T00:00:00Z")
 class SoapProxyRetryTest {
 
     private static final Map<String, String> PROPS = new HashMap<>();
@@ -99,8 +96,6 @@ class SoapProxyRetryTest {
 
     @BeforeAll
     static void beforeAll() throws Exception {
-        TimeUtils.setClock(Clock.fixed(Instant.parse("2020-01-01T00:00:00Z"), ZoneOffset.UTC));
-
         PROPS.put("xroad.proxy.server.jetty-configuration-file", "src/test/serverproxy.xml");
         PROPS.put("xroad.proxy.client-proxy.jetty-configuration-file", "src/test/clientproxy.xml");
         PROPS.put("xroad.proxy.ssl-enabled", "true");
@@ -230,7 +225,6 @@ class SoapProxyRetryTest {
                 .overrides(PROPS)
                 .build());
         HELPER.commonProperties = new XRoadConfigCommonProperties(XRoadConfigBuilder.create()
-                .register(CommonConfigKeys.instance())
                 .overrides(Map.of("xroad.common.temp-files-path", "build/"))
                 .build());
         ctx = new TestContext(HELPER, true, mock(org.niis.xroad.monitor.rpc.MonitorRpcClient.class), RESOLVER,

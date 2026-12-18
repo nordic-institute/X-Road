@@ -25,23 +25,45 @@
  */
 package org.niis.xroad.cs.admin.jpa.repository;
 
+import jakarta.persistence.LockModeType;
 import org.niis.xroad.cs.admin.core.entity.IssuerDidEntity;
 import org.niis.xroad.cs.admin.core.repository.IssuerDidRepository;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
-import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
+
+import java.util.List;
 
 @Repository
 public interface JpaIssuerDidRepository extends JpaRepository<IssuerDidEntity, Integer>, IssuerDidRepository {
 
+    /**
+     * Flushes instantly so a duplicate DID is refused by the unique constraint at this call, not deferred
+     * to a later, unrelated flush.
+     */
     @Override
+    default void insert(String did, String host, int didPort, String issuanceUrl, String statuslistBaseUrl) {
+        saveAndFlush(new IssuerDidEntity(did, host, didPort, issuanceUrl, statuslistBaseUrl));
+    }
+
+    @Override
+    @Query("SELECT e FROM IssuerDidEntity e WHERE e.removedAt IS NULL")
+    List<IssuerDidEntity> findAllTrusted();
+
+    @Override
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT e FROM IssuerDidEntity e WHERE e.removedAt IS NULL")
+    List<IssuerDidEntity> findAllTrustedForUpdate();
+
+    @Override
+    default boolean markRemoved(int id) {
+        return markRemovedRow(id) > 0;
+    }
+
     @Modifying
-    @Query(value = "INSERT INTO " + IssuerDidEntity.TABLE_NAME
-            + " (id, did, host, did_port, issuance_url, statuslist_base_url, created_at, updated_at) "
-            + "VALUES (nextval('" + IssuerDidEntity.TABLE_NAME + "_id_seq'), :did, :host, :didPort, :issuanceUrl, "
-            + ":statuslistBaseUrl, now(), now())", nativeQuery = true)
-    void insert(@Param("did") String did, @Param("host") String host, @Param("didPort") int didPort,
-            @Param("issuanceUrl") String issuanceUrl, @Param("statuslistBaseUrl") String statuslistBaseUrl);
+    @Query(value = "UPDATE " + IssuerDidEntity.TABLE_NAME + " SET removed_at = now() WHERE id = :id AND removed_at IS NULL",
+            nativeQuery = true)
+    int markRemovedRow(int id);
 }

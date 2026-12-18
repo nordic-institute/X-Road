@@ -108,8 +108,8 @@ public class ConfProxyUtils {
     }
 
     /**
-     * Gets the public URL where configurations should be available,
-     * 'configuration-proxy.address' needs to be defined in 'local.yaml'.
+     * Gets the public URLs where configurations are available. Returns no URLs while
+     * 'xroad.configuration-proxy.address' has its default value.
      * @return list of  URLs where global configurations are made available
      */
     public static List<String> getConfigurationProxyURLs(final String address, final String instance) {

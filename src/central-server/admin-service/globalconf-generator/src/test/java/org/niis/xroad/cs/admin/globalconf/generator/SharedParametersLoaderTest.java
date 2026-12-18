@@ -55,6 +55,7 @@ import org.niis.xroad.cs.admin.api.dto.CertificationService;
 import org.niis.xroad.cs.admin.api.dto.DsTlsCertificationAuthority;
 import org.niis.xroad.cs.admin.api.dto.DsTlsIntermediateCertificateAuthority;
 import org.niis.xroad.cs.admin.api.dto.OcspResponder;
+import org.niis.xroad.cs.admin.api.dto.TrustedIssuer;
 import org.niis.xroad.cs.admin.api.service.CertificationServicesService;
 import org.niis.xroad.cs.admin.api.service.ClientService;
 import org.niis.xroad.cs.admin.api.service.ConfigurationService;
@@ -72,6 +73,7 @@ import org.niis.xroad.globalconf.model.CsrFormat;
 import org.niis.xroad.globalconf.model.ServerSystemValues;
 import org.niis.xroad.globalconf.model.SharedParameters;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -135,6 +137,7 @@ class SharedParametersLoaderTest {
     private static final String MEMBER_CLASS_CODE = "MCLASS";
     private static final String MEMBER_CLASS_DESCRIPTION = "Member class description";
     private static final int OCSP_FRESHNESS_SECONDS = 333;
+    private static final int ISSUER_DATA_FRESHNESS_SECONDS = 444;
     private static final String CENTRAL_SERVICE = "cs";
     private static final byte[] CONFIGURATION_SIGNING_CERT = "conf signing cert".getBytes(UTF_8);
 
@@ -169,7 +172,7 @@ class SharedParametersLoaderTest {
     @Test
     void loadSharedParameters() {
         stubDependencies();
-        when(dataspaceIssuerDidService.findAll()).thenReturn(List.of(ISSUER_DID_1, ISSUER_DID_2));
+        when(dataspaceIssuerDidService.findAllTrusted()).thenReturn(List.of(trustedIssuer(ISSUER_DID_1), trustedIssuer(ISSUER_DID_2)));
 
         var parameters = sharedParametersLoader.load();
 
@@ -180,6 +183,7 @@ class SharedParametersLoaderTest {
         assertApproveTsa(parameters);
         assertApprovedConnectorTlsCAs(parameters);
         assertThat(parameters.getCredentialIssuerDids()).containsExactlyInAnyOrder(ISSUER_DID_1, ISSUER_DID_2);
+        assertThat(parameters.getIssuerDataFreshnessSeconds()).isEqualTo(ISSUER_DATA_FRESHNESS_SECONDS);
         assertSecurityServers(parameters);
         assertGlobalGroups(parameters);
         assertGlobalSettings(parameters);
@@ -188,7 +192,7 @@ class SharedParametersLoaderTest {
     @Test
     void loadSharedParametersWithSingleIssuerDid() {
         stubDependencies();
-        when(dataspaceIssuerDidService.findAll()).thenReturn(List.of(ISSUER_DID_1));
+        when(dataspaceIssuerDidService.findAllTrusted()).thenReturn(List.of(trustedIssuer(ISSUER_DID_1)));
 
         var parameters = sharedParametersLoader.load();
 
@@ -198,11 +202,23 @@ class SharedParametersLoaderTest {
     @Test
     void loadSharedParametersOmitsIssuerDidsWhenRegistryIsEmpty() {
         stubDependencies();
-        when(dataspaceIssuerDidService.findAll()).thenReturn(List.of());
+        when(dataspaceIssuerDidService.findAllTrusted()).thenReturn(List.of());
 
         var parameters = sharedParametersLoader.load();
 
         assertThat(parameters.getCredentialIssuerDids()).isEmpty();
+    }
+
+    @Test
+    void loadSharedParametersOmitsRemovedIssuerDid() {
+        stubDependencies();
+        when(dataspaceIssuerDidService.findAllTrusted()).thenReturn(List.of(trustedIssuer(ISSUER_DID_1)));
+
+        var parameters = sharedParametersLoader.load();
+
+        assertThat(parameters.getCredentialIssuerDids())
+                .containsExactly(ISSUER_DID_1)
+                .doesNotContain(ISSUER_DID_2);
     }
 
     @Test
@@ -218,7 +234,7 @@ class SharedParametersLoaderTest {
     @Test
     void loadMapsSystemValuesOfServerThatPublishedThem() {
         stubDependencies();
-        when(dataspaceIssuerDidService.findAll()).thenReturn(List.of());
+        when(dataspaceIssuerDidService.findAllTrusted()).thenReturn(List.of());
         when(securityServerService.findAll()).thenReturn(List.of(withSystemValues(getSecurityServers().getFirst(),
                 SYSTEM_DID, DSP_BASE_URL)));
 
@@ -231,7 +247,7 @@ class SharedParametersLoaderTest {
     @Test
     void loadLeavesSystemValuesAbsentForServerWithoutThem() {
         stubDependencies();
-        when(dataspaceIssuerDidService.findAll()).thenReturn(List.of());
+        when(dataspaceIssuerDidService.findAllTrusted()).thenReturn(List.of());
 
         var parameters = sharedParametersLoader.load();
 
@@ -242,7 +258,7 @@ class SharedParametersLoaderTest {
     @Test
     void loadReadsTheNewSystemValuesAfterTheStoredPairIsReplaced() {
         stubDependencies();
-        when(dataspaceIssuerDidService.findAll()).thenReturn(List.of());
+        when(dataspaceIssuerDidService.findAllTrusted()).thenReturn(List.of());
         var replacedSystemDid = "did:web:replaced-address%3A7183:v1:system";
         var replacedDspBaseUrl = "https://replaced-address:8183/api/dsp";
         var serverAtNewAddress = getSecurityServers().getFirst();
@@ -269,7 +285,7 @@ class SharedParametersLoaderTest {
             "'', https://security-server-address:8183/api/dsp"})
     void loadLeavesSystemValuesAbsentForServerWithHalfPair(String systemDid, String dspBaseUrl) {
         stubDependencies();
-        when(dataspaceIssuerDidService.findAll()).thenReturn(List.of());
+        when(dataspaceIssuerDidService.findAllTrusted()).thenReturn(List.of());
         when(securityServerService.findAll()).thenReturn(List.of(withSystemValues(getSecurityServers().getFirst(),
                 systemDid, dspBaseUrl)));
 
@@ -282,7 +298,7 @@ class SharedParametersLoaderTest {
     @Test
     void loadSkipsMemberDidRowOfServerAbsentFromTheServerList() {
         stubDependencies();
-        when(dataspaceIssuerDidService.findAll()).thenReturn(List.of());
+        when(dataspaceIssuerDidService.findAllTrusted()).thenReturn(List.of());
         when(dataspaceMemberDidService.findAll()).thenReturn(List.of(
                 new StoredMemberDid(ABSENT_SERVER_ROW_ID, ClientId.Conf.create(XROAD_INSTANCE, "CLASS", "M1"), OWNER_DID),
                 new StoredMemberDid(SECURITY_SERVER_ID, ClientId.Conf.create(XROAD_INSTANCE, "CLASS", "M2"), CLIENT_DID)));
@@ -295,7 +311,7 @@ class SharedParametersLoaderTest {
     @Test
     void loadMapsMemberDidsToTheServerIdentifierOfTheirServer() {
         stubDependencies();
-        when(dataspaceIssuerDidService.findAll()).thenReturn(List.of());
+        when(dataspaceIssuerDidService.findAllTrusted()).thenReturn(List.of());
         when(dataspaceMemberDidService.findAll()).thenReturn(List.of(
                 new StoredMemberDid(SECURITY_SERVER_ID, ClientId.Conf.create(XROAD_INSTANCE, "CLASS", "M1"), OWNER_DID),
                 new StoredMemberDid(SECURITY_SERVER_ID, ClientId.Conf.create(XROAD_INSTANCE, "CLASS", "M2"), CLIENT_DID)));
@@ -310,7 +326,7 @@ class SharedParametersLoaderTest {
     @Test
     void loadKeepsMemberDidWhenTheMembersOnlyClientOnTheServerIsDisabled() {
         stubDependencies(List.of());
-        when(dataspaceIssuerDidService.findAll()).thenReturn(List.of());
+        when(dataspaceIssuerDidService.findAllTrusted()).thenReturn(List.of());
         when(dataspaceMemberDidService.findAll()).thenReturn(List.of(
                 new StoredMemberDid(SECURITY_SERVER_ID, ClientId.Conf.create(XROAD_INSTANCE, "CLASS", "M2"), CLIENT_DID)));
 
@@ -323,7 +339,7 @@ class SharedParametersLoaderTest {
     @Test
     void loadReadsMemberDidsOncePerCall() {
         stubDependencies();
-        when(dataspaceIssuerDidService.findAll()).thenReturn(List.of());
+        when(dataspaceIssuerDidService.findAllTrusted()).thenReturn(List.of());
         when(dataspaceMemberDidService.findAll()).thenReturn(List.of(
                 new StoredMemberDid(SECURITY_SERVER_ID, ClientId.Conf.create(XROAD_INSTANCE, "CLASS", "M1"), OWNER_DID),
                 new StoredMemberDid(SECURITY_SERVER_ID, ClientId.Conf.create(XROAD_INSTANCE, "CLASS", "M2"), CLIENT_DID)));
@@ -336,7 +352,7 @@ class SharedParametersLoaderTest {
     @Test
     void loadNoLongerCarriesMemberDidAfterItsRowIsDeleted() {
         stubDependencies();
-        when(dataspaceIssuerDidService.findAll()).thenReturn(List.of());
+        when(dataspaceIssuerDidService.findAllTrusted()).thenReturn(List.of());
         var row = new StoredMemberDid(SECURITY_SERVER_ID, ClientId.Conf.create(XROAD_INSTANCE, "CLASS", "M2"), CLIENT_DID);
         when(dataspaceMemberDidService.findAll()).thenReturn(List.of(row)).thenReturn(List.of());
 
@@ -350,7 +366,7 @@ class SharedParametersLoaderTest {
     @Test
     void loadReadsTheNewMemberDidAfterTheStoredDidIsReplaced() {
         stubDependencies();
-        when(dataspaceIssuerDidService.findAll()).thenReturn(List.of());
+        when(dataspaceIssuerDidService.findAllTrusted()).thenReturn(List.of());
         var replacedDid = "did:web:security-server-address%3A7184:v1:XRD:CLASS:M2";
         var member = ClientId.Conf.create(XROAD_INSTANCE, "CLASS", "M2");
         when(dataspaceMemberDidService.findAll())
@@ -367,7 +383,7 @@ class SharedParametersLoaderTest {
     @Test
     void loadLeavesMemberDidsOutAndNeverReadsThem() {
         stubDependencies();
-        when(dataspaceIssuerDidService.findAll()).thenReturn(List.of());
+        when(dataspaceIssuerDidService.findAllTrusted()).thenReturn(List.of());
 
         var parameters = sharedParametersLoader.load();
 
@@ -381,7 +397,7 @@ class SharedParametersLoaderTest {
     void loadTwiceOverUnchangedRowsGivesTheSameModelInStableOrder() {
         stubDependencies();
         stubSecondServer();
-        when(dataspaceIssuerDidService.findAll()).thenReturn(List.of());
+        when(dataspaceIssuerDidService.findAllTrusted()).thenReturn(List.of());
         var m2 = ClientId.Conf.create(XROAD_INSTANCE, "CLASS", "M2");
         when(dataspaceMemberDidService.findAll()).thenReturn(List.of(
                 new StoredMemberDid(SECOND_SERVER_ROW_ID, m2, OTHER_SERVER_CLIENT_DID),
@@ -403,7 +419,7 @@ class SharedParametersLoaderTest {
     void generatedSharedParametersCarryPublishedValuesOnlyInVersion7(
             String version, Function<SharedParametersLoader, String> generate) {
         stubDependencies();
-        when(dataspaceIssuerDidService.findAll()).thenReturn(List.of(ISSUER_DID_1));
+        when(dataspaceIssuerDidService.findAllTrusted()).thenReturn(List.of(trustedIssuer(ISSUER_DID_1)));
         when(securityServerService.findAll()).thenReturn(List.of(withSystemValues(getSecurityServers().getFirst(),
                 SYSTEM_DID, DSP_BASE_URL)));
         boolean version7 = "7".equals(version);
@@ -452,6 +468,10 @@ class SharedParametersLoaderTest {
         return server;
     }
 
+    private static TrustedIssuer trustedIssuer(String did) {
+        return new TrustedIssuer(1, did, Instant.now());
+    }
+
     private void stubSecondServer() {
         var owner = new XRoadMember("Member M1", ClientId.Conf.create(XROAD_INSTANCE, "CLASS", "M1"), getMemberClass());
         var second = new SecurityServer(owner, "SS2");
@@ -484,6 +504,7 @@ class SharedParametersLoaderTest {
 
         when(memberClassService.findAll()).thenReturn(List.of(new MemberClass(MEMBER_CLASS_CODE, MEMBER_CLASS_DESCRIPTION)));
         when(systemParameterService.getOcspFreshnessSeconds()).thenReturn(OCSP_FRESHNESS_SECONDS);
+        when(systemParameterService.getIssuerDataFreshnessSeconds()).thenReturn(ISSUER_DATA_FRESHNESS_SECONDS);
     }
 
     private void stubEnabledServerClients(int serverId, List<FlattenedSecurityServerClientView> enabledServerClients) {

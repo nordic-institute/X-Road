@@ -26,6 +26,7 @@
 package org.niis.xroad.e2e;
 
 import io.restassured.http.Method;
+import io.restassured.path.json.JsonPath;
 import lombok.experimental.UtilityClass;
 import org.niis.xroad.e2e.AdminApi.AdminSession;
 
@@ -42,7 +43,8 @@ import static org.niis.xroad.e2e.AdminApi.authed;
 import static org.niis.xroad.e2e.AdminApi.sendJson;
 
 /**
- * Central Server admin REST API access: approval of pending client registration requests and global groups.
+ * Central Server admin REST API access: approval of pending client registration requests, global groups,
+ * trusted issuers, and the high-availability cluster status.
  */
 @UtilityClass
 class CentralServerApi {
@@ -50,10 +52,39 @@ class CentralServerApi {
     static final String CS_ENV = "aux";
 
     private static final String CLIENT_REGISTRATION_REQUEST = "CLIENT_REGISTRATION_REQUEST";
+    private static final int MIN_CLUSTER_NODES = 2;
 
     /** The mapped {@code https://host:port} of the Central Server admin UI. */
     static String baseUrl(E2eEnvironment env) {
         return AdminApi.adminBaseUrl(env, CS_ENV);
+    }
+
+    /** The high-availability cluster status the node reports: {@code nodes[]} and {@code all_nodes_ok}. */
+    static JsonPath haClusterStatus(String csBaseUrl, AdminSession cs) {
+        var response = authed(cs).get(csBaseUrl + "/api/v1/system/high-availability-cluster/status");
+        assertThat(response.getStatusCode()).as("GET %s/high-availability-cluster/status", csBaseUrl).isEqualTo(HTTP_OK);
+        return response.jsonPath();
+    }
+
+    /** The addresses of the cluster nodes the Central Server reports; fewer than two nodes fail the calling test. */
+    static List<String> clusterNodeAddresses(E2eEnvironment env) {
+        var csBaseUrl = baseUrl(env);
+        List<String> addresses = haClusterStatus(csBaseUrl, AdminApi.login(csBaseUrl)).getList("nodes.node_address");
+        assertThat(addresses).as("cluster node addresses reported by the Central Server")
+                .hasSizeGreaterThanOrEqualTo(MIN_CLUSTER_NODES);
+        return addresses;
+    }
+
+    /** The Issuer Service state the node reports. */
+    static JsonPath issuerServiceState(String csBaseUrl, AdminSession cs) {
+        var response = authed(cs).get(csBaseUrl + "/api/v1/issuer-service");
+        assertThat(response.getStatusCode()).as("GET %s/issuer-service", csBaseUrl).isEqualTo(HTTP_OK);
+        return response.jsonPath();
+    }
+
+    /** Whether the Central Server reports its Issuer Service identity as bound. */
+    static boolean issuerServiceBound(String csBaseUrl, AdminSession cs) {
+        return issuerServiceState(csBaseUrl, cs).getBoolean("bound");
     }
 
     /**
@@ -123,5 +154,18 @@ class CentralServerApi {
     /** Deletes the global group and returns the HTTP status of the call without asserting it. */
     static int requestGlobalGroupDeletion(String csBaseUrl, AdminSession cs, String code) {
         return authed(cs).delete(csBaseUrl + "/api/v1/global-groups/" + code).getStatusCode();
+    }
+
+    /** Lists the ids of the Central Server's trusted issuers. */
+    static List<Integer> listTrustedIssuers(String csBaseUrl, AdminSession cs) {
+        var response = authed(cs).get(csBaseUrl + "/api/v1/trusted-issuers");
+        assertThat(response.getStatusCode()).as("list trusted issuers").isEqualTo(HTTP_OK);
+        return response.jsonPath().getList("id", Integer.class);
+    }
+
+    /** Removes the trusted issuer, which is permanent: it cannot be set up again. */
+    static void deleteTrustedIssuer(String csBaseUrl, AdminSession cs, int id) {
+        var response = authed(cs).delete(csBaseUrl + "/api/v1/trusted-issuers/" + id);
+        assertThat(response.getStatusCode()).as("delete trusted issuer %d", id).isEqualTo(HTTP_NO_CONTENT);
     }
 }

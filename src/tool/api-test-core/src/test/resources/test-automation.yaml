@@ -1,0 +1,4 @@
+test-framework:
+  allure:
+    results-directory: "build/allure-results"
+    generate-report: false

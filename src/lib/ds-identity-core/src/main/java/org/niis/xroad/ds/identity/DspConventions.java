@@ -25,9 +25,6 @@
  */
 package org.niis.xroad.ds.identity;
 
-import ee.ria.xroad.common.identifier.ClientId;
-
-import com.apicatalog.did.Did;
 import lombok.experimental.UtilityClass;
 import org.niis.xroad.common.core.exception.XrdRuntimeException;
 
@@ -37,26 +34,14 @@ import java.net.URISyntaxException;
 import static org.niis.xroad.common.core.exception.ErrorCode.VALIDATION_ERROR;
 
 /**
- * Ecosystem-wide DSP conventions that are not distributed via GlobalConf: the fixed ports of the
- * identity hub's DID endpoint and the control plane's DSP endpoint, the DSP profile id, and the
- * counter-party coordinates every consumer derives from them.
+ * Ecosystem-wide DSP conventions that are not distributed via GlobalConf: the DSP profile and path, and the
+ * builders of DID authorities, DSP URLs and credential-service endpoints from published or configured values.
  *
- * <p>A member served by several Security Servers is a distinct participant on each (per XRDADR-41),
- * so counter-party coordinates are derived per serving server address; selecting among the serving
- * servers is the caller's concern.
+ * <p>A member served by several Security Servers is a distinct participant on each (per XRDADR-41);
+ * selecting among the serving servers is the caller's concern.
  */
 @UtilityClass
 public class DspConventions {
-
-    /**
-     * Port of the identity hub's DID resolution endpoint, part of every derived {@code did:web} authority.
-     */
-    public static final int DID_PORT = 7183;
-
-    /**
-     * Port of the control plane's DSP protocol endpoint, part of every derived counter-party address.
-     */
-    public static final int DSP_PORT = 8183;
 
     /**
      * Path of the control plane's DSP protocol endpoint, the tail of every DSP base URL.
@@ -91,27 +76,11 @@ public class DspConventions {
 
     /**
      * The {@code host:port} authority under which a Security Server's participant DIDs are minted
-     * and their DID documents served, at the ecosystem-wide {@link #DID_PORT}. This is the form
-     * every counter-party derives from GlobalConf alone.
+     * and their DID documents served.
      *
-     * @param ssAddress the Security Server's GlobalConf-registered address, without a port
-     * @return the canonical DID authority, {@code {ssAddress}:7183}; an IPv6 literal address is bracketed
-     * @throws XrdRuntimeException as {@link DidAuthority#canonicalHost(String)}
-     */
-    public static String didAuthority(String ssAddress) {
-        return didAuthority(ssAddress, DID_PORT);
-    }
-
-    /**
-     * {@link #didAuthority(String)} at the given DID port. A provider minting its own DIDs uses its
-     * configured identity hub DID port here; counter-parties can only derive
-     * {@link #didAuthority(String)}, so the two agree only while the configured port is
-     * {@link #DID_PORT}.
-     *
-     * @param ssAddress the Security Server's GlobalConf-registered address, without a port
+     * @param ssAddress the Security Server's address, without a port
      * @param didPort   the identity hub's DID resolution port
-     * @return the canonical DID authority, {@code {ssAddress}:{didPort}}; an IPv6 literal address is
-     *         bracketed and port 443 is omitted
+     * @return the canonical DID authority, {@code {ssAddress}:{didPort}}; port 443 is omitted
      * @throws XrdRuntimeException as {@link DidAuthority#canonicalHost(String)}
      */
     public static String didAuthority(String ssAddress, int didPort) {
@@ -124,10 +93,9 @@ public class DspConventions {
      *
      * @param ssAddress the Security Server's GlobalConf-registered address, without a port; must be ASCII
      * @param dspPort   the control plane's DSP port, 1 to 65535
-     * @return the DSP base URL, e.g. {@code https://ss0.example.org:8183/api/dsp}; an IPv6 literal
-     *         address is bracketed
-     * @throws XrdRuntimeException if the address is blank, not ASCII or not a valid host name or IPv6 literal, or
-     *         the port is out of range
+     * @return the DSP base URL, e.g. {@code https://ss0.example.org:8183/api/dsp}
+     * @throws XrdRuntimeException if the address is blank, not ASCII or not a valid host name or IPv4 literal, or the
+     *         port is out of range
      */
     public static String dspBaseUrl(String ssAddress, int dspPort) {
         if (ssAddress == null || ssAddress.isBlank()) {
@@ -142,35 +110,35 @@ public class DspConventions {
     }
 
     /**
-     * The counter-party id (URL-encoded {@code did:web} DID) of a member participant served at the
-     * given Security Server address.
+     * Encodes a participant context id, as {@link ParticipantIdentifierScheme} produces it, for use as one URL path
+     * segment. A context id may itself contain a literal
+     * {@code %} (from {@code enc()}-escaped member codes) and the receiving JAX-RS layer decodes the segment once, so
+     * the {@code %} must travel as {@code %25} to decode back to the registered context id. Nothing else is encoded:
+     * the context-id scheme emits unreserved characters, {@code :} and {@code %XX} triplets only, and {@code :} is a
+     * legal path-segment character.
      *
-     * @param member    the provider member; must not carry a subsystem code
-     * @param ssAddress the serving Security Server's GlobalConf-registered address, without a port
-     * @return the member's per-server DID, e.g. {@code did:web:ss0.example.org%3A7183:v1:DEV:COM:222}
+     * @param participantContextId a context id from {@link ParticipantIdentifierScheme}; must not be null
+     * @return the id with every {@code %} replaced by {@code %25}
      */
-    public static Did memberCounterPartyId(ClientId member, String ssAddress) {
-        return ParticipantIdentifierScheme.memberDid(member, didAuthority(ssAddress));
+    public static String participantPathSegment(String participantContextId) {
+        return participantContextId.replace("%", "%25");
     }
 
     /**
-     * The counter-party address (DSP base URL of the serving control plane, scoped to the member's
-     * participant context and the DSP profile) of a member participant served at the given Security
-     * Server address.
+     * The counter-party address of a participant that published its DSP base URL: the published base URL, the
+     * participant's context segment taken from its DID, and the DSP profile.
      *
-     * <p>The context id is embedded as a percent-encoded path segment: a ctx-id may itself contain
-     * literal {@code %} (from {@code enc()}-escaped member codes), and the provider's JAX-RS layer
-     * decodes the segment once, so the {@code %} must ride the wire as {@code %25} to decode back
-     * to the registered context id. {@code :} needs no escaping — it is a legal pchar.
-     *
-     * @param member    the provider member; must not carry a subsystem code
-     * @param ssAddress the serving Security Server's GlobalConf-registered address, without a port
-     * @return the full DSP base URL, e.g. {@code https://ss0.example.org:8183/api/dsp/DEV:COM:222/http-dsp-profile-2025-1};
-     *         an IPv6 literal address is bracketed
+     * @param dspBaseUrl  the published DSP base URL of the participant's control plane; a trailing {@code /} is dropped
+     * @param participant the participant decoded from its published DID, member or SYSTEM
+     * @return the full DSP base URL, e.g. {@code https://ss0.example.org:8183/api/dsp/DEV:COM:222/http-dsp-profile-2025-1}
      */
-    public static String memberCounterPartyAddress(ClientId member, String ssAddress) {
-        var ctxIdPathSegment = ParticipantIdentifierScheme.memberCtxId(member).replace("%", "%25");
-        return "%s/%s/%s".formatted(dspBaseUrl(ssAddress, DSP_PORT), ctxIdPathSegment, DSP_PROFILE_ID);
+    public static String dspTarget(String dspBaseUrl, DecodedParticipant participant) {
+        var contextId = switch (participant) {
+            case MemberParticipant member -> ParticipantIdentifierScheme.memberCtxId(member.member());
+            case SystemParticipant _ -> ParticipantIdentifierScheme.SYSTEM_SEGMENT;
+        };
+        var baseUrl = dspBaseUrl.endsWith("/") ? dspBaseUrl.substring(0, dspBaseUrl.length() - 1) : dspBaseUrl;
+        return "%s/%s/%s".formatted(baseUrl, participantPathSegment(contextId), DSP_PROFILE_ID);
     }
 
     /**
@@ -187,9 +155,10 @@ public class DspConventions {
      * The endpoint of a participant's credential-service entry: the identity hub's DCP credentials
      * API scoped to the participant context.
      *
-     * @param identityHubHost      host the identity hub is reached at; an IPv6 literal may be bare or bracketed
+     * @param identityHubHost      host the identity hub is reached at, a host name or an IPv4 literal
      * @param credentialsPort      the identity hub's credentials API port
-     * @param participantContextId the participant context id, percent-encoded as one path segment
+     * @param participantContextId the raw participant context id; the URI constructor percent-encodes it as one path
+     *                             segment, which yields the same segment as {@link #participantPathSegment(String)}
      * @return the credential-service URL
      */
     public static String credentialServiceUrl(String identityHubHost, int credentialsPort, String participantContextId) {
@@ -200,33 +169,5 @@ public class DspConventions {
             throw XrdRuntimeException.systemException(VALIDATION_ERROR, e,
                     "cannot build a credential-service URL for host '%s' and participant '%s'", identityHubHost, participantContextId);
         }
-    }
-
-    /**
-     * The counter-party id (URL-encoded {@code did:web} DID) of the SYSTEM participant served at the
-     * given Security Server address.
-     *
-     * @param ssAddress the serving Security Server's GlobalConf-registered address, without a port
-     * @return the server's SYSTEM DID, e.g. {@code did:web:ss0.example.org%3A7183:v1:system}
-     */
-    public static Did systemCounterPartyId(String ssAddress) {
-        return ParticipantIdentifierScheme.systemDid(didAuthority(ssAddress));
-    }
-
-    /**
-     * The counter-party address (DSP base URL of the serving control plane, scoped to the SYSTEM
-     * participant context and the DSP profile) of the SYSTEM participant served at the given
-     * Security Server address.
-     *
-     * <p>The context segment is the fixed literal {@link ParticipantIdentifierScheme#SYSTEM_SEGMENT},
-     * so unlike {@link #memberCounterPartyAddress}, no percent-encoding is involved.
-     *
-     * @param ssAddress the serving Security Server's GlobalConf-registered address, without a port
-     * @return the full DSP base URL, e.g. {@code https://ss0.example.org:8183/api/dsp/system/http-dsp-profile-2025-1};
-     *         an IPv6 literal address is bracketed
-     */
-    public static String systemCounterPartyAddress(String ssAddress) {
-        return "%s/%s/%s".formatted(
-                dspBaseUrl(ssAddress, DSP_PORT), ParticipantIdentifierScheme.SYSTEM_SEGMENT, DSP_PROFILE_ID);
     }
 }

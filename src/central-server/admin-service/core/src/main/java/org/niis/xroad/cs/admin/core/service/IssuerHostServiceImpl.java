@@ -54,7 +54,12 @@ public class IssuerHostServiceImpl implements IssuerHostService {
 
     @Override
     public IssuerHostState getState() {
-        return new IssuerHostState(systemParameterService.getIssuerServiceHost(), isBound());
+        return new IssuerHostState(getHost(), isBound());
+    }
+
+    @Override
+    public String getHost() {
+        return systemParameterService.getIssuerServiceHost();
     }
 
     @Override
@@ -74,6 +79,6 @@ public class IssuerHostServiceImpl implements IssuerHostService {
     }
 
     private boolean isBound() {
-        return !dataspaceIssuerDidService.findAll().isEmpty();
+        return !dataspaceIssuerDidService.findAllBound().isEmpty();
     }
 }

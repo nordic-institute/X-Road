@@ -51,6 +51,7 @@ import org.springframework.http.HttpStatus;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
@@ -71,58 +72,61 @@ class IssuerServiceApiControllerTest {
 
     @Test
     void getIssuerServiceStateReturnsTheCurrentState() {
-        when(issuerHostService.getState()).thenReturn(new IssuerHostState("cs.example.org", false));
-        when(issuerServiceStatusService.getStatus()).thenReturn(notConfiguredStatus());
+        when(issuerServiceStatusService.getStatus()).thenReturn(notConfiguredStatus("cs.example.org"));
 
         var response = issuerServiceApiController.getIssuerServiceState();
 
         assertThat(response.getBody()).isNotNull();
         assertThat(response.getBody().getHost()).isEqualTo("cs.example.org");
         assertThat(response.getBody().getBound()).isFalse();
+        verifyNoInteractions(issuerHostService);
     }
 
     @Test
     void getIssuerServiceStateMapsEveryStatusField() {
-        when(issuerHostService.getState()).thenReturn(new IssuerHostState("cs.example.org", true));
         when(issuerServiceStatusService.getStatus()).thenReturn(new IssuerServiceStatus(
-                true, true, false, "did:example:to-bind", true, false,
+                "cs.example.org", true, true, false, "did:example:to-bind", true, "did:example:bound", false,
                 CanSignCause.DID_MISMATCH, IssuerServiceStatus.Overall.FAILED));
 
         var body = issuerServiceApiController.getIssuerServiceState().getBody();
 
         assertThat(body).isNotNull();
+        assertThat(body.getHost()).isEqualTo("cs.example.org");
+        assertThat(body.getBound()).isTrue();
         assertThat(body.getHostSet()).isTrue();
         assertThat(body.getCertificateReady()).isTrue();
         assertThat(body.getRunInProgress()).isFalse();
         assertThat(body.getDidToBind()).isEqualTo("did:example:to-bind");
+        assertThat(body.getBoundDid()).isEqualTo("did:example:bound");
         assertThat(body.getCanSign()).isFalse();
         assertThat(body.getCanSignCause()).isEqualTo(CanSignCauseDto.DID_MISMATCH);
         assertThat(body.getStatus()).isEqualTo(IssuerServiceOverallStatusDto.FAILED);
+        verifyNoInteractions(issuerHostService);
     }
 
     @Test
     void getIssuerServiceStateMapsAnAbsentCauseAndAnAbsentDidToBind() {
-        when(issuerHostService.getState()).thenReturn(new IssuerHostState(null, false));
-        when(issuerServiceStatusService.getStatus()).thenReturn(notConfiguredStatus());
+        when(issuerServiceStatusService.getStatus()).thenReturn(notConfiguredStatus(null));
 
         var body = issuerServiceApiController.getIssuerServiceState().getBody();
 
         assertThat(body).isNotNull();
+        assertThat(body.getHost()).isNull();
         assertThat(body.getDidToBind()).isNull();
+        assertThat(body.getBoundDid()).isNull();
         assertThat(body.getCanSignCause()).isNull();
         assertThat(body.getStatus()).isEqualTo(IssuerServiceOverallStatusDto.NOT_CONFIGURED);
     }
 
     @Test
     void settingADifferentHostIsReflectedByTheNextGet() {
-        when(issuerHostService.getState()).thenReturn(new IssuerHostState("first.example.org", false));
-        when(issuerServiceStatusService.getStatus()).thenReturn(notConfiguredStatus());
+        when(issuerServiceStatusService.getStatus()).thenReturn(notConfiguredStatus("first.example.org"));
         assertThat(issuerServiceApiController.getIssuerServiceState().getBody().getHost()).isEqualTo("first.example.org");
 
         when(issuerHostService.setHost("second.example.org")).thenReturn(new IssuerHostState("second.example.org", false));
         issuerServiceApiController.setIssuerServiceHost(new IssuerServiceHostDto().host("second.example.org"));
 
-        when(issuerHostService.getState()).thenReturn(new IssuerHostState("second.example.org", false));
+        when(issuerServiceStatusService.getStatus()).thenReturn(notConfiguredStatus("second.example.org"));
         var response = issuerServiceApiController.getIssuerServiceState();
 
         assertThat(response.getBody()).isNotNull();
@@ -130,14 +134,15 @@ class IssuerServiceApiControllerTest {
         assertThat(response.getBody().getBound()).isFalse();
     }
 
-    private static IssuerServiceStatus notConfiguredStatus() {
-        return new IssuerServiceStatus(false, false, false, null, false, false, null, IssuerServiceStatus.Overall.NOT_CONFIGURED);
+    private static IssuerServiceStatus notConfiguredStatus(String host) {
+        return new IssuerServiceStatus(host, false, false, false, null, false, null, false, null,
+                IssuerServiceStatus.Overall.NOT_CONFIGURED);
     }
 
     @Test
     void setIssuerServiceHostAuditsTheNewHostAndStoresIt() {
         when(issuerHostService.setHost("cs.example.org")).thenReturn(new IssuerHostState("cs.example.org", false));
-        when(issuerServiceStatusService.getStatus()).thenReturn(notConfiguredStatus());
+        when(issuerServiceStatusService.getStatus()).thenReturn(notConfiguredStatus("cs.example.org"));
 
         var response = issuerServiceApiController.setIssuerServiceHost(new IssuerServiceHostDto().host("cs.example.org"));
 
@@ -152,8 +157,9 @@ class IssuerServiceApiControllerTest {
     @Test
     void setIssuerServiceHostReturnsTheStatusAfterTheChange() {
         when(issuerHostService.setHost("cs.example.org")).thenReturn(new IssuerHostState("cs.example.org", false));
-        when(issuerServiceStatusService.getStatus()).thenReturn(new IssuerServiceStatus(true, false, false,
-                "did:web:cs.example.org%3A6183:issuer", false, false, null, IssuerServiceStatus.Overall.WAITING_FOR_CERTIFICATE));
+        when(issuerServiceStatusService.getStatus()).thenReturn(new IssuerServiceStatus("cs.example.org", true, false, false,
+                "did:web:cs.example.org%3A6183:issuer", false, null, false, null,
+                IssuerServiceStatus.Overall.WAITING_FOR_CERTIFICATE));
 
         var response = issuerServiceApiController.setIssuerServiceHost(new IssuerServiceHostDto().host("cs.example.org"));
 
@@ -165,6 +171,18 @@ class IssuerServiceApiControllerTest {
         assertThat(response.getBody().getCanSign()).isFalse();
         assertThat(response.getBody().getCanSignCause()).isNull();
         assertThat(response.getBody().getStatus()).isEqualTo(IssuerServiceOverallStatusDto.WAITING_FOR_CERTIFICATE);
+    }
+
+    @Test
+    void setIssuerServiceHostReturnsTheHostAndBoundFromTheStatusWhenTheyDisagreeWithSetHost() {
+        when(issuerHostService.setHost("cs.example.org")).thenReturn(new IssuerHostState("stale.example.org", true));
+        when(issuerServiceStatusService.getStatus()).thenReturn(notConfiguredStatus("cs.example.org"));
+
+        var response = issuerServiceApiController.setIssuerServiceHost(new IssuerServiceHostDto().host("cs.example.org"));
+
+        assertThat(response.getBody()).isNotNull();
+        assertThat(response.getBody().getHost()).isEqualTo("cs.example.org");
+        assertThat(response.getBody().getBound()).isFalse();
     }
 
     @Test
@@ -226,5 +244,15 @@ class IssuerServiceApiControllerTest {
                 .isInstanceOf(ConflictException.class)
                 .satisfies(e -> assertThat(((ConflictException) e).getErrorDeviation().code())
                         .isEqualTo(ErrorMessage.ISSUER_SERVICE_ALREADY_RUNNING.code()));
+    }
+
+    @Test
+    void initializeIssuerServicePropagatesTheRemovedCauseAsConflict() {
+        when(issuerSetUpService.start()).thenReturn(new IssuerSetUpResult.Refused(IssuerSetUpResult.Cause.ISSUER_SERVICE_REMOVED));
+
+        assertThatThrownBy(issuerServiceApiController::initializeIssuerService)
+                .isInstanceOf(ConflictException.class)
+                .satisfies(e -> assertThat(((ConflictException) e).getErrorDeviation().code())
+                        .isEqualTo(ErrorMessage.ISSUER_SERVICE_REMOVED.code()));
     }
 }

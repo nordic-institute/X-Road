@@ -15,7 +15,7 @@
 #XROAD_DB_TYPE=local
 
 # For remote database: specify host and port (e.g., "192.168.1.123:5432").
-#XROAD_DB_CONNECTION_HOST_PORT=localhost:5432
+#XROAD_DB_CONNECTION_HOST_PORT=db.example.com:5432
 
 # Remote database superuser name (usually "postgres").
 #XROAD_DB_USER=postgres
@@ -39,13 +39,24 @@ XROAD_SECRET_STORE_TYPE=local
 # Format: IP:1.2.3.4,DNS:ss.example.com
 #XROAD_TLS_ALT_NAMES=IP:127.0.0.1,DNS:localhost
 
+# 4a. DID and DSP Ports
+# DID port: the port that serves the dataspace identity (DID) documents.
+# A number from 1024 to 65535, different from the DSP port. Defaults to 7183.
+# Asked interactively when not set. Applied at first install only.
+#XROAD_DID_PORT=7183
+
+# DSP port: the port that serves the Dataspace Protocol (DSP).
+# A number from 1024 to 65535, different from the DID port. Defaults to 8183.
+# Asked interactively when not set. Applied at first install only.
+#XROAD_DSP_PORT=8183
+
 # 5. Package Configuration
 # X-Road package to install. Options include:
-# xroad-securityserver-ee (Estonia)
-# xroad-securityserver-fi (Finland)
-# xroad-securityserver-is (Iceland)
-# xroad-securityserver-fo (Faroe Islands)
-#XROAD_SS_PACKAGE=xroad-securityserver
+# xroad-connector-ee (Estonia)
+# xroad-connector-fi (Finland)
+# xroad-connector-is (Iceland)
+# xroad-connector-fo (Faroe Islands)
+#XROAD_SS_PACKAGE=xroad-connector
 
 # 6. Repository Configuration
 # Note: OS-specific defaults are automatically applied based on the detected operating system.

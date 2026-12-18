@@ -32,6 +32,7 @@ import java.time.Duration;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Consumer;
 import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -39,11 +40,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 /**
  * Record-level assertions against a Security Server's ds-control-plane database for one DSP exchange,
  * shared by the scenarios that verify negotiation and transfer state beyond HTTP status
- * ({@link SsProxyDspSelfCallTest}, {@link SsProxyDspRuntimeMemberTest}).
+ * ({@link SsProxyDspSelfCallTest}, {@link SsProxyDspRuntimeMemberTest}, {@link SsProxyDspEncodedMemberTest},
+ * {@link SsProxyDspEncodedProviderMemberTest}).
  *
  * <p>The asserted shape: the consumer side negotiates as the sender member's derived participant context
  * ({@code consumerMemberCtxId}) and dials the provider member's derived context
- * ({@code providerMemberCtxId}) — counter-party coordinates are derived per XRDADR-41, so no host-context
+ * ({@code providerMemberCtxId}) — the context ids come from the member ids, so no host-context
  * literal ever appears in a query. Each side persists its agreement copy scoped to its own context, and the
  * pair is grouped by the wire agreement id ({@code agr_agreement_id}) the copies share: two per-context
  * copies when the contexts differ, one converged row (the store's composite-key upsert) when a same-member
@@ -68,8 +70,11 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 final class DspNegotiationDbAssertions {
 
-    private static final String TYPE_CONSUMER = "CONSUMER";
-    private static final String TYPE_PROVIDER = "PROVIDER";
+    static final String TYPE_CONSUMER = "CONSUMER";
+    static final String TYPE_PROVIDER = "PROVIDER";
+
+    /** A {@code createdAfter} baseline that every negotiation is newer than. */
+    static final long NO_BASELINE = 0L;
 
     private static final int NEGOTIATION_STATE_FINALIZED = 1200;
     private static final int EXPECTED_NEGOTIATION_COUNT = 2;
@@ -83,11 +88,11 @@ final class DspNegotiationDbAssertions {
      * clauses do not match anything this Security Server itself negotiates; they stay as a harmless defensive
      * check against a federation peer whose management negotiations still use the legacy suffixed context.
      *
-     * <p>Because of this exclusion, this filter — and therefore {@link DspNegotiationDbAssertions} as a
-     * whole, since every query in this class applies it — cannot be reused to assert on a real SYSTEM-routed
-     * negotiation: such a negotiation would match zero rows here and any caller polling for it would time out
-     * even on a successful negotiation. A test verifying SYSTEM-routed negotiations end-to-end needs a
-     * different DB-assertion helper.
+     * <p>Because of this exclusion, the pair query — {@link #awaitNegotiationPair} — cannot assert on a real
+     * SYSTEM-routed negotiation: such a negotiation would match zero rows and a caller polling for it would time
+     * out even on a successful negotiation. {@link #awaitNegotiations} selects rows by member context and
+     * counterparty id and does not apply this filter. A test verifying SYSTEM-routed negotiations end-to-end
+     * through the pair query needs a different DB-assertion helper.
      */
     private static final String ORDINARY_NEGOTIATION_FILTER =
             "n.participant_context_id NOT LIKE '%-mgmt' AND n.counterparty_id NOT LIKE '%:mgmt' "
@@ -108,6 +113,14 @@ final class DspNegotiationDbAssertions {
     private final String assetId;
     private final String consumerMemberCtxId;
     private final String providerMemberCtxId;
+
+    /** One negotiation row: its state, the counterparty's id and the callback address the counterparty sent. */
+    record Negotiation(int state, String counterpartyId, String counterpartyAddress) {
+
+        boolean isFinalized() {
+            return state == NEGOTIATION_STATE_FINALIZED;
+        }
+    }
 
     DspNegotiationDbAssertions(DsControlPlaneDbOps dbOps, String envName, String assetId,
                                String consumerMemberCtxId, String providerMemberCtxId) {
@@ -163,6 +176,56 @@ final class DspNegotiationDbAssertions {
         }
 
         return lastSeen.get().get(0)[WIRE_AGREEMENT_ID_COLUMN];
+    }
+
+    /**
+     * Polls until {@code assertions} holds for every negotiation of {@code type} ({@link #TYPE_CONSUMER} or
+     * {@link #TYPE_PROVIDER}) on that side's member context whose counterparty id matches the SQL {@code LIKE}
+     * pattern {@code counterpartyIdLike} and that was created after {@code createdAfter}, oldest first.
+     * {@code createdAfter} is a {@link #latestNegotiationCreatedAt} value read earlier, or {@link #NO_BASELINE}
+     * for every negotiation. The {@code assertions} run on each poll and signal a mismatch with an
+     * {@link AssertionError}.
+     */
+    void awaitNegotiations(String type, String counterpartyIdLike, long createdAfter,
+                           Consumer<List<Negotiation>> assertions) {
+        var sql = ("SELECT n.state, n.counterparty_id, n.counterparty_address FROM edc_contract_negotiation n "
+                + "WHERE n.type = '%s' AND n.participant_context_id = '%s' "
+                + "AND n.counterparty_id LIKE '%s' AND n.created_at > %d ORDER BY n.id")
+                .formatted(type, memberCtxId(type), counterpartyIdLike, createdAfter);
+        Awaitility.await()
+                .pollInterval(POLL_INTERVAL)
+                .timeout(POLL_TIMEOUT)
+                .ignoreExceptions()
+                .untilAsserted(() -> assertions.accept(parseRows(dbOps.execDsControlPlaneSql(envName, sql)).stream()
+                        .map(row -> new Negotiation(Integer.parseInt(row[0].trim()), row[1].trim(), row[2].trim()))
+                        .toList()));
+    }
+
+    /**
+     * The creation time of the newest negotiation of {@code type} on that side's member context whose
+     * counterparty id matches {@code counterpartyIdLike}, or 0 when there is none.
+     */
+    long latestNegotiationCreatedAt(String type, String counterpartyIdLike) {
+        var sql = ("SELECT COALESCE(MAX(n.created_at), 0) FROM edc_contract_negotiation n "
+                + "WHERE n.type = '%s' AND n.participant_context_id = '%s' "
+                + "AND n.counterparty_id LIKE '%s'").formatted(type, memberCtxId(type), counterpartyIdLike);
+        return Long.parseLong(dbOps.execDsControlPlaneSql(envName, sql).trim());
+    }
+
+    /**
+     * Whether a FINALIZED negotiation of {@code type} exists on that side's member context whose counterparty
+     * id matches the SQL {@code LIKE} pattern {@code counterpartyIdLike}.
+     */
+    boolean hasFinalizedNegotiation(String type, String counterpartyIdLike) {
+        var sql = ("SELECT COUNT(*) FROM edc_contract_negotiation n "
+                + "WHERE n.type = '%s' AND n.participant_context_id = '%s' "
+                + "AND n.counterparty_id LIKE '%s' AND n.state = %d")
+                .formatted(type, memberCtxId(type), counterpartyIdLike, NEGOTIATION_STATE_FINALIZED);
+        return Long.parseLong(dbOps.execDsControlPlaneSql(envName, sql).trim()) > 0;
+    }
+
+    private String memberCtxId(String type) {
+        return TYPE_PROVIDER.equals(type) ? providerMemberCtxId : consumerMemberCtxId;
     }
 
     private boolean isConsumerAndProviderPairFinalized(List<String[]> rows) {
@@ -230,8 +293,9 @@ final class DspNegotiationDbAssertions {
                     });
         } catch (ConditionTimeoutException e) {
             throw new ConditionTimeoutException(
-                    "Timed out waiting for the transfer over agreement %s to succeed; "
-                            + "last observed rows (transferprocess_id|state): %s".formatted(wireAgreementId, lastSeen.get()), e);
+                    ("Timed out waiting for the transfer over agreement %s to succeed; "
+                            + "last observed rows (transferprocess_id|state): %s").formatted(wireAgreementId,
+                            lastSeen.get().stream().map(row -> String.join("|", row)).toList()), e);
         }
     }
 

@@ -81,6 +81,19 @@ final class CentralServerSeed {
         });
     }
 
+    ClientRef memberWithoutName() {
+        var member = member();
+        transactions.executeWithoutResult(status -> entityManager
+                .createNativeQuery("update " + SecurityServerClientEntity.TABLE_NAME + " set name = null where id = :id")
+                .setParameter("id", member.id())
+                .executeUpdate());
+        return member;
+    }
+
+    String nameOf(ClientRef member) {
+        return transactions.execute(status -> entityManager.find(XRoadMemberEntity.class, member.id()).getName());
+    }
+
     ClientRef subsystem(ClientRef member) {
         var code = "s" + COUNTER.incrementAndGet();
         return transactions.execute(status -> {

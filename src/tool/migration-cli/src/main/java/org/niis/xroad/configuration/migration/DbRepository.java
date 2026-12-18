@@ -31,11 +31,14 @@ import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.niis.xroad.migration.utils.DbCredentials;
 import org.niis.xroad.migration.utils.DbPropertiesReader;
+import org.niis.xroad.migration.utils.InstallationType;
 import org.postgresql.ds.PGSimpleDataSource;
 
 import java.nio.file.Paths;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.util.Optional;
 
 @Slf4j
 public class DbRepository implements AutoCloseable {
@@ -46,12 +49,15 @@ public class DbRepository implements AutoCloseable {
             "INSERT INTO configuration_properties(property_key, property_value) VALUES (?, ?) "
                     + " ON CONFLICT (property_key, ha_node_name) DO UPDATE SET property_value = EXCLUDED.property_value";
 
+    private static final String SELECT_VALUE = "SELECT property_value FROM configuration_properties "
+            + "WHERE property_key = ? AND ha_node_name IS NULL";
+
     private static final String UPSERT_CONFIGURATION_ANCHOR =
             "INSERT INTO configuration_client(name, content) VALUES ('configuration-anchor', ?) "
                     + " ON CONFLICT (name) DO UPDATE SET content = EXCLUDED.content";
 
-    public DbRepository(String dbPropertiesFilePath) {
-        DbCredentials dbCredentials = DbPropertiesReader.readDbCredentials(Paths.get(dbPropertiesFilePath), "serverconf");
+    public DbRepository(String dbPropertiesFilePath, InstallationType installationType) {
+        DbCredentials dbCredentials = DbPropertiesReader.readForInstallation(Paths.get(dbPropertiesFilePath), installationType);
         init(dbCredentials);
     }
 
@@ -86,6 +92,17 @@ public class DbRepository implements AutoCloseable {
             statement.executeUpdate();
         } catch (Exception e) {
             throw new MigrationException("Failed to save configuration property %s".formatted(key), e);
+        }
+    }
+
+    public Optional<String> findProperty(String key) {
+        try (PreparedStatement statement = connection.prepareStatement(SELECT_VALUE)) {
+            statement.setString(1, key);
+            try (ResultSet resultSet = statement.executeQuery()) {
+                return resultSet.next() ? Optional.ofNullable(resultSet.getString(1)) : Optional.empty();
+            }
+        } catch (Exception e) {
+            throw new MigrationException("Failed to read configuration property %s".formatted(key), e);
         }
     }
 

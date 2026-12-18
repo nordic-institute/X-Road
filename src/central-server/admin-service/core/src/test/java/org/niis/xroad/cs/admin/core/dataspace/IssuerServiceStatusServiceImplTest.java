@@ -35,7 +35,7 @@ import org.niis.xroad.common.exception.InternalServerErrorException;
 import org.niis.xroad.cs.admin.api.domain.CanSignCause;
 import org.niis.xroad.cs.admin.api.domain.CanSignResult;
 import org.niis.xroad.cs.admin.api.domain.IssuerServiceStatus;
-import org.niis.xroad.cs.admin.api.dto.IssuerHostState;
+import org.niis.xroad.cs.admin.api.dto.BoundIssuer;
 import org.niis.xroad.cs.admin.api.service.DataspaceIssuerDidService;
 import org.niis.xroad.cs.admin.api.service.IssuerHostService;
 import org.niis.xroad.cs.admin.api.service.IssuerSetUpLeaseService;
@@ -44,6 +44,8 @@ import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
@@ -78,11 +80,11 @@ class IssuerServiceStatusServiceImplTest {
 
     @Test
     void composesTheRowsFromEverySourceWhenEverythingIsReady() {
-        when(issuerHostService.getState()).thenReturn(new IssuerHostState(HOST, true));
+        when(issuerHostService.getHost()).thenReturn(HOST);
         when(connectorCertificateCheck.isReadyFor(HOST)).thenReturn(true);
         when(issuerSetUpLeaseService.currentHolder()).thenReturn(Optional.empty());
         when(dataspaceIssuerProperties.getDidPort()).thenReturn(DID_PORT);
-        when(dataspaceIssuerDidService.findAll()).thenReturn(List.of(DID));
+        when(dataspaceIssuerDidService.findAllBound()).thenReturn(List.of(new BoundIssuer(DID, false)));
         when(issuerProvisioningRpcClient.canSign(DataspaceIssuerProvisioningServiceImpl.ISSUER_PARTICIPANT_ID))
                 .thenReturn(CanSignResult.canSign(DID));
 
@@ -93,19 +95,51 @@ class IssuerServiceStatusServiceImplTest {
         assertThat(status.runInProgress()).isFalse();
         assertThat(status.didToBind()).isEqualTo(DID);
         assertThat(status.didBound()).isTrue();
+        assertThat(status.boundDid()).isEqualTo(DID);
         assertThat(status.canSign()).isTrue();
         assertThat(status.canSignCause()).isNull();
         assertThat(status.overall()).isEqualTo(IssuerServiceStatus.Overall.READY);
     }
 
     @Test
-    void readyWhenTheIssuerCanSignForAnyOfSeveralBoundDids() {
-        var laterDid = "did:web:other.example.org%3A6183:issuer";
-        when(issuerHostService.getState()).thenReturn(new IssuerHostState(HOST, true));
+    void readsTheIssuerHostExactlyOnce() {
+        when(issuerHostService.getHost()).thenReturn(HOST);
         when(connectorCertificateCheck.isReadyFor(HOST)).thenReturn(true);
         when(issuerSetUpLeaseService.currentHolder()).thenReturn(Optional.empty());
         when(dataspaceIssuerProperties.getDidPort()).thenReturn(DID_PORT);
-        when(dataspaceIssuerDidService.findAll()).thenReturn(List.of(DID, laterDid));
+        when(dataspaceIssuerDidService.findAllBound()).thenReturn(List.of(new BoundIssuer(DID, false)));
+        when(issuerProvisioningRpcClient.canSign(DataspaceIssuerProvisioningServiceImpl.ISSUER_PARTICIPANT_ID))
+                .thenReturn(CanSignResult.canSign(DID));
+
+        var status = issuerServiceStatusService.getStatus();
+
+        verify(issuerHostService, times(1)).getHost();
+        assertThat(status.host()).isEqualTo(HOST);
+    }
+
+    @Test
+    void readsTheBoundIssuerDidsExactlyOnce() {
+        when(issuerHostService.getHost()).thenReturn(HOST);
+        when(connectorCertificateCheck.isReadyFor(HOST)).thenReturn(true);
+        when(issuerSetUpLeaseService.currentHolder()).thenReturn(Optional.empty());
+        when(dataspaceIssuerProperties.getDidPort()).thenReturn(DID_PORT);
+        when(dataspaceIssuerDidService.findAllBound()).thenReturn(List.of(new BoundIssuer(DID, false)));
+        when(issuerProvisioningRpcClient.canSign(DataspaceIssuerProvisioningServiceImpl.ISSUER_PARTICIPANT_ID))
+                .thenReturn(CanSignResult.canSign(DID));
+
+        issuerServiceStatusService.getStatus();
+
+        verify(dataspaceIssuerDidService, times(1)).findAllBound();
+    }
+
+    @Test
+    void readyWhenTheIssuerCanSignForAnyOfSeveralBoundDids() {
+        var laterDid = "did:web:other.example.org%3A6183:issuer";
+        when(issuerHostService.getHost()).thenReturn(HOST);
+        when(connectorCertificateCheck.isReadyFor(HOST)).thenReturn(true);
+        when(issuerSetUpLeaseService.currentHolder()).thenReturn(Optional.empty());
+        when(dataspaceIssuerProperties.getDidPort()).thenReturn(DID_PORT);
+        when(dataspaceIssuerDidService.findAllBound()).thenReturn(List.of(new BoundIssuer(DID, false), new BoundIssuer(laterDid, false)));
         when(issuerProvisioningRpcClient.canSign(DataspaceIssuerProvisioningServiceImpl.ISSUER_PARTICIPANT_ID))
                 .thenReturn(CanSignResult.canSign(laterDid));
 
@@ -117,7 +151,7 @@ class IssuerServiceStatusServiceImplTest {
 
     @Test
     void runInProgressReflectsWhicheverNodeHoldsTheLease() {
-        when(issuerHostService.getState()).thenReturn(new IssuerHostState(HOST, false));
+        when(issuerHostService.getHost()).thenReturn(HOST);
         when(connectorCertificateCheck.isReadyFor(HOST)).thenReturn(true);
         when(issuerSetUpLeaseService.currentHolder()).thenReturn(Optional.of(NODE));
         when(dataspaceIssuerProperties.getDidPort()).thenReturn(DID_PORT);
@@ -132,28 +166,31 @@ class IssuerServiceStatusServiceImplTest {
 
     @Test
     void certificateNotReadyAndDidToBindAreBothAbsentWhenTheHostIsNotSet() {
-        when(issuerHostService.getState()).thenReturn(new IssuerHostState(null, false));
+        when(issuerHostService.getHost()).thenReturn(null);
         when(issuerSetUpLeaseService.currentHolder()).thenReturn(Optional.empty());
-        when(issuerProvisioningRpcClient.canSign(DataspaceIssuerProvisioningServiceImpl.ISSUER_PARTICIPANT_ID))
-                .thenReturn(CanSignResult.absent());
 
         var status = issuerServiceStatusService.getStatus();
 
         assertThat(status.hostSet()).isFalse();
         assertThat(status.certificateReady()).isFalse();
         assertThat(status.didToBind()).isNull();
+        assertThat(status.boundDid()).isNull();
+        assertThat(status.canSign()).isFalse();
+        assertThat(status.canSignCause()).isNull();
         assertThat(status.overall()).isEqualTo(IssuerServiceStatus.Overall.NOT_CONFIGURED);
-        // No host means the certificate check has nothing to validate against yet.
+        // No host means the certificate check has nothing to validate against yet, and the "can sign"
+        // probe has nothing to probe.
         verifyNoInteractions(connectorCertificateCheck);
+        verifyNoInteractions(issuerProvisioningRpcClient);
     }
 
     @Test
     void cannotSignWithTheRpcCauseWhenTheIssuerServiceReportsItCannotSign() {
-        when(issuerHostService.getState()).thenReturn(new IssuerHostState(HOST, true));
+        when(issuerHostService.getHost()).thenReturn(HOST);
         when(connectorCertificateCheck.isReadyFor(HOST)).thenReturn(true);
         when(issuerSetUpLeaseService.currentHolder()).thenReturn(Optional.empty());
         when(dataspaceIssuerProperties.getDidPort()).thenReturn(DID_PORT);
-        when(dataspaceIssuerDidService.findAll()).thenReturn(List.of(DID));
+        when(dataspaceIssuerDidService.findAllBound()).thenReturn(List.of(new BoundIssuer(DID, false)));
         when(issuerProvisioningRpcClient.canSign(DataspaceIssuerProvisioningServiceImpl.ISSUER_PARTICIPANT_ID))
                 .thenReturn(CanSignResult.cannotSign(CanSignCause.DID_NOT_PUBLISHED));
 
@@ -166,11 +203,11 @@ class IssuerServiceStatusServiceImplTest {
 
     @Test
     void safelyReportsCannotSignWhenTheRpcClientThrows() {
-        when(issuerHostService.getState()).thenReturn(new IssuerHostState(HOST, true));
+        when(issuerHostService.getHost()).thenReturn(HOST);
         when(connectorCertificateCheck.isReadyFor(HOST)).thenReturn(true);
         when(issuerSetUpLeaseService.currentHolder()).thenReturn(Optional.empty());
         when(dataspaceIssuerProperties.getDidPort()).thenReturn(DID_PORT);
-        when(dataspaceIssuerDidService.findAll()).thenReturn(List.of(DID));
+        when(dataspaceIssuerDidService.findAllBound()).thenReturn(List.of(new BoundIssuer(DID, false)));
         when(issuerProvisioningRpcClient.canSign(DataspaceIssuerProvisioningServiceImpl.ISSUER_PARTICIPANT_ID))
                 .thenThrow(new IllegalStateException("channel is not ready"));
 
@@ -182,8 +219,40 @@ class IssuerServiceStatusServiceImplTest {
     }
 
     @Test
+    void notRemovedWhenARemovedRowSortsBeforeALiveRowAndCanSignMatchesNeither() {
+        var removedDid = "did:web:removed.example.org%3A6183:issuer";
+        when(issuerHostService.getHost()).thenReturn(HOST);
+        when(connectorCertificateCheck.isReadyFor(HOST)).thenReturn(true);
+        when(issuerSetUpLeaseService.currentHolder()).thenReturn(Optional.empty());
+        when(dataspaceIssuerProperties.getDidPort()).thenReturn(DID_PORT);
+        when(dataspaceIssuerDidService.findAllBound())
+                .thenReturn(List.of(new BoundIssuer(removedDid, true), new BoundIssuer(DID, false)));
+        when(issuerProvisioningRpcClient.canSign(DataspaceIssuerProvisioningServiceImpl.ISSUER_PARTICIPANT_ID))
+                .thenReturn(CanSignResult.absent());
+
+        var status = issuerServiceStatusService.getStatus();
+
+        assertThat(status.overall()).isEqualTo(IssuerServiceStatus.Overall.FAILED);
+    }
+
+    @Test
+    void removedWhenEveryBoundRowIsRemoved() {
+        when(issuerHostService.getHost()).thenReturn(HOST);
+        when(connectorCertificateCheck.isReadyFor(HOST)).thenReturn(true);
+        when(issuerSetUpLeaseService.currentHolder()).thenReturn(Optional.empty());
+        when(dataspaceIssuerProperties.getDidPort()).thenReturn(DID_PORT);
+        when(dataspaceIssuerDidService.findAllBound()).thenReturn(List.of(new BoundIssuer(DID, true)));
+        when(issuerProvisioningRpcClient.canSign(DataspaceIssuerProvisioningServiceImpl.ISSUER_PARTICIPANT_ID))
+                .thenReturn(CanSignResult.absent());
+
+        var status = issuerServiceStatusService.getStatus();
+
+        assertThat(status.overall()).isEqualTo(IssuerServiceStatus.Overall.REMOVED);
+    }
+
+    @Test
     void certificateNotReadyWhenTheCertificateCheckFails() {
-        when(issuerHostService.getState()).thenReturn(new IssuerHostState(HOST, false));
+        when(issuerHostService.getHost()).thenReturn(HOST);
         when(connectorCertificateCheck.isReadyFor(HOST))
                 .thenThrow(new InternalServerErrorException("OpenBao is unreachable"));
         when(issuerSetUpLeaseService.currentHolder()).thenReturn(Optional.empty());

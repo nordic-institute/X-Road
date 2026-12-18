@@ -44,6 +44,7 @@ import org.niis.xroad.cs.admin.api.dto.CertificationService;
 import org.niis.xroad.cs.admin.api.dto.DsTlsCertificationAuthority;
 import org.niis.xroad.cs.admin.api.dto.DsTlsIntermediateCertificateAuthority;
 import org.niis.xroad.cs.admin.api.dto.OcspResponder;
+import org.niis.xroad.cs.admin.api.dto.TrustedIssuer;
 import org.niis.xroad.cs.admin.api.service.CertificationServicesService;
 import org.niis.xroad.cs.admin.api.service.ClientService;
 import org.niis.xroad.cs.admin.api.service.ConfigurationService;
@@ -103,8 +104,8 @@ class SharedParametersLoader {
         var servers = securityServerService.findAll();
         var memberDids = withMemberDids ? getMemberDids(servers) : Map.<ClientId, Map<SecurityServerId, String>>of();
         return new SharedParameters(systemParameterService.getInstanceIdentifier(), getSources(), getApprovedCAs(),
-                getApprovedTSAs(), getApprovedConnectorTlsCAs(), getCredentialIssuerDids(), getMembers(memberDids),
-                getSecurityServers(servers), getGlobalGroups(), getGlobalSettings());
+                getApprovedTSAs(), getApprovedConnectorTlsCAs(), getCredentialIssuerDids(), getIssuerDataFreshnessSeconds(),
+                getMembers(memberDids), getSecurityServers(servers), getGlobalGroups(), getGlobalSettings());
     }
 
     private List<SharedParameters.ConfigurationSource> getSources() {
@@ -209,7 +210,13 @@ class SharedParametersLoader {
     }
 
     private List<String> getCredentialIssuerDids() {
-        return dataspaceIssuerDidService.findAll();
+        return dataspaceIssuerDidService.findAllTrusted().stream()
+                .map(TrustedIssuer::did)
+                .toList();
+    }
+
+    private Integer getIssuerDataFreshnessSeconds() {
+        return systemParameterService.getIssuerDataFreshnessSeconds();
     }
 
     private List<SharedParameters.CaInfo> toDsTlsCaInfos(List<DsTlsIntermediateCertificateAuthority> cas) {
@@ -313,7 +320,7 @@ class SharedParametersLoader {
                 .toList();
 
         return new SharedParameters.GlobalSettings(memberClasses, systemParameterService.getOcspFreshnessSeconds(),
-                systemParameterService.isLegacyProtocolDisabled());
+                systemParameterService.isLegacyProtocolDisabled(), systemParameterService.getSoapProtocolVersions());
     }
 
     static class MemberMapper {

@@ -40,6 +40,7 @@ import org.eclipse.edc.runtime.metamodel.annotation.Extension;
 import org.eclipse.edc.runtime.metamodel.annotation.Inject;
 import org.eclipse.edc.runtime.metamodel.annotation.Provider;
 import org.eclipse.edc.runtime.metamodel.annotation.Provides;
+import org.eclipse.edc.spi.query.CriterionOperatorRegistry;
 import org.eclipse.edc.spi.system.ServiceExtension;
 import org.eclipse.edc.spi.system.ServiceExtensionContext;
 import org.niis.xroad.ds.identity.ParticipantIdentifierScheme;
@@ -74,6 +75,9 @@ public class XRoadServerConfCatalogExtension implements ServiceExtension {
 
     @Inject
     private ParticipantContextService participantContextService;
+
+    @Inject
+    private CriterionOperatorRegistry criterionOperatorRegistry;
 
     private BuiltinServiceCatalog builtinServiceCatalog;
     private StoreCacheConfig cacheConfig;
@@ -117,7 +121,7 @@ public class XRoadServerConfCatalogExtension implements ServiceExtension {
                 cacheConfig.findByIdMaxSize(), "AssetIndex");
         assetIndexStore = new AssetIndexServerConfStore(
                 serverConfProvider, builtinServiceCatalog, assetIndexCache,
-                serviceContextResolver);
+                serviceContextResolver, criterionOperatorRegistry);
 
         policyDefinitionCache = new StoreEnumerationCache<>(cacheConfig.enabled(), cacheConfig.ttlSeconds(),
                 cacheConfig.findByIdMaxSize(), "PolicyDefinition");

@@ -27,20 +27,22 @@
 
 package org.niis.xroad.auxiliaryservice.core.backup.job;
 
-import io.quarkus.runtime.Startup;
+import io.quarkus.runtime.StartupEvent;
 import io.quarkus.scheduler.Scheduled;
 import io.quarkus.scheduler.ScheduledExecution;
 import io.quarkus.scheduler.Scheduler;
 import io.quarkus.scheduler.common.runtime.util.SchedulerUtils;
-import jakarta.annotation.PostConstruct;
+import jakarta.annotation.Priority;
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.event.Observes;
+import jakarta.interceptor.Interceptor;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.niis.xroad.auxiliaryservice.core.backup.FileSystemBackupHandler;
 import org.niis.xroad.auxiliaryservice.core.config.BackupProperties;
+import org.niis.xroad.common.properties.NodeProperties;
 
-@Startup
 @ApplicationScoped
 @RequiredArgsConstructor
 @Slf4j
@@ -51,10 +53,8 @@ public class OldAutoBackupsRemovalJob {
     private final FileSystemBackupHandler backupHandler;
     private final Scheduled.ApplicationNotRunning applicationNotRunning;
 
-    @PostConstruct
-    public void init() {
-        if (StringUtils.isNotBlank(backupProperties.autoBackupDeleteOldBackupsCron())
-                && !SchedulerUtils.isOff(backupProperties.autoBackupDeleteOldBackupsCron())) {
+    public void init(@Observes @Priority(Interceptor.Priority.LIBRARY_AFTER) StartupEvent event) {
+        if (isEnabled() && !NodeProperties.isSecondaryNode()) {
             log.info("Scheduling old automatic backups removal job");
             scheduler.newJob(getClass().getSimpleName())
                     .setCron(backupProperties.autoBackupDeleteOldBackupsCron())
@@ -63,8 +63,13 @@ public class OldAutoBackupsRemovalJob {
                     .setSkipPredicate(applicationNotRunning)
                     .schedule();
         } else {
-            log.info("Old automatic backups removal job disabled.");
+            log.info("Old automatic backups removal job is disabled or not scheduled on a secondary cluster node.");
         }
+    }
+
+    private boolean isEnabled() {
+        return StringUtils.isNotBlank(backupProperties.autoBackupDeleteOldBackupsCron())
+                && !SchedulerUtils.isOff(backupProperties.autoBackupDeleteOldBackupsCron());
     }
 
     private void execute(ScheduledExecution execution) {

@@ -3,6 +3,8 @@ set -e
 INVOKED_FROM=$PWD
 cd "$(dirname "${BASH_SOURCE[0]}")"
 source "../../scripts/lib/base-script.sh"
+export FAULT_STEP_BACKEND=lxd
+unset CLUSTER_BACKEND_FILE
 source "./cluster/cluster-transport.sh"
 
 RECREATE=false
@@ -11,6 +13,7 @@ SKIP_TESTS=false
 SKIP_BUILD=false
 SKIP_INITIALIZE=false
 SKIP_HOST_NETWORKING=false
+CS_UPGRADED=false
 BUST_CACHE=false
 SNAPSHOT_EMPTY=false
 PROFILE="single"
@@ -31,6 +34,7 @@ function parse_arguments() {
     --skip-build) SKIP_BUILD=true ;;
     --skip-init) SKIP_INITIALIZE=true ;;
     --skip-host-networking) SKIP_HOST_NETWORKING=true ;;
+    --cs-upgraded) CS_UPGRADED=true ;;
     --bust-cache) BUST_CACHE=true ;;
     --snapshot-empty-containers) SNAPSHOT_EMPTY=true ;;
     --profile=*)
@@ -63,6 +67,16 @@ function parse_arguments() {
     exit 1
   fi
 
+  if [ "$CS_UPGRADED" = true ]; then
+    if [ "$PROFILE" != cluster ]; then
+      log_error "--cs-upgraded needs --profile=cluster"
+      exit 1
+    fi
+    if [ "$RECREATE" = true ] || [ "$BUST_CACHE" = true ]; then
+      log_error "--cs-upgraded keeps the Central Server nodes: do not use it with --recreate or --bust-cache"
+      exit 1
+    fi
+  fi
   if [ "$PROFILE" = cluster ]; then
     if [ "$SNAPSHOT_EMPTY" = true ]; then
       log_error "--profile=cluster does not support --snapshot-empty-containers"
@@ -80,6 +94,7 @@ function parse_arguments() {
   log_kv "Skip build" "$SKIP_BUILD" 2 5
   log_kv "Skip Initialize with Hurl" "$SKIP_INITIALIZE" 2 5
   log_kv "Skip host networking apply" "$SKIP_HOST_NETWORKING" 2 5
+  log_kv "Central Server nodes upgraded" "$CS_UPGRADED" 2 5
   log_kv "Bust cached images" "$BUST_CACHE" 2 5
   log_kv "Snapshot empty containers" "$SNAPSHOT_EMPTY" 2 5
   log_kv "Using inventory" "$INVENTORY_PATH" 2 5
@@ -97,6 +112,9 @@ usage() {
   echo " --recreate                Recreate containers"
   echo " --initialize              Initialize with Hurl"
   echo " --skip-host-networking    Skip host network apply (no sudo password prompt)"
+  echo " --cs-upgraded            With --profile=cluster: the Central Server nodes are already upgraded from X-Road 7."
+  echo "                           Apply the dev env configuration to them instead of building the cluster, and skip"
+  echo "                           their initialisation and signing keys. Needs the nodes and the database layer running."
   echo " --bust-cache              Delete cached LXD images and refill"
   echo " --snapshot-empty-containers  Take 'empty' snapshot of all containers before hurl init"
   echo " --custom-inventory=PATH   Use custom inventory file instead of default"
@@ -309,7 +327,10 @@ function ensureCacheFilled() {
   if [[ -n "$XROAD_MIRROR_UBUNTU_URL" ]] && [[ -n "$XROAD_MIRROR_USERNAME" ]] && [[ -n "$XROAD_MIRROR_TOKEN" ]]; then
     extra_vars+=("-e" "package_mirror_url=$XROAD_MIRROR_UBUNTU_URL")
     extra_vars+=("-e" "package_mirror_user=$XROAD_MIRROR_USERNAME")
-    extra_vars+=("-e" "package_mirror_token=$XROAD_MIRROR_TOKEN")
+  fi
+  if [[ -n "$XROAD_MIRROR_GITHUB_URL" ]] && [[ -n "$XROAD_MIRROR_USERNAME" ]]; then
+    extra_vars+=("-e" "github_mirror_url=$XROAD_MIRROR_GITHUB_URL")
+    extra_vars+=("-e" "package_mirror_user=$XROAD_MIRROR_USERNAME")
   fi
 
   ANSIBLE_CONFIG="config/ansible.cfg" ansible-playbook -i "$INVENTORY_PATH" \
@@ -325,7 +346,10 @@ function handleAnsible() {
   if [[ -n "$XROAD_MIRROR_UBUNTU_URL" ]] && [[ -n "$XROAD_MIRROR_USERNAME" ]] && [[ -n "$XROAD_MIRROR_TOKEN" ]]; then
     extra_vars+=("-e" "package_mirror_url=$XROAD_MIRROR_UBUNTU_URL")
     extra_vars+=("-e" "package_mirror_user=$XROAD_MIRROR_USERNAME")
-    extra_vars+=("-e" "package_mirror_token=$XROAD_MIRROR_TOKEN")
+  fi
+  if [[ -n "$XROAD_MIRROR_GITHUB_URL" ]] && [[ -n "$XROAD_MIRROR_USERNAME" ]]; then
+    extra_vars+=("-e" "github_mirror_url=$XROAD_MIRROR_GITHUB_URL")
+    extra_vars+=("-e" "package_mirror_user=$XROAD_MIRROR_USERNAME")
   fi
 
   local become_flags=()
@@ -335,6 +359,11 @@ function handleAnsible() {
   else
     log_info "Netdata host monitoring will be installed (port 3999)"
     [ "$onMacOs" != "yes" ] && become_flags+=("--ask-become-pass")
+  fi
+
+  if [[ "${XROAD_SS_DSP_CACHE_ENABLED:-false}" =~ ^(true|1|yes|YES|TRUE)$ ]]; then
+    extra_vars+=("-e" "xroad_ss_dsp_cache_enabled=true")
+    log_info "Proxy DSP cache enabled for this run (XROAD_SS_DSP_CACHE_ENABLED)"
   fi
 
   ANSIBLE_CONFIG="config/ansible.cfg" ansible-playbook -i "$INVENTORY_PATH" \
@@ -347,8 +376,15 @@ function handleAnsible() {
 }
 
 function handleCluster() {
-  if [ "$PROFILE" = cluster ]; then
-    ./cluster/start-cluster.sh -e cs_ds_tls_throwaway=false -e xroad_cs_dev_configuration=true
+  if [ "$PROFILE" != cluster ]; then
+    return 0
+  fi
+  if [ "$CS_UPGRADED" = true ]; then
+    ANSIBLE_CONFIG="config/ansible.cfg" ansible-playbook -i "$CLUSTER_INVENTORY" \
+      ../../development/ansible/xroad_cs_upgrade_from_7_dev_env.yml \
+      -e cs_ds_tls_throwaway=false -e xroad_cs_dev_configuration=true -e xroad_cs_issuer_provisioning_exposed=true
+  else
+    ./cluster/start-cluster.sh --skip-init-nodes -e cs_ds_tls_throwaway=false -e xroad_cs_dev_configuration=true -e xroad_cs_issuer_provisioning_exposed=true
   fi
 }
 
@@ -384,8 +420,11 @@ function handleBuild() {
 
 function handleInitialize() {
   if [ "$SKIP_INITIALIZE" = false ]; then
-    lxc exec xrd-hurl -- bash -c "cd /opt/hurl && ./run-hurl.sh"
-    ./wait-xroad-ready.sh
+    local init_args=(--profile="$PROFILE")
+    if [ "$CS_UPGRADED" = true ]; then
+      init_args+=(--skip-cs-init)
+    fi
+    ./init-env.sh "${init_args[@]}"
   fi
 }
 

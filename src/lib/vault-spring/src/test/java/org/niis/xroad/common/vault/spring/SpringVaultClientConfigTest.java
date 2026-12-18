@@ -28,21 +28,37 @@ package org.niis.xroad.common.vault.spring;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.niis.xroad.common.core.exception.ErrorCode;
 import org.niis.xroad.common.core.exception.XrdRuntimeException;
 import org.niis.xroad.common.core.node.NodeIdentity;
 import org.niis.xroad.common.properties.NodeProperties;
+import org.niis.xroad.common.properties.config.XRoadConfig;
+import org.niis.xroad.common.properties.config.impl.XRoadConfigBuilder;
+import org.niis.xroad.common.properties.config.keys.CommonConfigKeys;
 import org.niis.xroad.common.properties.dbsource.InvalidNodeNameException;
+import org.niis.xroad.common.vault.VaultClient;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
+import org.springframework.scheduling.annotation.ScheduledAnnotationBeanPostProcessor;
+import org.springframework.scheduling.config.IntervalTask;
+import org.springframework.scheduling.config.ScheduledTask;
+import org.springframework.vault.core.VaultKeyValueMetadataOperations;
 import org.springframework.vault.core.VaultKeyValueOperations;
 import org.springframework.vault.core.VaultKeyValueOperationsSupport.KeyValueBackend;
 import org.springframework.vault.core.VaultTemplate;
+import org.springframework.vault.core.VaultVersionedKeyValueOperations;
+import org.springframework.web.client.ResourceAccessException;
 import uk.org.webcompere.systemstubs.environment.EnvironmentVariables;
 import uk.org.webcompere.systemstubs.jupiter.SystemStub;
 import uk.org.webcompere.systemstubs.jupiter.SystemStubsExtension;
 
+import java.time.Duration;
+import java.util.Map;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -54,6 +70,10 @@ class SpringVaultClientConfigTest {
 
     private final VaultKeyValueOperations kvOperations = mock(VaultKeyValueOperations.class);
     private final VaultTemplate vaultTemplate = mock(VaultTemplate.class);
+    private final VaultVersionedKeyValueOperations dsIssuerServiceVersionedOperations =
+            mock(VaultVersionedKeyValueOperations.class);
+    private final VaultKeyValueMetadataOperations dsIssuerServiceMetadataOperations =
+            mock(VaultKeyValueMetadataOperations.class);
 
     private final ApplicationContextRunner contextRunner = new ApplicationContextRunner()
             .withBean(VaultTemplate.class, () -> vaultTemplate)
@@ -64,6 +84,9 @@ class SpringVaultClientConfigTest {
 
     SpringVaultClientConfigTest() {
         when(vaultTemplate.opsForKeyValue("xrd-secret", KeyValueBackend.KV_1)).thenReturn(kvOperations);
+        when(vaultTemplate.opsForVersionedKeyValue(VaultClient.DS_ISSUER_SERVICE_SECRET_MOUNT))
+                .thenReturn(dsIssuerServiceVersionedOperations);
+        when(dsIssuerServiceVersionedOperations.opsForKeyValueMetadata()).thenReturn(dsIssuerServiceMetadataOperations);
     }
 
     @Test
@@ -77,6 +100,67 @@ class SpringVaultClientConfigTest {
 
             verify(kvOperations).get("tls/admin-service");
         });
+    }
+
+    @Test
+    void shouldMakeASingleAttemptWhenTheRetryBudgetKeyIsZero() {
+        when(kvOperations.get("tls/admin-service")).thenThrow(new ResourceAccessException("connection refused"));
+        var xRoadConfig = XRoadConfigBuilder.create()
+                .overrides(Map.of(CommonConfigKeys.VAULT_RETRY_BUDGET.key(), "0s"))
+                .build();
+
+        contextRunner.withUserConfiguration(SpringVaultClientConfig.class)
+                .withBean(XRoadConfig.class, () -> xRoadConfig)
+                .run(context -> {
+                    var client = context.getBean(SpringVaultClient.class);
+
+                    assertThatThrownBy(client::getAdminServiceTlsCredentials)
+                            .isInstanceOfSatisfying(XrdRuntimeException.class,
+                                    e -> assertThat(e.isCausedBy(ErrorCode.SECRET_STORE_UNAVAILABLE)).isTrue());
+                    verify(kvOperations, times(1)).get("tls/admin-service");
+                });
+    }
+
+    @Test
+    void shouldWireTheDsIssuerServiceSecretMountForTheKeypairExistsCheck() {
+        contextRunner.withUserConfiguration(SpringVaultClientConfig.class).run(context -> {
+            var client = context.getBean(SpringVaultClient.class);
+
+            client.dsIssuerServiceKeypairSecretExists("issuer-key");
+
+            verify(dsIssuerServiceMetadataOperations).get(VaultClient.DS_ISSUER_SERVICE_KEYPAIR_SECRET_FOLDER + "/issuer-key");
+        });
+    }
+
+    @Test
+    void shouldNotCallTheMetadataOperationsWhenBuildingTheBean() {
+        contextRunner.withUserConfiguration(SpringVaultClientConfig.class).run(context -> {
+            assertThat(context).hasSingleBean(SpringVaultClient.class);
+
+            verify(dsIssuerServiceVersionedOperations, never()).opsForKeyValueMetadata();
+        });
+    }
+
+    @Test
+    void shouldScheduleTheTokenRenewalAtTheConfiguredIntervalStartingImmediately() {
+        var xRoadConfig = XRoadConfigBuilder.create()
+                .overrides(Map.of(
+                        CommonConfigKeys.VAULT_RETRY_BUDGET.key(), "0s",
+                        CommonConfigKeys.VAULT_TOKEN_RENEWAL_INTERVAL.key(), "PT1H"))
+                .build();
+
+        contextRunner.withUserConfiguration(SpringVaultClientConfig.class)
+                .withBean(XRoadConfig.class, () -> xRoadConfig)
+                .run(context -> {
+                    var tasks = context.getBean(ScheduledAnnotationBeanPostProcessor.class).getScheduledTasks();
+
+                    assertThat(tasks).extracting(ScheduledTask::getTask)
+                            .singleElement()
+                            .isInstanceOfSatisfying(IntervalTask.class, task -> {
+                                assertThat(task.getIntervalDuration()).isEqualTo(Duration.ofHours(1));
+                                assertThat(task.getInitialDelayDuration()).isEqualTo(Duration.ZERO);
+                            });
+                });
     }
 
     @Test

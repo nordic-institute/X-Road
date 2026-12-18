@@ -34,6 +34,7 @@ import org.niis.xroad.common.api.throttle.IpThrottlingFilterConfig;
 import org.niis.xroad.common.properties.config.XRoadConfig;
 import org.niis.xroad.common.properties.config.keys.AdminServiceConfigKeys;
 import org.niis.xroad.common.properties.config.keys.DspConfigKeys;
+import org.niis.xroad.common.properties.config.keys.ProxyConfigKeys;
 import org.niis.xroad.restapi.auth.AllowListConfig;
 import org.niis.xroad.restapi.config.AllowedHostnamesConfig;
 import org.niis.xroad.restapi.config.ApiCachingConfiguration;
@@ -45,6 +46,7 @@ import org.niis.xroad.restapi.domain.Role;
 import org.niis.xroad.securityserver.restapi.mail.NotificationConfig;
 import org.springframework.util.unit.DataSize;
 
+import java.time.Duration;
 import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.List;
@@ -164,6 +166,10 @@ public class AdminServiceProperties implements IpThrottlingFilterConfig,
         return config.value(AdminServiceConfigKeys.AUTO_UPDATE_TIMESTAMP_SERVICE_URL);
     }
 
+    public Duration getAddressChangeExpiry() {
+        return config.value(AdminServiceConfigKeys.ADDRESS_CHANGE_EXPIRY);
+    }
+
     public boolean isAutomaticActivateAuthCertificate() {
         return config.value(AdminServiceConfigKeys.AUTOMATIC_ACTIVATE_AUTH_CERTIFICATE);
     }
@@ -281,8 +287,12 @@ public class AdminServiceProperties implements IpThrottlingFilterConfig,
         return config.value(AdminServiceConfigKeys.AUTH_CERT_REG_SIGNATURE_DIGEST_ALGORITHM_ID);
     }
 
+    /**
+     * @return the configured proxy URL; when none is set, {@code https://localhost:<client HTTPS port in effect>}
+     */
     public String getProxyServerUrl() {
-        return config.value(AdminServiceConfigKeys.PROXY_SERVER_URL);
+        return config.valueOpt(AdminServiceConfigKeys.PROXY_SERVER_URL)
+                .orElseGet(() -> "https://localhost:" + config.value(ProxyConfigKeys.CLIENT_PROXY_CLIENT_HTTPS_PORT));
     }
 
     public int getProxyServerConnectTimeout() {
@@ -357,16 +367,16 @@ public class AdminServiceProperties implements IpThrottlingFilterConfig,
      * Data space (EDC) membership credential provisioning configuration.
      */
     public class Dataspace {
-        public String getIdentityHubUrl() {
-            return config.value(AdminServiceConfigKeys.DATASPACE_IDENTITY_HUB_URL);
-        }
-
         public int getDidPort() {
             return config.value(DspConfigKeys.DID_PORT);
         }
 
         public int getDspPort() {
             return config.value(DspConfigKeys.DSP_PORT);
+        }
+
+        public int getPublicationSubmittedTimeoutMinutes() {
+            return config.value(AdminServiceConfigKeys.DATASPACE_PUBLICATION_SUBMITTED_TIMEOUT_MINUTES);
         }
 
         public int getIdentityHubStsPort() {
@@ -379,10 +389,6 @@ public class AdminServiceProperties implements IpThrottlingFilterConfig,
 
         public String getCredentialDefinitionId() {
             return config.value(AdminServiceConfigKeys.DATASPACE_CREDENTIAL_DEFINITION_ID);
-        }
-
-        public int getMaxHolderPidSlots() {
-            return config.value(AdminServiceConfigKeys.DATASPACE_MAX_HOLDER_PID_SLOTS);
         }
 
         public int getProvisioningBatchSize() {

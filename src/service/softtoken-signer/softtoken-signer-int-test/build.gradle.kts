@@ -21,9 +21,9 @@ intTestComposeEnv {
 
   images(
     "OPENBAO_DEV_IMG" to "openbao-dev",
-    "DB_INIT_IMG" to "ss-db-init",
-    "SIGNER_IMG" to "ss-signer",
-    "SOFTTOKEN_SIGNER_IMG" to "ss-softtoken-signer"
+    "DB_INIT_IMG" to "connector-db-init",
+    "SIGNER_IMG" to "connector-signer",
+    "SOFTTOKEN_SIGNER_IMG" to "connector-softtoken-signer"
   )
 }
 

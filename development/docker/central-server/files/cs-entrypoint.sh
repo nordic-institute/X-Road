@@ -1,6 +1,6 @@
 #!/bin/bash
 PACKAGED_VERSION="$(cat /root/VERSION)"
-INSTALLED_VERSION=$(dpkg-query --showformat='${Version}' --show xroad-center)
+INSTALLED_VERSION=$(dpkg-query --showformat='${Version}' --show xroad-registry-core)
 
 log() { echo "$(date --utc -Iseconds) INFO [entrypoint] $*"; }
 warn() { echo "$(date --utc -Iseconds) WARN [entrypoint] $*" >&2; }
@@ -62,7 +62,7 @@ if [ "$INSTALLED_VERSION" == "$PACKAGED_VERSION" ]; then
         cp -a /root/etc/xroad/* /etc/xroad/
         pg_ctlcluster 18 main start
         wait_db
-        dpkg-reconfigure xroad-center
+        dpkg-reconfigure xroad-registry-core
         pg_ctlcluster 18 main stop
         nginx -s stop
         sleep 1
@@ -133,11 +133,11 @@ else
 fi
 
 # Load OpenBao environment file
-if [ -f /etc/openbao/openbao.env ]; then
+if [ -f /etc/openbao/xroad-openbao.env ]; then
   log "Loading OpenBao environment variables"
-  set -a
-  . /etc/openbao/openbao.env
-  set +a
+  . /usr/share/xroad/scripts/_openbao_env.sh
+  BAO_PG_CONNECTION_URL=$(read_env_value /etc/openbao/xroad-openbao.env BAO_PG_CONNECTION_URL)
+  export BAO_PG_CONNECTION_URL
 fi
 
 seed_configuration_properties

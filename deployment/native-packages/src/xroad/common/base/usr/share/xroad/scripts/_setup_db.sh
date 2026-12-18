@@ -8,11 +8,28 @@ die() {
 
 MIN_PG_VERSION=15
 
+# Waits for the database to answer and refuses a PostgreSQL older than MIN_PG_VERSION.
+# Arguments: $1 - name of the psql function to query the database with, called as "$1 -tA -c <sql>"
 check_pg_version() {
-  local pg_version_num="$1"
+  local -r psql_fn="$1"
+  local pg_version_num=""
+  local i
+
+  log "Checking PostgreSQL readiness and version..."
+
+  for i in {1..30}; do
+    pg_version_num=$(PGCONNECT_TIMEOUT=5 "$psql_fn" -tA -c "SHOW server_version_num" 2>/dev/null | tr -d '[:space:]')
+
+    if [[ "$pg_version_num" =~ ^[0-9]+$ ]]; then
+      break
+    fi
+
+    log "PostgreSQL not ready yet (attempt $i)..."
+    sleep 1
+  done
 
   if [[ -z "$pg_version_num" ]]; then
-    die "Unable to determine PostgreSQL version. Minimum required version is $MIN_PG_VERSION."
+    die "Unable to determine PostgreSQL version. Check the address, the port, the firewall and the credentials of the database role. Minimum required version is $MIN_PG_VERSION."
   fi
 
   local pg_major_version=$((pg_version_num / 10000))
@@ -24,12 +41,119 @@ check_pg_version() {
   log "PostgreSQL version $pg_major_version OK"
 }
 
+# Refuses a database that does not accept writes, such as a standby or a read-only endpoint.
+# An existing configuration with a host list only gets a warning, because only the first host is checked.
+# Arguments: $1 - name of the psql function to query the database with, $2 - database address, named in the message,
+# $3 - optional, existing for an address that was configured before
+check_db_writable() {
+  local -r psql_fn="$1" address="$2" state="${3:-}"
+  local read_only
+
+  read_only=$(PGCONNECT_TIMEOUT=5 "$psql_fn" -tA -c "SHOW transaction_read_only" 2>/dev/null | tr -d '[:space:]')
+
+  if [[ "$read_only" != "off" ]]; then
+    if [[ "$state" == existing && "$address" == *,* ]]; then
+      log "Warning: the first host '${address%%,*}' of the database address '$address' does not accept writes. Only the first host was checked. Make sure that the address follows the primary, or use one write address instead."
+      return 0
+    fi
+    die "The database at '$address' does not accept writes. Use the write address of the database: the primary, a virtual IP, a connection pooler, a managed endpoint or a Kubernetes read-write service."
+  fi
+
+  log "Database at '$address' accepts writes"
+}
+
+# Refuses a host list in a new database address. OpenBao and the setup steps use only the first host, so they miss a failover.
+# An existing configuration with a host list only gets a warning.
+# Arguments: $1 - the host part of the address, host[:port][,host[:port]], $2 - fresh or existing
+check_db_host_answer() {
+  local -r hosts="$1" state="$2"
+
+  [[ "$hosts" == *,* ]] || return 0
+
+  if [[ "$state" == fresh ]]; then
+    die "The database address '$hosts' is a host list. Give one write address: a virtual IP, a connection pooler, a managed endpoint or a Kubernetes read-write service."
+  fi
+
+  log "Warning: the database address '$hosts' is a host list. OpenBao uses only the first host, so it does not follow a failover. Use one write address instead."
+}
+
 get_prop() {
   crudini --get "$1" '' "$2" 2>/dev/null || echo -n "$3"
 }
 
+# Prints the database address, host[:port], that a setup script uses when it creates a database.
+# Order: the explicit host, the host of the serverconf connection URL, 127.0.0.1:5432.
+# A URL host without a port gets the PostgreSQL default port 5432.
+# A missing file, key or a URL without a host falls through to the next step. Only reads /etc/xroad/db.properties.
+# Arguments: $1 - explicit host, may be empty
+get_default_db_host() {
+  local host="${1:-}" url
+  local -r pat='^jdbc:postgresql://([^/]*).*'
+
+  if [[ -z "$host" ]]; then
+    url=$(get_prop /etc/xroad/db.properties xroad.db.serverconf.hibernate.connection.url '')
+    if [[ "$url" =~ $pat ]]; then
+      host="${BASH_REMATCH[1]}"
+      [[ -z "$host" || "$host" == *:* ]] || host="$host:5432"
+    fi
+  fi
+
+  echo "${host:-127.0.0.1:5432}"
+}
+
 gen_pw() {
   head -c 24 /dev/urandom | base64 | tr "/+" "_-"
+}
+
+DB_SQL_DIR=/usr/share/xroad/db
+
+# Quotes a value as a psql single-quoted \set argument.
+psql_quote() {
+  local value="${1//\\/\\\\}"
+  printf "'%s'" "${value//\'/\'\'}"
+}
+
+# Runs the shared bootstrap SQL through psql_master, which the caller defines.
+# Arguments are name=value pairs, the psql variables documented in bootstrap-roles.sql.
+run_db_bootstrap() {
+  local pair file
+  for file in bootstrap-roles.sql bootstrap-schema.sql; do
+    [[ -r "$DB_SQL_DIR/$file" ]] || {
+      log "Bootstrap SQL file $DB_SQL_DIR/$file is missing or unreadable."
+      return 1
+    }
+  done
+  {
+    for pair in "$@"; do
+      printf '\\set %s %s\n' "${pair%%=*}" "$(psql_quote "${pair#*=}")"
+    done
+    cat "$DB_SQL_DIR/bootstrap-roles.sql" "$DB_SQL_DIR/bootstrap-schema.sql"
+  } | psql_master
+}
+
+# Logs a message naming the role and returns 1 when the runtime role cannot log in. The caller defines psql_dbuser.
+# Arguments: $1 - runtime role, $2 - properties file holding its stored password
+check_runtime_login() {
+  PGCONNECT_TIMEOUT=5 psql_dbuser -c "\q" &>/dev/null && return 0
+  log "Logging in as database role '$1' failed after database setup. If the role already existed, its password differs from the one in $2: set the stored password to match the role and rerun."
+  return 1
+}
+
+# Succeeds when the database exists. The caller defines psql_master.
+# Arguments: $1 - database name
+database_exists() {
+  local -r name="${1//\'/\'\'}"
+  [[ "$(printf "SELECT 1 FROM pg_database WHERE datname = '%s';\n" "$name" | psql_master 2>/dev/null)" == 1 ]]
+}
+
+# Logs a message and returns 1 when the runtime login failed although the database exists and a password is stored for it.
+# The caller then stops before changing anything. The caller defines psql_master.
+# Arguments: $1 - runtime role, $2 - database name, $3 - properties file, $4 - stored runtime password
+refuse_existing_database() {
+  [[ -n "$4" ]] || return 0
+  database_exists "$2" || return 0
+  log "Logging in as database role '$1' failed. Database '$2' already exists and $3 stores a password for it, so nothing was changed. Set the stored password to match the role and rerun."
+  return 1
 }
 
 setup_database() {
@@ -93,7 +217,7 @@ setup_database() {
   local db_addr=${hosts[0]%%:*}
   local db_port=${hosts[0]##*:}
 
-  local_psql() { su -l -c "psql -qtA -p ${PGPORT:-$db_port} $*" postgres; }
+  local_psql() { su -l -c "psql -qtA -p ${PGPORT:-$db_port} ${*@Q}" postgres; }
   remote_psql() { psql -h "${PGHOST:-$db_addr}" -p "${PGPORT:-$db_port}" -qtA "$@"; }
 
   psql_dbuser() {
@@ -113,31 +237,17 @@ setup_database() {
     function psql_master() { local_psql "$@"; }
   fi
 
-  # Verify PostgreSQL version meets minimum requirement
-  log "Checking PostgreSQL readiness and version..."
-
-  local pg_version_num=""
-
-  for i in {1..30}; do
-    if [[ "$db_addr" == "127.0.0.1" || "$db_addr" == "localhost" ]]; then
-      pg_version_num=$(su - postgres -c "psql -tA -c 'SHOW server_version_num'" 2>/dev/null | tr -d '[:space:]')
-    else
-      pg_version_num=$(PGCONNECT_TIMEOUT=5 psql_master -tA -c "SHOW server_version_num" 2>/dev/null | tr -d '[:space:]')
-    fi
-
-    if [[ "$pg_version_num" =~ ^[0-9]+$ ]]; then
-      break
-    fi
-
-    log "PostgreSQL not ready yet (attempt $i)..."
-    sleep 1
-  done
-
-  check_pg_version "$pg_version_num"
+  local check_psql=psql_master
+  if PGCONNECT_TIMEOUT=5 psql_dbuser -c "\q" &>/dev/null; then
+    check_psql=psql_dbuser
+  fi
+  check_pg_version "$check_psql"
 
   if PGCONNECT_TIMEOUT=5 psql_dbuser -c "\q" &>/dev/null; then
     log "Database and user exists, skipping database creation."
   else
+    refuse_existing_database "$db_user" "$db_database" "$db_properties" "$(get_db_prop 'password' '')" || exit 1
+
     if [[ $(get_prop ${root_properties} "$db_name.database.admin_user" "") == "" ]]; then
       db_admin_user="${db_user}_admin"
       db_admin_conn_user="${db_admin_user}${suffix}"
@@ -157,40 +267,22 @@ setup_database() {
       db_schema="$db_user"
     fi
 
-    {
-      cat <<EOF
-\set ON_ERROR_STOP on
-CREATE DATABASE "${db_database}" ENCODING 'UTF8';
-REVOKE ALL ON DATABASE "${db_database}" FROM PUBLIC;
-DO \$\$
-BEGIN
-  CREATE ROLE "${db_admin_user}" LOGIN PASSWORD '${db_admin_password}';
-  GRANT "${db_admin_user}" to "${db_master_user}";
-  EXCEPTION WHEN OTHERS THEN
-    RAISE NOTICE 'User $db_admin_user already exists';
-END
-\$\$;
-GRANT CREATE,TEMPORARY,CONNECT ON DATABASE "${db_database}" TO "${db_admin_user}";
-\c "${db_database}"
-CREATE SCHEMA "${db_schema}" AUTHORIZATION "${db_admin_user}";
-REVOKE ALL ON SCHEMA public FROM PUBLIC;
-GRANT USAGE ON SCHEMA public to "${db_admin_user}";
-EOF
-      if [ "$db_user" != "$db_admin_user" ]; then
-        cat <<EOF
-DO \$\$
-BEGIN
-  CREATE ROLE "${db_user}" LOGIN PASSWORD '${db_password}';
-  GRANT "${db_user}" to "${db_master_user}";
-  EXCEPTION WHEN OTHERS THEN
-    RAISE NOTICE 'User $db_user already exists';
-END
-\$\$;
-GRANT TEMPORARY,CONNECT ON DATABASE "${db_database}" TO "${db_user}";
-GRANT USAGE ON SCHEMA public to "${db_user}";
-EOF
-      fi
-    } | psql_master || die "Creating database '${db_database}' on '${db_host}' failed, please check database availability and configuration in ${db_properties} and ${root_properties}"
+    local single_role=off
+    if [ "$db_user" == "$db_admin_user" ]; then
+      single_role=on
+    fi
+
+    run_db_bootstrap \
+      db_name="$db_database" \
+      admin_role="$db_admin_user" \
+      admin_password="$db_admin_password" \
+      runtime_role="$db_user" \
+      runtime_password="$db_password" \
+      master_role="$db_master_user" \
+      schema_name="$db_schema" \
+      hstore=off \
+      single_role="$single_role" ||
+      die "Creating database '${db_database}' on '${db_host}' failed, please check database availability and configuration in ${db_properties} and ${root_properties}"
 
     if [ -w "$root_properties" ]; then
       crudini --set --inplace "${root_properties}" '' "$db_name.database.admin_user" "${db_admin_conn_user}"
@@ -214,6 +306,8 @@ EOF
     crudini --set ${db_properties} '' "xroad.db.$db_name.hibernate.connection.username" "${db_conn_user}"
     crudini --set ${db_properties} '' "xroad.db.$db_name.hibernate.connection.password" "${db_password}"
   fi
+
+  check_runtime_login "$db_user" "$db_properties" || exit 1
 
   context="--contexts=user"
   if [[ "$db_user" != "$db_admin_user" ]]; then

@@ -32,12 +32,15 @@ import com.apicatalog.did.Did;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.niis.xroad.common.core.exception.ErrorCode;
 import org.niis.xroad.common.core.exception.XrdRuntimeException;
 import org.niis.xroad.common.identifiers.jpa.ClientIdEntityFactory;
 import org.niis.xroad.ds.identity.ParticipantIdentifierScheme;
+import org.niis.xroad.edc.identityhub.provisioning.proto.MembershipCredentialStatus;
 import org.niis.xroad.globalconf.GlobalConfProvider;
 import org.niis.xroad.securityserver.restapi.config.AdminServiceProperties;
 import org.niis.xroad.securityserver.restapi.config.AdminServiceProperties.Dataspace;
@@ -47,26 +50,31 @@ import org.niis.xroad.securityserver.restapi.repository.ServerConfRepository;
 import org.niis.xroad.securityserver.restapi.service.DataspaceProvisioningService.CredentialStatus;
 import org.niis.xroad.securityserver.restapi.service.DataspaceProvisioningService.IdentityStatus;
 import org.niis.xroad.securityserver.restapi.service.DataspaceProvisioningService.ParticipantKind;
+import org.niis.xroad.securityserver.restapi.service.DataspaceProvisioningService.ReportedContextStatus;
 import org.niis.xroad.securityserver.restapi.service.DataspaceProvisioningStatusService.DataspaceStatus;
 import org.niis.xroad.serverconf.impl.entity.ClientEntity;
 import org.niis.xroad.serverconf.impl.entity.DsParticipantEntity;
 import org.niis.xroad.serverconf.impl.entity.ServerConfEntity;
 import org.niis.xroad.serverconf.impl.ownserver.OwnSecurityServerResolver;
 import org.niis.xroad.serverconf.model.Client;
-import org.niis.xroad.serverconf.model.ParticipantState;
-import org.niis.xroad.serverconf.model.ParticipantType;
 import org.niis.xroad.serverconf.model.PublicationState;
 
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Optional;
-import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
+import static org.niis.xroad.securityserver.restapi.service.CredentialTestConstants.CREDENTIAL_DEFINITION_ID;
+import static org.niis.xroad.securityserver.restapi.util.ParticipantRowTestUtils.memberDid;
+import static org.niis.xroad.securityserver.restapi.util.ParticipantRowTestUtils.memberEntity;
+import static org.niis.xroad.securityserver.restapi.util.ParticipantRowTestUtils.systemDid;
+import static org.niis.xroad.securityserver.restapi.util.ParticipantRowTestUtils.systemEntity;
 
 @ExtendWith(MockitoExtension.class)
 class DataspaceProvisioningStatusServiceTest {
@@ -75,10 +83,6 @@ class DataspaceProvisioningStatusServiceTest {
 
     private static final ClientId OWNER = ClientId.Conf.create("TEST", "GOV", "1234");
     private static final String OWNER_CTX_ID = ParticipantIdentifierScheme.memberCtxId(OWNER);
-    private static final String SYSTEM_HOLDER_PID_SLOT0 =
-            SYSTEM_PARTICIPANT_ID + "-" + OWNER_CTX_ID + ":SS0-xroad-membership-credential-request";
-    private static final String MEMBER_HOLDER_PID_SLOT0 =
-            OWNER_CTX_ID + "-" + OWNER_CTX_ID + ":SS0-xroad-membership-credential-request";
 
     @Mock
     private AdminServiceProperties adminServiceProperties;
@@ -104,9 +108,7 @@ class DataspaceProvisioningStatusServiceTest {
 
     @BeforeEach
     void setUp() {
-        lenient().when(dataspace.getIdentityHubUrl()).thenReturn("https://ih.example.test");
-        lenient().when(dataspace.getCredentialDefinitionId()).thenReturn("xroad-membership-credential-definition");
-        lenient().when(dataspace.getMaxHolderPidSlots()).thenReturn(20);
+        lenient().when(dataspace.getCredentialDefinitionId()).thenReturn(CREDENTIAL_DEFINITION_ID);
         lenient().when(dataspace.getDidPort()).thenReturn(7183);
         lenient().when(dataspace.getDspPort()).thenReturn(7181);
         lenient().when(dataspace.getIdentityHubStsPort()).thenReturn(7184);
@@ -127,19 +129,17 @@ class DataspaceProvisioningStatusServiceTest {
 
         var ownSecurityServerResolver = new OwnSecurityServerResolver(
                 new ServerConfRepositoryIdentitySource(serverConfRepository), globalConfProvider);
+        var didAuthority = new DataspaceDidAuthority(ownSecurityServerResolver, adminServiceProperties);
         provisioningService = new DataspaceProvisioningService(adminServiceProperties, identityHubClient, controlPlaneClient,
-                clientRepository, ownSecurityServerResolver, dsParticipantRepository, globalConfProvider,
-                new DataspaceDidAuthority(ownSecurityServerResolver, adminServiceProperties));
-
+                clientRepository, ownSecurityServerResolver, dsParticipantRepository, globalConfProvider, didAuthority,
+                new IdentityHubHostResolver(ownSecurityServerResolver));
         statusService = new DataspaceProvisioningStatusService(provisioningService, readinessPredicates,
-                new DataspaceDidAuthority(ownSecurityServerResolver, adminServiceProperties), dsParticipantRepository);
+                didAuthority, dsParticipantRepository, ownSecurityServerResolver, globalConfProvider);
     }
 
     @Test
     void readStatusReportsServerLevelPublicationOfTheSystemValues() {
-        var systemRow = new DsParticipantEntity();
-        systemRow.setState(ParticipantState.ACTIVE);
-        systemRow.setPublicationState(PublicationState.REJECTED);
+        var systemRow = systemEntity(null, PublicationState.REJECTED);
         systemRow.setPublicationReason("conflict-reason");
         when(dsParticipantRepository.findActiveSystemParticipant()).thenReturn(Optional.of(systemRow));
         when(readinessPredicates.isDataspaceReady()).thenReturn(true);
@@ -154,8 +154,7 @@ class DataspaceProvisioningStatusServiceTest {
 
     @Test
     void readStatusReportsNotSentWhenTheSystemRowHasNoPublicationState() {
-        var systemRow = new DsParticipantEntity();
-        systemRow.setState(ParticipantState.ACTIVE);
+        var systemRow = systemEntity(null, null);
         when(dsParticipantRepository.findActiveSystemParticipant()).thenReturn(Optional.of(systemRow));
 
         var server = statusService.readStatus().server();
@@ -175,12 +174,64 @@ class DataspaceProvisioningStatusServiceTest {
     }
 
     @Test
+    void readStatusReadsTheMembersOfEveryPublicationStateAndReportsHostStatusDiffersForAMemberBindingAtAnotherHost() {
+        when(dsParticipantRepository.findActiveSystemParticipant())
+                .thenReturn(Optional.of(systemRow(ParticipantIdentifierScheme.systemDid("ss.example.test:7183"))));
+        when(dsParticipantRepository.findActiveMembers(EnumSet.allOf(PublicationState.class)))
+                .thenReturn(List.of(memberRow(ParticipantIdentifierScheme.memberDid(OWNER, "ih.other.test:7183"))));
+
+        assertThat(statusService.readStatus().server().hostStatus()).isEqualTo(HostStatus.DIFFERS);
+    }
+
+    @Test
+    void readStatusReportsHostStatusUnknownAndStillShowsThePublicationStatesWhenTheAddressIsNotRegistered() {
+        when(globalConfProvider.getSecurityServerAddress(any())).thenReturn(null);
+        var systemRow = systemEntity(systemDid("ss.example.test:7183"), PublicationState.SUBMITTED);
+        when(dsParticipantRepository.findActiveSystemParticipant()).thenReturn(Optional.of(systemRow));
+        var memberRow = memberEntity(OWNER, memberDid(OWNER, "ss.example.test:7183"), PublicationState.PUBLISHED);
+        when(dsParticipantRepository.findActiveMembers(EnumSet.allOf(PublicationState.class)))
+                .thenReturn(List.of(memberRow));
+
+        var status = statusService.readStatus();
+
+        assertThat(status.server().hostStatus()).isEqualTo(HostStatus.UNKNOWN);
+        assertThat(status.server().publicationState()).isEqualTo(PublicationState.SUBMITTED);
+        assertThat(status.memberPublications().get(OWNER_CTX_ID).publicationState())
+                .isEqualTo(PublicationState.PUBLISHED);
+    }
+
+    @Test
+    void readStatusReportsHostStatusUnknownWhenTheOwnerIsNotInitialised() {
+        var serverConf = mock(ServerConfEntity.class);
+        when(serverConf.getOwner()).thenReturn(null);
+        when(serverConfRepository.getServerConf()).thenReturn(serverConf);
+        var systemRow = systemEntity(systemDid("ss.example.test:7183"), PublicationState.SUBMITTED);
+        when(dsParticipantRepository.findActiveSystemParticipant()).thenReturn(Optional.of(systemRow));
+
+        var status = statusService.readStatus();
+
+        assertThat(status.server().hostStatus()).isEqualTo(HostStatus.UNKNOWN);
+        assertThat(status.server().publicationState()).isEqualTo(PublicationState.SUBMITTED);
+    }
+
+    @Test
+    void readStatusReportsHostStatusUnknownWhenTheRegisteredAddressIsNotAscii() {
+        when(globalConfProvider.getSecurityServerAddress(any())).thenReturn("b\u00fccher.example");
+        var systemRow = systemEntity(systemDid("ss.example.test:7183"), PublicationState.SUBMITTED);
+        when(dsParticipantRepository.findActiveSystemParticipant()).thenReturn(Optional.of(systemRow));
+
+        var status = statusService.readStatus();
+
+        assertThat(status.server().hostStatus()).isEqualTo(HostStatus.UNKNOWN);
+        assertThat(status.server().publicationState()).isEqualTo(PublicationState.SUBMITTED);
+    }
+
+    @Test
     void readStatusReportsThePublicationOfAMemberRowAndNoneForTheSystemContext() {
-        var memberRow = new DsParticipantEntity();
-        memberRow.setState(ParticipantState.ACTIVE);
-        memberRow.setPublicationState(PublicationState.REJECTED);
+        var memberRow = memberEntity(OWNER, null, PublicationState.REJECTED);
         memberRow.setPublicationReason("conflict-reason");
-        when(dsParticipantRepository.findByMemberIdentifier(OWNER)).thenReturn(Optional.of(memberRow));
+        when(dsParticipantRepository.findActiveMembers(EnumSet.allOf(PublicationState.class)))
+                .thenReturn(List.of(memberRow));
         when(identityHubClient.contextDid(anyString())).thenReturn(Optional.empty());
 
         var status = statusService.readStatus();
@@ -189,25 +240,6 @@ class DataspaceProvisioningStatusServiceTest {
         var publication = status.memberPublications().get(OWNER_CTX_ID);
         assertThat(publication.publicationState()).isEqualTo(PublicationState.REJECTED);
         assertThat(publication.publicationReason()).isEqualTo("conflict-reason");
-    }
-
-    @Test
-    void readStatusIgnoresThePublicationOfADecommissionedMemberRow() {
-        var activeRow = new DsParticipantEntity();
-        activeRow.setState(ParticipantState.ACTIVE);
-        var decommissionedRow = new DsParticipantEntity();
-        decommissionedRow.setState(ParticipantState.DECOMMISSIONED);
-        decommissionedRow.setPublicationState(PublicationState.REJECTED);
-        decommissionedRow.setPublicationReason("conflict-reason");
-        var reads = new AtomicInteger();
-        when(dsParticipantRepository.findByMemberIdentifier(OWNER))
-                .thenAnswer(_ -> Optional.of(reads.getAndIncrement() == 0 ? activeRow : decommissionedRow));
-        when(identityHubClient.contextDid(anyString())).thenReturn(Optional.empty());
-
-        var publication = statusService.readStatus().memberPublications().get(OWNER_CTX_ID);
-
-        assertThat(publication.publicationState()).isEqualTo(PublicationState.NOT_SENT);
-        assertThat(publication.publicationReason()).isNull();
     }
 
     @Test
@@ -220,14 +252,17 @@ class DataspaceProvisioningStatusServiceTest {
         assertThat(publication.publicationReason()).isNull();
     }
 
-    @Test
-    void readStatusReportsSystemAndMemberContextsWithCredentialStatus() {
+    @ParameterizedTest
+    @CsvSource({"MEMBERSHIP_CREDENTIAL_STATUS_ISSUED, ISSUED", "MEMBERSHIP_CREDENTIAL_STATUS_EXPIRED, EXPIRED"})
+    void readStatusReportsSystemAndMemberContextsWithCredentialStatus(MembershipCredentialStatus hubStatus,
+                                                                      CredentialStatus expected) {
         when(readinessPredicates.hasRegisteredAuthCert()).thenReturn(false);
         when(identityHubClient.contextDid(SYSTEM_PARTICIPANT_ID)).thenReturn(Optional.of(Did.parse("did:web:host:v1:system")));
         when(identityHubClient.contextDid(OWNER_CTX_ID)).thenReturn(Optional.of(Did.parse("did:web:host:v1:TEST:GOV:1234")));
-        when(identityHubClient.getCredentialRequestState(SYSTEM_PARTICIPANT_ID, SYSTEM_HOLDER_PID_SLOT0))
-                .thenReturn(CredentialStatus.ISSUED.name());
-        when(identityHubClient.getCredentialRequestState(OWNER_CTX_ID, MEMBER_HOLDER_PID_SLOT0)).thenReturn(CredentialStatus.ISSUED.name());
+        when(identityHubClient.getMembershipCredentialStatus(eq(SYSTEM_PARTICIPANT_ID), anyString(), anyString(), anyString()))
+                .thenReturn(hubStatus);
+        when(identityHubClient.getMembershipCredentialStatus(eq(OWNER_CTX_ID), anyString(), anyString(), anyString()))
+                .thenReturn(hubStatus);
 
         DataspaceStatus status = statusService.readStatus();
 
@@ -238,11 +273,11 @@ class DataspaceProvisioningStatusServiceTest {
         assertThat(system.participantId()).isEqualTo(SYSTEM_PARTICIPANT_ID);
         assertThat(system.kind()).isEqualTo(ParticipantKind.SYSTEM);
         assertThat(system.contextCreated()).isTrue();
-        assertThat(system.credentialStatus()).isEqualTo(CredentialStatus.ISSUED);
+        assertThat(system.credentialStatus()).isEqualTo(expected);
         assertThat(member.participantId()).isEqualTo(OWNER_CTX_ID);
         assertThat(member.kind()).isEqualTo(ParticipantKind.MEMBER);
         assertThat(member.contextCreated()).isTrue();
-        assertThat(member.credentialStatus()).isEqualTo(CredentialStatus.ISSUED);
+        assertThat(member.credentialStatus()).isEqualTo(expected);
     }
 
     @Test
@@ -250,8 +285,8 @@ class DataspaceProvisioningStatusServiceTest {
         when(readinessPredicates.hasRegisteredAuthCert()).thenReturn(false);
         when(identityHubClient.contextDid(SYSTEM_PARTICIPANT_ID)).thenReturn(Optional.of(Did.parse("did:web:host:v1:system")));
         when(identityHubClient.contextDid(OWNER_CTX_ID)).thenReturn(Optional.empty());
-        when(identityHubClient.getCredentialRequestState(SYSTEM_PARTICIPANT_ID, SYSTEM_HOLDER_PID_SLOT0))
-                .thenReturn(CredentialStatus.ISSUED.name());
+        when(identityHubClient.getMembershipCredentialStatus(eq(SYSTEM_PARTICIPANT_ID), anyString(), anyString(), anyString()))
+                .thenReturn(MembershipCredentialStatus.MEMBERSHIP_CREDENTIAL_STATUS_ISSUED);
 
         DataspaceStatus status = statusService.readStatus();
 
@@ -293,7 +328,7 @@ class DataspaceProvisioningStatusServiceTest {
         DataspaceStatus status = statusService.readStatus();
 
         assertThat(status.participantContexts()).hasSize(1);
-        assertThat(status.participantContexts()).extracting(DataspaceProvisioningService.ParticipantContextStatus::kind)
+        assertThat(status.participantContexts()).extracting(ReportedContextStatus::kind)
                 .containsExactly(ParticipantKind.SYSTEM);
         assertThat(status.participantContexts())
                 .allSatisfy(ctx -> {
@@ -310,7 +345,7 @@ class DataspaceProvisioningStatusServiceTest {
         DataspaceStatus status = statusService.readStatus();
 
         assertThat(status.participantContexts()).hasSize(2);
-        assertThat(status.participantContexts()).extracting(DataspaceProvisioningService.ParticipantContextStatus::kind)
+        assertThat(status.participantContexts()).extracting(ReportedContextStatus::kind)
                 .containsExactly(ParticipantKind.SYSTEM, ParticipantKind.MEMBER);
         assertThat(status.participantContexts())
                 .allSatisfy(ctx -> {
@@ -343,9 +378,7 @@ class DataspaceProvisioningStatusServiceTest {
         var system = status.participantContexts().getFirst();
         var member = status.participantContexts().getLast();
         assertThat(system.identityStatus()).isEqualTo(IdentityStatus.REJECTED);
-        assertThat(system.intendedDid()).isNull();
         assertThat(member.identityStatus()).isEqualTo(IdentityStatus.REJECTED);
-        assertThat(member.intendedDid()).isNull();
         assertThat(status.server().dspBaseUrl()).isNull();
     }
 
@@ -367,6 +400,8 @@ class DataspaceProvisioningStatusServiceTest {
         when(identityHubClient.contextDid(anyString())).thenReturn(Optional.empty());
         when(identityHubClient.contextDid(SYSTEM_PARTICIPANT_ID))
                 .thenReturn(Optional.of(ParticipantIdentifierScheme.systemDid("ih.other.test:7183")));
+        when(identityHubClient.getMembershipCredentialStatus(eq(SYSTEM_PARTICIPANT_ID), anyString(), anyString(), anyString()))
+                .thenReturn(MembershipCredentialStatus.MEMBERSHIP_CREDENTIAL_STATUS_ABSENT);
         when(dsParticipantRepository.findSystemParticipant())
                 .thenReturn(Optional.of(systemRow(ParticipantIdentifierScheme.systemDid("ss.example.test:7183"))));
 
@@ -384,9 +419,7 @@ class DataspaceProvisioningStatusServiceTest {
 
         DataspaceStatus status = statusService.readStatus();
 
-        var system = status.participantContexts().getFirst();
-        assertThat(system.identityStatus()).isEqualTo(IdentityStatus.OK);
-        assertThat(system.intendedDid()).isEqualTo(ParticipantIdentifierScheme.systemDid("ih.other.test:7183"));
+        assertThat(status.participantContexts().getFirst().identityStatus()).isEqualTo(IdentityStatus.OK);
     }
 
     @Test
@@ -401,18 +434,12 @@ class DataspaceProvisioningStatusServiceTest {
 
         DataspaceStatus status = statusService.readStatus();
 
-        assertThat(status.participantContexts()).extracting(DataspaceProvisioningService.ParticipantContextStatus::identityStatus)
+        assertThat(status.participantContexts()).extracting(ReportedContextStatus::identityStatus)
                 .containsExactly(IdentityStatus.OK, IdentityStatus.OK);
     }
 
     private static DsParticipantEntity systemRow(Did did) {
-        var row = new DsParticipantEntity();
-        row.setParticipantType(ParticipantType.SYSTEM);
-        row.setCtxId(SYSTEM_PARTICIPANT_ID);
-        row.setDid(did.toString());
-        row.setSchemeVersion(ParticipantIdentifierScheme.SCHEME_VERSION);
-        row.setState(ParticipantState.ACTIVE);
-        return row;
+        return systemEntity(did.toString(), null);
     }
 
     @Test
@@ -429,14 +456,7 @@ class DataspaceProvisioningStatusServiceTest {
     }
 
     private static DsParticipantEntity memberRow(Did did) {
-        var row = new DsParticipantEntity();
-        row.setParticipantType(ParticipantType.MEMBER);
-        row.setMemberIdentifier(ClientIdEntityFactory.create(OWNER));
-        row.setCtxId(OWNER_CTX_ID);
-        row.setDid(did.toString());
-        row.setSchemeVersion(ParticipantIdentifierScheme.SCHEME_VERSION);
-        row.setState(ParticipantState.ACTIVE);
-        return row;
+        return memberEntity(OWNER, did.toString(), null);
     }
 
     @Test
@@ -445,6 +465,8 @@ class DataspaceProvisioningStatusServiceTest {
         when(identityHubClient.contextDid(anyString())).thenReturn(Optional.empty());
         when(identityHubClient.contextDid(OWNER_CTX_ID))
                 .thenReturn(Optional.of(ParticipantIdentifierScheme.memberDid(OWNER, "ih.other.test:7183")));
+        when(identityHubClient.getMembershipCredentialStatus(eq(OWNER_CTX_ID), anyString(), anyString(), anyString()))
+                .thenReturn(MembershipCredentialStatus.MEMBERSHIP_CREDENTIAL_STATUS_ABSENT);
 
         DataspaceStatus status = statusService.readStatus();
 
@@ -463,7 +485,9 @@ class DataspaceProvisioningStatusServiceTest {
         DataspaceStatus status = statusService.readStatus();
 
         assertThat(status.participantContexts()).hasSize(1);
-        assertThat(status.participantContexts()).extracting(DataspaceProvisioningService.ParticipantContextStatus::kind)
+        assertThat(status.participantContexts()).extracting(ReportedContextStatus::kind)
                 .containsExactly(ParticipantKind.SYSTEM);
+        assertThat(status.memberPublications()).isEmpty();
+        assertThat(status.server().hostStatus()).isEqualTo(HostStatus.UNKNOWN);
     }
 }

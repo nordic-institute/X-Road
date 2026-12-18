@@ -148,19 +148,15 @@ describe('1000 — CS Security Server Details — edit address dialog cancel and
   it('cancel keeps the old address; save updates the rendered address', async () => {
     const updatedAddress = 'security-server-address-E2E-SS1-updated';
 
-    let serverCallCount = 0;
+    let currentServer = serverFixture;
     await renderRoute(`/security-servers/${encodeURIComponent(SERVER_ID)}/details`, {
       permissions: editPermissions,
       msw: [
-        specHttp.get('/security-servers/{server_id}', ({ response }) => {
-          serverCallCount += 1;
-          return serverCallCount === 1
-            ? response(200).json(serverFixture as never)
-            : response(200).json({ ...serverFixture, server_address: updatedAddress } as never);
+        specHttp.get('/security-servers/{server_id}', ({ response }) => response(200).json(currentServer as never)),
+        specHttp.patch('/security-servers/{server_id}', ({ response }) => {
+          currentServer = { ...serverFixture, server_address: updatedAddress };
+          return response(200).json(currentServer as never);
         }),
-        specHttp.patch('/security-servers/{server_id}', ({ response }) =>
-          response(200).json({ ...serverFixture, server_address: updatedAddress } as never),
-        ),
       ],
     });
 
@@ -178,6 +174,7 @@ describe('1000 — CS Security Server Details — edit address dialog cancel and
 
     await expect.element(page.getByTestId('security-server-address-edit-dialog')).not.toBeInTheDocument();
     await expect.element(page.getByTestId('security-server-address')).toMatchTextContent(ADDRESS);
+    await expect.element(page.getByTestId('security-server-address')).not.toMatchTextContent(updatedAddress);
 
     await page.getByTestId('security-server-address').getByRole('button').click();
 
@@ -202,11 +199,11 @@ describe('1000 — CS Security Server Details — edit dialog with SYSTEM pair (
   const NEW_URL = 'https://new-address.example.org:8183/api/dsp';
   const NEW_ADDRESS = 'new-address.example.org';
   const STALE_TEXT =
-    'The SYSTEM DID or DSP base URL does not match the Security Server address. Other servers use the old values to reach this server. Edit the values, or ask the Security Server operator to re-identify the server.';
+    'The SYSTEM DID or DSP base URL does not match the Connector address. Other Connectors use the old values to reach this Connector. Edit the values, or ask the Connector administrator to re-identify the Connector.';
   const OLD_HOST_TEXT =
-    'The SYSTEM DID and DSP base URL may still use the old host. Change them too, or leave them for the Security Server operator to re-identify the server.';
+    'The SYSTEM DID and DSP base URL may still use the old host. Change them too, or leave them for the Connector administrator to re-identify the Connector.';
   const NOTIFY_TEXT =
-    'Inform the Security Server operator about this change, for example by email. The Security Server keeps its own values until the operator re-identifies it.';
+    'Inform the Connector administrator about this change, for example by email. The Connector keeps its own values until the Connector administrator re-identifies it.';
 
   const pairFixture = {
     ...serverFixture,
@@ -224,6 +221,7 @@ describe('1000 — CS Security Server Details — edit dialog with SYSTEM pair (
     await page.getByTestId('security-server-address').getByRole('button').click();
     const dialog = page.getByTestId('security-server-address-edit-dialog');
     await expect.element(dialog).toBeVisible();
+    await expect.element(dialog.getByTestId('security-server-address-edit-field').getByRole('textbox')).toHaveFocus();
     return dialog;
   }
 
@@ -312,7 +310,7 @@ describe('1000 — CS Security Server Details — edit dialog with SYSTEM pair (
       expectedRequest: { server_address: NEW_ADDRESS, system_did: NEW_DID },
       editWhilePending: (dialog) => field(dialog, 'security-server-dsp-base-url-edit-field').fill(NEW_URL),
       editBeforeNewCheck: (dialog) => field(dialog, 'security-server-system-did-edit-field').fill(NEW_DID),
-      refusalCases: [refusalCase('FOREIGN_SYSTEM_DID', "The DID is not this security server's SYSTEM DID")],
+      refusalCases: [refusalCase('FOREIGN_SYSTEM_DID', "The DID is not this Connector's SYSTEM DID")],
     });
 
     it('is disabled with an empty DID', async () => {
@@ -468,7 +466,7 @@ describe('1000 — CS Security Server Details — edit dialog with SYSTEM pair (
 
     await expect
       .element(dialog.getByTestId('contextual-alert'))
-      .toMatchTextContent('The host of the DID must match the security server address');
+      .toMatchTextContent('The host of the DID must match the Connector address');
     await expect.element(dialog).toBeVisible();
     await expect.element(field(dialog, 'security-server-address-edit-field')).toHaveValue(NEW_ADDRESS);
     await expect.element(field(dialog, 'security-server-system-did-edit-field')).toHaveValue(NEW_DID);
@@ -516,7 +514,7 @@ describe('1000 — CS Security Server Details — edit dialog with SYSTEM pair (
     await expect.element(page.getByTestId('security-server-address')).toMatchTextContent(NEW_ADDRESS);
     await expect.element(page.getByTestId('security-server-system-did')).toMatchTextContent(NEW_DID);
     await expect.element(page.getByTestId('security-server-dsp-base-url')).toMatchTextContent(NEW_URL);
-    await expect.element(page.getByTestId('success-snackbar')).toMatchTextContent('Security server address successfully updated');
+    await expect.element(page.getByTestId('success-snackbar')).toMatchTextContent('Connector address successfully updated');
     const banner = page.getByTestId('contextual-alert');
     await expect.element(banner).toMatchTextContent(NOTIFY_TEXT);
     expect(banner.element().classList).toContain('border-warning');
@@ -535,7 +533,7 @@ describe('1000 — CS Security Server Details — edit dialog with SYSTEM pair (
 
     await expect.element(page.getByTestId('security-server-address-edit-dialog')).not.toBeInTheDocument();
     await expect.element(page.getByTestId('security-server-address')).toMatchTextContent(NEW_ADDRESS);
-    await expect.element(page.getByTestId('success-snackbar')).toMatchTextContent('Security server address successfully updated');
+    await expect.element(page.getByTestId('success-snackbar')).toMatchTextContent('Connector address successfully updated');
     await expect.element(page.getByTestId('contextual-alert')).not.toBeInTheDocument();
   });
 });

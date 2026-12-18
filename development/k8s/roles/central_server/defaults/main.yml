@@ -5,7 +5,7 @@ central_server_namespace: cs
 kubeconfig_path: "{{ lookup('env', 'HOME') }}/.kube/config"
 
 central_server_chart_repo: ""
-central_server_chart: "{{ playbook_dir }}/../../../deployment/central-server/k8s/charts/central-server"
+central_server_chart: "{{ playbook_dir }}/../../../deployment/central-server/k8s/charts/registry"
 central_server_chart_version: ""
 
 xroad_image_registry: ""
@@ -13,3 +13,9 @@ xroad_image_tag: ""
 
 central_server_wait_retries: 60
 central_server_wait_delay: 10
+
+# Exposes the Issuer Service's gRPC provisioning port (5460, product default: localhost-only,
+# XRDADR-45) on the central-server Service, and makes its listener bind every interface
+# (XROAD_DS_RPC_HOST), so a test runner can reach it through the Service. Off by default (the
+# chart's own ports list and the image's loopback-bound listener stand); e2e turns it on.
+central_server_issuer_provisioning_exposed: false

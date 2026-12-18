@@ -39,6 +39,7 @@ import org.niis.xroad.common.SortableByCostType;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 @Getter
 public class SharedParameters {
@@ -48,6 +49,7 @@ public class SharedParameters {
     private final List<ApprovedTSA> approvedTSAs;
     private final List<ApprovedConnectorTlsCA> approvedConnectorTlsCAs;
     private final List<String> credentialIssuerDids;
+    private final Integer issuerDataFreshnessSeconds;
     private final List<Member> members;
     private final List<SecurityServer> securityServers;
     private final List<GlobalGroup> globalGroups;
@@ -56,22 +58,23 @@ public class SharedParameters {
     public SharedParameters(String instanceIdentifier, List<ConfigurationSource> sources, List<ApprovedCA> approvedCAs,
                             List<ApprovedTSA> approvedTSAs, List<Member> members, List<SecurityServer> securityServers,
                             List<GlobalGroup> globalGroups, GlobalSettings globalSettings) {
-        this(instanceIdentifier, sources, approvedCAs, approvedTSAs, null, null, members, securityServers, globalGroups,
-                globalSettings);
+        this(instanceIdentifier, sources, approvedCAs, approvedTSAs, null, null, null, members, securityServers,
+                globalGroups, globalSettings);
     }
 
     @Builder(toBuilder = true)
     public SharedParameters(String instanceIdentifier, List<ConfigurationSource> sources, List<ApprovedCA> approvedCAs,
                             List<ApprovedTSA> approvedTSAs, List<ApprovedConnectorTlsCA> approvedConnectorTlsCAs,
-                            List<String> credentialIssuerDids, List<Member> members,
-                            List<SecurityServer> securityServers, List<GlobalGroup> globalGroups,
-                            GlobalSettings globalSettings) {
+                            List<String> credentialIssuerDids, Integer issuerDataFreshnessSeconds,
+                            List<Member> members, List<SecurityServer> securityServers,
+                            List<GlobalGroup> globalGroups, GlobalSettings globalSettings) {
         this.instanceIdentifier = instanceIdentifier;
         this.sources = sources;
         this.approvedCAs = approvedCAs;
         this.approvedTSAs = approvedTSAs;
         this.approvedConnectorTlsCAs = approvedConnectorTlsCAs != null ? approvedConnectorTlsCAs : List.of();
         this.credentialIssuerDids = credentialIssuerDids != null ? credentialIssuerDids : List.of();
+        this.issuerDataFreshnessSeconds = issuerDataFreshnessSeconds;
         this.members = members;
         this.securityServers = securityServers;
         this.globalGroups = globalGroups;
@@ -227,8 +230,16 @@ public class SharedParameters {
     @AllArgsConstructor
     @NoArgsConstructor
     public static class GlobalSettings {
+        public static final Set<Integer> DEFAULT_SOAP_PROTOCOL_VERSIONS = Set.of(4);
+
         private List<MemberClass> memberClasses;
         private Integer ocspFreshnessSeconds;
         private boolean legacyProtocolDisabled;
+        private Set<Integer> soapProtocolVersions = DEFAULT_SOAP_PROTOCOL_VERSIONS;
+
+        public GlobalSettings(List<MemberClass> memberClasses, Integer ocspFreshnessSeconds,
+                              boolean legacyProtocolDisabled) {
+            this(memberClasses, ocspFreshnessSeconds, legacyProtocolDisabled, DEFAULT_SOAP_PROTOCOL_VERSIONS);
+        }
     }
 }

@@ -150,8 +150,8 @@ if [[ -z "$XROAD_BUILD_TYPE" ]]; then
 fi
 
 # Construct image tags from version and build type (can be overridden via environment)
-# For RELEASE builds, use version as-is (e.g., 8.0.0 or 8.0.0-beta1)
-# For non-RELEASE builds, always append build type (e.g., 8.0.0-SNAPSHOT or 8.0.0-beta1-SNAPSHOT)
+# For RELEASE builds, use version as-is (e.g., 8.0.0 or 8.0.0-rc1)
+# For non-RELEASE builds, always append build type (e.g., 8.0.0-SNAPSHOT or 8.0.0-rc1-SNAPSHOT)
 if [[ -z "$IMAGE_TAG" ]]; then
   if [[ "$XROAD_BUILD_TYPE" == "RELEASE" ]]; then
     IMAGE_TAG="${XROAD_VERSION}"
@@ -181,11 +181,7 @@ echo
 log_info "Setting up Docker Buildx..."
 if [[ -n "$PLATFORMS" ]]; then
   # Multi-platform build - use docker-container driver
-  if ! docker buildx inspect xroad-builder &>/dev/null; then
-    docker buildx create --name xroad-builder --driver docker-container --driver-opt network=host --bootstrap --use
-  else
-    docker buildx use xroad-builder
-  fi
+  ensure_buildx_builder "${NO_MIRROR}"
 else
   # Local build - use default docker driver for better image sharing
   docker buildx use default 2>/dev/null || docker buildx use orbstack
@@ -240,6 +236,9 @@ cp "$OTEL_AGENT_JAR" "$BUILD_DIR/opentelemetry-javaagent.jar"
 # PKCS#11 wrapper (for signer)
 PKCS11_DIR="${SRC_DIR}/libs/pkcs11wrapper"
 
+# Shared database bootstrap SQL (for the init-db image)
+BOOTSTRAP_SQL_DIR="${ROOT_DIR}/deployment/native-packages/src/xroad/common/base/usr/share/xroad/db"
+
 log_info "Build contexts prepared"
 
 # Build each service
@@ -260,7 +259,7 @@ for service in "${SERVICES[@]}"; do
   log_info "Building $service ($image_name)..."
   build_start=$(date +%s)
 
-  # Image name from CSV already includes full path (e.g., ss-proxy or base-images/ss-baseline-runtime)
+  # Image name from CSV already includes full path (e.g., connector-proxy or base-images/connector-baseline-runtime)
   full_image_name="${REGISTRY}/${image_name}"
 
   # Prepare build artifact context if specified in CSV
@@ -292,6 +291,7 @@ for service in "${SERVICES[@]}"; do
     --build-context "build=${BUILD_DIR}"
     --build-context "license=${BUILD_DIR}"
     --build-context "pkcs11driver=${PKCS11_DIR}"
+    --build-context "bootstrap-sql=${BOOTSTRAP_SQL_DIR}"
     --build-context "entrypoint=${context_dir}"
     "${MIRROR_BUILD_ARGS[@]}"
   )

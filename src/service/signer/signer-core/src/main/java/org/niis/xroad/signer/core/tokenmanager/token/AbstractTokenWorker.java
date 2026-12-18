@@ -39,6 +39,7 @@ import org.bouncycastle.asn1.x509.KeyUsage;
 import org.bouncycastle.cert.CertIOException;
 import org.bouncycastle.cert.jcajce.JcaX509v3CertificateBuilder;
 import org.bouncycastle.operator.OperatorCreationException;
+import org.niis.xroad.common.properties.NodeProperties;
 import org.niis.xroad.signer.api.dto.TokenInfo;
 import org.niis.xroad.signer.common.SignReqHandler;
 import org.niis.xroad.signer.core.tokenmanager.KeyManager;
@@ -64,6 +65,7 @@ import static ee.ria.xroad.common.ErrorCodes.X_CANNOT_SIGN;
 import static ee.ria.xroad.common.ErrorCodes.translateException;
 import static ee.ria.xroad.common.util.SignerProtoUtils.byteToChar;
 import static org.niis.xroad.signer.core.util.ExceptionHelper.keyNotAvailable;
+import static org.niis.xroad.signer.core.util.ExceptionHelper.writeNotAvailable;
 
 /**
  * Token worker base class.
@@ -114,6 +116,8 @@ public abstract class AbstractTokenWorker extends SignReqHandler implements Toke
 
     @Override
     public void handleDeleteKey(String keyId) {
+        assertNotSecondaryNode();
+
         try {
             deleteKey(keyId);
         } catch (Exception e) {
@@ -129,6 +133,8 @@ public abstract class AbstractTokenWorker extends SignReqHandler implements Toke
 
     @Override
     public void handleDeleteCert(String certificateId) {
+        assertNotSecondaryNode();
+
         try {
             deleteCert(certificateId);
         } catch (Exception e) {
@@ -152,6 +158,12 @@ public abstract class AbstractTokenWorker extends SignReqHandler implements Toke
     @Override
     public void destroy() {
         tokenManager.disableToken(tokenId);
+    }
+
+    protected static void assertNotSecondaryNode() {
+        if (NodeProperties.isSecondaryNode()) {
+            throw writeNotAvailable();
+        }
     }
 
     protected boolean isKeyMissing(String keyId) {
