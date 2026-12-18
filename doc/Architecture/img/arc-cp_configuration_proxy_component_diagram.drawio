@@ -121,13 +121,13 @@
         <mxCell id="cp-legend-1" value="" style="ellipse;whiteSpace=wrap;html=1;aspect=fixed;rounded=1;shadow=0;strokeColor=none;strokeWidth=2;fillColor=#663CDC;fontSize=15;fontColor=#00C8E6;" parent="1" vertex="1">
           <mxGeometry x="40" y="700" width="37" height="37" as="geometry" />
         </mxCell>
-        <mxCell id="cp-legend-1-text" value="&lt;font color=&quot;#663cdc&quot;&gt;Core component&lt;/font&gt;" style="text;html=1;align=left;verticalAlign=middle;resizable=0;points=[];autosize=1;fontSize=15;fontColor=#00C8E6;" parent="1" vertex="1">
+        <mxCell id="cp-legend-1-text" value="Core component" style="text;html=1;align=left;verticalAlign=middle;resizable=0;points=[];autosize=1;fontSize=15;fontColor=#663CDC;" parent="1" vertex="1">
           <mxGeometry x="83" y="708.5" width="150" height="20" as="geometry" />
         </mxCell>
         <mxCell id="cp-legend-2" value="" style="ellipse;whiteSpace=wrap;html=1;aspect=fixed;rounded=1;shadow=0;strokeColor=none;strokeWidth=2;fillColor=#948DA8;fontSize=15;fontColor=#00C8E6;" parent="1" vertex="1">
           <mxGeometry x="40" y="745" width="37" height="37" as="geometry" />
         </mxCell>
-        <mxCell id="cp-legend-2-text" value="&lt;font color=&quot;#948da8&quot;&gt;External component&lt;/font&gt;" style="text;html=1;align=left;verticalAlign=middle;resizable=0;points=[];autosize=1;fontSize=15;fontColor=#00C8E6;" parent="1" vertex="1">
+        <mxCell id="cp-legend-2-text" value="External component" style="text;html=1;align=left;verticalAlign=middle;resizable=0;points=[];autosize=1;fontSize=15;fontColor=#948DA8;" parent="1" vertex="1">
           <mxGeometry x="83" y="753.5" width="170" height="20" as="geometry" />
         </mxCell>
       </root>
