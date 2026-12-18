@@ -1019,6 +1019,6 @@ Internal load balancing provides high availability but not even load distributio
 
 ### 5.3 Clustered Deployment
 
-Busy production systems may need scalable performance in addition to high availability. For this, Connectors can be clustered behind an external load balancer, as described in \[[IG-XLB](#Ref_IG-XLB)\]. The load balancer receives incoming requests and distributes them across the nodes of the cluster using its configured load balancing algorithm. The load balancer must support TCP-level load balancing with TLS passthrough, and HTTP health checks.
+Busy production systems may need scalable performance in addition to high availability. For this, Connectors can be clustered behind an external load balancer, as described in \[[IG-XLB](#Ref_IG-XLB)\], which also gives its current limitations and support status. The load balancer receives incoming requests and distributes them across the nodes of the cluster using its configured load balancing algorithm. The load balancer must support TCP-level load balancing with TLS passthrough, and HTTP health checks.
 
 All nodes in the cluster share the same identity, authentication and signing keys and certificates, and the cluster is registered only once. To other Connectors the cluster appears as a single Connector. Configuration changes, including services, access rights and keys, are shared between the nodes.
