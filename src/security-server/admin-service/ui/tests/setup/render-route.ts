@@ -34,7 +34,7 @@ import { i18n as sharedI18n } from '@niis/shared-ui/src/plugins/i18n';
 import { useAppState, XrdApp, setupAddErrorNavigation, createXrdRouter } from '@niis/shared-ui';
 import axios from 'axios';
 import type { RequestHandler } from 'msw';
-import { worker } from './browser-setup';
+import { worker } from './msw-worker';
 import { ensureMessages } from './i18n-messages';
 
 import routes from '@/router/routes';
