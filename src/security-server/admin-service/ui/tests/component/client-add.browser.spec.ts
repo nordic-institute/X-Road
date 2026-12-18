@@ -33,7 +33,7 @@ import { clientSchema } from '../setup/schemas';
 import { Permissions } from '@/global';
 import type { Client } from '@/openapi-types';
 import { useUser } from '@/store/modules/user';
-import { worker } from '../setup/browser-setup';
+import { worker } from '../setup/msw-worker';
 
 // ── Fixtures ──────────────────────────────────────────────────────────────────
 

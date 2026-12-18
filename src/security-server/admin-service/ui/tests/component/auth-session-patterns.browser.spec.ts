@@ -30,7 +30,7 @@ import { page } from 'vitest/browser';
 import { delay, HttpResponse } from 'msw';
 import { renderRoute } from '../setup/render-route';
 import { specHttp } from '../setup/spec-http';
-import { worker } from '../setup/browser-setup';
+import { worker } from '../setup/msw-worker';
 import { useUser } from '@/store/modules/user';
 
 describe('Auth / session / error-nav patterns (Browser Mode)', () => {
