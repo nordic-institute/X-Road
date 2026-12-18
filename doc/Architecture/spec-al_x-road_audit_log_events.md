@@ -1,6 +1,6 @@
 # Audit log events
 
-Version: 1.21
+Version: 1.22
 
 Doc. ID: SPEC-AL
 
@@ -33,6 +33,7 @@ Doc. ID: SPEC-AL
 | 01.12.2026 | 1.19    | Added the Security Server event Re-identify data space participants                                                                                                                                                                                                                                                           | Justas Samuolis    |
 | 14.12.2026 | 1.20    | Updated terminology: Connector, Registry, Registry Proxy, Participant and Dataspace                                                                                                                                                                                                                                           | Egidijus Milierius |
 | 15.12.2026 | 1.21    | Updated the events, the fields and the record format to match X-Road 8; added the delivery of the audit log | Ričardas Bučiūnas  |
+| 18.12.2026 | 1.22    | Updated terminology: Connector, Registry, Registry Proxy, Participant and Dataspace                         | Egidijus Milierius |
 
 ## Table of Contents
 
@@ -273,7 +274,7 @@ The audit log events related to configuration of the X-Road Connectors.
 | Check security server SYSTEM DID                     | <ul><li>serverCode - the server code of the checked Connector</li><li>ownerCode - the owner code of the checked Connector</li><li>ownerClass - the owner class of the checked Connector</li><li>address - the proposed address of the Connector</li><li>systemDid - the proposed SYSTEM DID of the Connector</li><li>systemDidCheckStatus - how the check ended: REFUSED, RESOLVED, NOT_RESOLVED or RESOLVER_UNAVAILABLE, absent when the check failed</li></ul>|
 | Delete security server                               | <ul><li>serverCode - the server code of the deleted Connector</li><li>ownerCode - the owner code of the deleted Connector</li><li>ownerClass - the owner class of the deleted Connector</li></ul>                                                                                                                                                                                                       |
 | Delete authentication certificate of security server | <ul><li>serverCode - the server code of the selected Connector</li><li>ownerCode - the owner code of the selected Connector</li><li>ownerClass - the owner class of the selected Connector</li><li>certHash - the hash of the deleted authentication certificate of the selected Connector</li><li>certHashAlgorithm - the hash algorithm used to calculate value of the field certHash</li></ul> |
-| Reject connector published value                     | <ul><li>serverCode - the server code of the Connector that published the value</li><li>ownerClass - the owner class of the Connector</li><li>ownerCode - the owner code of the Connector</li><li>memberClass - the Participant Class of the Participant to which the value belongs, present for a member DID and absent for the Connector SYSTEM DID</li><li>memberCode - the Participant Code of the Participant to which the value belongs, present for a member DID and absent for the Connector SYSTEM DID</li></ul> |
+| Reject connector published value                     | <ul><li>serverCode - the server code of the Connector that published the value</li><li>ownerClass - the owner class of the Connector</li><li>ownerCode - the owner code of the Connector</li><li>memberClass - the Participant Class of the Participant to which the value belongs, present for a Participant DID and absent for the Connector SYSTEM DID</li><li>memberCode - the Participant Code of the Participant to which the value belongs, present for a Participant DID and absent for the Connector SYSTEM DID</li></ul> |
 
 The event Reject connector published value is logged only as a failure, that is, with the suffix failed. The field
 reason has the value "Published value rejected: DID_HELD_BY_ANOTHER_SERVER". It means that another Connector already
@@ -324,7 +325,7 @@ The audit log events related to the management requests.
 
 | Event                      | Data fields                                                          |
 |----------------------------|----------------------------------------------------------------------|
-| Add management request     | <ul><li>managementRequestId - the identifier of the added request</li><li>For a member DID registration request, also:<ul><li>instanceIdentifier - the Dataspace Identifier of the Connector</li><li>ownerClass - the owner class of the Connector</li><li>ownerCode - the owner code of the Connector</li><li>serverCode - the server code of the Connector</li><li>didEntryCount - the number of Participant DID entries in the request</li><li>didEntries - the list of entries. An entry contains the fields memberClass, memberCode, didEntryStatus (the result of the entry) and didEntryReason (the reason for the result, present only when the entry has a reason)</li></ul></li></ul> |
+| Add management request     | <ul><li>managementRequestId - the identifier of the added request</li><li>For a Participant DID registration request, also:<ul><li>instanceIdentifier - the Dataspace Identifier of the Connector</li><li>ownerClass - the owner class of the Connector</li><li>ownerCode - the owner code of the Connector</li><li>serverCode - the server code of the Connector</li><li>didEntryCount - the number of Participant DID entries in the request</li><li>didEntries - the list of entries. An entry contains the fields memberClass, memberCode, didEntryStatus (the result of the entry) and didEntryReason (the reason for the result, present only when the entry has a reason)</li></ul></li></ul> |
 | Revoke management request  | <ul><li>managementRequestId - the identifier of the revoked request</li></ul>  |
 | Approve management request | <ul><li>managementRequestId - the identifier of the approved request</li><li>When the approved request is a client registration request or an authentication certificate registration request, and the Participant does not exist, the approval creates the Participant. The event then also logs:<ul><li>memberName - the name of the created Participant. The value is the Participant code, because the registration request carries no Participant name</li><li>memberClass - the Participant Class of the created Participant</li><li>memberCode - the Participant Code of the created Participant</li></ul></li></ul> |
 | Decline management request | <ul><li>managementRequestId - the identifier of the declined request</li></ul> |

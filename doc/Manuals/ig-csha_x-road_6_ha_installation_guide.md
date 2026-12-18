@@ -247,7 +247,7 @@ After installing and configuring all the Registry nodes, retrieve new internal e
 
 ### 3.5 Workflow for Upgrading an X-Road 7.8.3 Cluster to X-Road 8
 
-To upgrade an existing X-Road 7.8.3 Registry cluster to an X-Road 8 cluster, follow the section "Upgrade a Registry cluster" of the [Registry Upgrade Guide](ig-cs_x-road_v8_central_server_upgrade_guide.md#upgrade-a-central-server-cluster). It upgrades all nodes in one maintenance window, and it uses the OpenBao join steps of section [4.3](#43-joining-the-openbao-cluster).
+To upgrade an existing X-Road 7.8.3 Registry cluster to an X-Road 8 cluster, follow the section "Upgrade a Registry cluster" of the [Registry Upgrade Guide](ig-cs_x-road_v8_central_server_upgrade_guide.md#upgrade-a-registry-cluster). It upgrades all nodes in one maintenance window, and it uses the OpenBao join steps of section [4.3](#43-joining-the-openbao-cluster).
 
 ## 4 General Installation of HA Support
 

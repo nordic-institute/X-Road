@@ -1,8 +1,8 @@
-# Configuration Proxy Upgrade Guide: X-Road 7.8 to X-Road 8 <!-- omit in toc -->
+# Registry Proxy Upgrade Guide: X-Road 7.8 to X-Road 8 <!-- omit in toc -->
 
 **X-ROAD 8**
 
-Version: 1.0  
+Version: 1.1  
 Doc. ID: IG-CP-8-UPGRADE
 
 ---
@@ -12,6 +12,7 @@ Doc. ID: IG-CP-8-UPGRADE
 | Date       | Version | Description     | Author          |
 |------------|---------|-----------------|-----------------|
 | 14.12.2026 | 1.0     | Initial version | Justas Samuolis |
+| 18.12.2026 | 1.1     | Updated terminology: Connector, Registry, Registry Proxy, Participant and Dataspace | Egidijus Milierius |
 
 ## License
 
@@ -35,13 +36,13 @@ This document is licensed under the Creative Commons Attribution-ShareAlike 3.0 
 
 ## Overview
 
-This guide walks you through upgrading an existing X-Road 7.8 Configuration Proxy to X-Road 8. There is no Configuration Proxy upgrade wizard. The procedure in this guide uses `migration-cli.jar` and the package manager directly.
+This guide walks you through upgrading an existing X-Road 7.8 Configuration Proxy to X-Road 8. There is no Registry Proxy upgrade wizard. The procedure in this guide uses `migration-cli.jar` and the package manager directly.
 
-The upgrade is in place, on the same host. The host name, the address and the TLS certificate of the host stay the same, so the anchor URLs stay the same. The clients of the Configuration Proxy do nothing.
+The upgrade is in place, on the same host. The host name, the address and the TLS certificate of the host stay the same, so the anchor URLs stay the same. The clients of the Registry Proxy do nothing.
 
 ### What this guide covers
 
-- A single Configuration Proxy host installed from native packages (DEB on Ubuntu), with the local database that the X-Road 8 package installs
+- A single Registry Proxy host installed from native packages (DEB on Ubuntu), with the local database that the X-Road 8 package installs
 - Step-by-step manual procedure
 - The software token of the signer, including the case where auto-login is switched on
 - Post-upgrade verification
@@ -51,13 +52,13 @@ The upgrade is in place, on the same host. The host name, the address and the TL
 
 - **An upgrade to a new host.** This guide upgrades the host that runs the X-Road 7.8 Configuration Proxy.
 - **The operating system upgrade.** A host that runs Ubuntu 22.04 must first upgrade the operating system to Ubuntu 24.04.
-- **Central Server upgrades** — see the [Central Server Upgrade Guide](ig-cs_x-road_v8_central_server_upgrade_guide.md)
-- **Security Server upgrades** — see the [Security Server Upgrade Guide](ig-ss_x-road_v8_security_server_upgrade_guide.md)
+- **Registry upgrades** — see the [Registry Upgrade Guide](ig-cs_x-road_v8_central_server_upgrade_guide.md)
+- **Connector upgrades** — see the [Connector Upgrade Guide](ig-ss_x-road_v8_security_server_upgrade_guide.md)
 - Upgrade from X-Road versions older than 7.8.3 — must first be brought to 7.8.3
 
 ### Disclaimer
 
-Pre-release X-Road 8 software may behave differently from the final X-Road 8.0 release. **Configuration Proxy upgrades are operator-driven**; gaps in the procedure may exist and should be reported as GitHub issues.
+Pre-release X-Road 8 software may behave differently from the final X-Road 8.0 release. **Registry Proxy upgrades are operator-driven**; gaps in the procedure may exist and should be reported as GitHub issues.
 
 ## Prerequisites
 
@@ -103,9 +104,9 @@ The output must be `24.04` or `26.04`. On `22.04`, upgrade the operating system 
 
 ### Upgrade order and mixed versions
 
-It is recommended to upgrade a Configuration Proxy after the Central Server of its main instance.
+It is recommended to upgrade a Registry Proxy after the Registry of its main instance.
 
-X-Road supports mixed versions: an X-Road 8 Configuration Proxy can run while its source is still on X-Road 7.8. In that case the X-Road 8 Configuration Proxy cannot get configuration version 7 from its source. For each cycle it writes warning and error lines for the failed download, some with a stack trace, then this warning with the stack trace of the failure:
+X-Road supports mixed versions: an X-Road 8 Registry Proxy can run while its source is still on X-Road 7.8. In that case the X-Road 8 Registry Proxy cannot get configuration version 7 from its source. For each cycle it writes warning and error lines for the failed download, some with a stack trace, then this warning with the stack trace of the failure:
 
 ```
 Failed to distribute global configuration version 7: [<identifier>] download_error: configuration-client error (exit code 122), download failed
@@ -113,7 +114,7 @@ Failed to distribute global configuration version 7: [<identifier>] download_err
 
 The identifier in the brackets is different in each cycle.
 
-The Configuration Proxy then tries the older versions. Each version that it distributes gets this line:
+The Registry Proxy then tries the older versions. Each version that it distributes gets this line:
 
 ```
 Successfully distributed global configuration version <version>
@@ -133,7 +134,7 @@ dpkg-query -W -f='${Version}\n' xroad-confproxy
 
 Confirm the output begins with `7.8.3`. Stop here if it does not.
 
-**2. Back up the Configuration Proxy files.**
+**2. Back up the Registry Proxy files.**
 
 ```bash
 TS=$(date +%Y-%m-%d_%H%M%S)
@@ -170,7 +171,7 @@ echo "deb [signed-by=/usr/share/keyrings/openbao-keyring.asc] https://pkgs.openb
 apt-get update
 ```
 
-**5. Stop the signer and the cron job.** X-Road 7.8 runs the Configuration Proxy from the cron job `/etc/cron.d/xroad-confproxy`. Delete the cron job and stop the signer:
+**5. Stop the signer and the cron job.** X-Road 7.8 runs the Registry Proxy from the cron job `/etc/cron.d/xroad-confproxy`. Delete the cron job and stop the signer:
 
 ```bash
 rm -f /etc/cron.d/xroad-confproxy
@@ -201,7 +202,7 @@ java -version 2>&1 | head -n 1
 
 The first line of the output must report version 25. If it reports another version, run `update-alternatives --config java`, choose the Java 25 entry and check again.
 
-**8. Upgrade the Configuration Proxy packages.** The package scripts may start the X-Road services. Stop these services again after the installation.
+**8. Upgrade the Registry Proxy packages.** The package scripts may start the X-Road services. Stop these services again after the installation.
 
 ```bash
 apt-get install -y xroad-confproxy xroad-secret-store-local
@@ -209,7 +210,7 @@ apt-get install -y xroad-confproxy xroad-secret-store-local
 
 Both packages go in one command, so that a missing OpenBao repository (step 4) makes the installation fail with an error instead of quietly installing the remote secret store.
 
-The installation also installs a local PostgreSQL server. It holds the `confproxy` database of the Configuration Proxy.
+The installation also installs a local PostgreSQL server. It holds the `confproxy` database of the Registry Proxy.
 
 The packages can ask up to three questions:
 
@@ -238,7 +239,7 @@ for s in "${SERVICES[@]}"; do
 done
 ```
 
-**9. Run migration-CLI sub-steps.** The migration-CLI is shared between the Security Server, the Central Server and the Configuration Proxy. Pass `--installation=cp` to every sub-command. For a Configuration Proxy the tool accepts only the sub-commands `validate`, `ini-to-db`, `keyconf`, `signer-devices` and `signer-token-pins`. It refuses any other sub-command, and it refuses `--node`, before it does any work. A sub-command exits with an error when its source file is missing. The `if` checks in the script below skip the optional ones. `keyconf` always needs `/etc/xroad/signer/keyconf.xml`.
+**9. Run migration-CLI sub-steps.** The migration-CLI is shared between the Connector, the Registry and the Registry Proxy. Pass `--installation=cp` to every sub-command. For a Registry Proxy the tool accepts only the sub-commands `validate`, `ini-to-db`, `keyconf`, `signer-devices` and `signer-token-pins`. It refuses any other sub-command, and it refuses `--node`, before it does any work. A sub-command exits with an error when its source file is missing. The `if` checks in the script below skip the optional ones. `keyconf` always needs `/etc/xroad/signer/keyconf.xml`.
 
 Run `validate` first, before the sub-commands that migrate data:
 
@@ -299,7 +300,7 @@ Review the `keyconf` output. Act on lines marked ❌ and on lines that say a key
 
 The script stops when a sub-command exits with a non-zero status. A failed sub-command often prints a Java stack trace too. Do not proceed if a command printed an exception.
 
-**10. Check the address.** The anchor URLs are built from `xroad.configuration-proxy.address`. Its X-Road 8 default is `0.0.0.0`, and the Configuration Proxy builds no URL from it. The `ini-to-db` sub-command in step 9 copies the value from `local.ini` or from an `override-*.ini` file. Print the value:
+**10. Check the address.** The anchor URLs are built from `xroad.configuration-proxy.address`. Its X-Road 8 default is `0.0.0.0`, and the Registry Proxy builds no URL from it. The `ini-to-db` sub-command in step 9 copies the value from `local.ini` or from an `override-*.ini` file. Print the value:
 
 ```bash
 /usr/share/xroad/scripts/db_property.sh get xroad.configuration-proxy.address
@@ -312,7 +313,7 @@ The command must print the value that you saved in step 3, not `0.0.0.0`. If it 
 /usr/share/xroad/scripts/db_property.sh get xroad.configuration-proxy.address
 ```
 
-**11. Start the Configuration Proxy services.**
+**11. Start the Registry Proxy services.**
 
 ```bash
 for s in xroad-signer xroad-confproxy; do
@@ -345,7 +346,7 @@ Run all commands as root.
 systemctl list-units --type=service --state=active 'xroad-*'
 ```
 
-Expect: `xroad-signer` and `xroad-confproxy`, both running. `xroad-base` and `xroad-secret-store-local` show `active (exited)`. `xroad-confclient` is not active. This is expected on a Configuration Proxy.
+Expect: `xroad-signer` and `xroad-confproxy`, both running. `xroad-base` and `xroad-secret-store-local` show `active (exited)`. `xroad-confclient` is not active. This is expected on a Registry Proxy.
 
 **2. Confirm the package versions:**
 
@@ -378,7 +379,7 @@ The command shows only the messages of the latest signer start. The output must 
 
 The output must be the value that you saved in step 3 of the procedure.
 
-**5. Check that the Configuration Proxy signs and distributes the global configuration.** Wait for the next distribution cycle, then read the log of the service:
+**5. Check that the Registry Proxy signs and distributes the global configuration.** Wait for the next distribution cycle, then read the log of the service:
 
 ```bash
 journalctl -u xroad-confproxy | grep -F 'Successfully distributed global configuration version'
@@ -511,7 +512,7 @@ There are two ways to go back. Use the way that matches the backup that you made
    apt-get update
    ```
 
-4. Install the X-Road 7.8.3 packages of the Configuration Proxy with the version that begins with `7.8.3`. Run `apt-cache madison xroad-confproxy` to read it; on Ubuntu 24.04 it is `7.8.3-1.ubuntu24.04`. The upgrade removes the `xroad-autologin` package. Add `xroad-autologin=$VER` to the command when the host had that package.
+4. Install the X-Road 7.8.3 packages of the Registry Proxy with the version that begins with `7.8.3`. Run `apt-cache madison xroad-confproxy` to read it; on Ubuntu 24.04 it is `7.8.3-1.ubuntu24.04`. The upgrade removes the `xroad-autologin` package. Add `xroad-autologin=$VER` to the command when the host had that package.
 
    ```bash
    VER=7.8.3-1.ubuntu24.04
@@ -534,7 +535,7 @@ There are two ways to go back. Use the way that matches the backup that you made
    sudo -u xroad signer-console login-token 0
    ```
 
-   If you installed `xroad-autologin` in step 4 of this list, the `xroad-autologin` service logs in to the software token after the signer starts. Skip the login command. The cron job `/etc/cron.d/xroad-confproxy` runs the Configuration Proxy every minute. After two minutes, run this command and check that the files of each proxy instance have a time after the login:
+   If you installed `xroad-autologin` in step 4 of this list, the `xroad-autologin` service logs in to the software token after the signer starts. Skip the login command. The cron job `/etc/cron.d/xroad-confproxy` runs the Registry Proxy every minute. After two minutes, run this command and check that the files of each proxy instance have a time after the login:
 
    ```bash
    date
@@ -553,13 +554,13 @@ There are two ways to go back. Use the way that matches the backup that you made
 | Symptom | Likely cause | Resolution |
 |---|---|---|
 | `validate` logs an error about `/etc/xroad/db.properties` | The package upgrade in step 8 did not finish, so the file is missing | Finish the package installation, then run step 9 again |
-| The tool refuses to run a sub-command | A sub-command that does not apply to a Configuration Proxy, or the option `--node`, was used | Use only `validate`, `ini-to-db`, `keyconf`, `signer-devices` and `signer-token-pins`, each with `--installation=cp` and without `--node` |
+| The tool refuses to run a sub-command | A sub-command that does not apply to a Registry Proxy, or the option `--node`, was used | Use only `validate`, `ini-to-db`, `keyconf`, `signer-devices` and `signer-token-pins`, each with `--installation=cp` and without `--node` |
 | `ini-to-db` or `signer-devices` fails because its file is missing | A sub-command was run by hand on a host that has no such file | Run the script of step 9. Its `if` checks skip the files that do not exist |
 | `signer-token-pins` exits with status 1 and no PIN source | The host has no PIN source | Skip the sub-command and log in to the token by hand (step 12) |
 | `signer-token-pins` reports a missing secret store setting | The secret store settings are not in the environment of the command | Run the command in the subshell of step 9 that sources `/etc/xroad/services/secret-store-local.conf` |
 | `xroad.configuration-proxy.address is not set.` from `confproxy-generate-anchor` | The address is not set, or it is `0.0.0.0` | Do step 10 of the procedure |
-| `Failed to distribute global configuration version 7` in the log of `xroad-confproxy` | The source of the Configuration Proxy is still on X-Road 7.8 | Expected. See [Upgrade order and mixed versions](#upgrade-order-and-mixed-versions) |
-| `Error distributing any global configuration version: …` | The Configuration Proxy could not distribute any version | Read the `Failed to distribute global configuration version` lines before it, with their stack traces |
+| `Failed to distribute global configuration version 7` in the log of `xroad-confproxy` | The source of the Registry Proxy is still on X-Road 7.8 | Expected. See [Upgrade order and mixed versions](#upgrade-order-and-mixed-versions) |
+| `Error distributing any global configuration version: …` | The Registry Proxy could not distribute any version | Read the `Failed to distribute global configuration version` lines before it, with their stack traces |
 | The signer does not sign after a start | The software token is logged out | Log in as in step 12 |
 
 **Getting help:**
@@ -568,7 +569,7 @@ X-Road is an open source project. Open a GitHub issue at <https://github.com/nor
 
 ## References
 
-1. [Central Server Upgrade Guide](ig-cs_x-road_v8_central_server_upgrade_guide.md)
-2. [Security Server Upgrade Guide](ig-ss_x-road_v8_security_server_upgrade_guide.md)
+1. [Registry Upgrade Guide](ig-cs_x-road_v8_central_server_upgrade_guide.md)
+2. [Connector Upgrade Guide](ig-ss_x-road_v8_security_server_upgrade_guide.md)
 3. [Signer Console Users Guide](ug-sc_x-road_signer-console_user_guide.md)
 4. [X-Road Terms and Abbreviations](../terms_x-road_docs.md)

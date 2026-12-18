@@ -2219,7 +2219,7 @@ The message log database can be located outside of the Connector. The following 
     xroad.db.messagelog.hibernate.connection.password = messagelog_password
     ```
 
-    The property names are listed in [Annex A of the Connector Installation Guide](ig-ss_x-road_v8_security_server_installation_guide.md#annex-a-security-server-default-database-properties).
+    The property names are listed in [Annex A of the Connector Installation Guide](ig-ss_x-road_v8_security_server_installation_guide.md#annex-a-connector-default-database-properties).
 
 6.  Populate the database schema and start the services:
 
@@ -3807,7 +3807,7 @@ Since version `6.22.0` Connector supports using remote databases. In case you ha
     xroad.db.op-monitor.hibernate.hikari.dataSource.currentSchema = opmonitor,public
     ```
 
-    The property names are listed in [Annex A of the Connector Installation Guide](ig-ss_x-road_v8_security_server_installation_guide.md#annex-a-security-server-default-database-properties).
+    The property names are listed in [Annex A of the Connector Installation Guide](ig-ss_x-road_v8_security_server_installation_guide.md#annex-a-connector-default-database-properties).
 
 9. Start again the X-Road services.
 

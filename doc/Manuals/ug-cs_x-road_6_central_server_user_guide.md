@@ -251,12 +251,12 @@ See X-Road terms and abbreviations documentation \[[TA-TERMS](#Ref_TERMS)\].
 
 ### 1.3 References
 
-1. [CSI] X-Road 8. Central Server Installation Guide. Document ID: [IG-CS](ig-cs_x-road_8_central_server_installation_guide.md)
-2. [IG-CSHA] X-Road: Central Server High Availability Installation Guide. Document ID: [IG-CSHA](ig-csha_x-road_6_ha_installation_guide.md)
+1. [CSI] X-Road 8. Registry Installation Guide. Document ID: [IG-CS](ig-cs_x-road_8_central_server_installation_guide.md)
+2. [IG-CSHA] X-Road: Registry High Availability Installation Guide. Document ID: [IG-CSHA](ig-csha_x-road_6_ha_installation_guide.md)
 3. [JSON] Introducing JSON, [http://json.org/](http://json.org/)
 4. [SPEC-AL] X-Road: Audit log events. Document ID: SPEC-AL
-5. [SSI] X-Road 8. Security Server Installation Guide. Document ID: [IG-SS](ig-ss_x-road_v8_security_server_installation_guide.md)
-6. [IG-CS] X-Road 8. Central Server Installation Guide. Document ID: [IG-CS](ig-cs_x-road_8_central_server_installation_guide.md)
+5. [SSI] X-Road 8. Connector Installation Guide for Ubuntu. Document ID: [IG-SS](ig-ss_x-road_v8_security_server_installation_guide.md)
+6. [IG-CS] X-Road 8. Registry Installation Guide. Document ID: [IG-CS](ig-cs_x-road_8_central_server_installation_guide.md)
 7. [UC-GCONF] X-Road: Use Case Model for Global Configuration Distribution. Document ID: [UC-GCONF](../UseCases/uc-gconf_x-road_use_case_model_for_global_configuration_distribution_1.4_Y-883-8.md)
 8. [RFC-OCSP] Online Certificate Status Protocol – OCSP, [https://tools.ietf.org/html/rfc6960](https://tools.ietf.org/html/rfc6960)
 9. <a id="Ref_TERMS" class="anchor"></a>\[TA-TERMS\] X-Road Terms and Abbreviations. Document ID: [TA-TERMS](../terms_x-road_docs.md).
@@ -983,15 +983,15 @@ instance within one global configuration refresh after the next generation cycle
 refusal off again, update the parameter to `false`, or delete it from the *system_parameters* table to restore
 the default.
 
-See "Legacy calls", under "Enable memberDidReg on the management Security Server" in the
-[Central Server Upgrade Guide](ig-cs_x-road_v8_central_server_upgrade_guide.md#enable-memberdidreg-on-the-management-security-server),
+See "Legacy calls", under "Enable memberDidReg on the management Connector" in the
+[Registry Upgrade Guide](ig-cs_x-road_v8_central_server_upgrade_guide.md#enable-memberdidreg-on-the-management-connector),
 for keeping legacy calls allowed during an upgrade window.
 
 #### 5.11.3 Finding Connectors Without Published Values
 
-A Connector publishes its SYSTEM Decentralized Identifier (DID) and its Dataspace Protocol (DSP) base URL, and
+A Connector publishes its SYSTEM Decentralised Identifier (DID) and its Dataspace Protocol (DSP) base URL, and
 one DID for each of its Participants, to the Registry (see "SYSTEM values" in the
-[Central Server Upgrade Guide](ig-cs_x-road_v8_central_server_upgrade_guide.md#enable-memberdidreg-on-the-management-security-server)).
+[Registry Upgrade Guide](ig-cs_x-road_v8_central_server_upgrade_guide.md#enable-memberdidreg-on-the-management-connector)).
 A Connector that has not yet published these values is cut off as soon as the instance-wide refusal of legacy
 calls is turned on. Before turning it on, run this query against the Registry database to list the affected
 Connectors:

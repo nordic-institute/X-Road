@@ -77,7 +77,7 @@ This guide walks you through upgrading an existing X-Road 7.8 Security Server to
 ### What this guide does not cover
 
 - **Registry upgrades** — see [Registry Upgrade Guide](ig-cs_x-road_v8_central_server_upgrade_guide.md)
-- **Connector cluster upgrades** — see chapter 7 "Upgrading a clustered X-Road Security Server installation" of the [External Load Balancer Installation Guide](LoadBalancing/ig-xlb_x-road_external_load_balancer_installation_guide.md#7-upgrading-a-clustered-x-road-security-server-installation). Native Connector clusters are not supported in this release. The chapter describes a workaround procedure. A cluster is upgraded in two phases. First, upgrade every node to X-Road 8, primary first. The nodes keep the X-Road 7 layout. Then move the nodes one by one to the shared database and OpenBao.
+- **Connector cluster upgrades** — see chapter 7 "Upgrading a clustered Connector installation" of the [External Load Balancer Installation Guide](LoadBalancing/ig-xlb_x-road_external_load_balancer_installation_guide.md#7-upgrading-a-clustered-connector-installation). Native Connector clusters are not supported in this release. The chapter describes a workaround procedure. A cluster is upgraded in two phases. First, upgrade every node to X-Road 8, primary first. The nodes keep the X-Road 7 layout. Then move the nodes one by one to the shared database and OpenBao.
 - **Container or Kubernetes deployments** — not covered by this guide
 - Upgrade from X-Road versions older than 7.8.x — must first be brought to 7.8.x
 
@@ -906,7 +906,7 @@ On Ubuntu, the filter hides only the lines with the status `rc` (removed, config
 
 **5. Inspect the upgrade log** for any warnings. The log file is written to the working directory from which the wizard was invoked, named `xroad-upgrade-<timestamp>.log` (the bootstrap one-liner places it next to where you ran the `curl ... | sudo bash` command).
 
-**6. Check the dataspace publication.** The SYSTEM DID and the Dataspace Protocol (DSP) base URL of the Connector are published on their own. The Participant DIDs wait until the management Connector offers the management service `memberDidReg`. The operator of the management Connector does that step once for the Dataspace, with the Service Administrator role; the other Connectors need no action. See [Enable memberDidReg on the management Connector](ig-cs_x-road_v8_central_server_upgrade_guide.md#enable-memberdidreg-on-the-management-security-server) in the Registry Upgrade Guide for the step and the symptoms.
+**6. Check the dataspace publication.** The SYSTEM DID and the Dataspace Protocol (DSP) base URL of the Connector are published on their own. The Participant DIDs wait until the management Connector offers the management service `memberDidReg`. The operator of the management Connector does that step once for the Dataspace, with the Service Administrator role; the other Connectors need no action. See [Enable memberDidReg on the management Connector](ig-cs_x-road_v8_central_server_upgrade_guide.md#enable-memberdidreg-on-the-management-connector) in the Registry Upgrade Guide for the step and the symptoms.
 
 ## Post-upgrade Dataspace
 
