@@ -4,6 +4,9 @@
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
+        <mxCell id="background" value="" style="fillColor=#FFFFFF;strokeColor=none;rounded=0;" parent="1" vertex="1">
+          <mxGeometry x="179" y="40" width="621" height="490" as="geometry" />
+        </mxCell>
         <mxCell id="aWty4ZejZuyvXBJQkdjt-1" value="" style="group" parent="1" vertex="1" connectable="0">
           <mxGeometry x="320" y="79.24" width="100.25" height="210.76" as="geometry" />
         </mxCell>
@@ -23,7 +26,7 @@
           <mxGeometry x="470" y="350" width="220" height="150" as="geometry" />
         </mxCell>
         <mxCell id="aWty4ZejZuyvXBJQkdjt-15" value="&amp;nbsp;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EFEBFB;strokeColor=none;strokeWidth=2;arcSize=5;perimeterSpacing=0;fontColor=#948DA8;" parent="1" vertex="1">
-          <mxGeometry x="470" y="70" width="220" height="220" as="geometry" />
+          <mxGeometry x="470" y="70" width="320" height="220" as="geometry" />
         </mxCell>
         <mxCell id="M8iGMSHeOonGl1CGFlT7-1" value="" style="group" parent="1" vertex="1" connectable="0">
           <mxGeometry x="600" y="80" width="80" height="79.24374999999998" as="geometry" />
@@ -157,7 +160,7 @@
           <mxGeometry x="520" y="499.62" width="120" height="20" as="geometry" />
         </mxCell>
         <mxCell id="aWty4ZejZuyvXBJQkdjt-42" value="Dataspace Operator" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontColor=#663CDC;fontStyle=1" parent="1" vertex="1">
-          <mxGeometry x="520" y="50" width="120" height="20" as="geometry" />
+          <mxGeometry x="570" y="50" width="120" height="20" as="geometry" />
         </mxCell>
         <mxCell id="aWty4ZejZuyvXBJQkdjt-44" value="Trust Service Providers" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontColor=#663CDC;fontStyle=1" parent="1" vertex="1">
           <mxGeometry x="215" y="50" width="170" height="20" as="geometry" />
@@ -166,10 +169,10 @@
           <mxGeometry x="480" y="80" width="90" height="26" as="geometry" />
         </mxCell>
         <mxCell id="registry-secret-store" value="Secret store" style="rounded=1;whiteSpace=wrap;html=1;strokeWidth=2;fillColor=none;strokeColor=#663CDC;fontColor=#663CDC;" parent="1" vertex="1">
-          <mxGeometry x="480" y="114" width="90" height="26" as="geometry" />
+          <mxGeometry x="480" y="114" width="80" height="30" as="geometry" />
         </mxCell>
         <mxCell id="registry-database" value="Database" style="rounded=1;whiteSpace=wrap;html=1;strokeWidth=2;fillColor=none;strokeColor=#663CDC;fontColor=#663CDC;" parent="1" vertex="1">
-          <mxGeometry x="480" y="148" width="90" height="26" as="geometry" />
+          <mxGeometry x="480" y="152" width="90" height="26" as="geometry" />
         </mxCell>
         <mxCell id="registry-issuer-service-link" style="edgeStyle=none;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#663CDC;fontColor=#948DA8;exitX=0.9;exitY=0;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" parent="1" source="M8iGMSHeOonGl1CGFlT7-5" target="issuer-service" edge="1">
           <mxGeometry relative="1" as="geometry">
@@ -185,7 +188,7 @@
             <Array as="points">
               <mxPoint x="552" y="186" />
               <mxPoint x="580" y="186" />
-              <mxPoint x="580" y="127" />
+              <mxPoint x="580" y="129" />
             </Array>
           </mxGeometry>
         </mxCell>
@@ -194,7 +197,7 @@
             <Array as="points">
               <mxPoint x="552" y="186" />
               <mxPoint x="580" y="186" />
-              <mxPoint x="580" y="161" />
+              <mxPoint x="580" y="165" />
             </Array>
           </mxGeometry>
         </mxCell>
@@ -208,6 +211,18 @@
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
         <mxCell id="provider-secret-store-link" style="edgeStyle=none;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#663CDC;fontColor=#948DA8;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" parent="1" source="M8iGMSHeOonGl1CGFlT7-21" target="provider-secret-store" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="registry-proxy-secret-store" value="Secret store" style="rounded=1;whiteSpace=wrap;html=1;strokeWidth=2;fillColor=none;strokeColor=#663CDC;fontColor=#663CDC;" parent="1" vertex="1">
+          <mxGeometry x="700" y="104.62" width="80" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="management-connector-secret-store" value="Secret store" style="rounded=1;whiteSpace=wrap;html=1;strokeWidth=2;fillColor=none;strokeColor=#663CDC;fontColor=#663CDC;" parent="1" vertex="1">
+          <mxGeometry x="700" y="224.62" width="80" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="registry-proxy-secret-store-link" style="edgeStyle=none;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#663CDC;fontColor=#948DA8;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" parent="1" source="M8iGMSHeOonGl1CGFlT7-2" target="registry-proxy-secret-store" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="management-connector-secret-store-link" style="edgeStyle=none;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endFill=0;strokeColor=#663CDC;fontColor=#948DA8;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" parent="1" source="M8iGMSHeOonGl1CGFlT7-8" target="management-connector-secret-store" edge="1">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
       </root>
