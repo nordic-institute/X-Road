@@ -1,6 +1,6 @@
 # X-Road: External Load Balancer Installation Guide
 
-Version: 1.35
+Version: 1.36
 Doc. ID: IG-XLB
 
 
@@ -42,6 +42,7 @@ Doc. ID: IG-XLB
 | 22.05.2026 | 1.33    | Added ACME HTTP challenge port clarification for secondaries                                                             | Mikk-Erik Bachmann          |
 | 07.12.2026 | 1.34    | Listed the secondary node user groups and API key roles for token activation and the connection test                     | Eneli Reimets               |
 | 16.12.2026 | 1.35    | Updated the installation and upgrade procedures for X-Road 8 native clusters                                             | Stefan Cvetkovski           |
+| 18.12.2026 | 1.36    | The configuration client on a secondary node only reads `serverconf`                                                     | Justas Samuolis             |
 
 ## Table of Contents
 
@@ -233,6 +234,8 @@ The following jobs run on the primary only:
 * dataspace participant provisioning;
 * creation of the TLS keys (a secondary only reads them);
 * updates of the `serverconf` data by the global configuration checker;
+* saving of the configuration anchor and of the global configuration download locations by the configuration client
+  (a secondary only reads them);
 * writes to the signer database.
 
 Message log archiving and cleaning are not limited to the primary. Each node does them for its own message log.
@@ -955,7 +958,6 @@ psql -h <shared> -U <admin> -l
 
 * A native cluster in this release can be used for testing only. It is not supported for production use.
 * Signer: HSM discovery write paths break on secondary nodes.
-* The configuration client writes `serverconf` without node type gating, so it also writes on a secondary node.
 * In X-Road 7, the signer on a secondary cluster node changes the HSM.
 * The token login state is shared by the cluster: one logout logs out every node. You cannot log out one node only. See
   [5.4 Token PIN and failover](#54-token-pin-and-failover).
