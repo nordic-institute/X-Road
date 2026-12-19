@@ -148,6 +148,15 @@ tasks.named("sonar") {
   onlyIf { System.getenv("SONAR_TOKEN") != null }
 }
 
+// The jandex task writes its index into build/resources/main, which sonarResolver tracks as part of the test classpath.
+subprojects {
+  pluginManager.withPlugin("org.kordamp.gradle.jandex") {
+    tasks.matching { it.name == "sonarResolver" }.configureEach {
+      mustRunAfter("jandex")
+    }
+  }
+}
+
 dependencyCheck {
   formats = listOf("HTML", "JSON")
   failBuildOnCVSS = 11f // Never fail the build (max CVSS is 10.0) — report only
