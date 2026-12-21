@@ -9,9 +9,9 @@ Runs the X-Road Liquibase changelogs from `src/main/resources/liquibase/`. One c
 Components) SQL stores. Each has a `<name>/000-baseline.xml` with one changeset per EDC `*-schema.sql` file. The
 `<comment>` of a changeset names the EDC version, store module and file.
 
-- Liquibase is the only thing that creates or changes these tables. EDC's `SqlSchemaBootstrapperExtension` is
-  excluded in all three runtimes, so `edc.sql.schema.autocreate` has no effect. A missing table shows at the first
-  query, not at boot.
+- Liquibase is the only thing that creates or changes these tables. EDC ships its schema as
+  `migrations/*/V*.sql` files and creates no tables at runtime. A missing table shows at the first query, not at
+  boot.
 - The baselines need an empty schema. A dev or test database that EDC filled earlier fails with
   `relation already exists`: recreate it.
 - Schema: on a native install it has the name of the changelog by default. For the Issuer Service it is in the
@@ -23,19 +23,22 @@ Components) SQL stores. Each has a `<name>/000-baseline.xml` with one changeset 
 
 Do this at every change of `edc` in `src/gradle/libs.versions.toml`.
 
-1. **Diff EDC's table scripts** between the old and the new tag, in the Connector and IdentityHub sources:
+1. **Diff EDC's migration scripts** between the old and the new tag, in the Connector and IdentityHub sources:
 
    ```
-   git diff <old-tag> <new-tag> -- '*/src/main/resources/*-schema.sql'
+   git diff <old-tag> <new-tag> -- 'migrations/*/V*.sql'
    ```
 
-   - Only the stores named in the baseline `<comment>`s matter.
+   - The scripts are per component (`controlplane`, `identityhub`, `issuerservice`). A release that changes a
+     schema adds one `V<version>__<description>.sql` file.
+   - One-time: RC9 to 1.0.0 has no such diff. Compare the RC9 per-store `*-schema.sql` files
+     (`*/src/main/resources/*-schema.sql`) against `migrations/*/V1.0.0__init.sql`.
    - A store that is new on a runtime's classpath needs a changeset for its tables too. The stores are the
      `-store-sql` dependencies of `ds-control-plane-db`, `ds-identity-hub-db` and `ds-issuer-service-application`.
-   - The diff does not show renames or data moves. Connector describes them under "Migrate to ..." in the
-     `README.md` of each store. IdentityHub has no such notes.
-   - Check that `SqlSchemaBootstrapperExtension` still exists under the same name and package at the new tag. The
-     exclusion in the three `application.yaml` files silently ignores a name that matches nothing.
+   - The diff does not show data moves: read the EDC release notes for them.
+   - Copy the new `migrations/*/V*.sql` DDL again into the test copies in
+     `src/service/ds-control-plane/ds-control-plane-db/src/testFixtures/resources/*-schema.sql`. They do not follow
+     EDC changes by themselves.
 
 2. **Write the changesets.** In each affected component, add `ds-<component>/NNN-<description>.xml` and `<include>`
    it in `ds-<component>-changelog.xml` after the previous file.
@@ -56,9 +59,10 @@ Do this at every change of `edc` in `src/gradle/libs.versions.toml`.
      changeset.
 
 3. **Compare with EDC.** No test does this yet. On an empty PostgreSQL, build one database with `update` and one
-   from EDC's `*-schema.sql` files at the new tag, then diff their `pg_dump -s` output. Only objects from
-   `NNN-xroad-additions.xml` files may differ (ignore `databasechangelog*`, `\restrict` and `\unrestrict` lines,
-   and trailing spaces in `COMMENT ON`). For the Issuer Service, also run it in the schema `ds-issuer-service`: no
+   from EDC's `migrations/*/V*.sql` files at the new tag, then diff their `pg_dump -s` output. Only these may
+   differ: objects from `NNN-xroad-additions.xml` files, the shared `xroad_issuer_data` table, and EDC tables of
+   stores the runtime does not include (the Control Plane script creates every Control Plane store). Ignore
+   `databasechangelog*`, `\restrict` and `\unrestrict` lines, and trailing spaces in `COMMENT ON`. For the Issuer Service, also run it in the schema `ds-issuer-service`: no
    table may land in `public`.
 
 4. **Fix `XRoadContractNegotiationStoreCanaryTest`.** It fails on every EDC change. Follow its Javadoc.
