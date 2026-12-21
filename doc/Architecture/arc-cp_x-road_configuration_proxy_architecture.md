@@ -132,7 +132,7 @@ An in-process scheduled job replaces the cron job of earlier versions (XRDADR-21
 
 ### 2.3 Global Configuration Versions
 
-The configuration processor relays global configuration versions starting from its own minimum-version setting (`xroad.configuration-proxy.minimum-global-configuration-version`) upward. The setting is validated to the range 1 to 7 and defaults to 2. The processor refuses to relay a version below it, and relays every version it recognizes from the minimum up to the current version.
+The configuration processor relays global configuration versions starting from its own minimum-version setting (`xroad.configuration-proxy.minimum-global-configuration-version`) upward. The setting is validated to the range 1 to 7 and defaults to 2. A value below 2 is raised to 2, because global configuration version 1 is no longer supported. The processor refuses to relay a version below it, and relays every version it recognizes from the minimum up to the current version.
 
 For global configuration versions above 2, the processor re-marshals the main instance's shared parameters and overrides their configuration sources with its own address. Elements added in global configuration version 7 keep their values through this step (XRDADR-44, Proposed, subject to change).
 

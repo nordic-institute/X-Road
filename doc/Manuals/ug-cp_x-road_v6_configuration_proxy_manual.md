@@ -176,14 +176,14 @@ To install the X-Road Configuration Proxy software, follow these steps.
 
 The installation is successful if the 'xroad-signer' service is started, the 'xroad-registry-proxy' service is active, and the Configuration Proxy management utilities are available from the command line. Configuration updates run on the Configuration Proxy's own scheduled job, at the interval set by the `xroad.configuration-proxy.update-interval` property (60 seconds by default); there is no separate cron job.
 
-* Check from the command line that the 'xroad-signer' and 'xroad-confproxy' services are in the running state (example output follows):
+* Check from the command line that the 'xroad-signer' and 'xroad-registry-proxy' services are in the running state (example output follows):
   
   ```bash
   systemctl list-units "xroad*" 
 
-  UNIT                     LOAD   ACTIVE SUB     DESCRIPTION
-  xroad-confproxy.service  loaded active running X-Road Configuration Proxy
-  xroad-signer.service     loaded active running X-Road signer
+  UNIT                          LOAD   ACTIVE SUB     DESCRIPTION
+  xroad-registry-proxy.service  loaded active running X-Road Registry Proxy
+  xroad-signer.service          loaded active running X-Road signer
   ```
 
 * Check from the command line that the 'xroad-registry-proxy' service is active (example output follows):
