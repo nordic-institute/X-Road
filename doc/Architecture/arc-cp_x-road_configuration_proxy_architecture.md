@@ -114,9 +114,9 @@ Technologies used in the Registry Proxy can be found here: \[[ARC-TEC](#Ref_ARC-
 
 The global configuration files the Registry Proxy generates need to be made available to configuration clients. The protocol used for downloading configuration is described in \[[PR-GCONF](#Ref_PR-GCONF)\]. Technically, the configuration consists of a set of files that are shared out using a standard web server (nginx\[[1](#Ref_1)\] web server is used).
 
-In native deployments, nginx serves distribution on HTTP (port 80) and HTTPS (port 443, one-way TLS). Configuration clients prefer HTTPS and fall back to HTTP. The distribution certificate is self-signed at install. The operator replaces it with a CA-issued one (XRDADR-4, XRDADR-8). In Kubernetes deployments, the nginx sidecar serves distribution on plain HTTP only. This is a limit of the in-progress Helm chart.
+In native deployments, nginx serves distribution on HTTP (port 80) and HTTPS (port 443, one-way TLS). Configuration clients prefer HTTPS and fall back to HTTP. The distribution certificate is self-signed at install. The operator replaces it with a CA-issued one. In Kubernetes deployments, the nginx sidecar serves distribution on plain HTTP only. This is a limit of the in-progress Helm chart.
 
-The configuration processor component prepares and signs the configuration files, then copies them to the web server's output directory. There, they are distributed via standard means. In native deployments nginx runs on the same host as the Registry Proxy. In containerized deployments nginx runs as a sidecar container alongside the Registry Proxy (XRDADR-37). See [Section 3.1](#31-downloading-configuration) for details on configuration distribution.
+The configuration processor component prepares and signs the configuration files, then copies them to the web server's output directory. There, they are distributed via standard means. In native deployments nginx runs on the same host as the Registry Proxy. In containerized deployments nginx runs as a sidecar container alongside the Registry Proxy. See [Section 3.1](#31-downloading-configuration) for details on configuration distribution.
 
 
 <a id="Ref_1" class="anchor"></a>
@@ -127,21 +127,21 @@ The configuration processor component prepares and signs the configuration files
 
 A configuration processor is responsible for initiating the download of global configuration files for the configured Dataspace and preparing them for distribution to configuration clients.
 
-An in-process scheduled job replaces the cron job of earlier versions (XRDADR-21). The Registry Proxy itself is a Quarkus service, and it ticks at an interval set by the `xroad.configuration-proxy.update-interval` property (default 60 seconds). On each tick, it sequentially performs its functions for all configured Registry Proxy instances. For each instance it downloads the source global configuration, builds the configuration directory, signs it and publishes it for distribution.
+An in-process scheduled job replaces the cron job of earlier versions. The Registry Proxy itself is a Quarkus service, and it ticks at an interval set by the `xroad.configuration-proxy.update-interval` property (default 60 seconds). On each tick, it sequentially performs its functions for all configured Registry Proxy instances. For each instance it downloads the source global configuration, builds the configuration directory, signs it and publishes it for distribution.
 
 
 ### 2.3 Global Configuration Versions
 
 The configuration processor relays global configuration versions starting from its own minimum-version setting (`xroad.configuration-proxy.minimum-global-configuration-version`) upward. The setting is validated to the range 1 to 7 and defaults to 2. A value below 2 is raised to 2, because global configuration version 1 is no longer supported. The processor refuses to relay a version below it, and relays every version it recognizes from the minimum up to the current version.
 
-For global configuration versions above 2, the processor re-marshals the main instance's shared parameters and overrides their configuration sources with its own address. Elements added in global configuration version 7 keep their values through this step (XRDADR-44, Proposed, subject to change).
+For global configuration versions above 2, the processor re-marshals the main instance's shared parameters and overrides their configuration sources with its own address. Elements added in global configuration version 7 keep their values through this step. This behaviour is planned and can change.
 
-This setting is a Registry Proxy property. It is not the same as the Registry's own minimum-version cut-off for ending X-Road 7 support (XRDADR-47, Proposed, subject to change). The two settings belong to different components and are configured independently.
+This setting is a Registry Proxy property. It is not the same as the Registry's own minimum-version cut-off for ending X-Road 7 support, which is planned and can change. The two settings belong to different components and are configured independently.
 
 
 ### 2.4 Signer
 
-The signer component is responsible for managing the keys and certificates used for signing the global configuration. The configuration processor calls the signer over gRPC (XRDADR-9) to create the signature for the configuration.
+The signer component is responsible for managing the keys and certificates used for signing the global configuration. The configuration processor calls the signer over gRPC to create the signature for the configuration.
 
 
 ### 2.5 Configuration Client
@@ -153,7 +153,7 @@ The configuration client is responsible for downloading remote global configurat
 
 The Secret store holds the keys and secrets of the Registry Proxy, for example the security token PINs. It is an OpenBao instance, installed locally with the Registry Proxy or used as a remote service.
 
-Token PINs live in the Secret store, not on the filesystem. At startup, the signer reads the PINs from the Secret store and logs its own tokens in through its autologin setting (XRDADR-20, XRDADR-34).
+Token PINs live in the Secret store, not on the filesystem. At startup, the signer reads the PINs from the Secret store and logs its own tokens in through its autologin setting.
 
 The Registry Proxy's own soft-token auto-init only creates and activates a new soft token once, at bootstrap. It does not persist logins. In the Helm chart, the soft-token PIN secret is the operator's input to that signer autologin flow.
 
@@ -188,7 +188,7 @@ The Registry Proxy provides an administration REST API for managing its instance
 * add, activate and delete a signing key;
 * generate the distribution anchor of an instance.
 
-The API is reachable only over HTTPS, on TCP port 4000. Its TLS certificate is provisioned from the OpenBao PKI secrets engine (the `xroad.configuration-proxy.tls.certificate-provisioning.*` properties). No architecture decision record covers this provisioning; it is specific to the Registry Proxy.
+The API is reachable only over HTTPS, on TCP port 4000. Its TLS certificate is provisioned from the OpenBao PKI secrets engine (the `xroad.configuration-proxy.tls.certificate-provisioning.*` properties). This provisioning is specific to the Registry Proxy.
 
 Callers authenticate with an API key stored in the database. API keys are issued and revoked with the management CLI tools (see [Section 5](#5-management-tooling)). Requests are rate-limited per client IP address.
 
@@ -197,7 +197,7 @@ Callers authenticate with an API key stored in the database. API keys are issued
 
 The Registry Proxy stores its administration API keys in a PostgreSQL database.
 
-Operator settings are `xroad.configuration-proxy.*` database properties (XRDADR-19, XRDADR-23), not an ini file.
+Operator settings are `xroad.configuration-proxy.*` database properties, not an ini file.
 
 Per-instance state stays on the filesystem: each instance's configuration (including its `conf.ini`), its signing-key certificates and its generated anchor. In the Helm chart this state is held on a persistent volume rather than in the database. This is why the Registry Proxy workload runs a single replica (see [Section 7.2](#72-kubernetes-helm-chart)).
 
@@ -269,9 +269,9 @@ For detailed information on installing and configuring the native package, refer
 
 ### 7.2 Kubernetes (Helm Chart)
 
-A Helm chart is available for deploying the Registry Proxy to Kubernetes, the supported container orchestrator (XRDADR-24). The chart is still in progress.
+A Helm chart is available for deploying the Registry Proxy to Kubernetes, the supported container orchestrator. The chart is still in progress.
 
-The chart deploys two workloads: a signer workload and a Registry Proxy workload with nginx running as a sidecar container for configuration distribution (XRDADR-37). Both connect to an external PostgreSQL database and an external Secret store (OpenBao). The chart provisions neither.
+The chart deploys two workloads: a signer workload and a Registry Proxy workload with nginx running as a sidecar container for configuration distribution. Both connect to an external PostgreSQL database and an external Secret store (OpenBao). The chart provisions neither.
 
 Per-instance state is file-based ([Section 4](#4-data-and-configuration)). Only the Registry Proxy workload holds a persistent volume for this state; the signer workload has none. The Registry Proxy workload runs a single replica because of that state. More than one replica would need read-write-many volumes and replica-aware locking, which the chart does not provide. This is the reason the containerized deployment currently has no high-availability option. The signer workload also runs a single replica, which is simply the chart's default.
 
