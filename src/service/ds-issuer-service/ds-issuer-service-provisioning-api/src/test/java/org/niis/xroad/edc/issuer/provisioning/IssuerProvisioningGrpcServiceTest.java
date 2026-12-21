@@ -50,6 +50,7 @@ import org.eclipse.edc.identityhub.spi.verifiablecredentials.model.VerifiableCre
 import org.eclipse.edc.issuerservice.spi.credentials.CredentialStatusService;
 import org.eclipse.edc.issuerservice.spi.issuance.attestation.AttestationDefinitionService;
 import org.eclipse.edc.issuerservice.spi.issuance.credentialdefinition.CredentialDefinitionService;
+import org.eclipse.edc.issuerservice.spi.issuance.model.CredentialDefinition;
 import org.eclipse.edc.keys.spi.PrivateKeyResolver;
 import org.eclipse.edc.spi.monitor.Monitor;
 import org.eclipse.edc.spi.query.Criterion;
@@ -73,6 +74,8 @@ import org.niis.xroad.edc.issuer.provisioning.proto.CanSignReq;
 import org.niis.xroad.edc.issuer.provisioning.proto.CanSignResp;
 import org.niis.xroad.edc.issuer.provisioning.proto.CreateAttestationDefinitionReq;
 import org.niis.xroad.edc.issuer.provisioning.proto.CreateAttestationDefinitionResp;
+import org.niis.xroad.edc.issuer.provisioning.proto.CreateCredentialDefinitionReq;
+import org.niis.xroad.edc.issuer.provisioning.proto.CreateCredentialDefinitionResp;
 import org.niis.xroad.edc.issuer.provisioning.proto.CreateParticipantContextReq;
 import org.niis.xroad.edc.issuer.provisioning.proto.CreateParticipantContextResp;
 import org.niis.xroad.edc.issuer.provisioning.proto.RevokeCredentialReq;
@@ -100,6 +103,8 @@ import static org.niis.xroad.common.core.exception.ErrorCode.PARTICIPANT_CONTEXT
 @ExtendWith(MockitoExtension.class)
 class IssuerProvisioningGrpcServiceTest {
 
+    private static final String MEMBERSHIP_PROFILE = "vc11-bssl/jwt";
+
     @Mock
     private IdentityHubParticipantContextService participantContextService;
     @Mock
@@ -121,6 +126,8 @@ class IssuerProvisioningGrpcServiceTest {
     @Mock
     private StreamObserver<CreateAttestationDefinitionResp> attestationDefinitionResponseObserver;
     @Mock
+    private StreamObserver<CreateCredentialDefinitionResp> credentialDefinitionResponseObserver;
+    @Mock
     private StreamObserver<RevokeCredentialResp> revokeResponseObserver;
     @Mock
     private StreamObserver<CanSignResp> canSignResponseObserver;
@@ -128,6 +135,8 @@ class IssuerProvisioningGrpcServiceTest {
     private ArgumentCaptor<QuerySpec> querySpecCaptor;
     @Captor
     private ArgumentCaptor<ParticipantManifest> manifestCaptor;
+    @Captor
+    private ArgumentCaptor<CredentialDefinition> credentialDefinitionCaptor;
 
     private IssuerProvisioningGrpcService service;
 
@@ -233,6 +242,33 @@ class IssuerProvisioningGrpcServiceTest {
         verify(attestationDefinitionResponseObserver).onNext(CreateAttestationDefinitionResp.getDefaultInstance());
         verify(attestationDefinitionResponseObserver).onCompleted();
         verify(attestationDefinitionResponseObserver, never()).onError(any());
+    }
+
+    @Test
+    void createCredentialDefinitionHandsTheRequestedProfileToEdc() {
+        when(credentialDefinitionService.createCredentialDefinition(any())).thenReturn(ServiceResult.success());
+
+        service.createCredentialDefinition(createCredentialDefinitionReq(), credentialDefinitionResponseObserver);
+
+        verify(credentialDefinitionService).createCredentialDefinition(credentialDefinitionCaptor.capture());
+        var definition = credentialDefinitionCaptor.getValue();
+        assertThat(definition.getProfile()).isEqualTo(MEMBERSHIP_PROFILE);
+        assertThat(definition.getId()).isEqualTo("xroad-membership-credential-definition");
+        assertThat(definition.getParticipantContextId()).isEqualTo("issuer");
+        verify(credentialDefinitionResponseObserver).onNext(CreateCredentialDefinitionResp.getDefaultInstance());
+        verify(credentialDefinitionResponseObserver).onCompleted();
+    }
+
+    @Test
+    void createCredentialDefinitionAcceptsConflictAsSuccess() {
+        when(credentialDefinitionService.createCredentialDefinition(any()))
+                .thenReturn(ServiceResult.conflict("Credential definition already exists."));
+
+        service.createCredentialDefinition(createCredentialDefinitionReq(), credentialDefinitionResponseObserver);
+
+        verify(credentialDefinitionResponseObserver).onNext(CreateCredentialDefinitionResp.getDefaultInstance());
+        verify(credentialDefinitionResponseObserver).onCompleted();
+        verify(credentialDefinitionResponseObserver, never()).onError(any());
     }
 
     @Test
@@ -536,6 +572,15 @@ class IssuerProvisioningGrpcServiceTest {
                 .setIssuerServiceUrl("https://issuer.example.com/api/issuance")
                 .setKeyId("did:web:issuer.example.com#key-1")
                 .setPrivateKeyAlias("issuer-key-alias")
+                .build();
+    }
+
+    private CreateCredentialDefinitionReq createCredentialDefinitionReq() {
+        return CreateCredentialDefinitionReq.newBuilder()
+                .setParticipantContextId("issuer")
+                .setCredentialDefinitionId("xroad-membership-credential-definition")
+                .setCredentialType("XRoadMembershipCredential")
+                .setProfile(MEMBERSHIP_PROFILE)
                 .build();
     }
 

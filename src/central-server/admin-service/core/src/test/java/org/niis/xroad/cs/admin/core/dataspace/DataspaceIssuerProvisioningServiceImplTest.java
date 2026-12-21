@@ -159,21 +159,21 @@ class DataspaceIssuerProvisioningServiceImplTest {
     void provisionIssuerCreatesCredentialDefinitionWithCorrectShape() {
         service.provisionIssuer();
 
-        ArgumentCaptor<String> formatCaptor = ArgumentCaptor.forClass(String.class);
+        ArgumentCaptor<String> profileCaptor = ArgumentCaptor.forClass(String.class);
         ArgumentCaptor<Long> validityCaptor = ArgumentCaptor.forClass(Long.class);
         ArgumentCaptor<List<String>> attestationsCaptor = ArgumentCaptor.forClass(List.class);
         ArgumentCaptor<List<CredentialMapping>> mappingsCaptor = ArgumentCaptor.forClass(List.class);
 
         verify(rpcClient).createCredentialDefinition(
                 anyString(), anyString(), anyString(),
-                formatCaptor.capture(),
+                profileCaptor.capture(),
                 anyString(), anyString(),
                 validityCaptor.capture(),
                 attestationsCaptor.capture(),
                 mappingsCaptor.capture()
         );
 
-        assertThat(formatCaptor.getValue()).isEqualTo("VC1_0_JWT");
+        assertThat(profileCaptor.getValue()).isEqualTo("vc11-bssl/jwt");
         assertThat(validityCaptor.getValue()).isEqualTo(2592000L);
         assertThat(attestationsCaptor.getValue()).containsExactly("xroad-membership-attestation-definition");
 

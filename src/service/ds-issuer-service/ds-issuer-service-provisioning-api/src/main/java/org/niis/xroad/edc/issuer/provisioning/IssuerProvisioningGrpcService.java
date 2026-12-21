@@ -185,6 +185,7 @@ class IssuerProvisioningGrpcService extends IssuerProvisioningServiceGrpc.Issuer
                 .id(request.getCredentialDefinitionId())
                 .participantContextId(request.getParticipantContextId())
                 .credentialType(request.getCredentialType())
+                .profile(request.getProfile())
                 .jsonSchema(request.getJsonSchema())
                 .jsonSchemaUrl(request.getJsonSchemaUrl())
                 .validity(request.getValiditySeconds())

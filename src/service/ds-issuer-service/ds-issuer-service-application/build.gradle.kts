@@ -100,6 +100,7 @@ dependencies {
   testImplementation(libs.edc.issuerservice.issuance.spi)
   testImplementation(libs.edc.issuerservice.holder.spi)
   testImplementation(libs.edc.issuer.issuance)
+  testImplementation(libs.edc.issuer.dcp.issuer.core)
   testImplementation(libs.edc.spi.identityhub.participantcontext)
   testImplementation(libs.edc.issuer.local.statuslist.publisher)
 }

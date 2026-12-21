@@ -79,7 +79,7 @@ edc:
       allowed: true # Bypass mandatory creation of a holder as X-Road credential issuance trust model doesn't require it
   issuer:
     dcp:
-      profile: vc20-bssl/jwt
+      profile: vc11-bssl/jwt
     issuance:
       # A full batch must finish shorter than the lease: batch-size x call-timeout < lease-duration.
       state-machine:
