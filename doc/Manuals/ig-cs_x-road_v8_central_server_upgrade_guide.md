@@ -810,6 +810,7 @@ The renamed systemd units keep their old names as aliases through X-Road 8.x, so
 | Logback file | `/etc/xroad/conf.d/centralserver-registration-service-logback.xml` | `/etc/xroad/conf.d/registry-registration-service-logback.xml` |
 | Log files | `/var/log/xroad/centralserver-management-service.log` and `centralserver-management-service-access.log` | `/var/log/xroad/registry-management-service.log` and `registry-management-service-access.log` |
 | Logback file | `/etc/xroad/conf.d/centralserver-management-service-logback.xml` | `/etc/xroad/conf.d/registry-management-service-logback.xml` |
+| Log file | `/var/log/xroad/configuration_client.log` | `/var/log/xroad/confclient.log` |
 | Container image | `ss-<component>` | `connector-<component>` |
 | Container image | `ss-baseline-*` | `connector-baseline-*` |
 | Container image | `configuration-proxy` | `registry-proxy` |
