@@ -12,7 +12,7 @@ XROAD_DELETE_OBSOLETE_FILES="${XROAD_DELETE_OBSOLETE_FILES:-}"
 # Globs and literal paths are both resolved via `compgen -G` at deletion time;
 # directories vs files are discriminated at deletion time with `[[ -d ]]`.
 # The logback files are the 7.8 ones. V8 ships its own conf.d logback files
-# (centralserver-*-service-logback.xml), which a glob would delete.
+# (registry-*-logback.xml), which a glob would delete.
 OBSOLETE_PATHS=(
   "/etc/xroad/conf.d/*.ini"
   "/etc/xroad/devices.ini"
