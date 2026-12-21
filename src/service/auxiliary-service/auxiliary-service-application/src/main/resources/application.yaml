@@ -28,7 +28,7 @@ quarkus:
     log:
       file:
         enabled: true
-        path: /var/log/xroad/auxiliary_service.log
+        path: /var/log/xroad/auxiliary-service.log
 
 "%test":
   quarkus:

@@ -1991,7 +1991,7 @@ Most significant Registry services are the following:
 | `openbao`                           | Secret store. Present only when the local secret store (package `xroad-secret-store-local`) is installed.                                                       | systemd journal (`journalctl -u openbao`)                                                                            |
 | `xroad-secret-store-local`          | Sets up the local secret store at every start: initializes and unseals OpenBao when needed, and then exits. Its state is `active (exited)` after a successful run. | systemd journal (`journalctl -u xroad-secret-store-local`)                                                           |
 
-The installation stops and disables the service `xroad-confclient` on the Registry. The Registry writes its local copy of the global configuration itself, and runs the configuration client only to verify an uploaded trusted anchor. The configuration client then writes to `/var/log/xroad/configuration_client.log`.
+The installation stops and disables the service `xroad-confclient` on the Registry. The Registry writes its local copy of the global configuration itself, and runs the configuration client only to verify an uploaded trusted anchor. The configuration client then writes to `/var/log/xroad/confclient.log`.
 
 The audit log events are sent to the local syslog and written by `rsyslog` to `/var/log/xroad/audit.log`.
 

@@ -2,7 +2,7 @@
 
 **X-ROAD 8**
 
-Version: 1.15
+Version: 1.16
 Doc. ID: IG-SS-8-UPGRADE
 
 ---
@@ -27,6 +27,7 @@ Doc. ID: IG-SS-8-UPGRADE
 | 16.12.2026 | 1.13    | Download addresses of the 8.0.0-rc1 upgrade wizard and migration-CLI jar; removed the notes on the beta jar | Eneli Reimets      |
 | 17.12.2026 | 1.14    | PostgreSQL client 15 or newer for a remote database: on RHEL 9 enable the `postgresql:16` module stream before the upgrade, new preflight check, master user prerequisite for a remote database | Eneli Reimets      |
 | 17.12.2026 | 1.15    | Added the database master user and Ubuntu database host answer preflight checks and their manual and failure-table entries | Eneli Reimets      |
+| 21.12.2026 | 1.16    | The Security Server log files are named after the services: troubleshooting and the log file rows in the appendix [X-Road 8 artifact names](#x-road-8-artifact-names) | Justas Samuolis    |
 
 ## License
 
@@ -1141,7 +1142,7 @@ After the verify step, the X-Road 7 op-monitor key files and the `*.ini` files a
 
 - Wizard log: `xroad-upgrade-<timestamp>.log` in the directory where the wizard was invoked (overridable via `XROAD_INSTALLER_LOG_FILE`).
 - Migration-CLI output: captured in the wizard log.
-- Service logs: `/var/log/xroad/*.log`, for example `signer.log`, `proxy.log`, `ds-identity-hub.log` and `ds-control-plane.log`.
+- Service logs: `/var/log/xroad/*.log`, for example `signer.log`, `proxy.log`, `confclient.log`, `ds-identity-hub.log` and `ds-control-plane.log`. Several log files have new names in X-Road 8: see the appendix [X-Road 8 artifact names](#x-road-8-artifact-names).
 - Unit start failures and console output: the systemd journal, for example `journalctl -u xroad-signer`.
 
 **Sentinel files (resume after partial failure):**
@@ -1175,6 +1176,7 @@ Each `step-<id>.done` represents a completed migration-CLI sub-step, and each `p
 | `Package upgrade failed. V8 repo is active.` (step 10) | A package script failed, memory ran out, or the connection dropped | If the Connector package is still at 7.8, fix the cause and re-run the wizard. If it is 8.x, follow the recovery steps in [Resuming after a failed run](#resuming-after-a-failed-run) |
 | `participant_contexts[].credential_status` stays `ABSENT`, `PENDING` or `ERROR`, or `server.publication_state` stays `NOT_SENT` or `SUBMITTED` | The server has no dataspace TLS certificate, so the DID port and the other dataspace ports are closed (`GET /api/v1/ds-tls-certificate` shows `"key_generated": false` or no `certificate`), or the identity hub host is unknown or not reachable by the Central Server, or global configuration does not list a credential issuer yet, or the member sign certificate is not usable yet | Give the server a dataspace TLS certificate, see step 3 of [Post-upgrade Dataspace](#post-upgrade-dataspace). Then read `server.host_status` and `server.publication_reason` in the provisioning status. Check the identity hub host (step 2), the DID port 7183 (or your chosen port) from the Central Server, and the log files `/var/log/xroad/ds-identity-hub.log` and `/var/log/xroad/ds-control-plane.log`. Check that the member sign certificate is active and that its OCSP response is good. After you fix any cause, the next credential request follows by itself within about 15 minutes: there is no limit on the number of requests, and the pause between requests grows with each finished request of the participant context, from 20 seconds to at most 15 minutes. You do not need to delete the member client and add it again. See [Post-upgrade Dataspace](#post-upgrade-dataspace) |
 | `server.publication_state` is `REJECTED` | The Central Server refused the published values with a final reason | Read `server.publication_reason`, fix the cause and check the status again |
+| A log file such as `/var/log/xroad/confclient.log` or `/var/log/xroad/opmonitor.log` is empty or missing, or your log shipping and alert rules find nothing | Each service now writes a log file named after the service. The old log files stay on the disk and get no new lines | Change your log shipping, monitoring and alert rules to the new names in the appendix [X-Road 8 artifact names](#x-road-8-artifact-names). Archive or delete the old log files when you no longer need them |
 
 **Getting help:**
 
@@ -1205,6 +1207,13 @@ The renamed systemd units keep their old names as aliases through X-Road 8.x, so
 | systemd unit | `xroad-center-registration-service.service` | `xroad-registry-registration-service.service` |
 | systemd unit | `xroad-confproxy.service` | `xroad-registry-proxy.service` |
 | Command | `/usr/bin/xroad-confproxy` | `/usr/bin/xroad-registry-proxy` |
+| Log file | `/var/log/xroad/configuration_client.log` | `/var/log/xroad/confclient.log` |
+| Log file | `/var/log/xroad/op-monitor.log` | `/var/log/xroad/opmonitor.log` |
+| Log file | `/var/log/xroad/auxiliary_service.log` | `/var/log/xroad/auxiliary-service.log` |
+| Log files | `/var/log/xroad/clientproxy_access.log` and `serverproxy_access.log` | `/var/log/xroad/clientproxy-access.log` and `serverproxy-access.log` |
+| Log file | `/var/log/xroad/proxy_ui_api_access.log` | `/var/log/xroad/proxy-ui-api-access.log` |
+| Log file | `/var/log/xroad/proxy_ui_api.log` | `/var/log/xroad/proxy-ui-api.log` |
+| Log file | `/var/log/xroad/messagelog-archiver.log` | `/var/log/xroad/message-log-archiver.log` |
 | Container image | `ss-<component>` | `connector-<component>` |
 | Container image | `ss-baseline-*` | `connector-baseline-*` |
 | Container image | `configuration-proxy` | `registry-proxy` |
