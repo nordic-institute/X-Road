@@ -39,7 +39,6 @@ web:
     protocol:
       port: ${xroad.dsp.dsp-port}
       path: /api/dsp
-      virtual: true
     signaling:
       port: 8185
 
@@ -81,6 +80,9 @@ xroad:
 
 edc:
   hostname: ${HOSTNAME:localhost}
+  dsp:
+    callback:
+      virtual: true
   dataspace:
     enable:
       profiles:

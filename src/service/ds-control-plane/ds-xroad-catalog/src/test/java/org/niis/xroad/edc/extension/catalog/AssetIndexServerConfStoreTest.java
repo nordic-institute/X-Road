@@ -137,7 +137,7 @@ class AssetIndexServerConfStoreTest {
     }
 
     @Test
-    void queryAssetsFilteredByIdFindsAssetBeyondDefaultLimit() {
+    void queryAssetsWithoutLimitReturnsEveryAssetAndIdFilterFindsAssetBeyondLimit() {
         var services = IntStream.range(0, 60)
                 .mapToObj(i -> ServiceId.Conf.create("DEV", "GOV", "1111", "SubsystemA", "service" + i))
                 .toList();
@@ -146,11 +146,13 @@ class AssetIndexServerConfStoreTest {
         when(globalConfProvider.getManagementRequestService()).thenReturn(null);
         when(participantContextService.search(any())).thenReturn(ServiceResult.success(List.of(participantContext(MEMBER_1_CTX))));
         var target = services.getLast().asEncodedId();
-        var defaultLimit = QuerySpec.none().getLimit();
 
-        assertThat(assetIndex.queryAssets(QuerySpec.none()).map(Asset::getId)).hasSize(defaultLimit).doesNotContain(target);
+        assertThat(assetIndex.queryAssets(QuerySpec.none()).map(Asset::getId)).hasSize(services.size()).contains(target);
 
-        var filtered = QuerySpec.Builder.newInstance().filter(Criterion.criterion("id", "=", target)).build();
+        var filtered = QuerySpec.Builder.newInstance()
+                .filter(Criterion.criterion("id", "=", target))
+                .limit(1)
+                .build();
         var result = assetIndex.queryAssets(filtered).toList();
 
         assertThat(result).extracting(Asset::getId).containsExactly(target);
