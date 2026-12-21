@@ -85,7 +85,7 @@ X-Road is an open source data exchange layer solution that enables organizations
 
 This document describes the X-Road security architecture and how it fulfills security and privacy principles and best practices. Technical descriptions and guides for X-Road components and protocols are found in separate documents. 
 
-Figure 1 X-Road Security Architecture depicts the X-Road environment and its actors and the data exchanges between them. 
+Figure 1 X-Road Security Architecture depicts the X-Road environment and its actors, the data exchanges between them, and, next to the certificate trust elements, the Issuer Service, OpenBao as the secret store of the Connector and the Registry, the dataspace TLS certificate authority, the DSP control plane and the data plane of a negotiated call, the credential flow, and the unnegotiated call kept from X-Road 7.
 
 <a id="_X_Road_security_architecture" class="anchor"></a>
 ![](img/arc-sec_x-road_security_architecture_diagram.svg)
