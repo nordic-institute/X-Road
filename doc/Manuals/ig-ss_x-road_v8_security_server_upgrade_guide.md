@@ -1209,7 +1209,6 @@ The renamed systemd units keep their old names as aliases through X-Road 8.x, so
 | Command | `/usr/bin/xroad-confproxy` | `/usr/bin/xroad-registry-proxy` |
 | Log file | `/var/log/xroad/configuration_client.log` | `/var/log/xroad/confclient.log` |
 | Log file | `/var/log/xroad/op-monitor.log` | `/var/log/xroad/opmonitor.log` |
-| Log file | `/var/log/xroad/auxiliary_service.log` | `/var/log/xroad/auxiliary-service.log` |
 | Log files | `/var/log/xroad/clientproxy_access.log` and `serverproxy_access.log` | `/var/log/xroad/clientproxy-access.log` and `serverproxy-access.log` |
 | Log file | `/var/log/xroad/proxy_ui_api_access.log` | `/var/log/xroad/proxy-ui-api-access.log` |
 | Log file | `/var/log/xroad/proxy_ui_api.log` | `/var/log/xroad/proxy-ui-api.log` |
