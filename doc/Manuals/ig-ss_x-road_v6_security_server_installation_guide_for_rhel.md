@@ -133,8 +133,6 @@ See X-Road terms and abbreviations documentation \[[TA-TERMS](#Ref_TERMS)\].
 
 2. <a id="Ref_TERMS" class="anchor"></a>\[TA-TERMS\] X-Road Terms and Abbreviations. Document ID: [TA-TERMS](../terms_x-road_docs.md)
 
-3. <a id="Ref_IG-XLB" class="anchor"></a>\[IG-XLB\] X-Road: External Load Balancer Installation Guide. Document ID: [IG-XLB](LoadBalancing/ig-xlb_x-road_external_load_balancer_installation_guide.md)
-
 ## 2 Installation
 
 
@@ -520,7 +518,7 @@ An external operational monitoring daemon runs on a host that is not the Securit
    ```bash
    RHEL_MAJOR_VERSION=$(source /etc/os-release; echo ${VERSION_ID%.*})
    sudo dnf install https://dl.fedoraproject.org/pub/epel/epel-release-latest-${RHEL_MAJOR_VERSION}.noarch.rpm
-   sudo dnf config-manager --add-repo https://artifactory.niis.org/xroad8-snapshot-rpm/rhel/${RHEL_MAJOR_VERSION}/current
+   sudo dnf config-manager --add-repo https://artifactory.niis.org/xroad8-snapshot-rpm
    sudo rpm --import https://artifactory.niis.org/api/gpg/key/public
    sudo dnf makecache
    ```
