@@ -803,6 +803,7 @@ The renamed systemd units keep their old names as aliases through X-Road 8.x, so
 | systemd unit | `xroad-center-registration-service.service` | `xroad-registry-registration-service.service` |
 | systemd unit | `xroad-confproxy.service` | `xroad-registry-proxy.service` |
 | Command | `/usr/bin/xroad-confproxy` | `/usr/bin/xroad-registry-proxy` |
+| Log file | `/var/log/xroad/confproxy.log` | `/var/log/xroad/registry-proxy.log` |
 | Log file | `/var/log/xroad/centralserver-admin-service.log` | `/var/log/xroad/registry-core.log` |
 | Logback file | `/etc/xroad/conf.d/centralserver-admin-service-logback.xml` | `/etc/xroad/conf.d/registry-core-logback.xml` |
 | Log files | `/var/log/xroad/centralserver-registration-service.log` and `centralserver-registration-service-access.log` | `/var/log/xroad/registry-registration-service.log` and `registry-registration-service-access.log` |
