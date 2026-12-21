@@ -234,6 +234,15 @@ removed_kept_as_backup() {
     if [[ -e "${conffile}.dpkg-bak" ]]; then echo -n "${conffile}.dpkg-bak|"; fi
   done
 }
+configured_logback_missing() {
+  local conf path
+  for conf in "${W}"/new/etc/xroad/services/*.conf; do
+    [[ -e "${conf}" ]] || continue
+    while read -r path; do
+      if [[ ! -f "${path}" ]]; then echo -n "${path}|"; fi
+    done < <(sed -n 's/.*-Dlogging\.config=\([^ ]*\).*/\1/p' "${conf}")
+  done
+}
 modify_removed_conffiles() {
   local conffile
   for conffile in ${REMOVED_CONFFILES}; do
@@ -268,6 +277,7 @@ case "${CASE}" in
     emit unit-stops "$(unit_stops)"
     emit removed-present "$(removed_still_present)"
     emit removed-backups "$(removed_kept_as_backup)"
+    emit logback-missing "$(configured_logback_missing)"
     if [[ "${CASE}" == "below-supported" ]]; then
       apt-get install -y -qq "${DEPENDENCIES[@]}" >>"${W}/apt.log" 2>&1
       dpkg --force-breaks -i "${W}/r2/${NEW}.deb" >"${W}/direct.log" 2>&1
@@ -346,6 +356,7 @@ scenario_upgrade() {
     check_eq "preinst does not restart nginx" 0 "$(field nginx-restarts)"
   fi
   check_eq "preinst stops the units of the old package" "$(expected_unit_stops)" "$(field unit-stops)"
+  check_eq "every -Dlogging.config path of the new package is an installed file" "" "$(field logback-missing)"
   if [[ -n "${REMOVED_CONFFILES}" ]]; then
     check_eq "unmodified obsolete conffiles are removed" "" "$(field removed-present)"
     check_eq "no backup of unmodified obsolete conffiles" "" "$(field removed-backups)"
