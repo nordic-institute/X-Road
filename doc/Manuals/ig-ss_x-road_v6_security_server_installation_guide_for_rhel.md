@@ -518,7 +518,7 @@ An external operational monitoring daemon runs on a host that is not the Securit
    ```bash
    RHEL_MAJOR_VERSION=$(source /etc/os-release; echo ${VERSION_ID%.*})
    sudo dnf install https://dl.fedoraproject.org/pub/epel/epel-release-latest-${RHEL_MAJOR_VERSION}.noarch.rpm
-   sudo dnf config-manager --add-repo https://artifactory.niis.org/xroad8-snapshot-rpm
+   sudo dnf config-manager --add-repo https://artifactory.niis.org/xroad8-snapshot-rpm/rhel/${RHEL_MAJOR_VERSION}/current
    sudo rpm --import https://artifactory.niis.org/api/gpg/key/public
    sudo dnf makecache
    ```

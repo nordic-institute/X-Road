@@ -153,10 +153,10 @@ Verification of signed documents is done by the asicverifier utility tool. The t
 The asicverifier utility is no longer bundled with the Connector. Download the version matching your X-Road release from the NIIS Artifactory:
 
 ```
-https://artifactory.niis.org/artifactory/xroad-maven-releases/org/niis/xroad/asicverifier/
+https://artifactory.niis.org/artifactory/xroad-maven-snapshots/org/niis/xroad/asicverifier/8.0.0-rc1-SNAPSHOT/
 ```
 
-The downloaded file is named `asicverifier-<version>.jar`, for example `asicverifier-8.0.0.jar` for the X-Road 8.0.0 release.
+The X-Road 8.0.0-rc1 release candidate is published as a snapshot version. The downloaded file name contains a build timestamp, for example `asicverifier-8.0.0-rc1-20261218.125038-1.jar`. Use this full file name in place of `asicverifier-<version>.jar` in the commands below.
 
 ### 3.1 Usage
 

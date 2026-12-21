@@ -298,7 +298,8 @@ set_v8_repo_defaults() {
 }
 
 # Prints the X-Road 8 repository of the detected OS family: "URL suite component" on Debian (the suite
-# is the codename given as $1 plus -current), the base URL on RHEL. XROAD_REPO_URL_OVERRIDE wins.
+# is the codename given as $1 plus -current), the URL of the folder rhel/<major>/current on RHEL.
+# XROAD_REPO_URL_OVERRIDE wins.
 # Requires set_v8_repo_defaults to have run.
 v8_repo_url() {
   if [[ -n "${XROAD_REPO_URL_OVERRIDE:-}" ]]; then
@@ -306,7 +307,7 @@ v8_repo_url() {
   elif [[ "$OS_FAMILY" == debian ]]; then
     printf '%s/%s %s-current main\n' "$XROAD_REPO_BASE_URL" "$XROAD_REPO_MAIN" "$1"
   else
-    printf '%s/%s\n' "$XROAD_REPO_BASE_URL" "$XROAD_REPO_MAIN"
+    printf '%s/%s/rhel/%s/current\n' "$XROAD_REPO_BASE_URL" "$XROAD_REPO_MAIN" "${OS_VERSION_ID%%.*}"
   fi
 }
 
