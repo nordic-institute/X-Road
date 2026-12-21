@@ -46,7 +46,7 @@ source "${ROOT_DIR}/scripts/lib/test-helpers.sh"
 # Add a row for every package that is renamed.
 RENAMES=(
   "xroad-confproxy:xroad-registry-proxy:confproxy:/etc/cron.d/xroad-confproxy::no::yes"
-  "xroad-center:xroad-registry-core:xroad-centralserver-admin-service:/etc/cron.d/xroad-center,/etc/logrotate.d/xroad-center:/etc/cron.d/xroad-center,/etc/logrotate.d/xroad-center:yes:xroad-center.service:yes"
+  "xroad-center:xroad-registry-core:xroad-centralserver-admin-service:/etc/cron.d/xroad-center,/etc/logrotate.d/xroad-center,/etc/xroad/conf.d/centralserver-admin-service-logback.xml:/etc/cron.d/xroad-center,/etc/logrotate.d/xroad-center,/etc/xroad/conf.d/centralserver-admin-service-logback.xml:yes:xroad-center.service:yes"
   "xroad-center-management-service:xroad-registry-management-service:xroad-center-management-service:::no:xroad-center-management-service.service:no"
   "xroad-center-registration-service:xroad-registry-registration-service:xroad-center-registration-service:::no:xroad-center-registration-service.service:no"
 )

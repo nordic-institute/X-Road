@@ -1,6 +1,6 @@
 ../../../../src/xroad/common/center/usr/* usr/
 ../../../../src/xroad/common/center/etc/* etc/
-../../../../src/xroad/default-configuration/centralserver-admin-service-logback.xml etc/xroad/conf.d/
+../../../../src/xroad/default-configuration/registry-core-logback.xml etc/xroad/conf.d/
 ../../../../src/xroad/default-configuration/managementservices.wsdl var/lib/xroad/public
 ../../../../src/xroad/default-configuration/rsyslog.d/* etc/rsyslog.d/
 ../../../../src/xroad/default-configuration/ocsp-nextupdate.ini /etc/xroad/configuration-parts/

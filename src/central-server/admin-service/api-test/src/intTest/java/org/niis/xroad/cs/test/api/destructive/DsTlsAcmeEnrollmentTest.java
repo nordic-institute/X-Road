@@ -92,7 +92,7 @@ import static org.niis.xroad.test.apitest.core.junit.Step.then;
 class DsTlsAcmeEnrollmentTest extends CsApiTest {
 
     private static final String CS_SERVICE = "cs-admin-service";
-    private static final String ADMIN_SERVICE_LOG = "/var/log/xroad/centralserver-admin-service.log";
+    private static final String ADMIN_SERVICE_LOG = "/var/log/xroad/registry-core.log";
 
     private static final String PUBLIC_HOSTNAME = "cs-admin-service";
     private static final String ACME_DIRECTORY_URL = "http://testca:8887";
