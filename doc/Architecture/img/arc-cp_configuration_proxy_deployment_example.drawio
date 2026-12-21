@@ -1,0 +1,37 @@
+<mxfile host="drawio-plugin" agent="Mozilla/5.0" version="22.1.22" type="embed">
+  <diagram id="cp-deployment-diagram-1" name="Page-1">
+    <mxGraphModel dx="1724" dy="720" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="700" pageHeight="400" background="#FFFFFF" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="dp-native-title" value="&lt;b&gt;Native Package&lt;/b&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontColor=#333333;fontSize=16;" parent="1" vertex="1">
+          <mxGeometry x="40" y="20" width="300" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="dp-host" value="&lt;span&gt;Registry Proxy host&lt;/span&gt;" style="verticalAlign=top;align=center;spacingTop=8;spacingLeft=2;spacingRight=12;shape=cube;size=10;direction=south;fontStyle=1;html=1;whiteSpace=wrap;fontSize=12;fillColor=#EFEBFB;strokeColor=#663CDC;" parent="1" vertex="1">
+          <mxGeometry x="40" y="60" width="240" height="150" as="geometry" />
+        </mxCell>
+        <mxCell id="dp-host-list" value="&lt;span style=&quot;font-size: 11px;&quot;&gt;- Registry Proxy (confproxy)&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-size: 11px;&quot;&gt;- nginx (Web Server)&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-size: 11px;&quot;&gt;- Signer&lt;/span&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=16;" parent="1" vertex="1">
+          <mxGeometry x="55" y="100" width="210" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="dp-sscd" value="SSCD (optional)" style="verticalAlign=top;align=center;spacingTop=8;spacingLeft=2;spacingRight=12;shape=cube;size=10;direction=south;fontStyle=1;html=1;whiteSpace=wrap;fontSize=12;fillColor=#EFEBFB;strokeColor=#663CDC;" parent="1" vertex="1">
+          <mxGeometry x="340" y="80" width="160" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="dp-postgres-native" value="&lt;span&gt;PostgreSQL&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-size: 11px;&quot;&gt;(local or remote)&lt;/span&gt;" style="verticalAlign=top;align=center;spacingTop=8;spacingLeft=2;spacingRight=12;shape=cube;size=10;direction=south;fontStyle=1;html=1;whiteSpace=wrap;fontSize=12;fillColor=#EFEBFB;strokeColor=#663CDC;" parent="1" vertex="1">
+          <mxGeometry x="40" y="260" width="240" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="dp-secret-native" value="&lt;span&gt;Secret store (OpenBao)&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-size: 11px;&quot;&gt;(local or remote)&lt;/span&gt;" style="verticalAlign=top;align=center;spacingTop=8;spacingLeft=2;spacingRight=12;shape=cube;size=10;direction=south;fontStyle=1;html=1;whiteSpace=wrap;fontSize=12;fillColor=#EFEBFB;strokeColor=#663CDC;" parent="1" vertex="1">
+          <mxGeometry x="340" y="260" width="260" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="dp-e-host-sscd" value="" style="edgeStyle=none;curved=1;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;fontSize=12;startSize=8;endSize=8;endArrow=none;endFill=0;strokeColor=#663CDC;" parent="1" source="dp-host" target="dp-sscd" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="dp-e-host-pg" value="" style="edgeStyle=none;curved=1;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;fontSize=12;startSize=8;endSize=8;endArrow=none;endFill=0;strokeColor=#663CDC;" parent="1" source="dp-host" target="dp-postgres-native" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="dp-e-host-secret" value="" style="edgeStyle=none;curved=1;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;fontSize=12;startSize=8;endSize=8;endArrow=none;endFill=0;strokeColor=#663CDC;" parent="1" source="dp-host" target="dp-secret-native" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
