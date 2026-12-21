@@ -1223,6 +1223,8 @@ The renamed systemd units keep their old names as aliases through X-Road 8.x, so
 | Helm chart | `configuration-proxy` | `registry-proxy` |
 | Helm chart | `central-server` (development only) | `registry` |
 
+The log file rows of the Central Server and the Registry Proxy are in [X-Road 8 artifact names](ig-cs_x-road_v8_central_server_upgrade_guide.md#x-road-8-artifact-names) in the Central Server Upgrade Guide.
+
 ## References
 
 1. [Security Server Installation Guide for Ubuntu / RHEL](ig-ss_x-road_v8_security_server_installation_guide.md)

@@ -821,6 +821,8 @@ The renamed systemd units keep their old names as aliases through X-Road 8.x, so
 | Helm chart | `configuration-proxy` | `registry-proxy` |
 | Helm chart | `central-server` (development only) | `registry` |
 
+The log file rows of the Security Server are in [X-Road 8 artifact names](ig-ss_x-road_v8_security_server_upgrade_guide.md#x-road-8-artifact-names) in the Security Server Upgrade Guide.
+
 ## References
 
 1. [Central Server Installation Guide](ig-cs_x-road_8_central_server_installation_guide.md)
