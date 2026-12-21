@@ -19,7 +19,7 @@ xroad_installer_local_source: "{{ playbook_dir }}/../../deployment/security-serv
 
 # Full URL of the bootstrapper script. REQUIRED when xroad_installer_local_mode
 # is false (asserted in main.yml).
-# Example: https://artifactory.niis.org/artifactory/xroad-scripts/0.0.1-beta/get-xroad.sh
+# Example: https://artifactory.niis.org/artifactory/xroad-scripts/8.0.0-rc1/get-xroad.sh
 bootstrapper_url: ""
 
 # Optional: override the package repo the installer points apt/dnf at.
