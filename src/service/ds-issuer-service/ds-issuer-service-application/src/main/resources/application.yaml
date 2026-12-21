@@ -49,14 +49,11 @@ quarkus:
 xroad:
   edc:
     boot:
-      # SqlSchemaBootstrapperExtension is excluded so that no EDC code can create tables;
-      # XRoadNoOpSqlSchemaBootstrapperExtension provides the SqlSchemaBootstrapper the SQL stores inject.
       # LocalStatusListCredentialPublisherExtension is excluded because its base URL is http:// or set once at boot,
       # and the issuer host is bound after boot; XRoadStatusListCredentialPublisherExtension mounts the stock
       # statuslist endpoint instead, reading the bound identity's https base URL on each request.
       excluded-service-extensions: >-
         org.eclipse.edc.iam.decentralizedclaims.sts.StsClientTokenGeneratorExtension,
-        org.eclipse.edc.sql.bootstrapper.SqlSchemaBootstrapperExtension,
         org.eclipse.edc.issuerservice.publisher.LocalStatusListCredentialPublisherExtension
 
 web:

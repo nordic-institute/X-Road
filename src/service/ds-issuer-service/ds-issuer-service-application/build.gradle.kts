@@ -68,7 +68,6 @@ dependencies {
   runtimeOnly(libs.edc.ih.sql.sts.client)
   runtimeOnly(libs.edc.sql.core)
   runtimeOnly(libs.edc.sql.pool)
-  runtimeOnly(libs.edc.core.sql.bootstrapper)
   runtimeOnly(libs.edc.sql.jti.validation)
   runtimeOnly(libs.edc.sql.participantcontext.store)
   runtimeOnly(libs.edc.store.participantcontext.config.sql)

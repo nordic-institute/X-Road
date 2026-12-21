@@ -43,6 +43,7 @@ import org.eclipse.edc.connector.controlplane.contract.spi.validation.ContractVa
 import org.eclipse.edc.connector.controlplane.contract.spi.validation.ValidatableConsumerOffer;
 import org.eclipse.edc.connector.controlplane.services.contractnegotiation.ContractNegotiationProtocolServiceImpl;
 import org.eclipse.edc.connector.controlplane.services.spi.protocol.ProtocolTokenValidator;
+import org.eclipse.edc.participantcontext.spi.identity.ParticipantIdentityResolver;
 import org.eclipse.edc.participantcontext.spi.types.ParticipantContext;
 import org.eclipse.edc.policy.model.Policy;
 import org.eclipse.edc.protocol.dsp.http.message.DspRequestHandlerImpl;
@@ -107,7 +108,8 @@ class ContractNegotiationProtocolCanaryTest {
     void setUp() {
         service = new ContractNegotiationProtocolServiceImpl(mock(ContractNegotiationStore.class), new NoopTransactionContext(),
                 mock(ContractValidationService.class), consumerOfferResolver, protocolTokenValidator,
-                mock(ContractNegotiationObservable.class), mock(Monitor.class), mock(Telemetry.class));
+                mock(ContractNegotiationObservable.class), mock(ParticipantIdentityResolver.class), mock(Monitor.class),
+                mock(Telemetry.class));
         requestHandler = new DspRequestHandlerImpl(mock(Monitor.class), acceptingValidators(), protocolTransformers());
     }
 

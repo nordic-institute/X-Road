@@ -361,7 +361,7 @@ class NegotiationTransferTransportShapeTest {
             when(tokenDecorator.decorate(any())).thenAnswer(invocation -> invocation.getArgument(0));
             var scopeExtractors = mock(RequestScopeExtractorRegistry.class);
             when(scopeExtractors.extractScopes(any(), any())).thenReturn(Result.success(Set.of()));
-            var dispatcher = new DspHttpRemoteMessageDispatcherImpl(httpClient, identityService, tokenDecorator,
+            var dispatcher = new DspHttpRemoteMessageDispatcherImpl(httpClient, retryPolicy, identityService, tokenDecorator,
                     scopeExtractors, audienceResolver);
             if (messagesRegistered) {
                 dispatcher.registerMessage(ContractRequestMessage.class,

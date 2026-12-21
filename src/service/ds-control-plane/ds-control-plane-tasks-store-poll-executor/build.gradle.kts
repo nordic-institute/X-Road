@@ -46,5 +46,6 @@ dependencies {
     testImplementation(libs.edc.sql.tasks.store)
     testImplementation(libs.edc.transaction.local)
     testImplementation(testFixtures(libs.edc.sql.test.fixtures))
+    testImplementation(testFixtures(project(":service:ds-control-plane:ds-control-plane-db")))
 }
 
