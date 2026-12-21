@@ -177,7 +177,7 @@ To fortify the availability of the entire X-Road system, the service consumer’
 
 For a negotiated call, the provider Connector is selected when the consumer acquires access to the service, and the data-plane call goes only to the Connector that granted that acquisition; the consumer fails over to a sibling Connector, by acquiring access again, only on a transport fault, as described under Connector (15.1). The Issuer Service has no failover in 8.0.0.
 
-Clustering the Registry for X-Road 8, with one DNS name, a main node and one OpenBao cluster, is the proposed design direction (XRDADR-46); it is not accepted. Clustering the Connector for X-Road 8 is undecided.
+Clustering the Registry for X-Road 8, with one DNS name, a main node and one OpenBao cluster, is the proposed design direction; it is not accepted. Clustering the Connector for X-Road 8 is undecided.
 
 The Connector's containerised (Kubernetes) deployment is in progress under Epic XRDDEV-3347 and is not described as done in this document.
 
@@ -209,7 +209,7 @@ For compliance with the security principle of least privilege, the objective is 
 
 X-Road core handles access control on the organisation level during data exchange between registered Participants. A service provider is responsible for managing access rights to its services. Publishing services via X-Road does not automatically provide other Participants access to the services. 
 
-For a negotiated call, the provider Connector's control plane first negotiates a contract over the Dataspace Protocol, then mints an agreement token from its live access control list; the agreement token decides the service the call may use, and the live access control list decides what the token does not carry. An unnegotiated call is authorised by mutual TLS, the signed message and the service provider's Connector's access control list, as before, and is accepted by default in X-Road 8.0.0. Refusing unnegotiated calls, per Connector or for the whole Dataspace, is the proposed design direction (XRDADR-47).
+For a negotiated call, the provider Connector's control plane first negotiates a contract over the Dataspace Protocol, then mints an agreement token from its live access control list; the agreement token decides the service the call may use, and the live access control list decides what the token does not carry. An unnegotiated call is authorised by mutual TLS, the signed message and the service provider's Connector's access control list, as before, and is accepted by default in X-Road 8.0.0. Refusing unnegotiated calls, per Connector or for the whole Dataspace, is the proposed design direction.
 
 ### 7.2 Web UI Access Control
 
@@ -285,7 +285,7 @@ To end a federation relationship with a Dataspace, the trusted anchor of that Da
 
 Federation requires two independent opt-ins, and is off by default until both are made: the Registry administrator uploads the partner Dataspace's trusted anchor as described above, and each Connector separately names the partner Dataspace in `allowed-federations`, which defaults to `none`, before it fetches that partner's external configuration \[[ARC-TM](#Ref_ARC-TM)\]\[[UG-SYSPAR](#Ref_UG-SYSPAR)\].
 
-A Connector accepts a Participant's membership credential only from a credential issuer listed as a `credentialIssuer` entry in its own instance's global configuration. Across federated Dataspaces, the issuer must instead be listed for the holder's home instance, in that instance's global configuration; this is the proposed design direction (XRDADR-45). An X-Road 7 Connector validates non-batch signatures from version 7.6.0 onward; an older X-Road 7 partner is not compatible with an X-Road 8 Connector that signs non-batch messages, the default for new installations.
+A Connector accepts a Participant's membership credential only from a credential issuer listed as a `credentialIssuer` entry in its own instance's global configuration. Across federated Dataspaces, the issuer must instead be listed for the holder's home instance, in that instance's global configuration; this is the proposed design direction. An X-Road 7 Connector validates non-batch signatures from version 7.6.0 onward; an older X-Road 7 partner is not compatible with an X-Road 8 Connector that signs non-batch messages, the default for new installations.
 
 For further information on X-Road Trust Federation, refer to \[[UC-FED](#Ref_UC-FED)\].
 
@@ -305,7 +305,7 @@ For compliance with security principle of economy of mechanism, Participant orga
   * Dataspace Protocol (DSP) is used by Connectors to discover catalogs, negotiate contracts and start transfers with a counterpart Connector \[[DSP](#Ref_DSP)\].
   * Decentralised Claims Protocol (DCP) is used by Connectors to resolve DID documents and to request, present and verify membership credentials \[[DCP](#Ref_DCP)\].
 
-The public endpoints of the Dataspace Protocol and the Decentralised Claims Protocol are REST over HTTPS, behind the dataspace TLS certificate, as their specifications require. Management and provisioning calls into the EDC services inside a deployment use gRPC over mutual TLS, the same as other internal X-Road services. Message protocol versions 4 and 5 are not translated: a service consumer and a service provider must use the same protocol version for a given call. Mapping Dataspace Protocol errors onto the existing X-Road fault codes is the proposed design direction (XRDADR-50).
+The public endpoints of the Dataspace Protocol and the Decentralised Claims Protocol are REST over HTTPS, behind the dataspace TLS certificate, as their specifications require. Management and provisioning calls into the EDC services inside a deployment use gRPC over mutual TLS, the same as other internal X-Road services. Message protocol versions 4 and 5 are not translated: a service consumer and a service provider must use the same protocol version for a given call. Mapping Dataspace Protocol errors onto the existing X-Road fault codes is the proposed design direction.
 
 ## 14 Registry
 
@@ -325,9 +325,9 @@ For Registry roles, refer to \[[UG-CS](#Ref_UG-CS)\] section 2.
 
 ### 14.1 Dataspace
 
-Next to the security policy above, the global configuration carries the Dataspace trust data: the approved dataspace TLS certificate authorities and the trusted credential issuers \[[ARC-TM](#Ref_ARC-TM)\], published as `credentialIssuer` entries of the shared parameters \[[PR-GCONF](#Ref_PR-GCONF)\]. Publishing each Connector's participant identities (DIDs) and its Dataspace Protocol endpoint through the global configuration, so that a counterparty need not derive them from the Connector's address, is the proposed design direction (XRDADR-44).
+Next to the security policy above, the global configuration carries the Dataspace trust data: the approved dataspace TLS certificate authorities and the trusted credential issuers \[[ARC-TM](#Ref_ARC-TM)\], published as `credentialIssuer` entries of the shared parameters \[[PR-GCONF](#Ref_PR-GCONF)\]. Publishing each Connector's participant identities (DIDs) and its Dataspace Protocol endpoint through the global configuration, so that a counterparty need not derive them from the Connector's address, is the proposed design direction.
 
-The Issuer Service runs on the Registry. It issues membership credentials to the Participants a Connector serves, over the Decentralised Claims Protocol \[[DCP](#Ref_DCP)\], and publishes the credential status list that every relying party checks. Running the Issuer Service as an active instance on every Registry node, under one issuer identity, is the proposed design direction (XRDADR-45).
+The Issuer Service runs on the Registry. It issues membership credentials to the Participants a Connector serves, over the Decentralised Claims Protocol \[[DCP](#Ref_DCP)\], and publishes the credential status list that every relying party checks. Running the Issuer Service as an active instance on every Registry node, under one issuer identity, is the proposed design direction.
 
 ## 15 Connector
 
@@ -383,7 +383,7 @@ OpenBao holds the dataspace TLS key and certificate of each Connector and Regist
 
 For a negotiated call, OpenBao holds the Connector's participant identity (DID) keys and its Security Token Service client secrets: the DID key signs the tokens with which the Connector authenticates itself in the dataspace, and the client secret authenticates the Connector to its own Security Token Service \[[ARC-TM](#Ref_ARC-TM)\]. OpenBao also holds the agreement-token signing keys with which a provider Connector signs the agreement tokens it issues; its server proxy reads them to verify an incoming agreement token \[[ARC-TM](#Ref_ARC-TM)\].
 
-The Issuer Service signing key is held in OpenBao on the Registry; it signs every membership credential and credential status list of the Dataspace \[[ARC-TM](#Ref_ARC-TM)\]. Rotating it without downtime, using OpenBao key states in 8.0 and moving the key to the signer behind the same UI in 8.1, is the proposed design direction (XRDADR-48).
+The Issuer Service signing key is held in OpenBao on the Registry; it signs every membership credential and credential status list of the Dataspace \[[ARC-TM](#Ref_ARC-TM)\]. Rotating it without downtime, using OpenBao key states in 8.0 and moving the key to the signer behind the same UI in 8.1, is the proposed design direction.
 
 ## 17 Monitoring
 
