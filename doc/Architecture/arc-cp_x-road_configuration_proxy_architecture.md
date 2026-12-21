@@ -275,4 +275,4 @@ The chart deploys two workloads: a signer workload and a Registry Proxy workload
 
 Per-instance state is file-based ([Section 4](#4-data-and-configuration)). Only the Registry Proxy workload holds a persistent volume for this state; the signer workload has none. The Registry Proxy workload runs a single replica because of that state. More than one replica would need read-write-many volumes and replica-aware locking, which the chart does not provide. This is the reason the containerized deployment currently has no high-availability option. The signer workload also runs a single replica, which is simply the chart's default.
 
-For detailed information on installing and configuring the Helm chart, refer to the [Helm chart README](../../deployment/k8s/charts/configuration-proxy/README.md).
+For detailed information on installing and configuring the Helm chart, refer to the [Helm chart README](../../deployment/k8s/charts/registry-proxy/README.md).
