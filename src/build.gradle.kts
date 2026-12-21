@@ -65,6 +65,12 @@ allprojects {
           because("Jackson 2.x modules are released in lockstep; transitive BOM conflict resolution otherwise " +
             "leaves a different, vulnerable patch version per module. jackson-annotations keeps its own version line.")
         }
+        if (requested.group == "io.netty" && !requested.name.startsWith("netty-tcnative") &&
+          requested.version?.startsWith("4.1.") == true) {
+          useVersion(libs.versions.netty.get())
+          because("CVE-2026-147423: Netty 4.1.83 to 4.1.141 netty-codec-http2 uses unbounded memory on small HTTP/2 headers. " +
+            "The Quarkus platform BOM manages an older 4.1 patch version. netty-tcnative has its own 2.0.x version line.")
+        }
         if (requested.group == "org.hibernate.orm") {
           useVersion(libs.versions.hibernate.get())
           because("Keep org.hibernate.orm aligned to the catalog version so the Quarkus platform BOM " +

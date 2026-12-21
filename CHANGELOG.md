@@ -1,8 +1,45 @@
 # Change Log
 
 ## 8.0.0 - UNRELEASED
-- Renamed the Configuration Proxy package `xroad-confproxy` to `xroad-registry-proxy`; the full list of renamed packages, units, images and charts is in the appendix [X-Road 8 artifact names](doc/Manuals/ig-cs_x-road_v8_central_server_upgrade_guide.md#x-road-8-artifact-names).
-- Renamed the Central Server packages to `xroad-registry`, `xroad-registry-monitoring`, `xroad-registry-core`, `xroad-registry-management-service` and `xroad-registry-registration-service`; the old names stay as empty transitional packages and the units keep their old names as aliases.
+- XRDDEV-2533: Add functionality to mark incompatible backups and check them during the restore process, so that an incompatible backup cannot be restored by accident.
+- XRDDEV-2671: Add support for running the Security Server components in separate containers. Components communicate over mutually authenticated TLS, the global configuration is shared between components over gRPC, mutable data is stored in the database instead of the file system, the password store is replaced with a secret store, and backup and restore no longer assume a single instance.
+- XRDDEV-2823: Add an installer script with pre-installation validation and guided configuration. The script is hosted in the NIIS Artifactory and includes an option to enable or disable the message log.
+- XRDDEV-2945: Restart the Security Server web interface service when restoring from a backup.
+- XRDDEV-2964: Make the default password policy strict for database-based authentication on the Security Server.
+- XRDDEV-2967: Fix an issue that caused duplicate identifier entries in the Security Server and Central Server databases, and add constraints that prevent new duplicates.
+- XRDDEV-2985: Update the Central Server and Security Server web interfaces to the X-Road 8 look and feel. The initial administrator account and software token automatic login can be set up during Security Server initialisation.
+- XRDDEV-2987: Add an upgrade script for upgrading from version 7.8.x to version 8.0.0.
+- XRDDEV-2989: Update packaging for X-Road 8. Add support for Ubuntu 26.04 LTS and RHEL 10, keep the country-specific packages, publish the message log archive verifier and ASiC verifier to the NIIS Artifactory, and allow a disabled message log to run without the message log database.
+- XRDDEV-2991: Update the documentation for X-Road 8, including the installation and upgrade guides.
+- XRDDEV-2992: Add high availability support for X-Road 8. This includes health checks and Kubernetes readiness and liveness probes, shared state between the nodes of a clustered Security Server, and a Central Server cluster with separate secrets and signer data for each node.
+- XRDDEV-2993: Add the Dataspace Protocol (DSP) and Decentralised Claims Protocol (DCP) support for the Security Server. The components implementing the protocols run as X-Road services, are managed over the internal gRPC interface, and return X-Road error codes to the consumer when a DSP call fails.
+- XRDDEV-3058: Review the memory usage of the Security Server and Central Server components in X-Road 8 and update the default values.
+- XRDDEV-3069: Add support for strict identifier checking on the Security Server proxy.
+- XRDDEV-3128: Update the baseline Java version to 25 LTS.
+- XRDDEV-3129: Update the baseline PostgreSQL version to 15.
+- XRDDEV-3137: Update the Vuetify library used by the web interfaces to version 4.
+- XRDDEV-3138: Replace the XML parsing on the Security Server proxy with a StAX-based implementation and remove the Xerces dependency.
+- XRDDEV-3154: Clean up and validate Security Server identifier data as part of the upgrade process.
+- XRDDEV-3180: Rework system parameters. Parameters are stored in the database on both the Security Server and the Central Server and can be changed through the web interface and the REST API. Changes are audited. File-based system parameters are no longer supported on the Security Server.
+- XRDDEV-3191: Add support for TLS 1.3 in communication between Security Servers.
+- XRDDEV-3285: Add support for obtaining the TLS certificates of the dataspace components over ACME and storing them in OpenBao. Existing TLS material is migrated during the upgrade.
+- XRDDEV-3297: Add a dataspace participant for each member served by a Security Server. Participants are created and removed automatically as clients are added to and removed from the Security Server.
+- XRDDEV-3327: Align the terminology used in the global configuration, web interfaces and documentation with the dataspace vocabulary.
+- XRDDEV-3332: Add Security Server failover for DSP data exchange. The fastest-responding provider Security Server is used, requests that fail because of a transport fault are retried on another Security Server of the same provider, and a failed Security Server is left out of selection for a cooldown period.
+- XRDDEV-3355: Add the Issuer Service to the Central Server. The Issuer Service issues the membership credentials used in DSP data exchange. It is set up from a dedicated page in the Central Server web interface, and trusted issuers can be removed. Security Servers continue to verify credentials during a short Issuer Service outage.
+- XRDDEV-3368: Add support for running the operational monitoring component on an external host with new component setup. The Security Server and the operational monitoring component communicate over gRPC only, trust is based on exchanged CA certificates, and the component runs without the global configuration.
+- XRDDEV-3380: Add Security Server Sidecar support for X-Road 8, including migration of a version 7.8 Sidecar to version 8.0.0 in one container run.
+- XRDDEV-3381: Add agreement tokens to DSP data exchange. The consumer Security Server attaches the token to every request sent under an agreement, and the provider Security Server authorises the request by verifying the token. The token signing key is kept in the secret store of the Security Server, is rotated automatically on a schedule, and can be rotated manually from the web interface.
+- XRDDEV-3414: Publish the decentralised identifiers (DIDs) and DSP address of each Security Server in the global configuration. Security Servers register the values with the Central Server automatically, including after an upgrade from version 7.x. The DID and DSP ports are chosen at installation.
+- XRDDEV-3470: Apply existing access rights to DSP data exchange so that it behaves like X-Road 7. This covers direct, local group and global group access rights, reuse of agreements, automatic clean-up of DSP records, and a single time limit per call.
+- XRDDEV-3475: Close validation gaps in REST path checks, `getWsdl` address masking and disabled service handling on the Security Server.
+- XRDDEV-3476: Add support for refusing X-Road 7 protocol calls for an ecosystem. The setting is distributed in the global configuration. Provider Security Servers refuse requests without a valid agreement token, and consumers receive a distinct error.
+- XRDDEV-3494: Rename the X-Road 8 packages, systemd units, container images and Helm charts to the Connector, Registry and Registry Proxy names. On Debian and Ubuntu the old package names stay as empty transitional packages, on Red Hat Enterprise Linux the renamed packages obsolete the old ones, and the renamed units keep their old names as aliases. The full list is in the appendix [X-Road 8 artifact names](doc/Manuals/ig-cs_x-road_v8_central_server_upgrade_guide.md#x-road-8-artifact-names).
+- XRDDEV-3506: Use an ES256 key for the Issuer Service.
+- XRDDEV-3548: Fix an issue in the Central Server web interface where deleting a global group did nothing after confirming.
+- XRDDEV-3573: Fix an issue on the Security Server where diagnostics connection testing failed for clients whose connection type is HTTPS.
+- XRDDEV-3586: Fix missing parameter encoding in the diagnostics view of the Security Server web interface.
+- XRDDEV-3610: Serve the Configuration Proxy administration REST API over HTTPS only.
 
 ## 7.8.3 - 2026-09-07
 - XRDDEV-3262: Fix an issue with signature MIME part remaining unbounded.
