@@ -36,9 +36,10 @@ Do this at every change of `edc` in `src/gradle/libs.versions.toml`.
    - A store that is new on a runtime's classpath needs a changeset for its tables too. The stores are the
      `-store-sql` dependencies of `ds-control-plane-db`, `ds-identity-hub-db` and `ds-issuer-service-application`.
    - The diff does not show data moves: read the EDC release notes for them.
-   - Copy the new `migrations/*/V*.sql` DDL again into the test copies in
-     `src/service/ds-control-plane/ds-control-plane-db/src/testFixtures/resources/*-schema.sql`. They do not follow
-     EDC changes by themselves.
+   - Copy the new `migrations/*/V*.sql` DDL again into the test copies. They do not follow EDC changes by
+     themselves. The Control Plane and the Identity Hub have copies. The Issuer Service has none:
+     - Control Plane: `src/service/ds-control-plane/ds-control-plane-db/src/testFixtures/resources/*-schema.sql`
+     - Identity Hub: `src/service/ds-identity-hub/ds-identity-hub-db/src/testFixtures/resources/*-schema.sql`
 
 2. **Write the changesets.** In each affected component, add `ds-<component>/NNN-<description>.xml` and `<include>`
    it in `ds-<component>-changelog.xml` after the previous file.
