@@ -28,11 +28,14 @@
 package org.niis.xroad.signer.core.tokenmanager.token;
 
 import ee.ria.xroad.common.crypto.KeyManagers;
+import ee.ria.xroad.common.crypto.identifier.SignAlgorithm;
 
+import iaik.pkcs.pkcs11.Token;
 import org.assertj.core.api.ThrowableAssert;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.MockedStatic;
 import org.niis.xroad.common.core.exception.XrdRuntimeException;
 import org.niis.xroad.signer.api.dto.TokenInfo;
 import org.niis.xroad.signer.core.config.SignerHwTokenAddonProperties;
@@ -40,17 +43,25 @@ import org.niis.xroad.signer.core.tokenmanager.CertManager;
 import org.niis.xroad.signer.core.tokenmanager.KeyManager;
 import org.niis.xroad.signer.core.tokenmanager.TokenLookup;
 import org.niis.xroad.signer.core.tokenmanager.TokenManager;
+import org.niis.xroad.signer.core.tokenmanager.module.PrivKeyAttributes;
+import org.niis.xroad.signer.core.tokenmanager.module.PubKeyAttributes;
 import org.niis.xroad.signer.core.tokenmanager.token.helper.KeyPairHelpers;
 import org.niis.xroad.signer.core.tokenpinstore.TokenPinStoreProvider;
+import org.niis.xroad.signer.proto.ActivateTokenReq;
 import org.niis.xroad.signer.proto.Algorithm;
 import org.niis.xroad.signer.proto.GenerateKeyReq;
 import uk.org.webcompere.systemstubs.environment.EnvironmentVariables;
 import uk.org.webcompere.systemstubs.jupiter.SystemStub;
 import uk.org.webcompere.systemstubs.jupiter.SystemStubsExtension;
 
+import java.util.Map;
+import java.util.Optional;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -63,6 +74,7 @@ class HardwareTokenWorkerFactoryTest {
     private static final String TOKEN_ID = "token-id";
     private static final String KEY_ID = "key-id";
     private static final String SECONDARY_NODE = "secondary";
+    private static final String PIN = "1234";
 
     @SystemStub
     private final EnvironmentVariables variables = new EnvironmentVariables();
@@ -121,6 +133,89 @@ class HardwareTokenWorkerFactoryTest {
                 });
 
         verify(tokenDefinition).readOnly();
+    }
+
+    @Test
+    void startOnlyLogsWhenLoadingPrivateKeysFailsAndTheTokenHasASigner() throws Exception {
+        var token = mock(Token.class);
+        var worker = workerWithFailingPrivateKeySearch(token);
+
+        try (MockedStatic<ManagedPKCS11Session> sessions = mockStatic(ManagedPKCS11Session.class);
+             MockedStatic<HardwareTokenUtil> tokenUtil = mockStatic(HardwareTokenUtil.class)) {
+            stubFailingPrivateKeySearch(sessions, tokenUtil, token);
+
+            worker.start();
+
+            assertSignReachesTheSigner(worker);
+        }
+
+        verify(tokenManager).setTokenActive(TOKEN_ID, true);
+    }
+
+    @Test
+    void activationFailsAndDeactivatesTheTokenWhenLoadingPrivateKeysFails() throws Exception {
+        var token = mock(Token.class);
+        var worker = workerWithFailingPrivateKeySearch(token);
+        var request = activateRequest();
+
+        try (MockedStatic<ManagedPKCS11Session> sessions = mockStatic(ManagedPKCS11Session.class);
+             MockedStatic<HardwareTokenUtil> tokenUtil = mockStatic(HardwareTokenUtil.class)) {
+            stubFailingPrivateKeySearch(sessions, tokenUtil, token);
+
+            assertThatThrownBy(() -> worker.handleActivateToken(request))
+                    .isInstanceOf(XrdRuntimeException.class);
+        }
+
+        verify(tokenManager).setTokenActive(TOKEN_ID, false);
+    }
+
+    @Test
+    void failedActivationLeavesTheTokenWithASigner() throws Exception {
+        var token = mock(Token.class);
+        var worker = workerWithFailingPrivateKeySearch(token);
+        var request = activateRequest();
+
+        try (MockedStatic<ManagedPKCS11Session> sessions = mockStatic(ManagedPKCS11Session.class);
+             MockedStatic<HardwareTokenUtil> tokenUtil = mockStatic(HardwareTokenUtil.class)) {
+            stubFailingPrivateKeySearch(sessions, tokenUtil, token);
+
+            assertThatThrownBy(() -> worker.handleActivateToken(request))
+                    .isInstanceOf(XrdRuntimeException.class);
+
+            assertSignReachesTheSigner(worker);
+        }
+    }
+
+    private static ActivateTokenReq activateRequest() {
+        return ActivateTokenReq.newBuilder().setTokenId(TOKEN_ID).setActivate(true).build();
+    }
+
+    private HardwareTokenWorkerFactory.HardwareTokenWorker workerWithFailingPrivateKeySearch(Token token) {
+        when(tokenPinStoreProvider.getPin(TOKEN_ID)).thenReturn(Optional.of(PIN.toCharArray()));
+        when(tokenLookup.isKeyAvailable(KEY_ID)).thenReturn(true);
+
+        return factory.create(tokenInfo, hardwareTokenDefinition(token), tokenPinStoreProvider);
+    }
+
+    private static void stubFailingPrivateKeySearch(MockedStatic<ManagedPKCS11Session> sessions,
+                                                    MockedStatic<HardwareTokenUtil> tokenUtil, Token token) throws Exception {
+        var managedSession = mock(ManagedPKCS11Session.class);
+        when(managedSession.login(any())).thenReturn(true);
+
+        sessions.when(() -> ManagedPKCS11Session.openSession(token, TOKEN_ID)).thenReturn(managedSession);
+        tokenUtil.when(() -> HardwareTokenUtil.findPrivateKeys(any(), any()))
+                .thenThrow(XrdRuntimeException.systemInternalError("Failed to find objects on token"));
+    }
+
+    private static void assertSignReachesTheSigner(HardwareTokenWorkerFactory.HardwareTokenWorker worker) {
+        assertThatThrownBy(() -> worker.sign(KEY_ID, SignAlgorithm.SHA256_WITH_RSA, new byte[]{1}))
+                .isInstanceOfSatisfying(XrdRuntimeException.class,
+                        e -> assertThat(e.getMessage()).contains("not found on token"));
+    }
+
+    private static HardwareTokenDefinition hardwareTokenDefinition(Token token) {
+        return new HardwareTokenDefinition("module", "format", token, false, 0, "serial", "label",
+                false, false, Map.of(), new PrivKeyAttributes(), new PubKeyAttributes());
     }
 
     private static void assertWriteRefused(ThrowableAssert.ThrowingCallable callable) {
