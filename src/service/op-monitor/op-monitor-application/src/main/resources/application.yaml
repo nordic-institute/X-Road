@@ -32,7 +32,7 @@ xroad:
     log:
       file:
         enabled: true
-        path: /var/log/xroad/op-monitor.log
+        path: /var/log/xroad/opmonitor.log
 
 "%containerized":
   xroad:

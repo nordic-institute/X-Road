@@ -1,2 +1,3 @@
 rm_conffile /etc/cron.d/xroad-center 8.0.0 xroad-center
 rm_conffile /etc/logrotate.d/xroad-center 8.0.0 xroad-center
+rm_conffile /etc/xroad/conf.d/centralserver-admin-service-logback.xml 8.0.0 xroad-center

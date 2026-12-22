@@ -4,7 +4,7 @@ set -euo pipefail
 # --- Configuration ---
 # URL for X-Road installer package
 # This can be overridden by setting the INSTALLER_URL environment variable
-INSTALLER_URL="${INSTALLER_URL:-https://artifactory.niis.org/xroad-scripts/0.0.1-beta/}"
+INSTALLER_URL="${INSTALLER_URL:-https://artifactory.niis.org/xroad-scripts/8.0.0-rc1/}"
 PACKAGE_NAME="xroad-installer.tar.gz"
 DOWNLOAD_URL="${INSTALLER_URL%/}/${PACKAGE_NAME}"
 

@@ -53,7 +53,7 @@ server:
         same-site: Strict
 
 logging:
-  config: file:/etc/xroad/conf.d/centralserver-admin-service-logback.xml
+  config: file:/etc/xroad/conf.d/registry-core-logback.xml
 
 script:
   generate-gpg-keypair:

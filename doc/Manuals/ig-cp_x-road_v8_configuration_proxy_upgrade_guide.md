@@ -2,7 +2,7 @@
 
 **X-ROAD 8**
 
-Version: 1.0  
+Version: 1.1  
 Doc. ID: IG-CP-8-UPGRADE
 
 ---
@@ -12,6 +12,7 @@ Doc. ID: IG-CP-8-UPGRADE
 | Date       | Version | Description     | Author          |
 |------------|---------|-----------------|-----------------|
 | 14.12.2026 | 1.0     | Initial version | Justas Samuolis |
+| 21.12.2026 | 1.1     | The log of `xroad-registry-proxy` is named `registry-proxy.log`: troubleshooting | Justas Samuolis |
 
 ## License
 
@@ -547,6 +548,7 @@ There are two ways to go back. Use the way that matches the backup that you made
 
 - Migration-CLI output: stdout/stderr where you ran it.
 - Service logs: `journalctl -u xroad-<service>` and `/var/log/xroad/*.log`.
+- Log of `xroad-registry-proxy` and of the `confproxy` command-line tools: `/var/log/xroad/registry-proxy.log`. The 7.8 file `confproxy.log` stays on the disk and gets no new lines. Archive or delete it when you no longer need it. Change your log shipping, monitoring and alert rules to the new name.
 
 **Common failure patterns:**
 
