@@ -76,7 +76,7 @@ public class DspConventions {
      */
     public static final String CREDENTIAL_SERVICE_TYPE = "CredentialService";
 
-    private static final String CREDENTIAL_SERVICE_ID_SUFFIX = "-credential-service";
+    private static final String CREDENTIAL_SERVICE_ID_FRAGMENT = "#credential-service";
     @SuppressWarnings("java:S1075")
     private static final String CREDENTIALS_API_PARTICIPANTS_PATH = "/api/credentials/v1/participants/";
 
@@ -150,11 +150,11 @@ public class DspConventions {
     /**
      * The id of a participant's credential-service entry in its DID document.
      *
-     * @param participantContextId the participant context id
-     * @return the service id, {@code {ctx-id}-credential-service}
+     * @param participantDid the participant's DID
+     * @return the service id as a DID URL, {@code {did}#credential-service}
      */
-    public static String credentialServiceId(String participantContextId) {
-        return participantContextId + CREDENTIAL_SERVICE_ID_SUFFIX;
+    public static String credentialServiceId(String participantDid) {
+        return participantDid + CREDENTIAL_SERVICE_ID_FRAGMENT;
     }
 
     /**

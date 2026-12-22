@@ -45,7 +45,8 @@ class DspConventionsTest {
 
     @Test
     void shouldDeriveCredentialServiceEndpoint() {
-        assertThat(DspConventions.credentialServiceId("DEV:COM:222")).isEqualTo("DEV:COM:222-credential-service");
+        assertThat(DspConventions.credentialServiceId("did:web:ss0.example.org%3A7183:v1:DEV:COM:222"))
+                .isEqualTo("did:web:ss0.example.org%3A7183:v1:DEV:COM:222#credential-service");
         assertThat(DspConventions.CREDENTIAL_SERVICE_TYPE).isEqualTo("CredentialService");
         assertThat(DspConventions.credentialServiceUrl("ss0.example.org", 7185, "DEV:COM:222"))
                 .isEqualTo("https://ss0.example.org:7185/api/credentials/v1/participants/DEV:COM:222");

@@ -35,6 +35,7 @@ import org.eclipse.edc.iam.verifiablecredentials.spi.model.CredentialSubject;
 import org.eclipse.edc.iam.verifiablecredentials.spi.model.Issuer;
 import org.eclipse.edc.iam.verifiablecredentials.spi.model.VerifiableCredential;
 import org.eclipse.edc.iam.verifiablecredentials.spi.model.VerifiableCredentialContainer;
+import org.eclipse.edc.identityhub.did.ServiceEndpointValidator;
 import org.eclipse.edc.identityhub.spi.did.DidDocumentService;
 import org.eclipse.edc.identityhub.spi.did.model.DidResource;
 import org.eclipse.edc.identityhub.spi.did.model.DidState;
@@ -193,6 +194,33 @@ class IssuerProvisioningGrpcServiceTest {
                 entry("algorithm", "EC"),
                 entry("curve", "secp256r1"));
         verify(participantContextResponseObserver).onCompleted();
+    }
+
+    @Test
+    void createParticipantContextPublishesIssuerServiceUnderDidUrl() {
+        when(participantContextService.createParticipantContext(manifestCaptor.capture()))
+                .thenReturn(ServiceResult.success(new CreateParticipantContextResponse(null, null, null)));
+
+        service.createParticipantContext(createReq(), participantContextResponseObserver);
+
+        assertThat(manifestCaptor.getValue().getServiceEndpoints())
+                .singleElement()
+                .satisfies(published -> {
+                    assertThat(published.getId()).isEqualTo("did:web:issuer.example.com#issuer-service");
+                    assertThat(published.getType()).isEqualTo("IssuerService");
+                    assertThat(published.getServiceEndpoint()).isEqualTo("https://issuer.example.com/api/issuance");
+                });
+    }
+
+    @Test
+    void edcServiceEndpointValidatorAcceptsPublishedIssuerService() {
+        when(participantContextService.createParticipantContext(manifestCaptor.capture()))
+                .thenReturn(ServiceResult.success(new CreateParticipantContextResponse(null, null, null)));
+
+        service.createParticipantContext(createReq(), participantContextResponseObserver);
+
+        var validation = new ServiceEndpointValidator().validate(manifestCaptor.getValue().getServiceEndpoints());
+        assertThat(validation.succeeded()).as(validation.getFailureDetail()).isTrue();
     }
 
     @Test
