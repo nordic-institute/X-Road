@@ -193,7 +193,7 @@ In case a Connector becomes compromised, it can be blocked from the Dataspace by
 
 Before a negotiated call is sent, the two Connectors authenticate each other as Participants during Dataspace Protocol negotiation, in both directions: each presents its participant identity (DID) and a membership credential from its own Identity Hub, issued by the Issuer Service, and the other verifies it \[[DCP](#Ref_DCP)\]. The call itself stays authenticated by mutual TLS and the message signature, the same as an unnegotiated call.
 
-Administrator user interface login is backed by a database only in the containerised Connector deployment; the Connector's native deployment and every Registry deployment use Pluggable Authentication Modules (PAM).
+Administrator user interface login uses Pluggable Authentication Modules (PAM) by default; the containerised Connector deployment defaults to a database.
 
 For details on X-Road Administrator web application user management-related authentication, refer to \[[UG-SS](#Ref_UG-SS)\] section 2.
 
@@ -327,7 +327,7 @@ For Registry installation, refer to \[[IG-CS](#Ref_IG-CS)\].
 
 ### 14.1 Dataspace
 
-Next to the security policy above, the global configuration carries the Dataspace trust data: the approved dataspace TLS certificate authorities and the trusted credential issuers \[[ARC-TM](#Ref_ARC-TM)\], published as `credentialIssuer` entries of the shared parameters \[[PR-GCONF](#Ref_PR-GCONF)\]. Publishing each Connector's participant identities (DIDs) and its Dataspace Protocol endpoint through the global configuration, so that a counterparty need not derive them from the Connector's address, is the proposed design direction.
+Next to the security policy above, the global configuration carries the Dataspace trust data: the approved dataspace TLS certificate authorities and the trusted credential issuers \[[ARC-TM](#Ref_ARC-TM)\], published as `credentialIssuer` entries of the shared parameters \[[PR-GCONF](#Ref_PR-GCONF)\]. The global configuration publishes each Connector's participant identities (DIDs) and its Dataspace Protocol endpoint, so that a counterparty need not derive them from the Connector's address. A consumer Connector makes a negotiated call only when the provider Connector has a published DID, and falls back to an unnegotiated call otherwise.
 
 The Issuer Service runs on the Registry. It issues membership credentials to the Participants a Connector serves, over the Decentralised Claims Protocol \[[DCP](#Ref_DCP)\], and publishes the credential status list that every relying party checks. Running the Issuer Service as an active instance on every Registry node, under one issuer identity, is the proposed design direction.
 
@@ -357,7 +357,7 @@ For Connector installation, refer to \[[IG-SS](#Ref_IG-SS)\].
 
 The Connector runs a Dataspace Protocol control plane and an Identity Hub next to the components described above. The control plane discovers catalogs, negotiates contracts and starts transfers with a counterpart Connector; the Identity Hub serves the DID documents of the Connector's Participants and holds their credentials \[[DSP](#Ref_DSP)\]\[[DCP](#Ref_DCP)\].
 
-For a negotiated call, each Connector checks the other by its participant identity (DID): it resolves the DID document and verifies the presented membership credential against the trusted credential issuers before negotiation proceeds. The service provider's Connector's server proxy then checks the agreement token, which comes from the transfer that follows negotiation, against its live access control list, as described under Access Control (7.1).
+For a negotiated call, each Connector checks the other by its participant identity (DID): it resolves the DID document and verifies the presented membership credential against the trusted credential issuers before negotiation proceeds. The service provider's Connector's server proxy then checks the agreement token, which comes from the transfer that follows negotiation: a client-specific token carries the scope captured when it was minted and is accepted without a further access control list check, while a group or service-only token is also checked against the live access control list, as described under Access Control (7.1).
 
 When a service provider's Participant runs more than one Connector, the consumer's Connector selects a provider Connector when it acquires access to the service, and the negotiated call goes only to the Connector that granted that acquisition. The consumer fails over to a sibling Connector, by acquiring access again, only on a transport fault; an application fault or a protocol rejection is returned as is, with no failover.
 
@@ -367,7 +367,7 @@ Only certificates issued by approved certification authorities can be used in X-
 
 Connector authentication key and certificate are stored on a software token. Registry and Connector signing keys and certificates can be stored on a software token or an HSM device.
 
-Connector authentication and signing certificate management can be partly automated using the \[[ACME](#Ref_ACME)\] protocol. However, the ACME protocol can be used only if the Certification Authority issuing the certificates supports it and the Dataspace Operator has enabled the use of the protocol on the Registry. Dataspace TLS certificates are enrolled through ACME without administrator action, or through a manual certificate signing request, from a certification authority approved for dataspace TLS in the global configuration; see 16.1.
+Connector authentication and signing certificate management can be partly automated using the \[[ACME](#Ref_ACME)\] protocol. However, the ACME protocol can be used only if the Certification Authority issuing the certificates supports it and the Dataspace Operator has enabled the use of the protocol on the Registry. An administrator enrols the first dataspace TLS certificate, through ACME or a manual certificate signing request, from a certification authority approved for dataspace TLS in the global configuration. When that certification authority has an ACME server, the Connector renews the certificate by itself; otherwise the administrator renews it; see 16.1.
 
 The signer component is responsible for managing signing keys and certificates. The signer is called by other components when creating or verifying signatures. The user interface also calls the signer when generating authentication and signing keys or certificate requests.
 
