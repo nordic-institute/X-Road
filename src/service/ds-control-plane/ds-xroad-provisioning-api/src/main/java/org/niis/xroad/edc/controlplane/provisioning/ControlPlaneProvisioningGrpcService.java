@@ -128,9 +128,9 @@ class ControlPlaneProvisioningGrpcService extends ControlPlaneProvisioningServic
     private DeleteParticipantContextResp deleteParticipantContextInternal(DeleteParticipantContextReq request) {
         var participantContextId = request.getParticipantContextId();
 
-        requireSuccessOrNotFound(participantContextConfigService.delete(participantContextId),
-                DSP_PROVISIONING_FAILED, participantContextId);
         requireSuccessOrNotFound(participantContextService.deleteParticipantContext(participantContextId),
+                DSP_PROVISIONING_FAILED, participantContextId);
+        requireSuccessOrNotFound(participantContextConfigService.delete(participantContextId),
                 DSP_PROVISIONING_FAILED, participantContextId);
 
         return DeleteParticipantContextResp.getDefaultInstance();

@@ -129,7 +129,7 @@ class AssetIndexServerConfStoreTest {
     void queryAssetsReturnsServicesAcrossMultipleMembers() {
         setupMembersAndServices();
 
-        var result = assetIndex.queryAssets(QuerySpec.max()).toList();
+        var result = assetIndex.queryAssets(QuerySpec.none()).toList();
 
         assertThat(result).hasSize(3);
         assertThat(result).extracting(Asset::getId)
@@ -166,7 +166,7 @@ class AssetIndexServerConfStoreTest {
         var memberCtx = ParticipantIdentifierScheme.memberCtxId(ClientId.Conf.create("DEV", "GOV", "1111"));
         when(participantContextService.search(any())).thenReturn(ServiceResult.success(List.of(participantContext(memberCtx))));
 
-        var result = assetIndex.queryAssets(QuerySpec.max()).toList();
+        var result = assetIndex.queryAssets(QuerySpec.none()).toList();
 
         assertThat(result).hasSize(1);
         assertThat(result.getFirst().getId()).isEqualTo(SERVICE_1.asEncodedId());
@@ -191,7 +191,7 @@ class AssetIndexServerConfStoreTest {
         setupMembersAndServices();
         lenient().when(serverConfProvider.getDisabledNotice(SERVICE_2)).thenReturn("Maintenance");
 
-        var result = assetIndex.queryAssets(QuerySpec.max()).toList();
+        var result = assetIndex.queryAssets(QuerySpec.none()).toList();
 
         var disabledAssets = result.stream()
                 .filter(a -> a.getId().equals(SERVICE_2.asEncodedId()))
@@ -205,7 +205,7 @@ class AssetIndexServerConfStoreTest {
     void queryAssetsAssetPropertyShapeMatchesDcatCore() {
         setupMembersAndServices();
 
-        var result = assetIndex.queryAssets(QuerySpec.max()).toList();
+        var result = assetIndex.queryAssets(QuerySpec.none()).toList();
         var asset = result.stream()
                 .filter(a -> a.getId().equals(SERVICE_1.asEncodedId())
                         && MEMBER_1_CTX.equals(a.getParticipantContextId()))
@@ -226,7 +226,7 @@ class AssetIndexServerConfStoreTest {
     void queryAssetsEveryAssetHasParticipantContextId() {
         setupMembersAndServices();
 
-        var result = assetIndex.queryAssets(QuerySpec.max()).toList();
+        var result = assetIndex.queryAssets(QuerySpec.none()).toList();
 
         assertThat(result).isNotEmpty();
         assertThat(result).allSatisfy(asset ->
@@ -309,7 +309,7 @@ class AssetIndexServerConfStoreTest {
     void queryAssetsPublishesNoPrivatePropertiesAndNoDataAddress() {
         setupMembersAndServices();
 
-        var result = assetIndex.queryAssets(QuerySpec.max()).toList();
+        var result = assetIndex.queryAssets(QuerySpec.none()).toList();
 
         assertThat(result).isNotEmpty().allSatisfy(asset -> {
             assertThat(asset.getPrivateProperties()).isEmpty();
@@ -336,7 +336,7 @@ class AssetIndexServerConfStoreTest {
 
         assertThat(List.of(dataAddressType, dataAddressBaseUrl, privateProperty))
                 .allSatisfy(criterion -> assertThat(registry.<Asset>toPredicate(criterion).test(assetWithPrivateData)).isTrue());
-        assertThat(assetIndex.queryAssets(QuerySpec.max()).count()).isPositive();
+        assertThat(assetIndex.queryAssets(QuerySpec.none()).count()).isPositive();
         assertThat(assetIndex.queryAssets(filter(ownContext(), dataAddressType)).toList()).isEmpty();
         assertThat(assetIndex.queryAssets(filter(ownContext(), dataAddressBaseUrl)).toList()).isEmpty();
         assertThat(assetIndex.queryAssets(filter(ownContext(), privateProperty)).toList()).isEmpty();
@@ -359,7 +359,7 @@ class AssetIndexServerConfStoreTest {
         var syntheticId = ServiceId.Conf.create(MGMT_CLIENT, ManagementServiceCodes.DSP_NEGOTIATED.iterator().next())
                 .asEncodedId();
 
-        var result = store.queryAssets(QuerySpec.max()).toList();
+        var result = store.queryAssets(QuerySpec.none()).toList();
 
         var keys = result.stream().map(a -> a.getParticipantContextId() + "|" + a.getId()).toList();
         assertThat(keys).doesNotHaveDuplicates();
@@ -417,7 +417,7 @@ class AssetIndexServerConfStoreTest {
     void queryAssetsDoesNotEnumerateSyntheticEntriesForSubsystemWithoutManagementContext() {
         when(globalConfProvider.getManagementRequestService()).thenReturn(null);
 
-        var result = assetIndex.queryAssets(QuerySpec.max()).toList();
+        var result = assetIndex.queryAssets(QuerySpec.none()).toList();
 
         assertThat(result).isEmpty();
     }
@@ -429,7 +429,7 @@ class AssetIndexServerConfStoreTest {
         when(globalConfProvider.getManagementRequestService()).thenReturn(MGMT_CLIENT);
         when(globalConfProvider.isSecurityServerClient(MGMT_CLIENT, SS_ID)).thenReturn(true);
 
-        var result = assetIndex.queryAssets(QuerySpec.max()).toList();
+        var result = assetIndex.queryAssets(QuerySpec.none()).toList();
 
         var systemCtx = result.stream().filter(a -> SYSTEM_PARTICIPANT_CONTEXT_ID.equals(a.getParticipantContextId())).toList();
         assertThat(systemCtx).hasSize(ManagementServiceCodes.DSP_NEGOTIATED.size());
@@ -447,7 +447,7 @@ class AssetIndexServerConfStoreTest {
         when(serverConfProvider.getIdentifier()).thenReturn(SS_ID);
         when(globalConfProvider.isSecurityServerClient(MGMT_CLIENT, SS_ID)).thenReturn(true);
 
-        var result = assetIndex.queryAssets(QuerySpec.max()).toList();
+        var result = assetIndex.queryAssets(QuerySpec.none()).toList();
 
         var systemEntry = result.stream()
                 .filter(a -> a.getId().equals(MGMT_SERVICE.asEncodedId())
@@ -465,7 +465,7 @@ class AssetIndexServerConfStoreTest {
         when(serverConfProvider.getIdentifier()).thenReturn(SS_ID);
         when(globalConfProvider.isSecurityServerClient(MGMT_CLIENT, SS_ID)).thenReturn(true);
 
-        var result = assetIndex.queryAssets(QuerySpec.max()).toList();
+        var result = assetIndex.queryAssets(QuerySpec.none()).toList();
 
         assertThat(result).noneSatisfy(asset -> {
             assertThat(asset.getId()).isEqualTo(MGMT_SERVICE.asEncodedId());
@@ -483,7 +483,7 @@ class AssetIndexServerConfStoreTest {
         when(serverConfProvider.getIdentifier()).thenReturn(SS_ID);
         when(globalConfProvider.isSecurityServerClient(MGMT_CLIENT, SS_ID)).thenReturn(true);
 
-        var result = assetIndex.queryAssets(QuerySpec.max()).toList();
+        var result = assetIndex.queryAssets(QuerySpec.none()).toList();
 
         var systemEntry = result.stream()
                 .filter(a -> a.getId().equals(MGMT_SERVICE.asEncodedId())
@@ -502,7 +502,7 @@ class AssetIndexServerConfStoreTest {
         when(serverConfProvider.getIdentifier()).thenReturn(SS_ID);
         when(globalConfProvider.isSecurityServerClient(MGMT_CLIENT, SS_ID)).thenReturn(true);
 
-        var result = assetIndex.queryAssets(QuerySpec.max()).toList();
+        var result = assetIndex.queryAssets(QuerySpec.none()).toList();
 
         var systemCtx = result.stream()
                 .filter(a -> SYSTEM_PARTICIPANT_CONTEXT_ID.equals(a.getParticipantContextId()))
@@ -640,7 +640,7 @@ class AssetIndexServerConfStoreTest {
         when(serverConfProvider.getAllServices(MGMT_CLIENT)).thenReturn(List.of(MGMT_SERVICE));
         when(globalConfProvider.getManagementRequestService()).thenReturn(MGMT_CLIENT);
 
-        var result = assetIndex.queryAssets(QuerySpec.max()).toList();
+        var result = assetIndex.queryAssets(QuerySpec.none()).toList();
 
         assertThat(result).noneMatch(a -> a.getId().equals(SERVICE_1.asEncodedId()));
         assertThat(result).noneMatch(a -> a.getId().equals(MGMT_SERVICE.asEncodedId()));
@@ -655,7 +655,7 @@ class AssetIndexServerConfStoreTest {
         when(participantContextService.search(any()))
                 .thenReturn(ServiceResult.success(List.of(participantContext(mgmtMemberCtx))));
 
-        var result = assetIndex.queryAssets(QuerySpec.max()).toList();
+        var result = assetIndex.queryAssets(QuerySpec.none()).toList();
 
         var mgmt = result.stream().filter(a -> a.getId().equals(MGMT_SERVICE.asEncodedId())).findFirst().orElseThrow();
         assertThat(mgmt.getParticipantContextId()).isEqualTo(mgmtMemberCtx);
@@ -689,7 +689,7 @@ class AssetIndexServerConfStoreTest {
                 serverConfProvider, allBuiltins(), DISABLED_CACHE, serviceContextResolver);
         when(serverConfProvider.getMembers()).thenReturn(List.of());
 
-        var result = store.queryAssets(QuerySpec.max()).toList();
+        var result = store.queryAssets(QuerySpec.none()).toList();
 
         assertThat(result).hasSize(7);
         assertThat(result).extracting(Asset::getId)
@@ -702,7 +702,7 @@ class AssetIndexServerConfStoreTest {
                 serverConfProvider, allBuiltins(), DISABLED_CACHE, serviceContextResolver);
         when(serverConfProvider.getMembers()).thenReturn(List.of());
 
-        var result = store.queryAssets(QuerySpec.max()).toList();
+        var result = store.queryAssets(QuerySpec.none()).toList();
 
         assertThat(result).allSatisfy(asset ->
                 assertThat(asset.getParticipantContextId()).isEqualTo(SYSTEM_PARTICIPANT_CONTEXT_ID));
@@ -768,7 +768,7 @@ class AssetIndexServerConfStoreTest {
         when(serverConfProvider.getAllServices(MEMBER_1)).thenReturn(List.of(SERVICE_1));
         when(globalConfProvider.getManagementRequestService()).thenReturn(null);
 
-        var result = assetIndex.queryAssets(QuerySpec.max()).toList();
+        var result = assetIndex.queryAssets(QuerySpec.none()).toList();
 
         assertThat(result).isEmpty();
     }

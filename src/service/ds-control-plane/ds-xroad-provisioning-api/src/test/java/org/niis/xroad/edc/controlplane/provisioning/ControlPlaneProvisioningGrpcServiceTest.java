@@ -232,9 +232,9 @@ class ControlPlaneProvisioningGrpcServiceTest {
     }
 
     @Test
-    void deleteParticipantContextDeletesConfigBeforeContext() {
-        when(participantContextConfigService.delete("ctx-1")).thenReturn(ServiceResult.success());
+    void deleteParticipantContextDeletesContextBeforeConfig() {
         when(participantContextService.deleteParticipantContext("ctx-1")).thenReturn(ServiceResult.success());
+        when(participantContextConfigService.delete("ctx-1")).thenReturn(ServiceResult.success());
 
         var request = DeleteParticipantContextReq.newBuilder().setParticipantContextId("ctx-1").build();
 
@@ -243,31 +243,31 @@ class ControlPlaneProvisioningGrpcServiceTest {
         verify(deleteObserver).onNext(any());
         verify(deleteObserver).onCompleted();
         verify(deleteObserver, never()).onError(any());
-        var order = inOrder(participantContextConfigService, participantContextService);
-        order.verify(participantContextConfigService).delete("ctx-1");
+        var order = inOrder(participantContextService, participantContextConfigService);
         order.verify(participantContextService).deleteParticipantContext("ctx-1");
+        order.verify(participantContextConfigService).delete("ctx-1");
     }
 
     @Test
-    void deleteParticipantContextOfAbsentConfigIsNoErrorAndStillDeletesContext() {
-        when(participantContextConfigService.delete("ctx-1")).thenReturn(ServiceResult.notFound("no such config"));
-        when(participantContextService.deleteParticipantContext("ctx-1")).thenReturn(ServiceResult.success());
-
-        var request = DeleteParticipantContextReq.newBuilder().setParticipantContextId("ctx-1").build();
-
-        service.deleteParticipantContext(request, deleteObserver);
-
-        verify(deleteObserver).onNext(any());
-        verify(deleteObserver).onCompleted();
-        verify(deleteObserver, never()).onError(any());
-        verify(participantContextService).deleteParticipantContext("ctx-1");
-    }
-
-    @Test
-    void deleteParticipantContextOfAbsentContextIsIdempotent() {
-        when(participantContextConfigService.delete("ctx-1")).thenReturn(ServiceResult.success());
+    void deleteParticipantContextOfAbsentContextIsNoErrorAndStillDeletesConfig() {
         when(participantContextService.deleteParticipantContext("ctx-1"))
                 .thenReturn(ServiceResult.notFound("no such context"));
+        when(participantContextConfigService.delete("ctx-1")).thenReturn(ServiceResult.success());
+
+        var request = DeleteParticipantContextReq.newBuilder().setParticipantContextId("ctx-1").build();
+
+        service.deleteParticipantContext(request, deleteObserver);
+
+        verify(deleteObserver).onNext(any());
+        verify(deleteObserver).onCompleted();
+        verify(deleteObserver, never()).onError(any());
+        verify(participantContextConfigService).delete("ctx-1");
+    }
+
+    @Test
+    void deleteParticipantContextOfAbsentConfigIsIdempotent() {
+        when(participantContextService.deleteParticipantContext("ctx-1")).thenReturn(ServiceResult.success());
+        when(participantContextConfigService.delete("ctx-1")).thenReturn(ServiceResult.notFound("no such config"));
 
         var request = DeleteParticipantContextReq.newBuilder().setParticipantContextId("ctx-1").build();
 
@@ -279,21 +279,7 @@ class ControlPlaneProvisioningGrpcServiceTest {
     }
 
     @Test
-    void deleteParticipantContextPropagatesConfigFailureWithoutDeletingContext() {
-        when(participantContextConfigService.delete("ctx-1")).thenReturn(ServiceResult.unexpected("db down"));
-
-        var request = DeleteParticipantContextReq.newBuilder().setParticipantContextId("ctx-1").build();
-
-        service.deleteParticipantContext(request, deleteObserver);
-
-        verify(deleteObserver).onError(any(StatusRuntimeException.class));
-        verify(deleteObserver, never()).onCompleted();
-        verify(participantContextService, never()).deleteParticipantContext(any());
-    }
-
-    @Test
-    void deleteParticipantContextPropagatesContextFailure() {
-        when(participantContextConfigService.delete("ctx-1")).thenReturn(ServiceResult.success());
+    void deleteParticipantContextPropagatesContextFailureWithoutDeletingConfig() {
         when(participantContextService.deleteParticipantContext("ctx-1"))
                 .thenReturn(ServiceResult.unexpected("db down"));
 
@@ -303,6 +289,21 @@ class ControlPlaneProvisioningGrpcServiceTest {
 
         verify(deleteObserver).onError(any(StatusRuntimeException.class));
         verify(deleteObserver, never()).onCompleted();
+        verify(participantContextConfigService, never()).delete(any());
+    }
+
+    @Test
+    void deleteParticipantContextPropagatesConfigFailureAfterContextDeleted() {
+        when(participantContextService.deleteParticipantContext("ctx-1")).thenReturn(ServiceResult.success());
+        when(participantContextConfigService.delete("ctx-1")).thenReturn(ServiceResult.unexpected("db down"));
+
+        var request = DeleteParticipantContextReq.newBuilder().setParticipantContextId("ctx-1").build();
+
+        service.deleteParticipantContext(request, deleteObserver);
+
+        verify(deleteObserver).onError(any(StatusRuntimeException.class));
+        verify(deleteObserver, never()).onCompleted();
+        verify(participantContextService).deleteParticipantContext("ctx-1");
     }
 
     @Test

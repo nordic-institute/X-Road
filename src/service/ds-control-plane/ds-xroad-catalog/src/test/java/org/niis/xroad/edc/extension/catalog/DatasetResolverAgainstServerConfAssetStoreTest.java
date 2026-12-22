@@ -151,7 +151,7 @@ class DatasetResolverAgainstServerConfAssetStoreTest {
                 definitions.stream().collect(toMap(ContractDefinition::getAccessPolicyId,
                         definition -> Policy.Builder.newInstance().build()))));
 
-        var ids = resolver.query(participantContext(MEMBER_1_CTX), consumerAgent(), QuerySpec.max(), PROTOCOL)
+        var ids = resolver.query(participantContext(MEMBER_1_CTX), consumerAgent(), QuerySpec.none(), PROTOCOL)
                 .map(Dataset::getId)
                 .toList();
 
@@ -178,7 +178,7 @@ class DatasetResolverAgainstServerConfAssetStoreTest {
     }
 
     private List<String> datasetIds(String contextId) {
-        return datasetResolver.query(participantContext(contextId), consumerAgent(), QuerySpec.max(), PROTOCOL)
+        return datasetResolver.query(participantContext(contextId), consumerAgent(), QuerySpec.none(), PROTOCOL)
                 .map(Dataset::getId)
                 .toList();
     }

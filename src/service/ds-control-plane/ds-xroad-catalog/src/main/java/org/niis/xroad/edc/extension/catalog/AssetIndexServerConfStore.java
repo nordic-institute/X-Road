@@ -261,7 +261,6 @@ class AssetIndexServerConfStore implements AssetIndex {
         }
         var spec = QuerySpec.Builder.newInstance()
                 .filter(criteria)
-                .limit(Integer.MAX_VALUE)
                 .build();
         var count = queryAssets(spec).count();
         log.trace("countAssets result={}", count);

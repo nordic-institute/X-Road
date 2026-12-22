@@ -115,13 +115,13 @@ class StoreCacheBenchmarkTest {
 
         var storeDisabled = buildStore(fakeProvider, false);
         for (int i = 0; i < WARMUP; i++) {
-            storeDisabled.queryAssets(QuerySpec.max()).count();
+            storeDisabled.queryAssets(QuerySpec.none()).count();
         }
         var timesDisabled = measureQueryAssets(storeDisabled);
 
         var storeEnabled = buildStore(fakeProvider, true);
         for (int i = 0; i < WARMUP; i++) {
-            storeEnabled.queryAssets(QuerySpec.max()).count();
+            storeEnabled.queryAssets(QuerySpec.none()).count();
         }
         var timesEnabled = measureQueryAssets(storeEnabled);
 
@@ -200,7 +200,7 @@ class StoreCacheBenchmarkTest {
         var times = new long[K];
         for (int i = 0; i < K; i++) {
             long t = System.nanoTime();
-            store.queryAssets(QuerySpec.max()).count();
+            store.queryAssets(QuerySpec.none()).count();
             times[i] = System.nanoTime() - t;
         }
         return times;
