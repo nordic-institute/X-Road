@@ -1,6 +1,6 @@
 # X-Road: Registry User Guide <!-- omit in toc -->
 
-Version: 2.69  
+Version: 2.70  
 Doc. ID: UG-CS
 
 ## Version history <!-- omit in toc -->
@@ -95,6 +95,7 @@ Doc. ID: UG-CS
 | 14.12.2026 | 2.67    | Use the Registry file names for the automatic backup cron job and the audit log rotation                                                                                                                                                                                                                                                                                                                                               | Egidijus Milierius   |
 | 15.12.2026 | 2.68    | Reviewed the guide against X-Road 8.0.0 and corrected outdated content; added section 5.11 on ending X-Road 7 support                                                                                                                                                                                                                                  | Ovidijus Narkevicius |
 | 21.12.2026 | 2.69    | The logs of `xroad-registry-core`, `xroad-registry-registration-service` and `xroad-registry-management-service` are named after the services (section 16 and the correlation id note)                                                                                                                                                                                                                                                       | Justas Samuolis      |
+| 22.12.2026 | 2.70    | Backup encryption settings added to Settings --> System Parameters and the REST API; backup encryption configuration in section 12.6 updated                                                                                                                                                                                                                                                                                                 | Justas Samuolis      |
 
 ## Table of Contents <!-- omit in toc -->
 
@@ -1769,20 +1770,60 @@ By default the Registry backs up its configuration automatically once every day.
 ### 12.6 Backup Encryption Configuration
 
 Backups are always signed, but backup encryption is initially turned off. The backup encryption settings are stored in
-the Registry database, and the backup script reads them each time a backup is taken. Set them with
-`db_property.sh`, installed at `/usr/share/xroad/scripts/db_property.sh`:
+the Registry database, and the backup script reads them each time a backup is taken. A change applies from the next
+backup, from the user interface or from the daily automatic backup, and no restart is needed. A change made without `--node` (see below) applies to every node of a
+Registry cluster.
+
+There are two settings:
+
+| Property                                  | Value                                                                              | Default |
+|-------------------------------------------|------------------------------------------------------------------------------------|---------|
+| `xroad.backups.backup-encryption-enabled` | `true` turns encryption on. `false` turns it off.                                  | `false` |
+| `xroad.backups.backup-encryption-keyids`  | The identifiers of the additional keys, separated by commas. Spaces are allowed.   | empty   |
+
+The backup script turns encryption on for the values `true`, `t`, `1`, `y`, `yes` and `on`, in any letter case. Any
+other value, or an empty value, gives a signed backup without encryption.
+
+**Setting the properties in the user interface**
+
+Access rights: System Administrator
+
+In the Navigation tabs, select Settings --> System Parameters. The two properties are in the `backups` panel (see
+[4.7 System Parameters](#47-system-parameters)). Click Edit on the property's row, enter the new value and click Save.
+The panel shows no restart notice, because the backup script reads the values at the next backup.
+The user interface cannot clear a property: Save is disabled for an empty value.
+
+**Setting the properties with the REST API**
+
+The call needs an API key with the System Administrator role; see [Managing API Keys](#24-managing-api-keys).
+
+```bash
+curl --request PATCH --header "Authorization: X-Road-ApiKey token=<api key>" --header "Content-Type: application/json" \
+  --data '{"property_name": "xroad.backups.backup-encryption-keyids", "property_value": "<keyid1>, <keyid2>"}' \
+  "https://localhost:4000/api/v1/system/property" -k
+```
+
+A value that is not a boolean is refused for `xroad.backups.backup-encryption-enabled`. The API cannot clear a
+property either.
+
+**Setting the properties with `db_property.sh`**
+
+`db_property.sh` is installed at `/usr/share/xroad/scripts/db_property.sh`:
 
 ```bash
 sudo /usr/share/xroad/scripts/db_property.sh set --yes -- xroad.backups.backup-encryption-enabled true
-sudo /usr/share/xroad/scripts/db_property.sh set --yes -- xroad.backups.backup-encryption-keyids <keyid1>,<keyid2>,...
+sudo /usr/share/xroad/scripts/db_property.sh set --yes -- xroad.backups.backup-encryption-keyids "<keyid1>, <keyid2>"
 ```
 
-The settings are not read from `/etc/xroad/conf.d/local.ini`, and they are not shown in the user interface. To check
-them, run `db_property.sh get <key>`. A change applies from the next backup, no restart is needed. Without `--node`,
-the settings apply to every node of a Registry cluster.
+To check a value, run `db_property.sh get <key>`. To clear the key list, run
+`db_property.sh remove --yes -- xroad.backups.backup-encryption-keyids`; the user interface and the REST API cannot
+do this. Without `--node`, a setting applies to every node of a Registry cluster. The user interface and the REST API
+always change the setting for every node.
+
+**Encryption keys**
 
 To turn backup encryption on, set the `xroad.backups.backup-encryption-enabled` property to true. Additional
-encryption keys can be imported in the `/etc/xroad/gpghome` keyring and key identifiers listed using the `xroad.backups.backup-encryption-keyids` property, separated by commas without spaces. It is recommended to set up at least one additional key, otherwise the backups will be unusable in case Registry private key is lost. It is up to the Registry administrator to check that keys used are sufficiently strong, there are no automatic checks.
+encryption keys can be imported in the `/etc/xroad/gpghome` keyring and key identifiers listed using the `xroad.backups.backup-encryption-keyids` property, separated by commas. Spaces after the commas are allowed. It is recommended to set up at least one additional key, otherwise the backups will be unusable in case Registry private key is lost. It is up to the Registry administrator to check that keys used are sufficiently strong, there are no automatic checks.
 
 Warning. All keys listed in `xroad.backups.backup-encryption-keyids` must be present in the gpg keyring or backup fails.
 
@@ -1819,7 +1860,9 @@ gpg --homedir /etc/xroad/gpghome/ --edit-key <key id>
 
 At the `gpg>` prompt, type `trust`, then type `5` for ultimate trust, then `y` to confirm, then `quit`.
 
-Turn encryption on and add the key id to the backup encryption settings, e.g.:
+Turn encryption on and add the key id to the backup encryption settings. In Settings --> System Parameters, open the
+`backups` panel, set `xroad.backups.backup-encryption-enabled` to `true` and `xroad.backups.backup-encryption-keyids`
+to `87268CC66939CFF3`. The same with `db_property.sh`:
 
 ```bash
 sudo /usr/share/xroad/scripts/db_property.sh set --yes -- xroad.backups.backup-encryption-enabled true

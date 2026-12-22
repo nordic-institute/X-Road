@@ -43,27 +43,29 @@ read_backup_encryption_settings () {
 }
 
 execute_backup () {
-  if [ -x ${COMMON_BACKUP_SCRIPT} ] ; then
-    local args="-t central -i ${INSTANCE_ID} -f ${BACKUP_FILENAME}"
+  if [ -x "${COMMON_BACKUP_SCRIPT}" ] ; then
+    local args=(-t central -i "${INSTANCE_ID}" -f "${BACKUP_FILENAME}")
     if [[ $USE_BASE_64 = true ]] ; then
-      args="${args} -b"
+      args+=(-b)
     fi
     if [ -n "${CENTRAL_SERVER_HA_NODE_NAME}" ] ; then
-      args="${args} -n ${CENTRAL_SERVER_HA_NODE_NAME}"
+      args+=(-n "${CENTRAL_SERVER_HA_NODE_NAME}")
     fi
     if [[ $SKIP_DB_BACKUP = true ]] ; then
-      args="${args} -S"
+      args+=(-S)
     fi
-    if [[ $ENCRYPT_BACKUP = true ]] ; then
-      args="${args} -E encrypt"
-    else
-      args="${args} -E signonly"
-    fi
+    case "${ENCRYPT_BACKUP,,}" in
+      true|t|1|y|yes|on)
+        args+=(-E encrypt)
+        ;;
+      *)
+        args+=(-E signonly)
+        ;;
+    esac
     if [ -n "$GPG_KEYIDS" ]; then
-      args="${args} -k ${GPG_KEYIDS}"
+      args+=(-k "$GPG_KEYIDS")
     fi
-    ${COMMON_BACKUP_SCRIPT} ${args}
-    if [ $? -ne 0 ] ; then
+    if ! "${COMMON_BACKUP_SCRIPT}" "${args[@]}" ; then
       echo "Failed to back up the configuration of the X-Road central server"
       exit 1
     fi

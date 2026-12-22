@@ -104,6 +104,15 @@ const configurablePropertiesFixture: ConfigurablePropertyDto[] = [
     restart_services: ['xroad-signer'],
   },
   {
+    property_name: 'xroad.backups.some-param',
+    default_value: 'false',
+    effective_value: 'false',
+    value_source: 'DEFAULT',
+    scope: 'backups',
+    restart_policy: 'NONE',
+    restart_services: [],
+  },
+  {
     property_name: 'xroad.common.some-param',
     default_value: '5',
     effective_value: '5',
@@ -169,6 +178,17 @@ describe('CS System Parameters — restart warning lists service names (Browser 
     await expect
       .element(page.getByTestId('configurable-properties-restart-services'))
       .toMatchTextContent(/: xroad-registry-core, xroad-signer\.$/);
+  });
+
+  it('shows no restart icon and no restart banner after a property without a restart policy is edited', async () => {
+    await renderPage();
+    await page.getByTestId('configurable-properties-panel-title-backups').click();
+
+    await editProperty('backups', 'xroad.backups.some-param', 'true');
+
+    await expect.element(rowOf('backups', 'xroad.backups.some-param')).toBeVisible();
+    expect(rowOf('backups', 'xroad.backups.some-param').getByTestId('configurable-properties-restart-icon').query()).toBeNull();
+    expect(page.getByTestId('configurable-properties-restart-warning').query()).toBeNull();
   });
 
   it('shows the restart-all line for a shared property edit', async () => {
