@@ -109,27 +109,54 @@ public abstract class AbstractModuleWorker implements WorkerWithLifecycle {
         final List<TokenDefinition> tokens = listTokens();
         log.trace("Got {} tokens from module '{}'", tokens.size(), getClass().getSimpleName());
 
+        PKCS11Exception pkcs11Failure = null;
         for (TokenDefinition tokenDefinition : tokens) {
-            AbstractTokenWorker tokenWorker = tokenWorkers.get(tokenDefinition.getId());
-            if (tokenWorker == null) {
-                final TokenInfo tokenInfo = getTokenInfo(tokenDefinition);
-                if (tokenInfo == null) {
-                    continue;
+            try {
+                loadToken(tokenDefinition, reload, newTokens);
+            } catch (PKCS11Exception e) {
+                log.error("PKCS11 failure while loading token '{}#{}'", tokenDefinition.moduleType(), tokenDefinition.getId(), e);
+                if (pkcs11Failure == null) {
+                    pkcs11Failure = e;
                 }
-                log.debug("Adding new token '{}#{}'", tokenDefinition.moduleType(), tokenDefinition.getId());
-                tokenWorker = createWorker(tokenInfo, tokenDefinition);
-                tokenWorker.start();
-            } else if (reload) {
-                tokenWorker.reload();
+            } catch (RuntimeException e) {
+                log.error("Failed to load token '{}#{}'", tokenDefinition.moduleType(), tokenDefinition.getId(), e);
             }
-
-            tokenWorker.refresh();
-            newTokens.put(tokenDefinition.getId(), tokenWorker);
         }
 
         final var oldTokenWorkers = tokenWorkers;
         tokenWorkers = Collections.unmodifiableMap(newTokens);
         stopLostTokenWorkers(oldTokenWorkers, tokens);
+
+        if (pkcs11Failure != null) {
+            throw pkcs11Failure;
+        }
+    }
+
+    private void loadToken(TokenDefinition tokenDefinition, boolean reload, Map<String, AbstractTokenWorker> newTokens)
+            throws PKCS11Exception {
+        final AbstractTokenWorker knownWorker = tokenWorkers.get(tokenDefinition.getId());
+        final Optional<AbstractTokenWorker> worker = Optional.ofNullable(knownWorker)
+                .or(() -> startNewWorker(tokenDefinition));
+        if (worker.isEmpty()) {
+            return;
+        }
+
+        newTokens.put(tokenDefinition.getId(), worker.get());
+        if (knownWorker != null && reload) {
+            knownWorker.reload();
+        }
+        worker.get().refresh();
+    }
+
+    private Optional<AbstractTokenWorker> startNewWorker(TokenDefinition tokenDefinition) {
+        final TokenInfo tokenInfo = getTokenInfo(tokenDefinition);
+        if (tokenInfo == null) {
+            return Optional.empty();
+        }
+        log.debug("Adding new token '{}#{}'", tokenDefinition.moduleType(), tokenDefinition.getId());
+        final AbstractTokenWorker tokenWorker = createWorker(tokenInfo, tokenDefinition);
+        tokenWorker.start();
+        return Optional.of(tokenWorker);
     }
 
     private void stopLostTokenWorkers(Map<String, AbstractTokenWorker> oldTokens, List<TokenDefinition> newTokens) {
