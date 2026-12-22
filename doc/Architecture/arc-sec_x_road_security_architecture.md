@@ -26,7 +26,7 @@ Doc. ID: ARC-SEC
  21.03.2025 | 0.11    | Syntax and styling                               | Pauline Dimmek
  12.08.2026 | 0.12    | Add reference to X-Road Threat Model; correct package signing description | Petteri Kivimäki
  14.12.2026 | 0.13    | Updated terminology: Connector, Registry, Registry Proxy, Participant and Dataspace | Egidijus Milierius 
- 16.12.2026 | 0.14    | Add the X-Road 8 references, introduce the dataspace trust model, access control and the OpenBao key inventory, and state the 8.0.0 availability, updatability and monitoring facts | Ovidijus Narkevicius
+ 16.12.2026 | 0.14    | Add the X-Road 8 references, introduce the dataspace trust model, access control and the OpenBao key inventory, redraw Figure 1, and state the 8.0.0 availability, updatability and monitoring facts | Ovidijus Narkevicius
 
 ## Table of Contents
 
@@ -85,7 +85,7 @@ X-Road is an open source data exchange layer solution that enables organizations
 
 This document describes the X-Road security architecture and how it fulfills security and privacy principles and best practices. Technical descriptions and guides for X-Road components and protocols are found in separate documents. 
 
-Figure 1 X-Road Security Architecture depicts the X-Road environment and its actors, the data exchanges between them, and, next to the certificate trust elements, the Issuer Service, OpenBao as the secret store of the Connector and the Registry, the dataspace TLS certificate authority, the DSP control plane and the data plane of a negotiated call, the credential flow, and the unnegotiated call kept from X-Road 7.
+Figure 1 X-Road Security Architecture depicts the X-Road environment and its actors, the data exchanges between them, and, next to the certificate trust elements, the Issuer Service, OpenBao as the secret store of the Connector and the Registry, the dataspace TLS certificate authority, each Connector's DSP control plane and the data plane of a negotiated call, the credential flow, and the unnegotiated call kept from X-Road 7.
 
 <a id="_X_Road_security_architecture" class="anchor"></a>
 ![](img/arc-sec_x-road_security_architecture_diagram.svg)
@@ -193,7 +193,7 @@ In case a Connector becomes compromised, it can be blocked from the Dataspace by
 
 Before a negotiated call is sent, the two Connectors authenticate each other as Participants during Dataspace Protocol negotiation, in both directions: each presents its participant identity (DID) and a membership credential from its own Identity Hub, issued by the Issuer Service, and the other verifies it \[[DCP](#Ref_DCP)\]. The call itself stays authenticated by mutual TLS and the message signature, the same as an unnegotiated call.
 
-Administrator user interface login is backed by a database in containerised Connector and Registry deployments, and by Pluggable Authentication Modules (PAM) in native deployments.
+Administrator user interface login is backed by a database only in the containerised Connector deployment; the Connector's native deployment and every Registry deployment use Pluggable Authentication Modules (PAM).
 
 For details on X-Road Administrator web application user management-related authentication, refer to \[[UG-SS](#Ref_UG-SS)\] section 2.
 
@@ -209,7 +209,7 @@ For compliance with the security principle of least privilege, the objective is 
 
 X-Road core handles access control on the organisation level during data exchange between registered Participants. A service provider is responsible for managing access rights to its services. Publishing services via X-Road does not automatically provide other Participants access to the services. 
 
-For a negotiated call, the provider Connector's control plane first negotiates a contract over the Dataspace Protocol, then mints an agreement token from its live access control list; the agreement token decides the service the call may use, and the live access control list decides what the token does not carry. An unnegotiated call is authorised by mutual TLS, the signed message and the service provider's Connector's access control list, as before, and is accepted by default in X-Road 8.0.0. Refusing unnegotiated calls, per Connector or for the whole Dataspace, is the proposed design direction.
+For a negotiated call, the provider Connector's control plane first negotiates a contract over the Dataspace Protocol, then mints the agreement token from the agreement and its live access control list; the agreement token decides the service the call may use, and the live access control list decides what the token does not carry. An unnegotiated call is authorised by mutual TLS, the signed message and the service provider's Connector's access control list, as before, and is accepted by default in X-Road 8.0.0. A Connector administrator can refuse unnegotiated calls with a per-Connector setting, and the Dataspace can refuse them through the global configuration; both are off by default in 8.0.0. Ending X-Road 7 support for the whole Dataspace is the proposed design direction.
 
 ### 7.2 Web UI Access Control
 
@@ -249,11 +249,11 @@ X-Road incorporates the following logs:
   * **Message log** – provides the means to prove the reception of a regular request or response message to a third party. Messages exchanged between Connectors are signed and encrypted. For every regular request and response, the Connector produces a complete signed and timestamped document. Messages are logged with a signature, non-batch by default for new installations and batch where configured; see Trust Federation (12) and Certificates and Keys Management (16). The purpose of the message log is to provide the means to prove to a third party the reception of a request/response message. The Connector messagelog saves each request and response message sent through the Connector to the messagelog database. There is one log record inserted per transaction. Periodically (by default every six hours), the log archiver reads all non-archived records from the database, writes them to disk, and updates the records in the database, marking them as archived. By default, all the message archives on the disk are grouped together, but it's possible to group them by Participant or subsystem by adjusting the settings.  Every twelve hours, the log cleaner executes a bulk delete removal of all archived records that are older than a configurable age; the default is thirty days. Message archiving interval lengths are configurable via configuration settings. The stored messages can be encrypted at rest; the configuration settings allow switching on encryption for messagelog and message archives separately. The Connector administrator is responsible for transferring the archived log files into long term storage. Such storage components are organisation-specific.
   * **System service log** – log which is made from a running system service of a Connector, for example from xroad-confclient, -proxy, signer services.
 
-The message log database encryption keys and, when archive encryption is enabled, the archive signing key and the per-Participant archive encryption public keys are held in OpenBao; see Certificates and Keys Management (16.1).
+The message log and, when archive encryption is enabled, its archives are protected by encryption keys held in OpenBao; see Certificates and Keys Management (16.1).
 
 If a message log audit is required, message logs for some time period may be queried; this creates a zip file that contains the logs in a tamper-resistant format (signed hash of the log tree). 
 
-When a provider Connector rejects the consumer's identity under the Decentralised Claims Protocol, a DCP identity rejection, the consumer Connector logs a warning with the identity rejection error; the provider records the reason at debug level only.
+When a provider Connector rejects the consumer's identity under the Decentralised Claims Protocol, a DCP identity rejection, the consumer Connector logs a warning that the provider rejected its identity, and the call returns the identity rejection error; the provider records the reason at debug level only.
 
 ## 10 Time-Stamping
 
@@ -269,7 +269,7 @@ The time-stamping feature is directly related to message logging. If the message
 
 X-Road is designed to enable reliable installation of software updates including security updates. RPM packages are signed individually; Debian packages are distributed through a repository whose index is signed, so that the origin of both is traceable.
 
-Container images and Helm charts are additional distribution channels, for the containerised deployment and the Sidecar. They are pulled over HTTPS, from the NIIS Artifactory registry for the containerised deployment and from Docker Hub for the Sidecar; unlike the native packages, their integrity rests on that transport security rather than on a package-style signature \[[ARC-TM](#Ref_ARC-TM)\]. In the containerised deployment, the global configuration distribution service is designed to run in its own container, separate from the Registry and Configuration Proxy application containers, so it can be updated independently of them.
+Container images and Helm charts are additional distribution channels, for the containerised deployment and the Sidecar. They are pulled over HTTPS, from the NIIS Artifactory registry for the containerised deployment and from Docker Hub for the Sidecar; unlike the native packages, their integrity rests on that transport security rather than on a package-style signature \[[ARC-TM](#Ref_ARC-TM)\]. In the containerised deployment, the global configuration distribution service runs behind separate Nginx instances for the Registry and the Configuration Proxy; splitting it into per-component containers is undecided for 8.0.0.
 
 For the security of the Sidecar and Kubernetes container platforms themselves, see \[[UG-SS-SEC-SIDECAR](#Ref_UG-SS-SEC-SIDECAR)\] and \[[UG-K-SS-SEC-SIDECAR](#Ref_UG-K-SS-SEC-SIDECAR)\].
 
@@ -323,6 +323,8 @@ For Registry components, refer to \[[ARC-CS](#Ref_ARC-CS)\] section 2.
 
 For Registry roles, refer to \[[UG-CS](#Ref_UG-CS)\] section 2.
 
+For Registry installation, refer to \[[IG-CS](#Ref_IG-CS)\].
+
 ### 14.1 Dataspace
 
 Next to the security policy above, the global configuration carries the Dataspace trust data: the approved dataspace TLS certificate authorities and the trusted credential issuers \[[ARC-TM](#Ref_ARC-TM)\], published as `credentialIssuer` entries of the shared parameters \[[PR-GCONF](#Ref_PR-GCONF)\]. Publishing each Connector's participant identities (DIDs) and its Dataspace Protocol endpoint through the global configuration, so that a counterparty need not derive them from the Connector's address, is the proposed design direction.
@@ -349,11 +351,13 @@ For Connector components, refer to \[[ARC-SS](#Ref_ARC-SS)\] section 2.
 
 For Connector roles, refer to \[[UG-SS](#Ref_UG-SS)\] section 2.
 
+For Connector installation, refer to \[[IG-SS](#Ref_IG-SS)\].
+
 ### 15.1 Dataspace
 
 The Connector runs a Dataspace Protocol control plane and an Identity Hub next to the components described above. The control plane discovers catalogs, negotiates contracts and starts transfers with a counterpart Connector; the Identity Hub serves the DID documents of the Connector's Participants and holds their credentials \[[DSP](#Ref_DSP)\]\[[DCP](#Ref_DCP)\].
 
-For a negotiated call, each Connector checks the other by its participant identity (DID): it resolves the DID document and verifies the presented membership credential against the trusted credential issuers before negotiation proceeds. The service provider's Connector's server proxy then checks the agreement token, which comes from the transfer that follows negotiation, against its live access control list: the token decides the service, and the live access control list decides what the token does not carry.
+For a negotiated call, each Connector checks the other by its participant identity (DID): it resolves the DID document and verifies the presented membership credential against the trusted credential issuers before negotiation proceeds. The service provider's Connector's server proxy then checks the agreement token, which comes from the transfer that follows negotiation, against its live access control list, as described under Access Control (7.1).
 
 When a service provider's Participant runs more than one Connector, the consumer's Connector selects a provider Connector when it acquires access to the service, and the negotiated call goes only to the Connector that granted that acquisition. The consumer fails over to a sibling Connector, by acquiring access again, only on a transport fault; an application fault or a protocol rejection is returned as is, with no failover.
 
@@ -369,7 +373,7 @@ The signer component is responsible for managing signing keys and certificates. 
 
 By default, X-Road utilises 2048 bit RSA keys as authentication and signing keys/certificates. The key length may be configured using the Connector system parameters. Longer keys may be utilised in X-Road without compatibility issues; 2k, 3k and 4k keys may be simultaneously utilised.
 
-X-Road 8 moves configuration data (configuration properties, signer data, the keys listed in 16.1 and the configuration anchor) from the file system to the database; the local OpenBao secret store is itself backed by PostgreSQL.
+X-Road 8 moves configuration data (configuration properties, signer data, the keys listed in 16.1 and the configuration anchor) from the file system to the database, except the backup encryption and signing key pair, which stays on the file system, as described in 16.1; the local OpenBao secret store is itself backed by PostgreSQL.
 
 X-Road 8 supports both batch and non-batch message signatures; non-batch is the default for new installations.
 
