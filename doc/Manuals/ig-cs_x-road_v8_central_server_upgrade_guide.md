@@ -2,7 +2,7 @@
 
 **X-ROAD 8**
 
-Version: 1.13
+Version: 1.14
 Doc. ID: IG-CS-8-UPGRADE
 
 ---
@@ -25,6 +25,7 @@ Doc. ID: IG-CS-8-UPGRADE
 | 12.12.2026 | 1.11    | Add the software token login and the Issuer Service set-up to the single-node path | Ričardas Bučiūnas  |
 | 14.12.2026 | 1.12    | Corrected the appendix [X-Road 8 artifact names](#x-road-8-artifact-names): the upgrade on Debian and on Red Hat, and the command `xroad-registry-proxy`; marked the X-Road 7.8 names in the version checks and in the service stop step | Egidijus Milierius |
 | 16.12.2026 | 1.13    | Download addresses of the 8.0.0-rc1 migration-CLI jar; removed the note on the beta jar | Eneli Reimets      |
+| 21.12.2026 | 1.14    | The log and logback files of `xroad-registry-core`, `xroad-registry-registration-service` and `xroad-registry-management-service` are named after the services: step 13, troubleshooting and the appendix [X-Road 8 artifact names](#x-road-8-artifact-names) | Justas Samuolis    |
 
 ## License
 
@@ -445,7 +446,17 @@ Delete these files and this directory too:
 /etc/xroad/ssl/management-service.p12
 ```
 
-Delete exactly these four logback files. Do not delete logback files with a wildcard. The three files `centralserver-admin-service-logback.xml`, `centralserver-management-service-logback.xml` and `centralserver-registration-service-logback.xml` in `/etc/xroad/conf.d` stay: the X-Road 8 services read them at every start, and a service fails to start without its file.
+Delete exactly these four logback files. Do not delete logback files with a wildcard. The three files `registry-core-logback.xml`, `registry-registration-service-logback.xml` and `registry-management-service-logback.xml` in `/etc/xroad/conf.d` stay: the X-Road 8 services read them at every start, and a service fails to start without its file.
+
+The package upgrade in [step 9](#step-9) already replaced the logback files of the three Registry services. The new files and the logs that the services write are:
+
+| Service | New logback file in `/etc/xroad/conf.d` | New log files in `/var/log/xroad` | Old logback file |
+|---|---|---|---|
+| `xroad-registry-core` | `registry-core-logback.xml` | `registry-core.log` | `centralserver-admin-service-logback.xml` |
+| `xroad-registry-registration-service` | `registry-registration-service-logback.xml` | `registry-registration-service.log` and `registry-registration-service-access.log` | `centralserver-registration-service-logback.xml` |
+| `xroad-registry-management-service` | `registry-management-service-logback.xml` | `registry-management-service.log` and `registry-management-service-access.log` | `centralserver-management-service-logback.xml` |
+
+The old logback files are no longer used. If you did not edit an old file, the upgrade deleted it. If you edited it, the upgrade kept it with the suffix `.dpkg-bak`, for example `/etc/xroad/conf.d/centralserver-admin-service-logback.xml.dpkg-bak`, and the service uses the new default file. Apply your edits again to the new file, then restart the service. Do this before you purge the transitional packages `xroad-center`, `xroad-center-registration-service` and `xroad-center-management-service`: `apt purge` deletes their `.dpkg-bak` files. `apt remove` keeps them. The old log files `centralserver-admin-service.log`, `centralserver-registration-service.log`, `centralserver-registration-service-access.log`, `centralserver-management-service.log` and `centralserver-management-service-access.log` in `/var/log/xroad`, and their rotated files, stay on the disk. Archive or delete them when you no longer need them.
 
 Delete `/etc/xroad/autologin` and `custom-fetch-pin.sh` only after [check 5](#check-5) passes: the PIN is now in the secret store, and these files are the plaintext copy. Delete the three `management-service` files only after checks [6](#check-6) to [8](#check-8) pass: [step 10](#step-10) moved that TLS to the secret store. Do not remove the 7.8 nginx sites for ports 4001 and 4002 by hand. The package upgrade removes them.
 
@@ -755,7 +766,9 @@ The upgrade is destructive once steps [7](#step-7) (repo switch) and [9](#step-9
 | `Could not connect to PostgreSQL at …` | Auth or networking issue against the centerui DB | Confirm `db.properties` credentials, that PostgreSQL is running, and the configured host/port is reachable |
 | `Connection to <secret-store> failed` (TLS migration step) | OpenBao is not running or not reachable | Verify `systemctl status` for the OpenBao service and the host/port in `/etc/xroad/services/secret-store-local.conf` |
 | `Migration CLI step '<step>' reported an error: …` | The migration-CLI printed a stack trace | Inspect the log; fix the underlying issue; re-run the [step 11](#step-11) script. A lone sub-command lacks the auto-confirm setting, the node name and the PIN |
-| Services fail after the [step 13](#step-13) cleanup, with a logback `FileNotFoundException` in `journalctl -u <unit>` | [Step 13](#step-13) deleted one of the `centralserver-*-service-logback.xml` files, which the X-Road 8 services need | Restore the three files from the [step 2](#step-2) snapshot of `/etc/xroad`, then restart the services: `tar -xzpf /var/lib/xroad/xroad-pre-v8-backup-<timestamp>.tar.gz -C /etc xroad/conf.d/centralserver-admin-service-logback.xml xroad/conf.d/centralserver-management-service-logback.xml xroad/conf.d/centralserver-registration-service-logback.xml`, then `systemctl reset-failed` and repeat [step 14](#step-14) |
+| Services fail after the [step 13](#step-13) cleanup, with a logback `FileNotFoundException` in `journalctl -u <unit>` | One of `registry-core-logback.xml`, `registry-registration-service-logback.xml` or `registry-management-service-logback.xml` in `/etc/xroad/conf.d` is missing. The X-Road 8 services need these files, and [step 13](#step-13) must not delete them | Restore only the missing files from the package archives, as root: `d=$(mktemp -d) && cd "$d" && apt-get download -o APT::Sandbox::User=root xroad-registry-core xroad-registry-registration-service xroad-registry-management-service`, then `for deb in "$d"/xroad-registry-*_*.deb; do tar -x --skip-old-files -C / --wildcards './etc/xroad/conf.d/registry-*-logback.xml' -f <(dpkg-deb --fsys-tarfile "$deb"); done`. The command keeps every file that exists and gives the restored files the owner and mode of the package. Then run `systemctl reset-failed` and repeat [step 14](#step-14) |
+| The new logs `/var/log/xroad/registry-registration-service.log`, `registry-registration-service-access.log`, `registry-management-service.log` or `registry-management-service-access.log` are empty or missing, or your log shipping and alert rules find nothing | The registration and management services now write these files; the old `centralserver-registration-service*.log` and `centralserver-management-service*.log` files stay on the disk and get no new lines | Change your log shipping, monitoring and alert rules to the new names. Archive or delete the old log files when you no longer need them |
+| The new log `/var/log/xroad/registry-core.log` is empty or missing, or your log shipping and alert rules find nothing | `xroad-registry-core` now writes `registry-core.log`; the old `centralserver-admin-service.log` stays on the disk and gets no new lines | Change your log shipping, monitoring and alert rules to the new name. Archive or delete the old log file when you no longer need it |
 | `setup_ds_issuerservice_db.sh` stops with `Database role ds-issuer-service exists but its credentials in /etc/xroad/db.properties are missing or invalid` | The node has no `db.properties` of an upgraded node, or a rollback left the role in the database | On a node 2 or a further node, copy `/etc/xroad/db.properties` from node 1 ([cluster step 4](#cluster-step-4), item 2). After a rollback, drop the role ([Rollback of a cluster](#rollback-of-a-cluster)) |
 | `Joining the OpenBao cluster requires a node address: set xroad-common/secret-store-node-address` | The join answers of [cluster step 4](#cluster-step-4), item 5, are missing or have no node address | Preseed `xroad-registry-core xroad-common/secret-store-node-address string <node_address>` and install again |
 | `Refusing to overwrite <file>` and `Nothing was imported` from `secret-store-cluster-bundle.sh` | The target of the export exists, or the node already holds files of an earlier import | Delete the old bundle file on node 1 before the export. On the importing node, run the `check` command first, as in [cluster step 4](#cluster-step-4), item 4: when it succeeds, the node already has the bundle |
@@ -790,6 +803,15 @@ The renamed systemd units keep their old names as aliases through X-Road 8.x, so
 | systemd unit | `xroad-center-registration-service.service` | `xroad-registry-registration-service.service` |
 | systemd unit | `xroad-confproxy.service` | `xroad-registry-proxy.service` |
 | Command | `/usr/bin/xroad-confproxy` | `/usr/bin/xroad-registry-proxy` |
+| Log file | `/var/log/xroad/confproxy.log` | `/var/log/xroad/registry-proxy.log` |
+| Log file | `/var/log/xroad/centralserver-admin-service.log` | `/var/log/xroad/registry-core.log` |
+| Logback file | `/etc/xroad/conf.d/centralserver-admin-service-logback.xml` | `/etc/xroad/conf.d/registry-core-logback.xml` |
+| Log files | `/var/log/xroad/centralserver-registration-service.log` and `centralserver-registration-service-access.log` | `/var/log/xroad/registry-registration-service.log` and `registry-registration-service-access.log` |
+| Logback file | `/etc/xroad/conf.d/centralserver-registration-service-logback.xml` | `/etc/xroad/conf.d/registry-registration-service-logback.xml` |
+| Log files | `/var/log/xroad/centralserver-management-service.log` and `centralserver-management-service-access.log` | `/var/log/xroad/registry-management-service.log` and `registry-management-service-access.log` |
+| Logback file | `/etc/xroad/conf.d/centralserver-management-service-logback.xml` | `/etc/xroad/conf.d/registry-management-service-logback.xml` |
+| Log file | `/var/log/xroad/configuration_client.log` | `/var/log/xroad/confclient.log` |
+| Log file, 8.0.0-rc1 name | `/var/log/xroad/auxiliary_service.log` | `/var/log/xroad/auxiliary-service.log` |
 | Container image | `ss-<component>` | `connector-<component>` |
 | Container image | `ss-baseline-*` | `connector-baseline-*` |
 | Container image | `configuration-proxy` | `registry-proxy` |

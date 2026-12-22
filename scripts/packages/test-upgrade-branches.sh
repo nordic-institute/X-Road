@@ -5,8 +5,9 @@
 # through the built transitional package to the built new package, and checks the previous-version helper, the
 # preinst of the new package and the conffile removal of the transitional package. The new package and the
 # transitional package are the real debs; the old package, the dependencies of the new package and the postinst
-# of the new package are stubs, so the run needs no network and no database. The postinst and the debconf
-# config script of the new package, and its upgrade branches, are not run.
+# of the new package are stubs, so the run needs no network and no database. The stub postinst keeps only the
+# dpkg-maintscript-helper calls of the real one. The debconf config script of the new package and its upgrade
+# branches are not run.
 #
 # Cases per row:
 #   - upgrade from each version in UPGRADE_SOURCES (the last supported version and a snapshot of the old package
@@ -22,6 +23,11 @@
 #     helper only)
 #   - fresh install: no version is recorded, the install succeeds, nginx is not restarted and no unit is stopped
 #
+# Rows in SAME_NAME_UPGRADES cover an upgrade between versions of one package name, from a release candidate that
+# shipped a conffile which the built package removes with dpkg-maintscript-helper rm_conffile. The old package is a
+# stub that owns only that conffile. The run proves that an unmodified conffile is removed, that a locally modified
+# one is kept as <file>.dpkg-bak and that the new logback conffiles of the package are installed.
+#
 # Usage: ./test-upgrade-branches.sh <deb-dir> [image]
 #   deb-dir   directory with the built debs, for example deployment/native-packages/build/ubuntu24.04
 #   image     defaults to ubuntu:24.04
@@ -33,8 +39,8 @@ ROOT_DIR="$(cd "${SCRIPT_DIR}/../../" && pwd)"
 source "${ROOT_DIR}/scripts/lib/base-script.sh"
 source "${ROOT_DIR}/scripts/lib/test-helpers.sh"
 
-# Each row is <old package>:<new package>:<old launcher>:<old conffiles>:<removed conffiles>:<nginx restart>:<old units>:<helper>
-#   old launcher       file name under /usr/share/xroad/bin that only the old package ships
+# Each row is <old package>:<new package>:<old launcher>:<old conffiles>:<removed conffiles>:<nginx restart>:<old units>:<helper>:<logging config>
+#   old launcher      file name under /usr/share/xroad/bin that only the old package ships
 #   old conffiles      comma-separated conffiles that only the old package ships
 #   removed conffiles  comma-separated subset of the old conffiles that the transitional package removes with
 #                      dpkg-maintscript-helper rm_conffile; empty when it removes none
@@ -43,13 +49,28 @@ source "${ROOT_DIR}/scripts/lib/test-helpers.sh"
 #                      upgrade; empty when the old package ran no unit
 #   helper             yes when the new package records the previous version and refuses an upgrade from below the
 #                      last supported version, else no
+#   logging config     yes when the new package sets -Dlogging.config in a file under /etc/xroad/services, so the
+#                      run has to find at least one such path, else no
 # Add a row for every package that is renamed.
 RENAMES=(
-  "xroad-confproxy:xroad-registry-proxy:confproxy:/etc/cron.d/xroad-confproxy::no::yes"
-  "xroad-center:xroad-registry-core:xroad-centralserver-admin-service:/etc/cron.d/xroad-center,/etc/logrotate.d/xroad-center:/etc/cron.d/xroad-center,/etc/logrotate.d/xroad-center:yes:xroad-center.service:yes"
-  "xroad-center-management-service:xroad-registry-management-service:xroad-center-management-service:::no:xroad-center-management-service.service:no"
-  "xroad-center-registration-service:xroad-registry-registration-service:xroad-center-registration-service:::no:xroad-center-registration-service.service:no"
+  "xroad-confproxy:xroad-registry-proxy:confproxy:/etc/cron.d/xroad-confproxy::no::yes:no"
+  "xroad-center:xroad-registry-core:xroad-centralserver-admin-service:/etc/cron.d/xroad-center,/etc/logrotate.d/xroad-center,/etc/xroad/conf.d/centralserver-admin-service-logback.xml:/etc/cron.d/xroad-center,/etc/logrotate.d/xroad-center,/etc/xroad/conf.d/centralserver-admin-service-logback.xml:yes:xroad-center.service:yes:yes"
+  "xroad-center-management-service:xroad-registry-management-service:xroad-center-management-service:/etc/xroad/conf.d/centralserver-management-service-logback.xml:/etc/xroad/conf.d/centralserver-management-service-logback.xml:no:xroad-center-management-service.service:no:yes"
+  "xroad-center-registration-service:xroad-registry-registration-service:xroad-center-registration-service:/etc/xroad/conf.d/centralserver-registration-service-logback.xml:/etc/xroad/conf.d/centralserver-registration-service-logback.xml:no:xroad-center-registration-service.service:no:yes"
 )
+
+# Each row is <package>:<conffile>
+#   package   a package whose name did not change, built with an rm_conffile line for the conffile
+#   conffile  the conffile that an earlier release of the package owned and the built package removes
+SAME_NAME_UPGRADES=(
+  "xroad-registry-core:/etc/xroad/conf.d/centralserver-admin-service-logback.xml"
+  "xroad-registry-management-service:/etc/xroad/conf.d/centralserver-management-service-logback.xml"
+  "xroad-registry-registration-service:/etc/xroad/conf.d/centralserver-registration-service-logback.xml"
+)
+
+# Each entry is a published version of the packages in SAME_NAME_UPGRADES that owned the conffile. Its Version
+# sorts below the 8.0.0 of the rm_conffile line and below the built package.
+SAME_NAME_VERSIONS=("8.0.0~rc1-0.1")
 
 # Each entry is the version of the old package to upgrade from, besides the last supported version. Use a version
 # of the old name that was published before the rename, so its Version sorts below the built transitional package.
@@ -159,16 +180,18 @@ stub_package() {
   fi
   if [[ "${name}" == "${OLD}" ]]; then
     local path conffile
-    while read -r path; do
-      mkdir -p "${root}/$(dirname "${path}")"
-      echo "old ${path}" >"${root}/${path}"
-    done < <(cd "${W}/new" && find . -type f -not -path './DEBIAN/*' | sed 's|^\./||')
-    while read -r conffile; do
-      [[ -n "${conffile}" ]] || continue
-      echo "${conffile}" >>"${root}/DEBIAN/conffiles"
-    done <"${W}/new/DEBIAN/conffiles"
-    mkdir -p "${root}/usr/share/xroad/bin"
-    echo old >"${root}/usr/share/xroad/bin/${OLD_LAUNCHER}"
+    if [[ "${OLD}" != "${NEW}" ]]; then
+      while read -r path; do
+        mkdir -p "${root}/$(dirname "${path}")"
+        echo "old ${path}" >"${root}/${path}"
+      done < <(cd "${W}/new" && find . -type f -not -path './DEBIAN/*' | sed 's|^\./||')
+      while read -r conffile; do
+        [[ -n "${conffile}" ]] || continue
+        echo "${conffile}" >>"${root}/DEBIAN/conffiles"
+      done <"${W}/new/DEBIAN/conffiles"
+      mkdir -p "${root}/usr/share/xroad/bin"
+      echo old >"${root}/usr/share/xroad/bin/${OLD_LAUNCHER}"
+    fi
     for conffile in ${OLD_CONFFILES}; do
       mkdir -p "${root}/$(dirname "${conffile}")"
       echo "# old ${conffile}" >"${root}/${conffile}"
@@ -181,10 +204,16 @@ stub_package() {
 dpkg-deb -R "${NEW_DEB}" "${W}/new"
 NEW_VERSION="$(dpkg-deb -f "${NEW_DEB}" Version)"
 rm -rf "${W}/new/usr/share/xroad/jlib" "${W}/new/DEBIAN/md5sums" "${W}/new/DEBIAN/config"
-printf '#!/bin/sh\necho "postinst $*" >>/var/log/stub-postinst.log\nexit 0\n' >"${W}/new/DEBIAN/postinst"
+MAINTSCRIPT_CALLS="$(grep '^dpkg-maintscript-helper ' "${W}/new/DEBIAN/postinst" 2>/dev/null)"
+{
+  printf '#!/bin/sh\necho "postinst $*" >>/var/log/stub-postinst.log\n'
+  if [[ -n "${MAINTSCRIPT_CALLS}" ]]; then printf '%s\n' "${MAINTSCRIPT_CALLS}"; fi
+  printf 'exit 0\n'
+} >"${W}/new/DEBIAN/postinst.stub"
+mv "${W}/new/DEBIAN/postinst.stub" "${W}/new/DEBIAN/postinst"
 chmod 755 "${W}/new/DEBIAN/postinst"
 dpkg-deb -b -Zgzip "${W}/new" "${W}/r2/${NEW}.deb" >/dev/null
-cp "${OLD_DEB}" "${W}/r2/${OLD}.deb"
+if [[ "${OLD}" != "${NEW}" ]]; then cp "${OLD_DEB}" "${W}/r2/${OLD}.deb"; fi
 
 DEPENDENCIES=()
 for name in $(dpkg-deb -f "${NEW_DEB}" Depends Pre-Depends | tr ',|' '\n\n' | sed 's/([^)]*)//g; s/^[A-Za-z-]*: *//' | tr -d ' ' | sort -u); do
@@ -234,6 +263,30 @@ removed_kept_as_backup() {
     if [[ -e "${conffile}.dpkg-bak" ]]; then echo -n "${conffile}.dpkg-bak|"; fi
   done
 }
+configured_logback_paths() {
+  local conf
+  for conf in "${W}"/new/etc/xroad/services/*.conf; do
+    [[ -e "${conf}" ]] || continue
+    sed -n 's/.*-Dlogging\.config=\([^ ]*\).*/\1/p' "${conf}"
+  done
+}
+configured_logback_count() { configured_logback_paths | wc -l | tr -d ' '; }
+configured_logback_missing() {
+  local path
+  while read -r path; do
+    [[ -n "${path}" ]] || continue
+    if [[ ! -f "${path}" ]]; then echo -n "${path}|"; fi
+  done < <(configured_logback_paths)
+}
+new_logback_conffiles_missing() {
+  local conffile
+  while read -r conffile; do
+    case "${conffile}" in
+      *-logback.xml) if [[ ! -f "${conffile}" ]]; then echo -n "${conffile}|"; fi ;;
+    esac
+  done <"${W}/new/DEBIAN/conffiles"
+}
+new_logback_conffiles_count() { grep -c -e '-logback\.xml$' "${W}/new/DEBIAN/conffiles"; }
 modify_removed_conffiles() {
   local conffile
   for conffile in ${REMOVED_CONFFILES}; do
@@ -247,6 +300,7 @@ install_old() {
   use_repo r1
   apt-get install -y -qq "${OLD}" >>"${W}/apt.log" 2>&1
   emit installed-old "$(old_status)"
+  emit removed-before "$(removed_still_present)"
 }
 
 build_index "${W}/r2"
@@ -268,6 +322,10 @@ case "${CASE}" in
     emit unit-stops "$(unit_stops)"
     emit removed-present "$(removed_still_present)"
     emit removed-backups "$(removed_kept_as_backup)"
+    emit logback-count "$(configured_logback_count)"
+    emit logback-missing "$(configured_logback_missing)"
+    emit new-logback-count "$(new_logback_conffiles_count)"
+    emit new-logback-missing "$(new_logback_conffiles_missing)"
     if [[ "${CASE}" == "below-supported" ]]; then
       apt-get install -y -qq "${DEPENDENCIES[@]}" >>"${W}/apt.log" 2>&1
       dpkg --force-breaks -i "${W}/r2/${NEW}.deb" >"${W}/direct.log" 2>&1
@@ -321,6 +379,13 @@ expected_unit_stops() {
   for unit in ${OLD_UNITS//,/ }; do echo -n "${unit}|"; done
 }
 
+check_logging_config_paths() {
+  if [[ "${LOGGING_CONFIG}" == yes ]]; then
+    check "the new package sets -Dlogging.config in at least one service file" test "$(field logback-count)" -gt 0
+  fi
+  check_eq "every -Dlogging.config path of the new package is an installed file" "" "$(field logback-missing)"
+}
+
 scenario_upgrade() {
   local old="$1" new="$2" old_version="$3"
   log_info "Scenario: ${old} ${old_version} upgraded to ${new} through the transitional package"
@@ -346,10 +411,29 @@ scenario_upgrade() {
     check_eq "preinst does not restart nginx" 0 "$(field nginx-restarts)"
   fi
   check_eq "preinst stops the units of the old package" "$(expected_unit_stops)" "$(field unit-stops)"
+  check_logging_config_paths
   if [[ -n "${REMOVED_CONFFILES}" ]]; then
     check_eq "unmodified obsolete conffiles are removed" "" "$(field removed-present)"
     check_eq "no backup of unmodified obsolete conffiles" "" "$(field removed-backups)"
   fi
+}
+
+scenario_upgrade_same_name() {
+  local package="$1" old_version="$2" expected_before="" conffile
+  log_info "Scenario: ${package} ${old_version} upgraded to the built ${package}"
+  run_case upgrade "${package}" "${package}" "${old_version}"
+  check "container run completed" test "$?" -eq 0
+  check_eq "old version installed before the upgrade" "installed-${old_version}" "$(field installed-old)"
+  for conffile in ${REMOVED_CONFFILES//,/ }; do expected_before+="${conffile}|"; done
+  check_eq "obsolete conffile is on disk before the upgrade" "${expected_before}" "$(field removed-before)"
+  check_eq "upgrade exit code" 0 "$(field upgrade-rc)"
+  check "new package is installed" test "$(field new-status | cut -d- -f1)" = installed
+  check "installed version is not the old version" test "$(field new-status)" != "installed-${old_version}"
+  check_eq "unmodified obsolete conffile is removed" "" "$(field removed-present)"
+  check_eq "no backup of the unmodified obsolete conffile" "" "$(field removed-backups)"
+  check "the new package has a logback conffile" test "$(field new-logback-count)" -gt 0
+  check_eq "every logback conffile of the new package is installed" "" "$(field new-logback-missing)"
+  check_logging_config_paths
 }
 
 scenario_upgrade_modified_conffiles() {
@@ -362,6 +446,7 @@ scenario_upgrade_modified_conffiles() {
   for conffile in ${REMOVED_CONFFILES//,/ }; do expected_backups+="${conffile}.dpkg-bak|"; done
   check_eq "obsolete conffiles are removed from their path" "" "$(field removed-present)"
   check_eq "modified obsolete conffiles are kept as .dpkg-bak" "${expected_backups}" "$(field removed-backups)"
+  check_eq "every logback conffile of the new package is installed" "" "$(field new-logback-missing)"
 }
 
 scenario_below_supported() {
@@ -408,7 +493,7 @@ write_driver
 log_info "Image: ${IMAGE}, debs: ${DEB_DIR}, last supported version: ${LAST_SUPPORTED_VERSION}"
 
 for row in "${RENAMES[@]}"; do
-  IFS=: read -r OLD_PACKAGE NEW_PACKAGE OLD_LAUNCHER OLD_CONFFILES REMOVED_CONFFILES NGINX_RESTART OLD_UNITS HELPER <<<"${row}"
+  IFS=: read -r OLD_PACKAGE NEW_PACKAGE OLD_LAUNCHER OLD_CONFFILES REMOVED_CONFFILES NGINX_RESTART OLD_UNITS HELPER LOGGING_CONFIG <<<"${row}"
   OLD_DEB="$(find_deb "${OLD_PACKAGE}")"
   NEW_DEB="$(find_deb "${NEW_PACKAGE}")"
   for old_version in "${LAST_SUPPORTED_VERSION}" "${SNAPSHOT_VERSIONS[@]}"; do
@@ -421,6 +506,20 @@ for row in "${RENAMES[@]}"; do
     scenario_below_supported "${OLD_PACKAGE}" "${NEW_PACKAGE}"
   fi
   scenario_fresh_install "${OLD_PACKAGE}" "${NEW_PACKAGE}"
+done
+
+for row in "${SAME_NAME_UPGRADES[@]}"; do
+  IFS=: read -r NEW_PACKAGE REMOVED_CONFFILES <<<"${row}"
+  OLD_PACKAGE="${NEW_PACKAGE}"
+  OLD_CONFFILES="${REMOVED_CONFFILES}"
+  OLD_LAUNCHER=""
+  LOGGING_CONFIG=yes
+  NEW_DEB="$(find_deb "${NEW_PACKAGE}")"
+  OLD_DEB="${NEW_DEB}"
+  for old_version in "${SAME_NAME_VERSIONS[@]}"; do
+    scenario_upgrade_same_name "${NEW_PACKAGE}" "${old_version}"
+    scenario_upgrade_modified_conffiles "${NEW_PACKAGE}" "${NEW_PACKAGE}" "${old_version}"
+  done
 done
 
 if [[ "${FAILURES}" -ne 0 ]]; then

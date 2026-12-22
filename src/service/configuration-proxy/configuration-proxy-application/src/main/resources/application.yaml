@@ -51,7 +51,7 @@ xroad:
     log:
       file:
         enabled: true
-        path: /var/log/xroad/confproxy.log
+        path: /var/log/xroad/registry-proxy.log
 
 "%test":
   xroad:

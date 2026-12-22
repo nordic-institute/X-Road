@@ -1,6 +1,6 @@
 # X-Road: Registry User Guide <!-- omit in toc -->
 
-Version: 2.68  
+Version: 2.69  
 Doc. ID: UG-CS
 
 ## Version history <!-- omit in toc -->
@@ -94,6 +94,7 @@ Doc. ID: UG-CS
 | 14.12.2026 | 2.66    | Updated terminology: Connector, Registry, Registry Proxy, Participant and Dataspace; updated links to the Connector User Guide sections                                                                                                                                                                                                                | Egidijus Milierius   |
 | 14.12.2026 | 2.67    | Use the Registry file names for the automatic backup cron job and the audit log rotation                                                                                                                                                                                                                                                                                                                                               | Egidijus Milierius   |
 | 15.12.2026 | 2.68    | Reviewed the guide against X-Road 8.0.0 and corrected outdated content; added section 5.11 on ending X-Road 7 support                                                                                                                                                                                                                                  | Ovidijus Narkevicius |
+| 21.12.2026 | 2.69    | The logs of `xroad-registry-core`, `xroad-registry-registration-service` and `xroad-registry-management-service` are named after the services (section 16 and the correlation id note)                                                                                                                                                                                                                                                       | Justas Samuolis      |
 
 ## Table of Contents <!-- omit in toc -->
 
@@ -1981,16 +1982,16 @@ Most significant Registry services are the following:
 
 | Service                             | Purpose                                                                                                                                                         | Log                                                                                                                  |
 |-------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------|
-| `xroad-registry-core`               | Registry user interface and management REST API                                                                                                           | `/var/log/xroad/centralserver-admin-service.log`                                                                     |
-| `xroad-registry-registration-service` | Registration service: authentication certificate and system DID registration requests from Connectors                                                    | `/var/log/xroad/centralserver-registration-service.log` and <br/>`/var/log/xroad/centralserver-registration-service-access.log` |
-| `xroad-registry-management-service` | Management service: management requests from the management Connector                                                                                     | `/var/log/xroad/centralserver-management-service.log` and <br/>`/var/log/xroad/centralserver-management-service-access.log`     |
+| `xroad-registry-core`               | Registry user interface and management REST API                                                                                                           | `/var/log/xroad/registry-core.log`                                                                                    |
+| `xroad-registry-registration-service` | Registration service: authentication certificate and system DID registration requests from Connectors                                                    | `/var/log/xroad/registry-registration-service.log` and <br/>`/var/log/xroad/registry-registration-service-access.log` |
+| `xroad-registry-management-service` | Management service: management requests from the management Connector                                                                                     | `/var/log/xroad/registry-management-service.log` and <br/>`/var/log/xroad/registry-management-service-access.log`     |
 | `xroad-ds-issuer-service`           | Issuer Service: the DID document of the Registry, issuing of credentials to Connectors and the credential status lists                              | `/var/log/xroad/ds-issuer-service.log`                                                                               |
 | `xroad-signer`                      | Manager process for keys and certificates                                                                                                                       | `/var/log/xroad/signer.log`                                                                                          |
 | `nginx`                             | Web server that distributes the global configuration and forwards ACME challenge requests                                                                      | `/var/log/nginx/`                                                                                                    |
 | `openbao`                           | Secret store. Present only when the local secret store (package `xroad-secret-store-local`) is installed.                                                       | systemd journal (`journalctl -u openbao`)                                                                            |
 | `xroad-secret-store-local`          | Sets up the local secret store at every start: initializes and unseals OpenBao when needed, and then exits. Its state is `active (exited)` after a successful run. | systemd journal (`journalctl -u xroad-secret-store-local`)                                                           |
 
-The installation stops and disables the service `xroad-confclient` on the Registry. The Registry writes its local copy of the global configuration itself, and runs the configuration client only to verify an uploaded trusted anchor. The configuration client then writes to `/var/log/xroad/configuration_client.log`.
+The installation stops and disables the service `xroad-confclient` on the Registry. The Registry writes its local copy of the global configuration itself, and runs the configuration client only to verify an uploaded trusted anchor. The configuration client then writes to `/var/log/xroad/confclient.log`.
 
 The audit log events are sent to the local syslog and written by `rsyslog` to `/var/log/xroad/audit.log`.
 
@@ -2178,7 +2179,7 @@ be changed using System Parameters \[[UG-SYSPAR](#Ref_UG-SYSPAR)\].
 
 ### 17.3 Correlation ID HTTP header
 
-The REST API endpoints return an **x-road-ui-correlation-id** HTTP header. This header is also logged in `centralserver-admin-service.log`, so it
+The REST API endpoints return an **x-road-ui-correlation-id** HTTP header. This header is also logged in `registry-core.log`, so it
 can be used to find the log messages related to a specific API call.
 
 The correlation ID header is returned for all requests, both successful and failed ones.

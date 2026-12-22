@@ -1,6 +1,6 @@
 # X-Road 8: Registry Proxy Manual
 
-Version: 1.0  
+Version: 1.1  
 Doc. ID: UG-CP-8
 
 ## Version History
@@ -8,6 +8,7 @@ Doc. ID: UG-CP-8
 | Date       | Version | Description     | Author          |
 |------------|---------|-----------------|-----------------|
 | 11.12.2026 | 1.0     | Initial version | Justas Samuolis |
+| 21.12.2026 | 1.1     | The log file is named `registry-proxy.log` | Justas Samuolis |
 
 ## Table of Contents
 
@@ -600,11 +601,11 @@ The configuration of proxy instances is described in [3.4](#34-proxy-instance-co
    sudo chmod 640 /etc/xroad/confproxy/<PROXY_NAME>/anchor.xml
    ```
 
-5. The Registry Proxy should be operational at this point. To start the first download of the global configuration without waiting for the next update, restart the service. Then look for the lines `Successfully distributed global configuration version <N>` in the log file `/var/log/xroad/confproxy.log`:
+5. The Registry Proxy should be operational at this point. To start the first download of the global configuration without waiting for the next update, restart the service. Then look for the lines `Successfully distributed global configuration version <N>` in the log file `/var/log/xroad/registry-proxy.log`:
 
    ```bash
    sudo systemctl restart xroad-registry-proxy
-   sudo grep 'Successfully distributed' /var/log/xroad/confproxy.log | tail -n 10
+   sudo grep 'Successfully distributed' /var/log/xroad/registry-proxy.log | tail -n 10
    ```
 
    The service logs one line for each global configuration version it distributes, from the newest version down to the value of `minimum-global-configuration-version`.
@@ -686,10 +687,10 @@ sudo /usr/share/xroad/scripts/db_property.sh set xroad.configuration-proxy.insta
 sudo systemctl restart xroad-registry-proxy
 ```
 
-The log file `/var/log/xroad/confproxy.log` shows the creation of the instance (timestamps omitted):
+The log file `/var/log/xroad/registry-proxy.log` shows the creation of the instance (timestamps omitted):
 
 ```bash
-sudo grep AutoInstanceCreator /var/log/xroad/confproxy.log | tail -n 3
+sudo grep AutoInstanceCreator /var/log/xroad/registry-proxy.log | tail -n 3
 
 INFO  [main] [,] o.n.x.c.c.j.AutoInstanceCreator - [PROXY] Creating instance...
 INFO  [main] [,] o.n.x.c.c.j.AutoInstanceCreator - [PROXY] Instance created.
@@ -746,7 +747,7 @@ signing-key-id-*:
 At the next start, the service does not create the instance again. It logs a `WARN` line. The files of the instance and the signing key do not change, and the log has no `ERROR` line:
 
 ```bash
-sudo grep AutoInstanceCreator /var/log/xroad/confproxy.log | tail -n 1
+sudo grep AutoInstanceCreator /var/log/xroad/registry-proxy.log | tail -n 1
 
 WARN  [main] [,] o.n.x.c.c.j.AutoInstanceCreator - [PROXY] Instance already exists. Skipping
 ```
