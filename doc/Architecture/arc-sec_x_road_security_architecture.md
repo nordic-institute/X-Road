@@ -253,7 +253,7 @@ The message log and, when archive encryption is enabled, its archives are protec
 
 If a message log audit is required, message logs for some time period may be queried; this creates a zip file that contains the logs in a tamper-resistant format (signed hash of the log tree). 
 
-When a provider Connector rejects the consumer's identity under the Decentralised Claims Protocol, a DCP identity rejection, the consumer Connector logs a warning that the provider rejected its identity, and the call returns the identity rejection error; the provider records the reason at debug level only.
+When a provider Connector rejects the consumer's identity under the Decentralised Claims Protocol, a DCP identity rejection, the consumer Connector logs a warning that the provider rejected its identity, and the client receives a generic access denied error that does not name the cause; the provider records the reason at debug level only.
 
 ## 10 Time-Stamping
 
