@@ -79,6 +79,8 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.niis.xroad.common.core.exception.ErrorCode.ACCESS_DENIED;
+import static org.niis.xroad.common.core.exception.ErrorCode.KEY_NOT_FOUND;
+import static org.niis.xroad.common.core.exception.ErrorCode.LOGIN_FAILED;
 import static org.niis.xroad.common.properties.NodeProperties.NODE_TYPE_ENV_VARIABLE;
 
 @ExtendWith(SystemStubsExtension.class)
@@ -163,6 +165,7 @@ class HardwareTokenWorkerFactoryTest {
 
             worker.start();
 
+            tokenUtil.verify(() -> HardwareTokenUtil.findPrivateKeys(any(), any()));
             assertSignReachesTheSigner(worker);
         }
 
@@ -170,7 +173,7 @@ class HardwareTokenWorkerFactoryTest {
     }
 
     @Test
-    void activationFailsAndDeactivatesTheTokenWhenLoadingPrivateKeysFails() throws Exception {
+    void failedActivationDeactivatesTheTokenAndLeavesItWithASigner() throws Exception {
         var token = mock(Token.class);
         var worker = workerWithFailingPrivateKeySearch(token);
         var request = activateRequest();
@@ -180,26 +183,38 @@ class HardwareTokenWorkerFactoryTest {
             stubFailingPrivateKeySearch(sessions, tokenUtil, token);
 
             assertThatThrownBy(() -> worker.handleActivateToken(request))
-                    .isInstanceOf(XrdRuntimeException.class);
+                    .isInstanceOfSatisfying(XrdRuntimeException.class,
+                            e -> assertThat(e.getCode()).isEqualTo(LOGIN_FAILED.code()));
+
+            tokenUtil.verify(() -> HardwareTokenUtil.findPrivateKeys(any(), any()));
+            assertSignReachesTheSigner(worker);
         }
 
         verify(tokenManager).setTokenActive(TOKEN_ID, false);
     }
 
     @Test
-    void failedActivationLeavesTheTokenWithASigner() throws Exception {
+    void secondLoginClosesThePreviousSigner() throws Exception {
         var token = mock(Token.class);
         var worker = workerWithFailingPrivateKeySearch(token);
+        var firstSigner = mock(HardwareTokenSigner.class);
+        var secondSigner = mock(HardwareTokenSigner.class);
         var request = activateRequest();
 
         try (MockedStatic<ManagedPKCS11Session> sessions = mockStatic(ManagedPKCS11Session.class);
-             MockedStatic<HardwareTokenUtil> tokenUtil = mockStatic(HardwareTokenUtil.class)) {
-            stubFailingPrivateKeySearch(sessions, tokenUtil, token);
+             MockedStatic<HardwareTokenUtil> tokenUtil = mockStatic(HardwareTokenUtil.class);
+             MockedStatic<HardwareTokenSigner> signers = mockStatic(HardwareTokenSigner.class)) {
+            stubOpenSession(sessions, token);
+            signers.when(() -> HardwareTokenSigner.create(any(), any(), any(), any(), any(), any()))
+                    .thenReturn(firstSigner, secondSigner);
 
-            assertThatThrownBy(() -> worker.handleActivateToken(request))
-                    .isInstanceOf(XrdRuntimeException.class);
+            worker.start();
+            verify(firstSigner, never()).close();
 
-            assertSignReachesTheSigner(worker);
+            worker.handleActivateToken(request);
+
+            verify(firstSigner).close();
+            verify(secondSigner, never()).close();
         }
     }
 
@@ -384,7 +399,7 @@ class HardwareTokenWorkerFactoryTest {
     private static void assertSignReachesTheSigner(HardwareTokenWorkerFactory.HardwareTokenWorker worker) {
         assertThatThrownBy(() -> worker.sign(KEY_ID, SignAlgorithm.SHA256_WITH_RSA, new byte[]{1}))
                 .isInstanceOfSatisfying(XrdRuntimeException.class,
-                        e -> assertThat(e.getMessage()).contains("not found on token"));
+                        e -> assertThat(e.getCode()).isEqualTo(KEY_NOT_FOUND.code()));
     }
 
     private static HardwareTokenDefinition hardwareTokenDefinition(Token token) {

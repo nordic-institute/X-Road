@@ -77,7 +77,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Optional;
 
 import static ee.ria.xroad.common.ErrorCodes.X_FAILED_TO_GENERATE_R_KEY;
 import static ee.ria.xroad.common.ErrorCodes.translateException;
@@ -570,31 +569,23 @@ public class HardwareTokenWorkerFactory {
             try {
                 //Prepare management session
                 var managementSession = getActiveManagementSessionProvider();
-                Optional<RuntimeException> keyLoadFailure = Optional.empty();
-                if (managementSession.login(pin.get())) {
+                boolean loggedIn = managementSession.login(pin.get());
+                if (loggedIn) {
                     log.info("User successfully logged in");
                     tokenManager.setTokenStatus(tokenId, TokenStatusInfo.OK);
                     tokenManager.setTokenActive(tokenId, true);
-                    keyLoadFailure = tryLoadPrivateKeys(managementSession);
+                }
+                if (signer != null) {
+                    signer.close();
                 }
                 this.signer = HardwareTokenSigner.create(this, tokenDefinition, getToken(), tokenId, pin.get(), hwTokenAddonProperties);
-                if (keyLoadFailure.isPresent()) {
-                    throw keyLoadFailure.get();
+                if (loggedIn) {
+                    managementSession.executeWithSession(this::loadPrivateKeys);
                 }
             } catch (PKCS11Exception e) {
                 setTokenStatusFromErrorCode(e.getErrorCode());
 
                 throw e;
-            }
-        }
-
-        private Optional<RuntimeException> tryLoadPrivateKeys(BlockingPKCS11SessionManager managementSession) {
-            try {
-                managementSession.executeWithSession(this::loadPrivateKeys);
-                return Optional.empty();
-            } catch (RuntimeException e) {
-                log.error("Failed to load private keys of token '{}'", getWorkerId(), e);
-                return Optional.of(e);
             }
         }
 
@@ -672,7 +663,7 @@ public class HardwareTokenWorkerFactory {
                 }
             }
 
-            if (privateKeyCache.isEmpty()) {
+            if (keysOnToken.isEmpty()) {
                 log.warn("No private key(s) found in token '{}'", getWorkerId());
             }
         }
