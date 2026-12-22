@@ -32,6 +32,10 @@ import ee.ria.xroad.common.crypto.identifier.KeyAlgorithm;
 import ee.ria.xroad.common.crypto.identifier.SignAlgorithm;
 import ee.ria.xroad.common.crypto.identifier.SignMechanism;
 
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
 import iaik.pkcs.pkcs11.Token;
 import iaik.pkcs.pkcs11.objects.PrivateKey;
 import iaik.pkcs.pkcs11.objects.PublicKey;
@@ -58,6 +62,8 @@ import org.niis.xroad.signer.core.tokenpinstore.TokenPinStoreProvider;
 import org.niis.xroad.signer.proto.ActivateTokenReq;
 import org.niis.xroad.signer.proto.Algorithm;
 import org.niis.xroad.signer.proto.GenerateKeyReq;
+import org.niis.xroad.signer.protocol.dto.KeyInfoProto;
+import org.slf4j.LoggerFactory;
 import uk.org.webcompere.systemstubs.environment.EnvironmentVariables;
 import uk.org.webcompere.systemstubs.jupiter.SystemStub;
 import uk.org.webcompere.systemstubs.jupiter.SystemStubsExtension;
@@ -93,6 +99,10 @@ class HardwareTokenWorkerFactoryTest {
     private static final String UNKNOWN_KEY_ID = "01";
     private static final String KNOWN_KEY_ID = "02";
     private static final String PUBLIC_KEY = "public-key";
+    private static final String LABEL_KEY_ID = "03";
+    private static final String MATCHING_LABEL_KEY_ID = "04";
+    private static final String DB_LABEL = "db-label";
+    private static final String DEVICE_LABEL = "device-label";
     private static final Map<KeyAlgorithm, SignMechanism> RSA_SIGN_MECHANISMS = Map.of(KeyAlgorithm.RSA, SignMechanism.CKM_RSA_PKCS);
 
     @SystemStub
@@ -306,6 +316,76 @@ class HardwareTokenWorkerFactoryTest {
         verify(keyManager).setKeyAvailable(UNKNOWN_KEY_ID, true);
     }
 
+    @Test
+    void primaryNodeDoesNotWriteTheLabelOfAKeyWhenTheDeviceLabelMatches() throws Exception {
+        var knownKey = keyInfoWithLabel(LABEL_KEY_ID, DB_LABEL);
+        when(tokenLookup.getKeyInfo(LABEL_KEY_ID)).thenReturn(knownKey);
+        when(tokenLookup.listKeys(TOKEN_ID)).thenReturn(List.of(knownKey));
+
+        refreshWithDeviceKeys(List.of(publicKeyOnToken(LABEL_KEY_ID, DB_LABEL)), List.of());
+
+        verify(keyManager, never()).setKeyLabel(any(), any());
+    }
+
+    @Test
+    void primaryNodeWritesTheLabelOfAKeyWhenTheDeviceLabelDiffers() throws Exception {
+        var knownKey = keyInfoWithLabel(LABEL_KEY_ID, DB_LABEL);
+        when(tokenLookup.getKeyInfo(LABEL_KEY_ID)).thenReturn(knownKey);
+        when(tokenLookup.listKeys(TOKEN_ID)).thenReturn(List.of(knownKey));
+
+        refreshWithDeviceKeys(List.of(publicKeyOnToken(LABEL_KEY_ID, DEVICE_LABEL)), List.of());
+
+        verify(keyManager).setKeyLabel(LABEL_KEY_ID, DEVICE_LABEL);
+    }
+
+    @Test
+    void secondaryNodeDoesNotWarnAboutTheLabelOfAKeyWhenTheDeviceLabelMatches() throws Exception {
+        variables.set(NODE_TYPE_ENV_VARIABLE, SECONDARY_NODE);
+        var knownKey = keyInfoWithLabel(MATCHING_LABEL_KEY_ID, DB_LABEL);
+        when(tokenLookup.getKeyInfo(MATCHING_LABEL_KEY_ID)).thenReturn(knownKey);
+        when(tokenLookup.listKeys(TOKEN_ID)).thenReturn(List.of(knownKey));
+
+        var skipWarnings = refreshAndCollectSetKeyLabelSkipWarnings(MATCHING_LABEL_KEY_ID,
+                List.of(publicKeyOnToken(MATCHING_LABEL_KEY_ID, DB_LABEL)));
+
+        assertThat(skipWarnings).isEmpty();
+        verify(keyManager, never()).setKeyLabel(any(), any());
+    }
+
+    @Test
+    void secondaryNodeWarnsAndDoesNotWriteTheLabelOfAKeyWhenTheDeviceLabelDiffers() throws Exception {
+        variables.set(NODE_TYPE_ENV_VARIABLE, SECONDARY_NODE);
+        var knownKey = keyInfoWithLabel(LABEL_KEY_ID, DB_LABEL);
+        when(tokenLookup.getKeyInfo(LABEL_KEY_ID)).thenReturn(knownKey);
+        when(tokenLookup.listKeys(TOKEN_ID)).thenReturn(List.of(knownKey));
+
+        var skipWarnings = refreshAndCollectSetKeyLabelSkipWarnings(LABEL_KEY_ID,
+                List.of(publicKeyOnToken(LABEL_KEY_ID, DEVICE_LABEL)));
+
+        assertThat(skipWarnings).hasSize(1);
+        verify(keyManager, never()).setKeyLabel(any(), any());
+    }
+
+    private List<String> refreshAndCollectSetKeyLabelSkipWarnings(String keyId, List<PublicKey> publicKeys) throws Exception {
+        var appender = new ListAppender<ILoggingEvent>();
+        appender.start();
+        var logger = (Logger) LoggerFactory.getLogger(AbstractTokenWorker.class);
+        var originalLevel = logger.getLevel();
+        logger.setLevel(Level.WARN);
+        logger.addAppender(appender);
+        try {
+            refreshWithDeviceKeys(publicKeys, List.of());
+        } finally {
+            logger.detachAppender(appender);
+            logger.setLevel(originalLevel);
+        }
+
+        return appender.list.stream()
+                .map(ILoggingEvent::getFormattedMessage)
+                .filter(message -> message.contains("setKeyLabel") && message.contains("'" + keyId + "'"))
+                .toList();
+    }
+
     private void refreshWithDeviceKeys(List<PublicKey> publicKeys, List<X509PublicKeyCertificate> certificates) throws Exception {
         var token = mock(Token.class);
         var worker = factory.create(tokenInfo, hardwareTokenDefinition(token, RSA_SIGN_MECHANISMS), tokenPinStoreProvider);
@@ -353,9 +433,25 @@ class HardwareTokenWorkerFactoryTest {
         return keyInfo;
     }
 
+    private static KeyInfo keyInfoWithLabel(String keyId, String label) {
+        return new KeyInfo(KeyInfoProto.newBuilder()
+                .setId(keyId)
+                .setAvailable(true)
+                .setPublicKey(PUBLIC_KEY)
+                .setLabel(label)
+                .build());
+    }
+
     private static PublicKey publicKeyOnToken(String keyId) {
         var key = new PublicKey();
         key.getId().setByteArrayValue(HexFormat.of().parseHex(keyId));
+
+        return key;
+    }
+
+    private static PublicKey publicKeyOnToken(String keyId, String label) {
+        var key = publicKeyOnToken(keyId);
+        key.getLabel().setCharArrayValue(label.toCharArray());
 
         return key;
     }

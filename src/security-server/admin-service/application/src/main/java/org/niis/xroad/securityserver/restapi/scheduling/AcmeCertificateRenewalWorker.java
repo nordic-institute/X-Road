@@ -312,7 +312,8 @@ public class AcmeCertificateRenewalWorker implements AcmeRenewalWorker {
         TokenInfoAndKeyId tokenAndOldKeyId = signerRpcClient.getTokenAndKeyIdForCertHash(calculateCertHexHashOrThrow(oldX509Certificate));
         String tokenId = tokenAndOldKeyId.getTokenInfo().getId();
         KeyAlgorithm keyAlgorithm = SignMechanism.valueOf(tokenAndOldKeyId.getKeyInfo().getSignMechanismName()).keyAlgorithm();
-        KeyInfo newKeyInfo = signerRpcClient.generateKey(tokenId, tokenAndOldKeyId.getKeyInfo().getLabel(), keyAlgorithm);
+        String oldKeyLabel = Objects.requireNonNullElse(tokenAndOldKeyId.getKeyInfo().getLabel(), "");
+        KeyInfo newKeyInfo = signerRpcClient.generateKey(tokenId, oldKeyLabel, keyAlgorithm);
 
         X509Certificate newX509Certificate;
         boolean activate;

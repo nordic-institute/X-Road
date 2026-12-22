@@ -43,6 +43,7 @@ import org.niis.xroad.signer.proto.SoftwareTokenKeyInfo;
 
 import java.security.PrivateKey;
 import java.util.List;
+import java.util.Objects;
 
 /**
  * Handles requests for listing all software token private keys.
@@ -76,7 +77,7 @@ public class ListSoftwareTokenKeysReqHandler extends AbstractRpcHandler<Empty, L
                 SoftwareTokenKeyInfo.Builder keyInfoBuilder = SoftwareTokenKeyInfo.newBuilder()
                         .setKeyId(key.getId())
                         .setKeyAvailable(key.isAvailable())
-                        .setKeyLabel(key.getLabel())
+                        .setKeyLabel(Objects.requireNonNullElse(key.getLabel(), ""))
                         .setSignMechanism(key.getSignMechanismName());
 
                 // When token is not active then the keystore password is not present in the PasswordStore
