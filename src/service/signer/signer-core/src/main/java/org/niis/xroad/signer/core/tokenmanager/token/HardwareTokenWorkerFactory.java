@@ -437,6 +437,9 @@ public class HardwareTokenWorkerFactory {
             KeyInfo key = tokenLookup.getKeyInfo(keyId);
 
             if (key == null) {
+                if (!isDiscoveryWriteAllowed(keyId, "addKey")) {
+                    return;
+                }
                 keyManager.addKey(tokenId, keyId, null, resolveSignMechanism(RSA), null, null);
                 keyManager.setKeyAvailable(keyId, true);
                 key = tokenLookup.getKeyInfo(keyId);
@@ -620,11 +623,16 @@ public class HardwareTokenWorkerFactory {
                     continue;
                 }
 
+                boolean keyMissing = isKeyMissing(keyId);
+                if (keyMissing && !isDiscoveryWriteAllowed(keyId, "addKey")) {
+                    continue;
+                }
+
                 privateKeyCache.put(keyId, keyOnToken);
 
                 log.trace("Private key '{}' added to token '{}'", keyId, getWorkerId());
 
-                if (isKeyMissing(keyId)) {
+                if (keyMissing) {
                     keyManager.addKey(tokenId, keyId, null, resolveSignMechanism(RSA), null, null);
                 } else {
                     log.debug("Private key ({}) found in token '{}'", keyId, getWorkerId());

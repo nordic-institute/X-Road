@@ -59,8 +59,10 @@ import static org.niis.xroad.signer.test.container.SignerIntTestContainerSetup.S
  * device: key deletion, key generation and deletion of a token-only certificate are refused with
  * {@code signer.access_denied} and leave the device objects untouched. One scenario inserts a key directly
  * on the HSM device (bypassing the signer's own generate-key RPC) to prove the module scanner still picks it
- * up and syncs it to the secondary node. Such a key breaks secondary node login, so the key refusal cases
- * run before that scenario and the certificate refusal case first deletes all HSM keys.
+ * up and syncs it to the secondary node. While such a key has no database row, the secondary node skips
+ * saving it: login to the token still succeeds, the known keys sign, and the key stays out of the secondary
+ * node's key listing and of the database until the primary node saves it. The certificate refusal case first
+ * deletes all HSM keys.
  */
 @Order(400)
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
@@ -73,6 +75,7 @@ class SignerSecondaryNodeIntTest extends AbstractSignerIntTest {
     private static final String HSM_PIN = "1234";
     private static final String HSM_MODULE = "/usr/lib/softhsm/libsofthsm2.so";
     private static final String HSM_TOKEN_LABEL = "x-road-softhsm2";
+    private static final String OUT_OF_BAND_KEY_ID = "2468";
     private static final int OBJECTS_OF_GENERATED_KEY = 2;
     private static final int OBJECTS_OF_KEY_WITH_CERTIFICATE = 3;
     private static final Pattern HSM_OBJECT_HEADER = Pattern.compile("Object;");
@@ -250,6 +253,46 @@ class SignerSecondaryNodeIntTest extends AbstractSignerIntTest {
         } finally {
             Step.and("all keys are deleted from token '%s' by primary node".formatted(TOKEN_HSM_0), this::deleteAllHsmKeys);
         }
+    }
+
+    @Test
+    @Order(8)
+    @DisplayName("Secondary node skips saving an HSM key that has no database row")
+    void secondaryNodeSkipsSavingHsmKeyWithoutDatabaseRow() {
+        Step.given("new RSA key 'key-test-secondary-hsm-known' generated for token '%s' on primary node".formatted(TOKEN_HSM_0),
+                () -> keyId = generateKey(TOKEN_HSM_0, "key-test-secondary-hsm-known", KeyAlgorithm.RSA));
+        Step.and("primary node is refreshed", () -> client(PRIMARY).refreshModules());
+        Step.and("secondary node sync is forced", () -> client(SECONDARY).refreshModules());
+        Step.when("new key with id '%s' and certificate magically appears on HSM".formatted(OUT_OF_BAND_KEY_ID),
+                () -> newKeyAppearsOnHsm(OUT_OF_BAND_KEY_ID));
+        Step.and("secondary node sync is forced", () -> client(SECONDARY).refreshModules());
+        Step.and("token '%s' is logged in with pin '%s' on secondary node".formatted(TOKEN_HSM_0, HSM_PIN),
+                () -> client(SECONDARY).activateToken(tokenIdByFriendlyName(TOKEN_HSM_0), HSM_PIN.toCharArray()));
+        Step.then("digest can be signed using key 'key-test-secondary-hsm-known' from token '%s' on secondary node".formatted(TOKEN_HSM_0),
+                () -> assertCanSignOnSecondary(TOKEN_HSM_0, "key-test-secondary-hsm-known"));
+        Step.and("token '%s' has 1 key on secondary node".formatted(TOKEN_HSM_0), () -> assertKeyCount(SECONDARY, 1));
+        Step.and("the key with id '%s' is not saved to the database".formatted(OUT_OF_BAND_KEY_ID),
+                () -> assertThat(signerKeyRows(OUT_OF_BAND_KEY_ID)).isZero());
+    }
+
+    @Test
+    @Order(9)
+    @DisplayName("Secondary node lists the HSM key after the primary node has saved it")
+    void secondaryNodeListsHsmKeyAfterPrimarySavedIt() {
+        try {
+            Step.given("primary node is refreshed", () -> client(PRIMARY).refreshModules());
+            Step.and("secondary node sync is forced", () -> client(SECONDARY).refreshModules());
+            Step.then("token '%s' has 2 keys on secondary node".formatted(TOKEN_HSM_0), () -> assertKeyCount(SECONDARY, 2));
+            Step.and("the key with id '%s' is saved to the database".formatted(OUT_OF_BAND_KEY_ID),
+                    () -> assertThat(signerKeyRows(OUT_OF_BAND_KEY_ID)).isEqualTo(1));
+        } finally {
+            Step.and("all keys are removed by primary node", () -> deleteKeysOtherThan(Set.of()));
+        }
+    }
+
+    private long signerKeyRows(String externalId) {
+        return Long.parseLong(containerSetup.queryDatabase("SELECT count(*) FROM signer_keys WHERE external_id = '%s'"
+                .formatted(externalId)));
     }
 
     private String generateKey(String tokenFriendlyName, String keyLabel, KeyAlgorithm algorithm) {

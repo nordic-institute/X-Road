@@ -166,6 +166,15 @@ public abstract class AbstractTokenWorker extends SignReqHandler implements Toke
         }
     }
 
+    protected boolean isDiscoveryWriteAllowed(String keyId, String write) {
+        if (NodeProperties.isSecondaryNode()) {
+            log.warn("Skipping {} for key '{}' on token '{}': secondary node does not write discovered data to the database",
+                    write, keyId, getWorkerId());
+            return false;
+        }
+        return true;
+    }
+
     protected boolean isKeyMissing(String keyId) {
         return tokenLookup.getKeyInfo(keyId) == null;
     }
