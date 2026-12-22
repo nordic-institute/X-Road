@@ -392,7 +392,7 @@ sudo cat /etc/openbao/unseal-keys | ssh <admin>@<target-node> \
 
 **Upgrade.** An upgrade restarts the secret store setup, which writes the access policy of the new release. Upgrade all nodes of the cluster in one maintenance window. A node that is not upgraded yet and restarts writes the old access policy back.
 
-**Secret store failover.** The services retry their key-value calls to the secret store, such as secrets, token PINs and TLS credentials, for a limited time. This includes the Issuer Service. The reload of the dataspace HTTPS keystore is not covered by this time limit: after the first load, each periodic reload makes up to 3 attempts, 2 s apart, and then waits for the next periodic reload. The certificate issuing (PKI) calls make one attempt and are not retried. A call that fails after the time limit returns the error code `secret_store_unavailable`. For the Issuer Service, a read fails with this code, and a write or delete returns a failure that can be retried. See [System Parameters User Guide](ug-syspar_x-road_v6_system_parameters.md#4112-secret-store-retry-xroadcommonvault-retry).
+**Secret store failover.** The services retry their key-value calls to the secret store, such as secrets, token PINs and TLS credentials, for a limited time. This includes the Issuer Service. The reload of the dataspace HTTPS keystore is not covered by this time limit: after the first load, each periodic reload makes up to 3 attempts, 2 s apart, and then waits for the next periodic reload. The certificate issuing (PKI) calls make one attempt and are not retried. A call that fails after the time limit returns the error code `secret_store_unavailable`. For the Issuer Service, a read fails with this code, and a write or delete returns a failure that can be retried. See [System Parameters User Guide](ug-syspar_x-road_v8_system_parameters.md#4112-secret-store-retry-xroadcommonvault-retry).
 
 ### 4.3 Joining the OpenBao cluster
 
@@ -595,7 +595,7 @@ path "sys/internal/ui/mounts/*" {
 
 The policy gives each token access to the whole subtree of these paths. The services use only the paths of their own node name; OpenBao does not enforce this.
 
-**Token.** Create a client token for each node, with the policy `xroad-policy`. The local setup creates a periodic, renewable token with the period `768h` and the display name `xroad-client`. Do not share one token between nodes. The services renew their token at the interval `xroad.common.vault-token-renewal.interval` (24 hours by default), so the token period must be longer than the interval. A token that cannot be renewed produces a warning, see the [System Parameters User Guide](ug-syspar_x-road_v6_system_parameters.md#4112-secret-store-retry-xroadcommonvault-retry).
+**Token.** Create a client token for each node, with the policy `xroad-policy`. The local setup creates a periodic, renewable token with the period `768h` and the display name `xroad-client`. Do not share one token between nodes. The services renew their token at the interval `xroad.common.vault-token-renewal.interval` (24 hours by default), so the token period must be longer than the interval. A token that cannot be renewed produces a warning, see the [System Parameters User Guide](ug-syspar_x-road_v8_system_parameters.md#4112-secret-store-retry-xroadcommonvault-retry).
 
 **Values that each node needs.** A node reaches the OpenBao with these values:
 

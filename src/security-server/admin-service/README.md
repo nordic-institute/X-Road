@@ -43,7 +43,7 @@ If this does not suit you (for example in local development environment), you ca
 
 1. copy `proxy-ui-api.p12` from an x-road that has been installed from packages, to local `/etc/xroad/ssl/`
 2. create a new `proxy-ui-api.p12` with password `proxy-ui-api`, following for example [these instructions](https://www.baeldung.com/spring-boot-https-self-signed-certificate) and store this in local `/etc/xroad/ssl/`
-3. store a keystore elsewhere, and configure its location and password with `ssl.properties`: https://github.com/nordic-institute/X-Road-REST-UI/blob/develop/doc/Manuals/ug-syspar_x-road_v6_system_parameters.md#39-management-rest-api-parameters-rest-api
+3. store a keystore elsewhere, and configure its location and password with `ssl.properties`: https://github.com/nordic-institute/X-Road/blob/develop/doc/Manuals/ug-syspar_x-road_v8_system_parameters.md#39-management-rest-api-parameters-proxy-ui-api
 
 (explain certificate file)
 

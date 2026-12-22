@@ -139,8 +139,8 @@ See X-Road terms and abbreviations documentation \[[TA-TERMS](#Ref_TERMS)\].
 8.  <a id="Ref_UC-FED" class="anchor"></a>\[UC-FED\] X-Road: Use Case Model for
     Federation. Document ID: [UC-FED](uc-fed_x-road_use_case_model_for_federation_1.1_Y-883-7.md).
 
-9.  <a id="Ref_UG-SYSPAR" class="anchor"></a>\[UG-SYSPAR\] X-Road:
-    System Parameters. Document ID: [UG-SYSPAR](../Manuals/ug-syspar_x-road_v6_system_parameters.md).
+9.  <a id="Ref_UG-SYSPAR-8" class="anchor"></a>\[UG-SYSPAR-8\] X-Road 8:
+    System Parameters. Document ID: [UG-SYSPAR-8](../Manuals/ug-syspar_x-road_v8_system_parameters.md).
 
 10. <a id="Ref_TERMS" class="anchor"></a>\[TA-TERMS\] X-Road Terms and Abbreviations. Document ID: [TA-TERMS](../terms_x-road_docs.md).
 
@@ -1284,7 +1284,7 @@ configuration clients.
 **Related information**:
 
 -   The system parameters are described in document “X-Road: System
-    Parameters” \[UG-SYSPAR\].
+    Parameters” \[UG-SYSPAR-8\].
 
 -   The contents of the signed directory and the schemas for private
     parameters and shared parameters are described in the document
@@ -1576,7 +1576,7 @@ configuration.
 **Related information**:
 
 -   The system parameters are described in document “X-Road: System
-    Parameters” \[[UG-SYSPAR](#Ref_UG-SYSPAR)\].
+    Parameters” \[[UG-SYSPAR-8](#Ref_UG-SYSPAR-8)\].
 
 -   The format of the configuration anchor and configuration directory,
     and the protocol for downloading the configuration are described in

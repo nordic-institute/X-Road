@@ -47,7 +47,7 @@ See X-Road terms and abbreviations documentation \[[TA-TERMS](#Ref_TERMS)\].
 ### 1.2 References
 
 <a name="UG-SS"></a>**UG-SS** -- X-Road: Connector User Guide. Document ID: [UG-SS](../../Manuals/ug-ss_x-road_6_security_server_user_guide.md).  
-<a name="UG-SYSPAR"></a>**UG-SYSPAR** -- X-Road: System Parameters User Guide. Document ID: [UG-SYSPAR](../../Manuals/ug-syspar_x-road_v6_system_parameters.md).  
+<a name="UG-SYSPAR-8"></a>**UG-SYSPAR-8** -- X-Road 8: System Parameters User Guide. Document ID: [UG-SYSPAR-8](../../Manuals/ug-syspar_x-road_v8_system_parameters.md).  
 <a name="CRON"></a>**CRON** -- Quartz Scheduler Cron Trigger Tutorial,  http://www.quartz-scheduler.org/documentation/quartz-2.2.2/tutorials/crontrigger.html  
 <a name="Ref_TERMS" class="anchor"></a>**TA-TERMS** -- X-Road Terms and Abbreviations. Document ID: [TA-TERMS](../../terms_x-road_docs.md).
 
@@ -58,7 +58,7 @@ This chapter describes the system parameters used by the X-Road 8 operational mo
 * To change the parameters `xroad.op-monitor.*`, the service *xroad-opmonitor* must be restarted. This includes the identity parameters `xroad.op-monitor.rpc.identity-source` and `xroad.op-monitor.rpc.file-identity.*`, which are for an external operational monitoring daemon host. The identity parameters are not shown in the System Parameters view. They are described in section [15.3.1](../../Manuals/ug-ss_x-road_6_security_server_user_guide.md#1531-installing-and-configuring-an-external-operational-monitoring-daemon) of \[[UG-SS](#UG-SS)\].
 * To change the parameters `xroad.common-rpc.channel.op-monitor.*`, the services *xroad-proxy* and *xroad-proxy-ui-api* must be restarted. Both services connect to the operational monitoring daemon.
 * To change the parameters `xroad.proxy.addon.op-monitor.*`, the service *xroad-proxy* must be restarted.
-* The parameter `xroad.common-rpc.use-tls` is described in section [3.1.1](../../Manuals/ug-syspar_x-road_v6_system_parameters.md#311-internal-grpc-connections-xroadcommon-rpc) of \[[UG-SYSPAR](#UG-SYSPAR)\], including the services to restart after a change.
+* The parameter `xroad.common-rpc.use-tls` is described in section [3.1.1](../../Manuals/ug-syspar_x-road_v8_system_parameters.md#311-internal-grpc-connections-xroadcommon-rpc) of \[[UG-SYSPAR-8](#UG-SYSPAR-8)\], including the services to restart after a change.
 
 The column *Set on* of the table shows the host on which a parameter is set: *Connector host* or *Operational Monitoring host*. On a Connector with a local operational monitoring daemon, both are the same host. On an external operational monitoring daemon host, set the parameters of the operational monitoring daemon in its settings file, see section [15.3.1](../../Manuals/ug-ss_x-road_6_security_server_user_guide.md#1531-installing-and-configuring-an-external-operational-monitoring-daemon) of \[[UG-SS](#UG-SS)\].
 

@@ -138,8 +138,8 @@ See X-Road terms and abbreviations documentation \[[TA-TERMS](#Ref_TERMS)\].
 3\. <a id="Ref_SPEC-AL" class="anchor"></a>\[SPEC-AL\] X-Road:
 Audit Log Events. Document ID: SPEC-AL.
 
-4\. <a id="Ref_UG-SYSPAR" class="anchor"></a>\[UG-SYSPAR\] X-Road:
-System Parameters. Document ID: [UG-SYSPAR](../Manuals/ug-syspar_x-road_v6_system_parameters.md).
+4\. <a id="Ref_UG-SYSPAR-8" class="anchor"></a>\[UG-SYSPAR-8\] X-Road 8:
+System Parameters. Document ID: [UG-SYSPAR-8](../Manuals/ug-syspar_x-road_v8_system_parameters.md).
 
 5\. <a id="Ref_TERMS" class="anchor"></a>\[TA-TERMS\] X-Road Terms and Abbreviations. Document ID: [TA-TERMS](../terms_x-road_docs.md).
 
@@ -658,7 +658,7 @@ client.
     Events” \[[SPEC-AL](#Ref_SPEC-AL)\].
 
 -   The system parameters are described in document “X-Road: System
-    Parameters” \[[UG-SYSPAR](#Ref_UG-SYSPAR)\].
+    Parameters” \[[UG-SYSPAR-8](#Ref_UG-SYSPAR-8)\].
 
 #### 3.1.10 UC SERVICE\_09: Edit the Address of a WSDL or REST
 
@@ -1082,7 +1082,7 @@ reloads the WSDL file from the WSDL or REST address.
     Events” \[[SPEC-AL](#Ref_SPEC-AL)\].
 
 -   The system parameters are described in document “X-Road: System
-    Parameters” \[[UG-SYSPAR](#Ref_UG-SYSPAR)\].
+    Parameters” \[[UG-SYSPAR-8](#Ref_UG-SYSPAR-8)\].
 
 #### 3.1.17 UC SERVICE\_15: Delete a WSDL or REST
 

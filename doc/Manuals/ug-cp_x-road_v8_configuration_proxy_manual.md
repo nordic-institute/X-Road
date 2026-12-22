@@ -70,7 +70,7 @@ See X-Road terms and abbreviations documentation \[[TA-TERMS](#Ref_TERMS)\].
 ### 1.3 References
 
 1. <a id="Ref_TERMS" class="anchor"></a>\[TA-TERMS\] X-Road Terms and Abbreviations. Document ID: [TA-TERMS](../terms_x-road_docs.md).
-2. <a id="Ref_UG-SYSPAR" class="anchor"></a>\[UG-SYSPAR\] X-Road: System Parameters User Guide. Document ID: [UG-SYSPAR](ug-syspar_x-road_v6_system_parameters.md).
+2. <a id="Ref_UG-SYSPAR-8" class="anchor"></a>\[UG-SYSPAR-8\] X-Road 8: System Parameters User Guide. Document ID: [UG-SYSPAR-8](ug-syspar_x-road_v8_system_parameters.md).
 
 ### 1.4 X-Road Registry Proxy
 
@@ -480,7 +480,7 @@ sudo systemctl restart xroad-registry-proxy
 
 The value of `address` is necessary for generating the configuration anchor file. The clients that download the configuration mediated by this proxy need this anchor. This process is described in detail in [3.4](#34-proxy-instance-configuration).
 
-Several more settings can be configured. The most commonly used are described in the following table. The full list is in chapter 5 of the System Parameters User Guide \[[UG-SYSPAR](#Ref_UG-SYSPAR)\].
+Several more settings can be configured. The most commonly used are described in the following table. The full list is in chapter 5 of the System Parameters User Guide \[[UG-SYSPAR-8](#Ref_UG-SYSPAR-8)\].
 
 | Setting (prefix `xroad.configuration-proxy.`) | Default value | Explanation |
 |-----------------------------------------------|---------------|-------------|

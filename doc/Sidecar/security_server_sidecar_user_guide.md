@@ -117,7 +117,7 @@ The trust settings of the operational monitoring connection are described in [UG
 1. <a id="Ref_IG-SS">[IG-SS]</a> [X-Road: Security Server Installation Guide](../Manuals/ig-ss_x-road_v6_security_server_installation_guide.md)
 2. <a id="Ref_IG-SS-Annex-D">[IG-SS-Annex-D]</a> [X-Road: Security Server Installation Guide](../Manuals/ig-ss_x-road_v6_security_server_installation_guide.md#annex-d-create-database-structure-manually)
 3. <a id="Ref_UG-SS">[UG-SS]</a> [X-Road: Security Server User Guide](../Manuals/ug-ss_x-road_6_security_server_user_guide.md)
-4. <a id="Ref_UG-SYSPAR">[UG-SYSPAR]</a> [X-Road: System Parameters User Guide](../Manuals/ug-syspar_x-road_v6_system_parameters.md)
+4. <a id="Ref_UG-SYSPAR-8">[UG-SYSPAR-8]</a> [X-Road 8: System Parameters User Guide](../Manuals/ug-syspar_x-road_v8_system_parameters.md)
 
 ## 2 Installation
 
@@ -396,7 +396,7 @@ docker run --detach \
 
 ### 2.8 Automatic backups
 
-The Security Server backs up its configuration automatically once every day, by default. It can be changed with system parameter `proxy-configuration-backup-cron`, see UG-SYSPAR(#Ref_UG-SYSPAR) for configuration details. Backups older than 30 days are automatically removed from the server.
+The Security Server backs up its configuration automatically once every day, by default. It can be changed with system parameter `xroad.auxiliary-service.backup.autobackup-cron-expression`, see [UG-SYSPAR-8](#Ref_UG-SYSPAR-8) for configuration details. Backups older than 30 days are automatically removed from the server.
 If needed, you can adjust the automatic backup deletion policies by editing the `/etc/cron.d/xroad-proxy` file.
 
 Automatic backups will be stored in the folder `/var/lib/xroad/backup/`.

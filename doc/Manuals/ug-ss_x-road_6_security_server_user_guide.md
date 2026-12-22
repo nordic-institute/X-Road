@@ -413,7 +413,7 @@ See X-Road terms and abbreviations documentation \[[TA-TERMS](#Ref_TERMS)\].
 
 15. <a id="Ref_PR-MREST" class="anchor"></a>\[PR-MREST\] X-Road: Service Metadata Protocol for REST. Document ID: [PR-MREST](../Protocols/pr-mrest_x-road_service_metadata_protocol_for_rest.md).
 
-16. <a id="Ref_UG-SYSPAR" class="anchor"></a>\[UG-SYSPAR\] X-Road: System Parameters User Guide. Document ID: [UG-SYSPAR](../Manuals/ug-syspar_x-road_v6_system_parameters.md).
+16. <a id="Ref_UG-SYSPAR-8" class="anchor"></a>\[UG-SYSPAR-8\] X-Road 8: System Parameters User Guide. Document ID: [UG-SYSPAR-8](../Manuals/ug-syspar_x-road_v8_system_parameters.md).
 
 17. <a id="Ref_REST_UI-API" class="anchor"></a>\[REST_UI-API\] X-Road Connector Admin API OpenAPI Specification, <https://github.com/nordic-institute/X-Road/blob/develop/src/security-server/openapi-model/src/main/resources/META-INF/openapi-definition.yaml>.
 
@@ -1826,7 +1826,7 @@ To change the Connector address, follow these steps.
 
 The address change also affects the published values of the Connector, that is, its DIDs and its DSP base URL (see chapter [27](#27-dataspace-publication)). After the global configuration carries the new address, the Connector re-identifies and publishes new values; section [27.4](#274-re-identification) describes the steps and when the Connector starts them by itself. Section [2.6](../Protocols/pr-mserv_x-road_protocol_for_management_services.md#26-addresschange---connector-address-change) of the management services protocol describes how the Registry replaces the old values.
 
-The dataspace TLS certificate of the Connector must name the host that other parties use to reach the Connector, because they check the host name of the certificate. This host is the registered address. The identity hub of the Connector uses the same host in its credential service URL and its Security Token Service URL. When the certificate was issued by an approved dataspace TLS certification authority that has an ACME server, the Connector orders a new certificate for the host by itself. It does this right after it moves its Dataspace identifiers to the new address (see section [27.4](#274-re-identification)), and otherwise at its next certificate check, which runs once an hour by default (see the parameter `acme-renewal-interval` in \[[UG-SYSPAR](#Ref_UG-SYSPAR)\]). If the order fails, the Connector tries again after `acme-renewal-retry-delay` (60 seconds by default). The Connector keeps a certificate that already names the host. In all other cases the Connector orders no certificate: order a certificate for the new address, or upload one, as described in the [Connector upgrade guide](ig-ss_x-road_v8_security_server_upgrade_guide.md#post-upgrade-dataspace).
+The dataspace TLS certificate of the Connector must name the host that other parties use to reach the Connector, because they check the host name of the certificate. This host is the registered address. The identity hub of the Connector uses the same host in its credential service URL and its Security Token Service URL. When the certificate was issued by an approved dataspace TLS certification authority that has an ACME server, the Connector orders a new certificate for the host by itself. It does this right after it moves its Dataspace identifiers to the new address (see section [27.4](#274-re-identification)), and otherwise at its next certificate check, which runs once an hour by default (see the parameter `acme-renewal-interval` in \[[UG-SYSPAR-8](#Ref_UG-SYSPAR-8)\]). If the order fails, the Connector tries again after `acme-renewal-retry-delay` (60 seconds by default). The Connector keeps a certificate that already names the host. In all other cases the Connector orders no certificate: order a certificate for the new address, or upload one, as described in the [Connector upgrade guide](ig-ss_x-road_v8_security_server_upgrade_guide.md#post-upgrade-dataspace).
 
 ### 10.2 Managing the Configuration Anchor
 
@@ -1972,7 +1972,7 @@ Notice that if the Connector is provider of management services, then the mainte
 
 **Access rights:** [System Administrator](#xroad-system-administrator)
 
-The Connector stores system parameters in its `configuration_properties` database table, under keys of the form `xroad.<category>.<name>`. The Connector does not read system parameters from `/etc/xroad/conf.d/local.ini`. The system parameters are described in \[[UG-SYSPAR](#Ref_UG-SYSPAR)\].
+The Connector stores system parameters in its `configuration_properties` database table, under keys of the form `xroad.<category>.<name>`. The Connector does not read system parameters from `/etc/xroad/conf.d/local.ini`. The system parameters are described in \[[UG-SYSPAR-8](#Ref_UG-SYSPAR-8)\].
 
 There are three channels for changing a system parameter.
 
@@ -3446,7 +3446,7 @@ Separate REST endpoints exist for API key management.
 API key management endpoints are authenticated to with [HTTP basic authentication](https://en.wikipedia.org/wiki/Basic_access_authentication) (username and password)
 or with session authentication (for admin web application).
 Basic authentication access is limited to localhost by default, but this can
-be changed using System Parameters \[[UG-SYSPAR](#Ref_UG-SYSPAR)\].
+be changed using System Parameters \[[UG-SYSPAR-8](#Ref_UG-SYSPAR-8)\].
 
 #### 19.1.1 Creating new API keys
 
@@ -3570,7 +3570,7 @@ curl --header "Authorization: X-Road-ApiKey token=ff6f55a8-cc63-4e83-aa4c-55f99d
 The available APIs are documented in OpenAPI specification \[[REST_UI-API](#Ref_REST_UI-API)\]. Access rights for different APIs follow the same rules
 as the corresponding UI operations.
 Access to regular APIs is allowed from all IP addresses by default, but this can
-be changed using System Parameters \[[UG-SYSPAR](#Ref_UG-SYSPAR)\].
+be changed using System Parameters \[[UG-SYSPAR-8](#Ref_UG-SYSPAR-8)\].
 
 ### 19.3 Correlation ID HTTP header
 
@@ -4061,7 +4061,7 @@ Since version 7.6.0 Connector supports ECDSA based authentication and signing ke
 
 EC based keys are supported starting from X-Road version 7.6.0 (=> 7.6.0). If a Dataspace contains Connectors prior to version 7.6.0 (< 7.6.0), then:
 A Connector prior to version 7.6.0 (< 7.6.0) is able to verify requests signed with EC keys from a Connector version 7.6.0 or later (=> 7.6.0).
-If a Connector prior to version 7.6.0 (< 7.6.0) makes a request to a Connector version 7.6.0 or later (=> 7.6.0), which uses EC based authentication certificate, then "TLS handshake failed" error may occur. To fix this without upgrading the older Connector, update the older Connector's `xroad-tls-ciphers` property in `/etc/xroad/conf.d/local.ini` to include an EC compatible TLS cipher, e.g.: `TLS_ECDHE_ECDSA_WITH_AES_256_CBC_SHA384`, please see [UG-SYSPAR](../Manuals/ug-syspar_x-road_v6_system_parameters.md) for details.
+If a Connector prior to version 7.6.0 (< 7.6.0) makes a request to a Connector version 7.6.0 or later (=> 7.6.0), which uses EC based authentication certificate, then "TLS handshake failed" error may occur. To fix this without upgrading the older Connector, update the older Connector's `xroad-tls-ciphers` property in `/etc/xroad/conf.d/local.ini` to include an EC compatible TLS cipher, e.g.: `TLS_ECDHE_ECDSA_WITH_AES_256_CBC_SHA384`, please see [UG-SYSPAR](../Manuals/ug-syspar_x-road_v6_system_parameters.md#32-proxy-parameters-proxy) of X-Road 7 for details.
 
 ## 26 Managing the Agreement Token Signing Key
 
@@ -4267,7 +4267,7 @@ Re-identification is needed when the host status is `DIFFERS`. This happens afte
 
 The re-identification action does the first step in one database transaction and starts steps 2 to 4 in the background. The Connector carries out step 5 as described in section [27.1](#271-publication-states). The action sends no request to the Registry. When the new DIDs are bound, the host status is `OK` and the new values start as not sent.
 
-The Connector starts the re-identification by itself after its own address change (see section [10.1](#101-managing-the-connector-address)). It does so only on the primary node or on a standalone node, and only when the global configuration carries the new address before the address change request expires. The request expires after the time set by the configuration property `xroad.proxy-ui-api.management-requests.address-change-expiry` (3 hours by default, see \[[UG-SYSPAR](#Ref_UG-SYSPAR)\]). After the request has expired, the Connector drops it and does not start the re-identification. It does not repeat an automatic start that failed or was refused. Use the re-identification action when the host status is `DIFFERS` and the Connector has not started it, for example because the address change request expired or because the address was changed in the Registry.
+The Connector starts the re-identification by itself after its own address change (see section [10.1](#101-managing-the-connector-address)). It does so only on the primary node or on a standalone node, and only when the global configuration carries the new address before the address change request expires. The request expires after the time set by the configuration property `xroad.proxy-ui-api.management-requests.address-change-expiry` (3 hours by default, see \[[UG-SYSPAR-8](#Ref_UG-SYSPAR-8)\]). After the request has expired, the Connector drops it and does not start the re-identification. It does not repeat an automatic start that failed or was refused. Use the re-identification action when the host status is `DIFFERS` and the Connector has not started it, for example because the address change request expired or because the address was changed in the Registry.
 
 To start the re-identification, call `POST /api/v1/dataspace/re-identify` without a request body. The Connector answers with the HTTP status 204 when it retired the bindings. The action is recorded in the audit log as the event **Re-identify data space participants** (see \[[SPEC-AL](#Ref_SPEC-AL)\]).
 
