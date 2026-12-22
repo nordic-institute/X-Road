@@ -449,7 +449,7 @@ public class HardwareTokenWorkerFactory {
             char[] label = keyOnToken.getLabel().getCharArrayValue();
             if (label != null) {
                 var labelStr = new String(label);
-                if (!Objects.equals(labelStr, key.getLabel())) {
+                if (!Objects.equals(labelStr, key.getLabel()) && isDiscoveryWriteAllowed(keyId, "setKeyLabel")) {
                     keyManager.setKeyLabel(keyId, labelStr);
                 }
             }

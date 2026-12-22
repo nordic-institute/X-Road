@@ -61,8 +61,9 @@ import static org.niis.xroad.signer.test.container.SignerIntTestContainerSetup.S
  * on the HSM device (bypassing the signer's own generate-key RPC) to prove the module scanner still picks it
  * up and syncs it to the secondary node. While such a key has no database row, the secondary node skips
  * saving it: login to the token still succeeds, the known keys sign, and the key stays out of the secondary
- * node's key listing and of the database until the primary node saves it. The certificate refusal case first
- * deletes all HSM keys.
+ * node's key listing and of the database until the primary node saves it. The same holds for correcting a
+ * key's label in the database: the secondary node skips it and still lists the key's token-only
+ * certificate. The certificate refusal case first deletes all HSM keys.
  */
 @Order(400)
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
@@ -76,6 +77,8 @@ class SignerSecondaryNodeIntTest extends AbstractSignerIntTest {
     private static final String HSM_MODULE = "/usr/lib/softhsm/libsofthsm2.so";
     private static final String HSM_TOKEN_LABEL = "x-road-softhsm2";
     private static final String OUT_OF_BAND_KEY_ID = "2468";
+    private static final String DRIFT_KEY_LABEL = "key-test-secondary-hsm-drift";
+    private static final String DRIFTED_LABEL = "label-differing-from-device";
     private static final int OBJECTS_OF_GENERATED_KEY = 2;
     private static final int OBJECTS_OF_KEY_WITH_CERTIFICATE = 3;
     private static final Pattern HSM_OBJECT_HEADER = Pattern.compile("Object;");
@@ -84,6 +87,8 @@ class SignerSecondaryNodeIntTest extends AbstractSignerIntTest {
     private String certId;
     private long objectsBefore;
     private Set<String> keysBefore;
+    private String labelBefore;
+    private String publicKeyBefore;
 
     @BeforeEach
     void backgroundSetup() {
@@ -288,6 +293,50 @@ class SignerSecondaryNodeIntTest extends AbstractSignerIntTest {
         } finally {
             Step.and("all keys are removed by primary node", () -> deleteKeysOtherThan(Set.of()));
         }
+    }
+
+    @Test
+    @Order(10)
+    @DisplayName("Secondary node discovers a transient certificate of a key whose database label differs from the device")
+    void secondaryNodeDiscoversCertificateOfKeyWithDriftedDatabaseLabel() {
+        Step.given("new RSA key '%s' generated for token '%s' on primary node".formatted(DRIFT_KEY_LABEL, TOKEN_HSM_0),
+                () -> keyId = generateKey(TOKEN_HSM_0, DRIFT_KEY_LABEL, KeyAlgorithm.RSA));
+        Step.and("primary node is refreshed", () -> client(PRIMARY).refreshModules());
+        Step.and("secondary node sync is forced", () -> client(SECONDARY).refreshModules());
+        Step.and("token '%s' is logged in with pin '%s' on secondary node".formatted(TOKEN_HSM_0, HSM_PIN),
+                () -> client(SECONDARY).activateToken(tokenIdByFriendlyName(TOKEN_HSM_0), HSM_PIN.toCharArray()));
+        Step.and("label and public key of the key in the database are recorded", () -> {
+            labelBefore = signerKeyColumn("label", keyId);
+            publicKeyBefore = signerKeyColumn("public_key", keyId);
+        });
+        try {
+            Step.when("label of the key in the database differs from the device",
+                    () -> updateSignerKey(keyId, DRIFTED_LABEL, publicKeyBefore));
+            Step.and("secondary node sync is forced to load the changed database values", () -> client(SECONDARY).refreshModules());
+            Step.and("secondary node lists the key with the changed label",
+                    () -> assertThat(findKeyInToken(TOKEN_HSM_0, DRIFT_KEY_LABEL, SECONDARY).getLabel()).isEqualTo(DRIFTED_LABEL));
+            Step.and("certificate of the key magically appears on HSM", () -> certificateAppearsOnHsm(keyId));
+            Step.and("secondary node sync is forced", () -> client(SECONDARY).refreshModules());
+            Step.then("certificate of the key is listed on secondary node and is not saved to configuration", () -> {
+                var cert = firstCertificate(DRIFT_KEY_LABEL, SECONDARY);
+                assertThat(cert.isSavedToConfiguration()).isFalse();
+            });
+        } finally {
+            Step.and("label and public key of the key in the database are restored",
+                    () -> updateSignerKey(keyId, labelBefore, publicKeyBefore));
+            Step.and("all keys are deleted from token '%s' by primary node".formatted(TOKEN_HSM_0), this::deleteAllHsmKeys);
+        }
+    }
+
+    private String signerKeyColumn(String column, String externalId) {
+        return containerSetup.queryDatabase("SELECT %s FROM signer_keys WHERE external_id = '%s'".formatted(column, externalId));
+    }
+
+    private void updateSignerKey(String externalId, String label, String publicKey) {
+        var result = containerSetup.queryDatabase(
+                "UPDATE signer_keys SET label = NULLIF('%s', ''), public_key = NULLIF('%s', '') WHERE external_id = '%s'"
+                        .formatted(label, publicKey, externalId));
+        assertThat(result).isEqualTo("UPDATE 1");
     }
 
     private long signerKeyRows(String externalId) {
