@@ -36,11 +36,12 @@ import org.eclipse.edc.runtime.metamodel.annotation.Inject;
 import org.eclipse.edc.runtime.metamodel.annotation.Provides;
 import org.eclipse.edc.spi.system.ServiceExtension;
 import org.eclipse.edc.spi.system.ServiceExtensionContext;
+import org.niis.xroad.ds.identity.DspConventions;
 
 import static org.niis.xroad.ds.issuance.profile.XRoadDcpProfileExtension.NAME;
 
 /**
- * Registers the DCP profile {@value #XROAD_MEMBERSHIP_PROFILE}: a VC 1.1 JSON Web Token credential whose
+ * Registers the DCP profile {@value DspConventions#MEMBERSHIP_PROFILE}: a VC 1.1 JSON Web Token credential whose
  * revocation entry is a Bitstring status list entry. This is the credential shape the Security Servers verify;
  * no profile that EDC ships combines the two.
  *
@@ -55,7 +56,6 @@ import static org.niis.xroad.ds.issuance.profile.XRoadDcpProfileExtension.NAME;
 public class XRoadDcpProfileExtension implements ServiceExtension {
 
     static final String NAME = "X-Road DCP Profile Extension";
-    static final String XROAD_MEMBERSHIP_PROFILE = "vc11-bssl/jwt";
 
     @Inject
     private DcpProfileRegistry profileRegistry;
@@ -67,8 +67,8 @@ public class XRoadDcpProfileExtension implements ServiceExtension {
 
     @Override
     public void initialize(ServiceExtensionContext context) {
-        profileRegistry.registerProfile(new DcpProfile(XROAD_MEMBERSHIP_PROFILE, CredentialFormat.VC1_0_JWT,
-                BitstringStatusListStatus.TYPE));
+        profileRegistry.registerProfile(new DcpProfile(DspConventions.MEMBERSHIP_PROFILE,
+                CredentialFormat.VC1_0_JWT, BitstringStatusListStatus.TYPE));
         context.registerService(DcpProfileRegistry.class, profileRegistry);
     }
 }

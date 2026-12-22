@@ -131,6 +131,19 @@ class IssuerCredentialProfileMigrationPostgresTest {
                 + "AND tablename = 'credential_resource' AND indexname IN ('%s', '%s') ORDER BY indexname"
                 .formatted(USAGE_VC_ID_INDEX, USAGE_ISSUANCE_PROCESS_INDEX)))
                 .containsExactly(USAGE_ISSUANCE_PROCESS_INDEX, USAGE_VC_ID_INDEX);
+        var schema = query(url, "SELECT current_schema()").getFirst();
+        assertThat(indexDefinition(url, USAGE_VC_ID_INDEX)).isEqualTo(
+                "CREATE INDEX %s ON %s.credential_resource USING btree (usage, ((verifiable_credential ->> 'id'::text)))"
+                        .formatted(USAGE_VC_ID_INDEX, schema));
+        assertThat(indexDefinition(url, USAGE_ISSUANCE_PROCESS_INDEX)).isEqualTo(
+                ("CREATE INDEX %s ON %s.credential_resource USING btree "
+                        + "(participant_context_id, usage, ((metadata ->> 'issuanceProcessId'::text)))")
+                        .formatted(USAGE_ISSUANCE_PROCESS_INDEX, schema));
+    }
+
+    private static String indexDefinition(String url, String index) throws SQLException {
+        return query(url, "SELECT indexdef FROM pg_indexes WHERE schemaname = current_schema() "
+                + "AND indexname = '%s'".formatted(index)).getFirst();
     }
 
     private static List<String> columnNullability(String url, String column) throws SQLException {

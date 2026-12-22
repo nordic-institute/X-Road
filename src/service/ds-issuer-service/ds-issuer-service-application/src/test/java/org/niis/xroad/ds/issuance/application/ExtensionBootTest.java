@@ -28,6 +28,7 @@ package org.niis.xroad.ds.issuance.application;
 
 import okhttp3.OkHttpClient;
 import org.eclipse.edc.identityhub.protocols.dcp.issuer.DcpIssuerProfilesExtension;
+import org.eclipse.edc.identityhub.protocols.dcp.spi.model.DcpProfile;
 import org.eclipse.edc.issuerservice.publisher.LocalStatusListCredentialPublisherExtension;
 import org.eclipse.edc.spi.EdcException;
 import org.eclipse.edc.spi.system.Hostname;
@@ -128,6 +129,8 @@ class ExtensionBootTest {
                 .orElseThrow();
 
         assertThatCode(profilesExtension::prepare).doesNotThrowAnyException();
+        assertThat(profilesExtension.issuerProfiles().supported()).extracting(DcpProfile::name)
+                .containsExactly("vc11-bssl/jwt");
     }
 
     private static Map<String, String> withIdentityDbSettings(Map<String, String> base) {
