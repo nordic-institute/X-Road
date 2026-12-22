@@ -27,9 +27,11 @@ package org.niis.xroad.signer.core.tokenmanager.module;
 
 import iaik.pkcs.pkcs11.TokenException;
 import iaik.pkcs.pkcs11.wrapper.PKCS11Exception;
+import jakarta.annotation.Nullable;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.niis.xroad.common.properties.NodeProperties;
 import org.niis.xroad.signer.api.dto.TokenInfo;
 import org.niis.xroad.signer.core.tokenmanager.TokenLookup;
 import org.niis.xroad.signer.core.tokenmanager.TokenManager;
@@ -110,8 +112,12 @@ public abstract class AbstractModuleWorker implements WorkerWithLifecycle {
         for (TokenDefinition tokenDefinition : tokens) {
             AbstractTokenWorker tokenWorker = tokenWorkers.get(tokenDefinition.getId());
             if (tokenWorker == null) {
+                final TokenInfo tokenInfo = getTokenInfo(tokenDefinition);
+                if (tokenInfo == null) {
+                    continue;
+                }
                 log.debug("Adding new token '{}#{}'", tokenDefinition.moduleType(), tokenDefinition.getId());
-                tokenWorker = createWorker(getTokenInfo(tokenDefinition), tokenDefinition);
+                tokenWorker = createWorker(tokenInfo, tokenDefinition);
                 tokenWorker.start();
             } else if (reload) {
                 tokenWorker.reload();
@@ -143,6 +149,7 @@ public abstract class AbstractModuleWorker implements WorkerWithLifecycle {
         }
     }
 
+    @Nullable
     private TokenInfo getTokenInfo(TokenDefinition tokenDefinition) {
         TokenInfo info = tokenLookup.getTokenInfo(tokenDefinition.getId());
 
@@ -150,6 +157,10 @@ public abstract class AbstractModuleWorker implements WorkerWithLifecycle {
             tokenManager.enableToken(tokenDefinition);
 
             return info;
+        } else if (NodeProperties.isSecondaryNode()) {
+            log.warn("Skipping createToken for token '{}': secondary node does not write discovered data to the database",
+                    tokenDefinition.getId());
+            return null;
         } else {
             return tokenManager.createToken(tokenDefinition);
         }
