@@ -445,6 +445,9 @@ public class HardwareTokenWorkerFactory {
                 keyManager.setKeyAvailable(keyId, true);
                 key = tokenLookup.getKeyInfo(keyId);
                 log.debug("Found new key with id '{}' on token '{}'", keyId, getWorkerId());
+            } else if (!key.isAvailable()) {
+                keyManager.setKeyAvailable(keyId, true);
+                log.debug("Key '{}' found on token '{}', marked available", keyId, getWorkerId());
             }
             // update the key label
             char[] label = keyOnToken.getLabel().getCharArrayValue();
@@ -506,6 +509,9 @@ public class HardwareTokenWorkerFactory {
         private void updatePublicKey(String keyId) {
             log.trace("updatePublicKey({})", keyId);
 
+            if (!isDiscoveryWriteAllowed(keyId, "setPublicKey")) {
+                return;
+            }
 
             getActiveManagementSessionProvider().executeWithSession(session -> {
                 String publicKeyBase64;

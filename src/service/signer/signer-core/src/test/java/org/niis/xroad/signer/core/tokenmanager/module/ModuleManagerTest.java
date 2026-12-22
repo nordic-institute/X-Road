@@ -27,26 +27,38 @@
 
 package org.niis.xroad.signer.core.tokenmanager.module;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InOrder;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.niis.xroad.signer.core.config.SignerHwTokenAddonProperties;
+import org.niis.xroad.signer.core.tokenmanager.TokenRegistry;
+import uk.org.webcompere.systemstubs.environment.EnvironmentVariables;
+import uk.org.webcompere.systemstubs.jupiter.SystemStub;
+import uk.org.webcompere.systemstubs.jupiter.SystemStubsExtension;
 
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.isA;
+import static org.mockito.Mockito.inOrder;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
+import static org.niis.xroad.common.properties.NodeProperties.NODE_TYPE_ENV_VARIABLE;
 
-@ExtendWith(MockitoExtension.class)
+@ExtendWith({MockitoExtension.class, SystemStubsExtension.class})
 class ModuleManagerTest {
+
+    @SystemStub
+    private final EnvironmentVariables variables = new EnvironmentVariables();
 
     @Mock
     private SoftwareModuleWorkerFactory softwareModuleWorkerFactory;
@@ -56,6 +68,8 @@ class ModuleManagerTest {
     private SignerHwTokenAddonProperties hwTokenAddonProperties;
     @Mock
     private ModuleConf moduleConf;
+    @Mock
+    private TokenRegistry tokenRegistry;
 
     @InjectMocks
     ModuleManager moduleManager;
@@ -69,6 +83,33 @@ class ModuleManagerTest {
     private HardwareModuleWorkerFactory.HardwareModuleWorker hwModuleWorker;
     @Mock
     private SoftwareModuleWorkerFactory.SoftwareModuleWorker swModuleWorker;
+
+    @BeforeEach
+    void setUp() {
+        variables.remove(NODE_TYPE_ENV_VARIABLE);
+    }
+
+    @Test
+    void secondaryReloadsTokenRegistryBeforeRefreshingModules() {
+        variables.set(NODE_TYPE_ENV_VARIABLE, "secondary");
+        when(moduleConf.hasChanged()).thenReturn(false);
+
+        moduleManager.refresh();
+
+        InOrder inOrder = inOrder(tokenRegistry, moduleConf);
+        inOrder.verify(tokenRegistry).refresh();
+        inOrder.verify(moduleConf).hasChanged();
+    }
+
+    @Test
+    void primaryDoesNotReloadTokenRegistry() {
+        variables.set(NODE_TYPE_ENV_VARIABLE, "primary");
+        when(moduleConf.hasChanged()).thenReturn(false);
+
+        moduleManager.refresh();
+
+        verify(tokenRegistry, never()).refresh();
+    }
 
     @Test
     void testRefresh() {
