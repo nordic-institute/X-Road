@@ -1,6 +1,6 @@
 # X-Road 8: Central Server Installation Guide <!-- omit in toc -->
 
-Version: 1.12
+Version: 1.13
 Doc. ID: IG-CS-8
 
 ---
@@ -21,6 +21,7 @@ Doc. ID: IG-CS-8
 | 08.12.2026 | 1.10    | Raise the recommended RAM to 4 GB, add the initial configuration, the installation error handling and the manual database migrations, correct the database properties                                                        | Justas Samuolis   |
 | 08.12.2026 | 1.11    | Use the Registry package and unit names                                                                                                                                                                                      | Egidijus Milierius |
 | 14.12.2026 | 1.12    | List the services in alphabetical order in the post-installation check                                                                                                                                                       | Egidijus Milierius |
+| 23.12.2026 | 1.13    | Updated the references to the X-Road 8: System Parameters User Guide                                                                                                                                                         | Eneli Reimets      |
 
 ## Table of Contents <!-- omit in toc -->
 
@@ -87,7 +88,7 @@ See X-Road terms and abbreviations documentation \[[TA-TERMS](#Ref_TERMS)\].
 2. <a id="Ref_IG-SS" class="anchor"></a>\[IG-SS-8\] X-Road 8: Security Server Installation Guide for Ubuntu. Document ID: [IG-SS-8](ig-ss_x-road_v8_security_server_installation_guide.md)
 3. <a id="Ref_UG-SS" class="anchor"></a>\[UG-SS\] X-Road: Security Server User Guide. Document ID: [UG-SS](ug-ss_x-road_6_security_server_user_guide.md)
 4. <a id="Ref_TERMS" class="anchor"></a>\[TA-TERMS\] X-Road Terms and Abbreviations. Document ID: [TA-TERMS](../terms_x-road_docs.md).
-5. <a id="Ref_UG-SYSPAR" class="anchor"></a>\[UG-SYSPAR\] X-Road: System Parameters User Guide. Document ID: [UG-SYSPAR](ug-syspar_x-road_v6_system_parameters.md).
+5. <a id="Ref_UG-SYSPAR-8" class="anchor"></a>\[UG-SYSPAR-8\] X-Road 8: System Parameters User Guide. Document ID: [UG-SYSPAR-8](ug-syspar_x-road_v8_system_parameters.md).
 6. <a id="Ref_IG-CS-8-UPGRADE" class="anchor"></a>\[IG-CS-8-UPGRADE\] Central Server Upgrade Guide: X-Road 7.8 to X-Road 8. Document ID: [IG-CS-8-UPGRADE](ig-cs_x-road_v8_central_server_upgrade_guide.md)
 7. <a id="Ref_IG-CSHA" class="anchor"></a>\[IG-CSHA\] X-Road: Central Server High Availability Installation Guide. Document ID: [IG-CSHA](ig-csha_x-road_6_ha_installation_guide.md)
 
@@ -501,14 +502,14 @@ A standalone Central Server does not need a node name. Set one on every node of 
 
 The registration web service is installed by package `xroad-registry-registration-service`. The package is included in the Central Server installation by default.
 
-Configuration parameters for registration web service are specified in the [UG-SYSPAR](#Ref_UG-SYSPAR) section "Center parameters: `[registration-service]`".
+Configuration parameters for registration web service are specified in the [UG-SYSPAR-8](#Ref_UG-SYSPAR-8) section "Registration service parameters: `xroad.registration-service`".
 
 **Note:** The registration service and the management service accept a management request SOAP message of at most 100 000 bytes.
 
 ### 2.8 Pre-configuration for Management Web Service
 The management web service is installed by package `xroad-registry-management-service`. The package is included in the Central Server installation by default.
 
-Configuration parameters for management web service are specified in the [UG-SYSPAR](#Ref_UG-SYSPAR) section "Center parameters: `[management-service]`".
+Configuration parameters for management web service are specified in the [UG-SYSPAR-8](#Ref_UG-SYSPAR-8) section "Management service parameters: `xroad.management-service`".
 
 ### 2.9 Post-Installation Checks
 

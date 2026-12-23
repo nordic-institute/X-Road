@@ -2,7 +2,7 @@
 
 **X-ROAD 8**
 
-Version: 1.14
+Version: 1.15
 Doc. ID: IG-CS-8-UPGRADE
 
 ---
@@ -26,6 +26,7 @@ Doc. ID: IG-CS-8-UPGRADE
 | 14.12.2026 | 1.12    | Corrected the appendix [X-Road 8 artifact names](#x-road-8-artifact-names): the upgrade on Debian and on Red Hat, and the command `xroad-registry-proxy`; marked the X-Road 7.8 names in the version checks and in the service stop step | Egidijus Milierius |
 | 16.12.2026 | 1.13    | Download addresses of the 8.0.0-rc1 migration-CLI jar; removed the note on the beta jar | Eneli Reimets      |
 | 21.12.2026 | 1.14    | The log and logback files of `xroad-registry-core`, `xroad-registry-registration-service` and `xroad-registry-management-service` are named after the services: step 13, troubleshooting and the appendix [X-Road 8 artifact names](#x-road-8-artifact-names) | Justas Samuolis    |
+| 23.12.2026 | 1.15    | Updated the references to the X-Road 8: System Parameters User Guide                                                                                                                                                                                          | Eneli Reimets      |
 
 ## License
 
@@ -367,7 +368,7 @@ Note the following:
 
 - **Symptom.** The symptom appears only after the Issuer Service is set up and the Security Servers have their credentials. Until then, the member DIDs stay unsent and show no reason. After that, and until you do the actions, the upgraded Security Servers show their member DIDs as not sent (`NOT_SENT`) with a `SEND_FAILURE` reason. The reason is `server.clientproxy.access_denied` before the refresh. After the refresh, it is `server.serverproxy.access_denied` until the access right is granted. The state is visible in the Security Server REST API (`GET /api/v1/dataspace/provisioning-status`) and in the admin service log `/var/log/xroad/proxy-ui-api.log`. The Security Servers try again on their own, with a longer pause after each failure, up to 5 minutes. No action on them is needed. This is expected until the actions are done, not a fault. The member DIDs are published when the access right is in place and the next try succeeds.
 - **SYSTEM values.** The SYSTEM DID and the Dataspace Protocol (DSP) base URL of each Security Server are published without this step.
-- **Rate limit.** Member DIDs are published gradually. All `memberDidReg` requests of the instance come from the IP address of the management Security Server, so they share one limit with each other and with the other management requests, for example `clientReg`. The management service accepts 10 requests per minute per IP address by default. For N Security Servers, publishing takes about N/10 minutes plus the retry pauses. To raise the limit, change the database property `xroad.management-service.rate-limit-requests-per-minute`. In the Central Server admin UI, open the **System Parameters** view (Settings), search for the property and change its value. Or run `sudo /usr/share/xroad/scripts/db_property.sh set --yes -- xroad.management-service.rate-limit-requests-per-minute <value>`. The management service reads the value once at startup, so restart it with `sudo systemctl restart xroad-registry-management-service`. For the meaning of the value, see the parameter `rate-limit-requests-per-minute` in section 4.1.6 "Center parameters: `[management-service]`" of the [System Parameters](ug-syspar_x-road_v6_system_parameters.md#416-center-parameters-management-service) guide.
+- **Rate limit.** Member DIDs are published gradually. All `memberDidReg` requests of the instance come from the IP address of the management Security Server, so they share one limit with each other and with the other management requests, for example `clientReg`. The management service accepts 10 requests per minute per IP address by default. For N Security Servers, publishing takes about N/10 minutes plus the retry pauses. To raise the limit, change the database property `xroad.management-service.rate-limit-requests-per-minute`. In the Central Server admin UI, open the **System Parameters** view (Settings), search for the property and change its value. Or run `sudo /usr/share/xroad/scripts/db_property.sh set --yes -- xroad.management-service.rate-limit-requests-per-minute <value>`. The management service reads the value once at startup, so restart it with `sudo systemctl restart xroad-registry-management-service`. For the meaning of the value, see the parameter `rate-limit-requests-per-minute` in section 4.5.1 "General parameters: `xroad.management-service`" of the [System Parameters](ug-syspar_x-road_v8_system_parameters.md#451-general-parameters-xroadmanagement-service) guide.
 - **Legacy calls.** Keep legacy (unnegotiated) calls allowed during the upgrade window. Do not set `legacyProtocolDisabled` on the Central Server, or `xroad.proxy.legacy-protocol-disabled` on a Security Server, until every upgraded Security Server has published its SYSTEM values and its member DIDs. While legacy calls are refused, a call to a server or member that has no published DID fails with `legacy_call_refused`.
 
 ## Post-upgrade verification
