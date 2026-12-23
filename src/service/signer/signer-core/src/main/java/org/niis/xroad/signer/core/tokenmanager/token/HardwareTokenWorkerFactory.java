@@ -122,7 +122,7 @@ public class HardwareTokenWorkerFactory {
         private final TokenDefinition tokenDefinition;
         @Getter
         private BlockingPKCS11SessionManager managementSessionProvider;
-        private HardwareTokenSigner signer;
+        private volatile HardwareTokenSigner signer;
 
         /**
          * @param tokenInfo       the token info
@@ -575,10 +575,11 @@ public class HardwareTokenWorkerFactory {
                     tokenManager.setTokenStatus(tokenId, TokenStatusInfo.OK);
                     tokenManager.setTokenActive(tokenId, true);
                 }
-                if (signer != null) {
-                    signer.close();
-                }
+                var previousSigner = signer;
                 this.signer = HardwareTokenSigner.create(this, tokenDefinition, getToken(), tokenId, pin.get(), hwTokenAddonProperties);
+                if (previousSigner != null) {
+                    previousSigner.close();
+                }
                 if (loggedIn) {
                     managementSession.executeWithSession(this::loadPrivateKeys);
                 }

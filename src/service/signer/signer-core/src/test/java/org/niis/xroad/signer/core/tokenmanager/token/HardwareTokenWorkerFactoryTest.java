@@ -72,12 +72,14 @@ import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
@@ -209,6 +211,46 @@ class HardwareTokenWorkerFactoryTest {
         var worker = workerWithFailingPrivateKeySearch(token);
         var firstSigner = mock(HardwareTokenSigner.class);
         var secondSigner = mock(HardwareTokenSigner.class);
+        var signature = new byte[]{7};
+        when(secondSigner.sign(eq(KEY_ID), eq(SignAlgorithm.SHA256_WITH_RSA), any())).thenReturn(signature);
+        var request = activateRequest();
+        var firstSignerClosed = new AtomicBoolean();
+        var firstSignerClosedWhenSecondWasCreated = new AtomicBoolean();
+        doAnswer(invocation -> {
+            firstSignerClosed.set(true);
+            return null;
+        }).when(firstSigner).close();
+
+        try (MockedStatic<ManagedPKCS11Session> sessions = mockStatic(ManagedPKCS11Session.class);
+             MockedStatic<HardwareTokenUtil> tokenUtil = mockStatic(HardwareTokenUtil.class);
+             MockedStatic<HardwareTokenSigner> signers = mockStatic(HardwareTokenSigner.class)) {
+            stubOpenSession(sessions, token);
+            signers.when(() -> HardwareTokenSigner.create(any(), any(), any(), any(), any(), any()))
+                    .thenReturn(firstSigner)
+                    .thenAnswer(invocation -> {
+                        firstSignerClosedWhenSecondWasCreated.set(firstSignerClosed.get());
+                        return secondSigner;
+                    });
+
+            worker.start();
+            verify(firstSigner, never()).close();
+
+            worker.handleActivateToken(request);
+
+            assertThat(firstSignerClosedWhenSecondWasCreated).isFalse();
+            verify(firstSigner).close();
+            verify(secondSigner, never()).close();
+            assertThat(worker.sign(KEY_ID, SignAlgorithm.SHA256_WITH_RSA, new byte[]{1})).isEqualTo(signature);
+        }
+    }
+
+    @Test
+    void failedSecondLoginLeavesThePreviousSignerOpenAndInUse() throws Exception {
+        var token = mock(Token.class);
+        var worker = workerWithFailingPrivateKeySearch(token);
+        var firstSigner = mock(HardwareTokenSigner.class);
+        var signature = new byte[]{7};
+        when(firstSigner.sign(eq(KEY_ID), eq(SignAlgorithm.SHA256_WITH_RSA), any())).thenReturn(signature);
         var request = activateRequest();
 
         try (MockedStatic<ManagedPKCS11Session> sessions = mockStatic(ManagedPKCS11Session.class);
@@ -216,15 +258,17 @@ class HardwareTokenWorkerFactoryTest {
              MockedStatic<HardwareTokenSigner> signers = mockStatic(HardwareTokenSigner.class)) {
             stubOpenSession(sessions, token);
             signers.when(() -> HardwareTokenSigner.create(any(), any(), any(), any(), any(), any()))
-                    .thenReturn(firstSigner, secondSigner);
+                    .thenReturn(firstSigner)
+                    .thenThrow(XrdRuntimeException.systemInternalError("Failed to create the signer"));
 
             worker.start();
+
+            assertThatThrownBy(() -> worker.handleActivateToken(request))
+                    .isInstanceOfSatisfying(XrdRuntimeException.class,
+                            e -> assertThat(e.getCode()).isEqualTo(LOGIN_FAILED.code()));
+
             verify(firstSigner, never()).close();
-
-            worker.handleActivateToken(request);
-
-            verify(firstSigner).close();
-            verify(secondSigner, never()).close();
+            assertThat(worker.sign(KEY_ID, SignAlgorithm.SHA256_WITH_RSA, new byte[]{1})).isEqualTo(signature);
         }
     }
 
