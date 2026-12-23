@@ -1,8 +1,8 @@
 # X-Road: Use Case Model for Connector Management
 **Analysis**
 
-Version: 1.15
-14.12.2026
+Version: 1.16
+23.12.2026
 <!-- 49 pages -->
 Doc. ID: UC-SS
 
@@ -35,6 +35,7 @@ Date       | Version | Description                                              
 09.11.2021 | 1.13    | Update key deletion use cases to match current implementation | Janne Mattila
 17.03.2025 | 1.14    | Syntax and styling | Pauline Dimmek
 14.12.2026 | 1.15    | Updated terminology: Connector, Registry, Registry Proxy, Participant and Dataspace | Egidijus Milierius 
+23.12.2026 | 1.16    | Updated the references to the X-Road 8: System Parameters User Guide                | Eneli Reimets      
 
 <!-- tocstop -->
 
@@ -165,7 +166,7 @@ See X-Road terms and abbreviations documentation \[[TA-TERMS](#Ref_TERMS)\].
 
 8. <a id="Ref_TERMS" class="anchor"/>\[TA-TERMS\] X-Road Terms and Abbreviations. Document ID: [TA-TERMS](../terms_x-road_docs.md).
 
-9. <a id="Ref_UG-SYSPAR" class="anchor"/>\[UG-SYSPAR\] X-Road: System Parameters User Guide. Document ID: [UG-SYSPAR](../Manuals/ug-syspar_x-road_v6_system_parameters.md).
+9. <a id="Ref_UG-SYSPAR-8" class="anchor"/>\[UG-SYSPAR-8\] X-Road 8: System Parameters User Guide. Document ID: [UG-SYSPAR-8](../Manuals/ug-syspar_x-road_v8_system_parameters.md).
 
 ## 2 Overview
 
@@ -210,7 +211,7 @@ following actor:
 The relationships between actors, systems and use cases are described in
 Figure 1.
 
-![](img/use_case_diagram_for_security_server_management.png)
+![](img/use_case_diagram_for_security_server_management.PNG)
 
 Figure 1. Use case diagram for Connector management
 
@@ -2795,7 +2796,7 @@ for authentication when executing REST API calls to update server configuration.
 
 2.  Connector administrator sends HTTP POST request to create a new API key. REST client should
     - 2.1 Send request locally from the Connector, remote access is forbidden (by default)
-      - see UG-SYSPAR for how to override this \[[UG-SYSPAR](#Ref_UG-SYSPAR)\]
+      - see UG-SYSPAR-8 for how to override this \[[UG-SYSPAR-8](#Ref_UG-SYSPAR-8)\]
     - 2.2 Send request to URL `https://localhost:4000/api/v1/api-keys`
     - 2.3 Accept REST API's self-signed SSL certificate
     - 2.4 Provide credentials of a Connector administrator with role XROAD_SYSTEM_ADMINISTRATOR,
@@ -2829,7 +2830,7 @@ for authentication when executing REST API calls to update server configuration.
   role
     - 2a.1. System responds with HTTP 401 or HTTP 403
 - 2b. Connector administrator sends request from a remote server
-    - 2b.1. System responds with HTTP 401 (unless remote access is allowed, see \[[UG-SYSPAR](#Ref_UG-SYSPAR)\])
+    - 2b.1. System responds with HTTP 401 (unless remote access is allowed, see \[[UG-SYSPAR-8](#Ref_UG-SYSPAR-8)\])
 
 **Related information:** -
 
@@ -2855,7 +2856,7 @@ for authentication when executing REST API calls to update server configuration.
 
 1.  Connector administrator sends HTTP GET request to list all API keys. REST client should
     - 2.1 Send request locally from the Connector, remote access is forbidden (by default)
-      - see UG-SYSPAR for how to override this \[[UG-SYSPAR](#Ref_UG-SYSPAR)\]
+      - see UG-SYSPAR-8 for how to override this \[[UG-SYSPAR-8](#Ref_UG-SYSPAR-8)\]
     - 2.2 Send request to URL `https://localhost:4000/api/v1/api-keys`
     - 2.3 Accept REST API's self-signed SSL certificate
     - 2.4 Provide credentials of a Connector administrator with role XROAD_SYSTEM_ADMINISTRATOR,
@@ -2894,7 +2895,7 @@ for authentication when executing REST API calls to update server configuration.
   role
     - 1a.1. System responds with HTTP 401 or HTTP 403
 - 1b. Connector administrator sends request from a remote server
-    - 2b.1. System responds with HTTP 401 (unless remote access is allowed, see \[[UG-SYSPAR](#Ref_UG-SYSPAR)\])
+    - 2b.1. System responds with HTTP 401 (unless remote access is allowed, see \[[UG-SYSPAR-8](#Ref_UG-SYSPAR-8)\])
 
 **Related information:** -
 
@@ -2985,7 +2986,7 @@ for authentication when executing REST API calls to update server configuration.
 
 1.  Connector administrator sends HTTP DELETE request to delete one API key. REST client should
     - 2.1 Send request locally from the Connector, remote access is forbidden (by default)
-      - see UG-SYSPAR for how to override this \[[UG-SYSPAR](#Ref_UG-SYSPAR)\]
+      - see UG-SYSPAR-8 for how to override this \[[UG-SYSPAR-8](#Ref_UG-SYSPAR-8)\]
     - 2.2 Send request to URL `https://localhost:4000/api/v1/api-keys/{id}`,
     where `{id}` is the id of the key to be deleted.
     - 2.3 Accept REST API's self-signed SSL certificate
@@ -3001,7 +3002,7 @@ for authentication when executing REST API calls to update server configuration.
   role
     - 1a.1. System responds with HTTP 401 or HTTP 403
 - 1b. Connector administrator sends request from a remote server
-    - 1b.1. System responds with HTTP 401 (unless remote access is allowed, see \[[UG-SYSPAR](#Ref_UG-SYSPAR)\])
+    - 1b.1. System responds with HTTP 401 (unless remote access is allowed, see \[[UG-SYSPAR-8](#Ref_UG-SYSPAR-8)\])
 - 1c. Connector administrator tries to revoke a key that does not exist
     - 1c.1. System responds with HTTP 404
 
@@ -3029,7 +3030,7 @@ for authentication when executing REST API calls to update server configuration.
 
 1.  Connector administrator sends a REST request to perform some kind of configuration action. REST client should
     - 2.1 Send request from anywhere, remote access is not forbidden (by default)
-      - see UG-SYSPAR for how to override this \[[UG-SYSPAR](#Ref_UG-SYSPAR)\]
+      - see UG-SYSPAR-8 for how to override this \[[UG-SYSPAR-8](#Ref_UG-SYSPAR-8)\]
     - 2.2 Send request to URL corresponding to the desired action,
      for example `https://<security-server-address>:4000/api/v1/clients` to list clients.
     - 2.3 Use HTTP method corresponding to the desired action,

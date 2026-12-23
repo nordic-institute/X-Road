@@ -4,7 +4,7 @@
 
 **X-ROAD 7**
 
-Version: 1.40
+Version: 1.36  
 Doc. ID: IG-SS-RHEL
 
 ---
@@ -12,49 +12,45 @@ Doc. ID: IG-SS-RHEL
 
 ## Version history <!-- omit in toc -->
 
-| Date       | Version | Description                                                                                                                                                                                                          | Author                   |
-|------------|---------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|--------------------------|
-| 25.10.2018 | 1.0     | Initial version                                                                                                                                                                                                      | Petteri Kivimäki         |
-| 16.11.2018 | 1.1     | Update link to Ubuntu installation guide                                                                                                                                                                             | Jarkko Hyöty             |
-| 28.01.2018 | 1.2     | Update port 2080 documentation                                                                                                                                                                                       | Petteri Kivimäki         |
-| 11.09.2019 | 1.3     | Remove Ubuntu 14.04 from supported platforms                                                                                                                                                                         | Jarkko Hyöty             |
-| 12.09.2019 | 1.4     | Add instruction for remote database usage                                                                                                                                                                            | Ilkka Seppälä            |
-| 10.10.2019 | 1.5     | Add instructions for binding xroad-proxy to ports 80,443                                                                                                                                                             | Jarkko Hyöty             |
-| 30.04.2020 | 1.6     | Add instructions how to use remote database located in Microsoft Azure                                                                                                                                               | Ilkka Seppälä            |
-| 12.06.2020 | 1.7     | Update reference data regarding JMX listening ports                                                                                                                                                                  | Petteri Kivimäki         |
-| 24.06.2020 | 1.8     | Add repository sign key details in section [2.2 Reference data](#22-reference-data)                                                                                                                                  | Petteri Kivimäki         |
-| 24.06.2020 | 1.9     | Remove environmental and operational monitoring daemon JMX listening ports from section [2.2 Reference data](#22-reference-data)                                                                                     | Petteri Kivimäki         |
-| 09.08.2020 | 1.10    | Update ports information in section [2.2 Reference data](#22-reference-data), add section [2.2.1 Network Diagram](#221-network-diagram)                                                                              | Petteri Kivimäki         |
-| 17.08.2020 | 1.11    | Update for RHEL 8. Document id and name changed.                                                                                                                                                                     | Jarkko Hyöty             |
-| 16.09.2020 | 1.12    | Describe deployment options and database customization options.                                                                                                                                                      | Ilkka Seppälä            |
-| 29.09.2020 | 1.13    | Add instructions for creating database structure and roles manually.                                                                                                                                                 | Ilkka Seppälä            |
-| 16.04.2021 | 1.14    | Update remote database installation instructions                                                                                                                                                                     | Jarkko Hyöty             |
-| 18.05.2021 | 1.15    | Add error handling section                                                                                                                                                                                           | Ilkka Seppälä            |
-| 01.07.2021 | 1.16    | Update 3rd party key server                                                                                                                                                                                          | Petteri Kivimäki         |
-| 11.08.2021 | 1.17    | Add backup encryption information                                                                                                                                                                                    | Petteri Kivimäki         |
-| 18.08.2021 | 1.18    | Minor updates to Annex D                                                                                                                                                                                             | Ilkka Seppälä            |
-| 25.08.2021 | 1.19    | Update X-Road references from version 6 to 7                                                                                                                                                                         | Caro Hautamäki           |
-| 26.08.2021 | 1.20    | Add instructions how to disable the messagelog addon before installing, add section [2.7 Disable the Messagelog Addon before Installation (optional)](#27-disable-the-messagelog-addon-before-installation-optional) | Caro Hautamäki           |
-| 03.09.2021 | 1.21    | Minor fixes                                                                                                                                                                                                          | Ilkka Seppälä            |
-| 06.09.2021 | 1.22    | Update list of running services                                                                                                                                                                                      | Jarkko Hyöty             |
-| 23.05.2023 | 1.23    | Minor backup encryption configuration fixes                                                                                                                                                                          | Eneli Reimets            |
-| 09.10.2023 | 1.24    | Java 17 installation instructions for RHEL 7                                                                                                                                                                         | Justas Samuolis          |
-| 13.12.2023 | 1.25    | Remove Java 17 manual installation instructions for RHEL 8                                                                                                                                                           | Justas Samuolis          |
-| 19.12.2023 | 1.26    | Add RHEL 9 as supported platform                                                                                                                                                                                     | Justas Samuolis          |
-| 02.01.2024 | 1.27    | Loopback ports added                                                                                                                                                                                                 | Justas Samuolis          |
-| 12.06.2024 | 1.28    | Add ACME server to the network diagram, add a section about enabling ACME support                                                                                                                                    | Petteri Kivimäki         |
-| 25.06.2024 | 1.29    | Add global configuration download port 443 to the network diagram                                                                                                                                                    | Petteri Kivimäki         |
-| 17.07.2024 | 1.30    | Java 21 installation instructions for RHEL 7                                                                                                                                                                         | Ovidijus Narkevičius     |
-| 16.12.2024 | 1.31    | Instructions to install PostgreSQL packages                                                                                                                                                                          | Justas Samuolis          |
-| 14.01.2025 | 1.32    | Adding extra check for remote database setup                                                                                                                                                                         | Eneli Reimets            |
-| 06.02.2025 | 1.33    | Setup database connection with SSL certificates                                                                                                                                                                      | Eneli Reimets            |
-| 18.02.2025 | 1.34    | Configuring memory allocation fo proxy service                                                                                                                                                                       | Ovidijus Narkevičius     |
-| 10.03.2025 | 1.35    | Update required connections and other minor updates                                                                                                                                                                  | Petteri Kivimäki         |
-| 21.03.2025 | 1.36    | Syntax and styling                                                                                                                                                                                                   | Pauline Dimmek           |
-| 25.02.2026 | 1.37    | Update PostgreSQL to version 15 on RHEL                                                                                                                                                                              | Ričardas Bučiūnas        |
-| 23.03.2026 | 1.38    | Update java 21 references to java 25                                                                                                                                                                                 | Ričardas Bučiūnas        |
-| 22.04.2026 | 1.39    | Remove RHEL 8 and add RHEL 10 support                                                                                                                                                                                | Eneli Reimets            |
-| 23.11.2026 | 1.40    | Added section 2.12 about installing an external operational monitoring daemon                                                                                                                                        | Eneli Reimets            |
+| Date       | Version | Description                                                                                                                                                                                                          | Author               |
+|------------|---------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|----------------------|
+| 25.10.2018 | 1.0     | Initial version                                                                                                                                                                                                      | Petteri Kivimäki     |
+| 16.11.2018 | 1.1     | Update link to Ubuntu installation guide                                                                                                                                                                             | Jarkko Hyöty         |
+| 28.01.2018 | 1.2     | Update port 2080 documentation                                                                                                                                                                                       | Petteri Kivimäki     |
+| 11.09.2019 | 1.3     | Remove Ubuntu 14.04 from supported platforms                                                                                                                                                                         | Jarkko Hyöty         |
+| 12.09.2019 | 1.4     | Add instruction for remote database usage                                                                                                                                                                            | Ilkka Seppälä        |
+| 10.10.2019 | 1.5     | Add instructions for binding xroad-proxy to ports 80,443                                                                                                                                                             | Jarkko Hyöty         |
+| 30.04.2020 | 1.6     | Add instructions how to use remote database located in Microsoft Azure                                                                                                                                               | Ilkka Seppälä        |
+| 12.06.2020 | 1.7     | Update reference data regarding JMX listening ports                                                                                                                                                                  | Petteri Kivimäki     |
+| 24.06.2020 | 1.8     | Add repository sign key details in section [2.2 Reference data](#22-reference-data)                                                                                                                                  | Petteri Kivimäki     |
+| 24.06.2020 | 1.9     | Remove environmental and operational monitoring daemon JMX listening ports from section [2.2 Reference data](#22-reference-data)                                                                                     | Petteri Kivimäki     |
+| 09.08.2020 | 1.10    | Update ports information in section [2.2 Reference data](#22-reference-data), add section [2.2.1 Network Diagram](#221-network-diagram)                                                                              | Petteri Kivimäki     |
+| 17.08.2020 | 1.11    | Update for RHEL 8. Document id and name changed.                                                                                                                                                                     | Jarkko Hyöty         |
+| 16.09.2020 | 1.12    | Describe deployment options and database customization options.                                                                                                                                                      | Ilkka Seppälä        |
+| 29.09.2020 | 1.13    | Add instructions for creating database structure and roles manually.                                                                                                                                                 | Ilkka Seppälä        |
+| 16.04.2021 | 1.14    | Update remote database installation instructions                                                                                                                                                                     | Jarkko Hyöty         |
+| 18.05.2021 | 1.15    | Add error handling section                                                                                                                                                                                           | Ilkka Seppälä        |
+| 01.07.2021 | 1.16    | Update 3rd party key server                                                                                                                                                                                          | Petteri Kivimäki     |
+| 11.08.2021 | 1.17    | Add backup encryption information                                                                                                                                                                                    | Petteri Kivimäki     |
+| 18.08.2021 | 1.18    | Minor updates to Annex D                                                                                                                                                                                             | Ilkka Seppälä        |
+| 25.08.2021 | 1.19    | Update X-Road references from version 6 to 7                                                                                                                                                                         | Caro Hautamäki       |
+| 26.08.2021 | 1.20    | Add instructions how to disable the messagelog addon before installing, add section [2.7 Disable the Messagelog Addon before Installation (optional)](#27-disable-the-messagelog-addon-before-installation-optional) | Caro Hautamäki       |
+| 03.09.2021 | 1.21    | Minor fixes                                                                                                                                                                                                          | Ilkka Seppälä        |
+| 06.09.2021 | 1.22    | Update list of running services                                                                                                                                                                                      | Jarkko Hyöty         |
+| 23.05.2023 | 1.23    | Minor backup encryption configuration fixes                                                                                                                                                                          | Eneli Reimets        |
+| 09.10.2023 | 1.24    | Java 17 installation instructions for RHEL 7                                                                                                                                                                         | Justas Samuolis      |
+| 13.12.2023 | 1.25    | Remove Java 17 manual installation instructions for RHEL 8                                                                                                                                                           | Justas Samuolis      |
+| 19.12.2023 | 1.26    | Add RHEL 9 as supported platform                                                                                                                                                                                     | Justas Samuolis      |
+| 02.01.2024 | 1.27    | Loopback ports added                                                                                                                                                                                                 | Justas Samuolis      |
+| 12.06.2024 | 1.28    | Add ACME server to the network diagram, add a section about enabling ACME support                                                                                                                                    | Petteri Kivimäki     |
+| 25.06.2024 | 1.29    | Add global configuration download port 443 to the network diagram                                                                                                                                                    | Petteri Kivimäki     |
+| 17.07.2024 | 1.30    | Java 21 installation instructions for RHEL 7                                                                                                                                                                         | Ovidijus Narkevičius |
+| 16.12.2024 | 1.31    | Instructions to install PostgreSQL packages                                                                                                                                                                          | Justas Samuolis      |
+| 14.01.2025 | 1.32    | Adding extra check for remote database setup                                                                                                                                                                         | Eneli Reimets        |
+| 18.02.2025 | 1.33    | Configuring memory allocation fo proxy service                                                                                                                                                                       | Ovidijus Narkevičius |
+| 10.03.2025 | 1.34    | Update required connections and other minor updates                                                                                                                                                                  | Petteri Kivimäki     |
+| 21.03.2025 | 1.35    | Syntax and styling                                                                                                                                                                                                   | Pauline Dimmek       |
+| 06.02.2025 | 1.36    | Setup database connection with SSL certificates                                                                                                                                                                      | Eneli Reimets        |
 
 ## License
 
@@ -76,7 +72,7 @@ This document is licensed under the Creative Commons Attribution-ShareAlike 3.0 
   - [2.2 Reference Data](#22-reference-data)
     - [2.2.1 Network Diagram](#221-network-diagram)
   - [2.3 Requirements for the Security Server](#23-requirements-for-the-security-server)
-    - [2.3.1 Installing Java 25](#231-installing-java-25)
+    - [2.3.1 Installing Java 21](#231-installing-java-21)
   - [2.4 Preparing OS](#24-preparing-os)
   - [2.5 Setup Package Repository](#25-setup-package-repository)
   - [2.6 Database Setup](#26-database-setup)
@@ -88,7 +84,6 @@ This document is licensed under the Creative Commons Attribution-ShareAlike 3.0 
   - [2.9 Post-Installation Checks](#29-post-installation-checks)
   - [2.10 Installing the Support for Hardware Tokens](#210-installing-the-support-for-hardware-tokens)
   - [2.11 Installing the Support for Environmental Monitoring](#211-installing-the-support-for-environmental-monitoring)
-  - [2.12 Installing an External Operational Monitoring Daemon](#212-installing-an-external-operational-monitoring-daemon)
 - [3 Security Server Initial Configuration](#3-security-server-initial-configuration)
   - [3.1 Prerequisites](#31-prerequisites)
   - [3.2 Reference Data](#32-reference-data)
@@ -133,6 +128,8 @@ See X-Road terms and abbreviations documentation \[[TA-TERMS](#Ref_TERMS)\].
 
 2. <a id="Ref_TERMS" class="anchor"></a>\[TA-TERMS\] X-Road Terms and Abbreviations. Document ID: [TA-TERMS](../terms_x-road_docs.md)
 
+3. <a id="Ref_IG-XLB" class="anchor"></a>\[IG-XLB\] X-Road: External Load Balancer Installation Guide. Document ID: [IG-XLB](https://github.com/nordic-institute/X-Road/blob/release-7.8/doc/Manuals/LoadBalancing/ig-xlb_x-road_external_load_balancer_installation_guide.md)
+
 ## 2 Installation
 
 
@@ -142,7 +139,7 @@ There are multiple alternatives how the Security Server can be deployed. The opt
 
 The Security Server runs on the following platforms:
 
-* Red Hat Enterprise Linux (RHEL) versions 9 and 10 on a x86-64 platform.
+* Red Hat Enterprise Linux (RHEL) versions 8 and 9 on a x86-64 platform.
 * Ubuntu Server 22.04 LTS and 24.04 LTS on a x86-64 platform. See [IG-SS](ig-ss_x-road_v6_security_server_installation_guide.md) for more information.
 
 The software can be installed both on physical and virtualized hardware (of the latter, Xen and Oracle VirtualBox have been tested).
@@ -155,32 +152,32 @@ The software can be installed both on physical and virtualized hardware (of the 
 **Caution**: Data necessary for the functioning of the operating system is not included.
 
 
-| Ref    |                                                                                 | Explanation                                                                                                                                                                                                                                                                                |
-|--------|---------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| 1.0    | RHEL (9.3 or newer; 10.0 or newer), x86-64 CPU, 4 GB RAM, 10 GB free disk space | Minimum requirements                                                                                                                                                                                                                                                                       |
-| 1.1    | https://artifactory.niis.org/xroad-release-rpm                                  | X-Road package repository                                                                                                                                                                                                                                                                  |
-| 1.2    | https://artifactory.niis.org/api/gpg/key/public                                 | The repository key.<br /><br />Hash: `935CC5E7FA5397B171749F80D6E3973B`<br  />Fingerprint: `A01B FE41 B9D8 EAF4 872F  A3F1 FB0D 532C 10F6 EC5B`<br  />3rd party key server: [Ubuntu key server](https://keyserver.ubuntu.com/pks/lookup?search=0xfb0d532c10f6ec5b&fingerprint=on&op=index) |
-| 1.3    |                                                                                 | Account name in the user interface                                                                                                                                                                                                                                                         |
-| 1.4    | **Inbound ports from external network**                                         | Ports for inbound connections from the external network to the Security Server                                                                                                                                                                                                             |
-| &nbsp; | TCP 80                                                                          | Incoming ACME challenge requests from ACME servers                                                                                                                                                                                                                                         |
-|        | TCP 5500                                                                        | Message exchange between Security Servers                                                                                                                                                                                                                                                  |
-|        | TCP 5577                                                                        | Querying of OCSP responses between Security Servers                                                                                                                                                                                                                                        |
-| 1.5    | **Outbound ports to external network**                                          | Ports for outbound connections from the Security Server to the external network                                                                                                                                                                                                            |
-|        | TCP 5500                                                                        | Message exchange between Security Servers                                                                                                                                                                                                                                                  |
-|        | TCP 5577                                                                        | Querying of OCSP responses between Security Servers                                                                                                                                                                                                                                        |
-|        | TCP 4001                                                                        | Communication with the Central Server                                                                                                                                                                                                                                                      |
-|        | TCP 80,443                                                                      | Downloading global configuration from the Central Server                                                                                                                                                                                                                                   |
-|        | TCP 80,443                                                                      | Most common OCSP and time-stamping services                                                                                                                                                                                                                                                |
-|        | TCP 80,443                                                                      | Communication with ACME servers                                                                                                                                                                                                                                                            |
-|        | TCP 587                                                                         | Communication with mail servers. The mail server may be located in internal or external network                                                                                                                                                                                                                                                           |
-| 1.6    | **Inbound ports from internal network**                                         | Ports for inbound connections from the internal network to the Security Server                                                                                                                                                                                                             |
-|        | TCP 4000                                                                        | User interface and management REST API (local network). **Must not be accessible from the internet!**                                                                                                                                                                                      |
-|        | TCP 8080 (or TCP 80), 8443 (or TCP 443)                                         | Information system access points (in the local network). **Must not be accessible from the external network without strong authentication. If open to the external network, IP filtering is strongly recommended.**                                                                        |
-| 1.7    | **Outbound ports to internal network**                                          | Ports for inbound connections from the internal network to the Security Server                                                                                                                                                                                                             |
-|        | TCP 80, 443, *other*                                                            | Producer information system endpoints                                                                                                                                                                                                                                                      |
-|        | TCP 2081                                                                        | gRPC connection between Security Server and operational data monitoring daemon, only when the daemon runs on another host. By default it runs on the Security Server and uses the loopback interface                                                                                       |
-| 1.8    |                                                                                 | Security Server internal IP address(es) and hostname(s)                                                                                                                                                                                                                                    |
-| 1.9    |                                                                                 | Security Server public IP address, NAT address                                                                                                                                                                                                                                             |
+| Ref    |                                                                                | Explanation                                                                                                                                                                                                                                                                                |
+|--------|--------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| 1.0    | RHEL (8.0 or newer; 9.3 or newer), x86-64 CPU, 4 GB RAM, 10 GB free disk space | Minimum requirements                                                                                                                                                                                                                                                                       |
+| 1.1    | https://artifactory.niis.org/xroad-release-rpm                                 | X-Road package repository                                                                                                                                                                                                                                                                  |
+| 1.2    | https://artifactory.niis.org/api/gpg/key/public                                | The repository key.<br /><br />Hash: `935CC5E7FA5397B171749F80D6E3973B`<br  />Fingerprint: `A01B FE41 B9D8 EAF4 872F  A3F1 FB0D 532C 10F6 EC5B`<br  />3rd party key server: [Ubuntu key server](https://keyserver.ubuntu.com/pks/lookup?search=0xfb0d532c10f6ec5b&fingerprint=on&op=index) |
+| 1.3    |                                                                                | Account name in the user interface                                                                                                                                                                                                                                                         |
+| 1.4    | **Inbound ports from external network**                                        | Ports for inbound connections from the external network to the Security Server                                                                                                                                                                                                             |
+| &nbsp; | TCP 80                                                                         | Incoming ACME challenge requests from ACME servers                                                                                                                                                                                                                                         |
+|        | TCP 5500                                                                       | Message exchange between Security Servers                                                                                                                                                                                                                                                  |
+|        | TCP 5577                                                                       | Querying of OCSP responses between Security Servers                                                                                                                                                                                                                                        |
+| 1.5    | **Outbound ports to external network**                                         | Ports for outbound connections from the Security Server to the external network                                                                                                                                                                                                            |
+|        | TCP 5500                                                                       | Message exchange between Security Servers                                                                                                                                                                                                                                                  |
+|        | TCP 5577                                                                       | Querying of OCSP responses between Security Servers                                                                                                                                                                                                                                        |
+|        | TCP 4001                                                                       | Communication with the Central Server                                                                                                                                                                                                                                                      |
+|        | TCP 80,443                                                                     | Downloading global configuration from the Central Server                                                                                                                                                                                                                                   |
+|        | TCP 80,443                                                                     | Most common OCSP and time-stamping services                                                                                                                                                                                                                                                |
+|        | TCP 80,443                                                                     | Communication with ACME servers                                                                                                                                                                                                                                                            |
+|        | TCP 587                                                                        | Communication with mail servers. The mail server may be located in internal or external network                                                                                                                                                                                                                                                           |
+| 1.6    | **Inbound ports from internal network**                                        | Ports for inbound connections from the internal network to the Security Server                                                                                                                                                                                                             |
+|        | TCP 4000                                                                       | User interface and management REST API (local network). **Must not be accessible from the internet!**                                                                                                                                                                                      |
+|        | TCP 8080 (or TCP 80), 8443 (or TCP 443)                                        | Information system access points (in the local network). **Must not be accessible from the external network without strong authentication. If open to the external network, IP filtering is strongly recommended.**                                                                        |
+| 1.7    | **Outbound ports to internal network**                                         | Ports for inbound connections from the internal network to the Security Server                                                                                                                                                                                                             |
+|        | TCP 80, 443, *other*                                                           | Producer information system endpoints                                                                                                                                                                                                                                                      |
+|        | TCP 2080                                                                       | Message exchange between Security Server and operational data monitoring daemon (by default on localhost)                                                                                                                                                                                  |
+| 1.8    |                                                                                | Security Server internal IP address(es) and hostname(s)                                                                                                                                                                                                                                    |
+| 1.9    |                                                                                | Security Server public IP address, NAT address                                                                                                                                                                                                                                             |
 
 It is strongly recommended to protect the Security Server from unwanted access using a firewall (hardware or software based). The firewall can be applied to both incoming and outgoing connections depending on the security requirements of the environment where the Security Server is deployed. It is recommended to allow incoming traffic to specific ports only from explicitly defined sources using IP filtering. **Special attention should be paid with the firewall configuration since incorrect configuration may leave the Security Server vulnerable to exploits and attacks.**
 
@@ -215,7 +212,7 @@ The table below lists the open ports for Security Server components utilizing th
 | **Component**            | **Ports** | **Protocol** | **Note**                        |
 |--------------------------|-----------|--------------|---------------------------------|
 | PostgreSQL database      | 5432      | tcp          | Default PostgreSQL port         | 
-| OP Monitoring daemon     | 2081      | tcp          | OP monitoring gRPC server port  |
+| OP Monitoring daemon     | 2080      | tcp          |                                 | 
 | Environmental monitoring | 2552      | tcp          |                                 | 
 | Signer                   | 5559      | tcp          | Signer admin port               | 
 | Signer                   | 5560      | tcp          | Signer gRPC port                | 
@@ -237,14 +234,14 @@ Minimum recommended hardware parameters:
 
 Requirements to software and settings:
 
-* an installed and configured RHEL (9.3 or newer; 10.0 or newer) x86-64 operating system;
-* Java 25 should be installed;
+* an installed and configured RHEL (8.0 or newer; 9.3 or newer) x86-64 operating system;
+* Java 21 should be installed;
 * if the Security Server is separated from other networks by a firewall and/or NAT, the necessary connections to and from the Security Server are allowed (**reference data: 1.4; 1.5; 1.6; 1.7**). The enabling of auxiliary services which are necessary for the functioning and management of the operating system (such as DNS, NTP, and SSH) stay outside the scope of this guide;
 * if the Security Server has a private IP address, a corresponding NAT record must be created in the firewall (**reference data: 1.9**).
 
-#### 2.3.1 Installing Java 25
+#### 2.3.1 Installing Java 21
 
-Java 25 is a prerequisite for running the Security Server and should be installed prior installing/updating Security Server.
+Java 21 is a prerequisite for running the Security Server and should be installed prior installing/updating Security Server, however it is not included in default repositories for RHEL 7.
 Sample installation steps are provided below.
 
 * Check the current java version:
@@ -253,10 +250,10 @@ Sample installation steps are provided below.
   java -version
   ```
 
-If the current Java version is 25, following steps should be skipped. If not, install Java 25 (OpenJDK):
+If the current Java version is 21, following steps should be skipped. If not, install Java 21 (OpenJDK):
 
 ```bash
-sudo dnf install jre-25-headless
+sudo yum install openjdk-21-jre-headless
 ```
 
 After the installation, verify the current java version:
@@ -265,7 +262,7 @@ After the installation, verify the current java version:
 java -version
 ```
 
-The output should contain Java version 25. If it does not, set the default Java version to 25 using *alternatives*:
+The output should contain Java version 21. If it does not, set the default Java version to 21 using *alternatives*:
 
 ```bash
 sudo alternatives --config java
@@ -279,10 +276,10 @@ sudo alternatives --config java
 LC_ALL=en_US.UTF-8
 ```
 
-* Install `dnf-plugins-core`, which provides additional DNF utilities.
+* Install `yum-utils`, a collection of utilities that integrate with yum to extend its native features.
 
 ```bash
-sudo dnf install dnf-plugins-core
+sudo yum install yum-utils
 ```
 
 ### 2.5 Setup Package Repository
@@ -290,9 +287,9 @@ sudo dnf install dnf-plugins-core
 Add X-Road package repository (**reference data: 1.1**) and Extra Packages for Enterprise Linux (EPEL) repository:
 
 ```bash
-RHEL_MAJOR_VERSION=$(source /etc/os-release; echo ${VERSION_ID%.*})
-sudo dnf install https://dl.fedoraproject.org/pub/epel/epel-release-latest-${RHEL_MAJOR_VERSION}.noarch.rpm
-sudo dnf config-manager --add-repo https://artifactory.niis.org/xroad-release-rpm/rhel/${RHEL_MAJOR_VERSION}/current
+RHEL_MAJOR_VERSION=$(source /etc/os-release;echo ${VERSION_ID%.*})
+sudo yum install https://dl.fedoraproject.org/pub/epel/epel-release-latest-${RHEL_MAJOR_VERSION}.noarch.rpm
+sudo yum-config-manager --add-repo https://artifactory.niis.org/xroad-release-rpm/rhel/${RHEL_MAJOR_VERSION}/current
 ```
 
 The following packages are fetched from EPEL: `crudini`, and `rlwrap`.
@@ -302,34 +299,6 @@ Add the X-Road repository’s signing key to the list of trusted keys (**referen
 ```bash
 sudo rpm --import https://artifactory.niis.org/api/gpg/key/public
 ```
-Add OpenBao package repository:
-```bash
-sudo mkdir -p /etc/pki/rpm-gpg
-sudo curl -fsSL -o /etc/pki/rpm-gpg/openbao-gpg-pub-20240618.asc \
-  https://openbao.org/assets/openbao-gpg-pub-20240618.asc
-
-sudo rpm --import /etc/pki/rpm-gpg/openbao-gpg-pub-20240618.asc
-
-sudo tee /etc/yum.repos.d/openbao.repo >/dev/null <<'EOF'
-[openbao]
-name=openbao
-baseurl=https://pkgs.openbao.org/rpm/$basearch
-repo_gpgcheck=0
-gpgcheck=1
-enabled=1
-gpgkey=file:///etc/pki/rpm-gpg/openbao-gpg-pub-20240618.asc
-sslverify=1
-sslcacert=/etc/pki/tls/certs/ca-bundle.crt
-metadata_expire=300
-EOF
-```
-
-Exclude OpenBao from EPEL, because the EPEL OpenBao package is not compatible with X-Road:
-```bash
-sudo dnf config-manager --save --setopt=epel.exclude=openbao*
-sudo dnf clean all
-sudo dnf makecache
-```
 
 ### 2.6 Database Setup
 
@@ -337,18 +306,10 @@ If you are installing the default setup with local PostgreSQL database, continue
 
 #### 2.6.1 Local Database Setup
 
-When installing the default setup with a local database, PostgreSQL packages need to be installed before continuing with X-Road Security Server installation.
-
-On RHEL 9, enable the PostgreSQL 15 module stream first:
+When installing the default setup with local database, PostgreSQL packages need to be installed before continuing with X-Road Security Server installation: 
 
 ```bash
-sudo dnf module enable postgresql:15
-sudo dnf install postgresql-server postgresql-contrib
-```
-
-On RHEL 10, DNF module streams are no longer used, so install PostgreSQL directly:
-```bash
-sudo dnf install postgresql-server postgresql-contrib
+sudo yum install postgresql-server postgresql-contrib
 ```
 
 #### 2.6.2 Remote Database Setup (optional)
@@ -358,32 +319,32 @@ sudo dnf install postgresql-server postgresql-contrib
 Optionally, the Security Server can use a remote database server. To avoid installing the default local PostgreSQL server during Security Server installation, install the `xroad-database-remote` -package, which will also install the PostgreSQL client and create the `xroad` system user and configuration directories (`/etc/xroad`).
 
 ```bash
-sudo dnf install xroad-database-remote
+sudo yum install xroad-database-remote
 ```
 
 Verify in the remote database server, that PostgreSQL package `postgresql-contrib` was installed before continuing with X-Road Security Server installation:
 
 ```bash
-sudo dnf install postgresql-contrib
+sudo yum install postgresql-contrib
 ```
 
 For the application level backup and restore feature to work correctly, it is important to verify that the local PostgreSQL client has the same or later major version than the remote database server and, if necessary, install a different version of the `postgresql` package (see https://www.postgresql.org/download/linux/redhat/)
 
 ```bash
 psql --version
-psql (PostgreSQL) 15.x
+psql (PostgreSQL) 10.16
 
 psql -h <database host> -U <superuser> -tAc 'show server_version'
-15.x
+10.16 (Ubuntu 10.16-0ubuntu0.18.04.1)
 ```
 
 The Security Server installer can create the database and users for you, but you need to create a configuration file containing the database administrator credentials. 
 
 For advanced setup, e.g. when using separate instances for the different databases, sharing a database with several Security Servers, or if storing the database administrator password on the Security Server is not an option, you can create the database users and structure manually as described in [Annex D Create Database Structure Manually](#annex-d-create-database-structure-manually) and then continue to section 2.7.
 
-For setup database connection with SSL certificates, you need to create additional configuration file `db_libpq.env` in `/etc/xroad/` folder, see detail [UG-SS](#Ref_UG-SS) section „Passing additional parameters to psql“.
+For setting up a database connection with SSL certificates, you need to create an additional configuration file `db_libpq.env` in the `/etc/xroad/` folder. For more details see the section „Passing additional parameters to psql“ in [UG-SS](#Ref_UG-SS).
 
-When the installer creates the database and users, perform the following steps:
+When leaving the database and user creation to the installer, continue with the following steps:
 
 Create the property file for database credentials:
 
@@ -448,7 +409,7 @@ echo "ENABLE_MESSAGELOG=false" | sudo tee /etc/sysconfig/xroad-addon-messagelog
 Issue the following command to install the Security Server packages (use package `xroad-securityserver-fi` to include configuration specific to Finland; use package `xroad-securityserver-is` to include configuration specific to Iceland; there's no Estonia-specific package for RHEL):
 
 ```bash
-sudo dnf install xroad-securityserver
+sudo yum install xroad-securityserver
 ```
 
 The meta-package `xroad-securityserver` also installs metaservices module `xroad-addon-metaservices`, messagelog module `xroad-addon-messagelog` and WSDL validator module `xroad-addon-wsdlvalidator`. The meta-packages `xroad-securityserver-fi`, `xroad-securityserver-is`, and `xroad-securityserver-fo` install operational data monitoring module `xroad-addon-opmonitoring`.
@@ -479,15 +440,14 @@ The installation is successful if system services are started and the user inter
   ```bash
   sudo systemctl list-units "xroad-*"
 
-  UNIT                             LOAD   ACTIVE SUB     DESCRIPTION                     
-  xroad-auxiliary-service.service  loaded active running X-Road auxiliary service
-  xroad-base.service               loaded active exited  X-Road initialization
-  xroad-confclient.service         loaded active running X-Road confclient
-  xroad-monitor.service            loaded active running X-Road Monitor
-  xroad-proxy-ui-api.service       loaded active running X-Road Proxy UI REST API
-  xroad-proxy.service              loaded active running X-Road Proxy
-  xroad-secret-store-local.service loaded active exited  X-Road OpenBao Auto Init Service
-  xroad-signer.service             loaded active running X-Road signer
+  UNIT                           LOAD   ACTIVE SUB     DESCRIPTION
+  xroad-addon-messagelog.service loaded active running X-Road Messagelog Archiver
+  xroad-base.service             loaded active exited  X-Road initialization
+  xroad-confclient.service       loaded active running X-Road confclient
+  xroad-monitor.service          loaded active running X-Road Monitor
+  xroad-proxy-ui-api.service     loaded active running X-Road Proxy UI REST API
+  xroad-proxy.service            loaded active running X-Road Proxy
+  xroad-signer.service           loaded active running X-Road signer
   ```
 
 * Ensure that the Security Server user interface at https://SECURITYSERVER:4000/ (**reference data: 1.8; 1.6**) can be opened in a Web browser. To log in, use the account name chosen during the installation (**reference data: 1.3**). While the user interface is still starting up, the Web browser may display a connection refused -error.
@@ -499,74 +459,6 @@ Hardware security tokens (smartcard, USB token, Hardware Security Module) have n
 ### 2.11 Installing the Support for Environmental Monitoring
 
 The support for environmental monitoring functionality on a Security Server is provided by package xroad-monitor that is installed by default. The package installs and starts the `xroad-monitor` process that will gather and make available the monitoring information.
-
-### 2.12 Installing an External Operational Monitoring Daemon
-
-An external operational monitoring daemon runs on a host that is not the Security Server. This section describes how to install it on RHEL. The configuration of the daemon is in section [15.3.1](ug-ss_x-road_6_security_server_user_guide.md#1531-installing-and-configuring-an-external-operational-monitoring-daemon) of the Security Server User Guide \[[UG-SS](#Ref_UG-SS)\]. This section does not repeat it.
-
-**Prerequisites**
-
-* The host runs RHEL 9.3 or newer, or RHEL 10.0 or newer, on a x86-64 platform (see [2.3](#23-requirements-for-the-security-server)). The packages install Java 25 as a dependency. If the host has another default Java version, set Java 25 as the default (see [2.3.1](#231-installing-java-25)).
-* The host has the settings of section [2.4](#24-preparing-os). The host needs no X-Road administrator user, no OpenBao and no secret store.
-* The database of the daemon is a local PostgreSQL 15 or later. The package `xroad-database-local` installs it.
-* The host has the same X-Road version as the Security Server that it serves.
-
-**Installation**
-
-1. Add the X-Road 8 package repository and the Extra Packages for Enterprise Linux (EPEL) repository, and import the signing key of the X-Road repository. EPEL provides `crudini`:
-
-   ```bash
-   RHEL_MAJOR_VERSION=$(source /etc/os-release; echo ${VERSION_ID%.*})
-   sudo dnf install https://dl.fedoraproject.org/pub/epel/epel-release-latest-${RHEL_MAJOR_VERSION}.noarch.rpm
-   sudo dnf config-manager --add-repo https://artifactory.niis.org/xroad8-snapshot-rpm/rhel/${RHEL_MAJOR_VERSION}/current
-   sudo rpm --import https://artifactory.niis.org/api/gpg/key/public
-   sudo dnf makecache
-   ```
-
-2. On RHEL 9, enable the PostgreSQL 15 module stream. On RHEL 10, DNF module streams are no longer used, so skip this step:
-
-   ```bash
-   sudo dnf module enable postgresql:15
-   ```
-
-3. Install the packages:
-
-   ```bash
-   sudo dnf install xroad-opmonitor xroad-database-local
-   ```
-
-The installation creates the database `op-monitor` and its database roles in the local PostgreSQL server on 127.0.0.1 and writes the connection properties to `/etc/xroad/db.properties`. A remote database is not covered by this guide.
-
-The installation enables the service `xroad-opmonitor` but does not start it. The daemon cannot run before the host is configured, so its first start fails. Continue with section [15.3.1](ug-ss_x-road_6_security_server_user_guide.md#1531-installing-and-configuring-an-external-operational-monitoring-daemon) of the Security Server User Guide.
-
-**Verification**
-
-* Ensure that the package is installed and that the database properties of the daemon exist. The command prints the property names only:
-
-  ```bash
-  sudo systemctl list-units --all "xroad-*" "postgresql*"
-  sudo grep -E '^xroad\.db\.op-monitor\.hibernate\.' /etc/xroad/db.properties | cut -d= -f1
-  ```
-
-  The first command must list `xroad-opmonitor.service` as `loaded`. The installation does not start the daemon, so its state is `inactive` until the host is configured. Example output:
-
-  ```text
-  UNIT                    LOAD   ACTIVE   SUB     DESCRIPTION
-  postgresql.service      loaded active   running PostgreSQL database server
-  xroad-base.service      loaded active   exited  X-Road initialization
-  xroad-opmonitor.service loaded inactive dead    X-Road opmonitor daemon
-  ```
-
-  The second command must list these six property names:
-
-  ```text
-  xroad.db.op-monitor.hibernate.jdbc.use_streams_for_binary
-  xroad.db.op-monitor.hibernate.connection.driver_class
-  xroad.db.op-monitor.hibernate.connection.url
-  xroad.db.op-monitor.hibernate.hikari.dataSource.currentSchema
-  xroad.db.op-monitor.hibernate.connection.username
-  xroad.db.op-monitor.hibernate.connection.password
-  ```
 
 ## 3 Security Server Initial Configuration
 
@@ -678,7 +570,7 @@ Upgrading the packages from the current version to the target version is not sup
 For example, the following Security Server packages are currently installed.
 
 ```bash
-[root@rh1 ~]# dnf list installed | grep xroad
+[root@rh1 ~]# yum list installed | grep xroad
 xroad-addon-messagelog.x86_64      7.0.0-1.el7 @artifactory.niis.org_xroad-release-rpm_rhel_7_current 
 xroad-addon-metaservices.x86_64    7.0.0-1.el7 @artifactory.niis.org_xroad-release-rpm_rhel_7_current 
 xroad-addon-proxymonitor.x86_64    7.0.0-1.el7 @artifactory.niis.org_xroad-release-rpm_rhel_7_current 
@@ -696,7 +588,7 @@ xroad-signer.x86_64                7.0.0-1.el7 @artifactory.niis.org_xroad-relea
 The following packages are available in the repository.
 
 ```bash
-[root@rh1 ~]# dnf --showduplicates list xroad-securityserver
+[root@rh1 ~]# yum --showduplicates list xroad-securityserver
 Installed Packages
 xroad-securityserver.noarch                                                                        7.0.0-1.el7                                                                         @artifactory.niis.org_xroad-release-rpm_rhel_7_current
 Available Packages
@@ -707,7 +599,7 @@ xroad-securityserver.noarch                                                     
 Now trying to upgrade the Central Server packages directly will produce the following error.
 
 ```bash
-[root@rh1 ~]# dnf upgrade xroad-securityserver
+[root@rh1 ~]# yum upgrade xroad-securityserver
 ...
 ERROR: Upgrade supported from version 7.1.0 or newer.
 error: %pre(xroad-securityserver-7.3.0-1.el7.noarch) scriptlet failed, exit status 1
@@ -717,15 +609,15 @@ Error in PREIN scriptlet in rpm package xroad-securityserver-7.3.0-1.el7.noarch
 The fix is to upgrade the Security Server in two separate steps. First, upgrade to 7.1.x with the following command.
 
 ```bash
-dnf install xroad-securityserver-7.1.0-1.el7 xroad-addon-messagelog-7.1.0-1.el7 xroad-addon-metaservices-7.1.0-1.el7 xroad-addon-proxymonitor-7.1.0-1.el7 xroad-addon-wsdlvalidator-7.1.0-1.el7 xroad-base-7.1.0-1.el7 xroad-confclient-7.1.0-1.el7 xroad-database-local-7.1.0-1.el7 xroad-monitor-7.1.0-1.el7 xroad-proxy-7.1.0-1.el7 xroad-proxy-ui-api-7.1.0-1.el7 xroad-securityserver-7.1.0-1.el7 xroad-signer-7.1.0-1.el7
+yum install xroad-securityserver-7.1.0-1.el7 xroad-addon-messagelog-7.1.0-1.el7 xroad-addon-metaservices-7.1.0-1.el7 xroad-addon-proxymonitor-7.1.0-1.el7 xroad-addon-wsdlvalidator-7.1.0-1.el7 xroad-base-7.1.0-1.el7 xroad-confclient-7.1.0-1.el7 xroad-database-local-7.1.0-1.el7 xroad-monitor-7.1.0-1.el7 xroad-proxy-7.1.0-1.el7 xroad-proxy-ui-api-7.1.0-1.el7 xroad-securityserver-7.1.0-1.el7 xroad-signer-7.1.0-1.el7
 ```
 
-An alternative approach to the previous command is to temporarily configure the server to use a repository that contains only the specific version of X-Road software we want to upgrade to. For example, configure the repository as `https://artifactory.niis.org/xroad-release-rpm/rhel/7/7.1.0` and then use the `dnf update xroad-securityserver` command.
+An alternative approach to the previous command is to temporarily configure the server to use a repository that contains only the specific version of X-Road software we want to upgrade to. For example, configure the repository as `https://artifactory.niis.org/xroad-release-rpm/rhel/7/7.1.0` and then use the `yum update xroad-securityserver` command.
 
 Finally, we can upgrade to our target version 7.3.x as follows.
 
 ```bash
-dnf update xroad-securityserver
+yum update xroad-securityserver
 ```
 
 ## Annex A Security Server Default Database Properties
@@ -839,7 +731,7 @@ psql -h <database host>:<port> -U <superuser> -d postgres
 Verify in the database server, that PostgreSQL package `postgresql-contrib` was installed before running following scripts:
 
 ```bash
-sudo dnf install postgresql-contrib
+sudo yum install postgresql-contrib
 ```
 
 Run the following commands to create the necessary database structures. If necessary, customize the database and role names to suit your environment (e.g when the same database server is shared between several Security Server instances, it is necessary to have separate database names and roles for each server). By default, the database, database user, and schema use the same name (e.g. serverconf), and the admin user is named with \_admin prefix (e.g. serverconf_admin).
