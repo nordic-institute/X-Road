@@ -107,6 +107,7 @@ Doc. ID: UG-SYSPAR-8
         - [6.4 OCSP verifier: `xroad.common-ocsp-verifier`](#64-ocsp-verifier-xroadcommon-ocsp-verifier)
         - [6.5 Health check: `xroad.health-check`](#65-health-check-xroadhealth-check)
         - [6.6 Configuration Client: `xroad.configuration-client`](#66-configuration-client-xroadconfiguration-client)
+        - [6.7 Signer: `xroad.signer`](#67-signer-xroadsigner)
     - [7 Adding command line arguments](#7-adding-command-line-arguments)
 
 <!-- tocstop -->
@@ -154,6 +155,8 @@ A service takes the value of each parameter from the first of these sources that
 2. The settings file of the external operational monitoring daemon on a native installation: `/etc/xroad/conf.d/op-monitor-settings.yaml`. The file sets only the parameters of the operational monitoring daemon, see \[[UG-SS](#Ref_UG_SS)\] and \[[UG-OPMONSYSPAR](#Ref_UG-OPMONSYSPAR)\]. The settings files of the dataspace components set only `edc.*` values, see section [3.10](#310-dataspace-parameters).
 3. The country profile of the installed country package. The profile changes the default value of some parameters.
 4. The default value that is packaged with the software.
+
+The default values in this guide are those of the native packages and the Sidecar.
 
 A service reads the value of a parameter once, when the service starts. The value of a parameter in the database must be valid: a value that cannot be parsed or is outside the allowed range stops the service from starting, unless the description of the parameter says otherwise.
 
@@ -207,13 +210,14 @@ This chapter describes the system parameters used by the components of the Conne
 
 ### 3.1 Common parameters
 
-The parameters of the prefixes `xroad.common`, `xroad.common-rpc`, `xroad.common-global-conf`, `xroad.common-ocsp-verifier` and `xroad.health-check` have the same default value on every server type. The only exception is `xroad.common-global-conf.refresh-rate`, which has a different default value in the Connector admin service. These parameters are described in chapter [6](#6-parameters-of-several-servers):
+The parameters of the prefixes `xroad.common`, `xroad.common-rpc`, `xroad.common-global-conf`, `xroad.common-ocsp-verifier`, `xroad.health-check` and `xroad.signer` have the same default value on every server type. There are two exceptions. The parameter `xroad.common-global-conf.refresh-rate` has a different default value in the Connector admin service. The parameter `xroad.signer.ocsp-response-retrieval-active` has a different default value on the Registry and the Registry Proxy. These parameters are described in chapter [6](#6-parameters-of-several-servers):
 
 * [6.1 Common parameters: `xroad.common`](#61-common-parameters-xroadcommon)
 * [6.2 Internal gRPC connections: `xroad.common-rpc`](#62-internal-grpc-connections-xroadcommon-rpc)
 * [6.3 Global configuration: `xroad.common-global-conf`](#63-global-configuration-xroadcommon-global-conf)
 * [6.4 OCSP verifier: `xroad.common-ocsp-verifier`](#64-ocsp-verifier-xroadcommon-ocsp-verifier)
 * [6.5 Health check: `xroad.health-check`](#65-health-check-xroadhealth-check)
+* [6.7 Signer: `xroad.signer`](#67-signer-xroadsigner)
 
 ### 3.2 Proxy parameters: `xroad.proxy`
 
@@ -263,7 +267,7 @@ The `xroad-proxy` service reads the parameters of the prefix `xroad.proxy`. The 
 | `xroad.proxy.client-proxy.use-fastest-connecting-ssl-socket-autoclose` | true | On TLS connections between Connectors, should the underlying TCP-layer connection (socket) be closed on the service consumer end when the TLS layer connection is terminated. |
 | `xroad.proxy.client-proxy.client-tls-protocols` | TLSv1.2 | TLS protocols (comma-separated list) enabled on the client-side interfaces (for both incoming and outgoing requests). |
 | `xroad.proxy.client-proxy.client-tls-ciphers` | See [client-tls-ciphers](#ref-client-tls-ciphers) | TLS ciphers (comma-separated list) enabled on the client-side interfaces (for both incoming and outgoing requests). |
-| `xroad.proxy.client-proxy.pool-enable-connection-reuse` | false | Allow pooled connections between Connectors to be used more than once on the client side. The service provider end of the connections has to have the setting server-support-clients-pooled-connections=true for the pooling to work between a provider and consumer Connectors. Country profile value: `FI`: `true`. |
+| `xroad.proxy.client-proxy.pool-enable-connection-reuse` | false | Allow pooled connections between Connectors to be used more than once on the client side. The service provider end of the connections has to have the parameter `xroad.proxy.server.support-clients-pooled-connections` set to `true` for the pooling to work between a provider and consumer Connectors. Country profile value: `FI`: `true`. |
 | `xroad.proxy.client-proxy.enable-request-retry` | true | If true, the client proxy retries a failed request: it tries another server proxy address after a TLS handshake failure and, for Dataspace requests, another Connector when nothing was sent yet. If false, the first failure fails the request. |
 
 #### 3.2.3 Server proxy parameters: `xroad.proxy.server`
@@ -493,45 +497,7 @@ The admin service runs the Connector UI and the management REST API. It reads th
 
 #### 3.4.1 Signer parameters: `xroad.signer`
 
-The `xroad-signer` service reads the parameters of the prefix `xroad.signer`. The default values in the table are the default values on the Connector. The Registry and the Registry Proxy have their own default values of some parameters, see chapters [4](#4-registry-system-parameters) and [5](#5-registry-proxy-system-parameters).
-
-The parameter `xroad.signer.autologin.tokens.<token-id>.pin` holds the PIN of the token `<token-id>` for the automatic login. When the signer starts, it stores the PIN in the secret store if the secret store has no PIN for that token. The automatic login reads the PIN from the secret store. The signer does not read this parameter from the configuration database. For an example, see section [3.4 Autologin](../Sidecar/security_server_sidecar_user_guide.md#34-autologin) of the Security Server Sidecar User Guide.
-
-| **Parameter** | **Default value** | **Description** |
-|---|---|---|
-| `xroad.signer.selfsigned-cert-digest-algorithm` | SHA-512 | Digest algorithm that the signer uses when it creates a self-signed certificate. |
-| `xroad.signer.csr-signature-digest-algorithm` | SHA-256 | Digest algorithm of the signature of a certificate signing request.<br/>The possible values are<br/>-   SHA-256,<br/>-   SHA-384,<br/>-   SHA-512. |
-| `xroad.signer.enforce-token-pin-policy` | false | Controls enforcing the token PIN policy. When the value is `true`, the PIN of the software token must have at least 10 ASCII characters from at least three character classes (lowercase letters, uppercase letters, digits, special characters). Country profile value: `EE`, `EE-sidecar`, `FI`, `FO`: `true`. |
-| `xroad.signer.ocsp-response-retrieval-active` | true | Controls the periodic retrieval of OCSP responses.<br/>`false` – the signer never schedules the OCSP response retrieval jobs;<br/>`true` – the signer retrieves OCSP responses periodically, at the interval `ocspFetchInterval` of the global configuration.<br/>The Connector has authentication keys, so the default value on the Connector is `true`. |
-| `xroad.signer.ocsp-retry-delay` | 60 | Delay in seconds between two attempts to retrieve OCSP responses after an attempt failed. The signer repeats the attempt until it succeeds, and then returns to the normal OCSP refresh schedule defined by `ocspFetchInterval`. If the value is higher than `ocspFetchInterval`, the signer uses the value of `ocspFetchInterval` as the delay. |
-| `xroad.signer.ocsp-cache-path` | /var/cache/xroad/ | Absolute path to the directory where the cached OCSP responses are stored. |
-| `xroad.signer.ocsp-prioritization-strategy` | NONE | Strategy that determines which OCSP responders the signer uses, and in which order, to get OCSP responses.<br/>The possible values are<br/>-   **ONLY_FREE** – only free OCSP responders are used;<br/>-   **ONLY_PAID** – only paid OCSP responders are used;<br/>-   **FREE_FIRST** – free OCSP responders are used first. If no response is received, paid responders are used next, and responders with an undefined cost type last;<br/>-   **PAID_FIRST** – paid OCSP responders are used first. If no response is received, free responders are used next, and responders with an undefined cost type last;<br/>-   **NONE** – the OCSP responders are neither filtered nor reordered. |
-| `xroad.signer.module-manager-update-interval` | 60 | Update interval of the hardware token (HSM) module manager, in seconds. |
-| `xroad.signer.soft-token-rsa-sign-mechanism` | CKM_RSA_PKCS | PKCS#11 mechanism that the software token uses for RSA signing. |
-| `xroad.signer.soft-token-ec-sign-mechanism` | CKM_ECDSA | PKCS#11 mechanism that the software token uses for EC signing. |
-| `xroad.signer.soft-token-pin-keystore-algorithm` | RSA | Key algorithm that the signer uses to create the PIN keystore of the software token.<br/>The possible values are `RSA` and `EC`. |
-| `xroad.signer.key-length` | 2048 | Key length of the authentication and signing keys that the signer generates. Country profile value: `EE`, `EE-sidecar`, `FI`, `FO`: `3072`. |
-| `xroad.signer.key-named-curve` | secp256r1 | Named curve of the authentication and signing keys that the signer generates when it uses an EC algorithm. |
-| `xroad.signer.modules` | (empty) | JSON object that maps a module type name to the settings of one hardware token (HSM) module. An empty value means that no hardware token module is configured. The settings of a module are described in section [2.7 Hardware Tokens](ug-cp_x-road_v8_configuration_proxy_manual.md#27-hardware-tokens) of the Registry Proxy Manual. |
-| `xroad.signer.autologin.enabled` | false | Controls whether the signer logs in to the tokens automatically when it starts. |
-| `xroad.signer.autologin.retry.retry-delay` | 3s | Initial delay between two automatic login attempts. The value is a duration, for example `3s`. |
-| `xroad.signer.autologin.retry.retry-exponential-backoff-multiplier` | 1.0 | Multiplier that the signer applies to the delay of the automatic login after each failed attempt. |
-| `xroad.signer.autologin.retry.retry-max-attempts` | 20 | Maximum number of automatic login retries after the first attempt. |
-| `xroad.signer.autologin.retry.retry-timeout` | 60s | Time limit for all automatic login attempts together. The value is a duration, for example `60s`. |
-| `xroad.signer.addon.hwtoken.enabled` | false | Controls whether the hardware token (HSM) add-on is enabled. |
-| `xroad.signer.addon.hwtoken.session-pool-enabled` | false | Controls whether the signer pools the PKCS#11 sessions of the hardware token. |
-| `xroad.signer.addon.hwtoken.session-pool-max-total` | 10 | Maximum number of PKCS#11 sessions in the session pool of the hardware token. |
-| `xroad.signer.addon.hwtoken.session-pool-min-idle` | 2 | Minimum number of idle PKCS#11 sessions that the pool of the hardware token keeps. |
-| `xroad.signer.addon.hwtoken.session-pool-max-idle` | 5 | Maximum number of idle PKCS#11 sessions that the pool of the hardware token keeps. |
-| `xroad.signer.addon.hwtoken.session-acquire-timeout` | 15s | Maximum time to wait for a PKCS#11 session from the pool. The value is a duration, for example `15s`. |
-| `xroad.signer.pin-hasher.iterations` | 4 | Argon2 iteration count that the signer uses when it hashes token PINs. |
-| `xroad.signer.pin-hasher.memory-kb` | 19456 | Argon2 memory cost in kilobytes that the signer uses when it hashes token PINs. |
-| `xroad.signer.pin-hasher.parallelism` | 4 | Argon2 parallelism degree that the signer uses when it hashes token PINs. |
-| `xroad.signer.pin-hasher.hash-length` | 32 | Length in bytes of the hash that the signer creates when it hashes token PINs. |
-| `xroad.signer.pin-hasher.salt-length` | 16 | Length in bytes of the random salt that the signer uses when it hashes token PINs. The possible values are 8 to 64. |
-| `xroad.signer.rpc.enabled` | true | Controls whether the signer gRPC server is enabled. |
-| `xroad.signer.rpc.listen-address` | 127.0.0.1 | IP address on which the signer gRPC server listens. |
-| `xroad.signer.rpc.port` | 5560 | TCP port on which the signer gRPC server listens. |
+The `xroad-signer` service reads the parameters of the prefix `xroad.signer`, see section [6.7](#67-signer-xroadsigner).
 
 #### 3.4.2 Soft token signer parameters: `xroad.softtoken-signer`
 
@@ -814,7 +780,7 @@ The admin service runs as the service `xroad-registry-core` (launch property `XR
 
 ### 4.1 Common parameters
 
-The parameters of the prefixes `xroad.common`, `xroad.common-rpc`, `xroad.common-global-conf`, `xroad.common-ocsp-verifier`, `xroad.health-check` and `xroad.configuration-client` have the same default value on every server type. They are described in chapter [6](#6-parameters-of-several-servers):
+The parameters of the prefixes `xroad.common`, `xroad.common-rpc`, `xroad.common-global-conf`, `xroad.common-ocsp-verifier`, `xroad.health-check`, `xroad.configuration-client` and `xroad.signer` have the same default value on every server type. On the Registry, the only exception is `xroad.signer.ocsp-response-retrieval-active`, which has the default value `false`. These parameters are described in chapter [6](#6-parameters-of-several-servers):
 
 * [6.1 Common parameters: `xroad.common`](#61-common-parameters-xroadcommon)
 * [6.2 Internal gRPC connections: `xroad.common-rpc`](#62-internal-grpc-connections-xroadcommon-rpc)
@@ -822,6 +788,7 @@ The parameters of the prefixes `xroad.common`, `xroad.common-rpc`, `xroad.common
 * [6.4 OCSP verifier: `xroad.common-ocsp-verifier`](#64-ocsp-verifier-xroadcommon-ocsp-verifier)
 * [6.5 Health check: `xroad.health-check`](#65-health-check-xroadhealth-check)
 * [6.6 Configuration Client: `xroad.configuration-client`](#66-configuration-client-xroadconfiguration-client)
+* [6.7 Signer: `xroad.signer`](#67-signer-xroadsigner)
 
 ### 4.2 Admin service parameters: `xroad.admin-service`
 
@@ -926,43 +893,7 @@ The script `backup_xroad_center_configuration.sh`, which creates the backups of 
 
 ### 4.3 Signer parameters: `xroad.signer`
 
-The signer of the Registry manages the keys and the certificates of the Registry. It reads the parameters of the prefix `xroad.signer` and of its sub-prefixes.
-
-| **Parameter** | **Default value** | **Description** |
-|---|---|---|
-| `xroad.signer.selfsigned-cert-digest-algorithm` | SHA-512 | Digest algorithm that the signer uses when it creates a self-signed certificate. |
-| `xroad.signer.csr-signature-digest-algorithm` | SHA-256 | Digest algorithm of the signature of a certificate signing request.<br/>The possible values are<br/>-   SHA-256,<br/>-   SHA-384,<br/>-   SHA-512. |
-| `xroad.signer.enforce-token-pin-policy` | false | Controls enforcing the token PIN policy. When the value is `true`, the PIN of the software token must have at least 10 ASCII characters from at least three character classes (lowercase letters, uppercase letters, digits, special characters). |
-| `xroad.signer.ocsp-response-retrieval-active` | false | Controls the periodic retrieval of OCSP responses.<br/>`false` – the signer never schedules the OCSP response retrieval jobs;<br/>`true` – the signer retrieves OCSP responses periodically, at the interval `ocspFetchInterval` of the global configuration.<br/>The default value on the Registry is `false`. |
-| `xroad.signer.ocsp-retry-delay` | 60 | Delay in seconds between two attempts to retrieve OCSP responses after an attempt failed. The signer repeats the attempt until it succeeds, and then returns to the normal OCSP refresh schedule defined by `ocspFetchInterval`. If the value is higher than `ocspFetchInterval`, the signer uses the value of `ocspFetchInterval` as the delay. |
-| `xroad.signer.ocsp-cache-path` | /var/cache/xroad/ | Absolute path to the directory where the cached OCSP responses are stored. |
-| `xroad.signer.ocsp-prioritization-strategy` | NONE | Strategy that determines which OCSP responders the signer uses, and in which order, to get OCSP responses.<br/>The possible values are<br/>-   **ONLY_FREE** – only free OCSP responders are used;<br/>-   **ONLY_PAID** – only paid OCSP responders are used;<br/>-   **FREE_FIRST** – free OCSP responders are used first. If no response is received, paid responders are used next, and responders with an undefined cost type last;<br/>-   **PAID_FIRST** – paid OCSP responders are used first. If no response is received, free responders are used next, and responders with an undefined cost type last;<br/>-   **NONE** – the OCSP responders are neither filtered nor reordered. |
-| `xroad.signer.module-manager-update-interval` | 60 | Update interval of the hardware token (HSM) module manager, in seconds. |
-| `xroad.signer.soft-token-rsa-sign-mechanism` | CKM_RSA_PKCS | PKCS#11 mechanism that the software token uses for RSA signing. |
-| `xroad.signer.soft-token-ec-sign-mechanism` | CKM_ECDSA | PKCS#11 mechanism that the software token uses for EC signing. |
-| `xroad.signer.soft-token-pin-keystore-algorithm` | RSA | Key algorithm that the signer uses to create the PIN keystore of the software token.<br/>The possible values are `RSA` and `EC`. |
-| `xroad.signer.key-length` | 2048 | Key length of the authentication and signing keys that the signer generates. |
-| `xroad.signer.key-named-curve` | secp256r1 | Named curve of the authentication and signing keys that the signer generates when it uses an EC algorithm. |
-| `xroad.signer.modules` | (empty) | JSON object that maps a module type name to the settings of one hardware token (HSM) module. An empty value means that no hardware token module is configured. The settings of a module are described in section [2.7 Hardware Tokens](ug-cp_x-road_v8_configuration_proxy_manual.md#27-hardware-tokens) of the Registry Proxy Manual. |
-| `xroad.signer.autologin.enabled` | false | Controls whether the signer logs in to the tokens automatically when it starts. |
-| `xroad.signer.autologin.retry.retry-delay` | 3s | Initial delay between two automatic login attempts. The value is a duration, for example `3s`. |
-| `xroad.signer.autologin.retry.retry-exponential-backoff-multiplier` | 1.0 | Multiplier that the signer applies to the delay of the automatic login after each failed attempt. |
-| `xroad.signer.autologin.retry.retry-max-attempts` | 20 | Maximum number of automatic login retries after the first attempt. |
-| `xroad.signer.autologin.retry.retry-timeout` | 60s | Time limit for all automatic login attempts together. The value is a duration, for example `60s`. |
-| `xroad.signer.addon.hwtoken.enabled` | false | Controls whether the hardware token (HSM) add-on is enabled. |
-| `xroad.signer.addon.hwtoken.session-pool-enabled` | false | Controls whether the signer pools the PKCS#11 sessions of the hardware token. |
-| `xroad.signer.addon.hwtoken.session-pool-max-total` | 10 | Maximum number of PKCS#11 sessions in the session pool of the hardware token. |
-| `xroad.signer.addon.hwtoken.session-pool-min-idle` | 2 | Minimum number of idle PKCS#11 sessions that the pool of the hardware token keeps. |
-| `xroad.signer.addon.hwtoken.session-pool-max-idle` | 5 | Maximum number of idle PKCS#11 sessions that the pool of the hardware token keeps. |
-| `xroad.signer.addon.hwtoken.session-acquire-timeout` | 15s | Maximum time to wait for a PKCS#11 session from the pool. The value is a duration, for example `15s`. |
-| `xroad.signer.pin-hasher.iterations` | 4 | Argon2 iteration count that the signer uses when it hashes token PINs. |
-| `xroad.signer.pin-hasher.memory-kb` | 19456 | Argon2 memory cost in kilobytes that the signer uses when it hashes token PINs. |
-| `xroad.signer.pin-hasher.parallelism` | 4 | Argon2 parallelism degree that the signer uses when it hashes token PINs. |
-| `xroad.signer.pin-hasher.hash-length` | 32 | Length in bytes of the hash that the signer creates when it hashes token PINs. |
-| `xroad.signer.pin-hasher.salt-length` | 16 | Length in bytes of the random salt that the signer uses when it hashes token PINs. The possible values are 8 to 64. |
-| `xroad.signer.rpc.enabled` | true | Controls whether the signer gRPC server is enabled. |
-| `xroad.signer.rpc.listen-address` | 127.0.0.1 | IP address on which the signer gRPC server listens. |
-| `xroad.signer.rpc.port` | 5560 | TCP port on which the signer gRPC server listens. |
+The signer of the Registry manages the keys and the certificates of the Registry. It reads the parameters of the prefix `xroad.signer`, see section [6.7](#67-signer-xroadsigner).
 
 ### 4.4 Registration service parameters: `xroad.registration-service`
 
@@ -1138,7 +1069,7 @@ The Registry reads the table each time it needs a value, so a restart is not nee
 
 This chapter describes the system parameters used by the X-Road Registry Proxy.
 
-The Registry Proxy also reads the parameters of the prefixes `xroad.common`, `xroad.common-rpc`, `xroad.common-global-conf`, `xroad.common-ocsp-verifier`, `xroad.health-check` and `xroad.configuration-client`. They have the same default value on every server type and are described in chapter [6](#6-parameters-of-several-servers). Of the prefix `xroad.configuration-client`, the Registry Proxy reads only the six parameters that are named in section [6.6](#66-configuration-client-xroadconfiguration-client).
+The Registry Proxy also reads the parameters of the prefixes `xroad.common`, `xroad.common-rpc`, `xroad.common-global-conf`, `xroad.common-ocsp-verifier`, `xroad.health-check`, `xroad.configuration-client` and `xroad.signer`. They have the same default value on every server type and are described in chapter [6](#6-parameters-of-several-servers). On the Registry Proxy, the only exception is `xroad.signer.ocsp-response-retrieval-active`, which has the default value `false`. Of the prefix `xroad.configuration-client`, the Registry Proxy reads only the six parameters that are named in section [6.6](#66-configuration-client-xroadconfiguration-client).
 
 ### 5.1 Registry Proxy module parameters: `xroad.configuration-proxy`
 
@@ -1168,45 +1099,11 @@ The Registry Proxy also reads the parameters of the prefixes `xroad.common`, `xr
 
 ### 5.2 Signer parameters: `xroad.signer`
 
-| **Parameter** | **Default value** | **Description** |
-|---|---|---|
-| `xroad.signer.selfsigned-cert-digest-algorithm` | SHA-512 | Digest algorithm that the signer uses when it creates a self-signed certificate. |
-| `xroad.signer.csr-signature-digest-algorithm` | SHA-256 | Digest algorithm of the signature of a certificate signing request.<br/>The possible values are<br/>-   SHA-256,<br/>-   SHA-384,<br/>-   SHA-512. |
-| `xroad.signer.enforce-token-pin-policy` | false | Controls enforcing the token PIN policy. When the value is `true`, the PIN of the software token must have at least 10 ASCII characters from at least three character classes (lowercase letters, uppercase letters, digits, special characters). |
-| `xroad.signer.ocsp-response-retrieval-active` | false | Controls the periodic retrieval of OCSP responses.<br/>`false` – the signer never schedules the OCSP response retrieval jobs;<br/>`true` – the signer retrieves OCSP responses periodically, at the interval `ocspFetchInterval` of the global configuration.<br/>The Registry Proxy has no authentication keys, so the default value is `false`. |
-| `xroad.signer.ocsp-retry-delay` | 60 | Delay in seconds between two attempts to retrieve OCSP responses after an attempt failed. The signer repeats the attempt until it succeeds, and then returns to the normal OCSP refresh schedule defined by `ocspFetchInterval`. If the value is higher than `ocspFetchInterval`, the signer uses the value of `ocspFetchInterval` as the delay. |
-| `xroad.signer.ocsp-cache-path` | /var/cache/xroad/ | Absolute path to the directory where the cached OCSP responses are stored. |
-| `xroad.signer.ocsp-prioritization-strategy` | NONE | Strategy that determines which OCSP responders the signer uses, and in which order, to get OCSP responses.<br/>The possible values are<br/>-   **ONLY_FREE** – only free OCSP responders are used;<br/>-   **ONLY_PAID** – only paid OCSP responders are used;<br/>-   **FREE_FIRST** – free OCSP responders are used first. If no response is received, paid responders are used next, and responders with an undefined cost type last;<br/>-   **PAID_FIRST** – paid OCSP responders are used first. If no response is received, free responders are used next, and responders with an undefined cost type last;<br/>-   **NONE** – the OCSP responders are neither filtered nor reordered. |
-| `xroad.signer.module-manager-update-interval` | 60 | Update interval of the hardware token (HSM) module manager, in seconds. |
-| `xroad.signer.soft-token-rsa-sign-mechanism` | CKM_RSA_PKCS | PKCS#11 mechanism that the software token uses for RSA signing. |
-| `xroad.signer.soft-token-ec-sign-mechanism` | CKM_ECDSA | PKCS#11 mechanism that the software token uses for EC signing. |
-| `xroad.signer.soft-token-pin-keystore-algorithm` | RSA | Key algorithm that the signer uses to create the PIN keystore of the software token.<br/>The possible values are `RSA` and `EC`. |
-| `xroad.signer.key-length` | 2048 | Key length of the authentication and signing keys that the signer generates. |
-| `xroad.signer.key-named-curve` | secp256r1 | Named curve of the authentication and signing keys that the signer generates when it uses an EC algorithm. |
-| `xroad.signer.modules` | (empty) | JSON object that maps a module type name to the settings of one hardware token (HSM) module. An empty value means that no hardware token module is configured. The settings of a module are described in section [2.7 Hardware Tokens](ug-cp_x-road_v8_configuration_proxy_manual.md#27-hardware-tokens) of the Registry Proxy Manual. |
-| `xroad.signer.autologin.enabled` | false | Controls whether the signer logs in to the tokens automatically when it starts. |
-| `xroad.signer.autologin.retry.retry-delay` | 3s | Initial delay between two automatic login attempts. The value is a duration, for example `3s`. |
-| `xroad.signer.autologin.retry.retry-exponential-backoff-multiplier` | 1.0 | Multiplier that the signer applies to the delay of the automatic login after each failed attempt. |
-| `xroad.signer.autologin.retry.retry-max-attempts` | 20 | Maximum number of automatic login retries after the first attempt. |
-| `xroad.signer.autologin.retry.retry-timeout` | 60s | Time limit for all automatic login attempts together. The value is a duration, for example `60s`. |
-| `xroad.signer.addon.hwtoken.enabled` | false | Controls whether the hardware token (HSM) add-on is enabled. |
-| `xroad.signer.addon.hwtoken.session-pool-enabled` | false | Controls whether the signer pools the PKCS#11 sessions of the hardware token. |
-| `xroad.signer.addon.hwtoken.session-pool-max-total` | 10 | Maximum number of PKCS#11 sessions in the session pool of the hardware token. |
-| `xroad.signer.addon.hwtoken.session-pool-min-idle` | 2 | Minimum number of idle PKCS#11 sessions that the pool of the hardware token keeps. |
-| `xroad.signer.addon.hwtoken.session-pool-max-idle` | 5 | Maximum number of idle PKCS#11 sessions that the pool of the hardware token keeps. |
-| `xroad.signer.addon.hwtoken.session-acquire-timeout` | 15s | Maximum time to wait for a PKCS#11 session from the pool. The value is a duration, for example `15s`. |
-| `xroad.signer.pin-hasher.iterations` | 4 | Argon2 iteration count that the signer uses when it hashes token PINs. |
-| `xroad.signer.pin-hasher.memory-kb` | 19456 | Argon2 memory cost in kilobytes that the signer uses when it hashes token PINs. |
-| `xroad.signer.pin-hasher.parallelism` | 4 | Argon2 parallelism degree that the signer uses when it hashes token PINs. |
-| `xroad.signer.pin-hasher.hash-length` | 32 | Length in bytes of the hash that the signer creates when it hashes token PINs. |
-| `xroad.signer.pin-hasher.salt-length` | 16 | Length in bytes of the random salt that the signer uses when it hashes token PINs. The possible values are 8 to 64. |
-| `xroad.signer.rpc.enabled` | true | Controls whether the signer gRPC server is enabled. |
-| `xroad.signer.rpc.listen-address` | 127.0.0.1 | IP address on which the signer gRPC server listens. |
-| `xroad.signer.rpc.port` | 5560 | TCP port on which the signer gRPC server listens. |
+The signer of the Registry Proxy reads the parameters of the prefix `xroad.signer`, see section [6.7](#67-signer-xroadsigner).
 
 ## 6 Parameters of several servers
 
-This chapter describes the parameters that have the same default value on every server type. The only exception is `xroad.common-global-conf.refresh-rate` in the Connector admin service. Each section names the servers that read the parameters. The Connector, the Registry and the Registry Proxy read their own values of these parameters.
+This chapter describes the parameters that have the same default value on every server type. There are two exceptions: `xroad.common-global-conf.refresh-rate` in the Connector admin service and `xroad.signer.ocsp-response-retrieval-active` on the Registry and the Registry Proxy. Each section names the servers that read the parameters. The Connector, the Registry and the Registry Proxy read their own values of these parameters.
 
 ### 6.1 Common parameters: `xroad.common`
 
@@ -1320,6 +1217,48 @@ Read on: Connector and Registry. The Registry Proxy reads only these six paramet
 | `xroad.configuration-client.rpc.enabled`                       | true                                               | Whether the Configuration Client starts its gRPC server. |
 | `xroad.configuration-client.rpc.listen-address`                | 127.0.0.1                                          | IP address on which the Configuration Client gRPC server listens. |
 | `xroad.configuration-client.rpc.port`                          | 5665                                               | Port on which the Configuration Client gRPC server listens. |
+
+### 6.7 Signer: `xroad.signer`
+
+Read on: Connector, Registry and Registry Proxy.
+
+The parameter `xroad.signer.autologin.tokens.<token-id>.pin` holds the PIN of the token `<token-id>` for the automatic login. When the signer starts, it stores the PIN in the secret store if the secret store has no PIN for that token. The automatic login reads the PIN from the secret store. The signer does not read this parameter from the configuration database. For an example, see section [3.4 Autologin](../Sidecar/security_server_sidecar_user_guide.md#34-autologin) of the Security Server Sidecar User Guide.
+
+| **Parameter** | **Default value** | **Description** |
+|---|---|---|
+| `xroad.signer.selfsigned-cert-digest-algorithm` | SHA-512 | Digest algorithm that the signer uses when it creates a self-signed certificate. |
+| `xroad.signer.csr-signature-digest-algorithm` | SHA-256 | Digest algorithm of the signature of a certificate signing request.<br/>The possible values are<br/>-   SHA-256,<br/>-   SHA-384,<br/>-   SHA-512. |
+| `xroad.signer.enforce-token-pin-policy` | false | Controls enforcing the token PIN policy. When the value is `true`, the PIN of the software token must have at least 10 ASCII characters from at least three character classes (lowercase letters, uppercase letters, digits, special characters). Country profile value: `EE`, `EE-sidecar`, `FI`, `FO`: `true`. |
+| `xroad.signer.ocsp-response-retrieval-active` | true (Registry and Registry Proxy: false) | Controls the periodic retrieval of OCSP responses.<br/>`false` – the signer never schedules the OCSP response retrieval jobs;<br/>`true` – the signer retrieves OCSP responses periodically, at the interval `ocspFetchInterval` of the global configuration.<br/>The default value is `true` on the Connector and `false` on the Registry and the Registry Proxy. |
+| `xroad.signer.ocsp-retry-delay` | 60 | Delay in seconds between two attempts to retrieve OCSP responses after an attempt failed. The signer repeats the attempt until it succeeds, and then returns to the normal OCSP refresh schedule defined by `ocspFetchInterval`. If the value is higher than `ocspFetchInterval`, the signer uses the value of `ocspFetchInterval` as the delay. |
+| `xroad.signer.ocsp-cache-path` | /var/cache/xroad/ | Absolute path to the directory where the cached OCSP responses are stored. |
+| `xroad.signer.ocsp-prioritization-strategy` | NONE | Strategy that determines which OCSP responders the signer uses, and in which order, to get OCSP responses.<br/>The possible values are<br/>-   **ONLY_FREE** – only free OCSP responders are used;<br/>-   **ONLY_PAID** – only paid OCSP responders are used;<br/>-   **FREE_FIRST** – free OCSP responders are used first. If no response is received, paid responders are used next, and responders with an undefined cost type last;<br/>-   **PAID_FIRST** – paid OCSP responders are used first. If no response is received, free responders are used next, and responders with an undefined cost type last;<br/>-   **NONE** – the OCSP responders are neither filtered nor reordered. |
+| `xroad.signer.module-manager-update-interval` | 60 | Update interval of the hardware token (HSM) module manager, in seconds. |
+| `xroad.signer.soft-token-rsa-sign-mechanism` | CKM_RSA_PKCS | PKCS#11 mechanism that the software token uses for RSA signing. |
+| `xroad.signer.soft-token-ec-sign-mechanism` | CKM_ECDSA | PKCS#11 mechanism that the software token uses for EC signing. |
+| `xroad.signer.soft-token-pin-keystore-algorithm` | RSA | Key algorithm that the signer uses to create the PIN keystore of the software token.<br/>The possible values are `RSA` and `EC`. |
+| `xroad.signer.key-length` | 2048 | Key length of the authentication and signing keys that the signer generates. Country profile value: `EE`, `EE-sidecar`, `FI`, `FO`: `3072`. |
+| `xroad.signer.key-named-curve` | secp256r1 | Named curve of the authentication and signing keys that the signer generates when it uses an EC algorithm. |
+| `xroad.signer.modules` | (empty) | JSON object that maps a module type name to the settings of one hardware token (HSM) module. An empty value means that no hardware token module is configured. The settings of a module are described in section [2.7 Hardware Tokens](ug-cp_x-road_v8_configuration_proxy_manual.md#27-hardware-tokens) of the Registry Proxy Manual. |
+| `xroad.signer.autologin.enabled` | false | Controls whether the signer logs in to the tokens automatically when it starts. |
+| `xroad.signer.autologin.retry.retry-delay` | 3s | Initial delay between two automatic login attempts. The value is a duration, for example `3s`. |
+| `xroad.signer.autologin.retry.retry-exponential-backoff-multiplier` | 1.0 | Multiplier that the signer applies to the delay of the automatic login after each failed attempt. |
+| `xroad.signer.autologin.retry.retry-max-attempts` | 20 | Maximum number of automatic login retries after the first attempt. |
+| `xroad.signer.autologin.retry.retry-timeout` | 60s | Time limit for all automatic login attempts together. The value is a duration, for example `60s`. |
+| `xroad.signer.addon.hwtoken.enabled` | false | Controls whether the hardware token (HSM) add-on is enabled. |
+| `xroad.signer.addon.hwtoken.session-pool-enabled` | false | Controls whether the signer pools the PKCS#11 sessions of the hardware token. |
+| `xroad.signer.addon.hwtoken.session-pool-max-total` | 10 | Maximum number of PKCS#11 sessions in the session pool of the hardware token. |
+| `xroad.signer.addon.hwtoken.session-pool-min-idle` | 2 | Minimum number of idle PKCS#11 sessions that the pool of the hardware token keeps. |
+| `xroad.signer.addon.hwtoken.session-pool-max-idle` | 5 | Maximum number of idle PKCS#11 sessions that the pool of the hardware token keeps. |
+| `xroad.signer.addon.hwtoken.session-acquire-timeout` | 15s | Maximum time to wait for a PKCS#11 session from the pool. The value is a duration, for example `15s`. |
+| `xroad.signer.pin-hasher.iterations` | 4 | Argon2 iteration count that the signer uses when it hashes token PINs. |
+| `xroad.signer.pin-hasher.memory-kb` | 19456 | Argon2 memory cost in kilobytes that the signer uses when it hashes token PINs. |
+| `xroad.signer.pin-hasher.parallelism` | 4 | Argon2 parallelism degree that the signer uses when it hashes token PINs. |
+| `xroad.signer.pin-hasher.hash-length` | 32 | Length in bytes of the hash that the signer creates when it hashes token PINs. |
+| `xroad.signer.pin-hasher.salt-length` | 16 | Length in bytes of the random salt that the signer uses when it hashes token PINs. The possible values are 8 to 64. |
+| `xroad.signer.rpc.enabled` | true | Controls whether the signer gRPC server is enabled. |
+| `xroad.signer.rpc.listen-address` | 127.0.0.1 | IP address on which the signer gRPC server listens. |
+| `xroad.signer.rpc.port` | 5560 | TCP port on which the signer gRPC server listens. |
 
 ## 7 Adding command line arguments
 
