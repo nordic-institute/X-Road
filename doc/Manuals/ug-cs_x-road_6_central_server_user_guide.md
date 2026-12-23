@@ -392,10 +392,10 @@ However, in case of High-Availability setup, the caches of different nodes can b
 
 For instance, revoking an API key from `node 1` may not be recognized by `node 2`, which can still grant access to REST API endpoints with the revoked API key. To address this issue, there are a few potential solutions:
 
-- **Option A:** Consider decreasing [time-to-live](ug-syspar_x-road_v8_system_parameters.md#413-center-parameters-admin-service) value for API key cache from the default of **60 seconds** to a more lenient value. Doing so will reduce the risk of stale values being returned, thus improving security.
+- **Option A:** Consider decreasing [time-to-live](ug-syspar_x-road_v8_system_parameters.md#421-general-parameters-xroadadmin-service) value for API key cache from the default of **60 seconds** to a more lenient value. Doing so will reduce the risk of stale values being returned, thus improving security.
 - **Option B:** Direct all REST API operations to the same Registry node.
 - **Option C:** Always restart REST API modules when API key operations are executed.
-- **Option D:** Disable Api key cache. (See [admin-service parameters](ug-syspar_x-road_v8_system_parameters.md#413-center-parameters-admin-service) for more details). This option will degrade API throughput and should only be used when other options do not work.
+- **Option D:** Disable Api key cache. (See [admin-service parameters](ug-syspar_x-road_v8_system_parameters.md#421-general-parameters-xroadadmin-service) for more details). This option will degrade API throughput and should only be used when other options do not work.
 
 ## 4. System Settings
 
@@ -559,7 +559,7 @@ To upload Management Service certificate, follow these steps.
 When the key and certificate are rotated, and mTLS is enabled between the management Connector and the management services, the new certificate must be updated to the management Connector. To add new certificate follow Connector User Guide [UG-SS](#13-references) instruction in section "Managing Information System TLS Certificates".
 
 **ATTENTION!**
-- The changed TLS certificate is added in the global configuration `private-params.xml` part. The global configuration generation interval on the Registry and the global configuration fetching interval on the Connector depend on the system parameters. The system parameters are specified in the [UG-SYSPAR-8](#13-references) section "Center parameters: [admin-service]" and "Configuration Client parameters: [configuration-client]". With the default values (60 seconds each), a new Registration and Management service TLS certificate is usable for the authentication certificate registration request on the Connector side after up to ~2 min.
+- The changed TLS certificate is added in the global configuration `private-params.xml` part. The global configuration generation interval on the Registry and the global configuration fetching interval on the Connector depend on the system parameters. The system parameters are specified in the [UG-SYSPAR-8](#13-references) sections "Admin service parameters: `xroad.admin-service`" and "Configuration Client: `xroad.configuration-client`". With the default values (60 seconds each), a new Registration and Management service TLS certificate is usable for the authentication certificate registration request on the Connector side after up to ~2 min.
 - The running management services keep serving the old certificate until they are restarted. Restart `xroad-registry-management-service`, then `xroad-registry-registration-service`, in this order. See [IG-CS](ig-cs_x-road_8_central_server_installation_guide.md#262-provisioning-tls-certificates-for-management-services-and-user-interface) section 2.6.2.
 
 ### 4.5 Setting Up the Issuer Service
@@ -869,7 +869,7 @@ Starting from version 7.4.0, the Registry supports publishing global configurati
 
 Starting from version 7.4.0, a new private key and a self-signed TLS certificate are created automatically when installing a new Registry or upgrading an existing installation from an older version. After the installation or upgrade, the Registry Administrator must manually apply for a TLS certificate from a trusted Certification Authority (CA) and then configure the certificate. The CA must be trusted by the Connector's Java installation. More information about configuring the TLS certificate on the Registry is available in the Registry Installation Guide [CSI](#13-references).
 
-Applying for a TLS certificate issued by a trusted CA is required, because the Connector does not trust the new automatically generated self-signed certificate by default. The Connector supports disabling certificate verification, but disabling it in production environments is not recommended. More information is available in the `[configuration-client]` section of the System Parameters User Guide [UG-SYSPAR-8](#13-references).
+Applying for a TLS certificate issued by a trusted CA is required, because the Connector does not trust the new automatically generated self-signed certificate by default. The Connector supports disabling certificate verification, but disabling it in production environments is not recommended. More information is available in the section [Configuration Client: `xroad.configuration-client`](ug-syspar_x-road_v8_system_parameters.md#66-configuration-client-xroadconfiguration-client) of the System Parameters User Guide [UG-SYSPAR-8](#13-references).
 
 > **NOTE**: When upgrading from a version < 7.4.0 to a version 7.4.*, the configuration anchor must be re-generated and imported to all the Connectors to enable downloading global configuration over HTTPS.
 
@@ -881,7 +881,7 @@ The Registry publishes in global configuration version 7 the major versions of t
 
 The setting is the system parameter *soapProtocolVersions*. Its value is a comma-separated list of major versions, for example `4,5`. There is no user interface for it. To change it:
 
-1. Insert or update the parameter in the *system_parameters* table of the Registry database, as described in the System Parameters User Guide [UG-SYSPAR-8](#13-references), section "Changing the System Parameter Values". For example:
+1. Insert or update the parameter in the *system_parameters* table of the Registry database, as described in the System Parameters User Guide [UG-SYSPAR-8](#13-references), section [Changing a value in the `system_parameters` table](ug-syspar_x-road_v8_system_parameters.md#461-changing-a-value-in-the-system_parameters-table). For example:
 
     ```sql
     INSERT INTO system_parameters (key, value, created_at, updated_at) VALUES ('soapProtocolVersions', '4,5', (now() at time zone 'utc'), (now() at time zone 'utc'));
@@ -2047,7 +2047,7 @@ Limits are
 - 600 requests per minute
 - 20 requests per second
 
-If the default limits are too restricting (or too loose), they can be overridden with [admin-service](ug-syspar_x-road_v8_system_parameters.md#413-center-parameters-admin-service) parameters:
+If the default limits are too restricting (or too loose), they can be overridden with [admin-service](ug-syspar_x-road_v8_system_parameters.md#421-general-parameters-xroadadmin-service) parameters:
 - `request-size-limit-regular`
 - `request-size-limit-binary-upload`
 - `rate-limit-requests-per-second`

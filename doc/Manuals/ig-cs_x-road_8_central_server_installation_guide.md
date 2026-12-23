@@ -501,14 +501,14 @@ A standalone Central Server does not need a node name. Set one on every node of 
 
 The registration web service is installed by package `xroad-registry-registration-service`. The package is included in the Central Server installation by default.
 
-Configuration parameters for registration web service are specified in the [UG-SYSPAR-8](#Ref_UG-SYSPAR-8) section "Center parameters: `[registration-service]`".
+Configuration parameters for registration web service are specified in the [UG-SYSPAR-8](#Ref_UG-SYSPAR-8) section "Registration service parameters: `xroad.registration-service`".
 
 **Note:** The registration service and the management service accept a management request SOAP message of at most 100 000 bytes.
 
 ### 2.8 Pre-configuration for Management Web Service
 The management web service is installed by package `xroad-registry-management-service`. The package is included in the Central Server installation by default.
 
-Configuration parameters for management web service are specified in the [UG-SYSPAR-8](#Ref_UG-SYSPAR-8) section "Center parameters: `[management-service]`".
+Configuration parameters for management web service are specified in the [UG-SYSPAR-8](#Ref_UG-SYSPAR-8) section "Management service parameters: `xroad.management-service`".
 
 ### 2.9 Post-Installation Checks
 
