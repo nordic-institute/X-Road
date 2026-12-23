@@ -60,8 +60,16 @@ Doc. ID: UG-SYSPAR-8
             - [3.7.5 Note on logged X-Road message headers](#375-note-on-logged-x-road-message-headers)
         - [3.8 Server configuration cache parameters: `xroad.common-server-conf`](#38-server-configuration-cache-parameters-xroadcommon-server-conf)
         - [3.9 Auxiliary service parameters: `xroad.auxiliary-service`](#39-auxiliary-service-parameters-xroadauxiliary-service)
-        - [3.10 Dataspace parameters: `[dataspace]`](#310-dataspace-parameters-dataspace)
-            - [3.10.1 Issuer data outage tolerance: `xroad.dsp.issuer-data`](#3101-issuer-data-outage-tolerance-xroaddspissuer-data)
+        - [3.10 Dataspace parameters](#310-dataspace-parameters)
+            - [3.10.1 General parameters: `xroad.dsp`](#3101-general-parameters-xroaddsp)
+            - [3.10.2 Catalog cache parameters: `xroad.dsp.catalog.cache`](#3102-catalog-cache-parameters-xroaddspcatalogcache)
+            - [3.10.3 Built-in service parameters: `xroad.dsp.builtin-services`](#3103-built-in-service-parameters-xroaddspbuiltin-services)
+            - [3.10.4 Issuer trust parameters: `xroad.dsp.issuer-trust`](#3104-issuer-trust-parameters-xroaddspissuer-trust)
+            - [3.10.5 Task polling parameters: `xroad.dsp.task-poll`](#3105-task-polling-parameters-xroaddsptask-poll)
+            - [3.10.6 Outbound HTTP client parameters: `xroad.dsp.outbound-http`](#3106-outbound-http-client-parameters-xroaddspoutbound-http)
+            - [3.10.7 Control plane database pool parameters: `xroad.dsp.control-plane.pool`](#3107-control-plane-database-pool-parameters-xroaddspcontrol-planepool)
+            - [3.10.8 Issuer data outage tolerance: `xroad.dsp.issuer-data`](#3108-issuer-data-outage-tolerance-xroaddspissuer-data)
+            - [3.10.9 Identity hub provisioning parameters: `xroad.dataspace.identity-hub-provisioning.rpc`](#3109-identity-hub-provisioning-parameters-xroaddataspaceidentity-hub-provisioningrpc)
         - [3.11 Environmental monitoring parameters: `xroad.env-monitor`](#311-environmental-monitoring-parameters-xroadenv-monitor)
         - [3.12 Operational monitoring parameters](#312-operational-monitoring-parameters)
     - [4 Registry System Parameters](#4-registry-system-parameters)
@@ -81,9 +89,13 @@ Doc. ID: UG-SYSPAR-8
             - [4.5.1 General parameters: `xroad.management-service`](#451-general-parameters-xroadmanagement-service)
             - [4.5.2 HTTP client parameters: `xroad.management-service.http-client-properties`](#452-http-client-parameters-xroadmanagement-servicehttp-client-properties)
             - [4.5.3 TLS certificate provisioning parameters: `xroad.management-service.tls.certificate-provisioning`](#453-tls-certificate-provisioning-parameters-xroadmanagement-servicetlscertificate-provisioning)
-        - [4.6 Settings in the `system_parameters` table](#46-settings-in-the-system_parameters-table)
-            - [4.6.1 Changing a value in the `system_parameters` table](#461-changing-a-value-in-the-system_parameters-table)
-            - [4.6.2 Settings](#462-settings)
+        - [4.6 Issuer Service parameters](#46-issuer-service-parameters)
+            - [4.6.1 General parameters: `xroad.dataspace.issuer`](#461-general-parameters-xroaddataspaceissuer)
+            - [4.6.2 gRPC client parameters: `xroad.dataspace.issuer-provisioning.rpc`](#462-grpc-client-parameters-xroaddataspaceissuer-provisioningrpc)
+            - [4.6.3 DID resolution parameters: `xroad.dsp.did-resolution`](#463-did-resolution-parameters-xroaddspdid-resolution)
+        - [4.7 Settings in the `system_parameters` table](#47-settings-in-the-system_parameters-table)
+            - [4.7.1 Changing a value in the `system_parameters` table](#471-changing-a-value-in-the-system_parameters-table)
+            - [4.7.2 Settings](#472-settings)
     - [5 Registry Proxy System Parameters](#5-registry-proxy-system-parameters)
         - [5.1 Registry Proxy module parameters: `xroad.configuration-proxy`](#51-registry-proxy-module-parameters-xroadconfiguration-proxy)
         - [5.2 Signer parameters: `xroad.signer`](#52-signer-parameters-xroadsigner)
@@ -141,7 +153,15 @@ The system parameters specify various characteristics of the system, such as por
 A service takes the value of each parameter from the first of these sources that has a value:
 
 1. A row in the configuration database. A node row has priority over the shared row, see section [2.2](#22-shared-rows-and-node-rows).
-2. The settings file of an external operational monitoring daemon on a native installation. The file is `/etc/xroad/conf.d/op-monitor-settings.yaml`. It sets only the parameters of the operational monitoring daemon, see \[[UG-SS](#Ref_UG_SS)\] and \[[UG-OPMONSYSPAR](#Ref_UG-OPMONSYSPAR)\]. No other X-Road 8 component has a settings file.
+2. The settings file of a component on a native installation. Only these components have a settings file:
+
+   * the external operational monitoring daemon: `/etc/xroad/conf.d/op-monitor-settings.yaml`. The file sets only the parameters of the operational monitoring daemon, see \[[UG-SS](#Ref_UG_SS)\] and \[[UG-OPMONSYSPAR](#Ref_UG-OPMONSYSPAR)\].
+   * the proxy (`xroad-proxy`): `/etc/xroad/conf.d/local-dsp.yaml`
+   * the control plane (`xroad-ds-control-plane`): `/etc/xroad/conf.d/local-ds-control-plane.yaml`
+   * the identity hub (`xroad-ds-identity-hub`): `/etc/xroad/conf.d/local-ds-identity-hub.yaml`
+   * the Issuer Service on the Registry (`xroad-ds-issuer-service`): `/etc/xroad/conf.d/local-ds-issuer-service.yaml`
+
+   The stock EDC settings that section [3.10.8](#3108-issuer-data-outage-tolerance-xroaddspissuer-data) lists are set in the files of the control plane and the identity hub. No other X-Road 8 component has a settings file.
 3. The country profile of the installed country package. The profile changes the default value of some parameters.
 4. The default value that is packaged with the software.
 
@@ -672,24 +692,80 @@ The auxiliary service creates and restores the backups and runs the archiving an
 | `xroad.auxiliary-service.readiness-check.kubernetes.connect-timeout-ms` | 5000 | Milliseconds to wait when connecting to the Kubernetes API for readiness checks. |
 | `xroad.auxiliary-service.readiness-check.kubernetes.read-timeout-ms` | 5000 | Milliseconds to wait when reading a response from the Kubernetes API for readiness checks. |
 
-### 3.10 Dataspace parameters: `[dataspace]`
+### 3.10 Dataspace parameters
 
-#### 3.10.1 Issuer data outage tolerance: `xroad.dsp.issuer-data`
+The dataspace services of the Connector are the control plane (`xroad-ds-control-plane`) and the identity hub (`xroad-ds-identity-hub`). They read the parameters of the prefix `xroad.dsp` and of its sub-prefixes. The Connector admin service reads the ports of the prefix `xroad.dsp` and the parameters of the prefix `xroad.dataspace.identity-hub-provisioning`.
 
-The parameters in this section are X-Road 8 configuration properties, not INI file parameters. They control how the dataspace connector (`xroad-ds-control-plane`) and the identity hub (`xroad-ds-identity-hub`) keep and refresh the statuslists and issuer DID documents that they download from an Issuer Service, and the cleanup of expired issuer data. They are shown in the Dataspace panel of the System Parameters view of the user interface. They can also be set with the script `/usr/share/xroad/scripts/db_property.sh`, for example:
+The parameters of the prefix `xroad.proxy.dsp` for the data plane of the Connector are described in section [3.2.9](#329-dataspace-data-plane-parameters-xroadproxydsp). The parameters of the prefix `xroad.dsp.did-resolution` and the parameters of the Issuer Service on the Registry are described in section [4.6](#46-issuer-service-parameters).
 
-```bash
-sudo /usr/share/xroad/scripts/db_property.sh set --yes -- xroad.dsp.issuer-data.cache.statuslist.size 2000
-```
+#### 3.10.1 General parameters: `xroad.dsp`
 
-Both services use the same value of each parameter. The value comes from the shared row in the database. When there is no row, the value in the country profile applies (the configuration layers are database row, then country profile, then default value). Environment variables and `-D` Java properties have no effect. The services read the values once when they start. After a change restart `xroad-ds-control-plane` and `xroad-ds-identity-hub`.
+| **Parameter** | **Default value** | **Description** |
+|---|---|---|
+| `xroad.dsp.did-port` | 7183 | Port on which the identity hub serves the DID documents. The Connector also uses this port in the DIDs of the Connector. Allowed values are from 1 to 65535. |
+| `xroad.dsp.dsp-port` | 8183 | Port of the Dataspace Protocol endpoint that the control plane serves. The Connector also uses this port in the Dataspace Protocol base URL of the Connector. Allowed values are from 1 to 65535. |
 
-A stored value that cannot be parsed or is outside the allowed range stops the service from starting, and the error names the parameter. The user interface refuses to save such a value. The script `db_property.sh` does not check the value.
+The installer requires different values for the two ports. A change of the ports after the DIDs are bound is not supported. For the choice of the ports at installation, see section [2.7.3 DID and DSP ports](ig-ss_x-road_v8_security_server_installation_guide.md#273-did-and-dsp-ports) of the Security Server Installation Guide for Ubuntu.
+
+#### 3.10.2 Catalog cache parameters: `xroad.dsp.catalog.cache`
+
+The control plane keeps the assets, policy definitions and contract definitions that it reads from the server configuration of the Connector in a cache.
+
+| **Parameter** | **Default value** | **Description** |
+|---|---|---|
+| `xroad.dsp.catalog.cache.enabled` | true | Turns the cache on or off. |
+| `xroad.dsp.catalog.cache.ttl-seconds` | 60 | Time in seconds after which an entry of the cache expires. The value must be above 0. |
+| `xroad.dsp.catalog.cache.find-by-id-max-size` | 10000 | Maximum number of entries in the cache for single lookups (by ID and by data address). The value must be at least 1. |
+
+#### 3.10.3 Built-in service parameters: `xroad.dsp.builtin-services`
+
+The control plane adds catalog entries for the built-in services of the Security Server, although these services are not in the server configuration.
+
+| **Parameter** | **Default value** | **Description** |
+|---|---|---|
+| `xroad.dsp.builtin-services.proxyMonitor.enabled` | true | When true, the catalog has an entry for the built-in service `getSecurityServerMetrics`. |
+| `xroad.dsp.builtin-services.opMonitor.enabled` | true | When true, the catalog has entries for the built-in services `getSecurityServerOperationalData` and `getSecurityServerHealthData`. |
+| `xroad.dsp.builtin-services.metaservices.enabled` | true | When true, the catalog has entries for the built-in services `listMethods`, `allowedMethods`, `getWsdl` and `getOpenAPI`. |
+| `xroad.dsp.builtin-services.server-proxy-url` | http://localhost:5500/ | Base URL in the data address of the built-in services. The value must not be empty. |
+
+#### 3.10.4 Issuer trust parameters: `xroad.dsp.issuer-trust`
+
+| **Parameter** | **Default value** | **Description** |
+|---|---|---|
+| `xroad.dsp.issuer-trust.refresh-interval-seconds` | 60 | How often, in seconds, the control plane reloads the trusted Issuer DIDs from the global configuration. A DID that is removed from the global configuration loses trust within one interval. The value must be above 0. A value of 0 or less stops the control plane from starting. |
+
+#### 3.10.5 Task polling parameters: `xroad.dsp.task-poll`
+
+| **Parameter** | **Default value** | **Description** |
+|---|---|---|
+| `xroad.dsp.task-poll.workers` | 4 | Number of worker threads that run the contract negotiation and data transfer tasks from the task store. The value must be at least 1. A lower value gives a warning, and the default value applies. |
+
+#### 3.10.6 Outbound HTTP client parameters: `xroad.dsp.outbound-http`
+
+The control plane and the identity hub on the Connector, and the Issuer Service on the Registry, use one HTTP client for all their outbound dataspace connections: DID resolution, Secure Token Service calls, Dataspace Protocol calls, and credential and statuslist downloads. A value below 1 is replaced by the default value.
+
+| **Parameter** | **Default value** | **Description** |
+|---|---|---|
+| `xroad.dsp.outbound-http.max-requests` | 64 | Maximum number of requests that the client runs at the same time. The value must be at least 1. |
+| `xroad.dsp.outbound-http.max-requests-per-host` | 8 | Maximum number of requests to one host that the client runs at the same time. The value must be at least 1. |
+| `xroad.dsp.outbound-http.connect-timeout-ms` | 10000 | Time in milliseconds to wait when the client opens a connection. The value must be above 0. |
+| `xroad.dsp.outbound-http.read-timeout-ms` | 10000 | Time in milliseconds to wait for data when the client reads a response. The value must be above 0. |
+
+#### 3.10.7 Control plane database pool parameters: `xroad.dsp.control-plane.pool`
+
+| **Parameter** | **Default value** | **Description** |
+|---|---|---|
+| `xroad.dsp.control-plane.pool.max-total` | 16 | Maximum number of database connections of the control plane. The value must be at least 1. The control plane logs a warning when the value is below 2 × `xroad.dsp.task-poll.workers` + 2. |
+| `xroad.dsp.control-plane.pool.max-idle` | 16 | Maximum number of idle database connections of the control plane. The value must be at least 1. We recommend the same value as `xroad.dsp.control-plane.pool.max-total`. |
+
+#### 3.10.8 Issuer data outage tolerance: `xroad.dsp.issuer-data`
+
+These parameters control how the control plane and the identity hub keep and refresh the statuslists and issuer DID documents that they download from an Issuer Service, and the cleanup of expired issuer data. Both services use the same value of each parameter.
 
 | **Parameter**                                              | **Default value** | **Description** |
 |------------------------------------------------------------|-------------------|-----------------|
-| `xroad.dsp.issuer-data.download-wait`                      | PT2S              | When no fresh copy of a statuslist or an issuer DID document is in memory, a check starts a download from the Issuer Service and waits for it up to this time. Checks that need the same data at the same time share one download. When the download does not finish in this time, the check uses the copy stored in the database until the copy expires (see *issuerDataFreshnessSeconds* in section [4.6.2](#462-settings)). A longer wait gives a slow Issuer Service more time to answer, but a check that needs a download can take this long. The value must be above 0. Reasonable values are from 1 to 10 seconds. Accepted formats are an ISO-8601 duration (for example `PT2S`), a number with the unit `ms`, `s`, `m`, `h` or `d` (for example `2s`) and a bare number of seconds (for example `2`). |
-| `xroad.dsp.issuer-data.download-retry-seconds`             | 5,10,15,20,30,60  | After a failed download, the service waits this number of seconds before it downloads the same data again. During the wait, checks use the stored copy and do not call the Issuer Service, so an outage does not cause a download for each check. Entry n of the comma-separated list is the wait after failure n in a row. The last entry repeats for all later failures. With the default value, the waits are 5, 10, 15, 20 and 30 seconds, and then 60 seconds after each later failure. Every entry is a positive whole number. An entry longer than `download-expire-after` has no effect. When *issuerDataFreshnessSeconds* is 0, this wait also decides how long the checks fail after a failed download (see section [4.6.2](#462-settings)). |
+| `xroad.dsp.issuer-data.download-wait`                      | PT2S              | When no fresh copy of a statuslist or an issuer DID document is in memory, a check starts a download from the Issuer Service and waits for it up to this time. Checks that need the same data at the same time share one download. When the download does not finish in this time, the check uses the copy stored in the database until the copy expires (see *issuerDataFreshnessSeconds* in section [4.7.2](#472-settings)). A longer wait gives a slow Issuer Service more time to answer, but a check that needs a download can take this long. The value must be above 0. Reasonable values are from 1 to 10 seconds. Accepted formats are an ISO-8601 duration (for example `PT2S`), a number with the unit `ms`, `s`, `m`, `h` or `d` (for example `2s`) and a bare number of seconds (for example `2`). |
+| `xroad.dsp.issuer-data.download-retry-seconds`             | 5,10,15,20,30,60  | After a failed download, the service waits this number of seconds before it downloads the same data again. During the wait, checks use the stored copy and do not call the Issuer Service, so an outage does not cause a download for each check. Entry n of the comma-separated list is the wait after failure n in a row. The last entry repeats for all later failures. With the default value, the waits are 5, 10, 15, 20 and 30 seconds, and then 60 seconds after each later failure. Every entry is a positive whole number. An entry longer than `download-expire-after` has no effect. When *issuerDataFreshnessSeconds* is 0, this wait also decides how long the checks fail after a failed download (see section [4.7.2](#472-settings)). |
 | `xroad.dsp.issuer-data.download-expire-after`              | PT10M             | The longest time that the service remembers the failed downloads of the same data. The time starts at the check that started the first of these downloads. After this time the failures expire: the next check starts a new download, and the wait starts again from the first entry of `download-retry-seconds`. A download that still runs at that time does not stop, but the next check starts another download. The value must be above 0. Reasonable values are from PT5M to PT10M. Accepted formats are an ISO-8601 duration (for example `PT10M`), a number with the unit `ms`, `s`, `m`, `h` or `d` (for example `10m`) and a bare number of seconds (for example `600`). |
 | `xroad.dsp.issuer-data.download-timeout`                   | PT30S             | The longest time that one download of a statuslist or an issuer DID document takes, from the start of the request to the end of the response. The limit covers the whole download, also when the Issuer Service sends the answer slowly. A download that takes longer stops and counts as a failed download. The service does not repeat a download within the limit; the wait in `download-retry-seconds` applies after it. The value must be above 0. Reasonable values are from PT10S to PT30S. A DID document of a participant is not affected by this limit. Accepted formats are an ISO-8601 duration (for example `PT30S`), a number with the unit `ms`, `s`, `m`, `h` or `d` (for example `30s`) and a bare number of seconds (for example `30`). |
 | `xroad.dsp.issuer-data.cache.statuslist.size`              | 1000              | The most statuslists that the service keeps in memory. A statuslist in memory is used without a new download for the time `edc.iam.credential.revocation.cache.validity` (see the second table below). When memory holds this number of statuslists, the service removes one from memory to add a new one. The removed statuslist stays in the database. With the value 0, the service keeps no statuslist in memory. Outage tolerance still works: every check needs a download, but checks that run at the same time share one download, after a failed download the checks use the stored copy, and the wait of `download-retry-seconds` still limits the calls to the Issuer Service. Allowed values are whole numbers of 0 or more. |
@@ -698,30 +774,7 @@ A stored value that cannot be parsed or is outside the allowed range stops the s
 | `xroad.dsp.issuer-data.cleanup.interval`                   | PT10M             | The time between runs of the cleanup. The cleanup removes the expired statuslists and issuer DID documents from the database, so that the table does not grow. Allowed values are 5 minutes or more. Accepted formats are an ISO-8601 duration (for example `PT10M`), a number with the unit `ms`, `s`, `m`, `h` or `d` (for example `10m`) and a bare number of seconds (for example `600`). |
 | `xroad.dsp.issuer-data.cleanup.enabled`                    | true              | When *false*, the cleanup does not run, and expired statuslists and issuer DID documents stay in the database. A check never uses an expired copy. |
 
-The issuer data mechanism also uses the following stock EDC settings. They are not X-Road parameters and they are not rows in the database, so `db_property.sh` and the user interface do not change them. Each service reads them once, when it starts. The packaged configuration does not set them, so the default values apply.
-
-To change a setting, add it to the configuration file of each service:
-
-* dataspace connector (`xroad-ds-control-plane`): `/etc/xroad/conf.d/local-ds-control-plane.yaml`
-* identity hub (`xroad-ds-identity-hub`): `/etc/xroad/conf.d/local-ds-identity-hub.yaml`
-
-Each service uses the value in its own file. Both services download from the same Issuer Service, so we recommend the same value in both files. Keep these settings out of `/etc/xroad/conf.d/local.yaml`: both services and most other X-Road services on the host read that file.
-
-Write each setting as nested YAML keys, as in the example below. A dotted name on one line is ignored. Times are in milliseconds, as whole numbers without a unit. When a value cannot be parsed, the service does not start.
-
-```yaml
-edc:
-  did:
-    resolver:
-      cache:
-        expiry: 300000
-```
-
-After a change, restart both services:
-
-```bash
-sudo systemctl restart xroad-ds-control-plane xroad-ds-identity-hub
-```
+The issuer data mechanism also uses the following stock EDC settings. They are not X-Road parameters and they are not rows in the database. The packaged configuration does not set them, so the default values apply. Section [2.1](#21-where-a-value-comes-from) names the files that set them. Times are in milliseconds, as whole numbers without a unit.
 
 | **EDC setting**                                | **Default value**        | **What it controls for issuer data** |
 |------------------------------------------------|--------------------------|--------------------------------------|
@@ -729,8 +782,18 @@ sudo systemctl restart xroad-ds-control-plane xroad-ds-identity-hub
 | `edc.iam.credential.revocation.mimetype`       | `*/*`                    | The content types accepted for a downloaded statuslist. Use a comma-separated list. |
 | `edc.iam.did.web.use.https`                    | true                     | When *false*, the address of an issuer DID document uses `http` instead of `https`. |
 | `edc.webdid.doh.url`                           | not set                  | The DNS over HTTPS server that the service uses to download issuer DID documents. When not set, the service uses normal DNS. |
-| `edc.did.resolver.cache.expiry`                | 300000 (5 minutes)       | The DID cache time, in milliseconds. The stock DID cache reuses a resolved DID document for this time. For an issuer DID document, this is also the time after a download during which the copy is used without a new download, and it is part of the expiry of the copy (see *issuerDataFreshnessSeconds* in section [4.6.2](#462-settings)). |
+| `edc.did.resolver.cache.expiry`                | 300000 (5 minutes)       | The DID cache time, in milliseconds. The stock DID cache reuses a resolved DID document for this time. For an issuer DID document, this is also the time after a download during which the copy is used without a new download, and it is part of the expiry of the copy (see *issuerDataFreshnessSeconds* in section [4.7.2](#472-settings)). |
 | `edc.did.resolver.cache.size`                  | 50                       | The most DID documents that the stock DID cache keeps. The cache holds every DID that the service resolves, not only issuer DIDs. With the value 0, the cache is off. This value also sets the most issuer DID documents that the service keeps in memory. With the value 0, outage tolerance for issuer DID documents still works, as described for the value 0 of `xroad.dsp.issuer-data.cache.statuslist.size`. |
+
+#### 3.10.9 Identity hub provisioning parameters: `xroad.dataspace.identity-hub-provisioning.rpc`
+
+The Connector admin service calls the identity hub through a gRPC connection. These parameters configure the gRPC client of the Connector admin service.
+
+| **Parameter** | **Default value** | **Description** |
+|---|---|---|
+| `xroad.dataspace.identity-hub-provisioning.rpc.host` | 127.0.0.1 (containers: ds-identity-hub) | Host name or IP address that the Connector admin service uses to connect to the gRPC server of the identity hub. |
+| `xroad.dataspace.identity-hub-provisioning.rpc.port` | 5460 | Port that the Connector admin service uses to connect to the gRPC server of the identity hub. The value must match the gRPC server port of the identity hub. |
+| `xroad.dataspace.identity-hub-provisioning.rpc.deadline-after` | 60000 | Time in milliseconds after which a gRPC call to the identity hub times out. |
 
 ### 3.11 Environmental monitoring parameters: `xroad.env-monitor`
 
@@ -751,7 +814,7 @@ The parameters of the operational monitoring, including the parameters `xroad.pr
 
 ## 4 Registry System Parameters
 
-This chapter describes the system parameters used by the Registry. The Registry has no settings file. For instructions on how to change a parameter value, see chapter [2](#2-changing-the-system-parameter-values). The settings in the `system_parameters` table, which section [4.6](#46-settings-in-the-system_parameters-table) describes, are changed in another way.
+This chapter describes the system parameters used by the Registry. Of the Registry components, only the Issuer Service has a settings file, see section [2.1](#21-where-a-value-comes-from). For instructions on how to change a parameter value, see chapter [2](#2-changing-the-system-parameter-values). The settings in the `system_parameters` table, which section [4.7](#47-settings-in-the-system_parameters-table) describes, are changed in another way.
 
 ### 4.1 Common parameters
 
@@ -772,7 +835,7 @@ The admin service runs the Registry UI and the management REST API. It reads the
 
 | **Parameter** | **Default value** | **Description** |
 |---|---|---|
-| `xroad.admin-service.global-configuration-generation-rate-in-seconds` | 60 | How often, in seconds, the Registry generates the global configuration.<br/>Change the value with extreme care. A wrong value can hinder the operation of the whole X-Road instance.<br/>The value must be shorter than the expiration interval of the global configuration (`confExpireIntervalSeconds`, see section [4.6](#46-settings-in-the-system_parameters-table)). Otherwise the global configuration that the configuration clients (Connectors and Registry Proxies) download always expires before a valid one is available. The value should be many times smaller than the expiration interval. |
+| `xroad.admin-service.global-configuration-generation-rate-in-seconds` | 60 | How often, in seconds, the Registry generates the global configuration.<br/>Change the value with extreme care. A wrong value can hinder the operation of the whole X-Road instance.<br/>The value must be shorter than the expiration interval of the global configuration (`confExpireIntervalSeconds`, see section [4.7](#47-settings-in-the-system_parameters-table)). Otherwise the global configuration that the configuration clients (Connectors and Registry Proxies) download always expires before a valid one is available. The value should be many times smaller than the expiration interval. |
 | `xroad.admin-service.rate-limit-enabled` | true | Controls whether the built-in rate limiting of the management REST API is enabled.<br/>If a reverse proxy is in front of the service (the default), the proxy must forward the real IP address of the client. Otherwise the rate limiting does not work correctly. |
 | `xroad.admin-service.rate-limit-requests-per-second` | 20 | Rate limit of the management REST API requests per second. The limit applies to each requesting IP address. The value `-1` disables this limit. |
 | `xroad.admin-service.rate-limit-requests-per-minute` | 600 | Rate limit of the management REST API requests per minute. The limit applies to each requesting IP address. The value `-1` disables this limit. New requests become available continuously during the period, not once at the end of it. For example, with the value 600, 10 new requests become available each second. |
@@ -967,7 +1030,43 @@ The management service handles the SOAP management requests of the Connectors. I
 | `xroad.management-service.tls.certificate-provisioning.ttl` | 3650d | Validity period of the provisioned TLS certificate of the management service, for example `3650d`. |
 | `xroad.management-service.tls.certificate-provisioning.secret-store-pki-path` | xrd-pki | Secret store PKI secrets engine mount path for TLS certificate provisioning of the management service. |
 
-### 4.6 Settings in the `system_parameters` table
+### 4.6 Issuer Service parameters
+
+The Issuer Service (`xroad-ds-issuer-service`) issues the membership credentials of the Participants. The Registry admin service reads the parameters of the prefixes `xroad.dataspace.issuer` and `xroad.dataspace.issuer-provisioning`. The Issuer Service reads some of the values of the prefix `xroad.dataspace.issuer` and the parameters of the prefix `xroad.dsp.did-resolution`.
+
+The Issuer Service also reads the parameters of the prefix `xroad.dsp.outbound-http`. They are described in section [3.10.6](#3106-outbound-http-client-parameters-xroaddspoutbound-http). The default values are the same on the Registry.
+
+#### 4.6.1 General parameters: `xroad.dataspace.issuer`
+
+| **Parameter** | **Default value** | **Description** |
+|---|---|---|
+| `xroad.dataspace.issuer.did-port` | 6183 | Port in the Issuer DID that the Registry publishes. The Issuer Service listens on port 6183, whatever the value of this parameter. When you change the value, the published address points to a port on which the Issuer Service does not listen, unless a proxy forwards the new port to port 6183. |
+| `xroad.dataspace.issuer.issuance-port` | 6185 | Port in the issuance URL `https://<host>:<port>/api/issuance/v1/participants/issuer` that the Registry publishes. The Issuer Service listens on port 6185, whatever the value of this parameter. When you change the value, the published address points to a port on which the Issuer Service does not listen, unless a proxy forwards the new port to port 6185. |
+| `xroad.dataspace.issuer.statuslist-port` | 6187 | Port in the statuslist base URL `https://<host>:<port>/statuslist` that the Registry publishes. The Issuer Service listens on port 6187, whatever the value of this parameter. When you change the value, the published address points to a port on which the Issuer Service does not listen, unless a proxy forwards the new port to port 6187. |
+| `xroad.dataspace.issuer.credential-json-schema-url` | https://example.com/schema/XRoadMembershipCredential.json | URL of the JSON schema in the definition of the membership credential that the Registry provisions to the Issuer Service. |
+| `xroad.dataspace.issuer.listen-address` | 0.0.0.0 | IP address of the interface on which the Issuer Service listens on its public ports 6183, 6185 and 6187. The values `0.0.0.0` and `::` listen on every interface, IPv4 and IPv6. An empty value also listens on every interface. Port 6181 always listens on 127.0.0.1. A value other than `0.0.0.0`, `::` or a loopback address takes the public ports off loopback, which can break a HAProxy backend that connects to these ports on loopback. The value is not validated. See section [2.2.1](ig-cs_x-road_8_central_server_installation_guide.md#221-network-diagram) of the Registry installation guide. |
+| `xroad.dataspace.issuer.health-check-listen-address` | 127.0.0.1 | IP address of the interface on which the health check endpoint of the Issuer Service listens. The endpoint uses plain HTTP and has no authentication. See section [2.2.2](ig-cs_x-road_8_central_server_installation_guide.md#222-issuer-service-health-endpoint) of the Registry installation guide. |
+| `xroad.dataspace.issuer.health-check-port` | 6189 | Port of the health check endpoint of the Issuer Service. See section [2.2.2](ig-cs_x-road_8_central_server_installation_guide.md#222-issuer-service-health-endpoint) of the Registry installation guide. |
+| `xroad.dataspace.issuer.acme-renewal-active` | true | When false, the Registry does not schedule the job that renews the dataspace TLS certificate of the Issuer Service through ACME. A secondary node of a cluster never schedules the job. |
+
+#### 4.6.2 gRPC client parameters: `xroad.dataspace.issuer-provisioning.rpc`
+
+The Registry admin service calls the Issuer Service through a gRPC connection. These parameters configure the gRPC client of the Registry admin service.
+
+| **Parameter** | **Default value** | **Description** |
+|---|---|---|
+| `xroad.dataspace.issuer-provisioning.rpc.host` | 127.0.0.1 | Host name or IP address that the Registry admin service uses to connect to the gRPC server of the Issuer Service. |
+| `xroad.dataspace.issuer-provisioning.rpc.port` | 5460 | Port that the Registry admin service uses to connect to the gRPC server of the Issuer Service. The value must match the gRPC server port of the Issuer Service. |
+| `xroad.dataspace.issuer-provisioning.rpc.deadline-after` | 60000 | Time in milliseconds after which a provisioning gRPC call to the Issuer Service times out. |
+| `xroad.dataspace.issuer-provisioning.rpc.did-resolution-deadline-after` | 4000 | Time in milliseconds after which a DID resolution gRPC call to the Issuer Service times out. The value must be at least 1. The download of one DID document in the Issuer Service has its own time limit, see section [4.6.3](#463-did-resolution-parameters-xroaddspdid-resolution). |
+
+#### 4.6.3 DID resolution parameters: `xroad.dsp.did-resolution`
+
+| **Parameter** | **Default value** | **Description** |
+|---|---|---|
+| `xroad.dsp.did-resolution.fetch-timeout-ms` | 3000 | Time in milliseconds after which the Issuer Service stops the download of one DID document. The Issuer Service resolves the DIDs that Participants submit when it registers and checks member DIDs and system DIDs. The value must be above 0. A value of 0 or less gives a warning, and the default value applies. |
+
+### 4.7 Settings in the `system_parameters` table
 
 The Registry reads the settings of this section from the table `system_parameters` of the Registry database. They are not configuration properties with the prefix `xroad.`. The section [2.3](#23-changing-a-value) does not apply to them: the System Parameters view, the Management REST API and the script `db_property.sh` do not change them.
 
@@ -982,9 +1081,9 @@ The values of *ocspFreshnessSeconds* and *timeStampingIntervalSeconds* are distr
 
 The value of *issuerDataFreshnessSeconds* is also distributed to the Connectors via the global configuration, starting from global configuration version 7. It determines how long the Connectors keep using the last good Issuer Service data when the Issuer Service cannot be reached.
 
-#### 4.6.1 Changing a value in the `system_parameters` table
+#### 4.7.1 Changing a value in the `system_parameters` table
 
-The table has the columns `id`, `key`, `value`, `created_at`, `updated_at` and `ha_node_name`. The pair (`key`, `ha_node_name`) is unique. The table in section [4.6.2](#462-settings) lists the keys that you can change. To change a value, connect to the Registry database with a PostgreSQL client, for example `psql`, and change the row of the key.
+The table has the columns `id`, `key`, `value`, `created_at`, `updated_at` and `ha_node_name`. The pair (`key`, `ha_node_name`) is unique. The table in section [4.7.2](#472-settings) lists the keys that you can change. To change a value, connect to the Registry database with a PostgreSQL client, for example `psql`, and change the row of the key.
 
 To override the default value of a setting, add a row with the key and the value:
 
@@ -1010,7 +1109,7 @@ The Registry reads the table each time it needs a value, so a restart is not nee
 
 **NB! Modifying or deleting rows of the table `system_parameters` other than the ones listed in this section can make the Registry stop working.**
 
-#### 4.6.2 Settings
+#### 4.7.2 Settings
 
 | **Name**                    | **Value type** | **Default value**                       | **Description**                                                                                                                                                                                                                                 |
 |-----------------------------|----------------|-----------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
@@ -1022,7 +1121,7 @@ The Registry reads the table each time it needs a value, so a restart is not nee
 | timeStampingIntervalSeconds | integer        | 60                                      | Defines the interval of time-stamping service calls. Interval in seconds after which message log records must be timestamped. The interval must be between 60 and 86400 seconds. **Note: this value must be less than *ocspFreshnessSeconds.*** |
 | issuerDataFreshnessSeconds  | integer        | 600                                     | How long Connectors keep using the last good Issuer Service data after it should have been refreshed, when the Issuer Service cannot be reached. 0 = a stored copy is not used after the cache time ends. The value 0 does not give the stock EDC behaviour: after a failed download, the checks fail until the next download, which starts after the wait in `xroad.dsp.issuer-data.download-retry-seconds`, also when the Issuer Service is back. A negative value is treated as 0. A stored copy has a latest end time (`valid_until` in the database), set when the copy is stored from the maximum age at that time. The Connector never uses a copy after this time. A lower value in global configuration ends the use of the copy earlier, so a copy with a `valid_until` in the future can be unusable. |
 | legacyProtocolDisabled      | boolean        | false                                   | If true, every Connector of this X-Road instance refuses legacy calls, that is, calls that made an unnegotiated call. Distributed in global configuration version 7. |
-| soapProtocolVersions        | string         | 4                                       | Comma-separated list of the SOAP message protocol major versions that this X-Road instance enables, for example `4,5`. Distributed in global configuration version 7. A blank or invalid value is replaced by the default value 4 and a warning is written to the log. The value is changed in the database only (see section [4.6.1](#461-changing-a-value-in-the-system_parameters-table)). Connectors of X-Road 8.0 accept only version 4 of the SOAP message protocol. |
+| soapProtocolVersions        | string         | 4                                       | Comma-separated list of the SOAP message protocol major versions that this X-Road instance enables, for example `4,5`. Distributed in global configuration version 7. A blank or invalid value is replaced by the default value 4 and a warning is written to the log. The value is changed in the database only (see section [4.7.1](#471-changing-a-value-in-the-system_parameters-table)). Connectors of X-Road 8.0 accept only version 4 of the SOAP message protocol. |
 
 ## 5 Registry Proxy System Parameters
 

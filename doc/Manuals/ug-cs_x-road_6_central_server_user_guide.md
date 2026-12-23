@@ -881,7 +881,7 @@ The Registry publishes in global configuration version 7 the major versions of t
 
 The setting is the system parameter *soapProtocolVersions*. Its value is a comma-separated list of major versions, for example `4,5`. There is no user interface for it. To change it:
 
-1. Insert or update the parameter in the *system_parameters* table of the Registry database, as described in the System Parameters User Guide [UG-SYSPAR-8](#13-references), section [Changing a value in the `system_parameters` table](ug-syspar_x-road_v8_system_parameters.md#461-changing-a-value-in-the-system_parameters-table). For example:
+1. Insert or update the parameter in the *system_parameters* table of the Registry database, as described in the System Parameters User Guide [UG-SYSPAR-8](#13-references), section [Changing a value in the `system_parameters` table](ug-syspar_x-road_v8_system_parameters.md#471-changing-a-value-in-the-system_parameters-table). For example:
 
     ```sql
     INSERT INTO system_parameters (key, value, created_at, updated_at) VALUES ('soapProtocolVersions', '4,5', (now() at time zone 'utc'), (now() at time zone 'utc'));
